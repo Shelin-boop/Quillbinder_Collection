@@ -17,6 +17,11 @@
 //    qbai_fake_last_synth / qbai_fake_last_voice
 //    QBAI_FAKE_FIRST_SLOW_MS=<n> (0.103.1): the first sentence after a load takes n ms longer, as a real model's first one does;
 //    QBAI_FAKE_EMPTY_WITH_CLIP_TEXT (rc8): a voice with a reference clip and its text gives no samples at all
+//  - answer (version 4, the kind QBAI_LANGUAGE): for each line of the text's last paragraph, from the one after `begin`'s lines on
+//    and at most `lines`, "[en] " or "[de] " (the language the text names) and the line; with choices "<n>th" in front of each, and one of them without a space in front, as a piece that belongs to the word
+//    before; the last call's parameters are read with qbai_fake_last_answer. QBAI_FAKE_ANSWERS=<file>: its lines
+//    "<line>\t<answer>" answer a line, "beside: <line>" one that has other lines beside it, "together: <line>" one that is asked for
+//    together with others (no answer: the line is left out); QBAI_FAKE_ANSWER_MS=<n>: each answer takes n ms (cancellable)
 //  - stretch, stretch_pitch: the samples resampled to 1/speed of their count (the pitch only counted: qbai_fake_last_pitch)
 //  - output_*: a sound output that plays nothing and counts (qbai_fake_out_stats, qbai_fake_out_set_scale, qbai_fake_out_level);
 //    QBAI_FAKE_NO_SOUND: none
@@ -165,7 +170,7 @@ qbai_model *load(const qbai_load_params *p)
         fail(QBAI_BAD_ARGS, "bad load parameters");
         return nullptr;
     }
-    if (p->kind != QBAI_ASR_WHISPER && p->kind != QBAI_TTS_QWEN) {
+    if (p->kind != QBAI_ASR_WHISPER && p->kind != QBAI_TTS_QWEN && p->kind != QBAI_LANGUAGE) {
         fail(QBAI_BAD_ARGS, "unknown kind of model");
         return nullptr;
     }
@@ -206,7 +211,8 @@ qbai_model *load(const qbai_load_params *p)
     m->bytes = modelMemory(p->kind, p->model_path, p->extra_path, p->device);
     if (p->kind == QBAI_TTS_QWEN && h.rfind("CUSTOM", 0) == 0)
         m->voices = {"ryan", "vivian"};
-    m->languages = p->kind == QBAI_TTS_QWEN ? std::vector<std::string>{"english", "german", "spanish", "french", "portuguese", "italian", "russian"}
+    m->languages = p->kind == QBAI_LANGUAGE ? std::vector<std::string>{}
+                   : p->kind == QBAI_TTS_QWEN ? std::vector<std::string>{"english", "german", "spanish", "french", "portuguese", "italian", "russian"}
                                             : std::vector<std::string>{"en", "de"};
     g_loaded++;
     g_loads++;
@@ -233,12 +239,12 @@ int modelInfo(qbai_model *m, qbai_model_info *out)
     out->kind = m->kind;
     out->device = m->device;
     out->bytes = m->bytes;
-    out->sample_rate = m->kind == QBAI_ASR_WHISPER ? 16000 : 24000;
+    out->sample_rate = m->kind == QBAI_LANGUAGE ? 0 : m->kind == QBAI_ASR_WHISPER ? 16000 : 24000;
     out->voices = int(m->voices.size());
     out->languages = int(m->languages.size());
     out->multilingual = 1;
     out->voice_clone = m->kind == QBAI_TTS_QWEN && m->voices.empty() ? 1 : 0;
-    std::snprintf(out->type, sizeof out->type, "%s", m->kind == QBAI_ASR_WHISPER ? "whisper" : "base");
+    std::snprintf(out->type, sizeof out->type, "%s", m->kind == QBAI_LANGUAGE ? "language" : m->kind == QBAI_ASR_WHISPER ? "whisper" : "base");
     return QBAI_OK;
 }
 
@@ -615,6 +621,88 @@ int64_t outputPlayed(qbai_output *o)
     return int64_t(o->played);
 }
 
+std::mutex g_answerLock;
+std::string g_answerText, g_answerBegin, g_answerBanned;
+int g_answerMax = 0, g_answerChoices = 0;
+std::atomic<int> g_answers{0};
+int answer(qbai_model *m, const qbai_answer_params *p)
+{
+    if (!m || !p || p->size < int(sizeof(qbai_answer_params)) || !p->text || !*p->text || !p->answer || p->choices < 0 || p->choices > 8)
+        return fail(QBAI_BAD_ARGS, "bad arguments");
+    if (m->kind != QBAI_LANGUAGE)
+        return fail(QBAI_UNSUPPORTED, "not a language model");
+    const std::string all = p->text, begin = p->begin ? p->begin : "";
+    {
+        std::lock_guard<std::mutex> g(g_answerLock);
+        g_answerText = all;
+        g_answerBegin = begin;
+        g_answerMax = p->max_tokens;
+        g_answerChoices = p->choices;
+        g_answerBanned.clear();
+        for (const char *const *b = p->banned; b && *b; ++b)
+            g_answerBanned += std::string(*b) + "|";
+    }
+    ++g_answers;
+    const char *slow = std::getenv("QBAI_FAKE_ANSWER_MS");
+    for (int waited = 0, ms = slow ? std::atoi(slow) : 0; waited < ms; waited += 10) {
+        if (p->cancel && p->cancel(p->user))
+            return fail(QBAI_CANCELLED, "cancelled");
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    if (p->cancel && p->cancel(p->user))
+        return fail(QBAI_CANCELLED, "cancelled");
+    const size_t cut = all.rfind("\n\n");
+    // the lines of the text; those before `begin`'s end are answered already, and `lines` of them are wanted
+    std::vector<std::string> given{""};
+    for (char c : cut == std::string::npos ? all : all.substr(cut + 2)) {
+        if (c == '\n')
+            given.push_back("");
+        else
+            given.back() += c;
+    }
+    const size_t first = size_t(std::count(begin.begin(), begin.end(), '\n'));
+    const size_t end = p->lines > 0 ? std::min(given.size(), first + size_t(p->lines)) : given.size();
+    const std::string tag = all.find("into German") != std::string::npos ? "[de] " : "[en] ";
+    std::string text;
+    for (size_t i = first; i < end; ++i) {
+        std::string one = tag + given[i];
+        if (const char *file = std::getenv("QBAI_FAKE_ANSWERS"))
+            if (FILE *f = std::fopen(file, "rb")) {
+                char line[4096];
+                int best = 0;
+                while (std::fgets(line, sizeof line, f)) {
+                    std::string l = line;
+                    while (!l.empty() && (l.back() == '\n' || l.back() == '\r'))
+                        l.pop_back();
+                    const size_t tab = l.find('\t');
+                    if (tab == std::string::npos)
+                        continue;
+                    const std::string key = l.substr(0, tab);
+                    const int rank = key == "together: " + given[i] && end - first > 1 ? 3
+                                     : key == "beside: " + given[i] && given.size() > 1 ? 2
+                                     : key == given[i]                                 ? 1
+                                                                                       : 0;
+                    if (rank > best) {
+                        best = rank;
+                        one = l.substr(tab + 1);
+                    }
+                }
+                std::fclose(f);
+            }
+        if (!one.empty())
+            text += (text.empty() ? "" : "\n") + one;
+    }
+    if (p->choices < 2) {
+        p->answer(0, text.c_str(), p->user);
+        return QBAI_OK;
+    }
+    for (int i = 0; i < p->choices; ++i) {
+        const std::string one = (begin.empty() || i == 1 ? "" : " ") + std::to_string(i + 1) + "th goes on";
+        p->answer(i, one.c_str(), p->user);
+    }
+    return QBAI_OK;
+}
+
 const char *engineVersion() { return "fake qbai 1 (tests)"; }
 const char *lastError() { return t_error.c_str(); }
 
@@ -625,12 +713,14 @@ qbai_api makeApi(int version, int size)
         modelInfo, voiceName, languageName, transcribe, freeText, synthesize, freePcm, stretch, stretchBegin, stretchFeed, stretchEnd,
         detectLanguage, outputOpen, outputWrite, outputPause, outputResume, outputStop, outputClose, outputPlayed,
         stretchPitch,
+        answer,
     };
     return a;
 }
 const qbai_api kApi1 = makeApi(1, int(QBAI_API_V1_SIZE));
 const qbai_api kApi2 = makeApi(2, int(QBAI_API_V2_SIZE));
-const qbai_api kApi3 = makeApi(3, int(sizeof(qbai_api)));
+const qbai_api kApi3 = makeApi(3, int(QBAI_API_V3_SIZE));
+const qbai_api kApi4 = makeApi(4, int(sizeof(qbai_api)));
 
 } // namespace
 
@@ -638,7 +728,7 @@ extern "C" const qbai_api *qbai_get_api(int version)
 {
     if (version < 1 || version > QBAI_API_VERSION)
         return nullptr;
-    return version == 1 ? &kApi1 : version == 2 ? &kApi2 : &kApi3;
+    return version == 1 ? &kApi1 : version == 2 ? &kApi2 : version == 3 ? &kApi3 : &kApi4;
 }
 
 // the last synthesize call: the parameter struct's size, the temperature it carried (-1: not in the struct), the seed, the
@@ -660,6 +750,19 @@ extern "C" QB_FAKE_EXPORT long long qbai_fake_last_voice(char *clipText, int cli
     if (clipText && clipTextSize > 0) std::snprintf(clipText, size_t(clipTextSize), "%s", g_lastClipText.c_str());
     if (text && textSize > 0) std::snprintf(text, size_t(textSize), "%s", g_lastText.c_str());
     return g_lastClipSamples;
+}
+// the last answer call: what was asked, the beginning of the answer, the banned texts ("|" after each), the longest answer and the
+// number of choices; the number of calls
+extern "C" QB_FAKE_EXPORT int qbai_fake_last_answer(char *text, int textSize, char *begin, int beginSize, char *banned, int bannedSize,
+                                                    int *maxTokens, int *choices)
+{
+    std::lock_guard<std::mutex> g(g_answerLock);
+    if (text && textSize > 0) std::snprintf(text, size_t(textSize), "%s", g_answerText.c_str());
+    if (begin && beginSize > 0) std::snprintf(begin, size_t(beginSize), "%s", g_answerBegin.c_str());
+    if (banned && bannedSize > 0) std::snprintf(banned, size_t(bannedSize), "%s", g_answerBanned.c_str());
+    if (maxTokens) *maxTokens = g_answerMax;
+    if (choices) *choices = g_answerChoices;
+    return g_answers.load();
 }
 extern "C" QB_FAKE_EXPORT double qbai_fake_last_pitch() { return g_lastPitch.load(); }
 extern "C" QB_FAKE_EXPORT int qbai_fake_detects() { return g_detects.load(); }

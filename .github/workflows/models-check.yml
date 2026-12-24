@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/models"
-          for tag in models-2 models-3 models-4; do
+          for tag in models-2 models-3 models-4 models-8; do
             gh api "repos/Shelin-boop/Quillbinder_Collection/releases/tags/$tag" \
               --jq '.assets | map({name,size,digest})' > "$RUNNER_TEMP/models/$tag.json"
           done

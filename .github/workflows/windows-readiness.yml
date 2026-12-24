@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tools -p 'test_windows*.py'
-          for path in packaging/windows/win-{ci,release,setup}.sh; do bash -n "$path"; done
+          for path in packaging/windows/win-{ci,release,setup,translation-server}.sh; do bash -n "$path"; done
           bash -n tools/windows-dev-build.sh
           bash -n packaging/windows/win-deps-pack.sh
           args=()

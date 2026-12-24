@@ -14,6 +14,11 @@ on:
         required: false
         type: string
         default: open
+      real_translation:
+        description: "Also translate with the real Hy-MT3 7B small (3 GB from the release models-8), packaging/windows/win-real-translation.sh"
+        required: false
+        type: boolean
+        default: false
 permissions:
   actions: read
   contents: read
@@ -308,6 +313,14 @@ jobs:
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           "C:\Program Files\Git\bin\bash.exe" tools/windows-dev-build.sh results
         # The focused input is passed through the environment and read by the wrapper.
+
+      - name: Translate with the real model (Hy-MT3 7B small)
+        if: always() && inputs.real_translation && hashFiles('build/tests/qb_translator_tests.exe') != '' && hashFiles('build/qbai/qbai.dll') != ''
+        timeout-minutes: 60
+        shell: bash
+        run: |
+          export PATH="$PWD/build:$PWD/build/tests:$(cygpath -u "$QT_ROOT_DIR")/bin:$PATH"
+          bash packaging/windows/win-real-translation.sh build "$RUNNER_TEMP/hy-mt3" "$RUNNER_TEMP/real-translation.txt"
 
       - name: Build Windows Live Sync peer harness
         if: startsWith(github.event.head_commit.message, '[windows-peer]')

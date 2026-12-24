@@ -18,7 +18,10 @@
 #include <QNetworkRequest>
 #include <QSaveFile>
 #include <QStorageInfo>
+#include <QThread>
 #include <QUrl>
+
+#include <memory>
 
 namespace tp {
 
@@ -29,12 +32,13 @@ const char *kRepo = "https://github.com/Shelin-boop/Quillbinder_Collection/relea
 CatalogFile readFile(const QJsonObject &fo)
 {
     CatalogFile f{fo.value(QStringLiteral("name")).toString(), fo.value(QStringLiteral("asset")).toString(),
-                  qint64(fo.value(QStringLiteral("size")).toDouble()), fo.value(QStringLiteral("sha256")).toString(), {}};
+                  qint64(fo.value(QStringLiteral("size")).toDouble()), fo.value(QStringLiteral("sha256")).toString(), {},
+                  fo.value(QStringLiteral("url")).toString()};
     for (const QJsonValue &pv : fo.value(QStringLiteral("parts")).toArray()) {
         const QJsonObject po = pv.toObject();
         f.parts << CatalogFile{QString(), po.value(QStringLiteral("asset")).toString(),
                                qint64(po.value(QStringLiteral("size")).toDouble()),
-                               po.value(QStringLiteral("sha256")).toString(), {}};
+                               po.value(QStringLiteral("sha256")).toString(), {}, QString()};
     }
     return f;
 }
@@ -85,13 +89,18 @@ QString memoryProblem(const CatalogModel &m, const Machine &machine, bool loadin
         return QCoreApplication::translate("tp::ModelStore",
                                            "%1 needs about %2 GB of memory; this computer has %3 GB, too little for it.")
             .arg(m.title, gb(m.memoryMB), gb(machine.totalMB));
-    const qint64 margin = 1024;   // for the system and the program
+    const qint64 margin = m.mapped ? 0 : 1024;   // for the system and the program
     if (loadingNow && m.memoryMB + margin > machine.availableMB + loadedMB)
         return QCoreApplication::translate("tp::ModelStore",
                                            "%1 needs about %2 GB of free memory, and %3 GB are free now. Close other "
                                            "programs or choose a smaller model.")
             .arg(m.title, gb(m.memoryMB), gb(machine.availableMB + loadedMB));
     return QString();
+}
+
+bool roomBesideOthers(const CatalogModel &m, const Machine &machine)
+{
+    return machine.totalMB <= 0 || m.memoryMB + 3584 <= machine.totalMB;
 }
 
 // ---------------------------------------------------------------- the catalog
@@ -122,7 +131,7 @@ void ModelStore::loadCatalog()
         if (m.kinds.isEmpty())
             m.kinds << o.value(QStringLiteral("kind")).toString();   // the catalog of 1.0
         m.type = o.value(QStringLiteral("type")).toString(QStringLiteral("seq2seq"));
-        m.release = o.value(QStringLiteral("release")).toString(m_release);
+        m.release = o.value(QStringLiteral("release")).toString(m_release);   // ("": every file has an address of its own)
         m.title = o.value(QStringLiteral("title")).toString();
         m.summary = o.value(QStringLiteral("summary")).toString();
         m.license = o.value(QStringLiteral("license")).toString();
@@ -134,11 +143,14 @@ void ModelStore::loadCatalog()
         m.forWords = o.value(QStringLiteral("forWords")).toBool(true);
         m.memoryMB = o.value(QStringLiteral("memoryMB")).toInt();
         m.sizeMB = o.value(QStringLiteral("sizeMB")).toInt();
+        m.mapped = o.value(QStringLiteral("mapped")).toBool();
         m.sourceToken = o.value(QStringLiteral("sourceToken")).toString();
         m.from = o.value(QStringLiteral("from")).toString();
         m.to = o.value(QStringLiteral("to")).toString();
         m.language = o.value(QStringLiteral("language")).toString();
         m.thinkTags = o.value(QStringLiteral("chat")).toObject().value(QStringLiteral("thinkTags")).toBool();
+        m.prompt = o.value(QStringLiteral("chat")).toObject().value(QStringLiteral("prompt")).toString();
+        m.weights = o.value(QStringLiteral("weights")).toString();
         const QJsonObject t = o.value(QStringLiteral("tokenizer")).toObject();
         m.tokenizer = t.value(QStringLiteral("type")).toString();
         m.spm = t.value(QStringLiteral("file")).toString();
@@ -204,6 +216,8 @@ ModelFiles ModelStore::files(const QString &id) const
     out.spmTarget = m->spmTarget;
     out.sourceToken = m->sourceToken;
     out.thinkTags = m->thinkTags;
+    out.weights = m->weights;
+    out.prompt = m->prompt;
     return out;
 }
 
@@ -242,6 +256,8 @@ QString ModelStore::fileUrl(const CatalogModel &m, const CatalogFile &f) const
             return source + f.asset;
         return QUrl::fromLocalFile(source + QLatin1Char('/') + f.asset).toString();
     }
+    if (!f.url.isEmpty())
+        return f.url;
     return QLatin1String(kRepo) + m.release + QLatin1Char('/') + f.asset;
 }
 
@@ -290,7 +306,11 @@ bool ModelStore::checkFile(const QString &path, const CatalogFile &f, QString *e
         return false;
     }
     QCryptographicHash h(QCryptographicHash::Sha256);
-    if (!h.addData(&file) || QString::fromLatin1(h.result().toHex()) != f.sha256) {
+    QByteArray block(4 * 1024 * 1024, Qt::Uninitialized);
+    qint64 n = 0;
+    while (!m_stopCheck && (n = file.read(block.data(), block.size())) > 0)
+        h.addData(QByteArrayView(block.constData(), n));
+    if (m_stopCheck || n < 0 || QString::fromLatin1(h.result().toHex()) != f.sha256) {
         if (error)
             *error = tr("%1 is not the expected file (its checksum differs).").arg(name);
         return false;
@@ -353,6 +373,37 @@ void ModelStore::download(const QString &id)
     nextFile();
 }
 
+ModelStore::~ModelStore()
+{
+    m_stopCheck = true;
+    if (m_worker) {
+        m_worker->disconnect(this);
+        m_worker->wait();
+        delete m_worker;
+    }
+}
+
+void ModelStore::inBackground(std::function<bool(QString *)> work, std::function<void(bool, const QString &)> then)
+{
+    struct Result {
+        bool ok = false;
+        QString error;
+    };
+    auto result = std::make_shared<Result>();
+    m_stopCheck = false;
+    m_worker = QThread::create([work = std::move(work), result] { result->ok = work(&result->error); });
+    connect(m_worker, &QThread::finished, this, [this, result, then = std::move(then)] {
+        m_worker->deleteLater();
+        m_worker = nullptr;
+        m_stopCheck = false;
+        if (m_cancelled)   // stopped during the check: the file stays and is checked by the next download
+            finish(false, tr("Download stopped. Downloading again goes on where it stopped."));
+        else
+            then(result->ok, result->error);
+    });
+    m_worker->start(QThread::LowPriority);
+}
+
 void ModelStore::nextFile()
 {
     const CatalogModel *m = model(m_job);
@@ -365,11 +416,19 @@ void ModelStore::nextFile()
     while (m_fileIndex < m_pieces.size()) {
         const Piece &p = m_pieces.at(m_fileIndex);
         if (p.joinInto.isEmpty()) {
-            if (QFileInfo(dir + QLatin1Char('/') + p.file.name).size() == p.file.size
-                && checkFile(dir + QLatin1Char('/') + p.file.name, p.file, nullptr)) {
-                m_doneBefore += p.file.size;
-                ++m_fileIndex;
-                continue;
+            const QString there = dir + QLatin1Char('/') + p.file.name;
+            if (QFileInfo(there).size() == p.file.size) {
+                inBackground([this, there, file = p.file](QString *error) { return checkFile(there, file, error); },
+                             [this, there, size = p.file.size](bool ok, const QString &) {
+                                 if (ok) {
+                                     m_doneBefore += size;
+                                     ++m_fileIndex;
+                                 } else {
+                                     QFile::remove(there);   // not the right one: downloaded again
+                                 }
+                                 nextFile();
+                             });
+                return;
             }
         } else if (QFileInfo(dir + QLatin1Char('/') + p.joinInto).size() == p.whole.size
                    || QFileInfo(dir + QLatin1Char('/') + p.joinInto + QStringLiteral(".joining")).size()
@@ -385,18 +444,21 @@ void ModelStore::nextFile()
         for (const CatalogFile &f : m->files) {
             if (f.parts.isEmpty() || QFileInfo(dir + QLatin1Char('/') + f.name).size() == f.size)
                 continue;
-            QString error;
-            const QString joining = dir + QLatin1Char('/') + f.name + QStringLiteral(".joining");
-            if (!checkFile(joining, f, &error)) {
-                QFile::remove(joining);
-                finish(false, tr("The downloaded file was not right and was deleted: %1").arg(error));
-                return;
-            }
-            QFile::rename(joining, dir + QLatin1Char('/') + f.name);
+            const QString joining = dir + QLatin1Char('/') + f.name + QStringLiteral(".joining"), name = dir + QLatin1Char('/') + f.name;
+            inBackground([this, joining, f](QString *error) { return checkFile(joining, f, error); },
+                         [this, joining, name](bool ok, const QString &error) {
+                             if (ok && QFile::rename(joining, name)) {
+                                 nextFile();
+                                 return;
+                             }
+                             QFile::remove(joining);
+                             finish(false, tr("The downloaded file was not right and was deleted: %1").arg(error));
+                         });
+            return;
         }
         QSaveFile marker(markerFile(m_job));
         if (marker.open(QIODevice::WriteOnly)) {
-            marker.write(QStringLiteral("%1 from %2: every file checked (size and SHA-256).\n").arg(m_job, m->release).toUtf8());
+            marker.write(QStringLiteral("%1 from %2: every file checked (size and SHA-256).\n").arg(m_job, m->release.isEmpty() ? m->source : m->release).toUtf8());
             marker.commit();
         }
         finish(true, tr("%1 is ready.").arg(m->title));
@@ -406,15 +468,20 @@ void ModelStore::nextFile()
     const CatalogFile f = piece.file;
     const QString part = dir + QLatin1Char('/') + f.name + QStringLiteral(".part");
     const qint64 have = QFileInfo(part).size();
-    if (have >= f.size) {
-        QString error;
-        if (have == f.size && checkFile(part, f, &error) && placePiece(piece, part, &error)) {
-            m_doneBefore += f.size;
-            ++m_fileIndex;
-            nextFile();
-            return;
-        }
-        QFile::remove(part);   // too long or wrong: from the start
+    if (have > f.size) {
+        QFile::remove(part);   // too long: from the start
+    } else if (have == f.size) {
+        inBackground([this, part, piece](QString *error) { return checkFile(part, piece.file, error) && placePiece(piece, part, error); },
+                     [this, part, size = f.size](bool ok, const QString &) {
+                         if (ok) {
+                             m_doneBefore += size;
+                             ++m_fileIndex;
+                         } else {
+                             QFile::remove(part);   // wrong: from the start
+                         }
+                         nextFile();
+                     });
+        return;
     }
     QNetworkRequest req{QUrl(fileUrl(*m, f))};
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
@@ -467,19 +534,25 @@ void ModelStore::nextFile()
             finish(false, tr("The download failed: %1. Try again: it goes on where it stopped.").arg(errText));
             return;
         }
-        QString error;
-        if (!checkFile(part, f, &error)) {
-            QFile::remove(part);
-            finish(false, tr("The downloaded file was not right and was deleted: %1").arg(error));
-            return;
-        }
-        if (!placePiece(piece, part, &error)) {
-            finish(false, error);
-            return;
-        }
-        m_doneBefore += f.size;
-        ++m_fileIndex;
-        nextFile();
+        auto right = std::make_shared<bool>(false);
+        emit progress(m_job, m_doneBefore + f.size, m_total);
+        inBackground(
+            [this, part, piece, right](QString *error) {
+                *right = checkFile(part, piece.file, error);
+                return *right && placePiece(piece, part, error);
+            },
+            [this, part, right, size = f.size](bool ok, const QString &error) {
+                if (!*right) {
+                    QFile::remove(part);
+                    finish(false, tr("The downloaded file was not right and was deleted: %1").arg(error));
+                } else if (!ok) {
+                    finish(false, error);
+                } else {
+                    m_doneBefore += size;
+                    ++m_fileIndex;
+                    nextFile();
+                }
+            });
     });
 }
 
@@ -520,7 +593,8 @@ bool ModelStore::placePiece(const Piece &piece, const QString &part, QString *er
     if (piece.lastPart) {
         QString e;
         if (!checkFile(joining, piece.whole, &e)) {
-            QFile::remove(joining);
+            if (!m_stopCheck)   // (a check that was stopped says nothing about the file: the next download checks it again)
+                QFile::remove(joining);
             if (error)
                 *error = tr("The downloaded file was not right and was deleted: %1").arg(e);
             return false;
@@ -533,7 +607,10 @@ bool ModelStore::placePiece(const Piece &piece, const QString &part, QString *er
 
 void ModelStore::cancel()
 {
-    if (busy() && m_reply) {
+    if (busy() && m_worker) {
+        m_cancelled = true;
+        m_stopCheck = true;
+    } else if (busy() && m_reply) {
         m_cancelled = true;
         m_reply->abort();
     }

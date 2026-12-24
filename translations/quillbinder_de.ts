@@ -7962,7 +7962,7 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
     </message>
     <message>
         <source>The title page names the author. Who is the author? The name is kept with the author information in File &gt; Options &gt; General. Left empty, the title page has no &quot;by&quot; line.</source>
-        <translation>Die Titelseite nennt die Autorin oder den Autor. Wie lautet der Name? Er wird bei den Angaben zur Autorin oder zum Autor in Datei &gt; Optionen &gt; Allgemein gespeichert. Bleibt das Feld leer, hat die Titelseite keine „von“-Zeile.</translation>
+        <translation>Die Titelseite nennt die Autorin oder den Autor. Wie lautet der Name? Er wird bei den Angaben zur Autorin oder zum Autor in Datei &gt; Einstellungen &gt; Allgemein gespeichert. Bleibt das Feld leer, hat die Titelseite keine „von“-Zeile.</translation>
     </message>
     <message>
         <source>First name:</source>
@@ -29427,6 +29427,172 @@ Zustand: %3</translation>
     <message>
         <source>The test transcription could not be started on this tablet (its service did not start).</source>
         <translation>Die Test-Transkription konnte auf diesem Tablet nicht gestartet werden (ihr Dienst ist nicht angelaufen).</translation>
+    </message>
+</context>
+<context>
+    <name>qb::TranslationServerDialog</name>
+    <message>
+        <source>Translation Server</source>
+        <translation>Übersetzungsserver</translation>
+    </message>
+    <message>
+        <source>A strong computer of yours can translate for this device. The program Quillbinder Translation Server runs there. Your text goes to that computer only, always encrypted, and is not kept there.</source>
+        <translation>Ein starker Computer von Ihnen kann für dieses Gerät übersetzen. Dort läuft das Programm Quillbinder Translation Server. Ihr Text geht nur an diesen Computer, immer verschlüsselt, und wird dort nicht gespeichert.</translation>
+    </message>
+    <message>
+        <source>Your server</source>
+        <translation>Ihr Server</translation>
+    </message>
+    <message>
+        <source>Test the Connection</source>
+        <translation>Verbindung prüfen</translation>
+    </message>
+    <message>
+        <source>Use Another Server...</source>
+        <translation>Anderen Server verwenden...</translation>
+    </message>
+    <message>
+        <source>Forget...</source>
+        <translation>Vergessen...</translation>
+    </message>
+    <message>
+        <source>Connect with a server</source>
+        <translation>Mit einem Server verbinden</translation>
+    </message>
+    <message>
+        <source>Quillbinder Translation Server must run on the strong computer. It then appears here:</source>
+        <translation>Auf dem starken Computer muss Quillbinder Translation Server laufen. Er erscheint dann hier:</translation>
+    </message>
+    <message>
+        <source>Servers in your network</source>
+        <translation>Server in Ihrem Netzwerk</translation>
+    </message>
+    <message>
+        <source>If it does not appear, type in its address. The server&apos;s window shows it.</source>
+        <translation>Erscheint er nicht, geben Sie seine Adresse ein. Das Fenster des Servers zeigt sie.</translation>
+    </message>
+    <message>
+        <source>Address of the server</source>
+        <translation>Adresse des Servers</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Verbinden</translation>
+    </message>
+    <message>
+        <source>Waiting for the answer</source>
+        <translation>Warten auf die Antwort</translation>
+    </message>
+    <message>
+        <source>Connecting...</source>
+        <translation>Verbindung wird aufgebaut...</translation>
+    </message>
+    <message>
+        <source>Forget the server %1? You can connect with it again at any time.</source>
+        <translation>Den Server %1 vergessen? Sie können sich jederzeit wieder mit ihm verbinden.</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>Vergessen</translation>
+    </message>
+    <message>
+        <source>%1 now asks on its screen whether this device may translate with it. Choose &quot;Allow&quot; there.</source>
+        <translation>%1 fragt jetzt auf seinem Bildschirm, ob dieses Gerät mit ihm übersetzen darf. Wählen Sie dort „Erlauben“.</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>%1 (%2), with %3</source>
+        <translation>%1 (%2), mit %3</translation>
+    </message>
+    <message>
+        <source>Keep This Server</source>
+        <translation>Diesen Server behalten</translation>
+    </message>
+    <message>
+        <source>Translation server at %1</source>
+        <translation>Übersetzungsserver unter %1</translation>
+    </message>
+    <message>
+        <source>Not connected: the server is asking about another device just now. Try again in a moment.</source>
+        <translation>Nicht verbunden: Der Server fragt gerade nach einem anderen Gerät. Versuchen Sie es gleich noch einmal.</translation>
+    </message>
+    <message>
+        <source>Connected. This device can translate with the server now, and finds it by itself from now on.</source>
+        <translation>Verbunden. Dieses Gerät kann jetzt mit dem Server übersetzen und findet ihn von nun an von selbst.</translation>
+    </message>
+    <message>
+        <source>Not connected: this device was not allowed at the server, or nobody answered there.</source>
+        <translation>Nicht verbunden: Dieses Gerät wurde am Server nicht zugelassen, oder dort hat niemand geantwortet.</translation>
+    </message>
+    <message>
+        <source>No connection with %1. Is the server switched on there, is it in the same network, and is its firewall open (step 2 in its window)?</source>
+        <translation>Keine Verbindung mit %1. Ist der Server dort eingeschaltet, ist er im selben Netzwerk, und ist seine Firewall offen (Schritt 2 in seinem Fenster)?</translation>
+    </message>
+    <message>
+        <source>Not connected: the connection ended too early.</source>
+        <translation>Nicht verbunden: Die Verbindung endete zu früh.</translation>
+    </message>
+    <message>
+        <source>Not connected: %1</source>
+        <translation>Nicht verbunden: %1</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Not connected: the server was asked too often. Try again in ten minutes.</source>
+        <translation>Nicht verbunden: Der Server wurde zu oft gefragt. Versuchen Sie es in zehn Minuten noch einmal.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::translation</name>
+    <message>
+        <source>The connection to %1 works.</source>
+        <translation>Die Verbindung zu %1 steht.</translation>
+    </message>
+    <message>
+        <source>The connection to %1 works. It translates with %2.</source>
+        <translation>Die Verbindung zu %1 steht. Er übersetzt mit %2.</translation>
+    </message>
+    <message>
+        <source>This device is not connected with a translation server: File &gt; Options &gt; Translation Helper.</source>
+        <translation>Dieses Gerät ist mit keinem Übersetzungsserver verbunden: Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+    </message>
+    <message>
+        <source>The translation server %1 cannot be reached. Is that computer on, in the same network, and its server switched on?</source>
+        <translation>Der Übersetzungsserver %1 ist nicht erreichbar. Ist der Computer an, im selben Netzwerk, und ist der Server dort eingeschaltet?</translation>
+    </message>
+    <message>
+        <source>The connection to the translation server %1 was lost.</source>
+        <translation>Die Verbindung zum Übersetzungsserver %1 ist abgerissen.</translation>
+    </message>
+    <message>
+        <source>The translation server %1 does not know this device any more. Connect with it again: File &gt; Options &gt; Translation Helper.</source>
+        <translation>Der Übersetzungsserver %1 kennt dieses Gerät nicht mehr. Verbinden Sie sich neu mit ihm: Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+    </message>
+    <message>
+        <source>The translation server %1 is of another version. Update the server and Quillbinder.</source>
+        <translation>Der Übersetzungsserver %1 hat eine andere Version. Aktualisieren Sie den Server und Quillbinder.</translation>
+    </message>
+    <message>
+        <source>The translation server %1 has no model yet: download one in its window.</source>
+        <translation>Der Übersetzungsserver %1 hat noch kein Modell: Laden Sie in seinem Fenster eines herunter.</translation>
+    </message>
+    <message>
+        <source>The text is too long for the translation server.</source>
+        <translation>Der Text ist zu lang für den Übersetzungsserver.</translation>
+    </message>
+    <message>
+        <source>The translation server %1 has too much to do. Try again in a while.</source>
+        <translation>Der Übersetzungsserver %1 hat zu viel zu tun. Versuchen Sie es etwas später noch einmal.</translation>
+    </message>
+    <message>
+        <source>The translation server %1 could not translate this. Its window says why.</source>
+        <translation>Der Übersetzungsserver %1 konnte das nicht übersetzen. Sein Fenster sagt, warum.</translation>
     </message>
 </context>
 </TS>

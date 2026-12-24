@@ -134,6 +134,9 @@ def main(dist, test=False):
     home = cmake_var("APP_HOMEPAGE")
     files = sorted(os.listdir(dist))
     is_win = lambda f: "windows" in f.lower()
+    # 0.110.0: the translation server is a program of its own
+    servers = [f for f in files if f.startswith("Quillbinder-Translation-Server")]
+    files = [f for f in files if f not in servers]
     pkgs = [f for f in files if f.endswith(".qbpkg")]
     # Linux
     appimage = [f for f in files if f.endswith(".AppImage") and "-full-" not in f]
@@ -210,6 +213,10 @@ def main(dist, test=False):
             out.append("| %s | **The full version** (AppImage): the program with its built-in add-ons and also the extra video and audio "
                        "formats (also those licensed under patents) and the engine packages of the AI functions and of handwriting "
                        "recognition. They are installed at the first start; nothing else to download. |" % f)
+        for f in servers:
+            if not is_win(f):
+                out.append("| %s | Quillbinder Translation Server (AppImage): for a strong computer of yours that translates for your "
+                           "other devices; not needed otherwise (the manual, section Translation Helper) |" % f)
         for f in update:
             out.append("| %s | Program update for an AppImage of Quillbinder you already have "
                        "(Help > Add-ons and Updates > Install Update or Add-on) |" % f)

@@ -26,7 +26,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 TRIPLET=${VCPKG_TRIPLET:-x64-windows-static-md}
-REPO=Shelin-boop/Quillbinder_Collection # legacy pinned packs: read only
+REPO=Shelin-boop/Quillbinder_Collection # the packs are read from here and stored here
 
 msvc() {
     # major.minor of the compiler: binaries of one minor version stay usable for that version (inside MSVC's
@@ -89,9 +89,9 @@ recipe() {
         ;;
     aiengine)
         # (Windows 0.100.0) the pins are tools/get-ai-engine.sh's lines, the Vulkan SDK's version is win-ai-engine.sh's
-        echo "pack: aiengine (ggml, whisper.cpp, qwentts.cpp, Sonic; Windows x64, Vulkan)"
+        echo "pack: aiengine (ggml, whisper.cpp, llama.cpp, qwentts.cpp, Sonic; Windows x64, Vulkan)"
         echo "script: packaging/windows/win-ai-engine.sh $(sha256sum "$ROOT/packaging/windows/win-ai-engine.sh" | cut -d' ' -f1)"
-        echo "pins: $(grep -E '^(GGML_TAG|GGML_COMMIT|WHISPER_TAG|WHISPER_COMMIT|QWENTTS_COMMIT|SONIC_COMMIT)=' "$ROOT/tools/get-ai-engine.sh" | tr '\n' ' ')"
+        echo "pins: $(grep -E '^(GGML_TAG|GGML_COMMIT|WHISPER_TAG|WHISPER_COMMIT|LLAMA_TAG|LLAMA_COMMIT|QWENTTS_COMMIT|SONIC_COMMIT)=' "$ROOT/tools/get-ai-engine.sh" | tr '\n' ' ')"
         echo "qwentts build file: $(sha256sum "$ROOT/tools/ai-engine/qwentts/CMakeLists.txt" | cut -d' ' -f1)"
         echo "msvc: $(msvc)"
         ;;
@@ -152,8 +152,8 @@ about() {
         echo "Licenses: RNP BSD-2-Clause, Botan BSD-2-Clause, json-c MIT, bzip2 its own BSD-style license, sexpp BSD-style; their texts are in the pack (licenses/)."
         ;;
     aiengine)
-        echo "Inside: ggml, whisper.cpp, qwentts.cpp (Qwen3-TTS) and Sonic, at the commits of tools/get-ai-engine.sh, built with Microsoft Visual C++ and the Vulkan SDK by packaging/windows/win-ai-engine.sh (ggml's GGML_MAX_NAME raised to 128, as on Linux)."
-        echo "Licenses: ggml, whisper.cpp and qwentts.cpp MIT, Sonic Apache-2.0; their texts are in the pack (licenses/)."
+        echo "Inside: ggml, whisper.cpp, llama.cpp (its library alone), qwentts.cpp (Qwen3-TTS) and Sonic, at the commits of tools/get-ai-engine.sh, built with Microsoft Visual C++ and the Vulkan SDK by packaging/windows/win-ai-engine.sh (ggml's GGML_MAX_NAME raised to 128, as on Linux)."
+        echo "Licenses: ggml, whisper.cpp, llama.cpp and qwentts.cpp MIT, Sonic Apache-2.0; their texts are in the pack (licenses/)."
         ;;
     onnxruntime)
         echo "Inside: ONNX Runtime's onnxruntime.dll for Windows x64, Microsoft's own build, unchanged, from Maven Central (README.txt names the files and their SHA-256)."
@@ -238,12 +238,13 @@ pack)
     echo "pack made: $file ($(du -k "$out/$file" | cut -f1) KiB)"
     ;;
 upload)
-    # This independent repository must never publish to the Linux master.
-    if [ "${GITHUB_REPOSITORY:-}" != "Shelin-boop/Quillbinder_Windows" ]; then
-        echo "Pack upload requires the dedicated Windows repository." >&2
+    # (Windows 0.110.0) the packs are stored in the collection again, where the Windows line lives since 2026-12-21 (the
+    # owner's decision of 2026-12-24; between 2026-12-17 and then only the separate Windows repository could store them).
+    # Only the job "publish" of windows-packs.yml calls this (tests/windows_distribution.py); a copy of the repository stores nothing.
+    if [ "${GITHUB_REPOSITORY:-}" != "$REPO" ]; then
+        echo "win-deps-pack.sh: packs are stored by the workflow of $REPO only" >&2
         exit 2
     fi
-    REPO=Shelin-boop/Quillbinder_Windows
     # <outdir> of "pack": create the pre-release if needed and add the files; an existing file is never replaced (a pack of
     # the same name with another SHA-256 is an error), and an API failure is an error, not "not published"
     out=$3

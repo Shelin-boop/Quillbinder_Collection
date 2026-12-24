@@ -4,16 +4,19 @@
 
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
+#include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
 #include <QFontMetrics>
 #include <QGridLayout>
 #include <QGuiApplication>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QScrollArea>
@@ -91,15 +94,56 @@ QString posName(const QString &pos)
     return p;
 }
 
-int paneIndex(QObject *o)
+// 2.1: the strip that names the writer's own server, with colors of its own. Painted here and not with a style sheet: Qt gives a
+// widget with a style sheet, and what stands in it, no font of the widgets around, so the strip kept its size when the rest was zoomed.
+class ServerStrip : public QFrame
 {
-    for (; o; o = o->parent()) {
-        const QVariant v = o->property("tpPane");
-        if (v.isValid())
-            return v.toInt();
+public:
+    using QFrame::QFrame;
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(QColor(0x2f, 0x6f, 0xb0));
+        p.setBrush(QColor(0xd6, 0xe8, 0xfb));
+        p.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 4, 4);
     }
-    return -1;
-}
+};
+
+// A button whose least width goes with its text. The style gives every button at least 80 pixels, which is right for text of the usual
+// size (five lines' height) and far too wide for small text on a small screen.
+class SlimButton : public QPushButton
+{
+public:
+    using QPushButton::QPushButton;
+    QSize sizeHint() const override
+    {
+        QSize s = QPushButton::sizeHint();
+        const QFontMetrics fm = fontMetrics();
+        const int words = fm.size(Qt::TextShowMnemonic, text()).width() + fm.height();
+        s.setWidth(qMin(s.width(), qMax(words, 5 * fm.height())));
+        return s;
+    }
+    QSize minimumSizeHint() const override { return sizeHint(); }
+};
+
+// A drop-down as high as a button with the same text: Qt keeps room for text of 14 pixels in every one.
+class SlimBox : public QComboBox
+{
+public:
+    using QComboBox::QComboBox;
+    QSize sizeHint() const override { return slim(QComboBox::sizeHint()); }
+    QSize minimumSizeHint() const override { return slim(QComboBox::minimumSizeHint()); }
+
+private:
+    QSize slim(QSize s) const
+    {
+        s.setHeight(qMin(s.height(), fontMetrics().height() + 8));
+        return s;
+    }
+};
 
 } // namespace
 
@@ -323,47 +367,28 @@ Panel::Panel(TranslateTool *tool, Place place, QWidget *parent)
     nl->setContentsMargins(0, 0, 0, 0);
     m_noticeText = new QLabel(m_notice);
     m_noticeText->setWordWrap(true);
-    m_noticeButton = new QPushButton(tr("Options..."), m_notice);
+    m_noticeButton = new SlimButton(tr("Options..."), m_notice);
     m_noticeButton->setObjectName(QStringLiteral("tpNoticeButton"));
     nl->addWidget(m_noticeText, 1);
     nl->addWidget(m_noticeButton);
     connect(m_noticeButton, &QPushButton::clicked, m_tool, &TranslateTool::showOptions);
     m_notice->setVisible(false);
+    buildServerStrip();
 
     m_pause.setSingleShot(true);
     m_pause.setInterval(typingPause());
     connect(&m_pause, &QTimer::timeout, this, &Panel::startWork);
 
-    // the panes zoom on their own with Ctrl+wheel
-    const struct {
-        QWidget *w;
-        Pane p;
-    } zoomables[] = {{m_input, Pane::Input}, {m_output, Pane::Output}, {m_explain, Pane::Explanation}};
-    for (const auto &z : zoomables) {
-        z.w->setProperty("tpPane", int(z.p));
-        z.w->installEventFilter(this);
-        if (auto *area = qobject_cast<QAbstractScrollArea *>(z.w)) {
-            area->viewport()->setProperty("tpPane", int(z.p));
-            area->viewport()->installEventFilter(this);
-        }
-        m_baseSize.insert(int(z.p), z.w->font().pointSize() > 0 ? z.w->font().pointSize() : 10);
-    }
-    m_settingsBody->setProperty("tpPane", int(Pane::Settings));
-    m_baseSize.insert(int(Pane::Settings), m_settingsBody->font().pointSize() > 0 ? m_settingsBody->font().pointSize() : 10);
-    const QList<QWidget *> inside = m_settingsBody->findChildren<QWidget *>();
-    for (QWidget *w : inside)
-        w->installEventFilter(this);
-    m_settingsScroll->viewport()->installEventFilter(this);
-    m_settingsScroll->viewport()->setProperty("tpPane", int(Pane::Settings));
+    // the plain wheel over a drop-down scrolls the settings pane (eventFilter)
+    for (QComboBox *b : {m_inLang, m_outLang, m_style, m_tone, m_task})
+        b->installEventFilter(this);
 
     if (place == Place::Window)
         buildWindowLayout();
     else
         buildInspectorLayout();
 
-    for (Pane p : {Pane::Input, Pane::Settings, Pane::Output, Pane::Explanation})
-        m_zoom.insert(int(p), m_tool->setting(QStringLiteral("zoom-%1").arg(int(p)), 0).toInt());
-    applyZoom();
+    fitSpacing();
     fillLanguageBoxes();
     syncBoxesFromSettings();
     updateButtons();
@@ -373,11 +398,35 @@ Panel::Panel(TranslateTool *tool, Place place, QWidget *parent)
 
 Panel::~Panel() = default;
 
+// 2.1: always seen while the text leaves this computer, although it goes to the writer's own: its own colors in every theme
+void Panel::buildServerStrip()
+{
+    m_server = new ServerStrip(this);
+    m_server->setObjectName(QStringLiteral("tpServer"));
+    auto *h = new QHBoxLayout(m_server);
+    h->setContentsMargins(6, 3, 6, 3);
+    m_serverText = new QLabel(m_server);
+    m_serverText->setObjectName(QStringLiteral("tpServerText"));
+    m_serverText->setTextFormat(Qt::PlainText);
+    m_serverText->setWordWrap(true);
+    QPalette own = m_serverText->palette();
+    own.setColor(QPalette::WindowText, QColor(0x0d, 0x2a, 0x45));
+    m_serverText->setPalette(own);
+    h->addWidget(m_serverText, 1);
+    auto *off = new SlimButton(tr("Turn Off"), m_server);
+    off->setObjectName(QStringLiteral("tpServerOff"));
+    off->setToolTip(tr("Translates on this computer again. The server is switched on in File > Options > Translation Helper."));
+    connect(off, &QPushButton::clicked, this, [this] { m_tool->setServerOn(false); });
+    h->addWidget(off);
+    m_server->setVisible(false);
+}
+
 QWidget *Panel::buildSettingsPane()
 {
     m_settingsBody = new QWidget;
     m_settingsBody->setObjectName(QStringLiteral("tpSettingsBody"));
     auto *g = new QGridLayout(m_settingsBody);
+    m_settingsGrid = g;
     g->setContentsMargins(2, 2, 2, 2);
     // The settings pane is a sixth of the panel, so it is laid out to be low: in the window the five drop-downs stand side by side
     // (the label above each) and the buttons in one row below; in the inspector two label-and-drop-down pairs share a row.
@@ -385,12 +434,13 @@ QWidget *Panel::buildSettingsPane()
     int slot = 0;
     auto addRow = [&](int, const QString &label, QComboBox *&box, const QString &name, const QString &tip) {
         auto *l = new QLabel(label, m_settingsBody);
-        box = new QComboBox(m_settingsBody);
+        box = new SlimBox(m_settingsBody);
         box->setObjectName(name);
         box->setToolTip(tip);
         box->setFocusPolicy(Qt::StrongFocus);
         box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         box->setMinimumContentsLength(8);
+        box->setIconSize(QSize(0, 0));   // (no pictures in these lists: no room for one)
         if (wide) {
             g->addWidget(l, 0, slot);
             g->addWidget(box, 1, slot);
@@ -418,9 +468,19 @@ QWidget *Panel::buildSettingsPane()
     m_task->addItem(tr("Automatic"), QStringLiteral("auto"));
     m_task->addItem(tr("Proofreading"), QStringLiteral("proofread"));
     m_task->addItem(tr("Translation"), QStringLiteral("translate"));
+    m_contextBox = new QCheckBox(tr("Context"), m_settingsBody);
+    m_contextBox->setObjectName(QStringLiteral("tpContext"));
+    m_contextBox->setFocusPolicy(Qt::StrongFocus);
+    m_contextBox->setToolTip(tr("The sentences around your text go along, so that the model sees who and what is meant: those in the "
+                                "editor, when your text stands there, and those before it here. They are not translated. "
+                                "For translating with Hy-MT3."));
+    if (wide)
+        g->addWidget(m_contextBox, 1, slot);
+    else
+        g->addWidget(m_contextBox, slot / 2, (slot % 2) * 2, 1, 2);
 
     auto button = [&](const QString &text, const QString &name, const QString &tip) {
-        auto *b = new QPushButton(text, m_settingsBody);
+        auto *b = new SlimButton(text, m_settingsBody);
         b->setObjectName(name);
         b->setToolTip(tip);
         return b;
@@ -447,7 +507,7 @@ QWidget *Panel::buildSettingsPane()
         for (int c = 0; c < (wide ? 5 : 3); ++c)
             buttons->setColumnStretch(c, 1);
     }
-    g->addLayout(buttons, wide ? 2 : 3, 0, 1, wide ? 5 : 4);
+    g->addLayout(buttons, wide ? 2 : 3, 0, 1, wide ? 6 : 4);
     g->setRowStretch(wide ? 3 : 4, 1);
 
     connect(m_inLang, &QComboBox::activated, this, [this] { settingChanged(); });
@@ -455,6 +515,7 @@ QWidget *Panel::buildSettingsPane()
     connect(m_style, &QComboBox::activated, this, [this] { settingChanged(); });
     connect(m_tone, &QComboBox::activated, this, [this] { settingChanged(); });
     connect(m_task, &QComboBox::activated, this, [this] { settingChanged(); });
+    connect(m_contextBox, &QCheckBox::clicked, this, [this] { settingChanged(); });
     connect(m_back, &QPushButton::clicked, this, &Panel::translateBack);
     connect(m_into, &QPushButton::clicked, this, &Panel::putIntoEditor);
     connect(m_copy, &QPushButton::clicked, this, &Panel::copyResult);
@@ -497,6 +558,7 @@ void Panel::syncBoxesFromSettings()
     set(m_style, m_tool->setting(QStringLiteral("style"), QStringLiteral("correct")).toString());
     set(m_tone, m_tool->setting(QStringLiteral("tone"), QStringLiteral("novel")).toString());
     set(m_task, m_transient ? QStringLiteral("translate") : m_tool->setting(QStringLiteral("task"), QStringLiteral("auto")).toString());
+    m_contextBox->setChecked(m_tool->setting(QStringLiteral("context"), true).toBool());
     m_input->setRestDelay(m_tool->setting(QStringLiteral("restMs"), 1000).toInt());
 }
 
@@ -505,6 +567,7 @@ void Panel::buildInspectorLayout()
     auto *l = new QVBoxLayout(this);
     l->setContentsMargins(4, 4, 4, 4);
     l->addWidget(m_fixed);
+    l->addWidget(m_server);
     l->addWidget(m_notice);
     m_split = new QSplitter(Qt::Vertical, this);
     m_split->setObjectName(QStringLiteral("tpSplitter"));
@@ -526,6 +589,7 @@ void Panel::buildWindowLayout()
     auto *l = new QVBoxLayout(this);
     l->setContentsMargins(4, 4, 4, 4);
     l->addWidget(m_fixed);
+    l->addWidget(m_server);
     l->addWidget(m_notice);
     m_split = new QSplitter(Qt::Vertical, this);
     m_split->setObjectName(QStringLiteral("tpSplitter"));
@@ -590,46 +654,34 @@ void Panel::saveSplitters()
 }
 
 // ---------------------------------------------------------------- zoom
+//
+// The program zooms the whole panel (Ctrl + wheel, two fingers): it sets the font of the inspector's tab or of the panel's window, and
+// everything here takes it from there. So nothing in the panel sets a font size of its own. (Until 2.1 the four panes had one each, in
+// points, from a zoom of their own that never got the wheel in the program; where the system's font is given in pixels, as on Android,
+// they started at 10 points beside the larger text around them.)
 
 bool Panel::eventFilter(QObject *watched, QEvent *e)
 {
-    if (e->type() == QEvent::Wheel) {
-        auto *w = static_cast<QWheelEvent *>(e);
-        const int pane = paneIndex(watched);
-        if (pane >= 0 && (w->modifiers() & Qt::ControlModifier)) {
-            const int dy = w->angleDelta().y();
-            if (dy != 0)
-                zoomPane(Pane(pane), dy > 0 ? 1 : -1);
-            return true;   // never zoomed by the widget itself: the pane under the pointer is the one that zooms
-        }
-        // a drop-down in the settings pane does not take the plain wheel: it scrolls the pane
-        if (qobject_cast<QComboBox *>(watched) && !static_cast<QWidget *>(watched)->hasFocus()) {
-            QApplication::sendEvent(m_settingsScroll->viewport(), e);
-            return true;
-        }
+    // a drop-down in the settings pane does not take the plain wheel: it scrolls the pane
+    if (e->type() == QEvent::Wheel && qobject_cast<QComboBox *>(watched) && !static_cast<QWidget *>(watched)->hasFocus()) {
+        QApplication::sendEvent(m_settingsScroll->viewport(), e);
+        return true;
     }
     return QWidget::eventFilter(watched, e);
 }
 
-void Panel::zoomPane(Pane p, int steps)
+void Panel::changeEvent(QEvent *e)
 {
-    const int now = qBound(-4, m_zoom.value(int(p), 0) + steps, 24);
-    m_zoom[int(p)] = now;
-    applyZoom();
-    m_tool->setSetting(QStringLiteral("zoom-%1").arg(int(p)), now);
+    QWidget::changeEvent(e);
+    if (e->type() == QEvent::FontChange)
+        fitSpacing();
 }
 
-void Panel::applyZoom()
+// The space between the rows of the settings pane goes with small text; from the usual size on it is the style's.
+void Panel::fitSpacing()
 {
-    auto apply = [this](Pane p, QWidget *w) {
-        QFont f = w->font();
-        f.setPointSize(qMax(5, m_baseSize.value(int(p), 10) + m_zoom.value(int(p), 0)));
-        w->setFont(f);
-    };
-    apply(Pane::Input, m_input);
-    apply(Pane::Output, m_output);
-    apply(Pane::Explanation, m_explain);
-    apply(Pane::Settings, m_settingsBody);
+    if (m_settingsGrid)
+        m_settingsGrid->setSpacing(qBound(2, m_settingsBody->fontMetrics().height() * 3 / 8, 6));
 }
 
 // ---------------------------------------------------------------- settings
@@ -679,6 +731,12 @@ void Panel::chooseTask(const QString &id)
     settingChanged();
 }
 
+void Panel::chooseContext(bool on)
+{
+    m_contextBox->setChecked(on);
+    settingChanged();
+}
+
 void Panel::settingChanged()
 {
     // the writer's choice in a drop-down becomes the setting (also while Translate back's languages stand in them)
@@ -688,6 +746,7 @@ void Panel::settingChanged()
     m_tool->setSetting(QStringLiteral("style"), m_style->currentData().toString());
     m_tool->setSetting(QStringLiteral("tone"), m_tone->currentData().toString());
     m_tool->setSetting(QStringLiteral("task"), m_task->currentData().toString());
+    m_tool->setSetting(QStringLiteral("context"), m_contextBox->isChecked());
     m_tool->panelSettingsChanged(this);
     // another setting replaces the work that runs
     if (!inputText().trimmed().isEmpty())
@@ -811,6 +870,22 @@ void Panel::stop()
     updateButtons();
 }
 
+// 2.1 (the context option): where the input stands in the active editor's text. A text the writer copied from the editor and works
+// on here keeps the surroundings it had; another text loses them.
+void Panel::findAround()
+{
+    const QString text = inputText().trimmed();
+    const qb::tools::EditorView view = m_tool->host() && m_tool->host()->apiVersion() >= 150 ? m_tool->host()->editorView()
+                                                                                              : qb::tools::EditorView();
+    Around now;
+    if (view.text && m_contextBox->isChecked())
+        now = textAround(view.text->toPlainText(), text, view.text->textCursor().selectionStart());
+    if (!now.found && m_contextBox->isChecked() && sameWriting(m_aroundFor, text))
+        now = m_around;
+    m_around = now;
+    m_aroundFor = now.found ? text : QString();
+}
+
 bool Panel::buildRequest(Request *r, QString *problem)
 {
     const QString text = inputText();
@@ -821,16 +896,21 @@ bool Panel::buildRequest(Request *r, QString *problem)
     r->style = m_style->currentData().toString();
     r->tone = m_tone->currentData().toString();
     r->rules = m_tool->rules();
+    r->context = m_contextBox->isChecked();
+    findAround();
+    r->around = m_around;
     r->beam = m_tool->setting(QStringLiteral("careful"), false).toBool() ? 6 : 4;
     r->dictionaries = m_tool->dictionaries();
     r->slot = slotName();
     r->threads = m_tool->threads();
     QString word;
     const bool single = isSingleWord(text.trimmed(), &word);
-    const QString modelId = m_tool->helperModel();
-    if (modelId.isEmpty()) {
+    // 2.1: the writer's own translation server: its model translates, this computer's (if there is one) proofreads
+    const bool server = m_tool->serverOn();
+    const QString modelId = server ? QString() : m_tool->helperModel();
+    if (modelId.isEmpty() && !server) {
         if (!single) {
-            *problem = tr("No model is downloaded yet. Download Qwen3 1.7B in File > Options > Translation Helper.");
+            *problem = m_tool->missingForChosen();
             return false;
         }
         return true;   // a single word still gets its lists
@@ -845,7 +925,7 @@ bool Panel::buildRequest(Request *r, QString *problem)
         return true;
     }
     // never a model the computer has no room for (it would make the system swap or stop programs)
-    const QString memory = m_tool->loadProblem(slotName(), modelId);
+    const QString memory = server ? QString() : m_tool->loadProblem(slotName(), modelId);
     if (!memory.isEmpty()) {
         if (!single) {
             *problem = memory;
@@ -854,9 +934,17 @@ bool Panel::buildRequest(Request *r, QString *problem)
         return true;
     }
     r->engine = engine;
-    r->model = m_tool->store()->files(modelId);
-    if (const CatalogModel *c = m_tool->store()->model(modelId))
+    r->model = server ? m_tool->serverModel() : m_tool->store()->files(modelId);
+    if (server)
+        r->modelTitle = m_tool->serverTitle();
+    else if (const CatalogModel *c = m_tool->store()->model(modelId))
         r->modelTitle = c->title;
+    // 2.1: a model that only translates (Hy-MT3) has another one beside it for a text that is proofread
+    const QString proof = m_tool->proofreadingModel();
+    if (proof != modelId && !proof.isEmpty()) {
+        r->proofModel = m_tool->store()->files(proof);
+        r->proofTitle = m_tool->store()->model(proof)->title;
+    }
     return true;
 }
 
@@ -980,7 +1068,8 @@ void Panel::applyOutcome(const Outcome &o)
                   : changes == 1 ? tr("%1: 1 change. Click a word for other words.").arg(done)
                                  : tr("%1: %2 changes. Click a word for other words.").arg(done).arg(changes));
     } else {
-        setStatus(tr("Translated. %1. Click a word for other words.").arg(done));
+        setStatus((o.withAround ? tr("Translated with the text around it. %1. Click a word for other words.")
+                                : tr("Translated. %1. Click a word for other words.")).arg(done));
     }
     updateButtons();
     emit finished();
@@ -1263,7 +1352,6 @@ void Panel::outputClicked(int position, const QPoint &globalPos)
     waiting->setEnabled(false);
     // the other words come from the same job queue: a job that can be stopped (closing the menu stops it)
     Request r = m_out.request;
-    const QString source = unit.modelInput;
     const QString current = toPlainQuotes(unitText(w.unit));
     const int request = ++m_altRequest;
     QPointer<Panel> self(this);
@@ -1274,7 +1362,7 @@ void Panel::outputClicked(int position, const QPoint &globalPos)
         const quint64 id = m_tool->jobs()->submit(
             [=](const CancelFlag &cancel) {
                 TranslateTool::lowerPriority();
-                const AltOutcome o = runAlternatives(r, source, current, wordIndex, cancel, nullptr);
+                const AltOutcome o = runAlternatives(r, unit, current, wordIndex, cancel, nullptr);
                 QObject *c = context.data();
                 if (!c)
                     return;
@@ -1572,6 +1660,8 @@ void Panel::takeOver(Panel *other)
     m_transient = other->m_transient;
     m_transientIn = other->m_transientIn;
     m_transientOut = other->m_transientOut;
+    m_around = other->m_around;
+    m_aroundFor = other->m_aroundFor;
     syncBoxesFromSettings();
     m_programmatic = true;
     m_input->setPlainText(other->m_input->toPlainText());
@@ -1581,9 +1671,6 @@ void Panel::takeOver(Panel *other)
     m_hasResult = other->m_hasResult;
     render();
     setStatus(other->m_status->text());
-    for (Pane p : {Pane::Input, Pane::Settings, Pane::Output, Pane::Explanation})
-        m_zoom[int(p)] = m_tool->setting(QStringLiteral("zoom-%1").arg(int(p)), 0).toInt();
-    applyZoom();
     m_explain->setHtml(other->m_explain->toHtml());
     updateButtons();
     if (pending && !inputText().trimmed().isEmpty())
@@ -1602,9 +1689,21 @@ void Panel::moveToInspector()
 
 void Panel::updateNotice()
 {
+    const bool server = m_tool->serverOn();
+    if (server) {
+        const QString name = m_tool->server().value(QStringLiteral("name")).toString();
+        m_serverText->setText(tr("Translated on %1, your own server").arg(name));
+        m_serverText->setToolTip(tr("%1. Your text, with Context also the text around it, goes to that computer over an encrypted connection and is "
+                                    "kept nowhere there. Proofreading stays on this computer.").arg(m_tool->serverTitle()));
+    }
+    m_server->setVisible(server);
     QStringList missing;
-    if (m_tool->helperModel().isEmpty())
-        missing << tr("No model is downloaded yet: download Qwen3 1.7B in File > Options > Translation Helper.");
+    const QString model = server ? QString() : m_tool->missingForChosen();   // (the server has the model)
+    if (!model.isEmpty())
+        missing << model;
+    // (only a model that is told the text around takes it: Hy-MT3)
+    const CatalogModel *now = m_tool->store()->model(m_tool->helperModel());
+    m_contextBox->setEnabled(server || (now && now->prompt == QLatin1String("hy-mt")));
     m_noticeText->setText(missing.join(QLatin1Char(' ')));
     m_notice->setVisible(!missing.isEmpty());
 }

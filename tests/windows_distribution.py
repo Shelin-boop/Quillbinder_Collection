@@ -1,9 +1,11 @@
 """Offline Windows freeze checks. Production publication needs its own review."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import runpy
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,7 +23,7 @@ def read(name):
     return (ROOT / name).read_text(encoding="utf-8")
 
 
-INSTALLER_URL = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.2-windows-beta/Quillbinder-0.109.2-full-beta-windows-x64-setup.exe"
+INSTALLER_URL = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.110.0-windows-beta/Quillbinder-0.110.0-full-beta-windows-x64-setup.exe"
 
 
 class Preview(unittest.TestCase):
@@ -83,19 +85,59 @@ class Isolation(unittest.TestCase):
             with self.subTest(file=file.name):
                 text = read(file)
                 self.assertRegex(text, r"(?m)^permissions:\n(?:  actions: read\n)?  contents: read$")
+                if file.name == "windows-packs.yml":
+                    text_checked = text.split("\n  publish:\n", 1)[0]   # its one writing job: test_packs_workflow
+                else:
+                    text_checked = text
                 if file.name != "release-windows.yml":
-                    self.assertNotRegex(text, r"(?i)\bsecrets\b|:\s*['\"]?write\b|write-all|gh release (create|upload)|deploy-pages@|addon-entry\.py run|make-package\.py sign")
+                    self.assertNotRegex(text_checked, r"(?i)\bsecrets\b|:\s*['\"]?write\b|write-all|gh release (create|upload)|deploy-pages@|addon-entry\.py run|make-package\.py sign")
                 self.assertEqual(text.count("actions/checkout@"), text.count("persist-credentials: false"))
                 for action in re.findall(r"(?m)^\s*(?:- )?uses:\s*(\S+)", text):
                     self.assertRegex(action, r"@[a-f0-9]{40}$")
 
+    def test_packs_workflow(self):
+        # Windows 0.110.0 (the owner's decision of 2026-12-24): the packs of the build are stored in this repository again. One job
+        # writes, "publish"; it builds nothing, uses no key, and its script stores in this repository only and replaces nothing
+        text = read(ROOT / ".github/workflows/windows-packs.yml")
+        jobs = dict(re.findall(r"(?ms)^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)", text.split("\njobs:\n", 1)[1]))
+        self.assertEqual(list(jobs), ["list", "pack", "publish"])
+        self.assertIn("if: github.repository == 'Shelin-boop/Quillbinder_Collection'", jobs["list"])
+        for name, body in jobs.items():
+            with self.subTest(job=name):
+                self.assertEqual(name == "publish", bool(re.search(r":\s*write\b", body)))
+                self.assertEqual(name == "publish", "win-deps-pack.sh upload" in body)
+                self.assertNotRegex(body, r"(?i)\bsecrets\b|write-all|environment:|gh release (create|upload)|deploy-pages@|make-package\.py sign")
+        publish = jobs["publish"]
+        self.assertEqual(re.findall(r"(?m)^      ([a-z-]+): write$", publish), ["contents"])
+        self.assertNotRegex(publish, r"win-pack-build|vcvars|vcpkg|cmake|windows-2025")
+        script = read(ROOT / "packaging/windows/win-deps-pack.sh")
+        upload = script[script.index("\nupload)\n"):]
+        self.assertIn("REPO=Shelin-boop/Quillbinder_Collection", script)
+        self.assertIn('if [ "${GITHUB_REPOSITORY:-}" != "$REPO" ]; then', upload)
+        self.assertIn("--prerelease --latest=false", upload)
+        self.assertNotIn("--clobber", script)
+        self.assertNotIn("Quillbinder_Windows", script)
+
+    def test_packs_upload_elsewhere_refused(self):
+        # a copy of the repository (or a run by hand) stores nothing: the script stops before it asks GitHub anything
+        bash = shutil.which("bash")
+        if not bash or sys.platform == "win32":
+            self.skipTest("bash of the static check only")
+        with tempfile.TemporaryDirectory() as out:
+            for where in ("", "somebody/Quillbinder_Collection", "Shelin-boop/Quillbinder_Windows"):
+                with self.subTest(repository=where):
+                    env = {"PATH": os.environ.get("PATH", ""), "GITHUB_REPOSITORY": where}
+                    r = subprocess.run([bash, str(ROOT / "packaging/windows/win-deps-pack.sh"), "upload", "aiengine", out], env=env,
+                                       capture_output=True, text=True, timeout=60)
+                    self.assertEqual(r.returncode, 2, r.stderr)
+                    self.assertIn("are stored by the workflow of Shelin-boop/Quillbinder_Collection only", r.stderr)
 
     def test_release_workflow(self):
         # Windows 0.109.1: the one workflow that signs and publishes; started by hand on windows/main only, the keys only in
         # jobs of the release environment, writes only in "publish" (releases) and "download-page" (the page)
         text = read(ROOT / ".github/workflows/release-windows.yml")
         jobs = dict(re.findall(r"(?ms)^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)", text.split("\njobs:\n", 1)[1]))
-        self.assertEqual(list(jobs), ["version", "build", "sign-packages", "assemble", "sources", "sign-checksums", "publish",
+        self.assertEqual(list(jobs), ["version", "build", "translation-server", "sign-packages", "assemble", "sources", "sign-checksums", "publish",
                                       "download-page"])
         self.assertIn("github.event_name == 'workflow_dispatch'", jobs["version"])
         self.assertIn("github.ref == 'refs/heads/windows/main'", jobs["version"])
@@ -113,6 +155,24 @@ class Isolation(unittest.TestCase):
         self.assertIn("site/addons/index.html | sort -u || echo", jobs["download-page"])
         self.assertIn("if: ${{ inputs.page_only && inputs.update_run != '' }}", jobs["download-page"])
         self.assertIn("run-id: ${{ inputs.update_run }}", jobs["download-page"])
+
+    def test_server_is_tested_in_a_release(self):
+        # Windows 0.110.0: the release's gate asks for Quillbinder's tests only, so the job that makes the translation server's setup
+        # program runs the server's own tests first, always, and nothing is put together or signed when one of them fails
+        text = read(ROOT / ".github/workflows/release-windows.yml")
+        jobs = dict(re.findall(r"(?ms)^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)", text.split("\njobs:\n", 1)[1]))
+        job = jobs["translation-server"]
+        self.assertIn("packaging/windows/win-translation-server.sh results\n", job)
+        self.assertNotIn("continue-on-error", job)
+        self.assertNotIn("QB_TS_", job)
+        self.assertRegex(jobs["assemble"], r"needs: \[.*\btranslation-server\b.*\]")
+        script = read(ROOT / "packaging/windows/win-translation-server.sh")
+        at = [script.find(line) for line in ("\nbuild build-ts-tests ON qb_translation_server_tests qbai || finish\n", "\ncheck tests ",
+                                             "\nbuild build-ts OFF $ID qbai || finish\n")]   # (at the line's start: under no condition)
+        self.assertNotIn(-1, at)
+        self.assertEqual(at, sorted(at))
+        self.assertEqual(set(re.findall(r"\bQB_TS_[A-Z]+", script)), {"QB_TS_REAL", "QB_TS_ENGINE", "QB_TS_MODEL", "QB_TS_FIREWALL"})
+        self.assertRegex(script, r"(?m)^finish$")
 
 
 class Addon(unittest.TestCase):
@@ -188,6 +248,21 @@ class Offer(unittest.TestCase):
             self.assertIn("INTERNAL TEMPLATE", body)
             self.assertEqual(body.count(program["setupFull"]["url"]), 2)
             self.assertIn(f"/{tag}/full-setup.sha256)", body)
+            # Windows 0.110.0: the translation server, a program of its own beside the one setup of Quillbinder
+            server = stage / "server"
+            server.mkdir()
+            other = f"Quillbinder-Translation-Server-{version}{suffix}-windows-x64-setup.exe"
+            (server / other).write_bytes(b"the server")
+            sums = server / "translation-server.sha256"
+            sums.write_text(hashlib.sha256(b"the server").hexdigest() + " *" + other + "\n")
+            both = render(stage, out, tag, server=server)
+            self.assertEqual(both.count(f"/{tag}/{other})"), 2)
+            self.assertEqual(both.count(f"/{tag}/translation-server.sha256)"), 2)
+            self.assertLess(both.index(program["setupFull"]["url"]), both.index(other))
+            self.assertEqual(both.replace(both[both.index("## Quillbinder Translation Server"):both.rindex("---\n")], ""), body)
+            sums.write_text("0" * 64 + "  " + other)
+            with self.assertRaisesRegex(ValueError, "server"):
+                render(stage, out, tag, server=server)
             for wrong_tag in (tag + "-wrong", "../bad"):
                 with self.assertRaises(ValueError):
                     render(stage, out, wrong_tag)

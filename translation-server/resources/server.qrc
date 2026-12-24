@@ -1,0 +1,12 @@
+<RCC>
+  <qresource prefix="/server">
+    <file>quillbinder-translation-server.svg</file>
+    <file alias="translations/server_de.qm">../translations/server_de.qm</file>
+    <file alias="translations/tp_de.qm">../../addons/translation-proofreading/source/translations/tp_de.qm</file>
+    <file alias="translations/qt_de.qm">../../translations/qt_de.qm</file>
+  </qresource>
+  <!-- the models: the catalog of the Translation Helper, so that the server offers the very files the helper knows -->
+  <qresource prefix="/translation-proofreading">
+    <file alias="catalog.json">../../addons/translation-proofreading/source/resources/catalog.json</file>
+  </qresource>
+</RCC>

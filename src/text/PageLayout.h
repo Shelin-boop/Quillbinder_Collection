@@ -24,6 +24,9 @@ bool matches(const QTextDocument *doc, const PageMetrics &m);
 // The metrics the document was laid out with (valid while isPaged()).
 PageMetrics metrics(const QTextDocument *doc);
 int pageCount(const QTextDocument *doc);
+// 0.110.0: true in the middle of an edit of several steps, before it is reported (contentsChange): not the moment to mark a part of
+// the text for a new layout, that would swallow the report
+bool inEdit(const QTextDocument *doc);
 // Bottom edge of the last line in layout coordinates.
 int textBottom(const QTextDocument *doc);
 

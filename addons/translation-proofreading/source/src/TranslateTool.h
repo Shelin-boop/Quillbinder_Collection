@@ -75,9 +75,29 @@ public:
     // The language of the program (QB_LANGUAGE, else its setting "app/language", else the system's): the language of the
     // add-on's own texts; English when it has no translation.
     QString language() const { return m_language; }
-    // 2.0: one model is in use at a time: Qwen3 1.7B (the default) or Qwen3 4B, as File > Options > Translation Helper says; the
-    // other one when only that is downloaded; empty: none is downloaded
+    // 2.1: the model for a writer who chose none: Hy-MT3 7B, which gets the meaning right most often; Qwen3 1.7B on a computer
+    // that has no room for it beside the system and the other programs, and in a program without the AI engine
+    QString standardModel() const;
+    // the model chosen in File > Options > Translation Helper (none: the standard one), downloaded or not
+    QString chosenModel() const;
+    // 2.0: one model is in use at a time: the chosen one; another one that is downloaded while the chosen one cannot be used (its
+    // files or the AI engine are missing: missingForChosen says so); empty: none is downloaded
     QString helperModel() const;
+    QString missingForChosen() const;
+    // 2.1: the model that proofreads: the helper's own, or, when that one only translates (Hy-MT3), Qwen3 4B or 1.7B, whichever is
+    // downloaded (the better one first); empty: none
+    QString proofreadingModel() const;
+    // 2.1: the program's AI engine is installed with the part a .gguf model needs (looked up in its folder, nothing is loaded)
+    bool languageEngineInstalled() const;
+    // 2.1: the writer's own translation server (tool interface 1.7): the one this device is paired with (its name, its model; empty:
+    // none, or a program without it), and whether the translations are made there (the writer's switch, and a server is there).
+    // Proofreading and the lists of a word stay on this computer.
+    bool hostHasServer() const { return m_host && m_host->apiVersion() >= 170; }
+    QJsonObject server() const { return hostHasServer() ? m_host->translationServer() : QJsonObject(); }
+    bool serverOn() const { return hostHasServer() && setting(QStringLiteral("server"), false).toBool() && !server().isEmpty(); }
+    void setServerOn(bool on);
+    ModelFiles serverModel() const;
+    QString serverTitle() const;    // "Hy-MT3 7B (Tencent) on Tower"
     // the downloaded dictionaries, by language ("de" ...; English has none: WordNet is built in)
     QHash<QString, QString> dictionaries() const;
     QString dictionaryFile(const QString &lang) const;   // or empty when it is not downloaded
@@ -133,13 +153,16 @@ signals:
     // 1.4: a loaded model was freed after the waiting time: the text and how long the program should show it (ms)
     void modelsUnloaded(const QString &message, int milliseconds);
 
+private slots:
+    void showServerState();
+
 private:
     void installTranslations();
     EngineInterface *wrapped();
 
     qb::tools::ToolHost *m_host = nullptr;
     ModelStore m_store;
-    EngineInterface *m_engine = nullptr;           // the engine itself
+    EngineInterface *m_engine = nullptr;           // the engine itself (2.1: EngineChoice over both engines)
     RegisteredEngine *m_registered = nullptr;      // 1.6: with a 1.3 host, what engine() gives: it reports to the registry
     QString m_engineError;
     QTimer m_unloadTimer;

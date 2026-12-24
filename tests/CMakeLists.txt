@@ -776,9 +776,43 @@ target_link_libraries(qb_v1000a_tests PRIVATE qbui Qt6::Test)
 # the other windows; qb_v1000b_tests.exe <shots>)
 add_executable(qb_v1000b_tests v1000b_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1000b_tests PRIVATE qbui Qt6::Test)
-
+# 0.110.0: long texts and large Combined Texts: the spelling marks as Qt's highlighter would set them, the text untouched, one layout
+# for a pass (qb_v1100a_tests.exe <shots>)
+add_executable(qb_v1100a_tests v1100a_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v1100a_tests PRIVATE qbui Qt6::Test)
+# 0.110.0: the writer's own translation server: Quillbinder's side of it over the loopback interface, with a stand-in for the model. The
+# server is a program of its own (translation-server/), with checks of its own; its core is the counterpart here
+# (qb_v1100t_tests.exe <shots>)
+set(QBTS_SRC ${CMAKE_SOURCE_DIR}/translation-server/src)
+add_executable(qb_v1100t_tests v1100t_tests.cpp ${QBTS_SRC}/ServerCore.cpp ${QBTS_SRC}/ServerCore.h ${QBTS_SRC}/Worker.h
+  ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_include_directories(qb_v1100t_tests PRIVATE ${QBTS_SRC})
+target_link_libraries(qb_v1100t_tests PRIVATE qbui)
 add_executable(qb_v0108b_tests v0108b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0108b_tests PRIVATE qbui Qt6::Test)
+# The Translation Helper's additional model Hy-MT3 7B (add-on 2.1): the add-on's own sources with stand-ins for its host and its two
+# engines (xvfb-run -a ./qb_translator_tests /tmp/shots); the add-on itself is built by its stage script, not here
+set(QB_TP ${CMAKE_SOURCE_DIR}/addons/translation-proofreading/source)
+add_executable(qb_translator_tests translator_tests.cpp ${QB_TP}/tests/FakeHost.h ${QB_TP}/tests/LockingEngine.h
+  ${QB_TP}/src/TranslateTool.cpp ${QB_TP}/src/Panel.cpp ${QB_TP}/src/OptionsPage.cpp ${QB_TP}/src/ModelStore.cpp ${QB_TP}/src/Logic.cpp
+  ${QB_TP}/src/Dictionary.cpp ${QB_TP}/src/Languages.cpp ${QB_TP}/src/Jobs.cpp ${QB_TP}/src/Work.cpp ${QB_TP}/src/LanguageEngine.cpp
+  ${QB_TP}/resources/translation-proofreading.qrc)
+target_include_directories(qb_translator_tests PRIVATE ${QB_TP}/src ${QB_TP}/tests ${QB_TP}/third_party/quillbinder)
+target_link_libraries(qb_translator_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Test ${CMAKE_DL_LIBS})
+target_compile_definitions(qb_translator_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}"
+  TP_VERSION="test" TP_TEST_SWITCHES)
+add_dependencies(qb_translator_tests qb-fake-qbai)
+# 0.110.0: the zoom of the inspector, every tab of it, with the Translation Helper's panel from the add-on's sources (the writer's report of
+# 2026-12-24) (qb_v1100z_tests.exe <shots>)
+add_executable(qb_v1100z_tests v1100z_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc
+  ${QB_TP}/tests/FakeHost.h
+  ${QB_TP}/src/TranslateTool.cpp ${QB_TP}/src/Panel.cpp ${QB_TP}/src/OptionsPage.cpp ${QB_TP}/src/ModelStore.cpp ${QB_TP}/src/Logic.cpp
+  ${QB_TP}/src/Dictionary.cpp ${QB_TP}/src/Languages.cpp ${QB_TP}/src/Jobs.cpp ${QB_TP}/src/Work.cpp ${QB_TP}/src/LanguageEngine.cpp
+  ${QB_TP}/resources/translation-proofreading.qrc)
+# (the program's own ToolApi.h and QbAi.h, not the add-on's copies of them: the main window's headers include the same files)
+target_include_directories(qb_v1100z_tests PRIVATE ${QB_TP}/src ${QB_TP}/tests ${CMAKE_SOURCE_DIR}/src/tools)
+target_link_libraries(qb_v1100z_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v1100z_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" TP_VERSION="test" TP_TEST_SWITCHES)
 # 0.106.2 (rc8): the quick search's keys (259), Place This Toolbar's line (261), the Co-Op color button (262), the name plate (263), the
 # free colors (264), the window as left (265), the binder with a toolbar at its side (266), the system's formats (267), the third toolbar
 # row (268), a join's follow (270), the server check (280) (xvfb-run -a ./qb_v0106b_tests /tmp/shots)

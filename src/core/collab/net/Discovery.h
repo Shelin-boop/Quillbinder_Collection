@@ -33,6 +33,9 @@ public:
     ~Discovery() override;
     static Discovery *createUdp(const mdns::UdpOptions &options = mdns::UdpOptions(), QObject *parent = nullptr);
 
+    // 0.110.0: what is looked for and announced (mdns::serviceName() unless this says otherwise). Before start().
+    void setService(const QString &service) { m_service = service; }
+
     // Opens the transport, takes the multicast lock (Android) and starts looking: a query now, then after 1, 2, 4 ...
     // up to 60 seconds. False (error) when no interface can do multicast; the manual address still works then.
     bool start(QString *error = nullptr);
@@ -100,6 +103,7 @@ private:
     qint64 now() const;
 
     mdns::Transport *m_t = nullptr;
+    QString m_service = mdns::serviceName();
     bool m_running = false;
     bool m_published = false;
     bool m_acceptLoopback = false;

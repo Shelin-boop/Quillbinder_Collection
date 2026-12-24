@@ -1,8 +1,11 @@
 #pragma once
+#include <QObject>
+#include <QPointer>
 #include <QSet>
 #include <QStringList>
-#include <QSyntaxHighlighter>
+#include <QTextLayout>
 
+class QTextBlock;
 class QTextDocument;
 
 namespace qb {
@@ -75,15 +78,32 @@ private:
     QString personalFile() const;
 };
 
-class SpellHighlighter : public QSyntaxHighlighter
+// What a text shows beyond its stored formats: the marks of the spell check, zoomed font sizes, link colors that fit the paper.
+// It goes into the layout of each paragraph, never into the text, its undo steps or its "modified" flag.
+// 0.110.0: a class of its own in place of Qt's QSyntaxHighlighter, whose pass over a document lays the text out again after every
+// single paragraph (a text of 4,000 paragraphs took seconds to open, to zoom and to take a word into the dictionary). Here a
+// pass sets the formats of all paragraphs first and lays the text out once, and only from the first changed paragraph to the last.
+class SpellHighlighter : public QObject
 {
     Q_OBJECT
 public:
     explicit SpellHighlighter(QTextDocument *doc);
+    // the whole document, at once; in the middle of an edit, after it
+    void pass();
+    // what is shown beyond the stored formats of this paragraph
+    static QList<QTextLayout::FormatRange> formatsOf(const QTextBlock &block);
 
 protected:
-    void highlightBlock(const QString &text) override;
     bool eventFilter(QObject *o, QEvent *e) override;
+
+private:
+    void changed(int from, int removed, int added);
+    bool refresh(const QTextBlock &block); // true: its formats are others than before
+    void queuePass();
+    QPointer<QTextDocument> m_doc;
+    bool m_queued = false;    // a pass is on its way
+    bool m_afterEdit = false; // ... as soon as the edit that runs has ended
+    bool m_inPass = false;
 };
 
 } // namespace qb

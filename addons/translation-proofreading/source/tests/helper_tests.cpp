@@ -6,6 +6,8 @@
 // Screenshots go into TP_SHOTS (default: build/screenshots).
 #include "Dictionary.h"
 #include "FakeHost.h"
+#include "LanguageEngine.h"
+#include "QbAi.h"
 #include "LockingEngine.h"
 #include "OptionsPage.h"
 #include "Panel.h"
@@ -77,16 +79,52 @@ QByteArray compressed(const QByteArray &d)
 const QList<QPair<QString, QString>> kSentences = {
     {"en", "The old man walked slowly down the road, and nobody saw him go."},
     {"de", "Der alte Mann ging langsam die Straße hinunter, und niemand sah ihn gehen."},
-    {"es", "El viejo caminaba despacio por la calle y nadie lo vio marcharse."},
-    {"fr", "Le vieil homme descendait lentement la rue, et personne ne le vit partir."},
-    {"pt", "O velho caminhava devagar pela rua e ninguém o viu partir."},
-    {"it", "Il vecchio camminava lentamente per la strada e nessuno lo vide andare via."},
-    {"ru", "Старик медленно шёл по дороге, и никто не видел, как он ушёл."},
-    {"id", "Pria tua itu berjalan perlahan di jalan, dan tidak ada yang melihatnya pergi."},
-    {"tr", "Yaşlı adam yolda yavaşça yürüdü ve kimse gittiğini görmedi."},
-    {"pl", "Starzec szedł powoli drogą i nikt nie widział, jak odszedł."},
-    {"nl", "De oude man liep langzaam over de weg en niemand zag hem gaan."},
 };
+
+// the writer's own translation server as the program gives it: a table of the AI engine's kind
+struct ServerState {
+    QStringList asked;
+    QString fail;               // the reason every question comes back with
+    std::atomic_bool hang{false};
+    int loads = 0;
+    ServerState() = default;
+    ServerState &operator=(const ServerState &o)
+    {
+        asked = o.asked, fail = o.fail, loads = o.loads, hang = o.hang.load();
+        return *this;
+    }
+} g_server;
+QByteArray g_serverError;
+
+const qbai_api *serverTable()
+{
+    static const qbai_api api = [] {
+        qbai_api a{};
+        a.version = 4;
+        a.size = int(sizeof a);
+        a.last_error = [] { return g_serverError.constData(); };
+        a.engine_version = [] { return "stand-in"; };
+        a.set_threads = [](int) {};
+        a.load = [](const qbai_load_params *) { ++g_server.loads; return reinterpret_cast<qbai_model *>(&g_server); };
+        a.unload = [](qbai_model *) {};
+        a.answer = [](qbai_model *, const qbai_answer_params *p) {
+            const QString text = QString::fromUtf8(p->text);
+            g_server.asked << text;
+            while (g_server.hang) {
+                if (p->cancel(p->user))
+                    return int(QBAI_CANCELLED);
+                QThread::msleep(20);
+            }
+            g_serverError = g_server.fail.toUtf8();
+            if (!g_server.fail.isEmpty())
+                return int(QBAI_ERROR);
+            p->answer(0, text.contains(QLatin1String("Das Haus ist alt")) ? "The house is old." : "?", p->user);
+            return int(QBAI_OK);
+        };
+        return a;
+    }();
+    return &api;
+}
 
 } // namespace
 
@@ -389,19 +427,16 @@ private slots:
 
     // ------------------------------------------------------------------ languages
 
-    void detectsTheElevenLanguages()
+    void detectsTheLanguages()
     {
         for (const auto &s : kSentences)
             QCOMPARE(detectLanguageOf(s.second), s.first);
         // a word on its own: letters decide where they can, else the word list and the dictionaries
         QCOMPARE(detectLanguageOf(QStringLiteral("Straße")), QStringLiteral("de"));
-        QCOMPARE(detectLanguageOf(QStringLiteral("niño")), QStringLiteral("es"));
-        QCOMPARE(detectLanguageOf(QStringLiteral("łódź")), QStringLiteral("pl"));
-        QCOMPARE(detectLanguageOf(QStringLiteral("мир")), QStringLiteral("ru"));
         install(QStringLiteral("wiktionary-de"));
         QCOMPARE(resolveLanguage(QStringLiteral("auto"), QStringLiteral("house"), m_tool->dictionaries()), QStringLiteral("en"));
         QCOMPARE(resolveLanguage(QStringLiteral("auto"), QStringLiteral("Heim"), m_tool->dictionaries()), QStringLiteral("de"));
-        QCOMPARE(resolveLanguage(QStringLiteral("fr"), QStringLiteral("Heim"), m_tool->dictionaries()), QStringLiteral("fr"));
+        QCOMPARE(resolveLanguage(QStringLiteral("en"), QStringLiteral("Heim"), m_tool->dictionaries()), QStringLiteral("en"));
     }
 
     void promptsForEveryPair()
@@ -493,42 +528,25 @@ private slots:
         shot(p.get(), QStringLiteral("helper-window"));
     }
 
-    void ctrlWheelZoomsThePaneUnderThePointer()
+    void everythingTakesTheFontOfThePanel()
+    {
+        // (the program zooms the inspector's tab and the helper's window by their font, tests/v1100z_tests.cpp there)
+        std::unique_ptr<Panel> p(inspector());
+        p->setFont(QFont(QStringLiteral("DejaVu Sans"), 7));
+        const QList<QWidget *> parts{p->input(), p->output(), p->explanation(), p->inLanguageBox(), p->contextBox(), p->backButton(),
+                                     p->findChild<QWidget *>(QStringLiteral("tpStatus")), p->findChild<QWidget *>(QStringLiteral("tpServerText")),
+                                     p->findChild<QWidget *>(QStringLiteral("tpServerOff"))};
+        for (QWidget *w : parts)
+            QCOMPARE(w->font().pointSize(), 7);
+    }
+
+    void thePlainWheelOverADropDownScrollsThePane()
     {
         std::unique_ptr<Panel> p(inspector());
-        auto wheel = [&](QWidget *w, int dy, Qt::KeyboardModifiers mods) {
-            QWheelEvent e(QPointF(5, 5), w->mapToGlobal(QPointF(5, 5)), QPoint(), QPoint(0, dy), Qt::NoButton, mods, Qt::NoScrollPhase,
-                          false);
-            QApplication::sendEvent(w, &e);
-        };
-        const int in0 = p->input()->font().pointSize(), out0 = p->output()->font().pointSize(),
-                  ex0 = p->explanation()->font().pointSize(), set0 = p->pane(Panel::Pane::Settings)->findChild<QWidget *>(QStringLiteral("tpSettingsBody"))->font().pointSize();
-        // the plain wheel zooms nothing
-        wheel(p->input()->viewport(), 120, Qt::NoModifier);
-        QCOMPARE(p->input()->font().pointSize(), in0);
-        // Ctrl+wheel: the input alone
-        wheel(p->input()->viewport(), 120, Qt::ControlModifier);
-        wheel(p->input()->viewport(), 120, Qt::ControlModifier);
-        QCOMPARE(p->input()->font().pointSize(), in0 + 2);
-        QCOMPARE(p->output()->font().pointSize(), out0);
-        QCOMPARE(p->explanation()->font().pointSize(), ex0);
-        QCOMPARE(p->zoomSteps(Panel::Pane::Input), 2);
-        // the output, the explanation and the settings pane each on their own
-        wheel(p->output()->viewport(), -120, Qt::ControlModifier);
-        QCOMPARE(p->output()->font().pointSize(), out0 - 1);
-        QCOMPARE(p->input()->font().pointSize(), in0 + 2);
-        wheel(p->explanation()->viewport(), 120, Qt::ControlModifier);
-        QCOMPARE(p->explanation()->font().pointSize(), ex0 + 1);
-        wheel(p->inLanguageBox(), 120, Qt::ControlModifier);   // over a control of the settings pane
-        QCOMPARE(p->pane(Panel::Pane::Settings)->findChild<QWidget *>(QStringLiteral("tpSettingsBody"))->font().pointSize(), set0 + 1);
-        QCOMPARE(p->input()->font().pointSize(), in0 + 2);
-        // a zoomed pane stays zoomed in the next panel
-        std::unique_ptr<Panel> q(inspector());
-        QCOMPARE(q->zoomSteps(Panel::Pane::Input), 2);
-        QCOMPARE(q->input()->font().pointSize(), in0 + 2);
-        // the plain wheel over a drop-down does not change it (it scrolls the pane)
         const int before = p->taskBox()->currentIndex();
-        wheel(p->taskBox(), -120, Qt::NoModifier);
+        QWheelEvent e(QPointF(5, 5), p->taskBox()->mapToGlobal(QPointF(5, 5)), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier,
+                      Qt::NoScrollPhase, false);
+        QApplication::sendEvent(p->taskBox(), &e);
         QCOMPARE(p->taskBox()->currentIndex(), before);
     }
 
@@ -538,10 +556,10 @@ private slots:
     {
         std::unique_ptr<Panel> p(inspector());
         // drop-downs
-        QCOMPARE(p->inLanguageBox()->count(), 12);   // Automatic and the eleven
+        QCOMPARE(p->inLanguageBox()->count(), 3);   // Automatic, English and German
         QCOMPARE(p->inLanguageBox()->itemData(0).toString(), QStringLiteral("auto"));
         QCOMPARE(p->inLanguageBox()->currentData().toString(), QStringLiteral("auto"));
-        QCOMPARE(p->outLanguageBox()->count(), 11);
+        QCOMPARE(p->outLanguageBox()->count(), 2);
         QStringList style, tone, task;
         for (int i = 0; i < p->styleBox()->count(); ++i)
             style << p->styleBox()->itemText(i);
@@ -589,20 +607,20 @@ private slots:
     void settingsAreKeptAndShownInTheOtherPanel()
     {
         std::unique_ptr<Panel> p(inspector()), q(inspector());
-        p->chooseInLanguage(QStringLiteral("fr"));
-        p->chooseOutLanguage(QStringLiteral("it"));
+        p->chooseInLanguage(QStringLiteral("en"));
+        p->chooseOutLanguage(QStringLiteral("de"));
         p->chooseStyle(QStringLiteral("meaning"));
         p->chooseTone(QStringLiteral("informal"));
         p->chooseTask(QStringLiteral("translate"));
-        QCOMPARE(m_host->settings.value(QStringLiteral("translation-proofreading/inLang")).toString(), QStringLiteral("fr"));
-        QCOMPARE(m_host->settings.value(QStringLiteral("translation-proofreading/outLang")).toString(), QStringLiteral("it"));
-        QCOMPARE(q->inLanguageBox()->currentData().toString(), QStringLiteral("fr"));
-        QCOMPARE(q->outLanguageBox()->currentData().toString(), QStringLiteral("it"));
+        QCOMPARE(m_host->settings.value(QStringLiteral("translation-proofreading/inLang")).toString(), QStringLiteral("en"));
+        QCOMPARE(m_host->settings.value(QStringLiteral("translation-proofreading/outLang")).toString(), QStringLiteral("de"));
+        QCOMPARE(q->inLanguageBox()->currentData().toString(), QStringLiteral("en"));
+        QCOMPARE(q->outLanguageBox()->currentData().toString(), QStringLiteral("de"));
         QCOMPARE(q->styleBox()->currentData().toString(), QStringLiteral("meaning"));
         QCOMPARE(q->toneBox()->currentData().toString(), QStringLiteral("informal"));
         QCOMPARE(q->taskBox()->currentData().toString(), QStringLiteral("translate"));
         std::unique_ptr<Panel> r(inspector());
-        QCOMPARE(r->outLanguageBox()->currentData().toString(), QStringLiteral("it"));
+        QCOMPARE(r->outLanguageBox()->currentData().toString(), QStringLiteral("de"));
     }
 
     // ------------------------------------------------------------------ the work
@@ -703,15 +721,16 @@ private slots:
         QVERIFY2(out(*p).contains(QChar(0x201e)) && out(*p).contains(QChar(0x201c)), qPrintable(out(*p)));   // „ ... “
     }
 
-    void nothingIsCarriedOver()
+    void aSentenceThatDidNotChangeIsNotWorkedOnAgain()
     {
         std::unique_ptr<Panel> p(inspector());
         run(*p, QStringLiteral("Their was no answer."));
         QCOMPARE(m_engine.runs.load(), 1);
         run(*p, QStringLiteral("He didnt look back."));
-        run(*p, QStringLiteral("Their was no answer."));   // the same sentence again: the model is asked again (no store of results)
-        QCOMPARE(m_engine.runs.load(), 3);
-        QCOMPARE(m_engine.calls().last().texts, QStringList{QStringLiteral("Their was no answer.")});
+        run(*p, QStringLiteral("Their was no answer."));   // the same sentence again: what the model wrote for it is kept (item 200)
+        QCOMPARE(m_engine.runs.load(), 2);
+        QCOMPARE(m_engine.calls().last().texts, QStringList{QStringLiteral("He didnt look back.")});
+        QCOMPARE(out(*p), QStringLiteral("There was no answer."));
         QVERIFY(!p->findChild<QPushButton *>(QStringLiteral("tpReset")));
     }
 
@@ -927,9 +946,12 @@ private slots:
         QVERIFY(out(*p).contains(QStringLiteral("Noun")));
         QVERIFY(lastSystem().contains(QStringLiteral("single words from German into American English")));
         // a language whose dictionary is not downloaded says so
-        p->chooseInLanguage(QStringLiteral("es"));
-        p->chooseOutLanguage(QStringLiteral("fr"));
-        run(*p, QStringLiteral("casa"));
+        uninstall(QStringLiteral("wiktionary-de"));
+        p->reloadSettings();
+        p->chooseInLanguage(QStringLiteral("de"));
+        p->chooseOutLanguage(QStringLiteral("de"));
+        QTRY_VERIFY(!p->isBusy());
+        run(*p, QStringLiteral("Heim"));
         QVERIFY2(out(*p).contains(QStringLiteral("dictionary is not downloaded")), qPrintable(out(*p)));
     }
 
@@ -1360,7 +1382,7 @@ private slots:
 
     // ------------------------------------------------------------------ options, catalog, update
 
-    void theCatalogHasOnlyQwenAndTheDictionaries()
+    void theCatalogHasTheFourModelsAndTheDictionaries()
     {
         QFile f(QStringLiteral(TP_SOURCE_DIR "/resources/catalog.json"));
         QVERIFY(f.open(QIODevice::ReadOnly));
@@ -1370,12 +1392,14 @@ private slots:
             ids << v.toObject().value(QStringLiteral("id")).toString();
         QVERIFY(ids.contains(QStringLiteral("qwen3-1.7b")));
         QVERIFY(ids.contains(QStringLiteral("qwen3-4b")));
+        QVERIFY(ids.contains(QStringLiteral("hy-mt3-7b")));   // (2.1; its checks: the suite translator of the program)
+        QVERIFY(ids.contains(QStringLiteral("hy-mt3-7b-small")));
         for (const Language &l : languages())
             if (l.code != QLatin1String("en"))
                 QVERIFY2(ids.contains(QStringLiteral("wiktionary-") + l.code), qPrintable(l.code));
         for (const QString &id : ids)
             QVERIFY2(!id.startsWith(QLatin1String("opus-mt")) && !id.startsWith(QLatin1String("coedit")), qPrintable(id));
-        QCOMPARE(ids.size(), 12);
+        QCOMPARE(ids.size(), 4 + int(languages().size()) - 1);
     }
 
     void theOptionsPageHasTheModelsDictionariesRulesAndSpeed()
@@ -1409,6 +1433,116 @@ private slots:
         shot(w, QStringLiteral("helper-options"));
     }
 
+    // 2.1: the writer's own translation server (tool interface 1.7): it translates, this computer proofreads; without it nothing changes
+    void theWritersOwnServerTranslates()
+    {
+        QTemporaryDir data;
+        FakeHost host(QString(), data.path());
+        host.version = 160;   // a program without it
+        g_server = ServerState();
+        host.serverTable = serverTable();
+        TranslateTool tool;
+        tool.setHost(&host);
+        host.settings.insert(QStringLiteral("translation-proofreading/typingPause"), 100);
+        host.settings.insert(QStringLiteral("translation-proofreading/server"), true);
+        QVERIFY(!tool.hostHasServer() && !tool.serverOn());
+        {
+            QWidget parent;
+            OptionsPage page(&tool, &parent);
+            QVERIFY(!page.widget()->findChild<QWidget *>(QStringLiteral("tpServerBox")));
+        }
+        host.version = 170;
+        QVERIFY(tool.hostHasServer() && !tool.serverOn());   // (switched on, but none is paired)
+        host.settings.remove(QStringLiteral("translation-proofreading/server"));
+        connect(&host.events_, SIGNAL(translationServerChanged()), &tool, SLOT(showServerState()));   // (setHost does it for a 1.7 program)
+        const QJsonObject tower{{"name", "Tower"}, {"host", "192.168.1.20"}, {"model", "Hy-MT3 7B (Tencent)"}, {"prompt", "hy-mt"}};
+        tool.setEngineForTest(new EngineChoice(&m_engine, new LanguageEngine([](QString *) { return nullptr; }),
+                                               new LanguageEngine([&host](QString *) { return host.translationServerEngine(4); })));
+        // the options: nothing to switch on before a server is paired; Set Up opens the program's window
+        {
+            QWidget parent;
+            OptionsPage page(&tool, &parent);
+            auto *use = page.widget()->findChild<QCheckBox *>(QStringLiteral("tpUseServer"));
+            auto *info = page.widget()->findChild<QLabel *>(QStringLiteral("tpServerInfo"));
+            QVERIFY(use && info && !use->isEnabled() && !use->isChecked());
+            QCOMPARE(info->text(), QStringLiteral("No server is set up."));
+            page.widget()->findChild<QPushButton *>(QStringLiteral("tpServerSetUp"))->click();   // (closed without a pairing)
+            QVERIFY(host.serverWindows == 1 && !use->isEnabled() && !use->isChecked());
+            host.serverAfterWindow = tower;
+            page.widget()->findChild<QPushButton *>(QStringLiteral("tpServerSetUp"))->click();
+            QVERIFY(host.serverWindows == 2 && use->isEnabled() && use->isChecked());
+            QCOMPARE(info->text(), QStringLiteral("Hy-MT3 7B (Tencent) on Tower"));
+            QVERIFY(!tool.serverOn());   // (not before OK)
+            page.widget()->resize(620, page.widget()->sizeHint().height());
+            shot(page.widget(), QStringLiteral("helper-options-server"));
+            page.apply();
+            QVERIFY(tool.serverOn());
+        }
+        // no model on this computer at all: the server translates while the writer types, and the strip says where
+        std::unique_ptr<Panel> p(qobject_cast<Panel *>(tool.createInspectorTab(TranslateTool::kTab, nullptr)));
+        p->resize(460, 1000);
+        p->show();
+        auto *strip = p->findChild<QFrame *>(QStringLiteral("tpServer"));
+        auto *notice = p->findChild<QWidget *>(QStringLiteral("tpNotice"));
+        QVERIFY(strip && strip->isVisible() && !notice->isVisible());
+        QCOMPARE(p->findChild<QLabel *>(QStringLiteral("tpServerText"))->text(), QStringLiteral("Translated on Tower, your own server"));
+        const int before = m_engine.loads;
+        p->input()->setPlainText(QStringLiteral("Das Haus ist alt."));
+        QTRY_VERIFY_WITH_TIMEOUT(p->hasResult() && !p->isBusy(), 10000);
+        QCOMPARE(out(*p), QStringLiteral("The house is old."));
+        QVERIFY2(g_server.asked.value(0).startsWith(QLatin1String("Translate the following")) || g_server.asked.value(0).contains(QLatin1String("Das Haus ist alt.")),
+                 qPrintable(g_server.asked.value(0)));
+        QVERIFY(g_server.loads == 1 && m_engine.loads == before && host.requests.isEmpty());   // (the program's list of models has nothing of it)
+        shot(p.get(), QStringLiteral("helper-server"));
+        // other words come from it too
+        QVERIFY(m_engine.runs == 0);
+        // the server is gone: the writer reads why, nothing hangs, and Turn Off translates here again
+        g_server.fail = QStringLiteral("The translation server Tower cannot be reached.");
+        p->setInput(QStringLiteral("Das Haus ist alt und leer."));
+        p->runNow();
+        QTRY_VERIFY_WITH_TIMEOUT(!p->isBusy(), 10000);
+        QVERIFY2(p->status().contains(g_server.fail), qPrintable(p->status()));
+        install(QStringLiteral("qwen3-1.7b"), &tool);
+        strip->findChild<QPushButton *>(QStringLiteral("tpServerOff"))->click();
+        QVERIFY(!tool.serverOn() && !strip->isVisible());
+        QTRY_VERIFY_WITH_TIMEOUT(!p->isBusy() && m_engine.loaded(QStringLiteral("main")) == QLatin1String("qwen3-1.7b"), 10000);
+        QVERIFY(host.registry.contains(QStringLiteral("translation-proofreading:qwen3-1.7b")));
+        // on again: a text that is proofread stays with this computer's model, which translates nothing
+        // (switching translates again what stands in the box: it is emptied first)
+        p->setInput(QString());
+        QTRY_VERIFY_WITH_TIMEOUT(!p->isBusy(), 10000);
+        g_server.fail.clear();
+        g_server.asked.clear();
+        tool.setServerOn(true);
+        QVERIFY(strip->isVisible());
+        p->setInput(QStringLiteral("Their was no answer."));
+        p->runNow();
+        QTRY_VERIFY_WITH_TIMEOUT(!p->isBusy() && out(*p) == QLatin1String("There was no answer."), 10000);
+        QVERIFY2(g_server.asked.isEmpty(), qPrintable(g_server.asked.join(QLatin1Char(10))));
+        p->setInput(QStringLiteral("Das Haus ist alt."));
+        p->runNow();
+        QTRY_VERIFY_WITH_TIMEOUT(!p->isBusy() && out(*p) == QLatin1String("The house is old."), 10000);
+        QVERIFY(g_server.asked.size() == 1 && host.registry.isEmpty() && m_engine.loaded(QStringLiteral("main")).isEmpty());
+        // Stop ends the wait for the server at once
+        g_server.hang = true;
+        p->setInput(QStringLiteral("Das Haus ist alt und dunkel."));
+        p->runNow();
+        QTRY_VERIFY_WITH_TIMEOUT(g_server.asked.size() == 2, 5000);
+        QElapsedTimer t;
+        t.start();
+        p->stop();
+        QTRY_VERIFY_WITH_TIMEOUT(!p->isBusy(), 3000);
+        QVERIFY(tool.jobs()->waitIdle(3000));
+        QVERIFY(t.elapsed() < 3000);
+        g_server.hang = false;
+        // the server is forgotten in the program's window: this computer translates
+        host.server = QJsonObject();
+        emit host.events_.translationServerChanged();
+        QVERIFY(!tool.serverOn() && !strip->isVisible());
+        tool.jobs()->shutdown(3000);
+        p.reset();
+    }
+
     void theUpdateFrom16MovesTheSettingsAndOffersTheOldModelsForRemoval()
     {
         QTemporaryDir data;
@@ -1438,11 +1572,11 @@ private slots:
         TranslateTool tool;
         tool.setHost(&host);
         QVERIFY(tool.migrated());
-        QCOMPARE(tool.setting(QStringLiteral("model")).toString(), QStringLiteral("qwen3-4b"));
+        QCOMPARE(tool.setting(QStringLiteral("model")).toString(), QStringLiteral("qwen3-4b"));   // the writer's choice stays
         // (TRANSLATION-13) the language lists of 1.6 are not carried over: a fixed input language would turn Automatic off
         QVERIFY(!tool.setting(QStringLiteral("inLang")).isValid());
         QVERIFY(!tool.setting(QStringLiteral("outLang")).isValid());
-        QCOMPARE(tool.setting(QStringLiteral("settingsVersion")).toInt(), 2);
+        QCOMPARE(tool.setting(QStringLiteral("settingsVersion")).toInt(), 3);
         QVERIFY(!tool.rules().noEmDash);                                  // the rules keep their keys
         QCOMPARE(tool.rules().replacements.size(), 1);
         QCOMPARE(tool.unloadMinutes(), 30);

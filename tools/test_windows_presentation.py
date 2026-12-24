@@ -42,8 +42,8 @@ class Distribution(unittest.TestCase):
                     target = f"{help_folder}/{doc}"
                     self.assertIn(f"{base}/blob/windows/main/{target}", hrefs)
                     self.assertTrue(Path(target).is_file())
-                setup = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.2-windows-beta/Quillbinder-0.109.2-full-beta-windows-x64-setup.exe"
-                checksum = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.109.2-windows-beta/full-setup.sha256"
+                setup = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.110.0-windows-beta/Quillbinder-0.110.0-full-beta-windows-x64-setup.exe"
+                checksum = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.110.0-windows-beta/full-setup.sha256"
                 self.assertEqual([x for x in hrefs if "/download/" in x], [setup, checksum])
                 for href in hrefs:
                     if href in (setup, checksum):

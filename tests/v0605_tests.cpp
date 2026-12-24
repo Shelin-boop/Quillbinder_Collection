@@ -41,13 +41,17 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMenu>
+#include <QProcess>
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QTimer>
 #include <algorithm>
 #include <cstdio>
+
+#include <qt_windows.h>
 
 using namespace qb;
 
@@ -206,8 +210,25 @@ static MenuRun rightClick(TextEditor *e, int position, bool keepOpen = false)
     return r;
 }
 
+// The other program the writer switches to: a window of its own process that comes to the front (the test ends it)
+static int otherProgram(int &argc, char **argv)
+{
+    QApplication app(argc, argv);
+    QWidget w;
+    w.setWindowTitle(QStringLiteral("Another program"));
+    w.resize(400, 300);
+    w.show();
+    w.raise();
+    w.activateWindow();
+    SetForegroundWindow(reinterpret_cast<HWND>(w.winId()));
+    QTimer::singleShot(60000, &app, &QCoreApplication::quit);
+    return QApplication::exec();
+}
+
 int main(int argc, char **argv)
 {
+    if (argc > 1 && qstrcmp(argv[1], "--other-program") == 0)
+        return otherProgram(argc, argv);
     QTemporaryDir home;
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
@@ -436,10 +457,38 @@ int main(int argc, char **argv)
         w.activateWindow();
         (void)QTest::qWaitForWindowActive(&w, 2000);
         settle(300);
-        QApplication::setActiveWindow(nullptr); // as when another program takes over
-        settle(300);
-        check(readAll(index).contains("Cormorant") && !stale(),
-              QStringLiteral("switching to another program: the full save writes the search index"));
+        // (Windows 0.109.2: another program really takes over. QWidget::isActiveWindow() asks Windows for the window in front, so
+        // this one stays the active one after QApplication::setActiveWindow(nullptr) as long as it is really in front, and nothing
+        // was saved: the check failed in runs of this suite alone. The old way stays for a window that is not in front.)
+        const HWND mine = reinterpret_cast<HWND>(w.winId());
+        const bool inFront = GetForegroundWindow() == mine;
+        QString saveError;
+        const QMetaObject::Connection told = QObject::connect(p, &Project::saveFailed, &w, [&saveError](const QString &e) { saveError = e; });
+        QProcess other;
+        if (inFront) {
+            AllowSetForegroundWindow(ASFW_ANY);
+            other.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--other-program")});
+            other.waitForStarted(10000);
+            for (int i = 0; i < 100 && (GetForegroundWindow() == mine || w.isActiveWindow()); ++i)
+                settle(100);
+        } else {
+            QApplication::setActiveWindow(nullptr);
+        }
+        const bool left = !w.isActiveWindow();
+        for (int i = 0; i < 50 && stale(); ++i)
+            settle(100);
+        QObject::disconnect(told);
+        const bool written = readAll(index).contains("Cormorant");
+        const bool waits = stale();
+        QString what = QStringLiteral("switching to another program: the full save writes the search index");
+        if (!left || !written || waits) // (in the line itself: the run on GitHub shows only the lines of the failed checks)
+            what += QStringLiteral(" [the window was in front: %1, it was left: %2; word in the index: %3, index still waits: %4; error: %5]")
+                        .arg(inFront).arg(left).arg(written).arg(waits).arg(saveError);
+        check(left && written && !waits, what);
+        if (other.state() != QProcess::NotRunning) {
+            other.kill();
+            other.waitForFinished(10000);
+        }
         w.activateWindow();
         (void)QTest::qWaitForWindowActive(&w, 2000);
         settle(200);

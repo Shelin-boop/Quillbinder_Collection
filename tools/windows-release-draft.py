@@ -10,7 +10,29 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def draft(stage, feed_path, tag, repo="Shelin-boop/Quillbinder_Collection"):
+def server_part(folder, version, suffix, base):
+    """The part on Quillbinder Translation Server (Windows 0.110.0), a program of its own with a setup program and a checksum of its own."""
+    name = f"Quillbinder-Translation-Server-{version}{suffix}-windows-x64-setup.exe"
+    setup = folder / name
+    checksum = (folder / "translation-server.sha256").read_text(encoding="ascii").rstrip("\n")
+    digest = hashlib.sha256(setup.read_bytes()).hexdigest()
+    if checksum not in (digest + "  " + name, digest + " *" + name):
+        raise ValueError("The server's setup and translation-server.sha256 disagree")
+    size, sums = f"{setup.stat().st_size / 1048576:.2f} MiB", base + "translation-server.sha256"
+    return f"""## Quillbinder Translation Server
+
+*Optional, a program of its own, for a computer with a strong graphics card.* It translates for the Translation Helper on your weaker computers and tablets in the same network, always encrypted, and only for the devices you have allowed there. Install it on the strong computer; on this one you need Quillbinder alone.
+
+[Quillbinder Translation Server for Windows (.exe)]({base}{name}) · Windows 11 · 64-bit · {size} · [Checksum]({sums})
+
+*Optional, ein eigenes Programm, für einen Computer mit starker Grafikkarte.* Es übersetzt für die Übersetzungshilfe auf deinen schwächeren Computern und Tablets im selben Netz, immer verschlüsselt und nur für die Geräte, die du gekoppelt hast. Installiere es auf dem starken Computer; auf den anderen brauchst du nur Quillbinder.
+
+[Quillbinder Translation Server für Windows (.exe)]({base}{name}) · Windows 11 · 64 Bit · {size} · [Prüfsumme]({sums})
+
+"""
+
+
+def draft(stage, feed_path, tag, repo="Shelin-boop/Quillbinder_Collection", server=None):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", tag):
         raise ValueError("Expected one versioned GitHub tag")
     tools = runpy.run_path(str(ROOT / "tools/update-feed.py"))
@@ -50,7 +72,13 @@ def draft(stage, feed_path, tag, repo="Shelin-boop/Quillbinder_Collection"):
     for token, value in replacements.items():
         if body.count(token) != (2 if token in ("FULL_INSTALLER_URL", "INSTALLER_SIZE") else 1):
             raise ValueError("Unexpected template placeholder count for " + token)
-    return re.sub("|".join(replacements), lambda m: replacements[m.group()], body)
+    body = re.sub("|".join(replacements), lambda m: replacements[m.group()], body)
+    if server is None:
+        return body
+    text, line, foot = body.rpartition("\n---\n")
+    if not line:
+        raise ValueError("Expected the template's last line")
+    return text + "\n" + server_part(server, version, suffix, base) + line.lstrip("\n") + foot
 
 
 if __name__ == "__main__":
@@ -59,8 +87,9 @@ if __name__ == "__main__":
     parser.add_argument("feed", type=Path)
     parser.add_argument("tag")
     parser.add_argument("--repo", default="Shelin-boop/Quillbinder_Collection")
+    parser.add_argument("--server", type=Path, help="the folder with the translation server's setup and translation-server.sha256")
     args = parser.parse_args()
     try:
-        sys.stdout.buffer.write(draft(args.stage, args.feed, args.tag, args.repo).encode("utf-8"))
+        sys.stdout.buffer.write(draft(args.stage, args.feed, args.tag, args.repo, args.server).encode("utf-8"))
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))

@@ -21,6 +21,14 @@ tests/server/                               -
 tests/interop/                              steps
 tests/windows_distribution.py               steps
 
+# Quillbinder Translation Server: a program of its own, not in Quillbinder, tested and packed by windows-translation-server.yml; its core
+# is the counterpart of the suite v1100t
+translation-server/                         -
+translation-server/src/ServerCore.*         v1100t
+translation-server/src/Worker.h             v1100t
+packaging/windows/win-translation-server.sh -
+packaging/windows/quillbinder-translation-server-setup.iss -
+
 # what starts the tests, reads their results and decides on them
 packaging/windows/win-tests.sh              -
 packaging/windows/win-run-crashsafe.sh      -
@@ -56,6 +64,7 @@ tools/windows-wizard-check.py               -
 
 # the workflows that only test, and the release's own (no test before a release runs it: its own steps check what it builds)
 .github/workflows/windows-*.yml             steps
+.github/workflows/windows-translation-server.yml -
 .github/workflows/verify-linux-reference.yml steps
 .github/workflows/release-windows.yml       steps v0920
 
