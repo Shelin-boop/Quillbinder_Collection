@@ -1,0 +1,5 @@
+toolchain: rustc 1.97.0 (2d8144b78 2026-07-07)
+library: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.qbwan/x86_64/lib/libqbwan.so (13924 KiB)
+test relay: qbwan-testrelay 
+licenses: 164 license texts for 296 crates
+version: qbwan 1.0.0 (iroh 1.6.0, rustc 1.97.0)

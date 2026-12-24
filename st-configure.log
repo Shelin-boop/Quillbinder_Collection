@@ -1,0 +1,65 @@
+-- Android toolchain file within NDK detected: /usr/local/lib/android/sdk/ndk/30.0.16248370/build/cmake/android.toolchain.cmake
+-- Android toolchain file within NDK detected: /usr/local/lib/android/sdk/ndk/30.0.16248370/build/cmake/android.toolchain.cmake
+-- The C compiler identification is Clang 21.0.0
+-- The CXX compiler identification is Clang 21.0.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/clang - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Check if compiler accepts -pthread
+-- Check if compiler accepts -pthread - yes
+-- Found Threads: TRUE
+-- Performing Test HAVE_STDATOMIC
+-- Performing Test HAVE_STDATOMIC - Success
+-- Found WrapAtomic: TRUE
+-- Performing Test HAVE_EGL
+-- Performing Test HAVE_EGL - Success
+-- Found EGL: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include (found version "1.5")
+-- Performing Test HAVE_GLESv2
+-- Performing Test HAVE_GLESv2 - Success
+-- Found GLESv2: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include
+-- Found WrapVulkanHeaders: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include
+-- Found ZLIB: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/x86_64-linux-android/28/libz.so (found version "1.3.2.1")
+-- Encryption: RNP and Botan from /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.crypto/x86_64
+-- Live Sync: Botan TLS 1.3, X.509 and Argon2 are in the pack
+-- Performing Test HAS_FILE_PREFIX_ARG
+-- Performing Test HAS_FILE_PREFIX_ARG - Success
+-- Performing Test COMPILER_KNOWS_Os
+-- Performing Test COMPILER_KNOWS_Os - Success
+1877 files, 95 of the Android license list
+-- Speech Transcription: engine (recognition through the program's AI engine)
+-- AI engine: libqbai with /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.aiengine/x86_64 (ggml v1.1.1 bb877c0c51f38c52ee2d5e41d58e3d0c20f3fed4; whisper.cpp v1.9.6 96ec4d9823e9d0211944172da35f9f29134af990; llama.cpp b12808 ed2153e708de813c35559102aed43b3085179c27; qwentts.cpp 2edb35f87b709a070b2d5379f77e5c52a1daa585 threads-env; sonic b93885dcb70aae50c6f76b0fe4e0868f029a077e; vulkan ON; android x86_64)
+CMake Warning at plugins/media/CMakeLists.txt:22 (message):
+  FFmpeg headers not found (tools/get-ffmpeg.sh or libavformat-dev): the
+  media player cannot name formats it cannot decode
+
+
+-- Android: plug-ins inside the APK: markdown-exporter;qb-name-generator;qb-scratch-pad;qb-sticky-notes;qb-story-arc;qb-text-statistics;qb-transcription-model;qb-import-word97;qb-import-web
+-- Android: OpenSSL inside the APK: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.openssl/x86_64
+-- Android: libqbwan inside the APK: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.qbwan/x86_64
+-- Android: Qt Multimedia inside the APK (for the parts Speech Transcription and Media Playback)
+-- Android: 148 suites in the app qb_suites
+-- Configuring 'qb_suites' for the following Android ABIs: x86_64 (default)
+-- No dynamic OpenSSL libraries found to bundle into qb_suites. This is expected when OpenSSL is linked statically.
+-- Found android platform plugin at: /home/runner/Qt/6.12.1/android_x86_64/plugins/platforms/libplugins_platforms_qtforandroid_x86_64.so
+-- Configuring 'quillbinder' for the following Android ABIs: x86_64 (default)
+-- No dynamic OpenSSL libraries found to bundle into quillbinder. This is expected when OpenSSL is linked statically.
+-- Found android platform plugin at: /home/runner/Qt/6.12.1/android_x86_64/plugins/platforms/libplugins_platforms_qtforandroid_x86_64.so
+-- Configuring done (1.2s)
+-- Generating done (0.8s)
+CMake Warning:
+  Manually-specified variables were not used by the project:
+
+    QB_BUILD_TESTS
+    QB_BUILD_TOOLS
+
+
+-- Build files have been written to: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-suites-x86_64
