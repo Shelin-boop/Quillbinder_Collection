@@ -11,16 +11,18 @@
 #
 #  1. "build": the program with the production settings (tools/windows-production-check.sh: packaging/windows/win-ci.sh with
 #     QB_WIN_STAGE=release, no test switches) and its packages, unsigned.
+#     "translation-server", beside it: Quillbinder Translation Server, a program of its own, as its setup program
+#     (packaging/windows/win-translation-server.sh).
 #  2. "sign-packages": the packages signed with the project's release key (tools/make-package.py of this commit).
 #  3. "assemble": the one full setup program with the signed packages inside, installed and checked with the program as
 #     released (packaging/windows/win-release.sh); Windows' block of the update file (tools/update-feed.py
 #     --windows-full-only on top of the published file: the Linux and Android blocks stay as they are) and the release
 #     notes (tools/windows-release-draft.py, docs/release-notes-template.md).
 #  4. "sources": the source code of the third-party parts only the Windows build carries, for "third-party-sources".
-#  5. "sign-checksums": full-setup.sha256 and updates-1.json signed with the release key and checked against
+#  5. "sign-checksums": full-setup.sha256, translation-server.sha256 and updates-1.json signed with the release key and checked against
 #     packaging/quillbinder-signing-public.pem.
 #  6. "publish": the release v<version>-windows (never "Latest": that is Linux's) with the setup program, its checksum and
-#     signature and THIRD-PARTY-SOURCES-windows.txt; the sources into "third-party-sources".
+#     signature, the same three of the translation server and THIRD-PARTY-SOURCES-windows.txt; the sources into "third-party-sources".
 #  7. "download-page": the download page again, made by the master line's tools (main's tools/download-page.py), with
 #     this run's update file.
 name: Windows release
@@ -271,6 +273,108 @@ jobs:
             production-check/stage/symbols.sha256
             production-check/stage/inventory.sha256
 
+  translation-server:
+    # Quillbinder Translation Server (Windows 0.110.0), a program of its own: built without test switches and packed as its setup
+    # program, which is installed, updated and uninstalled here (packaging/windows/win-translation-server.sh; its tests ran in
+    # windows-translation-server.yml)
+    needs: version
+    if: ${{ !inputs.page_only }}
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VCPKG_TRIPLET: x64-windows-static-md
+      SCCACHE_GHA_ENABLED: 'true'
+      QB_TS_STAGE: release
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      # Qt, the compiler cache, Hunspell and zlib: as the job "build" has them
+      - name: Qt 6.12.1 cache
+        id: qtcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: C:\Qt\6.12.1
+          key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
+
+      - name: Qt 6.12.1 for MSVC 2022
+        id: qt
+        shell: bash
+        run: |
+          if [ "${{ steps.qtcache.outputs.cache-hit }}" != "true" ]; then
+            bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
+          fi
+          test -f /c/Qt/6.12.1/msvc2022_64/bin/Qt6Core.dll
+          test -f /c/Qt/6.12.1/msvc2022_64/lib/cmake/Qt6Pdf/Qt6PdfConfig.cmake
+          echo 'QT_ROOT_DIR=C:\Qt\6.12.1\msvc2022_64' >> "$GITHUB_ENV"
+          echo 'C:\Qt\6.12.1\msvc2022_64\bin' >> "$GITHUB_PATH"
+          ls /c/Qt/6.12.1/msvc2022_64/plugins
+
+      - name: Compiler cache
+        id: sccache
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+
+      - name: Find Visual Studio
+        id: vs
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+                  -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Write-Output "Visual Studio: $vs"
+          "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: vcpkg cache
+        id: vcpkgcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.vcpkg-cache
+          key: vcpkg-x64-windows-static-md-hunspell-zlib-v2
+
+      - name: Hunspell and zlib (pack or vcpkg)
+        id: vcpkg
+        shell: bash
+        run: |
+          : "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this runner image}"
+          VR=$(cygpath -u "$VCPKG_INSTALLATION_ROOT")
+          bash packaging/windows/win-vcpkg.sh   # 0.93.0: the ports of a pinned vcpkg commit (zlib 1.4)
+          bash packaging/windows/win-deps-pack.sh recipe hunspell
+          export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"   # (Windows 0.93.0)
+          rm -rf hunspell-pack
+          if bash packaging/windows/win-deps-pack.sh get hunspell hunspell-pack > vcpkg.log 2>&1; then
+            mkdir -p "$VR/installed" && rm -rf "$VR/installed/$VCPKG_TRIPLET"
+            cp -r hunspell-pack "$VR/installed/$VCPKG_TRIPLET" && rm -rf hunspell-pack
+            echo "pack=yes" >> "$GITHUB_OUTPUT"
+            cat vcpkg.log
+            ls "$VR/installed/$VCPKG_TRIPLET/lib"
+            exit 0
+          fi
+          cat vcpkg.log
+          echo "pack=no" >> "$GITHUB_OUTPUT"
+          bash packaging/windows/win-vcpkg.sh tool >> vcpkg.log 2>&1 || { tail -30 vcpkg.log; exit 1; }
+          mkdir -p .vcpkg-cache
+          export VCPKG_DEFAULT_BINARY_CACHE="$(cygpath -w "$PWD/.vcpkg-cache")"
+          "$VR/vcpkg.exe" install hunspell zlib --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" >> vcpkg.log 2>&1 \
+            || { tail -60 vcpkg.log; exit 1; }
+          tail -5 vcpkg.log
+
+      - name: Build, pack, install, uninstall
+        shell: cmd
+        run: |
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          "C:\Program Files\Git\bin\bash.exe" packaging/windows/win-translation-server.sh results
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: win-translation-server
+          path: |
+            results/*-setup.exe
+            results/translation-server.sha256
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
   sign-packages:
     # the keys are kept in this environment, limited to the release branches; no third-party code runs here (the runner's
     # Python and tools/make-package.py of this commit)
@@ -318,7 +422,7 @@ jobs:
           if-no-files-found: error
 
   assemble:
-    needs: [version, sign-packages]
+    needs: [version, sign-packages, translation-server]
     runs-on: windows-2025
     timeout-minutes: 60
     env:
@@ -335,6 +439,10 @@ jobs:
         with:
           name: win-signed-packages
           path: signed
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: win-translation-server
+          path: server
       - name: Assemble, install and check the full setup program
         shell: bash
         run: |
@@ -369,9 +477,11 @@ jobs:
               raise SystemExit("the other systems' blocks changed")
           print("kept as published:", ", ".join(sorted(kept)) or "none")
           PY
-          python -I tools/windows-release-draft.py result ready/updates-1.json "$TAG" --repo "$GITHUB_REPOSITORY" > draft.md
+          (cd server && sha256sum -c translation-server.sha256)
+          python -I tools/windows-release-draft.py result ready/updates-1.json "$TAG" --repo "$GITHUB_REPOSITORY" --server server > draft.md
           sed '1d' draft.md > ready/notes.md
           cp result/files/*-setup.exe result/full-setup.sha256 ready/
+          cp server/Quillbinder-Translation-Server-*-setup.exe server/translation-server.sha256 ready/
           cat ready/full-setup.sha256
           ls -la ready
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -543,15 +653,15 @@ jobs:
           printf '%s\n' "$keydata" > "$key"
           unset keydata
           cd ready
-          sha256sum -c full-setup.sha256
-          for file in full-setup.sha256 updates-1.json; do
+          sha256sum -c full-setup.sha256 translation-server.sha256
+          for file in full-setup.sha256 translation-server.sha256 updates-1.json; do
             openssl pkeyutl -sign -inkey "$key" -rawin -in "$file" -out "$file.sig"
             test "$(wc -c < "$file.sig")" = 64
           done
-      - name: Check both signatures with the project's public key
+      - name: Check the signatures with the project's public key
         run: |
           set -euo pipefail
-          for file in full-setup.sha256 updates-1.json; do
+          for file in full-setup.sha256 translation-server.sha256 updates-1.json; do
             openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in "ready/$file" -sigfile "ready/$file.sig"
           done
           ls -la ready
@@ -606,10 +716,12 @@ jobs:
         run: |
           set -euo pipefail
           cd ready
-          sha256sum -c full-setup.sha256
-          setup=$(ls *-setup.exe)
+          sha256sum -c full-setup.sha256 translation-server.sha256
+          server=$(ls Quillbinder-Translation-Server-*-setup.exe)
+          setup=$(ls *-setup.exe | grep -vxF "$server")
           cp ../src/THIRD-PARTY-SOURCES-windows.txt .
-          files=("$setup" full-setup.sha256 full-setup.sha256.sig THIRD-PARTY-SOURCES-windows.txt)
+          files=("$setup" full-setup.sha256 full-setup.sha256.sig "$server" translation-server.sha256 translation-server.sha256.sig
+                 THIRD-PARTY-SOURCES-windows.txt)
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber
             gh release edit "$TAG" --notes-file notes.md

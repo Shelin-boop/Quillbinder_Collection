@@ -19,9 +19,10 @@ Manual in the program) describes every function.
   helper and those in the editor when your text stands there. So "sie" becomes "it" for a lamp and "she" for a woman, and "Er trat
   dagegen, bis sie nachgab" (a door) becomes "He kicked it until it gave way" and not "He argued against it until she gave in".
 - **Your own translation server.** A strong computer in your home can translate for a weaker one: the new small program
-  **Quillbinder Translation Server** (for Linux, an AppImage) runs the model on that computer's graphics card, and the Translation
-  Helper on your other devices uses it. The setup has three steps: the model, the firewall, and pairing a device by six digits on both
-  screens. A symbol in the taskbar shows whether the server is off, on, or translating. The connection is always encrypted, only
+  **Quillbinder Translation Server** (a setup program for Windows, an AppImage for Linux) runs the model on that computer's graphics
+  card, and the Translation Helper on your other devices uses it. Setting it up takes three steps: the model, the firewall, and
+  pairing a device by six digits on both screens. On Windows it is installed for you alone, without an administrator's rights; only
+  the firewall needs your permission, which Windows asks for. A symbol in the taskbar shows whether the server is off, on, or translating. The connection is always encrypted, only
   paired devices in your own network are let in, and your text is kept in no file. Switch it on under **File > Options >
   Translation Helper > Translation server**.
 - **Proofreading stays with Qwen3.** Hy-MT3 only translates: a text to proofread goes to the Qwen3 model you have downloaded, and

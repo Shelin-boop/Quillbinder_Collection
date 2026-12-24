@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A6EA5"/>
+      <stop offset="1" stop-color="#1F3D63"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg)"/>
+  <!-- the speech bubble behind: the translated text -->
+  <path d="M116 96 h88 a18 18 0 0 1 18 18 v62 a18 18 0 0 1 -18 18 h-6 v28 l-30 -28 h-52 a18 18 0 0 1 -18 -18 v-62 a18 18 0 0 1 18 -18 z" fill="#E3B54E"/>
+  <g stroke="#6B4A0C" stroke-width="10" stroke-linecap="round">
+    <line x1="124" y1="152" x2="198" y2="152"/>
+    <line x1="124" y1="172" x2="176" y2="172"/>
+  </g>
+  <!-- the bubble in front: the writer's text -->
+  <path d="M52 38 h92 a18 18 0 0 1 18 18 v60 a18 18 0 0 1 -18 18 h-46 l-30 28 v-28 h-16 a18 18 0 0 1 -18 -18 v-60 a18 18 0 0 1 18 -18 z" fill="#FFFDF7" stroke="#1F3D63" stroke-width="6"/>
+  <g stroke="#3A6EA5" stroke-width="10" stroke-linecap="round">
+    <line x1="60" y1="66" x2="136" y2="66"/>
+    <line x1="60" y1="86" x2="136" y2="86"/>
+    <line x1="60" y1="106" x2="108" y2="106"/>
+  </g>
+</svg>

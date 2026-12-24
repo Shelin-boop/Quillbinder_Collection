@@ -1,6 +1,6 @@
 // The writer's own translation server (0.110.0), Quillbinder's side of it, over the loopback interface with a stand-in for the model
-// (qb_v1100t_tests.exe <shots>; exit code = number of failed checks). The server is a program of its own of the
-// Linux line; its core is here for these checks only (tests/translation-server, copied unchanged):
+// (qb_v1100t_tests.exe <shots>; exit code = number of failed checks). The server is a program of its own
+// (translation-server/, with checks of its own in its folder tests/); its core is the counterpart here:
 //   - pairing: only while the server's pairing window is open, only with the same digits confirmed on both sides
 //   - nothing is said to a device that is not paired, nor over a connection that is not encrypted, nor to an address of the internet
 //   - a question comes back with its answers; several devices take turns; Stop ends a question at the server too

@@ -137,7 +137,7 @@ class Isolation(unittest.TestCase):
         # jobs of the release environment, writes only in "publish" (releases) and "download-page" (the page)
         text = read(ROOT / ".github/workflows/release-windows.yml")
         jobs = dict(re.findall(r"(?ms)^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)", text.split("\njobs:\n", 1)[1]))
-        self.assertEqual(list(jobs), ["version", "build", "sign-packages", "assemble", "sources", "sign-checksums", "publish",
+        self.assertEqual(list(jobs), ["version", "build", "translation-server", "sign-packages", "assemble", "sources", "sign-checksums", "publish",
                                       "download-page"])
         self.assertIn("github.event_name == 'workflow_dispatch'", jobs["version"])
         self.assertIn("github.ref == 'refs/heads/windows/main'", jobs["version"])
@@ -230,6 +230,21 @@ class Offer(unittest.TestCase):
             self.assertIn("INTERNAL TEMPLATE", body)
             self.assertEqual(body.count(program["setupFull"]["url"]), 2)
             self.assertIn(f"/{tag}/full-setup.sha256)", body)
+            # Windows 0.110.0: the translation server, a program of its own beside the one setup of Quillbinder
+            server = stage / "server"
+            server.mkdir()
+            other = f"Quillbinder-Translation-Server-{version}{suffix}-windows-x64-setup.exe"
+            (server / other).write_bytes(b"the server")
+            sums = server / "translation-server.sha256"
+            sums.write_text(hashlib.sha256(b"the server").hexdigest() + " *" + other + "\n")
+            both = render(stage, out, tag, server=server)
+            self.assertEqual(both.count(f"/{tag}/{other})"), 2)
+            self.assertEqual(both.count(f"/{tag}/translation-server.sha256)"), 2)
+            self.assertLess(both.index(program["setupFull"]["url"]), both.index(other))
+            self.assertEqual(both.replace(both[both.index("## Quillbinder Translation Server"):both.rindex("---\n")], ""), body)
+            sums.write_text("0" * 64 + "  " + other)
+            with self.assertRaisesRegex(ValueError, "server"):
+                render(stage, out, tag, server=server)
             for wrong_tag in (tag + "-wrong", "../bad"):
                 with self.assertRaises(ValueError):
                     render(stage, out, wrong_tag)
