@@ -528,42 +528,25 @@ private slots:
         shot(p.get(), QStringLiteral("helper-window"));
     }
 
-    void ctrlWheelZoomsThePaneUnderThePointer()
+    void everythingTakesTheFontOfThePanel()
+    {
+        // (the program zooms the inspector's tab and the helper's window by their font, tests/v1100z_tests.cpp there)
+        std::unique_ptr<Panel> p(inspector());
+        p->setFont(QFont(QStringLiteral("DejaVu Sans"), 7));
+        const QList<QWidget *> parts{p->input(), p->output(), p->explanation(), p->inLanguageBox(), p->contextBox(), p->backButton(),
+                                     p->findChild<QWidget *>(QStringLiteral("tpStatus")), p->findChild<QWidget *>(QStringLiteral("tpServerText")),
+                                     p->findChild<QWidget *>(QStringLiteral("tpServerOff"))};
+        for (QWidget *w : parts)
+            QCOMPARE(w->font().pointSize(), 7);
+    }
+
+    void thePlainWheelOverADropDownScrollsThePane()
     {
         std::unique_ptr<Panel> p(inspector());
-        auto wheel = [&](QWidget *w, int dy, Qt::KeyboardModifiers mods) {
-            QWheelEvent e(QPointF(5, 5), w->mapToGlobal(QPointF(5, 5)), QPoint(), QPoint(0, dy), Qt::NoButton, mods, Qt::NoScrollPhase,
-                          false);
-            QApplication::sendEvent(w, &e);
-        };
-        const int in0 = p->input()->font().pointSize(), out0 = p->output()->font().pointSize(),
-                  ex0 = p->explanation()->font().pointSize(), set0 = p->pane(Panel::Pane::Settings)->findChild<QWidget *>(QStringLiteral("tpSettingsBody"))->font().pointSize();
-        // the plain wheel zooms nothing
-        wheel(p->input()->viewport(), 120, Qt::NoModifier);
-        QCOMPARE(p->input()->font().pointSize(), in0);
-        // Ctrl+wheel: the input alone
-        wheel(p->input()->viewport(), 120, Qt::ControlModifier);
-        wheel(p->input()->viewport(), 120, Qt::ControlModifier);
-        QCOMPARE(p->input()->font().pointSize(), in0 + 2);
-        QCOMPARE(p->output()->font().pointSize(), out0);
-        QCOMPARE(p->explanation()->font().pointSize(), ex0);
-        QCOMPARE(p->zoomSteps(Panel::Pane::Input), 2);
-        // the output, the explanation and the settings pane each on their own
-        wheel(p->output()->viewport(), -120, Qt::ControlModifier);
-        QCOMPARE(p->output()->font().pointSize(), out0 - 1);
-        QCOMPARE(p->input()->font().pointSize(), in0 + 2);
-        wheel(p->explanation()->viewport(), 120, Qt::ControlModifier);
-        QCOMPARE(p->explanation()->font().pointSize(), ex0 + 1);
-        wheel(p->inLanguageBox(), 120, Qt::ControlModifier);   // over a control of the settings pane
-        QCOMPARE(p->pane(Panel::Pane::Settings)->findChild<QWidget *>(QStringLiteral("tpSettingsBody"))->font().pointSize(), set0 + 1);
-        QCOMPARE(p->input()->font().pointSize(), in0 + 2);
-        // a zoomed pane stays zoomed in the next panel
-        std::unique_ptr<Panel> q(inspector());
-        QCOMPARE(q->zoomSteps(Panel::Pane::Input), 2);
-        QCOMPARE(q->input()->font().pointSize(), in0 + 2);
-        // the plain wheel over a drop-down does not change it (it scrolls the pane)
         const int before = p->taskBox()->currentIndex();
-        wheel(p->taskBox(), -120, Qt::NoModifier);
+        QWheelEvent e(QPointF(5, 5), p->taskBox()->mapToGlobal(QPointF(5, 5)), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::NoModifier,
+                      Qt::NoScrollPhase, false);
+        QApplication::sendEvent(p->taskBox(), &e);
         QCOMPARE(p->taskBox()->currentIndex(), before);
     }
 

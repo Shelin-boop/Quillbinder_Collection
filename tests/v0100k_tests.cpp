@@ -91,7 +91,7 @@ int main(int argc, char **argv)
               QStringLiteral("the old check program %1 is gone").arg(QLatin1String(f)));
     const QString helper = read(tp + QStringLiteral("/tests/helper_tests.cpp"));
     for (const char *slot : {"deadlockRegistryPath", "cancelWhileTheModelLoads", "aSettingChangedWhileTheModelLoadsReplacesTheJob",
-                             "sentencesAfterWordsThroughTheRegistry", "fourPanesInTheInspector", "ctrlWheelZoomsThePaneUnderThePointer",
+                             "sentencesAfterWordsThroughTheRegistry", "fourPanesInTheInspector", "everythingTakesTheFontOfThePanel",
                              "settingsPaneHasTheRequiredControlsAndNoOthers", "translateBackReplacesTheInputAndUndoBringsItBack",
                              "intoEditorReplacesASelectionInOneStep", "aSingleEnglishWordHasItsClassesSimilarAndRelatedWords",
                              "aDoubleClickShowsTheDictionaryDescription", "theSeparateWindowRoundTrip",
