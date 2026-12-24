@@ -94,15 +94,13 @@ QStringList knownEntries()
     const QString mine = crypto::keyfolder::roles().mine;
     if (!mine.isEmpty())
         l << KeyStore::passphraseEntry(mine);
-    l << s.value(QStringLiteral("tools/secretEntries")).toStringList(); // 0.110.0: the add-ons' (ToolHost::setSecret)
     l.removeDuplicates();
     return l;
 }
 
 bool anythingKept()
 {
-    if (Wallet::standard().exists() || QFileInfo::exists(collab::net::DeviceIdentity::standardDir() + QStringLiteral("/device.json"))
-        || !QSettings().value(QStringLiteral("tools/secretEntries")).toStringList().isEmpty())
+    if (Wallet::standard().exists() || QFileInfo::exists(collab::net::DeviceIdentity::standardDir() + QStringLiteral("/device.json")))
         return true;
     std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
     for (const crypto::KeyInfo &k : crypto::KeyRing::device().keys())

@@ -5,8 +5,6 @@
 #include <QRegularExpression>
 #include <QSet>
 
-#include <algorithm>
-
 namespace tp {
 
 namespace {
@@ -247,9 +245,6 @@ Request resolveRequest(const Request &r)
         o.model = o.proofModel;
         o.modelTitle = o.proofTitle;
     }
-    if (o.task == Task::Proofread && o.online && o.send)
-        o.notes = QStringList{tr("The text is proofread, which is done on this computer: nothing was sent to DeepL.")};
-    o.online = o.online && o.task == Task::Translate;
     return o;
 }
 
@@ -257,15 +252,15 @@ Request resolveRequest(const Request &r)
 
 bool prepareModel(const Request &r, const CancelFlag &cancel, const Report &report, QString *error)
 {
-    if (r.model.id.isEmpty()) {   // (2.1) the chosen model only translates (or DeepL does), and no other one is downloaded
+    if (!r.engine) {
         if (error)
-            *error = tr("Proofreading needs Qwen3 1.7B or Qwen3 4B on this computer. Download one of them in "
-                        "File > Options > Translation Helper.");
+            *error = tr("The engine cannot be used.");
         return false;
     }
-    if (!r.engine || !r.localProblem.isEmpty()) {
+    if (r.model.id.isEmpty()) {   // (2.1) the chosen model only translates, and no other one is downloaded
         if (error)
-            *error = r.localProblem.isEmpty() ? tr("The engine cannot be used.") : r.localProblem;
+            *error = tr("Proofreading needs Qwen3 1.7B or Qwen3 4B: the chosen model only translates. Download one of them in "
+                        "File > Options > Translation Helper.");
         return false;
     }
     if (r.engine->loaded(r.slot) != r.model.id) {
@@ -477,30 +472,7 @@ Outcome singleWord(const Request &r, const QString &word, const CancelFlag &canc
     clock.start();
     QString lang = r.task == Task::Proofread ? r.from : r.to;
     QString main = word;
-    if (r.online && !r.translator) {
-        // 2.1: a word for DeepL that the writer has not sent: what the dictionaries on this computer have for it
-        lang = r.from;
-        out.held = true;
-        out.characters = int(word.toUcs4().size());
-    } else if (r.online) {
-        if (report)
-            report(tr("DeepL is translating..."), 0, 0);
-        OnlineTranslator::Job job;
-        job.texts = QStringList{word};
-        job.from = r.from;
-        job.to = r.to;
-        job.tone = r.tone;
-        QString error;
-        const QString w = r.translator->translate(job, cancel, &error).value(0).trimmed();
-        if (w.isEmpty()) {
-            out.cancelled = cancel && cancel->load();
-            out.error = out.cancelled || !error.isEmpty() ? error : tr("no result");
-            return out;
-        }
-        main = w;
-        out.online = true;
-        out.characters = int(word.toUcs4().size());
-    } else if (r.task == Task::Translate && (r.model.id.isEmpty() || !r.engine)) {
+    if (r.task == Task::Translate && (r.model.id.isEmpty() || !r.engine)) {
         // no model: the word itself, with what the dictionaries have for it in its own language
         lang = r.from;
         out.notes << tr("Translating needs the model: download it in File > Options > Translation Helper.");
@@ -770,80 +742,6 @@ QStringList translateLines(const Request &r, RunOptions o, Outcome *out, const C
     return done.mid(first);
 }
 
-// 2.1: the paragraphs that go to DeepL, with the context option with the text around them: what it wrote for each; empty: not sent (a
-// stop, an error). A paragraph that was sent before, and the one before it, are kept: they do not go again.
-QStringList translateOnline(const Request &r, Outcome *out, const CancelFlag &cancel, const Report &report, QString *error)
-{
-    // (DeepL takes 128 KiB in a request: the texts, the same texts in the context and the text around them, in UTF-8)
-    constexpr int kTexts = 40, kCharacters = 16000, kBefore = 3000, kAfter = 1500;
-    const int total = int(out->units.size());
-    QStringList inputs, done;
-    for (const Unit &u : std::as_const(out->units))
-        inputs << u.modelInput;
-    const Around around = r.context ? r.around : Around();
-    const QString before = toPlainQuotes(around.before), after = toPlainQuotes(around.after);
-    const QString cacheKey = QStringList{QStringLiteral("deepl"), r.from, r.to, r.tone, QString::number(int(r.context))}.join(QChar(0x1f));
-    const QHash<QString, QString> kept = r.cache ? r.cache->entries(cacheKey) : QHash<QString, QString>();
-    auto keyOf = [&](int i) { return (r.context ? (i > 0 ? inputs.at(i - 1) : before) + QLatin1Char('\n') : QString()) + inputs.at(i); };
-    int ready = 0;
-    for (int i = 0; i < total; ++i) {
-        done << kept.value(keyOf(i));
-        ready += done.last().isEmpty() ? 0 : 1;
-    }
-    out->sentToModel = total - ready;
-    for (int i = 0; i < total && !(cancel && cancel->load());) {
-        if (!done.at(i).isEmpty()) {
-            ++i;
-            continue;
-        }
-        if (report)
-            report(tr("DeepL is translating..."), ready, total);
-        OnlineTranslator::Job job;
-        job.from = r.from;
-        job.to = r.to;
-        job.tone = r.tone;
-        QList<int> at;
-        int size = 0, end = i;
-        for (; end < total && at.size() < kTexts; ++end) {
-            if (!done.at(end).isEmpty())
-                continue;
-            if (!at.isEmpty() && size + inputs.at(end).size() > kCharacters)
-                break;
-            size += int(inputs.at(end).size());
-            job.texts << inputs.at(end);
-            at << end;
-        }
-        if (r.context) {
-            const QString lead = (before.isEmpty() ? QString() : before + QLatin1Char('\n')) + inputs.mid(0, i).join(QLatin1Char('\n'));
-            const QString rest = inputs.mid(end).join(QLatin1Char('\n')) + (after.isEmpty() ? QString() : QLatin1Char('\n') + after);
-            job.context = (lead.right(kBefore) + QLatin1Char('\n') + inputs.mid(i, end - i).join(QLatin1Char('\n')).left(2 * kCharacters)
-                           + QLatin1Char('\n') + rest.left(kAfter)).trimmed();
-            if (job.context == job.texts.join(QLatin1Char('\n')) && job.texts.size() == 1)
-                job.context.clear();   // (the text alone)
-        }
-        const QStringList results = r.translator->translate(job, cancel, error);
-        if (results.size() != at.size())
-            break;
-        for (int k = 0; k < at.size(); ++k) {
-            const QString t = results.at(k).simplified();
-            if (t.isEmpty())
-                *error = tr("no result");
-            done[at.at(k)] = t;
-            out->characters += int(job.texts.at(k).toUcs4().size());
-            ++ready;
-            if (r.cache && !t.isEmpty())
-                r.cache->add(cacheKey, keyOf(at.at(k)), t);
-        }
-        i = end;
-        if (!error->isEmpty())
-            break;
-        if (report)
-            report(tr("DeepL is translating..."), ready, total);
-    }
-    out->withAround = r.context && !(before.isEmpty() && after.isEmpty());
-    return done;
-}
-
 } // namespace
 
 Outcome runRequest(const Request &request, const CancelFlag &cancel, const Report &report)
@@ -852,7 +750,6 @@ Outcome runRequest(const Request &request, const CancelFlag &cancel, const Repor
     Outcome out;
     out.request = r;
     out.request.cache.reset(); // (what the panel keeps of the run holds no results of earlier ones)
-    out.request.translator.reset(); // (nor DeepL's key)
     out.notes = r.notes;
     QString word;
     if (wordsOnly(r.text, &word))
@@ -864,15 +761,7 @@ Outcome runRequest(const Request &request, const CancelFlag &cancel, const Repor
     const bool proofread = r.task == Task::Proofread;
     const QString outLang = proofread ? r.from : r.to;
     const Rules rules = rulesFor(r, outLang);
-    // (2.1) DeepL gets whole paragraphs: it cuts them into sentences by itself
-    out.plan = makePlan(r.text, !proofread, r.online ? 1500 : 60);
-    if (r.online && !r.translator) {   // the text waits for the writer
-        out.held = true;
-        for (const QString &u : std::as_const(out.plan.units))
-            out.characters += int(u.toUcs4().size());
-        out.ok = true;
-        return out;
-    }
+    out.plan = makePlan(r.text, !proofread);
     int dashes = 0;
     for (const QString &u : std::as_const(out.plan.units)) {
         Unit unit;
@@ -888,15 +777,7 @@ Outcome runRequest(const Request &request, const CancelFlag &cancel, const Repor
     RunOptions o = optionsFor(r);
     o.cancel = cancel.get();
     QStringList raws;
-    if (r.online) {
-        raws = translateOnline(r, &out, cancel, report, &error);
-        out.online = true;
-        if (error.isEmpty() && std::all_of(raws.cbegin(), raws.cend(), [](const QString &s) { return s.isEmpty(); })) {
-            out.cancelled = cancel && cancel->load();
-            out.error = out.cancelled ? QString() : tr("no result");
-            return out;
-        }
-    } else if (onlyTranslates(r.model)) {
+    if (onlyTranslates(r.model)) {
         raws = translateLines(r, o, &out, cancel, report, &error);
     } else {
         // item 200: the sentences that did not change since the last run keep what the model wrote for them then

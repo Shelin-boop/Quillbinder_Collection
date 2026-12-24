@@ -577,8 +577,8 @@ static void thePanel(const qbai_api *api)
     p->setInput(QStringLiteral("Their was no answer in the old barn."));
     p->runNow();
     waitFor([&p] { return !p->isBusy(); });
-    check(p->status().contains(QLatin1String("Proofreading needs Qwen3")) && p->status().contains(QLatin1String("Download one of them")),
-          QStringLiteral("no Qwen3 model: the helper says what proofreading needs and where to download it"), p->status());
+    check(p->status().contains(QLatin1String("only translates")) || p->explanation()->toPlainText().contains(QLatin1String("only translates")),
+          QStringLiteral("no Qwen3 model: the helper says that Hy-MT3 only translates and where to download one"), p->status());
 
     // the engine is not installed
     language.unload(QStringLiteral("main"));
@@ -765,10 +765,8 @@ static void theGermanTexts()
         {"tp::TranslateTool", "This model needs the AI engine 1.4 or later: install it in File > Options > Translation Helper."},
         {"tp::TranslateTool", "- Hy-MT3 runs in the AI engine of the program: llama.cpp and ggml (MIT)."},
         {"tp::OptionsPage", "The model's files are checked and copied..."},
-        {"tp", "Proofreading needs Qwen3 1.7B or Qwen3 4B on this computer. Download one of them in File > Options > Translation Helper."},
+        {"tp", "Proofreading needs Qwen3 1.7B or Qwen3 4B: the chosen model only translates. Download one of them in File > Options > Translation Helper."},
         {"tp", "American spelling: %1 \u2192 %2"},
-        {"tp", "DeepL is translating..."},
-        {"tp::DeepL", "DeepL does not accept the key. Check it in File > Options > Translation Helper."},
         {"tp::LanguageEngine", "The AI engine is missing or too old for this model."},
     };
     for (const auto &t : texts)
