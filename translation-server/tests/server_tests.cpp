@@ -34,6 +34,8 @@
 #include <QPainter>
 #include <QProcess>
 #include <QPushButton>
+#include <QRegularExpression>
+#include <QScreen>
 #include <QSettings>
 #include <QStyleFactory>
 #include <QTcpServer>
@@ -464,17 +466,19 @@ static void testWindow(bool german)
     ServerCore core(c, &fake);
     tp::ModelStore store;
     store.setDataDir(dir.path());
-    std::atomic_bool open{false};
+    std::atomic_int opened{0};   // (the port that the command opened; the server's own is another one in every run)
     Firewall fire;
-    fire.setSystemForTest([&] { return report(kPrivate, open ? QList<Firewall::Rule>{ours("50574")} : QList<Firewall::Rule>()); },
-                          [&](const QString &) {
-                              open = true;
+    fire.setSystemForTest([&] { return report(kPrivate, opened ? QList<Firewall::Rule>{ours(QByteArray::number(opened.load()).constData())} : QList<Firewall::Rule>()); },
+                          [&](const QString &command) {
+                              opened = QRegularExpression(QStringLiteral("protocol=TCP localport=(\\d+)")).match(command).captured(1).toInt();
                               return 0;
                           });
     QSettings settings(dir.path() + QStringLiteral("/settings.ini"), QSettings::IniFormat);
     const QString lang = german ? QStringLiteral("-de") : QString();
     ServerWindow w(&core, &real, &store, &fire, &settings);
     w.show();
+    check(w.screen()->availableGeometry().contains(w.frameGeometry()), QStringLiteral("the whole window fits on the screen, above the taskbar"),
+          QStringLiteral("%1 x %2 at %3, %4").arg(w.frameGeometry().width()).arg(w.frameGeometry().height()).arg(w.frameGeometry().x()).arg(w.frameGeometry().y()));
     check(waitFor([&] { return real.areDevicesKnown(); }, 30000), QStringLiteral("the engine lists this computer's devices"));
     check(w.status() == Status::Off, QStringLiteral("a new server is off until it is turned on"));
     check(waitFor([&] { return fire.state() == Firewall::State::Closed; }), QStringLiteral("(the firewall has answered)"));

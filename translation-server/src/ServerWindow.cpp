@@ -31,6 +31,7 @@
 #include <QNetworkInterface>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QScreen>
 #include <QScrollArea>
 #include <QSettings>
 #include <QSpinBox>
@@ -158,7 +159,11 @@ ServerWindow::ServerWindow(ServerCore *core, EngineWorker *worker, tp::ModelStor
     useModel();
     m_firewall->refresh(m_core->port());
     refresh();
-    resize(640, 780);
+    // (a small screen, or everything drawn larger: the whole window stands above the taskbar, and the steps scroll)
+    const QRect room = screen()->availableGeometry();
+    const QSize frame(16, 40);   // (its title bar and edges)
+    resize(QSize(640, 780).boundedTo(room.size() - frame));
+    move(room.center() - QRect(QPoint(), size() + frame).center());
     restoreGeometry(m_settings->value(QStringLiteral("geometry")).toByteArray());
 }
 
