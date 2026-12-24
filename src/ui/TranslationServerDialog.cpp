@@ -81,7 +81,7 @@ TranslationServerDialog::TranslationServerDialog(ServerLink *link, QWidget *pare
     m_find = new QGroupBox(tr("Connect with a server"), this);
     m_find->setObjectName(QStringLiteral("tsFind"));
     auto *fl = new QVBoxLayout(m_find);
-    m_findText = new QLabel(tr("On the server, press \"Pair a Device...\". It then appears here:"), m_find);
+    m_findText = new QLabel(tr("Quillbinder Translation Server must run on the strong computer. It then appears here:"), m_find);
     m_findText->setWordWrap(true);
     fl->addWidget(m_findText);
     m_list = new QListWidget(m_find);
@@ -105,33 +105,18 @@ TranslationServerDialog::TranslationServerDialog(ServerLink *link, QWidget *pare
     fl->addLayout(fr);
     l->addWidget(m_find);
 
-    m_codeBox = new QGroupBox(tr("Compare the digits"), this);
-    m_codeBox->setObjectName(QStringLiteral("tsCodeBox"));
-    auto *cl = new QVBoxLayout(m_codeBox);
-    m_codeText = new QLabel(m_codeBox);
-    m_codeText->setObjectName(QStringLiteral("tsCodeText"));
-    m_codeText->setWordWrap(true);
-    m_codeText->setTextFormat(Qt::PlainText);
-    cl->addWidget(m_codeText);
-    m_code = new QLabel(m_codeBox);
-    m_code->setObjectName(QStringLiteral("tsCode"));
-    m_code->setAlignment(Qt::AlignCenter);
-    QFont f = m_code->font();
-    f.setPointSizeF(f.pointSizeF() * 2.6);
-    f.setBold(true);
-    m_code->setFont(f);
-    cl->addWidget(m_code);
-    auto *cr = new QHBoxLayout;
-    m_match = new QPushButton(tr("Codes Match"), m_codeBox);
-    m_match->setObjectName(QStringLiteral("tsMatch"));
-    m_differ = new QPushButton(tr("They Differ"), m_codeBox);
-    m_differ->setObjectName(QStringLiteral("tsDiffer"));
-    cr->addStretch(1);
-    cr->addWidget(m_match);
-    cr->addWidget(m_differ);
-    cr->addStretch(1);
-    cl->addLayout(cr);
-    l->addWidget(m_codeBox);
+    m_waitBox = new QGroupBox(tr("Waiting for the answer"), this);
+    m_waitBox->setObjectName(QStringLiteral("tsWaitBox"));
+    auto *wl = new QVBoxLayout(m_waitBox);
+    m_waitText = new QLabel(m_waitBox);
+    m_waitText->setObjectName(QStringLiteral("tsWaitText"));
+    m_waitText->setWordWrap(true);
+    m_waitText->setTextFormat(Qt::PlainText);
+    wl->addWidget(m_waitText);
+    m_cancel = new QPushButton(tr("Cancel"), m_waitBox);
+    m_cancel->setObjectName(QStringLiteral("tsCancel"));
+    wl->addWidget(m_cancel, 0, Qt::AlignLeft);
+    l->addWidget(m_waitBox);
 
     m_message = new QLabel(this);
     m_message->setObjectName(QStringLiteral("tsMessage"));
@@ -143,11 +128,11 @@ TranslationServerDialog::TranslationServerDialog(ServerLink *link, QWidget *pare
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     l->addWidget(buttons);
     for (QPushButton *b : findChildren<QPushButton *>())
-        b->setAutoDefault(false);   // (Enter in the address field connects; it confirms no digits by accident)
+        b->setAutoDefault(false);   // (Enter in the address field connects, and presses no other button)
 
     connect(m_link, &ServerLink::foundChanged, this, &TranslationServerDialog::refreshFound);
     connect(m_link, &ServerLink::infoChanged, this, &TranslationServerDialog::refresh);
-    connect(m_link, &ServerLink::pairingCode, this, &TranslationServerDialog::showCode);
+    connect(m_link, &ServerLink::pairingWaits, this, &TranslationServerDialog::showWaiting);
     connect(m_link, &ServerLink::pairingFinished, this, &TranslationServerDialog::ended);
     connect(m_link, &ServerLink::checked, this, [this](bool, const QString &text) {
         m_mineState->setText(text);
@@ -165,7 +150,7 @@ TranslationServerDialog::TranslationServerDialog(ServerLink *link, QWidget *pare
     });
     connect(m_forget, &QPushButton::clicked, this, [this] {
         QMessageBox box(QMessageBox::Question, windowTitle(),
-                        tr("Forget the server %1? This device can use it again only after a new pairing.").arg(m_link->info().name), QMessageBox::Cancel, this);
+                        tr("Forget the server %1? You can connect with it again at any time.").arg(m_link->info().name), QMessageBox::Cancel, this);
         QPushButton *yes = box.addButton(tr("Forget"), QMessageBox::DestructiveRole);
         box.setDefaultButton(QMessageBox::Cancel);
         box.exec();
@@ -187,14 +172,12 @@ TranslationServerDialog::TranslationServerDialog(ServerLink *link, QWidget *pare
         if (parseAddress(m_address->text(), &host, &port))
             connectTo(host, port);
     });
-    connect(m_match, &QPushButton::clicked, this, [this] {
-        m_confirmed = true;
-        m_match->setEnabled(false);
-        m_differ->setEnabled(false);
-        m_message->setText(tr("Now confirm the digits at the server too."));
-        m_link->confirm(true);
+    connect(m_cancel, &QPushButton::clicked, this, [this] {
+        m_link->cancelPairing();
+        m_waiting = false;
+        m_message->clear();
+        refresh();
     });
-    connect(m_differ, &QPushButton::clicked, this, [this] { m_link->confirm(false); });
     refresh();
     refreshFound();
     if (!m_link->info().isSet())
@@ -213,10 +196,10 @@ TranslationServerDialog::~TranslationServerDialog()
 void TranslationServerDialog::refresh()
 {
     const ServerLink::Info i = m_link->info();
-    const bool code = !m_code->text().isEmpty(), busy = m_link->isPairing();
-    m_mine->setVisible(i.isSet() && !code);
-    m_find->setVisible((!i.isSet() || m_another) && !code);
-    m_codeBox->setVisible(code);
+    const bool busy = m_link->isPairing();
+    m_mine->setVisible(i.isSet() && !m_waiting);
+    m_find->setVisible((!i.isSet() || m_another) && !m_waiting);
+    m_waitBox->setVisible(m_waiting);
     if (i.isSet()) {
         const QString at = i.port == translation::kServerPort ? i.host : i.host + QLatin1Char(':') + QString::number(i.port);
         m_mineText->setText(i.model.isEmpty() ? tr("%1 (%2)").arg(i.name, at) : tr("%1 (%2), with %3").arg(i.name, at, i.model));
@@ -258,48 +241,42 @@ void TranslationServerDialog::refreshFound()
 void TranslationServerDialog::connectTo(const QString &host, quint16 port)
 {
     m_message->setText(tr("Connecting..."));
-    m_confirmed = false;
     m_link->pair(host, port);
     refresh();
 }
 
-void TranslationServerDialog::showCode(const QString &code, const QString &server)
+void TranslationServerDialog::showWaiting(const QString &server)
 {
-    m_codeText->setText(tr("%1 shows six digits too. Are they the same?").arg(server));
-    m_code->setText(code);
-    m_message->setText(tr("Digits that differ mean that another device answered: press \"They Differ\"."));
-    m_match->setEnabled(true);
-    m_differ->setEnabled(true);
+    m_waiting = true;
+    m_waitText->setText(tr("%1 now asks on its screen whether this device may translate with it. Choose \"Allow\" there.").arg(server));
+    m_message->clear();
     refresh();
 }
 
 void TranslationServerDialog::ended(bool paired, const QString &reason)
 {
-    m_code->clear();
+    m_waiting = false;
     if (paired) {
         m_another = false;
         m_link->stopSearch();
-        m_message->setText(tr("Paired. This device can translate with the server now."));
+        m_message->setText(tr("Connected. This device can translate with the server now, and finds it by itself from now on."));
         m_mineState->setText(tr("Connecting..."));   // (the link tries the connection by itself: checked())
         m_check->setEnabled(false);
     } else if (reason == QLatin1String("MISMATCH")) {
-        m_message->setText(tr("Not paired: the digits were not confirmed on both sides."));
+        m_message->setText(tr("Not connected: this device was not allowed at the server, or nobody answered there."));
+    } else if (reason == QLatin1String("PAIRING_BUSY")) {
+        m_message->setText(tr("Not connected: the server is asking about another device just now. Try again in a moment."));
+    } else if (reason == QLatin1String("PAIRING_LIMIT")) {
+        m_message->setText(tr("Not connected: the server was asked too often. Try again in ten minutes."));
     } else if (reason == QLatin1String("PROTOCOL_VERSION")) {
         m_message->setText(ServerLink::sentence(reason, m_address->text()));
     } else if (reason == QLatin1String("LINK") || reason == QLatin1String("NOT_PAIRED")) {
-        m_message->setText(tr("No pairing with %1. Is \"Pair a Device...\" open at the server, is it in the same network, and is its firewall open "
-                              "(step 2 in its window)?").arg(m_address->text()));
+        m_message->setText(tr("No connection with %1. Is the server switched on there, is it in the same network, and is its firewall open (step 2 in its "
+                              "window)?").arg(m_address->text()));
     } else {
-        m_message->setText(reason.isEmpty() ? tr("Not paired: the connection ended too early.") : tr("Not paired: %1").arg(reason));
+        m_message->setText(reason.isEmpty() ? tr("Not connected: the connection ended too early.") : tr("Not connected: %1").arg(reason));
     }
     refresh();
-}
-
-void TranslationServerDialog::done(int result)
-{
-    if (!m_code->text().isEmpty() && !m_confirmed)
-        m_link->confirm(false);   // (closed over the open question: that is no yes)
-    QDialog::done(result);
 }
 
 } // namespace qb

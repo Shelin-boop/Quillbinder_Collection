@@ -10,7 +10,7 @@ add_library(qbtscore STATIC
   src/Autostart.cpp src/Autostart.h
   src/EngineWorker.cpp src/EngineWorker.h
   src/Firewall.cpp src/Firewall.h
-  src/PairDialog.cpp src/PairDialog.h
+  src/AllowDialog.cpp src/AllowDialog.h
   src/ServerCore.cpp src/ServerCore.h
   src/ServerKeys.cpp src/ServerKeys.h
   src/ServerWindow.cpp src/ServerWindow.h

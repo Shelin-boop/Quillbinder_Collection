@@ -9,11 +9,32 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Parts**: `src/core/translation/Wire.h` (port 50574, message names, limits), `ServerLink` (the device's side, one for the program,
   `ServerLink::instance`), `NamedKeyStore` (a key of its own in the key store); `translation-server/src`: `ServerCore` (listens, pairs, takes
   questions in turns), `EngineWorker` (loads `libqbai` as the program does; model in the memory only while it is used), `Firewall`,
-  `Autostart`, `ServerKeys`, `ServerWindow`, `PairDialog`. TLS, pairing by six digits, the peer store and the search in the network are Live
+  `Autostart`, `ServerKeys`, `ServerWindow`, `AllowDialog`. TLS, the pairing's exchange, the peer store and the search in the network are Live
   Sync's classes (`src/core/collab/net`), with a service name (`_quillbinder-ts._tcp`), a folder (`translation-server`) and keys of their own:
   a device paired for the one is not paired for the other.
 - **What goes over the line**: finished prompts and the answers. Nothing is written to a disk or a log on the server. It refuses addresses
   that are not of a private network, devices that are not paired, too long texts and more than a few waiting questions of one device.
+- **Letting a device in** (the writer, 2026-12-24, after trying it: the six digits are too much; "Allow this client? Yes/no"; once allowed,
+  always let in, from any network). The exchange over the line is Live Sync's (`Pairing.h`), but nobody compares its code: the device's
+  **Connect** is its yes, the server shows the device's name and address, and `ServerCore::answerDevice` is the server's. What that gives up:
+  the proof that nobody sits between the two at the first connection. So the question says to allow only a device that is being
+  connected just now, one question stands at a time (PAIRING_BUSY), five come in ten minutes at most (PAIRING_LIMIT, `PairingWindow`), it ends
+  after two minutes, its buttons are off for the first 0.7 s and Enter answers nothing. The server can be asked whenever it is on.
+- **A device that is known is never asked about**: the server knows it by its key (`TrustPolicy::pairsAgain`), also when the device forgot the
+  server and pairs again; before, the server treated it as connected and the pairing never came to an end. An address typed in for the
+  server one has already is first tried with the key (`ServerLink::pair`), so it needs no question either.
+- **All addresses**: the server tells its private addresses at every connection (`TS_STATE`: `port`, `addrs`), the device keeps up to seven
+  beside the one that worked last (`server.json`: `others`) and what discovery finds. It dials the last one, after 1 s the next, then one
+  every 0.25 s, side by side; the first that proves the server's key is taken. Tried with network namespaces: at home, through a router's
+  VPN, through a VPN with addresses of its own, home again.
+- **Carried into another network while connected**: nothing says that the old connection is dead, and a question waited up to 25 s for it
+  (`silentMs`). The first question after a pause of 1 s now asks for a sign of life too (`TS_PING`); after 3 s without one the connection is
+  given up and the server looked for at all its addresses.
+- **No way to the address at all** (no network): `connectToHost` fails inside the call, before anybody can hear it, so `TlsLink::connectTo`
+  tells it once more through the event loop. Without that a translation waited for ever, also after the network was back; Live Sync uses
+  the same call. Check: `ls1`, `v1100t`.
+- **Pitfall**: a `TlsServer` that is switched off lives on for 0.3 s with its links, which look into the peer store: `ServerCore` ends them itself
+  before the store goes (a crash in v1100t in two of three runs).
 - **To the add-on the server is an engine** (`qbai_api`, version 4): `translationServerEngine()` returns a table whose `load` always succeeds
   and whose `answer` waits for the server; Stop, a lost connection and a server that is off end the wait with a sentence. So the helper's
   code for prompts, context and long texts is the same for both.

@@ -29152,8 +29152,8 @@ Zustand: %3</translation>
         <translation>Mit einem Server verbinden</translation>
     </message>
     <message>
-        <source>On the server, press &quot;Pair a Device...&quot;. It then appears here:</source>
-        <translation>Drücken Sie am Server auf „Gerät koppeln...“. Er erscheint dann hier:</translation>
+        <source>Quillbinder Translation Server must run on the strong computer. It then appears here:</source>
+        <translation>Auf dem starken Computer muss Quillbinder Translation Server laufen. Er erscheint dann hier:</translation>
     </message>
     <message>
         <source>Servers in your network</source>
@@ -29172,32 +29172,24 @@ Zustand: %3</translation>
         <translation>Verbinden</translation>
     </message>
     <message>
-        <source>Compare the digits</source>
-        <translation>Vergleichen Sie die Ziffern</translation>
-    </message>
-    <message>
-        <source>Codes Match</source>
-        <translation>Codes stimmen überein</translation>
-    </message>
-    <message>
-        <source>They Differ</source>
-        <translation>Sie unterscheiden sich</translation>
+        <source>Waiting for the answer</source>
+        <translation>Warten auf die Antwort</translation>
     </message>
     <message>
         <source>Connecting...</source>
         <translation>Verbindung wird aufgebaut...</translation>
     </message>
     <message>
-        <source>Forget the server %1? This device can use it again only after a new pairing.</source>
-        <translation>Den Server %1 vergessen? Dieses Gerät kann ihn erst nach neuem Koppeln wieder benutzen.</translation>
+        <source>Forget the server %1? You can connect with it again at any time.</source>
+        <translation>Den Server %1 vergessen? Sie können sich jederzeit wieder mit ihm verbinden.</translation>
     </message>
     <message>
         <source>Forget</source>
         <translation>Vergessen</translation>
     </message>
     <message>
-        <source>Now confirm the digits at the server too.</source>
-        <translation>Bestätigen Sie die Ziffern nun auch am Server.</translation>
+        <source>%1 now asks on its screen whether this device may translate with it. Choose &quot;Allow&quot; there.</source>
+        <translation>%1 fragt jetzt auf seinem Bildschirm, ob dieses Gerät mit ihm übersetzen darf. Wählen Sie dort „Erlauben“.</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
@@ -29216,32 +29208,36 @@ Zustand: %3</translation>
         <translation>Übersetzungsserver unter %1</translation>
     </message>
     <message>
-        <source>%1 shows six digits too. Are they the same?</source>
-        <translation>%1 zeigt ebenfalls sechs Ziffern. Sind es dieselben?</translation>
+        <source>Not connected: the server is asking about another device just now. Try again in a moment.</source>
+        <translation>Nicht verbunden: Der Server fragt gerade nach einem anderen Gerät. Versuchen Sie es gleich noch einmal.</translation>
     </message>
     <message>
-        <source>Digits that differ mean that another device answered: press &quot;They Differ&quot;.</source>
-        <translation>Andere Ziffern bedeuten, dass ein fremdes Gerät geantwortet hat: Drücken Sie dann „Sie unterscheiden sich“.</translation>
+        <source>Connected. This device can translate with the server now, and finds it by itself from now on.</source>
+        <translation>Verbunden. Dieses Gerät kann jetzt mit dem Server übersetzen und findet ihn von nun an von selbst.</translation>
     </message>
     <message>
-        <source>Paired. This device can translate with the server now.</source>
-        <translation>Gekoppelt. Dieses Gerät kann jetzt mit dem Server übersetzen.</translation>
+        <source>Not connected: this device was not allowed at the server, or nobody answered there.</source>
+        <translation>Nicht verbunden: Dieses Gerät wurde am Server nicht zugelassen, oder dort hat niemand geantwortet.</translation>
     </message>
     <message>
-        <source>Not paired: the digits were not confirmed on both sides.</source>
-        <translation>Nicht gekoppelt: Die Ziffern wurden nicht auf beiden Seiten bestätigt.</translation>
+        <source>No connection with %1. Is the server switched on there, is it in the same network, and is its firewall open (step 2 in its window)?</source>
+        <translation>Keine Verbindung mit %1. Ist der Server dort eingeschaltet, ist er im selben Netzwerk, und ist seine Firewall offen (Schritt 2 in seinem Fenster)?</translation>
     </message>
     <message>
-        <source>No pairing with %1. Is &quot;Pair a Device...&quot; open at the server, is it in the same network, and is its firewall open (step 2 in its window)?</source>
-        <translation>Kein Koppeln mit %1. Ist „Gerät koppeln...“ am Server geöffnet, ist er im selben Netzwerk, und ist seine Firewall offen (Schritt 2 in seinem Fenster)?</translation>
+        <source>Not connected: the connection ended too early.</source>
+        <translation>Nicht verbunden: Die Verbindung endete zu früh.</translation>
     </message>
     <message>
-        <source>Not paired: the connection ended too early.</source>
-        <translation>Nicht gekoppelt: Die Verbindung endete zu früh.</translation>
+        <source>Not connected: %1</source>
+        <translation>Nicht verbunden: %1</translation>
     </message>
     <message>
-        <source>Not paired: %1</source>
-        <translation>Nicht gekoppelt: %1</translation>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Not connected: the server was asked too often. Try again in ten minutes.</source>
+        <translation>Nicht verbunden: Der Server wurde zu oft gefragt. Versuchen Sie es in zehn Minuten noch einmal.</translation>
     </message>
 </context>
 <context>
@@ -29267,8 +29263,8 @@ Zustand: %3</translation>
         <translation>Die Verbindung zum Übersetzungsserver %1 ist abgerissen.</translation>
     </message>
     <message>
-        <source>The translation server %1 does not know this device any more. Pair them again: File &gt; Options &gt; Translation Helper.</source>
-        <translation>Der Übersetzungsserver %1 kennt dieses Gerät nicht mehr. Koppeln Sie beide neu: Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
+        <source>The translation server %1 does not know this device any more. Connect with it again: File &gt; Options &gt; Translation Helper.</source>
+        <translation>Der Übersetzungsserver %1 kennt dieses Gerät nicht mehr. Verbinden Sie sich neu mit ihm: Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
     </message>
     <message>
         <source>The translation server %1 is of another version. Update the server and Quillbinder.</source>
