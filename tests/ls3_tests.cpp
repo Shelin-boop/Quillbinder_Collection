@@ -929,6 +929,7 @@ static const AuditEntry kAudit[] = {
     {"src/core/collab/Service.cpp", "outside", "the service writes only Live Sync's own files (authority, state, log, replica state) and removes them when sharing stops; every project file goes through the host session and the backend"},
     {"src/core/collab/net/DeviceIdentity.cpp", "outside", "the device key and certificate in the program's data folder"},
     {"src/core/collab/net/PeerStore.cpp", "outside", "the paired devices in the program's data folder"},
+    {"src/core/translation/ServerLink.cpp", "outside", "the address and the model of the writer's translation server, beside its pairing in the program's data folder"},
     {"src/core/crypto/KeyStore.cpp", "outside", "the key store's test file and the wallet hook, outside projects"},
     {"src/core/crypto/Wallet.cpp", "outside", "the Quillbinder wallet in the program's data folder"},
     {"src/compile/CompileFormat.cpp", "outside", "exports go to a file the writer chooses"},
