@@ -322,6 +322,13 @@ endif()
 set(QB_QBWAN_DIR "${CMAKE_BINARY_DIR}/qbwan" CACHE PATH "libqbwan's folder (tools/build-qbwan.sh)")
 
 
+# 0.110.0: Quillbinder Translation Server, a small program of its own (translation-server/): it translates for the writer's other
+# devices with a model on this computer's graphics card. The program does not need it.
+option(QB_BUILD_TRANSLATION_SERVER "Build Quillbinder Translation Server" ON)
+if(QB_BUILD_TRANSLATION_SERVER)
+  add_subdirectory(translation-server)
+endif()
+
 # Tests (headless round-trip checks)
 option(QB_BUILD_TESTS "Build tests" ON)
 if(QB_BUILD_TESTS AND NOT QB_TEST_SWITCHES)

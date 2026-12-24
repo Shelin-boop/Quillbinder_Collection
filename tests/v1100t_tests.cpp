@@ -1,0 +1,831 @@
+// The writer's own translation server (0.110.0): the program "Quillbinder Translation Server" and Quillbinder's side of it, over the
+// loopback interface with a stand-in for the model (xvfb-run -a ./qb_v1100t_tests /tmp/shots; exit code = number of failed checks):
+//   - pairing: only while the server's pairing window is open, only with the same digits confirmed on both sides
+//   - nothing is said to a device that is not paired, nor over a connection that is not encrypted, nor to an address of the internet
+//   - a question comes back with its answers; several devices take turns; Stop ends a question at the server too
+//   - a server that goes away or comes back, a device that is removed, a server without a model: a sentence that says so, no waiting
+//   - the server's window: the three steps, the symbol for off, on, working and a problem; the firewall's question and its command
+// With QB_TS_ENGINE=<libqbai.so.1> and QB_TS_MODEL=<a .gguf file> the real engine translates a sentence too (skipped without).
+#include "Autostart.h"
+#include "EngineWorker.h"
+#include "Firewall.h"
+#include "ModelStore.h"
+#include "PairDialog.h"
+#include "ServerCore.h"
+#include "ServerKeys.h"
+#include "ServerWindow.h"
+
+#include "core/translation/ServerLink.h"
+#include "core/translation/Wire.h"
+
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QFile>
+#include <QGroupBox>
+#include <QLabel>
+#include <QListWidget>
+#include <QPainter>
+#include <QPushButton>
+#include <QSettings>
+#include <QSpinBox>
+#include <QStyleFactory>
+#include <QTcpSocket>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <QTranslator>
+#include <cstdio>
+#include <functional>
+#include <map>
+#include <memory>
+#include <thread>
+
+using namespace qb;
+using qb::translation::ServerLink;
+using namespace qbts;
+
+static int failures = 0;
+static QString outDir;
+static void check(bool ok, const QString &what, const QString &detail = QString())
+{
+    std::printf("%s  %s\n", ok ? "PASS" : "FAIL", qPrintable(what));
+    if (!ok) {
+        ++failures;
+        if (!detail.isEmpty())
+            std::printf("      %s\n", qPrintable(detail.left(1500)));
+    }
+    std::fflush(stdout);
+}
+static bool waitFor(const std::function<bool()> &cond, int ms = 8000)
+{
+    QElapsedTimer t;
+    t.start();
+    while (!cond() && t.elapsed() < ms) {
+        QEventLoop loop;
+        QTimer::singleShot(5, &loop, &QEventLoop::quit);
+        loop.exec();
+    }
+    return cond();
+}
+static void settle(int ms) { waitFor([] { return false; }, ms); }
+
+// ---------------------------------------------------------------- the stand-ins
+
+class MemoryKeys : public crypto::KeyStore
+{
+public:
+    explicit MemoryKeys(bool there = true) : m_there(there) {}
+    QString name() const override { return QStringLiteral("memory"); }
+    Status write(const QString &entry, const QByteArray &secret, QString *) override
+    {
+        if (!m_there)
+            return Status::NoBackend;
+        kept[entry] = secret;
+        return Status::Ok;
+    }
+    Status read(const QString &entry, QByteArray *secret, QString *) override
+    {
+        if (!m_there)
+            return Status::NoBackend;
+        if (!kept.contains(entry))
+            return Status::NotFound;
+        *secret = kept.value(entry);
+        return Status::Ok;
+    }
+    Status remove(const QString &entry, QString *) override
+    {
+        if (!m_there)
+            return Status::NoBackend;
+        return kept.remove(entry) ? Status::Ok : Status::NotFound;
+    }
+    QHash<QString, QByteArray> kept;
+
+private:
+    bool m_there;
+};
+
+// answers "<TEXT IN CAPITALS>" when the test lets it (or at once)
+class FakeWorker : public Worker
+{
+public:
+    State state() const override { return m_state; }
+    QString modelTitle() const override { return QStringLiteral("Hy-MT3 7B (Tencent)"); }
+    QString modelPrompt() const override { return QStringLiteral("hy-mt"); }
+    void wake() override { ++wakes; }
+    void rest() override { ++rests; }
+    void ask(const Question &q) override
+    {
+        asked << q;
+        if (atOnce)
+            answerNow();
+    }
+    void answerNow()
+    {
+        const Question q = asked.last();
+        QMetaObject::invokeMethod(
+            this,
+            [this, q] {
+                if (q.stop->load())
+                    return emit answered(q.key, {}, QStringLiteral("STOPPED"));
+                QStringList l;
+                for (int i = 0; i < qMax(1, q.choices); ++i)
+                    l << QString::fromUtf8(q.text).toUpper() + (i ? QString::number(i) : QString());
+                emit answered(q.key, l, QString());
+            },
+            Qt::QueuedConnection);
+    }
+    void setState(State s)
+    {
+        m_state = s;
+        emit stateChanged();
+    }
+    QList<Question> asked;
+    bool atOnce = true;
+    int wakes = 0, rests = 0;
+
+private:
+    State m_state = State::Ready;
+};
+
+static quint16 udpPort() { return quint16(46100 + (QCoreApplication::applicationPid() % 500)); }
+static collab::mdns::UdpOptions loopback()
+{
+    collab::mdns::UdpOptions o;
+    o.port = udpPort();
+    o.onlyLoopback = o.includeLoopback = true;
+    return o;
+}
+
+struct Server {
+    QTemporaryDir dir;
+    MemoryKeys keys;
+    FakeWorker worker;
+    std::unique_ptr<ServerCore> core;
+    QString code, device, reason;
+    int finished = 0, paired = 0;
+    explicit Server(const QString &name = QStringLiteral("Tower"), bool discovery = false)
+    {
+        ServerCore::Config c;
+        c.dir = dir.path();
+        c.keys = &keys;
+        c.name = name;
+        c.discovery = discovery;
+        c.udp = loopback();
+        core = std::make_unique<ServerCore>(c, &worker);
+        QObject::connect(core.get(), &ServerCore::pairingCode, [this](const QString &k, const QString &d) { code = k, device = d; });
+        QObject::connect(core.get(), &ServerCore::pairingFinished, [this](bool ok, const QString &r) { ++finished, paired += ok, reason = r; });
+    }
+};
+struct Device {
+    QTemporaryDir dir;
+    MemoryKeys keys;
+    std::unique_ptr<ServerLink> link;
+    QString code, server, reason;
+    int finished = 0, paired = 0;
+    explicit Device(const QString &name = QStringLiteral("Tablet"), bool discovery = false) : m_name(name), m_discovery(discovery) { open(); }
+    void open()
+    {
+        ServerLink::Config c;
+        c.dir = dir.path();
+        c.keys = &keys;
+        c.deviceName = m_name;
+        c.discovery = m_discovery;
+        c.udp = loopback();
+        c.dialMs = 1500;
+        c.searchMs = 2500;
+        c.pingMs = 300;
+        c.silentMs = 1500;
+        link = std::make_unique<ServerLink>(c);
+        QObject::connect(link.get(), &ServerLink::pairingCode, [this](const QString &k, const QString &s) { code = k, server = s; });
+        QObject::connect(link.get(), &ServerLink::pairingFinished, [this](bool ok, const QString &r) { ++finished, paired += ok, reason = r; });
+    }
+
+private:
+    QString m_name;
+    bool m_discovery;
+};
+
+static bool pairUp(Server &s, Device &d)
+{
+    if (!s.core->isOn())
+        s.core->turnOn();
+    s.code.clear();
+    d.code.clear();
+    const int before = d.paired, beforeServer = s.paired;
+    s.core->openPairing();
+    d.link->pair(QStringLiteral("127.0.0.1"), s.core->port());
+    if (!waitFor([&] { return !s.code.isEmpty() && !d.code.isEmpty(); }) || s.code != d.code)
+        return false;
+    s.core->confirm(true);
+    d.link->confirm(true);
+    return waitFor([&] { return d.paired > before && s.paired > beforeServer; });
+}
+
+// one question from a thread of its own, as the Translation Helper asks
+struct Ask {
+    std::atomic_bool done{false}, cancel{false};
+    int status = -99;
+    QStringList answers;
+    QString error;
+    std::thread thread;
+    Ask(ServerLink *link, const QString &text, int choices = 0, bool loadOnly = false)
+    {
+        const qbai_api *api = link->table();
+        thread = std::thread([this, api, text, choices, loadOnly] {
+            qbai_load_params lp{};
+            lp.size = int(sizeof lp);
+            qbai_model *m = api->load(&lp);
+            if (!m) {
+                error = QString::fromUtf8(api->last_error());
+                status = QBAI_ERROR;
+                done = true;
+                return;
+            }
+            if (loadOnly) {
+                status = QBAI_OK;
+            } else {
+                const QByteArray t = text.toUtf8();
+                qbai_answer_params p{};
+                p.size = int(sizeof p);
+                p.text = t.constData();
+                p.choices = choices;
+                p.user = this;
+                p.cancel = [](void *u) { return static_cast<Ask *>(u)->cancel ? 1 : 0; };
+                p.answer = [](int, const char *a, void *u) { static_cast<Ask *>(u)->answers << QString::fromUtf8(a); };
+                status = api->answer(m, &p);
+                if (status != QBAI_OK)
+                    error = QString::fromUtf8(api->last_error());
+            }
+            api->unload(m);
+            done = true;
+        });
+    }
+    bool wait(int ms = 8000)
+    {
+        return waitFor([this] { return done.load(); }, ms);
+    }
+    ~Ask()
+    {
+        cancel = true;
+        waitFor([this] { return done.load(); }, 10000);
+        thread.join();
+    }
+};
+
+static void shot(QWidget *w, const QString &name)
+{
+    settle(120);
+    w->grab().save(outDir + QLatin1Char('/') + name + QStringLiteral(".png"));
+}
+
+// ---------------------------------------------------------------- the connection
+
+static void testPairing()
+{
+    std::printf("\n-- pairing\n");
+    Server s;
+    Device d;
+    QString why;
+    check(s.core->turnOn(&why) && s.core->port() != 0, QStringLiteral("the server listens"), why);
+    check(!d.link->info().isSet(), QStringLiteral("a new device has no server"));
+    {
+        Ask a(d.link.get(), QStringLiteral("hello"));
+        check(a.wait(2000) && a.status != QBAI_OK && a.error.contains(QLatin1String("not connected with a translation server")),
+              QStringLiteral("asking without a server says so at once"), a.error);
+    }
+    d.link->pair(QStringLiteral("127.0.0.1"), s.core->port());
+    check(waitFor([&] { return d.finished == 1; }) && !d.paired && s.code.isEmpty() && s.core->devices().isEmpty(),
+          QStringLiteral("without the server's pairing window nobody is paired"), d.reason);
+
+    check(s.core->openPairing(&why) && s.core->isPairingOpen() && s.core->pairingRemainingMs() > 100000, QStringLiteral("the pairing window opens for two minutes"), why);
+    d.link->pair(QStringLiteral("127.0.0.1"), s.core->port());
+    check(waitFor([&] { return !s.code.isEmpty() && !d.code.isEmpty(); }) && s.code == d.code && s.code.size() >= 6,
+          QStringLiteral("both show the same digits"), s.code + QLatin1Char('/') + d.code);
+    check(s.device == QLatin1String("Tablet") && d.server == QLatin1String("Tower"), QStringLiteral("and each other's name"), s.device + d.server);
+    s.core->confirm(false);
+    check(waitFor([&] { return s.finished == 1 && d.finished == 2; }) && !s.paired && !d.paired && s.core->devices().isEmpty() && !d.link->info().isSet(),
+          QStringLiteral("\"They differ\" at the server: not paired on either side"), d.reason);
+
+    check(pairUp(s, d), QStringLiteral("confirmed on both sides: paired"), d.reason + s.reason);
+    check(s.core->devices().size() == 1 && s.core->devices().first().name == QLatin1String("Tablet"), QStringLiteral("the server lists the device"));
+    check(!s.core->isPairingOpen(), QStringLiteral("the pairing window is shut after a pairing"));
+    check(waitFor([&] { return d.link->info().model == QLatin1String("Hy-MT3 7B (Tencent)"); }) && d.link->info().prompt == QLatin1String("hy-mt")
+              && d.link->info().name == QLatin1String("Tower"),
+          QStringLiteral("the device knows the server's name and model"), d.link->info().model);
+    // a second start of both
+    const quint16 port = s.core->port();
+    d.link.reset();
+    d.open();
+    check(d.link->info().isSet() && d.link->info().port == port && d.link->info().name == QLatin1String("Tower"),
+          QStringLiteral("after a new start the device still has its server"));
+    Ask a(d.link.get(), QStringLiteral("after the start"));
+    check(a.wait() && a.answers == QStringList{QStringLiteral("AFTER THE START")}, QStringLiteral("and is answered"), a.error);
+    check(d.link->forget() && !d.link->info().isSet(), QStringLiteral("the device can forget its server"));
+}
+
+static void testStrangers()
+{
+    std::printf("\n-- who is not let in\n");
+    Server s;
+    Device d, other(QStringLiteral("Stranger"));
+    check(pairUp(s, d), QStringLiteral("(one device is paired)"));
+    const quint16 port = s.core->port();
+    // no encryption: plain text and plain HTTP
+    for (const QByteArray &words : {QByteArray("{\"t\":\"TS_HELLO\",\"v\":1}\n"), QByteArray("GET / HTTP/1.1\r\nHost: x\r\n\r\n")}) {
+        QTcpSocket t;
+        QByteArray got;
+        t.connectToHost(QHostAddress::LocalHost, port);
+        waitFor([&] { return t.state() == QAbstractSocket::ConnectedState; });
+        t.write(words);
+        const bool ended = waitFor([&] {
+            got += t.readAll();
+            return t.state() == QAbstractSocket::UnconnectedState;
+        }, 15000);
+        check(ended && !got.contains("TS_") && !got.contains("Tower") && !got.contains("Hy-MT3"),
+              QStringLiteral("a connection without encryption ends without an answer (%1)").arg(QString::fromLatin1(words.left(8))), QString::fromLatin1(got.toHex()));
+    }
+    // encrypted, but not paired
+    {
+        Device spy(QStringLiteral("Spy"));
+        spy.link->pair(QStringLiteral("127.0.0.1"), port);
+        check(waitFor([&] { return spy.finished == 1; }) && !spy.paired, QStringLiteral("a device that is not paired gets no pairing while the window is shut"));
+        // it claims to be paired: the file of a paired device, with another key
+        QFile::remove(spy.dir.path() + QStringLiteral("/peers.json"));
+        for (const char *f : {"peers.json", "server.json"})
+            QFile::copy(d.dir.path() + QLatin1Char('/') + QLatin1String(f), spy.dir.path() + QLatin1Char('/') + QLatin1String(f));
+        spy.link.reset();
+        spy.open();
+        check(spy.link->info().isSet(), QStringLiteral("(a device that pretends to be paired)"));
+        const int before = s.worker.asked.size();
+        Ask a(spy.link.get(), QStringLiteral("let me in"));
+        check(a.wait(12000) && a.status != QBAI_OK && s.worker.asked.size() == before, QStringLiteral("is refused, and its text reaches no model"), a.error);
+        check(!a.error.isEmpty() && a.error.contains(QLatin1String("Tower")), QStringLiteral("and is told why"), a.error);
+    }
+    check(s.core->devices().size() == 1, QStringLiteral("the list of devices is as before"));
+    // what is not in the local network
+    using translation::isLocalAddress;
+    bool ok = true;
+    for (const char *a : {"127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.1", "192.168.178.20", "169.254.3.4", "100.64.0.1", "100.127.1.1", "fe80::1", "fd12::1", "::1", "::ffff:192.168.1.2"})
+        ok = ok && isLocalAddress(QHostAddress(QString::fromLatin1(a)));
+    check(ok, QStringLiteral("addresses of a home network are taken"));
+    ok = true;
+    for (const char *a : {"8.8.8.8", "172.32.0.1", "172.15.0.1", "192.169.0.1", "100.63.0.1", "100.128.0.1", "2001:db8::1", "::ffff:8.8.8.8", "11.0.0.1"})
+        ok = ok && !isLocalAddress(QHostAddress(QString::fromLatin1(a)));
+    check(ok, QStringLiteral("addresses of the internet are not"));
+}
+
+static void testAsking()
+{
+    std::printf("\n-- asking\n");
+    Server s;
+    Device d, e(QStringLiteral("Laptop"));
+    check(pairUp(s, d) && pairUp(s, e), QStringLiteral("(two devices are paired)"));
+    {
+        Ask a(d.link.get(), QStringLiteral("gr\u00fc\u00df dich, \u201eWelt\u201c"));
+        check(a.wait() && a.status == QBAI_OK && a.answers == QStringList{QStringLiteral("GR\u00dcSS DICH, \u201eWELT\u201c")}, QStringLiteral("a question is answered, every letter right"),
+              a.answers.join(QLatin1Char('|')) + a.error);
+        check(s.worker.wakes > 0, QStringLiteral("the model was woken when the device connected"));
+        Ask b(d.link.get(), QStringLiteral("word"), 4);
+        check(b.wait() && b.answers == QStringList({QStringLiteral("WORD"), QStringLiteral("WORD1"), QStringLiteral("WORD2"), QStringLiteral("WORD3")}),
+              QStringLiteral("other choices come in their order"), b.answers.join(QLatin1Char('|')));
+    }
+    // two devices ask at the same time: one after the other at the model, and they take turns
+    s.worker.atOnce = false;
+    s.worker.asked.clear();
+    {
+        Ask a1(d.link.get(), QStringLiteral("a1"));
+        waitFor([&] { return s.worker.asked.size() == 1; });
+        Ask a2(d.link.get(), QStringLiteral("a2"));
+        Ask a3(d.link.get(), QStringLiteral("a3"));
+        waitFor([&] { return s.core->waiting() == 2; });
+        Ask b1(e.link.get(), QStringLiteral("b1"));
+        check(waitFor([&] { return s.core->waiting() == 3; }) && s.worker.asked.size() == 1, QStringLiteral("one question at a time is with the model, three wait"));
+        check(s.core->isWorking() && s.core->workingFor() == QLatin1String("Tablet"), QStringLiteral("the server knows for whom it works"), s.core->workingFor());
+        for (int i = 1; i <= 4; ++i) {
+            waitFor([&] { return s.worker.asked.size() == i; });
+            s.worker.answerNow();
+        }
+        check(a1.wait() && a2.wait() && a3.wait() && b1.wait(), QStringLiteral("all four are answered"));
+        QStringList order;
+        for (const Question &q : s.worker.asked)
+            order << QString::fromUtf8(q.text);
+        check(order.size() == 4 && order.at(1) == QLatin1String("b1") && order.first() == QLatin1String("a1"), QStringLiteral("the second device did not wait for all of the first one's"), order.join(QLatin1Char(' ')));
+        check(b1.answers == QStringList{QStringLiteral("B1")} && !(a2.answers == a3.answers), QStringLiteral("each has its own answer"));
+        check(waitFor([&] { return !s.core->isWorking(); }) && s.core->workingFor().isEmpty(), QStringLiteral("afterwards the server is at rest"));
+    }
+    // Stop
+    s.worker.asked.clear();
+    {
+        Ask a(d.link.get(), QStringLiteral("long text"));
+        waitFor([&] { return s.worker.asked.size() == 1; });
+        Ask w(d.link.get(), QStringLiteral("waits"));
+        waitFor([&] { return s.core->waiting() == 1; });
+        w.cancel = true;
+        check(w.wait(1000) && w.status == QBAI_CANCELLED && waitFor([&] { return s.core->waiting() == 0; }), QStringLiteral("a stopped question that waits is taken out at the server"));
+        a.cancel = true;
+        check(a.wait(1000) && a.status == QBAI_CANCELLED, QStringLiteral("Stop lets the device go on at once"));
+        check(waitFor([&] { return s.worker.asked.last().stop->load(); }), QStringLiteral("and the model is told to stop"));
+        s.worker.answerNow();
+        check(waitFor([&] { return !s.core->isWorking(); }), QStringLiteral("then the server is free again"));
+    }
+    s.worker.atOnce = true;
+    // limits
+    {
+        Ask a(d.link.get(), QString(translation::kMaxTextBytes + 1, QLatin1Char('x')));
+        check(a.wait() && a.status != QBAI_OK && a.error.contains(QLatin1String("too long")), QStringLiteral("a text that is too long is not sent"), a.error);
+        Ask b(d.link.get(), QString(translation::kMaxTextBytes - 100, QLatin1Char('x')));
+        check(b.wait() && b.status == QBAI_OK && b.answers.value(0).size() == translation::kMaxTextBytes - 100, QStringLiteral("the longest one is"), b.error);
+    }
+    // nothing of the texts is kept
+    bool kept = false;
+    for (const QString &dir : {s.dir.path(), d.dir.path()})
+        for (const QFileInfo &f : QDir(dir).entryInfoList(QDir::Files)) {
+            QFile file(f.filePath());
+            file.open(QIODevice::ReadOnly);
+            const QByteArray all = file.readAll();
+            kept = kept || all.contains("long text") || all.contains("LONG TEXT") || all.contains("grüß");
+        }
+    check(!kept, QStringLiteral("no text is in a file of the server or the device"));
+}
+
+static void testTrouble()
+{
+    std::printf("\n-- trouble\n");
+    Server s;
+    Device d;
+    check(pairUp(s, d), QStringLiteral("(paired)"));
+    const quint16 port = s.core->port();
+    {
+        Ask a(d.link.get(), QStringLiteral("one"));
+        check(a.wait() && a.status == QBAI_OK, QStringLiteral("(it works)"), a.error);
+    }
+    // off in the middle of a question
+    s.worker.atOnce = false;
+    {
+        Ask a(d.link.get(), QStringLiteral("two"));
+        waitFor([&] { return s.core->isWorking(); });
+        QElapsedTimer t;
+        t.start();
+        s.core->turnOff();
+        check(a.wait(12000) && a.status != QBAI_OK && a.error.contains(QLatin1String("Tower")), QStringLiteral("switched off in the middle: the device is told, in %1 ms").arg(t.elapsed()), a.error);
+        check(!s.core->isOn() && s.worker.asked.last().stop->load(), QStringLiteral("the server is off, and its model is told to stop"));
+        s.worker.answerNow();
+    }
+    {
+        QTcpSocket p;
+        p.connectToHost(QHostAddress::LocalHost, port);
+        check(!waitFor([&] { return p.state() == QAbstractSocket::ConnectedState; }, 700), QStringLiteral("off: nobody can connect"));
+    }
+    // it comes back at the same address
+    s.worker.atOnce = true;
+    s.core->setPort(port);
+    QString why;
+    check(s.core->turnOn(&why) && s.core->port() == port, QStringLiteral("switched on again at the same port"), why);
+    {
+        Ask a(d.link.get(), QStringLiteral("three"));
+        check(a.wait() && a.answers == QStringList{QStringLiteral("THREE")}, QStringLiteral("the device finds it again by itself"), a.error);
+    }
+    // a short break while a question is out: asked again without a word
+    s.worker.atOnce = false;
+    s.worker.asked.clear();
+    {
+        Ask a(d.link.get(), QStringLiteral("four"));
+        waitFor([&] { return s.core->isWorking(); });
+        s.core->turnOff();
+        s.worker.answerNow();
+        s.worker.atOnce = true;
+        s.core->turnOn();
+        check(a.wait(10000) && a.answers == QStringList{QStringLiteral("FOUR")}, QStringLiteral("a short break in the middle: the question is asked again and answered"), a.error);
+    }
+    // another program has the port
+    {
+        Server t(QStringLiteral("Second"));
+        t.core->setPort(port);
+        check(!t.core->turnOn(&why) && !why.isEmpty() && !t.core->isOn(), QStringLiteral("a port that is taken: the server says why it is not on"), why);
+    }
+    // no model
+    s.worker.setState(Worker::State::NoModel);
+    {
+        Ask a(d.link.get(), QStringLiteral("five"));
+        check(a.wait() && a.status != QBAI_OK && a.error.contains(QLatin1String("has no model yet")), QStringLiteral("a server without a model: the device is told so"), a.error);
+    }
+    s.worker.setState(Worker::State::Ready);
+    // removed at the server
+    const QByteArray pin = s.core->devices().first().pin;
+    check(s.core->removeDevice(pin, &why) && s.core->devices().isEmpty(), QStringLiteral("a device is removed at the server"), why);
+    const int before = s.worker.asked.size();
+    {
+        Ask a(d.link.get(), QStringLiteral("six"));
+        check(a.wait(12000) && a.status != QBAI_OK && s.worker.asked.size() == before, QStringLiteral("it can ask nothing any more"));
+        check(a.error.contains(QLatin1String("does not know this device any more")), QStringLiteral("and is told to pair again"), a.error);
+    }
+    check(pairUp(s, d) && s.core->devices().size() == 1, QStringLiteral("and can be paired again"));
+    // the program ends while a question is out
+    s.worker.atOnce = false;
+    {
+        Ask a(d.link.get(), QStringLiteral("seven"));
+        waitFor([&] { return s.core->isWorking(); });
+        d.link->closeForExit();
+        check(a.wait(1000) && a.status != QBAI_OK, QStringLiteral("the program's end does not wait for an answer"));
+    }
+}
+
+static void testFinding()
+{
+    std::printf("\n-- finding it in the network\n");
+    Server s(QStringLiteral("Tower"), true);
+    Device d(QStringLiteral("Tablet"), true);
+    QString why;
+    s.core->turnOn(&why);
+    d.link->startSearch();
+    check(!waitFor([&] { return !d.link->found().isEmpty(); }, 1500), QStringLiteral("a server whose pairing window is shut is not in the list"));
+    s.core->openPairing();
+    if (!waitFor([&] { return !d.link->found().isEmpty(); }, 9000)) {
+        std::printf("SKIP  finding over multicast on the loopback interface (not possible here)\n");
+        return;
+    }
+    check(d.link->found().size() == 1 && d.link->found().first().port == s.core->port(), QStringLiteral("the server appears while its pairing window is open"));
+    d.link->pair(d.link->found().first().host, d.link->found().first().port);
+    waitFor([&] { return !s.code.isEmpty() && !d.code.isEmpty(); });
+    s.core->confirm(true);
+    d.link->confirm(true);
+    check(waitFor([&] { return d.paired && s.paired; }), QStringLiteral("and can be paired from the list"));
+    d.link->stopSearch();
+    check(waitFor([&] { return d.link->info().isSet(); }), QStringLiteral("(it is the device's server now)"));
+    // another port: the device looks for it and finds it
+    s.core->turnOff();
+    waitFor([&] { return !d.link->isConnected(); });
+    s.core->setPort(0);
+    s.core->turnOn();
+    Ask a(d.link.get(), QStringLiteral("where are you"));
+    check(a.wait(12000) && a.status == QBAI_OK, QStringLiteral("a server with a new address is found by itself"), a.error);
+    check(d.link->info().port == s.core->port(), QStringLiteral("and the new address is kept"));
+}
+
+// ---------------------------------------------------------------- the server's own parts
+
+static void testKeys()
+{
+    std::printf("\n-- the server's key\n");
+    QTemporaryDir dir;
+    MemoryKeys none(false), some;
+    ServerKeys a(dir.path(), some);
+    QByteArray got;
+    check(a.write(QStringLiteral("k"), "secret") == crypto::KeyStore::Status::Ok && some.kept.value(QStringLiteral("k")) == "secret"
+              && QDir(dir.path()).isEmpty(),
+          QStringLiteral("the key is in the system's key store, in no file"));
+    ServerKeys b(dir.path(), none);
+    check(b.read(QStringLiteral("k"), &got) == crypto::KeyStore::Status::NotFound, QStringLiteral("no key store: no key yet"));
+    check(b.write(QStringLiteral("k"), "secret") == crypto::KeyStore::Status::Ok && b.read(QStringLiteral("k"), &got) == crypto::KeyStore::Status::Ok && got == "secret",
+          QStringLiteral("it is kept in a file then"));
+    const auto rights = QFile::permissions(dir.path() + QStringLiteral("/server.key"));
+    check(!(rights & (QFileDevice::ReadGroup | QFileDevice::ReadOther | QFileDevice::WriteGroup | QFileDevice::WriteOther)), QStringLiteral("which only this user may read"));
+    check(ServerKeys(dir.path(), some).read(QStringLiteral("k"), &got) == crypto::KeyStore::Status::Ok && got == "secret", QStringLiteral("and is used on, also when a key store is there later"));
+}
+
+static void testFirewall()
+{
+    std::printf("\n-- the firewall\n");
+    // firewalld as on Fedora: a stand-in that keeps what is opened
+    Firewall f;
+    bool open = false, active = true;
+    QStringList ran;
+    f.setRunForTest([&](const QString &program, const QStringList &args, std::function<void(int, const QString &)> done) {
+        const QString line = program + QLatin1Char(' ') + args.join(QLatin1Char(' '));
+        ran << line;
+        if (line.contains(QLatin1String("pkexec"))) {
+            open = true;
+            return done(0, QString());
+        }
+        if (line.contains(QLatin1String("--state")))
+            return done(active ? 0 : 252, active ? QStringLiteral("running") : QStringLiteral("not running"));
+        if (line.contains(QLatin1String("--query-port")))
+            return done(open ? 0 : 1, open ? QStringLiteral("yes") : QStringLiteral("no"));
+        done(1, QString());
+    });
+    f.refresh(50574);
+    check(waitFor([&] { return f.state() == Firewall::State::Closed; }, 2000) && f.name() == QLatin1String("firewalld"), QStringLiteral("firewalld: the port is closed"), ran.join(QLatin1Char('\n')));
+    f.open(50574);
+    check(waitFor([&] { return f.state() == Firewall::State::Open; }, 2000), QStringLiteral("opened, and asked again"), ran.join(QLatin1Char('\n')));
+    const QString all = ran.join(QLatin1Char('\n'));
+    check(all.contains(QLatin1String("--add-port=50574/tcp")) && all.contains(QLatin1String("--permanent")), QStringLiteral("for this port only, and for good"), all);
+    check(!all.contains(QLatin1String("--disable")) && !all.contains(QLatin1String("stop")), QStringLiteral("the firewall itself is not touched"));
+    for (const QString &c : Firewall::commands(QStringLiteral("firewalld"), 50574))
+        std::printf("      %s\n", qPrintable(c));
+}
+
+static void testAutostart()
+{
+    std::printf("\n-- the start with the computer\n");
+    check(!autostart::isOn(), QStringLiteral("off at first"));
+    QString why;
+    qputenv("APPIMAGE", "/home/a b/50% \"new\"/$x.AppImage");
+    check(autostart::set(true, &why) && autostart::isOn(), QStringLiteral("switched on"), why);
+    QFile f(autostart::file());
+    f.open(QIODevice::ReadOnly);
+    const QByteArray text = f.readAll();
+    f.close();
+    check(text.contains("Exec=\"/home/a b/50%% \\\\\"new\\\\\"/\\\\$x.AppImage\" --background\n"), QStringLiteral("the entry holds the AppImage's path, quoted"), QString::fromUtf8(text));
+    qputenv("APPIMAGE", "/opt/new.AppImage");
+    autostart::refresh();
+    f.open(QIODevice::ReadOnly);
+    check(f.readAll().contains("Exec=\"/opt/new.AppImage\" --background\n"), QStringLiteral("a program that was moved corrects it"));
+    f.close();
+    qunsetenv("APPIMAGE");
+    check(autostart::set(false) && !autostart::isOn(), QStringLiteral("switched off again"));
+    autostart::refresh();
+    check(!autostart::isOn(), QStringLiteral("and it stays off"));
+}
+
+static void testWindow(bool german)
+{
+    std::printf("\n-- the window%s\n", german ? " (German)" : "");
+    QTemporaryDir dir;
+    MemoryKeys keys;
+    ServerCore::Config c;
+    c.dir = dir.path();
+    c.keys = &keys;
+    c.name = QStringLiteral("Tower");
+    c.discovery = false;
+    EngineWorker real(qEnvironmentVariable("QB_TS_ENGINE", QStringLiteral(QB_TEST_ENGINE)));
+    FakeWorker fake;
+    ServerCore core(c, &fake);
+    tp::ModelStore store;
+    store.setDataDir(dir.path());
+    Firewall fire;
+    bool open = false;
+    fire.setRunForTest([&](const QString &program, const QStringList &args, std::function<void(int, const QString &)> done) {
+        const QString line = program + QLatin1Char(' ') + args.join(QLatin1Char(' '));
+        if (line.contains(QLatin1String("pkexec"))) {
+            open = true;
+            return done(0, QString());
+        }
+        if (line.contains(QLatin1String("--state")))
+            return done(0, QStringLiteral("running"));
+        done(open ? 0 : 1, open ? QStringLiteral("yes") : QStringLiteral("no"));
+    });
+    QSettings settings(dir.path() + QStringLiteral("/settings.ini"), QSettings::IniFormat);
+    const QString lang = german ? QStringLiteral("-de") : QString();
+    ServerWindow w(&core, &real, &store, &fire, &settings);
+    w.show();
+    check(waitFor([&] { return real.areDevicesKnown(); }, 30000), QStringLiteral("the engine lists this computer's devices"));
+    check(w.status() == Status::Off, QStringLiteral("a new server is off until it is turned on"));
+    shot(&w, QStringLiteral("server-1-off") + lang);
+    auto *on = w.findChild<QPushButton *>(QStringLiteral("turnOnOff"));
+    on->click();
+    check(core.isOn() && w.status() == Status::Setup && settings.value(QStringLiteral("on")).toBool(), QStringLiteral("Turn On; the model is missing"));
+    shot(&w, QStringLiteral("server-2-setup") + lang);
+    auto *model = w.findChild<QComboBox *>(QStringLiteral("model"));
+    check(model->count() == 2 && model->itemData(0).toString() == QLatin1String("hy-mt3-7b"), QStringLiteral("the two models that translate, the better one first"), QString::number(model->count()));
+    auto *openIt = w.findChild<QPushButton *>(QStringLiteral("openFirewall"));
+    auto *fireBox = w.findChild<QGroupBox *>(QStringLiteral("stepFirewall"));
+    check(openIt->isVisible() && !fireBox->title().contains(QChar(0x2713)), QStringLiteral("the closed firewall is an open step"));
+    openIt->click();
+    check(waitFor([&] { return !openIt->isVisible() && fireBox->title().contains(QChar(0x2713)); }, 2000), QStringLiteral("the button opens it: the step is done"), fireBox->title());
+
+    // pairing at the window
+    Device d;
+    {
+        PairDialog p(&core, QStringLiteral("192.168.1.20"), &w);
+        p.show();
+        settle(100);
+        shot(&p, QStringLiteral("server-3-pair-waiting") + lang);
+        d.link->pair(QStringLiteral("127.0.0.1"), core.port());
+        check(waitFor([&] { return p.matchButton()->isVisible() && !d.code.isEmpty(); }) && p.codeLabel()->text() == d.code, QStringLiteral("the pairing window shows the device's digits"));
+        shot(&p, QStringLiteral("server-4-pair-code") + lang);
+        p.matchButton()->click();
+        d.link->confirm(true);
+        check(waitFor([&] { return p.isPaired() && d.paired; }), QStringLiteral("and pairs"));
+        shot(&p, QStringLiteral("server-5-paired") + lang);
+        p.close();
+    }
+    auto *list = w.findChild<QListWidget *>(QStringLiteral("devices"));
+    check(waitFor([&] { return list->count() == 1 && list->item(0)->text().startsWith(QLatin1String("Tablet")); }), QStringLiteral("the device is in the list"));
+    // closing the window over an open question is no yes
+    {
+        Device e(QStringLiteral("Phone"));
+        PairDialog p(&core, QStringLiteral("192.168.1.20"), &w);
+        p.show();
+        e.link->pair(QStringLiteral("127.0.0.1"), core.port());
+        waitFor([&] { return p.matchButton()->isVisible() && !e.code.isEmpty(); });
+        e.link->confirm(true);
+        p.close();
+        check(waitFor([&] { return e.finished == 1; }) && !e.paired && core.devices().size() == 1, QStringLiteral("closing the pairing window over the digits pairs nobody"));
+    }
+    // the symbol while it works. (The window looks at the real worker for the model's state; it has none here, so the step stays
+    // open: the working state is checked at the picture.)
+    const QImage off = statusIcon(Status::Off).pixmap(22, 22).toImage(), ready = statusIcon(Status::On).pixmap(22, 22).toImage(),
+                 work = statusIcon(Status::Working).pixmap(22, 22).toImage(), work2 = statusIcon(Status::Working, 1).pixmap(22, 22).toImage(),
+                 bad = statusIcon(Status::Problem).pixmap(22, 22).toImage();
+    check(off != ready && ready != work && work != work2 && bad != work && bad != ready, QStringLiteral("off, on, working (two pictures) and a problem differ in the symbol"));
+    QImage row(5 * 72, 72, QImage::Format_ARGB32_Premultiplied);
+    row.fill(QColor(60, 60, 60));
+    {
+        QPainter p(&row);
+        int x = 4;
+        for (const QIcon &i : {statusIcon(Status::Off), statusIcon(Status::Setup), statusIcon(Status::On), statusIcon(Status::Working), statusIcon(Status::Problem)}) {
+            p.drawPixmap(x, 4, i.pixmap(64, 64));
+            x += 72;
+        }
+    }
+    row.save(outDir + QStringLiteral("/server-6-symbols.png"));
+    on->click();
+    check(!core.isOn() && w.status() == Status::Off && !settings.value(QStringLiteral("on")).toBool(), QStringLiteral("Turn Off; kept for the next start"));
+    check(waitFor([&] { return !d.link->isConnected(); }, 3000), QStringLiteral("the device's connection has ended"));
+    // an engine that is not there: the window says so instead of staying silent
+    {
+        EngineWorker none(QStringLiteral("/nowhere/libqbai.so.1"));
+        ServerCore::Config c2 = c;
+        QTemporaryDir other;
+        c2.dir = other.path();
+        ServerCore core2(c2, &none);
+        ServerWindow w2(&core2, &none, &store, &fire, &settings);
+        w2.turn(true);
+        check(waitFor([&] { return w2.status() == Status::Problem; }), QStringLiteral("an engine that is missing is a problem that the window shows"));
+        check(!w2.findChild<QLabel *>(QStringLiteral("modelText"))->text().contains(QLatin1String("Hugging")), QStringLiteral("and step 1 says why"),
+              w2.findChild<QLabel *>(QStringLiteral("modelText"))->text());
+        w2.turn(false);
+    }
+    // without a symbol in the taskbar the window does not vanish
+    w.tray()->hide();
+    w.close();
+    check(w.isVisible() && w.isMinimized(), QStringLiteral("no symbol in the taskbar: closing makes the window small, the server does not vanish"));
+}
+
+// ---------------------------------------------------------------- the real engine
+
+static void testReal()
+{
+    const QString lib = qEnvironmentVariable("QB_TS_ENGINE"), file = qEnvironmentVariable("QB_TS_MODEL");
+    if (lib.isEmpty() || file.isEmpty()) {
+        std::printf("\nSKIP  the real engine (QB_TS_ENGINE, QB_TS_MODEL)\n");
+        return;
+    }
+    std::printf("\n-- the real engine\n");
+    QTemporaryDir dir;
+    MemoryKeys keys;
+    ServerCore::Config c;
+    c.dir = dir.path();
+    c.keys = &keys;
+    c.name = QStringLiteral("Tower");
+    c.discovery = false;
+    EngineWorker worker(lib);
+    ServerCore core(c, &worker);
+    check(waitFor([&] { return worker.areDevicesKnown(); }, 30000) && !worker.devices().isEmpty(), QStringLiteral("the engine lists this computer's devices"));
+    for (const ai::Device &d : worker.devices())
+        std::printf("      %s\n", qPrintable(d.name));
+    worker.setModel({QStringLiteral("hy-mt3-7b"), QStringLiteral("Hy-MT3 7B (Tencent)"), QStringLiteral("hy-mt"), file});
+    core.turnOn();
+    Device d;
+    QObject::connect(&core, &ServerCore::pairingCode, &core, [&] { core.confirm(true); });
+    QObject::connect(d.link.get(), &ServerLink::pairingCode, d.link.get(), [&] { d.link->confirm(true); });
+    core.openPairing();
+    d.link->pair(QStringLiteral("127.0.0.1"), core.port());
+    check(waitFor([&] { return d.paired == 1; }), QStringLiteral("(paired)"));
+    QElapsedTimer t;
+    t.start();
+    Ask a(d.link.get(), QStringLiteral("Translate the following segment into English, without additional explanation.\n\nWie kann es dir so egal sein?"));
+    check(a.wait(400000) && a.status == QBAI_OK && !a.answers.value(0).trimmed().isEmpty(), QStringLiteral("a real translation comes back"), a.error);
+    std::printf("      %s   (%lld ms with loading, on %s)\n", qPrintable(a.answers.value(0)), static_cast<long long>(t.elapsed()), qPrintable(worker.deviceName()));
+    worker.rest();
+    check(waitFor([&] { return worker.state() == Worker::State::Resting; }), QStringLiteral("the model can be put to rest"));
+}
+
+int main(int argc, char **argv)
+{
+    QTemporaryDir home;
+    qputenv("XDG_CONFIG_HOME", (home.path() + QStringLiteral("/config")).toUtf8());
+    qputenv("XDG_DATA_HOME", (home.path() + QStringLiteral("/data")).toUtf8());
+    QApplication app(argc, argv);
+    QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    QApplication::setQuitOnLastWindowClosed(false);
+    qRegisterMetaType<qbts::Question>();
+    outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QStringLiteral("/tmp/shots");
+    QDir().mkpath(outDir);
+    testPairing();
+    testStrangers();
+    testAsking();
+    testTrouble();
+    testFinding();
+    testKeys();
+    testFirewall();
+    testAutostart();
+    testWindow(false);
+    {
+        QTranslator t, h, q;
+        const bool ok = q.load(QStringLiteral(":/server/translations/qt_de.qm")) && h.load(QStringLiteral(":/server/translations/tp_de.qm"))
+                        && t.load(QStringLiteral(":/server/translations/server_de.qm"));
+        check(ok, QStringLiteral("the German texts are in the program"));
+        for (QTranslator *x : {&q, &h, &t})
+            app.installTranslator(x);
+        testWindow(true);
+        for (QTranslator *x : {&q, &h, &t})
+            app.removeTranslator(x);
+    }
+    testReal();
+    std::printf("\n%d failure(s)\n", failures);
+    return failures;
+}

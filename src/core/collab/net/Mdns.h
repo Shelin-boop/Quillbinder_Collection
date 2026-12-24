@@ -58,15 +58,19 @@ bool parse(const QByteArray &packet, Message *out, QString *error = nullptr);
 
 // The names of the service (the instance's id is 16 lower-case hex digits).
 QString serviceName();                       // "_quillbinder._tcp.local"
+// 0.110.0: a translation server is no device to share projects with: it is announced and looked for under a name of its own
+// (core/translation), and neither search lists the other's.
+QString translationServiceName();            // "_quillbinder-ts._tcp.local"
 bool validInstanceId(const QString &id);
 // the version in the TXT record ("v="); 0.99.x announced 1 and is not listed (0.100.0: no compatibility)
 constexpr int kDiscoveryVersion = 2;
-QString instanceName(const QString &id);     // "<id>._quillbinder._tcp.local"
+QString instanceName(const QString &id, const QString &service = serviceName());     // "<id>._quillbinder._tcp.local"
 QString hostName(const QString &id);         // "<id>.local"
 
 // A packet carrying what a device publishes: PTR, SRV, TXT, A (ttl 0 = goodbye).
-Message announcement(const QString &id, quint16 port, const QList<QHostAddress> &addresses, bool pairingOpen, quint32 ttl);
-Message browseQuery();
+Message announcement(const QString &id, quint16 port, const QList<QHostAddress> &addresses, bool pairingOpen, quint32 ttl,
+                     const QString &service = serviceName());
+Message browseQuery(const QString &service = serviceName());
 
 // What a packet says about one instance, collected by the browser.
 struct PeerInfo {
