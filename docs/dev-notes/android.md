@@ -12,7 +12,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   not load (S-F14; the suite packpins compares the two).
 - **Memory** (measured on a PC, not on a tablet): Hy-MT3 7B small works in 3.2 GB; with 2.2 to 2.5 GB free a short sentence took 41 s, because its
   file was read again and again. So the helper asks for 3.4 GB of free memory. A tablet with 4 or 6 GB has no good model.
-- The suite `translator` runs on the emulated tablet as on Linux.
+- The suite `translator` runs on the emulated tablet as on Linux. `v1100a` copies the dictionaries out of the APK first, as `v1000b` does: a suite
+  has no start of the program that would do it (run 51508161256: no dictionary, so no marks, 8 failures; the program was right).
 - **A case that needs a new start of the app** (A-A01, A-R03, A-U01, A-E01, A-C01) asks the script for it with `nextStart("<variant>")`
   (`subcases.txt`, the case `<case>@<variant>`, counted by itself), not with `subCase`: that is a second process in a fresh home since 0.106.0,
   without the model, the passphrase or the settings of the first half, and nobody looked at its answer. So A-R03 was "clean" while

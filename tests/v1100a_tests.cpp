@@ -6,9 +6,11 @@
 //   - a text is laid out once for a pass, not once for each paragraph; not at all when nothing changes
 //   - a Combined Text appears in one go: complete, in its order, each document in its place
 // The checks count layouts and moves; they measure no time, so a slow computer cannot fail them.
+#include "android/Mobile.h"
 #include "core/BinderItem.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
+#include "core/Paths.h"
 #include "core/Project.h"
 #include "ui/AppSettings.h"
 #include "ui/EditorPane.h"
@@ -482,6 +484,7 @@ int main(int argc, char **argv)
     qputenv("HOME", (home.path() + QLatin1String("/h")).toUtf8());
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
+    qputenv("QB_DATA_DIR", (home.path() + QLatin1String("/data")).toUtf8());
     qputenv("QB_KEYBOARD_LAYOUT", "us");
     qputenv("QB_NO_DIALOGS", "1");
     qputenv("QB_NO_UPDATE_CHECK", "1");
@@ -497,7 +500,10 @@ int main(int argc, char **argv)
     as.theme = QStringLiteral("light");
     as.save();
     theme::apply();
-    check(SpellChecker::instance().setLanguage(QStringLiteral("en_US")), QStringLiteral("(the American English dictionary is there)"));
+    // the app's own dictionaries, out of the APK, as the program's start does it (android/MobileStart.cpp): a suite has no such start
+    const int copied = mobile::copyDictionaries(QStringLiteral("assets:/dictionaries"), dataDir() + QStringLiteral("/dictionaries"));
+    check(SpellChecker::instance().setLanguage(QStringLiteral("en_US")), QStringLiteral("(the American English dictionary is there)"),
+          QStringLiteral("%1 file(s) copied").arg(copied));
     SpellChecker::setEnabled(true);
     sameAsQtTests();
     onceTests();
