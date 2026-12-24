@@ -814,18 +814,24 @@ static void testAsking(const QString &tmp)
     check(waitFor([&] { return C->svc->clientSession(u2) && C->svc->clientSession(u2)->state() == ClientSession::State::Ready; }, 25000), QStringLiteral("... and its copy is made"));
 
     // nothing left to offer
+    // (the host names its network's addresses every 3 s and the guest takes them over, but a service of these checks listens on
+    // 127.0.0.1 only: that address is set again before each question)
+    auto knock = [&] { C->svc->setPeerAddress(H->deviceId(), "127.0.0.1", H->svc->port()); };
     answers.clear();
+    knock();
     check(C->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return !answers.isEmpty(); }, 8000) && last().endsWith(QLatin1String("|NOTHING")) && asked.size() == 1,
           QStringLiteral("item 214: a host with nothing more to share says so without asking its writer"), last());
     // refused; a refused device is not asked about again at once
     const QString u3 = H->svc->shareProject(m3.folder, &err);
     answers.clear();
     ended.clear();
+    knock();
     check(C->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return asked.size() == 2; }, 8000), QStringLiteral("(it asks for another project)"), err);
     H->svc->answerAccessAsk(C->deviceId(), QString(), Role::None);
     check(waitFor([&] { return !answers.isEmpty(); }, 8000) && last().endsWith(QLatin1String("|REFUSED")) && roleOf(*H, u3, *C).isEmpty() && ended.value(0).endsWith(QLatin1String("|0")),
           QStringLiteral("Refuse: the device is told, and has no access"), last());
     answers.clear();
+    knock();
     check(C->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return !answers.isEmpty(); }, 8000) && last().endsWith(QLatin1String("|REFUSED")) && asked.size() == 2,
           QStringLiteral("... asked again at once, the host's writer is left alone"), last());
     // ---- another host, whose time the check moves (a host also takes only ten connections a minute from one address)
