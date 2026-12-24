@@ -1,0 +1,4 @@
+suites: v1100z 
+(sound server: qbnull)
+v1100z rc=0 pass=46 fail=0 time=13s 0 failure(s)
+all suites passed
