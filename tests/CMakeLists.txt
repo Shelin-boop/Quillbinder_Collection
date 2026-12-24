@@ -780,6 +780,13 @@ target_link_libraries(qb_v1000b_tests PRIVATE qbui Qt6::Test)
 # for a pass (qb_v1100a_tests.exe <shots>)
 add_executable(qb_v1100a_tests v1100a_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1100a_tests PRIVATE qbui Qt6::Test)
+# 0.110.0: the writer's own translation server: Quillbinder's side of it over the loopback interface, with a stand-in for the model. The
+# server is a program of the Linux line; its core is here for these checks only (tests/translation-server)
+# (qb_v1100t_tests.exe <shots>)
+add_executable(qb_v1100t_tests v1100t_tests.cpp translation-server/ServerCore.cpp translation-server/ServerCore.h translation-server/Worker.h
+  ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_include_directories(qb_v1100t_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/translation-server)
+target_link_libraries(qb_v1100t_tests PRIVATE qbui)
 add_executable(qb_v0108b_tests v0108b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0108b_tests PRIVATE qbui Qt6::Test)
 # The Translation Helper's additional model Hy-MT3 7B (add-on 2.1): the add-on's own sources with stand-ins for its host and its two

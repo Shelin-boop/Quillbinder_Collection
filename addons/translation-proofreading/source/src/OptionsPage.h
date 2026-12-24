@@ -62,6 +62,10 @@ private:
     QLabel *m_removedText = nullptr;
     QPushButton *m_removedButton = nullptr;
     QWidget *m_engineBox = nullptr;   // 2.1: the program's AI engine, for Hy-MT3 (null: a program without it)
+    // 2.1: the writer's own translation server (tool interface 1.7)
+    void refreshServer();
+    QCheckBox *m_useServer = nullptr;
+    QLabel *m_serverText = nullptr;
     QLabel *m_engineText = nullptr;
 };
 

@@ -99,6 +99,41 @@ OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
     computer->setWordWrap(true);
     computer->setVisible(machine.totalMB > 0);
     l->addWidget(computer);
+    // 2.1: the writer's own translation server, a strong computer that translates for this one. The program's window finds and pairs it.
+    if (m_tool->hostHasServer()) {
+        auto *box = new QGroupBox(tr("Translation server"), m_w);
+        box->setObjectName(QStringLiteral("tpServerBox"));
+        box->setToolTip(tr("A strong computer of yours can translate for this one: the program Quillbinder Translation Server runs there. "
+                           "Your text goes to that computer only, always encrypted, and is kept nowhere there. Proofreading and the "
+                           "lists of a word stay on this computer."));
+        auto *sl = new QHBoxLayout(box);
+        auto *texts = new QVBoxLayout;
+        m_useServer = new QCheckBox(tr("Translate on my own server"), box);
+        m_useServer->setObjectName(QStringLiteral("tpUseServer"));
+        m_useServer->setToolTip(box->toolTip());
+        texts->addWidget(m_useServer);
+        m_serverText = new QLabel(box);
+        m_serverText->setObjectName(QStringLiteral("tpServerInfo"));
+        m_serverText->setTextFormat(Qt::PlainText);
+        m_serverText->setWordWrap(true);
+        m_serverText->setContentsMargins(22, 0, 0, 0);
+        texts->addWidget(m_serverText);
+        sl->addLayout(texts, 1);
+        auto *setUp = new QPushButton(tr("Set Up..."), box);
+        setUp->setObjectName(QStringLiteral("tpServerSetUp"));
+        setUp->setToolTip(tr("Finds the server in your network, pairs this device with it and tests the connection."));
+        sl->addWidget(setUp, 0, Qt::AlignTop);
+        connect(setUp, &QPushButton::clicked, this, [this] {
+            const bool had = !m_tool->server().isEmpty();
+            m_tool->host()->showTranslationServer(m_w->window());
+            refreshServer();
+            if (!had && !m_tool->server().isEmpty())
+                m_useServer->setChecked(true);   // (who has just paired it wants to use it)
+        });
+        m_useServer->setChecked(m_tool->serverOn());
+        refreshServer();
+        l->addWidget(box);
+    }
     l->addWidget(modelGroup(QStringLiteral("model"), tr("Model"),
                             tr("Hy-MT3 7B is the standard model: it translates best and does nothing else. Hy-MT3 7B small is almost as "
                                "good, needs less memory and is slower: the standard model on a computer with 8 GB. A text to proofread "
@@ -458,6 +493,15 @@ void OptionsPage::refresh()
     m_removedText->setToolTip(removedText);
 }
 
+void OptionsPage::refreshServer()
+{
+    const bool there = !m_tool->server().isEmpty();
+    m_useServer->setEnabled(there);
+    if (!there)
+        m_useServer->setChecked(false);
+    m_serverText->setText(there ? m_tool->serverTitle() : tr("No server is set up."));
+}
+
 void OptionsPage::startDownload(const QString &id)
 {
     const CatalogModel *m = m_tool->store()->model(id);
@@ -528,6 +572,8 @@ void OptionsPage::apply()
             // (2.1) who chose none keeps the standard model, whichever that is
             if (const QString id = b->property("modelId").toString(); id != m_tool->standardModel() || !m_tool->setting(it.key()).toString().isEmpty())
                 m_tool->setSetting(it.key(), id);
+    if (m_useServer)
+        m_tool->setSetting(QStringLiteral("server"), m_useServer->isChecked());
     m_tool->setSetting(QStringLiteral("noEmDash"), m_noDash->isChecked());
     m_tool->setSetting(QStringLiteral("american"), m_american->isChecked());
     m_tool->setSetting(QStringLiteral("curlyQuotes"), m_curly->isChecked());
