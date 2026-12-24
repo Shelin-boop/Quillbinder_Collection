@@ -20,6 +20,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   Qwen3 translated nothing (run 51489782746), and A-E01's and A-C01's second halves failed unseen. `relgate` watches it.
 - **S-F09's arrival times** come from the answers with the shortest ways now (`arrivalTimed` asks both programs again for a second at most).
   Run 51532967066 failed the goal of 0.5 s with "644, 321, 395, 543, 509", each up to 187 ms off. The goal and the limit are the same.
+  The goal is missed in about half of the runs on emulators, in 0.109.2's (2 of 5 complete runs) as in 0.110's (4 of 5): the median is 0.50 to
+  0.62 s there and 0.09 s on Linux. The case's facts now say how much of it passes until Desk's message leaves, and how long both programs were
+  busy at a stretch (driver.cpp, `pulse`).
 - **A crash in `QMenu::internalDelayedPopup()`** (A-X07 of run 51532967066: SIGSEGV, address 0x8; once in all runs so far, the code of 0.109.2 is
   the same). A timer opens a submenu; `QPlatformWindow::setVisible()` hands out what waits in the middle of that; the pointer's event closes the
   menus, so `QMenuPrivate::hideMenu()` sets `activeMenu` to null, and `internalDelayedPopup()` goes on with

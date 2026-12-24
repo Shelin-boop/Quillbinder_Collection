@@ -2235,6 +2235,19 @@ void caseSF09()
     }
     fact(QStringLiteral("S-F09 arrival (ms, from Desk's key to Laptop's editor, timed on the tablets)"), shown.join(QStringLiteral(", ")));
     fact(QStringLiteral("S-F09 arrival: how far off the measure can be at most (ms)"), QString::number(off));
+    // (0.110.0) where that time goes: on Desk until the message leaves (it waits 80 ms for more keys), and how busy both programs were
+    QStringList toSent;
+    for (const QString &w : marks)
+        toSent << QString::number(op(a, "typing", {{"word", w}}).value(QStringLiteral("wordToSent")).toInt(-1));
+    fact(QStringLiteral("S-F09 arrival: from Desk's key to Desk's message, of that (ms)"), toSent.join(QStringLiteral(", ")));
+    const auto busy = [](Dev &d) {
+        const QJsonObject o = op(d, "pulse");
+        return QStringLiteral("%1 longest, %2 over 100").arg(o.value(QStringLiteral("longest")).toInt(-1)).arg(o.value(QStringLiteral("over100")).toInt(-1));
+    };
+    const QJsonObject keys = op(a, "pulse");
+    fact(QStringLiteral("S-F09 busy at a stretch while the words were typed (ms)"), QStringLiteral("Desk %1; Laptop %2").arg(busy(a), busy(b)));
+    fact(QStringLiteral("S-F09 Desk's keys, one every 110 ms: the time between two (ms)"),
+         QStringLiteral("%1 half of them at most, %2 the longest").arg(keys.value(QStringLiteral("keysHalf")).toInt(-1)).arg(keys.value(QStringLiteral("keysLongest")).toInt(-1)));
     check(all && worst <= 1500, QStringLiteral("each word Desk types shows on Laptop live (within 1.5 s; a save would take 2 to 10 s)"),
           shown.join(QStringLiteral(", ")));
     QList<qint64> sorted = delays;
