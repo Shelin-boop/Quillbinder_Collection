@@ -836,6 +836,44 @@ static void testAsking(const QString &tmp)
     knock();
     check(C->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return !answers.isEmpty(); }, 8000) && last().endsWith(QLatin1String("|REFUSED")) && asked.size() == 2,
           QStringLiteral("... asked again at once, the host's writer is left alone"), last());
+    // ---- 0.110.0: a host with several addresses, of which the likeliest does not lead to it (a virtual network adapter, for example)
+    {
+        auto M = makeDev(tmp, "AskMany");
+        auto G = makeDev(tmp, "AskSeeker");
+        Made m5 = makeProject(tmp + "/ask5", "Fifth"), m6 = makeProject(tmp + "/ask6", "Sixth");
+        const QString u5 = M->svc->shareProject(m5.folder, &err);
+        M->svc->setPairingAccess(u5, Role::Editor);
+        check(pair(*M, *G) && waitFor([&] { return roleOf(*M, u5, *G) == QLatin1String("editor"); }, 3000), QStringLiteral("(two more devices pair)"));
+        const QString u6 = M->svc->shareProject(m6.folder, &err);
+        QTcpServer other; // (a port nobody listens on once it is closed)
+        other.listen(QHostAddress::LocalHost, 0);
+        const quint16 dead = other.serverPort();
+        other.close();
+        // (before each question: the host's own presence messages name its network's addresses, where nothing listens in these checks)
+        auto known = [&] {
+            G->svc->learnAddress(M->deviceId(), "127.0.0.1", M->svc->port());
+            G->svc->learnAddress(M->deviceId(), "127.0.0.1", dead);
+        };
+        QStringList got;
+        int asks = 0;
+        QObject::connect(M->svc.get(), &Service::accessAsked, &ctx, [&] { ++asks; });
+        QObject::connect(G->svc.get(), &Service::joinAskFinished, &ctx, [&](bool ok, const QString &, const QString &uuid, const QString &f) { got << QStringLiteral("%1|%2|%3").arg(ok ? 1 : 0).arg(uuid, f); });
+        known();
+        check(G->svc->askToJoin(M->deviceId(), &err) && waitFor([&] { return asks == 1; }, 15000) && got.isEmpty() && G->svc->askingToJoin(),
+              QStringLiteral("0.110.0: the first address known of a host does not lead to it: a question to join goes on to the next one"), err + got.join(QLatin1Char(' ')));
+        M->svc->answerAccessAsk(G->deviceId(), u6, Role::Editor);
+        check(waitFor([&] { return !got.isEmpty(); }, 8000) && got.value(0).startsWith(QLatin1String("1|") + u6), QStringLiteral("... and is answered there"), got.join(QLatin1Char(' ')));
+        known();
+        G->svc->fetchRemoteProjects();
+        check(waitFor([&] { return G->svc->remoteHosts().size() == 1 && G->svc->remoteProjects().size() == 1; }, 15000),
+              QStringLiteral("... its projects are listed from the next address too"));
+        check(G->svc->remoteProjects().value(0).port == M->svc->port(), QStringLiteral("... and joined at the address that answered"));
+        M->svc->stop();
+        got.clear();
+        known();
+        check(G->svc->askToJoin(M->deviceId(), &err) && waitFor([&] { return !got.isEmpty(); }, 60000) && got.size() == 1 && got.value(0).startsWith(QLatin1String("0|")) && !G->svc->askingToJoin(),
+              QStringLiteral("... and when no address leads to the host the question ends once, with the reason"), got.join(QLatin1Char(' ')));
+    }
     // ---- another host, whose time the check moves (a host also takes only ten connections a minute from one address)
     auto S = makeDev(tmp, "AskSlow", false, true);
     if (!pair(*S, *D)) {

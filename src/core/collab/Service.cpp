@@ -56,6 +56,7 @@ struct Service::AskJoin {
     QString deviceId, address;
     quint16 port = 0;
     JoinCode code;             // valid: a join code of a host that is paired already
+    QList<Address> more;       // where else the device may be reached, when this address does not lead to it
     QString id;                // of the question, on this device
     QString message;           // the id of the message that asks
 };
@@ -2736,25 +2737,37 @@ QList<Service::DiscoveredPeer> Service::discovered() const
     return l;
 }
 
-// where a paired device can be reached now; false when it is not known
-bool Service::addressOfPeer(const net::PeerRecord &r, QString *address, quint16 *port) const
+// where a paired device may be reached now, the likeliest first. 0.110.0: every address known (before, the first alone was tried: with a
+// virtual network adapter on the host, its list of projects stayed empty and asking to join failed, though another address led there)
+QList<Service::Address> Service::addressesOfPeer(const net::PeerRecord &r) const
 {
-    address->clear();
-    if (m_peerAddr.contains(r.deviceId())) {
-        *address = m_peerAddr.value(r.deviceId()).first;
-        *port = m_peerAddr.value(r.deviceId()).second;
-    }
+    QList<Address> l, further;
+    const auto add = [](QList<Address> &to, const Address &a) {
+        if (!a.first.isEmpty() && !to.contains(a))
+            to << a;
+    };
     if (m_discovery)
         for (const mdns::PeerInfo &pi : m_discovery->peers())
-            if (peerAnnounces(r, pi.id) && !pi.addresses.isEmpty()) {
-                *address = pi.addresses.first().toString();
-                *port = pi.port;
-            }
-    if (address->isEmpty() && m_wan && m_wanIds.contains(r.deviceId())) { // 1.0 (card N3): a paired device over the internet
-        *address = wanAddress(m_wanIds.value(r.deviceId()));
-        *port = 1;
-    }
-    return !address->isEmpty();
+            if (peerAnnounces(r, pi.id))
+                for (qsizetype i = 0; i < pi.addresses.size(); ++i)
+                    add(i == 0 ? l : further, Address(pi.addresses.at(i).toString(), pi.port));
+    if (m_peerAddr.contains(r.deviceId()))
+        add(l, m_peerAddr.value(r.deviceId()));
+    for (const Address &a : std::as_const(further))
+        add(l, a);
+    for (const Address &a : m_addrs.value(r.deviceId()))
+        add(l, a);
+    if (const Address answered = m_answeredAt.value(r.deviceId()); l.removeOne(answered))
+        l.prepend(answered);
+    if (l.isEmpty() && m_wan && m_wanIds.contains(r.deviceId())) // 1.0 (card N3): a paired device over the internet
+        l << Address(wanAddress(m_wanIds.value(r.deviceId())), quint16(1));
+    return l;
+}
+
+// the connection never reached the device: its next address may
+static bool notReached(const QString &code)
+{
+    return code == QLatin1String("CONNECT_FAILED") || code == QLatin1String("HANDSHAKE_TIMEOUT");
 }
 
 void Service::fetchRemoteProjects()
@@ -2769,19 +2782,27 @@ void Service::fetchRemoteProjects()
             emit remoteProjectsChanged();
         }
     for (const net::PeerRecord &r : m_peers->peers()) {
-        QString address;
-        quint16 port = 0;
-        if (!addressOfPeer(r, &address, &port))
-            continue;
+        // (a device whose addresses are still being tried is not asked a second time)
+        const TlsLink *trying = m_fetching.value(r.deviceId());
+        if (!trying || trying->state() == Link::State::Ready || trying->state() == Link::State::Closed)
+            fetchFrom(r, addressesOfPeer(r));
+    }
+}
+
+void Service::fetchFrom(const net::PeerRecord &r, QList<Address> at)
+{
+    while (!at.isEmpty()) {
+        const auto [address, port] = at.takeFirst();
         TlsLink *link = dialTo(nullptr, address, port, TrustPolicy::pinned(r.pin, m_peers.get()));
         if (!link)
             continue;
         const QString devId = r.deviceId(), devName = r.name;
+        m_fetching.insert(devId, link);
         connect(link, &Link::stateChanged, this, [link](Link::State st) {
             if (st == Link::State::Ready)
                 link->send(Frame::json(proto::make(QLatin1String(proto::T::PROJECT_LIST), QString(), QJsonObject{{QStringLiteral("id"), Registry::newUuid()}})));
         });
-        connect(link, &Link::frameReceived, this, [this, link, devId, devName, address, port](const Frame &f) {
+        connect(link, &Link::frameReceived, this, [this, link, devId, devName, address = address, port = port](const Frame &f) {
             bool ok = false;
             const QJsonObject m = f.kind == Frame::Json ? f.object(&ok) : QJsonObject();
             if (!ok || m.value(QStringLiteral("t")).toString() != QLatin1String(proto::T::PROJECTS))
@@ -2791,6 +2812,7 @@ void Service::fetchRemoteProjects()
             m_remoteHosts.append({devId, devName, address, port});
             std::sort(m_remoteHosts.begin(), m_remoteHosts.end(), [](const RemoteHost &a, const RemoteHost &b) { return a.name < b.name || (a.name == b.name && a.deviceId < b.deviceId); });
             m_remoteSeen.insert(devId, m_clock ? m_clock->now() : 0);
+            m_answeredAt.insert(devId, Address(address, port));
             for (const QJsonValue &v : m.value(QStringLiteral("projects")).toArray()) {
                 const QJsonObject o = v.toObject();
                 RemoteProject rp;
@@ -2807,7 +2829,12 @@ void Service::fetchRemoteProjects()
             emit remoteProjectsChanged();
             link->close();
         });
-        connect(link, &Link::closed, link, &QObject::deleteLater);
+        connect(link, &Link::closed, this, [this, link, r, at](const QString &code) {
+            link->deleteLater();
+            if (m_running && notReached(code))
+                fetchFrom(r, at);
+        });
+        return;
     }
 }
 
@@ -3562,16 +3589,24 @@ bool Service::askToJoin(const QString &deviceId, QString *why)
     for (const net::PeerRecord &r : m_peers->peers()) {
         if (r.deviceId() != deviceId)
             continue;
-        QString address;
-        quint16 port = 0;
-        if (!addressOfPeer(r, &address, &port))
-            return fail(tr("The device cannot be reached now."));
-        TlsLink *link = dialTo(nullptr, address, port, TrustPolicy::pinned(r.pin, m_peers.get()));
-        if (!link)
-            return fail(tr("The device cannot be reached now."));
-        return startAsk(r, link, address, port, JoinCode());
+        return askAt(r, addressesOfPeer(r)) || fail(tr("The device cannot be reached now."));
     }
     return fail(tr("This device is not paired with the host."));
+}
+
+// asks at the first of these addresses that can be dialed (in the place of a question whose address did not lead to the device)
+bool Service::askAt(const net::PeerRecord &r, QList<Address> at)
+{
+    while (!at.isEmpty()) {
+        const Address a = at.takeFirst();
+        TlsLink *link = dialTo(nullptr, a.first, a.second, TrustPolicy::pinned(r.pin, m_peers.get()));
+        if (!link)
+            continue;
+        startAsk(r, link, a.first, a.second, JoinCode());
+        m_ask->more = at;
+        return true;
+    }
+    return false;
 }
 
 bool Service::startAsk(const net::PeerRecord &r, TlsLink *link, const QString &address, quint16 port, const JoinCode &code)
@@ -3642,8 +3677,10 @@ bool Service::startAsk(const net::PeerRecord &r, TlsLink *link, const QString &a
         const QString folder = joinProject(m_ask->deviceId, uuid, title.isEmpty() ? QStringLiteral("Project") : title, m_ask->address, m_ask->port, &err, own);
         askEnd(!folder.isEmpty(), uuid, folder.isEmpty() ? err : folder);
     });
-    connect(link, &Link::closed, this, [this, link, mine](const QString &code) {
+    connect(link, &Link::closed, this, [this, link, mine, r](const QString &code) {
         link->deleteLater();
+        if (mine() && !m_ask->code.isValid() && notReached(code) && askAt(r, m_ask->more))
+            return;
         if (mine() && m_ask->code.isValid() && code == QLatin1String("NOT_PAIRED")) { // (the host does not know this device any more)
             const JoinCode join = m_ask->code;
             m_ask.reset();

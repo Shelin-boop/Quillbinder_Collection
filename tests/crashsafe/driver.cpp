@@ -44,6 +44,7 @@
 #include <QAbstractScrollArea>
 #include <QTest>
 #include <QTextEdit>
+#include <QThread>
 #include <QTimer>
 #include <QToolButton>
 #include <QToolTip>
@@ -591,6 +592,11 @@ private:
             m_target->moveCursor(QTextCursor::End);
             m_active = true;
             m_typer.start();
+            return {{"ok", true}};
+        }
+        if (op == QLatin1String("standStill")) {
+            // (0.110.0, S-F02) the program stands still for "ms", "in" ms from now, as a computer under load lets it
+            QTimer::singleShot(q.value("in").toInt(), this, [ms = q.value("ms").toInt()] { QThread::msleep(ulong(qBound(0, ms, 3000))); });
             return {{"ok", true}};
         }
         if (op == QLatin1String("typing")) {
