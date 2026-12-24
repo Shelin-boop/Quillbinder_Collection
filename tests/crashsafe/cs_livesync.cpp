@@ -2158,6 +2158,8 @@ Stamp wordTypedOn(Dev &d, const QString &word) { return stampOf(d, "typing", {{"
 Stamp wordSeenOn(Dev &d, const QString &word) { return stampOf(d, "seen", {{"word", word}}, "since"); }
 void watchFor(Dev &d, const QStringList &words) { op(d, "watchWords", {{"words", QJsonArray::fromStringList(words)}}); }
 
+constexpr qint64 kShortWay = 30;   // (ms) short enough: such an answer is off by 15 ms at most
+
 // ms from the writer's last key of `word` to the moment the watcher's editor showed it, timed on the tablets (see above; watchFor on the
 // watcher before the writer types); -1 when it did not show within `ms` (or was there before). *off: how far off the measure can be at
 // most (half of both questions' ways). A measure below 0 (within that) counts as 0.
@@ -2168,6 +2170,18 @@ qint64 arrivalTimed(Dev &writer, Dev &watcher, const QString &word, int ms, qint
         return -1;
     if (!waitFor([&] { seen = wordSeenOn(watcher, word); return seen.at >= 0; }, ms) || seen.early)
         return -1;
+    // (0.110.0) both programs keep their times: the same questions again, for a second at most, and the answers with the shortest ways
+    // count. In run 51532967066 the first answers alone, up to 187 ms off, were held against the goal: 509 ms, over 500.
+    QElapsedTimer again;
+    again.start();
+    while (again.elapsed() < 1000 && (typed.way > kShortWay || seen.way > kShortWay)) {
+        const Stamp t = typed.way > kShortWay ? wordTypedOn(writer, word) : typed;
+        const Stamp w = seen.way > kShortWay ? wordSeenOn(watcher, word) : seen;
+        if (t.at >= 0 && t.way < typed.way)
+            typed = t;
+        if (w.at >= 0 && w.way < seen.way)
+            seen = w;
+    }
     if (off)
         *off = (typed.way + seen.way + 1) / 2;
     return qMax<qint64>(0, seen.at - typed.at);

@@ -18,6 +18,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   (`subcases.txt`, the case `<case>@<variant>`, counted by itself), not with `subCase`: that is a second process in a fresh home since 0.106.0,
   without the model, the passphrase or the settings of the first half, and nobody looked at its answer. So A-R03 was "clean" while
   Qwen3 translated nothing (run 51489782746), and A-E01's and A-C01's second halves failed unseen. `relgate` watches it.
+- **S-F09's arrival times** come from the answers with the shortest ways now (`arrivalTimed` asks both programs again for a second at most).
+  Run 51532967066 failed the goal of 0.5 s with "644, 321, 395, 543, 509", each up to 187 ms off. The goal and the limit are the same.
 
 ## Android 0.110.0 beta: beta and stable in place of rc (the user, 2026-12-22)
 
