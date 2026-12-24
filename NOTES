@@ -1,1 +1,1 @@
-sha=6210a592c9fdb089eb3f0fdf38ca7f7d0fabd4f1 status=running stage=build kind=system all=yes run=51616541334 branch=claude/project-thread-l6jt7d profile=full shards=12
+sha=6210a592c9fdb089eb3f0fdf38ca7f7d0fabd4f1 status=running stage=cases run=51616541334 branch=claude/project-thread-l6jt7d
