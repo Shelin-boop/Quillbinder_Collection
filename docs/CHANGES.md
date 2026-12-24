@@ -38,6 +38,13 @@ Manual in the program) describes every function.
   opens in 0.15 s instead of 1.6 s, a zoom step takes 0.3 s instead of 1.9 s, and **Add to Dictionary** 0.1 s instead of 1.7 s.
 - **A large Combined Text appears faster.** 900 short documents take 0.4 s instead of 1.7 s, 100 scenes with 150,000 words 0.5 s
   instead of 0.8 s (the same computer). The text itself, what is marked in it, Undo, and what Live Sync sends are as before.
+- **Live Sync: after Take Over the document stays with the one who took it over.** What the other writer went on typing in that
+  moment waited, and when you did not write at once, the other device could get the document back by itself a few seconds later:
+  the waiting letters came into the text, and your first letters were refused. Now such letters are refused at once, with the note
+  that the document is edited on your device. What was typed before the takeover is kept as a recovery draft, as before.
+- **Live Sync: a shared project is found although the other computer has several network addresses.** Only the first address known
+  was tried for the list in **Join a Project...** and for asking to join. When it belonged to a virtual network adapter (of a virtual
+  machine or a VPN, for example), the list stayed empty and the question failed. Now the other addresses are tried too.
 
 ## 0.109.4 beta
 

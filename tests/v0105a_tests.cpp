@@ -523,6 +523,106 @@ static void ownChangeRepeated(const QString &tmp)
     delete pair.a;
 }
 
+// ------------------------------------------------------------------ 0.110.0: keys typed after a takeover
+// Another device takes the document over while this window's writer goes on typing. The keys waited and the lock was asked for again and
+// again for 8 s, because the new writer had not written yet: once it paused for 5 s, this window could get the document back by itself,
+// typed the waiting keys into the text, and the new writer's first keys were refused (S-F02 on two emulated tablets, 2026-12-24).
+static void keysAfterTakeover(const QString &tmp)
+{
+    std::printf("== 0.110.0: another device takes the document over while this window types on\n");
+    QString id;
+    QString folder;
+    {
+        auto p = makeProject(tmp + QStringLiteral("/takeover"), &id);
+        if (!p)
+            return;
+        folder = p->folderPath();
+    }
+    const QString uuid = QStringLiteral("11111111-2222-3333-4444-666666666666");
+    const QString resource = QStringLiteral("doc:") + id;
+    collab::net::MemLink::Pair pair = collab::net::MemLink::createPair(QByteArray(32, 's'), QByteArray(32, 'w'), nullptr);
+    auto tell = [end = pair.a](const char *type, const QJsonObject &body) { end->send(collab::net::Frame::json(collab::local::msg(type, body))); };
+    auto state = [&](bool mine) {
+        return QJsonObject{{"uuid", uuid}, {"ready", true}, {"state", 1}, {"mine", mine ? QJsonArray{resource} : QJsonArray()}};
+    };
+    int asked = 0, submitted = 0;
+    bool free = false; // (the other device's lock is there, or given up)
+    QObject::connect(pair.a, &collab::net::Link::frameReceived, pair.a, [&](const collab::net::Frame &f) {
+        bool ok = false;
+        const QJsonObject o = f.kind == collab::net::Frame::Json ? f.object(&ok) : QJsonObject();
+        if (!ok)
+            return;
+        if (collab::local::typeOf(o) == QLatin1String(collab::local::ATTACH)) {
+            QJsonObject a = state(true);
+            a.insert(QStringLiteral("re"), o.value(QStringLiteral("id")));
+            a.insert(QStringLiteral("ok"), true);
+            tell(collab::local::ATTACHED, a);
+        } else if (collab::local::typeOf(o) == QLatin1String(collab::local::SUBMIT)) {
+            ++submitted;
+            tell(collab::local::SUBMITTED, {{"re", o.value(QStringLiteral("id"))}, {"ok", true}, {"opId", QStringLiteral("op-%1").arg(submitted)}});
+        } else if (collab::local::typeOf(o) == QLatin1String(collab::local::LOCK)) {
+            ++asked;
+            if (free)
+                tell(collab::local::STATE, state(true));
+            tell(collab::local::LOCK_EVT, {{"uuid", uuid}, {"kind", free ? "granted" : "denied"}, {"resource", resource},
+                                           {"holder", free ? "" : "Laptop"}, {"reason", ""}});
+        }
+    });
+    auto *client = new collab::ServiceClient(pair.b);
+    const bool attached = client->attach(folder, false).ok;
+    QString err;
+    auto p = Project::open(folder, &err, client->follower());
+    check(attached && p, QStringLiteral("(a window takes a shared project)"), err);
+    if (!attached || !p)
+        return;
+    {
+        MainWindow w;
+        LiveSyncGlue glue(&w, client);
+        glue.begin(p.get());
+        TextEditor ed;
+        ed.resize(500, 300);
+        ed.setProjectDocument(p.get(), p->item(id), p->docs()->text(id));
+        ed.show();
+        settle(100);
+        ed.moveCursor(QTextCursor::End);
+        QTest::keyClicks(&ed, QStringLiteral(" Before."));
+        const QString before = ed.toPlainText();
+        check(before.endsWith(QLatin1String(" Before.")) && asked == 0, QStringLiteral("(it holds the document and types)"), before);
+        tell(collab::local::STATE, state(false));
+        tell(collab::local::LOCK_EVT, {{"uuid", uuid}, {"kind", "revoked"}, {"resource", resource}, {"reason", "takeover"}});
+        settle(300);
+        QTest::keyClicks(&ed, QStringLiteral(" After"));
+        settle(300);
+        const int first = asked;
+        check(first >= 1 && !TextEditor::holdsKeys(p.get(), id), QStringLiteral("keys typed right after the takeover are refused at once, they do not wait"),
+              QStringLiteral("asked %1 times").arg(first));
+        free = true; // (the new writer pauses: its token is given up)
+        settle(1500);
+        check(asked == first && ed.toPlainText() == before,
+              QStringLiteral("... and the window does not ask for the document again by itself when the new writer pauses"),
+              QStringLiteral("asked %1 times, the text ends \"%2\"").arg(asked).arg(ed.toPlainText().right(20)));
+        QTest::keyClicks(&ed, QStringLiteral(" Later"));
+        check(waitFor([&] { return ed.toPlainText() == before + QLatin1String(" Later"); }, 3000),
+              QStringLiteral("a key typed once the document is free gets it, as always"), ed.toPlainText().right(20));
+        // (the lock came back: a refusal later is judged by what the other writer does, as before)
+        free = false;
+        tell(collab::local::STATE, state(false));
+        settle(100);
+        const int sofar = asked;
+        QTest::keyClicks(&ed, QStringLiteral("x"));
+        check(waitFor([&] { return asked >= sofar + 2; }, 4000) && TextEditor::holdsKeys(p.get(), id), QStringLiteral("a refusal without a takeover while the other is quiet is asked again, as before"),
+              QStringLiteral("asked %1 times").arg(asked - sofar));
+        free = true;
+        waitFor([&] { return !TextEditor::holdsKeys(p.get(), id); }, 3000);
+        tell(collab::local::STATE, state(false)); // (the locks are given up)
+        settle(100);
+        ed.setProjectDocument(nullptr, nullptr, nullptr);
+        glue.end();
+        p.reset();
+    }
+    delete pair.a;
+}
+
 // ------------------------------------------------------------------ 248
 static void annotationOnPaper()
 {
@@ -685,6 +785,7 @@ int main(int argc, char **argv)
     coopMarks(tmp.path());
     coopWindow(tmp.path());
     ownChangeRepeated(tmp.path());
+    keysAfterTakeover(tmp.path());
     annotationOnPaper();
     toolbarEdges();
     std::printf("%d failure(s)\n", failures);
