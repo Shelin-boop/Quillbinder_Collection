@@ -776,7 +776,10 @@ target_link_libraries(qb_v1000a_tests PRIVATE qbui Qt6::Test)
 # the other windows; qb_v1000b_tests.exe <shots>)
 add_executable(qb_v1000b_tests v1000b_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1000b_tests PRIVATE qbui Qt6::Test)
-
+# 0.110.0: long texts and large Combined Texts: the spelling marks as Qt's highlighter would set them, the text untouched, one layout
+# for a pass (qb_v1100a_tests.exe <shots>)
+add_executable(qb_v1100a_tests v1100a_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v1100a_tests PRIVATE qbui Qt6::Test)
 add_executable(qb_v0108b_tests v0108b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0108b_tests PRIVATE qbui Qt6::Test)
 # The Translation Helper's additional model Hy-MT3 7B (add-on 2.1): the add-on's own sources with stand-ins for its host and its two

@@ -224,23 +224,31 @@ void TextColumnView::setItems(const QList<BinderItem *> &items, bool combined)
     m_combined = combined && items.size() > 0;
     if (!m_project)
         return;
+    // 0.110.0: the column of the Combined Text appears when all its documents are in it. Shown one by one, each of them had the whole
+    // column arranged again
+    if (m_combined)
+        m_column->hide();
     if (reuse) {
         m_sections.swap(restored);
         refreshTitles();
-        for (const Section &s : m_sections) {
-            if (s.title)
-                s.title->show();
-            if (s.divider)
-                s.divider->show();
+        for (const Section &s : std::as_const(m_sections))
             s.editor->refreshLiveReadOnly();
-            s.editor->show();
-        }
     } else {
         buildSections(items);
     }
     if (!m_sections.isEmpty())
         m_active = m_sections.first().editor;
     layoutSections();
+    if (m_combined) {
+        for (const Section &s : std::as_const(m_sections)) {
+            if (s.divider)
+                s.divider->show();
+            if (s.title)
+                s.title->show();
+            s.editor->show();
+        }
+        m_column->show();
+    }
     verticalScrollBar()->setValue(0);
     // back to where the writer was in these documents (0.21.1), once they are laid out
     if (!m_sections.isEmpty() && m_project && viewmem::textPlace(m_project, placeKey()).valid()) {
@@ -256,6 +264,8 @@ void TextColumnView::setItems(const QList<BinderItem *> &items, bool combined)
 void TextColumnView::buildSections(const QList<BinderItem *> &items)
 {
     const bool titles = m_combined && AppSettings::instance().showTitlesInCombined;
+    const QMargins border = m_colLayout->contentsMargins();
+    const int textWidth = pageView() ? 0 : m_column->width() - border.left() - border.right();
     int index = 0;
     for (BinderItem *it : items) {
         if (!it->hasText())
@@ -277,7 +287,13 @@ void TextColumnView::buildSections(const QList<BinderItem *> &items)
         s.editor->setAutoHeight(true);
         s.editor->setTrimLastPage(m_combined);
         s.editor->setPageMode(pageView());
-        s.editor->setProjectDocument(m_project, it, m_project->docs()->text(it->id));
+        // 0.110.0: the font and the width the text has here, before it is in its editor: it would be laid out once more for each of them
+        QTextDocument *doc = m_project->docs()->text(it->id);
+        if (doc)
+            s.editor->setFont(doc->defaultFont());
+        if (textWidth > 200)
+            s.editor->setLineWrapColumnOrWidth(textWidth);
+        s.editor->setProjectDocument(m_project, it, doc);
         m_colLayout->insertWidget(m_colLayout->indexOf(m_bottomSpacer), s.editor);
         TextEditor *ed = s.editor;
         connect(ed, &TextEditor::focused, this, &TextColumnView::onEditorFocused);
