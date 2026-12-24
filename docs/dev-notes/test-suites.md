@@ -4,8 +4,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## v1100t (0.110.0: the writer's own translation server)
 
-- `qb_v1100t_tests`: server and device in one process over real TLS on 127.0.0.1, with a stand-in for the model: pairing (same digits, "They
-  Differ", a shut window), strangers and addresses from outside, questions in turns, Stop, a server that goes away and comes back, one with
+- `qb_v1100t_tests`: server and device in one process over real TLS on 127.0.0.1, with a stand-in for the model: letting a device
+  in (yes, no, taken back, a second one meanwhile, too many), a device that is known (forgotten here, removed there, at another address), a
+  server with several addresses of which some stay silent, no way to the server at all, a connection that goes dead without a word,
+  strangers and addresses from outside, questions in turns, Stop, a server that goes away and comes back, one with
   another address or with an address that does not work, Quillbinder's window (in English and German; a check looks for cut texts in every
   picture) and `ToolHost` 1.7. SKIP lines: no multicast on the loopback interface.
 - The server's core is in `tests/translation-server`, copied unchanged from the Linux line (its README); the suite is Linux' without the checks of

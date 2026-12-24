@@ -3,8 +3,9 @@
 // (translation-server/): a strong computer runs the translation model for devices that are too weak for it.
 //
 // The connection is Live Sync's (core/collab/net): TLS 1.3 with a throwaway certificate on each side, inside it both sides prove
-// their device key; the server talks only to devices it was paired with, by the six digits both show. There is no way to use the
-// server without that: a connection that is no TLS, or whose device is not paired, ends before a message is read.
+// their device key; the server talks only to devices that its writer allowed (a pairing, core/collab/net/Pairing.h: the server shows
+// the device's name and asks). There is no way to use the server without that: a connection that is no TLS, or whose device is not
+// paired, ends before a message is read.
 //
 // Messages: JSON frames (Frames.h) with "t":
 //   device -> server
@@ -13,7 +14,8 @@
 //     TS_STOP  {n}                                         the answer is not wanted any more
 //     TS_PING  {}                                          is the server still there (while an answer is awaited)
 //   server -> device
-//     TS_STATE {v, name, model, prompt, state}             after TS_HELLO and when it changes; state: see State below
+//     TS_STATE {v, name, model, prompt, state, port, addrs}   after TS_HELLO and when it changes; state: see State below; addrs:
+//                                                          the server's addresses (its network's, a VPN's), for the next time
 //     TS_ANSWER {n, answers}                               the answers, the likeliest first
 //     TS_FAIL  {n, code}                                   no answer: a code of the ones below (a stopped question gets none)
 //     TS_PONG  {}

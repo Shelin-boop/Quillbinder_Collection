@@ -8,11 +8,26 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   there is no switch for that, and none is to be added. The server is a program of its own of the Linux line (`translation-server/` there, with
   its notes); this line has the device's side only, and Android gets no server.
 - **Parts**: `src/core/translation/Wire.h` (port 50574, message names, limits), `ServerLink` (the device's side, one for the app,
-  `ServerLink::instance`), `NamedKeyStore` (a key of its own in the key store), `src/ui/TranslationServerDialog`. TLS, pairing by six digits, the
-  peer store and the search in the network are Live Sync's classes (`src/core/collab/net`), with a service name (`_quillbinder-ts._tcp`), a
+  `ServerLink::instance`), `NamedKeyStore` (a key of its own in the key store), `src/ui/TranslationServerDialog`. TLS, the pairing's
+  exchange, the peer store and the search in the network are Live Sync's classes (`src/core/collab/net`), with a service name (`_quillbinder-ts._tcp`), a
   folder (`translation-server`) and keys of their own: a device paired for the one is not paired for the other. These files are the same as
   Linux', byte for byte.
 - **What goes over the line**: finished prompts and the answers. Nothing is written to a disk or a log on either side.
+- **Letting a device in** (the writer, 2026-12-24, after trying it: the six digits are too much; "Allow this client? Yes/no"; once allowed,
+  always let in, from any network). The exchange over the line is Live Sync's (`Pairing.h`), but nobody compares its code: **Connect** is the
+  tablet's yes, and the server asks its writer (PAIRING_BUSY: it asks about another device just now; PAIRING_LIMIT: asked too often). A device
+  that the server knows is never asked about, also when it forgot the server and pairs again. An address typed in for the server one has
+  already is first tried with the key (`ServerLink::pair`), so it needs no question either.
+- **All addresses**: the server tells its private addresses at every connection (`TS_STATE`: `port`, `addrs`), the tablet keeps up to seven
+  beside the one that worked last (`server.json`: `others`) and what discovery finds. It dials the last one, after 1 s the next, then one
+  every 0.25 s, side by side; the first that proves the server's key is taken. Tried on Linux with network namespaces: at home, through a
+  router's VPN, through a VPN with addresses of its own, home again.
+- **Carried into another network while connected**: nothing says that the old connection is dead, and a question waited up to 25 s for it
+  (`silentMs`). The first question after a pause of 1 s now asks for a sign of life too (`TS_PING`); after 3 s without one the connection is
+  given up and the server looked for at all its addresses.
+- **No way to the address at all** (no network): `connectToHost` fails inside the call, before anybody can hear it, so `TlsLink::connectTo`
+  tells it once more through the event loop. Without that a translation waited for ever, also after the network was back; Live Sync uses
+  the same call. Check: `ls1`, `v1100t`.
 - **To the add-on the server is an engine** (`qbai_api`, version 4): `translationServerEngine()` returns a table whose `load` always succeeds
   and whose `answer` waits for the server; Stop, a lost connection and a server that is off end the wait with a sentence. So the helper's
   code for prompts, context and long texts is the same for both.

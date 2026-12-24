@@ -20,10 +20,12 @@ Manual in the program) describes every function.
   dagegen, bis sie nachgab" (a door) becomes "He kicked it until it gave way" and not "He argued against it until she gave in".
 - **Your own translation server.** A strong computer in your home can translate for a weaker one: the new small program
   **Quillbinder Translation Server** (for Linux, an AppImage) runs the model on that computer's graphics card, and the Translation
-  Helper on your other devices uses it. The setup has three steps: the model, the firewall, and pairing a device by six digits on both
-  screens. A symbol in the taskbar shows whether the server is off, on, or translating. The connection is always encrypted, only
-  paired devices in your own network are let in, and your text is kept in no file. Switch it on under **File > Options >
-  Translation Helper > Translation server**.
+  Helper on your other devices uses it. The setup has three steps: the model, the firewall, and your devices. A new device presses
+  **Connect**, and the strong computer asks once whether you allow it. From then on the device is let in by itself, also from another
+  network through a VPN of yours: it keeps all addresses of the server and tries them. A symbol in the taskbar shows whether the
+  server is off, on, or translating. The connection is always encrypted, only devices that you allowed are let in, only from your
+  own network or VPN, and your text is kept in no file. Switch it on under **File > Options > Translation Helper > Translation
+  server**.
 - **Proofreading stays with Qwen3.** Hy-MT3 only translates: a text to proofread goes to the Qwen3 model you have downloaded, and
   without one the helper says which one to download. The options page says which model does what.
 - **Large downloads are checked in the background**, so the program no longer stands still while a file of several gigabytes is
@@ -50,6 +52,9 @@ Manual in the program) describes every function.
 - **A click at the very moment a submenu opens no longer ends the app.** On a busy tablet a click, a touch, or Escape could come
   while a submenu was still being opened. The menus closed, Qt went on with the submenu that was gone, and the app ended. It was
   seen once, in the system test. What comes in that moment now waits until the menu is there.
+- **Live Sync: a device without a network goes on looking for the others.** When there was no way at all to the other device (the
+  wireless network was just off), the program did not notice that its attempt had failed, and waited for the end of an attempt
+  that was none. It notices at once now and tries again.
 
 ## 0.109.2 rc4 (Android)
 
