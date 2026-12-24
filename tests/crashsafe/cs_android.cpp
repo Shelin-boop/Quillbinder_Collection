@@ -273,7 +273,7 @@ void caseAA01()
               QStringLiteral("... its engine and plugin are in the app's private folder"), dir);
         fact(QStringLiteral("A-A01 the install asks for a restart"), restart);
         if (ok)
-            subCase(QStringLiteral("loaded"), {{QStringLiteral("QB_ST_KEEP_DATA"), QStringLiteral("1")}});
+            nextStart(QStringLiteral("loaded"));
     }
     // ---- packages for another system or processor, and a program update: refused, each with its reason
     const QString linuxPkg = madePackage(QStringLiteral("linux-x86_64"), QStringLiteral("addon"));

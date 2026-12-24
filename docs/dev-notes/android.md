@@ -13,6 +13,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Memory** (measured on a PC, not on a tablet): Hy-MT3 7B small works in 3.2 GB; with 2.2 to 2.5 GB free a short sentence took 41 s, because its
   file was read again and again. So the helper asks for 3.4 GB of free memory. A tablet with 4 or 6 GB has no good model: DeepL there.
 - The suites `translator` and `deepl` run on the emulated tablet as on Linux.
+- **A case that needs a new start of the app** (A-A01, A-R03, A-U01, A-E01, A-C01) asks the script for it with `nextStart("<variant>")`
+  (`subcases.txt`, the case `<case>@<variant>`, counted by itself), not with `subCase`: that is a second process in a fresh home since 0.106.0,
+  without the model, the passphrase or the settings of the first half, and nobody looked at its answer. So A-R03 was "clean" while
+  Qwen3 translated nothing (run 51489782746), and A-E01's and A-C01's second halves failed unseen. `relgate` watches it.
 
 ## Android 0.110.0 beta: beta and stable in place of rc (the user, 2026-12-22)
 

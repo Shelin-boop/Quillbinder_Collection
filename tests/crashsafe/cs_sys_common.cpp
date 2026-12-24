@@ -192,6 +192,21 @@ QString variant()
     return qEnvironmentVariable("QB_CS_VARIANT");
 }
 
+// (Android 0.110.0) Until Android 0.106.0 rc2 every sub-run went this way. Since then subCase is a second process in a fresh home, and
+// five cases of Android only (A-A01, A-R03, A-U01, A-E01, A-C01) went with it: their second half found none of the first one's data
+// (no model, no passphrase, no crash of the app's own), and nobody looked at what it answered: A-R03 was "clean" while Qwen3
+// translated nothing (run 51489782746).
+void nextStart(const QString &variantName, bool keepData)
+{
+    QStringList fields = {variantName};
+    if (keepData)
+        fields << QStringLiteral("QB_ST_KEEP_DATA=1");
+    QFile f(ctx().dir + QStringLiteral("/subcases.txt"));
+    const QByteArray line = (fields.join(QLatin1Char('\t')) + QLatin1Char('\n')).toUtf8();
+    check(f.open(QIODevice::Append | QIODevice::Text) && f.write(line) == line.size(),
+          QStringLiteral("(the next start, %1@%2, is asked of the script)").arg(ctx().id, variantName), f.errorString());
+}
+
 int subCase(const QString &variantName, const QMap<QString, QString> &env, QString *summary)
 {
     // (Android 0.106.0, items 341 to 344) on a tablet too: the sub-run is a second process of the app, started through its launcher

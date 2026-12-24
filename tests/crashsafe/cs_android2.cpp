@@ -361,7 +361,7 @@ void caseAU01()
     settle(700);
     QSettings().sync();
     check(QSettings().value(QLatin1String(smallui::kKeyChoice)).toString() == QLatin1String("small"), QStringLiteral("the choice is kept in the settings"));
-    subCase(QStringLiteral("restart"), {{QStringLiteral("QB_ST_KEEP_DATA"), QStringLiteral("1")}});
+    nextStart(QStringLiteral("restart"));
     finishProject(w);
     dropWindow(w);
 }
@@ -397,7 +397,7 @@ void caseAE01()
     check(store.read(crypto::KeyStore::passphraseEntry(QStringLiteral("0000000000000000000000000000000000000000")), &back, &error)
               == crypto::KeyStore::Status::NotFound,
           QStringLiteral("an entry never written is \"not found\""), error);
-    subCase(QStringLiteral("second"), {{QStringLiteral("QB_ST_KEEP_DATA"), QStringLiteral("1")}});
+    nextStart(QStringLiteral("second"));
 }
 
 // ================================================================ A-M01 a sound file played on the tablet
@@ -685,7 +685,7 @@ void caseAC01()
         return;
     }
     if (!java)
-        subCase(QStringLiteral("java"));   // the second kind: a crash in Android's part of the app (Java)
+        nextStart(QStringLiteral("java"), false);   // the second kind: a crash in Android's part of the app (Java)
     const QByteArray pid = QByteArray::number(QCoreApplication::applicationPid());
     writeText(ctx().dir + QStringLiteral("/crash-now"), (java ? QByteArray("java ") : QByteArray("native ")) + pid);
     if (java) {

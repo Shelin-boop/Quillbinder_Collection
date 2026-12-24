@@ -523,6 +523,22 @@ check("291: the tablet's files (st-logs.tar.gz among them) go onto the run's bra
       'tar -C "$OUT" -czf "$OUT/st-logs.tar.gz" st-logs' in at
       and 'tools/ci-branch.sh put "$REL" out/*' in st and 'tools/ci-branch.sh put "$REL_RUN" $(find results' in st)
 
+# (Android 0.110.0) A-R03 was "clean" while Qwen3 translated nothing: its second half ran as a sub-run whose answer nobody looked at. A
+# sub-run's answer is looked at, but for those that are ended on purpose (their file is read then); a new start is asked of the script
+unread = []
+for f in sorted(os.listdir(os.path.join(ROOT, "tests", "crashsafe"))):
+    if f.endswith(".cpp") and f.startswith("cs_"):
+        unread += [f"{f}: {name}" for name in re.findall(r'^[ \t]*subCase\(QStringLiteral\("([^"]+)"', read("tests/crashsafe/" + f), re.M)]
+check("the system test looks at the answer of every sub-run that is not ended on purpose",
+      all(re.search(r": (kill:.*|load|compile)$", u) for u in unread)
+      and [u for u in unread if not u.endswith(":%1") and "kill:" not in u] == ["cs_new099.cpp: load", "cs_new099.cpp: compile"], unread)
+asked = "".join(read("tests/crashsafe/" + f) for f in ("cs_android.cpp", "cs_android2.cpp", "cs_new0100c.cpp"))
+script = read("packaging/android/android-system-test.sh")
+check("a case's next start is asked of the tablet's script, which counts it as a case of its own",
+      sorted(re.findall(r'nextStart\(QStringLiteral\("([^"]+)"\)', asked)) == ["java", "loaded", "loaded", "restart", "second"]
+      and '/subcases.txt"' in read("tests/crashsafe/cs_sys_common.cpp") and "QB_ST_KEEP_DATA=1" in read("tests/crashsafe/cs_sys_common.cpp")
+      and '"$e" = QB_ST_KEEP_DATA=1 ] && keep=1' in script and '"${sub[0]}" "$keep"' in script)
+
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\n{FAILS} failure(s)")
 sys.exit(1 if FAILS else 0)

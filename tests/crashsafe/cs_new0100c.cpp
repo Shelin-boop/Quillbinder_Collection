@@ -328,7 +328,7 @@ void caseAR03()
         writeText(to + QStringLiteral("/checked.txt"), "checked\n");
         check(files >= 3 && QFileInfo::exists(to + QStringLiteral("/model.bin")), QStringLiteral("(Qwen3 1.7B is in the add-on's folder)"),
               QStringLiteral("%1 file(s) from %2").arg(files).arg(from));
-        subCase(QStringLiteral("loaded"), {{QStringLiteral("QB_ST_KEEP_DATA"), QStringLiteral("1")}});
+        nextStart(QStringLiteral("loaded"));
         return;
     }
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), 1500, 950);
