@@ -1,0 +1,24 @@
+ai-engine (arm64-v8a):
+  libggml-base.so: AArch64, LOAD 0x4000 , needs libm.so libdl.so libc++_shared.so libc.so 
+  libggml-cpu-android_armv8.0_1.so: AArch64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-android_armv8.2_1.so: AArch64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-android_armv8.2_2.so: AArch64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-android_armv8.6_1.so: AArch64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-android_armv9.0_1.so: AArch64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-android_armv9.2_1.so: AArch64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-android_armv9.2_2.so: AArch64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-vulkan.so: AArch64, LOAD 0x4000 , needs libggml-base.so libvulkan.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml.so: AArch64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libllama.so: AArch64, LOAD 0x4000 , needs libggml.so libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libqbai.so: AArch64, LOAD 0x4000 , needs libwhisper.so libqwentts.so libllama.so libsonic.so libggml.so libggml-base.so libdl.so libm.so libc++_shared.so libc.so 
+  libqwentts.so: AArch64, LOAD 0x4000 , needs libggml.so libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libsonic.so: AArch64, LOAD 0x4000 , needs libm.so libdl.so libc.so 
+  libwhisper.so: AArch64, LOAD 0x4000 , needs libggml.so libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addons/ai-engine-android-arm64.qbpkg  (11.57 MB)
+handwriting-engine (arm64-v8a):
+  libonnxruntime.so: AArch64, LOAD 0x4000 , needs libdl.so liblog.so libandroid.so libm.so libc.so 
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addons/handwriting-engine-android-arm64.qbpkg  (13.72 MB)
+voice-engine (arm64-v8a):
+  libqbvoice.so: AArch64, LOAD 0x4000 , needs libdl.so libm.so libc.so 
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addons/voice-engine-android-arm64.qbpkg  (2.85 MB)
+engine packages: ai-engine-android-arm64.qbpkg handwriting-engine-android-arm64.qbpkg voice-engine-android-arm64.qbpkg

@@ -1,0 +1,5 @@
+[0/2] Re-checking globbed directories...
+[1/5] Building CXX object engines/qbai/CMakeFiles/qbai.dir/qbai.cpp.o
+[2/5] Building CXX object engines/qbai/CMakeFiles/qbai.dir/language.cpp.o
+[3/5] Building CXX object engines/qbai/CMakeFiles/qbai.dir/output.cpp.o
+[4/5] Linking CXX shared library qbai/libqbai.so

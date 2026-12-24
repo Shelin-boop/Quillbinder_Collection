@@ -1,0 +1,9 @@
+[0/2] Re-checking globbed directories...
+[1/9] Automatic MOC for target qb-media-impl
+[2/9] Building CXX object plugins/media/CMakeFiles/qb-media-impl.dir/qb-media-impl_autogen/mocs_compilation.cpp.o
+[3/9] Automatic MOC for target qb-media
+[4/9] Building CXX object plugins/media/CMakeFiles/qb-media-impl.dir/impl/QtPlayer.cpp.o
+[5/9] Linking CXX shared module tool-plugins/media/libqb-media-impl.so
+[6/9] Building CXX object plugins/media/CMakeFiles/qb-media.dir/qb-media_autogen/mocs_compilation.cpp.o
+[7/9] Building CXX object plugins/media/CMakeFiles/qb-media.dir/MediaEngine.cpp.o
+[8/9] Linking CXX shared module tool-plugins/libqb-media.so

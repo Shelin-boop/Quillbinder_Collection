@@ -1,0 +1,4 @@
+toolchain: rustc 1.97.0 (2d8144b78 2026-07-07)
+library: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.qbvoice/arm64-v8a/lib/libqbvoice.so (6804 KiB)
+licenses: 53 license texts for 123 crates
+version: qbvoice 1.0.0 (ptts 0.8.4, rustc 1.97.0)

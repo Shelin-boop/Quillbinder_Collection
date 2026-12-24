@@ -1,0 +1,29 @@
+Compile requests                    391
+Compile requests executed           391
+Cache hits                          388
+Cache hits (C/C++)                  388
+Direct cache hits                     0
+Cache misses                          3
+Cache misses (C/C++)                  3
+Direct cache misses                   0
+Cache hits rate                   99.23 %
+Direct cache hits rate                -
+Cache hits rate (C/C++)           99.23 %
+Cache timeouts                        0
+Cache read errors                     0
+Forced recaches                       0
+Cache write errors                    0
+Cache errors                          0
+Compilations                          3
+Compilation failures                  0
+Non-cacheable compilations            0
+Non-cacheable calls                   0
+Non-compilation calls                 0
+Unsupported compiler calls            0
+Average cache write               0.654 s
+Average compiler                  0.826 s
+Average cache read hit            0.263 s
+Failed distributed compilations       0
+Cache location                  ghac, name: 7a10ff1d14645a81398db08e23e76abcadb42c817894a7f5280ae42ffa940b5e, prefix: /sccache/
+Base directories                (none)
+Version (client)                0.23.0

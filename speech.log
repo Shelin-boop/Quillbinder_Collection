@@ -1,0 +1,4 @@
+  libqb-speech.so: AArch64, LOAD 0x4000 , needs libQt6Widgets_arm64-v8a.so libdl.so libQt6Gui_arm64-v8a.so libQt6Core_arm64-v8a.so liblog.so libGLESv2.so libEGL.so libm.so libc++_shared.so libc.so 
+  libqb-speech-impl.so: AArch64, LOAD 0x4000 , needs libQt6Multimedia_arm64-v8a.so libdl.so libQt6Gui_arm64-v8a.so libGLESv2.so libEGL.so libQt6Network_arm64-v8a.so libQt6Core_arm64-v8a.so liblog.so libm.so libc++_shared.so libc.so 
+build-android-arm64-v8a/android-package/assets/builtin-addons/speech-transcription.qbpkg  (0.52 MB)
+package: build-android-arm64-v8a/android-package/assets/builtin-addons/speech-transcription.qbpkg 524431 bytes (jfk.wav: yes)

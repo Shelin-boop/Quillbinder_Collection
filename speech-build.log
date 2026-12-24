@@ -1,0 +1,11 @@
+[0/2] Re-checking globbed directories...
+[1/11] Automatic MOC for target qb-speech
+[2/11] Automatic MOC for target qb-speech-impl
+[3/11] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/qb-speech_autogen/mocs_compilation.cpp.o
+[4/11] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/SpeechLogic.cpp.o
+[5/11] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/qb-speech-impl_autogen/mocs_compilation.cpp.o
+[6/11] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/SpeechTool.cpp.o
+[7/11] Linking CXX shared module tool-plugins/libqb-speech.so
+[8/11] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/SpeechLogic.cpp.o
+[9/11] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/impl/SpeechEngine.cpp.o
+[10/11] Linking CXX shared module tool-plugins/speech/libqb-speech-impl.so
