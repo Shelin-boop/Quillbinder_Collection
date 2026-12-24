@@ -39,6 +39,10 @@ Manual in the program) describes every function.
   opens in 0.15 s instead of 1.6 s, a zoom step takes 0.3 s instead of 1.9 s, and **Add to Dictionary** 0.1 s instead of 1.7 s.
 - **A large Combined Text appears faster.** 900 short documents take 0.4 s instead of 1.7 s, 100 scenes with 150,000 words 0.5 s
   instead of 0.8 s (the same computer). The text itself, what is marked in it, Undo, and what Live Sync sends are as before.
+- **The zoom of the inspector takes everything along.** Zoomed with Ctrl + mouse wheel (or two fingers), some parts of the inspector
+  kept their size: the strip of the translation server in the Translation Helper, the colored buttons of **Objects**, and the
+  height of every drop-down list, so that a small inspector stayed full of large boxes. Now every text, button and list follows,
+  and the helper's buttons get narrower with their text.
 - **Live Sync: after Take Over the document stays with the one who took it over.** What the other writer went on typing in that
   moment waited, and when you did not write at once, the other device could get the document back by itself a few seconds later:
   the waiting letters came into the text, and your first letters were refused. Now such letters are refused at once, with the note
