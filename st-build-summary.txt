@@ -4,7 +4,7 @@ qbvoice: rc=0, library: libqbvoice.so (7968 KiB) version: qbvoice 1.0.0 (ptts 0.
 packs: hunspell from the pack hunspell-x86_64-android-98; openssl from the pack openssl-x86_64-android-a37; crypto from the pack crypto-x86_64-android-5eb2; aiengine no pack pinned for aiengine-x86_64 (reci; args: hunspell -DQB_ANDROID_OPENSSL=/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.openssl/x86_64 -DQB_CRYPTO_DIR=/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.crypto/x86_64 -DQB_QBVOICE_DIR=/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.qbvoice/x86_64; dictionaries: 5 (6 min)
 configure: rc=0 (6 min)
 build: rc=0, error lines 0, failed files 0 (7 min)
-apk: rc=0, build-android-st-x86_64/tests/android/android-build/build/outputs/apk/release/android-build-release-signed.apk (8 min)
+apk: rc=0, build-android-st-x86_64/tests/android/android-build/qb_system_test.apk (8 min)
 test program: qb-system-test.apk 60235910 bytes
 speech transcription: rc=0, package: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addons-dist/speech-transcription.qbpkg 524374 bytes (jfk.wa
 media playback: rc=0, package: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addons-dist/media-playback.qbpkg 61057 bytes
