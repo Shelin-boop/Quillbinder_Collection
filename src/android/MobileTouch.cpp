@@ -142,6 +142,10 @@ constexpr int kPenSideButtons = 0x20 | 0x40; // MotionEvent.BUTTON_STYLUS_PRIMAR
 // And a window that is closed while it is still being shown: Qt for Android 6.12.1 hands out what waits in the middle of showing a
 // window, too, and goes on with that window afterwards. When a press that waited there closed it (the help text goes at every press),
 // the window was gone, and the program ended on the spot. It is closed a moment later instead, when it is through.
+// And what a hand or a key does in the middle of a window's coming (Android 0.110.0, A-X07). A submenu opens by a timer: a click or
+// Escape that waited then closed the menus while the submenu was still being shown, and Qt went on with a submenu it no longer had: the
+// program ended on the spot. All of it waits until the window is through; keys only while a menu comes (they are the menu's then), so
+// that no letter of a text changes its place.
 // And the keys of a window that floats beside the text (Styles, Find by Formatting): whenever a window comes or goes, a help text, too,
 // Qt for Android gives the keys to the front one of its windows, and a floating one does not count for it: they went to the main window
 // behind it. What was typed went into the text, and the Styles window, no longer in use, went back to the style at the cursor: the style
@@ -185,11 +189,13 @@ public:
         if (event->type == P::FocusWindow)
             keysTo(static_cast<P::FocusWindowEvent *>(event));
         const QScopedValueRollback depth(m_depth, m_depth + 1);
+        const int level = QThread::currentThread()->loopLevel();
+        if (event->type == P::Key)
+            return key(static_cast<P::KeyEvent *>(event), level);
         if (event->type != P::Tablet && event->type != P::Mouse && event->type != P::Touch)
             return QWindowSystemEventHandler::sendEvent(event);
         // (a menu or a dialog opened by the press has an event loop of its own: there everything goes on)
-        const int level = QThread::currentThread()->loopLevel();
-        if (level == m_busy) {
+        if (level == m_busy || isComing(level)) {
             hold(event);
             return true;
         }
@@ -203,7 +209,7 @@ public:
     // A window is being shown; the program gets back to its events when that is through.
     void shows(QWindow *window)
     {
-        m_shown.push_back({window, m_depth, false});
+        m_shown.push_back({window, m_depth, QThread::currentThread()->loopLevel(), false});
         QMetaObject::invokeMethod(qApp, [this] { shown(); }, Qt::QueuedConnection);
     }
 
@@ -223,6 +229,7 @@ private:
     {
         QPointer<QWindow> window;
         int depth; // so many events were on their way when it was shown: one more, and it came in the middle of that
+        int level; // of the event loop it was shown in (a dialog that comes in the middle has a loop of its own, and gets everything)
         bool closes; // it is to be closed when that is through
     };
 
@@ -241,6 +248,34 @@ private:
         for (const QPointer<QWindow> &window : close)
             if (window)
                 window->close();
+        waiting();
+    }
+
+    // Is a window (a menu) in the middle of being shown, as this event comes?
+    bool isComing(int level, bool menu = false) const
+    {
+        return std::any_of(m_shown.begin(), m_shown.end(), [&](const Shown &s) {
+            return s.window && m_depth > s.depth && s.level == level && (!menu || isMenu(s.window));
+        });
+    }
+    static bool isMenu(const QWindow *window)
+    {
+        const QWidgetList all = QApplication::topLevelWidgets();
+        return std::any_of(all.begin(), all.end(), [&](const QWidget *w) { return w->windowHandle() == window && qobject_cast<const QMenu *>(w); });
+    }
+
+    // (Android's Back and its menu key are asked for an answer at once: they never wait)
+    bool key(QWindowSystemInterfacePrivate::KeyEvent *event, int level)
+    {
+        const bool now = level != m_busy && !isComing(level);
+        const bool others = std::any_of(m_waiting.begin(), m_waiting.end(), [](const auto &e) { return e->type == QWindowSystemInterfacePrivate::Key; });
+        if (event->key != Qt::Key_Back && event->key != Qt::Key_Menu && !now && (others || isComing(level, true))) {
+            hold(event);
+            return true;
+        }
+        if (now && others)
+            waiting();
+        return QWindowSystemEventHandler::sendEvent(event);
     }
 
     bool closesTooSoon(QWindow *window)
@@ -270,6 +305,8 @@ private:
     bool pass(Event *event, int level)
     {
         using P = QWindowSystemInterfacePrivate;
+        if (event->type == P::Key)
+            return QWindowSystemEventHandler::sendEvent(event);
         bool ends = false; // (what lets go starts things, long ones, too: nothing waits for that)
         if (event->type == P::Tablet) {
             auto *pen = static_cast<P::TabletEvent *>(event);
@@ -296,6 +333,8 @@ private:
             m_waiting.push_back(std::make_unique<P::TabletEvent>(*static_cast<const P::TabletEvent *>(event)));
         else if (event->type == P::Mouse)
             m_waiting.push_back(std::make_unique<P::MouseEvent>(*static_cast<const P::MouseEvent *>(event)));
+        else if (event->type == P::Key)
+            m_waiting.push_back(std::make_unique<P::KeyEvent>(*static_cast<const P::KeyEvent *>(event)));
         else
             m_waiting.push_back(std::make_unique<P::TouchEvent>(*static_cast<const P::TouchEvent *>(event)));
         // (the press may open a menu with an event loop of its own, in which nothing else happens)
@@ -304,7 +343,7 @@ private:
     void waiting()
     {
         const int level = QThread::currentThread()->loopLevel();
-        while (!m_waiting.empty() && level != m_busy) {
+        while (!m_waiting.empty() && level != m_busy && !isComing(level)) {
             const std::unique_ptr<Event> next = std::move(m_waiting.front());
             m_waiting.pop_front();
             pass(next.get(), level);

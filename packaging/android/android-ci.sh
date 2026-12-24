@@ -151,7 +151,7 @@ else
   tail -15 "$OUT/crypto.log" >> "$SUM"
 fi
 
-# ---- the AI engine's libraries for this ABI (Android 0.100.0): ggml, whisper.cpp, qwentts.cpp, Sonic at Linux's pins
+# ---- the AI engine's libraries for this ABI (Android 0.100.0): ggml, whisper.cpp, llama.cpp, qwentts.cpp, Sonic at Linux's pins
 # (packaging/android/android-ai-engine.sh); libqbai is built against them with the program, and
 # packaging/android/android-engines.sh packs the engine package (Android 0.109.0: put into the APK, assets/full-addons). From its pack, else built.
 AIE="$PWD/.aiengine/$ABI"

@@ -67,7 +67,18 @@ for name in ("aiengine-arm64-v8a", "crypto-arm64-v8a", "hunspell-arm64-v8a", "op
 ai = read("packaging/android/android-ai-engine.sh")
 check("the AI engine's recipe has AI Engine 1.3's change (the threads from QWENTTS_N_THREADS)", 'getenv("QWENTTS_N_THREADS")' in ai
       and "threads-env" in ai)
-check("the AI engine package is version 1.3", '"version": "1.3"' in read("addons/ai-engine/manifest.json"))
+check("the AI engine package is version 1.4", '"version": "1.4"' in read("addons/ai-engine/manifest.json"))
+
+# (Android 0.110.0, S-F14 on the emulated tablet) Android's loader does not look beside a library for what it needs: the program loads
+# the engine's parts first, by name. A part of the package that is not on that list (libllama.so was not) leaves the whole AI engine
+# unloaded, and with it Read Aloud, Speech Transcription and the Translation Helper.
+packed = re.search(r"^\s*for l in ((?:lib[\w.-]+\.so ?)+); do cp -L \"\$E/lib/\$l\"", read("packaging/android/android-engines.sh"), re.M)
+first = re.search(r"preloadEngineParts\(path, \{(.*?)\}\);", read("src/core/AiEngine.cpp"), re.S)
+packed = packed[1].split() if packed else []
+first = re.findall(r'QStringLiteral\("([^"]+)"\)', first[1]) if first else []
+check("every library that the AI engine's package holds beside libqbai is loaded before it", len(packed) >= 6 and sorted(packed) == sorted(first),
+      f"package: {' '.join(packed)}; loaded first: {' '.join(first)}")
+check("... ggml's two before the others, which need them", first[:2] == ["libggml-base.so", "libggml.so"], " ".join(first))
 
 print(f"\n{FAILS} failure(s)")
 sys.exit(1 if FAILS else 0)

@@ -13,6 +13,7 @@
 // One JSON object per line each way: {"op": ..., ...} -> {"ok": true|false, ...}. Clicks and menu commands are carried out
 // after the answer has been sent (a modal window they open runs its own event loop, in which the driver goes on serving).
 #include "core/collab/ServiceClient.h"
+#include "ui/CoOpWindow.h"
 #include "ui/LiveSyncControl.h"
 
 #include <QAbstractButton>
@@ -51,6 +52,7 @@
 #include <QTest>
 #include <QTextEdit>
 #include <QTime>
+#include <QThread>
 #include <QTimer>
 #include <QToolButton>
 #include <QToolTip>
@@ -60,6 +62,7 @@
 #include <QJniObject>
 #include <QTcpSocket>
 #include <QtCore/qcoreapplication_platform.h>
+#include <algorithm>
 
 namespace {
 
@@ -389,6 +392,8 @@ public:
         m_clock.start();
         m_watcher.setInterval(10);
         connect(&m_watcher, &QTimer::timeout, this, [this] { lookForWords(); });
+        m_pulse.setInterval(10);
+        connect(&m_pulse, &QTimer::timeout, this, [this] { pulse(); });
         qApp->installEventFilter(new MouseWatch(this));
     }
 
@@ -729,6 +734,12 @@ private:
             liveNote(QStringLiteral("typing starts: %1 keys, one every %2 ms%3").arg(m_toType.size()).arg(m_typer.interval())
                          .arg(m_targetReadOnly ? QStringLiteral(", the editor is read-only") : QString()));
             m_typer.start();
+            startPulse();
+            return {{"ok", true}};
+        }
+        if (op == QLatin1String("standStill")) {
+            // (0.110.0, S-F02) the program stands still for "ms", "in" ms from now, as a computer under load lets it
+            QTimer::singleShot(q.value("in").toInt(), this, [ms = q.value("ms").toInt()] { QThread::msleep(ulong(qBound(0, ms, 3000))); });
             return {{"ok", true}};
         }
         if (op == QLatin1String("typing")) {
@@ -749,9 +760,25 @@ private:
             if (!word.isEmpty()) {
                 const qsizetype at = m_toType.indexOf(word);
                 const qsizetype end = at < 0 ? -1 : at + word.size() - 1;
-                ans.insert(QStringLiteral("sinceWord"), end >= 0 && end < m_keyAt.size() ? now - m_keyAt.at(end) : -1);
+                const qint64 typedAt = end >= 0 && end < m_keyAt.size() ? m_keyAt.at(end) : -1;
+                ans.insert(QStringLiteral("sinceWord"), typedAt >= 0 ? now - typedAt : -1);
+                // (0.110.0) from the word's last key to the message that carried it (the first one after that key)
+                const auto sent = std::lower_bound(m_sentAt.begin(), m_sentAt.end(), typedAt);
+                ans.insert(QStringLiteral("wordToSent"), typedAt >= 0 && sent != m_sentAt.end() ? *sent - typedAt : -1);
             }
             return ans;
+        }
+        // (0.110.0, S-F09) how long the program was busy at a stretch since its last typing or watching began: a timer of 10 ms, and the
+        // times between its beats
+        if (op == QLatin1String("pulse")) {
+            QList<qint64> gaps = m_gaps, keys;
+            for (qsizetype i = 1; i < m_keyAt.size(); ++i)
+                keys << m_keyAt.at(i) - m_keyAt.at(i - 1);
+            std::sort(gaps.begin(), gaps.end());
+            std::sort(keys.begin(), keys.end());
+            const auto part = [](const QList<qint64> &l, int percent) { return l.isEmpty() ? qint64(-1) : l.at((l.size() - 1) * percent / 100); };
+            return {{"ok", true}, {"longest", part(gaps, 100)}, {"over100", int(std::count_if(gaps.begin(), gaps.end(), [](qint64 g) { return g > 100; }))},
+                    {"keysHalf", part(keys, 50)}, {"keysLongest", part(keys, 100)}};
         }
         // (Android 0.109.1, S-F09) words to look for in the editor: when each first shows there, on this program's own clock (looked
         // for every 10 ms, until each has shown or 60 s have passed); "seen" answers how long ago ("since", -1: not yet; "watched"
@@ -770,6 +797,7 @@ private:
             }
             m_watchUntil = m_clock.elapsed() + 60000;
             m_watcher.start();
+            startPulse();
             return {{"ok", true}};
         }
         if (op == QLatin1String("seen")) {
@@ -1055,6 +1083,34 @@ private:
             m_watcher.stop();
     }
 
+    void startPulse()
+    {
+        m_gaps.clear();
+        m_sentAt.clear();
+        m_sentSeen = -1;
+        m_beat = m_clock.elapsed();
+        m_pulseUntil = m_beat + 60000;
+        m_pulse.start();
+    }
+
+    void pulse()
+    {
+        const qint64 now = m_clock.elapsed();
+        m_gaps << now - m_beat;
+        m_beat = now;
+        if (!m_coop)
+            for (const QWidget *w : QApplication::topLevelWidgets())
+                if (qb::CoOpWindow *c = w->findChild<qb::CoOpWindow *>())
+                    m_coop = c;
+        if (const int sent = m_coop ? m_coop->sentCount() : -1; sent != m_sentSeen) {
+            if (m_sentSeen >= 0)
+                m_sentAt << now;
+            m_sentSeen = sent;
+        }
+        if ((!m_active && !m_watcher.isActive() && now - m_lastKeyAt > 1000) || now > m_pulseUntil)
+            m_pulse.stop();
+    }
+
     QLocalServer *m_server = nullptr;
     QTimer m_typer;
     QString m_toType;
@@ -1071,6 +1127,12 @@ private:
     QHash<QString, bool> m_early;
     QTimer m_watcher;
     qint64 m_watchUntil = 0;
+    // (0.110.0, S-F09) the beats of a 10 ms timer while the program types or watches, and when it sent a Co-Op message
+    QTimer m_pulse;
+    QList<qint64> m_gaps, m_sentAt;
+    qint64 m_beat = 0, m_pulseUntil = 0;
+    int m_sentSeen = -1;
+    QPointer<qb::CoOpWindow> m_coop;
     QPointer<QTextEdit> m_target;
 };
 

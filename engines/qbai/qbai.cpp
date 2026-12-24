@@ -1,15 +1,16 @@
-// libqbai (0.99.0; interface version 3 since 0.100.0): the C interface of the AI engine package (src/tools/QbAi.h) over ggml,
-// whisper.cpp, qwentts.cpp (Qwen3-TTS) and Sonic (Pocket TTS and with it llama.cpp left in 0.100.0: Read Aloud has one
-// model). Built against the pack of tools/get-ai-engine.sh
+// libqbai (0.99.0; interface version 4 since the Translation Helper's Hy-MT3): the C interface of the AI engine package
+// (src/tools/QbAi.h) over ggml, whisper.cpp, qwentts.cpp (Qwen3-TTS), llama.cpp (language models: language.cpp) and Sonic. Built against the pack of tools/get-ai-engine.sh
 // (engines/qbai/CMakeLists.txt); it lies beside those libraries in the package's engine/lib and finds them, and ggml's
 // compute modules, in its own folder (RUNPATH $ORIGIN).
 #define QBAI_BUILD 1
 #include "tools/QbAi.h"
+#include "language.h"
 #include "output.h"
 #include "qbai_parts.h"   // QBAI_PARTS: the versions of the pack's parts (engines/qbai/CMakeLists.txt)
 
 #include <ggml-backend.h>
 #include <ggml.h>
+#include <llama.h>
 #include <qwen.h>
 #include <sonic.h>
 #include <whisper.h>
@@ -97,6 +98,7 @@ void setup()
         ggml_log_set(ggmlLog, nullptr);
         whisper_log_set(ggmlLog, nullptr);
         qt_log_set(qwenLog, nullptr);
+        llama_log_set(ggmlLog, nullptr);
         const std::string dir = ownFolder();
         // the compute modules beside the libraries: the best CPU variant for this processor, Vulkan when it loads
         if (!dir.empty())
@@ -236,6 +238,8 @@ int64_t modelMemory(int kind, const char *modelPath, const char *extraPath, int 
         return a + a / 4 + 200 * kMiB;
     case QBAI_TTS_QWEN:
         return (a + b) + (a + b) / 4 + 1024 * kMiB;
+    case QBAI_LANGUAGE:
+        return a + a / 20 + 512 * kMiB;   // the weights, and room for a text of usual length
     default:
         return 0;
     }
@@ -257,6 +261,7 @@ struct qbai_model {
     int64_t bytes = 0;
     whisper_context *whisper = nullptr;
     qt_context *qwen = nullptr;
+    qbailang::Model *language = nullptr;
     std::string qwenType;
     std::vector<std::string> voices, languages;
     std::vector<QwenVoice> qwenVoices;   // the last few clips, the newest at the end
@@ -274,6 +279,7 @@ void freeModel(qbai_model *m)
         qt_voice_ref_free(&v.ref);
     if (m->qwen)
         qt_free(m->qwen);
+    delete m->language;
     delete m;
 }
 
@@ -353,6 +359,19 @@ qbai_model *loadQwen(qbai_model *m, const qbai_load_params *p)
     return m;
 }
 
+qbai_model *loadLanguage(qbai_model *m, const qbai_load_params *p)
+{
+    ggml_backend_dev_t card = p->device > 0 ? deviceHandle(p->device) : nullptr;
+    std::string error;
+    m->language = new qbailang::Model;
+    if (!m->language->load(p->model_path, card, &error)) {
+        fail(QBAI_ERROR, error);
+        freeModel(m);
+        return nullptr;
+    }
+    return m;
+}
+
 qbai_model *load(const qbai_load_params *p)
 {
     setup();
@@ -362,7 +381,7 @@ qbai_model *load(const qbai_load_params *p)
         fail(QBAI_BAD_ARGS, "bad load parameters");
         return nullptr;
     }
-    if (fileSize(p->model_path) <= 0 || (p->kind != QBAI_ASR_WHISPER && fileSize(p->extra_path) <= 0)) {
+    if (fileSize(p->model_path) <= 0 || (p->kind == QBAI_TTS_QWEN && fileSize(p->extra_path) <= 0)) {
         fail(QBAI_BAD_ARGS, "a model file is missing or empty");
         return nullptr;
     }
@@ -380,6 +399,8 @@ qbai_model *load(const qbai_load_params *p)
         return loadWhisper(m, p);
     case QBAI_TTS_QWEN:
         return loadQwen(m, p);
+    case QBAI_LANGUAGE:
+        return loadLanguage(m, p);
     default:
         delete m;
         fail(QBAI_BAD_ARGS, "unknown kind of model");
@@ -412,6 +433,10 @@ int modelInfo(qbai_model *m, qbai_model_info *out)
         out->multilingual = 1;
         out->voice_clone = m->qwenType == "base" ? 1 : 0;
         copyText(out->type, sizeof out->type, m->qwenType.c_str());
+        break;
+    case QBAI_LANGUAGE:
+        out->multilingual = 1;
+        copyText(out->type, sizeof out->type, "language");
         break;
     }
     return QBAI_OK;
@@ -821,11 +846,26 @@ int stretch(const float *pcm, int64_t samples, int rate, float speed, qbai_pcm *
     return stretchPitch(pcm, samples, rate, speed, 1.0f, out);
 }
 
+// ------------------------------------------------------------------ language models (language.cpp)
+
+int answer(qbai_model *m, const qbai_answer_params *p)
+{
+    t_error.clear();
+    t_lastLog.clear();
+    if (!m || !p || p->size < int(sizeof(qbai_answer_params)) || !p->text)
+        return fail(QBAI_BAD_ARGS, "bad arguments");
+    if (!m->language)
+        return fail(QBAI_UNSUPPORTED, "not a language model");
+    std::string error;
+    const int status = m->language->answer(*p, threads(), &error);
+    return status == QBAI_OK || status == QBAI_CANCELLED ? status : fail(status, error);
+}
+
 // ------------------------------------------------------------------ the table
 
 const char *engineVersion()
 {
-    static const std::string v = std::string("qbai 3; ") + QBAI_PARTS;
+    static const std::string v = std::string("qbai 4; ") + QBAI_PARTS;
     return v.c_str();
 }
 
@@ -906,13 +946,15 @@ qbai_api makeApi(int version, int size)
     a.output_close = outputClose;
     a.output_played = outputPlayed;
     a.stretch_pitch = stretchPitch;
+    a.answer = answer;
     return a;
 }
 
-// older callers get the table as they know it (the size says where it ends); version 3 the whole
+// older callers get the table as they know it (the size says where it ends); version 4 the whole
 const qbai_api kApi1 = makeApi(1, int(QBAI_API_V1_SIZE));
 const qbai_api kApi2 = makeApi(2, int(QBAI_API_V2_SIZE));
-const qbai_api kApi3 = makeApi(3, int(sizeof(qbai_api)));
+const qbai_api kApi3 = makeApi(3, int(QBAI_API_V3_SIZE));
+const qbai_api kApi4 = makeApi(4, int(sizeof(qbai_api)));
 
 } // namespace
 
@@ -920,5 +962,5 @@ extern "C" const qbai_api *qbai_get_api(int version)
 {
     if (version < 1 || version > QBAI_API_VERSION)
         return nullptr;
-    return version == 1 ? &kApi1 : version == 2 ? &kApi2 : &kApi3;
+    return version == 1 ? &kApi1 : version == 2 ? &kApi2 : version == 3 ? &kApi3 : &kApi4;
 }

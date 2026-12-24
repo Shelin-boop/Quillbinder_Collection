@@ -1,5 +1,6 @@
 #include "TranslateTool.h"
 
+#include "LanguageEngine.h"
 #include "OptionsPage.h"
 #include "Panel.h"
 
@@ -102,6 +103,17 @@ public:
             m_last.insert(slot, qMakePair(model, threads));   // (STF4c) to load it again when the program freed it before a run
         }
         const QString current = m_raw->loaded(slot);
+        // 2.1: the model of the writer's own translation server takes no memory here: the program's list has nothing of it, and the
+        // slot's model of this computer is let go
+        if (model.type == QLatin1String("server")) {
+            if (!current.isEmpty() && current != model.id) {
+                message(true);
+                m_raw->unload(slot);
+                forget(current, slot);
+                message(false);
+            }
+            return m_raw->load(slot, model, threads, error);
+        }
         bool tracked;
         {
             QMutexLocker l(&m_mutex);
@@ -427,6 +439,8 @@ void TranslateTool::setHost(ToolHost *host)
     });
     if (QObject *ev = m_host->events())
         connect(ev, SIGNAL(settingsChanged()), this, SIGNAL(settingsChangedSignal()));
+    if (QObject *ev = m_host->events(); ev && hostHasServer())   // (another server, or it has another model now)
+        connect(ev, SIGNAL(translationServerChanged()), this, SLOT(showServerState()));
     migrateSettings();
     // the add-on's own icon on the menu entries and the toolbar button (tool interface 1.1); the actions exist
     // once the main window is built
@@ -649,16 +663,119 @@ void TranslateTool::lowerPriority()
     setpriority(PRIO_PROCESS, id_t(syscall(SYS_gettid)), 10);
 }
 
+QString TranslateTool::standardModel() const
+{
+    // Hy-MT3 in the size that this computer has the memory for
+    const Machine machine = Machine::now();
+    for (const QString &id : {QStringLiteral("hy-mt3-7b"), QStringLiteral("hy-mt3-7b-small")}) {
+        const CatalogModel *m = m_store.model(id);
+        if (m && hostHasRegistry() && roomBesideOthers(*m, machine))
+            return id;
+    }
+    return QStringLiteral("qwen3-1.7b");
+}
+
+QString TranslateTool::chosenModel() const
+{
+    const QString chosen = setting(QStringLiteral("model")).toString();
+    if (m_store.model(chosen))
+        return chosen;
+    // (nothing chosen, and the small Hy-MT3 is there: it stays, the large one is no gain worth a second download)
+    const QString smaller = QStringLiteral("hy-mt3-7b-small"), standard = standardModel();
+    return standard == QLatin1String("hy-mt3-7b") && !m_store.isInstalled(standard) && m_store.model(smaller) && m_store.isInstalled(smaller) ? smaller : standard;
+}
+
 QString TranslateTool::helperModel() const
 {
-    const QString chosen = setting(QStringLiteral("model"), QStringLiteral("qwen3-1.7b")).toString();
-    if (m_store.model(chosen) && m_store.isInstalled(chosen))
+    const QString chosen = chosenModel();
+    auto usable = [this](const QString &id) {
+        const CatalogModel *m = m_store.model(id);
+        return m && m_store.isInstalled(id) && (m->type != QLatin1String("gguf") || languageEngineInstalled());
+    };
+    if (usable(chosen))
         return chosen;
-    // the chosen one is not downloaded: the other one, when that is
-    for (const QString &id : {QStringLiteral("qwen3-1.7b"), QStringLiteral("qwen3-4b")})
-        if (m_store.model(id) && m_store.isInstalled(id))
+    // the chosen one is not there: another one that is; the better one first
+    for (const QString &id : {QStringLiteral("hy-mt3-7b"), QStringLiteral("hy-mt3-7b-small"), QStringLiteral("qwen3-4b"), QStringLiteral("qwen3-1.7b")})
+        if (usable(id))
             return id;
+    // (only its engine is missing, and there is no other one: the work says what to install)
+    return m_store.isInstalled(chosen) ? chosen : QString();
+}
+
+QString TranslateTool::missingForChosen() const
+{
+    const CatalogModel *m = m_store.model(chosenModel());
+    if (!m)
+        return QString();
+    const CatalogModel *now = m_store.model(helperModel());
+    if (!m_store.isInstalled(m->id))
+        return !now ? tr("No model is downloaded yet: download %1 in File > Options > Translation Helper.").arg(m->title)
+               : setting(QStringLiteral("model")).toString().isEmpty()
+                   ? tr("%1 is the standard model now: it gets the meaning right far more often. Download it (%2 GB) or choose %3 in File > "
+                        "Options > Translation Helper. Until then %3 does the work.")
+                         .arg(m->title, QString::number(m->sizeMB / 1000.0, 'f', 1), now->title)
+                   : tr("%1 is not downloaded yet: File > Options > Translation Helper. Until then %2 does the work.").arg(m->title, now->title);
+    if (m->type == QLatin1String("gguf") && !languageEngineInstalled())
+        return now && now != m ? tr("%1 needs the AI engine 1.4 or later: install it in File > Options > Translation Helper. Until then %2 does "
+                                    "the work.").arg(m->title, now->title)
+                               : tr("%1 needs the AI engine 1.4 or later: install it in File > Options > Translation Helper.").arg(m->title);
     return QString();
+}
+
+void TranslateTool::setServerOn(bool on)
+{
+    setSetting(QStringLiteral("server"), on);
+    settingsApplied();
+}
+
+void TranslateTool::showServerState()
+{
+    for (const QPointer<Panel> &p : m_panels)
+        if (p)
+            p->updateNotice();
+}
+
+ModelFiles TranslateTool::serverModel() const
+{
+    const QJsonObject s = server();
+    ModelFiles f;
+    f.type = QStringLiteral("server");
+    f.id = QStringLiteral("server:") + s.value(QStringLiteral("model")).toString();   // (another model there: no kept sentence of the old one)
+    f.dir = s.value(QStringLiteral("name")).toString() + QLatin1Char('/') + s.value(QStringLiteral("host")).toString();
+    f.prompt = s.value(QStringLiteral("prompt")).toString();
+    if (f.prompt.isEmpty())   // (it has not told yet; every model a server offers is asked in this way)
+        f.prompt = QStringLiteral("hy-mt");
+    return f;
+}
+
+QString TranslateTool::serverTitle() const
+{
+    const QJsonObject s = server();
+    const QString name = s.value(QStringLiteral("name")).toString(), model = s.value(QStringLiteral("model")).toString();
+    return model.isEmpty() ? name : tr("%1 on %2").arg(model, name);
+}
+
+QString TranslateTool::proofreadingModel() const
+{
+    const QString id = helperModel();
+    const CatalogModel *m = m_store.model(id);
+    if (!m || m->is(QStringLiteral("corrector")))
+        return id;
+    for (const QString &other : {QStringLiteral("qwen3-4b"), QStringLiteral("qwen3-1.7b")})
+        if (m_store.model(other) && m_store.isInstalled(other))
+            return other;
+    return QString();
+}
+
+bool TranslateTool::languageEngineInstalled() const
+{
+    if (!hostHasRegistry())
+        return false;
+    // (contentDirs gives the folders of the packages that are switched on; llama.cpp's library is in the AI engine since 1.4)
+    for (const QString &dir : m_host->contentDirs(QStringLiteral("engine")))
+        if (!QDir(dir + QStringLiteral("/lib")).entryList({QStringLiteral("*llama*")}, QDir::Files).isEmpty())
+            return true;
+    return false;
 }
 
 QString TranslateTool::dictionaryFile(const QString &lang) const
@@ -769,25 +886,36 @@ QString TranslateTool::licenseText() const
     parts << QString();
     parts << tr("Engine");
     parts << QStringLiteral("- CTranslate2 (MIT), oneDNN (Apache-2.0), SentencePiece (Apache-2.0), LLVM OpenMP (Apache-2.0 with LLVM exceptions)");
+    parts << tr("- Hy-MT3 runs in the AI engine of the program: llama.cpp and ggml (MIT).");
     return parts.join(QLatin1Char('\n'));
 }
 
 void TranslateTool::migrateSettings()
 {
-    if (!m_host || setting(QStringLiteral("settingsVersion"), 0).toInt() >= 2)
+    const int version = m_host ? setting(QStringLiteral("settingsVersion"), 0).toInt() : 3;
+    if (version >= 3)
         return;
+    if (version == 2) {
+        // 2.1: 2.0 wrote its default, Qwen3 1.7B, into the settings without being asked: that is no choice, so the standard model
+        // of now takes its place (helperModel: a downloaded Qwen3 goes on until the writer downloads the new one; nothing is
+        // downloaded by itself). Qwen3 4B was chosen by the writer and stays.
+        if (setting(QStringLiteral("model")).toString() == QLatin1String("qwen3-1.7b"))
+            setSetting(QStringLiteral("model"), QString());
+        setSetting(QStringLiteral("settingsVersion"), 3);
+        return;
+    }
     // 1.6: one model per task (CoEdIT, OPUS-MT, Qwen); 2.0: Qwen3 1.7B or 4B
     const QString corrector = setting(QStringLiteral("corrector")).toString();
     const QString translator = setting(QStringLiteral("translator")).toString();
     const bool four = corrector == QLatin1String("qwen3-4b") || translator == QLatin1String("qwen3-4b");
     if (!setting(QStringLiteral("model")).isValid())
-        setSetting(QStringLiteral("model"), four ? QStringLiteral("qwen3-4b") : QStringLiteral("qwen3-1.7b"));
+        setSetting(QStringLiteral("model"), four ? QStringLiteral("qwen3-4b") : QString());   // (2.1: none is the standard one)
     // 1.5: the two language lists (langFrom, langTo) are not carried over (TRANSLATION-13). In 1.6 the task Automatic proofread English
     // text and translated German text, whatever the lists said; in 2.0 a fixed input language turns the detection off, so the first-start
     // pair German to English would make every English text a translation from German. 2.0 starts with the input language
     // "Automatic" and the output language English, which does what Automatic did.
     // the rules, the speed settings and the window's place keep their keys; "live" is gone (the work always follows typing)
-    setSetting(QStringLiteral("settingsVersion"), 2);
+    setSetting(QStringLiteral("settingsVersion"), 3);
     m_migrated = true;
 }
 
@@ -813,7 +941,13 @@ EngineInterface *TranslateTool::engine(QString *error)
     auto create = reinterpret_cast<TpEngineCreateFn>(dlsym(h, "qb_tp_engine_create"));
     if (!create)
         return fail(tr("The engine is damaged (no entry point)."));
-    m_engine = create();
+    // 2.1: beside it the program's AI engine, for the models that need it; nothing of it is loaded before such a model is
+    m_engine = new EngineChoice(create(), new LanguageEngine([this](QString *why) -> const qbai_api * {
+        const qbai_api *api = hostHasRegistry() ? m_host->aiEngine(4) : nullptr;
+        if (!api && why)
+            *why = tr("This model needs the AI engine 1.4 or later: install it in File > Options > Translation Helper.");
+        return api;
+    }), new LanguageEngine([this](QString *) -> const qbai_api * { return hostHasServer() ? m_host->translationServerEngine(4) : nullptr; }));
     return wrapped();
 }
 

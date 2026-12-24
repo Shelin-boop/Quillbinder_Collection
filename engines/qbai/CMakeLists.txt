@@ -1,4 +1,4 @@
-# 0.99.0 (interface version 3 since 0.100.0; llama.cpp and its libraries are not used since then: Read Aloud has one model): libqbai, the C interface of the AI engine package (src/tools/QbAi.h), over the libraries of tools/get-ai-engine.sh
+# 0.99.0 (interface version 4 since the Translation Helper's Hy-MT3, with llama.cpp's libllama back): libqbai, the C interface of the AI engine package (src/tools/QbAi.h), over the libraries of tools/get-ai-engine.sh
 # (build/ai-engine, or QB_AI_ENGINE_DIR). Without them nothing is built here. The program never links it: it is put into
 # the package "ai-engine" (packaging/android/android-engines.sh) and opened with QLibrary when an AI function is used.
 # In the build folder it lies in <build>/qbai with links to the pack's libraries and compute modules, as in the package
@@ -10,7 +10,7 @@ else()
 endif()
 set(D "${QB_AI_ENGINE_DIR}")
 if(NOT (EXISTS "${D}/include/qwen.h" AND EXISTS "${D}/lib/libggml.so"
-        AND EXISTS "${D}/lib/libsonic.so" AND EXISTS "${D}/version.txt"))
+        AND EXISTS "${D}/lib/libsonic.so" AND EXISTS "${D}/include/llama.h" AND EXISTS "${D}/version.txt"))
   message(STATUS "AI engine: not built (tools/get-ai-engine.sh, then configure again)")
   return()
 endif()
@@ -19,11 +19,11 @@ string(STRIP "${QB_AI_PARTS}" QB_AI_PARTS)
 string(REPLACE "\"" "'" QB_AI_PARTS_TEXT "${QB_AI_PARTS}")
 # the parts' versions (with ";" between them, which a compile definition would split): a generated header
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/qbai_parts.h" "#define QBAI_PARTS \"${QB_AI_PARTS_TEXT}\"\n")
-add_library(qbai SHARED qbai.cpp output.cpp output.h ${CMAKE_SOURCE_DIR}/src/tools/QbAi.h)
+add_library(qbai SHARED qbai.cpp language.cpp language.h output.cpp output.h ${CMAKE_SOURCE_DIR}/src/tools/QbAi.h)
 target_include_directories(qbai PRIVATE ${CMAKE_SOURCE_DIR}/src "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_include_directories(qbai SYSTEM PRIVATE "${D}/include")
 target_link_libraries(qbai PRIVATE
-  "${D}/lib/libwhisper.so" "${D}/lib/libqwentts.so" "${D}/lib/libsonic.so"
+  "${D}/lib/libwhisper.so" "${D}/lib/libqwentts.so" "${D}/lib/libllama.so" "${D}/lib/libsonic.so"
   "${D}/lib/libggml.so" "${D}/lib/libggml-base.so" ${CMAKE_DL_LIBS})
 target_link_options(qbai PRIVATE "-Wl,-rpath-link,${D}/lib" "-Wl,--as-needed")
 set_target_properties(qbai PROPERTIES

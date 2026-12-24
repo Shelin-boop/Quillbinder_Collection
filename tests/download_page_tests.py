@@ -111,7 +111,7 @@ with tempfile.TemporaryDirectory() as tmp:
         for f in files:
             open(os.path.join(d, f), "w").close()
         return d
-    main_dir = folder("main", ["Quillbinder-0.109.1-full-rc10-x86_64.AppImage"])
+    main_dir = folder("main", ["Quillbinder-0.109.1-full-rc10-x86_64.AppImage", "Quillbinder-Translation-Server-0.110.0-beta-x86_64.AppImage"])
     old_dir = folder("older", ["Quillbinder-0.109.0-rc2-android-arm64.apk"])
     args = [main_dir, "v0.109.1-rc10", os.path.join(tmp, "site"), "--also", old_dir, "v0.109.0-android-rc2"]
     for i, (files, tag) in enumerate(RELEASES):
@@ -124,6 +124,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check("--addon gives the add-on releases: the add-ons page names their systems; --also still gives the other systems' cards",
           rc == 0 and "for Linux, Windows</span>" in page and "for Linux, Android</span>" in page
           and "releases/download/v0.109.0-android-rc2/Quillbinder-0.109.0-rc2-android-arm64.apk" in index, page[-2500:])
+    check("the translation server's AppImage (0.110.0) is a download of its own on Linux' card, not the small program",
+          "Quillbinder-Translation-Server-0.110.0-beta-x86_64.AppImage" in index and "The program alone (the small AppImage)" not in index
+          and "releases/download/v0.109.1-rc10/Quillbinder-0.109.1-full-rc10-x86_64.AppImage" in index, index[-2500:])
+    rows = dp.others(["Quillbinder-0.110.0-full-beta-windows-x64-setup.exe", "Quillbinder-0.110.0-beta-windows-x64-setup.exe",
+                      "Quillbinder-Translation-Server-0.110.0-beta-windows-x64-setup.exe"])
+    check("... and its setup program one on Windows' card, beside the program alone",
+          [r[0] for r in rows["windows"]] == ["Quillbinder-0.110.0-beta-windows-x64-setup.exe",
+                                              "Quillbinder-Translation-Server-0.110.0-beta-windows-x64-setup.exe"] and not rows["linux"], rows)
     rc2 = dp.main(["download-page.py", main_dir, "v0.109.1-rc10", os.path.join(tmp, "site2"), "--other", old_dir, "v1"])
     check("an unknown option stops with the usage", rc2 == 2)
 
@@ -142,7 +150,9 @@ check("the release's page job passes the published add-on releases (no draft, no
 m = re.search(r'select\(test\("([^"]+)"\) \| not\)\] \| \.\[0\]', job)
 rx = re.compile(m.group(1).replace("\\\\", "\\")) if m else None
 tags = {"v0.109.1-rc10": True, "v1.0.0": True, "v0.109.1-windows": False, "v0.106.0-windows-experimental": False,
-        "v0.109.1-android": False, "v0.109.1-android-rc3": False}
+        "v0.109.1-android": False, "v0.109.1-android-rc3": False,
+        # (Android 0.110.0) beta and stable in place of rc
+        "v0.109.4-beta": True, "v0.110.0-android-beta": False, "v0.109.2-windows-beta": False, "v1.0.0-stable": True}
 check("the page job's master release is Linux's: no tag of Windows or Android, labeled or not",
       rx is not None and all((rx.search(t) is None) == want for t, want in tags.items())
       and 'contains("-windows-")' not in job, m.group(1) if m else job[:300])

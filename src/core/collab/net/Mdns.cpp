@@ -124,6 +124,7 @@ struct Reader {
 } // namespace
 
 QString serviceName() { return QStringLiteral("_quillbinder._tcp.local"); }
+QString translationServiceName() { return QStringLiteral("_quillbinder-ts._tcp.local"); }
 
 bool validInstanceId(const QString &id)
 {
@@ -135,7 +136,7 @@ bool validInstanceId(const QString &id)
     return true;
 }
 
-QString instanceName(const QString &id) { return id + QLatin1Char('.') + serviceName(); }
+QString instanceName(const QString &id, const QString &service) { return id + QLatin1Char('.') + service; }
 QString hostName(const QString &id) { return id + QStringLiteral(".local"); }
 
 QByteArray build(const Message &m)
@@ -298,25 +299,26 @@ bool parse(const QByteArray &packet, Message *out, QString *error)
     return true;
 }
 
-Message announcement(const QString &id, quint16 port, const QList<QHostAddress> &addresses, bool pairingOpen, quint32 ttl)
+Message announcement(const QString &id, quint16 port, const QList<QHostAddress> &addresses, bool pairingOpen, quint32 ttl,
+                     const QString &service)
 {
     Message m;
     m.response = true;
     Record ptr;
-    ptr.name = serviceName();
+    ptr.name = service;
     ptr.type = kTypePtr;
     ptr.ttl = ttl;
-    ptr.target = instanceName(id);
+    ptr.target = instanceName(id, service);
     m.records << ptr;
     Record srv;
-    srv.name = instanceName(id);
+    srv.name = instanceName(id, service);
     srv.type = kTypeSrv;
     srv.ttl = ttl;
     srv.port = port;
     srv.target = hostName(id);
     m.records << srv;
     Record txt;
-    txt.name = instanceName(id);
+    txt.name = instanceName(id, service);
     txt.type = kTypeTxt;
     txt.ttl = ttl;
     txt.txt << QStringLiteral("v=%1").arg(kDiscoveryVersion);
@@ -336,11 +338,11 @@ Message announcement(const QString &id, quint16 port, const QList<QHostAddress> 
     return m;
 }
 
-Message browseQuery()
+Message browseQuery(const QString &service)
 {
     Message m;
     Question q;
-    q.name = serviceName();
+    q.name = service;
     q.type = kTypePtr;
     m.questions << q;
     return m;

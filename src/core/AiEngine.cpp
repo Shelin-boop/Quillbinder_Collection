@@ -324,7 +324,7 @@ bool Engine::ensureLoaded(QString *error)
     if (const int ms = QB_TEST_ENV("QB_AI_ENGINE_LOAD_MS").toInt())   // tests (STF4b): an engine that takes long to load
         QThread::msleep(ms);
     preloadEngineParts(path, {QStringLiteral("libggml-base.so"), QStringLiteral("libggml.so"), QStringLiteral("libwhisper.so"),
-                              QStringLiteral("libqwentts.so"), QStringLiteral("libsonic.so")});
+                              QStringLiteral("libllama.so"), QStringLiteral("libqwentts.so"), QStringLiteral("libsonic.so")});
     auto *lib = new QLibrary(path);
     const bool libraryLoaded = lib->load();
     laps.lap("library");
@@ -1054,7 +1054,7 @@ bool stretch(const QVector<float> &in, int rate, double speed, double pitch, QVe
         rc = api->stretch(in.constData(), in.size(), rate, float(speed), &pcm);
     } else {
         const qbai_api *v3 = engine.apiFor(3);
-        if (!v3 || v3->size < int(sizeof(qbai_api)) || !v3->stretch_pitch) {
+        if (!v3 || v3->size < int(QBAI_API_V3_SIZE) || !v3->stretch_pitch) {
             if (error)
                 *error = QCoreApplication::translate("qb::ai", "The installed AI engine cannot change the pitch; install its newest version.");
             return false;

@@ -2,6 +2,7 @@
 #include "ui/Theme.h"
 
 #include <QApplication>
+#include <QComboBox>
 #include <QMainWindow>
 #include <QMenu>
 #include <QPointer>
@@ -230,6 +231,15 @@ bool Filter::eventFilter(QObject *o, QEvent *e)
     if (e->type() == QEvent::Polish) {
         if (auto *w = qobject_cast<QWidget *>(o))
             adopt(w);
+        return false;
+    }
+    if (e->type() == QEvent::FontChange) {
+        // 0.110.0: a drop-down list keeps the least size it had with its first font (QComboBox::changeEvent of Qt 6.12 forgets only the
+        // other one): zoomed smaller, it stayed as high and as wide as before. A change of the style makes it forget both.
+        if (auto *box = qobject_cast<QComboBox *>(o)) {
+            QEvent again(QEvent::StyleChange);
+            QCoreApplication::sendEvent(box, &again);
+        }
         return false;
     }
     if (e->type() == QEvent::Show) {

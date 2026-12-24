@@ -63,6 +63,8 @@ private:
     void onEvent(qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &ops, const QStringList &paths);
     void onState();
     void onLockResult(const QString &resource, bool granted, const QString &text);
+    // how long ago another writer moved in the document, or took it over, ms; -1: neither was seen (0.110.0)
+    qint64 sinceOther(const QString &docId) const;
     void releaseUnused();
     QString titleOf(const QString &id) const;
 
@@ -72,6 +74,7 @@ private:
     QTimer m_release;
     QSet<QString> m_wanted; // documents whose lock was asked for by the editor
     QHash<QString, qint64> m_askingSince; // 0.106.2: since when a refused lock is asked for again while the editor holds keys
+    QHash<QString, qint64> m_takenAt;     // 0.110.0: when another device took a document over from this window (until its lock is back)
     bool m_ended = false;
     int m_lastState = -1;
     bool m_offlineNote = false; // the "Not connected" note is shown (it has no time limit)

@@ -1243,6 +1243,11 @@ void caseSF02()
     QString typedA;
     const int k0 = typedOn(a, &typedA);
     click(b, QStringLiteral("barWaiting:Take Over"));
+    QElapsedTimer taken;
+    taken.start();
+    // (0.110.0) Desk stands still for 1.5 s just when Laptop, which writes nothing yet, gives the document up after its 5 s: with the
+    // keys typed on Desk after the takeover still waiting, Desk got the document back by itself, and Laptop's first keys were refused
+    op(a, "standStill", {{"in", 4700}, {"ms", 1500}});
     settle(2500);
     typedOn(a, nullptr, true); // (Desk stops typing)
     {
@@ -1270,13 +1275,30 @@ void caseSF02()
     fact(QStringLiteral("S-F02 Desk's drafts"), QString::fromUtf8(QJsonDocument(items).toJson(QJsonDocument::Compact)));
     grabOn(a, QStringLiteral("drafts-desk"), QStringLiteral("draftsDialog"));
     op(a, "close", {{"in", "draftsDialog"}});
+    settle(qMax(0, 8000 - int(taken.elapsed())));
+    {
+        const QStringList bars = barsOf(b).keys();
+        check(!bars.contains(QStringLiteral("barReadOnly")),
+              QStringLiteral("8 s after the takeover the document is still free for Laptop: Desk did not get it back by itself"),
+              bars.join(QLatin1Char(',')));
+        waitFor([&] { return !barsOf(b).contains(QStringLiteral("barReadOnly")); }, 15000);
+    }
     // Laptop writes; it arrives on the host
     op(b, "focusEditor");
     const QString forB = wordsText(ctx().seed + 5, 300);
     typeOn(b, forB, 100);
     waitTyped(b, 60000);
     const QString shownB = editorText(b);
-    check(norm(shownB).endsWith(norm(forB)), QStringLiteral("Laptop's editor holds every key typed after the takeover"), norm(shownB).right(80));
+    // (0.110.0) the detail shows the place: where the typed text and the end of the editor's part, seen from the end
+    const QString wantB = norm(forB), hasB = norm(shownB);
+    int same = 0;
+    while (same < wantB.size() && same < hasB.size() && wantB.at(wantB.size() - 1 - same) == hasB.at(hasB.size() - 1 - same))
+        ++same;
+    check(same == wantB.size(), QStringLiteral("Laptop's editor holds every key typed after the takeover"),
+          QStringLiteral("%1 of %2 characters equal from the end; there: \"%3\", typed: \"%4\"")
+              .arg(same).arg(wantB.size()).arg(hasB.left(hasB.size() - same).right(60) + hasB.right(same).left(20), wantB.left(wantB.size() - same).right(60) + wantB.right(same).left(20)));
+    if (same < wantB.size())
+        fact(QStringLiteral("S-F02 Laptop's Live Sync log"), op(b, "liveSync").value(QStringLiteral("log")).toArray());
     QString detail;
     {
         const bool waited = waitFor([&] { return sameEverywhere({m.folder, replicaOf(b, uuid)}, m.ch1, shownB, &detail); }, 30000);
@@ -2158,6 +2180,8 @@ Stamp wordTypedOn(Dev &d, const QString &word) { return stampOf(d, "typing", {{"
 Stamp wordSeenOn(Dev &d, const QString &word) { return stampOf(d, "seen", {{"word", word}}, "since"); }
 void watchFor(Dev &d, const QStringList &words) { op(d, "watchWords", {{"words", QJsonArray::fromStringList(words)}}); }
 
+constexpr qint64 kShortWay = 30;   // (ms) short enough: such an answer is off by 15 ms at most
+
 // ms from the writer's last key of `word` to the moment the watcher's editor showed it, timed on the tablets (see above; watchFor on the
 // watcher before the writer types); -1 when it did not show within `ms` (or was there before). *off: how far off the measure can be at
 // most (half of both questions' ways). A measure below 0 (within that) counts as 0.
@@ -2168,6 +2192,18 @@ qint64 arrivalTimed(Dev &writer, Dev &watcher, const QString &word, int ms, qint
         return -1;
     if (!waitFor([&] { seen = wordSeenOn(watcher, word); return seen.at >= 0; }, ms) || seen.early)
         return -1;
+    // (0.110.0) both programs keep their times: the same questions again, for a second at most, and the answers with the shortest ways
+    // count. In run 51532967066 the first answers alone, up to 187 ms off, were held against the goal: 509 ms, over 500.
+    QElapsedTimer again;
+    again.start();
+    while (again.elapsed() < 1000 && (typed.way > kShortWay || seen.way > kShortWay)) {
+        const Stamp t = typed.way > kShortWay ? wordTypedOn(writer, word) : typed;
+        const Stamp w = seen.way > kShortWay ? wordSeenOn(watcher, word) : seen;
+        if (t.at >= 0 && t.way < typed.way)
+            typed = t;
+        if (w.at >= 0 && w.way < seen.way)
+            seen = w;
+    }
     if (off)
         *off = (typed.way + seen.way + 1) / 2;
     return qMax<qint64>(0, seen.at - typed.at);
@@ -2221,6 +2257,19 @@ void caseSF09()
     }
     fact(QStringLiteral("S-F09 arrival (ms, from Desk's key to Laptop's editor, timed on the tablets)"), shown.join(QStringLiteral(", ")));
     fact(QStringLiteral("S-F09 arrival: how far off the measure can be at most (ms)"), QString::number(off));
+    // (0.110.0) where that time goes: on Desk until the message leaves (it waits 80 ms for more keys), and how busy both programs were
+    QStringList toSent;
+    for (const QString &w : marks)
+        toSent << QString::number(op(a, "typing", {{"word", w}}).value(QStringLiteral("wordToSent")).toInt(-1));
+    fact(QStringLiteral("S-F09 arrival: from Desk's key to Desk's message, of that (ms)"), toSent.join(QStringLiteral(", ")));
+    const auto busy = [](Dev &d) {
+        const QJsonObject o = op(d, "pulse");
+        return QStringLiteral("%1 longest, %2 over 100").arg(o.value(QStringLiteral("longest")).toInt(-1)).arg(o.value(QStringLiteral("over100")).toInt(-1));
+    };
+    const QJsonObject keys = op(a, "pulse");
+    fact(QStringLiteral("S-F09 busy at a stretch while the words were typed (ms)"), QStringLiteral("Desk %1; Laptop %2").arg(busy(a), busy(b)));
+    fact(QStringLiteral("S-F09 Desk's keys, one every 110 ms: the time between two (ms)"),
+         QStringLiteral("%1 half of them at most, %2 the longest").arg(keys.value(QStringLiteral("keysHalf")).toInt(-1)).arg(keys.value(QStringLiteral("keysLongest")).toInt(-1)));
     check(all && worst <= 1500, QStringLiteral("each word Desk types shows on Laptop live (within 1.5 s; a save would take 2 to 10 s)"),
           shown.join(QStringLiteral(", ")));
     QList<qint64> sorted = delays;

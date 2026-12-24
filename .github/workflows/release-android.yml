@@ -591,7 +591,7 @@ jobs:
             echo
             # (to-do item 127: a version without a label, such as 1.0.0, keeps the advice and loses the warning)
             if [ -n "$LABEL" ]; then
-              echo "> **This is an $LABEL Android version.** Keep backups of your projects (File > Back Up > Back Up Now;"
+              echo "> **This is a $LABEL Android version.** Keep backups of your projects (File > Back Up > Back Up Now;"
             else
               echo "> Keep backups of your projects (File > Back Up > Back Up Now;"
             fi

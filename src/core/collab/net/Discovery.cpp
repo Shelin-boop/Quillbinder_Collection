@@ -279,7 +279,7 @@ void Discovery::unpublish()
 void Discovery::sendAnnouncement(quint32 ttl)
 {
     for (const Pub &pub : std::as_const(m_pubs)) {
-        const QByteArray p = mdns::build(mdns::announcement(pub.id, m_port, m_t->localAddresses(), pub.pairing, ttl));
+        const QByteArray p = mdns::build(mdns::announcement(pub.id, m_port, m_t->localAddresses(), pub.pairing, ttl, m_service));
         if (!p.isEmpty())
             m_t->send(p);
     }
@@ -288,7 +288,7 @@ void Discovery::sendAnnouncement(quint32 ttl)
 void Discovery::sendGoodbye(const QList<Pub> &pubs)
 {
     for (const Pub &pub : pubs) {
-        const QByteArray p = mdns::build(mdns::announcement(pub.id, m_port, m_t->localAddresses(), pub.pairing, 0));
+        const QByteArray p = mdns::build(mdns::announcement(pub.id, m_port, m_t->localAddresses(), pub.pairing, 0, m_service));
         if (!p.isEmpty())
             m_t->send(p);
     }
@@ -296,7 +296,7 @@ void Discovery::sendGoodbye(const QList<Pub> &pubs)
 
 void Discovery::sendQuery()
 {
-    m_t->send(mdns::build(mdns::browseQuery()));
+    m_t->send(mdns::build(mdns::browseQuery(m_service)));
 }
 
 QList<mdns::PeerInfo> Discovery::peers() const
@@ -337,10 +337,10 @@ void Discovery::onQuery(const mdns::Message &m)
         return;
     bool ours = false;
     for (const mdns::Question &q : m.questions) {
-        if (q.type == mdns::kTypePtr && q.name == mdns::serviceName())
+        if (q.type == mdns::kTypePtr && q.name == m_service)
             ours = true;
         for (const Pub &pub : std::as_const(m_pubs))
-            if (q.name == mdns::instanceName(pub.id) || q.name == mdns::hostName(pub.id))
+            if (q.name == mdns::instanceName(pub.id, m_service) || q.name == mdns::hostName(pub.id))
                 ours = true;
     }
     if (!ours)
@@ -360,14 +360,14 @@ void Discovery::onResponse(const mdns::Message &m, const QHostAddress &from)
     QHash<QString, QList<QHostAddress>> named;
     for (const mdns::Record &r : m.records) {
         QString id;
-        if (r.type == mdns::kTypePtr && r.name == mdns::serviceName()) {
-            const QString suffix = QLatin1Char('.') + mdns::serviceName();
+        if (r.type == mdns::kTypePtr && r.name == m_service) {
+            const QString suffix = QLatin1Char('.') + m_service;
             if (!r.target.endsWith(suffix))
                 continue;
             id = r.target.left(r.target.size() - suffix.size());
-        } else if (r.name.endsWith(QStringLiteral(".") + mdns::serviceName())
+        } else if (r.name.endsWith(QStringLiteral(".") + m_service)
                    && (r.type == mdns::kTypeSrv || r.type == mdns::kTypeTxt)) {
-            id = r.name.left(r.name.size() - mdns::serviceName().size() - 1);
+            id = r.name.left(r.name.size() - m_service.size() - 1);
         } else if (r.type == mdns::kTypeA && r.name.endsWith(QStringLiteral(".local"))) {
             id = r.name.left(r.name.size() - 6);
         } else {

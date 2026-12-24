@@ -98,6 +98,18 @@ static QString chipStyle(const QColor &c, bool checked = false)
              c.lighter(115).name());
 }
 
+// 0.110.0: a widget with a style sheet gets no font from the widgets around it (Qt leaves it out), so these buttons kept their size when
+// their part was zoomed (Ctrl + wheel). The size as a font of its own: zoom:: scales those.
+static void takeSizeOf(QWidget *chip, const QWidget *around)
+{
+    QFont f = chip->font();
+    if (around->font().pointSizeF() > 0)
+        f.setPointSizeF(around->font().pointSizeF());
+    else
+        f.setPixelSize(around->font().pixelSize());
+    chip->setFont(f);
+}
+
 // ---------------------------------------------------------------- flow layout (chips that wrap)
 
 class FlowLayout : public QLayout
@@ -695,6 +707,7 @@ void ChipList::setChips(const QList<Chip> &chips)
         b->setObjectName(QStringLiteral("chip:") + c.id);
         b->setText(c.text);
         b->setStyleSheet(chipStyle(c.color));
+        takeSizeOf(b, this);
         b->setToolTip(c.tip.isEmpty() ? tr("Click to open; right-click to remove") : c.tip);
         b->setContextMenuPolicy(Qt::CustomContextMenu);
         const QString id = c.id;
@@ -1543,6 +1556,7 @@ void ObjectsPanel::rebuildCategories()
         b->setCheckable(true);
         b->setChecked(c.id == m_category);
         b->setStyleSheet(chipStyle(c.color, c.id == m_category));
+        takeSizeOf(b, m_categoryBar);
         b->setToolTip(tr("%1: %2").arg(c.name).arg(st->objects(c.id).size()));
         b->setContextMenuPolicy(Qt::CustomContextMenu);
         const QString id = c.id;

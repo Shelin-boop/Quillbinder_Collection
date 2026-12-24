@@ -2,6 +2,50 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.110.0 beta: Hy-MT3 7B and Context in the Translation Helper (2026-12-23)
+
+- The function, the reasons and the figures: `runtime-and-addons.md`, the section at the top (Linux's, the same code here).
+- **Android's own**: `android-ai-engine.sh` builds `libllama.so` at Linux's pins (`tools/get-ai-engine.sh`: LLAMA_TAG, LLAMA_COMMIT; it stops
+  when llama.cpp's ggml is not the pack's), `android-engines.sh` puts it into the package "ai-engine" 1.4, which the APK carries. A new recipe:
+  the pack `aiengine-arm64-v8a` is pinned in `android.yml` and `android-system-test.yml` (the emulator's x86_64 is built from source). A new
+  library of the engine also belongs on the list of `preloadEngineParts` in `core/AiEngine.cpp`: without `libllama.so` there the whole engine did
+  not load (S-F14; the suite packpins compares the two).
+- **Memory** (measured on a PC, not on a tablet): Hy-MT3 7B small works in 3.2 GB; with 2.2 to 2.5 GB free a short sentence took 41 s, because its
+  file was read again and again. So the helper asks for 3.4 GB of free memory. A tablet with 4 or 6 GB has no good model.
+- The suite `translator` runs on the emulated tablet as on Linux. `v1100a` copies the dictionaries out of the APK first, as `v1000b` does: a suite
+  has no start of the program that would do it (run 51508161256: no dictionary, so no marks, 8 failures; the program was right).
+- **A case that needs a new start of the app** (A-A01, A-R03, A-U01, A-E01, A-C01) asks the script for it with `nextStart("<variant>")`
+  (`subcases.txt`, the case `<case>@<variant>`, counted by itself), not with `subCase`: that is a second process in a fresh home since 0.106.0,
+  without the model, the passphrase or the settings of the first half, and nobody looked at its answer. So A-R03 was "clean" while
+  Qwen3 translated nothing (run 51489782746), and A-E01's and A-C01's second halves failed unseen. `relgate` watches it.
+- **S-F09's arrival times** come from the answers with the shortest ways now (`arrivalTimed` asks both programs again for a second at most).
+  Run 51532967066 failed the goal of 0.5 s with "644, 321, 395, 543, 509", each up to 187 ms off. The goal and the limit are the same.
+  The goal is missed in about half of the runs on emulators, in 0.109.2's (2 of 5 complete runs) as in 0.110's (4 of 5): the median is 0.50 to
+  0.62 s there and 0.09 s on Linux. The case's facts now say how much of it passes until Desk's message leaves, and how long both programs were
+  busy at a stretch (driver.cpp, `pulse`). Run 51560309469 (clean; 208, 453, 406, 419, 374 ms): Desk's program was busy for more than 100 ms at a
+  stretch 44 times while it typed about 100 keys (229 ms the longest), Laptop's 29 times (153 ms); Desk's message left 0 to 220 ms after the key. Two
+  emulators that draw without a graphics card share one machine; a real tablet has not been measured.
+- **Test, not program**: A-X06 of run 51555209319 (seed 106290), "Change Icon > To Do > Fail (Red Cross): runs another command: Rename". The mouse went
+  straight from "To Do" to an entry further down in its submenu, across the row "TV", which has a submenu of its own: after 225 ms
+  (`SH_Menu_SubMenuPopupDelay`) Qt closes the open submenu for it. Tried with plain Qt menus on Linux: 200 ms on that row and the submenu stays, 250 ms and it
+  is gone. The emulator needed longer for the way. `approach()` now goes level into the submenu first, as `slideTo()` did already.
+- **A crash in `QMenu::internalDelayedPopup()`** (A-X07 of run 51532967066: SIGSEGV, address 0x8; once in all runs so far, the code of 0.109.2 is
+  the same). A timer opens a submenu; `QPlatformWindow::setVisible()` hands out what waits in the middle of that; the pointer's event closes the
+  menus, so `QMenuPrivate::hideMenu()` sets `activeMenu` to null, and `internalDelayedPopup()` goes on with
+  `sloppyState.setSubMenuPopup(..., d->activeMenu)`. `closesTooSoon()` had kept the window, not that pointer. `PointerEvents::isComing()` now
+  holds pointer, pen and touch back while any window is in the middle of being shown (same level of the event loops, so a dialog that
+  comes in between gets everything), and keys while a menu is; Back and the menu key never wait, Android asks for their answer at once.
+  A-I01 makes that moment on purpose (six times: a click beside the menus, Escape). Linux and Windows: read in Qt 6.12.1, not tried: xcb and
+  Wayland hand nothing out there, Windows leaves the user's input out (`ExcludeUserInputEvents`).
+
+## Android 0.110.0 beta: beta and stable in place of rc (the user, 2026-12-22)
+
+- **The label** (`APP_VERSION_LABEL_ANDROID`) is "beta": tag `v0.110.0-android-beta`, APK `Quillbinder-0.110.0-beta-android-arm64.apk`,
+  "0.110.0 beta" in the program, the README, SECURITY.md, CONTRIBUTING.md, the release's text ("a beta version"). As Linux 0.109.4
+  (21504275) and Windows 0.109.2 (87e2ec3a). The label is never compared: the update from 0.109.2 rc4 goes by the number.
+- **verlines** fails on an rc label and on "rc<n>" or "release candidate" in the pages a reader sees; v0930e also passes with an empty
+  label now (its APK name had "--" then), as v050 did.
+
 ## Android 0.109.2 rc4: fingers and pens (2026-12-22, the user's Lenovo TB373FU, Android 16, no keyboard, no mouse)
 
 - **A finger in submenus** (`MobileTouch.cpp`). A touch gives the touched window the focus; Qt then puts that popup at the front of

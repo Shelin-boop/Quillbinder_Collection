@@ -46,10 +46,10 @@ recipe() { # <name> <ndk>
         echo "ndk: $v"
         ;;
     aiengine)
-        # (Android 0.100.0) ggml, whisper.cpp, qwentts.cpp and Sonic: the script reads its pins from Linux's recipe
+        # (Android 0.100.0) ggml, whisper.cpp, llama.cpp (0.110.0), qwentts.cpp and Sonic: the script reads its pins from Linux's recipe
         echo "pack: $what for Android ($abi)"
         echo "script: packaging/android/android-ai-engine.sh $(sha256sum "$ROOT/packaging/android/android-ai-engine.sh" | cut -d' ' -f1)"
-        echo "pins: tools/get-ai-engine.sh $(grep -E '^(GGML|WHISPER)_(TAG|COMMIT)=|^(QWENTTS|SONIC)_COMMIT=' "$ROOT/tools/get-ai-engine.sh" | sha256sum | cut -d' ' -f1)"
+        echo "pins: tools/get-ai-engine.sh $(grep -E '^(GGML|WHISPER|LLAMA)_(TAG|COMMIT)=|^(QWENTTS|SONIC)_COMMIT=' "$ROOT/tools/get-ai-engine.sh" | sha256sum | cut -d' ' -f1)"
         echo "qwentts build file: $(sha256sum "$ROOT/tools/ai-engine/qwentts/CMakeLists.txt" | cut -d' ' -f1)"
         echo "ndk: $v"
         ;;
@@ -86,8 +86,8 @@ about() { # <name> <dir>
         echo "License: Apache-2.0. Source: https://github.com/openssl/openssl/releases/tag/openssl-$v (also on this repository's release third-party-sources)."
         ;;
     aiengine)
-        echo "Inside: ggml, whisper.cpp, qwentts.cpp and Sonic as shared libraries for Android ($abi), built with the Android NDK by packaging/android/android-ai-engine.sh at the tags and commits that tools/get-ai-engine.sh pins for Linux (the processor only; ggml.h changed in one line, the length of a tensor's name, as on Linux)."
-        echo "Licenses: MIT for ggml, whisper.cpp and qwentts.cpp; Apache-2.0 for Sonic. Sources: https://github.com/ggml-org/ggml, https://github.com/ggml-org/whisper.cpp, https://github.com/ServeurpersoCom/qwentts.cpp and https://github.com/waywardgeek/sonic at those tags and commits."
+        echo "Inside: ggml, whisper.cpp, llama.cpp (libllama only), qwentts.cpp and Sonic as shared libraries for Android ($abi), built with the Android NDK by packaging/android/android-ai-engine.sh at the tags and commits that tools/get-ai-engine.sh pins for Linux (the processor only; ggml.h changed in one line, the length of a tensor's name, as on Linux)."
+        echo "Licenses: MIT for ggml, whisper.cpp, llama.cpp and qwentts.cpp; Apache-2.0 for Sonic. Sources: https://github.com/ggml-org/ggml, https://github.com/ggml-org/whisper.cpp, https://github.com/ggml-org/llama.cpp, https://github.com/ServeurpersoCom/qwentts.cpp and https://github.com/waywardgeek/sonic at those tags and commits."
         ;;
     ffmpeg)
         v=$(sed -n 's/^VERSION=//p' "$ROOT/tools/get-ffmpeg.sh")

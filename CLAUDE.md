@@ -26,7 +26,7 @@ changed and what was checked. Preferences:
 
 ## Hard rules
 
-- **Version line** in `CMakeLists.txt`: `APP_VERSION_ANDROID` (numbers only; the word in `APP_VERSION_LABEL_ANDROID`); the
+- **Version line** in `CMakeLists.txt`: `APP_VERSION_ANDROID` (numbers only; the word in `APP_VERSION_LABEL_ANDROID`: beta or stable, no rc); the
   build takes them as `APP_VERSION` and `APP_VERSION_LABEL`. A real new function raises the middle number, a fix the last.
 - **Checks**: every change gets checks under `tests/`; a reported problem gets a check that fails without the fix;
   every suite ends with "0 failure(s)". Look at the screenshots of what you changed. Every menu command works and is

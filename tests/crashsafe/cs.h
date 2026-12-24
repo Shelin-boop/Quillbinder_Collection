@@ -377,6 +377,10 @@ QString variant();                                          // QB_CS_VARIANT of 
 // runs this case again in a fresh home (QB_CS_VARIANT=name; env: more variables, a null value removes one);
 // returns its failures (-1: it did not end), the FAIL lines in *summary
 int subCase(const QString &variantName, const QMap<QString, QString> &env = {}, QString *summary = nullptr);
+// (Android 0.110.0) the second half of a case that needs a new start of the app: the tablet's script starts the case once more after
+// this one ended, as "<case>@<variant>", and counts its checks as those of a case of its own; keepData: with the app's settings and
+// data as this start leaves them (a restart), otherwise with none
+void nextStart(const QString &variantName, bool keepData = true);
 bool realDrag(QWidget *from, const QPoint &a, QWidget *to, const QPoint &b);
 // the start dialog (File > New Project): a template, a name, a folder, the format; Create (cs_sys_projects.cpp)
 void startDialogLater(int ms, const templates::Info &t, const QString &name, const QString &folder, bool scrivener, bool *done);   // the mouse through xdotool

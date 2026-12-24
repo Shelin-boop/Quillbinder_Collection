@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The engine packages of the AI functions for Android (Android 0.100.0), one ABI: "ai-engine" (libqbai with ggml,
-# whisper.cpp, qwentts.cpp and Sonic; packaging/android/android-ai-engine.sh), and, when their libraries are there,
+# whisper.cpp, llama.cpp, qwentts.cpp and Sonic; packaging/android/android-ai-engine.sh), and, when their libraries are there,
 # "handwriting-engine" (ONNX Runtime of the AAR; tools/get-onnxruntime.sh's pin) and (Android 0.106.0, item 199) "voice-engine"
 # (libqbvoice of tools/build-qbvoice.sh android, in place of 0.100.0's kokoro-engine). They are what the Linux and Windows packages are, built for
 # Android: the program installs them from the settings pages of Read Aloud, Speech Transcription and Handwriting, as on
@@ -81,7 +81,7 @@ if [ -f "$E/lib/libggml.so" ] && [ -f "$B/qbai/libqbai.so" ]; then
   mkdir -p "$L" "$LIC"
   manifest ai-engine "$S"
   cp -L "$B/qbai/libqbai.so" "$L/"
-  for l in libggml.so libggml-base.so libwhisper.so libqwentts.so libsonic.so; do cp -L "$E/lib/$l" "$L/"; done
+  for l in libggml.so libggml-base.so libwhisper.so libllama.so libqwentts.so libsonic.so; do cp -L "$E/lib/$l" "$L/"; done
   cp "$E"/lib/libggml-cpu*.so "$L/"
   # (Android 0.106.0, item 252) ggml's Vulkan module for the tablet's graphics chip, where the engine has it
   [ -f "$E/lib/libggml-vulkan.so" ] && cp "$E/lib/libggml-vulkan.so" "$L/"
@@ -111,6 +111,10 @@ engine/lib/libggml.so, libggml-base.so, libggml-cpu*.so, libggml-vulkan.so
 
 engine/lib/libwhisper.so
     whisper.cpp (github.com/ggml-org/whisper.cpp): speech recognition. Licence: MIT (LICENSE-whisper.cpp.txt).
+
+engine/lib/libllama.so
+    llama.cpp (github.com/ggml-org/llama.cpp): the language model of the Translation Helper (Hy-MT3 7B).
+    Licence: MIT (LICENSE-llama.cpp.txt).
 
 engine/lib/libqwentts.so
     qwentts.cpp (github.com/ServeurpersoCom/qwentts.cpp): Qwen3-TTS. Licence: MIT (LICENSE-qwentts.cpp.txt).

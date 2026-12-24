@@ -38,6 +38,17 @@ andr, label = line("APP_VERSION_ANDROID"), line("APP_VERSION_LABEL_ANDROID")
 # ---------------------------------------------------------------- the lines
 check("one version line, 0.x.y, with its label", bool(andr and re.fullmatch(r"\d+\.\d+\.\d+", andr)) and label is not None
       and re.fullmatch(r"[a-z0-9]*", label or "") is not None, (andr, label))
+# (Android 0.110.0; the user, 2026-12-22) after 0.109.2 rc4 no release candidates on any system: a version is a beta or a stable one (a
+# stable one can also do without a word, as the names of 1.0.0 were planned), and the texts a reader sees say the same
+check("the label is beta or stable, or empty for a normal release: no release candidates any more", label in ("beta", "stable", ""), label)
+texts = {f: read(f) for f in ("README.md", "SECURITY.md", "CONTRIBUTING.md", ".github/ISSUE_TEMPLATE/bug-report.yml",
+                              ".github/ISSUE_TEMPLATE/feature-request.yml", "docs/manual.md", "docs/quick-start.md")}
+old = {f: re.findall(r"\brc\d+\b|release candidate", t) for f, t in texts.items()}
+check("... README, the security and contribution pages, the forms and the guides name no release candidate", not any(old.values()),
+      {f: o for f, o in old.items() if o})
+said = {f: re.findall(r"\*{0,2}Quillbinder(?: for Android)? is (\w+) software", texts[f]) for f in ("README.md", "SECURITY.md")}
+check("... and README and SECURITY.md say the label of this version", all(s == ([label] if label else []) for s in said.values()), said)
+check("the release's text says \"a beta version\", not \"an\"", "This is a $LABEL Android version" in read(".github/workflows/release-android.yml"))
 check("the build takes them as APP_VERSION and APP_VERSION_LABEL, before the shown version is made",
       'set(APP_VERSION "${APP_VERSION_ANDROID}")' in cm and 'set(APP_VERSION_LABEL "${APP_VERSION_LABEL_ANDROID}")' in cm
       and cm.index('set(APP_VERSION_LABEL "${APP_VERSION_LABEL_ANDROID}")') < cm.index("set(APP_VERSION_SHOWN"))

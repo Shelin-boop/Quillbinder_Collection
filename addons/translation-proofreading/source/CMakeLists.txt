@@ -10,7 +10,7 @@
 cmake_minimum_required(VERSION 3.21)
 project(QuillbinderTranslationAddon LANGUAGES CXX)
 
-set(TP_VERSION "2.0")
+set(TP_VERSION "2.1")
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -34,8 +34,9 @@ set(TP_TOOL_SOURCES
   src/Logic.cpp src/Logic.h
   src/Dictionary.cpp src/Dictionary.h src/Languages.cpp src/Languages.h
   src/Jobs.cpp src/Jobs.h src/Work.cpp src/Work.h
+  src/LanguageEngine.cpp src/LanguageEngine.h
   src/EngineApi.h
-  third_party/quillbinder/ToolApi.h
+  third_party/quillbinder/ToolApi.h third_party/quillbinder/QbAi.h
   resources/translation-proofreading.qrc)
 add_library(qb-translation-proofreading MODULE ${TP_TOOL_SOURCES})
 target_include_directories(qb-translation-proofreading PRIVATE src third_party/quillbinder)

@@ -1,9 +1,9 @@
 #pragma once
-/* The C interface of the AI engine package (0.99.0), version 3 since 0.100.0.
+/* The C interface of the AI engine package (0.99.0), version 4 since the Translation Helper's Hy-MT3 (0.110.0).
  *
  * The package "ai-engine" (addons/ai-engine) holds one ggml with its compute modules (the CPU variants and, on Linux and
- * Windows, Vulkan), whisper.cpp, qwentts.cpp (Qwen3-TTS) and Sonic, and our wrapper libqbai (engines/qbai), the only
- * library anybody loads. (Pocket TTS and llama.cpp's libraries left the package in 0.100.0: Read Aloud has one model.) The program has no link-time dependency on any of it: it opens
+ * Windows, Vulkan), whisper.cpp, qwentts.cpp (Qwen3-TTS), llama.cpp (language models) and Sonic, and our wrapper libqbai (engines/qbai), the only
+ * library anybody loads. (llama.cpp left the package in 0.100.0 with Pocket TTS and is back since version 4, its libllama alone.) The program has no link-time dependency on any of it: it opens
  * libqbai with QLibrary (dlopen) when an AI function is used, asks for qbai_get_api(QBAI_API_VERSION) and calls through
  * the struct of function pointers it returns. An add-on (Speech Transcription 1.10) gets the same struct from the
  * program (tool interface 1.3, ToolHost::aiEngine), so one process holds one engine.
@@ -15,10 +15,10 @@
  *
  * Threads: one model per handle; all calls on one handle from one thread at a time. device_count/device_get,
  * set_threads, model_memory, stretch and last_error may be called from any thread. Call load, transcribe and synthesize
- * from a worker thread that has lowered its own priority first (ToolHost::lowerThreadPriority,
+ * (and answer) from a worker thread that has lowered its own priority first (ToolHost::lowerThreadPriority,
  * ModelMemory::lowerThreadPriority): the engine's threads are started from it and inherit that priority.
  *
- * Callbacks of transcribe run on the calling thread. The `chunk` and `cancel` callbacks of synthesize may run on a
+ * Callbacks of transcribe and answer run on the calling thread (the `cancel` of answer also on a thread of the engine). The `chunk` and `cancel` callbacks of synthesize may run on a
  * thread of the engine (qwentts.cpp computes on a worker of its own): keep them short and thread-safe, and do not call
  * back into this interface from them.
  *
@@ -38,7 +38,9 @@ extern "C" {
    size of the version 1 table. */
 /* Version 3 (0.100.0) adds, at the end, `temperature` in qbai_synth_params and the function stretch_pitch in qbai_api; Pocket TTS
    is gone (the kind value 2 stays unused: load refuses it). A caller asks qbai_get_api(3) for them and falls back to 2. */
-#define QBAI_API_VERSION 3
+/* Version 4 adds the kind QBAI_LANGUAGE and, at the end, the function answer in qbai_api: a language model answers a text (the
+   Translation Helper's Hy-MT3 7B). A caller asks qbai_get_api(4) for it; an older package has no such model. */
+#define QBAI_API_VERSION 4
 /* the library's file name inside the package's engine/lib folder (Linux; Windows: qbai.dll) */
 #define QBAI_LIBRARY_LINUX "libqbai.so.1"
 #define QBAI_LIBRARY_WINDOWS "qbai.dll"
@@ -80,8 +82,9 @@ enum qbai_model_kind {
        them with QBAI_BAD_ARGS like every kind it does not know. The numbers live here so that a catalog entry has one kind
        namespace. */
     QBAI_TTS_POCKET = 5,
-    QBAI_TTS_PHONON = 6
-    /* 7 and above: room for more */
+    QBAI_TTS_PHONON = 6,
+    QBAI_LANGUAGE = 7          /* version 4. model_path: a language model with a chat template, one .gguf (llama.cpp); no extra_path */
+    /* 8 and above: room for more */
 };
 
 typedef struct qbai_model qbai_model;   /* one loaded model */
@@ -90,7 +93,7 @@ struct qbai_load_params {
     int size;                  /* sizeof(struct qbai_load_params) */
     int kind;                  /* enum qbai_model_kind */
     const char *model_path;
-    const char *extra_path;    /* NULL for whisper */
+    const char *extra_path;    /* NULL for whisper and a language model */
     int device;                /* qbai_device.index; 0 = the CPU */
     int threads;               /* 0 = the value of set_threads */
 };
@@ -105,7 +108,7 @@ struct qbai_model_info {
     int languages;             /* language_name(0 .. languages-1) */
     int multilingual;          /* whisper: 0 for an English-only model */
     int voice_clone;           /* 1: a reference clip is taken (Qwen Base) */
-    char type[32];             /* Qwen: "base", "custom_voice", "voice_design"; whisper: "whisper" */
+    char type[32];             /* Qwen: "base", "custom_voice", "voice_design"; whisper: "whisper"; a language model: "language" */
 };
 
 /* ---- speech recognition */
@@ -164,6 +167,22 @@ struct qbai_synth_params {
 
 /* offset of the first version 3 field of qbai_synth_params */
 #define QBAI_SYNTH_V2_SIZE offsetof(struct qbai_synth_params, temperature)
+
+/* ---- a language model (version 4) */
+struct qbai_answer_params {
+    int size;                  /* sizeof(struct qbai_answer_params) */
+    const char *text;          /* what the model is asked: one turn of the user, put into the model's own chat template. It is plain
+                                  text: a word of the template inside it stays text */
+    const char *begin;         /* the answer up to here: the model goes on after it (NULL or "": from its start) */
+    int max_tokens;            /* the longest answer in pieces of the model's vocabulary; 0: twice the text and 32 more */
+    int lines;                 /* > 0: the answer ends after so many lines (empty ones are not counted; without the last line end) */
+    int choices;               /* 0 or 1: the one answer. 2 .. 8: the likeliest different pieces at the start of the answer (after
+                                  `begin`), each with the answer as the model goes on from there, the likeliest first */
+    const char *const *banned; /* texts that no piece of the answer may hold (a dash ...), ended by NULL; may be NULL */
+    int (*cancel)(void *user); /* not 0: stop (answer returns QBAI_CANCELLED); may run on a thread of the engine; may be NULL */
+    void (*answer)(int index, const char *text, void *user);   /* each finished answer, without `begin`; on the calling thread */
+    void *user;
+};
 
 struct qbai_stretcher;         /* Sonic's stream, for PCM that comes in pieces */
 typedef struct qbai_output qbai_output;   /* a sound output (output_open) */
@@ -230,11 +249,18 @@ struct qbai_api {
     /* ---- version 3 */
     /* Sonic: speed (0.5 .. 4.0) and pitch (0.5 .. 2.0; 1.0 = unchanged) changed at once; the whole PCM in, the whole PCM out. */
     int (*stretch_pitch)(const float *pcm, int64_t samples, int rate, float speed, float pitch, struct qbai_pcm *out);
+
+    /* ---- version 4 */
+    /* A language model (QBAI_LANGUAGE) answers a text; always the likeliest words, so the same text gives the same answer. The
+       handle keeps what the next text shares with this one from the start, so texts with one instruction are faster after the
+       first. A text that is too long for the model gets QBAI_BAD_ARGS, any other kind of model QBAI_UNSUPPORTED. */
+    int (*answer)(qbai_model *model, const struct qbai_answer_params *params);
 };
 
-/* the size of the version 1 table (what an engine package of version 1 reports in `size`), and of version 2's */
+/* the size of the version 1 table (what an engine package of version 1 reports in `size`), and of version 2's and 3's */
 #define QBAI_API_V1_SIZE offsetof(struct qbai_api, detect_language)
 #define QBAI_API_V2_SIZE offsetof(struct qbai_api, stretch_pitch)
+#define QBAI_API_V3_SIZE offsetof(struct qbai_api, answer)
 
 /* The one entry of libqbai: NULL when version is above the library's own (or below 1). The program and add-ons never
    link it: they look it up by name (QLibrary::resolve("qbai_get_api"), dlsym, GetProcAddress) as qbai_get_api_fn. */

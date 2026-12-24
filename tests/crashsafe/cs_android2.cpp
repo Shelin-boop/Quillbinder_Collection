@@ -361,7 +361,7 @@ void caseAU01()
     settle(700);
     QSettings().sync();
     check(QSettings().value(QLatin1String(smallui::kKeyChoice)).toString() == QLatin1String("small"), QStringLiteral("the choice is kept in the settings"));
-    subCase(QStringLiteral("restart"), {{QStringLiteral("QB_ST_KEEP_DATA"), QStringLiteral("1")}});
+    nextStart(QStringLiteral("restart"));
     finishProject(w);
     dropWindow(w);
 }
@@ -397,7 +397,7 @@ void caseAE01()
     check(store.read(crypto::KeyStore::passphraseEntry(QStringLiteral("0000000000000000000000000000000000000000")), &back, &error)
               == crypto::KeyStore::Status::NotFound,
           QStringLiteral("an entry never written is \"not found\""), error);
-    subCase(QStringLiteral("second"), {{QStringLiteral("QB_ST_KEEP_DATA"), QStringLiteral("1")}});
+    nextStart(QStringLiteral("second"));
 }
 
 // ================================================================ A-M01 a sound file played on the tablet
@@ -685,7 +685,7 @@ void caseAC01()
         return;
     }
     if (!java)
-        subCase(QStringLiteral("java"));   // the second kind: a crash in Android's part of the app (Java)
+        nextStart(QStringLiteral("java"), false);   // the second kind: a crash in Android's part of the app (Java)
     const QByteArray pid = QByteArray::number(QCoreApplication::applicationPid());
     writeText(ctx().dir + QStringLiteral("/crash-now"), (java ? QByteArray("java ") : QByteArray("native ")) + pid);
     if (java) {
@@ -2444,6 +2444,52 @@ void caseAI01()
         }
         check(true, QStringLiteral("the program goes on after five of them"));
         check(left == 0, QStringLiteral("and each help text has gone at its press"), QString::number(left));
+    }
+
+    // (Android 0.110.0, found by A-X07) the same with a submenu, which a timer opens: a click beside the menus, or Escape, that waited just
+    // then closed them while the submenu was still being shown, and Qt went on with a submenu it no longer had: the program ended
+    step(QStringLiteral("a click, or Escape, that waits at the very moment a submenu comes"));
+    QAction *bar = nullptr, *row = nullptr;
+    for (QAction *a : mb->actions())
+        for (QAction *r : a->menu() ? a->menu()->actions() : QList<QAction *>())
+            if (!row && r->isVisible() && r->isEnabled() && r->menu() && r->menu()->isEnabled() && !r->menu()->actions().isEmpty()) {
+                bar = a;
+                row = r;
+            }
+    check(row, QStringLiteral("(a menu with a submenu is found)"));
+    if (QWindow *win = row ? w->windowHandle() : nullptr) {
+        note(QStringLiteral("%1 > %2").arg(bar->text(), row->text()).remove(QLatin1Char('&')));
+        const QPointF local(w->width() - 40, w->height() - 40);
+        const QPointF at = local * win->devicePixelRatio(), global = win->mapToGlobal(local) * win->devicePixelRatio();
+        using Way = QWindowSystemInterface::AsynchronousDelivery;
+        int came = 0, clicked = 0, escaped = 0;
+        for (int i = 0; i < 6; ++i) {
+            const bool click = i % 2 == 0;
+            mb->setActiveAction(bar);
+            settle(600);
+            if (!bar->menu()->isVisible())
+                continue;
+            if (click) {
+                QWindowSystemInterface::handleMouseEvent<Way>(win, at, global, Qt::LeftButton, Qt::LeftButton, QEvent::MouseButtonPress);
+                QWindowSystemInterface::handleMouseEvent<Way>(win, at, global, Qt::NoButton, Qt::LeftButton, QEvent::MouseButtonRelease);
+            } else {
+                QWindowSystemInterface::handleKeyEvent<Way>(nullptr, QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+                QWindowSystemInterface::handleKeyEvent<Way>(nullptr, QEvent::KeyRelease, Qt::Key_Escape, Qt::NoModifier);
+            }
+            bar->menu()->setActiveAction(row); // (opens the submenu at once)
+            came += row->menu()->isVisible();
+            settle(600);
+            if (click)
+                clicked += !row->menu()->isVisible() && !bar->menu()->isVisible();
+            else
+                escaped += !row->menu()->isVisible();
+            closeMenus();
+            settle(200);
+        }
+        check(true, QStringLiteral("the program goes on after six of them"));
+        check(came == 6, QStringLiteral("the submenu came each time"), QString::number(came));
+        check(clicked == 3, QStringLiteral("... and the click closed all menus afterwards"), QString::number(clicked));
+        check(escaped == 3, QStringLiteral("... and Escape the submenu"), QString::number(escaped));
     }
 
     // (Android 0.109.2) the line takes a mouse that is pressed close beside it. With the editor split it took the upper third of the
