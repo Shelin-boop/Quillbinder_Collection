@@ -14,7 +14,11 @@
 # S0 of the 1.0 process (2026-12-05): every work branch (android/..., linux/..., win/..., all/...) runs here, and every
 # merge into main builds once (P3); the status "android/build" is this run's result for the commit (the APK built and
 # the start check passed; "[no-emu]" leaves it pending). The suites: android-system-test.yml ("android/suites").
+# (2026-12-24, this branch only, never merged) a test version for the owner's tablet: the trial app's own id and the name "Quillbinder Test",
+# nothing written to ci/android-ci, whose record belongs to the release
 name: Android build
+
+run-name: "Android build: test version for a tablet"
 
 on:
   # 2026-12-17 (the user): the Android line, a code base of its own; nothing runs by itself until Android is called
@@ -29,14 +33,13 @@ on:
         default: false
 
 permissions:
-  contents: write
-  statuses: write   # (S0) the commit status "android/build"
+  contents: read
 
 # (Android 0.100.0, audit ANDROIDFLOW-10) one run of the work branches at a time: they share the branch ci/android-ci
 # (main's own build leaves it alone and runs apart)
 concurrency:
-  group: android-${{ github.ref == 'refs/heads/main' && 'main' || 'ci' }}
-  cancel-in-progress: true
+  group: android-test-version
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -83,16 +86,6 @@ jobs:
           echo "QT_ANDROID_BASE=$HOME/Qt" >> "$GITHUB_ENV"
 
       # (Android 0.109.1, item 386) the branch ci/android-ci, no longer a pre-release
-      - name: Announce the run on the branch ci/android-ci
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        if: github.ref != 'refs/heads/main'
-        run: tools/ci-branch.sh reset android-ci "sha=$GITHUB_SHA status=running run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
-
-      # Qt for the build machine (its tools: moc, rcc, androiddeployqt) and Qt for Android, for the tablet's ABI and
-      # the emulator's (packaging/android/android-qt.sh: aqtinstall 3.3.0 as for the Linux and Windows builds, with
-      # the folder of Qt PDF for Android told to it).
       - name: Qt cache
         id: qtcache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
@@ -223,122 +216,16 @@ jobs:
           bash packaging/android/android-ci.sh results arm64-v8a
 
       # (audit ANDROIDFLOW-7) the packs the build made, published here with the token (the build step had none)
-      - name: Publish the new packs
+
+      - name: What the build says
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          [ -s results/packs-to-publish.txt ] || { echo "no new pack"; exit 0; }
-          while read -r name dir; do
-            [ -n "$name" ] && [ -d "$dir" ] || continue
-            bash packaging/android/android-deps-pack.sh publish "$name" "$ANDROID_NDK_ROOT" "$dir" | tee -a results/summary.txt || echo "publish failed: $name"
-          done < results/packs-to-publish.txt
+        run: cat results/summary.txt
 
-      # the APK and its results at once, so that they can be read while the emulator stage runs
-      - name: Put the first results on the branch ci/android-ci
-        id: first
-        if: always() && github.ref != 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          mkdir -p results
-          [ -f results/summary.txt ] || echo "result: stopped before the build (see the step that failed)" > results/summary.txt
-          echo "steps: qt=${{ steps.qt.outcome }} qt-cache-hit=${{ steps.qtcache.outputs.cache-hit }} sccache=${{ steps.sccache.outcome }} sdk=${{ steps.sdk.outcome }} build=${{ steps.build.outcome }}" >> results/summary.txt
-          result=$(grep '^result:' results/summary.txt | tail -1 | sed 's/^result: //')
-          for f in results/build.log results/configure.log results/apk.log; do [ -f "$f" ] && tail -c 3000000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"; done
-          emu=no
-          if [ "$result" = ok ] || [ "${result#apk built}" != "$result" ]; then
-            git log -1 --format=%B | grep -q '\[no-emu\]' || emu=yes
-          fi
-          echo "emu=$emu" >> "$GITHUB_OUTPUT"
-          echo "result=$result" >> "$GITHUB_OUTPUT"
-          # (Android 0.109.1, item 386) the APK goes as the run's file "android-apk" (next step), everything else onto the branch
-          apk=$(find results -maxdepth 1 -type f -name '*.apk' | sort | head -1)
-          echo "apk=$(basename "${apk:-}")" >> "$GITHUB_OUTPUT"
-          tools/ci-branch.sh notes android-ci "sha=$GITHUB_SHA status=running stage=$([ $emu = yes ] && echo emulator || echo upload) result=$result release=${{ inputs.release && 'yes' || 'no' }} apk=$(basename "${apk:-none}") run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
-          find results -type f -empty -delete
-          failed=0
-          # shellcheck disable=SC2046
-          tools/ci-branch.sh put android-ci $(find results -maxdepth 1 -type f ! -name '*.apk' | sort) || { echo "upload failed"; failed=1; }
-          mkdir -p uploaded && mv results/* uploaded/ 2>/dev/null || true
-          exit $failed
-
-      # (Android 0.109.1, item 386) the APK: a file of this run (GitHub's Actions page of the run offers it for downloading; the
-      # release fetches it by the run's number); 30 days, as the release follows its tested build within days
-      - name: The APK as a file of the run
-        if: always() && github.ref != 'refs/heads/main' && steps.first.outputs.apk != ''
+      - name: The test version as a file of the run
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-apk
-          path: uploaded/${{ steps.first.outputs.apk }}
-          retention-days: 30
+          name: android-test-version
+          path: results/*.apk
+          retention-days: 7
           compression-level: 0
           if-no-files-found: error
-
-      - name: Start check on an emulated tablet (x86_64)
-        id: emulator
-        if: always() && steps.first.outputs.emu == 'yes'
-        env:
-          QB_ANDROID_BUILD: ${{ github.run_number }}
-        run: bash packaging/android/android-emulator.sh results
-
-      # Android 0.93.2 (to-do item 35): one more tablet with Android 9 (API 28, the app's lowest) and no keyboard
-      # attached (the on-screen keyboard in play), for the last run before a merge: "[emu-api28]" on a line of the
-      # commit message. Its files are named emu28-... beside the first tablet's.
-      - name: Start check on an emulated tablet with Android 9 (x86_64, [emu-api28])
-        id: emulator28
-        if: always() && steps.first.outputs.emu == 'yes' && contains(github.event.head_commit.message, '[emu-api28]')
-        env:
-          QB_ANDROID_BUILD: ${{ github.run_number }}
-          QB_EMU_API: '28'
-          # (the first tablet's APK: the NDKs are gone after its build)
-          QB_EMU_APK: /tmp/quillbinder-emu.apk
-        run: |
-          rc=0
-          bash packaging/android/android-emulator.sh results28 || rc=$?
-          mkdir -p results
-          for f in results28/emu-*; do
-            [ -f "$f" ] && mv "$f" "results/emu28-$(basename "$f" | sed 's/^emu-//')"
-          done
-          exit $rc
-
-      - name: Put the last results on the branch ci/android-ci
-        if: always() && github.ref != 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          mkdir -p results
-          result="${{ steps.first.outputs.result }}"
-          [ -n "$result" ] || result="stopped before the build"
-          emures="not run"
-          [ -f results/emu-summary.txt ] && emures=$(grep -E '^emulator( result)?:' results/emu-summary.txt | tail -1 | sed 's/^emulator[^:]*: //')
-          [ -f results/emu28-summary.txt ] && emures="$emures; API 28: $(grep -E '^emulator( result)?:' results/emu28-summary.txt | tail -1 | sed 's/^emulator[^:]*: //')"
-          echo "job: ${{ job.status }}; emulator step: ${{ steps.emulator.outcome }}; API 28: ${{ steps.emulator28.outcome }}" >> results/emu-job.txt
-          find results -type f -empty -delete
-          failed=0
-          if [ -n "$(find results -maxdepth 1 -type f ! -name '*.apk')" ]; then
-            # shellcheck disable=SC2046
-            tools/ci-branch.sh put android-ci $(find results -maxdepth 1 -type f ! -name '*.apk' | sort) || { echo "upload failed"; failed=1; }
-          fi
-          apk="${{ steps.first.outputs.apk }}"
-          tools/ci-branch.sh notes android-ci "sha=$GITHUB_SHA status=done result=$result release=${{ inputs.release && 'yes' || 'no' }} apk=${apk:-none} emulator=$emures run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME" \
-            || { echo "the notes could not be written"; failed=1; }
-          # (S0) the commit status "android/build": the APK built and the start check on the emulated tablet(s) ran through
-          state=success; text="built; start check: $emures"
-          case "$result" in ok|"apk built"*) ;; *) state=failure; text="build: $result" ;; esac
-          if [ $state = success ]; then
-            if [ "$emures" = "not run" ]; then state=pending; text="shortened run ([no-emu]): built, no start check"
-            else
-              IFS=';' read -ra parts <<< "$emures"
-              for p in "${parts[@]}"; do p="${p# }"; p="${p#API 28: }"
-                case "$p" in "started, ran through all steps"*) ;; *) state=failure; text="start check: $emures" ;; esac
-              done
-            fi
-          fi
-          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$state" -f context="android/build" \
-            -f description="$(echo "$text" | cut -c1-138)" \
-            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null || echo "status not set"
-          echo "android/build: $state: $text"
-          exit $failed

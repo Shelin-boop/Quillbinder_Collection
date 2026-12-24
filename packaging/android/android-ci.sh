@@ -420,7 +420,7 @@ IFS=. read -r vmaj vmin vpat <<< "$ver"
 want=$(( vmaj * 100000000 + vmin * 100000 + vpat * 1000 + build ))
 [ "$code" = "$want" ] && ok "version code $code" || bad "version code $code, expected $want"
 [ "$minsdk" = 28 ] && [ "$target" = 36 ] && ok "Android 9 (API 28) and later, built for API 36" || bad "min SDK $minsdk, target SDK $target"
-[ "$label" = "Quillbinder" ] && ok "the app's name is Quillbinder" || bad "the app's name: $label"
+[ "$label" = "Quillbinder Test" ] && ok "the app's name is Quillbinder Test" || bad "the app's name: $label"
 echo "$abis" | grep -q "'$ABI'" && [ "$(echo "$abis" | wc -w)" = 1 ] && ok "libraries for $ABI only" || bad "native code: $abis"
 # The permissions: the access to the tablet's shared folders (projects and backups in Documents/Quillbinder) and
 # nothing else; the one androidx adds for the app's own use (its name starts with the app's id) does not count.
