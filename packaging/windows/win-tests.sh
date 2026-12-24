@@ -266,7 +266,9 @@ for s in $SUITES $EXPLORE; do
     # program it starts, build\data); the child processes get it too
     rm -rf "$BUILD/tests/data-$name"
     export QB_DATA_DIR="$(cygpath -m "$(cd "$BUILD/tests" && pwd)/data-$name")" # absolute: the suites run in build\tests
-    unset QB_AI_ENGINE_LIB QB_LS_TRACE
+    unset QB_AI_ENGINE_LIB QB_LS_TRACE QT_FORCE_STDERR_LOGGING
+    # (Windows 0.110.0) a Qt Test suite: without a console Qt sends its PASS and FAIL lines to the debugger, not to the file
+    [ "$name" = deepl ] && export QT_FORCE_STDERR_LOGGING=1
     # (Windows 0.100.0) Live Sync's suites with several services in one process: the services' trace in the suite's text
     case "$name" in ls1|ls5|ls9|ls10|v0100u) export QB_LS_TRACE=1 ;; esac
     # W4c: the speech add-on's suite in a data folder named with letters outside ASCII (as C:\Users\Jürgen\...)
