@@ -1,0 +1,150 @@
+x86_64 build: result: ok (8 min)
+disk: 94G free
+kvm: crw-rw-rw- 1 root kvm 10, 232 Dec 24 21:01 /dev/kvm
+system image: rc=0, system-images;android-36;default;x86_64 (9 min)
+emulator: booted=1 (10 min)
+device: Android 16 (API 36), screen 1472x920, density 160
+install: rc=0, Success
+start: rc=0 (10 min)
+after 20 s: process 2399; in front: topResumedActivity=ActivityRecord{136721288 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity t8}
+after 40 s: process 2399; in front: topResumedActivity=ActivityRecord{136721288 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity t8}
+steps:
+  A: in front after a tap on the window's first button: topResumedActivity=ActivityRecord{136721288 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity t8}
+  A: ANDROID'S PAGE DID NOT COME; the access was given from here all the same
+  step A (the question about the shared folders, allowed on Android's page (appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow); in front: topResumedActivity=ActivityRecord{136721288 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity t8}): runs
+  step enter-1 (Enter in the first start's windows): runs
+  step enter-2 (Enter in the first start's windows): runs
+  the tablet's Documents/Quillbinder after the first start: Backups | 
+  step B bars-1280x800 (the screen set to 1280x800 (Physical size: 1472x920 Override size: 1280x800 )): runs
+  step B bars-800x1280 (the screen set to 800x1280 (Physical size: 1472x920 Override size: 800x1280 )): runs
+  step B bars-back (the screen set to reset (Physical size: 1472x920 )): runs
+  virtual input (item 34): uinput tool: /system/bin/uinput; input devices: "AT Translated Set 2 keyboard" "Power Button" "virtio_input_multi_touch_1" "virtio_input_multi_touch_2" "virtio_input_multi_touch_3" "virtio_input_multi_touch_4" "virtio_input_multi_touch_5" "virtio_input_multi_touch_6" "virtio_input_multi_touch_7" "virtio_input_multi_touch_8" "virtio_input_multi_touch_9" "virtio_input_multi_touch_10" "virtio_input_multi_touch_11" "qwerty2" 
+  step F1 (two fingers moved apart on the text: ? pixels of the text's part changed, keyboard mInputShown=false): runs
+  step F2 (a finger swiped 220 px upward over the text and went up moving: ? pixels changed, keyboard mInputShown=false): runs
+  step F3 (swiped 220 px back down, resting before it went up: ? pixels changed, keyboard mInputShown=false): runs
+  step F4 (a swipe sideways over the text: ? pixels changed): runs
+  step F5 (a swipe over the binder (its list is short: nothing to scroll)): runs
+  step F6 (two fingers moved together again: ? pixels differ from before the fingers, keyboard mInputShown=false): runs
+  step D1 (a finger put 6 px beside the binder's edge and moved 134 px to the right: lines moved so far 0): runs
+  step D2 (and back: lines moved so far 0): runs
+  step D3 (the inspector's edge moved 110 px to the left: lines moved so far 0): runs
+  step D4 (and back: lines moved so far 0): runs
+  step D5 (the line under the inspector's synopsis moved 70 px down: lines moved so far 0): runs
+  step D6 (and back: lines moved so far 0): runs
+  step S1 (tap on the File menu after the start): runs
+  S2: keyboard attached: yes; on-screen keyboard after typing: mInputShown=false
+  step S2 (a typed word (keyboard attached: yes, mInputShown=false)): runs
+  step S3.1 (the File menu with the cursor in the text (keyboard attached: yes, mInputShown=false)): runs
+  step S3.2 (the File menu with the cursor in the text (keyboard attached: yes, mInputShown=false)): runs
+  step S7 Edit (the Edit menu with the cursor in the text (keyboard attached: yes)): runs
+  step S7 Insert (the Insert menu with the cursor in the text (keyboard attached: yes)): runs
+  step S7 View (the View menu with the cursor in the text (keyboard attached: yes)): runs
+  step S7 Navigate (the Navigate menu with the cursor in the text (keyboard attached: yes)): runs
+  step S7 Project (the Project menu with the cursor in the text (keyboard attached: yes)): runs
+  step S7 Documents (the Documents menu with the cursor in the text (keyboard attached: yes)): runs
+  step S7 Format (the Format menu with the cursor in the text (keyboard attached: yes)): runs
+  step S7 Window (the Window menu with the cursor in the text (keyboard attached: yes)): runs
+  step S7 Help (the Help menu with the cursor in the text (keyboard attached: yes)): runs
+  step S4-select (long press on a word): runs
+  step S4 (long press on a word, then the File menu): runs
+  step H1 (a tap into the text (the drop under the cursor may show for three seconds)): runs
+  step H2 (a typed letter (the drop is gone)): runs
+  step H3 (long press on a word (the selection's two handles)): runs
+  step H4 (the text swiped 170 px upward: the selected word is out of its pane (no handles over the toolbars): ? pixels of the text's part changed): runs
+  step H5 (and swiped back (the handles again)): runs
+  step M1 (a finger rested 0.8 s on the binder's first document and went up: menus asked for so far 0): runs
+  step M2 (a word selected by a long press, then a tap on it: menus asked for so far 1): runs
+  step K (Back Up Now: zip files in the tablet's Documents/Quillbinder/Backups: 0): runs
+  P: a typed word, then Home at once: the word is on the shared storage in: /sdcard/Documents/Quillbinder/Welcome to Quillbinder.quillbinder/content/EFC4BC9B-5349-4E49-8A99-43209649DDF1/text.md 
+  step P (Home, then the app again: in front: topResumedActivity=ActivityRecord{136721288 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity t8}): runs
+  S6: popup windows before the File menu steps: 3
+  (no "menu open" line within 6 s of the tap at 18,36)
+  (the row "Open Project" was not reached: the last row the keys reached was "")
+  step S6 Open Project (File > Open Project with the cursor in the text): runs
+  (no "menu open" line within 6 s of the tap at 18,36)
+  (the row "Save As" was not reached: the last row the keys reached was "")
+  step S6 Save As (File > Save As with the cursor in the text): runs
+  (no "menu open" line within 6 s of the tap at 18,36)
+  (the row "Compile" was not reached: the last row the keys reached was "")
+  step S6 Compile (File > Compile with the cursor in the text): runs
+  (no "menu open" line within 6 s of the tap at 18,36)
+  (the row "Print Settings" was not reached: the last row the keys reached was "")
+  step S6 Print Settings (File > Print Settings with the cursor in the text): runs
+  (no "menu open" line within 6 s of the tap at 18,36)
+  (the row "Show Project in File Manager" was not reached: the last row the keys reached was "")
+  O: File > Show Project in File Manager: in front: topResumedActivity=ActivityRecord{136721288 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity t8}
+  step O (back from the Files app: in front: topResumedActivity=ActivityRecord{136721288 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity t8}): runs
+  V: in front: topResumedActivity=ActivityRecord{136721288 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity t8}
+  V: a virtual mouse: Ctrl + wheel over the text: the program zoomed 3 time(s) (zoom: Ctrl + wheel, 1 step(s) on qb::Corkboard)
+  step V1 (Ctrl held on a virtual keyboard + the wheel of a virtual mouse over the text): runs
+  V: Alt + F on a virtual keyboard: menus opened 0 ()
+  step V2 (Alt + F on a virtual keyboard opens the File menu): runs
+the program ended 0 times in these steps; now: process 2399; in front: topResumedActivity=ActivityRecord{136721288 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity t8}
+touches, as the program took them:
+  21:07:55.495 rested 902 ms without moving, then up: the menu of what is under the finger
+  21:08:18.462 rested 904 ms without moving, then up: the menu of what is under the finger
+  21:08:49.545 rested 912 ms without moving, then up: the menu of what is under the finger
+  21:09:12.328 tap after 2 ms (handled 0 ms after the press)
+  21:09:38.320 tap after 2 ms (handled 0 ms after the press)
+  21:09:40.343 tap after 1 ms (handled 0 ms after the press)
+  21:09:43.391 tap after 1 ms (handled 0 ms after the press)
+folders, dictionaries, plug-ins, saving (android/MobileFiles.cpp, MobileStart.cpp):
+  21:02:58.456 files: Android 36, shared Documents folder /storage/emulated/0/Documents
+  21:02:58.557 tablet: dictionaries in place (10 copied now), languages de_AT de_CH de_DE en_GB en_US, spelling in en_US
+  21:03:00.562 tablet: a Close row for fullInstallWindow
+  21:03:01.877 tablet: plug-ins: Loaded media engine Media Playback 2.1 (libqb-media.so)
+  21:03:01.877 tablet: plug-ins: Loaded writing tool Speech Transcription 1.11 (libqb-speech.so)
+  21:03:01.877 tablet: plug-ins: Loaded writing tool Translation Helper 2.1 (libqb-translation-proofreading.so)
+  21:03:01.884 tablet: plug-ins: Loaded Markdown (.md) (libmarkdown-exporter.so)
+  21:03:01.886 tablet: plug-ins: Loaded importer Web Page Import 1.0 (libqb-import-web.so)
+  21:03:01.886 tablet: plug-ins: Loaded importer Word 97–2003 Import 1.0 (libqb-import-word97.so)
+  21:03:01.886 tablet: plug-ins: Loaded writing tool Name Generator 1.0 (libqb-name-generator.so)
+  21:03:01.886 tablet: plug-ins: Loaded writing tool Scratch Pad 1.0 (libqb-scratch-pad.so)
+  21:03:01.886 tablet: plug-ins: Loaded writing tool Sticky Notes 2.0 (libqb-sticky-notes.so)
+  21:03:01.887 tablet: plug-ins: Loaded writing tool Story Arc Analyzer 1.0 (libqb-story-arc.so)
+  21:03:01.887 tablet: plug-ins: Loaded writing tool Text Statistics 1.0 (libqb-text-statistics.so)
+  21:03:01.887 tablet: plug-ins: Loaded writing tool Transcription Model 1.0 (libqb-transcription-model.so)
+  21:03:01.887 tablet: keyboard layout from the input method: other (language en_US); the shortcut set kept: us
+  21:03:01.948 tablet: secure connections (https) work (OpenSSL 3.5.10 1 Dec 2026)
+  21:03:44.754 files (the first question): access to the shared folders allowed; projects in /storage/emulated/0/Documents/Quillbinder, backups in /storage/emulated/0/Documents/Quillbinder/Backups (settings changed)
+  21:03:44.756 tablet: dictionaries in place (0 copied now), languages de_AT de_CH de_DE en_GB en_US, spelling in en_US
+  21:09:14.917 tablet: put away by Android, the open project is saved
+  21:09:29.131 tablet: put away by Android, the open project is saved
+  21:12:20.290 tablet: put away by Android, the open project is saved
+new windows: Qt's lock fault of 6.12.0 ("deadlock protector for QAndroidPlatformOpenGLWindow::eglSurface()", which ended the program; must be 0): 0
+Qt's warnings about that lock elsewhere (harmless): 0
+drawing contexts that did not fit a surface (must be 0): 0
+pictures Qt could not draw ("Failed to make context current"; expected only when the app is put away): 0
+  21:09:14.917 put away by Android, the open project is saved
+  21:09:29.131 put away by Android, the open project is saved
+  21:12:20.290 put away by Android, the open project is saved
+the keyboard's layout (item 79): keyboard layout from the input method: other (language en_US); the shortcut set kept: us
+new windows and the keys (android/MobileCare.cpp, item 62):
+  21:03:00.562 fullInstallWindow shown at 0,0 (1472 x 840); the active window: fullInstallWindow
+  21:03:02.004 filesOnTablet shown at 436,210 (600 x 419); the active window: filesOnTablet
+  21:03:44.804 QMessageBox shown at 486,348 (500 x 144); the active window: QMessageBox
+  21:04:04.906 Enter for QMessageBox (the active window: QMessageBox)
+  21:04:04.923 firstStartDialog shown at 426,172 (620 x 496); the active window: firstStartDialog
+  21:09:11.106 Esc for firstStartDialog (the active window: firstStartDialog)
+  21:09:42.365 Esc for none (the active window: none)
+  21:10:04.263 Enter for none (the active window: none)
+  21:10:10.535 Esc for none (the active window: none)
+  21:10:35.828 Enter for none (the active window: none)
+  21:10:42.115 Esc for none (the active window: none)
+  21:11:07.716 Enter for none (the active window: none)
+  21:11:14.005 Esc for none (the active window: none)
+  21:11:39.707 Enter for none (the active window: none)
+  21:11:45.983 Esc for none (the active window: none)
+  21:12:11.641 Enter for none (the active window: none)
+  21:12:16.918 Esc for none (the active window: none)
+  21:12:46.267 Esc for none (the active window: none)
+  21:12:47.288 Esc for none (the active window: none)
+the cursor's handle, as android/MobileHandles.cpp allowed it:
+  21:05:05.939 the cursor's handle may show (a tap)
+  21:05:08.790 the cursor's handle goes (its time is over)
+  21:08:22.872 the cursor's handle may show (a tap)
+  21:08:25.732 the cursor's handle goes (its time is over)
+  21:09:12.328 the cursor's handle may show (a tap)
+  21:09:14.363 the cursor's handle goes (a key)
+log: 9276 lines, kept 440; crash marks 0
+emulator result: started, ran through all steps (pictures: 54)

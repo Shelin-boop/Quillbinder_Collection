@@ -1,0 +1,96 @@
+[0/2] Re-checking globbed directories...
+[1/3] Copying quillbinder binary to apk folder
+[2/3] Creating APK for quillbinder
+Using package signing path and alias values found from the environment variables.
+Using package signing store password found from the environment variable.
+Using package signing key password found from the environment variable.
+Generating Android Package
+  Input file: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-x86_64/android-quillbinder-deployment-settings.json
+  Output directory: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-x86_64/android-build/
+  Application binary: quillbinder
+  Android build platform: android-36
+  Install to device: No
+Skipping createRCC
+> Task :preBuild UP-TO-DATE
+> Task :preReleaseBuild UP-TO-DATE
+> Task :mergeReleaseJniLibFolders
+> Task :checkReleaseDuplicateClasses
+> Task :generateReleaseResources
+> Task :packageReleaseResources
+> Task :processReleaseNavigationResources
+> Task :parseReleaseLocalResources
+> Task :javaPreCompileRelease
+> Task :checkReleaseAarMetadata
+> Task :mergeReleaseNativeLibs
+> Task :generateReleaseRFile
+> Task :compileReleaseKotlin NO-SOURCE
+> Task :stripReleaseDebugSymbols
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-x86_64/android-build/src/io/github/shelin_boop/quillbinder/RecordService.java:80: warning: [deprecation] stopForeground(boolean) in Service has been deprecated
+            stopForeground(true);
+            ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-x86_64/android-build/src/io/github/shelin_boop/quillbinder/RecordService.java:103: warning: [deprecation] Builder(Context) in Builder has been deprecated
+            b = new Notification.Builder(this);
+                ^
+2 warnings
+
+> Task :compileReleaseJavaWithJavac
+
+> Task :mapReleaseSourceSetPaths
+> Task :compileReleaseNavigationResources
+> Task :createReleaseCompatibleScreenManifests
+> Task :extractDeepLinksRelease
+> Task :extractReleaseNativeSymbolTables
+
+> Task :processReleaseMainManifest
+package="io.github.shelin_boop.quillbinder.trial" found in source AndroidManifest.xml: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-x86_64/android-build/AndroidManifest.xml.
+Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
+Recommendation: remove package="io.github.shelin_boop.quillbinder.trial" from the source AndroidManifest.xml: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-x86_64/android-build/AndroidManifest.xml.
+
+> Task :processReleaseManifest
+> Task :mergeReleaseResources
+> Task :processReleaseManifestForPackage
+> Task :mergeReleaseStartupProfile
+> Task :mergeReleaseArtProfile
+> Task :generateReleaseAssets UP-TO-DATE
+> Task :processReleaseResources
+> Task :mergeReleaseAssets
+> Task :dexBuilderRelease
+> Task :extractReleaseVersionControlInfo
+> Task :extractProguardFiles
+> Task :generateReleaseLintVitalReportModel
+> Task :desugarReleaseFileDependencies
+> Task :compressReleaseAssets
+> Task :mergeReleaseGlobalSynthetics
+> Task :processReleaseJavaRes NO-SOURCE
+> Task :mergeReleaseJavaResource
+> Task :optimizeReleaseResources
+> Task :collectReleaseDependencies
+> Task :sdkReleaseDependencyData
+> Task :writeReleaseAppMetadata
+> Task :mergeReleaseNativeDebugMetadata
+> Task :writeReleaseSigningConfigVersions
+> Task :lintVitalAnalyzeRelease
+> Task :mergeExtDexRelease
+> Task :lintVitalReportRelease
+> Task :lintVitalRelease
+> Task :mergeDexRelease
+> Task :compileReleaseArtProfile
+> Task :packageRelease
+> Task :createReleaseApkListingFileRedirect
+> Task :assembleRelease
+
+[Incubating] Problems report is available at: file:///home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-x86_64/android-build/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 8s
+47 actionable tasks: 47 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.1/userguide/configuration_cache_enabling.html
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Android package built successfully in 11.763 ms.
+  -- File: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-x86_64/android-build//build/outputs/apk/release/android-build-release-signed.apk

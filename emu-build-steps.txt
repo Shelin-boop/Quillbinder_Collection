@@ -1,0 +1,67 @@
+commit: e1e5369461f76033bed0d2437337578df8c22d92
+version: 0.110.0, build 244, abi x86_64
+qt: 6.12.1 (/home/runner/Qt/6.12.1/android_x86_64)
+ndk: 30.0.16248370
+build tools: 36.0.0
+jdk: openjdk version "21.0.13.1" 2026-11-17 LTS
+cmake: cmake version 3.31.6, ninja 1.13.2
+hunspell pack: from the pack hunspell-x86_64-android-9844f907a40390c5.tar.xz (pre-release deps-hunspell-x86_64-android-9844f907a40390c5) 
+hunspell: rc=0, 1.7.6 x86_64, source sha256 4fa9c52a5337fb0a3e03f3212b6372d0159eac3d1a3e6e938e8897ff3d9c3d0c (0 min)
+openssl pack: from the pack openssl-x86_64-android-a37b2ff0abbec7cd.tar.xz (pre-release deps-openssl-x86_64-android-a37b2ff0abbec7cd) 
+openssl: rc=0, 3.5.10 x86_64, source sha256 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03 (0 min)
+ffmpeg pack: no pack pinned for ffmpeg-x86_64 (recipe 42d3c3fdd993941d) the pack is published by the workflow 
+ffmpeg: rc=0, 9.1 x86_64, source sha256 1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433 (0 min)
+crypto pack: from the pack crypto-x86_64-android-5eb2fffe89c21df7.tar.xz (pre-release deps-crypto-x86_64-android-5eb2fffe89c21df7) 
+crypto: rc=0, botan 3.14.1 01af88c039fcfaedc418b1af4d6d3a139674e591 [aead  (0 min)
+aiengine pack: no pack pinned for aiengine-x86_64 (recipe b1259ea607911fd3) the pack is published by the workflow 
+aiengine: rc=0, all variants, cmake libggml-base.so libggml-cpu-alderlake.so libggml-cpu-cannonlake.so libggml-cpu-cascadelake.so libggml-cpu-cooperlake.so libggml-cpu-haswell.so libggml-cpu-icelake.so libggml-cpu-ivybridge.so libggml-cpu-piledriver.so libggml-cpu-sandybridge.so libggml-cpu-sapphirerapids.so libggml-cpu-skylakex.so libggml-cpu-sse42.so libggml-cpu-x64.so libggml-cpu-zen4.so libggml-vulkan.so libggml.so libllama.so libparakeet.so libqwentts.so libsonic.so libwhisper.so  (5 min)
+onnxruntime: rc=0, ONNX Runtime 1.32.0 for x86_64: 44970184 bytes, from the AAR (8e8dbb412ed4939675a157702f0c1e3621b436a645af7f7244536ac20b
+qbvoice: rc=0, library: libqbvoice.so (7968 KiB) version: qbvoice 1.0.0 (ptts 0.8.4, rustc 1.97.0) (5 min)
+dictionaries: rc=0, 5 languages, 14752 KB (5 min)
+translator: rc=0, translation-proofreading-android-x86_64.qbpkg 9258419 bytes (0 FAIL lines) (6 min)
+parts in the APK: format-paperback-a5.qbpkg scriptwriting-pack.qbpkg template-memoir.qbpkg themes-extra.qbpkg translation-proofreading.qbpkg  (data parts: format-paperback-a5 scriptwriting-pack template-memoir themes-extra)
+qbwan: rc=0, library: libqbwan.so (13924 KiB) version: qbwan 1.0.0 (iroh 1.6.0, rustc 1.97.0) (7 min)
+configure: rc=0 (7 min)
+build: rc=0, error lines 0, failed files 0, compiler warnings 22 (8 min)
+program library: libquillbinder_x86_64.so 270019288 bytes
+speech transcription: rc=0, package: build-android-x86_64/android-package/assets/builtin-addons/speech-transcription.qbpkg 523831 bytes (jfk.wav: yes)
+media playback: rc=0, package: build-android-x86_64/android-package/assets/builtin-addons/media-playback.qbpkg 61060 bytes
+engines: build rc=0 (qbai), packages rc=0:  ai-engine-android-x86_64.qbpkg handwriting-engine-android-x86_64.qbpkg voice-engine-android-x86_64.qbpkg (8 min)
+engines in the APK: ai-engine-android-x86_64.qbpkg handwriting-engine-android-x86_64.qbpkg voice-engine-android-x86_64.qbpkg 
+apk: rc=0 (8 min)
+ffmpeg into the APK: 5 of Qt's five libraries replaced, rc=0
+apk file: Quillbinder-0.110.0-trial244-android-x86_64.apk 152662925 bytes, sha256 41425c4d06e757b08000bacfd0c65404e4acd8e6876c5037c2fbc25f3da56c94
+checks:
+  package io.github.shelin_boop.quillbinder.trial, version code 11000244, version name '0.110.0 beta, build 244', label 'Quillbinder', min SDK 28, target SDK 36, native code 'x86_64'
+  permissions: android.permission.INTERNET android.permission.CHANGE_WIFI_MULTICAST_STATE android.permission.RECORD_AUDIO android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_MICROPHONE android.permission.FOREGROUND_SERVICE_DATA_SYNC android.permission.POST_NOTIFICATIONS android.permission.MANAGE_EXTERNAL_STORAGE android.permission.WRITE_EXTERNAL_STORAGE android.permission.READ_EXTERNAL_STORAGE android.permission.CAMERA io.github.shelin_boop.quillbinder.trial.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION 
+  ok: the trial build's own app id
+  ok: version code 11000244
+  ok: Android 9 (API 28) and later, built for API 36
+  ok: the app's name is Quillbinder
+  ok: libraries for x86_64 only
+  ok: the app asks only for the shared folders (all files; Android 9 and 10: storage), the internet and Live Sync's discovery, (Android 0.100.0) the microphone with its foreground service and notification, and (1.0) the camera for an invitation's QR code
+  ok: the app's files (the wallet among them) are kept out of Android's cloud backup
+  ok: the storage permission is asked for on Android 9 and 10 only
+  ok: the program's library is in the APK
+  ok: Qt's libraries and its Android platform plugin are in the APK
+  ok: the writing tools (the Story Arc Analyzer among them), the two importers (Word 97-2003, web pages) and the Markdown exporter are in the APK
+  ok: libqbwan (Live Sync over the internet) and its crates' licenses are in the APK
+  ok: OpenSSL's two libraries are in the APK (https for the import of web pages)
+  ok: the spelling dictionaries are in the APK (English and German)
+  ok: the project's FFmpeg 9.1 in the APK (five libraries)
+  ok: the Name Generator's 62 lists and their licence are in the APK (assets/tool-data/names)
+  ok: the part translation-proofreading is in the APK (assets/builtin-addons)
+  ok: the part speech-transcription is in the APK (assets/builtin-addons)
+  ok: the part media-playback is in the APK (assets/builtin-addons)
+  ok: the part format-paperback-a5 is in the APK (assets/builtin-addons)
+  ok: the part scriptwriting-pack is in the APK (assets/builtin-addons)
+  ok: the part template-memoir is in the APK (assets/builtin-addons)
+  ok: the part themes-extra is in the APK (assets/builtin-addons)
+  ok: the engine ai-engine is in the APK (assets/full-addons)
+  ok: the engine handwriting-engine is in the APK (assets/full-addons)
+  ok: the engine voice-engine is in the APK (assets/full-addons)
+  ok: no dictionary add-ons (English and German are inside the APK)
+  ok: signed with the key for trial builds (f53f2d3f508de0654201fabf36d57d6173cbdc4846a3cdf5b225173e95766342)
+  ok: zipalign: 16 KB borders
+  ok: every library's segments are aligned to 16 KB or more (50 libraries)
+result: ok
