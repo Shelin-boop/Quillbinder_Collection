@@ -34,6 +34,9 @@ Manual in the program) describes every function.
   opens in 0.15 s instead of 1.6 s, a zoom step takes 0.3 s instead of 1.9 s, and **Add to Dictionary** 0.1 s instead of 1.7 s.
 - **A large Combined Text appears faster.** 900 short documents take 0.4 s instead of 1.7 s, 100 scenes with 150,000 words 0.5 s
   instead of 0.8 s (the same computer). The text itself, what is marked in it, Undo, and what Live Sync sends are as before.
+- **A click at the very moment a submenu opens no longer ends the app.** On a busy tablet a click, a touch, or Escape could come
+  while a submenu was still being opened. The menus closed, Qt went on with the submenu that was gone, and the app ended. It was
+  seen once, in the system test. What comes in that moment now waits until the menu is there.
 
 ## 0.109.2 rc4 (Android)
 

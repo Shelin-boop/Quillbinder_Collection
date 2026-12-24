@@ -20,6 +20,14 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   Qwen3 translated nothing (run 51489782746), and A-E01's and A-C01's second halves failed unseen. `relgate` watches it.
 - **S-F09's arrival times** come from the answers with the shortest ways now (`arrivalTimed` asks both programs again for a second at most).
   Run 51532967066 failed the goal of 0.5 s with "644, 321, 395, 543, 509", each up to 187 ms off. The goal and the limit are the same.
+- **A crash in `QMenu::internalDelayedPopup()`** (A-X07 of run 51532967066: SIGSEGV, address 0x8; once in all runs so far, the code of 0.109.2 is
+  the same). A timer opens a submenu; `QPlatformWindow::setVisible()` hands out what waits in the middle of that; the pointer's event closes the
+  menus, so `QMenuPrivate::hideMenu()` sets `activeMenu` to null, and `internalDelayedPopup()` goes on with
+  `sloppyState.setSubMenuPopup(..., d->activeMenu)`. `closesTooSoon()` had kept the window, not that pointer. `PointerEvents::isComing()` now
+  holds pointer, pen and touch back while any window is in the middle of being shown (same level of the event loops, so a dialog that
+  comes in between gets everything), and keys while a menu is; Back and the menu key never wait, Android asks for their answer at once.
+  A-I01 makes that moment on purpose (six times: a click beside the menus, Escape). Linux and Windows: read in Qt 6.12.1, not tried: xcb and
+  Wayland hand nothing out there, Windows leaves the user's input out (`ExcludeUserInputEvents`).
 
 ## Android 0.110.0 beta: beta and stable in place of rc (the user, 2026-12-22)
 
