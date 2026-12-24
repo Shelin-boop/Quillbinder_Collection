@@ -53,6 +53,15 @@ for lang in langs:
            ("".join(m.find("translation").itertext()).strip() or m.get("numerus") == "yes")]
     check(f"tp_{lang}.ts: an empty entry is marked unfinished", not bad, bad[:2])
 
+# 0.110.0: the contexts the sources ask for are those of the file (the texts of Work.cpp were asked for under another name and stayed
+# in English in a German program)
+asked = set()
+for name in sorted(os.listdir(os.path.join(SRC, "src"))):
+    if name.endswith((".cpp", ".h")):
+        asked |= set(re.findall(r'translate\("(tp[A-Za-z:]*)"', read(os.path.join(SRC, "src", name))))
+known = {k[0] for k in de}
+check("every context named in the add-on's sources is in the translation file", asked and asked <= known, sorted(asked - known))
+
 # ---- TRANSLATION-8, 13: what the manifest says
 a = json.loads(read(os.path.join(ROOT, "addons", "translation-proofreading", "manifest.json")))
 b = json.loads(read(os.path.join(SRC, "packaging", "manifest.json")))

@@ -24,6 +24,7 @@ class FakeEvents : public QObject
 signals:
     void projectChanged();
     void settingsChanged();
+    void translationServerChanged();
 };
 
 class FakeHost : public qb::tools::ToolHost
@@ -56,7 +57,9 @@ public:
     QWidget *window() const override { return main; }
     QStringList contentDirs(const QString &kind) const override
     {
-        return kind == QLatin1String("translation-proofreading") ? QStringList{m_addonDir} : QStringList();
+        return kind == QLatin1String("translation-proofreading") ? QStringList{m_addonDir}
+               : kind == QLatin1String("engine")                 ? engineDirs
+                                                                 : QStringList();
     }
     QString dataDir(const QString &toolId) const override
     {
@@ -211,6 +214,51 @@ public:
         pending.remove(id);
     }
     void reportDeviceMemory(const QString &, qint64, qint64) override {}
+    // the AI engine (2.1: Hy-MT3): the table a check gives, and the folder of the installed package
+    const qbai_api *aiTable = nullptr;
+    QStringList engineDirs;
+    QList<int> aiAsked;                      // the versions aiEngine() was asked for
+    QList<QStringList> aiPanels;             // the kinds aiPanel() was asked for
+    const qbai_api *aiEngine(int v) override
+    {
+        QMutexLocker l(&m_regMutex);
+        aiAsked << v;
+        return aiTable;
+    }
+    int aiPickDevice(const QString &, qint64, QString *) override { return aiTable ? 0 : -1; }
+    QList<QPair<QString, QString>> aiDeviceChoices() override { return {}; }
+    QWidget *aiPanel(const QStringList &kinds, QWidget *parent) override
+    {
+        aiPanels << kinds;
+        auto *w = new QWidget(parent);
+        w->setObjectName(QStringLiteral("fakeAiPanel"));
+        return w;
+    }
+    QString aiModelFile(const QString &, const QString &) const override { return QString(); }
+    void showAiModels(const QStringList &, const QString &) override {}
+    // ---- 1.5 and 1.6: not used by this add-on
+    QStringList projectDataNames(const QString &) const override { return {}; }
+    QByteArray projectData(const QString &, const QString &) const override { return {}; }
+    bool setProjectData(const QString &, const QString &, const QByteArray &, QString *) override { return false; }
+    qb::tools::EditorView view;              // what editorView() gives (set `version` to 150 to use it)
+    qb::tools::EditorView editorView() const override { return view; }
+    void addEditorButton(const QString &) override {}
+    QJsonArray binder() const override { return {}; }
+    qb::tools::TextDocument document(const QString &) const override { return {}; }
+    // ---- 1.7: the writer's own translation server (set `version` to 170 to use it)
+    QJsonObject server;                      // what translationServer() says
+    const qbai_api *serverTable = nullptr;
+    int serverWindows = 0;                   // showTranslationServer() calls
+    QJsonObject serverAfterWindow;           // ... and the server the writer has paired in that window
+    QJsonObject translationServer() const override { return server; }
+    void showTranslationServer(QWidget *) override
+    {
+        ++serverWindows;
+        if (!serverAfterWindow.isEmpty())
+            server = serverAfterWindow;
+        emit events_.translationServerChanged();
+    }
+    const qbai_api *translationServerEngine(int) override { return serverTable; }
     // The program's rule in a check: asks the tool to unload a model, as the program's idle timer does, and takes it off its
     // list when the tool says true.
     QElapsedTimer clock = [] { QElapsedTimer t; t.start(); return t; }();

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Quillbinder Translation Server
+Name[de]=Quillbinder Übersetzungsserver
+GenericName=Translation Server
+GenericName[de]=Übersetzungsserver
+Comment=Translates for your other devices with a model on this computer
+Comment[de]=Übersetzt für Ihre anderen Geräte mit einem Modell auf diesem Computer
+Exec=quillbinder-translation-server
+Icon=quillbinder-translation-server
+Categories=Office;Network;
+Keywords=translation;server;Quillbinder;
+StartupWMClass=quillbinder-translation-server
+Terminal=false

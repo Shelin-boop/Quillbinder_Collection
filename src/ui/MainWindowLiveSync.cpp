@@ -347,8 +347,10 @@ void LiveSyncGlue::begin(Project *project)
         onLockResult(r, false, holder.isEmpty() ? reason : tr("it is being edited on %1").arg(holder));
     });
     connect(m_client, &collab::ServiceClient::lockRevoked, this, [this](const QString &r, const QString &reason) {
-        Q_UNUSED(reason);
         if (r.startsWith(QLatin1String("doc:"))) {
+            // (0.110.0) taken over, or handed over: from now on the other device counts as writing (sinceOther)
+            if (reason == QLatin1String("takeover") || reason == QLatin1String("handover"))
+                m_takenAt.insert(r.mid(4), QDateTime::currentMSecsSinceEpoch());
             m_window->showStatusNote(tr("\"%1\" is now edited on another device. Your unsaved changes there are kept as a draft.").arg(titleOf(r.mid(4))), 8000);
             // what was typed and not yet saved is handed to the service now: without the lock the host refuses it and it is kept as a
             // recovery draft (Live Sync > Recovery Drafts); it is never written over the other device's text
@@ -542,6 +544,20 @@ void LiveSyncGlue::onState()
     m_window->updateActions();
 }
 
+// 0.110.0 (S-F02 on the tablets, once in six complete runs): keys typed on a device after another one had taken the document over
+// waited, and the document was asked for again and again, because the new writer had not written yet and so counted as quiet. When the
+// new writer paused for 5 s and gave the token up, the asking window could get the document back by itself: the waiting keys went into
+// the text, and the first keys of the one who had taken over were refused. A takeover counts as the other writer's move.
+qint64 LiveSyncGlue::sinceOther(const QString &docId) const
+{
+    const qint64 moved = m_coop ? m_coop->sinceMoved(docId) : -1;
+    const auto taken = m_takenAt.constFind(docId);
+    if (taken == m_takenAt.constEnd())
+        return moved;
+    const qint64 since = QDateTime::currentMSecsSinceEpoch() - *taken;
+    return moved < 0 ? since : qMin(moved, since);
+}
+
 void LiveSyncGlue::onLockResult(const QString &resource, bool granted, const QString &text)
 {
     if (!resource.startsWith(QLatin1String("doc:")))
@@ -555,7 +571,7 @@ void LiveSyncGlue::onLockResult(const QString &resource, bool granted, const QSt
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         const qint64 since = m_askingSince.value(id, now);
         m_askingSince.insert(id, since);
-        if (collab::coop::askAgain(m_coop ? m_coop->sinceMoved(id) : -1, now - since)) {
+        if (collab::coop::askAgain(sinceOther(id), now - since)) {
             QTimer::singleShot(400, this, [this, id, text] {
                 if (m_ended || !m_project || !TextEditor::holdsKeys(m_project, id) || m_wanted.contains(id))
                     return;
@@ -564,7 +580,7 @@ void LiveSyncGlue::onLockResult(const QString &resource, bool granted, const QSt
                     onLockResult(res, true, QString());
                     return;
                 }
-                if (m_coop && !collab::coop::askAgain(m_coop->sinceMoved(id), 0)) {
+                if (!collab::coop::askAgain(sinceOther(id), 0)) {
                     onLockResult(res, false, text); // (the other writes again: the refusal stands)
                     return;
                 }
@@ -575,6 +591,8 @@ void LiveSyncGlue::onLockResult(const QString &resource, bool granted, const QSt
         }
     }
     m_askingSince.remove(id);
+    if (granted)
+        m_takenAt.remove(id);
     if (granted && m_coop)
         m_coop->lockGranted(id); // (before the editor types the keys it held: Co-Op follows them from the first)
     TextEditor::lockResult(m_project, id, granted);

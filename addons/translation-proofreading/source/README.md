@@ -86,13 +86,10 @@ The models are not part of the add-on. You choose which ones to download:
 
 | Model | For | Download | Memory while working | License |
 |---|---|---|---|---|
-| CoEdIT Large (Grammarly) | proofreading: finds many errors, but rewrites more | 788 MB | about 1.6 GB | CC BY-NC 4.0: **non-commercial use only** |
-| CoEdIT Base (J. Bochi) | proofreading: smaller, misses many errors | 250 MB | about 0.6 GB | Apache-2.0 |
 | Qwen3 1.7B (Qwen team, Alibaba Cloud) | proofreading and translation (1.1) | 1,739 MB | about 2.8 GB | Apache-2.0 |
 | Qwen3 4B (Qwen team, Alibaba Cloud) | proofreading and translation (1.1): better, slower | 4,043 MB | about 5.5 GB | Apache-2.0 |
-| OPUS-MT German to English (University of Helsinki) | translation | 79 MB | about 0.3 GB | Apache-2.0 |
-| OPUS-MT Big, German to English (University of Helsinki) | translation (1.1): better for whole sentences, unreliable for single words (those always go to the small model) | 218 MB | about 0.5 GB | CC BY 4.0 |
-| OPUS-MT English to German, small (University of Helsinki) | translation (1.3): English to German, the way back | about 79 MB (set from the release models-3) | about 0.3 GB | CC BY 4.0 |
+| Hy-MT3 7B (Tencent) | translation only (2.1, the standard model): keeps the meaning best, slower; needs the program's AI Engine 1.4 | 5,146 MB, from its maker's page | about 5.5 GB | Apache-2.0 |
+| Hy-MT3 7B small (Tencent; made smaller by mradermacher) | the same with about 3 bits a weight, for 8 GB of memory: almost as good, slower | 3,049 MB in two parts, set from the release [models-8](https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/models-8) | about 3.4 GB | Apache-2.0 |
 | German dictionary (extract of the Wiktionary) | a single German word (1.3): classes, meanings, English words | set from the release models-3 | small | CC BY-SA 4.0 (shown before the download) |
 
 The Qwen models are general models told what to do: fix only real errors and leave your words, style and dialogue

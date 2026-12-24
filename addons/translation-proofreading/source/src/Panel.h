@@ -8,14 +8,16 @@
 // replaced job is dropped). Nothing is carried over from run to run.
 #include "Work.h"
 
-#include <QHash>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QTextBrowser>
 #include <QTimer>
 #include <QWidget>
 
+class QCheckBox;
 class QComboBox;
+class QFrame;
+class QGridLayout;
 class QLabel;
 class QMenu;
 class QProgressBar;
@@ -100,8 +102,7 @@ public:
     QWidget *pane(Pane p) const;
     QSplitter *mainSplitter() const { return m_split; }
     QSplitter *ioSplitter() const { return m_ioSplit; }          // the window: input beside output
-    int zoomSteps(Pane p) const { return m_zoom.value(int(p), 0); }
-    void zoomPane(Pane p, int steps);                              // Ctrl+wheel does this for the pane under the pointer
+    void updateNotice();                                           // the lines above the panes: the server, a model that is missing
     QLabel *fixedLine() const { return m_fixed; }
 
     // ---- the settings pane
@@ -110,6 +111,7 @@ public:
     QComboBox *styleBox() const { return m_style; }                // Correct / By meaning (translating)
     QComboBox *toneBox() const { return m_tone; }                  // Formal / Informal / Novel
     QComboBox *taskBox() const { return m_task; }                  // Proofreading / Translation / Automatic
+    QCheckBox *contextBox() const { return m_contextBox; }         // 2.1: the text around the input in the editor goes along
     QPushButton *backButton() const { return m_back; }
     QPushButton *intoEditorButton() const { return m_into; }
     QPushButton *copyButton() const { return m_copy; }
@@ -121,6 +123,10 @@ public:
     void chooseStyle(const QString &id);                           // "correct", "meaning"
     void chooseTone(const QString &id);                            // "formal", "informal", "novel"
     void chooseTask(const QString &id);                            // "auto", "proofread", "translate"
+
+    void chooseContext(bool on);
+    // the text around the input that the last run had with it (found in the editor)
+    const Around &around() const { return m_around; }
 
     // ---- operation
     bool isBusy() const { return m_busy; }
@@ -176,11 +182,13 @@ protected:
     void showEvent(QShowEvent *e) override;
     void hideEvent(QHideEvent *e) override;
     bool eventFilter(QObject *watched, QEvent *e) override;
+    void changeEvent(QEvent *e) override;
 
 private:
     struct DictionaryNote;
     void buildInspectorLayout();
     void buildWindowLayout();
+    void buildServerStrip();
     QWidget *buildSettingsPane();
     void fillLanguageBoxes();
     void syncBoxesFromSettings();
@@ -188,12 +196,12 @@ private:
     void userTyped();
     void startWork();
     bool buildRequest(Request *r, QString *problem);
+    void findAround();
     void deliver(quint64 gen, const Outcome &o);
     void applyOutcome(const Outcome &o);
     void setStatus(const QString &text);
     void setBusy(bool busy);
     void updateButtons();
-    void updateNotice();
     void render();
     void renderSingle(QTextCursor &c, const QTextCharFormat &plain);
     QString unitText(int unit) const;
@@ -204,7 +212,7 @@ private:
     void inputRested(int position, const QPoint &globalPos);
     QString slotName() const { return QStringLiteral("main"); }
     void saveSplitters();
-    void applyZoom();
+    void fitSpacing();
     void resetTransient();
     QString languageOfInput() const;
     QString inputWordAt(int position, QString *langOut) const;
@@ -218,19 +226,23 @@ private:
     QWidget *m_inputPane = nullptr, *m_settingsPane = nullptr, *m_outputPane = nullptr, *m_explainPane = nullptr;
     QScrollArea *m_settingsScroll = nullptr;
     QWidget *m_settingsBody = nullptr;
+    QGridLayout *m_settingsGrid = nullptr;
     InputEdit *m_input = nullptr;
     OutputView *m_output = nullptr;
     QTextBrowser *m_explain = nullptr;
+    QFrame *m_server = nullptr;      // 2.1: shown while the writer's own translation server translates
+    QLabel *m_serverText = nullptr;
     QLabel *m_fixed = nullptr, *m_status = nullptr, *m_notesLabel = nullptr, *m_noticeText = nullptr;
     QWidget *m_notice = nullptr;
     QPushButton *m_noticeButton = nullptr;
     QProgressBar *m_progress = nullptr;
     QSplitter *m_split = nullptr, *m_ioSplit = nullptr;
     QComboBox *m_inLang = nullptr, *m_outLang = nullptr, *m_style = nullptr, *m_tone = nullptr, *m_task = nullptr;
+    QCheckBox *m_contextBox = nullptr;
+    Around m_around;                    // 2.1: where the input stands in the editor's text ...
+    QString m_aroundFor;                // ... and the input it was found for (it stays while the writer works on that text here)
     QPushButton *m_back = nullptr, *m_into = nullptr, *m_copy = nullptr, *m_stop = nullptr, *m_window = nullptr;
     bool m_sized = false;
-    QHash<int, int> m_zoom;
-    QHash<int, int> m_baseSize;        // the font size of each pane before zooming
     // the work
     bool m_busy = false;
     bool m_programmatic = false;       // the program, not the writer, changes the input

@@ -3,6 +3,59 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.110.0 beta
+
+- **A better translator: Hy-MT3 7B is the standard model of the Translation Helper.** The Qwen3 models sometimes turn the meaning
+  of a sentence around ("Wie kann es dir so egal sein?" became "How could it matter to you so much?"). **Hy-MT3 7B** by Tencent is
+  made for translating alone: on the 90 test sentences of the project it got the meaning of 6 wrong, Qwen3 4B 32 and Qwen3 1.7B
+  41. It needs a download of 5.1 GB (from its maker's page on Hugging Face, license Apache 2.0), about 5.5 GB of memory while it
+  works, and the AI Engine 1.4, which the page under **File > Options > Translation Helper** offers to install.
+- **Hy-MT3 7B small, for computers and tablets with 8 GB of memory.** The same model in a smaller file: a download of 3.0 GB from
+  the project's own releases, about 3.5 GB of memory, 7 of the 90 test sentences wrong instead of 6. It takes about half as long
+  again for a sentence. It is the standard model where the memory is less than about 9 GB; Qwen3 1.7B is it only below about 7 GB.
+- **Nothing is downloaded by itself.** A Qwen3 model you already have goes on working until you download Hy-MT3, and you can
+  choose a Qwen3 model at any time. A chosen Qwen3 4B stays chosen.
+- **Context.** With the new box **Context** (on at the start) Hy-MT3 sees the sentences around the one it translates, those in the
+  helper and those in the editor when your text stands there. So "sie" becomes "it" for a lamp and "she" for a woman, and "Er trat
+  dagegen, bis sie nachgab" (a door) becomes "He kicked it until it gave way" and not "He argued against it until she gave in".
+- **Your own translation server.** A strong computer in your home can translate for a weaker one: the new small program
+  **Quillbinder Translation Server** (an AppImage) runs the model on that computer's graphics card, and the Translation Helper on
+  your other devices uses it. The setup has three steps: the model, the firewall, and your devices. A new device presses
+  **Connect**, and the strong computer asks once whether you allow it. From then on the device is let in by itself, also from another
+  network through a VPN of yours: it keeps all addresses of the server and tries them. A symbol in the taskbar shows whether the
+  server is off, on, or translating. The connection is always encrypted, only devices that you allowed are let in, only from your
+  own network or VPN, and your text is kept in no file. Switch it on under **File > Options > Translation Helper > Translation
+  server**.
+- **Proofreading stays with Qwen3.** Hy-MT3 only translates: a text to proofread goes to the Qwen3 model you have downloaded, and
+  without one the helper says which one to download. The options page says which model does what.
+- **Large downloads are checked in the background**, so the program no longer stands still while a file of several gigabytes is
+  checked.
+- The Translation Helper's list of models describes them in German when the program is in German, and says how large a download is
+  before you start it. Two German texts of the helper were wrong and are right now ("die Modelle dürfen keinen schreiben" for the
+  rule against em-dashes; the style **Korrekt**), and its messages about the work ("Working...", "The text is in the output
+  language already") are in German in a German program; they were English before.
+- **Very long texts are quick.** A document with thousands of short paragraphs, a long dialogue for example, held the window up for
+  seconds when it was opened, when its zoom changed, and with every word added to the dictionary, because the whole text was laid
+  out again for each of its paragraphs. It is laid out once now. On the test computer a text of 80,000 words in 4,000 paragraphs
+  opens in 0.15 s instead of 1.6 s, a zoom step takes 0.3 s instead of 1.9 s, and **Add to Dictionary** 0.1 s instead of 1.7 s.
+- **A large Combined Text appears faster.** 900 short documents take 0.4 s instead of 1.7 s, 100 scenes with 150,000 words 0.5 s
+  instead of 0.8 s (the same computer). The text itself, what is marked in it, Undo, and what Live Sync sends are as before.
+- **Live Sync: after Take Over the document stays with the one who took it over.** What the other writer went on typing in that
+  moment waited, and when you did not write at once, the other device could get the document back by itself a few seconds later:
+  the waiting letters came into the text, and your first letters were refused. Now such letters are refused at once, with the note
+  that the document is edited on your device. What was typed before the takeover is kept as a recovery draft, as before.
+- **Live Sync: a shared project is found although the other computer has several network addresses.** Only the first address known
+  was tried for the list in **Join a Project...** and for asking to join. When it belonged to a virtual network adapter (of a virtual
+  machine or a VPN, for example), the list stayed empty and the question failed. Now the other addresses are tried too.
+- **Live Sync: a device without a network goes on looking for the others.** When there was no way at all to the other device (the
+  wireless network was just off), the program did not notice that its attempt had failed, and waited for the end of an attempt
+  that was none. It notices at once now and tries again.
+- **The zoom of the inspector takes everything along.** Zoomed with Ctrl + mouse wheel (or two fingers), some parts of the inspector
+  kept their size: the strip of the translation server in the Translation Helper, the colored buttons of **Objects**, and the
+  height of every drop-down list, so that a small inspector stayed full of large boxes. Now every text, button and list follows,
+  and the helper's buttons get narrower with their text. On Android the fields of the Translation Helper were also smaller than
+  the text around them; they have its size now.
+
 ## 0.109.4 beta
 
 A fix of every fault found so far (by the writer, by the system test and by the Android version's hand tests), and the end

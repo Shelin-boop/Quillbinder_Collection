@@ -32,6 +32,9 @@ public:
     // for the tests
     void download(const QString &id) { startDownload(id); }
 
+private slots:
+    void refresh();
+
 private:
     struct Row {
         QRadioButton *choose = nullptr;
@@ -41,7 +44,9 @@ private:
     };
     // exactly these models; `choosable`: one of them is chosen (a radio button each), as the setting `key`
     QWidget *modelGroup(const QString &key, const QString &title, const QString &intro, const QStringList &ids, bool choosable);
-    void refresh();
+    QString chosenHere() const;
+    bool onlyTranslator() const;
+    QString workOf(const QString &id) const;
     void startDownload(const QString &id);
     void fromFolder(const QString &id);
 
@@ -56,6 +61,12 @@ private:
     QGroupBox *m_removedBox = nullptr;
     QLabel *m_removedText = nullptr;
     QPushButton *m_removedButton = nullptr;
+    QWidget *m_engineBox = nullptr;   // 2.1: the program's AI engine, for Hy-MT3 (null: a program without it)
+    // 2.1: the writer's own translation server (tool interface 1.7)
+    void refreshServer();
+    QCheckBox *m_useServer = nullptr;
+    QLabel *m_serverText = nullptr;
+    QLabel *m_engineText = nullptr;
 };
 
 } // namespace tp

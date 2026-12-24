@@ -193,6 +193,8 @@ public:
     // the devices this one has a direct link to for the project (besides the main link to the host); and where the signed presence
     // messages said a device can be reached
     QStringList directLinks(const QString &uuid) const;
+    // an address a device was reached at, or named in its signed presence messages: the newest first, four at most
+    void learnAddress(const QString &device, const QString &address, quint16 port);
     QList<QPair<QString, quint16>> addressesOf(const QString &deviceId) const { return m_addrs.value(deviceId); }
     // "Transfer Hosting...": false with a reason when it cannot start
     bool transferHosting(const QString &uuid, const QString &targetDeviceId, QString *why = nullptr);
@@ -360,7 +362,6 @@ private:
     QJsonObject presenceRecord(Proj *p);
     void sendPresence(Proj *p);
     void onPresence(Proj *p, const QString &from, const QJsonObject &m, const QString &seen);
-    void learnAddress(const QString &device, const QString &address, quint16 port);
     void applyDeviceName(Proj *p, const QString &device, const QString &name);
     QStringList ownAddresses() const;
     net::TrustPolicy memberTrust();
@@ -397,7 +398,10 @@ private:
     void startJoinPairing(net::TlsLink *link);
     bool joinByPairing(const JoinCode &code, QString *why);
     // ---- a paired device asks to join (0.103.0, item 214)
-    bool addressOfPeer(const net::PeerRecord &r, QString *address, quint16 *port) const;
+    using Address = QPair<QString, quint16>;
+    QList<Address> addressesOfPeer(const net::PeerRecord &r) const;
+    void fetchFrom(const net::PeerRecord &r, QList<Address> at);
+    bool askAt(const net::PeerRecord &r, QList<Address> at);
     void onJoinAsk(net::TlsLink *link, const QJsonObject &m);
     void endAccessAsk(const QString &deviceId, const QJsonObject &answer, bool joined);
     void tickAccessAsks();
@@ -480,6 +484,8 @@ private:
     QList<RemoteProject> m_remote;
     QList<RemoteHost> m_remoteHosts;
     QHash<QString, qint64> m_remoteSeen; // device id -> when it answered last (the service's clock)
+    QHash<QString, QPointer<net::TlsLink>> m_fetching; // device id -> the connection that asks for its projects (0.110.0)
+    QHash<QString, Address> m_answeredAt; // device id -> where it last told its projects: tried first the next time (0.110.0)
     QHash<QString, QPair<QString, quint16>> m_peerAddr; // device id -> where it was reached or told to be
     QHash<QString, QList<QPair<QString, quint16>>> m_addrs; // device id -> the addresses its signed presence messages named (newest first)
     qint64 m_lastPresence = 0;

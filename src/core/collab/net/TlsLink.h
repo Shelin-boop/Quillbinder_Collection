@@ -65,6 +65,9 @@ struct TrustPolicy {
     bool asksPairing = false;
     // a server: may a pairing be asked for now
     std::function<bool()> pairingOpen;
+    // a server (0.110.0): a paired device that asks for pairing while that is open gets it, instead of a connection as the paired device
+    // it was: it forgot this side and has nothing to do with such a connection
+    bool pairsAgain = false;
     // 1.0 (card N4): a client: the one-time secret of a join code (with asksPairing); a server: the secrets of its open
     // invitations (a pairing knock made with one of them is admitted as Pairing, the window closed or not)
     QByteArray joinSecret;
@@ -162,6 +165,7 @@ private:
     QByteArray binding;      // the TLS exporter of this connection
     QByteArray claimedPin;   // (a server) the device that the secret of the knock belongs to; empty = any
     QByteArray joinedWith;   // (1.0, card N4) the join secret of a pairing link
+    bool askedPairing = false;   // (a server) the knock asked for a pairing
     void sendIdentity();
     void sendHello();
     void onAuthFrame(const Frame &f);

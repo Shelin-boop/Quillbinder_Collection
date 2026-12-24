@@ -9,6 +9,7 @@
 #include "core/Addons.h"
 #include "core/Launcher.h"
 #include "core/Paths.h"
+#include "text/PageLayout.h"
 #include "text/TextProps.h"
 #include "text/TextUtil.h"
 
@@ -22,6 +23,7 @@
 #include <QFile>
 #include <QLockFile>
 #include <QRegularExpression>
+#include <QScopedValueRollback>
 #include <QStandardPaths>
 #include <QTextBlock>
 #include <QTextDocument>
@@ -484,8 +486,10 @@ void SpellChecker::attach(QTextDocument *doc)
 {
     if (!doc || doc->findChild<SpellHighlighter *>())
         return;
+    s_highlighters.removeIf([](const QPointer<SpellHighlighter> &h) { return h.isNull(); });
     auto *h = new SpellHighlighter(doc);
     s_highlighters << h;
+    h->pass();
 }
 
 void SpellChecker::setEnabled(bool on)
@@ -509,23 +513,101 @@ void SpellChecker::rehighlightAll()
 {
     for (auto &h : s_highlighters)
         if (h)
-            h->rehighlight();
+            h->pass();
 }
 
-SpellHighlighter::SpellHighlighter(QTextDocument *doc) : QSyntaxHighlighter(doc)
+SpellHighlighter::SpellHighlighter(QTextDocument *doc) : QObject(doc), m_doc(doc)
 {
+    // The layout has to be there first: formats set without one stay noted in the document as a change of the whole text, and the
+    // next key typed would be reported (to Live Sync, to a second view) as that change
+    doc->documentLayout();
+    connect(doc, &QTextDocument::contentsChange, this, &SpellHighlighter::changed);
+    connect(doc, &QTextDocument::contentsChanged, this, [this] { // (the end of an edit)
+        if (m_afterEdit)
+            queuePass();
+    });
     doc->installEventFilter(this);
+}
+
+void SpellHighlighter::queuePass()
+{
+    if (m_queued)
+        return;
+    m_queued = true;
+    QMetaObject::invokeMethod(this, &SpellHighlighter::pass, Qt::QueuedConnection);
+}
+
+void SpellHighlighter::pass()
+{
+    m_queued = false;
+    if (!m_doc || m_inPass)
+        return;
+    // (in the middle of an edit: after it, its report of what it changed must not be swallowed)
+    m_afterEdit = pagelayout::inEdit(m_doc);
+    if (m_afterEdit)
+        return;
+    const QScopedValueRollback<bool> guard(m_inPass, true);
+    m_doc->documentLayout(); // (see the constructor)
+    int from = -1, to = -1;
+    for (QTextBlock b = m_doc->begin(); b.isValid(); b = b.next()) {
+        if (!refresh(b))
+            continue;
+        if (from < 0)
+            from = b.position();
+        to = b.position() + b.length();
+    }
+    if (from >= 0)
+        m_doc->markContentsDirty(from, to - from);
+}
+
+// The text was changed (typed, pasted, undone ...): the paragraphs it touched. The document lays them out right after this.
+void SpellHighlighter::changed(int from, int removed, int added)
+{
+    if (!m_doc || m_inPass)
+        return;
+    const QTextBlock last = m_doc->findBlock(from + added + (removed > 0 ? 1 : 0));
+    const int end = last.isValid() ? last.position() + last.length() : m_doc->characterCount();
+    for (QTextBlock b = m_doc->findBlock(from); b.isValid() && b.position() < end; b = b.next())
+        if (refresh(b))
+            m_doc->markContentsDirty(b.position(), b.length());
+}
+
+bool SpellHighlighter::refresh(const QTextBlock &block)
+{
+    QTextLayout *layout = block.layout();
+    const QList<QTextLayout::FormatRange> before = layout->formats();
+    QList<QTextLayout::FormatRange> now = formatsOf(block);
+    // A word that is being composed (an input method, an on-screen keyboard) stands in the layout but not yet in the text: its own
+    // look stays, and what comes after it moves
+    if (const int length = int(layout->preeditAreaText().size()); length > 0) {
+        const int start = layout->preeditAreaPosition();
+        QList<QTextLayout::FormatRange> composed;
+        for (const QTextLayout::FormatRange &r : before)
+            if (r.start >= start && r.start + r.length <= start + length)
+                composed << r;
+        for (QTextLayout::FormatRange &r : now) {
+            if (r.start >= start)
+                r.start += length;
+            else if (r.start + r.length >= start)
+                r.length += length;
+        }
+        now = composed + now;
+    }
+    if (now == before)
+        return false;
+    layout->setFormats(now);
+    return true;
 }
 
 // The document store announces the zoom as a dynamic property of the document.
 bool SpellHighlighter::eventFilter(QObject *o, QEvent *e)
 {
-    if (o == document() && e->type() == QEvent::DynamicPropertyChange
+    if (o == m_doc && e->type() == QEvent::DynamicPropertyChange
         && (static_cast<QDynamicPropertyChangeEvent *>(e)->propertyName() == "qbZoom"
             || static_cast<QDynamicPropertyChangeEvent *>(e)->propertyName() == "qbPaper")
-        && !document()->isEmpty()) // (0.99.0: a pass over an empty document has nothing to color)
-        QMetaObject::invokeMethod(this, "rehighlight", Qt::QueuedConnection);
-    return QSyntaxHighlighter::eventFilter(o, e);
+        && !m_doc->isEmpty()) // (0.99.0: a pass over an empty document has nothing to color)
+        queuePass();
+    return QObject::eventFilter(o, e);
 }
 
 namespace {
@@ -570,20 +652,26 @@ QString SpellChecker::checkedWordAt(const QString &paragraph, int pos, int *star
     return QString();
 }
 
-void SpellHighlighter::highlightBlock(const QString &text)
+QList<QTextLayout::FormatRange> SpellHighlighter::formatsOf(const QTextBlock &block)
 {
-    const QTextBlock block = currentBlock();
+    const QTextDocument *doc = block.document();
+    const QString text = block.text();
+    QList<QTextCharFormat> look(text.size()); // one for each character
+    const auto setFormat = [&look](int start, int count, const QTextCharFormat &f) {
+        for (int i = qMax(0, start), end = qMin(int(look.size()), start + count); i < end; ++i)
+            look[i] = f;
+    };
     // Zoom: the document's default font is scaled by the document store.
     // Text with a font size of its own is scaled here, for display only, so
     // that the stored size stays what the writer chose.
-    const double zoom = document()->property("qbZoom").toDouble();
+    const double zoom = doc->property("qbZoom").toDouble();
     const bool scale = zoom > 0 && !qFuzzyCompare(zoom, 1.0);
     // Links are stored with one blue; on screen they get the theme's link
     // color (a dark paper needs a lighter blue). Display only as well.
     static const QColor storedLink(30, 90, 200);
     // 0.99.0 (UR-17): the link color that fits the paper of the text area showing this document (TextEditor keeps it in
     // "qbPaper"; the editor's paper where none is set)
-    const QVariant paperProp = document()->property("qbPaper");
+    const QVariant paperProp = doc->property("qbPaper");
     const QColor link = theme::linkOn(paperProp.value<QColor>().isValid() ? paperProp.value<QColor>()
                                                                           : theme::color(theme::Role::EditorPaper));
     const bool recolor = link.isValid() && link.rgb() != storedLink.rgb();
@@ -624,8 +712,20 @@ void SpellHighlighter::highlightBlock(const QString &text)
                 setFormat(f.position() - block.position(), f.length(), shown);
         }
     }
+    const auto ranges = [&look] {
+        QList<QTextLayout::FormatRange> list;
+        const QTextCharFormat none;
+        for (int i = 0; i < look.size();) {
+            const int start = i;
+            while (i < look.size() && look.at(i) == look.at(start))
+                ++i;
+            if (look.at(start) != none)
+                list << QTextLayout::FormatRange{start, i - start, look.at(start)};
+        }
+        return list;
+    };
     if (!s_enabled || !SpellChecker::instance().isAvailable())
-        return;
+        return ranges();
     QTextCharFormat err;
     err.setUnderlineStyle(s_display.underline == 1   ? QTextCharFormat::DotLine
                           : s_display.underline == 2 ? QTextCharFormat::SingleUnderline
@@ -653,13 +753,11 @@ void SpellHighlighter::highlightBlock(const QString &text)
         if (!SpellChecker::instance().isCorrect(w)) {
             // keep a zoomed font size under the underline
             const int start = int(m.capturedStart());
-            for (int k = 0; k < w.size(); ++k) {
-                QTextCharFormat f = format(start + k);
-                f.merge(err);
-                setFormat(start + k, 1, f);
-            }
+            for (int k = 0; k < w.size(); ++k)
+                look[start + k].merge(err);
         }
     }
+    return ranges();
 }
 
 } // namespace qb

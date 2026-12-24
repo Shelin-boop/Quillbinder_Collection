@@ -719,6 +719,19 @@ static void testTls(const QString &tmp)
         check(waitFor([&] { return c2.ready() && s2.ready(); }) && s2.link->peer().trust == PeerInfo::Trust::Pairing && c2.link->peer().trust == PeerInfo::Trust::Pairing,
               QStringLiteral("with the window open the stranger is taken, marked Pairing on both ends"));
     }
+    // ---- (0.110.0) no way to the address at all ----
+    {
+        // the broadcast address is refused within the call, as every address is on a device without a network
+        std::unique_ptr<TlsLink> cl(TlsLink::connectTo(QStringLiteral("255.255.255.255"), 50574, rig.cli.get(), TrustPolicy::paired(&cliPeers)));
+        const bool atOnce = cl->state() == TlsLink::State::Closed;
+        TlsEnd c;
+        c.watch(cl.get());
+        const bool early = c.closed;
+        check(waitFor([&] { return c.closed; }, 5000) && !early && !c.everReady && c.closedCode == QLatin1String("CONNECT_FAILED"),
+              QStringLiteral("a device that has no way to the address hears that the attempt has failed, after the call"),
+              c.closedCode + (atOnce ? QStringLiteral(" (failed within the call)") : QStringLiteral(" (failed later)")));
+        check(atOnce, QStringLiteral("(this address fails within the call)"));
+    }
     // ---- TLS 1.2 and plain bytes ----
     {
         TlsServer server(rig.srv.get(), TrustPolicy::pairing());

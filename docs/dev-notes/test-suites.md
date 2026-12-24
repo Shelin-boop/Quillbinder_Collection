@@ -2,6 +2,53 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v1100z (0.110.0: the zoom of the inspector)
+
+- `qb_v1100z_tests` (xvfb; about 15 s): the real main window with the Translation Helper's panel in its inspector (the add-on's sources, a stand-in
+  for its host). Every tab at 50 %, 150 % and back at 100 %: each text has the zoom's size, each drop-down list and each button with text changes
+  its least height with it. A new part of an inspector tab is checked by itself. Also the buttons of Objects made anew under a zoom, the
+  strip of the writer's own server in a light and a dark theme, the helper's own window, a system font given in pixels (Android).
+- Without the fixes of 2026-12-24: 16 failures.
+
+## v1100t (0.110.0: the writer's own translation server)
+
+- `qb_v1100t_tests` (xvfb; about 50 s): server and device in one process over real TLS on 127.0.0.1, with a stand-in for the model: letting a
+  device in (yes, no, taken back, a second one meanwhile, too many), a device that is known (forgotten here, removed there, at another
+  address), a server with several addresses of which some stay silent, no way to the server at all, a connection that goes dead
+  without a word, strangers and addresses from outside, questions in turns, Stop, a server that goes
+  away and comes back, one with another address or with an address that does not work, the key's place, the firewall's commands (a stand-in runs
+  them), start with the session, the server's window, Quillbinder's window (both in English and German; a check looks for cut texts in every
+  picture), `ToolHost` 1.7, and what the release's tools make of the server's AppImage. SKIP lines: no multicast on the loopback interface.
+- With `QB_TS_ENGINE=<libqbai.so.1>` and `QB_TS_MODEL=<a .gguf file>` the real engine translates a sentence too.
+- The helper's side: `theWritersOwnServerTranslates` in the add-on's `tests/helper_tests.cpp`.
+- By hand before a release: the AppImage on one computer, the program on another. Without a second one: both here on two X servers
+  (`--data <folder>` for the server), connected through 127.0.0.1.
+
+## v1100a (0.110.0: long texts and large Combined Texts)
+
+- `qb_v1100a_tests` counts, it measures no time. A real `QSyntaxHighlighter` that sets `SpellHighlighter::formatsOf` stands beside ours:
+  the same formats in every paragraph after each of 600 random edits (typing, deleting over paragraphs, sizes, links, bold, undo,
+  redo), at another zoom, and while a word is composed (`QInputMethodEvent`) at seven places. A third text without any highlighter
+  gets the same edits: the same reports (`contentsChange`), the same HTML at the end. A pass changes no text, no undo step, no
+  "modified" and tells nobody; the next key is reported as one letter; a pass in the middle of an edit block waits.
+- One layout for a pass over 700 paragraphs, none when nothing changes (the layout's `update` signal, sent once for each). In the
+  program: 1,500 paragraphs opened and zoomed with fewer than 40 layouts, a Combined Text of 151 documents with fewer than 12 moves
+  for each, then every document's place, height, title and text (also after going away and coming back, and at another zoom), and
+  typing in the middle. Pictures `combined`, `combined-typed`.
+
+## translator (the Translation Helper's Hy-MT3 7B, add-on 2.1)
+
+- `qb_translator_tests` compiles the add-on's own sources (all but the CTranslate2 engine) with the add-on's `FakeHost.h` and
+  `LockingEngine.h`, and uses `<build>/tests/fake-ai-engine` as the AI engine: the catalog, what the model is asked, `LanguageEngine`
+  (stop in the middle of an answer, other words, unloading, a missing or older engine), `EngineChoice` (one model in the memory), the
+  lines around a line and the text around a passage of the editor, which model is the standard one, the update from 2.0, the panel
+  with the box Context, the options page (shots `translator-hy-mt3`, `translator-options`), the German texts, the two copied interface headers.
+- With `QB_TRANSLATOR_REAL_LIB=<build>/qbai/libqbai.so.1` and `QB_TRANSLATOR_REAL_MODEL=<Hy-MT3-7B-Q4_K_M.gguf>`, or the small file, also the real model
+  (about 6 GB of memory, a minute): eight texts whose meaning may not turn around, four of them only right with their context.
+- The add-on's own checks (`addons/translation-proofreading/source`, `ctest`) are not part of the runs on GitHub; run
+  `tp_helper_tests` by hand after a change there. Six of them still expected eleven languages until this change.
+- The fake libqbai has `answer` (version 4): `QBAI_FAKE_ANSWERS`, `QBAI_FAKE_ANSWER_MS`, `qbai_fake_last_answer`.
+
 ## A complete test only when the software changed (2026-12-23, the user's rule)
 
 - **The rule**: when a test case turns out wrong while the software is unchanged, the test case is corrected, that test runs again
@@ -312,7 +359,7 @@ their Windows forms pass (what each needed: `docs/dev-notes/windows.md`, "The ex
 
 Every suite of a function Windows has runs and counts on Windows (`packaging/windows/win-tests.sh`, `SUITES`; the list
 of explore suites is empty). Not on Windows: the Python suites of the repository's files (secwatch, deps, verlines,
-addonentry, stshard, models5, models6, models7, v0100q: the same files on every system, checked by Linux's full test)
+addonentry, stshard, models5, models6, models7, models8, v0100q: the same files on every system, checked by Linux's full test)
 and v0100d (the key store's wait on the session bus). The Linux-only checks inside the suites have a Windows form under
 `Q_OS_WIN` (the list is in `win-tests.sh`'s header); `tests/test_links.h` makes a link to a folder on both systems.
 Races found on Windows and fixed for every system: ls1's HELLO with a wrong id (sent before the client had answered the
@@ -1198,6 +1245,8 @@ moving the panel during a run, the lookups in a thread of their own, a damaged d
   and the translator add-on's place. Needs python3 and openssl; links Qt Network. The unreachable case waits for
   two tries and a fading note, so the suite takes about 50 s.)
 - `models5` also checks the designed voices (0.99.0): the voices job of the workflow, the voice-design pins, the clip check on made-up WAV files, `make-catalog.py voices`, a whole `design-voices.py make` with a fake tool (one bad clip designed again, a clip bad twice fails the run), and one check that **fails while a voice pack's size or SHA-256 is a placeholder** in `resources/ai/models.json`. `v0990n` (Read Aloud) has the voice-pack checks (a folder per language, the flat fallback, bad zips refused, the default language), `v0990h` the download of a pack after a Qwen model and its removal.
+- `models8` (0.110.0, `tests/models8_tests.py`, Python only, no build): the release models-8, the project's copy of Hy-MT3 7B small: the pins against
+  the Translation Helper's catalog (before and after the switch to the copy), `copy-model.py` with a made-up file, the workflow's rights.
 - `models6` (0.100.0, `tests/models6_tests.py`, Python only, no build): the release models-6: the workflow's structure (42 jobs, 20 at a time, write permission only in `publish`, pins, the whisper model's size and SHA-256), the 5 x 5 step wordings, the presets as points of the grid, the seed and best-try logic and a whole `style-clips.py make` with fake tools (a silent clip made again, three failed tries use the best one, a clip no try made is counted, no middle clip stops the run), the pack and its index, the summary, `make-catalog.py styles` / `styles-json`, the style entries of `resources/ai/models.json`, and that `style-clips.cpp` compiles when the engine headers are in the tree.
 - `models5` (0.99.0, `tests/models5_tests.py`, Python only, no build): the release models-5: the definitions, the program's built-in
   catalog and the workflow agree (ids, kinds, engines, files, license fields), languages (Read Aloud has none of id, tr, pl, nl;

@@ -5,6 +5,23 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.110.0: after a takeover the other device could get the document back by itself; every address of a host is tried
+
+- **The takeover.** `LiveSyncGlue::onLockResult` asks again for a refused lock while the editor holds keys and the other writer is quiet
+  (0.106.2, `coop::askAgain`; `sinceMoved` -1: never seen). After a takeover the new writer had not written yet, so the device that
+  had lost the document asked every 400 ms for up to 8 s with the keys typed since. The new writer's window gives the token up 5 s after the
+  grant when nothing is written. Usually its last full copy came first and counted as a move, and the keys were let go; when the
+  asking window stood still for a moment just then, its question arrived after the token was free: it got the document back, typed the
+  waiting keys, and the first keys of the one who had taken over were refused. Now a takeover (and a handover) counts as the other
+  writer's move (`LiveSyncGlue::sinceOther`, `m_takenAt`): such keys are refused at once. Found by S-F02 on two emulated tablets, once in
+  six complete runs; on Linux 8 of 8 with Desk standing still for 1.5 s, 4.7 s after the takeover. S-F02 does that now
+  (`standStill` of the driver); `v0105a` (`keysAfterTakeover()`): three checks fail without the change.
+- **The addresses.** `fetchRemoteProjects()` and `askToJoin()` dialed one address (`addressOfPeer`: the first that discovery named, else
+  the last one learned). A host with a virtual network adapter names that one too, in the system's order. `addressesOfPeer()` gives
+  every known address, the same one first, and `fetchFrom()` and `askAt()` go on to the next when the connection ends with
+  CONNECT_FAILED or HANDSHAKE_TIMEOUT (one connection at a time for each device; where it answered last is tried first). A joined project tried all of them already. Check:
+  `ls5` (`testAsking()`): four checks fail without the change.
+
 ## 0.109.4: a letter typed as the lock came went ahead of the waiting ones ("aLptop"; from Android 0.109.0)
 
 - `TextEditor::keyPressEvent` holds the keys typed while the edit lock is asked for (`m_heldKeys`) and replays them when the answer

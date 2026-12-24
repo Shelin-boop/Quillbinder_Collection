@@ -51,6 +51,10 @@
 // Version 1.6 (0.108.0, item 360: the Story Arc Analyzer) adds Scope::DraftAll (every text document of the Draft, marked for
 // compile or not) and two functions at the end of ToolHost: binder() (this window's binder, without asking other instances)
 // and document() (one text document by its id). A tool uses them only when host->apiVersion() >= 160.
+// Version 1.7 (0.110.0: the writer's own translation server) adds three functions at the end of ToolHost: translationServer()
+// (which server this device is paired with), showTranslationServer() (the program's window that finds, pairs and forgets it) and
+// translationServerEngine() (a table of the AI engine's kind whose models work at that server); events() gets the signal
+// translationServerChanged(). A tool uses them only when host->apiVersion() >= 170.
 // Nothing of 1.0 may change: the program reads the structs and calls the
 // functions of tools built years earlier.
 
@@ -251,7 +255,8 @@ public:
     // ("checking", "Checking ..."): ask again a moment later.
     virtual QList<QPair<QString, QString>> aiDeviceChoices() = 0;
     // The program's panel for a tool's options: the engine's state with "Install the Engine" and "Install from File...", and
-    // the models of the program's catalog of the given kinds ("asr", "tts") with download, progress, check and removal. Owned
+    // the models of the program's catalog of the given kinds ("asr", "tts") with download, progress, check and removal (no
+    // kinds: the engine's line alone, for a tool that keeps its models itself; 0.110.0). Owned
     // by `parent` (main thread only). Its signal changed() (connect with SIGNAL()) says that the engine or a model was
     // installed or removed.
     virtual QWidget *aiPanel(const QStringList &kinds, QWidget *parent) = 0;
@@ -288,6 +293,18 @@ public:
     // One text document of this window's project by its binder id, filled as documents() fills it; its id is empty when there
     // is no such document, it has no text or it is in the Trash.
     virtual TextDocument document(const QString &id) const = 0;
+
+    // ---- 1.7 (0.110.0): only when apiVersion() >= 170
+    // The translation server this device is paired with, as it described itself last: {"name", "host", "model" (its title),
+    // "prompt" (how the model is asked: "hy-mt")}; empty: none. events() says when it changed: translationServerChanged().
+    virtual QJsonObject translationServer() const = 0;
+    // The program's own window for it: finding a server in the network, pairing, a test of the connection, forgetting it. It comes
+    // back when the writer has closed it. Main thread.
+    virtual void showTranslationServer(QWidget *parent) = 0;
+    // The server as a table of the AI engine's kind (tools/QbAi.h): load() connects (no path is read; the model is the server's),
+    // answer() is worked out there. Encrypted always. Called from a work thread; cancel() ends the wait at once. Null for a version
+    // the program does not have.
+    virtual const qbai_api *translationServerEngine(int version) = 0;
 };
 
 // A section a tool adds to File > Options (ToolInterface::optionsPage).

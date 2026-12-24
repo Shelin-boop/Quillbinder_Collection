@@ -21,6 +21,7 @@ tests/addon_entry_tests.py              addonentry
 tests/deps_packs_tests.py               deps
 tests/models5_tests.py                  models5
 tests/models6_tests.py                  models6
+tests/models8_tests.py                  models8
 tests/release_gate_tests.py             relgate
 tests/release_handover_tests.py         handover
 tests/security_watch_tests.py           secwatch

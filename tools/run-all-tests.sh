@@ -33,7 +33,7 @@ PYONLY=0
 if [ -n "$QB_SUITES" ] && { [ -z "$QB_SAMPLE" ] || [ "$QB_SAMPLE" = 0 ]; }; then
     PYONLY=1
     for n in $QB_SUITES; do
-        case $n in secwatch|deps|verlines|stshard|models5|models6|v0100q|handover|relgate) ;; *) PYONLY=0 ;; esac
+        case $n in secwatch|deps|verlines|stshard|models5|models6|models8|v0100q|handover|relgate) ;; *) PYONLY=0 ;; esac
     done
 fi
 if [ "$PYONLY" != 1 ] && [ ! -x $B/tests/qb_tests ]; then
@@ -336,7 +336,11 @@ runx v0109a $B/tests/qb_v0109a_tests $B/tests/qb_v0109a_tests "$OUT/shots-v0109a
 runx v0109b $B/tests/qb_v0109b_tests $B/tests/qb_v0109b_tests "$OUT/shots-v0109b"
 runx v1000a $B/tests/qb_v1000a_tests $B/tests/qb_v1000a_tests "$OUT/shots-v1000a"
 runx v1000b $B/tests/qb_v1000b_tests $B/tests/qb_v1000b_tests "$OUT/shots-v1000b"
+runx v1100a $B/tests/qb_v1100a_tests $B/tests/qb_v1100a_tests "$OUT/shots-v1100a"
+runx v1100t $B/tests/qb_v1100t_tests $B/tests/qb_v1100t_tests "$OUT/shots-v1100t"
 runx storyarc $B/tests/qb_storyarc_tests $B/tests/qb_storyarc_tests "$OUT/shots-storyarc"
+runx translator $B/tests/qb_translator_tests $B/tests/qb_translator_tests "$OUT/shots-translator"
+runx v1100z $B/tests/qb_v1100z_tests $B/tests/qb_v1100z_tests "$OUT/shots-v1100z"
 runx v0106b $B/tests/qb_v0106b_tests $B/tests/qb_v0106b_tests "$OUT/shots-v0106b"
 runx v0106w $B/tests/qb_v0106w_tests $B/tests/qb_v0106w_tests "$OUT/shots-v0106w"
 # 0.108.0: v0106c here too (its real-model checks are SKIP lines without the models of tools/real-model-checks.sh; the
@@ -366,6 +370,8 @@ run stshard python3 -I tests/system_test_tests.py
 run models5 python3 -I tests/models5_tests.py
 # the release models-6 (the style clips of Read Aloud) and its workflow (0.100.0): offline, Python only
 run models6 python3 -I tests/models6_tests.py
+# the release models-8 (the project's copy of the model Hy-MT3 7B small) and its workflow (0.110.0): offline, Python only
+run models8 python3 -I tests/models8_tests.py
 # the Translation Helper audit (0.100.0): message sets of the translation files, manifest texts, engine source: offline, Python only
 run v0100q python3 -I tests/v0100q_tests.py
 # the sync server's install script, its release file and the download page's card (1.0, item 165): offline, Python only
