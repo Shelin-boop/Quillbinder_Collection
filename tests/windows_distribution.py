@@ -156,6 +156,24 @@ class Isolation(unittest.TestCase):
         self.assertIn("if: ${{ inputs.page_only && inputs.update_run != '' }}", jobs["download-page"])
         self.assertIn("run-id: ${{ inputs.update_run }}", jobs["download-page"])
 
+    def test_server_is_tested_in_a_release(self):
+        # Windows 0.110.0: the release's gate asks for Quillbinder's tests only, so the job that makes the translation server's setup
+        # program runs the server's own tests first, always, and nothing is put together or signed when one of them fails
+        text = read(ROOT / ".github/workflows/release-windows.yml")
+        jobs = dict(re.findall(r"(?ms)^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)", text.split("\njobs:\n", 1)[1]))
+        job = jobs["translation-server"]
+        self.assertIn("packaging/windows/win-translation-server.sh results\n", job)
+        self.assertNotIn("continue-on-error", job)
+        self.assertNotIn("QB_TS_", job)
+        self.assertRegex(jobs["assemble"], r"needs: \[.*\btranslation-server\b.*\]")
+        script = read(ROOT / "packaging/windows/win-translation-server.sh")
+        at = [script.find(line) for line in ("\nbuild build-ts-tests ON qb_translation_server_tests qbai || finish\n", "\ncheck tests ",
+                                             "\nbuild build-ts OFF $ID qbai || finish\n")]   # (at the line's start: under no condition)
+        self.assertNotIn(-1, at)
+        self.assertEqual(at, sorted(at))
+        self.assertEqual(set(re.findall(r"\bQB_TS_[A-Z]+", script)), {"QB_TS_REAL", "QB_TS_ENGINE", "QB_TS_MODEL", "QB_TS_FIREWALL"})
+        self.assertRegex(script, r"(?m)^finish$")
+
 
 class Addon(unittest.TestCase):
     def test_unsigned_windows_package(self):

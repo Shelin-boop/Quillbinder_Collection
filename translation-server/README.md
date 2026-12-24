@@ -33,6 +33,7 @@ Quillbinder's suite `v1100t`.
 
 `packaging/windows/win-translation-server.sh <results>` on a Windows machine, `.github/workflows/windows-translation-server.yml` on GitHub:
 the tests (`tests/server_tests.cpp`), the program folder, the setup program (`packaging/windows/quillbinder-translation-server-setup.iss`),
-and that one installed, updated over the running server and uninstalled. A release builds it again without the test switches
-(`release-windows.yml`, job "translation-server"); it lies beside Quillbinder's setup with a signed checksum of its own.
+and that one installed, updated over the running server and uninstalled. A release does all of it again, except the translation with the
+real model (`release-windows.yml`, job "translation-server"): a failed test ends the release. The setup lies beside Quillbinder's with a
+signed checksum of its own.
 Texts: `lupdate -locations none -no-obsolete -source-language en -target-language de src -ts translations/server_de.ts`, then `lrelease`.

@@ -274,9 +274,10 @@ jobs:
             production-check/stage/inventory.sha256
 
   translation-server:
-    # Quillbinder Translation Server (Windows 0.110.0), a program of its own: built without test switches and packed as its setup
-    # program, which is installed, updated and uninstalled here (packaging/windows/win-translation-server.sh; its tests ran in
-    # windows-translation-server.yml)
+    # Quillbinder Translation Server (Windows 0.110.0), a program of its own: tested (all but the real model's translation), built
+    # without test switches and packed as its setup program, which is installed, updated and uninstalled here
+    # (packaging/windows/win-translation-server.sh). The gate of the job "version" does not ask for the server's tests, so they run
+    # here: one that fails ends the release before anything is signed
     needs: version
     if: ${{ !inputs.page_only }}
     runs-on: windows-2025
@@ -285,7 +286,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
       SCCACHE_GHA_ENABLED: 'true'
-      QB_TS_STAGE: release
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -359,7 +359,7 @@ jobs:
             || { tail -60 vcpkg.log; exit 1; }
           tail -5 vcpkg.log
 
-      - name: Build, pack, install, uninstall
+      - name: Test, build, pack, install, uninstall
         shell: cmd
         run: |
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1

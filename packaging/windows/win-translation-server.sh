@@ -5,8 +5,8 @@
 #   packaging/windows/win-translation-server.sh <results dir>
 #
 # Runs in Git Bash on GitHub's Windows machine inside MSVC's environment, with Qt and vcpkg as win-ci.sh has them
-# (.github/workflows/windows-translation-server.yml; release-windows.yml with QB_TS_STAGE=release).
-# QB_TS_STAGE=release: without the test build. QB_TS_REAL=yes: also translates with the real model (3 GB, about 8 GB of memory).
+# (.github/workflows/windows-translation-server.yml and release-windows.yml).
+# QB_TS_REAL=yes: also translates with the real model (3 GB, about 8 GB of memory).
 # The checks install the setup program, open Windows Firewall for it and remove everything again: for a machine that is thrown away.
 # Result: <results>/Quillbinder-Translation-Server-<version>[-<label>]-windows-x64-setup.exe, translation-server.sha256 (its SHA-256),
 # summary.txt with the lines "check <name>: ok|FAIL <why>", "checks: ...", "result: ok|...", pictures of the window in shots/.
@@ -16,7 +16,6 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT" || exit 1
 mkdir -p "$1" || exit 1
 OUT=$(cd "$1" && pwd)
-STAGE=${QB_TS_STAGE:-test}
 SUM="$OUT/summary.txt"
 : > "$SUM"
 say() { echo "$*" | tee -a "$SUM"; }
@@ -48,7 +47,7 @@ NAME="Quillbinder Translation Server"
 VER=$(value APP_VERSION_WINDOWS)
 LABEL=$(value APP_VERSION_LABEL_WINDOWS)
 SETUP="Quillbinder-Translation-Server-$VER${LABEL:+-$LABEL}-windows-x64-setup"
-say "version: $VER $LABEL, stage $STAGE, commit ${GITHUB_SHA:-local}"
+say "version: $VER $LABEL, commit ${GITHUB_SHA:-local}"
 QT=$(cygpath -m "$QT_ROOT_DIR")
 VCPKG=$(cygpath -m "$VCPKG_INSTALLATION_ROOT")
 
@@ -116,30 +115,28 @@ PY
     export QB_TS_MODEL
 }
 
-# ---- its tests
-if [ "$STAGE" != release ]; then
-    build build-ts-tests ON qb_translation_server_tests qbai || finish
-    QB_TS_ENGINE=$(cygpath -m "$PWD/build-ts-tests/qbai/qbai.dll")
-    export QB_TS_ENGINE
-    if [ "${QB_TS_REAL:-}" = yes ]; then
-        real_model "$(cygpath -u "${RUNNER_TEMP:-/tmp}")/ts-model" > "$OUT/real-model.log" 2>&1 || fail real-model "$(tail -2 "$OUT/real-model.log" | line)"
-    fi
-    mkdir -p "$OUT/shots"
-    # (the tests make a real rule and look whether Windows Firewall has it; it may be off on such a machine)
-    MSYS_NO_PATHCONV=1 netsh advfirewall set allprofiles state on > "$OUT/firewall-on.log" 2>&1
-    export QB_TS_FIREWALL=1
-    # (Qt's DLLs through the PATH; the C++ runtime is on the machine)
-    PATH="$(cygpath -u "$QT_ROOT_DIR")/bin:$PATH" timeout 1500 build-ts-tests/translation-server/qb_translation_server_tests.exe \
-        "$(cygpath -w "$OUT/shots")" > "$OUT/tests.txt" 2>&1
-    rc=$?
-    tr -d '\r' < "$OUT/tests.txt" | grep -A3 '^FAIL' | head -60 >> "$SUM"
-    say "tests: $(grep -c '^PASS' "$OUT/tests.txt") passed, $(grep -c '^FAIL' "$OUT/tests.txt") failed, rc=$rc ($(mins))"
-    tests_ended_well() { [ "$rc" -eq 0 ] && [ "$(tr -d '\r' < "$OUT/tests.txt" | tail -1)" = "0 failure(s)" ]; }
-    check tests "rc=$rc, last line: $(tail -1 "$OUT/tests.txt" | line 200)" tests_ended_well
-    if [ "${QB_TS_REAL:-}" = yes ]; then
-        check real-translation "not done" grep -q '^PASS.*a real translation comes back' "$OUT/tests.txt"
-        tr -d '\r' < "$OUT/tests.txt" | grep -A1 'a real translation comes back' >> "$SUM"
-    fi
+# ---- its tests (in a release too: nothing else asks whether the server was tested)
+build build-ts-tests ON qb_translation_server_tests qbai || finish
+QB_TS_ENGINE=$(cygpath -m "$PWD/build-ts-tests/qbai/qbai.dll")
+export QB_TS_ENGINE
+if [ "${QB_TS_REAL:-}" = yes ]; then
+    real_model "$(cygpath -u "${RUNNER_TEMP:-/tmp}")/ts-model" > "$OUT/real-model.log" 2>&1 || fail real-model "$(tail -2 "$OUT/real-model.log" | line)"
+fi
+mkdir -p "$OUT/shots"
+# (the tests make a real rule and look whether Windows Firewall has it; it may be off on such a machine)
+MSYS_NO_PATHCONV=1 netsh advfirewall set allprofiles state on > "$OUT/firewall-on.log" 2>&1
+export QB_TS_FIREWALL=1
+# (Qt's DLLs through the PATH; the C++ runtime is on the machine)
+PATH="$(cygpath -u "$QT_ROOT_DIR")/bin:$PATH" timeout 1500 build-ts-tests/translation-server/qb_translation_server_tests.exe \
+    "$(cygpath -w "$OUT/shots")" > "$OUT/tests.txt" 2>&1
+rc=$?
+tr -d '\r' < "$OUT/tests.txt" | grep -A3 '^FAIL' | head -60 | tee -a "$SUM"
+say "tests: $(grep -c '^PASS' "$OUT/tests.txt") passed, $(grep -c '^FAIL' "$OUT/tests.txt") failed, rc=$rc ($(mins))"
+tests_ended_well() { [ "$rc" -eq 0 ] && [ "$(tr -d '\r' < "$OUT/tests.txt" | tail -1)" = "0 failure(s)" ]; }
+check tests "rc=$rc, last line: $(tail -1 "$OUT/tests.txt" | line 200)" tests_ended_well
+if [ "${QB_TS_REAL:-}" = yes ]; then
+    check real-translation "not done" grep -q '^PASS.*a real translation comes back' "$OUT/tests.txt"
+    tr -d '\r' < "$OUT/tests.txt" | grep -A1 'a real translation comes back' >> "$SUM"
 fi
 
 # ---- the program folder, without the test switches
