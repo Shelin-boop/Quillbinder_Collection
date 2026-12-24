@@ -16,7 +16,6 @@
 #include "ui/ProjectCryptoUi.h"
 #include "ui/SecretPlace.h"
 #include "ui/Theme.h"
-#include "ui/ToolHost.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -344,50 +343,6 @@ static void pinTests(const QString &home)
           QStringLiteral("item 212: a place that takes only a part of the secrets gets none, and they stay where they are"), error);
 }
 
-// 0.110.0: a key that a writing tool keeps (the Translation Helper's for DeepL): in the place of all secrets, in no setting, and it
-// moves with them
-static void toolSecretTests()
-{
-    std::printf("== a writing tool's key (tool interface 1.7)\n");
-    toolhost::Host &host = toolhost::host();
-    const QString tool = QStringLiteral("a-tool"), name = QStringLiteral("service"), key = QStringLiteral("tool-key-4711:fx");
-    const QString entry = toolhost::Host::secretEntry(tool, name);
-    KeyStore &sys = KeyStore::at(Place::System), &pin = KeyStore::at(Place::Pin);
-    QString error = QStringLiteral("x");
-    QByteArray out;
-    check(host.secret(tool, name, &error).isEmpty() && error.isEmpty(), QStringLiteral("nothing is kept at first, which is no error"), error);
-    check(host.setSecret(tool, name, key, &error) && error.isEmpty() && host.secret(tool, name, &error) == key, QStringLiteral("a tool's key is kept and read again"), error);
-    check(sys.read(entry, &out) == KS::Ok && out == key.toUtf8(), QStringLiteral("... in the key store"));
-    QSettings().sync();
-    QStringList inSettings;
-    for (const QString &k : QSettings().allKeys())
-        if (QSettings().value(k).toString().contains(QLatin1String("4711")) || QSettings().value(k).toStringList().join(QLatin1Char(' ')).contains(QLatin1String("4711")))
-            inSettings << k;
-    check(inSettings.isEmpty(), QStringLiteral("... and in no setting"), inSettings.join(QLatin1Char(' ')));
-    check(host.secret(QStringLiteral("another-tool"), name, &error).isEmpty(), QStringLiteral("another tool does not get it"));
-    check(!host.setSecret(tool, QStringLiteral("a/b"), key, &error) && !host.setSecret(tool, QString(), key, &error) && host.secret(tool, QStringLiteral("a/b"), &error).isEmpty(),
-          QStringLiteral("a name with other characters is refused"));
-    check(secretplace::knownEntries().contains(entry), QStringLiteral("a change of the place knows it"));
-    if (Wallet::available()) {
-        playWriter();
-        g_answers = true;
-        check(secretplace::change(Place::Pin, &error) && sys.read(entry, &out) == KS::NotFound && pin.read(entry, &out) == KS::Ok && out == key.toUtf8()
-                  && host.secret(tool, name, &error) == key,
-              QStringLiteral("it moves under the PIN with the others"), error);
-        // a place that is not opened: said, and nothing goes elsewhere
-        Wallet::standard().lock();
-        g_answers = false;
-        check(host.secret(tool, name, &error).isEmpty() && !error.isEmpty(), QStringLiteral("a PIN that is not typed: the tool hears why"), error);
-        check(!host.setSecret(tool, name, QStringLiteral("other-key"), &error) && sys.read(entry, &out) == KS::NotFound, QStringLiteral("... and a new key goes nowhere else"));
-        g_answers = true;
-        check(host.secret(tool, name, &error) == key, QStringLiteral("... and the old one is still there"), error);
-        check(secretplace::change(Place::System, &error) && host.secret(tool, name, &error) == key, QStringLiteral("... and back to the key store"), error);
-    }
-    check(host.setSecret(tool, name, QString(), &error) && sys.read(entry, &out) == KS::NotFound && !secretplace::knownEntries().contains(entry)
-              && host.secret(tool, name, &error).isEmpty() && error.isEmpty(),
-          QStringLiteral("an empty key removes it"), error);
-}
-
 static void windowTests()
 {
     std::printf("== the windows of the PIN\n");
@@ -636,7 +591,6 @@ int main(int argc, char **argv)
     } else {
         check(true, QStringLiteral("(this build has no wallet: the PIN is skipped)"));
     }
-    toolSecretTests();
     waitTests();
     optionsTests();
     std::printf("%d failure(s)\n", failures);

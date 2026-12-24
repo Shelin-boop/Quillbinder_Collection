@@ -13,13 +13,6 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   program: 1,500 paragraphs opened and zoomed with fewer than 40 layouts, a Combined Text of 151 documents with fewer than 12 moves
   for each, then every document's place, height, title and text, and typing in the middle. Pictures `combined`, `combined-typed`.
 
-## deepl (the Translation Helper with DeepL, add-on 2.1)
-
-- `qb_deepl_tests` is the add-on's own `tests/deepl_tests.cpp` (there `tp_deepl_tests`) with a small web server in DeepL's place: off at the start,
-  nothing sent before the button (nor the key read), what a request holds, context, long texts, proofreading on this computer, single words,
-  the messages for every kind of failure, Stop, a free key refused on every way, the options page with its question, a key that cannot be kept; after every check
-  no setting may hold the key. Pictures `deepl-*` in English and German. The key store's side of it is in `v0103a` (`toolSecretTests`).
-
 ## translator (the Translation Helper's Hy-MT3 7B, add-on 2.1)
 
 - `qb_translator_tests` compiles the add-on's own sources (all but the CTranslate2 engine) with the add-on's `FakeHost.h` and

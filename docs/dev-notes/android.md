@@ -2,17 +2,17 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
-## Android 0.110.0 beta: Hy-MT3 7B, Context and DeepL in the Translation Helper (2026-12-23)
+## Android 0.110.0 beta: Hy-MT3 7B and Context in the Translation Helper (2026-12-23)
 
-- The function, the reasons and the figures: `runtime-and-addons.md`, the two sections at the top (Linux's, the same code here).
+- The function, the reasons and the figures: `runtime-and-addons.md`, the section at the top (Linux's, the same code here).
 - **Android's own**: `android-ai-engine.sh` builds `libllama.so` at Linux's pins (`tools/get-ai-engine.sh`: LLAMA_TAG, LLAMA_COMMIT; it stops
   when llama.cpp's ggml is not the pack's), `android-engines.sh` puts it into the package "ai-engine" 1.4, which the APK carries. A new recipe:
   the pack `aiengine-arm64-v8a` is pinned in `android.yml` and `android-system-test.yml` (the emulator's x86_64 is built from source). A new
   library of the engine also belongs on the list of `preloadEngineParts` in `core/AiEngine.cpp`: without `libllama.so` there the whole engine did
   not load (S-F14; the suite packpins compares the two).
 - **Memory** (measured on a PC, not on a tablet): Hy-MT3 7B small works in 3.2 GB; with 2.2 to 2.5 GB free a short sentence took 41 s, because its
-  file was read again and again. So the helper asks for 3.4 GB of free memory. A tablet with 4 or 6 GB has no good model: DeepL there.
-- The suites `translator` and `deepl` run on the emulated tablet as on Linux.
+  file was read again and again. So the helper asks for 3.4 GB of free memory. A tablet with 4 or 6 GB has no good model.
+- The suite `translator` runs on the emulated tablet as on Linux.
 - **A case that needs a new start of the app** (A-A01, A-R03, A-U01, A-E01, A-C01) asks the script for it with `nextStart("<variant>")`
   (`subcases.txt`, the case `<case>@<variant>`, counted by itself), not with `subCase`: that is a second process in a fresh home since 0.106.0,
   without the model, the passphrase or the settings of the first half, and nobody looked at its answer. So A-R03 was "clean" while

@@ -326,24 +326,19 @@ QList<ModelStore::Piece> ModelStore::pieces(const CatalogModel &m) const
     return out;
 }
 
-void ModelStore::prepareNetwork()
-{
-    static bool done = false;
-    if (done)
-        return;
-    done = true;
-    // Qt's TLS plugin comes with the add-on (the program has none); proxies as the system says
-    if (!m_pluginDir.isEmpty() && QFileInfo::exists(m_pluginDir))
-        QCoreApplication::addLibraryPath(m_pluginDir);
-    QNetworkProxyFactory::setUseSystemConfiguration(true);
-}
-
 void ModelStore::download(const QString &id)
 {
     const CatalogModel *m = model(id);
     if (!m || busy())
         return;
-    prepareNetwork();
+    static bool tls = false;
+    if (!tls) {
+        tls = true;
+        // Qt's TLS plugin comes with the add-on (the program has none); proxies as the system says
+        if (!m_pluginDir.isEmpty() && QFileInfo::exists(m_pluginDir))
+            QCoreApplication::addLibraryPath(m_pluginDir);
+        QNetworkProxyFactory::setUseSystemConfiguration(true);
+    }
     if (!m_net)
         m_net = new QNetworkAccessManager(this);
     const QString problem = downloadProblem(id);

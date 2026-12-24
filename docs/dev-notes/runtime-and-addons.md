@@ -2,29 +2,6 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
-## DeepL in the Translation Helper (add-on 2.1); tool interface 1.7
-
-- **Why**: the writer's decision of 2026-12-23, for 0.110 on all three systems: tablets with 4 to 6 GB have no room for a good model. Off at the
-  start, and always marked as not on this computer. Keys of paid plans only (the writer's second decision of the same day).
-- **What DeepL's pages say** (read 2026-12-23; undated, so look again before a release): the terms of "DeepL Pro" let a customer connect
-  "computer-assisted-translation (CAT) tools" to the paid API only (3.2.5); the free API ("API Developer", keys that end in `:fx`) may store
-  the texts for good (3.3.2) and allows no personal data (8.3.11); a key may not stand in plain text in a settings file (8.3.5); a translated
-  text that is shown must name DeepL by its logo or its name (8.3.3). The name is used: the logo is DeepL's, with no license that fits a GPL
-  program. Whether the helper is such a "CAT tool" was not
-  asked: a free key is refused either way (`usableDeepLKey`: the page, `setDeepLKey`, and `deepLKey` for one that is in the key store all the
-  same), and only the paid plans' server is ever called. A free key is known by its ending alone, which is what DeepL's page names.
-- **Sending**: `Request::online` (DeepL is on) and `Request::send` (the writer pressed the button for exactly this text). Without `send` the
-  worker finds the language and the task and returns `Outcome::held`: no key is read, nothing is sent. `Panel::startWork(true)` is called
-  by `translateOnline`, `translateBack` and a running send that moves to the other panel, by nothing else: a timer or a setting never sends.
-- **`translateOnline`** (`Work.cpp`): whole paragraphs, up to 40 and 16,000 characters in a request (DeepL takes 128 KiB); with Context the paragraphs
-  around them and the editor's text as `context`, which DeepL neither translates nor counts. `ResultCache` keeps each paragraph with the one before it.
-- **`DeepL`** (`OnlineTranslator` in `Work.h`): a `QNetworkAccessManager` of the worker's own, no redirects (the key goes to one server), another try on 429,
-  529 and 5xx after 1, 2 and 4 s or `Retry-After`; the server's own error text is never shown. `TP_TEST_DEEPL_URL` in test builds only.
-- **The key**: `ToolHost::secret/setSecret` (interface 1.7, `apiVersion() == 170`) over `crypto::KeyStore::system()`; the entries' names stand in the
-  setting `tools/secretEntries`, so that `secretplace::knownEntries` moves them when the writer changes the place. A program before 0.110 shows no DeepL.
-- **Not tried against the real DeepL** (no key here): the writer tries it with one before the release.
-- `Work.cpp` asked for its German texts under the context `tp::Work`, the file has them under `tp`: they were English up to 2.0. Suite `v0100q` compares the names.
-
 ## Hy-MT3 7B in the Translation Helper (add-on 2.1); AI Engine 1.4, libqbai version 4
 
 - **Why**: the writer's report of 2026-12-23, "Wie kann es dir so egal sein?" -> "How could it matter to you so much?". The cause is
@@ -89,6 +66,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   17's limit counts none of them ("AnonSwap"), Android 16 has no limit per app. With 3.6 GB allowed it ran at full speed, with 3.1 GB no
   sentence was done in 40 s, so `memoryProblem` still asks for all of `memoryMB`, without the 1 GB beside it (`mapped` in the catalog).
   For the Windows line: a mapped file cannot be deleted there, so **Remove** has to unload the model first.
+- `Work.cpp` asked for its German texts under the context `tp::Work`, the file has them under `tp`: they were English up to 2.0. Suite
+  `v0100q` compares the names.
+- **DeepL is not part of the program** (the writer's decision of 2026-12-24): a way with a key of DeepL's API was built for 0.110 and taken
+  out before any release, because such a key is too technical and its paid plan too expensive for authors; signing in with a DeepL account
+  was dropped the same day. The code is in the Linux line's history (21b77d03, ffde5519).
 
 ## 0.106.2 rc8: a sentence without speech is made again (item 221); every voice's loudness (item 275)
 

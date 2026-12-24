@@ -10,7 +10,6 @@ class QButtonGroup;
 class QCheckBox;
 class QGroupBox;
 class QLabel;
-class QLineEdit;
 class QPlainTextEdit;
 class QProgressBar;
 class QPushButton;
@@ -50,11 +49,6 @@ private:
     QString workOf(const QString &id) const;
     void startDownload(const QString &id);
     void fromFolder(const QString &id);
-    // 2.1: DeepL (online): the switch, the writer's key, what it means
-    QWidget *deepLGroup();
-    void refreshDeepL();
-    bool confirmDeepL();            // the question when it is switched on
-    void checkDeepLKey();
 
     TranslateTool *m_tool;
     QPointer<QWidget> m_w;
@@ -69,13 +63,6 @@ private:
     QPushButton *m_removedButton = nullptr;
     QWidget *m_engineBox = nullptr;   // 2.1: the program's AI engine, for Hy-MT3 (null: a program without it)
     QLabel *m_engineText = nullptr;
-    QLabel *m_aiNote = nullptr;
-    QGroupBox *m_deepLBox = nullptr;  // null: a program that cannot keep a key (before 0.110)
-    QCheckBox *m_deepL = nullptr;
-    QLineEdit *m_deepLKey = nullptr;
-    QPushButton *m_deepLCheck = nullptr, *m_deepLRemove = nullptr;
-    QLabel *m_deepLState = nullptr, *m_deepLRefused = nullptr;
-    bool m_deepLRemoved = false;      // Remove Key was pressed: carried out with the other settings (apply)
 };
 
 } // namespace tp
