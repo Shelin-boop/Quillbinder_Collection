@@ -1,0 +1,103 @@
+A-C01 Android's record of process 7483: there after 0 s
+          timestamp=2026-12-24 16:02:16.400 pid=7483 realUid=10150 packageUid=10150 definingUid=10150 user=0
+          process=io.github.shelin_boop.quillbinder.systemtest reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=crash state=empty trace=null
+12-24 15:53:11.934 I/am_kill (  636): [0,1481,android.ext.services,0,change android.ext.services,120336]
+12-24 15:53:12.684 I/am_kill (  636): [0,1510,com.android.devicelockcontroller,100,change com.android.devicelockcontroller,124624]
+12-24 15:53:14.116 I/am_kill (  636): [0,2180,com.android.healthconnect.controller,0,change com.android.healthconnect.controller,111056]
+12-24 15:53:14.307 I/am_kill (  636): [0,2211,com.android.nfc,0,change com.android.nfc,107088]
+12-24 16:01:42.818 I/am_crash( 2507): [2507,0,io.github.shelin_boop.quillbinder.systemtest:modelcheck,814235204,Native crash,Aborted,unknown,0,0]
+12-24 16:02:16.395 I/am_crash( 2507): [2507,0,io.github.shelin_boop.quillbinder.systemtest,816332356,Native crash,Segmentation fault,unknown,0,0]
+12-24 16:02:26.118 D/AndroidRuntime( 7692): Shutting down VM
+12-24 16:02:26.118 E/AndroidRuntime( 7692): FATAL EXCEPTION: main
+12-24 16:02:26.118 E/AndroidRuntime( 7692): Process: io.github.shelin_boop.quillbinder.systemtest, PID: 7692
+12-24 16:02:26.118 E/AndroidRuntime( 7692): android.app.RemoteServiceException$CrashedByAdbException: shell-induced crash
+12-24 16:02:26.118 I/am_crash( 2507): [7692,0,io.github.shelin_boop.quillbinder.systemtest,816332356,android.app.RemoteServiceException$CrashedByAdbException,shell-induced crash,ActivityThread.java,2377,0]
+A-C01@java outside-1: crash
+A-C01@java Android's record of process 7692: there after 0 s
+          timestamp=2026-12-24 16:02:26.120 pid=7692 realUid=10150 packageUid=10150 definingUid=10150 user=0
+          process=io.github.shelin_boop.quillbinder.systemtest reason=4 (APP CRASH(EXCEPTION)) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=0.00 rss=0.00 description=crash state=empty trace=null
+A-T02 outside-1: ime off
+A-T02 outside-1: rotate 0
+A-T02 outside-2: screen window
+A-T02 outside-3: screen window
+A-T02 outside-4: screen window
+A-T02 outside-5: screen window
+A-T02 outside-6: screen window
+A-T02 outside-7: screen window
+A-T02 outside-8: screen window
+A-T02 outside-9: screen window
+A-T02 outside-10: screen window
+A-T02 outside-11: screen window
+A-T02 outside-12: screen window
+A-T02 outside-13: screen window
+A-T02 outside-14: screen window
+A-T02 outside-15: screen window
+A-T02 outside-16: screen window
+A-T02 outside-17: screen window
+A-P07 outside-1: ime off
+A-P07 outside-1: rotate 0
+A-P07 outside-2: screen window
+A-P07 outside-3: screen window
+A-P07 outside-4: screen window
+A-P07 outside-5: screen window
+A-P07 outside-6: screen window
+A-P07 outside-7: screen window
+A-P07 outside-8: screen window
+A-P07 outside-9: screen window
+A-P07 outside-10: screen window
+A-P07 outside-11: screen window
+A-P07 outside-12: screen window
+A-P07 outside-13: screen window
+A-P07 outside-14: screen window
+A-P07 outside-15: screen window
+A-X12 outside-1: ime off
+A-X12 outside-1: rotate 0
+A-X12 outside-2: screen window
+A-X12 outside-3: screen window
+A-X12 outside-4: screen window
+A-X12 outside-5: screen window
+A-X12 outside-6: screen window
+A-X12 outside-7: screen window
+A-X12 outside-8: screen window
+A-X12 outside-9: screen window
+A-X12 outside-10: screen window
+A-X12 outside-11: screen window
+A-X12 outside-12: screen window
+A-X12 outside-13: screen window
+A-X12 outside-14: screen window
+A-X12 outside-15: screen window
+A-X12 outside-16: screen window
+A-T18 outside-1: ime off
+A-T18 outside-1: rotate 0
+A-T18 outside-2: screen window
+A-T18 outside-3: screen window
+A-T18 outside-4: screen window
+A-T18 outside-5: screen window
+A-T18 outside-6: screen window
+A-T18 outside-7: screen window
+A-T18 outside-8: screen window
+A-T18 outside-9: screen window
+A-T18 outside-10: screen window
+A-T18 outside-11: screen window
+A-T18 outside-12: screen window
+A-T18 outside-13: screen window
+A-T18 outside-14: screen window
+A-T18 outside-15: screen window
+A-T18 outside-16: screen window
+A-T18 outside-17: screen window
+A-T18 outside-18: screen window
+A-T18 outside-19: screen window
+A-P23 outside-1: ime off
+A-P23 outside-1: rotate 0
+A-P23 outside-2: screen window
+A-P23 outside-3: screen window
+A-P23 outside-4: screen window
+A-P23 outside-5: screen window
+A-P23 outside-6: screen window
+A-P23 outside-7: screen window
+A-P23 outside-8: screen window
+A-P23 outside-9: screen window
+A-P23 outside-10: screen window
+A-P23 outside-11: screen window
