@@ -1,0 +1,47 @@
+commit: 1d022c09b15546613cdc52868d90111467317396; shard 13 of 16; profile full; cases named: none
+disk: 102G free
+system image: rc=0, system-images;android-36;default;x86_64 (0 min)
+emulator: booted=1, drawing swiftshader_indirect (1 min)
+the freezer of cached apps: not shown
+device: Android 16 (API 36), screen Physical size: 1920x1200 
+the AT keyboard (/dev/input/event1, ) in German: NO, KeyCharacterMapFile: /system/usr/keychars/Generic.kcm; plan: 171 keys, 3 dead key line(s), 141 characters expected
+install: rc=0, Success
+the app's library folder: 55 files; the launcher: -rwxr-xr-x 1 system system 58888 1981-01-01 01:01 /data/app/~~vWfYhupYr24-jMWlBKyG9w==/io.github.shelin_boop.quillbinder
+the test files on the tablet: 47 of 47
+parts on the tablet: engines media-playback.qbpkg speech-transcription.qbpkg 
+the list of cases: ended, 388 cases (2 min)
+fixtures: ended, fixtures made (2 min)
+list=C-01,C-02,C-03,C-04,C-05,C-06,C-07,C-08,C-09,C-10,C-11,C-12,C-13,C-14,C-15,C-16,C-17,C-18,C-19,C-20,C-21,C-22,C-23,C-24,C-25,C-26,C-27,C-28,C-29,C-30,C-31,C-32,C-33,C-34,C-34e,C-35,C-35e,C-36,C-36e,C-37,C-37e,C-38,C-38e,C-39,C-40,C-41,C-42,C-43,S-N01,S-N02,S-N03,S-N04,S-N05,S-P01,S-P02,S-P03,S-P04,S-P05,S-P06,S-P07,S-P08,S-P09,S-B01,S-B02,S-B03,S-B04,S-B05,S-B06,S-B07,S-B08,S-B09,S-B10,S-B11,S-W01,S-W02,S-W03,S-W04,S-W05,S-W06,S-W07,S-W08,S-W09,S-W10,S-W11,S-W12,S-W13,S-W14,S-W15,S-W16,S-W17,S-W18,S-W19,S-K01,S-K02,S-K03,S-K04,S-K05,S-T01,S-T02,S-T03,S-T04,S-T05,S-T06,S-V01,S-V02,S-V03,S-V04,S-V05,S-V06,S-V07,S-V08,S-V09,S-V10,S-V11,S-I01,S-I02,S-I03,S-I04,S-I05,S-I06,S-I07,S-I08,S-I09,S-I10,S-I11,S-I12,S-I13,S-I14,S-O01,S-O02,S-O03,S-O04,S-O05,S-O06,S-C01,S-C02,S-C03,S-C04,S-C05,S-C06,S-M01,S-M02,S-M03,S-M04,S-M05,S-M06,S-L01,S-L02,S-L03,S-L04,S-L05,S-L06,S-L07,S-L08,S-R01,S-R02,S-R03,S-R04,S-R05,S-R06,S-R07,S-A01,S-A02,S-A03,S-A04,S-A05,S-A06,S-A07,S-A08,S-A09,S-H01,S-H02,S-H03,S-H04,S-H05,S-H06,S-H07,S-Z01,S-Z02,S-Z03,S-Z04,S-Z05,A-F01,A-A01,A-K01,A-H01,A-U01,A-E01,A-M01,A-R01,A-S01,A-H02,A-C01,A-I01,A-R02,A-R03,A-W01,A-W02,A-W03,A-W04,A-W05,A-W06,A-W07,A-W08,A-F02,A-T01,A-P01,A-X01,A-T02,A-P02,A-X02,A-T03,A-P03,A-X03,A-T04,A-P04,A-X04,A-T05,A-P05,A-X05,A-T06,A-P06,A-X06,A-T07,A-P07,A-X07,A-T08,A-P08,A-X08,A-T09,A-P09,A-X09,A-T10,A-P10,A-X10,A-T11,A-P11,A-X11,A-T12,A-P12,A-X12,A-T13,A-P13,A-X13,A-T14,A-P14,A-X14,A-T15,A-P15,A-X15,A-T16,A-P16,A-X16,A-T17,A-P17,A-X17,A-T18,A-P18,A-X18,A-T19,A-P19,A-X19,A-T20,A-P20,A-X20,A-T21,A-P21,A-X21,A-T22,A-P22,A-X22,A-T23,A-P23,A-X23,A-T24,A-P24,A-X24,S-Z06,S-Z07,S-Z08,S-G01,S-G02,S-G03,S-G04,S-G05,S-S01,S-S02,S-S03,S-J01,S-J02,S-J03,S-J04,S-J05,S-J06,S-J07,S-J08,S-J09,S-J10,S-J11,S-D01,S-D01e,S-D02,S-D03,S-D04,S-D05,S-D05e,S-D06,S-Y01,S-Y01e,S-Y02,S-Y02e,S-Y03,S-Y03e,S-Y04,S-F01,S-F02,S-F03,S-F04,S-F05,S-F06,S-F07,S-F08,S-F09,S-F10,S-F11,S-F12,S-F13,S-F14,S-F15,S-Q01,S-E01,S-E02,S-E03,S-E04,S-E05,U-01,U-02,U-03,U-04,U-05,U-07,U-08,U-09,U-10,U-11,U-12,U-13,U-14,U-15,U-16,U-18,U-19,U-20,U-21,U-22,U-23,U-24,U-25,U-26,U-27,U-28,U-29,U-30,U-31,U-32,U-33,U-34,U-35,X-01,X-02,X-03,X-04,X-05,X-06,X-07,X-08,X-09,X-10,X-11,X-12,X-13,X-14,X-15,X-16,X-17,X-18,U-06,U-17
+clean  C-14  Mind map data  (passed 5; 5 s)
+clean  C-30  Deleting snapshots, both formats  (passed 11; 9 s)
+clean  C-41  Loops and deep nesting in files  (passed 32; 19 s)
+clean  S-P09  Scrivener opens the project while it is open here  (passed 13; 48 s)
+clean  S-W05  Spelling in two languages  (passed 12; 15 s)
+clean  S-K02  A scientific paper  (passed 25; 50 s)
+clean  S-V07  Quick Reference panels  (passed 8; 21 s)
+clean  S-I12  Links that lead out of the program  (passed 8; 29 s)
+clean  S-M02  Import and split  (passed 6; 32 s)
+clean  S-R04  From dictation to the manuscript  (passed 10; 23 s)
+clean  S-H04  Handwriting: Insert and Pin  (passed 15; 8 s)
+clean  A-R01  Read Aloud on a tablet without the AI engine: the way to the engine, the processor offered  (passed 13; 11 s)
+clean  A-T01  Every menu and what it opens, with a finger, part 1 of 24  (passed 14; 518 s)
+clean  A-P06  Every menu and what it opens, with a pen, part 6 of 24  (passed 25; 374 s)
+clean  A-X11  Every menu and what it opens, with a mouse, part 11 of 24  (passed 12; 664 s)
+clean  A-T17  Every menu and what it opens, with a finger, part 17 of 24  (passed 14; 666 s)
+clean  A-P22  Every menu and what it opens, with a pen, part 22 of 24  (passed 25; 421 s)
+clean  S-S01  Small interface: on and off restore the window  (passed 20; 31 s)
+clean  S-D02  Files changed outside the program  (passed 8; 15 s)
+clean  S-F04  Live Sync: failover, the old host's return, the handback  (passed 37; 268 s)
+  (the start went to an empty window of the app: its task cleared, the start asked again)
+  (in front: org.chromium.webview_shell, which is ended)
+  (still no process: Android answered: Starting: Intent { cmp=io.github.shelin_boop.quillbinder.systemtest/io.github.shelin_boop.quillbinder.PenActivity } Status: ok LaunchState: COLD Activity: io.github.shelin_boop.quillbinder.systemtest/io.github.shelin_boop.quillbinder.PenActivity TotalTime: 700 WaitTime: 704 Complete )
+  (in front: mLastPausedActivity: ActivityRecord{170829183 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t6} topResumedActivity=ActivityRecord{170829183 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t6} ResumedActivity: ActivityRecord{170829183 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t6} mFocusedApp=ActivityRecord{170829183 u0 com.android.launcher3/.uioverrides.QuickstepLauncher t6} )
+clean  S-E04  Menu monkey  (passed 5; 215 s)
+clean  U-16  Names for screen readers and the keyboard focus  (passed 6; 13 s)
+clean  U-33  The turned boxes of upright toolbars  (passed 18; 15 s)
+clean  X-14  Killed during a model load  (passed 5; 11 s)
+cases of this run: 24 run, 24 clean, 0 with failed checks, 0 stopped at their time limit, 0 ended early, 0 skipped, 0 left over (63 min)
+cases failed: 
+failed=0
+ended=24
+result: done
