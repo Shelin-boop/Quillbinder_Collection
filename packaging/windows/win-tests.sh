@@ -303,7 +303,9 @@ for s in $SUITES $EXPLORE; do
     fail=$(grep -c '^FAIL' <<< "$out")
     last=$(grep -E '[0-9]+ failure\(s\)' <<< "$out" | tail -1)
     echo "$name rc=$rc pass=$pass fail=$fail time=${t}s ${last:-no end line}$([ $explore -eq 1 ] && echo ' (explore)')"
-    grep '^FAIL' <<< "$out" | head -40 | sed "s/^/  $name /"
+    # (Windows 0.110.0) with what the check says about it, the indented line after it: the full logs are in the artifact only
+    awk '/^FAIL/ { if (f != "") print f; f = $0; next } f != "" { if (/^      /) f = f " [" substr($0, 7, 300) "]"; print f; f = "" } END { if (f != "") print f }' \
+        <<< "$out" | head -40 | sed "s/^/  $name /"
     # (Windows 0.100.0, audit WINwintest-4) a suite counts as passed only with exit status 0, its end line "0 failure(s)" and
     # at least one check; ending early with status 0 is a failure too
     if [ $rc -ne 0 ] || ! grep -qE "(^|[^0-9])0 failure\\(s\\)" <<< "$last" || [ "$pass" -eq 0 ]; then

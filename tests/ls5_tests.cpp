@@ -821,7 +821,9 @@ static void testAsking(const QString &tmp)
     const QString u3 = H->svc->shareProject(m3.folder, &err);
     answers.clear();
     ended.clear();
-    check(C->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return asked.size() == 2; }, 8000), QStringLiteral("(it asks for another project)"), err);
+    const bool askedAgain = C->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return asked.size() == 2; }, 8000);
+    check(askedAgain, QStringLiteral("(it asks for another project)"),
+          QStringLiteral("shared as '%1', asked %2 time(s), answers '%3', %4").arg(u3).arg(asked.size()).arg(answers.join(QLatin1Char(' ')), err));
     H->svc->answerAccessAsk(C->deviceId(), QString(), Role::None);
     check(waitFor([&] { return !answers.isEmpty(); }, 8000) && last().endsWith(QLatin1String("|REFUSED")) && roleOf(*H, u3, *C).isEmpty() && ended.value(0).endsWith(QLatin1String("|0")),
           QStringLiteral("Refuse: the device is told, and has no access"), last());
