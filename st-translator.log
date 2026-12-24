@@ -26,8 +26,8 @@ engine libraries: from the cache (x86_64 30.0.16248370)
 -- Found OpenMP_CXX: -fopenmp=libomp (found version "5.1")
 -- Found OpenMP: TRUE (found version "5.1") found components: CXX
 -- Engine: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/addons/translation-proofreading/source/deps-android/x86_64/install/lib/libctranslate2.a
--- Configuring done (1.0s)
--- Generating done (0.1s)
+-- Configuring done (0.9s)
+-- Generating done (0.0s)
 -- Build files have been written to: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-translator-android-x86_64
 [1/20] Automatic MOC for target qb-tp-engine
 [2/20] Building CXX object CMakeFiles/qb-tp-engine.dir/qb-tp-engine_autogen/mocs_compilation.cpp.o
@@ -36,23 +36,23 @@ engine libraries: from the cache (x86_64 30.0.16248370)
 [5/20] Automatic RCC for resources/translation-proofreading.qrc
 [6/20] Building CXX object CMakeFiles/qb-tp-engine.dir/src/engine/Engine.cpp.o
 [7/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/qb-translation-proofreading_autogen/mocs_compilation.cpp.o
-[8/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/ModelStore.cpp.o
-[9/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/TranslateTool.cpp.o
-[10/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/OptionsPage.cpp.o
+[8/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/OptionsPage.cpp.o
+[9/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/ModelStore.cpp.o
+[10/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/TranslateTool.cpp.o
 [11/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/Panel.cpp.o
-[12/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/Languages.cpp.o
-[13/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/Logic.cpp.o
-[14/20] Linking CXX shared module addon/translation-proofreading/libqb-tp-engine.so
-[15/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/Jobs.cpp.o
-[16/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/LanguageEngine.cpp.o
+[12/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/Jobs.cpp.o
+[13/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/LanguageEngine.cpp.o
+[14/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/Languages.cpp.o
+[15/20] Linking CXX shared module addon/translation-proofreading/libqb-tp-engine.so
+[16/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/Logic.cpp.o
 [17/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/Dictionary.cpp.o
 [18/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/src/Work.cpp.o
 [19/20] Building CXX object CMakeFiles/qb-translation-proofreading.dir/qb-translation-proofreading_autogen/3YJK5W5UP7/qrc_translation-proofreading.cpp.o
 [20/20] Linking CXX shared module addon/plugins/libqb-translation-proofreading.so
 ok: libqb-translation-proofreading.so
 ok: libqb-tp-engine.so
-/tmp/tmp.Bs6oqrFFol/translation-proofreading-2.1-android-x86_64.qbpkg  (9.26 MB, 19 files)
+/tmp/tmp.zXAfvAIb5m/translation-proofreading-2.1-android-x86_64.qbpkg  (9.26 MB, 19 files)
   libqb-translation-proofreading.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libQt6Widgets_x86_64.so libQt6Network_x86_64.so libdl.so libQt6Gui_x86_64.so libGLESv2.so libEGL.so libQt6Core_x86_64.so liblog.so libm.so libc++_shared.so libc.so 
   libqb-tp-engine.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libQt6Core_x86_64.so libdl.so liblog.so libm.so libc++_shared.so libc.so 
   the package names the APK's runtime: android-qt6.12-r2
-package: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addon/translation-proofreading-android-x86_64.qbpkg 9258411 bytes
+package: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addon/translation-proofreading-android-x86_64.qbpkg 9258413 bytes

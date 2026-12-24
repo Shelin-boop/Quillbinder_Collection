@@ -1,21 +1,21 @@
 [0/2] Re-checking globbed directories...
 [1/21] Automatic MOC for target qb-media-impl
 [2/21] Building CXX object plugins/media/CMakeFiles/qb-media-impl.dir/qb-media-impl_autogen/mocs_compilation.cpp.o
-[3/21] Automatic MOC for target qb-media
-[4/21] Automatic MOC for target qb-speech
-[5/21] Building CXX object plugins/media/CMakeFiles/qb-media-impl.dir/impl/QtPlayer.cpp.o
-[6/21] Automatic MOC for target qb-speech-impl
-[7/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/qb-speech_autogen/mocs_compilation.cpp.o
+[3/21] Building CXX object plugins/media/CMakeFiles/qb-media-impl.dir/impl/QtPlayer.cpp.o
+[4/21] Automatic MOC for target qb-media
+[5/21] Automatic MOC for target qb-speech
+[6/21] Linking CXX shared module tool-plugins/media/libqb-media-impl.so
+[7/21] Automatic MOC for target qb-speech-impl
 [8/21] Building CXX object plugins/media/CMakeFiles/qb-media.dir/qb-media_autogen/mocs_compilation.cpp.o
-[9/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/qb-speech-impl_autogen/mocs_compilation.cpp.o
-[10/21] Linking CXX shared module tool-plugins/media/libqb-media-impl.so
-[11/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/SpeechTool.cpp.o
-[12/21] Building CXX object plugins/media/CMakeFiles/qb-media.dir/MediaEngine.cpp.o
-[13/21] Linking CXX shared module tool-plugins/libqb-media.so
+[9/21] Building CXX object plugins/media/CMakeFiles/qb-media.dir/MediaEngine.cpp.o
+[10/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/qb-speech-impl_autogen/mocs_compilation.cpp.o
+[11/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/qb-speech_autogen/mocs_compilation.cpp.o
+[12/21] Linking CXX shared module tool-plugins/libqb-media.so
+[13/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/SpeechTool.cpp.o
 [14/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech.dir/SpeechLogic.cpp.o
-[15/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/SpeechLogic.cpp.o
-[16/21] Linking CXX shared module tool-plugins/libqb-speech.so
-[17/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/impl/SpeechEngine.cpp.o
+[15/21] Linking CXX shared module tool-plugins/libqb-speech.so
+[16/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/impl/SpeechEngine.cpp.o
+[17/21] Building CXX object plugins/tools/speech-transcription/CMakeFiles/qb-speech-impl.dir/SpeechLogic.cpp.o
 [18/21] Linking CXX shared module tool-plugins/speech/libqb-speech-impl.so
 [19/21] Copying qb_system_test binary to apk folder
 [20/21] Creating APK for qb_system_test
@@ -42,16 +42,16 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :preBuild UP-TO-DATE
 > Task :preReleaseBuild UP-TO-DATE
 > Task :mergeReleaseJniLibFolders
-> Task :checkReleaseDuplicateClasses
 > Task :generateReleaseResources
+> Task :checkReleaseDuplicateClasses
 > Task :packageReleaseResources
 > Task :processReleaseNavigationResources
 > Task :mergeReleaseNativeLibs
 > Task :javaPreCompileRelease
 > Task :mapReleaseSourceSetPaths
 > Task :parseReleaseLocalResources
-> Task :compileReleaseNavigationResources
 > Task :checkReleaseAarMetadata
+> Task :compileReleaseNavigationResources
 > Task :generateReleaseRFile
 > Task :stripReleaseDebugSymbols
 > Task :compileReleaseKotlin NO-SOURCE
@@ -104,23 +104,23 @@ Recommendation: remove package="io.github.shelin_boop.quillbinder.systemtest" fr
 > Task :processReleaseManifest
 > Task :processReleaseManifestForPackage
 > Task :mergeReleaseStartupProfile
-> Task :mergeReleaseArtProfile
 > Task :processReleaseResources
+> Task :mergeReleaseArtProfile
 > Task :dexBuilderRelease
 > Task :generateReleaseAssets UP-TO-DATE
 > Task :mergeReleaseAssets
 > Task :extractReleaseVersionControlInfo
 > Task :extractProguardFiles
 > Task :mergeReleaseNativeDebugMetadata
-> Task :generateReleaseLintVitalReportModel
 > Task :compressReleaseAssets
+> Task :generateReleaseLintVitalReportModel
 > Task :processReleaseJavaRes NO-SOURCE
 > Task :optimizeReleaseResources
 > Task :collectReleaseDependencies
 > Task :sdkReleaseDependencyData
 > Task :writeReleaseAppMetadata
-> Task :desugarReleaseFileDependencies
 > Task :writeReleaseSigningConfigVersions
+> Task :desugarReleaseFileDependencies
 > Task :mergeReleaseGlobalSynthetics
 > Task :mergeReleaseJavaResource
 > Task :mergeExtDexRelease
@@ -135,7 +135,7 @@ Recommendation: remove package="io.github.shelin_boop.quillbinder.systemtest" fr
 
 [Incubating] Problems report is available at: file:///home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 30s
+BUILD SUCCESSFUL in 34s
 47 actionable tasks: 47 executed
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.1/userguide/configuration_cache_enabling.html
 Verifies
@@ -146,5 +146,5 @@ Verified using v3.1 scheme (APK Signature Scheme v3.1): false
 Verified using v4 scheme (APK Signature Scheme v4): false
 Verified for SourceStamp: false
 Number of signers: 1
-Android package built successfully in 35.961 ms.
+Android package built successfully in 39.251 ms.
   -- File: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/build-android-st-x86_64/tests/android/android-build//build/outputs/apk/release/android-build-release-signed.apk
