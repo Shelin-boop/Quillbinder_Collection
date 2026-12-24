@@ -1,11 +1,11 @@
-commit: 62613677ce86b865c93be10803481e061d83ebc7
+commit: 5131cc15635b43aa9dd36bc0f5b6dff421ac24aa
 disk: / 93G, /mnt 93G free; build folder build-android-suites-x86_64
-qbwan: rc=0, library: libqbwan.so (13924 KiB) test relay: qbwan-testrelay  version: qbwan 1.0.0 (iroh 1.6.0, rustc 1.97.0) (6 min)
-packs: hunspell from the pack hunspell-x86_64-android-98; openssl from the pack openssl-x86_64-android-a37; crypto from the pack crypto-x86_64-android-5eb2; aiengine no pack pinned for aiengine-x86_64 (reci; (6 min)
-configure: rc=0, Android: 148 suites in the app qb_suites (7 min)
-build: rc=0 (/ 89G, /mnt 89G free), error lines 0, failed files 0 (8 min)
+qbwan: rc=0, library: libqbwan.so (13924 KiB) test relay: qbwan-testrelay  version: qbwan 1.0.0 (iroh 1.6.0, rustc 1.97.0) (11 min)
+packs: hunspell from the pack hunspell-x86_64-android-98; openssl from the pack openssl-x86_64-android-a37; crypto from the pack crypto-x86_64-android-5eb2; aiengine no pack pinned for aiengine-x86_64 (reci; (11 min)
+configure: rc=0, Android: 148 suites in the app qb_suites (11 min)
+build: rc=0 (/ 89G, /mnt 89G free), error lines 0, failed files 0 (13 min)
 before the APK: 1.1G in the build folder, / 91G, /mnt 91G free
-apk: rc=0, build-android-suites-x86_64/tests/android/suites/android-build/build/outputs/apk/release/android-build-release-signed.apk (9 min)
+apk: rc=0, build-android-suites-x86_64/tests/android/suites/android-build/build/outputs/apk/release/android-build-release-signed.apk (15 min)
 add-on packages for the suites: add-on packages: format-paperback-a5 scriptwriting-pack template-memoir themes-extra speech-transcription media-playback 
 test app: 89246998 bytes, 148 suite libraries
 result: ok

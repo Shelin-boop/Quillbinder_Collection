@@ -53,8 +53,8 @@ CMake Warning at plugins/media/CMakeLists.txt:22 (message):
 -- Configuring 'quillbinder' for the following Android ABIs: x86_64 (default)
 -- No dynamic OpenSSL libraries found to bundle into quillbinder. This is expected when OpenSSL is linked statically.
 -- Found android platform plugin at: /home/runner/Qt/6.12.1/android_x86_64/plugins/platforms/libplugins_platforms_qtforandroid_x86_64.so
--- Configuring done (1.2s)
--- Generating done (0.8s)
+-- Configuring done (1.7s)
+-- Generating done (1.1s)
 CMake Warning:
   Manually-specified variables were not used by the project:
 
