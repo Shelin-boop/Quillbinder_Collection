@@ -1,32 +1,30 @@
-# Quillbinder 0.109.4 beta (Linux)
+# Quillbinder 0.110.0 beta (Linux)
 
 | | |
 |---|---|
-| Version | 0.109.4 beta |
+| Version | 0.110.0 beta |
 | Release | tested |
-| Tag | v0.109.4-beta |
-| Source commit | fcea669b984f7b121b8bb58254984d660df80c37, 2026-12-23 19:34 UTC |
-| Previous release | v0.109.3-rc10, e3c649107187726ee745d5b86da77d17c9c6c137 |
-| Commits | 13 |
+| Tag | v0.110.0-beta |
+| Source commit | 8d645c1fdd240833233fed815db4995536e5c0c1, 2026-12-24 20:46 UTC |
+| Previous release | v0.109.4-beta, fcea669b984f7b121b8bb58254984d660df80c37 |
+| Commits | 6 |
 
 ## 1 Functionality
 
 ### Added
-None.
+- **translation-helper-hy-mt3** (verified): The Translation Helper's standard model is Hy-MT3 7B by Tencent, which only translates and keeps the meaning of a sentence far more often than the two Qwen3 models (these proofread, go on working until Hy-MT3 is downloaded, with 8 GB of memory a smaller file of the same model is the standard, Hy-MT3 7B small, and below about 7 GB Qwen3 1.7B); its new box Context lets the sentences around a text, in the helper and in the editor, go along with it. The AI Engine is version 1.4 for it: llama.cpp's libllama is back, and its interface has version 4 with a function that lets a language model answer a text. The model runs on the processor only. Files: `addons/translation-proofreading/`, `addons/ai-engine/`, `engines/qbai/`, `src/tools/QbAi.h`, `src/tools/ToolApi.h`, `src/ui/ToolHost.cpp`, `tools/get-ai-engine.sh`, `tools/models/`, `.github/workflows/models-8.yml`. Suites: translator, models8, v0100k, v0100c, v0990h.
+- **translation-server** (verified): The Translation Helper can translate on a strong computer of the writer's own: the new program Quillbinder Translation Server runs Hy-MT3 there on the graphics card, always over an encrypted connection and only for devices that were allowed there: the server asks once about a new device and lets it in by its key from then on, from every private network; the device keeps all addresses of the server and tries them. The tool interface is version 1.7 for it, with three new functions at its end (the paired server, the window that connects with it, and its table of the AI engine's kind). The server listens on TCP port 50574 and is found through mDNS while it is on. Files: `translation-server/`, `src/core/translation/`, `src/core/collab/net/Discovery.cpp`, `src/core/collab/net/Mdns.cpp`, `src/tools/ToolApi.h`, `src/ui/ToolHost.cpp`, `src/ui/TranslationServerDialog.cpp`, `src/ui/SecretPlace.cpp`, `addons/translation-proofreading/source/src/`, `tools/update-feed.py`, `tools/release-notes.py`, `tools/download-page.py`, `.github/workflows/release.yml`. Suites: v1100t, translator, ls2, v061, v0990b, v0103a, v0902, v0904, v0920, v0940b, v0940d, v0100h.
 
 ### Changed
-- **version-0109-4** (verified): The version is 0.109.4 beta: the release candidates end (the writer, 2026-12-22: plain versions with beta and stable from now on, 1.0.0 stable), so the program, the release files, the download page, the README and the AppStream description say beta. Files: `CMakeLists.txt`, `README.md`, `packaging/linux/quillbinder.metainfo.xml`. Suites: v050, v060, verlines.
+- **corrected-test-runs-alone** (verified): A complete test run is asked for only when the software itself changed: a test case that was wrong is corrected and runs again alone. Nothing changes in the program. Files: `tools/release-gate.py`, `tools/ci-branch.sh`, `tests/test-only-files.txt`, `.github/workflows/linux.yml`, `.github/workflows/system-test.yml`, `.github/workflows/release.yml`. Suites: relgate.
+- **long-texts-and-combined-text** (verified): A very long text with thousands of paragraphs opens, zooms and takes a word into the dictionary about seven to twenty times faster, because its display (spelling marks, zoomed sizes, link colors) is put on in one go and the text laid out once, not once for each paragraph. A Combined Text of hundreds of documents appears about four times faster, because the documents take their places together. What is stored, marked, undone and sent by Live Sync is unchanged. Files: `src/ui/SpellChecker.cpp`, `src/ui/SpellChecker.h`, `src/ui/TextEditor.cpp`, `src/ui/TextEditor.h`, `src/ui/TextColumnView.cpp`, `src/text/PageLayout.cpp`, `src/text/PageLayout.h`. Suites: v1100a, v1000b, v021, v0950b, v0930f.
+- **version-0110-0** (verified): The version is 0.110.0 beta: a new function (the Translation Helper 2.1) raises the middle number, on all three systems. Files: `CMakeLists.txt`, `README.md`. Suites: verlines.
 
 ### Fixed
-- **dictionary-keeps-names** (verified): Words added with Add to Dictionary in one project window stay in the list when another window adds one, and every window knows them as soon as the writer goes to it; before, the windows overwrote each other's words. A name now counts with a straight and a curly apostrophe alike, with an umlaut stored in either way, and in capitals at once. A word that could not be saved is tried again until the program is closed. Files: `src/ui/SpellChecker.cpp`, `src/ui/SpellChecker.h`, `src/ui/OptionsDialog.cpp`, `translations/quillbinder_de.ts`, `translations/quillbinder_de.qm`. Suites: v1000b, v0102a, v021.
-- **enter-keeps-format** (verified): Enter on an empty line adds a line and keeps the format; before, it was ignored there and took the spacing, indent and font from the text typed after it. Enter over a selection that ends on an empty line replaces the selection; before, the text stayed and lost its formatting, its comments and its footnotes. The long text fields of objects and the notes of mind maps got the same fix, and Enter no longer changes a read-only text. Files: `src/ui/TextEditor.cpp`, `src/ui/ObjectsUi.cpp`, `src/ui/ObjectsUi.h`, `src/ui/MindMapScene.cpp`, `src/text/TextUtil.cpp`, `src/text/TextUtil.h`. Suites: v1000a.
-- **focus-bar-stays-in-use** (verified): In focus mode the bar at the bottom stays while its zoom list is open or one of its sliders is held. Before, the list reached up beyond the edge where the bar hides, so the bar and the list closed as soon as the mouse went up to an entry, and the zoom could not be chosen with the mouse. Files: `src/ui/Windows.cpp`. Suites: v021.
-- **letters-in-order-at-lock** (verified): In a document shared with Live Sync, a letter typed in the moment when the edit lock had just come but its answer had not yet reached the editor went in before the letters that waited for the lock ("aLptop" for " Laptop"). It now goes behind them, as on Android since 0.109.0. Files: `src/ui/TextEditor.cpp`. Suites: v0106b.
-- **list-click-slip** (verified): A slow click on the first line in sight of a long list, or of the list of a choice such as a font list, chooses that line even when the mouse slips by a few pixels while the button is down. Before, Qt took the smallest move for a drag and scrolled the list by itself, so the click chose a line further up. Files: `src/ui/WindowCare.cpp`. Suites: v0901.
-- **list-opens-at-chosen** (verified): The list of a choice (the fonts, for example) opens at the chosen line, also after it was closed without a choice. Before, it opened at the line that was lit last, with the chosen one out of sight. Files: `src/ui/WindowCare.cpp`. Suites: v0901.
-- **mind-map-zoom-at-edge** (verified): The mouse wheel zooms a mind map around the pointer also at the edge of the board: scrolled to the end, with the pointer near a corner of the window, zooming in moved the point under the pointer away, as the board was not as large as the view had to go. Files: `src/ui/MindMapView.cpp`. Suites: v0100e.
-- **not-underlined-kept** (verified): Underline switched off by hand inside a style that underlines (a script's Act Heading, for example) stays off after a Markdown project is saved and opened again; before, the style underlined it again. The Markdown form writes it as text-decoration:none, as Android has done since 0.109.0. Files: `src/text/TextProps.h`, `src/text/MarkdownIO.cpp`, `src/text/Styles.cpp`, `src/ui/TextEditor.cpp`. Suites: v0403.
-- **own-change-told-again** (verified): In a project joined with Live Sync, words typed while the connection was broken for a moment no longer disappear when it is back: the sharing device tells the window's last change again, and the window took its older text for the document. A change that waited to be sent when the program was closed is read into the open document when it arrives after the next start. Files: `src/core/collab/ServiceClient.cpp`, `src/core/collab/ServiceClient.h`. Suites: v0105a.
+- **connection-without-a-network** (verified): When a device has no way at all to another one (its network is off), the failed attempt of Live Sync and of the translation server's connection is noticed at once; before, the attempt never came to an end by itself, and the next one waited for it. Files: `src/core/collab/net/TlsLink.cpp`, `src/core/collab/net/TlsLink.h`. Suites: ls1, v1100t, ls5.
+- **live-sync-takeover-and-addresses** (verified): In a project shared with Live Sync, keys typed on a device after another one had taken a document over are refused at once; before, they waited, and the device could get the document back by itself while the new writer paused, so that the new writer's first keys were refused. The list of projects to join and the question to join try every known address of the other device; before, only the first was tried, so a virtual network adapter on the host could keep its projects out of the list. Files: `src/ui/MainWindowLiveSync.cpp`, `src/ui/MainWindowLiveSync.h`, `src/core/collab/Service.cpp`, `src/core/collab/Service.h`. Suites: v0105a, ls5, v0106b, ls9.
+- **translation-helper-german-messages** (verified): The Translation Helper's messages about its work and its notes on the rules (American spelling, your own replacements) are in German in a German program; they were in English before. Files: `addons/translation-proofreading/source/src/Work.cpp`, `addons/translation-proofreading/source/src/Logic.cpp`, `addons/translation-proofreading/source/translations/`. Suites: translator, v0100q.
+- **zoom-of-the-inspector** (verified): Every text, button and drop-down list of the inspector follows its zoom; before, the strip of the translation server and the colored buttons of Objects kept their size, and every drop-down list kept its height. The Translation Helper is zoomed as a whole, and where the system gives its font in pixels (Android) its fields have the size of the text around them. Files: `src/ui/Zoom.cpp`, `src/ui/ObjectsUi.cpp`, `addons/translation-proofreading/source/src/Panel.cpp`, `addons/translation-proofreading/source/src/Panel.h`. Suites: v1100z, translator, v0100k, v021, v0211, v0950a.
 
 ### Removed
 None.
@@ -34,42 +32,39 @@ None.
 ## 2 UI, behavior, file formats, interfaces, protocols
 
 ### UI
-- **dictionary-keeps-names** (verified): Words added with Add to Dictionary in one project window stay in the list when another window adds one, and every window knows them as soon as the writer goes to it; before, the windows overwrote each other's words. A name now counts with a straight and a curly apostrophe alike, with an umlaut stored in either way, and in capitals at once. A word that could not be saved is tried again until the program is closed.
-- **enter-keeps-format** (verified): Enter on an empty line adds a line and keeps the format; before, it was ignored there and took the spacing, indent and font from the text typed after it. Enter over a selection that ends on an empty line replaces the selection; before, the text stayed and lost its formatting, its comments and its footnotes. The long text fields of objects and the notes of mind maps got the same fix, and Enter no longer changes a read-only text.
-- **focus-bar-stays-in-use** (verified): In focus mode the bar at the bottom stays while its zoom list is open or one of its sliders is held. Before, the list reached up beyond the edge where the bar hides, so the bar and the list closed as soon as the mouse went up to an entry, and the zoom could not be chosen with the mouse.
-- **letters-in-order-at-lock** (verified): In a document shared with Live Sync, a letter typed in the moment when the edit lock had just come but its answer had not yet reached the editor went in before the letters that waited for the lock ("aLptop" for " Laptop"). It now goes behind them, as on Android since 0.109.0.
-- **list-click-slip** (verified): A slow click on the first line in sight of a long list, or of the list of a choice such as a font list, chooses that line even when the mouse slips by a few pixels while the button is down. Before, Qt took the smallest move for a drag and scrolled the list by itself, so the click chose a line further up.
-- **list-opens-at-chosen** (verified): The list of a choice (the fonts, for example) opens at the chosen line, also after it was closed without a choice. Before, it opened at the line that was lit last, with the chosen one out of sight.
-- **mind-map-zoom-at-edge** (verified): The mouse wheel zooms a mind map around the pointer also at the edge of the board: scrolled to the end, with the pointer near a corner of the window, zooming in moved the point under the pointer away, as the board was not as large as the view had to go.
-- **not-underlined-kept** (verified): Underline switched off by hand inside a style that underlines (a script's Act Heading, for example) stays off after a Markdown project is saved and opened again; before, the style underlined it again. The Markdown form writes it as text-decoration:none, as Android has done since 0.109.0.
-- **version-0109-4** (verified): The version is 0.109.4 beta: the release candidates end (the writer, 2026-12-22: plain versions with beta and stable from now on, 1.0.0 stable), so the program, the release files, the download page, the README and the AppStream description say beta.
+- **long-texts-and-combined-text** (verified): A very long text with thousands of paragraphs opens, zooms and takes a word into the dictionary about seven to twenty times faster, because its display (spelling marks, zoomed sizes, link colors) is put on in one go and the text laid out once, not once for each paragraph. A Combined Text of hundreds of documents appears about four times faster, because the documents take their places together. What is stored, marked, undone and sent by Live Sync is unchanged.
+- **translation-helper-german-messages** (verified): The Translation Helper's messages about its work and its notes on the rules (American spelling, your own replacements) are in German in a German program; they were in English before.
+- **translation-helper-hy-mt3** (verified): The Translation Helper's standard model is Hy-MT3 7B by Tencent, which only translates and keeps the meaning of a sentence far more often than the two Qwen3 models (these proofread, go on working until Hy-MT3 is downloaded, with 8 GB of memory a smaller file of the same model is the standard, Hy-MT3 7B small, and below about 7 GB Qwen3 1.7B); its new box Context lets the sentences around a text, in the helper and in the editor, go along with it. The AI Engine is version 1.4 for it: llama.cpp's libllama is back, and its interface has version 4 with a function that lets a language model answer a text. The model runs on the processor only.
+- **translation-server** (verified): The Translation Helper can translate on a strong computer of the writer's own: the new program Quillbinder Translation Server runs Hy-MT3 there on the graphics card, always over an encrypted connection and only for devices that were allowed there: the server asks once about a new device and lets it in by its key from then on, from every private network; the device keeps all addresses of the server and tries them. The tool interface is version 1.7 for it, with three new functions at its end (the paired server, the window that connects with it, and its table of the AI engine's kind). The server listens on TCP port 50574 and is found through mDNS while it is on.
+- **zoom-of-the-inspector** (verified): Every text, button and drop-down list of the inspector follows its zoom; before, the strip of the translation server and the colored buttons of Objects kept their size, and every drop-down list kept its height. The Translation Helper is zoomed as a whole, and where the system gives its font in pixels (Android) its fields have the size of the text around them.
 
 ### Behavior
-- **dictionary-keeps-names** (verified): Words added with Add to Dictionary in one project window stay in the list when another window adds one, and every window knows them as soon as the writer goes to it; before, the windows overwrote each other's words. A name now counts with a straight and a curly apostrophe alike, with an umlaut stored in either way, and in capitals at once. A word that could not be saved is tried again until the program is closed.
-- **enter-keeps-format** (verified): Enter on an empty line adds a line and keeps the format; before, it was ignored there and took the spacing, indent and font from the text typed after it. Enter over a selection that ends on an empty line replaces the selection; before, the text stayed and lost its formatting, its comments and its footnotes. The long text fields of objects and the notes of mind maps got the same fix, and Enter no longer changes a read-only text.
-- **letters-in-order-at-lock** (verified): In a document shared with Live Sync, a letter typed in the moment when the edit lock had just come but its answer had not yet reached the editor went in before the letters that waited for the lock ("aLptop" for " Laptop"). It now goes behind them, as on Android since 0.109.0.
-- **list-click-slip** (verified): A slow click on the first line in sight of a long list, or of the list of a choice such as a font list, chooses that line even when the mouse slips by a few pixels while the button is down. Before, Qt took the smallest move for a drag and scrolled the list by itself, so the click chose a line further up.
-- **own-change-told-again** (verified): In a project joined with Live Sync, words typed while the connection was broken for a moment no longer disappear when it is back: the sharing device tells the window's last change again, and the window took its older text for the document. A change that waited to be sent when the program was closed is read into the open document when it arrives after the next start.
+- **connection-without-a-network** (verified): When a device has no way at all to another one (its network is off), the failed attempt of Live Sync and of the translation server's connection is noticed at once; before, the attempt never came to an end by itself, and the next one waited for it.
+- **live-sync-takeover-and-addresses** (verified): In a project shared with Live Sync, keys typed on a device after another one had taken a document over are refused at once; before, they waited, and the device could get the document back by itself while the new writer paused, so that the new writer's first keys were refused. The list of projects to join and the question to join try every known address of the other device; before, only the first was tried, so a virtual network adapter on the host could keep its projects out of the list.
+- **long-texts-and-combined-text** (verified): A very long text with thousands of paragraphs opens, zooms and takes a word into the dictionary about seven to twenty times faster, because its display (spelling marks, zoomed sizes, link colors) is put on in one go and the text laid out once, not once for each paragraph. A Combined Text of hundreds of documents appears about four times faster, because the documents take their places together. What is stored, marked, undone and sent by Live Sync is unchanged.
+- **translation-helper-hy-mt3** (verified): The Translation Helper's standard model is Hy-MT3 7B by Tencent, which only translates and keeps the meaning of a sentence far more often than the two Qwen3 models (these proofread, go on working until Hy-MT3 is downloaded, with 8 GB of memory a smaller file of the same model is the standard, Hy-MT3 7B small, and below about 7 GB Qwen3 1.7B); its new box Context lets the sentences around a text, in the helper and in the editor, go along with it. The AI Engine is version 1.4 for it: llama.cpp's libllama is back, and its interface has version 4 with a function that lets a language model answer a text. The model runs on the processor only.
+- **translation-server** (verified): The Translation Helper can translate on a strong computer of the writer's own: the new program Quillbinder Translation Server runs Hy-MT3 there on the graphics card, always over an encrypted connection and only for devices that were allowed there: the server asks once about a new device and lets it in by its key from then on, from every private network; the device keeps all addresses of the server and tries them. The tool interface is version 1.7 for it, with three new functions at its end (the paired server, the window that connects with it, and its table of the AI engine's kind). The server listens on TCP port 50574 and is found through mDNS while it is on.
 
 ### File formats
-- **not-underlined-kept** (verified): Underline switched off by hand inside a style that underlines (a script's Act Heading, for example) stays off after a Markdown project is saved and opened again; before, the style underlined it again. The Markdown form writes it as text-decoration:none, as Android has done since 0.109.0.
+None.
 
 ### Interfaces
-None.
+- **translation-helper-hy-mt3** (verified): The Translation Helper's standard model is Hy-MT3 7B by Tencent, which only translates and keeps the meaning of a sentence far more often than the two Qwen3 models (these proofread, go on working until Hy-MT3 is downloaded, with 8 GB of memory a smaller file of the same model is the standard, Hy-MT3 7B small, and below about 7 GB Qwen3 1.7B); its new box Context lets the sentences around a text, in the helper and in the editor, go along with it. The AI Engine is version 1.4 for it: llama.cpp's libllama is back, and its interface has version 4 with a function that lets a language model answer a text. The model runs on the processor only.
+- **translation-server** (verified): The Translation Helper can translate on a strong computer of the writer's own: the new program Quillbinder Translation Server runs Hy-MT3 there on the graphics card, always over an encrypted connection and only for devices that were allowed there: the server asks once about a new device and lets it in by its key from then on, from every private network; the device keeps all addresses of the server and tries them. The tool interface is version 1.7 for it, with three new functions at its end (the paired server, the window that connects with it, and its table of the AI engine's kind). The server listens on TCP port 50574 and is found through mDNS while it is on.
 
 ### Protocols
-None.
+- **translation-server** (verified): The Translation Helper can translate on a strong computer of the writer's own: the new program Quillbinder Translation Server runs Hy-MT3 there on the graphics card, always over an encrypted connection and only for devices that were allowed there: the server asks once about a new device and lets it in by its key from then on, from every private network; the device keeps all addresses of the server and tries them. The tool interface is version 1.7 for it, with three new functions at its end (the paired server, the window that connects with it, and its table of the AI engine's kind). The server listens on TCP port 50574 and is found through mDNS while it is on.
 
 ## 3 Dependencies
 
-None.
+- Added: llama.cpp 12808 (tools/get-ai-engine.sh)
 
 ## 4 Test cases
 
-- Added: v1000a, v1000b
-- Changed: v0100e, v0105a, v0106b, v021, v0403, v0901
+- Added: models8, relgate, translator, v1100a, v1100t, v1100z
+- Changed: addonentry, deps, ls1, ls3, ls5, stshard, syncserver, v0100c, v0100k, v0100q, v0105a, v061, v0920, v0990b, v0990h
 - Removed: none
-- Other test files changed: `tests/CMakeLists.txt`, `tests/crashsafe/cs_component3.cpp`, `tests/crashsafe/cs_livesync.cpp`
+- Other test files changed: `tests/CMakeLists.txt`, `tests/crashsafe/cs_livesync.cpp`, `tests/crashsafe/driver.cpp`, `tests/fakeqbai/FakeQbAi.cpp`, `tests/server/relay-run.sh`, `tests/test-only-files.txt`
 
 ## 5 Test results
 
@@ -82,12 +77,12 @@ None.
 | fixes | passed | 35 checks |
 | fuzz | passed | 15 checks |
 | handover | passed | 47 checks |
-| ls1 | passed | 169 checks |
+| ls1 | passed | 171 checks |
 | ls10 | passed | 143 checks |
 | ls2 | passed | 90 checks |
 | ls3 | passed | 139 checks |
 | ls4 | passed | 271 checks |
-| ls5 | passed | 276 checks |
+| ls5 | passed | 282 checks |
 | ls6 | passed | 217 checks |
 | ls7 | passed | 200 checks |
 | ls8 | passed | 145 checks |
@@ -107,14 +102,17 @@ None.
 | mmoverview | passed | 54 checks |
 | models5 | passed | 174 checks |
 | models6 | passed | 61 checks |
+| models8 | passed | 13 checks |
 | notesplain | passed | 22 checks |
 | qb_tests | passed | 392 checks |
+| relgate | passed | 84 checks |
 | saveas | passed | 58 checks |
 | secwatch | passed | 89 checks |
 | sticky | passed | 90 checks |
 | storyarc | passed | 53 checks |
-| stshard | passed | 35 checks |
+| stshard | passed | 38 checks |
 | syncserver | passed | 44 checks |
+| translator | passed | 114 checks |
 | ui | passed | 180 checks |
 | v0100a | passed | 49 checks |
 | v0100b | passed | 37 checks |
@@ -131,7 +129,7 @@ None.
 | v0100n | passed | 37 checks |
 | v0100o | passed | 66 checks |
 | v0100p | passed | 38 checks |
-| v0100q | passed | 12 checks |
+| v0100q | passed | 13 checks |
 | v0100r | passed | 22 checks |
 | v0100s | passed | 33 checks |
 | v0100t | passed | 39 checks |
@@ -140,7 +138,7 @@ None.
 | v0102a | passed | 48 checks |
 | v0103a | passed | 57 checks |
 | v0104a | passed | 40 checks |
-| v0105a | passed | 77 checks |
+| v0105a | passed | 83 checks |
 | v0105b | passed | 29 checks |
 | v0106a | passed | 86 checks |
 | v0106b | passed | 83 checks |
@@ -213,7 +211,7 @@ None.
 | v0990e | passed | 106 checks |
 | v0990f | passed | 238 checks |
 | v0990g | passed | 61 checks |
-| v0990h | passed | 116 checks |
+| v0990h | passed | 117 checks |
 | v0990j | passed | 161 checks |
 | v0990k | passed | 82 checks |
 | v0990l | passed | 215 checks |
@@ -222,6 +220,9 @@ None.
 | v0990o | passed | 63 checks |
 | v1000a | passed | 43 checks |
 | v1000b | passed | 49 checks |
+| v1100a | passed | 39 checks |
+| v1100t | passed | 215 checks |
+| v1100z | passed | 46 checks |
 | verlines | passed | 20 checks |
 | w2 | passed | 21 checks |
 | w3 | passed | 10 checks |
@@ -233,8 +234,17 @@ None.
 
 ## 6 Coverage gaps
 
+- File without an entry: `THIRD-PARTY.md`
 - File without an entry: `docs/i18n/de/manual.md`
 - File without an entry: `docs/manual.md`
+- File without an entry: `src/core/AiEngine.cpp`
+- File without an entry: `src/core/AiEngine.h`
+- File without an entry: `src/core/collab/net/Discovery.h`
+- File without an entry: `src/core/collab/net/Mdns.h`
+- File without an entry: `src/ui/ToolHost.h`
+- File without an entry: `src/ui/TranslationServerDialog.h`
+- File without an entry: `translations/quillbinder_de.qm`
+- File without an entry: `translations/quillbinder_de.ts`
 
 ## 7 Known defects
 
@@ -242,5 +252,14 @@ None.
 
 ## 8 Changes without description
 
-- `docs/i18n/de/manual.md` (changed): e9875284 "Add to Dictionary" keeps the names of every window (Linux); 70d068b0 Enter keeps the format of the text: on an empty line and over a selection that ends on one (Linux)
-- `docs/manual.md` (changed): e9875284 "Add to Dictionary" keeps the names of every window (Linux); 70d068b0 Enter keeps the format of the text: on an empty line and over a selection that ends on one (Linux)
+- `THIRD-PARTY.md` (changed): 391edc98 v1100t: a pairing in the checks ends when the server has the device in its list
+- `docs/i18n/de/manual.md` (changed): 391edc98 v1100t: a pairing in the checks ends when the server has the device in its list
+- `docs/manual.md` (changed): 391edc98 v1100t: a pairing in the checks ends when the server has the device in its list
+- `src/core/AiEngine.cpp` (changed): 391edc98 v1100t: a pairing in the checks ends when the server has the device in its list
+- `src/core/AiEngine.h` (changed): 391edc98 v1100t: a pairing in the checks ends when the server has the device in its list
+- `src/core/collab/net/Discovery.h` (changed): 391edc98 v1100t: a pairing in the checks ends when the server has the device in its list
+- `src/core/collab/net/Mdns.h` (changed): 391edc98 v1100t: a pairing in the checks ends when the server has the device in its list
+- `src/ui/ToolHost.h` (changed): 391edc98 v1100t: a pairing in the checks ends when the server has the device in its list
+- `src/ui/TranslationServerDialog.h` (added): 391edc98 v1100t: a pairing in the checks ends when the server has the device in its list
+- `translations/quillbinder_de.qm` (changed): 391edc98 v1100t: a pairing in the checks ends when the server has the device in its list
+- `translations/quillbinder_de.ts` (changed): 391edc98 v1100t: a pairing in the checks ends when the server has the device in its list
