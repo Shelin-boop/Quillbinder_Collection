@@ -217,6 +217,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   with the small interface). From the run's own findings: a turned button grayed with its box and a box that keeps the enabled
   state the program set when it is turned and back; an unloaded document leaves no live count behind; a toolbar moved with a
   project open reads no setting anew (`AppSettings::changed` stays quiet; it fails without the fix in `profiles::computerId()`).
+  Since issue #102: the upright Status toolbar paints the status of the document clicked in the binder, of one set in its list or
+  elsewhere, and a renamed one, without the mouse over it (5 of its 7 checks fail without the fix).
   It links `translations.qrc`; with `QB_WELCOME_PICTURE=<file>` and `QB_LANGUAGE=<code>` it makes the welcome page's picture of that
   language and nothing else (`resources/welcome/README-pictures.md`).
 - The system test: U-32 (toolbars at the panes' sides, by the mouse), U-33 (the turned boxes used), U-34 (the icon bar's standard set,

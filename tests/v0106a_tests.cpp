@@ -4,6 +4,7 @@
 //     with its pane, the turned stand-ins of the wide boxes (ui/TurnedBox.h), Place This Toolbar, the places after a new load
 //   - 255: the welcome project's page on the toolbars, with its picture in every language (outline: pictures)
 //   - 256, 257: the built-in profile Shelin's has its icon bar; Save as Standard Set and Standard Set (ui/IconDialogs.h)
+//   - issue #102: the Status toolbar upright shows the status of the chosen document at once
 //   - 258: full screen without the menu bar: the Menus button, Escape, the start option, the shortcuts with the menu bar hidden
 // QB_WELCOME_PICTURE=<file.jpg> (with QB_LANGUAGE=<code>): makes the welcome project's toolbar picture of that language and does
 // nothing else (resources/welcome/README-pictures.md).
@@ -681,6 +682,119 @@ static void barsWithProject(const QString &tmp)
     w.close();
 }
 
+// ------------------------------------------------------------------ issue #102: the turned Status box follows the document
+// what a turned button painted last: its text is read from its box at every paint, so only the paint tells what the screen shows
+class LastPainted : public QObject
+{
+public:
+    explicit LastPainted(TurnedButton *b) : m_button(b) { b->installEventFilter(this); }
+    QString text;
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (o == m_button && e->type() == QEvent::Paint)
+            text = m_button->turnedText();
+        return false;
+    }
+
+private:
+    TurnedButton *m_button;
+};
+
+static void turnedStatusFollows(const QString &tmp)
+{
+    std::printf("== issue #102: the Status toolbar upright shows the status of the chosen document, without the mouse over it\n");
+    QString err;
+    QString path;
+    {
+        auto p = Project::create(tmp + QStringLiteral("/statuses"), QStringLiteral("Statuses"), &err);
+        if (p && p->statuses.size() >= 3) {
+            for (int i = 0; i < 3; ++i) {
+                BinderItem *it = p->model()->createItem(p->draft(), -1, ItemType::Text, QStringLiteral("Scene %1").arg(i + 1));
+                it->status = i < 2 ? p->statuses[i].id : -1;
+            }
+            p->save(&err);
+            path = p->displayFile();
+        }
+    }
+    MainWindow w;
+    w.resize(1300, 820);
+    w.show();
+    settle(300);
+    auto *binder = w.findChild<BinderPanel *>();
+    if (path.isEmpty() || !binder || !w.openProject(path)) {
+        check(false, QStringLiteral("(the project with three documents opens)"), err);
+        return;
+    }
+    settle(500);
+    Project *p = w.project();
+    QList<BinderItem *> docs;
+    for (BinderItem *it : p->draft()->children)
+        if (it->title.startsWith(QLatin1String("Scene ")))
+            docs << it;
+    act(w, QStringLiteral("showBarStatus"))->setChecked(true);
+    w.barDock()->putAt(QStringLiteral("statusesBar"), barplaces::EditorRight);
+    settle(400);
+    GripBar *status = bar(w, QStringLiteral("statusesBar"));
+    auto *turned = !status || status->standIns().isEmpty() ? nullptr : qobject_cast<TurnedButton *>(status->standIns().first());
+    if (docs.size() != 3 || !turned || !turned->isVisible()) {
+        check(false, QStringLiteral("(three documents, the Status toolbar upright)"), QString::number(docs.size()));
+        return;
+    }
+    LastPainted shown(turned);
+    turned->update(); // (what it shows now: the first document may be the chosen one since the project opened)
+    waitFor([&] { return !shown.text.isEmpty(); }, 1500);
+    const auto click = [&](BinderItem *it) { // a click on the document in the binder, as the writer does it
+        BinderTree *tree = binder->tree();
+        const QModelIndex at = p->model()->indexFor(it);
+        for (QModelIndex up = at.parent(); up.isValid(); up = up.parent())
+            tree->expand(up);
+        tree->scrollTo(at);
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualRect(at).center());
+    };
+    const auto shows = [&](const QString &name) {
+        const QString want = name + QStringLiteral(" ▾");
+        return waitFor([&] { return shown.text == want; }, 1500) && turned->height() >= turned->sizeHint().height();
+    };
+    const QString first = p->statuses[0].name, second = p->statuses[1].name, third = p->statuses[2].name;
+    const QString none = w.findChild<QComboBox *>(QStringLiteral("statusBarBox"))->itemText(0);
+    click(docs[0]);
+    check(shows(first), QStringLiteral("a document chosen in the binder: the toolbar shows its status"), shown.text);
+    click(docs[1]);
+    check(shows(second), QStringLiteral("another document: its status at once"), shown.text);
+    click(docs[2]);
+    check(shows(none), QStringLiteral("a document without a status: at once too"), shown.text);
+    // a status chosen in the toolbar's own list, then to another document and back
+    auto *menu = qobject_cast<QMenu *>(turned->openPopup());
+    settle(150);
+    bool chosen = false;
+    for (QAction *ac : menu ? menu->actions() : QList<QAction *>())
+        if (!chosen && ac->text() == third) {
+            chosen = true;
+            QTest::mouseClick(menu, Qt::LeftButton, {}, menu->actionGeometry(ac).center());
+        }
+    check(chosen && shows(third) && docs[2]->status == p->statuses[2].id, QStringLiteral("a status chosen in its list: shown and set"),
+          QStringLiteral("%1, status %2").arg(shown.text).arg(docs[2]->status));
+    click(docs[0]);
+    const bool there = shows(first);
+    const QString between = shown.text;
+    click(docs[2]);
+    check(there && shows(third), QStringLiteral("to another document and back: each one's own status"), between + QLatin1String(" / ") + shown.text);
+    // a status set elsewhere (the outliner, a menu), and a status with another name (Project Settings)
+    docs[2]->status = p->statuses[1].id;
+    p->notifyItemChanged(docs[2], false);
+    check(shows(second), QStringLiteral("a status set elsewhere: shown at once"), shown.text);
+    p->statuses[1].name = QStringLiteral("Read by a good friend");
+    p->notifySettingsChanged();
+    check(shows(QStringLiteral("Read by a good friend")), QStringLiteral("a status with a new, longer name: shown at once, not cut off"),
+          QStringLiteral("%1, height %2 of %3").arg(shown.text).arg(turned->height()).arg(turned->sizeHint().height()));
+    shot(&w, QStringLiteral("07-status-follows"));
+    act(w, QStringLiteral("resetToolbarPlaces"))->trigger();
+    settle(200);
+    w.close();
+}
+
 // ------------------------------------------------------------------ the picture of the welcome page (QB_WELCOME_PICTURE)
 static int makeWelcomePicture(const QString &file, const QString &tmp)
 {
@@ -779,6 +893,7 @@ int main(int argc, char **argv)
     welcomePage(tmp.path());
     iconBarSets(tmp.path());
     barsWithProject(tmp.path());
+    turnedStatusFollows(tmp.path());
     {
         MainWindow w;
         w.resize(1300, 820);
