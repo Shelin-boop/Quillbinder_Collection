@@ -1249,10 +1249,11 @@ static void testRelease()
     check(said.contains(row) && said.count(server) == 1 && said.contains(QStringLiteral("1. Download **%1**").arg(full)), QStringLiteral("the release text names it once, as a program of its own"), said.left(1500));
     said = run({src + QStringLiteral("/tools/download-page.py"), dist, tag, dir.path() + QStringLiteral("/site")});
     const QString page = read(dir.path() + QStringLiteral("/site/index.html"));
-    const qsizetype at = page.indexOf(server);
-    check(at > page.indexOf(full) && page.contains(full) && !page.contains(QLatin1String("The program alone (the small AppImage)")) && page.contains(QLatin1String("Quillbinder Translation Server")),
-          QStringLiteral("the download page has it under the other downloads, not as the small program"), said);
-    // (a release of Windows: its card has the server's setup program, and not the file with the checksums)
+    // (2026-12-25: on the page's card "Servers", below the systems)
+    const qsizetype servers = page.indexOf(QLatin1String("id=\"servers\""));
+    check(page.contains(full) && servers > page.indexOf(full) && page.indexOf(server) > servers && !page.contains(QLatin1String("The program alone (the small AppImage)")),
+          QStringLiteral("the download page has it under Servers, not as the small program"), said);
+    // (a release of Windows: the server's setup program is there too, and not the file with the checksums)
     const QString winFull = QStringLiteral("Quillbinder-%1-full-beta-windows-x64-setup.exe").arg(version), winServer = QStringLiteral("Quillbinder-Translation-Server-%1-beta-windows-x64-setup.exe").arg(version);
     QDir(dir.path()).mkpath(QStringLiteral("win"));
     for (const QString &name : {winFull, winServer, winServer + QStringLiteral(".sha256")}) {
@@ -1262,7 +1263,8 @@ static void testRelease()
     }
     said = run({src + QStringLiteral("/tools/download-page.py"), dir.path() + QStringLiteral("/win"), QStringLiteral("v%1-windows-beta").arg(version), dir.path() + QStringLiteral("/both"), QStringLiteral("--also"), dist, tag});
     const QString both = read(dir.path() + QStringLiteral("/both/index.html"));
-    check(both.contains(winServer) && both.contains(server) && both.indexOf(winServer) > both.indexOf(winFull), QStringLiteral("Windows' card has its own server file"), said);
+    const qsizetype bothServers = both.indexOf(QLatin1String("id=\"servers\""));
+    check(bothServers > both.indexOf(winFull) && both.indexOf(winServer) > bothServers && both.indexOf(server) > bothServers, QStringLiteral("Servers has the files of both systems"), said);
     check(!both.contains(winServer + QStringLiteral(".sha256")) && !both.contains(QLatin1String("The program alone (setup program)")), QStringLiteral("not its checksums, and not as the small program"), said);
 }
 
