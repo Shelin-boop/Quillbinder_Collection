@@ -1,0 +1,10 @@
+suites: syncserver v1100t v060 v0902 v0904 v0940b v0940d 
+(sound server: qbnull)
+v060 rc=0 pass=25 fail=0 time=3s 0 failure(s)
+v0902 rc=0 pass=62 fail=0 time=19s 0 failure(s)
+v0904 rc=0 pass=12 fail=0 time=0s 0 failure(s)
+v0940b rc=0 pass=87 fail=0 time=6s 0 failure(s)
+v0940d rc=0 pass=100 fail=0 time=23s 0 failure(s)
+v1100t rc=0 pass=215 fail=0 time=34s 0 failure(s)
+syncserver rc=0 pass=49 fail=0 time=1s 0 failure(s)
+all suites passed

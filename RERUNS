@@ -6,3 +6,4 @@ sha=765b952abe3e07304b12138f16791ac8cba92070 status=done kind=suites all=no fail
 sha=ab6d87789e3762e49a7bd123db98e75524e120a5 status=done kind=suites all=no failed=0 failedcases= cases=v1100z,server run=51629888689 branch=claude/project-thread-l6jt7d
 sha=391edc982cf3bebbeab1511a0a53e7e4e14b2507 status=done kind=suites all=no failed=0 failedcases= cases=v1100t,server run=51633257993 branch=claude/project-thread-l6jt7d
 sha=b2ff8c7a11c7790d0035c53c05ada8cd3119513b status=done kind=suites all=no failed=0 failedcases= cases=addonentry,deps,handover,models5,models6,models8,relgate,secwatch,stshard,syncserver,v0100h,v050,v060,v0700,v0810,v0902,v0913,v0920,v0940d,v0990h,verlines,server run=51726359932 branch=dependabot/github_actions/actions-9c017b2fca
+sha=2829e52e583a1b6a5bff752eb1e34ff38d3f992f status=done kind=suites all=no failed=0 failedcases= cases=syncserver,v060,v0902,v0904,v0940b,v0940d,v1100t,server run=51732318916 branch=claude/project-thread-1u44gf
