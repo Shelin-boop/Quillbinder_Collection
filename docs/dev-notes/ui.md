@@ -791,7 +791,9 @@ as an experimental test build).
   of the dialog (`qobject_cast` on a deleted one). Guard every widget pointer that outlives an event this way.
 - **Download page** (`tools/download-page.py`, `others()`): under each system's full version the program alone, the
   update and the audio and video add-ons (`media-all-formats.qbpkg`; Windows: names with "windows"); only files the
-  release has.
+  release has. Since 2026-12-25 the sync server and the translation server (Windows, Linux) are on one card of their own, "Servers"
+  (`servers_card()`); keep the id `sync-server` in it, released programs link to it (`LiveSyncPage::serverGuideUrl`). Windows'
+  releases take this tool from `main`; `android/main` has a copy of its own: change both.
 
 ## Memory and the usability review (0.90.1 beta, 2026-11-13)
 

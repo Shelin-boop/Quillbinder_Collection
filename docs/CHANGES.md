@@ -28,6 +28,8 @@ Manual in the program) describes every function.
   server**.
 - **Proofreading stays with Qwen3.** Hy-MT3 only translates: a text to proofread goes to the Qwen3 model you have downloaded, and
   without one the helper says which one to download. The options page says which model does what.
+- **Servers on the download page.** The sync server and the translation server for Windows and for Linux stand together under
+  **Servers**, below the three systems (since 2026-12-25; the translation server was among each system's other downloads).
 - **Large downloads are checked in the background**, so the program no longer stands still while a file of several gigabytes is
   checked.
 - The Translation Helper's list of models describes them in German when the program is in German, and says how large a download is
