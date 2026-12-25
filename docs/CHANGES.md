@@ -3,6 +3,12 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.111.0 beta
+
+- **The Status toolbar shows the right status at once, also when it stands upright.** At the side of a pane it kept the status of
+  the document chosen before until the mouse moved over it (reported by the writer on 2026-12-25, issue #102). A status set
+  elsewhere or renamed in the Project Settings shows at once too, and a longer name is no longer cut off.
+
 ## 0.110.0 beta
 
 - **A better translator: Hy-MT3 7B is the standard model of the Translation Helper.** The Qwen3 models sometimes turn the meaning

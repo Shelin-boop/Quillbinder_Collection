@@ -2,6 +2,17 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.111.0: a turned box needs its box's signals (issue #102, suite `v0106a`)
+
+- `TurnedButton` (ui/TurnedBox.*) reads its text from its box at every paint and is told to paint by `QComboBox::currentTextChanged`.
+  `MainWindow::refreshStatusBox` and `rebuildStatusBar` set the Status box under a `QSignalBlocker`: the lying box still repainted
+  itself (Qt calls `update()` there), the upright one stayed as it was until the mouse came over it. The blockers are gone; they
+  protected nothing, because the status is set on `activated` alone, which only the writer's choice sends. **Never block the signals
+  of a box marked with `turned::mark...`**, or call `GripBar::refreshStandIns()` afterwards. Style, Font and line spacing are set
+  without a blocker (`m_updatingUi`).
+- A check that compares `turnedText()` with the box always passes, because it reads the box; `v0106a` keeps what the button **painted**
+  last (`LastPainted`, an event filter on `QEvent::Paint`).
+
 ## 0.110.0: what does not follow `zoom::` by itself (the writer's report of 2026-12-24, suite `v1100z`)
 
 `zoom::attachFonts` sets the font of an area; the widgets in it inherit it. Three things do not, each found in the inspector:
