@@ -10,6 +10,10 @@ Since Android 0.94.0 (to-do item 105) the page is two pages:
     size), the other files (the audio and video package, the Windows zip files) and the official add-ons.
 (From 0.90.2 to 0.94.0 the cards listed all of it.)
 
+Since 2026-12-25 (the writer's wish) the programs for a computer of the writer's own that serves the other devices have one card,
+"Servers", below the systems: the sync server and the translation server for Windows and for Linux (before, the sync server had
+the card alone, and the translation server was among each system's other downloads).
+
     tools/download-page.py <folder with the release's files (their names are enough)> <tag> <out dir>
         [--also <folder> <tag>]...
 
@@ -59,13 +63,9 @@ def pick(files):
 
 
 def others(files):
-    """The other downloads on each system's card (item 105): the program alone, the program update, the translation server (0.110.0);
-    [(file, what it is, how to use it)], only those the release has. Android has neither."""
+    """The other downloads on each system's card (item 105): the program alone, the program update; [(file, what it is, how to
+    use it)], only those the release has. Android has neither. (The translation server is on the card "Servers".)"""
     win = lambda f: "windows" in f.lower()
-    servers = [f for f in files if is_server(f)]
-    server = lambda windows: (next((f for f in servers if win(f) == windows and f.endswith((".AppImage", ".exe"))), ""),
-                              "Quillbinder Translation Server", "for a strong computer of yours that translates for your other devices "
-                              "(the manual, section Translation Helper); not needed otherwise")
     files = [f for f in files if not is_server(f)]
     first = lambda test: next((f for f in files if test(f)), "")
     alone = "with its add-ons built in, without the extra video and audio formats and the engine packages (they can be installed later)"
@@ -73,7 +73,6 @@ def others(files):
     linux = [
         (first(lambda f: f.endswith(".AppImage") and "-full-" not in f), "The program alone (the small AppImage)", alone),
         (first(lambda f: f.endswith("-update.qbpkg") and not win(f)), "Program update", update),
-        server(False),
     ]
     has_setup = bool(first(lambda f: f.endswith("-setup.exe") and win(f) and "-full-" in f))
     # Windows: the setup program of the program alone when the release has setup programs, else its zip
@@ -82,7 +81,6 @@ def others(files):
     windows = [
         (small, "The program alone (setup program)" if has_setup else "The program alone", alone),
         (first(lambda f: f.endswith("-update.qbpkg") and win(f)), "Program update", update),
-        server(True),
     ]
     keep = lambda rows: [r for r in rows if r[0]]
     return {"linux": keep(linux), "windows": keep(windows), "android": []}
@@ -309,6 +307,14 @@ STYLE = """<style>
   .file { color: var(--muted); font-size: 14px; margin: 8px 0 0; word-break: break-all; }
   ol { margin: 12px 0 0; padding-left: 22px; }
   h3 { font-size: 16px; margin: 18px 0 6px; }
+  .server { border-top: 1px solid var(--line); margin: 18px 0 0; padding: 18px 0 0; }
+  .server h3 { font-size: 18px; margin: 0 0 8px; }
+  .server h3 span { font-size: 15px; font-weight: normal; color: var(--muted); margin-left: 6px; }
+  .server p { margin: 0 0 12px; }
+  .server .file { margin: 8px 0 0; }
+  .server .folder { margin: 14px 0 0; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 16px 24px; }
+  .downloads div { flex: 1 1 280px; }
   .others { margin: 0; padding-left: 22px; }
   .others li { margin: 4px 0; }
   .others a { color: var(--accent); font-weight: 600; }
@@ -340,26 +346,38 @@ SCRIPT = """<script>
 SERVER_FILE = re.compile(r"^quillbinder-sync-server-(\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)\.tar\.gz$")
 
 
-def sync_server(files, tag, also=()):
-    """The sync server's archive (item 165) and the release it is in: (file, tag), from the newest release that has
-    one (the highest version; a tie goes to the earlier one in the list), or ("", "") when none has."""
+def newest_file(test, files, tag, also=()):
+    """The file that passes the test and the release it is in: (file, tag), from the newest release that has one (the highest
+    version; a tie goes to the earlier one in the list; never an untested release), or ("", "") when none has."""
     best = ("", "")
-    for names, t in [(files, tag)] + list(also):
-        f = next((n for n in sorted(names) if SERVER_FILE.match(n)), "")
+    for names, t in [(files, tag)] + [(n, t) for n, t in also if "untested" not in t.lower()]:
+        f = next((n for n in sorted(names) if test(n)), "")
         if f and (not best[0] or tag_version(t) > tag_version(best[1])):
             best = (f, t)
     return best
 
 
-def server_card(home, files, tag, also=()):
-    """The sync server's card below the three systems (item 165): its button, the systems it runs on, the one line
-    that unpacks and starts it, and its README; nothing before a release carries the archive."""
-    f, t = sync_server(files, tag, also)
-    if not f:
-        return ""
+def sync_server(files, tag, also=()):
+    """The sync server's archive (item 165) and the release it is in."""
+    return newest_file(SERVER_FILE.match, files, tag, also)
+
+
+def translation_servers(files, tag, also=()):
+    """The translation server's program for each system that has one: [(system, file, tag)], in the page's order."""
+    found = []
+    for name, windows, end in (("Windows", True, ".exe"), ("Linux", False, ".AppImage")):
+        f, t = newest_file(lambda n: is_server(n) and n.endswith(end) and ("windows" in n.lower()) == windows, files, tag, also)
+        if f:
+            found.append((name, f, t))
+    return found
+
+
+def sync_server_part(home, f, t):
+    """The sync server on the card "Servers" (item 165): its button, the systems it runs on, the one line that unpacks and
+    starts it, and its README. The program's Live Sync page links to its id."""
     folder = f[:-len(".tar.gz")]
-    return ("""  <section class="system" id="sync-server">
-    <h2>Sync server <span>for a Linux server of your own: Debian 13, Ubuntu 24.04 or 26.04 (x86_64 or ARM64)</span></h2>
+    return ("""    <div class="server" id="sync-server">
+    <h3>Sync server <span>for a Linux server of your own: Debian 13, Ubuntu 24.04 or 26.04 (x86_64 or ARM64)</span></h3>
     <p>For Live Sync over the internet: it helps your devices find each other. Your text never goes through it, and it
     keeps no addresses in its log.</p>
     <a class="button" href="%(url)s">Download the sync server</a>
@@ -369,14 +387,63 @@ def server_card(home, files, tag, also=()):
     <pre><code>tar xzf %(file)s &amp;&amp; sudo ./%(folder)s/install-relay.sh</code></pre>
     <p class="folder"><a href="%(readme)s">What it does and how to set it up</a></p>
     </details>
-  </section>
+    </div>
 """ % {"url": html.escape("%s/releases/download/%s/%s" % (home, t, f)), "file": html.escape(f), "folder": html.escape(folder),
        "readme": html.escape("%s/blob/%s/packaging/server/README.md" % (home, t))})
 
 
+def translation_server_part(home, servers):
+    """The translation server on the card "Servers" (0.110.0): a button for each system, and the first steps."""
+    start = {
+        "Windows": "<b>On Windows</b>, start the downloaded file. Windows may warn because it is not signed: &ldquo;More info&rdquo;, then "
+                   "&ldquo;Run anyway&rdquo;. Leave the box for Windows Firewall ticked, so that your devices can reach the server.",
+        "Linux": "<b>On Linux</b>, make the file executable (right-click &gt; Properties &gt; Permissions &gt; <i>Is executable</i>) and "
+                 "double-click it.",
+    }
+    names = [name for name, _f, _t in servers]
+    buttons = "\n".join('    <div><a class="button" href="%s">Download for %s</a>\n    <p class="file">%s</p></div>'
+                        % (html.escape("%s/releases/download/%s/%s" % (home, t, f)), name, html.escape(f)) for name, f, t in servers)
+    steps = ["<br>".join(start[name] for name in names),
+        "The server&rsquo;s window leads you through the rest: download the translation model, open the firewall, connect your devices.",
+        "On each device, open File &gt; Options &gt; Translation Helper in Quillbinder (0.110 or later) and press "
+        "<b>Set Up...</b> under <b>Translation server</b>. Choose the server, press <b>Connect</b>, and then <b>Allow</b> on the "
+        "strong computer."]
+    # (the manual of the newest of these releases; of two alike Windows', which describes both programs)
+    manual = "%s/blob/%s/docs/manual.md#translation-helper" % (home, max((t for _n, _f, t in servers), key=tag_version))
+    return ("""    <div class="server" id="translation-server">
+    <h3>Translation server <span>for a strong computer of your own with %(systems)s (64-bit)</span></h3>
+    <p>For the Translation Helper: a computer with a good graphics card translates for your weaker computers and tablets. Always
+    encrypted, only for devices that you allowed, and only in your own network or VPN.</p>
+    <div class="downloads">
+%(buttons)s
+    </div>
+    <details><summary>How to set it up</summary>
+    <ol>%(steps)s</ol>
+    <p class="folder"><a href="%(manual)s">More in the manual</a> (section 10, &ldquo;Your own translation server&rdquo;)</p>
+    </details>
+    </div>
+""" % {"systems": " or ".join("Windows 11" if n == "Windows" else n for n in names), "buttons": buttons,
+       "steps": "".join("<li>%s</li>" % x for x in steps), "manual": html.escape(manual)})
+
+
+def servers_card(home, files, tag, also=()):
+    """The card "Servers" below the three systems (2026-12-25; the sync server alone before): the sync server and the
+    translation server, each only when a release has it; no card without either."""
+    f, t = sync_server(files, tag, also)
+    translation = translation_servers(files, tag, also)
+    parts = (sync_server_part(home, f, t) if f else "") + (translation_server_part(home, translation) if translation else "")
+    if not parts:
+        return ""
+    return ("""  <section class="system" id="servers">
+    <h2>Servers <span>for a computer of your own that helps your other devices</span></h2>
+    <p class="later">Quillbinder works without them; get one only when you want what it does.</p>
+%s  </section>
+""" % parts)
+
+
 def legal_notice(root=ROOT):
     """0.104.0 (item 236): the Legal Notice of the project's public connecting server, in English and German (the program's
-    resources/legal), folded below the sync server's card; "" when the files are missing."""
+    resources/legal), folded below the servers' card; "" when the files are missing."""
     parts = []
     for lang, summary in (("en", "Legal Notice: the connecting server quillbinder.net"), ("de", "Rechtlicher Hinweis: der Verbindungsserver quillbinder.net")):
         path = os.path.join(root, "resources", "legal", "connecting-server-notice.%s.md" % lang)
@@ -499,7 +566,7 @@ def page(files, tag, also=(), addon_bytes=0):
   <a href="%(release)s">All files of this version</a> (the symbols for crash reports, checksums) &middot;
   <a href="%(home)s/releases">Earlier versions</a> &middot; <a href="%(home)s">Source code</a> &middot;
   <a href="%(home)s/issues/new/choose">Report a problem or propose a function</a></p>
-""" % {"cards": "\n".join(cards), "share": SHARE_NOTE, "server": server_card(home, files, tag, also), "legal": legal_notice(), "release": html.escape("%s/releases/tag/%s" % (home, tag)),
+""" % {"cards": "\n".join(cards), "share": SHARE_NOTE, "server": servers_card(home, files, tag, also), "legal": legal_notice(), "release": html.escape("%s/releases/tag/%s" % (home, tag)),
        "home": html.escape(home)}) + note()
     return document("Quillbinder Download", body)
 
