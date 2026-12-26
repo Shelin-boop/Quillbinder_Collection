@@ -63,6 +63,8 @@ Manual in the program) describes every function.
   that other font for good. They show the name of the text's own font now, with "(missing)", and what is saved keeps it.
 - **Fonts and styles with letters like ä or é in their names keep them in RTF projects.** Their names were read as "?" from the file: the
   text lost its font, and a style like "Überschrift" its connection to the text, with the next save.
+- **Live Sync is tested harder.** A new test lets two to five devices write, move, delete, lose their connection, sleep, crash and
+  run out of disk space in random order, and then checks that no word is lost and that all devices hold the same project.
 
 ## 0.110.0 beta
 

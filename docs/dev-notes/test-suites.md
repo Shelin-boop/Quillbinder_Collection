@@ -42,6 +42,34 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   fonts. `sync`: two services, a window, a client: the question, Send, Do Not Send, a font that arrives while its text is open, unsound files,
   a reader, Remove, Allow Again, a copy from before. `protocol`: a peer without the capability. `crypt`: sealed fonts.
 - Not checked here: fonts other than sfnt by their real files, Windows, Android.
+## lsr (0.111.0: the random test of Live Sync)
+
+- `qb_lsr_tests` (no display; about 15 s): 36 fixed seeds of 40 steps with two to five devices, then the test itself: the same seed makes
+  the same run, three planted faults are seen (rules A, B, D), a failing run is shortened. Needs a build with Botan TLS (else SKIP).
+- **What a run is.** One process holds the devices, each with the program's real `collab::Service`, a real project opened through
+  `ServiceClient` as a window does it, and a folder of its own. A list of steps made from the seed is done on them (`kSteps`: writing,
+  notes, titles, new items, moves, trash, deleting for good, labels, mind maps, objects, snapshots, cut and joined connections, sleep,
+  end and start, a kill in the middle of a save, a wrong date, the folder put back from an old copy, a full disk). Then all are connected and
+  left alone. Every text written is a marker word (`mk0017x`), so that each one can be looked for afterward.
+- **The rules.** A: every word is where the writer can find it (else it says in which file it still is, or "nowhere"). K: a word in a
+  draft whose content the program does not show. B: all devices hold the same project. C: no conflict and no draft without a cause. D: the
+  project opens, no item is there twice or gone, no folder without an item. E: everything comes to rest within 20 (simulated) minutes. X: the
+  test itself could not go on. In the mode `today` K and C are counted and told; in the mode `new` they fail.
+- **By hand.** `--seed 17 --steps 60 --devices 3` does one run and shortens it when it fails; the printed line with `--only` repeats the short one.
+  `--seconds 600 --from 1000` does one seed after the other and prints a table of the kinds of faults with their first seeds;
+  `--shorten 0` leaves the shortening out, `--kind "A text: nowhere"` shortens to that kind. `--without "kill,disk,copy"` leaves steps out,
+  `--late 137` starts them later, `--no-announce` is a network without multicast (a container, a guest network), `--verbose` tells what
+  happens, `--keep <folder>` keeps the folders. The other switches stand at the top of `tests/lsprobe_tests.cpp`.
+- **`--known`** does the shortest run of every fault that the test found in 0.110 (the list `kKnown`) and tells which are still there. The suite
+  does not count them. About four of ten random runs of 60 steps meet one of them, so the seeds of the suite are chosen ones: each holds the
+  rules with five different beginnings. Once the faults are gone, any seed must do; then widen `kSuiteSeeds` and empty `kKnown`.
+- **The simulation** (`tests/lsprobe_sim.cpp`, Linux only): the test defines the C library's functions that Qt and the program use (`ppoll`,
+  `clock_gettime`, `getentropy`, `connect`, `write`, `renameat2` ...). The clock jumps to the next timer when nobody has anything to do, chance
+  comes from the seed, a device's connections and disk can fail alone. Which device is at work is known from its objects (`qtHookData`).
+  A run is a process of its own (a fresh one makes the same run again). Windows and Android need another way for these
+  functions, or a clock and a disk handed to the program from outside; the steps, the rules and the runner can stay.
+- **For the new reconciling**: `Device::mayType`, `Device::conflicts` and `Device::solve` are marked with TO FILL IN; then the suite's mode is
+  `new`. `Window` repeats what `LiveSyncGlue` and `CoOpWindow` do without their widgets: a change there belongs here too.
 
 ## v1100z (0.110.0: the zoom of the inspector)
 
