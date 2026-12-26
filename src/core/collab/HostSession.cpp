@@ -75,7 +75,8 @@ QJsonObject object(std::initializer_list<std::pair<QString, QJsonValue>> l)
 HostSession::HostSession(const Options &o, QObject *parent)
     : QObject(parent), m_folder(QDir::cleanPath(QDir(o.folder).absolutePath())), m_uuid(o.uuid), m_hostName(o.hostName), m_clock(o.clock),
       m_epoch(o.epoch), m_locks(o.clock, o.epoch), m_requests(o.clock), m_incoming(QDir::cleanPath(QDir(o.folder).absolutePath()) + QStringLiteral("/livesync/incoming")),
-      m_usedEpoch(o.usedEpoch), m_usedSeq(o.usedSeq), m_deviceId(o.deviceId), m_versions(m_folder, o.deviceId), m_usedSite(o.usedSite), m_solo(o.solo)
+      m_usedEpoch(o.usedEpoch), m_usedSeq(o.usedSeq), m_deviceId(o.deviceId), m_versions(m_folder, o.deviceId), m_usedSite(o.usedSite), m_solo(o.solo),
+      m_replayMost(o.replayMost)
 {
     if (m_clock)
         connect(m_clock, &Clock::ticked, this, &HostSession::tick);
@@ -1349,7 +1350,7 @@ void HostSession::onResync(Peer *p, const QJsonObject &m)
 {
     const qint64 from = qint64(m.value(QStringLiteral("fromSeq")).toDouble());
     const QString re = m.value(QStringLiteral("id")).toString();
-    if (from < 1 || from > m_seq + 1 || m_seq - from >= kKeepCommits) {
+    if (from < 1 || from > m_seq + 1 || m_seq - from >= qMin(m_replayMost, kKeepCommits)) {
         sendError(p, QStringLiteral("GAP"), re);
         return;
     }

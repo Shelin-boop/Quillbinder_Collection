@@ -75,7 +75,8 @@ struct ReconcileInput {
     // the documents that are being written in here: of two versions of such a text this device's stands
     QSet<QString> writing;
     // the documents that another device is writing in: what this device has of them waits (ReconcilePlan::waiting). When it has waited long
-    // enough, the caller names them in `yield` instead: the host's version stands, and this device's becomes a question.
+    // enough, the caller names them in `yield` instead: the host's version stands, and this device's becomes a question (also when it is
+    // being written in here, too).
     QSet<QString> held, yield;
     // earlier states of an item's fields or of a section, the newest first (what this device has written down of them)
     std::function<QList<std::pair<VersionVector, QString>>(const QString &key)> earlier;

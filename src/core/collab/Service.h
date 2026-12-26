@@ -73,6 +73,7 @@ public:
         // 0.111.0: a hosted project is backed up by itself after this many milliseconds when something was committed (HostBackup.h);
         // no function: every hour; 0: never
         std::function<qint64()> backupIntervalMs;
+        int replayMost = 0;          // (a suite) a device that missed more changes than this compares the files (0: HostSession.h, kReplayMost)
         bool wanOnly = false;        // (a suite) only the internet addresses (iroh) are dialed
         bool server = false;         // 0.111.0: this device is a Quillbinder server (nas-server/): the paired devices are told
     };

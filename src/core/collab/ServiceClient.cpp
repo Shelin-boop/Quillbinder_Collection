@@ -31,6 +31,7 @@ using net::Frame;
 ServiceClient::ServiceClient(net::Link *link, QObject *parent) : QObject(parent), m_link(link)
 {
     link->setParent(this);
+    link->setOwnProgram();
     m_again.setSingleShot(true);
     m_again.setInterval(5000);
     connect(&m_again, &QTimer::timeout, this, [this] { sendNext(); });

@@ -526,7 +526,7 @@ bool Work::putParts(Chunk &c, Conflict::Kind kind, const QString &key, const QSt
                 base = element;
                 break;
             }
-    const bool hereStands = !doc.isEmpty() && in.writing.contains(doc);
+    const bool hereStands = !doc.isEmpty() && in.writing.contains(doc) && !in.yield.contains(doc);
     QStringList names;
     QString standing, other;
     if (!mergeParts(base, here, there, &standing, hereStands ? Prefer::Mine : Prefer::Theirs, &names)
@@ -755,7 +755,7 @@ void Work::oneFile(const QString &path)
             : info.kind == PathKind::Notes                      ? Conflict::Notes
             : info.kind == PathKind::MindMap                    ? Conflict::MindMap
                                                                 : Conflict::File;
-        const bool hereStands = !doc.isEmpty() && in.writing.contains(doc);
+        const bool hereStands = !doc.isEmpty() && in.writing.contains(doc) && !in.yield.contains(doc);
         QByteArray theirs;
         if (hereStands && !readThere(path, &theirs))
             return;

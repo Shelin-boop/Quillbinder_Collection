@@ -115,6 +115,9 @@ Manual in the program) describes every function.
   All of this works now.
 - **Live Sync: a device can join on a later day, too.** The first time a shared project was opened on a new day, the host changed its
   project file without telling anyone. A device that joined then waited for a file that never came, until somebody wrote something.
+- **Live Sync: a device that missed much catches up at once.** When a device came back after hundreds of changes (a long day of writing on another one),
+  the connection was closed again and again while it was told of them; with some thousand changes it did not come to the end. An open window could be
+  cut off as well ("The connection to the Live Sync service was lost") and only be read from then on.
 - **Live Sync: large changes arrive.** A save with hundreds of documents (an import, a Trash that is emptied) could be refused as a whole or was
   never sent. It goes in parts now. A folder whose documents are deleted for good was always refused; it is deleted now. When a change is refused, only
   the part of it that the host has something newer for waits for your answer; the rest goes on. And the other devices no longer copy the whole

@@ -48,7 +48,7 @@ struct Device {
     VersionMap versions;
     VersionSite site;
     QHash<QString, QList<std::pair<VersionVector, QString>>> earlier; // what it has written down of items and sections
-    QSet<QString> writing;
+    QSet<QString> writing, yield;
 
     void remember(const QString &key, const VersionVector &v, const QString &element)
     {
@@ -250,6 +250,7 @@ static ReconcilePlan planFor(Device &here, const Device &host, bool allRead = tr
     in.device = here.id;
     in.now = g_now;
     in.writing = here.writing;
+    in.yield = here.yield;
     in.encrypted = encrypted;
     in.nameOf = [](const QString &id) { return QStringLiteral("device %1").arg(id.left(8)); };
     in.earlier = [&here](const QString &key) { return here.earlier.value(key); };
@@ -441,6 +442,20 @@ static void cases()
         check(meet(d[1], d[0], &why) && d[0].text(QStringLiteral("one")) == QLatin1String("tablet") && d[0].conflicts().size() == 1
                   && d[0].other(d[0].conflicts().first()) == QLatin1String("home"),
               "a text that is being written in stands on that device", why);
+    }
+    {
+        // written in on both devices for a long time: the host does not take this device's version then, so that one becomes the question
+        QList<Device> d = devices(2);
+        d[1].writing << QStringLiteral("one");
+        d[1].yield << QStringLiteral("one");
+        const auto titled = [](const QString &title) { return QList<Op>{makeOp(Op::ItemFields, QStringLiteral("one"), {}, {}, itemXml(QStringLiteral("one"), title))}; };
+        d[1].save(titled(QStringLiteral("One, tablet")), textOf(QStringLiteral("one"), "tablet"));
+        d[0].save(titled(QStringLiteral("One, home")), textOf(QStringLiteral("one"), "home"));
+        const bool ok = meet(d[1], d[0], &why);
+        const QList<Conflict> c = d[0].conflicts();
+        check(ok && d[0].text(QStringLiteral("one")) == QLatin1String("home") && d[0].index.contains("One, home") && c.size() == 2
+                  && std::any_of(c.begin(), c.end(), [&](const Conflict &q) { return q.kind == Conflict::Text && d[0].other(q) == QLatin1String("tablet"); }),
+              "... but not when it gives way to the device that writes there, too", QStringLiteral("%1 %2 %3").arg(why, d[0].text(QStringLiteral("one"))).arg(c.size()));
     }
     {
         QList<Device> d = devices(2);

@@ -926,6 +926,110 @@ static void testNewDay(const QString &tmp)
     check(isReady(*C, uuid) && readAll(second + "/" + index) == readAll(m.folder + "/" + index), QStringLiteral("a device that joins now gets its copy"), err);
 }
 
+// ---------------------------------------------------------------- what a device missed while it was away
+
+// (0.111.0) An evening of writing makes hundreds of small changes. A device that comes back takes them in at once, whichever of the two wrote
+// them, and the open window stays connected. More than 200 messages in a second closed the link before: with 2500 missed changes the
+// device never came to the end, and a window was only read from then on.
+static void testMissed(const QString &tmp)
+{
+    std::printf("== much missed\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available()) {
+        check(true, QStringLiteral("(this build has no Botan TLS: skipped)"));
+        return;
+    }
+    auto s = std::make_unique<Shared>();
+    s->H = makeDev(tmp, "MissH");
+    s->C = makeDev(tmp, "MissC");
+    check(pair(*s->H, *s->C), QStringLiteral("two devices pair"));
+    s->m = makeProject(tmp + "/Miss", "Miss");
+    QString err;
+    const QString uuid = s->H->svc->shareProject(s->m.folder, &err);
+    s->H->svc->setAccess(uuid, s->C->deviceId(), Role::Editor);
+    s->replica = s->C->svc->joinProject(s->H->deviceId(), uuid, "Miss", "127.0.0.1", s->H->svc->port(), &err);
+    check(isReady(*s->C, uuid), QStringLiteral("the second one has a copy"));
+    const quint16 port = s->H->svc->port(), portC = s->C->svc->port();
+    auto text = [](const QString &folder, const QString &doc) { return readAll(folder + "/content/" + doc + "/text.md"); };
+    // one change after the other, as the automatic save makes them
+    auto write = [&](Win &w, const QString &doc, const QString &what, int many) {
+        if (!w.lock(doc))
+            return false;
+        for (int i = 1; i <= many; ++i)
+            if (!w.setText(doc, what.arg(i)) || !w.client->handOver(nullptr, 10000)) // (at once: a save waits a moment for the next one)
+                return false;
+        return true;
+    };
+    QElapsedTimer t;
+    t.start();
+    for (int many : {400, 600}) { // the second one is switched off (more than HostSession.h, kReplayMost: it compares the files)
+        s->C->svc.reset();
+        Win desk;
+        check(desk.open(*s->H->svc, s->m.folder), QStringLiteral("the first one has a window"), desk.error);
+        QObject::connect(desk.client.get(), &ServiceClient::eventApplied, desk.client.get(), [] {}); // (the window listens)
+        desk.client->follow();
+        const qint64 before = s->H->svc->hostSession(uuid)->seq();
+        check(write(desk, s->m.ch1, "Number %1 of the evening.", many) && waitFor([&] { return desk.client->flush(10); }, 30000), QStringLiteral("%1 changes are made there").arg(many));
+        const qint64 made = s->H->svc->hostSession(uuid)->seq() - before;
+        std::printf("      %lld changes in %lld ms\n", (long long)made, (long long)t.restart());
+        s->C->cfg.port = portC;
+        check(s->C->start() && made >= many && s->far.open(*s->C->svc, s->replica), QStringLiteral("... and the second one comes back, with a window"), s->far.error);
+        QObject::connect(s->far.client.get(), &ServiceClient::eventApplied, s->far.client.get(), [] {});
+        s->far.client->follow();
+        const bool there = waitFor([&] { return text(s->replica, s->m.ch1).contains(QStringLiteral("Number %1 of").arg(many).toUtf8()); }, 30000) && isReady(*s->C, uuid);
+        ClientSession *c = s->C->svc->clientSession(uuid);
+        check(there && s->far.client->linkAlive(), QStringLiteral("it has all of them, and the window is still connected"), QStringLiteral("window %4, state %1, at %2 of %3").arg(c ? int(c->state()) : -1).arg(c ? c->seq() : -1).arg(s->H->svc->hostSession(uuid)->seq()).arg(s->far.client->linkAlive()));
+        std::printf("      taken in after %lld ms\n", (long long)t.restart());
+        desk.client->detach();
+        s->far.client->detach();
+        s->far = Win();
+    }
+    { // the second one is on its way, with an open window
+        const int many = 400;
+        check(s->far.open(*s->C->svc, s->replica), QStringLiteral("the second one has a window"), s->far.error);
+        QObject::connect(s->far.client.get(), &ServiceClient::eventApplied, s->far.client.get(), [] {}); // (the window listens)
+        s->far.client->follow();
+        s->H->svc.reset();
+        check(waitFor([&] { return s->C->svc->clientSession(uuid) && s->C->svc->clientSession(uuid)->isLoopback() && !s->far.client->readOnly(); }, 20000),
+              QStringLiteral("... and goes away with it"));
+        t.restart();
+        check(write(s->far, s->m.ch2, "Number %1 on the way.", many) && waitFor([&] { return s->far.client->flush(10); }, 30000), QStringLiteral("%1 changes are made on the way").arg(many));
+        std::printf("      in %lld ms\n", (long long)t.restart());
+        s->H->cfg.port = port;
+        check(s->H->start(), QStringLiteral("the first one is there again"));
+        check(waitFor([&] { return text(s->m.folder, s->m.ch2).contains(QStringLiteral("Number %1 on").arg(many).toUtf8()); }, 30000) && isReady(*s->C, uuid) && s->far.client->linkAlive(),
+              QStringLiteral("it has all of them, and the window is still connected"), QStringLiteral("window %1").arg(s->far.client->linkAlive()));
+        std::printf("      taken in after %lld ms\n", (long long)t.restart());
+    }
+    { // the window asks for hundreds of documents one after the other, without a pause, and changes all of them
+        Project *p = s->far.project.get();
+        QStringList ids, locks;
+        for (int i = 0; i < 300; ++i) {
+            ids << p->model()->createItem(p->draft(), -1, ItemType::Text, QStringLiteral("Document %1").arg(i))->id;
+            locks << "doc:" + ids.last();
+        }
+        p->save(&err);
+        check(waitFor([&] { return s->far.client->flush(10) && readAll(Project::resolveProjectFile(s->m.folder)).contains(ids.last().toUtf8()); }, 30000),
+              QStringLiteral("%1 new documents").arg(ids.size()));
+        t.restart();
+        for (const QString &r : std::as_const(locks))
+            s->far.client->lock({r});
+        auto held = [&] { return std::count_if(locks.begin(), locks.end(), [&](const QString &r) { return s->far.client->holds(r); }); };
+        const bool all = waitFor([&] { return held() == locks.size(); }, 20000);
+        ClientSession *c = s->C->svc->clientSession(uuid);
+        check(all && s->far.client->linkAlive() && c && c->state() == ClientSession::State::Ready, QStringLiteral("... are all asked for and given"),
+              QStringLiteral("%1 of them, window %2, state %3").arg(held()).arg(s->far.client->linkAlive()).arg(c ? int(c->state()) : -1));
+        std::printf("      in %lld ms\n", (long long)t.restart());
+        for (const QString &id : std::as_const(ids))
+            p->docs()->text(id)->setPlainText("The new name.");
+        p->save(&err);
+        auto texts = [&] { return std::count_if(ids.begin(), ids.end(), [&](const QString &id) { return text(s->m.folder, id).contains("The new name."); }); };
+        const bool there = waitFor([&] { return s->far.client->flush(10) && texts() == ids.size(); }, 60000);
+        check(there && s->far.client->linkAlive() && s->C->svc->drafts(uuid).isEmpty(), QStringLiteral("... and what is written into all of them reaches the first one"),
+              QStringLiteral("%1 of them, window %2").arg(texts()).arg(s->far.client->linkAlive()));
+        std::printf("      in %lld ms\n", (long long)t.restart());
+    }
+}
+
 // ---------------------------------------------------------------- much at once
 
 static void testMuchAtOnce(const QString &tmp)
@@ -1512,6 +1616,8 @@ int main(int argc, char **argv)
         testJoinAgain(tmp);
     if (want("newday"))
         testNewDay(tmp);
+    if (want("missed"))
+        testMissed(tmp);
     if (want("much"))
         testMuchAtOnce(tmp);
     if (want("played"))
