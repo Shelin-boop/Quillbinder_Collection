@@ -62,6 +62,10 @@ Manual in the program) describes every function.
   closing the connection, a device counted as connected for up to 15 minutes, and what was typed into a document could be lost. It is
   noticed after 15 seconds now (7 while a document waits for its answer), and the device goes on by itself.
 - **The bar that asks about two versions fits into a narrow window.** Its buttons go below the text when there is little room.
+- **The program no longer crashes at its start when its window was maximized and the screen is too small for it**, for example after a
+  change to a smaller screen.
+- **The upright layout gives the editor its room.** The inspector's Live Sync tab was the tallest one and kept the inspector higher than
+  needed, whichever tab was open. It scrolls now when there is little room.
 - **Live Sync: more than ten shared projects between two devices.** A device takes ten new connections a minute from one address,
   every shared project has a connection of its own, and refused attempts counted as well: with more than ten shared projects two
   devices could lock each other out, for example after a restart. Paired devices are no longer counted.
@@ -89,6 +93,8 @@ Manual in the program) describes every function.
   - A document was deleted on one device while another one was writing in it, drew in its mind map, renamed it, or put something new
     into its folder. Now it stays where it was, and a note says so. What is deleted for good now goes from the drives of the other
     devices, too.
+  - A window could stop sending what was written in it, without a word, until it was closed: an answer inside the program could carry a
+    wrong mark, and the window waited for the right one. (Such a mark is no longer read from memory that was given back already.)
   - The drive was full: a text counted as saved, and was gone when the program ended. Now it stays in the window, a note says that it is
     not saved, and saving is tried again every few seconds. Live Sync goes on by itself when there is room again; before, it stayed
     stopped, or two devices went on hosting the same project.

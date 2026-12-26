@@ -60,6 +60,7 @@ mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 export QB_CS_PROFILE=${QB_CS_PROFILE:-quick}
 export QB_SKIP_FIRST_START=1
+export MALLOC_PERTURB_=${MALLOC_PERTURB_:-85}   # (as in run-all-tests.sh: glibc writes over freed memory)
 export QB_CS_FIXTURES=${QB_CS_FIXTURES:-$OUT/fixtures}
 QB_SCRIV_SAMPLE=${QB_SCRIV_SAMPLE:-}
 BUDGET=$(( ${QB_CS_BUDGET_MIN:-100} * 60 ))

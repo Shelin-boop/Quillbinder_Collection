@@ -24,6 +24,7 @@
 #include "ui/BinderPanel.h"
 #include "ui/CompareDialog.h"
 #include "ui/EditorPane.h"
+#include "ui/Language.h"
 #include "ui/LiveSyncServiceControl.h"
 #include "ui/LiveSyncTab.h"
 #include "ui/LiveSyncUi.h"
@@ -31,6 +32,7 @@
 #include "ui/MainWindowLiveSync.h"
 #include "ui/ProjectQuestions.h"
 #include "ui/QuestionsDialog.h"
+#include "ui/Theme.h"
 
 #include <QAction>
 #include <QApplication>
@@ -40,14 +42,17 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QIcon>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLabel>
 #include <QLayout>
 #include <QMenu>
+#include <QProcess>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScopeGuard>
+#include <QStyleFactory>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -157,6 +162,8 @@ static void show(MainWindow &w, const QString &id) { w.toolShowDocument(id); }
 
 // ---------------------------------------------------------------- 1. a project that is not shared (any more)
 
+static bool inGerman = false; // (Windows 0.111.0) a program of its own in German: the bar and the window, for the pictures
+
 static void testAlone(const QString &tmp)
 {
     std::printf("== a project that is not shared any more\n");
@@ -256,6 +263,25 @@ static void testAlone(const QString &tmp)
     // the bar over the text it is about
     show(w, one);
     settle();
+    if (inGerman) {
+        const QString text = bars->barText(QStringLiteral("barQuestion"));
+        check(text.startsWith(QStringLiteral("„The Pier“ wurde auf zwei Geräten geändert.")), QStringLiteral("the bar in German"), text);
+        shot(&w, QStringLiteral("question-bar-de"));
+        w.resize(w.minimumSizeHint().width(), 820);
+        settle(300);
+        shot(&w, QStringLiteral("question-bar-narrow-de"));
+        for (QPushButton *b : bars->findChildren<QPushButton *>())
+            if (b->isVisible() && b->text() == QLatin1String("Vergleichen")) {
+                b->click();
+                break;
+            }
+        settle(300);
+        auto *window = w.findChild<QuestionsDialog *>();
+        check(window && window->isVisible(), QStringLiteral("... and its window"));
+        if (window)
+            shot(window, QStringLiteral("question-window-de"));
+        return;
+    }
     const QString bar = bars->barText(QStringLiteral("barQuestion"));
     check(bars->isVisible() && bar.startsWith(QLatin1String("\"The Pier\" was changed on two devices.")) && bar.contains(QLatin1String("In the project now: PC, ")) && bar.contains(QLatin1String("Kept until you decide: Tablet, ")),
           QStringLiteral("the bar says what was changed, whose version is in the project and whose is kept"), bar);
@@ -863,15 +889,37 @@ int main(int argc, char **argv)
     qputenv("XDG_RUNTIME_DIR", (home.path() + QLatin1String("/run")).toUtf8());
     QDir().mkpath(home.path() + QLatin1String("/run"));
     QFile::setPermissions(home.path() + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    inGerman = argc > 2 && qstrcmp(argv[2], "german") == 0;
+    if (inGerman)
+        qputenv("QB_LANGUAGE", "de");
     QApplication app(argc, argv);
+    // (Windows 0.111.0) the look of the program, for the pictures: without this they had Windows 11's own controls (main.cpp)
+    QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+    QIcon::setThemeSearchPaths(QIcon::themeSearchPaths() << QStringLiteral(":/icons"));
+    QIcon::setThemeName(QStringLiteral("qbicons"));
+    theme::apply();
+    if (inGerman)
+        language::install();
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::tempPath();
     QDir().mkpath(outDir);
     QTemporaryDir tmpDir;
     const QString tmp = tmpDir.path();
+    if (inGerman) {
+        testAlone(tmp + QStringLiteral("/german"));
+        std::fflush(stdout);
+        return failures;
+    }
     const QString only = qEnvironmentVariable("QB_V0111Q_PART");
     auto want = [&](const char *n) { return only.isEmpty() || only == QLatin1String(n); };
-    if (want("alone"))
+    if (want("alone")) {
         testAlone(tmp + QStringLiteral("/alone"));
+        std::printf("== in German\n");
+        std::fflush(stdout);
+        QProcess german;
+        german.setProcessChannelMode(QProcess::ForwardedChannels);
+        german.start(QCoreApplication::applicationFilePath(), {outDir, QStringLiteral("german")});
+        check(german.waitForFinished(120000) && german.exitStatus() == QProcess::NormalExit && german.exitCode() == 0, QStringLiteral("the bar and the window in German"), german.errorString());
+    }
     if (want("devices")) {
         if (net::DeviceIdentity::available()) {
             testReturning(tmp + QStringLiteral("/returning"));
