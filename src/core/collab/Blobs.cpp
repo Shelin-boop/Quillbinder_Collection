@@ -178,7 +178,9 @@ bool BlobHub::handleData(const net::Frame &frame)
         return true;
     }
     QFile f(m_store->partialPath(it->hash));
-    if (!f.open(QIODevice::Append) || f.write(bytes) != bytes.size()) {
+    // (0.111.0: flushed here. A full disk or a quota shows when the bytes leave Qt's buffer; before, a small piece looked written, the file
+    // was not whole at the end, and the device set the change aside as a recovery draft and did not send it again.)
+    if (!f.open(QIODevice::Append) || f.write(bytes) != bytes.size() || !f.flush()) {
         failIn(transfer, QStringLiteral("STORAGE_FAILED"));
         return true;
     }

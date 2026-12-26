@@ -31,6 +31,7 @@ class EditorPane;
 class Inspector;
 class NetStatusIcons;
 class Project;
+class ProjectFonts;
 
 namespace livesync {
 
@@ -82,6 +83,7 @@ public:
     QWidget *bars() const;
 
     void setProject(Project *project);
+    void setFonts(ProjectFonts *fonts); // 0.111.0: the fonts of the window's project (null: none)
     void setSelectedDocument(const QString &docId);
     // the text of a document for the status model's resources
     QString documentTitle(const QString &docId) const;
@@ -122,10 +124,13 @@ private:
     QAction *m_share = nullptr;
     QAction *m_join = nullptr;
     QAction *m_invite = nullptr; // (1.0, card N4)
+    QAction *m_server = nullptr; // 0.111.0: Put on the Server...
     QAction *m_backup = nullptr;
     QAction *m_transfer = nullptr;
     QAction *m_hosted = nullptr;
     QAction *m_drafts = nullptr;
+    QAction *m_fontList = nullptr; // 0.111.0
+    QPointer<ProjectFonts> m_fonts;
     QAction *m_follow = nullptr; // 0.105.0 (item 250)
     QAction *m_stop = nullptr;
     QPointer<LiveSyncTab> m_tab;     // (the window may delete them first)

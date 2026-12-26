@@ -783,6 +783,10 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
 <context>
     <name>tp::TranslateTool</name>
     <message>
+        <source>Another download of the Translation Helper is running.</source>
+        <translation>Ein anderer Download des Übersetzungshelfers läuft gerade.</translation>
+    </message>
+    <message>
         <source>&amp;Translation Helper...</source>
         <translation>&amp;Übersetzungshelfer...</translation>
     </message>

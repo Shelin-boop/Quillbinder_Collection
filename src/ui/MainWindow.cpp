@@ -13,10 +13,12 @@
 #include "core/Uninstall.h"
 #include "ui/ReadAloudController.h"
 #include "ui/LiveSyncControl.h"
+#include "ui/MainWindowLiveSync.h"
 #include "ui/ProjectCryptoUi.h"
 #include "core/crypto/Vault.h"
 #include <memory>
 #include <QScopeGuard>
+#include <QScopedValueRollback>
 #include <QSet>
 #include "ui/ManualWindow.h"
 #include "ui/BarDock.h"
@@ -56,6 +58,7 @@
 #include "import/FileImporter.h"
 #include "text/DirectFormat.h"
 #include "text/DisplayFormat.h"
+#include "text/ProjectFontFiles.h"
 #include "ui/FormatDialogs.h"
 #include "ui/FormattingChange.h"
 #include "ui/Ruler.h"
@@ -106,6 +109,7 @@
 #include "ui/TextEditor.h"
 #include "ui/ToolDialogs.h"
 #include "ui/Windows.h"
+#include "ui/FontBox.h"
 
 #include <QAction>
 #include <cstdio>
@@ -129,7 +133,6 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFontComboBox>
 #include <QSysInfo>
 #include <QInputDialog>
 #include <QGraphicsOpacityEffect>
@@ -828,6 +831,11 @@ MainWindow::MainWindow()
         box->setAttribute(Qt::WA_DeleteOnClose);
         box->setModal(false);
         box->show();
+    });
+    // 0.111.0: the backup that the host of a shared project makes by itself found its drive nearly full
+    backup::setFullDriveHandler([self = QPointer<MainWindow>(this)](const QString &text) {
+        if (self)
+            self->tellBackupDriveFull(text);
     });
     backup::setProgressHandler([self = QPointer<MainWindow>(this)](const QString &what, qint64 done, qint64 total, bool *stop) {
         static QPointer<QProgressDialog> dlg;
@@ -2974,8 +2982,7 @@ void MainWindow::updateFormatBar()
         // empty instead of showing the font, size and spacing of a text that is not there
         m_updatingUi = true;
         m_styleCombo->setCurrentIndex(-1);
-        m_fontCombo->setCurrentIndex(-1);
-        m_fontCombo->setEditText(QString());
+        m_fontCombo->clearFamily();
         if (QLineEdit *le = m_sizeSpin->findChild<QLineEdit *>())
             le->clear();
         m_lineCombo->setCurrentIndex(-1);
@@ -3009,10 +3016,9 @@ void MainWindow::updateFormatBar()
         m_stylesPanel->setCurrent(style, charStyle);
     if (m_project) {
         if (st.family.isEmpty()) {
-            m_fontCombo->setCurrentIndex(-1);
-            m_fontCombo->setEditText(QString());
+            m_fontCombo->clearFamily();
         } else {
-            m_fontCombo->setCurrentFont(QFont(st.family));
+            m_fontCombo->setFamily(st.family); // (0.111.0: the font the text names, also when this device does not have it)
         }
         if (!m_sizeSpin->hasFocus()) {
             if (st.size > 0) {
@@ -3598,6 +3604,8 @@ bool MainWindow::openProject(const QString &path)
         return false;
     }
     QString notice = p->openNotice;
+    // 0.111.0: the fonts the project brings are known before its texts are laid out (a moment at most; the rest follows)
+    m_fontsLeft = projectfonts::addAll(p->folderPath(), 150);
     if (!adoptProject(std::move(p))) {
         liveSyncEnd();
         return false;
@@ -3906,11 +3914,15 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
         QString out, err;
         QStringList notes;
         bool waits = false;
+        backup::FullDrive full;
         const bool ok = backup::backupProject(proj, AppSettings::instance().backupDir, AppSettings::instance().backupKeep, &out, &err,
-                                              backup::Where::BackupFolder, &waits, &notes);
+                                              backup::Where::BackupFolder, &waits, &notes, nullptr, &full);
         if (markedDue && (ok || waits))
             backup::clearDue(proj->displayFile());
-        if (!ok || !err.isEmpty())
+        if (full.full) { // 0.111.0: told once, not at every opening
+            if (full.tell)
+                QTimer::singleShot(0, this, [this, err] { tellBackupDriveFull(err); });
+        } else if (!ok || !err.isEmpty())
             QTimer::singleShot(0, this, [this, ok, err] { tellBackupProblem(ok, err, tr("when the project opened")); });
         else if (due)
             showStatusNote(tr("The last session was ended before its backup could be made (a shutdown or a kill "
@@ -3933,6 +3945,26 @@ void MainWindow::tellBackupProblem(bool made, const QString &why, const QString 
     showStatusNote(made ? tr("The automatic backup is incomplete.") : tr("The automatic backup failed."), 15000);
     if (!QB_TEST_ENV_SET("QB_NO_DIALOGS"))
         QMessageBox::warning(this, tr("Backup"), msg);
+}
+
+// 0.111.0: the drive of the backups is nearly full (backup::FullDrive says when to tell it: once). The text names the folder and what
+// to do. While writing goes on it is a notice beside the text that does not take the keyboard; at closing it waits for OK.
+void MainWindow::tellBackupDriveFull(const QString &text, bool modal)
+{
+    m_lastBackupProblem = text;
+    ++m_backupDriveFullTold;
+    showStatusNote(tr("The drive for the backups is nearly full."), 15000);
+    if (modal) {
+        if (!QB_TEST_ENV_SET("QB_NO_DIALOGS"))
+            QMessageBox::warning(this, tr("Backup"), text);
+        return;
+    }
+    auto *box = new QMessageBox(QMessageBox::Warning, tr("Backup"), text, QMessageBox::Ok, this);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->setObjectName(QStringLiteral("backupDriveFullNotice"));
+    placeBesideText(box);
+    showWithoutTakingKeys(box, box->button(QMessageBox::Ok));
+    QTimer::singleShot(0, box, [this, box] { placeBesideText(box); });
 }
 
 void MainWindow::tellBackupCleanup(const QStringList &notes, bool modal)
@@ -3963,6 +3995,10 @@ bool MainWindow::closeProject()
 {
     if (!m_project)
         return true;
+    // 0.110.1: a second one while this one waits (the service answers, a question is open) would take the project away under it
+    if (m_closingProject)
+        return false;
+    const QScopedValueRollback<bool> closingNow(m_closingProject, true);
     // 0.109.0 (item 380): what the panes show is kept while they let go of it (a cancelled close keeps it going)
     m_uiReady = false;
     const auto closingEnds = qScopeGuard([this] { m_uiReady = m_project != nullptr; });
@@ -3990,6 +4026,14 @@ bool MainWindow::closeProject()
     if (!boardsSaved) {
         projectSaved = false;
         err = err.isEmpty() ? boardErr : err + QLatin1Char('\n') + boardErr;
+    }
+    // 0.110.1: a shared project is saved when its Live Sync service has the changes on the disk. A key that waited for its document's
+    // lock may be typed meanwhile, and a commit of another device be taken in: that is saved, too.
+    for (int round = 0; projectSaved && m_liveSync && round < 10; ++round) {
+        projectSaved = m_liveSync->handOver(&err);
+        if (!projectSaved || !m_project->hasUnsavedChanges())
+            break;
+        projectSaved = m_project->save(&err);
     }
     if (!projectSaved) {
         // 0.64.1: Scrivener has the .scriv open: the working copy holds the changes, the .scriv gets
@@ -4039,9 +4083,14 @@ bool MainWindow::closeProject()
     if (AppSettings::instance().backupOnClose && backupFolderReady(AskFolder::Once)) {
         QString out;
         QStringList notes;
+        backup::FullDrive full;
         const bool ok = backup::backupProject(m_project.get(), AppSettings::instance().backupDir,
-                                              AppSettings::instance().backupKeep, &out, &err, backup::Where::BackupFolder, nullptr, &notes);
-        if (!ok || !err.isEmpty()) // 0.65.0 (audit F03): an incomplete backup is told too
+                                              AppSettings::instance().backupKeep, &out, &err, backup::Where::BackupFolder, nullptr, &notes,
+                                              nullptr, &full);
+        if (full.full) { // 0.111.0: told once, not at every closing
+            if (full.tell)
+                tellBackupDriveFull(err, true);
+        } else if (!ok || !err.isEmpty()) // 0.65.0 (audit F03): an incomplete backup is told too
             tellBackupProblem(ok, err, tr("when the project closed"));
         tellBackupCleanup(notes, true);
     }
@@ -4375,6 +4424,9 @@ void MainWindow::saveForTermination()
             projectSaved = false;
             err = err.isEmpty() ? boardErr : err + QLatin1Char('\n') + boardErr;
         }
+        // 0.110.1: what a shared project saves is on the disk when its Live Sync service has it (that may be ending, too)
+        if (projectSaved && m_liveSync)
+            projectSaved = m_liveSync->handOver(&err, 4000);
         if (!projectSaved) {
             // 0.65.0 (audit F07): the texts not saved go into the emergency folder, the next start says where, and
             // the program ends with status 1 (before: a line on the error output only, and status 0)
@@ -5944,9 +5996,17 @@ bool MainWindow::manualSave()
         QString out;
         bool waits = false;
         QStringList cleanupNotes;
+        backup::FullDrive full;
         const bool ok = backup::backupProject(m_project.get(), s.backupDir, s.backupKeep, &out, &err, backup::Where::BackupFolder, &waits,
-                                              &cleanupNotes);
+                                              &cleanupNotes, nullptr, &full);
         tellBackupCleanup(cleanupNotes);
+        if (full.full) { // 0.111.0: the notice comes once, the short line at every save
+            if (full.tell)
+                tellBackupDriveFull(err);
+            else
+                showStatusNote(tr("The drive for the backups is nearly full."), 15000);
+            return true;
+        }
         if (!ok && waits) // 0.90.3: made, but not in the backup folder yet: its own text says so (and where it is kept)
             showStatusNote(QString(err).replace(QLatin1String("\n\n"), QLatin1String(" ")), 20000);
         else if (!ok)

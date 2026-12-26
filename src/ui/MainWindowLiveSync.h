@@ -51,6 +51,9 @@ public:
     void begin(Project *project);
     // before the project goes: pending changes sent, locks given up, the gate removed
     void end();
+    // (0.110.1) everything saved is with the service, which keeps it on the disk; false with the reason: the project must not close
+    // without a question
+    bool handOver(QString *why, int timeoutMs = 5000) { return m_ended || (m_sharingOver ? keepAsOwn(why) : m_client->handOver(why, timeoutMs)); }
 
     // for the status of a window: the reasons a document may not be changed here
     QString whyReadOnly() const;
@@ -66,6 +69,8 @@ private:
     // how long ago another writer moved in the document, or took it over, ms; -1: neither was seen (0.110.0)
     qint64 sinceOther(const QString &docId) const;
     void releaseUnused();
+    // the sharing ended: what is not in the folder yet is written into it, and the window saves by itself from then on
+    bool keepAsOwn(QString *why);
     QString titleOf(const QString &id) const;
 
     MainWindow *m_window;
@@ -76,7 +81,9 @@ private:
     QHash<QString, qint64> m_askingSince; // 0.106.2: since when a refused lock is asked for again while the editor holds keys
     QHash<QString, qint64> m_takenAt;     // 0.110.0: when another device took a document over from this window (until its lock is back)
     bool m_ended = false;
+    bool m_sharingOver = false; // the sharing ended, and the last changes could not be written into the folder yet
     int m_lastState = -1;
+    bool m_refusedNote = false; // the note that changes are not saved is shown
     bool m_offlineNote = false; // the "Not connected" note is shown (it has no time limit)
     CoOpWindow *m_coop = nullptr;                    // 0.105.0 (item 250)
     void readLive(const QString &docId);             // a document written live is read from its commit (once the writing stopped)

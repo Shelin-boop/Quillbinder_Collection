@@ -12,6 +12,7 @@
 #include "core/collab/WanNode.h"
 
 #include <QDateTime>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
@@ -61,6 +62,9 @@ struct DraftInfo {
     QString docTitle;
     QDateTime when;
     QString reason;   // "not sent before the takeover", "made after the split" (translated)
+    // (0.110.1) a document's text can be compared, kept as a copy and taken over; snapshots can be kept as documents; anything else (a
+    // mind map, an object, an entry of the binder ...) can be taken over
+    enum What { Text, Snapshots, Other } what = Text;
 };
 
 // What a window is asked to do with the text of a recovery draft (Compare, Keep as Copy, Take Over). The window that has the draft's
@@ -70,7 +74,11 @@ struct DraftAction {
     QString uuid;
     QString docId;
     QString docTitle;
+    QString title;     // the document's title in the draft
+    DraftInfo::What what = DraftInfo::Text;
     QByteArray text;   // the draft's text file (Markdown, or RTF when `rtf`)
+    QJsonArray ops;    // (0.110.1) what the draft has of the project file
+    QList<QPair<QString, QByteArray>> files; // all its files by their place in the project
     bool rtf = false;
     bool handled = false;
 };
@@ -207,6 +215,27 @@ public:
     virtual void setPriority(const QString &uuid, const QStringList &deviceIdsInOrder) { Q_UNUSED(uuid) Q_UNUSED(deviceIdsInOrder) }
     virtual void transferHosting(const QString &uuid, const QString &deviceId) { Q_UNUSED(uuid) Q_UNUSED(deviceId) }
 
+    // ---- 0.111.0: "Put on the Server" (core/collab/PutOnServer.h; the server: nas-server/)
+    // the paired devices that are Quillbinder servers (also while Live Sync waits to be used)
+    struct ServerDevice {
+        QString deviceId, name;
+    };
+    virtual QList<ServerDevice> servers() const { return {}; }
+    // why the project in `folder` cannot be put on that server, as a sentence ("" = it can)
+    virtual QString putOnServerRefusal(const QString &folder, const QString &deviceId) const
+    {
+        Q_UNUSED(folder) Q_UNUSED(deviceId)
+        return tr("Live Sync is not running.");
+    }
+    // begins it; how far it is and how it ended come as putOnServerStep and putOnServerFinished. False with *error when it cannot begin
+    virtual bool putOnServer(const QString &folder, const QString &deviceId, QString *error)
+    {
+        *error = putOnServerRefusal(folder, deviceId);
+        return false;
+    }
+    // while a project is being put on a server: its uuid ("" = none), and the step (0 the server is called, 1 it copies, 2 it takes over)
+    virtual QString puttingOnServer(int *step = nullptr) const { Q_UNUSED(step) return QString(); }
+
     // ---- recovery drafts (uuid "" = of all projects)
     virtual QList<DraftInfo> drafts(const QString &uuid) const { Q_UNUSED(uuid) return {}; }
     virtual void compareDraft(const QString &id) { Q_UNUSED(id) }
@@ -254,6 +283,9 @@ signals:
     void accessAskEnded(const QString &deviceId, bool joined);
     // the network state of the status icons changed
     void netChanged();
+    // 0.111.0: putOnServer(): the step it is at (0, 1, 2), and its end (`text`: a sentence for the writer)
+    void putOnServerStep(int step);
+    void putOnServerFinished(bool ok, const QString &text);
 };
 
 // 1.0 (card N4): the network state from the service's JSON (Service::netJson, or a W_NET message in another process)
@@ -433,7 +465,24 @@ public:
     void joinWithCode(const QString &code) override { calls << QStringLiteral("joincode:") + code; }
     void cancelCodeJoin() override { calls << QStringLiteral("canceljoin"); }
     NetState netState(const QString &uuid) const override { return nets.value(uuid, net); }
+    QList<ServerDevice> servers() const override { return serverList; }
+    QString putOnServerRefusal(const QString &, const QString &) const override { return serverRefusal; }
+    bool putOnServer(const QString &folder, const QString &d, QString *error) override
+    {
+        calls << QStringLiteral("putonserver:%1:%2").arg(folder, d);
+        *error = serverRefusal;
+        return serverRefusal.isEmpty();
+    }
+    QString puttingOnServer(int *step = nullptr) const override
+    {
+        if (step)
+            *step = putStep;
+        return putting;
+    }
 
+    QList<ServerDevice> serverList;
+    QString serverRefusal, putting;
+    int putStep = 0;
     collab::FakeStatusModel status;
     bool on = false;
     QString unavailable;

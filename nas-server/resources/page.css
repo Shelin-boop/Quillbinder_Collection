@@ -1,0 +1,47 @@
+/* The setup page of Quillbinder Server: one column, readable on a phone, light and dark by the browser's setting. */
+:root {
+  color-scheme: light dark;
+  --back: #f4f2ee; --card: #ffffff; --ink: #22252a; --soft: #5c636d; --line: #d9d5cc;
+  --main: #1f5f8b; --main-ink: #ffffff; --good: #1d7a3e; --warn: #9a4b00; --warn-back: #fff3e2; --bad: #a32020;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --back: #1b1d20; --card: #26292d; --ink: #e9e7e3; --soft: #a9b0b9; --line: #3c4147;
+    --main: #7ab8e0; --main-ink: #10212c; --good: #74cf93; --warn: #ffbd73; --warn-back: #3b2d1a; --bad: #ff9a94;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--back); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 1rem; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .5rem 0 1rem; }
+header img { width: 2.75rem; height: 2.75rem; }
+header div { flex: 1 1 10rem; }
+h1 { font-size: 1.35rem; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: 1.1rem; margin: 0 0 .5rem; }
+h3 { font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
+p { margin: .35rem 0; }
+.soft { color: var(--soft); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+section { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; margin: 0 0 1rem; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { border-top: 1px solid var(--line); padding: .7rem 0; overflow-wrap: anywhere; }
+li:first-child { border-top: 0; padding-top: .2rem; }
+li:last-child { padding-bottom: 0; }
+form { display: inline; }
+.row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem; margin-top: .5rem; }
+button, select, input[type=password] {
+  font: inherit; min-height: 2.75rem; padding: .4rem 1rem; border-radius: .4rem; border: 1px solid var(--line); background: var(--back); color: var(--ink);
+}
+button { cursor: pointer; }
+button.main { background: var(--main); border-color: var(--main); color: var(--main-ink); font-weight: 600; }
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+input[type=password], select { width: 100%; max-width: 22rem; }
+label { display: block; font-weight: 600; margin-bottom: .3rem; }
+details { flex: 1 1 12rem; }
+summary { cursor: pointer; min-height: 2.75rem; padding: .55rem .2rem; color: var(--main); }
+.code { font-size: 2.6rem; font-weight: 700; letter-spacing: .12em; text-align: center; margin: .6rem 0; font-variant-numeric: tabular-nums; }
+.note { background: var(--warn-back); color: var(--warn); border-radius: .4rem; padding: .6rem .8rem; margin: 0 0 1rem; }
+#away { display: none; }
+.away #away { display: block; }
+footer { color: var(--soft); font-size: .9rem; padding-bottom: 2rem; }

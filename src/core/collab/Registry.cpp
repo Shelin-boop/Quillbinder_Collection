@@ -1,4 +1,5 @@
 #include "core/collab/Registry.h"
+#include "core/collab/net/RunningTime.h"
 
 #include "core/SafeSave.h"
 
@@ -9,6 +10,7 @@
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <QUuid>
+#include <filesystem>
 
 namespace qb {
 namespace collab {
@@ -34,6 +36,8 @@ QJsonObject RegistryEntry::toJson() const
         o.insert(QStringLiteral("wanHost"), wanHost);
         o.insert(QStringLiteral("wanPin"), wanPin);
     }
+    if (!addresses.isEmpty())
+        o.insert(QStringLiteral("addresses"), addresses);
     o.insert(QStringLiteral("epoch"), double(epoch));
     o.insert(QStringLiteral("stopped"), stopped);
     if (!access.isEmpty())
@@ -57,6 +61,7 @@ RegistryEntry RegistryEntry::fromJson(const QJsonObject &o)
     e.hostWan = o.value(QStringLiteral("hostWan")).toString();
     e.wanHost = o.value(QStringLiteral("wanHost")).toString();
     e.wanPin = o.value(QStringLiteral("wanPin")).toString();
+    e.addresses = o.value(QStringLiteral("addresses")).toObject();
     e.epoch = qint64(o.value(QStringLiteral("epoch")).toDouble());
     e.stopped = o.value(QStringLiteral("stopped")).toBool();
     e.access = o.value(QStringLiteral("access")).toObject();
@@ -176,6 +181,36 @@ bool Registry::upsert(const RegistryEntry &entry, QString *error)
     return true;
 }
 
+void Registry::noteCount(const QString &uuid, qint64 epoch, qint64 seq) const
+{
+    // (after every commit: in one step, and without waiting for the drive. A number that is too low after a power loss does no harm.)
+    if (!isUuid(uuid))
+        return;
+    const QString path = sideFile(QStringLiteral("count-"), uuid), next = path + QStringLiteral(".new");
+    QFile f(next);
+    const QByteArray b = QJsonDocument(QJsonObject{{QStringLiteral("epoch"), double(epoch)}, {QStringLiteral("seq"), double(seq)}}).toJson(QJsonDocument::Compact);
+    if (!f.open(QIODevice::WriteOnly) || f.write(b) != b.size() || !f.flush()) {
+        f.remove();
+        return;
+    }
+    f.close();
+    std::error_code ec;
+    std::filesystem::rename(QFileInfo(next).filesystemFilePath(), QFileInfo(path).filesystemFilePath(), ec);
+}
+
+bool Registry::lastCount(const QString &uuid, qint64 *epoch, qint64 *seq) const
+{
+    QFile f(sideFile(QStringLiteral("count-"), uuid));
+    if (!f.open(QIODevice::ReadOnly))
+        return false;
+    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+    if (!o.contains(QStringLiteral("seq")))
+        return false;
+    *epoch = qint64(o.value(QStringLiteral("epoch")).toDouble());
+    *seq = qint64(o.value(QStringLiteral("seq")).toDouble());
+    return true;
+}
+
 bool Registry::remove(const QString &uuid, QString *error)
 {
     if (!reload(error))
@@ -188,9 +223,17 @@ bool Registry::remove(const QString &uuid, QString *error)
         return true;
     if (!save(next, error))
         return false;
+    forgetState(uuid);
     m_list = next;
     emit changed();
     return true;
+}
+
+void Registry::forgetState(const QString &uuid) const
+{
+    if (isUuid(uuid))
+        for (const char *n : {"count-", "authority-"})
+            QFile::remove(sideFile(QLatin1String(n), uuid));
 }
 
 bool Registry::isCopy(const QString &folder, const QString &uuid) const
@@ -207,11 +250,25 @@ bool Registry::lockHost(const QString &uuid, QString *error)
         return true;
     auto lock = std::make_shared<QLockFile>(m_dir + QStringLiteral("/host-") + uuid + QStringLiteral(".lock"));
     lock->setStaleLockTime(0); // a crashed program's lock is detected by its process id, never by its age
-    if (!lock->tryLock(0)) {
+    bool locked = lock->tryLock(0);
+    // (0.110.1) A lock file that names no program (the device lost its power while it was written) counts as somebody's for ever. One that
+    // is still so some seconds later is nobody's.
+    qint64 pid = 0;
+    QString host, app;
+    if (!locked && lock->error() == QLockFile::LockFailedError && !lock->getLockInfo(&pid, &host, &app)) {
+        const qint64 now = net::runningMs();
+        if (now - m_emptyLocks.value(uuid, now) >= 5000 && QFile::remove(lock->fileName()))
+            locked = lock->tryLock(0);
+        else if (!m_emptyLocks.contains(uuid))
+            m_emptyLocks.insert(uuid, now);
+    }
+    if (!locked) {
         if (error)
-            *error = QStringLiteral("another program of this device already hosts this project");
+            *error = lock->error() == QLockFile::LockFailedError ? QStringLiteral("another program of this device already hosts this project")
+                                                                 : QStringLiteral("a file could not be written (is the drive full?)");
         return false;
     }
+    m_emptyLocks.remove(uuid);
     m_locks.insert(uuid, lock);
     return true;
 }

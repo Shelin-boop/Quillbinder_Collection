@@ -5,6 +5,148 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.111.0: Quillbinder Server, a device without a window (`nas-server/`)
+
+- **What it is**: `Service` of `qbcore` in a program without a window, in a Docker container on a NAS. For the other devices it is a member like
+  any, first in the order of hosts; `Service::Config::server` makes it tell so (`"server"` in the pairing and in the list of projects;
+  `PeerRecord::server`, kept in `peers.json`). Nothing in the authority, the sessions or the backups is special for it.
+- **Parts** (`nas-server/src`): `NasServer` (what a person does on a device it does by itself: takes the projects it is offered, lets every
+  paired device into the projects it hosts, leaves a project whose host gives it no access any more), `SetupPage` (the page and
+  everything that guards it), `HttpServer` (as little of HTTP/1.1 as the page needs), `PagePassword`, `KeyFile` (a `KeyStore` in one file, 0600),
+  `main` (the environment variables, the signals). On the writer's device: `PutOnServer` (qbcore, no window), `PutOnServerDialog`,
+  `LiveSyncControl::servers/putOnServer`.
+- **Put on the Server**: share the project, give the server the role Editor and the first place, call it (`fetchRemoteProjects`: the server answers
+  the question and then asks back what it was given: signal `projectListAsked`, the port in the question's `"port"`), wait until it says that
+  its copy is complete (`"complete"` in the presence, `Service::copyComplete`), `transferHosting`. A hand-over that did not come about is tried
+  again. When the window is closed or the server does not answer, nothing is undone: the project stays shared and the server takes it later.
+- **Stop** (SIGTERM, `docker stop`): the page closes, every project whose copy is complete on a connected device is handed over (6 s at most), then
+  the service stops. Without a device the server leads on at its next start. Measured: 0.1 to 0.8 s.
+- **Locks in a container**: `QLockFile` names the process and the host. Every start of a container has the same process id, so a lock left by a
+  kill -9 looks held by the new server itself; a container that was made anew has another host name, so its lock would never be given
+  back. The server therefore holds one `flock` on `<data>/server.lock` (the system gives it back) and then removes what is left in its own folder.
+- **The key** (`<data>/keys/device.key`) is a file for the server's user alone, because nobody is there to type a password after a power cut. When
+  it is gone while the device's certificate is still there, the server does not start instead of taking a new key silently.
+- **The page's guards**: only addresses of a private network; `Host` has to be an address, a name without a dot or one of a home network (DNS
+  rebinding); a password (PBKDF2; five wrong ones of one address, forty in all, then a wait); a session cookie (HttpOnly, SameSite=Strict); a
+  token in every form, and `Origin` equal to `Host`. `Referrer-Policy` has to be `same-origin`: with `no-referrer` browsers send `Origin: null` for
+  the page's own forms. The digits are answered with the digits that were shown, so a late click never answers for another device.
+- **Not possible**: an encrypted project (the host reads the files; the list of projects marks it with `"enc"`, and the page names it).
+- **The image** (`nas-server/packaging/build-image.sh <release build> <folder>`): Ubuntu 24.04, its packages, the server with its parts of Qt. The
+  start script takes the user from PUID and PGID or, when they are empty, from the owner of the data folder; it changes owners only in empty
+  folders and in the server's own. `QUILLBINDER_CONTAINER=1`: without the two folders mounted the server does not start, because everything
+  would be gone with the next update of the container.
+- **Leaving**: a host that took the server's access away answers NO_ACCESS. After 10 s of that the server leaves the project (`stopSharing`; the copy
+  stays). It must not wait longer: without a word from a host for 30 s (`kFailoverMs`) the server, first in its old list, begins an election.
+- **The limit on new connections** (`TlsServer::take`; check: `v0111n`, the part `many`): ten a minute from one address, and refused ones counted.
+  Every project has a link of its own, so with 14 projects not one came in, for good. Now an attempt that this limit refuses does not
+  count, nor one of a link that got Ready as Paired or Member. A server holds up to 512 links, 16 of them not ready (`setLimits`).
+- **Two more faults of the core found with it** (checks in `v0111n`, the part `full`): `BlobHub::handleData` did not see that a small piece was not
+  written (it lay in the file's buffer), so a full disk came out only at the end as "not whole"; and `ClientSession` counted the host's
+  BLOB_MISSING, which follows from that, as a fault of the content and gave the change up after three tries (a recovery draft).
+## 0.111.0: the fonts of a project travel with it
+
+- **The files.** `fonts/<first 32 hex digits of the content's SHA-256>.<ttf|otf|ttc|otc>`, class `PathKind::Font`, resource `font:<hash>`,
+  written by editors, replicated, in every backup, sealed in an encrypted project. The name is the content: two devices that add the
+  same font write the same file, and the host skips a put of a file it has. `settings/fonts.json` (`{"v":1,"removed":[names]}`, class
+  Settings) holds the fonts a writer took out, so that no device adds them again.
+- **Untrusted input.** A font from another device is parsed by `core/FontFile` first (own reader, every offset checked: header, table directory,
+  no table outside the file, `head`/`maxp`/`name`/`OS/2`, at most 64 MiB and 64 faces), on the host at the commit (`BAD_OP`) and again on
+  every device before Qt sees it; name and content must agree. Qt (FreeType) opens it only in a program with a window, from the bytes that
+  were checked, never from the file (`text/ProjectFontFiles`). A host without a window stores fonts and never opens them.
+- **Older devices.** Capability `fonts` in HELLO and WELCOME. A peer without it stops at a path it does not know, so the host leaves fonts out of
+  its manifest, its events, and its resync; a window whose host lacks it sends none (`ServiceClient::takesFonts`). JOINED says
+  whether the project has fonts: a copy kept by an older program does one full comparison then (`m_hasFonts` in the replica's
+  state). Fonts are no part of the hash the election compares. A 0.110 device that becomes host drops them; the devices that have the
+  fonts add them again later.
+- **Which fonts** (`core/FontUse`, no window needed): the names in the texts, notes, styles, comments, objects, mind maps, and the project's
+  settings, read in a thread of the lowest priority 2.5 s after opening, 3 s after an own save, 20 s after another device's; only files
+  that changed are read again. An encrypted project is read in the window's thread, 6 ms at a time and only while nobody types: its key
+  may have to be asked for. `ui/ProjectFonts` compares that with the fonts here and in the folder, asks (`barFonts`; the answer
+  is `livesync/fonts/<uuid>` in the device's settings), and hands the files over one by one, in a pause of the typing.
+- **`safesave::writeFile` outside a save waits for the next save:** the follower's capture is handed on at the end of a batch. A part that writes
+  one file by itself calls `follower()->capture().flush()` (`ProjectFonts::handOver`).
+- **Never sent:** OS/2 `fsType` bit 1 (one such face is enough to keep the family back), fonts without an sfnt file, files over
+  64 MiB. A family that is in the project in another version is not added beside it.
+- **For Windows and Android:** `fontfaces::filesOf` finds the files of a family through Qt's FreeType list. Where Qt uses another font list it
+  returns nothing: received fonts work, but none is sent until the system's own way is built in (DirectWrite; `/system/fonts` needs no
+  sending). `separate()` does nothing there either. The rest is plain Qt.
+## 0.110.1: the faults that the random test found (2026-12-26)
+
+The suite `lsr` (`test-suites.md`) found 19 faults in 0.110.0 and about 30 more while they were repaired. In the code the changes are
+marked `(0.110.1)`; each fault has its short run in `kKnown` (`tests/lsprobe_tests.cpp`), and the parts have their checks in `v1101l`. By what
+they are about:
+
+**Which state a change was made from.** The rule of all of it: a window or a replica says for every resource which revision it had seen,
+and the host refuses (BASE_MISMATCH) what was made from an older one. A refused change becomes a recovery draft; nothing is merged.
+- `Service`: EVENT and REPLACED to a window carry a number, SUBMIT carries the last one the window had taken in (`seen`). `Window::unseen` holds
+  what the window has not seen, `unread` the service's own requests that were on their way when the window opened the project. What a window
+  changes there gets the base -1 (`proto::kNotRead`: "not made from anything the host has"). It stands in the outbox only; the message to the
+  host has `kNoSuchRevision` instead, because a host of 0.110.0 refuses a whole request with a negative base.
+- What a window was told before it read the project (`Project::open` calls `Follower::setIndexRead`) is in what it read: `ServiceClient::projectRead`.
+- `TakeIn` (new, was in `LiveSyncGlue::onEvent`): the window's own unsaved changes are handed over first, as changes of the state before; then the
+  operations go into the project in memory, and what both changed in the index is put together by parts (`IndexDiff`: `IndexParts`,
+  `mergeParts`). `Follower::setIndexRead` holds the index the window's changes are compared with.
+- A document whose text is still arriving takes no keys; a lock is asked for only when no own change of the document is on its way
+  (`ClientSession::m_waitingLocks`).
+- `Outbox::split` keeps what is left of a refused request at its place in the order.
+
+**Deleting.** `ChangeUnits::withoutRemovals`: a refused deletion is taken back as a whole (the item, what is in it, its files), the window is told
+(`notRemoved`), and `takeBack()` puts the items back at their places. A deletion carries the revisions of the item's text, notes, mind map and
+snapshots. Files of items moved out of a folder that is deleted in the same request stay. `PathClass::classifyTree` lets a replica remove a
+document's picture folder.
+
+**Nothing counts as saved before the service has it on the drive.** `ServiceClient::handOver()` waits for it when a project closes; `refused` and
+`takenAgain` tell the window; `Gate::hasUnsent` / `writeUnsent` bring it into the emergency copy. `Authority`, `Registry` and the replica try a file that
+could not be written again every 10 s (`writeFailed`, `adoptLater`, `lockHost`). A lock file without a content (power loss) goes after 5 s.
+
+**A host that ends in the middle of a commit.** `HostBackup::markPending` and `Service::completeLedger` complete the ledger from the files;
+`CommitLedger` holds a commit once. A snapshot that the host made for another device (`"job"` in the log record and the event) stands in the host's ledger, too:
+the other device has it only when it arrives there. After a connection all missed events are placed in one batch (`nextEvents()`), so a replica is never in a
+state between two of them.
+
+**A folder that was put back** (a backup or a sync program). What must not go back with it is kept in the program's data folder
+(`Registry::sideFile`): `count-<uuid>.json`, the highest commit number ever given, and `authority-<uuid>.json`, a second copy of `authority.json` and
+`membership.json` (`AuthorityRecord::saves` says which is newer).
+- The host (`HostSession::goOnAfterSetBack`) goes on counting after the highest number, every revision is new, and `setBacks` in `state.json` and JOINED
+  tells the replicas from where on their copy is newer; they keep that part as drafts (`Authority::keepBeforeOlder`, reason `older`) before the full sync.
+- A folder from an earlier epoch than the second record is treated as a device that was away (`Authority::readSecond`).
+- Not covered: a device whose program data folder is set back together with the project (a whole disk image). It cannot know that it had
+  counted further.
+
+**Two hosts, and the way back to one.** `Authority::adopt`: the fork is the lowest `baseSeq` of all changes of the host since the known epoch.
+Drafts are made of every kind of resource (`Drafts::makeSplitDrafts`), and `putBack()` brings such a draft into the project. While commits are not
+accepted (a handover) no snapshot is made either. The registry remembers the addresses of all members, so that a new host is found
+without a pairing with it, and without announcements.
+
+**The host's own Project** (`ProjectHostBackend`). A save that its timer asks for (the first opening of a day starts a writing session) goes through
+`Project::setTimedSave` to `saveByItself()`, which writes and then publishes the project file. Before, the file changed behind the manifest: the
+host offered it with the old hash, and a replica that had to fetch it threw it away every time.
+
+**Large changes.** `ChangeUnits::dividedChange` (800 resources or 300 KB for a request) and `divideDeletions` (200 items, the innermost first);
+`ServiceClient::sendNext` sends one part after the other. `HostSession::onCommit` looks the bases up once for the whole request (`named`) and builds
+`IndexParts` once, so 2,500 documents take about 3 s. A refusal names its item (`"item"` in `rejects`), and `withoutRemovals` keeps only those
+back. `ServiceClient::expectedIndex()` is the index with everything that is on its way; `takeBack()` compares with it.
+
+**A request that is divided on its way.** `Outbox::split` gives the kept part an id of its own; the service tells the window
+(RESULT `"divided"`: `other`, `ops`) before the refused part becomes a draft, so that the window knows the later commit as its own. `ClientSession::toDraft`
+tells `rejected` only when the draft is on the drive; if it cannot be written, the request stays in the outbox and is tried again.
+
+**Between versions.** A host says in WELCOME (`"trees"`) that it knows the removal of a folder; to one of 0.110.0 it is not sent. `setBacks` stays in the state at
+every commit and travels in JOINED and in the replica's state, so a replica that becomes the host passes it on. `Registry::forgetState` removes
+the side files of a project that is left, joined again or shared anew.
+
+**The end of a window or of the sharing.** `LiveSyncGlue::keepAsOwn` writes what the service has not taken into the project, now this device's own, and tries
+again while the drive is full (`ServiceClient::unsent`, `forgetUnsent`). `MainWindow::saveForTermination` waits up to 4 s for the service, then makes the
+emergency copy. A second `closeProject()` while the first one waits does nothing.
+
+**An outbox entry that cannot be read just now** (the drive, a locked key) stays where it is; only a damaged one is set aside among the drafts.
+
+**Taking over while the connection to the other host is being made** (`Service::startHosting`): a connection that is not joined is closed, not kept
+as the way to the old host; before, the proof of the new host went into it and both hosted on. A host tells members that are connected and do not follow it
+once a minute again (`Authority::tick`).
+
+**Time.** Everything that measures a span uses `net::runningMs()` (`net/RunningTime.h`, a clock that cannot be set), not the date.
+
 ## 0.110.0: after a takeover the other device could get the document back by itself; every address of a host is tried
 
 - **The takeover.** `LiveSyncGlue::onLockResult` asks again for a refused lock while the editor holds keys and the other writer is quiet
@@ -501,21 +643,37 @@ Measured with `qb_ls8_tests --measure <dir> --docs 1000 --pad 4000 --text 2000 -
 
 ## Backups and snapshots as host jobs (`collab/HostBackup.*`, work package 8)
 
-- **Only the host backs up.** `HostBackup` sits beside the `HostSession` of a project and the host's own `Project`. The service gives
+- **Who backs up.** The host backs up the shared project: by itself (next point) and when asked. Beside that every device's window backs up its
+  own folder as any project does (`MainWindow::closeProject`, on opening, with a manual save, Back Up Now; no check for a
+  follower), into that device's backup folder. Of a follower this is the replica as it is on its disk: what waits in the outbox (`livesync-local/`)
+  is not in it, because `Zip.cpp` leaves Live Sync's folders out and `Project::save` of a follower only hands the change over. If a replica's
+  files ever hold text the host has not taken, this backup holds it by itself. `HostBackup` sits beside the `HostSession` of a project and the host's own `Project`. The service gives
   `HostSession::setExtensionHandler` a function that calls `HostBackup::handle` for the types `BACKUP_REQUEST` and `SNAPSHOT_OP`
   (and chains the other packages' types), and `HostSession::setSnapshotHook(jobs->protectiveSnapshotHook())`.
+- **By itself (0.111.0).** `Config::intervalMsOf` (0 or no function = off; `Service::Config::backupIntervalMs`, no function = one hour). A timer looks
+  every tenth of the interval, once a minute at most (`lookIfDue`; the wall's clock, so a device that slept looks at once): due when the last good
+  backup AND the last try are older than the interval and the commit number is not the one the last good backup holds.
+  `backup-state.json` holds `lastOk`, `okSeq` and `tried` (a state of 0.110.0 has no `okSeq`: its `seq` counts when it says "done"), so
+  a restart changes nothing, a failure waits for the next time, and a program that crashed in a backup does not begin it at once. A backup
+  that waits in the work folder counts for its commit (else the same commit would be packed every hour and push out the older ones
+  that wait), an incomplete one does not. Without any backup the first one is made a minute after the start. When the hosting moves here,
+  `Service::beginHost` passes on what `HostJobsClient` knew (`status().lastSuccess`, `okSeq()`): nothing new goes over the wire.
+  Such a backup is quiet (`FrozenView::quiet`): the progress window is modal and would take the keyboard. So is one another device asked for.
 - **The copy at one commit.** `HostBackup::freeze` runs in the host's own thread, so no commit can come in the middle of it (the host
   commits in that thread; a host that does not pauses its queue through `Config::pauseCommits`). It reads the commit number, links or
   copies every file except Live Sync's own folders, the journal, staged and lock files into `livesync/freeze-<seq>/`, and counts the
   copy as good only when no save was under way and the number in memory and in `livesync/state.json` is still the one it began with
   (else it tries again, then says "busy"). Hard links are safe because the program only ever replaces a file by renaming a new
-  one over it: a linked file keeps its old content. Where links fail (another drive, a file system without them) files are copied, after
-  a check that the project and 64 MiB fit. Symbolic links are followed (as the ZIP code does), links to nothing are left out.
+  one over it: a linked file keeps its old content. Where links fail (another drive, a file system without them, Android) files are copied, after
+  a check that the project and 64 MiB fit. 0.111.0: these copies are made before that moment, in a thread of its own, while the host's event
+  loop goes on (`copyEarly` into `livesync/freeze-early/`); at the moment of the commit a copy whose file is unchanged (size, time, and the hash in the
+  host's manifest) is only moved into the view, the others are copied anew. Symbolic links are followed (as the ZIP code does), links to nothing are left out.
 - **Packing.** `backup::backupProject` got an optional `FrozenView`: it packs that folder under the project's name and identity and does
-  not save the project first. While it packs, `keepAlive` runs every 50 ms: the host's event loop goes on, so commits are not held up
+  not save the project first. While it packs, `keepAlive` runs every 5 ms (50 before 0.111.0): the host's event loop goes on, so commits are not held up
   by a large backup. The copy is removed afterwards (also after a crash: `removeOldFreezes`). The result becomes the state: done;
   incomplete (files could not be read: named so, no older backup is removed); waiting (made, but the backup folder cannot take it: it
-  stays in the work folder, as always); failed. The last success only moves for a complete backup. The state is kept in
+  stays in the work folder, as always); failed. Reason codes of a nearly full drive (0.111.0): `folder-full` with waiting, `disk-full` with failed;
+  a client of 0.110.0 does not know them and shows the host's words. The last success only moves for a complete backup. The state is kept in
   `livesync/backup-state.json`; a state "running" found at the start is "failed: interrupted".
 - **What a client sees.** `BACKUP_REQUEST {query?}` is answered with `BACKUP_STATUS {state, lastOk, seq, code, detail}`; the host
   tells every connection that asked when the state changes. The client turns the reason code into its own language

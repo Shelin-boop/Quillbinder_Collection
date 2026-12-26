@@ -10,6 +10,9 @@ how the downloads are built and checked. That is here, in one folder per system:
 | `android/` | The build of the trial APK on GitHub's Linux machine (`android-ci.sh`, started by `.github/workflows/android.yml`; A0, 2026-11-14), Hunspell for Android (`android-hunspell.sh`), the start check on an emulated tablet (`android-emulator.sh`), and the package's own files (`package/`: the manifest and the launcher icons). |
 | `server/` | The sync server for Live Sync over the internet (1.0): `install-relay.sh` sets up n0's iroh-relay on a Debian or Ubuntu server of one's own, and its README says what it does; each release carries both with the license as `quillbinder-sync-server-<version>.tar.gz` (`tools/sync-server-archive.sh`). Its test: `tests/server/`. |
 
+Two programs of their own bring their packaging with them: `translation-server/packaging/` (an AppImage) and
+`nas-server/` (0.111.0: a container image; `Dockerfile`, `compose.yaml`, `compose-de.yaml`, `packaging/build-image.sh`).
+
 Shared by all systems: the key that signs the packages (`quillbinder-signing-public.pem`, here), and in `tools/` the
 package maker (`make-package.py`), the release text (`release-notes.py`), the download page (`download-page.py`), the
 publishing script and the test runner. `packaging/tools/` is a download folder of the AppImage

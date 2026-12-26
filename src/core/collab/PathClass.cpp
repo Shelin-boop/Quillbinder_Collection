@@ -1,5 +1,6 @@
 #include "core/collab/PathClass.h"
 
+#include "core/FontFile.h"
 #include "core/PathSafety.h"
 
 #include <QDir>
@@ -111,6 +112,13 @@ PathInfo classify(const QString &rel)
         }
         return make(PathKind::Unknown);
     }
+    // 0.111.0: a font of the project, named by its content, so that two devices never have different files of one name
+    if (top == QLatin1String("fonts")) {
+        QString hash;
+        if (parts.size() == 2 && fontfile::isFontName(parts.at(1), &hash))
+            return make(PathKind::Font, QStringLiteral("font:") + hash, hash);
+        return make(PathKind::Unknown);
+    }
     // item 170: a writing tool's data (ToolHost::setProjectData): one file is one unit, so two devices that change two
     // different files never meet; the tool's id and the name are ids of at most 40 characters
     if (top == QLatin1String("tooldata")) {
@@ -122,6 +130,14 @@ PathInfo classify(const QString &rel)
         return make(PathKind::Unknown);
     }
     return make(PathKind::Unknown);
+}
+
+PathInfo classifyTree(const QString &rel)
+{
+    if (!rel.startsWith(QLatin1String("content/")))
+        return make(PathKind::Unknown);
+    const PathInfo i = classify(rel + QStringLiteral("/_"));
+    return i.kind == PathKind::DocPicture ? i : make(PathKind::Unknown);
 }
 
 bool isAcceptablePath(const QString &rel, QString *why)

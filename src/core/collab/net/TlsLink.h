@@ -173,7 +173,8 @@ private:
 };
 
 // The listener of a device (0.99.0): accepts connections, hands each one over as a server-side TlsLink after the limits of
-// the design: at most 32 links, at most 4 not yet Ready, 10 attempts per minute per address.
+// the design: at most 32 links, at most 4 not yet Ready, 10 attempts per minute per address (0.111.0: without those
+// of paired devices and without those that this limit itself refused).
 class TlsServer : public QObject {
     Q_OBJECT
 public:
@@ -197,6 +198,12 @@ public:
     // the links that are not closed
     int linkCount() const;
     void setClock(std::function<qint64()> nowMs) { clock = std::move(nowMs); }
+    // 0.111.0: a Quillbinder server hosts many projects for several devices, each with a connection of its own
+    void setLimits(int linksAtMost, int notReadyAtMost)
+    {
+        maxLinks = linksAtMost;
+        maxUnauthenticated = notReadyAtMost;
+    }
     void setFirstFrameTimeout(int ms) { firstFrameMs = ms; } // (a test's shorter time; for links that come in later)
 
 signals:
@@ -213,6 +220,7 @@ private:
     TrustPolicy trust;
     QTcpServer server;
     QList<TlsLink *> links;
+    int maxLinks = kMaxLinks, maxUnauthenticated = kMaxUnauthenticated;
     QHash<QString, QList<qint64>> attempts;
     std::function<qint64()> clock;
     int firstFrameMs = kFirstFrameMs;

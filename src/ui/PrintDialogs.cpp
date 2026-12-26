@@ -1,13 +1,13 @@
 #include "ui/PrintDialogs.h"
 #include "text/TextUtil.h"
 #include "ui/AppSettings.h"
+#include "ui/FontBox.h"
 
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
-#include <QFontComboBox>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -162,7 +162,7 @@ PrintSettingsDialog::PrintSettingsDialog(const PrintSettings &current, const Pag
     m_editorFont->setObjectName(QStringLiteral("print_editorFont"));
     m_ownFont = new QRadioButton(tr("&One font:"), fontBox);
     m_ownFont->setObjectName(QStringLiteral("print_ownFont"));
-    m_font = new QFontComboBox(fontBox);
+    m_font = new FontBox(fontBox);
     m_font->setObjectName(QStringLiteral("print_font"));
     m_fontSize = fontSize(fontBox, "print_fontSize");
     fl->addWidget(m_editorFont, 0, 0, 1, 3);
@@ -235,7 +235,7 @@ PrintSettingsDialog::PrintSettingsDialog(const PrintSettings &current, const Pag
     cl->addWidget(showBox);
     auto *cf = new QHBoxLayout;
     cf->addWidget(new QLabel(tr("Font:"), cards));
-    m_cardFont = new QFontComboBox(cards);
+    m_cardFont = new FontBox(cards);
     m_cardFont->setObjectName(QStringLiteral("print_cardFont"));
     m_cardFontSize = fontSize(cards, "print_cardFontSize");
     cf->addWidget(m_cardFont, 1);
@@ -266,7 +266,7 @@ PrintSettingsDialog::PrintSettingsDialog(const PrintSettings &current, const Pag
     m_outLabels = box(outl, "print_outlinerLabels", tr("A dot of the &label color"), ol);
     auto *off = new QHBoxLayout;
     off->addWidget(new QLabel(tr("Font:"), outl));
-    m_outFont = new QFontComboBox(outl);
+    m_outFont = new FontBox(outl);
     m_outFont->setObjectName(QStringLiteral("print_outlinerFont"));
     m_outFontSize = fontSize(outl, "print_outlinerFontSize");
     off->addWidget(m_outFont, 1);
@@ -380,7 +380,7 @@ void PrintSettingsDialog::setSettings(const PrintSettings &in)
     m_highlights->setChecked(s.highlights);
     m_editorFont->setChecked(s.editorFont);
     m_ownFont->setChecked(!s.editorFont);
-    m_font->setCurrentFont(QFont(s.fontFamily.isEmpty() ? QStringLiteral("Times New Roman") : s.fontFamily));
+    m_font->setFamily(s.fontFamily.isEmpty() ? QStringLiteral("Times New Roman") : s.fontFamily);
     m_fontSize->setValue(s.fontSize);
     int ls = m_lineSpacing->findData(s.lineSpacing);
     m_lineSpacing->setCurrentIndex(ls < 0 ? 0 : ls);
@@ -401,14 +401,14 @@ void PrintSettingsDialog::setSettings(const PrintSettings &in)
     m_cardPictures->setChecked(s.cardPictures);
     m_cardRuled->setChecked(s.cardRuled);
     m_cardBorder->setChecked(s.cardBorder);
-    m_cardFont->setCurrentFont(QFont(s.cardFont.isEmpty() ? QApplication::font().family() : s.cardFont));
+    m_cardFont->setFamily(s.cardFont.isEmpty() ? QApplication::font().family() : s.cardFont);
     m_cardFontSize->setValue(s.cardFontSize);
     m_outSynopses->setCurrentIndex(qMax(0, m_outSynopses->findData(s.outlinerSynopses)));
     m_outAll->setChecked(s.outlinerAllRows);
     m_outHeader->setChecked(s.outlinerHeader);
     m_outLines->setChecked(s.outlinerLines);
     m_outLabels->setChecked(s.outlinerLabels);
-    m_outFont->setCurrentFont(QFont(s.outlinerFont.isEmpty() ? QApplication::font().family() : s.outlinerFont));
+    m_outFont->setFamily(s.outlinerFont.isEmpty() ? QApplication::font().family() : s.outlinerFont);
     m_outFontSize->setValue(s.outlinerFontSize);
     for (QWidget *w : std::as_const(blocked))
         w->blockSignals(false);
@@ -446,7 +446,7 @@ PrintSettings PrintSettingsDialog::settings() const
     s.endnotes = m_endnotes->isChecked();
     s.highlights = m_highlights->isChecked();
     s.editorFont = m_editorFont->isChecked();
-    s.fontFamily = m_font->currentFont().family();
+    s.fontFamily = m_font->family();
     s.fontSize = m_fontSize->value();
     s.lineSpacing = m_lineSpacing->currentData().toDouble();
     s.cardSize = m_cardSize->currentData().toString();
@@ -467,14 +467,14 @@ PrintSettings PrintSettingsDialog::settings() const
     s.cardPictures = m_cardPictures->isChecked();
     s.cardRuled = m_cardRuled->isChecked();
     s.cardBorder = m_cardBorder->isChecked();
-    s.cardFont = m_cardFont->currentFont().family() == QApplication::font().family() ? QString() : m_cardFont->currentFont().family();
+    s.cardFont = m_cardFont->family() == QApplication::font().family() ? QString() : m_cardFont->family();
     s.cardFontSize = m_cardFontSize->value();
     s.outlinerSynopses = m_outSynopses->currentData().toInt();
     s.outlinerAllRows = m_outAll->isChecked();
     s.outlinerHeader = m_outHeader->isChecked();
     s.outlinerLines = m_outLines->isChecked();
     s.outlinerLabels = m_outLabels->isChecked();
-    s.outlinerFont = m_outFont->currentFont().family() == QApplication::font().family() ? QString() : m_outFont->currentFont().family();
+    s.outlinerFont = m_outFont->family() == QApplication::font().family() ? QString() : m_outFont->family();
     s.outlinerFontSize = m_outFontSize->value();
     return s;
 }

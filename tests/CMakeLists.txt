@@ -732,6 +732,12 @@ target_link_libraries(qb_v0109b_tests PRIVATE qbui Qt6::Test)
 # notes of a mind map; a read-only text stays as it is (xvfb-run -a ./qb_v1000a_tests /tmp/shots)
 add_executable(qb_v1000a_tests v1000a_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1000a_tests PRIVATE qbui Qt6::Test)
+# 0.111.0: the fonts of a shared project travel with it: the file and its check, which fonts are sent, the question with the note on
+# their licenses, their use on a device without them, removing; a font that is missing never changes what is saved
+# (xvfb-run -a ./qb_v0111f_tests /tmp/shots)
+add_executable(qb_v0111f_tests v0111f_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0111f_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0111f_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
 # 0.109.4: "Add to Dictionary" with several project windows, and names that look alike (starts itself again as the other windows;
 # xvfb-run -a ./qb_v1000b_tests /tmp/shots)
@@ -748,6 +754,15 @@ if(TARGET qbtscore)
   target_link_libraries(qb_v1100t_tests PRIVATE qbtscore qbui)
   target_compile_definitions(qb_v1100t_tests PRIVATE QB_TEST_ENGINE="${CMAKE_BINARY_DIR}/qbai/libqbai.so.1"
     QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_APP_VERSION="${APP_VERSION}")
+endif()
+# 0.111.0: Quillbinder Server (nas-server/), the server for a NAS: the real program as a process of its own, its setup page over HTTP, the
+# writer's devices as services in the suite, and "Put on the Server" in the program (xvfb-run -a ./qb_v0111n_tests /tmp/shots)
+if(TARGET qbnascore)
+  add_executable(qb_v0111n_tests v0111n_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+  target_link_libraries(qb_v0111n_tests PRIVATE qbnascore qbui)
+  target_compile_definitions(qb_v0111n_tests PRIVATE QB_NAS_SERVER="$<TARGET_FILE:quillbinder-server>" QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>"
+    QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+  add_dependencies(qb_v0111n_tests quillbinder-server qbfaultshim)
 endif()
 # 0.108.0 (items 360, 361): the Story Arc Analyzer, its analysis and its window on a real project; installs
 # <build>/addons-dist/tool-story-arc.qbpkg (xvfb-run -a ./qb_storyarc_tests /tmp/shots)
@@ -779,6 +794,21 @@ add_executable(qb_v1100z_tests v1100z_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_
 target_include_directories(qb_v1100z_tests PRIVATE ${QB_TP}/src ${QB_TP}/tests ${CMAKE_SOURCE_DIR}/src/tools)
 target_link_libraries(qb_v1100z_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v1100z_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" TP_VERSION="test" TP_TEST_SWITCHES)
+# 0.111.0 (issue #104): the window "All AI Models" and the count in the options with the models of an add-on (tool interface 1.8), with
+# the Translation Helper from its own sources (xvfb-run -a ./qb_v0111i_tests /tmp/shots)
+add_executable(qb_v0111i_tests v0111i_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc
+  ${QB_TP}/src/TranslateTool.cpp ${QB_TP}/src/Panel.cpp ${QB_TP}/src/OptionsPage.cpp ${QB_TP}/src/ModelStore.cpp ${QB_TP}/src/Logic.cpp
+  ${QB_TP}/src/Dictionary.cpp ${QB_TP}/src/Languages.cpp ${QB_TP}/src/Jobs.cpp ${QB_TP}/src/Work.cpp ${QB_TP}/src/LanguageEngine.cpp
+  ${QB_TP}/resources/translation-proofreading.qrc)
+# (the program's own ToolApi.h and QbAi.h, as above)
+target_include_directories(qb_v0111i_tests PRIVATE ${QB_TP}/src ${CMAKE_SOURCE_DIR}/src/tools)
+target_link_libraries(qb_v0111i_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0111i_tests PRIVATE TP_VERSION="test" TP_TEST_SWITCHES)
+# 0.111.0: which backups stay, whose they are, a nearly full drive, and the backups the host of a shared project makes by itself
+# (xvfb-run -a ./qb_v0111b_tests /tmp/shots)
+add_executable(qb_v0111b_tests v0111b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0111b_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0111b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 # 0.106.2 (rc8): the quick search's keys (259), Place This Toolbar's line (261), the Co-Op color button (262), the name plate (263), the
 # free colors (264), the window as left (265), the binder with a toolbar at its side (266), the system's formats (267), the third toolbar
 # row (268), a join's follow (270), the server check (280) (xvfb-run -a ./qb_v0106b_tests /tmp/shots)
@@ -854,6 +884,9 @@ target_compile_definitions(qb_ls5_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINAR
 add_executable(qb_ls9_tests ls9_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_ls9_tests PRIVATE qbui Qt6::Test Qt6::Network)
 target_compile_definitions(qb_ls9_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.110.1 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
+add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v1101l_tests PRIVATE qbui Qt6::Test Qt6::Network)
 # 0.99.0 (Live Sync, work package 10: the networking behind the failover rules: direct links, names, locks across a hand-over, three
 # and more devices, real programs) (xvfb-run -a ./qb_ls10_tests /tmp/shots)
 add_executable(qb_ls10_tests ls10_tests.cpp)
@@ -865,6 +898,11 @@ target_compile_definitions(qb_ls10_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINA
 add_executable(qb_lsx_tests lsx_tests.cpp)
 target_link_libraries(qb_lsx_tests PRIVATE qbcore Qt6::Network)
 target_compile_definitions(qb_lsx_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
+# 0.111.0 (Live Sync: the random test): two to five devices in one process with simulated time, chance, network and disk do a list of
+# steps made from a seed; then no word may be lost, all devices hold the same project, and nothing hangs (no display)
+# (./qb_lsr_tests /tmp/shots; one run: ./qb_lsr_tests --seed 17 --steps 60 --devices 3)
+add_executable(qb_lsr_tests lsprobe_tests.cpp lsprobe_sim.cpp lsprobe_sim.h)
+target_link_libraries(qb_lsr_tests PRIVATE qbcore Qt6::Network)
 # 0.99.0 (the format bar's controls act on the notes of a mind map, NoteFormatTarget; several notes at once) (xvfb-run -a ./qb_mmfmt_tests /tmp/shots)
 add_executable(qb_mmfmt_tests mmfmt_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_mmfmt_tests PRIVATE qbui Qt6::Test)

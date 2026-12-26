@@ -42,7 +42,6 @@ class QSpinBox;
 class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
-class QFontComboBox;
 class QPushButton;
 class QLabel;
 class QToolButton;
@@ -52,6 +51,8 @@ class QFormLayout;
 class QTableWidget;
 
 namespace qb {
+
+class FontBox;
 
 class ThemePreview;
 class KeyboardPage;
@@ -221,7 +222,7 @@ private:
     QCheckBox *m_newAutoFont;
     qb::AlignButtons *m_newAlign; // 0.40.3: four alignments instead of "Justify text"
     bool m_clearNewStyles = false;
-    QFontComboBox *m_newFont;
+    FontBox *m_newFont;
     QDoubleSpinBox *m_newSize, *m_newSpacing, *m_newIndent, *m_newParaSpacing;
 
     // Behaviors

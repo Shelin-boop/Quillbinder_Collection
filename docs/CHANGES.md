@@ -3,6 +3,101 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.111.0 beta
+
+- **The Status toolbar shows the right status at once, also when it stands upright.** At the side of a pane it kept the status of
+  the document chosen before until the mouse moved over it (reported by the writer on 2026-12-25, issue #102). A status set
+  elsewhere or renamed in the Project Settings shows at once too, and a longer name is no longer cut off.
+- **All AI Models really lists all of them** (issue #104). The window behind **File > Options > General > AI Models > All Models...**
+  and the line above it left out the models of the **Translation Helper** (Hy-MT3 7B, Hy-MT3 7B small, Qwen3 4B, Qwen3 1.7B). They
+  are listed now with what they do, their size on disk, the memory they need, whether they fit this computer and whether they are
+  downloaded, and they can be downloaded and removed there. The page of the Translation Helper stays as it is: which model
+  translates and which one proofreads is chosen there. A helper that is switched off is not listed.
+- **Translation Helper 2.2** comes with the program. If an older one is installed, the window says so and where to update it.
+- The project's daily security watch shows nine old findings of llama.cpp as done, each with its reason: all of them were fixed before
+  the version that Quillbinder brings.
+- **A shared project is backed up by itself every hour.** The device that hosts a project shared with Live Sync makes a backup every
+  hour when something was changed since the last one, with or without an open window, into its own backup folder. No window comes up
+  for it, and you can go on writing. When the hosting moves to another device, that one goes on from there. Every other device
+  backs up its own copy when the project is closed there, as before; the manual said that only the host makes backups.
+- **One backup of each day stays for 30 days.** Beside the newest backups (the number under **File > Options > Backup**), the last
+  one of each day stays for 30 days, so a day with many backups does not push out those of the days before. 0 still means no limit;
+  the field's tooltip says so now.
+- **Several devices can save into one backup folder.** Each device deletes only its own old backups: a backup's name ends with a
+  short code of the device that made it (*... @R4PX.zip*). **Restore From Backup** lists the backups of all your devices. Version
+  0.110.0 lists them too and does not touch them.
+- **A backup never fills a drive.** 2 GB stay free, or a tenth of a small drive. When there is less, no more backups are put there, nothing
+  older is deleted, and you get one warning that names the folder and what to do. The new backup waits in the program's own folder
+  if there is room. Closing a project and quitting go on. **Back Up To...** says when the backup does not fit.
+- **Backups that wait go along to a new backup folder.** Those that could not be put into the old one stayed in the program's own folder for good
+  when you chose another backup folder; the next backup takes them there now, and **Restore From Backup** lists them until then.
+- **Live Sync: a host whose project is on a drive without hard links (a USB stick in exFAT, some network drives) no longer stands still
+  while a backup is copied.**
+- **A server on your NAS.** The new small program **Quillbinder Server** runs in a Docker container on a NAS (x86-64, for example the
+  UGREEN DXP models) and takes part in Live Sync all day: it hosts the projects you put on it and makes their backups on the NAS, so
+  that none of your other devices has to be on while you write. It is set up in the browser, on a page in English or German: a
+  device is let in with six digits that both sides show, and the page lists the devices, the projects with their state and the last
+  backup, and the free space. It never shows any text of a project. The manual has the steps (section 21, "A server on your NAS"),
+  and says what the server is not: no second place for your backups, no shared folder, and nothing for the internet.
+- **Put on the Server...** in the menu of the Live Sync button gives the open project to the server: it copies the project and hosts
+  it from then on. The command is on when a server is paired with this device. An encrypted project cannot be put on a server,
+  because the server has no key; the command says so and leaves the project as it is.
+- **Live Sync: a full disk on the host no longer makes recovery drafts of what others write.** When the host had no space left, a
+  change of another device was given up after about 20 seconds and became a recovery draft, although the program says that it is
+  kept and sent again. It is now sent again until there is space, however long that takes.
+- **Live Sync: more than ten shared projects between two devices.** A device takes ten new connections a minute from one address,
+  every shared project has a connection of its own, and refused attempts counted as well: with more than ten shared projects two
+  devices could lock each other out, for example after a restart. Paired devices are no longer counted.
+- **Live Sync takes the fonts of a project along.** A device that did not have a font of the project showed its text in another one,
+  with other lines and pages. Now the fonts that a shared project really uses can go into the project, and its other devices show
+  the text as it was written. They are known to Quillbinder only: nothing is installed on the other devices.
+- **It asks you once for each project** before the first font is sent, in a bar above the editor: which fonts, how large they are, that
+  they go to all devices and people of the project, and that you are responsible for being allowed to use them there. **Send** or
+  **Do Not Send**; the answer can be changed later.
+- **Fonts of This Project...** in the menu of the **Live Sync** button (and **Fonts...** in the inspector's Live Sync tab) lists every
+  font: whether this device has it, whether it is in the project, and why one is not sent. A font whose license does not allow passing it
+  on is never sent; the list says that it has to be installed on the other devices by hand. **Remove from the Project** takes a font
+  out again on all devices.
+- **A missing font says so.** The font lists (the format bar, **Show Fonts...**, the project's settings, styles, scripts, printing, mind
+  maps, the options) showed another font for a text whose font is not on the device, and choosing anything there could give the text
+  that other font for good. They show the name of the text's own font now, with "(missing)", and what is saved keeps it.
+- **Fonts and styles with letters like ä or é in their names keep them in RTF projects.** Their names were read as "?" from the file: the
+  text lost its font, and a style like "Überschrift" its connection to the text, with the next save.
+- **Live Sync: what one device writes no longer goes when another one saves.** A new test (below) found cases in which 0.110.0
+  lost something of a shared project without a word, some of them with all devices connected. They are repaired:
+  - Two devices changed the project within the same few seconds: a new document of one went from the binder again, a title went back
+    to the old one, or a text replaced the other device's text. Now a save says which state of the project it was made from. The host
+    takes a change only if nothing newer is in its place; otherwise the newer one stays, and the other one is kept as a recovery
+    draft.
+  - Objects, labels, and a mind map that were not saved yet went when another device's change arrived, or when the project was closed.
+  - A document was deleted on one device while another one was writing in it, drew in its mind map, renamed it, or put something new
+    into its folder. Now it stays where it was, and a note says so. What is deleted for good now goes from the drives of the other
+    devices, too.
+  - The drive was full: a text counted as saved, and was gone when the program ended. Now it stays in the window, a note says that it is
+    not saved, and saving is tried again every few seconds. Live Sync goes on by itself when there is room again; before, it stayed
+    stopped, or two devices went on hosting the same project.
+  - The project's folder was set back to an older copy, by a backup or a sync program: the newer text went on all devices. Now what the
+    other devices had beyond it is kept there under **Recovery Drafts**.
+  - The host was switched off or crashed in the middle of a save, or the hosting changed more than once while a device was away: a text
+    could be missing without a recovery draft.
+- **Recovery drafts hold everything.** Mind maps, snapshots, notes, objects, labels, and the project's settings are kept as recovery
+  drafts now; before, only the texts were, and **Take Over** worked for texts alone.
+- **Live Sync: devices find each other again.** A device stayed on "being brought up to date" for ever when two devices had saved at the
+  same moment. A device whose clock was set back took no connection any more. When the host changed, devices that were paired only with
+  the old host did not find the new one; and without announcements in the network, two hosts did not find each other after a new start.
+  All of this works now.
+- **Live Sync: a device can join on a later day, too.** The first time a shared project was opened on a new day, the host changed its
+  project file without telling anyone. A device that joined then waited for a file that never came, until somebody wrote something.
+- **Live Sync: large changes arrive.** A save with hundreds of documents (an import, a Trash that is emptied) could be refused as a whole or was
+  never sent. It goes in parts now. A folder whose documents are deleted for good was always refused; it is deleted now. When a change is refused, only
+  the part of it that the host has something newer for becomes a recovery draft; the rest goes on.
+- **Live Sync: when the sharing ends, or the computer is switched off,** with changes that are not sent yet, they stay in the project of this
+  device. With a full drive they stay in the window, and saving is tried again every few seconds.
+- **Live Sync: a crash is gone.** The program could crash when another device took over the hosting while this one was waiting for a
+  snapshot.
+- **Live Sync is tested harder.** A new test lets two to five devices write, move, delete, lose their connection, sleep, crash and
+  run out of disk space in random order, and then checks that no word is lost and that all devices hold the same project.
+
 ## 0.110.0 beta
 
 - **A better translator: Hy-MT3 7B is the standard model of the Translation Helper.** The Qwen3 models sometimes turn the meaning

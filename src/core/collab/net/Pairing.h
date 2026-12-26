@@ -89,6 +89,7 @@ public:
     void confirm(bool match);
     // the name and instance id the other side told (known from the commitment or the nonce on)
     QString peerName() const { return otherName; }
+    bool peerIsServer() const { return otherServer; }
 
 signals:
     void codeReady(const QString &code);
@@ -103,6 +104,7 @@ private:
     void end(bool ok, const QString &reason);
     void abort(const QString &reason, bool mismatch = false);
     void proceed();
+    QJsonObject introduce(QJsonObject message) const;
     static bool sane(const QString &name);
 
     Role role;
@@ -113,6 +115,7 @@ private:
     QByteArray join; // the join code's secret (empty: a pairing in the local network)
     QByteArray nonceMine, nonceTheirs, commitment;
     QString otherName, otherInstance, shownName;
+    bool otherServer = false; // 0.111.0: the other device is a Quillbinder server ("server" beside its name; older versions pass it over)
     QByteArray otherKey; // the key the other device made for this one, told with its "match" answer
     QByteArray myKey = DeviceIdentity::newDiscoveryKey(); // the key made here for the other device (this pairing's own)
     QString ownName() const { return shownName.isEmpty() ? self->name() : shownName; }

@@ -2,6 +2,27 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.111.0: the models of add-ons in "All AI Models" (issue #104; tool interface 1.8, `src/ui/ToolAiModels.*`)
+
+- **Why**: the window and the line "x of y models are downloaded" read `core/AiCatalog` only; the Translation Helper keeps its models itself
+  (its catalog, its `ModelStore`, its folder), and no interface named them to the program.
+- **Interface**: `ToolModelStore` (IID `org.quillbinder.ToolModelStore/1.8`) with the struct `AiModel`, implemented by the tool beside `ToolModels`
+  and `ToolLicenses`. `ToolHost` got no new function, `apiVersion()` says 180. Both ways tried with the real plug-ins: helper 2.1 in this
+  program (no such interface: `ToolAiModels::outdated()` names it, the window says so below the table), helper 2.2 in a probe built with
+  0.110.0's header (loads and works; nobody asks for the interface). The struct is given by value and never changes.
+- **`ToolAiModels`** gathers the models of all loaded tools. A key is `<tool id>:<model id>`, as in the registry of loaded models; no id of
+  the program's catalog has a colon. A tool whose add-on is switched off is left out at once, although it stays loaded until the next start.
+  "Too old" is a tool with `ToolLicenses` (it brings models) but without `ToolModelStore`.
+- **The work stays the tool's**: download (one at a time per tool, going on where it stopped, the check of the files), the license question and
+  removing are `ModelStore`'s and `OptionsPage::acceptLicense`'s. The window and the helper's page follow each other through the signals
+  `progress`, `finished`, `changed`. `ModelStore::download` tells the start with a progress of 0, or the other side saw it with the first piece only.
+- **Not listed**: the dictionary (no AI model; its download is not reported either), and an add-on's models in the window that a page opens for
+  one function (`AiModelWindow` with kinds).
+- **"Does not fit"**: the window's own rule (80 % of the memory) and the helper's (75 %) both count; where the helper would refuse the download, the
+  window says so and why. Sizes are in GB of 1024, as for every model of the window; the helper's page counts in 1000 (4.8 and 5.1 GB are the same file).
+- **Windows and Android**: the same `ToolApi.h`, `ToolAiModels.*`, `AiModelWindow.*` and helper 2.2. A loaded model's file cannot be
+  deleted on Windows: `TranslateTool::removeAiModel` has to unload it first there (on Linux the memory is given back at the next unloading).
+
 ## 0.110.0: the writer's own translation server (`translation-server/`, `src/core/translation`, tool interface 1.7)
 
 - **Why** (the writer, 2026-12-24): weak devices let a strong computer at home translate; a program of its own with a short setup, the firewall

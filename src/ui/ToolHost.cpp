@@ -615,6 +615,12 @@ tools::ToolLicenses *Host::licenses(tools::ToolInterface *tool)
     return obj ? qobject_cast<tools::ToolLicenses *>(obj) : nullptr;
 }
 
+tools::ToolModelStore *Host::modelStore(tools::ToolInterface *tool)
+{
+    auto *obj = dynamic_cast<QObject *>(tool);
+    return obj ? qobject_cast<tools::ToolModelStore *>(obj) : nullptr;
+}
+
 tools::ToolExtension *Host::extension(tools::ToolInterface *tool)
 {
     // the plugin object answers for the interfaces it declares (Q_INTERFACES); a tool built

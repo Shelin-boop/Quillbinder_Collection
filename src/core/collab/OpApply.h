@@ -15,8 +15,10 @@ namespace collab {
 
 // Applies `ops` in order to the project file `index` (its XML); all or nothing. An operation that names an item that is not
 // there, a parent that is not there, or an item moved into itself fails the whole call with a reason. Attributes the host
-// computes (modified, words, chars) stay as they are in `index`; a created item starts with them at their defaults.
-bool applyToIndex(QByteArray *index, const OpList &ops, QString *error = nullptr);
+// computes (modified, words, chars) stay as they are in `index`; a created item starts with them at their defaults. An item whose
+// named neighbor is not in its place any more goes to the end of its folder.
+// With `failed` the operations that cannot be applied (an item is there already, is gone ...) are listed there and passed over.
+bool applyToIndex(QByteArray *index, const OpList &ops, QString *error = nullptr, OpList *failed = nullptr);
 
 // Applies `ops` to the project in memory: items through its binder model (views update through the model's signals),
 // sections through Project::applySectionsFromIndex. Marks nothing as changed (Project::beginRemoteApply). A document

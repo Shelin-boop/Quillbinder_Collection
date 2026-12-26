@@ -20,6 +20,7 @@ enum class PathKind {
     ObjectImage,  // objects/images/**
     ObjectSchema, // objects/schema.json                      OBJECT(schema)
     ToolData,     // tooldata/<tool>/<name>.json (item 170)    OBJECT(<tool>_<name>): a writing tool's data (ToolHost 1.5)
+    Font,         // fonts/<first 32 hex digits of its SHA-256>.<ttf|otf|ttc|otc> (0.111.0)  font:<hash>: a font of the project (core/FontFile.h)
     Settings,     // the shared settings files below settings/ (look.json ...)  SETTINGS
     Marker,       // encryption.json: replicated, never written by a follower
     Derived,      // contents-by-title.txt: computed by the host, a client's version is ignored
@@ -30,7 +31,7 @@ enum class PathKind {
 
 struct PathInfo {
     PathKind kind = PathKind::Unknown;
-    QString resource; // "doc:<id>", "mindmap:<id>", "object:<oid>", "object:schema", "object:images", "object:<tool>_<name>", "settings", "snapshots:<id>", "index", "project"; "" if none
+    QString resource; // "doc:<id>", "mindmap:<id>", "object:<oid>", "object:schema", "object:images", "object:<tool>_<name>", "font:<hash>", "settings", "snapshots:<id>", "index", "project"; "" if none
     QString id;       // the document's id for Text, Notes, MediaFile, DocPicture, MindMap, Snapshot
     // a file that goes to the other devices (everything except DeviceLocal, Internal and Unknown)
     bool replicated() const { return kind != PathKind::DeviceLocal && kind != PathKind::Internal && kind != PathKind::Unknown; }
@@ -42,6 +43,10 @@ struct PathInfo {
 
 // the class of `relativePath` (relative to the project folder)
 PathInfo classify(const QString &relativePath);
+// (0.110.1) the class of a folder that is removed whole: a document's folder ("content/<id>") or one below it counts as the document's
+// files; any other folder is Unknown. (classify() takes "content/<id>" for no file of a project: the removal of a deleted document's
+// folder was refused, and its files stayed on the other devices.)
+PathInfo classifyTree(const QString &relativePath);
 
 // Section 3.5's rules, checked before anything else: false with the reason (an error code of the protocol in *code:
 // "BAD_PATH") for a path that is not plain, relative and safe: pathsafety::isSafeRelative, at most 240 bytes, no

@@ -35,7 +35,7 @@ struct Manifest {
     // by case
     static bool fromJson(const QJsonObject &o, Manifest *out, QString *why = nullptr);
     // SHA-256 (hex) of the sorted lines "path\0size\0sha256\n": what two devices compare to know they hold the same files
-    QString stateHash() const;
+    QString stateHash() const; // (without the fonts of the project, 0.111.0)
 
     // The replicated files of `folder`. `cacheFile` (may be empty) keeps hashes by size and modification time, so that only
     // changed files are read again. Symbolic links are never followed or listed.

@@ -631,7 +631,8 @@ static void waitingChecks(const QString &H)
         waitNextSecond();
         QString out;
         const bool ok = backup::backupProject(p.get(), dir, 0, &out, &why);
-        const QString second = pf + QLatin1Char('/') + QFileInfo(name).completeBaseName() + QStringLiteral(" (2).zip");
+        // (0.111.0: the number stands behind the time, before the code of the device: "... (2) @ABCD.zip")
+        const QString second = pf + QLatin1Char('/') + QString(name).replace(QRegularExpression(QStringLiteral("( @[^ ]+)?\\.zip$")), QStringLiteral(" (2)\\1.zip"));
         check(ok && readAll(inFolder) == other && !ours.isEmpty() && readAll(second) == ours && backup::isOwnBackupName(QFileInfo(second).fileName()),
               QStringLiteral("another whole backup of the same name in the folder is never written over: the waiting one arrives as \"(2)\""),
               filesIn(pf).join(QLatin1String(" | ")));

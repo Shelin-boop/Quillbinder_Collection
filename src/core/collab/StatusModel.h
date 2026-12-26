@@ -115,6 +115,7 @@ struct DeviceStatus {
     bool online = false;
     QDateTime lastSeen;      // invalid when never seen after pairing
     bool needsRepairing = false; // paired before 0.100.0 (no discovery key): while it stays, this device cannot announce its hourly id
+    bool server = false;     // 0.111.0: a Quillbinder server (it runs all the time and leads the projects put on it)
 };
 
 // Who holds a resource as this device sees it (the selected document's line of the inspector tab).

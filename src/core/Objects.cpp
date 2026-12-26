@@ -514,6 +514,51 @@ bool Store::load(QString *error)
     return true;
 }
 
+void Store::loadChanged(const QStringList &relativePaths)
+{
+    bool schema = false;
+    for (const QString &rel : relativePaths) {
+        const QString file = QFileInfo(m_dir).absolutePath() + QLatin1Char('/') + rel;
+        if (rel == QLatin1String("objects/schema.json")) {
+            QByteArray bytes;
+            const Schema s = vault::readFile(file, &bytes) ? Schema::fromJson(QJsonDocument::fromJson(bytes).object()) : Schema();
+            if (!m_schemaDirty && !s.categories.isEmpty()) {
+                m_schema = s;
+                m_schemaLoaded = true;
+                schema = true;
+            }
+            continue;
+        }
+        const QString id = QFileInfo(rel).completeBaseName();
+        if (m_dirty.contains(id))
+            continue; // (not saved yet: never read over)
+        if (!QFileInfo::exists(file)) {
+            const auto it = m_objects.constFind(id);
+            if (it != m_objects.constEnd() && fileOf(*it) == file) { // (one that moved to another category has a new file)
+                m_objects.erase(it);
+                emit objectRemoved(id);
+            }
+            continue;
+        }
+        QByteArray bytes;
+        const QJsonDocument d = vault::readFile(file, &bytes) ? QJsonDocument::fromJson(bytes) : QJsonDocument();
+        Object o = Object::fromJson(d.object());
+        if (o.id.isEmpty())
+            continue; // (left as it is, as in load())
+        if (o.category.isEmpty())
+            o.category = QFileInfo(file).dir().dirName();
+        const bool there = m_objects.contains(o.id);
+        m_objects.insert(o.id, o);
+        m_removedFiles.remove(o.id);
+        if (there)
+            emit objectChanged(o.id, nullptr);
+        else
+            emit objectAdded(o.id);
+    }
+    if (schema)
+        emit schemaChanged();
+}
+
 bool Store::isDirty() const { return m_schemaDirty || !m_dirty.isEmpty() || !m_removedFiles.isEmpty() || !m_orphanPictures.isEmpty(); }
 
 QString Store::fileOf(const Object &o) const { return QStringLiteral("%1/%2/%3.json").arg(m_dir, o.category, o.id); }

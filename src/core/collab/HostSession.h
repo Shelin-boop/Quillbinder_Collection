@@ -73,6 +73,8 @@ public:
         QString hostName; // shown to the others
         Clock *clock = nullptr;
         qint64 epoch = 1; // used when the folder has no state yet
+        // (0.110.1) how far this device had counted when it hosted the project last, kept outside the project folder (-1: not known)
+        qint64 usedEpoch = 0, usedSeq = -1;
     };
     HostSession(const Options &options, QObject *parent = nullptr);
     ~HostSession() override;
@@ -177,8 +179,11 @@ public:
     QString folder() const { return m_folder; }
     QString uuid() const { return m_uuid; }
     qint64 epoch() const { return m_epoch; }
+    // (0.110.1) the folder was found set back at this start: the number it stood at (-1: it was not)
+    qint64 foundSetBack() const { return m_foundSetBack; }
     qint64 seq() const { return m_seq; }
     qint64 revOf(const QString &resource) const { return m_revs.value(resource); }
+    QJsonArray setBacks() const { return m_setBacks; } // (0.110.1) see onJoin()
     QHash<QString, qint64> revs() const { return m_revs; }
     LockTable &locks() { return m_locks; }
     EditRequests &editRequests() { return m_requests; }
@@ -247,7 +252,6 @@ private:
     void broadcastLocks();
     QList<Peer *> peersOfOwner(const Owner &o) const;
     Peer *peerByOwner(const Owner &o) const;
-    QStringList descendantsOf(const QByteArray &index, const QString &id) const;
 
     bool saveStateFiles(QList<std::pair<QString, QByteArray>> *extra, QString *error);
     QByteArray stateJson(qint64 seq, const QHash<QString, qint64> &revs, qint64 genReserve) const;
@@ -291,6 +295,9 @@ private:
     LockTable m_locks;
     EditRequests m_requests;
     BlobStore m_incoming;
+    qint64 m_usedEpoch = 0, m_usedSeq = -1, m_foundSetBack = -1;
+    QJsonArray m_setBacks; // [[the number the folder was set back to, the highest number used before, its epoch], ...]
+    void goOnAfterSetBack();
     QList<Peer *> m_peers;
     struct CoOpColor {
         QColor asked, given;

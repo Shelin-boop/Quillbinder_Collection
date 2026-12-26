@@ -17,9 +17,13 @@ systems are released from this repository.
 prompts, the context and the cutting stay here; the server gets finished questions. `TranslateTool::serverOn()` says whether it is used (the
 setting `server` and a paired server). Proofreading, the dictionaries and the word lists never leave the computer.
 
+(2.2, with a program that says 1.8) `TranslateTool` implements `ToolModelStore`: the program's window "All AI Models" lists the four models
+(`modelOrder()`, `aiModel()`), and downloads and removes them through `ModelStore`, with the question of `OptionsPage::acceptLicense`. The
+options page follows what is done there and the other way round. The dictionary is not in that list. An older program never asks for it.
+
 ## Facts the add-on depends on (from the public Quillbinder source)
 
-- Tool interface 1.7 (the functions of 1.3 are used, and with 0.110.0 those of 1.7 for the writer's own translation server; 1.2 since 0.94.0, 1.1 before): `third_party/quillbinder/ToolApi.h` (copied unchanged; see its README). Never
+- Tool interface 1.8 (the functions of 1.3 are used, with 0.110.0 those of 1.7 for the writer's own translation server, and with 0.111.0 `ToolModelStore` of 1.8; 1.2 since 0.94.0, 1.1 before): `third_party/quillbinder/ToolApi.h` (copied unchanged; see its README). Never
   change it; a new Quillbinder interface version would be copied in as a whole.
 - Package format and install: Quillbinder's `docs/developer-guide.md`, sections 2, 3, 5, 6 (`packaging/make-package.py`
   writes it). Add-ons with Linux libraries carry `runtime` = `u2404-qt6.12-r1` and `minApp` >= `0.80.0`.

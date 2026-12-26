@@ -9,7 +9,6 @@
 class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
-class QFontComboBox;
 class QLineEdit;
 class QListWidget;
 class QPlainTextEdit;
@@ -18,6 +17,8 @@ class QTextEdit;
 class QToolButton;
 
 namespace qb {
+
+class FontBox;
 
 class ScriptSettingsDialog : public QDialog
 {
@@ -57,7 +58,7 @@ private:
     bool m_loading = false;
 
     QLineEdit *m_formatName;
-    QFontComboBox *m_font;
+    FontBox *m_font;
     QCheckBox *m_autoFont;
     QDoubleSpinBox *m_fontSize;
     QComboBox *m_unit;

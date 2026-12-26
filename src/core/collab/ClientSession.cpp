@@ -3,10 +3,12 @@
 #include "core/PathSafety.h"
 #include "core/SafeSave.h"
 #include "core/SaveBatch.h"
+#include "core/collab/ChangeUnits.h"
 #include "core/collab/PathClass.h"
 #include "core/crypto/Vault.h"
 
 #include <QDir>
+#include <QDomDocument>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QStorageInfo>
@@ -85,9 +87,14 @@ bool ClientSession::open(QString *error)
         m_epoch = qint64(o.value(QStringLiteral("epoch")).toDouble());
         m_seq = qint64(o.value(QStringLiteral("seq")).toDouble());
         m_ready = o.value(QStringLiteral("ready")).toBool();
+        m_hasFonts = o.value(QStringLiteral("fonts")).toBool();
+        m_wasHosts = o.value(QStringLiteral("wasHosts")).toBool();
+        m_olderHead = qint64(o.value(QStringLiteral("older")).toDouble(-1));
+        m_setBacks = o.value(QStringLiteral("setBacks")).toArray();
         const QJsonObject r = o.value(QStringLiteral("revs")).toObject();
         for (auto it = r.constBegin(); it != r.constEnd(); ++it)
             m_revs.insert(it.key(), qint64(it.value().toDouble()));
+        m_revsEpoch = qint64(o.value(QStringLiteral("revsEpoch")).toDouble(double(m_epoch)));
     }
     m_outbox->blobs().dropStalePartials(0); // LIVESYNC-1: plain leftovers of an earlier version in a sealed folder go
     return m_outbox->load(error);
@@ -112,12 +119,21 @@ bool ClientSession::saveReplicaState(bool ready, QString *error)
     QJsonObject r;
     for (auto it = m_revs.constBegin(); it != m_revs.constEnd(); ++it)
         r.insert(it.key(), double(it.value()));
-    const QByteArray b = QJsonDocument(object({{QStringLiteral("p"), m_cfg.uuid},
-                                               {QStringLiteral("epoch"), double(m_epoch)},
-                                               {QStringLiteral("seq"), double(m_seq)},
-                                               {QStringLiteral("ready"), ready},
-                                               {QStringLiteral("revs"), r}}))
-                            .toJson(QJsonDocument::Compact);
+    QJsonObject o = object({{QStringLiteral("p"), m_cfg.uuid},
+                            {QStringLiteral("epoch"), double(m_epoch)},
+                            {QStringLiteral("seq"), double(m_seq)},
+                            {QStringLiteral("ready"), ready},
+                            {QStringLiteral("fonts"), m_hasFonts},
+                            {QStringLiteral("revs"), r}});
+    if (m_revsEpoch != 0 && m_revsEpoch != m_epoch) // (0.110.1: the revisions are still those that the host before counted)
+        o.insert(QStringLiteral("revsEpoch"), double(m_revsEpoch));
+    if (m_wasHosts)
+        o.insert(QStringLiteral("wasHosts"), true);
+    if (m_olderHead >= 0)
+        o.insert(QStringLiteral("older"), double(m_olderHead));
+    if (!m_setBacks.isEmpty())
+        o.insert(QStringLiteral("setBacks"), m_setBacks);
+    const QByteArray b = QJsonDocument(o).toJson(QJsonDocument::Compact);
     QDir().mkpath(QFileInfo(statePath()).absolutePath());
     if (!safesave::writeFile(statePath(), b, error))
         return false;
@@ -153,7 +169,7 @@ void ClientSession::attach(net::Link *link)
                       {QStringLiteral("protoMax"), kProtocol},
                       {QStringLiteral("name"), m_cfg.deviceName},
                       {QStringLiteral("session"), m_cfg.session},
-                      {QStringLiteral("caps"), QJsonArray{QStringLiteral("live")}}}))); // (0.105.0, item 250)
+                      {QStringLiteral("caps"), QJsonArray{QStringLiteral("live"), QStringLiteral("fonts")}}}))); // (0.105.0, item 250; 0.111.0)
 }
 
 void ClientSession::detach()
@@ -175,7 +191,10 @@ void ClientSession::detach()
     m_applying = false;
     m_resyncAsked = false;
     m_full = false;
+    m_manifestHere = false;
+    m_grants.clear();
     m_pages.clear();
+    m_confirmed.clear(); // (asked again when the link is back)
     if (m_state != State::Failed)
         setState(State::Offline);
 }
@@ -232,10 +251,11 @@ void ClientSession::onMessage(const QJsonObject &m)
         if (m_hub)
             m_hub->handleMessage(m);
     } else if (is(t, T::LOCK_GRANTED)) {
-        Token tk = tokenFromJson(m);
+        const Token tk = tokenFromJson(m);
         if (tk.valid()) {
-            m_held.insert(tk.resource, tk);
-            emit lockGranted(tk.resource);
+            m_grants.removeIf([&](const Grant &g) { return g.token.resource == tk.resource; });
+            m_grants << Grant{tk, m_head};
+            takeGrants();
         }
     } else if (is(t, T::LOCK_DENIED)) {
         const QString r = m.value(QStringLiteral("resource")).toString();
@@ -275,6 +295,7 @@ void ClientSession::onWelcome(const QJsonObject &m)
 void ClientSession::onJoined(const QJsonObject &m)
 {
     m_role = m.value(QStringLiteral("role")).toString();
+    m_events.clear(); // (0.110.1: what an earlier connection left; the host tells all of it again)
     m_head = qint64(m.value(QStringLiteral("head")).toDouble());
     const qint64 epoch = qint64(m.value(QStringLiteral("epoch")).toDouble());
     bool epochDiffers = false;
@@ -319,14 +340,38 @@ void ClientSession::onJoined(const QJsonObject &m)
     setState(State::Syncing);
     // (item 176, 0.102.0) a host whose state is older than this copy (its folder was set back, by a backup or a sync program): its next
     // changes would be taken for old ones here and passed over, so the copy is made again from what the host has
-    if (!m_ready || epochDiffers || m_head < m_seq) {
-        if (m_ready && !epochDiffers && !m_cfg.loopback && m_hostOlder && !m_hostOlder(m_head)) {
-            fail(QStringLiteral("STORAGE_FAILED"), QStringLiteral("what was changed on this device could not be kept"));
-            return;
+    qint64 older = !epochDiffers && m_head < m_seq ? m_head : -1;
+    // (0.110.1) ... also when the host has counted on since then, or was set back in a later epoch than this copy is from
+    const QJsonArray setBacks = m.value(QStringLiteral("setBacks")).toArray();
+    const bool moreSetBacks = setBacks != m_setBacks;
+    m_setBacks = setBacks;
+    for (const QJsonValue &v : setBacks) {
+        const QJsonArray a = v.toArray();
+        const qint64 at = qint64(a.at(0).toDouble()), used = qint64(a.at(1).toDouble()), usedEpoch = qint64(a.at(2).toDouble());
+        if (older < 0 && at < m_seq && (usedEpoch == m_revsEpoch ? m_seq <= used : usedEpoch > m_revsEpoch))
+            older = at;
+    }
+    if (!m_ready || epochDiffers || older >= 0) {
+        if ((m_ready || m_wasHosts) && older >= 0 && !m_cfg.loopback && m_olderHead < 0) {
+            m_olderHead = older;
+            QString err;
+            if (!saveReplicaState(m_ready, &err)) { // (so that it is known after a restart, too)
+                m_olderHead = -1;
+                fail(QStringLiteral("STORAGE_FAILED"), err);
+                return;
+            }
         }
         startFullSync();
         return;
     }
+    if (moreSetBacks)
+        saveReplicaState(m_ready); // (should it fail, the next change that is taken in writes it)
+    // 0.111.0: this copy was kept by a program of before the fonts of a project, which was not told of them: they are fetched once
+    if (!m_hasFonts && !m_cfg.loopback && m.value(QStringLiteral("fonts")).toBool()) {
+        startFullSync();
+        return;
+    }
+    m_hasFonts = true; // (from now on every font comes as an event)
     if (m_head > m_seq) {
         if (!m_events.contains(m_seq + 1) && !m_resyncAsked) {
             m_resyncAsked = true;
@@ -367,6 +412,9 @@ void ClientSession::onError(const QJsonObject &m)
         const QString op = m_inFlight;
         m_inFlight.clear();
         m_requestSent = false;
+        // (0.111.0) the host has no space for the content, so it answers the request that is on its way with BLOB_MISSING: that is no fault
+        // of the content. Before, it was counted as one, and after twenty seconds the change became a recovery draft and was not sent again.
+        m_blobRetries.remove(op);
         m_retryAt = (m_cfg.clock ? m_cfg.clock->now() : 0) + 5000;
         emit problem(op, code);
     }
@@ -379,6 +427,7 @@ void ClientSession::startFullSync()
     if (!m_link)
         return;
     m_full = true;
+    m_manifestHere = false;
     ++m_fullSyncs;
     m_pages.clear();
     m_toFetch.clear();
@@ -425,6 +474,7 @@ void ClientSession::onManifest(const QJsonObject &m)
         return;
     }
     m_target = all;
+    m_manifestHere = true;
     if (m_target.epoch != m_epoch && m_epoch != 0)
         emit epochChanged(m_epoch, m_target.epoch);
     m_epoch = m_target.epoch;
@@ -453,7 +503,9 @@ void ClientSession::onManifest(const QJsonObject &m)
 
 void ClientSession::pumpDownloads()
 {
-    if (!m_full || !m_hub)
+    // (0.110.1: a content that was on its way already and arrives before the list of the copy is no reason to go on: the copy counted as
+    // complete then, with the list of the copy before, and the device stayed "being brought up to date")
+    if (!m_full || !m_manifestHere || !m_hub)
         return;
     while (m_inFlightBlobs.size() < 4 && !m_toFetch.isEmpty()) {
         const QString h = m_toFetch.takeFirst();
@@ -472,7 +524,7 @@ void ClientSession::onBlobReceived(const QString &hash)
     if (m_full)
         pumpDownloads();
     else if (m_applying && !m_events.isEmpty())
-        applyEvent(m_events.first());
+        applyEvents();
 }
 
 void ClientSession::onBlobFailed(const QString &hash, const QString &code)
@@ -502,14 +554,15 @@ bool ClientSession::placeFiles(const QJsonArray &files, QString *error)
     for (const QJsonValue &v : files) {
         const QJsonObject f = v.toObject();
         const QString path = f.value(QStringLiteral("path")).toString();
+        const QString kind = f.value(QStringLiteral("kind")).toString();
         QString why;
-        if (!isAcceptablePath(path, &why) || !classify(path).replicated() || symlinkOnTheWay(m_cfg.folder, path)) {
+        if (!isAcceptablePath(path, &why) || !(kind == QLatin1String("removeTree") ? classifyTree(path) : classify(path)).replicated()
+            || symlinkOnTheWay(m_cfg.folder, path)) {
             if (error)
                 *error = QStringLiteral("BAD_PATH: %1").arg(path);
             batch.drop();
             return false;
         }
-        const QString kind = f.value(QStringLiteral("kind")).toString();
         if (kind == QLatin1String("put")) {
             QString err;
             const QString hash = f.value(QStringLiteral("hash")).toString(); // (0.100.0, AU-25: copied into place in pieces)
@@ -532,8 +585,14 @@ bool ClientSession::placeFiles(const QJsonArray &files, QString *error)
             *error = err;
         return false;
     }
-    for (const QString &r : removes)
+    for (const QString &r : removes) {
         safesave::removeFile(m_cfg.folder + QLatin1Char('/') + r);
+        // (a document's folder that is empty now goes, too)
+        for (QString dir = r.section(QLatin1Char('/'), 0, -2); dir.startsWith(QLatin1String("content/")) || dir.startsWith(QLatin1String("snapshots/"));
+             dir = dir.section(QLatin1Char('/'), 0, -2))
+            if (!QDir().rmdir(m_cfg.folder + QLatin1Char('/') + dir))
+                break;
+    }
     for (const QString &t : trees)
         if (QFileInfo(m_cfg.folder + QLatin1Char('/') + t).isDir())
             pathsafety::removeTreeInside(m_cfg.folder + QLatin1Char('/') + t, m_cfg.folder);
@@ -550,28 +609,152 @@ void ClientSession::placeFullSync()
     for (const QString &path : m_plan.remove)
         files.append(object({{QStringLiteral("path"), path}, {QStringLiteral("kind"), QStringLiteral("remove")}}));
     QString err;
+    if (m_olderHead >= 0 && !keepBeforeOlder()) {
+        fail(QStringLiteral("STORAGE_FAILED"), QStringLiteral("what this device has could not be kept"));
+        return;
+    }
     if (!placeFiles(files, &err)) {
         fail(QStringLiteral("STORAGE_FAILED"), err);
         return;
     }
+    m_olderHead = -1;
+    m_wasHosts = false;
     for (const QString &path : m_plan.fetch) {
         const QString h = m_target.find(path)->sha256;
         if (!m_outbox->referenced(h))
             m_outbox->blobs().remove(h);
     }
+    noteReplaced();
     m_seq = m_target.seq;
     m_revs = m_target.revs;
+    m_revsEpoch = m_target.epoch;
     m_head = qMax(m_head, m_seq);
     m_full = false;
+    m_hasFonts = true;
+    m_manifestHere = false;
     m_fullTries = 0;
     m_resyncAsked = false;
     if (!saveReplicaState(m_ready, &err)) {
         fail(QStringLiteral("STORAGE_FAILED"), err);
         return;
     }
+    settleConfirmed();
     emit replicaReplaced();
+    takeGrants();
     processEvents();
     checkSyncDone();
+}
+
+// The host's folder was set back (an old copy of it, a sync program): what this copy has beyond it is kept before it goes.
+bool ClientSession::keepBeforeOlder()
+{
+    if (!m_hostOlder)
+        return true;
+    QStringList paths;
+    OpList ops;
+    for (const QStringList &l : {m_plan.fetch, m_plan.remove})
+        for (const QString &path : l) {
+            const QString here = m_cfg.folder + QLatin1Char('/') + path;
+            if (!QFileInfo::exists(here))
+                continue;
+            if (classify(path).kind != PathKind::Index) {
+                paths << path;
+                continue;
+            }
+            const ManifestEntry *e = m_target.find(path);
+            QByteArray ours, theirs;
+            crypto::Error kind = crypto::Error::None;
+            if (!vault::readFile(here, &ours, nullptr, &kind)) {
+                if (kind == crypto::Error::Io || kind == crypto::Error::Locked)
+                    return false; // (not to be read just now: the copy waits, and nothing is replaced)
+                continue;         // (damaged: there is nothing in it to compare)
+            }
+            if (!e || !QDomDocument().setContent(ours))
+                continue;
+            if (!m_outbox->blobs().read(e->sha256, &theirs))
+                return false;
+            QString err;
+            ops = diffIndex(theirs, ours, &err);
+            if (!err.isEmpty())
+                return false;
+        }
+    QJsonArray a;
+    for (const Op &op : std::as_const(ops))
+        a.append(toJson(op));
+    return m_hostOlder(m_olderHead, paths, a);
+}
+
+// What the copy just made changes, for those who still work from the state before: the windows (Service) and the requests that wait here.
+void ClientSession::noteReplaced()
+{
+    m_replacedFrom.clear();
+    const QHash<QString, qint64> &now = m_target.revs;
+    for (auto it = m_revs.constBegin(); it != m_revs.constEnd(); ++it)
+        if (now.value(it.key()) != it.value())
+            m_replacedFrom.insert(it.key(), it.value());
+    for (auto it = now.constBegin(); it != now.constEnd(); ++it)
+        if (!m_revs.contains(it.key()))
+            m_replacedFrom.insert(it.key(), 0);
+    const bool otherHost = m_revsEpoch != 0 && m_revsEpoch != m_target.epoch;
+    // the same number and other files: two hosts counted on from the same state
+    QSet<QString> same;
+    for (const QStringList &paths : {m_plan.fetch, m_plan.remove})
+        for (const QString &path : paths)
+            for (const QString &r : resourcesOfPath(path)) {
+                if (m_replacedFrom.contains(r) || (!otherHost && m_ownRevs.contains(r + QLatin1Char('@') + QString::number(m_revs.value(r)))))
+                    continue;
+                m_replacedFrom.insert(r, -1);
+                same.insert(r);
+            }
+    if (!otherHost)
+        same.clear();
+    // an item that is not there any more: its mind map and its snapshots go with it, also where only this device had changed them
+    for (auto it = m_revs.constBegin(); it != m_revs.constEnd(); ++it)
+        if (it.key().startsWith(QLatin1String("doc:")) && !now.contains(it.key()))
+            for (const char *kind : {"doc:", "mindmap:", "snapshots:"}) {
+                const QString r = QLatin1String(kind) + it.key().mid(4);
+                if (now.contains(r))
+                    continue;
+                m_replacedFrom.insert(r, -1);
+                same.insert(r);
+            }
+    if (same.isEmpty() && !otherHost)
+        return;
+    const QList<OutboxEntry> pending = m_outbox->pending();
+    for (const OutboxEntry &e : pending) {
+        QJsonArray units;
+        for (const QJsonValue &v : rebased(e.units)) {
+            Unit u;
+            if (!v.isObject() || !fromJson(v.toObject(), &u)) {
+                units.append(v);
+                continue;
+            }
+            for (auto it = u.bases.begin(); it != u.bases.end(); ++it)
+                if (same.contains(it.key()))
+                    it.value() = kNotRead;
+            units.append(toJson(u));
+        }
+        if (units != e.units)
+            m_outbox->updateUnits(e.opId, units);
+    }
+    if (otherHost)
+        m_ownRevs.clear(); // (numbers of the host before)
+}
+
+void ClientSession::takeGrants()
+{
+    if (m_full || m_grants.isEmpty())
+        return;
+    QStringList granted;
+    m_grants.removeIf([&](const Grant &g) {
+        if (g.after > m_seq)
+            return false;
+        m_held.insert(g.token.resource, g.token);
+        granted << g.token.resource;
+        return true;
+    });
+    for (const QString &r : std::as_const(granted))
+        emit lockGranted(r);
 }
 
 // ---------------------------------------------------------------- events
@@ -598,11 +781,12 @@ void ClientSession::processEvents()
         return;
     while (!m_events.isEmpty() && m_events.firstKey() <= m_seq)
         m_events.erase(m_events.begin());
-    if (m_events.isEmpty()) {
+    if (m_events.isEmpty() && m_seq >= m_head) {
         checkSyncDone();
         return;
     }
-    if (m_events.firstKey() > m_seq + 1) {
+    // (0.110.1: also when none is left of those that an earlier connection brought, but the host is further)
+    if (m_events.isEmpty() || m_events.firstKey() > m_seq + 1) {
         if (!m_resyncAsked) {
             m_resyncAsked = true;
             send(make(QLatin1String(T::RESYNC), m_cfg.uuid, object({{QStringLiteral("fromSeq"), double(m_seq + 1)}})));
@@ -611,14 +795,61 @@ void ClientSession::processEvents()
     }
     m_resyncAsked = false;
     m_applying = true;
-    applyEvent(m_events.first());
+    applyEvents();
 }
 
-void ClientSession::applyEvent(QJsonObject ev)
+// The events that are placed together, the next one first. (0.110.1) Events that are told again describe the files as they are now, not
+// as they were then: a copy that stood in the middle of them had the newest project file without the texts it names, and when the device
+// ended just there, it could become the host with that. So all of them go into the folder in one step. Empty: more are on their way.
+QList<QJsonObject> ClientSession::nextEvents() const
 {
+    QList<QJsonObject> group{m_events.first()};
+    if (!group.first().value(QStringLiteral("replayed")).toBool())
+        return group;
+    const qint64 first = m_events.firstKey(), last = qint64(group.first().value(QStringLiteral("to")).toDouble(double(m_head)));
+    QStringList trees;
+    for (qint64 s = first; s <= last; ++s) {
+        const auto it = m_events.constFind(s);
+        if (it == m_events.constEnd())
+            return {};
+        if (!it->value(QStringLiteral("replayed")).toBool())
+            break;
+        const QJsonArray files = it->value(QStringLiteral("files")).toArray();
+        const bool again = std::any_of(files.begin(), files.end(), [&](const QJsonValue &f) { // (something new in a folder that went before)
+            const QString path = f.toObject().value(QStringLiteral("path")).toString();
+            return std::any_of(trees.begin(), trees.end(), [&](const QString &t) { return path == t || path.startsWith(t + QLatin1Char('/')); });
+        });
+        if (again)
+            break;
+        for (const QJsonValue &f : files)
+            if (f.toObject().value(QStringLiteral("kind")).toString() == QLatin1String("removeTree"))
+                trees << f.toObject().value(QStringLiteral("path")).toString();
+        if (s > first)
+            group << *it;
+    }
+    return group;
+}
+
+void ClientSession::applyEvents()
+{
+    const QList<QJsonObject> group = nextEvents();
+    if (group.isEmpty()) {
+        m_applying = false; // (the next one that comes goes on here)
+        return;
+    }
+    QJsonArray files = group.first().value(QStringLiteral("files")).toArray();
+    if (group.size() > 1) { // (the last word on every path)
+        QMap<QString, QJsonValue> byPath;
+        for (const QJsonObject &ev : group)
+            for (const QJsonValue &f : ev.value(QStringLiteral("files")).toArray())
+                byPath.insert(f.toObject().value(QStringLiteral("path")).toString(), f);
+        files = QJsonArray();
+        for (const QJsonValue &f : std::as_const(byPath))
+            files.append(f);
+    }
     // the files first: every blob must be here
     bool waiting = false;
-    for (const QJsonValue &v : ev.value(QStringLiteral("files")).toArray()) {
+    for (const QJsonValue &v : std::as_const(files)) {
         const QJsonObject f = v.toObject();
         if (m_cfg.loopback || f.value(QStringLiteral("kind")).toString() != QLatin1String("put"))
             continue;
@@ -628,27 +859,23 @@ void ClientSession::applyEvent(QJsonObject ev)
             fail(QStringLiteral("BAD_OP"), QStringLiteral("an event names no valid hash"));
             return;
         }
-        if (m_outbox->blobs().has(h) || m_inFlightBlobs.contains(h))
-            continue;
-        if (m_hub && m_hub->isReceiving(h))
-            continue;
-        if (!m_hub) { // 0.108.0 (code analysis): no link (the session was detached): the event waits; attaching again
-            waiting = true; // starts the events anew (detach() clears m_applying)
+        if (m_inFlightBlobs.contains(h)) {
+            waiting = true;
             continue;
         }
+        if (m_outbox->blobs().has(h))
+            continue;
+        waiting = true;
+        if (m_hub && m_hub->isReceiving(h))
+            continue;
+        if (!m_hub) // 0.108.0 (code analysis): no link (the session was detached): the event waits; attaching again
+            continue; // starts the events anew (detach() clears m_applying)
         m_inFlightBlobs.insert(h);
         m_hub->request(h);
-        waiting = true;
-    }
-    for (const QString &h : m_inFlightBlobs) {
-        for (const QJsonValue &v : ev.value(QStringLiteral("files")).toArray())
-            if (v.toObject().value(QStringLiteral("hash")).toString() == h)
-                waiting = true;
     }
     if (waiting)
         return;
     QString err;
-    const QJsonArray files = ev.value(QStringLiteral("files")).toArray();
     if (!placeFiles(files, &err)) {
         m_applying = false;
         if (err.startsWith(QLatin1String("BAD_PATH")))
@@ -657,26 +884,70 @@ void ClientSession::applyEvent(QJsonObject ev)
             fail(QStringLiteral("STORAGE_FAILED"), err);
         return;
     }
-    const qint64 seq = qint64(ev.value(QStringLiteral("seq")).toDouble());
-    const QJsonObject revs = ev.value(QStringLiteral("revs")).toObject();
-    for (auto it = revs.constBegin(); it != revs.constEnd(); ++it)
-        m_revs[it.key()] = qMax(m_revs.value(it.key()), qint64(it.value().toDouble()));
-    m_seq = seq;
-    QStringList paths;
-    for (const QJsonValue &v : files) {
-        const QJsonObject f = v.toObject();
-        paths << f.value(QStringLiteral("path")).toString();
-        const QString h = f.value(QStringLiteral("hash")).toString();
-        if (!h.isEmpty() && !m_outbox->referenced(h))
-            m_outbox->blobs().remove(h);
+    struct Told {
+        qint64 seq;
+        QString opId, actor;
+        QStringList paths;
+        QJsonObject event;
+    };
+    QList<Told> told;
+    QStringList opIds;
+    for (const QJsonObject &ev : group) {
+        Told t{qint64(ev.value(QStringLiteral("seq")).toDouble()), ev.value(QStringLiteral("opId")).toString(), ev.value(QStringLiteral("actor")).toString(), {}, ev};
+        const QJsonObject revs = ev.value(QStringLiteral("revs")).toObject();
+        for (auto it = revs.constBegin(); it != revs.constEnd(); ++it)
+            m_revs[it.key()] = qMax(m_revs.value(it.key()), qint64(it.value().toDouble()));
+        m_seq = t.seq;
+        for (const QJsonValue &v : ev.value(QStringLiteral("files")).toArray()) {
+            const QJsonObject f = v.toObject();
+            t.paths << f.value(QStringLiteral("path")).toString();
+            const QString h = f.value(QStringLiteral("hash")).toString();
+            if (!h.isEmpty() && !m_outbox->referenced(h))
+                m_outbox->blobs().remove(h);
+        }
+        // (a snapshot that the host made for another device, too: that device has it only when it arrives there)
+        if (t.actor == m_cfg.deviceId || t.actor == QLatin1String("host") || (m_cfg.loopback && ev.value(QStringLiteral("job")).toBool()))
+            emit ownPlaced(t.seq, t.actor, ev.value(QStringLiteral("ops")).toArray(), t.paths);
+        opIds << t.opId;
+        told << t;
     }
-    saveReplicaState(m_ready, &err);
-    m_events.remove(seq);
+    if (saveReplicaState(m_ready, &err))
+        settleConfirmed(opIds);
+    for (const Told &t : std::as_const(told))
+        m_events.remove(t.seq);
     m_applying = false;
-    const QString opId = ev.value(QStringLiteral("opId")).toString();
-    const bool own = ev.value(QStringLiteral("actor")).toString() == m_cfg.deviceId && !ev.value(QStringLiteral("replayed")).toBool();
-    emit eventApplied(seq, opId, ev.value(QStringLiteral("actor")).toString(), own, ev.value(QStringLiteral("ops")).toArray(), paths, revs);
+    for (const Told &t : std::as_const(told))
+        emit eventApplied(t.seq, t.opId, t.actor, t.actor == m_cfg.deviceId && !t.event.value(QStringLiteral("replayed")).toBool(),
+                          t.event.value(QStringLiteral("ops")).toArray(), t.paths, t.event.value(QStringLiteral("revs")).toObject());
+    takeGrants();
+    flushReleases();
     processEvents();
+}
+
+void ClientSession::settleConfirmed(const QStringList &told)
+{
+    const QHash<QString, QPair<qint64, qint64>> list = m_confirmed;
+    for (auto it = list.constBegin(); it != list.constEnd(); ++it) {
+        if (it.value().second == m_epoch && it.value().first > m_seq)
+            continue;
+        m_confirmed.remove(it.key());
+        if (it.value().second != m_epoch)
+            continue; // (another host goes on from a state before it: it is sent there)
+        const OutboxEntry *e = m_outbox->find(it.key());
+        if (e && !told.contains(it.key())) { // (it came with a whole copy, not with its event)
+            QJsonArray ops;
+            QStringList paths;
+            for (const QJsonValue &v : e->units) {
+                for (const QJsonValue &op : v.toObject().value(QStringLiteral("ops")).toArray())
+                    ops.append(op);
+                for (const QJsonValue &f : v.toObject().value(QStringLiteral("files")).toArray())
+                    paths << f.toObject().value(QStringLiteral("path")).toString();
+            }
+            emit ownPlaced(it.value().first, m_cfg.deviceId, ops, paths);
+        }
+        m_outbox->done(it.key());
+    }
+    askWaitingLocks();
 }
 
 void ClientSession::checkSyncDone()
@@ -705,23 +976,32 @@ void ClientSession::becomeReady()
 
 // ---------------------------------------------------------------- change requests
 
-QString ClientSession::submit(QList<Unit> units, const QHash<QString, QByteArray> &blobs, QString *error)
+QString ClientSession::submit(QList<Unit> units, const QHash<QString, QByteArray> &blobs, QString *error, const QHash<QString, qint64> &older)
 {
     for (Unit &u : units) {
         QStringList res;
-        for (const Op &op : u.ops)
+        QSet<QString> gone; // (0.110.1) with an item its mind map and its snapshots go, too: another device may have changed those only
+        for (const Op &op : u.ops) {
             res << resourcesOfOp(op);
+            if (op.kind == Op::ItemDelete)
+                gone.insert(op.id);
+        }
         for (const FileOp &f : u.files) {
-            res << resourcesOfPath(f.path);
+            res << resourcesOfFile(f);
+            if (f.kind == FileOp::RemoveTree)
+                gone.insert(classifyTree(f.path).id);
             if (f.kind == FileOp::Put && !blobs.contains(f.hash)) {
                 if (error)
                     *error = QStringLiteral("the bytes of %1 are missing").arg(f.path);
                 return QString();
             }
         }
+        gone.remove(QString());
+        for (const QString &id : std::as_const(gone))
+            res << QStringLiteral("mindmap:") + id << QStringLiteral("snapshots:") + id;
         for (const QString &r : res)
             if (!u.bases.contains(r))
-                u.bases.insert(r, m_revs.value(r));
+                u.bases.insert(r, older.value(r, m_revs.value(r)));
     }
     QJsonArray arr;
     for (const Unit &u : units)
@@ -742,9 +1022,21 @@ QStringList ClientSession::resourcesOfUnits(const QJsonArray &units) const
         for (const Op &op : u.ops)
             out << resourcesOfOp(op);
         for (const FileOp &f : u.files)
-            out << resourcesOfPath(f.path);
+            out << resourcesOfFile(f);
     }
     out.removeDuplicates();
+    return out;
+}
+
+QHash<QString, QStringList> ClientSession::unsentContents() const
+{
+    QHash<QString, QStringList> out;
+    for (const OutboxEntry &e : m_outbox->pending()) {
+        QStringList list = resourcesOfUnits(e.units);
+        list.removeAll(QStringLiteral("structure"));
+        if (!list.isEmpty())
+            out.insert(e.opId, list);
+    }
     return out;
 }
 
@@ -758,6 +1050,12 @@ QJsonArray ClientSession::rebased(const QJsonArray &units)
             continue;
         }
         for (auto it = u.bases.begin(); it != u.bases.end(); ++it) {
+            // (0.110.1) operations on the binder say what they do, not what the result is: they hold on any state (an item that is
+            // gone, or a folder, still makes the host refuse them)
+            if (it.key() == QLatin1String("structure")) {
+                it.value() = m_revs.value(it.key());
+                continue;
+            }
             // revisions that only this session's own earlier commits produced are no reason for a mismatch
             while (it.value() < m_revs.value(it.key()) && m_ownRevs.contains(it.key() + QLatin1Char('@') + QString::number(it.value() + 1)))
                 ++it.value();
@@ -779,7 +1077,16 @@ void ClientSession::pumpOutbox()
         flushReleases();
         return;
     }
-    OutboxEntry e = pending.first();
+    const auto next = std::find_if(pending.begin(), pending.end(), [this](const OutboxEntry &x) { return !m_confirmed.contains(x.opId); });
+    if (next == pending.end()) {
+        flushReleases();
+        return;
+    }
+    OutboxEntry e = *next;
+    if (m_structureTries.value(e.opId) > 0 && m_seq < m_head) { // (it waits for the commit it was refused for)
+        m_retryAt = now + 200;
+        return;
+    }
     for (const QString &h : e.blobs)
         if (!m_outbox->blobs().has(h)) { // a blob that is not there cannot be sent: a draft keeps what is left
             toDraft(e.opId, QStringLiteral("BLOB_MISSING"));
@@ -807,23 +1114,49 @@ void ClientSession::sendRequest(const OutboxEntry &e)
     for (const QString &r : resourcesOfUnits(e.units))
         if (m_held.contains(r))
             tokens.append(toJson(m_held.value(r)));
+    QJsonArray units;
+    for (const QJsonValue &v : e.units) {
+        QJsonObject u = v.toObject(), bases = u.value(QStringLiteral("bases")).toObject();
+        for (auto it = bases.begin(); it != bases.end(); ++it)
+            if (it.value().toDouble() < 0)
+                it.value() = double(kNoSuchRevision);
+        if (!bases.isEmpty())
+            u.insert(QStringLiteral("bases"), bases);
+        if (!hostHas(QStringLiteral("trees"))) { // (a host of 0.110.0 refuses the whole request for the removal of an item's folder)
+            QJsonArray files = u.value(QStringLiteral("files")).toArray();
+            for (qsizetype i = files.size() - 1; i >= 0; --i)
+                if (files.at(i).toObject().value(QStringLiteral("kind")).toString() == QLatin1String("removeTree"))
+                    files.removeAt(i);
+            u.insert(QStringLiteral("files"), files);
+            if (files.isEmpty() && u.value(QStringLiteral("ops")).toArray().isEmpty())
+                continue;
+        }
+        units.append(u);
+    }
     QJsonObject body = object({{QStringLiteral("opId"), e.opId},
                                {QStringLiteral("epoch"), double(m_epoch)},
                                {QStringLiteral("baseSeq"), double(m_seq)},
-                               {QStringLiteral("units"), e.units},
+                               {QStringLiteral("units"), units},
                                {QStringLiteral("locks"), tokens}});
     send(make(QLatin1String(T::COMMIT_REQUEST), m_cfg.uuid, body));
 }
 
-void ClientSession::toDraft(const QString &opId, const QString &reason)
+void ClientSession::toDraft(const QString &opId, const QString &reason, const QJsonArray &rejects)
 {
     QString err;
-    if (m_outbox->toDraft(opId, reason, &err))
-        emit draftKept(opId, reason);
+    const bool kept = m_outbox->toDraft(opId, reason, &err);
     if (m_inFlight == opId) {
         m_inFlight.clear();
         m_requestSent = false;
     }
+    if (!kept) { // (0.110.1: the drive is full, mostly. It stays in the outbox; the next try is not at once.)
+        m_retryAt = (m_cfg.clock ? m_cfg.clock->now() : 0) + 5000;
+        emit problem(opId, QStringLiteral("STORAGE_FAILED"));
+        return;
+    }
+    if (!rejects.isEmpty()) // (only now: a request that stays in the outbox can still become a commit)
+        emit rejected(opId, rejects);
+    emit draftKept(opId, reason);
     flushReleases();
     pumpOutbox();
 }
@@ -842,12 +1175,14 @@ void ClientSession::onResult(const QJsonObject &m)
             m_revs[it.key()] = qMax(m_revs.value(it.key()), r);
             m_ownRevs.insert(it.key() + QLatin1Char('@') + QString::number(r));
         }
-        m_outbox->done(opId);
+        m_confirmed.insert(opId, qMakePair(qint64(m.value(QStringLiteral("seq")).toDouble()), m_epoch));
+        settleConfirmed();
         if (m_inFlight == opId) {
             m_inFlight.clear();
             m_requestSent = false;
         }
         m_blobRetries.remove(opId);
+        m_structureTries.remove(opId);
         emit committed(opId, qint64(m.value(QStringLiteral("seq")).toDouble()));
         flushReleases();
         pumpOutbox();
@@ -861,8 +1196,41 @@ void ClientSession::onResult(const QJsonObject &m)
             pumpOutbox();
             return;
         }
-        emit rejected(opId, rejects);
-        toDraft(opId, code.isEmpty() ? QStringLiteral("REJECTED") : code);
+        // (0.110.1) only the binder moved on meanwhile (a commit of another device was on its way here): once more on the new state
+        if (code == QLatin1String("BASE_MISMATCH") && std::all_of(rejects.begin(), rejects.end(), [](const QJsonValue &v) {
+                return v.toObject().value(QStringLiteral("detail")).toString() == QLatin1String("structure");
+            }) && m_structureTries[opId]++ < 5) {
+            m_inFlight.clear();
+            m_requestSent = false;
+            m_retryAt = (m_cfg.clock ? m_cfg.clock->now() : 0) + 200;
+            return;
+        }
+        m_structureTries.remove(opId);
+        QJsonArray rest;
+        QStringList items;
+        if (withoutRemovals(m_outbox->find(opId)->units, rejects, &rest, &items) && (rest.isEmpty() || m_outbox->updateUnits(opId, rest))) {
+            if (rest.isEmpty())
+                m_outbox->done(opId);
+            if (m_inFlight == opId) {
+                m_inFlight.clear();
+                m_requestSent = false;
+            }
+            emit notRemoved(opId, items);
+            flushReleases();
+            pumpOutbox();
+            return;
+        }
+        // (0.110.1) one text that was changed on two devices is no reason to hold back what else was saved with it: the parts the host
+        // named become the draft, the others are sent again on their own
+        QSet<QString> named;
+        QString other;
+        for (const QJsonValue &v : rejects)
+            named.insert(v.toObject().value(QStringLiteral("unit")).toString());
+        if (!named.contains(QString()) && !named.contains(QStringLiteral("structure")))
+            m_outbox->split(opId, named, &other);
+        if (!other.isEmpty())
+            emit divided(opId, other);
+        toDraft(opId, code.isEmpty() ? QStringLiteral("REJECTED") : code, rejects);
         return;
     }
     // an error for the whole request
@@ -899,6 +1267,19 @@ void ClientSession::lock(const QStringList &resources)
     QStringList need, have;
     for (const QString &r : resources)
         (m_held.contains(r) ? have : need) << r;
+    if (!need.isEmpty() && m_state == State::Ready && !m_outbox->pending().isEmpty()) {
+        // (0.110.1) a change of this device to the same document is still on its way (the program ended before it was sent): the
+        // window has not read it, so nothing is written there before it is in the copy
+        QStringList busy;
+        for (const OutboxEntry &e : m_outbox->pending())
+            busy << resourcesOfUnits(e.units);
+        for (const QString &r : QStringList(need))
+            if (r != QLatin1String("structure") && busy.contains(r)) {
+                need.removeAll(r);
+                if (!m_waitingLocks.contains(r))
+                    m_waitingLocks << r;
+            }
+    }
     if (!need.isEmpty())
         sendLockRequest(need);
     // Windows 0.106.0 (found by S-F12 with a Windows host): a lock this device holds already is granted at once. The window learns
@@ -912,11 +1293,27 @@ void ClientSession::lock(const QStringList &resources)
         });
 }
 
+void ClientSession::askWaitingLocks()
+{
+    if (m_waitingLocks.isEmpty() || m_state != State::Ready)
+        return;
+    const QStringList list = m_waitingLocks;
+    m_waitingLocks.clear();
+    lock(list); // (what still has to wait goes back into the list)
+}
+
 void ClientSession::unlock(const QStringList &resources)
 {
-    for (const QString &r : resources)
+    QStringList early;
+    for (const QString &r : resources) {
+        m_waitingLocks.removeAll(r);
+        if (m_grants.removeIf([&](const Grant &g) { return g.token.resource == r; }) > 0 && !m_held.contains(r))
+            early << r; // (granted, and not used yet)
         if (m_held.contains(r) && !m_releasing.contains(r))
             m_releasing << r;
+    }
+    if (!early.isEmpty())
+        send(make(QLatin1String(T::LOCK_RELEASE), m_cfg.uuid, object({{QStringLiteral("resources"), QJsonArray::fromStringList(early)}})));
     flushReleases();
 }
 
@@ -950,11 +1347,12 @@ void ClientSession::flushReleases()
 
 void ClientSession::dropHeldFor(const QString &resource, const QString &reason)
 {
+    m_grants.removeIf([&](const Grant &g) { return g.token.resource == resource; });
     const bool had = m_held.remove(resource) > 0;
     m_releasing.removeAll(resource);
     // what was meant for it can no longer be sent: the pending requests that touch it become drafts
     for (const OutboxEntry &e : m_outbox->pending())
-        if (resourcesOfUnits(e.units).contains(resource))
+        if (!m_confirmed.contains(e.opId) && resourcesOfUnits(e.units).contains(resource))
             toDraft(e.opId, QStringLiteral("LOCK_REVOKED"));
     if (had || !reason.isEmpty())
         emit lockRevoked(resource, reason);
@@ -1027,6 +1425,7 @@ void ClientSession::tick()
         m_retryAt = 0;
         pumpOutbox();
     }
+    askWaitingLocks();
 }
 
 } // namespace collab

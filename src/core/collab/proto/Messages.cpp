@@ -322,7 +322,7 @@ bool fromJson(const QJsonObject &o, Unit *u, QString *why)
     u->name = o.value(QStringLiteral("name")).toString();
     const QJsonObject b = o.value(QStringLiteral("bases")).toObject();
     for (auto it = b.constBegin(); it != b.constEnd(); ++it) {
-        if (!isInt(it.value()) || it.value().toDouble() < 0)
+        if (!isInt(it.value()) || it.value().toDouble() < double(kNotRead))
             return fail(QStringLiteral("a base revision is no number"));
         u->bases.insert(it.key(), qint64(it.value().toDouble()));
     }
@@ -354,6 +354,16 @@ QStringList resourcesOfOp(const Op &op)
     return {};
 }
 
+QStringList resourcesOfFile(const FileOp &f, bool *refused)
+{
+    if (f.kind != FileOp::RemoveTree)
+        return resourcesOfPath(f.path, refused);
+    const PathInfo info = classifyTree(f.path);
+    if (refused)
+        *refused = info.resource.isEmpty();
+    return info.resource.isEmpty() ? QStringList() : QStringList{info.resource};
+}
+
 QStringList resourcesOfPath(const QString &relativePath, bool *refused)
 {
     const PathInfo info = classify(relativePath);
@@ -374,6 +384,7 @@ QStringList resourcesOfPath(const QString &relativePath, bool *refused)
     case PathKind::ObjectImage:
     case PathKind::ObjectSchema:
     case PathKind::ToolData:
+    case PathKind::Font:
     case PathKind::Settings: return {info.resource};
     default: break;
     }

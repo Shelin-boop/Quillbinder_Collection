@@ -8,6 +8,7 @@
 #include "core/ItemIcons.h"
 #include "text/DisplayFormat.h"
 #include "ui/FormattingChange.h"
+#include "ui/FontBox.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -16,7 +17,6 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
-#include <QFontComboBox>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -405,8 +405,8 @@ QWidget *ProjectSettingsDialog::formattingPage()
     const qb::Formatting &fm = m_project->formatting;
     m_autoFont = new QCheckBox(tr("Automatic serif font"), box);
     m_autoFont->setChecked(fm.fontFamily.isEmpty());
-    m_font = new QFontComboBox(box);
-    m_font->setCurrentFont(QFont(display::resolvedFontFamily(fm)));
+    m_font = new qb::FontBox(box);
+    m_font->setFamily(display::resolvedFontFamily(fm));
     m_font->setEnabled(!fm.fontFamily.isEmpty());
     m_size = new QDoubleSpinBox(box);
     m_size->setRange(6, 48);
@@ -449,7 +449,7 @@ QWidget *ProjectSettingsDialog::formattingPage()
             return;
         m_autoFont->setChecked(cur.fontFamily.isEmpty());
         if (!cur.fontFamily.isEmpty())
-            m_font->setCurrentFont(QFont(cur.fontFamily));
+            m_font->setFamily(cur.fontFamily);
         m_size->setValue(cur.fontSize);
         m_spacing->setValue(cur.lineSpacing);
         m_indent->setValue(units::fromPx(cur.firstLineIndent));
@@ -493,7 +493,7 @@ QWidget *ProjectSettingsDialog::formattingPage()
 
     for (auto *sp : {m_size, m_spacing, m_indent, m_paraSpacing})
         connect(sp, qOverload<double>(&QDoubleSpinBox::valueChanged), this, &ProjectSettingsDialog::updatePreview);
-    connect(m_font, &QFontComboBox::currentFontChanged, this, &ProjectSettingsDialog::updatePreview);
+    connect(m_font, &qb::FontBox::familyChanged, this, &ProjectSettingsDialog::updatePreview);
     connect(m_align, &qb::AlignButtons::alignmentChanged, this, &ProjectSettingsDialog::updatePreview);
     connect(m_autoFont, &QCheckBox::toggled, this, [this](bool on) {
         m_font->setEnabled(!on);
@@ -506,7 +506,7 @@ QWidget *ProjectSettingsDialog::formattingPage()
 void ProjectSettingsDialog::updatePreview()
 {
     qb::Formatting f;
-    f.fontFamily = m_autoFont->isChecked() ? QString() : m_font->currentFont().family();
+    f.fontFamily = m_autoFont->isChecked() ? QString() : m_font->family();
     f.fontSize = m_size->value();
     f.lineSpacing = m_spacing->value();
     f.firstLineIndent = units::toPx(m_indent->value());
@@ -688,7 +688,7 @@ void ProjectSettingsDialog::apply()
     qb::Formatting f;
     f.styles = p->formatting.styles;
     f.script = p->formatting.script;
-    f.fontFamily = m_autoFont->isChecked() ? QString() : m_font->currentFont().family();
+    f.fontFamily = m_autoFont->isChecked() ? QString() : m_font->family();
     f.fontSize = m_size->value();
     f.lineSpacing = m_spacing->value();
     f.firstLineIndent = units::toPx(m_indent->value());

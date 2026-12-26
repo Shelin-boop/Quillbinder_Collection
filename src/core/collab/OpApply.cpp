@@ -85,9 +85,10 @@ struct Tree {
         if (!afterId.isEmpty()) {
             after = items.value(afterId);
             if (after.isNull() || after.parentNode().toElement() != list) {
-                if (error)
-                    *error = QStringLiteral("the item %1 is not in the place the operation names").arg(afterId);
-                return false;
+                // (0.110.1: the neighbor was moved or deleted on another device at the same time: the item goes to the end, as in a
+                // window's binder, see rowAfter in applyToProject; before, the whole request was refused)
+                list.appendChild(item);
+                return true;
             }
         }
         if (after.isNull())
@@ -100,9 +101,157 @@ struct Tree {
 
 bool derivedAttr(const QString &n) { return derivedItemAttributes().contains(n); }
 
+// one operation on the tree; what fails leaves the tree as it was
+bool applyOne(Tree &t, const Op &op, QString *error)
+{
+    switch (op.kind) {
+    case Op::ItemCreate: {
+        if (t.items.contains(op.id)) {
+            if (error)
+                *error = QStringLiteral("the item %1 is there already").arg(op.id);
+            return false;
+        }
+        QDomElement e = parseElement(op.element, t.dom, error);
+        if (e.isNull() || e.tagName() != QLatin1String("Item"))
+            return false;
+        e.setAttribute(QStringLiteral("id"), op.id);
+        // what the host computes starts at its default
+        if (!e.hasAttribute(QStringLiteral("modified")))
+            e.setAttribute(QStringLiteral("modified"), e.attribute(QStringLiteral("created")));
+        if (!e.hasAttribute(QStringLiteral("words")))
+            e.setAttribute(QStringLiteral("words"), 0);
+        if (!e.hasAttribute(QStringLiteral("chars")))
+            e.setAttribute(QStringLiteral("chars"), 0);
+        const QDomElement kids = e.firstChildElement(QStringLiteral("Children"));
+        if (!kids.isNull())
+            e.removeChild(kids);
+        if (!t.place(e, op.parent, op.after, error))
+            return false;
+        t.items.insert(op.id, e);
+        break;
+    }
+    case Op::ItemMove:
+    case Op::ItemTrash: {
+        QDomElement e = t.items.value(op.id);
+        if (e.isNull()) {
+            if (error)
+                *error = QStringLiteral("the item %1 is not there").arg(op.id);
+            return false;
+        }
+        const QDomElement target = op.parent.isEmpty() ? t.binder : t.items.value(op.parent);
+        if (!op.parent.isEmpty() && target.isNull()) {
+            if (error)
+                *error = QStringLiteral("the parent %1 is not there").arg(op.parent);
+            return false;
+        }
+        if (!op.parent.isEmpty() && t.isUnder(target, e)) {
+            if (error)
+                *error = QStringLiteral("the item %1 cannot go into itself").arg(op.id);
+            return false;
+        }
+        QDomElement oldList = e.parentNode().toElement();
+        oldList.removeChild(e);
+        t.tidy(oldList);
+        if (!t.place(e, op.parent, op.after, error))
+            return false;
+        break;
+    }
+    case Op::ItemFields: {
+        QDomElement e = t.items.value(op.id);
+        if (e.isNull()) {
+            if (error)
+                *error = QStringLiteral("the item %1 is not there").arg(op.id);
+            return false;
+        }
+        QDomElement fresh = parseElement(op.element, t.dom, error);
+        if (fresh.isNull() || fresh.tagName() != QLatin1String("Item"))
+            return false;
+        // the host's own attributes stay; everything else is the operation's, the children stay as they are
+        for (const QString &a : derivedItemAttributes())
+            if (e.hasAttribute(a))
+                fresh.setAttribute(a, e.attribute(a));
+        const QDomElement kids = e.firstChildElement(QStringLiteral("Children"));
+        fresh.setAttribute(QStringLiteral("id"), op.id);
+        for (QDomElement own = fresh.firstChildElement(QStringLiteral("Children")); !own.isNull(); own = fresh.firstChildElement(QStringLiteral("Children")))
+            fresh.removeChild(own); // (item 176: a list in the operation would hide the item's real one)
+        if (!kids.isNull())
+            fresh.appendChild(e.removeChild(kids));
+        e.parentNode().replaceChild(fresh, e);
+        t.items.insert(op.id, fresh);
+        // (the children's parent element changed: the index keeps pointing at the same child elements)
+        break;
+    }
+    case Op::ItemDelete: {
+        QDomElement e = t.items.value(op.id);
+        if (e.isNull()) {
+            if (error)
+                *error = QStringLiteral("the item %1 is not there").arg(op.id);
+            return false;
+        }
+        QList<QDomElement> queue{e};
+        for (qsizetype q = 0; q < queue.size(); ++q) {
+            t.items.remove(queue.at(q).attribute(QStringLiteral("id")));
+            const QDomElement ch = queue.at(q).firstChildElement(QStringLiteral("Children"));
+            for (QDomElement c = ch.firstChildElement(QStringLiteral("Item")); !c.isNull();
+                 c = c.nextSiblingElement(QStringLiteral("Item")))
+                queue.append(c);
+        }
+        QDomElement list = e.parentNode().toElement();
+        list.removeChild(e);
+        t.tidy(list);
+        break;
+    }
+    case Op::Section: {
+        if (op.name == QLatin1String("@root")) {
+            QDomElement fresh = parseElement(op.element, t.dom, error);
+            if (fresh.isNull())
+                return false;
+            const QDomNamedNodeMap m = fresh.attributes();
+            for (int i = 0; i < m.size(); ++i)
+                t.root.setAttribute(m.item(i).nodeName(), m.item(i).nodeValue());
+            break;
+        }
+        if (op.name.isEmpty() || op.name == QLatin1String("Binder") || op.name == QLatin1String("History")) {
+            if (error)
+                *error = QStringLiteral("the section %1 cannot be changed by an operation").arg(op.name);
+            return false;
+        }
+        QDomElement old = t.root.firstChildElement(op.name);
+        if (op.element.isEmpty()) {
+            if (!old.isNull())
+                t.root.removeChild(old);
+            break;
+        }
+        QDomElement fresh = parseElement(op.element, t.dom, error);
+        if (fresh.isNull() || fresh.tagName() != op.name) {
+            if (error && error->isEmpty())
+                *error = QStringLiteral("the section %1 holds another element").arg(op.name);
+            return false;
+        }
+        if (old.isNull()) {
+            t.root.appendChild(fresh);
+        } else {
+            // the attributes the host computes stay
+            const QDomNamedNodeMap m = old.attributes();
+            static const QStringList targetsOwn = {QStringLiteral("sessionStart"), QStringLiteral("sessionStartDraft"),
+                                                   QStringLiteral("sessionStartTotal"), QStringLiteral("sessionStartDraftChars"),
+                                                   QStringLiteral("sessionStartTotalChars")};
+            if (op.name == QLatin1String("Targets"))
+                for (const QString &a : targetsOwn)
+                    if (old.hasAttribute(a))
+                        fresh.setAttribute(a, old.attribute(a));
+            Q_UNUSED(m);
+            t.root.replaceChild(fresh, old);
+        }
+        break;
+    }
+    }
+    return true;
+}
+
 } // namespace
 
-bool applyToIndex(QByteArray *index, const OpList &ops, QString *error)
+bool applyToIndex(QByteArray *index, const OpList &ops, QString *error, OpList *failed)
 {
     Tree t;
     QString msg;
@@ -120,148 +269,16 @@ bool applyToIndex(QByteArray *index, const OpList &ops, QString *error)
     t.index(t.binder);
 
     for (const Op &op : ops) {
-        switch (op.kind) {
-        case Op::ItemCreate: {
-            if (t.items.contains(op.id)) {
-                if (error)
-                    *error = QStringLiteral("the item %1 is there already").arg(op.id);
-                return false;
-            }
-            QDomElement e = parseElement(op.element, t.dom, error);
-            if (e.isNull() || e.tagName() != QLatin1String("Item"))
-                return false;
-            e.setAttribute(QStringLiteral("id"), op.id);
-            // what the host computes starts at its default
-            if (!e.hasAttribute(QStringLiteral("modified")))
-                e.setAttribute(QStringLiteral("modified"), e.attribute(QStringLiteral("created")));
-            if (!e.hasAttribute(QStringLiteral("words")))
-                e.setAttribute(QStringLiteral("words"), 0);
-            if (!e.hasAttribute(QStringLiteral("chars")))
-                e.setAttribute(QStringLiteral("chars"), 0);
-            const QDomElement kids = e.firstChildElement(QStringLiteral("Children"));
-            if (!kids.isNull())
-                e.removeChild(kids);
-            if (!t.place(e, op.parent, op.after, error))
-                return false;
-            t.items.insert(op.id, e);
-            break;
+        QString why;
+        if (applyOne(t, op, &why))
+            continue;
+        if (failed) {
+            *failed << op;
+            continue;
         }
-        case Op::ItemMove:
-        case Op::ItemTrash: {
-            QDomElement e = t.items.value(op.id);
-            if (e.isNull()) {
-                if (error)
-                    *error = QStringLiteral("the item %1 is not there").arg(op.id);
-                return false;
-            }
-            const QDomElement target = op.parent.isEmpty() ? t.binder : t.items.value(op.parent);
-            if (!op.parent.isEmpty() && target.isNull()) {
-                if (error)
-                    *error = QStringLiteral("the parent %1 is not there").arg(op.parent);
-                return false;
-            }
-            if (!op.parent.isEmpty() && t.isUnder(target, e)) {
-                if (error)
-                    *error = QStringLiteral("the item %1 cannot go into itself").arg(op.id);
-                return false;
-            }
-            QDomElement oldList = e.parentNode().toElement();
-            oldList.removeChild(e);
-            t.tidy(oldList);
-            if (!t.place(e, op.parent, op.after, error))
-                return false;
-            break;
-        }
-        case Op::ItemFields: {
-            QDomElement e = t.items.value(op.id);
-            if (e.isNull()) {
-                if (error)
-                    *error = QStringLiteral("the item %1 is not there").arg(op.id);
-                return false;
-            }
-            QDomElement fresh = parseElement(op.element, t.dom, error);
-            if (fresh.isNull() || fresh.tagName() != QLatin1String("Item"))
-                return false;
-            // the host's own attributes stay; everything else is the operation's, the children stay as they are
-            for (const QString &a : derivedItemAttributes())
-                if (e.hasAttribute(a))
-                    fresh.setAttribute(a, e.attribute(a));
-            const QDomElement kids = e.firstChildElement(QStringLiteral("Children"));
-            fresh.setAttribute(QStringLiteral("id"), op.id);
-            for (QDomElement own = fresh.firstChildElement(QStringLiteral("Children")); !own.isNull(); own = fresh.firstChildElement(QStringLiteral("Children")))
-                fresh.removeChild(own); // (item 176: a list in the operation would hide the item's real one)
-            if (!kids.isNull())
-                fresh.appendChild(e.removeChild(kids));
-            e.parentNode().replaceChild(fresh, e);
-            t.items.insert(op.id, fresh);
-            // (the children's parent element changed: the index keeps pointing at the same child elements)
-            break;
-        }
-        case Op::ItemDelete: {
-            QDomElement e = t.items.value(op.id);
-            if (e.isNull()) {
-                if (error)
-                    *error = QStringLiteral("the item %1 is not there").arg(op.id);
-                return false;
-            }
-            QList<QDomElement> queue{e};
-            for (qsizetype q = 0; q < queue.size(); ++q) {
-                t.items.remove(queue.at(q).attribute(QStringLiteral("id")));
-                const QDomElement ch = queue.at(q).firstChildElement(QStringLiteral("Children"));
-                for (QDomElement c = ch.firstChildElement(QStringLiteral("Item")); !c.isNull();
-                     c = c.nextSiblingElement(QStringLiteral("Item")))
-                    queue.append(c);
-            }
-            QDomElement list = e.parentNode().toElement();
-            list.removeChild(e);
-            t.tidy(list);
-            break;
-        }
-        case Op::Section: {
-            if (op.name == QLatin1String("@root")) {
-                QDomElement fresh = parseElement(op.element, t.dom, error);
-                if (fresh.isNull())
-                    return false;
-                const QDomNamedNodeMap m = fresh.attributes();
-                for (int i = 0; i < m.size(); ++i)
-                    t.root.setAttribute(m.item(i).nodeName(), m.item(i).nodeValue());
-                break;
-            }
-            if (op.name.isEmpty() || op.name == QLatin1String("Binder") || op.name == QLatin1String("History")) {
-                if (error)
-                    *error = QStringLiteral("the section %1 cannot be changed by an operation").arg(op.name);
-                return false;
-            }
-            QDomElement old = t.root.firstChildElement(op.name);
-            if (op.element.isEmpty()) {
-                if (!old.isNull())
-                    t.root.removeChild(old);
-                break;
-            }
-            QDomElement fresh = parseElement(op.element, t.dom, error);
-            if (fresh.isNull() || fresh.tagName() != op.name) {
-                if (error && error->isEmpty())
-                    *error = QStringLiteral("the section %1 holds another element").arg(op.name);
-                return false;
-            }
-            if (old.isNull()) {
-                t.root.appendChild(fresh);
-            } else {
-                // the attributes the host computes stay
-                const QDomNamedNodeMap m = old.attributes();
-                static const QStringList targetsOwn = {QStringLiteral("sessionStart"), QStringLiteral("sessionStartDraft"),
-                                                       QStringLiteral("sessionStartTotal"), QStringLiteral("sessionStartDraftChars"),
-                                                       QStringLiteral("sessionStartTotalChars")};
-                if (op.name == QLatin1String("Targets"))
-                    for (const QString &a : targetsOwn)
-                        if (old.hasAttribute(a))
-                            fresh.setAttribute(a, old.attribute(a));
-                Q_UNUSED(m);
-                t.root.replaceChild(fresh, old);
-            }
-            break;
-        }
-        }
+        if (error)
+            *error = why;
+        return false;
     }
     QByteArray out;
     {

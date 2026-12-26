@@ -439,6 +439,36 @@ bool MindMapDoc::save(QString *error)
     return true;
 }
 
+void MindMapDoc::saveForOther()
+{
+    if (m_scene && m_scene->editingNote())
+        m_scene->endEditing();
+    if (m_depth == 0 && m_dirty)
+        saveOrTell();
+}
+
+void MindMapDoc::readAgain()
+{
+    if (m_dirty || m_depth > 0 || !m_scene || path().isEmpty())
+        return; // (it could not be saved, or a change is being made: nothing of it is dropped)
+    mindmap::Board fresh;
+    if (QFile::exists(path()) && !fresh.load(path()))
+        return;
+    if (fresh.settings.legacyBackground.isValid()) { // (as when it is opened)
+        if (fresh.settings.legacyBackground.rgb() != MindMapPrefs::instance().boardBackground.rgb())
+            fresh.settings.ownLight = fresh.settings.legacyBackground;
+        fresh.settings.legacyBackground = QColor();
+    }
+    board = fresh;
+    m_unreadable = false;
+    m_loadError.clear();
+    m_undo->clear(); // (its steps hold whole boards of the state before: one step back would take the other device's change away)
+    applyBackground();
+    m_scene->rebuild();
+    emit boardChanged();
+    m_followTimer.start();
+}
+
 // ------------------------------------------------------------------ registry
 
 namespace mindmaps {
@@ -489,6 +519,8 @@ MindMapDoc *docFor(Project *project, const QString &itemId)
         QObject::connect(project, &QObject::destroyed, [project] { registry().remove(project); });
     return d;
 }
+
+MindMapDoc *openDoc(Project *project, const QString &itemId) { return registry().value(project).value(itemId); }
 
 void refreshAll()
 {

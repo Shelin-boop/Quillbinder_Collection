@@ -12,9 +12,11 @@
 #include "core/collab/Gate.h"
 #include "core/collab/OpApply.h"
 #include "core/collab/PathClass.h"
+#include "core/collab/TakeIn.h"
 #include "core/collab/Service.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/SafeSave.h"
+#include "text/ProjectFontFiles.h"
 #include "core/crypto/KeyStore.h"
 #include "core/crypto/ProjectCrypto.h"
 #include "ui/LiveSyncServiceControl.h"
@@ -26,8 +28,10 @@
 #include "import/Compare.h"
 #include "import/CompareFiles.h"
 #include "ui/MainWindow.h"
+#include "ui/MindMapDoc.h"
 #include "ui/ProjectCryptoUi.h"
 #include "ui/NetStatusIcons.h"
+#include "ui/ProjectFonts.h"
 #include "ui/ToolHost.h"
 #include "ui/Corkboard.h"
 #include "ui/EditorPane.h"
@@ -229,6 +233,15 @@ void MainWindow::liveSyncAdopted()
     if (m_liveSync && m_project)
         m_liveSync->begin(m_project.get());
     liveSyncNetIcons();
+    // 0.111.0: the fonts of a shared project, or of one that brings some along (openProject made most of them known already)
+    const QStringList left = std::exchange(m_fontsLeft, {});
+    if (m_project && (m_liveSync || QFileInfo(m_project->folderPath() + QLatin1Char('/') + fontfile::folderName()).isDir())) {
+        m_projectFonts = new ProjectFonts(m_project.get(), m_liveSync ? m_liveSync->client() : nullptr, this);
+        connect(m_projectFonts, &ProjectFonts::note, this, [this](const QString &t, int ms) { showStatusNote(t, ms); });
+        if (m_liveSyncUi)
+            m_liveSyncUi->setFonts(m_projectFonts);
+        m_projectFonts->start(left);
+    }
 }
 
 // 1.0 (card N4): the window's status icons: this program's Live Sync, or, for a window whose project is served by the service
@@ -255,8 +268,15 @@ void MainWindow::liveSyncEnd() { liveSyncDetach(); }
 // deleted before, and what the closing project asked its follower read freed memory).
 std::unique_ptr<QObject> MainWindow::liveSyncDetach()
 {
-    if (m_liveSyncUi)
+    if (m_liveSyncUi) {
+        m_liveSyncUi->setFonts(nullptr);
         m_liveSyncUi->setProject(nullptr);
+    }
+    if (m_projectFonts) { // (before the connection goes)
+        m_projectFonts->stop();
+        delete m_projectFonts;
+        m_projectFonts = nullptr;
+    }
     if (NetStatusIcons *n = m_liveSyncUi ? m_liveSyncUi->netIcons() : nullptr) { // (the icons let go of the window's link to the service first)
         n->setSource(nullptr);
         n->setProjectUuid(QString());
@@ -331,12 +351,27 @@ QString LiveSyncGlue::titleOf(const QString &id) const
 
 QString LiveSyncGlue::whyReadOnly() const { return m_client->readOnly() ? m_client->readOnlyReason() : QString(); }
 
+// the project is closed and opened again; `refused`: its writer kept it open. (0.110.1) While it is being closed already, or a question
+// about that is open, this one waits.
+static void openAnew(MainWindow *w, const QString &file, const std::function<void()> &refused = {})
+{
+    QTimer::singleShot(w->isClosingProject() ? 200 : 0, w, [w, file, refused] {
+        if (!w->project() || w->project()->indexPath() != file)
+            return;
+        if (w->isClosingProject())
+            openAnew(w, file, refused);
+        else if (w->closeProject())
+            w->openProject(file);
+        else if (refused)
+            refused();
+    });
+}
+
 void LiveSyncGlue::begin(Project *project)
 {
     m_project = project;
-    collab::LiveFollower *f = m_client->follower();
     // what the window's saves would write goes to the service
-    f->capture().setListener([this] { QMetaObject::invokeMethod(this, [this] { m_client->sendCaptured(); }, Qt::QueuedConnection); });
+    m_client->follow();
     connect(m_client, &collab::ServiceClient::eventApplied, this,
             [this](qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &ops, const QStringList &paths, const QJsonObject &) {
                 onEvent(seq, opId, actor, own, ops, paths);
@@ -367,48 +402,64 @@ void LiveSyncGlue::begin(Project *project)
         const QString file = m_project ? m_project->indexPath() : QString();
         if (file.isEmpty())
             return;
-        QTimer::singleShot(0, m_window, [w = m_window, file] {
-            if (w->closeProject())
-                w->openProject(file);
+        openAnew(m_window, file, [w = m_window] { // (its changes are nowhere else yet: the writer kept it open)
+            w->showStatusNote(LiveSyncGlue::tr("This project was brought up to date from the host. Close and open it to see the newest state."), 0);
         });
+    });
+    // (0.110.1) the service could not keep a change (mostly a full disk): the writer knows it, before it counted as saved
+    connect(m_client, &collab::ServiceClient::refused, this, [this](const QString &reason) {
+        m_window->showStatusNote(tr("Your last changes are not saved: Live Sync cannot write on this device (%1). They are kept in this window and "
+                                    "tried again every few seconds. Make room on the disk before you close the project.")
+                                     .arg(reason),
+                                 0);
+        m_refusedNote = true;
+    });
+    connect(m_client, &collab::ServiceClient::takenAgain, this, [this] {
+        if (!std::exchange(m_refusedNote, false))
+            return;
+        m_window->clearStatusNote();
+        m_window->showStatusNote(tr("Live Sync could write again: your changes are saved on this device."), 8000);
     });
     connect(m_client, &collab::ServiceClient::sharingEnded, this, [this] {
         // (0.100.0, S-F05) the sharing ended: the lock gate would ask a service that no longer knows the project, so the window
         // opens it again as a project of its own at once
         m_client->follower()->setMine({});
-        const QString file = m_project ? m_project->indexPath() : QString();
-        if (file.isEmpty())
+        if (!m_project || m_project->indexPath().isEmpty())
             return;
-        // LIVESYNC-2: the folder is this device's own now. What the window captured and did not send yet is written into it, and the
-        // gate is left, so that the final save of closeProject() writes the files itself (before, it was captured and sent to a
-        // service that had dropped the project: the typing since the last save was lost)
-        {
-            collab::Follower *f = m_client->follower();
-            f->capture().setListener(nullptr);
-            f->capture().flush();
-            const QList<collab::ChangeSet> sets = f->capture().takeReady();
-            m_project->setFollower(nullptr);
-            const QString root = m_project->folderPath();
-            for (const collab::ChangeSet &set : sets)
-                for (const collab::FileChange &c : set.files) {
-                    const QString path = root + QLatin1Char('/') + c.path;
-                    if (c.kind == collab::FileChange::Put)
-                        safesave::writeFile(path, c.data);
-                    else if (c.kind == collab::FileChange::Remove)
-                        QFile::remove(path);
-                    else
-                        qb::pathsafety::removeTree(path);
-                }
-        }
-        QTimer::singleShot(0, m_window, [w = m_window, file] {
-            if (w->closeProject())
-                w->openProject(file);
+        m_sharingOver = true;
+        QString why;
+        if (keepAsOwn(&why))
+            return;
+        m_window->showStatusNote(tr("Your last changes are not saved: Live Sync cannot write on this device (%1). They are kept in this window and "
+                                    "tried again every few seconds. Make room on the disk before you close the project.")
+                                     .arg(why),
+                                 0);
+        m_refusedNote = true;
+        auto *again = new QTimer(this);
+        connect(again, &QTimer::timeout, this, [this, again] {
+            if (!m_sharingOver || m_ended || keepAsOwn(nullptr))
+                again->deleteLater();
         });
+        again->start(5000);
+    });
+    connect(m_client, &collab::ServiceClient::notRemoved, this, [this](const QStringList &items) {
+        const QStringList titles = m_project && !m_ended ? collab::takeBack(m_project, m_client, items) : QStringList();
+        if (titles.isEmpty())
+            return;
+        m_window->showStatusNote(titles.size() == 1 ? tr("\"%1\" stays where it was: it is being written in on another device, or was changed there just now.").arg(titles.first())
+                                                    : tr("%n document(s) stay where they were: they are being written in on another device, or were changed there just now.", nullptr, int(titles.size())),
+                                 10000);
+        m_window->updateActions();
     });
     connect(m_client, &collab::ServiceClient::rejected, this, [this](const QString &, const QJsonArray &rejects) {
         QStringList what;
-        for (const QJsonValue &v : rejects)
-            what << v.toObject().value(QStringLiteral("unit")).toString();
+        for (const QJsonValue &v : rejects) {
+            const QString unit = v.toObject().value(QStringLiteral("unit")).toString();
+            if (!unit.startsWith(QLatin1String("font:"))) // (0.111.0: a font that was not taken is no change of the writer's)
+                what << unit;
+        }
+        if (what.isEmpty())
+            return;
         m_window->showStatusNote(tr("Some changes were not accepted by the host and were kept as a draft: %1").arg(what.join(QStringLiteral(", "))), 10000);
     });
     connect(m_client, &collab::ServiceClient::serviceGone, this, [this] {
@@ -435,6 +486,43 @@ void LiveSyncGlue::begin(Project *project)
     onState();
 }
 
+// LIVESYNC-2: the folder is this device's own now. What the window captured and did not send yet is written into it, and the gate is
+// left, so that the final save of closeProject() writes the files itself (before, it was captured and sent to a service that had
+// dropped the project: the typing since the last save was lost). 0.110.1: only once all of it is written (the drive may be full).
+bool LiveSyncGlue::keepAsOwn(QString *why)
+{
+    const QString root = m_project->folderPath(), file = m_project->indexPath();
+    QString first;
+    const QList<collab::FileChange> unsent = m_client->unsent();
+    m_project->setFollower(nullptr); // (else the gate takes these files, too)
+    for (const collab::FileChange &c : unsent) {
+        const QString path = root + QLatin1Char('/') + c.path;
+        QString err;
+        if (c.kind == collab::FileChange::Put) {
+            QDir().mkpath(QFileInfo(path).absolutePath());
+            if (!safesave::writeFile(path, c.data, &err) && first.isEmpty())
+                first = err;
+        } else if (c.kind == collab::FileChange::Remove) {
+            QFile::remove(path);
+        } else {
+            qb::pathsafety::removeTree(path);
+        }
+    }
+    if (!first.isEmpty()) {
+        m_project->setFollower(m_client->follower());
+        if (why)
+            *why = first;
+        return false;
+    }
+    m_sharingOver = false;
+    m_client->stopFollowing();
+    m_client->forgetUnsent();
+    if (std::exchange(m_refusedNote, false))
+        m_window->clearStatusNote();
+    openAnew(m_window, file);
+    return true;
+}
+
 void LiveSyncGlue::end()
 {
     if (m_ended)
@@ -445,8 +533,10 @@ void LiveSyncGlue::end()
         m_coop->stop();
     if (!m_jobsFolder.isEmpty() && snapshots::remoteJobsFor(m_jobsFolder) == m_jobs.get())
         snapshots::setRemoteJobs(m_jobsFolder, nullptr);
-    TextEditor::setLockGate(m_project, TextEditor::LockGate());
-    m_client->follower()->capture().setListener(nullptr);
+    // (0.110.1: nothing can be typed any more while the last changes are on their way: it would be saved nowhere)
+    TextEditor::setLockGate(m_project, [](const QString &, bool) { return false; });
+    m_client->stopFollowing();
+    m_client->follower()->capture().flush(); // (0.110.1: also a file that was written alone since the last save)
     // what was captured is handed over, then every lock is given up once the host confirmed
     if (m_project)
         m_client->sendCaptured();
@@ -462,6 +552,7 @@ void LiveSyncGlue::end()
             l.exec();
         }
     }
+    TextEditor::setLockGate(m_project, TextEditor::LockGate());
     m_client->detach();
 }
 
@@ -613,60 +704,33 @@ void LiveSyncGlue::releaseUnused()
         m_client->unlock(give);
 }
 
-// A commit of another device (or the host's derived data of this one) is in the folder: the open project takes it in. Text that
-// has unsaved changes here is never overwritten (DocumentStore::reload skips it): the document is locked elsewhere, so there is
-// none unless the lock was lost, and then the service keeps the change as a draft.
+// A commit of another device (or the host's derived data of this one) is in the folder: the open project takes it in (collab/TakeIn.h).
 void LiveSyncGlue::onEvent(qint64, const QString &, const QString &, bool own, const QJsonArray &opsJson, const QStringList &paths)
 {
     Project *p = m_project.data();
     if (!p || m_ended)
         return;
-    collab::WindowScope window;
-    collab::Capture &cap = m_client->follower()->capture();
-    cap.setSuspended(true);
-    p->beginRemoteApply();
-    p->acknowledgeIndexOnDisk();
-    if (!own) {
-        collab::OpList ops;
-        for (const QJsonValue &v : opsJson) {
-            collab::Op op;
-            if (collab::proto::fromJson(v.toObject(), &op))
-                ops << op;
-        }
-        QString err;
-        if (!ops.isEmpty() && !collab::applyToProject(p, ops, &err))
-            m_window->showStatusNote(tr("A change from another device could not be taken in; close and open the project again. (%1)").arg(err), 0);
-        QSet<QString> docs, toolData;
-        bool objects = false;
-        for (const QString &path : paths) {
-            const collab::PathInfo info = collab::classify(path);
-            if (info.kind == collab::PathKind::Text || info.kind == collab::PathKind::Notes || info.kind == collab::PathKind::MediaFile)
-                docs.insert(info.id);
-            else if (info.kind == collab::PathKind::Object || info.kind == collab::PathKind::ObjectSchema)
-                objects = true;
-            else if (info.kind == collab::PathKind::ToolData) // item 170: the tool reads its data again
-                toolData.insert(info.id);
-        }
-        for (const QString &tool : toolData)
-            QTimer::singleShot(0, &toolhost::host(), [tool] { toolhost::host().notifyProjectDataChanged(tool); });
-        for (const collab::Op &op : ops)
-            if (op.kind == collab::Op::ItemCreate)
-                docs.insert(op.id);
-        for (const QString &id : docs)
-            if (p->item(id)) {
-                // 0.105.0 (item 250): a document written live here is newer than its commit: it is read once the writing stops
-                if (m_coop && m_coop->deferReload(id))
-                    continue;
-                p->docs()->reload(id);
-                p->docs()->recount(id);
-                if (m_coop)
-                    m_coop->readAgain(id);
-            }
-        if (objects && p->objects())
-            p->objects()->load();
-    }
-    p->endRemoteApply();
-    cap.setSuspended(false);
+    collab::TakeInHooks hooks;
+    hooks.putOff = [this](const QString &id) { return m_coop && m_coop->deferReload(id); };
+    hooks.readAgain = [this](const QString &id) {
+        if (m_coop)
+            m_coop->readAgain(id);
+    };
+    hooks.saveMindMap = [p](const QString &id) {
+        if (MindMapDoc *board = mindmaps::openDoc(p, id))
+            board->saveForOther();
+    };
+    hooks.readMindMap = [p](const QString &id) {
+        if (MindMapDoc *board = mindmaps::openDoc(p, id))
+            board->readAgain();
+    };
+    const collab::TakenIn taken = collab::takeIn(p, m_client, own, opsJson, paths, hooks);
+    if (!taken.problem.isEmpty())
+        m_window->showStatusNote(tr("A change from another device could not be taken in; close and open the project again. (%1)").arg(taken.problem), 0);
+    for (const QString &tool : taken.tools)
+        QTimer::singleShot(0, &toolhost::host(), [tool] { toolhost::host().notifyProjectDataChanged(tool); });
+    if (m_window->m_projectFonts)
+        m_window->m_projectFonts->applied(paths, own); // 0.111.0: a font arrived, or the texts name other ones
     m_window->updateActions();
 }
 
@@ -765,6 +829,8 @@ void MainWindow::liveSyncInstallUi()
             [this](livesync::DraftAction *action) { liveSyncDraftAction(action); }, Qt::DirectConnection);
     if (m_project)
         m_liveSyncUi->setProject(m_project.get());
+    if (m_projectFonts) // (a project opened before this, from the command line for example)
+        m_liveSyncUi->setFonts(m_projectFonts);
     liveSyncNetIcons();
 }
 
@@ -778,15 +844,67 @@ void MainWindow::liveSyncDraftAction(livesync::DraftAction *a)
     a->handled = true;
     livesync::LiveSyncControl &control = livesync::liveSyncControl();
     BinderItem *item = m_project->item(a->docId);
-    if (!item || !item->hasText()) {
-        emit control.draftNote(tr("The document of this draft is not in the project any more."));
+    const bool there = item && item->hasText();
+    // (0.110.1) the snapshots that one of two hosts had made: each becomes a document (a snapshot is made by the host alone)
+    if (a->what == livesync::DraftInfo::Snapshots) {
+        if (a->kind != livesync::DraftAction::KeepAsCopy)
+            return;
+        BinderItem *folder = there && item->parent ? item->parent : m_project->draft();
+        int row = there && item->parent ? item->row() + 1 : -1, made = 0;
+        for (const auto &f : std::as_const(a->files)) {
+            const QString name = QFileInfo(f.first).completeBaseName();
+            const bool rtf = f.first.endsWith(QLatin1String(".rtf"));
+            if (!rtf && !f.first.endsWith(QLatin1String(".md")))
+                continue; // (the list of their titles)
+            const QDateTime when = QDateTime::fromString(name, QStringLiteral("yyyyMMdd-HHmmss"));
+            BinderItem *copy = m_project->model()->createItem(folder, row, ItemType::Text,
+                                                              tr("%1 (snapshot of %2)").arg(a->title, when.isValid() ? QLocale().toString(when, QLocale::ShortFormat) : name));
+            if (!copy)
+                continue;
+            QTextDocument text;
+            m_project->docs()->deserialize(copy->id, f.second, &text, rtf);
+            QTextCursor(m_project->docs()->text(copy->id)).insertFragment(QTextDocumentFragment(&text));
+            row = row < 0 ? row : row + 1;
+            ++made;
+        }
+        QString err;
+        if (made == 0 || !m_project->save(&err))
+            emit control.draftNote(made == 0 ? tr("The copy could not be made.") : tr("The copy could not be saved: %1").arg(err));
+        else
+            emit control.draftNote(tr("%n snapshot(s) are kept as new documents.", nullptr, made));
         return;
     }
+    // (0.110.1) what is no text of a document of the project: a mind map, an object, an entry of the binder, a text whose document is gone
+    if (a->what == livesync::DraftInfo::Other || (!there && a->kind == livesync::DraftAction::TakeOver)) {
+        if (a->kind != livesync::DraftAction::TakeOver)
+            return;
+        QString why;
+        if (collab::putBack(m_project.get(), m_liveSync->client(), a->ops, a->files, a->title, &why))
+            emit control.draftNote(tr("What the draft held is in the project now. The draft stays in the list."));
+        else
+            emit control.draftNote(tr("The draft could not be taken over: %1.").arg(why));
+        return;
+    }
+    if (!there && a->kind == livesync::DraftAction::Compare) {
+        emit control.draftNote(tr("The document of this draft is not in the project any more. Keep the draft as a copy to read it."));
+        return;
+    }
+    // (0.110.1) what else belongs to the draft's text: its pictures and media, and its notes
+    const auto putRest = [this, a](const QString &id, bool notes) {
+        QList<QPair<QString, QByteArray>> rest;
+        for (const auto &f : std::as_const(a->files)) {
+            const collab::PathInfo info = collab::classify(f.first);
+            if (info.id == a->docId && info.kind != collab::PathKind::Text && (notes || info.kind != collab::PathKind::Notes))
+                rest << qMakePair(QStringLiteral("content/") + id + f.first.mid(int(8 + a->docId.size())), f.second);
+        }
+        m_liveSync->client()->putFiles(rest);
+    };
     QTextDocument draft;
     m_project->docs()->deserialize(a->docId, a->text, &draft, a->rtf);
     if (a->kind == livesync::DraftAction::KeepAsCopy) {
-        BinderItem *parent = item->parent ? item->parent : m_project->draft();
-        BinderItem *copy = m_project->model()->createItem(parent, item->parent ? item->row() + 1 : -1, ItemType::Text, tr("%1 (draft)").arg(item->title));
+        BinderItem *parent = there && item->parent ? item->parent : m_project->draft();
+        BinderItem *copy = m_project->model()->createItem(parent, there && item->parent ? item->row() + 1 : -1, ItemType::Text,
+                                                          tr("%1 (draft)").arg(a->title.isEmpty() && item ? item->title : a->title));
         if (!copy) {
             emit control.draftNote(tr("The copy could not be made."));
             return;
@@ -798,6 +916,7 @@ void MainWindow::liveSyncDraftAction(livesync::DraftAction *a)
             emit control.draftNote(tr("The copy could not be saved: %1").arg(err));
             return;
         }
+        putRest(copy->id, true); // (0.110.1: its notes and pictures, too)
         emit control.draftNote(tr("The draft is kept as the new document \"%1\".").arg(copy->title));
         return;
     }
@@ -860,7 +979,11 @@ void MainWindow::liveSyncDraftAction(livesync::DraftAction *a)
         emit control.draftNote(tr("The draft's text could not be saved: %1").arg(err));
         return;
     }
-    emit control.draftNote(tr("The draft's text is now the text of \"%1\"; a snapshot of the text before is kept. The draft stays in the list.").arg(item->title));
+    putRest(a->docId, false);
+    QString note = tr("The draft's text is now the text of \"%1\"; a snapshot of the text before is kept. The draft stays in the list.").arg(item->title);
+    if (std::any_of(a->files.cbegin(), a->files.cend(), [](const auto &f) { return collab::classify(f.first).kind == collab::PathKind::Notes; }))
+        note += QLatin1Char(' ') + tr("It also has notes: Keep as Copy brings them into the project.");
+    emit control.draftNote(note);
 }
 
 void MainWindow::liveSyncSelected(const QString &docId)

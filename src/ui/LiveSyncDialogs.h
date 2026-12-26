@@ -158,6 +158,7 @@ public:
 
 private:
     void refresh();
+    void updateButtons();
     QString currentId() const;
     QString m_uuid;
     QTreeWidget *m_tree = nullptr;

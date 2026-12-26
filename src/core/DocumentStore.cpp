@@ -108,6 +108,15 @@ QTextDocument *DocumentStore::loadedText(const QString &id) const
 
 QTextDocument *DocumentStore::text(const QString &id) { return load(id, false); }
 QTextDocument *DocumentStore::notes(const QString &id) { return load(id, true); }
+QList<QTextDocument *> DocumentStore::loadedDocuments() const
+{
+    QList<QTextDocument *> out;
+    for (const auto &e : m_entries)
+        if (e.doc)
+            out << e.doc;
+    return out;
+}
+
 QTextDocument *DocumentStore::projectNotes() { return load(QStringLiteral("PROJECT"), true); }
 
 void DocumentStore::preloadImages(QTextDocument *doc, const QString &dir)
@@ -650,6 +659,16 @@ bool DocumentStore::hasDirty() const
     for (const Entry &e : m_entries)
         if (e.dirty)
             return true;
+    return false;
+}
+
+bool DocumentStore::hasDirty(const QString &id) const
+{
+    for (const bool notes : {false, true}) {
+        const auto it = m_entries.constFind(keyFor(id, notes));
+        if (it != m_entries.constEnd() && it->dirty)
+            return true;
+    }
     return false;
 }
 

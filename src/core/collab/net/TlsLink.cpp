@@ -4,11 +4,11 @@
 #include "core/TestSwitches.h"
 
 #include <cstdio>
+#include "core/collab/net/RunningTime.h"
 #include "core/collab/net/TlsInternal.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
-#include <QDateTime>
 #include <QJsonArray>
 #include <QMessageAuthenticationCode>
 #include <QRegularExpression>
@@ -748,7 +748,7 @@ void TlsLink::deleteWhenDone()
 TlsServer::TlsServer(DeviceIdentity *s, TrustPolicy t, QObject *parent) : QObject(parent), self(s), trust(std::move(t))
 {
     server.setParent(this);
-    clock = [] { return QDateTime::currentMSecsSinceEpoch(); };
+    clock = [] { return runningMs(); };
     connect(&server, &QTcpServer::newConnection, this, &TlsServer::onNew);
 }
 
@@ -791,19 +791,23 @@ void TlsServer::take(ByteStream *s, const QString &addr)
         QList<qint64> &list = attempts[addr];
         while (!list.isEmpty() && now - list.first() >= 60000)
             list.removeFirst();
-        list.append(now);
         links.removeIf([](TlsLink *l) { return l->state() == Link::State::Closed; });
         int unauth = 0;
         for (TlsLink *l : std::as_const(links))
             if (l->state() != Link::State::Ready)
                 ++unauth;
         QString refusal;
-        if (list.size() > kAttemptsPerMinute)
+        // (0.111.0) An attempt that this rule refuses does not count, and neither does one whose device has proved that it is paired (below).
+        // Every shared project has a connection of its own: a device with more than ten of them was refused, its refused attempts
+        // counted as well, and so it never came in again.
+        if (list.size() >= kAttemptsPerMinute)
             refusal = QStringLiteral("RATE_LIMIT");
-        else if (links.size() >= kMaxLinks)
+        else if (links.size() >= maxLinks)
             refusal = QStringLiteral("TOO_MANY");
-        else if (unauth >= kMaxUnauthenticated)
+        else if (unauth >= maxUnauthenticated)
             refusal = QStringLiteral("TOO_MANY_UNAUTH");
+        if (refusal != QLatin1String("RATE_LIMIT"))
+            list.append(now);
         if (!refusal.isEmpty()) {
             if (QB_TEST_ENV_SET("QB_LS_TRACE")) // (a test build's trace of the multi-process checks)
                 std::fprintf(stderr, "[tls %u] refuses %s: %s\n", unsigned(server.serverPort()), qPrintable(addr), qPrintable(refusal));
@@ -814,6 +818,10 @@ void TlsServer::take(ByteStream *s, const QString &addr)
         }
         auto *link = new TlsLink(s, TlsLink::Role::Server, self, trust, this);
         links.append(link);
+        connect(link, &Link::stateChanged, this, [this, link, addr, now](Link::State st) {
+            if (st == Link::State::Ready && (link->peer().trust == PeerInfo::Trust::Paired || link->peer().trust == PeerInfo::Trust::Member))
+                attempts[addr].removeOne(now);
+        });
         connect(link, &QObject::destroyed, this, [this, link] { links.removeAll(link); });
         // A link that has closed is freed, and one that is ready but says nothing is closed (before, every link that came in stayed
         // with its socket and TLS state for as long as the service ran, also those of devices that were never paired).

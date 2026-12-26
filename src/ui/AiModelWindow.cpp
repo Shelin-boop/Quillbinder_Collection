@@ -4,6 +4,7 @@
 #include "core/AiModelInfo.h"
 #include "core/ReadAloud.h"
 #include "ui/AiDownloads.h"
+#include "ui/ToolAiModels.h"
 
 #include <QApplication>
 #include <QDialogButtonBox>
@@ -68,6 +69,94 @@ QList<ai::CatalogModel> modelsFor(const QStringList &kinds)
             out << m;
     return out;
 }
+
+// One row of the table: a model of the program's catalog, or one that an add-on brings itself (0.111.0, issue #104: the window of
+// all functions listed the program's models only, and the Translation Helper's were missing).
+struct Row {
+    QString id, title, function, state;
+    QString summary, credit, license, licenseUrl;
+    qint64 diskBytes = 0, memoryBytes = 0;
+    bool installed = false;
+    bool removable = false;   // it is there, or a part of it is
+    ai::Fit fit;
+    QString problem;          // why it cannot be downloaded now
+};
+
+Row rowOf(const ai::CatalogModel &m, bool withProblem)
+{
+    Row r;
+    r.id = m.id;
+    r.title = m.title;
+    r.function = functionName(m);
+    r.summary = m.summary;
+    r.credit = m.credit;
+    r.license = m.license;
+    r.licenseUrl = m.licenseUrl;
+    r.installed = ai::isInstalled(m);
+    r.removable = r.installed || QFileInfo::exists(ai::modelDir(m.id));
+    r.state = r.installed ? AiModelWindow::tr("Downloaded") : !m.published() ? AiModelWindow::tr("Not published yet") : AiModelWindow::tr("Not downloaded");
+    r.diskBytes = r.installed ? qMax<qint64>(ai::sizeOnDisk(m), 1) : m.downloadBytes();
+    r.memoryBytes = qint64(m.memoryMB) * 1024 * 1024;
+    r.fit = ai::fitsThisComputer(m);
+    if (withProblem && !r.installed)
+        r.problem = ai::downloadProblem(m);
+    return r;
+}
+
+Row rowOf(const ToolAiModels::Entry &e)
+{
+    const tools::AiModel &m = e.model;
+    Row r;
+    r.id = e.key;
+    r.title = m.title;
+    r.function = m.function.isEmpty() ? e.toolName : m.function;
+    r.summary = m.summary;
+    r.credit = m.credit;
+    r.license = m.license;
+    r.licenseUrl = m.licenseUrl;
+    r.installed = m.installed;
+    r.removable = m.installed || m.partial;
+    r.state = m.installed ? AiModelWindow::tr("Downloaded") : AiModelWindow::tr("Not downloaded");
+    r.diskBytes = m.diskBytes;
+    r.memoryBytes = m.memoryBytes;
+    r.problem = m.problem;
+    // the program's rule for the memory holds for every model, and the add-on may have a stricter one of its own
+    if (!m.tooLarge.isEmpty()) {
+        r.fit.kind = ai::Fit::TooLarge;
+        r.fit.text = m.tooLarge;
+    } else if (m.memoryBytes > 0) {
+        ai::CatalogModel need;
+        need.memoryMB = int(m.memoryBytes / (1024 * 1024));
+        r.fit = ai::fitsThisComputer(need);
+    }
+    if (!r.installed && r.problem.isEmpty() && r.fit.kind == ai::Fit::TooLarge)
+        r.problem = r.fit.text;
+    return r;
+}
+
+QList<Row> rowsFor(const QStringList &kinds)
+{
+    QList<Row> out;
+    for (const ai::CatalogModel &m : modelsFor(kinds))
+        out << rowOf(m, false);
+    if (kinds.isEmpty())
+        for (const ToolAiModels::Entry &e : ToolAiModels::instance().all())
+            out << rowOf(e);
+    return out;
+}
+
+bool rowFor(const QString &id, Row *row)
+{
+    if (const ai::CatalogModel *m = ai::Catalog::builtIn().model(id)) {
+        *row = rowOf(*m, true);
+        return true;
+    }
+    ToolAiModels::Entry e;
+    if (!ToolAiModels::instance().find(id, &e))
+        return false;
+    *row = rowOf(e);
+    return true;
+}
 } // namespace
 
 AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialog(parent), m_kinds(kinds)
@@ -88,6 +177,12 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
         m_models->header()->setSectionResizeMode(c, QHeaderView::ResizeToContents);
     m_models->setMinimumHeight(120);
     lay->addWidget(m_models, 1);
+    m_outdated = new QLabel(this);
+    m_outdated->setObjectName(QStringLiteral("aiWindowOutdated"));
+    m_outdated->setTextFormat(Qt::PlainText);
+    m_outdated->setWordWrap(true);
+    m_outdated->setVisible(false);
+    lay->addWidget(m_outdated);
 
     m_detail = new QLabel(this);
     m_detail->setObjectName(QStringLiteral("aiWindowDetail"));
@@ -152,7 +247,12 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
     connect(m_download, &QPushButton::clicked, this, &AiModelWindow::downloadSelected);
     connect(m_remove, &QPushButton::clicked, this, &AiModelWindow::removeSelected);
     connect(m_removeLeft, &QPushButton::clicked, this, &AiModelWindow::removeLeftovers);
-    connect(m_cancel, &QPushButton::clicked, this, [] { AiDownloads::instance().cancel(); });
+    connect(m_cancel, &QPushButton::clicked, this, [this] {
+        if (ToolAiModels::isKey(m_running))
+            ToolAiModels::instance().cancel(m_running);
+        else
+            AiDownloads::instance().cancel();
+    });
     connect(m_models, &QTreeWidget::currentItemChanged, this, &AiModelWindow::showDetail);
     AiDownloads &d = AiDownloads::instance();
     connect(&d, &AiDownloads::progress, this, &AiModelWindow::onProgress);
@@ -162,6 +262,10 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
         m_message->setText(on ? tr("Checking what was downloaded...") : QString());
     });
     connect(&d, &AiDownloads::changed, this, &AiModelWindow::refresh);   // another window or page removed a model
+    ToolAiModels &t = ToolAiModels::instance();
+    connect(&t, &ToolAiModels::progress, this, &AiModelWindow::onProgress);
+    connect(&t, &ToolAiModels::finished, this, &AiModelWindow::onFinished);
+    connect(&t, &ToolAiModels::changed, this, &AiModelWindow::refresh);
 
     // a size that fits the small interface as well: never larger than the screen
     QSize want(820, 600);
@@ -173,6 +277,18 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
     refresh();
     if (d.busy())
         setBusy(true, d.busyWith());
+    else if (const QString key = t.busyWith(); !key.isEmpty())
+        setBusy(true, key);
+}
+
+AiModelWindow::Counts AiModelWindow::counts()
+{
+    Counts c;
+    for (const Row &r : rowsFor({})) {
+        ++c.all;
+        c.downloaded += r.installed ? 1 : 0;
+    }
+    return c;
 }
 
 AiModelWindow *AiModelWindow::open(const QStringList &kinds, QWidget *parent, const QString &select)
@@ -234,29 +350,37 @@ QString AiModelWindow::rowText(const QString &id, int column) const
 
 int AiModelWindow::leftoverCount() const { return m_left->topLevelItemCount(); }
 QString AiModelWindow::message() const { return m_message->text(); }
-bool AiModelWindow::isBusy() const { return AiDownloads::instance().busy() || m_progress->isVisible(); }
+QString AiModelWindow::outdatedText() const { return m_outdated->isHidden() ? QString() : m_outdated->text(); }
+bool AiModelWindow::isBusy() const { return AiDownloads::instance().busy() || ToolAiModels::instance().busy() || !m_running.isEmpty(); }
 
 void AiModelWindow::refresh()
 {
     const QString keep = selectedModel();
     m_models->clear();
-    for (const ai::CatalogModel &m : modelsFor(m_kinds)) {
+    for (const Row &r : rowsFor(m_kinds)) {
         auto *it = new QTreeWidgetItem(m_models);
-        it->setText(0, m.title);
-        it->setData(0, Qt::UserRole, m.id);
-        const bool installed = ai::isInstalled(m);
-        it->setText(1, functionName(m));
-        it->setText(2, megabytes(installed ? qMax<qint64>(ai::sizeOnDisk(m), 1) : m.downloadBytes()));
-        it->setText(3, m.memoryMB > 0 ? megabytes(qint64(m.memoryMB) * 1024 * 1024) : QStringLiteral("-"));
-        const ai::Fit fit = ai::fitsThisComputer(m);
-        it->setText(4, fitWord(fit));
-        it->setToolTip(4, fit.text);
-        it->setText(5, installed ? tr("Downloaded") : !m.published() ? tr("Not published yet") : tr("Not downloaded"));
-        if (m.id == keep)
+        it->setText(0, r.title);
+        it->setData(0, Qt::UserRole, r.id);
+        it->setText(1, r.function);
+        it->setText(2, megabytes(r.diskBytes));
+        it->setText(3, r.memoryBytes > 0 ? megabytes(r.memoryBytes) : QStringLiteral("-"));
+        it->setText(4, fitWord(r.fit));
+        it->setToolTip(4, r.fit.text);
+        it->setText(5, r.state);
+        if (r.id == keep)
             m_models->setCurrentItem(it);
     }
     if (!m_models->currentItem() && m_models->topLevelItemCount() > 0)
         m_models->setCurrentItem(m_models->topLevelItem(0));
+
+    // an add-on that was built before it could name its models here
+    QStringList old;
+    if (m_kinds.isEmpty())
+        for (const ToolAiModels::Outdated &o : ToolAiModels::instance().outdated())
+            old << tr("The models of %1 are missing here: its version %2 is too old for this window. Update the add-on under Help > Add-ons "
+                      "and Updates. Until then its models are under File > Options > %1.").arg(o.toolName, o.version);
+    m_outdated->setText(old.join(QLatin1Char('\n')));
+    m_outdated->setVisible(!old.isEmpty());
 
     m_refreshingLeft = true;
     m_left->clear();
@@ -294,51 +418,63 @@ void AiModelWindow::updateLeftoverButton()
 
 void AiModelWindow::showDetail()
 {
-    const ai::CatalogModel *m = ai::Catalog::builtIn().model(selectedModel());
+    Row m;
+    const bool found = rowFor(selectedModel(), &m);
     const bool busy = isBusy();
     m_removeLeft->setEnabled(!busy && !leftoverTicked().isEmpty());
-    if (!m) {
+    if (!found) {
         m_detail->setText(tr("The catalog has no models for this function yet."));
         m_download->setEnabled(false);
         m_remove->setEnabled(false);
         return;
     }
-    const bool installed = ai::isInstalled(*m);
     QStringList lines;
-    if (!m->summary.isEmpty())
-        lines << m->summary.toHtmlEscaped();
-    if (!m->credit.isEmpty())
-        lines << m->credit.toHtmlEscaped();
-    if (!m->license.isEmpty())
-        lines << tr("License: %1").arg(m->licenseUrl.isEmpty() ? m->license.toHtmlEscaped()
-                                                              : QStringLiteral("<a href=\"%1\">%2</a>").arg(m->licenseUrl.toHtmlEscaped(), m->license.toHtmlEscaped()));
-    const ai::Fit fit = ai::fitsThisComputer(*m);
-    lines << QStringLiteral("<b>%1</b>").arg(fit.text.toHtmlEscaped());
-    const QString problem = installed ? QString() : ai::downloadProblem(*m);
-    if (!problem.isEmpty() && fit.kind != ai::Fit::TooLarge)
-        lines << QStringLiteral("<b>") + problem.toHtmlEscaped() + QStringLiteral("</b>");
+    if (!m.summary.isEmpty())
+        lines << m.summary.toHtmlEscaped();
+    if (!m.credit.isEmpty())
+        lines << m.credit.toHtmlEscaped();
+    if (!m.license.isEmpty())
+        lines << tr("License: %1").arg(m.licenseUrl.isEmpty() ? m.license.toHtmlEscaped()
+                                                             : QStringLiteral("<a href=\"%1\">%2</a>").arg(m.licenseUrl.toHtmlEscaped(), m.license.toHtmlEscaped()));
+    if (!m.fit.text.isEmpty())
+        lines << QStringLiteral("<b>%1</b>").arg(m.fit.text.toHtmlEscaped());
+    if (!m.problem.isEmpty() && m.fit.kind != ai::Fit::TooLarge)
+        lines << QStringLiteral("<b>") + m.problem.toHtmlEscaped() + QStringLiteral("</b>");
     m_detail->setText(lines.join(QStringLiteral("<br>")));
-    m_download->setEnabled(!busy && !installed && problem.isEmpty());
-    m_remove->setEnabled(!busy && (installed || QFileInfo::exists(ai::modelDir(m->id))));
-    m_remove->setText(installed ? tr("Remove") : tr("Remove Partial Download"));
+    m_download->setEnabled(!busy && !m.installed && m.problem.isEmpty());
+    m_remove->setEnabled(!busy && m.removable);
+    m_remove->setText(m.installed ? tr("Remove") : tr("Remove Partial Download"));
 }
 
 void AiModelWindow::setBusy(bool on, const QString &what)
 {
+    m_running = on ? what : QString();
     m_progress->setVisible(on);
     m_cancel->setVisible(on);
     if (on) {
         m_progress->setValue(0);
-        const ai::CatalogModel *m = ai::Catalog::builtIn().model(what);
-        m_message->setText(tr("Downloading %1...").arg(m ? m->title : what));
+        Row m;
+        m_message->setText(tr("Downloading %1...").arg(rowFor(what, &m) ? m.title : what));
     }
     showDetail();
 }
 
 void AiModelWindow::downloadSelected()
 {
-    const ai::CatalogModel *m = ai::Catalog::builtIn().model(selectedModel());
-    if (!m || AiDownloads::instance().busy())
+    const QString id = selectedModel();
+    if (isBusy())
+        return;
+    if (ToolAiModels::isKey(id)) {   // the add-on downloads it itself and asks its license question first
+        QString why;
+        ToolAiModels &t = ToolAiModels::instance();
+        if (!t.download(id, this, &why))
+            m_message->setText(why);
+        else if (t.busyWith() == id)
+            setBusy(true, id);
+        return;
+    }
+    const ai::CatalogModel *m = ai::Catalog::builtIn().model(id);
+    if (!m)
         return;
     if (m->nonCommercial) {
         QMessageBox box(QMessageBox::Question, tr("Download"),
@@ -354,19 +490,25 @@ void AiModelWindow::downloadSelected()
 
 void AiModelWindow::removeSelected()
 {
-    const ai::CatalogModel *m = ai::Catalog::builtIn().model(selectedModel());
-    if (!m)
+    Row row;
+    if (!rowFor(selectedModel(), &row))
         return;
     if (m_confirm) {
         QMessageBox box(QMessageBox::Question, tr("Remove"),
-                        tr("Remove %1 from this computer? It can be downloaded again.").arg(m->title),
+                        tr("Remove %1 from this computer? It can be downloaded again.").arg(row.title),
                         QMessageBox::Yes | QMessageBox::No, this);
         box.setObjectName(QStringLiteral("aiRemoveAsk"));
         if (box.exec() != QMessageBox::Yes)
             return;
     }
     QString why;
-    if (ai::removeModel(*m, &why)) {
+    const ai::CatalogModel *m = ai::Catalog::builtIn().model(row.id);
+    if (!m) {
+        const bool gone = ToolAiModels::instance().remove(row.id, &why);   // (its changed() tells the other windows and pages)
+        m_message->setText(gone ? tr("%1 is removed.").arg(row.title) : why);
+        if (gone)
+            emit changed();
+    } else if (ai::removeModel(*m, &why)) {
         readaloud::removeVoicePacksIfNoQwen();   // the last Qwen model takes the voice packs with it
         m_message->setText(tr("%1 is removed.").arg(m->title));
         emit changed();
@@ -438,10 +580,12 @@ void AiModelWindow::removeLeftovers()
     refresh();
 }
 
-void AiModelWindow::onProgress(const QString &, qint64 done, qint64 total)
+void AiModelWindow::onProgress(const QString &what, qint64 done, qint64 total)
 {
-    if (!m_progress->isVisible())
-        setBusy(true, AiDownloads::instance().busyWith());
+    if (m_running.isEmpty())
+        setBusy(true, what);
+    else if (what != m_running)
+        return;   // the program and an add-on each have a download (begun on their pages): the first one is shown until it ends
     if (total > 0) {
         m_progress->setRange(0, 1000);
         m_progress->setValue(int(qBound<qint64>(0, done * 1000 / total, qint64(1000))));
@@ -450,10 +594,14 @@ void AiModelWindow::onProgress(const QString &, qint64 done, qint64 total)
     }
 }
 
-void AiModelWindow::onFinished(const QString &, bool ok, const QString &message)
+void AiModelWindow::onFinished(const QString &what, bool ok, const QString &message)
 {
-    setBusy(false);
-    m_progress->setRange(0, 1000);
+    const bool shownGoesOn = what != m_running && !m_running.isEmpty()
+                             && (m_running == AiDownloads::instance().busyWith() || m_running == ToolAiModels::instance().busyWith());
+    if (!shownGoesOn) {
+        setBusy(false);
+        m_progress->setRange(0, 1000);
+    }
     m_message->setText(message);
     refresh();
     if (ok)

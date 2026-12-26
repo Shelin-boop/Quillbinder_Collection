@@ -44,9 +44,9 @@ int main(int argc, char **argv)
     const QJsonObject m2 = QJsonDocument::fromJson(read(tp + QStringLiteral("/packaging/manifest.json")).toUtf8()).object();
     check(m1.value(QStringLiteral("id")).toString() == QLatin1String("translation-proofreading") && m1 == m2,
           QStringLiteral("the add-on's two manifests are the same and keep the id"));
-    check(m1.value(QStringLiteral("version")).toString() == QLatin1String("2.1"), QStringLiteral("the add-on is version 2.1"));
-    check(read(tp + QStringLiteral("/CMakeLists.txt")).contains(QStringLiteral("set(TP_VERSION \"2.1\"")),
-          QStringLiteral("the add-on's CMake names version 2.1"));
+    check(m1.value(QStringLiteral("version")).toString() == QLatin1String("2.2"), QStringLiteral("the add-on is version 2.2"));
+    check(read(tp + QStringLiteral("/CMakeLists.txt")).contains(QStringLiteral("set(TP_VERSION \"2.2\"")),
+          QStringLiteral("the add-on's CMake names version 2.2"));
     const QString desc = m1.value(QStringLiteral("description")).toString();
     check(desc.startsWith(QStringLiteral("This tool gives suggestions only.")) && desc.contains(QStringLiteral("four panes"))
               && !desc.contains(QStringLiteral("OPUS")) && !desc.contains(QStringLiteral("CoEdIT")) && !desc.contains(QStringLiteral("Swap")),
@@ -110,7 +110,7 @@ int main(int argc, char **argv)
           QStringLiteral("the licenses are one text for Help > About"));
 
     // the documents and the run lines
-    check(read(QStringLiteral("docs/manual.md")).contains(QStringLiteral("(version 2.1;")), QStringLiteral("the manual describes version 2.1"));
+    check(read(QStringLiteral("docs/manual.md")).contains(QStringLiteral("(version 2.2;")), QStringLiteral("the manual describes version 2.2"));
     check(read(QStringLiteral("docs/CHANGES.md")).contains(QStringLiteral("**Translation Helper 2.0 (item 148;")),
           QStringLiteral("the changes name Translation Helper 2.0"));
     check(read(QStringLiteral("docs/dev-notes/test-suites.md")).contains(QStringLiteral("## v0100k")), QStringLiteral("the test note names v0100k"));

@@ -25,11 +25,12 @@ class Panel;
 
 class RegisteredEngine;
 
-class TranslateTool : public QObject, public qb::tools::ToolInterface, public qb::tools::ToolExtension, public qb::tools::ToolModels, public qb::tools::ToolLicenses
+class TranslateTool : public QObject, public qb::tools::ToolInterface, public qb::tools::ToolExtension, public qb::tools::ToolModels, public qb::tools::ToolLicenses,
+                      public qb::tools::ToolModelStore
 {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID QB_TOOL_IID)
-    Q_INTERFACES(qb::tools::ToolInterface qb::tools::ToolExtension qb::tools::ToolModels qb::tools::ToolLicenses)
+    Q_INTERFACES(qb::tools::ToolInterface qb::tools::ToolExtension qb::tools::ToolModels qb::tools::ToolLicenses qb::tools::ToolModelStore)
 public:
     TranslateTool();
     ~TranslateTool() override;
@@ -57,6 +58,17 @@ public:
 
     // ToolModels 1.3 (program 0.99.0): the program asks to unload a model of the registry; false while a job uses it
     bool unloadModel(const QString &id) override;
+
+    // ToolModelStore 1.8 (2.2, program 0.111.0): the models in the program's window "All AI Models", with this add-on's own downloads
+    // (the dictionary is no AI model and stays on the add-on's page). A program without that window never asks.
+    QList<qb::tools::AiModel> aiModels() const override;
+    bool downloadAiModel(const QString &id, QWidget *parent, QString *why) override;
+    QString downloadingAiModel() const override;
+    void cancelAiModelDownload() override;
+    bool removeAiModel(const QString &id, QString *why) override;
+    QObject *aiModelEvents() const override { return const_cast<TranslateTool *>(this); }
+    // the models in the order the add-on shows them, the best one first
+    static QStringList modelOrder();
 
     // ---- for the panel and the options
     // 1.6: the program's model registry and shared cores setting are used when the host says 1.3 or later; a program with
@@ -152,6 +164,10 @@ signals:
     void settingsChangedSignal();
     // 1.4: a loaded model was freed after the waiting time: the text and how long the program should show it (ms)
     void modelsUnloaded(const QString &message, int milliseconds);
+    // 2.2: aiModelEvents(): a model's download and its end, and the models on this computer changed
+    void progress(const QString &id, qint64 done, qint64 total);
+    void finished(const QString &id, bool ok, const QString &message);
+    void changed();
 
 private slots:
     void showServerState();
@@ -159,6 +175,7 @@ private slots:
 private:
     void installTranslations();
     EngineInterface *wrapped();
+    const CatalogModel *aiModel(const QString &id) const;   // null for the dictionary
 
     qb::tools::ToolHost *m_host = nullptr;
     ModelStore m_store;

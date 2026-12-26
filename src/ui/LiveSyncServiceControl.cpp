@@ -701,6 +701,72 @@ void ServiceControl::transferHosting(const QString &uuid, const QString &deviceI
         emit m_svc->notice(tr("Hosting cannot be handed over now: %1").arg(why));
 }
 
+// ---------------------------------------------------------------- 0.111.0: "Put on the Server"
+
+QList<LiveSyncControl::ServerDevice> ServiceControl::servers() const
+{
+    // (while Live Sync waits to be used its list of devices is not read yet: the file has it)
+    std::unique_ptr<collab::net::PeerStore> own;
+    const collab::net::PeerStore *peers = m_svc->peers();
+    if (!peers) {
+        if (!m_waiting)
+            return {};
+        own = std::make_unique<collab::net::PeerStore>(m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir());
+        peers = own.get();
+    }
+    QList<ServerDevice> l;
+    for (const collab::net::PeerRecord &r : collab::PutOnServer::servers(*peers))
+        l.append({r.deviceId(), r.name});
+    return l;
+}
+
+QString ServiceControl::putOnServerRefusal(const QString &folder, const QString &deviceId) const
+{
+    return collab::PutOnServer::refusalText(collab::PutOnServer::refusal(*m_svc, folder, deviceId));
+}
+
+bool ServiceControl::putOnServer(const QString &folder, const QString &deviceId, QString *error)
+{
+    using collab::PutOnServer;
+    if (!m_put) {
+        m_put = new PutOnServer(m_svc, this);
+        connect(m_put, &PutOnServer::progress, this, [this](PutOnServer::Step s) {
+            m_putStep = s == PutOnServer::Step::Calling ? 0 : s == PutOnServer::Step::Copying ? 1 : 2;
+            emit putOnServerStep(m_putStep);
+        });
+        connect(m_put, &PutOnServer::finished, this, [this](bool ok, const QString &code) {
+            QString text;
+            if (ok)
+                text = tr("Done. The server hosts the project now. You can go on writing here and on your other devices.");
+            else if (code == QLatin1String("NO_ANSWER"))
+                text = tr("The server did not answer. Nothing is lost: the project is shared, and the server takes it by itself as soon as it can reach this "
+                          "device while Quillbinder runs. Check that the server is on, and that both are in the same network.");
+            else if (code == QLatin1String("ENDED"))
+                text = tr("The project is not shared any more, so the server did not take it.");
+            else
+                text = tr("Live Sync was switched off, so the server did not take the project yet. It does so by itself when Live Sync runs again on this "
+                          "device.");
+            emit accessChanged(m_put->uuid());
+            emit putOnServerFinished(ok, text);
+        });
+    }
+    const bool ok = m_put->start(folder, deviceId, error);
+    emit accessChanged(ok ? m_put->uuid() : QString());
+    return ok;
+}
+
+QString ServiceControl::puttingOnServer(int *step) const
+{
+    if (step)
+        *step = m_putStep;
+    return m_put && m_put->isRunning() ? m_put->uuid() : QString();
+}
+
+static DraftInfo::What whatOf(Service::DraftEntry::What w)
+{
+    return w == Service::DraftEntry::Text ? DraftInfo::Text : w == Service::DraftEntry::Snapshots ? DraftInfo::Snapshots : DraftInfo::Other;
+}
+
 QList<DraftInfo> ServiceControl::drafts(const QString &uuid) const
 {
     QList<DraftInfo> l;
@@ -711,7 +777,11 @@ QList<DraftInfo> ServiceControl::drafts(const QString &uuid) const
         d.docId = e.docId;
         d.docTitle = e.docTitle.isEmpty() ? e.docId : e.docTitle;
         d.when = QDateTime::fromMSecsSinceEpoch(e.whenMs);
-        d.reason = e.reason == QLatin1String("split") ? tr("made after the split") : tr("not sent before the takeover");
+        d.reason = e.reason == QLatin1String("split")   ? tr("made after the split")
+                   : e.reason == QLatin1String("older") ? tr("newer than the host's state")
+                   : e.reason == QLatin1String("BASE_MISMATCH") ? tr("changed on another device at the same time")
+                                                                : tr("not sent before the takeover");
+        d.what = whatOf(e.what);
         l << d;
     }
     return l;
@@ -740,6 +810,10 @@ void ServiceControl::draftAction(DraftAction::Kind kind, const QString &id)
     a.docTitle = c.docTitle;
     a.text = c.text;
     a.rtf = c.rtf;
+    a.title = c.title;
+    a.what = whatOf(c.what);
+    a.ops = c.ops;
+    a.files = c.files;
     emit draftActionRequested(&a);
     if (!a.handled)
         emit draftNote(tr("Open the project \"%1\" in a window first: the draft's text is taken into it from there.").arg(m_svc->statusModel()->project(c.uuid).title));

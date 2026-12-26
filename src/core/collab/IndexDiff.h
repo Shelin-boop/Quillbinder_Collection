@@ -5,6 +5,8 @@
 // here. Derived attributes (modified, words, chars of an item; the writing history; the session counts of the targets;
 // the program's version stamp) are left out: the host computes them, a client's values are never taken.
 #include <QByteArray>
+#include <QDomDocument>
+#include <QHash>
 #include <QList>
 #include <QString>
 
@@ -42,6 +44,29 @@ OpList diffIndex(const QByteArray &from, const QByteArray &to, QString *error = 
 // the project file in a fixed form without the derived attributes, for comparing two files (tests, the host's check that
 // a result equals what was meant)
 QByteArray canonicalIndex(const QByteArray &index, QString *error = nullptr);
+
+// (0.110.1) The parts of a project file as the operations carry them: an item without its children, a section, both without the
+// derived attributes; "" for one that is not there.
+class IndexParts
+{
+public:
+    explicit IndexParts(const QByteArray &index);
+    bool isValid() const { return !m_root.isNull(); }
+    bool has(const QString &id) const { return m_items.contains(id); }
+    QString item(const QString &id) const;
+    QString section(const QString &name) const; // (also "@root")
+    QStringList below(const QString &id) const; // the item and everything in it
+
+private:
+    QDomDocument m_dom;
+    QDomElement m_root;
+    QHash<QString, QDomElement> m_items;
+};
+
+// (0.110.1) `mine` and `theirs` were both made from `base` (the same element each time, "" = not there): both changes in one.
+// Attributes and inner elements are taken one by one (elements by their id, or by their name where it is there once). False when
+// both changed the same thing in two ways.
+bool mergeParts(const QString &base, const QString &mine, const QString &theirs, QString *out);
 
 // the attributes of an item element that the host computes
 QStringList derivedItemAttributes();

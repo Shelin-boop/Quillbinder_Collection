@@ -32,6 +32,10 @@ struct RegistryEntry {
     QString hostWan;
     QString wanHost;
     QString wanPin;
+    // (0.110.1) where the project's other devices were reached last: device id -> ["address", port, "address", port, ...]. Without it a
+    // device that was started anew found the others by announcements in the network alone: in a network that passes none on, two devices
+    // that both host a part of a split project never met again, and a new host was not found by devices paired with the old one only.
+    QJsonObject addresses;
     qint64 epoch = 0;
     bool stopped = false;    // sharing was stopped here; kept so that the folder is not taken for a copy later
     QJsonObject access;      // host: device id -> "editor" or "reader" (a device that is not listed has no access)
@@ -64,6 +68,14 @@ public:
     bool lockHost(const QString &uuid, QString *error = nullptr);
     void releaseHost(const QString &uuid);
 
+    // (0.110.1) how far this device has counted as the host of `uuid` (epoch and commit), kept beside the list, not in the project
+    // folder: a project folder that was put back is known by it
+    QString sideFile(const QString &name, const QString &uuid) const { return m_dir + QLatin1Char('/') + name + uuid + QStringLiteral(".json"); }
+    void noteCount(const QString &uuid, qint64 epoch, qint64 seq) const;
+    bool lastCount(const QString &uuid, qint64 *epoch, qint64 *seq) const;
+    // the notes kept beside the registry for this project go (it was left, or is joined anew)
+    void forgetState(const QString &uuid) const;
+
     static QString newUuid();
     // the form newUuid makes (36 characters: lower-case hex digits and four dashes). A project id is used in folder and file names,
     // so one that comes from another device or from the file is taken only in this form.
@@ -77,6 +89,7 @@ private:
     QString m_dir, m_file;
     QList<RegistryEntry> m_list;
     QHash<QString, std::shared_ptr<QLockFile>> m_locks;
+    QHash<QString, qint64> m_emptyLocks; // (0.110.1) lock files that name no program: since when they are seen (net::runningMs)
 };
 
 } // namespace collab

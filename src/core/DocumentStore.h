@@ -39,6 +39,7 @@ public:
     QTextDocument *notes(const QString &id);
     QTextDocument *projectNotes();
     QTextDocument *loadedText(const QString &id) const;
+    QList<QTextDocument *> loadedDocuments() const; // 0.111.0: every text and notes in memory
 
     // 0.93.0 (to-do item 39): documents that are not shown are unloaded (their layout and memory go; the file is read again
     // when one is shown again). The window tells which documents are shown (an editor of any kind has them); without it
@@ -64,6 +65,7 @@ public:
     };
 
     bool hasDirty() const;
+    bool hasDirty(const QString &id) const; // (0.110.1) the text or the notes of this document
     // the titles of the documents with changes not saved, at most `max` (0.70.0, for the failed-save notice)
     QStringList dirtyTitles(int max = 8) const;
     // 0.70.0 (audit A U-03): the pictures named by the text of `namesIn`, looked up in `from` (its resources or its

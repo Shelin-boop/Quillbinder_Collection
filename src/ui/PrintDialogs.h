@@ -10,13 +10,14 @@
 class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
-class QFontComboBox;
 class QLabel;
 class QLineEdit;
 class QRadioButton;
 class QTabWidget;
 
 namespace qb {
+
+class FontBox;
 
 class PrintSettingsDialog : public QDialog
 {
@@ -50,7 +51,7 @@ private:
     // text
     QCheckBox *m_titles, *m_synopses, *m_notes, *m_comments, *m_endnotes, *m_highlights;
     QRadioButton *m_editorFont, *m_ownFont;
-    QFontComboBox *m_font;
+    FontBox *m_font;
     QDoubleSpinBox *m_fontSize;
     QComboBox *m_lineSpacing;
     // index cards
@@ -59,13 +60,13 @@ private:
     QRadioButton *m_cardsGrid, *m_cardPerPage;
     QCheckBox *m_cardTitle, *m_cardSynopsis, *m_cardText, *m_cardLabel, *m_cardStatus, *m_cardKeywords, *m_cardPictures,
         *m_cardRuled, *m_cardBorder;
-    QFontComboBox *m_cardFont;
+    FontBox *m_cardFont;
     QDoubleSpinBox *m_cardFontSize;
     QLabel *m_cardInfo;
     // outliner
     QComboBox *m_outSynopses;
     QCheckBox *m_outAll, *m_outHeader, *m_outLines, *m_outLabels;
-    QFontComboBox *m_outFont;
+    FontBox *m_outFont;
     QDoubleSpinBox *m_outFontSize;
 
     QCheckBox *m_newProjects;
