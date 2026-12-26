@@ -762,6 +762,11 @@ QString ServiceControl::puttingOnServer(int *step) const
     return m_put && m_put->isRunning() ? m_put->uuid() : QString();
 }
 
+static DraftInfo::What whatOf(Service::DraftEntry::What w)
+{
+    return w == Service::DraftEntry::Text ? DraftInfo::Text : w == Service::DraftEntry::Snapshots ? DraftInfo::Snapshots : DraftInfo::Other;
+}
+
 QList<DraftInfo> ServiceControl::drafts(const QString &uuid) const
 {
     QList<DraftInfo> l;
@@ -772,7 +777,11 @@ QList<DraftInfo> ServiceControl::drafts(const QString &uuid) const
         d.docId = e.docId;
         d.docTitle = e.docTitle.isEmpty() ? e.docId : e.docTitle;
         d.when = QDateTime::fromMSecsSinceEpoch(e.whenMs);
-        d.reason = e.reason == QLatin1String("split") ? tr("made after the split") : tr("not sent before the takeover");
+        d.reason = e.reason == QLatin1String("split")   ? tr("made after the split")
+                   : e.reason == QLatin1String("older") ? tr("newer than the host's state")
+                   : e.reason == QLatin1String("BASE_MISMATCH") ? tr("changed on another device at the same time")
+                                                                : tr("not sent before the takeover");
+        d.what = whatOf(e.what);
         l << d;
     }
     return l;
@@ -801,6 +810,10 @@ void ServiceControl::draftAction(DraftAction::Kind kind, const QString &id)
     a.docTitle = c.docTitle;
     a.text = c.text;
     a.rtf = c.rtf;
+    a.title = c.title;
+    a.what = whatOf(c.what);
+    a.ops = c.ops;
+    a.files = c.files;
     emit draftActionRequested(&a);
     if (!a.handled)
         emit draftNote(tr("Open the project \"%1\" in a window first: the draft's text is taken into it from there.").arg(m_svc->statusModel()->project(c.uuid).title));

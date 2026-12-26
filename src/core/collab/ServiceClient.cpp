@@ -1,14 +1,25 @@
 #include "core/collab/ServiceClient.h"
 
+#include "core/ProjectTypes.h"
+#include "core/SafeSave.h"
+#include "core/collab/Blobs.h"
+#include "core/collab/OpApply.h"
+#include "core/collab/PathClass.h"
 #include "core/collab/ServiceProtocol.h"
 #include "core/collab/net/MemLink.h"
+#include "core/crypto/Vault.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFileInfo>
+#include <QMetaMethod>
 #include <QPointer>
 #include <QUuid>
+
+#include <algorithm>
+#include <utility>
 
 namespace qb {
 namespace collab {
@@ -18,6 +29,28 @@ using net::Frame;
 ServiceClient::ServiceClient(net::Link *link, QObject *parent) : QObject(parent), m_link(link)
 {
     link->setParent(this);
+    m_again.setSingleShot(true);
+    m_again.setInterval(5000);
+    connect(&m_again, &QTimer::timeout, this, [this] { sendNext(); });
+    m_flushSoon.setSingleShot(true);
+    m_flushSoon.setInterval(200);
+    connect(&m_flushSoon, &QTimer::timeout, this, [this] { m_follower.capture().flush(); });
+    m_follower.m_read = [this] { projectRead(); };
+    m_follower.m_unsent = [this] { return !m_unsent.isEmpty() || m_follower.capture().hasReady(); };
+    m_follower.m_writeUnsent = [this](const QString &dir, CopyTally *tally) {
+        collect();
+        for (const Change &c : std::as_const(m_unsent))
+            for (const proto::FileOp &f : c.what.files) {
+                if (f.kind != proto::FileOp::Put)
+                    continue;
+                const QString path = QDir(dir).filePath(f.path);
+                QDir().mkpath(QFileInfo(path).absolutePath());
+                QString why;
+                const bool ok = safesave::writeFile(path, c.what.blobs.value(f.hash), &why);
+                if (tally)
+                    tally->add(f.path, ok, why);
+            }
+    };
     connect(link, &net::Link::frameReceived, this, &ServiceClient::onFrame);
     connect(link, &net::Link::closed, this, [this](const QString &) {
         m_gone = true;
@@ -135,14 +168,7 @@ void ServiceClient::onFrame(const Frame &f)
     const QString t = local::typeOf(m);
     const QString uuid = m.value(QStringLiteral("uuid")).toString();
     if (t == QLatin1String(local::SUBMITTED)) {
-        m_submitIds.remove(m.value(QStringLiteral("re")).toString());
-        if (m.value(QStringLiteral("ok")).toBool()) {
-            m_open << m.value(QStringLiteral("opId")).toString();
-            m_wrote.insert(m.value(QStringLiteral("opId")).toString());
-        } else {
-            m_error = m.value(QStringLiteral("error")).toString();
-            emit problem(QString(), m_error);
-        }
+        onSubmitted(m);
         return;
     }
     if (t == QLatin1String(local::ATTACHED) || t == QLatin1String(local::PONG) || t == QLatin1String(local::JOB_RESULT)) {
@@ -168,31 +194,44 @@ void ServiceClient::onFrame(const Frame &f)
         m_net = m;
         emit netChanged();
     } else if (t == QLatin1String(local::EVENT)) {
-        QStringList paths;
-        for (const QJsonValue &v : m.value(QStringLiteral("paths")).toArray())
-            paths << v.toString();
-        // (Android 0.109.2, S-F01) A commit whose answer was lost with the connection is told again when it is back, and the service
-        // hands it on as one that is not the window's own: a window opened since does not have it. The window that asked for it has it,
-        // and what was typed and saved after it, too, which still waits for the host: read from the file, those words were gone.
-        // The other way round, a change of this device that waited since before the program was started again is not in this window:
-        // it is read as another's. (The host's own window hears of its commit before it has the answer to its request.)
-        const QString opId = m.value(QStringLiteral("opId")).toString();
-        const bool own = m_wrote.remove(opId) || (m_host && m.value(QStringLiteral("own")).toBool());
-        emit eventApplied(qint64(m.value(QStringLiteral("seq")).toDouble()), opId,
-                          m.value(QStringLiteral("actor")).toString(), own,
-                          m.value(QStringLiteral("ops")).toArray(), paths, m.value(QStringLiteral("revs")).toObject());
+        m_told = qMax(m_told, qint64(m.value(QStringLiteral("n")).toDouble()));
+        onEvent(m);
     } else if (t == QLatin1String(local::LIVE)) { // 0.105.0 (item 250)
         emit liveReceived(m.value(QStringLiteral("live")).toObject());
     } else if (t == QLatin1String(local::REPLACED)) {
+        m_told = qMax(m_told, qint64(m.value(QStringLiteral("n")).toDouble()));
+        collect();
+        m_replaced = true;
         emit replicaReplaced();
     } else if (t == QLatin1String(local::ENDED)) {
         emit sharingEnded();
     } else if (t == QLatin1String(local::RESULT)) {
         const QString opId = m.value(QStringLiteral("opId")).toString();
-        m_open.removeAll(opId);
         const QString kind = m.value(QStringLiteral("kind")).toString();
-        if (kind == QLatin1String("rejected") || kind == QLatin1String("draft"))
+        if (kind == QLatin1String("notRemoved")) {
+            QStringList items;
+            for (const QJsonValue &v : m.value(QStringLiteral("items")).toArray())
+                items << v.toString();
+            if (m.value(QStringLiteral("over")).toBool() && m_open.removeAll(opId) == 0 && !m_sentId.isEmpty())
+                m_earlyResults.insert(opId, false);
+            keepItems(opId, items);
+            return;
+        }
+        if (kind == QLatin1String("divided")) {
+            OpList ops;
+            for (const QJsonValue &v : m.value(QStringLiteral("ops")).toArray())
+                if (Op op; proto::fromJson(v.toObject(), &op))
+                    ops << op;
+            divided(opId, m.value(QStringLiteral("other")).toString(), ops);
+            return;
+        }
+        const bool noCommit = kind == QLatin1String("rejected") || kind == QLatin1String("draft");
+        if (kind != QLatin1String("problem") && m_open.removeAll(opId) == 0 && !m_sentId.isEmpty())
+            m_earlyResults.insert(opId, noCommit || m_earlyResults.value(opId));
+        if (noCommit) {
             m_wrote.remove(opId); // (it does not become a commit)
+            m_taken.removeIf([&](const Taken &t) { return t.opId == opId; });
+        }
         if (kind == QLatin1String("committed"))
             emit committed(opId, qint64(m.value(QStringLiteral("seq")).toDouble()));
         else if (kind == QLatin1String("rejected"))
@@ -221,53 +260,405 @@ void ServiceClient::onFrame(const Frame &f)
     }
 }
 
+// ---------------------------------------------------------------- what the window changed
+
+void ServiceClient::follow()
+{
+    Capture &cap = m_follower.capture();
+    cap.setListener([this] { QMetaObject::invokeMethod(this, [this] { sendCaptured(); }, Qt::QueuedConnection); });
+    cap.setOpenListener([this] {
+        QMetaObject::invokeMethod(this, [this] {
+            if (!m_flushSoon.isActive())
+                m_flushSoon.start();
+        }, Qt::QueuedConnection);
+    });
+}
+
+void ServiceClient::stopFollowing()
+{
+    m_follower.capture().setListener(nullptr);
+    m_follower.capture().setOpenListener(nullptr);
+    m_flushSoon.stop();
+}
+
+void ServiceClient::putFiles(const QList<QPair<QString, QByteArray>> &files)
+{
+    QList<FileChange> l;
+    for (const auto &f : files) {
+        FileChange c;
+        c.path = f.first;
+        c.data = f.second;
+        c.sha256 = sha256Hex(f.second).toLatin1();
+        c.info = classify(f.first);
+        if (!c.info.capturable() || c.info.hostOnly())
+            continue;
+        m_putHere.insert(c.path);
+        l << c;
+    }
+    if (l.isEmpty())
+        return;
+    m_follower.capture().add(l);
+    m_follower.capture().flush();
+}
+
+// The window reads the project (Project::open): all that was told before is in what it reads. (Else a window that came while the copy was
+// still being made took in no commit at all, and what was written in it counted as written on the state before.)
+void ServiceClient::projectRead()
+{
+    m_indexKnown = false;
+    m_indexOps.clear();
+    m_missed.clear();
+    m_waiting.clear();
+    m_replaced = false;
+    m_seen = m_told;
+    if (!m_uuid.isEmpty())
+        sendMsg(local::msg(local::SEEN, {{"uuid", m_uuid}, {"seen", double(m_unsent.isEmpty() ? m_seen : qMin(m_seen, m_unsent.first().seen))}}));
+}
+
+QByteArray ServiceClient::knownIndex()
+{
+    if (!m_indexKnown) {
+        m_index = m_follower.indexRead();
+        m_indexKnown = true;
+    }
+    if (!m_index.isEmpty() && !m_indexOps.isEmpty()) {
+        // (what does not fit is there already: a commit that was in the folder when the project was opened is told once more)
+        OpList there;
+        applyToIndex(&m_index, m_indexOps, nullptr, &there);
+        m_indexOps.clear();
+    }
+    return m_index;
+}
+
+bool ServiceClient::indexOnItsWay() const
+{
+    return !m_taken.isEmpty() || std::any_of(m_unsent.begin(), m_unsent.end(), [](const Change &c) { return !c.what.ops.isEmpty(); });
+}
+
+bool ServiceClient::isRemoving() const
+{
+    const auto removes = [](const OpList &ops) {
+        return std::any_of(ops.begin(), ops.end(), [](const Op &op) { return op.kind == Op::ItemDelete || op.kind == Op::ItemTrash; });
+    };
+    return std::any_of(m_taken.begin(), m_taken.end(), [&](const Taken &t) { return removes(t.ops); })
+           || std::any_of(m_unsent.begin(), m_unsent.end(), [&](const Change &c) { return removes(c.what.ops); });
+}
+
+QByteArray ServiceClient::expectedIndex()
+{
+    QByteArray index = knownIndex();
+    OpList own, there;
+    for (const Taken &t : std::as_const(m_taken))
+        own << t.ops;
+    for (const Change &u : std::as_const(m_unsent))
+        own << u.what.ops;
+    if (!index.isEmpty() && !own.isEmpty())
+        applyToIndex(&index, own, nullptr, &there);
+    return index;
+}
+
+// what was captured becomes a change request, compared with what this window knows now: a commit that is told later must not change
+// what it means
+int ServiceClient::collect()
+{
+    int made = 0;
+    for (const ChangeSet &set : m_follower.capture().takeReady()) {
+        Change c;
+        QByteArray base;
+        for (const FileChange &f : set.files)
+            if (f.info.kind == PathKind::Index && f.kind == FileChange::Put) {
+                c.indexPath = f.path;
+                base = expectedIndex();
+                if (base.isEmpty())
+                    vault::readFile(m_folder + QLatin1Char('/') + f.path, &base, &m_error); // (no project was read through this follower)
+            }
+        QStringList skipped;
+        if (!changeFromSet(set, base, &c.what, &skipped, &m_error))
+            emit problem(QString(), m_error); // (the texts of the set go all the same)
+        // An item that is deleted for good loses its files at once and its entry in the project file with the next save. Both go
+        // together: else the host could take the one and refuse the other.
+        auto inProject = [](const IndexParts &index, const proto::FileOp &f) { return !index.item(classifyTree(f.path).id).isEmpty(); };
+        const auto isTree = [](const proto::FileOp &f) { return f.kind == proto::FileOp::RemoveTree; };
+        if (std::any_of(c.what.files.begin(), c.what.files.end(), isTree) || (!m_trees.isEmpty() && !c.what.index.isEmpty())) {
+            const IndexParts now(c.what.index.isEmpty() ? knownIndex() : c.what.index);
+            for (const proto::FileOp &f : std::as_const(m_trees))
+                if (!c.what.index.isEmpty() && !inProject(now, f))
+                    c.what.files << f;
+            if (!c.what.index.isEmpty())
+                m_trees.clear();
+            c.what.files.removeIf([&](const proto::FileOp &f) {
+                if (!isTree(f) || !inProject(now, f))
+                    return false;
+                if (c.what.index.isEmpty())
+                    m_trees << f;
+                return true;
+            });
+        }
+        divideDeletions(&c.what, base, c.what.index);
+        if (c.what.isEmpty())
+            continue;
+        c.id = nextId();
+        c.seen = m_seen;
+        ++made;
+        // while the service cannot take anything, what waits is joined: a text that is saved again and again is kept once
+        const bool lastOnItsWay = m_unsent.size() == 1 && !m_sentId.isEmpty();
+        if (m_refused && !m_unsent.isEmpty() && !lastOnItsWay && m_unsent.last().seen == c.seen) {
+            m_unsent.last().what.append(c.what);
+            if (!c.indexPath.isEmpty())
+                m_unsent.last().indexPath = c.indexPath;
+        } else {
+            m_unsent << c;
+        }
+    }
+    return made;
+}
+
+void ServiceClient::sendNext()
+{
+    if (m_unsent.isEmpty() || !m_sentId.isEmpty() || !m_link || m_uuid.isEmpty())
+        return;
+    // (what is too large for one request goes in several, one after the other: the import of a long novel, an emptied Trash)
+    if (const QList<WindowChange> parts = dividedChange(m_unsent.first().what); parts.size() > 1) {
+        const Change whole = m_unsent.takeFirst();
+        for (qsizetype i = 0; i < parts.size(); ++i) {
+            Change part = whole;
+            part.id = i == 0 ? whole.id : nextId();
+            part.what = parts.at(i);
+            m_unsent.insert(i, part);
+        }
+    }
+    const Change &c = m_unsent.first();
+    m_sentId = c.id;
+    QJsonArray units, blobs;
+    for (const proto::Unit &u : unitsOf(c.what))
+        units.append(proto::toJson(u));
+    for (auto it = c.what.blobs.constBegin(); it != c.what.blobs.constEnd(); ++it)
+        blobs.append(QJsonObject{{"hash", it.key()}, {"size", double(it.value().size())}});
+    sendMsg(local::msg(local::SUBMIT, {{"id", c.id}, {"uuid", m_uuid}, {"units", units}, {"blobs", blobs}, {"seen", double(c.seen)}}));
+    for (auto it = c.what.blobs.constBegin(); it != c.what.blobs.constEnd(); ++it) {
+        const QByteArray tid = local::transferOfHash(it.key());
+        const QByteArray &d = it.value();
+        qint64 off = 0;
+        do {
+            const QByteArray chunk = d.mid(off, net::limits::kMaxDataBytes);
+            m_link->send(Frame::data(tid, quint64(off), chunk));
+            off += chunk.size();
+        } while (off < d.size());
+    }
+}
+
 int ServiceClient::sendCaptured()
 {
     m_error.clear();
     if (m_uuid.isEmpty() || !m_link)
         return 0;
-    int made = 0;
-    for (const ChangeSet &set : m_follower.capture().takeReady()) {
-        const UnitsResult ur = unitsFromChanges(set, m_folder);
-        if (!ur.ok) {
-            m_error = ur.error;
-            continue;
-        }
-        if (ur.isEmpty())
-            continue;
-        QJsonArray units, blobs;
-        for (const proto::Unit &u : ur.units)
-            units.append(proto::toJson(u));
-        for (auto it = ur.blobs.constBegin(); it != ur.blobs.constEnd(); ++it)
-            blobs.append(QJsonObject{{"hash", it.key()}, {"size", double(it.value().size())}});
-        const QString id = nextId();
-        sendMsg(local::msg(local::SUBMIT, {{"id", id}, {"uuid", m_uuid}, {"units", units}, {"blobs", blobs}}));
-        for (auto it = ur.blobs.constBegin(); it != ur.blobs.constEnd(); ++it) {
-            const QByteArray tid = local::transferOfHash(it.key());
-            const QByteArray &d = it.value();
-            qint64 off = 0;
-            do {
-                const QByteArray chunk = d.mid(off, net::limits::kMaxDataBytes);
-                m_link->send(Frame::data(tid, quint64(off), chunk));
-                off += chunk.size();
-            } while (off < d.size());
-        }
-        m_submitIds.insert(id);
-        ++made;
-    }
+    const int made = collect();
+    if (!m_refused)
+        sendNext();
     return made;
+}
+
+void ServiceClient::onSubmitted(const QJsonObject &m)
+{
+    if (m_unsent.isEmpty() || m.value(QStringLiteral("re")).toString() != m_sentId)
+        return;
+    m_sentId.clear();
+    if (!m.value(QStringLiteral("ok")).toBool()) {
+        // The service could not keep it (its disk is full, mostly). (0.110.1: before, the change was dropped here without a word.)
+        m_error = m.value(QStringLiteral("error")).toString();
+        m_refused = true;
+        m_again.start();
+        emit problem(QString(), m_error);
+        emit refused(m_error);
+        return;
+    }
+    const Change c = m_unsent.takeFirst();
+    const QString opId = m.value(QStringLiteral("opId")).toString();
+    const bool answered = m_earlyResults.contains(opId), noCommit = m_earlyResults.take(opId);
+    if (!answered)
+        m_open << opId;
+    if (!m_early.remove(opId)) {
+        m_wrote.insert(opId);
+        if (!c.what.ops.isEmpty())
+            m_taken << Taken{opId, c.what.ops};
+    }
+    if (m_earlyDivided.contains(opId)) {
+        const std::pair<QString, OpList> part = m_earlyDivided.take(opId);
+        divided(opId, part.first, part.second);
+    }
+    if (noCommit) {
+        m_wrote.remove(opId);
+        m_taken.removeIf([&](const Taken &t) { return t.opId == opId; });
+    }
+    if (m_refused) {
+        m_refused = false;
+        emit takenAgain();
+    }
+    if (m_earlyNotRemoved.contains(opId))
+        keepItems(opId, m_earlyNotRemoved.take(opId));
+    sendNext();
+}
+
+// The host refused a part of a request: the other part goes on as one of its own, and is this window's like the whole was. (Else its
+// commit would be taken in as another device's, over what was changed here since.)
+void ServiceClient::divided(const QString &opId, const QString &other, const OpList &ops)
+{
+    if (!m_wrote.contains(opId)) {
+        if (!m_sentId.isEmpty()) // (told before the service's answer gave its operation id)
+            m_earlyDivided.insert(opId, {other, ops});
+        return;
+    }
+    const bool answered = m_earlyResults.contains(other), noCommit = m_earlyResults.take(other);
+    if (!answered)
+        m_open << other;
+    qsizetype at = m_taken.size();
+    for (qsizetype i = 0; i < m_taken.size(); ++i)
+        if (m_taken.at(i).opId == opId) {
+            m_taken[i].ops.removeIf([&](const Op &op) { return ops.contains(op); });
+            at = i + 1;
+        }
+    if (m_early.remove(other) || noCommit)
+        return;
+    m_wrote.insert(other);
+    if (!ops.isEmpty())
+        m_taken.insert(at, Taken{other, ops});
+}
+
+void ServiceClient::keepItems(const QString &opId, const QStringList &items)
+{
+    if (!m_wrote.contains(opId)) {
+        if (!m_sentId.isEmpty()) // (told before the service's answer gave its operation id)
+            m_earlyNotRemoved.insert(opId, items);
+        return;
+    }
+    if (!m_open.contains(opId))
+        m_wrote.remove(opId); // (nothing of it becomes a commit)
+    collect(); // (what was saved since was made without them)
+    for (Taken &t : m_taken)
+        if (t.opId == opId)
+            t.ops.removeIf([&](const Op &op) { return (op.kind == Op::ItemDelete || op.kind == Op::ItemTrash) && items.contains(op.id); });
+    m_taken.removeIf([](const Taken &t) { return t.ops.isEmpty(); });
+    emit notRemoved(items);
+}
+
+bool ServiceClient::handOver(QString *why, int timeoutMs)
+{
+    m_follower.capture().flush();
+    sendCaptured();
+    if (m_refused && m_sentId.isEmpty())
+        sendNext(); // (tried again now)
+    QElapsedTimer t;
+    t.start();
+    while (!m_unsent.isEmpty() && !m_sentId.isEmpty() && t.elapsed() < timeoutMs && !m_gone) {
+        QEventLoop l;
+        QTimer::singleShot(10, &l, &QEventLoop::quit);
+        l.exec();
+    }
+    if (m_unsent.isEmpty() && !m_follower.capture().hasReady())
+        return true;
+    if (why)
+        *why = m_gone                ? tr("The connection to the Live Sync service was lost.")
+               : !m_error.isEmpty() ? tr("Live Sync could not keep the changes on this device: %1").arg(m_error)
+                                    : tr("The Live Sync service did not answer.");
+    return false;
+}
+
+QList<FileChange> ServiceClient::unsent()
+{
+    m_follower.capture().flush();
+    collect();
+    QList<FileChange> out;
+    for (const Change &c : std::as_const(m_unsent)) {
+        for (const proto::FileOp &f : c.what.files) {
+            FileChange x;
+            x.kind = f.kind == proto::FileOp::Put ? FileChange::Put : f.kind == proto::FileOp::Remove ? FileChange::Remove : FileChange::RemoveTree;
+            x.path = f.path;
+            x.data = c.what.blobs.value(f.hash);
+            out << x;
+        }
+        if (!c.what.index.isEmpty()) {
+            FileChange x;
+            x.path = c.indexPath;
+            x.data = c.what.index;
+            out << x;
+        }
+    }
+    return out;
+}
+
+void ServiceClient::forgetUnsent()
+{
+    m_unsent.clear();
+    m_sentId.clear();
+    m_again.stop();
 }
 
 bool ServiceClient::flush(int timeoutMs)
 {
     QElapsedTimer t;
     t.start();
-    while ((!m_open.isEmpty() || !m_submitIds.isEmpty()) && t.elapsed() < timeoutMs && !m_gone) {
+    while (busy() && !(m_refused && m_sentId.isEmpty()) && t.elapsed() < timeoutMs && !m_gone) {
         QEventLoop l;
         QTimer::singleShot(10, &l, &QEventLoop::quit);
         l.exec();
     }
-    return m_open.isEmpty() && m_submitIds.isEmpty();
+    return !busy();
+}
+
+// ---------------------------------------------------------------- the commits
+
+void ServiceClient::connectNotify(const QMetaMethod &signal)
+{
+    if (signal == QMetaMethod::fromSignal(&ServiceClient::eventApplied) && !m_waiting.isEmpty())
+        QMetaObject::invokeMethod(this, [this] {
+            const QList<QJsonObject> list = std::exchange(m_waiting, {});
+            for (const QJsonObject &m : list)
+                onEvent(m);
+        }, Qt::QueuedConnection);
+}
+
+void ServiceClient::onEvent(const QJsonObject &m)
+{
+    if (m_replaced)
+        return; // (the window opens the project anew: what it holds is compared with the state it knows)
+    // the project is being opened: what the folder got meanwhile is told once the window listens
+    if (!m_waiting.isEmpty() || !isSignalConnected(QMetaMethod::fromSignal(&ServiceClient::eventApplied))) {
+        m_waiting << m;
+        return;
+    }
+    // what the window saved before it knows this commit is a change of the state before it
+    collect();
+    QStringList paths;
+    for (const QJsonValue &v : m.value(QStringLiteral("paths")).toArray())
+        paths << v.toString();
+    // (Android 0.109.2, S-F01) A commit whose answer was lost with the connection is told again when it is back, and the service
+    // hands it on as one that is not the window's own: a window opened since does not have it. The window that asked for it has it,
+    // and what was typed and saved after it, too, which still waits for the host: read from the file, those words were gone.
+    // The other way round, a change of this device that waited since before the program was started again is not in this window:
+    // it is read as another's. (The host's own window hears of its commit before it has the answer to its request.)
+    const QString opId = m.value(QStringLiteral("opId")).toString();
+    const bool own = m_wrote.remove(opId) || (m_host && m.value(QStringLiteral("own")).toBool());
+    const QJsonArray opsJson = m.value(QStringLiteral("ops")).toArray();
+    if (own && !std::any_of(m_taken.begin(), m_taken.end(), [&](const Taken &t) { return t.opId == opId; }) && !m_open.contains(opId) && !m_sentId.isEmpty())
+        m_early.insert(opId);
+    m_notTaken.clear();
+    emit eventApplied(qint64(m.value(QStringLiteral("seq")).toDouble()), opId, m.value(QStringLiteral("actor")).toString(), own, opsJson, paths,
+                      m.value(QStringLiteral("revs")).toObject());
+    // what the window saved while it took the commit in (it hands over its own changes first) is a change of the state before it, too
+    collect();
+    m_taken.removeIf([&](const Taken &t) { return t.opId == opId; });
+    for (const QJsonValue &v : opsJson) {
+        Op op;
+        if (proto::fromJson(v.toObject(), &op) && !m_notTaken.contains(op))
+            m_indexOps << op;
+    }
+    m_missed << m_notTaken;
+    m_notTaken.clear();
+    m_seen = qMax(m_seen, qint64(m.value(QStringLiteral("n")).toDouble()));
+    // (the service counts what this window was told; a request that waits here is still of the state before)
+    sendMsg(local::msg(local::SEEN, {{"uuid", m_uuid}, {"seen", double(m_unsent.isEmpty() ? m_seen : qMin(m_seen, m_unsent.first().seen))}}));
+    if (!m_refused)
+        sendNext();
 }
 
 void ServiceClient::sendLive(const QJsonObject &live) { sendMsg(local::msg(local::LIVE, {{"uuid", m_uuid}, {"live", live}})); }

@@ -45,6 +45,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 ## lsr (0.111.0: the random test of Live Sync)
 
 - `qb_lsr_tests` (no display; about 15 s): 36 fixed seeds of 40 steps with two to five devices, then the test itself: the same seed makes
+## lsr (0.111.0: the random test of Live Sync)
+
+- `qb_lsr_tests` (no display; about 40 s): 60 fixed seeds of 40 steps with two to five devices, then the short run of every fault that was
+  found (`kKnown`), then the test itself: the same seed makes
   the same run, three planted faults are seen (rules A, B, D), a failing run is shortened. Needs a build with Botan TLS (else SKIP).
 - **What a run is.** One process holds the devices, each with the program's real `collab::Service`, a real project opened through
   `ServiceClient` as a window does it, and a folder of its own. A list of steps made from the seed is done on them (`kSteps`: writing,
@@ -55,6 +59,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   draft whose content the program does not show. B: all devices hold the same project. C: no conflict and no draft without a cause. D: the
   project opens, no item is there twice or gone, no folder without an item. E: everything comes to rest within 20 (simulated) minutes. X: the
   test itself could not go on. In the mode `today` K and C are counted and told; in the mode `new` they fail.
+  test itself could not go on. In the mode `today` C is counted and told; in the mode `new` it fails.
 - **By hand.** `--seed 17 --steps 60 --devices 3` does one run and shortens it when it fails; the printed line with `--only` repeats the short one.
   `--seconds 600 --from 1000` does one seed after the other and prints a table of the kinds of faults with their first seeds;
   `--shorten 0` leaves the shortening out, `--kind "A text: nowhere"` shortens to that kind. `--without "kill,disk,copy"` leaves steps out,
@@ -63,6 +68,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **`--known`** does the shortest run of every fault that the test found in 0.110 (the list `kKnown`) and tells which are still there. The suite
   does not count them. About four of ten random runs of 60 steps meet one of them, so the seeds of the suite are chosen ones: each holds the
   rules with five different beginnings. Once the faults are gone, any seed must do; then widen `kSuiteSeeds` and empty `kKnown`.
+- **Rule K is a fault** in both modes since 0.110.1 (every draft shows what is in it); C is still only counted in the mode `today`.
+- **`--known`** does the short run of every fault that the test found (the list `kKnown`) alone and tells which are there. In 0.110.0 about four
+  of ten random runs of 60 steps met one of them. All are repaired (`live-sync.md`, 0.110.1), so a run of any seed that breaks a rule is a new
+  fault: shorten it, repair it, and put its short run into `kKnown`. After a change to Live Sync do some minutes of `--seconds` with a new `--from`.
 - **The simulation** (`tests/lsprobe_sim.cpp`, Linux only): the test defines the C library's functions that Qt and the program use (`ppoll`,
   `clock_gettime`, `getentropy`, `connect`, `write`, `renameat2` ...). The clock jumps to the next timer when nobody has anything to do, chance
   comes from the seed, a device's connections and disk can fail alone. Which device is at work is known from its objects (`qtHookData`).
@@ -70,6 +79,20 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   functions, or a clock and a disk handed to the program from outside; the steps, the rules and the runner can stay.
 - **For the new reconciling**: `Device::mayType`, `Device::conflicts` and `Device::solve` are marked with TO FILL IN; then the suite's mode is
   `new`. `Window` repeats what `LiveSyncGlue` and `CoOpWindow` do without their widgets: a change there belongs here too.
+
+## v1101l (0.110.1: the repairs of Live Sync, each part alone)
+
+- `qb_v1101l_tests` (xvfb; about 90 s): what the random test `lsr` does not reach. Without a connection: both changes of one entry in one
+  (`mergeParts`), a refused deletion taken back (`withoutRemovals`), the order after `Outbox::split`, the highest commit number and the lock file outside the
+  project folder (`Registry`), drafts of every kind (`makeSplitDrafts`), the base -1. With two devices and the program's window: a window that
+  came before the copy was whole, an open mind map that another device changes, a document put into the Trash while another device writes in it,
+  the Recovery Drafts window for a mind map, snapshots and a text whose document is gone, and a drive that takes nothing (a file stands where
+  the folder of the waiting changes was, so that it holds for root, too).
+  With two or three devices over TLS: the host's folder set back while a device was away, and the host writes and starts again (`setback`) or
+  hands the hosting over (`setback2`); a copy left and joined again (`again`); a host of 0.110.0 (`older`); a project used on another day
+  (`newday`); 2,500 documents in one save, their folder deleted for good, the Trash emptied (`much`); the sharing ends with unsent changes and a
+  full drive, the computer is switched off, the project is closed twice (`ends`).
+- `QB_V1101L_PART=parts|early|window|drafts|drive|setback|setback2|again|newday|older|much|ends` does one part.
 
 ## v1100z (0.110.0: the zoom of the inspector)
 

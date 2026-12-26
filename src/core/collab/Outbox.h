@@ -10,6 +10,7 @@
 #include <QHash>
 #include <QJsonArray>
 #include <QList>
+#include <QSet>
 #include <QString>
 
 namespace qb {
@@ -39,6 +40,9 @@ public:
     const OutboxEntry *find(const QString &opId) const;
     // the entry's units replaced (a new base revision after an earlier commit of its own)
     bool updateUnits(const QString &opId, const QJsonArray &units, QString *error = nullptr);
+    // (0.110.1) the units of these names stay in the entry; the others become a new entry in its place (nothing to do when there are no
+    // others: true). False when it could not be written: the entry stays whole. `other`: the new entry's id ("" = none was made)
+    bool split(const QString &opId, const QSet<QString> &names, QString *other = nullptr, QString *error = nullptr);
     // the entry is in the project (or answered for good): removed, and the blobs nothing refers to any more
     bool done(const QString &opId);
     // the entry moves to the drafts with its blobs
@@ -47,6 +51,7 @@ public:
     bool referenced(const QString &hash) const;
     QList<OutboxEntry> drafts() const { return m_drafts; }
     bool removeDraft(const QString &opId);
+    bool removeDraftUnit(const QString &opId, int unit); // (the last one removes the draft)
 
 private:
     bool write(const QString &path, const OutboxEntry &e, QString *error);
@@ -54,6 +59,7 @@ private:
     QString m_root;
     BlobStore m_blobs;
     QList<OutboxEntry> m_pending, m_drafts;
+    bool m_unread = false;  // an entry could not be read just now: no blob is taken for one that nobody needs
     QStringList m_released; // blobs of entries that left, to be removed when nothing refers to them
     qint64 m_nextOrder = 1;
 };

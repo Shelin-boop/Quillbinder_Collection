@@ -15,6 +15,8 @@
 #include <QSet>
 #include <QTimer>
 
+#include <functional>
+
 namespace qb {
 namespace collab {
 
@@ -26,12 +28,30 @@ public:
     bool holdsLock(const QString &resource) const { return m_mine.contains(resource); }
     QStringList mine() const { return m_mine.values(); }
     void setMine(const QStringList &resources) { m_mine = QSet<QString>(resources.begin(), resources.end()); }
+    // (0.110.1) ServiceClient knows what waits
+    bool hasUnsent() const override { return m_unsent && m_unsent(); }
+    void writeUnsent(const QString &dir, CopyTally *tally) const override
+    {
+        if (m_writeUnsent)
+            m_writeUnsent(dir, tally);
+    }
     // without the lock the text is still read-only for the editor (the first key asks for it), but other changes are decided
     // by the host at commit time
     QString whyNotChangeable(const QString &resource) const override { return Follower::whyNotChangeable(resource); }
 
+protected:
+    void indexWasRead() override
+    {
+        if (m_read)
+            m_read();
+    }
+
 private:
+    friend class ServiceClient;
     QSet<QString> m_mine;
+    std::function<void()> m_read;
+    std::function<bool()> m_unsent;
+    std::function<void(const QString &, CopyTally *)> m_writeUnsent;
 };
 
 class ServiceClient : public QObject {
@@ -83,13 +103,48 @@ public:
     bool unreachable(const QString &resource) const { return m_unreachable.contains(resource); }
 
     // ---- what the window does
-    // Sends what the follower captured (call it when Capture's listener fires). Returns the number of requests made; the reason
-    // for a failure is in lastError().
+    // (0.110.1) What the window's saves would write goes to the service from now on, by itself: the sets of a save at once, a file
+    // that is written alone (a mind map) after a moment. stopFollowing(): not any more (before the window goes).
+    void follow();
+    void stopFollowing();
+    // Hands over what the follower captured (follow() does it; at the end of a save it can be called by hand). Returns the number of
+    // requests made; the reason for a failure is in lastError(). A request goes when the service has the one before: what the
+    // service cannot take (its disk is full) is kept here in its order, joined, and tried again every few seconds.
     int sendCaptured();
     QString lastError() const { return m_error; }
+    // the service could not take the last request, and it is tried again (signal `refused`; `takenAgain` when it is over)
+    bool isRefused() const { return m_refused; }
+    // everything captured is with the service, which keeps it on the disk: waits (running the event loop) for its answers. False
+    // with the reason when something is not: the window must not close without asking.
+    bool handOver(QString *why, int timeoutMs = 5000);
+    // what was captured and is not with the service, in order (the sharing ended: the window writes it itself, then forgets it here)
+    QList<FileChange> unsent();
+    void forgetUnsent();
+    // (0.110.1) while eventApplied is told: an operation of that commit which this window could not take in. It is not counted as
+    // known here: else the next save would undo it for everybody.
+    void notTaken(const Op &op) { m_notTaken << op; }
+    // The operations that could not be taken in; once one is after all (the folder it is about came back), it counts as known.
+    const OpList &missed() const { return m_missed; }
+    void nowTaken(const Op &op)
+    {
+        m_missed.removeOne(op);
+        m_indexOps << op;
+    }
+    // this window deletes something, and the host has not said yet whether it does
+    bool isRemoving() const;
+    // (0.110.1) files that this window hands over without having them in its project (a recovery draft that is taken over): when their
+    // commit comes, takeIn() reads them like another device's
+    void putFiles(const QList<QPair<QString, QByteArray>> &files);
+    bool isPutHere(const QString &path) { return m_putHere.remove(path); }
+    // the project file as this window knows it, without what it handed over and was not told as a commit yet
+    QByteArray knownIndex();
+    // the same with this window's own changes that no commit was told of yet: what its next save is compared with
+    QByteArray expectedIndex();
+    // some change of the project file is on its way
+    bool indexOnItsWay() const;
     // the opIds of requests sent and not yet answered by a commit, rejection or draft
     QStringList inFlight() const { return m_open; }
-    bool busy() const { return !m_open.isEmpty() || !m_submitIds.isEmpty(); }
+    bool busy() const { return !m_open.isEmpty() || !m_unsent.isEmpty(); }
     void lock(const QStringList &resources);
     void unlock(const QStringList &resources);
     // 0.105.0 (item 250, Co-Op): the window's live stream of a document it holds the lock of (collab/CoOp.h)
@@ -124,7 +179,11 @@ signals:
     void committed(const QString &opId, qint64 seq);
     void rejected(const QString &opId, const QJsonArray &rejects);
     void draftKept(const QString &opId, const QString &reason);
+    // (0.110.1) these items were deleted (or put into the Trash) here, and the host did not do it: takeBack() (collab/TakeIn.h)
+    void notRemoved(const QStringList &items);
     void problem(const QString &opId, const QString &code);
+    void refused(const QString &reason); // (0.110.1) the service could not keep a change: this window still has it
+    void takenAgain();
     void lockGranted(const QString &resource);
     void lockDenied(const QString &resource, const QString &holder, const QString &reason);
     void lockRevoked(const QString &resource, const QString &reason);
@@ -133,7 +192,24 @@ signals:
     void serviceGone();
     void quitRequested();
 
+protected:
+    void connectNotify(const QMetaMethod &signal) override;
+
 private:
+    struct Change {
+        QString id;
+        WindowChange what;
+        QString indexPath;
+        qint64 seen = 0;
+    };
+    struct Taken { // by the service; its commit was not told yet
+        QString opId;
+        OpList ops;
+    };
+    int collect();
+    void sendNext();
+    void onSubmitted(const QJsonObject &m);
+    void onEvent(const QJsonObject &m);
     QJsonObject m_net;
     void onFrame(const net::Frame &f);
     void applyState(const QJsonObject &m);
@@ -152,7 +228,31 @@ private:
     QJsonObject m_tokens;
     QSet<QString> m_unreachable;
     QStringList m_open;
-    QSet<QString> m_submitIds; // requests sent whose answer (the operation id) has not come
+    // (0.110.1) the requests not answered by the service, oldest first; m_sentId: the first of them is on its way
+    QList<Change> m_unsent;
+    QString m_sentId;
+    bool m_refused = false;
+    QTimer m_again, m_flushSoon;
+    // The project file this window's own is compared with: as it was read, with the operations of the commits it was told since
+    // (put in when it is needed), and then with what it handed over itself. The file in the folder is no measure: it can be newer
+    // than what this window has taken in, and the difference would undo what the other device changed.
+    QByteArray m_index;
+    bool m_indexKnown = false;
+    OpList m_indexOps, m_notTaken, m_missed;
+    QSet<QString> m_putHere;
+    QList<Taken> m_taken;
+    void keepItems(const QString &opId, const QStringList &items);
+    QHash<QString, QStringList> m_earlyNotRemoved;
+    QList<proto::FileOp> m_trees; // the folders of deleted items whose deletion is not saved in the project file yet
+    void divided(const QString &opId, const QString &other, const OpList &ops);
+    QHash<QString, std::pair<QString, OpList>> m_earlyDivided;
+    QHash<QString, bool> m_earlyResults; // (true: it becomes no commit)
+    QSet<QString> m_early; // commits and results told before the service's answer gave their operation id
+    bool m_replaced = false; // the folder was made again from the host's files: this window's project is of the state before
+    qint64 m_seen = 0;       // the number of the last commit message this window has taken in (the service counts them)
+    qint64 m_told = 0;       // ... and of the last one that came
+    void projectRead();
+    QList<QJsonObject> m_waiting; // commits that came before the window listens
     QSet<QString> m_wrote; // the operations of this window whose commit has not been told yet (see onFrame, EVENT)
     QHash<QString, QJsonObject> m_answers; // by "re"
     int m_counter = 0;

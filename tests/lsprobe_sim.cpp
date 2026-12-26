@@ -384,9 +384,12 @@ int ppoll(struct pollfd *fds, nfds_t n, const struct timespec *limit, const sigs
         std::lock_guard<std::mutex> l(g_socketLock);
         for (pollfd &p : look) {
             const auto s = g_sockets.find(p.fd);
-            if (s != g_sockets.end() && !(s->second.life >= 0 && g_lives[size_t(s->second.life)].dead) &&
-                (s->second.hanging || silent(deviceOfLife(s->second.life), s->second.peer)))
-                p.fd = -1; // (nothing is heard of it)
+            if (s == g_sockets.end())
+                continue;
+            // (nothing is heard of it. The sockets of a program that was killed go once nothing of it is on the stack; until then what
+            // comes there is for nobody, and would keep this loop awake: the time stood still in a window's wait for a snapshot)
+            if ((s->second.life >= 0 && g_lives[size_t(s->second.life)].dead) || s->second.hanging || silent(deviceOfLife(s->second.life), s->second.peer))
+                p.fd = -1;
         }
     }
     auto wait = [&](qint64 ns) {

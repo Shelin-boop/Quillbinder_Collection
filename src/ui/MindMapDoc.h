@@ -88,6 +88,10 @@ public:
     bool save(QString *error = nullptr);
     // save(); a failure is reported as the project's failed save and tried again in 15 s (0.70.0)
     bool saveOrTell();
+    // 0.110.1 (Live Sync): another device changed this board. What was changed here goes to the host first (it keeps it as a draft),
+    // also a note whose text is being typed; then the board is read again from its file.
+    void saveForOther();
+    void readAgain();
     // the changes are dropped (Close Without Saving)
     void discardChanges() { m_dirty = false; m_saveTimer.stop(); }
     bool isDirty() const { return m_dirty; }
@@ -138,6 +142,8 @@ private:
 namespace mindmaps {
 // The open board of an item (made, and read from its file, on first use).
 MindMapDoc *docFor(Project *project, const QString &itemId);
+// ... or null when it is not open (0.110.1)
+MindMapDoc *openDoc(Project *project, const QString &itemId);
 // Is there a board for the item (an open one with notes, or a file)?
 bool hasMap(Project *project, const QString &itemId);
 // Saves every open board of the project (on project save and close); false (and the reasons) when one

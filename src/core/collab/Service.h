@@ -174,17 +174,23 @@ public:
     bool setPriority(const QString &uuid, const QStringList &deviceIdsInOrder, QString *why = nullptr);
     void answerEditRequest(const QString &uuid, const QString &resource, bool handOver);
     // recovery drafts of a project (the outbox's kept changes and the authority's drafts), for the drafts dialog
+    // (0.110.1: one entry for each document, mind map, object ... that was kept)
     struct DraftEntry {
+        enum What { Other, Text, MindMap, Object, Snapshots } what = Other;
         QString id, uuid, docId, docTitle, reason;
         qint64 whenMs = 0;
     };
     QList<DraftEntry> drafts(const QString &uuid) const;
-    // what a draft holds: the text of its document (the interface compares it, keeps it as a copy or takes it over)
+    // what a draft holds (the interface compares a text, keeps it as a copy, or takes over what the draft has)
     struct DraftContent {
         bool ok = false;
-        QString uuid, docId, docTitle, reason, why; // `why`: the reason when not ok (a draft that holds no text of a document)
+        DraftEntry::What what = DraftEntry::Other;
+        QString uuid, docId, docTitle, reason, why; // `why`: the reason when not ok
+        QString title;                              // the document's own title (docTitle says what the draft is, too)
         QByteArray text;                            // the document's text file as it was (Markdown, or RTF when `rtf`)
         bool rtf = false;
+        QJsonArray ops;                             // what was changed in the project file (proto::toJson(Op))
+        QList<QPair<QString, QByteArray>> files;    // every file, the text too, by its place in the project
         qint64 whenMs = 0;
     };
     DraftContent draftContent(const QString &id) const;
@@ -333,11 +339,17 @@ private:
         QJsonArray units;
         QHash<QString, qint64> sizes;
         QHash<QString, QByteArray> data;
+        qint64 seen = -1; // (0.110.1) what its window had taken in when it made the change
     };
 
     Proj *openProject(const RegistryEntry &entry);
     bool beginHost(Proj *p, qint64 epoch, QString *why);
+    struct Kept;
+    QList<Kept> keptParts(const QString &uuid, const QString &onlyId = QString()) const;
+    void completeLedger(Proj *p);
     void failHost(Proj *p, const QString &why);
+    void startAgain(const QString &uuid); // a project that could not be hosted: once more
+    void joinOwnHost(Proj *p); // the loopback link of this device's windows to the project it hosts; made again when it ended
     void startClientPart(Proj *p);
     void makeAuthority(Proj *p);
     bool activateHost(Proj *p, qint64 epoch, QString *why, const QJsonArray &locks = QJsonArray(), bool tableLost = false);
@@ -369,6 +381,7 @@ private:
     bool meshReady(const Proj *p, const QString &device) const;
     bool mainReach(const Proj *p, const QString &device) const;
     void meshLost(Proj *p, const QString &device);
+    void keepAddresses(Proj *p, const QString &device); // (0.110.1: in the registry, for the next start)
     QJsonObject presenceRecord(Proj *p);
     void sendPresence(Proj *p);
     void onPresence(Proj *p, const QString &from, const QJsonObject &m, const QString &seen);
@@ -378,6 +391,8 @@ private:
     bool blocked(const QString &device) const; // a test build's way to cut the network between two devices
     void noteWireRefusal(const QString &code);
     qint64 m_wireNoticeAt = 0;
+    QHash<QString, QString> m_hostFailed; // (0.110.1) projects that could not be hosted: uuid -> why (tried again by a timer)
+    QSet<QString> m_hostRetry;            // those with a timer running
     // ---- Live Sync over the internet (1.0, card N3)
     // a client link to `host`: TCP, or through the internet for an address "iroh:<id>" (nullptr when WAN is off or the server
     // cannot be reached; `p` says whose server: a project's own, else the program's)
@@ -450,10 +465,13 @@ private:
     void hostLive(Proj *p, const QString &device, net::Link *link, const QJsonObject &m); // 0.105.0 (item 250)
     void finishSubmit(Window *w, const QString &id);
     void sendWindow(Window *w, const QJsonObject &m);
+    // (0.110.1) a message that changes the folder under the windows; `before`: the revisions it replaces
+    void tellChange(const QString &uuid, const QJsonObject &m, const QHash<QString, qint64> &before);
     void tellWindows(const QString &uuid, const QJsonObject &m);
     void scheduleState(const QString &uuid);
     void emitState(const QString &uuid);
     void checkIdle();
+    QString problemOf(const Proj &p) const; // what the writer has to know about (Problem); "" = nothing
     ShareState shareStateOf(const Proj &p) const;
     QString readOnlyReason(const Proj &p) const;
     void refreshDiscovery();

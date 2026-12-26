@@ -12,6 +12,7 @@
 #include "core/collab/WanNode.h"
 
 #include <QDateTime>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
@@ -61,6 +62,9 @@ struct DraftInfo {
     QString docTitle;
     QDateTime when;
     QString reason;   // "not sent before the takeover", "made after the split" (translated)
+    // (0.110.1) a document's text can be compared, kept as a copy and taken over; snapshots can be kept as documents; anything else (a
+    // mind map, an object, an entry of the binder ...) can be taken over
+    enum What { Text, Snapshots, Other } what = Text;
 };
 
 // What a window is asked to do with the text of a recovery draft (Compare, Keep as Copy, Take Over). The window that has the draft's
@@ -70,7 +74,11 @@ struct DraftAction {
     QString uuid;
     QString docId;
     QString docTitle;
+    QString title;     // the document's title in the draft
+    DraftInfo::What what = DraftInfo::Text;
     QByteArray text;   // the draft's text file (Markdown, or RTF when `rtf`)
+    QJsonArray ops;    // (0.110.1) what the draft has of the project file
+    QList<QPair<QString, QByteArray>> files; // all its files by their place in the project
     bool rtf = false;
     bool handled = false;
 };

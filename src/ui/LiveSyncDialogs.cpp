@@ -1000,17 +1000,15 @@ DraftsDialog::DraftsDialog(QWidget *parent) : QDialog(parent)
     v->addLayout(row);
 
     LiveSyncControl &c = liveSyncControl();
-    connect(m_tree, &QTreeWidget::currentItemChanged, this, [this] {
-        const bool on = !currentId().isEmpty();
-        for (QPushButton *b : {m_compare, m_keep, m_take, m_delete})
-            b->setEnabled(on);
-    });
+    connect(m_tree, &QTreeWidget::currentItemChanged, this, &DraftsDialog::updateButtons);
     connect(m_compare, &QPushButton::clicked, this, [this] { liveSyncControl().compareDraft(currentId()); });
     connect(m_keep, &QPushButton::clicked, this, [this] { liveSyncControl().keepDraftAsCopy(currentId()); });
     connect(m_take, &QPushButton::clicked, this, [this] {
+        const bool text = m_tree->currentItem() && m_tree->currentItem()->data(1, Qt::UserRole).toInt() == DraftInfo::Text;
         if (confirmAction(this, tr("Take Over"),
-                          tr("Take over this draft? The document is locked for you, a snapshot of its present text is made first, and "
-                             "the draft's text replaces it."),
+                          text ? tr("Take over this draft? The document is locked for you, a snapshot of its present text is made first, and "
+                                    "the draft's text replaces it.")
+                               : tr("Take over this draft? What it holds replaces what the project has now."),
                           tr("Take Over")))
             liveSyncControl().takeOverDraft(currentId());
     });
@@ -1043,12 +1041,22 @@ void DraftsDialog::refresh()
     for (const DraftInfo &d : liveSyncControl().drafts(m_uuid)) {
         auto *it = new QTreeWidgetItem(m_tree, {QLocale().toString(d.when, QLocale::ShortFormat), d.docTitle, d.reason});
         it->setData(0, Qt::UserRole, d.id);
+        it->setData(1, Qt::UserRole, int(d.what));
         if (d.id == keep)
             m_tree->setCurrentItem(it);
     }
     m_empty->setVisible(m_tree->topLevelItemCount() == 0);
-    for (QPushButton *b : {m_compare, m_keep, m_take, m_delete})
-        b->setEnabled(!currentId().isEmpty());
+    updateButtons();
+}
+
+void DraftsDialog::updateButtons()
+{
+    const QTreeWidgetItem *it = m_tree->currentItem();
+    const int what = it ? it->data(1, Qt::UserRole).toInt() : -1;
+    m_compare->setEnabled(what == DraftInfo::Text);
+    m_keep->setEnabled(what == DraftInfo::Text || what == DraftInfo::Snapshots);
+    m_take->setEnabled(what == DraftInfo::Text || what == DraftInfo::Other);
+    m_delete->setEnabled(what >= 0);
 }
 
 // ================================================================== opening

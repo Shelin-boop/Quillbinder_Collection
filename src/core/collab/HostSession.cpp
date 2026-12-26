@@ -83,7 +83,8 @@ QJsonObject object(std::initializer_list<std::pair<QString, QJsonValue>> l)
 
 HostSession::HostSession(const Options &o, QObject *parent)
     : QObject(parent), m_folder(QDir::cleanPath(QDir(o.folder).absolutePath())), m_uuid(o.uuid), m_hostName(o.hostName), m_clock(o.clock),
-      m_epoch(o.epoch), m_locks(o.clock, o.epoch), m_requests(o.clock), m_incoming(QDir::cleanPath(QDir(o.folder).absolutePath()) + QStringLiteral("/livesync/incoming"))
+      m_epoch(o.epoch), m_locks(o.clock, o.epoch), m_requests(o.clock), m_incoming(QDir::cleanPath(QDir(o.folder).absolutePath()) + QStringLiteral("/livesync/incoming")),
+      m_usedEpoch(o.usedEpoch), m_usedSeq(o.usedSeq)
 {
     if (m_clock)
         connect(m_clock, &Clock::ticked, this, &HostSession::tick);
@@ -109,6 +110,7 @@ QByteArray HostSession::stateJson(qint64 seq, const QHash<QString, qint64> &revs
                                  {QStringLiteral("epoch"), double(m_epoch)},
                                  {QStringLiteral("seq"), double(seq)},
                                  {QStringLiteral("genReserve"), double(genReserve)},
+                                 {QStringLiteral("setBacks"), m_setBacks},
                                  {QStringLiteral("revs"), toObject(revs)}}))
         .toJson(QJsonDocument::Compact);
 }
@@ -159,8 +161,17 @@ bool HostSession::start(QString *error)
         m_seq = qint64(o.value(QStringLiteral("seq")).toDouble());
         m_genReserve = qint64(o.value(QStringLiteral("genReserve")).toDouble());
         m_revs = toHash(o.value(QStringLiteral("revs")).toObject());
-    } else if (!safesave::writeFile(statePath, stateJson(0, {}, 0), error)) {
-        return false;
+        m_setBacks = o.value(QStringLiteral("setBacks")).toArray();
+        if (m_usedSeq > m_seq && m_usedEpoch >= m_epoch) {
+            goOnAfterSetBack();
+            if (!safesave::writeFile(statePath, stateJson(m_seq, m_revs, m_genReserve), error))
+                return false;
+        }
+    } else {
+        if (m_usedSeq > 0 && m_usedEpoch >= m_epoch)
+            goOnAfterSetBack();
+        if (!safesave::writeFile(statePath, stateJson(m_seq, m_revs, m_genReserve), error))
+            return false;
     }
     m_locks.setEpoch(m_epoch);
     // a new block of generations at once: nothing of the old one is used again
@@ -174,7 +185,7 @@ bool HostSession::start(QString *error)
             const QJsonObject f = v.toObject();
             const QString path = f.value(QStringLiteral("path")).toString();
             const QString kind = f.value(QStringLiteral("kind")).toString();
-            if (!isAcceptablePath(path) || !classify(path).capturable())
+            if (!isAcceptablePath(path) || !(kind == QLatin1String("removeTree") ? classifyTree(path) : classify(path)).replicated())
                 continue;
             if (kind == QLatin1String("remove"))
                 safesave::removeFile(m_folder + QLatin1Char('/') + path);
@@ -187,8 +198,47 @@ bool HostSession::start(QString *error)
     if (!Manifest::scan(m_folder, m_folder + QStringLiteral("/livesync/hashes.json"), m_revs, &mf, &err))
         return fail(err);
     m_manifest = mf;
+    if (m_foundSetBack >= 0 && !m_started) { // (documents that the state put back does not name, too)
+        QSet<QString> all{QStringLiteral("structure"), QStringLiteral("settings")};
+        for (const ManifestEntry &e : std::as_const(m_manifest.entries))
+            all.insert(classify(e.path).resource);
+        all.remove(QString());
+        bool more = false;
+        for (const QString &r : std::as_const(all))
+            if (!m_revs.contains(r)) {
+                m_revs.insert(r, m_seq - m_foundSetBack);
+                more = true;
+            }
+        if (more && !safesave::writeFile(statePath, stateJson(m_seq, m_revs, m_genReserve), error))
+            return false;
+        for (ManifestEntry &e : m_manifest.entries)
+            if (const QString r = classify(e.path).resource; !r.isEmpty())
+                e.rev = m_revs.value(r);
+    }
     m_started = true;
     return true;
+}
+
+// (0.110.1) The project folder is an older copy of itself (a backup or a sync program put it back). Its numbers would be given a second
+// time, for other texts: a device that had counted further would take the new changes for ones it has, and keep a text that nobody else
+// has, or write over a newer one. So the count goes on after the highest number ever used, for the commits and for every document.
+void HostSession::goOnAfterSetBack()
+{
+    const qint64 at = m_seq, next = m_usedSeq + 1;
+    for (const QString &n : QDir(m_folder + QStringLiteral("/livesync/log")).entryList({QStringLiteral("*.json")}, QDir::Files)) {
+        bool ok = false;
+        if (n.left(n.size() - 5).toLongLong(&ok) > at && ok) // (a copy that was laid over the newer folder)
+            safesave::removeFile(m_folder + QStringLiteral("/livesync/log/") + n);
+    }
+    safesave::removeFile(m_folder + QStringLiteral("/livesync/hashes.json"));
+    for (auto it = m_revs.begin(); it != m_revs.end(); ++it)
+        it.value() += next - at;
+    m_seq = next;
+    m_genReserve += 1000000;
+    m_setBacks.append(QJsonArray{double(at), double(m_usedSeq), double(m_usedEpoch)});
+    while (m_setBacks.size() > 20)
+        m_setBacks.removeFirst();
+    m_foundSetBack = at;
 }
 
 // 0.99.0 (AU-18): after a failed save the host used to refuse every commit until the program was restarted. Now, at most every 30
@@ -939,7 +989,7 @@ void HostSession::onHello(Peer *p, const QJsonObject &m)
     send(p, replyTo(m, QLatin1String(T::WELCOME),
                     object({{QStringLiteral("proto"), kProtocol},
                             {QStringLiteral("name"), m_hostName},
-                            {QStringLiteral("caps"), QJsonArray{QStringLiteral("blob-resume"), QStringLiteral("live"), QStringLiteral("fonts")}}})));
+                            {QStringLiteral("caps"), QJsonArray{QStringLiteral("blob-resume"), QStringLiteral("live"), QStringLiteral("fonts"), QStringLiteral("trees")}}})));
 }
 
 void HostSession::onJoin(Peer *p, const QJsonObject &m)
@@ -960,6 +1010,7 @@ void HostSession::onJoin(Peer *p, const QJsonObject &m)
     send(p, replyTo(m, QLatin1String(T::JOINED),
                     object({{QStringLiteral("epoch"), double(m_epoch)},
                             {QStringLiteral("head"), double(m_seq)},
+                            {QStringLiteral("setBacks"), m_setBacks},
                             {QStringLiteral("role"), roleName(p->role)},
                             {QStringLiteral("membership"), m_membership},
                             {QStringLiteral("proofs"), m_proofs},
@@ -1051,41 +1102,14 @@ void HostSession::onResync(Peer *p, const QJsonObject &m)
         ev.insert(QStringLiteral("ops"), e.value(QStringLiteral("ops")));
         ev.insert(QStringLiteral("files"), files);
         ev.insert(QStringLiteral("revs"), e.value(QStringLiteral("revs")));
+        if (e.value(QStringLiteral("job")).toBool())
+            ev.insert(QStringLiteral("job"), true);
         ev.insert(QStringLiteral("replayed"), true);
+        ev.insert(QStringLiteral("to"), double(m_seq)); // (the last one of them: a copy takes them in together)
         events << ev;
     }
     for (const QJsonObject &ev : events)
         send(p, p->takesFonts() ? ev : withoutFonts(ev));
-}
-
-QStringList HostSession::descendantsOf(const QByteArray &index, const QString &id) const
-{
-    QStringList out;
-    QDomDocument dom;
-    if (!dom.setContent(index))
-        return out;
-    std::function<QDomElement(const QDomElement &)> find = [&](const QDomElement &e) -> QDomElement {
-        for (QDomElement c = e.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) {
-            if (c.tagName() == QLatin1String("Item") && c.attribute(QStringLiteral("id")) == id)
-                return c;
-            const QDomElement r = find(c);
-            if (!r.isNull())
-                return r;
-        }
-        return QDomElement();
-    };
-    const QDomElement item = find(dom.documentElement());
-    if (item.isNull())
-        return out;
-    std::function<void(const QDomElement &)> walk = [&](const QDomElement &e) {
-        for (QDomElement c = e.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) {
-            if (c.tagName() == QLatin1String("Item"))
-                out << c.attribute(QStringLiteral("id"));
-            walk(c);
-        }
-    };
-    walk(item);
-    return out;
 }
 
 void HostSession::tick()
@@ -1228,6 +1252,59 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
     QHash<QString, QString> requestLower; // lower-case path -> path, of this request
     QStringList reacquire;
     qint64 putBytes = 0;
+    // (0.110.1) An item that is deleted for good goes with its files, and with those of the items in it, whether the request names
+    // them or not; the files of an item that stays are not taken away as a whole (a window of 0.110.0 asked for that first, and for
+    // the deletion with its next save: when one of the two was refused, a text was gone without its item, or the other way round).
+    QSet<QString> deleted, named; // (named: what the request gives a revision for)
+    OpList requested;
+    // (each read once: the Trash with some thousand items is emptied with as many operations)
+    std::unique_ptr<IndexParts> before, now;
+    QByteArray nowIndex;
+    auto partsBefore = [&]() -> const IndexParts & {
+        if (!before)
+            before = std::make_unique<IndexParts>(index);
+        return *before;
+    };
+    auto partsNow = [&]() -> const IndexParts & {
+        if (!now || nowIndex != newIndex) {
+            now = std::make_unique<IndexParts>(newIndex);
+            nowIndex = newIndex;
+        }
+        return *now;
+    };
+    for (const Unit &u : std::as_const(units)) {
+        for (auto b = u.bases.constBegin(); b != u.bases.constEnd(); ++b)
+            named.insert(b.key());
+        for (const Op &op : u.ops) {
+            requested << op;
+            if (op.kind == Op::ItemDelete) {
+                deleted.insert(op.id);
+                for (const QString &d : partsBefore().below(op.id))
+                    deleted.insert(d);
+            }
+        }
+    }
+    if (!deleted.isEmpty()) { // (an item that the same request moves out of the folder first stays)
+        QByteArray after = index;
+        if (applyToIndex(&after, requested)) {
+            const IndexParts left(after);
+            deleted.removeIf([&](const QString &id) { return left.has(id); });
+        }
+    }
+    {
+        for (Unit &u : units)
+            u.files.removeIf([&](const FileOp &f) {
+                const QString id = f.kind == FileOp::RemoveTree ? classifyTree(f.path).id : QString();
+                if (id.isEmpty() || deleted.contains(id))
+                    return false;
+                return partsBefore().has(id);
+            });
+        units.removeIf([](const Unit &u) { return u.ops.isEmpty() && u.files.isEmpty(); });
+        if (units.isEmpty()) {
+            commitResult(p, m, QStringLiteral("ok"), QString(), QJsonArray(), m_seq);
+            return;
+        }
+    }
     for (const Unit &u : units) {
         QSet<QString> mine, mineImplied;
         auto bad = [&](const QString &code, const QString &holder = QString(), const QString &detail = QString()) {
@@ -1238,9 +1315,21 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
             for (const QString &r : resourcesOfOp(op))
                 mine.insert(r);
             if (op.kind == Op::ItemTrash || op.kind == Op::ItemDelete)
-                for (const QString &d : descendantsOf(newIndex, op.id))
-                    mineImplied.insert(QStringLiteral("doc:") + d);
+                for (const QString &d : partsNow().below(op.id))
+                    if (d != op.id)
+                        mineImplied.insert(QStringLiteral("doc:") + d);
         }
+        // (0.110.1) the mind map and the snapshots of a deleted item: changed on another device since
+        for (auto b = u.bases.constBegin(); b != u.bases.constEnd(); ++b)
+            if ((b.key().startsWith(QLatin1String("mindmap:")) || b.key().startsWith(QLatin1String("snapshots:")))
+                && deleted.contains(b.key().section(QLatin1Char(':'), 1)) && b.value() != m_revs.value(b.key()))
+                bad(QStringLiteral("BASE_MISMATCH"), QString(), b.key());
+        // (0.110.1) what the deletion of a folder does not name came into it after the window that asks for it knew it
+        if (std::any_of(u.files.begin(), u.files.end(), [](const FileOp &f) { return f.kind == FileOp::RemoveTree; }))
+            for (const Op &op : u.ops)
+                for (const QString &d : op.kind == Op::ItemDelete ? partsBefore().below(op.id) : QStringList())
+                    if (const QString r = QStringLiteral("doc:") + d; d != op.id && deleted.contains(d) && !named.contains(r))
+                        bad(QStringLiteral("BASE_MISMATCH"), QString(), r);
         for (const FileOp &f : u.files) {
             QString pathWhy;
             if (!isAcceptablePath(f.path, &pathWhy)) {
@@ -1248,7 +1337,7 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
                 continue;
             }
             bool refusedPath = false;
-            const QStringList res = resourcesOfPath(f.path, &refusedPath);
+            const QStringList res = resourcesOfFile(f, &refusedPath);
             if (refusedPath) {
                 bad(QStringLiteral("BAD_PATH"), QString(), QStringLiteral("%1 may not be changed from here").arg(f.path));
                 continue;
@@ -1343,11 +1432,46 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
     }
     if (!rejects.isEmpty()) {
         QJsonArray list;
-        for (const Reject &r : rejects)
-            list.append(rejectJson(r.unit, r.code, r.holder, r.detail));
+        QHash<QString, QString> goneWith; // (an item -> the one of the request it would be deleted with, or put into the Trash with)
+        for (const Op &op : std::as_const(requested))
+            if (op.kind == Op::ItemDelete || op.kind == Op::ItemTrash)
+                for (const QString &d : partsBefore().below(op.id))
+                    goneWith.insert(d, op.id);
+        for (const Reject &r : rejects) {
+            QJsonObject o = rejectJson(r.unit, r.code, r.holder, r.detail);
+            if (const QString with = goneWith.value(r.detail.section(QLatin1Char(':'), 1)); !with.isEmpty())
+                o.insert(QStringLiteral("item"), with);
+            list.append(o);
+        }
         commitResult(p, m, QStringLiteral("rejected"), rejects.first().code, list);
         return;
     }
+    // every file by itself, as the others are told (a device of 0.110.0 does not take the removal of a folder)
+    QStringList trees;
+    for (const FileOp &f : std::as_const(files))
+        if (f.kind == FileOp::RemoveTree)
+            trees << f.path;
+    for (const QString &id : std::as_const(deleted)) {
+        trees << QStringLiteral("content/") + id << QStringLiteral("snapshots/") + id;
+        // (what another device still sends for them was made before the deletion: it becomes a recovery draft there)
+        for (const char *kind : {"doc:", "mindmap:", "snapshots:"})
+            direct.insert(QLatin1String(kind) + id);
+    }
+    trees.removeDuplicates();
+    files.removeIf([&](const FileOp &f) {
+        return f.kind == FileOp::RemoveTree || (f.kind == FileOp::Put && deleted.contains(classify(f.path).id));
+    });
+    if (!trees.isEmpty())
+        for (const ManifestEntry &e : std::as_const(m_manifest.entries))
+            for (const QString &t : std::as_const(trees))
+                if (e.path.startsWith(t + QLatin1Char('/'))) {
+                    FileOp f;
+                    f.kind = FileOp::Remove;
+                    f.path = e.path;
+                    files.removeIf([&](const FileOp &o) { return o.path == e.path; });
+                    files << f;
+                    break;
+                }
     if (freeBytes() < putBytes + newIndex.size() + kSpareBytes) {
         commitResult(p, m, QStringLiteral("error"), QStringLiteral("NO_SPACE"));
         return;
@@ -1415,17 +1539,8 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
     if (staged && indexChanged)
         staged = batch.stage(m_indexPath, newIndex, QFileInfo(m_indexPath).fileName(), QStringLiteral("Live Sync"), &err);
     if (staged)
-        staged = batch.stage(m_folder + QStringLiteral("/livesync/state.json"), [&] {
-            const qint64 keep = m_genReserve;
-            QByteArray b = QJsonDocument(object({{QStringLiteral("v"), 1},
-                                                 {QStringLiteral("p"), m_uuid},
-                                                 {QStringLiteral("epoch"), double(m_epoch)},
-                                                 {QStringLiteral("seq"), double(newSeq)},
-                                                 {QStringLiteral("genReserve"), double(keep)},
-                                                 {QStringLiteral("revs"), toObject(newRevs)}}))
-                                 .toJson(QJsonDocument::Compact);
-            return b;
-        }(), QStringLiteral("state"), QStringLiteral("Live Sync"), &err);
+        staged = batch.stage(m_folder + QStringLiteral("/livesync/state.json"), stateJson(newSeq, newRevs, m_genReserve), QStringLiteral("state"),
+                             QStringLiteral("Live Sync"), &err);
     if (staged)
         staged = batch.stage(logPath(newSeq), QJsonDocument(logEntryJson).toJson(QJsonDocument::Compact), QStringLiteral("log"), QStringLiteral("Live Sync"), &err);
     if (!staged || !batch.commit(&err)) {
@@ -1444,9 +1559,10 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
         const QString abs = m_folder + QLatin1Char('/') + f.path;
         if (f.kind == FileOp::Remove)
             safesave::removeFile(abs);
-        else if (f.kind == FileOp::RemoveTree && QFileInfo(abs).isDir())
-            pathsafety::removeTreeInside(abs, m_folder);
     }
+    for (const QString &t : std::as_const(trees))
+        if (QFileInfo(m_folder + QLatin1Char('/') + t).isDir())
+            pathsafety::removeTreeInside(m_folder + QLatin1Char('/') + t, m_folder);
     if (m_backend) {
         QStringList removed;
         for (const FileOp &f : files)

@@ -990,9 +990,11 @@ static void testGapsAndReplay()
         waitCommitted(*a, 9);
         check(waitFor([&] { return b->s->seq() == 9; }), QStringLiteral("(B has commit 9)"));
         qint64 asked = -1;
-        b->s->setHostOlderHandler([&](qint64 head) {
+        QStringList going;
+        b->s->setHostOlderHandler([&](qint64 head, const QStringList &paths, const QJsonArray &) {
             asked = head;
-            return true;
+            going = paths;
+            return readFileBytes(b->folder + "/content/docA/text.md") == "version 9"; // (asked before anything is replaced)
         });
         w.cut(*a);
         w.cut(*b);
@@ -1006,8 +1008,8 @@ static void testGapsAndReplay()
         w.host->setRole(b->device, ra);
         check(w.host->seq() == 8, QStringLiteral("(the host is back at commit 8)"), QString::number(w.host->seq()));
         w.link(*b);
-        check(waitFor([&] { return b->s->state() == ClientSession::State::Ready && b->s->seq() == 8; }) && asked == 8 && treeHash(b->folder) == treeHash(w.hostFolder),
-              QStringLiteral("a host whose state is older than the copy: the device's own changes are kept, then the copy is the host's again"),
+        check(waitFor([&] { return b->s->state() == ClientSession::State::Ready && b->s->seq() == 8; }) && asked == 8 && going.contains("content/docA/text.md") && treeHash(b->folder) == treeHash(w.hostFolder),
+              QStringLiteral("a host whose state is older than the copy: what the copy has beyond it is kept, then the copy is the host's again"),
               QStringLiteral("seq %1, asked %2").arg(b->s->seq()).arg(asked));
         w.link(*a);
         waitFor([&] { return a->s->state() == ClientSession::State::Ready; });
@@ -1078,9 +1080,14 @@ static void testLockRules()
     tu.ops << tr;
     // fold1 contains docC (and docB now)
     lockOn(w, holder, "doc:docC");
+    // (0.110.1) the item stays, and the window is told so: a draft would hold no text
+    QStringList kept;
+    const QMetaObject::Connection keptTold = QObject::connect(other.s.get(), &ClientSession::notRemoved, [&](const QString &, const QStringList &items) { kept << items; });
+    const qsizetype draftsBefore = other.drafts.size();
     other.s->submit({tu}, {});
-    waitFor([&] { return other.drafts.size() >= 2; });
-    check(other.drafts.size() >= 2 && other.rejectedCodes.count("LOCK_HELD") >= 2 && readFileBytes(w.hostFolder + "/Test.qbx").indexOf("id=\"fold1\"") < readFileBytes(w.hostFolder + "/Test.qbx").indexOf("id=\"TRASH\""),
+    waitFor([&] { return !kept.isEmpty(); });
+    QObject::disconnect(keptTold);
+    check(kept == QStringList{"fold1"} && other.drafts.size() == draftsBefore && readFileBytes(w.hostFolder + "/Test.qbx").indexOf("id=\"fold1\"") < readFileBytes(w.hostFolder + "/Test.qbx").indexOf("id=\"TRASH\""),
           QStringLiteral("trashing a folder is refused while someone holds a document below it"));
     // unrelated documents do not conflict
     check(lockOn(w, other, "doc:docB") && holder.s->holds("doc:docA"), QStringLiteral("locks on different documents are independent"));

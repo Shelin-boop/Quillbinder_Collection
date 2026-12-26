@@ -113,6 +113,8 @@ public:
     // File > Compare and Transfer with this file (0.18; also for the tests): false if not compared
     bool compareWithFile(const QString &path);
     bool closeProject();
+    // (0.110.1) it runs just now: it may wait for the Live Sync service or for an answer, and a second one gives false at once
+    bool isClosingProject() const { return m_closingProject; }
     // an automatic backup that failed or is incomplete (0.65.0, audit F03); the last text for the tests
     void tellBackupProblem(bool made, const QString &why, const QString &when);
     // 0.92.0: the backup with a manual save (a notice that does not take the keyboard, once per cause)
@@ -605,6 +607,7 @@ private:
     // (item 380) the project's window state is restored and not yet being closed: only then does keepOpenDocuments() write
     // into it (while a project opens or closes, the panes take up and let go of their documents)
     bool m_uiReady = false;
+    bool m_closingProject = false;
     void restoreUiState();
 
     TextEditor *editor() const;

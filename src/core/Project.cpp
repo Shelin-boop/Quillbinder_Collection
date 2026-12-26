@@ -1074,7 +1074,9 @@ QString Project::titleListText() const
 bool Project::needsEmergencyCopy() const
 {
     // 0.93.0: also a change of the binder alone or of the objects (before: only texts, notes and boards)
-    return m_indexDirty || (m_docs && m_docs->hasDirty()) || (m_objects && m_objects->isDirty()) || !m_unsavedExtra.isEmpty();
+    // 0.110.1: also what a shared project's window saved and its Live Sync service could not take (a full disk)
+    return m_indexDirty || (m_docs && m_docs->hasDirty()) || (m_objects && m_objects->isDirty()) || !m_unsavedExtra.isEmpty()
+           || (m_follower && m_follower->hasUnsent());
 }
 
 EmergencyReport Project::makeEmergencyCopy(const QString &parent)
@@ -1122,6 +1124,8 @@ EmergencyReport Project::makeEmergencyCopy(const QString &parent)
         emergencyVault.dir = dir;
     }
     QString firstError;
+    if (m_follower) // (first: a file that was saved, and changed again since, is written in its last state)
+        m_follower->writeUnsent(dir, &rep.tally);
     if (m_docs)
         m_docs->writeUnsaved(dir, &firstError, &rep.tally);
     if (emergencyExtra) // 0.70.0: mind map boards not saved
@@ -1601,6 +1605,12 @@ void Project::finishScrivWrite()
 
 void Project::autosaveFromTimer()
 {
+    if (m_timedSave) {
+        m_saveTimer.stop();
+        m_gapTimer.stop();
+        m_timedSave();
+        return;
+    }
     if (writing()) {
         // a save came due while the last one still writes: it follows that one with the newest state
         m_saveAgain = true;
@@ -2535,6 +2545,8 @@ bool Project::loadIndex(QString *error)
     m_indexMark = syncsafe::stampOf(m_indexFile);
     m_indexSha = QCryptographicHash::hash(m_loadedIndex, QCryptographicHash::Sha256);
     m_indexShaLazy = false;
+    if (m_follower)
+        m_follower->setIndexRead(m_loadedIndex); // (0.110.1)
     {
         // 0.70.0 (audit A F-08): nesting deeper than kRefusedDepth: refused as damaged
         int depth = 0, deepest = 0;

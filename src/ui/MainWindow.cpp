@@ -13,10 +13,12 @@
 #include "core/Uninstall.h"
 #include "ui/ReadAloudController.h"
 #include "ui/LiveSyncControl.h"
+#include "ui/MainWindowLiveSync.h"
 #include "ui/ProjectCryptoUi.h"
 #include "core/crypto/Vault.h"
 #include <memory>
 #include <QScopeGuard>
+#include <QScopedValueRollback>
 #include <QSet>
 #include "ui/ManualWindow.h"
 #include "ui/BarDock.h"
@@ -3993,6 +3995,10 @@ bool MainWindow::closeProject()
 {
     if (!m_project)
         return true;
+    // 0.110.1: a second one while this one waits (the service answers, a question is open) would take the project away under it
+    if (m_closingProject)
+        return false;
+    const QScopedValueRollback<bool> closingNow(m_closingProject, true);
     // 0.109.0 (item 380): what the panes show is kept while they let go of it (a cancelled close keeps it going)
     m_uiReady = false;
     const auto closingEnds = qScopeGuard([this] { m_uiReady = m_project != nullptr; });
@@ -4020,6 +4026,14 @@ bool MainWindow::closeProject()
     if (!boardsSaved) {
         projectSaved = false;
         err = err.isEmpty() ? boardErr : err + QLatin1Char('\n') + boardErr;
+    }
+    // 0.110.1: a shared project is saved when its Live Sync service has the changes on the disk. A key that waited for its document's
+    // lock may be typed meanwhile, and a commit of another device be taken in: that is saved, too.
+    for (int round = 0; projectSaved && m_liveSync && round < 10; ++round) {
+        projectSaved = m_liveSync->handOver(&err);
+        if (!projectSaved || !m_project->hasUnsavedChanges())
+            break;
+        projectSaved = m_project->save(&err);
     }
     if (!projectSaved) {
         // 0.64.1: Scrivener has the .scriv open: the working copy holds the changes, the .scriv gets
@@ -4410,6 +4424,9 @@ void MainWindow::saveForTermination()
             projectSaved = false;
             err = err.isEmpty() ? boardErr : err + QLatin1Char('\n') + boardErr;
         }
+        // 0.110.1: what a shared project saves is on the disk when its Live Sync service has it (that may be ending, too)
+        if (projectSaved && m_liveSync)
+            projectSaved = m_liveSync->handOver(&err, 4000);
         if (!projectSaved) {
             // 0.65.0 (audit F07): the texts not saved go into the emergency folder, the next start says where, and
             // the program ends with status 1 (before: a line on the error output only, and status 0)

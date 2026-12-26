@@ -4,11 +4,11 @@
 #include "core/TestSwitches.h"
 
 #include <cstdio>
+#include "core/collab/net/RunningTime.h"
 #include "core/collab/net/TlsInternal.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
-#include <QDateTime>
 #include <QJsonArray>
 #include <QMessageAuthenticationCode>
 #include <QRegularExpression>
@@ -748,7 +748,7 @@ void TlsLink::deleteWhenDone()
 TlsServer::TlsServer(DeviceIdentity *s, TrustPolicy t, QObject *parent) : QObject(parent), self(s), trust(std::move(t))
 {
     server.setParent(this);
-    clock = [] { return QDateTime::currentMSecsSinceEpoch(); };
+    clock = [] { return runningMs(); };
     connect(&server, &QTcpServer::newConnection, this, &TlsServer::onNew);
 }
 
