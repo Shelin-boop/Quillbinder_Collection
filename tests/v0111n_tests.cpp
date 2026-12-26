@@ -17,6 +17,7 @@
 #include "core/collab/PutOnServer.h"
 #include "core/collab/Service.h"
 #include "core/collab/ServiceClient.h"
+#include "core/collab/TakeIn.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/MemLink.h"
 #include "core/crypto/KeyFolder.h"
@@ -357,9 +358,16 @@ static Made makeProject(const QString &parent, const QString &name)
 struct Win {
     std::unique_ptr<ServiceClient> client;
     std::unique_ptr<Project> project;
-    QString error;
-    bool open(Service &svc, const QString &folder)
+    QString error, folder;
+    Service *service = nullptr;
+    bool stale = false; // the copy was made again from the host's files: the program closes the project then and opens it anew
+    bool open(Service &svc, const QString &where)
     {
+        project.reset();
+        client.reset();
+        service = &svc;
+        folder = where;
+        stale = false;
         net::MemLink::Pair pr = net::MemLink::createPair(QByteArray(32, 'w'), QByteArray(32, 's'), nullptr);
         svc.attachWindow(pr.a);
         client = std::make_unique<ServiceClient>(pr.b);
@@ -372,10 +380,18 @@ struct Win {
         if (!project)
             return false;
         client->follower()->capture().setListener([c = client.get()] { QMetaObject::invokeMethod(c, [c] { c->sendCaptured(); }, Qt::QueuedConnection); });
+        QObject::connect(client.get(), &ServiceClient::eventApplied, client.get(),
+                         [this](qint64, const QString &, const QString &, bool own, const QJsonArray &ops, const QStringList &paths, const QJsonObject &) {
+                             if (project)
+                                 takeIn(project.get(), client.get(), own, ops, paths);
+                         });
+        QObject::connect(client.get(), &ServiceClient::replicaReplaced, client.get(), [this] { stale = true; });
         return true;
     }
     bool write(const QString &docId, const QString &text)
     {
+        if (stale && !open(*service, folder))
+            return false;
         client->lock({"doc:" + docId});
         if (!waitFor([&] { return client->holds("doc:" + docId); }))
             return false;
