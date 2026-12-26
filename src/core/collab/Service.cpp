@@ -102,6 +102,7 @@ struct Service::Proj {
     QHash<QString, QPair<QJsonObject, QString>> book; // device id -> its last presence record and the address it was seen at
     QHash<QString, double> bookAt;                    // device id -> the time of that record (older ones are ignored)
     QHash<QString, QString> clientAddr;               // (a host) device id -> the address its last joined link came from
+    QSet<QString> complete;                           // 0.111.0: the devices whose copy is complete, as they say
 };
 
 struct Service::Window {
@@ -157,6 +158,7 @@ public:
             }
             d.lastSeen = QDateTime::fromSecsSinceEpoch(r.pairedAt);
             d.needsRepairing = r.legacy; // paired by 0.99.x: not used, pair again
+            d.server = r.server;
             l << d;
         }
         return l;
@@ -280,6 +282,7 @@ bool Service::start(QString *error)
             return fail(why);
         m_id = m_ownId.get();
     }
+    m_id->setServer(m_cfg.server);
     if (m_cfg.clock)
         m_clock = m_cfg.clock;
     else {
@@ -294,6 +297,8 @@ bool Service::start(QString *error)
     if (m_cfg.listen) {
         net::TrustPolicy trust = memberTrust();
         m_server = std::make_unique<net::TlsServer>(m_id, trust);
+        if (m_cfg.server) // (0.111.0: every project of every device has a connection of its own)
+            m_server->setLimits(512, 16);
         if (!m_server->listen(m_cfg.address, m_cfg.port) && m_cfg.port != 0 && !m_server->listen(m_cfg.address, 0)) {
             m_server.reset();
             return fail(QStringLiteral("the service cannot listen for other devices"));
@@ -1210,6 +1215,7 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
                     still = still || s.deviceId == device;
             if (!still) {
                 q->online.remove(device);
+                q->complete.remove(device);
                 if (q->auth && device != m_id->deviceId()) {
                     q->auth->setPeerInSync(device, false);
                     if (!meshReady(q, device))
@@ -1973,6 +1979,12 @@ QStringList Service::directLinks(const QString &uuid) const
     return out;
 }
 
+bool Service::copyComplete(const QString &uuid, const QString &deviceId) const
+{
+    const Proj *p = m_projects.value(uuid);
+    return p && p->complete.contains(deviceId);
+}
+
 bool Service::meshReady(const Proj *p, const QString &device) const
 {
     const auto it = p->mesh.constFind(device);
@@ -2042,6 +2054,8 @@ void Service::sendPresence(Proj *p)
         if (!relay.isEmpty())
             body.insert(QStringLiteral("relay"), relay);
     }
+    if (p->client && !p->client->isLoopback()) // (0.111.0: whether hosting could be handed to this device now)
+        body.insert(QStringLiteral("complete"), p->client->replicaReady());
     const QJsonObject msg = proto::make(proto::T::PRESENCE, p->entry.uuid, body);
     if (QB_TEST_ENV_SET("QB_LS_TRACE"))
         std::fprintf(stderr, "[%s] send presence host=%d online=%d client=%d\n", qPrintable(m_id->deviceId().left(4)), int(p->host != nullptr), int(p->online.size()),
@@ -2111,8 +2125,15 @@ void Service::onPresence(Proj *p, const QString &from, const QJsonObject &m, con
             connectClient(p);
         }
     };
-    if (m.value(QStringLiteral("rec")).toObject().value(QStringLiteral("device")).toString() == from)
+    if (m.value(QStringLiteral("rec")).toObject().value(QStringLiteral("device")).toString() == from) {
         take(m.value(QStringLiteral("rec")).toObject(), seenRaw, true);
+        if (m.contains(QStringLiteral("complete"))) {
+            if (m.value(QStringLiteral("complete")).toBool())
+                p->complete.insert(from);
+            else
+                p->complete.remove(from);
+        }
+    }
     if (from == p->auth->host() || from == p->entry.hostDeviceId)
         for (const QJsonValue &v : m.value(QStringLiteral("relay")).toArray()) {
             const QJsonObject r = v.toObject();
@@ -2602,12 +2623,24 @@ void Service::answerProjectList(TlsLink *link, const QJsonObject &m)
         const QString role = p->entry.access.value(device).toString();
         if (role.isEmpty())
             continue;
-        list.append(QJsonObject{{QStringLiteral("p"), p->entry.uuid}, {QStringLiteral("title"), p->entry.title},
-                                {QStringLiteral("name"), m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName},
-                                {QStringLiteral("role"), role}});
+        QJsonObject o{{QStringLiteral("p"), p->entry.uuid}, {QStringLiteral("title"), p->entry.title},
+                      {QStringLiteral("name"), m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName},
+                      {QStringLiteral("role"), role}};
+        if (p->scope && p->scope->encrypted()) // (0.111.0: a server without the key does not take it)
+            o.insert(QStringLiteral("enc"), true);
+        list.append(o);
     }
-    link->send(Frame::json(proto::replyTo(m, QLatin1String(proto::T::PROJECTS), QJsonObject{{QStringLiteral("projects"), list}})));
+    QJsonObject answer{{QStringLiteral("projects"), list}};
+    if (m_cfg.server) // (0.111.0; also for a device that was paired by a version that did not keep it)
+        answer.insert(QStringLiteral("server"), true);
+    link->send(Frame::json(proto::replyTo(m, QLatin1String(proto::T::PROJECTS), answer)));
     QTimer::singleShot(200, link, [link] { link->close(); });
+    // 0.111.0: the device says where it listens, so that a server finds it without discovery too
+    const int port = m.value(QStringLiteral("port")).toInt();
+    const QString from = plainAddress(link->peer().address);
+    if (port > 0 && port < 65536 && !from.isEmpty())
+        learnAddress(device, from, quint16(port));
+    emit projectListAsked(device);
 }
 
 void Service::route(TlsLink *link, const Frame &first)
@@ -2805,9 +2838,10 @@ void Service::fetchFrom(const net::PeerRecord &r, QList<Address> at)
             continue;
         const QString devId = r.deviceId(), devName = r.name;
         m_fetching.insert(devId, link);
-        connect(link, &Link::stateChanged, this, [link](Link::State st) {
+        connect(link, &Link::stateChanged, this, [this, link](Link::State st) {
             if (st == Link::State::Ready)
-                link->send(Frame::json(proto::make(QLatin1String(proto::T::PROJECT_LIST), QString(), QJsonObject{{QStringLiteral("id"), Registry::newUuid()}})));
+                link->send(Frame::json(proto::make(QLatin1String(proto::T::PROJECT_LIST), QString(),
+                                                   QJsonObject{{QStringLiteral("id"), Registry::newUuid()}, {QStringLiteral("port"), int(this->port())}})));
         });
         connect(link, &Link::frameReceived, this, [this, link, devId, devName, address = address, port = port](const Frame &f) {
             bool ok = false;
@@ -2820,6 +2854,14 @@ void Service::fetchFrom(const net::PeerRecord &r, QList<Address> at)
             std::sort(m_remoteHosts.begin(), m_remoteHosts.end(), [](const RemoteHost &a, const RemoteHost &b) { return a.name < b.name || (a.name == b.name && a.deviceId < b.deviceId); });
             m_remoteSeen.insert(devId, m_clock ? m_clock->now() : 0);
             m_answeredAt.insert(devId, Address(address, port));
+            if (m.value(QStringLiteral("server")).toBool()) // (0.111.0; the link is that of the paired device: its word counts)
+                for (const net::PeerRecord &known : m_peers->peers())
+                    if (known.deviceId() == devId && !known.server) {
+                        net::PeerRecord n = known;
+                        n.server = true;
+                        m_peers->add(n);
+                        break;
+                    }
             for (const QJsonValue &v : m.value(QStringLiteral("projects")).toArray()) {
                 const QJsonObject o = v.toObject();
                 RemoteProject rp;
@@ -2829,6 +2871,7 @@ void Service::fetchFrom(const net::PeerRecord &r, QList<Address> at)
                 rp.hostName = devName;
                 rp.address = address;
                 rp.port = port;
+                rp.encrypted = o.value(QStringLiteral("enc")).toBool();
                 RegistryEntry known;
                 if (Registry::isUuid(rp.uuid) && !(m_registry->find(rp.uuid, &known) && !known.stopped)) // (an id becomes a folder name)
                     m_remote << rp;
@@ -3131,10 +3174,13 @@ void Service::pairWith(const QString &host, quint16 port)
                 m_pairCode = code;
                 emit pairingCodeReady(code, m_pairing ? m_pairing->peerName() : QString(), false);
             });
-            connect(m_pairing.data(), &net::PairingSession::finished, this, [this, l = QPointer<TlsLink>(link)](bool ok, const QString &why) {
+            connect(m_pairing.data(), &net::PairingSession::finished, this, [this, l = QPointer<TlsLink>(link), host, port](bool ok, const QString &why) {
                 m_pairCode.clear();
-                if (ok && l)
+                if (ok && l) {
+                    if (!isWanAddress(host)) // (0.111.0: it answered there; a server that discovery does not find is called there)
+                        learnAddress(l->peer().deviceId, host, port);
                     pairedNow(l->peer().deviceId);
+                }
                 emit pairingFinished(ok, why);
                 emit devicesChanged();
             });

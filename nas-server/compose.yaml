@@ -1,0 +1,45 @@
+# Quillbinder Server for a NAS (x86-64).
+#
+# Paste this whole text into the Docker app of your NAS (UGREEN: Docker > Project > Create). Look at the lines below the marks (1) to (4),
+# then press Deploy. Lines that begin with # are notes only.
+
+services:
+  quillbinder-server:
+    image: ghcr.io/shelin-boop/quillbinder-server:latest
+    container_name: quillbinder-server
+
+    # The server uses the network of the NAS directly. Leave it like this: your devices find the server by themselves only this way.
+    network_mode: host
+
+    # The server starts again by itself after a power cut or a restart of the NAS.
+    restart: unless-stopped
+
+    # When the container is stopped, the server may take this long to save everything and to hand its projects over.
+    stop_grace_period: 30s
+
+    volumes:
+      # (1) Two folders of your NAS. Change only the part in front of the colon. Make both folders first, with the file app of the NAS.
+      #     The first one holds everything the server needs, with your projects; the second one holds the backups.
+      - /volume1/docker/quillbinder/data:/data
+      - /volume1/docker/quillbinder/backups:/backups
+
+    environment:
+      # (2) The password of the setup page, at least 8 characters, between the quotation marks and without the characters $ " \
+      #     If you leave it empty, the server makes one and writes it into the log of the container.
+      QUILLBINDER_PASSWORD: ""
+
+      # (3) The name your devices show for this server. Empty: the name of the NAS.
+      QUILLBINDER_NAME: ""
+
+      # (4) Your time zone, for the times on the page and in the names of the backups.
+      TZ: "Europe/Berlin"
+
+      # How many backups are kept of each project. 0: all.
+      QUILLBINDER_KEEP_BACKUPS: "20"
+
+      # The user and the group of the NAS that the files belong to (two numbers). Empty: the owner of the first folder above.
+      PUID: ""
+      PGID: ""
+
+      # The setup page is at http://<address of the NAS>:50575. If another program uses this port, take the # away and choose another one.
+      # QUILLBINDER_PAGE_PORT: "50576"

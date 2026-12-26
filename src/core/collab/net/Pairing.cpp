@@ -170,6 +170,16 @@ bool PairingSession::sane(const QString &name)
     return true;
 }
 
+// the message with this device's name, its instance id and, for a server, that it is one
+QJsonObject PairingSession::introduce(QJsonObject message) const
+{
+    message.insert(QStringLiteral("name"), ownName());
+    message.insert(QStringLiteral("instance"), self->instanceId());
+    if (self->isServer())
+        message.insert(QStringLiteral("server"), true);
+    return message;
+}
+
 void PairingSession::end(bool ok, const QString &reason)
 {
     if (done)
@@ -215,10 +225,7 @@ void PairingSession::start()
         attempting = join.isEmpty();
         nonceMine = randomBytes(32);
         commitment = pairingCommitment(self->pin(), link->peer().pin, nonceMine);
-        link->sendJson({{QStringLiteral("t"), QStringLiteral("PAIR_COMMIT")},
-                        {QStringLiteral("c"), QString::fromLatin1(commitment.toHex())},
-                        {QStringLiteral("name"), ownName()},
-                        {QStringLiteral("instance"), self->instanceId()}});
+        link->sendJson(introduce({{QStringLiteral("t"), QStringLiteral("PAIR_COMMIT")}, {QStringLiteral("c"), QString::fromLatin1(commitment.toHex())}}));
     }
 }
 
@@ -249,12 +256,10 @@ void PairingSession::onFrame(const Frame &f)
         commitment = c;
         otherName = name;
         otherInstance = inst;
+        otherServer = o.value(QStringLiteral("server")).toBool();
         nonceMine = randomBytes(32);
         step = 2;
-        link->sendJson({{QStringLiteral("t"), QStringLiteral("PAIR_NONCE")},
-                        {QStringLiteral("n"), QString::fromLatin1(nonceMine.toHex())},
-                        {QStringLiteral("name"), ownName()},
-                        {QStringLiteral("instance"), self->instanceId()}});
+        link->sendJson(introduce({{QStringLiteral("t"), QStringLiteral("PAIR_NONCE")}, {QStringLiteral("n"), QString::fromLatin1(nonceMine.toHex())}}));
         return;
     }
     if (role == Role::Host && t == QLatin1String("PAIR_NONCE") && step == 1) {
@@ -268,6 +273,7 @@ void PairingSession::onFrame(const Frame &f)
         nonceTheirs = n;
         otherName = name;
         otherInstance = inst;
+        otherServer = o.value(QStringLiteral("server")).toBool();
         step = 2;
         QJsonObject open{{QStringLiteral("t"), QStringLiteral("PAIR_OPEN")}, {QStringLiteral("n"), QString::fromLatin1(nonceMine.toHex())}};
         if (!join.isEmpty())
@@ -341,6 +347,7 @@ void PairingSession::proceed()
     r.publicKey = link->peer().publicKey;
     r.name = otherName;
     r.instanceId = otherInstance;
+    r.server = otherServer;
     r.discoveryKey = otherKey;
     r.myKey = myKey;
     QString err;

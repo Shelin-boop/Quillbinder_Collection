@@ -329,6 +329,13 @@ if(QB_BUILD_TRANSLATION_SERVER)
   add_subdirectory(translation-server)
 endif()
 
+# 0.111.0: Quillbinder Server, a small program of its own (nas-server/): it hosts shared projects without a window, on a NAS for example.
+# The program does not need it.
+option(QB_BUILD_NAS_SERVER "Build Quillbinder Server" ON)
+if(QB_BUILD_NAS_SERVER)
+  add_subdirectory(nas-server)
+endif()
+
 # Tests (headless round-trip checks)
 option(QB_BUILD_TESTS "Build tests" ON)
 if(QB_BUILD_TESTS AND NOT QB_TEST_SWITCHES)

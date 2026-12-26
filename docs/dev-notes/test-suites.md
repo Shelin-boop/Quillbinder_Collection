@@ -19,6 +19,20 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   one inside the other; nearly full drives by a stand-in (`setSpaceProbe`) for one drive, two drives, a stick, Back Up To..., and
   how often the writer is told; the host by itself with an interval of 0.4 s (no change, change, restart, 0.110.0's state, failure, full drive,
   moved here, no hard links with changes while it copies); two services with a hand-over; the window, both tooltips, German.
+## v0111n (0.111.0: Quillbinder Server)
+
+- `qb_v0111n_tests` (xvfb; about 8 min) starts the real `build/nas-server/quillbinder-server` with folders of its own and talks to it as a browser
+  (over a socket) and as the writer's devices (services in the suite's process). Parts (`QB_V0111N_PART=pieces,locks,server,full,many,encrypted,command`):
+  the HTTP reader, the password and the key file; locks that a killed server left; the whole way (start with empty folders, the page's guards,
+  pairing, Put on the Server, edits, a second device, kill -9, a backup, SIGTERM, the way back, Transfer Hosting, off the server and on it
+  again); a full disk for half a minute; 14 projects and two devices, with a kill -9 (more connections than the limit of ten a minute); an encrypted project; the command and its window in both languages. Then the German texts and the
+  two compose files (the same but for their notes).
+- The full disk is `tests/faultshim.cpp` in the server (writes below the data folder fail while a file exists). Without the two fixes in
+  `Blobs.cpp` and `ClientSession.cpp` the change ends as a recovery draft and two checks fail.
+- **With the container**: `nas-server/packaging/build-image.sh` with `QB_IMAGE_FOR_TESTS=1 QB_IMAGE=quillbinder-server-test` on the test build, then
+  `QB_V0111N_IMAGE=quillbinder-server-test:latest QB_V0111N_PART=server`. Needs a running Docker and the machine's own network. The runs on
+  GitHub do not do this.
+- `QB_V0111N_HOLD=<seconds>` keeps the page open in the part `full`, to look at it with a browser.
 
 ## v1100z (0.110.0: the zoom of the inspector)
 

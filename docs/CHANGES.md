@@ -33,6 +33,21 @@ Manual in the program) describes every function.
   when you chose another backup folder; the next backup takes them there now, and **Restore From Backup** lists them until then.
 - **Live Sync: a host whose project is on a drive without hard links (a USB stick in exFAT, some network drives) no longer stands still
   while a backup is copied.**
+- **A server on your NAS.** The new small program **Quillbinder Server** runs in a Docker container on a NAS (x86-64, for example the
+  UGREEN DXP models) and takes part in Live Sync all day: it hosts the projects you put on it and makes their backups on the NAS, so
+  that none of your other devices has to be on while you write. It is set up in the browser, on a page in English or German: a
+  device is let in with six digits that both sides show, and the page lists the devices, the projects with their state and the last
+  backup, and the free space. It never shows any text of a project. The manual has the steps (section 21, "A server on your NAS"),
+  and says what the server is not: no second place for your backups, no shared folder, and nothing for the internet.
+- **Put on the Server...** in the menu of the Live Sync button gives the open project to the server: it copies the project and hosts
+  it from then on. The command is on when a server is paired with this device. An encrypted project cannot be put on a server,
+  because the server has no key; the command says so and leaves the project as it is.
+- **Live Sync: a full disk on the host no longer makes recovery drafts of what others write.** When the host had no space left, a
+  change of another device was given up after about 20 seconds and became a recovery draft, although the program says that it is
+  kept and sent again. It is now sent again until there is space, however long that takes.
+- **Live Sync: more than ten shared projects between two devices.** A device takes ten new connections a minute from one address,
+  every shared project has a connection of its own, and refused attempts counted as well: with more than ten shared projects two
+  devices could lock each other out, for example after a restart. Paired devices are no longer counted.
 
 ## 0.110.0 beta
 

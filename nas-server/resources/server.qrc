@@ -1,0 +1,10 @@
+<RCC>
+  <qresource prefix="/nas">
+    <file>page.css</file>
+    <file>page.js</file>
+    <file alias="icon.svg">../../resources/app/quillbinder.svg</file>
+    <file alias="translations/server_de.qm">../translations/server_de.qm</file>
+    <file alias="translations/quillbinder_de.qm">../../translations/quillbinder_de.qm</file>
+    <file alias="translations/qt_de.qm">../../translations/qt_de.qm</file>
+  </qresource>
+</RCC>

@@ -5,6 +5,45 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.111.0: Quillbinder Server, a device without a window (`nas-server/`)
+
+- **What it is**: `Service` of `qbcore` in a program without a window, in a Docker container on a NAS. For the other devices it is a member like
+  any, first in the order of hosts; `Service::Config::server` makes it tell so (`"server"` in the pairing and in the list of projects;
+  `PeerRecord::server`, kept in `peers.json`). Nothing in the authority, the sessions or the backups is special for it.
+- **Parts** (`nas-server/src`): `NasServer` (what a person does on a device it does by itself: takes the projects it is offered, lets every
+  paired device into the projects it hosts, leaves a project whose host gives it no access any more), `SetupPage` (the page and
+  everything that guards it), `HttpServer` (as little of HTTP/1.1 as the page needs), `PagePassword`, `KeyFile` (a `KeyStore` in one file, 0600),
+  `main` (the environment variables, the signals). On the writer's device: `PutOnServer` (qbcore, no window), `PutOnServerDialog`,
+  `LiveSyncControl::servers/putOnServer`.
+- **Put on the Server**: share the project, give the server the role Editor and the first place, call it (`fetchRemoteProjects`: the server answers
+  the question and then asks back what it was given: signal `projectListAsked`, the port in the question's `"port"`), wait until it says that
+  its copy is complete (`"complete"` in the presence, `Service::copyComplete`), `transferHosting`. A hand-over that did not come about is tried
+  again. When the window is closed or the server does not answer, nothing is undone: the project stays shared and the server takes it later.
+- **Stop** (SIGTERM, `docker stop`): the page closes, every project whose copy is complete on a connected device is handed over (6 s at most), then
+  the service stops. Without a device the server leads on at its next start. Measured: 0.1 to 0.8 s.
+- **Locks in a container**: `QLockFile` names the process and the host. Every start of a container has the same process id, so a lock left by a
+  kill -9 looks held by the new server itself; a container that was made anew has another host name, so its lock would never be given
+  back. The server therefore holds one `flock` on `<data>/server.lock` (the system gives it back) and then removes what is left in its own folder.
+- **The key** (`<data>/keys/device.key`) is a file for the server's user alone, because nobody is there to type a password after a power cut. When
+  it is gone while the device's certificate is still there, the server does not start instead of taking a new key silently.
+- **The page's guards**: only addresses of a private network; `Host` has to be an address, a name without a dot or one of a home network (DNS
+  rebinding); a password (PBKDF2; five wrong ones of one address, forty in all, then a wait); a session cookie (HttpOnly, SameSite=Strict); a
+  token in every form, and `Origin` equal to `Host`. `Referrer-Policy` has to be `same-origin`: with `no-referrer` browsers send `Origin: null` for
+  the page's own forms. The digits are answered with the digits that were shown, so a late click never answers for another device.
+- **Not possible**: an encrypted project (the host reads the files; the list of projects marks it with `"enc"`, and the page names it).
+- **The image** (`nas-server/packaging/build-image.sh <release build> <folder>`): Ubuntu 24.04, its packages, the server with its parts of Qt. The
+  start script takes the user from PUID and PGID or, when they are empty, from the owner of the data folder; it changes owners only in empty
+  folders and in the server's own. `QUILLBINDER_CONTAINER=1`: without the two folders mounted the server does not start, because everything
+  would be gone with the next update of the container.
+- **Leaving**: a host that took the server's access away answers NO_ACCESS. After 10 s of that the server leaves the project (`stopSharing`; the copy
+  stays). It must not wait longer: without a word from a host for 30 s (`kFailoverMs`) the server, first in its old list, begins an election.
+- **The limit on new connections** (`TlsServer::take`; check: `v0111n`, the part `many`): ten a minute from one address, and refused ones counted.
+  Every project has a link of its own, so with 14 projects not one came in, for good. Now an attempt that this limit refuses does not
+  count, nor one of a link that got Ready as Paired or Member. A server holds up to 512 links, 16 of them not ready (`setLimits`).
+- **Two more faults of the core found with it** (checks in `v0111n`, the part `full`): `BlobHub::handleData` did not see that a small piece was not
+  written (it lay in the file's buffer), so a full disk came out only at the end as "not whole"; and `ClientSession` counted the host's
+  BLOB_MISSING, which follows from that, as a fault of the content and gave the change up after three tries (a recovery draft).
+
 ## 0.110.0: after a takeover the other device could get the document back by itself; every address of a host is tried
 
 - **The takeover.** `LiveSyncGlue::onLockResult` asks again for a refused lock while the editor holds keys and the other writer is quiet

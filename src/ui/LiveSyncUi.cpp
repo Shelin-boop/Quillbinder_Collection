@@ -13,6 +13,7 @@
 #include "ui/LiveSyncTab.h"
 #include "ui/LiveSyncWallet.h"
 #include "ui/NetStatusIcons.h"
+#include "ui/PutOnServerDialog.h"
 #include "ui/WindowCare.h"
 
 #include <QAction>
@@ -184,6 +185,8 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     m_join->setObjectName(QStringLiteral("lsJoinProject"));
     m_invite = m_menu->addAction(tr("Invite over the Internet..."));
     m_invite->setObjectName(QStringLiteral("lsInvite"));
+    m_server = m_menu->addAction(tr("Put on the Server..."));
+    m_server->setObjectName(QStringLiteral("lsPutOnServer"));
     m_menu->addSeparator();
     m_backup = m_menu->addAction(tr("Request Backup"));
     m_backup->setObjectName(QStringLiteral("lsRequestBackup"));
@@ -216,6 +219,10 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     connect(m_invite, &QAction::triggered, this, [this] {
         if (readyForUse(m_window))
             showInviteDialog(m_window, projectUuid());
+    });
+    connect(m_server, &QAction::triggered, this, [this] { // 0.111.0
+        if (m_project && readyForUse(m_window))
+            showPutOnServerDialog(m_window, m_project->folderPath(), m_project->title());
     });
     connect(m_backup, &QAction::triggered, this, [this] { liveSyncControl().actions()->requestBackup(projectUuid()); });
     connect(m_transfer, &QAction::triggered, this, [this] { transferHostingFlow(m_window, projectUuid()); });
@@ -439,6 +446,8 @@ void LiveSyncUi::refreshMenu()
     m_join->setEnabled(on);
     // (1.0, card N4) only on the host, with sync over the internet on
     m_invite->setEnabled(on && shared && p.thisDeviceHosts() && c.wanEnabled());
+    // 0.111.0: with a paired server, on the device that hosts the project (or will, when it is not shared yet)
+    m_server->setEnabled(on && m_project && (!shared || p.thisDeviceHosts()) && !c.servers().isEmpty());
     m_backup->setEnabled(on && shared);
     m_transfer->setEnabled(canTransfer);
     m_hosted->setEnabled(on && (hosted > 0 || c.waiting()));

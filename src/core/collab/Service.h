@@ -71,6 +71,7 @@ public:
         // no function: every hour; 0: never
         std::function<qint64()> backupIntervalMs;
         bool wanOnly = false;        // (a suite) only the internet addresses (iroh) are dialed
+        bool server = false;         // 0.111.0: this device is a Quillbinder server (nas-server/): the paired devices are told
     };
     explicit Service(const Config &config, QObject *parent = nullptr);
     ~Service() override;
@@ -139,6 +140,7 @@ public:
         QString uuid, title, hostDeviceId, hostName;
         QString address;
         quint16 port = 0;
+        bool encrypted = false; // 0.111.0: its files are encrypted (a host of before 0.111.0 does not say so)
     };
     void fetchRemoteProjects();
     QList<RemoteProject> remoteProjects() const { return m_remote; }
@@ -196,6 +198,8 @@ public:
     // the devices this one has a direct link to for the project (besides the main link to the host); and where the signed presence
     // messages said a device can be reached
     QStringList directLinks(const QString &uuid) const;
+    // 0.111.0: the device said lately (beside its presence messages) that its copy of the project is complete, so that it could host it
+    bool copyComplete(const QString &uuid, const QString &deviceId) const;
     // an address a device was reached at, or named in its signed presence messages: the newest first, four at most
     void learnAddress(const QString &device, const QString &address, quint16 port);
     QList<QPair<QString, quint16>> addressesOf(const QString &deviceId) const { return m_addrs.value(deviceId); }
@@ -291,6 +295,9 @@ signals:
     void notice(const QString &text);
     void discoveredChanged();
     void remoteProjectsChanged();
+    // 0.111.0: a paired device just asked which projects of this device it may join: it is there, and its address is known
+    // (addressesOf). A Quillbinder server takes it as the call to look for projects that were given to it.
+    void projectListAsked(const QString &deviceId);
     void editAsked(const QString &uuid, const QString &resource, const QString &askerName);
     void editAskEnded(const QString &uuid, const QString &resource);
     void unknownHostRefused(const QString &projectTitle);

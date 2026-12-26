@@ -122,6 +122,7 @@ private:
     QAction *m_share = nullptr;
     QAction *m_join = nullptr;
     QAction *m_invite = nullptr; // (1.0, card N4)
+    QAction *m_server = nullptr; // 0.111.0: Put on the Server...
     QAction *m_backup = nullptr;
     QAction *m_transfer = nullptr;
     QAction *m_hosted = nullptr;

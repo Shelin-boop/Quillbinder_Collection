@@ -431,9 +431,9 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     btn->menu()->aboutToShow();
     check(entryTexts(btn->menu())
               == QStringList({QStringLiteral("Share This Project..."), QStringLiteral("Join a Project..."), QStringLiteral("Invite over the Internet..."),
-                              QStringLiteral("Request Backup"), QStringLiteral("Transfer Hosting..."), QStringLiteral("Hosted Projects..."),
-                              QStringLiteral("Recovery Drafts..."), QStringLiteral("Follow the Writer"), QStringLiteral("Stop Sharing")}),
-          QStringLiteral("menu: the nine commands (1.0: Invite over the Internet...; 0.105.0: Follow the Writer)"), entryTexts(btn->menu()).join(QLatin1Char('|')));
+                              QStringLiteral("Put on the Server..."), QStringLiteral("Request Backup"), QStringLiteral("Transfer Hosting..."),
+                              QStringLiteral("Hosted Projects..."), QStringLiteral("Recovery Drafts..."), QStringLiteral("Follow the Writer"), QStringLiteral("Stop Sharing")}),
+          QStringLiteral("menu: the ten commands (1.0: Invite over the Internet...; 0.105.0: Follow the Writer; 0.111.0: Put on the Server...)"), entryTexts(btn->menu()).join(QLatin1Char('|')));
     auto en = [&](const char *n) { return entry(btn->menu(), QLatin1String(n)) && entry(btn->menu(), QLatin1String(n))->isEnabled(); };
     check(!en("lsShareProject") && en("lsJoinProject") && en("lsRequestBackup") && en("lsHostedProjects") && !en("lsRecoveryDrafts") && en("lsCoopFollow")
               && en("lsStopSharing"),

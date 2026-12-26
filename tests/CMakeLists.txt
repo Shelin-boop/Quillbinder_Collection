@@ -749,6 +749,15 @@ if(TARGET qbtscore)
   target_compile_definitions(qb_v1100t_tests PRIVATE QB_TEST_ENGINE="${CMAKE_BINARY_DIR}/qbai/libqbai.so.1"
     QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_APP_VERSION="${APP_VERSION}")
 endif()
+# 0.111.0: Quillbinder Server (nas-server/), the server for a NAS: the real program as a process of its own, its setup page over HTTP, the
+# writer's devices as services in the suite, and "Put on the Server" in the program (xvfb-run -a ./qb_v0111n_tests /tmp/shots)
+if(TARGET qbnascore)
+  add_executable(qb_v0111n_tests v0111n_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+  target_link_libraries(qb_v0111n_tests PRIVATE qbnascore qbui)
+  target_compile_definitions(qb_v0111n_tests PRIVATE QB_NAS_SERVER="$<TARGET_FILE:quillbinder-server>" QB_FAULT_SHIM="$<TARGET_FILE:qbfaultshim>"
+    QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+  add_dependencies(qb_v0111n_tests quillbinder-server qbfaultshim)
+endif()
 # 0.108.0 (items 360, 361): the Story Arc Analyzer, its analysis and its window on a real project; installs
 # <build>/addons-dist/tool-story-arc.qbpkg (xvfb-run -a ./qb_storyarc_tests /tmp/shots)
 add_executable(qb_storyarc_tests storyarc_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc

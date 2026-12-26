@@ -1,0 +1,46 @@
+# Quillbinder Server für ein NAS (x86-64).
+#
+# Fügen Sie diesen ganzen Text in die Docker-App Ihres NAS ein (UGREEN: Docker > Projekt > Erstellen). Sehen Sie sich die Zeilen unter den
+# Marken (1) bis (4) an und drücken Sie dann auf Bereitstellen. Zeilen, die mit # beginnen, sind nur Erklärungen.
+
+services:
+  quillbinder-server:
+    image: ghcr.io/shelin-boop/quillbinder-server:latest
+    container_name: quillbinder-server
+
+    # Der Server benutzt das Netz des NAS direkt. Lassen Sie es so: Nur dann finden Ihre Geräte den Server von selbst.
+    network_mode: host
+
+    # Der Server startet nach einem Stromausfall oder einem Neustart des NAS von selbst wieder.
+    restart: unless-stopped
+
+    # So lange darf der Server brauchen, um beim Anhalten alles zu speichern und seine Projekte zu übergeben.
+    stop_grace_period: 30s
+
+    volumes:
+      # (1) Zwei Ordner Ihres NAS. Ändern Sie nur den Teil vor dem Doppelpunkt. Legen Sie beide Ordner vorher mit der Datei-App des NAS an.
+      #     Der erste enthält alles, was der Server braucht, mit Ihren Projekten; der zweite enthält die Backups.
+      - /volume1/docker/quillbinder/data:/data
+      - /volume1/docker/quillbinder/backups:/backups
+
+    environment:
+      # (2) Das Passwort der Einrichtungsseite, mindestens 8 Zeichen, zwischen den Anführungszeichen und ohne die Zeichen $ " \
+      #     Wenn Sie es leer lassen, macht der Server eines und schreibt es ins Protokoll des Containers.
+      QUILLBINDER_PASSWORD: ""
+
+      # (3) Der Name, den Ihre Geräte für diesen Server zeigen. Leer: der Name des NAS.
+      QUILLBINDER_NAME: ""
+
+      # (4) Ihre Zeitzone, für die Uhrzeiten auf der Seite und in den Namen der Backups.
+      TZ: "Europe/Berlin"
+
+      # So viele Backups werden von jedem Projekt aufbewahrt. 0: alle.
+      QUILLBINDER_KEEP_BACKUPS: "20"
+
+      # Der Benutzer und die Gruppe des NAS, denen die Dateien gehören (zwei Nummern). Leer: der Besitzer des ersten Ordners oben.
+      PUID: ""
+      PGID: ""
+
+      # Die Einrichtungsseite hat die Adresse http://<Adresse des NAS>:50575. Wenn ein anderes Programm diesen Port benutzt, nehmen Sie das
+      # Zeichen # weg und wählen Sie einen anderen.
+      # QUILLBINDER_PAGE_PORT: "50576"

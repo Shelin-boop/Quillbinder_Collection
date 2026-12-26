@@ -1,0 +1,139 @@
+#pragma once
+// Quillbinder Server (0.111.0): a Quillbinder device without a screen that runs all the time, on a NAS for example. It is Live Sync's
+// Service (src/core/collab/Service.h) with a few habits of its own, so that nobody has to sit in front of it:
+//   - it says that it is a server (Service::Config::server), and takes every project it was given access to by itself;
+//   - it leads the projects that were put on it ("Put on the Server", core/collab/PutOnServer.h, makes it the first of the devices that
+//     may lead), and makes their backups in the backup folder;
+//   - a device that was let in on its setup page may open and change every project it leads (one writer, several devices);
+//   - when it is stopped it hands the lead to a device that is there, and gets it back a while after it is there again.
+//
+// Two folders hold everything:
+//   <data>/server.lock        held while the server runs (one server for one folder)
+//   <data>/keys/              the device key and the password's hash, for this user alone
+//   <data>/livesync/          the paired devices, the list of projects (Live Sync's own folder)
+//   <data>/projects/          the server's copies of the projects
+//   <data>/state/             what a home folder holds for a program (the backups' work folder)
+//   <backups>/                the backups
+// An encrypted project is not taken: whoever leads a project reads and writes its files, and a server has no key.
+#include "KeyFile.h"
+
+#include "core/collab/Service.h"
+
+#include <QDateTime>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QObject>
+#include <QSet>
+#include <QTimer>
+#include <memory>
+
+namespace qbns {
+
+class NasServer : public QObject
+{
+    Q_OBJECT
+public:
+    struct Config {
+        QString data, backups;
+        QString name;                    // what the devices show
+        int keepBackups = 20;            // complete backups of a project that are kept; 0 = all
+        // the checks
+        QHostAddress address = QHostAddress::AnyIPv4;
+        quint16 port = qb::collab::net::TlsServer::kPreferredPort;
+        bool discovery = true;
+        qb::collab::mdns::UdpOptions udp;
+        int lookMs = 20000;              // how often the devices are asked for projects that were given to the server
+        int handOverMs = 6000;           // how long the hand-over may take when the server is stopped
+        int leaveMs = 10000;             // how long a host has to refuse the server before the server counts itself out of the project
+                                         // (well under the 30 s after which a host that does not answer counts as lost: the server
+                                         // would then try to take over a project it has no part in any more)
+    };
+    explicit NasServer(const Config &config, QObject *parent = nullptr);
+    ~NasServer() override;
+
+    // false with a sentence for the log (English)
+    bool start(QString *error);
+    // hands the lead to the devices that are there, saves, ends the connections; then ended(). It takes handOverMs and a moment at most.
+    void shutDown();
+    bool isEnding() const { return m_ending; }
+
+    qb::collab::Service *service() const { return m_service.get(); }
+    const Config &config() const { return m_cfg; }
+    static QString cleanName(const QString &name); // one line, 60 letters at most, never empty
+
+    // ---- letting a device in
+    enum class PairState { Closed, Waiting, Compare, Answered }; // Answered: the server said yes, the device has not yet
+    enum class PairResult { None, LetIn, Differ, Failed, TooOften, NoDevice };
+    PairState pairState();
+    PairResult pairResult() const { return m_pairResult; } // of the last time, until the next begins
+    QString pairCode() const { return m_pairCode; }        // "123 456"
+    QString pairDevice() const { return m_pairDevice; }    // the name of the device that asks (Compare, Answered) or got in (LetIn)
+    void letDeviceIn();
+    // only for the code that was shown (a page that is behind cannot answer for another device)
+    bool answerCode(const QString &code, bool match);
+    void stopPairing();
+    // its pairing and its access to every project of the server are gone at once; the copies it has stay with it
+    void removeDevice(const QString &deviceId);
+
+    // ---- the projects
+    // the device leads the project from now on, also when the server is there: it becomes the first in the order. False with *why.
+    bool giveLead(const QString &uuid, const QString &deviceId, QString *why = nullptr);
+    // the devices that could lead the project now: connected, with a complete copy, in the project's order
+    QStringList readyToLead(const QString &uuid) const;
+    // the projects that were offered and not taken because they are encrypted: title and device
+    QList<QPair<QString, QString>> encryptedOffers() const { return m_encrypted; }
+
+    struct Notice {
+        QDateTime at;
+        QString text;
+    };
+    QList<Notice> notices() const { return m_notices; } // the newest last, twenty at most
+
+    struct Space {
+        qint64 free = -1, total = -1;
+        bool writable = false;
+    };
+    static Space spaceOf(const QString &folder);
+
+    // `path` is a folder of the NAS in the container and not one inside the container itself, which is gone with the next update
+    // (`mountInfo`: the content of /proc/self/mountinfo)
+    static bool isMounted(const QString &path, const QByteArray &mountInfo);
+
+signals:
+    void ended();
+    void logged(const QString &text);
+
+private:
+    bool lockFolder(QString *error);
+    void removeOldLocks();
+    void takeOffered();
+    void letIntoProjects();
+    void onPairingFinished(bool ok, const QString &reason);
+    void finishShutDown();
+    void watchHosts();
+    void onRefused(const QString &device, const QString &code);
+    void onCommitted();
+    QString projectOf(const QObject *hostSession) const;
+    void note(const QString &text);
+    void leaveWhereNotWanted();
+
+    Config m_cfg;
+    QFile m_lock;
+    std::unique_ptr<KeyFile> m_keys;
+    std::unique_ptr<qb::collab::net::DeviceIdentity> m_id;
+    std::unique_ptr<qb::collab::Service> m_service;
+    QTimer m_look, m_end, m_leave;
+    QElapsedTimer m_endClock;
+    bool m_ending = false, m_isEnded = false;
+    bool m_answered = false;
+    PairResult m_pairResult = PairResult::None;
+    QString m_pairCode, m_pairDevice;
+    QSet<QString> m_known; // the paired devices, to see which one is new
+    QList<QPair<QString, QString>> m_encrypted;
+    QSet<QString> m_refused; // projects whose copy could not be begun: told once
+    QList<Notice> m_notices;
+    QSet<QString> m_full; // projects whose changes the server could not write lately
+    QHash<QString, QElapsedTimer> m_out; // projects whose host says that the server has no access, since when
+};
+
+} // namespace qbns

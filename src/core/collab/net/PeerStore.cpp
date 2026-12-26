@@ -58,6 +58,7 @@ void PeerStore::reload()
                 // 0.100.0: a pairing made by 0.99.x or by a test build with one key for all devices (no key of each direction) is
                 // not used; the device is paired again
                 r.legacy = o.value(QStringLiteral("legacy")).toBool() || r.discoveryKey.size() != 16 || r.myKey.size() != 16;
+                r.server = o.value(QStringLiteral("server")).toBool();
                 read.append(r);
             }
         }
@@ -129,6 +130,8 @@ bool PeerStore::save(const QList<PeerRecord> &next, QString *error) const
         o[QStringLiteral("pairedAt")] = r.pairedAt;
         if (r.legacy)
             o[QStringLiteral("legacy")] = true;
+        if (r.server)
+            o[QStringLiteral("server")] = true;
         if (!r.discoveryKey.isEmpty())
             o[QStringLiteral("dsk")] = QString::fromLatin1(r.discoveryKey.toBase64());
         if (!r.myKey.isEmpty())

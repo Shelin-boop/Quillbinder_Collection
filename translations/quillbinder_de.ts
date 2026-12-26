@@ -24501,6 +24501,41 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     </message>
 </context>
 <context>
+    <name>qb::collab::PutOnServer</name>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync läuft nicht.</translation>
+    </message>
+    <message>
+        <source>No Quillbinder server is paired with this device. Open the server&apos;s page in a browser, press Let a Device In there, and pair this device with it (File &gt; Options &gt; Live Sync &gt; Pair a Device...).</source>
+        <translation>Mit diesem Gerät ist kein Quillbinder-Server gekoppelt. Öffnen Sie die Seite des Servers in einem Browser, drücken Sie dort auf „Gerät einlassen“, und koppeln Sie dieses Gerät mit ihm (Datei &gt; Optionen &gt; Live Sync &gt; Gerät koppeln...).</translation>
+    </message>
+    <message>
+        <source>Only projects in Quillbinder&apos;s own format can be put on a server.</source>
+        <translation>Nur Projekte im eigenen Format von Quillbinder können auf einen Server gelegt werden.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted, so it cannot be put on a server: the device that hosts a project has to read it, and a server has no key. The project stays as it is. You can share it between your devices, or remove its encryption and then put it on the server.</source>
+        <translation>Dieses Projekt ist verschlüsselt und kann deshalb nicht auf einen Server gelegt werden: Das Gerät, das ein Projekt hostet, muss es lesen können, und ein Server hat keinen Schlüssel. Das Projekt bleibt, wie es ist. Sie können es zwischen Ihren Geräten teilen oder seine Verschlüsselung entfernen und es dann auf den Server legen.</translation>
+    </message>
+    <message>
+        <source>Another device hosts this project. Choose the command on that device, or have it hand the hosting over to this one first.</source>
+        <translation>Ein anderes Gerät hostet dieses Projekt. Wählen Sie den Befehl auf jenem Gerät, oder lassen Sie es das Hosting zuerst auf dieses Gerät übertragen.</translation>
+    </message>
+    <message>
+        <source>This project is on the server already.</source>
+        <translation>Dieses Projekt ist schon auf dem Server.</translation>
+    </message>
+    <message>
+        <source>A project is being put on the server already.</source>
+        <translation>Es wird schon ein Projekt auf den Server gelegt.</translation>
+    </message>
+    <message>
+        <source>The server could not be entered in the list of this project&apos;s devices. Pair it with this device again.</source>
+        <translation>Der Server konnte nicht in die Liste der Geräte dieses Projekts eingetragen werden. Koppeln Sie ihn noch einmal mit diesem Gerät.</translation>
+    </message>
+</context>
+<context>
     <name>qb::collab::Service</name>
     <message>
         <source>This device runs another version of Quillbinder&apos;s Live Sync. Update both devices to the same version.</source>
@@ -26714,6 +26749,10 @@ Zustand: %3</translation>
         <translation>Über das Internet einladen...</translation>
     </message>
     <message>
+        <source>Put on the Server...</source>
+        <translation>Auf den Server legen...</translation>
+    </message>
+    <message>
         <source>Request Backup</source>
         <translation>Sicherung anfordern</translation>
     </message>
@@ -26933,6 +26972,45 @@ Zustand: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::livesync::PutOnServerDialog</name>
+    <message>
+        <source>Put on the Server</source>
+        <translation>Auf den Server legen</translation>
+    </message>
+    <message>
+        <source>Every device that was let in on the server&apos;s page can open and change the project.</source>
+        <translation>Jedes Gerät, das auf der Seite des Servers eingelassen wurde, kann das Projekt öffnen und ändern.</translation>
+    </message>
+    <message>
+        <source>Server:</source>
+        <translation>Server:</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>The server keeps &quot;%1&quot;, makes its backups and hosts it from then on. You go on writing as before, and your other devices can open the project even while this one is off.</source>
+        <translation>Der Server bewahrt „%1“ auf, legt die Backups an und hostet es von da an. Sie schreiben weiter wie bisher, und Ihre anderen Geräte können das Projekt öffnen, auch wenn dieses hier ausgeschaltet ist.</translation>
+    </message>
+    <message>
+        <source>Calling the server...</source>
+        <translation>Der Server wird gerufen...</translation>
+    </message>
+    <message>
+        <source>The server is copying the project...</source>
+        <translation>Der Server kopiert das Projekt...</translation>
+    </message>
+    <message>
+        <source>The server is taking over the hosting...</source>
+        <translation>Der Server übernimmt das Hosting...</translation>
+    </message>
+    <message>
+        <source>You can close this window and go on writing. It goes on by itself while Quillbinder runs.</source>
+        <translation>Sie können dieses Fenster schließen und weiterschreiben. Es geht von selbst weiter, solange Quillbinder läuft.</translation>
+    </message>
+</context>
+<context>
     <name>qb::livesync::ServiceControl</name>
     <message>
         <source>The other device is pairing with another device right now. Try again in a minute.</source>
@@ -27073,6 +27151,22 @@ Zustand: %3</translation>
     <message>
         <source>Open the project &quot;%1&quot; in a window first: the draft&apos;s text is taken into it from there.</source>
         <translation>Öffnen Sie zuerst das Projekt „%1“ in einem Fenster: Der Text des Entwurfs wird von dort aus in das Projekt übernommen.</translation>
+    </message>
+    <message>
+        <source>Done. The server hosts the project now. You can go on writing here and on your other devices.</source>
+        <translation>Fertig. Der Server hostet das Projekt jetzt. Sie können hier und auf Ihren anderen Geräten weiterschreiben.</translation>
+    </message>
+    <message>
+        <source>The server did not answer. Nothing is lost: the project is shared, and the server takes it by itself as soon as it can reach this device while Quillbinder runs. Check that the server is on, and that both are in the same network.</source>
+        <translation>Der Server hat nicht geantwortet. Es ist nichts verloren: Das Projekt ist geteilt, und der Server holt es sich von selbst, sobald er dieses Gerät erreicht, während Quillbinder läuft. Prüfen Sie, ob der Server eingeschaltet ist und ob beide im selben Netzwerk sind.</translation>
+    </message>
+    <message>
+        <source>The project is not shared any more, so the server did not take it.</source>
+        <translation>Das Projekt ist nicht mehr geteilt, deshalb hat der Server es nicht übernommen.</translation>
+    </message>
+    <message>
+        <source>Live Sync was switched off, so the server did not take the project yet. It does so by itself when Live Sync runs again on this device.</source>
+        <translation>Live Sync wurde ausgeschaltet, deshalb hat der Server das Projekt noch nicht übernommen. Er tut es von selbst, wenn Live Sync auf diesem Gerät wieder läuft.</translation>
     </message>
 </context>
 <context>
