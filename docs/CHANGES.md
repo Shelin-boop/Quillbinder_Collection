@@ -14,6 +14,8 @@ Manual in the program) describes every function.
   downloaded, and they can be downloaded and removed there. The page of the Translation Helper stays as it is: which model
   translates and which one proofreads is chosen there. A helper that is switched off is not listed.
 - **Translation Helper 2.2** comes with the program. If an older one is installed, the window says so and where to update it.
+- The project's daily security watch shows nine old findings of llama.cpp as done, each with its reason: all of them were fixed before
+  the version that Quillbinder brings.
 
 ## 0.110.0 beta
 
