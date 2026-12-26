@@ -3415,8 +3415,11 @@ void MainWindow::loadInPane(EditorPane *pane, const QList<BinderItem *> &items)
     if (!pane || !m_project)
         return;
     pane->showItems(items);
-    if (pane == m_active)
+    if (pane == m_active) {
         refreshInspector();
+        if (m_liveSyncUi && items.size() == 1) // (0.111.0) a document that is opened by a link or a button is the chosen one, too
+            liveSyncSelected(items.first()->id);
+    }
     updateActions();
 }
 

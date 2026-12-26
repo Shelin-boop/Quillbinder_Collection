@@ -13,6 +13,7 @@
 #include "core/Project.h"
 #include "core/SafeSave.h"
 #include "core/collab/Manifest.h"
+#include "core/collab/Questions.h"
 #include "core/collab/Authority.h"
 #include "core/collab/ChangeUnits.h"
 #include "core/collab/Drafts.h"
@@ -521,19 +522,19 @@ static void testWindow(const QString &tmp, const QString &shots)
         map->board.notes << n;
     });
     s->far.client->putFiles({{mapPath, boardWith("The other device again")}});
-    const auto everywhere = [&](const QByteArray &word) {
-        if (readAll(s->m.folder + "/" + mapPath).contains(word))
-            return true;
-        for (Dev *d : {s->H.get(), s->C.get()})
-            for (const Service::DraftEntry &e : d->svc->drafts(s->uuid))
-                for (const auto &f : d->svc->draftContent(e.id).files)
-                    if (f.second.contains(word))
-                        return true;
-        return false;
+    // (0.111.0: a question; before, a recovery draft)
+    const auto there = [&](const QString &folder) {
+        QByteArray all = readAll(folder + "/" + mapPath);
+        for (const Conflict &q : questionsIn(folder)) {
+            QByteArray other;
+            if (q.doc == s->m.ch1 && readOther(folder, q, &other))
+                all += other;
+        }
+        return all.contains("Mine, not saved yet") && all.contains("The other device again");
     };
-    check(waitFor([&] { return everywhere("Mine, not saved yet") && everywhere("The other device again"); }, 15000),
-          QStringLiteral("changed on both sides at once: one is the project's, the other one is a recovery draft"),
-          QStringLiteral("mine %1, theirs %2").arg(everywhere("Mine, not saved yet")).arg(everywhere("The other device again")));
+    check(waitFor([&] { return there(s->m.folder) && there(s->replica); }, 80000),
+          QStringLiteral("changed on both sides at once: one stands in the project, a question has the other one, on both devices"),
+          QStringLiteral("%1 and %2 question(s)").arg(questionsIn(s->m.folder).size()).arg(questionsIn(s->replica).size()));
 
     std::printf("-- the Trash and a writer elsewhere\n");
     check(s->far.lock(s->m.ch2), QStringLiteral("the other device writes in chapter two"));
@@ -826,7 +827,11 @@ static void testSetBack(const QString &tmp, bool handOver)
               .arg(C->svc->authority(uuid) ? C->svc->authority(uuid)->host().left(8) : QString(), B->deviceId().left(8),
                    QString::fromUtf8(readAll(replicas.at(1) + "/content/" + m.ch1 + "/text.md")), QString::fromUtf8(readAll(hostFolder + "/content/" + m.ch1 + "/text.md")),
                    QString::fromUtf8(readAll(replicas.at(1) + "/content/" + m.ch3 + "/text.md")), QString::fromUtf8(readAll(hostFolder + "/content/" + m.ch3 + "/text.md"))));
-    check(inDrafts(*C, uuid, "Written after the backup was made."), QStringLiteral("... and the newer text that the host lost is a recovery draft"));
+    // (0.111.0: it goes back into the project; before, it became a recovery draft)
+    check(waitFor([&] { return readAll(replicas.at(1) + "/content/" + m.ch1 + "/text.md").contains("Written after the backup was made.")
+                               && readAll(hostFolder + "/content/" + m.ch1 + "/text.md").contains("Written after the backup was made."); }, 20000),
+          QStringLiteral("... and the host has the newer text again that it had lost"), QStringLiteral("draft %1, questions %2").arg(inDrafts(*C, uuid, "Written after the backup was made.")).arg(questionsIn(hostFolder).size()));
+    check(questionsIn(hostFolder).isEmpty(), QStringLiteral("... without a question"));
 }
 
 static void testJoinAgain(const QString &tmp)
@@ -913,67 +918,6 @@ static void testNewDay(const QString &tmp)
     check(waitFor([&] { return readAll(first + "/" + index) == readAll(m.folder + "/" + index); }, 5000), QStringLiteral("... and a connected device gets it"));
     const QString second = C->svc->joinProject(H->deviceId(), uuid, "Nd", "127.0.0.1", H->svc->port(), &err);
     check(isReady(*C, uuid) && readAll(second + "/" + index) == readAll(m.folder + "/" + index), QStringLiteral("a device that joins now gets its copy"), err);
-}
-
-// ---------------------------------------------------------------- a host of 0.110.0
-
-static void testOlderHost(const QString &tmp)
-{
-    std::printf("== a host of 0.110.0\n");
-    const Made m = makeProject(tmp + "/Old", "Old");
-    SystemClock clock;
-    for (const bool older : {true, false}) {
-        net::MemLink::Pair pr = net::MemLink::createPair(QByteArray(32, 'c'), QByteArray(32, 'h'), nullptr);
-        ClientSession::Config cfg;
-        cfg.folder = m.folder;
-        cfg.uuid = "0f8b7c64-0000-4000-8000-000000000001";
-        cfg.deviceId = "device-c";
-        cfg.session = "s1";
-        cfg.deviceName = "C";
-        cfg.clock = &clock;
-        QFile st(m.folder + "/livesync-replica.json");
-        st.open(QIODevice::WriteOnly);
-        st.write(QJsonDocument(QJsonObject{{"p", cfg.uuid}, {"epoch", 1}, {"seq", 3}, {"ready", true}, {"revs", QJsonObject{{"structure", 1}, {"doc:" + m.ch1, 1}}}}).toJson());
-        st.close();
-        ClientSession c(cfg);
-        QString err;
-        check(c.open(&err), QStringLiteral("a copy (the host %1)").arg(older ? QStringLiteral("is one of 0.110.0") : QStringLiteral("knows the removal of folders")), err);
-        QJsonObject request;
-        QObject::connect(pr.b, &net::Link::frameReceived, pr.b, [&](const net::Frame &f) {
-            const QJsonObject q = f.object(nullptr);
-            const QString t = q.value("t").toString(), id = q.value("id").toString();
-            auto answer = [&](const char *type, QJsonObject b) {
-                QJsonObject a = proto::make(QLatin1String(type), cfg.uuid, b);
-                a.insert("re", id);
-                pr.b->send(net::Frame::json(a));
-            };
-            if (t == QLatin1String(proto::T::HELLO))
-                answer(proto::T::WELCOME, {{"proto", proto::kProtocol}, {"name", "H"}, {"caps", older ? QJsonArray{"blob-resume", "live"} : QJsonArray{"blob-resume", "live", "trees"}}});
-            else if (t == QLatin1String(proto::T::JOIN))
-                answer(proto::T::JOINED, {{"epoch", 1}, {"head", 3}, {"role", "editor"}, {"membership", QJsonObject()}, {"proofs", QJsonArray()}, {"locks", QJsonArray()}});
-            else if (t == QLatin1String(proto::T::COMMIT_REQUEST))
-                request = q;
-        });
-        c.attach(pr.a);
-        check(waitFor([&] { return c.state() == ClientSession::State::Ready; }, 5000), QStringLiteral("... is connected"));
-        proto::Unit u;
-        u.name = "structure";
-        Op op;
-        op.kind = Op::ItemDelete;
-        op.id = m.ch1;
-        u.ops << op;
-        proto::FileOp f;
-        f.kind = proto::FileOp::RemoveTree;
-        f.path = "content/" + m.ch1;
-        u.files << f;
-        c.submit({u}, {}, &err);
-        check(waitFor([&] { return !request.isEmpty(); }, 5000), QStringLiteral("... and sends a deletion"));
-        const QJsonObject sent = request.value("units").toArray().at(0).toObject();
-        check(sent.value("ops").toArray().size() == 1 && sent.value("files").toArray().size() == (older ? 0 : 1),
-              older ? QStringLiteral("... without the removal of the folder, which that host refuses") : QStringLiteral("... with the removal of the folder"),
-              QString::fromUtf8(QJsonDocument(sent).toJson(QJsonDocument::Compact)));
-        c.detach();
-    }
 }
 
 // ---------------------------------------------------------------- much at once
@@ -1212,8 +1156,6 @@ int main(int argc, char **argv)
         testJoinAgain(tmp);
     if (want("newday"))
         testNewDay(tmp);
-    if (want("older"))
-        testOlderHost(tmp);
     if (want("much"))
         testMuchAtOnce(tmp);
     if (want("ends"))

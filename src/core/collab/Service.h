@@ -203,7 +203,8 @@ public:
     // ---- questions to the writer (0.111.0, Questions.h): two devices changed the same thing apart from each other
     QList<Conflict> questions(const QString &uuid) const;
     // the answer goes into the project like any other change, connected or not; false with a sentence when it cannot be given now
-    bool answerQuestion(const QString &uuid, const QString &id, Keep keep, const AnswerTexts &texts, QString *why = nullptr);
+    // *later: only a change that is still on its way stands before it
+    bool answerQuestion(const QString &uuid, const QString &id, Keep keep, const AnswerTexts &texts, QString *why = nullptr, bool *later = nullptr);
 
     // ---- who hosts (package 6 through the service)
     // where a paired device can be reached when discovery does not know it (a new host after a handover or a failover)
@@ -362,6 +363,7 @@ private:
     void meetingDone(const QString &uuid);
     void tellBecame(const QString &uuid, const ClientSession::Became &became);
     void tellMeeting(const QString &uuid, const QList<Conflict> &conflicts, const QList<ReconcilePlan::Note> &notes);
+    void tellMet(const QString &uuid);
     QString nameOfMember(const QString &uuid, const QString &device) const;
     VersionSite usedSite(const QString &uuid) const;
     void noteCount(const Proj *p);

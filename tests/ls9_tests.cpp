@@ -533,7 +533,7 @@ static void testDrafts(const QString &tmp)
         }
     });
     button("draftCompare")->click();
-    check(compareSeen && pairs >= 1, QStringLiteral("Compare opens the Compare view with the draft's text and the document"), QStringLiteral("seen=%1 pairs=%2").arg(compareSeen).arg(pairs));
+    check(compareSeen && pairs == 1, QStringLiteral("Compare opens the Compare view with the draft's text and the document, as two versions of one text"), QStringLiteral("seen=%1 pairs=%2").arg(compareSeen).arg(pairs));
 
     // Keep as Copy: a new document beside the original, the original unchanged
     const QByteArray original = readAll(m.folder + "/content/" + m.ch1 + "/text.md");

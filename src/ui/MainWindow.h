@@ -65,6 +65,7 @@ class Inspector;
 class FocusLine;
 class LiveSyncGlue;
 class ProjectFonts;
+class ProjectQuestions;
 namespace handwriting { class HandwritingController; }
 namespace readaloud { class Controller; }
 class TextEditor;
@@ -634,6 +635,7 @@ private:
     // 0.99.0 (Live Sync, MainWindowLiveSync.cpp): this window's project is shared; the window is a follower of the service
     friend class LiveSyncGlue;
     LiveSyncGlue *m_liveSync = nullptr;
+    ProjectQuestions *m_projectQuestions = nullptr; // 0.111.0: what was changed on two devices (null: not shared, and no question left)
     ProjectFonts *m_projectFonts = nullptr; // 0.111.0: the fonts of the open project (null: not shared, and it brings none)
     QStringList m_fontsLeft;                // font files of the project that openProject did not make known in time
     livesync::LiveSyncUi *m_liveSyncUi = nullptr; // the button, the tab, the bars and the marks (0.99.0)
@@ -649,6 +651,9 @@ private:
     bool liveSyncRunning() const; // rc8 (item 274)
     void liveSyncInstallUi();
     void liveSyncSelected(const QString &docId);
+    // 0.111.0: the kept version of a text that was changed on two devices, beside the present one: change by change
+    void mergeQuestion(const QString &question);
+    void compareWithText(BinderItem *item, QTextDocument *other, const QString &name); // the compare window for a document and another version of it
     // (0.103.1, item 222: whether this device hosts it, and the name of the device that does)
     bool liveSyncShared(const QString &projectFile, bool *hostedHere = nullptr, QString *hostName = nullptr) const;
     bool liveSyncBegin(const QString &projectFile);

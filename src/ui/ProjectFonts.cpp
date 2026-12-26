@@ -545,7 +545,7 @@ void ProjectFonts::setAnswer(Answer a)
     emit changed();
 }
 
-bool ProjectFonts::canChange() const { return !m_stopped && m_client && m_client->takesFonts() && !m_client->readOnly(); }
+bool ProjectFonts::canChange() const { return !m_stopped && m_client && m_client->replicaReady() && !m_client->readOnly(); }
 
 bool ProjectFonts::question() const { return !waiting().isEmpty() && answer() == Answer::NotAsked && canChange(); }
 

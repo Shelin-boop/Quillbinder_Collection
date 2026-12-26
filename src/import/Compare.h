@@ -91,6 +91,7 @@ struct Result {
     int compiledWords = 0, fileWords = 0;
     QList<Pair> pairs;            // in the order of the file (documents missing from it at their compile place)
     bool canWriteFile = false;    // .docx and .odt can be changed (a copy)
+    bool version = false;         // (0.111.0) not a file, but another version of one document (compareVersions)
     int changeCount() const;
 };
 
@@ -109,6 +110,10 @@ std::unique_ptr<FileText> openFile(const QString &path, const Formatting &f, QSt
 bool compareWithFile(Project *p, const QString &path, Result *out, QString *error);
 // the same with a file already read and given documents (tests)
 Result compareTexts(Project *p, const QList<QString> &docIds, const QString &compiledText, FileText *file);
+
+// (0.111.0) A document and another version of it. They are one pair however little they have in common; compareTexts() takes two texts
+// without common words for two chapters, and offered to put the document into the Trash.
+Result compareVersions(Project *p, const QString &docId, QTextDocument *other, const QString &name);
 
 // the paragraphs of a text document of the project (notes left out)
 QList<Para> projectParagraphs(QTextDocument *doc, const Formatting &f);

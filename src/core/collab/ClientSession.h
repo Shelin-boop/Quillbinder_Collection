@@ -101,6 +101,14 @@ public:
     // is the same, the content is not: the state of another host)
     QHash<QString, qint64> replacedFrom() const { return m_replacedFrom; }
     Newer replacedKeys() const { return m_replacedKeys; }
+    // (0.111.0) and what makes the state of before into the one of now, where that is known: an open window takes it in like a change of
+    // another device, instead of opening the project again
+    struct Replaced {
+        bool known = false;
+        QJsonArray ops;
+        QStringList paths;
+    };
+    Replaced replacedWhat() const { return m_replaced; }
     // (0.110.1) the requests that wait here, with the documents and other files they write whole (the binder's operations are none)
     struct Unsent {
         QStringList resources;
@@ -330,7 +338,6 @@ private:
     qint64 m_epoch = 0, m_seq = 0, m_head = 0;
     QString m_role;
     QStringList m_hostCaps; // 0.105.0 (item 250)
-    bool m_hasFonts = false; // 0.111.0: this copy holds the project's fonts or was told of every one (see onJoined)
     QHash<QString, qint64> m_revs;
     QSet<QString> m_ownRevs; // "resource@rev" produced by this session's own commits
     QMap<qint64, QJsonObject> m_events;
@@ -354,6 +361,7 @@ private:
     qint64 m_revsEpoch = 0;      // the epoch m_revs and m_ownRevs are of
     QHash<QString, qint64> m_replacedFrom;
     Newer m_replacedKeys;
+    Replaced m_replaced;
     Manifest m_target;
     ManifestDiff m_plan;
     QStringList m_toFetch;   // hashes still to get

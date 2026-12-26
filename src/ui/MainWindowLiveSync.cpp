@@ -32,6 +32,7 @@
 #include "ui/ProjectCryptoUi.h"
 #include "ui/NetStatusIcons.h"
 #include "ui/ProjectFonts.h"
+#include "ui/ProjectQuestions.h"
 #include "ui/ToolHost.h"
 #include "ui/Corkboard.h"
 #include "ui/EditorPane.h"
@@ -47,7 +48,6 @@
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QProcess>
-#include <QTemporaryFile>
 #include <QTextCursor>
 #include <QTimer>
 #include <QTextDocument>
@@ -242,6 +242,15 @@ void MainWindow::liveSyncAdopted()
             m_liveSyncUi->setFonts(m_projectFonts);
         m_projectFonts->start(left);
     }
+    // 0.111.0: what was changed on two devices, also when the project is not shared any more
+    if (m_project && (m_liveSync || QFileInfo(m_project->folderPath() + QStringLiteral("/conflicts")).isDir())) {
+        m_projectQuestions = new ProjectQuestions(m_project.get(), m_liveSync ? m_liveSync->client() : nullptr, this);
+        connect(m_projectQuestions, &ProjectQuestions::note, this, [this](const QString &t, int ms) { showStatusNote(t, ms); });
+        connect(m_projectQuestions, &ProjectQuestions::mergeWanted, this, &MainWindow::mergeQuestion);
+        connect(m_projectQuestions, &ProjectQuestions::showDocumentWanted, this, &MainWindow::toolShowDocument);
+        if (m_liveSyncUi)
+            m_liveSyncUi->setQuestions(m_projectQuestions);
+    }
 }
 
 // 1.0 (card N4): the window's status icons: this program's Live Sync, or, for a window whose project is served by the service
@@ -270,8 +279,10 @@ std::unique_ptr<QObject> MainWindow::liveSyncDetach()
 {
     if (m_liveSyncUi) {
         m_liveSyncUi->setFonts(nullptr);
+        m_liveSyncUi->setQuestions(nullptr);
         m_liveSyncUi->setProject(nullptr);
     }
+    delete std::exchange(m_projectQuestions, nullptr);
     if (m_projectFonts) { // (before the connection goes)
         m_projectFonts->stop();
         delete m_projectFonts;
@@ -731,6 +742,8 @@ void LiveSyncGlue::onEvent(qint64, const QString &, const QString &, bool own, c
         QTimer::singleShot(0, &toolhost::host(), [tool] { toolhost::host().notifyProjectDataChanged(tool); });
     if (m_window->m_projectFonts)
         m_window->m_projectFonts->applied(paths, own); // 0.111.0: a font arrived, or the texts name other ones
+    if (m_window->m_projectQuestions)
+        m_window->m_projectQuestions->applied(paths);
     m_window->updateActions();
 }
 
@@ -831,6 +844,8 @@ void MainWindow::liveSyncInstallUi()
         m_liveSyncUi->setProject(m_project.get());
     if (m_projectFonts) // (a project opened before this, from the command line for example)
         m_liveSyncUi->setFonts(m_projectFonts);
+    if (m_projectQuestions)
+        m_liveSyncUi->setQuestions(m_projectQuestions);
     liveSyncNetIcons();
 }
 
@@ -921,29 +936,11 @@ void MainWindow::liveSyncDraftAction(livesync::DraftAction *a)
         return;
     }
     if (a->kind == livesync::DraftAction::Compare) {
-        // LIVESYNC-13: for an encrypted project the draft's text goes to the program's private folder, never to /tmp
-        const QString tempBase = crypto::tempFolderBase();
-        QTemporaryFile file(tempBase.isEmpty() ? QString() : tempBase + QStringLiteral("/qb-draft-XXXXXX.txt"));
-        if (tempBase.isEmpty() || !file.open()) {
-            emit control.draftNote(tr("The draft cannot be shown: no temporary file."));
-            return;
-        }
-        file.write(draft.toPlainText().toUtf8());
-        file.flush();
-        QString err;
-        std::unique_ptr<compare::FileText> text = compare::openFile(file.fileName(), m_project->formatting, &err);
-        if (!text) {
-            emit control.draftNote(tr("The draft cannot be shown: %1").arg(err));
-            return;
-        }
-        compare::Result r = compare::compareTexts(m_project.get(), {a->docId}, m_project->docs()->text(a->docId)->toPlainText(), text.get());
-        r.filePath = tr("Recovery draft of \"%1\"").arg(item->title);
         // the draft's text is taken into the document only with its lock (the compare window changes the document itself)
         QString why;
         if (!m_liveSync->lockAndWait(a->docId, &why))
             emit control.draftNote(tr("The draft is shown for reading only: \"%1\" cannot be changed here now (%2).").arg(item->title, why));
-        CompareDialog dlg(m_project.get(), r, this);
-        dlg.exec();
+        compareWithText(item, &draft, tr("Recovery draft of \"%1\"").arg(item->title));
         return;
     }
     // Take Over
@@ -984,6 +981,30 @@ void MainWindow::liveSyncDraftAction(livesync::DraftAction *a)
     if (std::any_of(a->files.cbegin(), a->files.cend(), [](const auto &f) { return collab::classify(f.first).kind == collab::PathKind::Notes; }))
         note += QLatin1Char(' ') + tr("It also has notes: Keep as Copy brings them into the project.");
     emit control.draftNote(note);
+}
+
+void MainWindow::compareWithText(BinderItem *item, QTextDocument *other, const QString &name)
+{
+    CompareDialog dlg(m_project.get(), compare::compareVersions(m_project.get(), item->id, other, name), this);
+    dlg.exec();
+}
+
+void MainWindow::mergeQuestion(const QString &question)
+{
+    collab::Conflict q;
+    BinderItem *item = m_projectQuestions && m_projectQuestions->find(question, &q) ? m_project->item(q.doc) : nullptr;
+    if (!item || !item->hasText())
+        return;
+    QTextDocument now, other;
+    QString why;
+    if (m_liveSync && !m_liveSync->lockAndWait(q.doc, &why)) {
+        showStatusNote(tr("\"%1\" cannot be changed here now: %2.").arg(item->title, why), 0);
+        return;
+    }
+    if (m_projectQuestions->texts(q, &now, &other))
+        compareWithText(item, &other, tr("Kept version of \"%1\" (%2)").arg(item->title, m_projectQuestions->sideText(q.other)));
+    else
+        showStatusNote(tr("The kept version of \"%1\" cannot be read.").arg(item->title), 0);
 }
 
 void MainWindow::liveSyncSelected(const QString &docId)

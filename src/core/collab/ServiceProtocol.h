@@ -41,6 +41,10 @@
 //                                                      state of the project for the status icons (Service::netJson)
 //     W_LIVE       {uuid, live{}}                      (0.105.0, item 250) another window's or device's Co-Op stream, with the writer's
 //                                                      device id, name and color
+//     W_MET        {uuid, kept[], place[], trash[]}    (0.111.0) this device's changes were brought together with the others': the titles
+//                                                      of what the writer has to know of (ReconcilePlan::Note). The questions themselves
+//                                                      are files of the project
+//     W_ANSWER_LOST {uuid, question, text}             (0.111.0) the answer to a question could not become a change of the project
 #include <QByteArray>
 #include <QJsonObject>
 #include <QString>
@@ -57,6 +61,7 @@ constexpr const char *ATTACHED = "W_ATTACHED", *SUBMITTED = "W_SUBMITTED", *STAT
                      *PONG = "W_PONG", *QUIT = "W_QUIT", *JOB_RESULT = "W_JOB_RESULT";
 constexpr const char *NET = "W_NET"; // (1.0, card N4)
 constexpr const char *LIVE = "W_LIVE"; // (0.105.0, item 250) both ways
+constexpr const char *MET = "W_MET", *ANSWER_LOST = "W_ANSWER_LOST"; // (0.111.0)
 
 inline QJsonObject msg(const char *type, const QJsonObject &body = QJsonObject())
 {

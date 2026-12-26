@@ -83,7 +83,7 @@ public:
     bool question() const;
     QString questionText() const;
     static QString licenseText(); // the sentence about the licenses
-    // whether fonts can go into the project now (shared, connected, not read-only, a host that takes fonts)
+    // whether fonts can go into the project now (shared, the copy is complete, not read-only)
     bool canChange() const;
 
     bool remove(const QString &family);      // out of the project, and not added again by any device

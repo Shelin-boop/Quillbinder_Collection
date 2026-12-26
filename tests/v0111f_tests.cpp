@@ -1079,26 +1079,14 @@ static void testSync(const QString &tmp)
         emit live->menu()->aboutToShow();
     check(command && !command->isEnabled() && !w.findChild<ProjectFonts *>(), QStringLiteral("... and not without one"));
 
-    // a copy that a program of before 0.111 kept: it gets the fonts that were added before with its first connection
-    C->svc->stop();
-    C->svc.reset();
-    const QString statePath = replica + QStringLiteral("/livesync-replica.json");
-    QJsonObject state = QJsonDocument::fromJson(readAll(statePath)).object();
-    check(state.value(QStringLiteral("fonts")).toBool(), QStringLiteral("(the copy notes that it has the fonts)"));
-    state.remove(QStringLiteral("fonts"));
-    put(statePath, QJsonDocument(state).toJson(QJsonDocument::Compact));
-    QDir(replica + QStringLiteral("/fonts")).removeRecursively();
-    C->run();
-    check(waitFor([&] { return namesIn(replica + QStringLiteral("/fonts")).size() == namesIn(folder + QStringLiteral("/fonts")).size(); }, 25000),
-          QStringLiteral("a copy that knows nothing of fonts yet gets them all"), namesIn(replica + QStringLiteral("/fonts")).join(','));
     ui::setInProcessLiveSyncService(nullptr);
 }
 
-// ---------------------------------------------------------------- 6. a program of before 0.111
+// ---------------------------------------------------------------- 6. what travels between the devices
 
 static void testProtocol(const QString &tmp)
 {
-    std::printf("== a program of before 0.111\n");
+    std::printf("== what travels between the devices\n");
     static const char *kUuid = "11111111-2222-3333-4444-555555555555";
     const QString folder = tmp + QStringLiteral("/proto/host");
     put(folder + QStringLiteral("/Test.qbx"), "<?xml version=\"1.0\"?>\n<QuillbinderProject version=\"1\" title=\"Test\"><Binder><Item id=\"docA\" type=\"text\" created=\"2026-01-01T00:00:00\" "
@@ -1134,7 +1122,7 @@ static void testProtocol(const QString &tmp)
             return s;
         }
     };
-    auto raw = [&](const QByteArray &name, const QJsonArray &caps) {
+    auto raw = [&](const QByteArray &name) {
         auto r = std::make_shared<Raw>();
         const QByteArray pin = QCryptographicHash::hash(name, QCryptographicHash::Sha256);
         host.setRole(net::MemLink::deviceIdOfPin(pin), Role::Editor);
@@ -1149,17 +1137,15 @@ static void testProtocol(const QString &tmp)
         });
         host.addLink(pr.a);
         const QString u = QString::fromLatin1(kUuid);
-        r->link->sendJson(proto::make(QStringLiteral("HELLO"), u, QJsonObject{{"protoMin", proto::kProtocol}, {"protoMax", proto::kProtocol}, {"name", QString::fromLatin1(name)}, {"caps", caps}}));
+        r->link->sendJson(proto::make(QStringLiteral("HELLO"), u, QJsonObject{{"protoMin", proto::kProtocol}, {"protoMax", proto::kProtocol}, {"name", QString::fromLatin1(name)}}));
         r->link->sendJson(proto::make(QStringLiteral("JOIN"), u, QJsonObject{{"epoch", 1}, {"seq", 0}}));
         r->link->sendJson(proto::make(QStringLiteral("MANIFEST_GET"), u));
         waitFor([p] { return !p->all(QStringLiteral("MANIFEST")).isEmpty(); }, 3000);
         return r;
     };
-    auto old = raw("old", QJsonArray{QStringLiteral("live")});
-    auto now = raw("now", QJsonArray{QStringLiteral("live"), QStringLiteral("fonts")});
-    check(!old->all(QStringLiteral("MANIFEST")).isEmpty() && old->all(QStringLiteral("MANIFEST")).contains(QLatin1String("docA")) && !old->all(QStringLiteral("MANIFEST")).contains(QLatin1String("fonts/"))
-              && now->all(QStringLiteral("MANIFEST")).contains(thereName),
-          QStringLiteral("the older program is not told of the fonts in the project (it would stop at them); this one is"));
+    auto now = raw("now");
+    check(now->all(QStringLiteral("MANIFEST")).contains(QLatin1String("docA")) && now->all(QStringLiteral("MANIFEST")).contains(thereName),
+          QStringLiteral("a device is told of the font in the project"));
     // a device of today adds one
     ClientSession::Config cfg;
     cfg.folder = tmp + QStringLiteral("/proto/new");
@@ -1176,7 +1162,7 @@ static void testProtocol(const QString &tmp)
     const net::MemLink::Pair pr = net::MemLink::createPair(hostPin, pin, &host);
     host.addLink(pr.a);
     client.attach(pr.b);
-    check(waitFor([&] { return client.state() == ClientSession::State::Ready; }) && QFileInfo::exists(cfg.folder + QStringLiteral("/fonts/") + thereName) && client.hostHas(QStringLiteral("fonts")),
+    check(waitFor([&] { return client.state() == ClientSession::State::Ready; }) && QFileInfo::exists(cfg.folder + QStringLiteral("/fonts/") + thereName),
           QStringLiteral("a new copy gets the fonts with the rest"));
     const QByteArray font = fontNamed(QStringLiteral("Harbor Test Prod"));
     const QString name = fontfile::nameFor(font);
@@ -1193,11 +1179,9 @@ static void testProtocol(const QString &tmp)
         return u;
     };
     client.submit({fileUnit(QStringLiteral("fonts/") + name, font, QStringLiteral("font:") + name.left(32))}, blobs);
-    check(waitFor([&] { return committed == 1 && !old->all(QStringLiteral("COMMIT_EVENT")).isEmpty() && !now->all(QStringLiteral("COMMIT_EVENT")).isEmpty(); }, 6000),
-          QStringLiteral("a font is added; both programs are told that something was committed"), QString::number(committed));
-    check(!old->all(QStringLiteral("COMMIT_EVENT")).contains(QLatin1String("fonts/")) && now->all(QStringLiteral("COMMIT_EVENT")).contains(name) && QFileInfo::exists(folder + QStringLiteral("/fonts/") + name),
-          QStringLiteral("the older one without the file it does not know"), old->all(QStringLiteral("COMMIT_EVENT")));
-    old->link->close();
+    check(waitFor([&] { return committed == 1 && !now->all(QStringLiteral("COMMIT_EVENT")).isEmpty(); }, 6000)
+              && now->all(QStringLiteral("COMMIT_EVENT")).contains(name) && QFileInfo::exists(folder + QStringLiteral("/fonts/") + name),
+          QStringLiteral("a font is added; the other device is told of it"), QString::number(committed));
     now->link->close();
 }
 

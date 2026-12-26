@@ -86,10 +86,11 @@ public:
     bool replicaReady() const { return m_ready; }
     bool readOnly() const { return m_readOnly; }
     QString readOnlyReason() const { return m_readOnlyReason; }
-    // 0.111.0: connected, and the host's program takes fonts into the project (one of before 0.111 would refuse them)
-    bool takesFonts() const { return m_takesFonts; }
     int pendingCount() const { return m_pending; }
     int draftCount() const { return m_drafts; }
+    // (0.111.0) titles: "kept" (deleted here or there, changed on the other side), "place" (moved to two places), "trash" (changed here, in
+    // the Trash of the others)
+    QJsonObject takeMet() { return std::exchange(m_met, QJsonObject()); }
     qint64 seq() const { return m_seq; }
     qint64 epoch() const { return m_epoch; }          // the hosting epoch of the project as the service knows it
     QString hostDeviceId() const { return m_hostId; }
@@ -179,6 +180,10 @@ signals:
     void committed(const QString &opId, qint64 seq);
     void rejected(const QString &opId, const QJsonArray &rejects);
     void draftKept(const QString &opId, const QString &reason);
+    // (0.111.0) this device's changes were brought together with the others': takeMet() says what the writer has to know
+    void metOthers();
+    // (0.111.0) the answer to this question (collab/Questions.h) did not become a change; the question is still there
+    void answerLost(const QString &question, const QString &text);
     // (0.110.1) these items were deleted (or put into the Trash) here, and the host did not do it: takeBack() (collab/TakeIn.h)
     void notRemoved(const QStringList &items);
     void problem(const QString &opId, const QString &code);
@@ -222,13 +227,13 @@ private:
     net::Link *m_link;
     LiveFollower m_follower;
     QString m_uuid, m_folder, m_hostName, m_readOnlyReason, m_error;
-    bool m_host = false, m_ready = false, m_readOnly = false, m_takesFonts = false;
+    bool m_host = false, m_ready = false, m_readOnly = false;
     int m_state = 0, m_pending = 0, m_drafts = 0;
     qint64 m_seq = 0;
     qint64 m_epoch = 0;
     QString m_hostId;
     QHash<QString, QString> m_held;
-    QJsonObject m_tokens;
+    QJsonObject m_tokens, m_met;
     QSet<QString> m_unreachable;
     QStringList m_open;
     // (0.110.1) the requests not answered by the service, oldest first; m_sentId: the first of them is on its way

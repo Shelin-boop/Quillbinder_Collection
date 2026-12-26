@@ -53,11 +53,8 @@ why; the details of each part are in the header of its files and in `live-sync-a
   no table outside the file, `head`/`maxp`/`name`/`OS/2`, at most 64 MiB and 64 faces), on the host at the commit (`BAD_OP`) and again on
   every device before Qt sees it; name and content must agree. Qt (FreeType) opens it only in a program with a window, from the bytes that
   were checked, never from the file (`text/ProjectFontFiles`). A host without a window stores fonts and never opens them.
-- **Older devices.** Capability `fonts` in HELLO and WELCOME. A peer without it stops at a path it does not know, so the host leaves fonts out of
-  its manifest, its events, and its resync; a window whose host lacks it sends none (`ServiceClient::takesFonts`). JOINED says
-  whether the project has fonts: a copy kept by an older program does one full comparison then (`m_hasFonts` in the replica's
-  state). Fonts are no part of the hash the election compares. A 0.110 device that becomes host drops them; the devices that have the
-  fonts add them again later.
+- **Older devices** know no such path. They are not let in (protocol 3, 0.111.0), so nothing has to be left out for them. Fonts are no part
+  of the hash the election compares: a font is nothing that was written.
 - **Which fonts** (`core/FontUse`, no window needed): the names in the texts, notes, styles, comments, objects, mind maps, and the project's
   settings, read in a thread of the lowest priority 2.5 s after opening, 3 s after an own save, 20 s after another device's; only files
   that changed are read again. An encrypted project is read in the window's thread, 6 ms at a time and only while nobody types: its key

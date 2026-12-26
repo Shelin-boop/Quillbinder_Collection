@@ -136,7 +136,6 @@ void ServiceClient::applyState(const QJsonObject &m)
     m_seq = qint64(m.value(QStringLiteral("seq")).toDouble());
     m_epoch = qint64(m.value(QStringLiteral("epoch")).toDouble());
     m_hostId = m.value(QStringLiteral("hostDeviceId")).toString();
-    m_takesFonts = m.value(QStringLiteral("fonts")).toBool();
     QHash<QString, QString> held;
     const QJsonObject h = m.value(QStringLiteral("held")).toObject();
     for (auto it = h.constBegin(); it != h.constEnd(); ++it)
@@ -198,6 +197,16 @@ void ServiceClient::onFrame(const Frame &f)
         onEvent(m);
     } else if (t == QLatin1String(local::LIVE)) { // 0.105.0 (item 250)
         emit liveReceived(m.value(QStringLiteral("live")).toObject());
+    } else if (t == QLatin1String(local::MET)) { // (0.111.0)
+        for (const char *name : {"kept", "place", "trash"}) {
+            QJsonArray l = m_met.value(QLatin1String(name)).toArray();
+            for (const QJsonValue &v : m.value(QLatin1String(name)).toArray())
+                l.append(v);
+            m_met.insert(QLatin1String(name), l);
+        }
+        emit metOthers();
+    } else if (t == QLatin1String(local::ANSWER_LOST)) {
+        emit answerLost(m.value(QStringLiteral("question")).toString(), m.value(QStringLiteral("text")).toString());
     } else if (t == QLatin1String(local::REPLACED)) {
         m_told = qMax(m_told, qint64(m.value(QStringLiteral("n")).toDouble()));
         collect();

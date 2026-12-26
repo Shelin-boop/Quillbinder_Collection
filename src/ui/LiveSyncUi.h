@@ -32,6 +32,7 @@ class Inspector;
 class NetStatusIcons;
 class Project;
 class ProjectFonts;
+class ProjectQuestions;
 
 namespace livesync {
 
@@ -84,6 +85,7 @@ public:
 
     void setProject(Project *project);
     void setFonts(ProjectFonts *fonts); // 0.111.0: the fonts of the window's project (null: none)
+    void setQuestions(ProjectQuestions *questions); // 0.111.0: what was changed on two devices in the window's project
     void setSelectedDocument(const QString &docId);
     // the text of a document for the status model's resources
     QString documentTitle(const QString &docId) const;
@@ -112,6 +114,7 @@ private:
     void refreshButton();
     void refreshMenu();
     void refreshMarks();
+    void refreshQuestionMarks();
     void share();
     QWidget *m_window;
     QPointer<Project> m_project;
@@ -131,6 +134,8 @@ private:
     QAction *m_drafts = nullptr;
     QAction *m_fontList = nullptr; // 0.111.0
     QPointer<ProjectFonts> m_fonts;
+    QAction *m_questionList = nullptr; // 0.111.0
+    QPointer<ProjectQuestions> m_questions;
     QAction *m_follow = nullptr; // 0.105.0 (item 250)
     QAction *m_stop = nullptr;
     QPointer<LiveSyncTab> m_tab;     // (the window may delete them first)

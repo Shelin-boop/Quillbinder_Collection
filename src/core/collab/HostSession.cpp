@@ -37,8 +37,7 @@ struct HostSession::Peer {
     Role role = Role::None;
     bool hello = false;
     bool joined = false;
-    QStringList caps; // 0.105.0: what its HELLO said it can take ("live"; 0.111.0: "fonts")
-    bool takesFonts() const { return caps.contains(QLatin1String("fonts")); }
+    QStringList caps; // 0.105.0: what its HELLO said it can take ("live")
     QSet<QString> seen;
     QList<QString> seenOrder;
     QPointer<BlobHub> hub;
@@ -61,17 +60,7 @@ QHash<QString, qint64> toHash(const QJsonObject &o)
         h.insert(it.key(), qint64(it.value().toDouble()));
     return h;
 }
-// 0.111.0: a program of before the fonts of a project knows no such path and stops at one: it is told of the rest only
 bool isFont(const QString &path) { return classify(path).kind == PathKind::Font; }
-QJsonObject withoutFonts(QJsonObject event)
-{
-    QJsonArray files;
-    for (const QJsonValue &v : event.value(QStringLiteral("files")).toArray())
-        if (!isFont(v.toObject().value(QStringLiteral("path")).toString()))
-            files.append(v);
-    event.insert(QStringLiteral("files"), files);
-    return event;
-}
 QJsonObject object(std::initializer_list<std::pair<QString, QJsonValue>> l)
 {
     QJsonObject o;
@@ -1220,7 +1209,7 @@ void HostSession::onHello(Peer *p, const QJsonObject &m)
     send(p, replyTo(m, QLatin1String(T::WELCOME),
                     object({{QStringLiteral("proto"), kProtocol},
                             {QStringLiteral("name"), m_hostName},
-                            {QStringLiteral("caps"), QJsonArray{QStringLiteral("blob-resume"), QStringLiteral("live"), QStringLiteral("fonts"), QStringLiteral("trees")}}})));
+                            {QStringLiteral("caps"), QJsonArray{QStringLiteral("blob-resume"), QStringLiteral("live")}}})));
 }
 
 void HostSession::onJoin(Peer *p, const QJsonObject &m)
@@ -1265,7 +1254,6 @@ void HostSession::onJoin(Peer *p, const QJsonObject &m)
                             {QStringLiteral("yours"), yours},
                             {QStringLiteral("membership"), m_membership},
                             {QStringLiteral("proofs"), m_proofs},
-                            {QStringLiteral("fonts"), std::any_of(m_manifest.entries.cbegin(), m_manifest.entries.cend(), [](const ManifestEntry &e) { return isFont(e.path); })},
                             {QStringLiteral("locks"), m_locks.toJson()}})));
     emit peerJoined(p->owner.device, p->name);
 }
@@ -1273,8 +1261,6 @@ void HostSession::onJoin(Peer *p, const QJsonObject &m)
 void HostSession::onManifestGet(Peer *p, const QJsonObject &m)
 {
     Manifest mf = manifest();
-    if (!p->takesFonts())
-        mf.entries.removeIf([](const ManifestEntry &e) { return isFont(e.path); });
     const int perPage = 2000;
     // (0.111.0) the versions go along, a part with each page
     const QStringList keys = m_versions.all().keys();
@@ -1323,7 +1309,7 @@ void HostSession::sendEvent(Peer *p, const QJsonObject &event)
         p->link->close(QStringLiteral("HOST_BUSY"));
         return;
     }
-    send(p, p->takesFonts() ? event : withoutFonts(event));
+    send(p, event);
 }
 
 void HostSession::onResync(Peer *p, const QJsonObject &m)
@@ -1372,7 +1358,7 @@ void HostSession::onResync(Peer *p, const QJsonObject &m)
         events << ev;
     }
     for (const QJsonObject &ev : events)
-        send(p, p->takesFonts() ? ev : withoutFonts(ev));
+        send(p, ev);
 }
 
 void HostSession::tick()

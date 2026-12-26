@@ -98,10 +98,11 @@ private:
         bool own = false; // ... which no other transfer goes on with
     };
     struct Out {
-        QString transfer, hash, sourcePath;
+        QString transfer, hash, sourcePath, re;
         QByteArray bytes; // the whole blob when it comes from a sealed store
         bool fromMemory = false;
         qint64 size = 0, offset = 0;
+        bool begun = false; // the other side was told of it
     };
     bool m_hold = false;
     void pump();

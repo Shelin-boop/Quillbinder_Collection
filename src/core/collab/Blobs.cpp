@@ -310,8 +310,11 @@ void BlobHub::requestFailed(const QString &re, const QString &code)
 
 bool BlobHub::send(const QString &hash, const QString &re, const QString &sourcePath, qint64 offset)
 {
+    if (m_link->state() != net::Link::State::Ready)
+        return false;
     Out o;
     o.hash = hash;
+    o.re = re;
     o.transfer = newTransferId();
     if (!sourcePath.isEmpty()) {
         const QFileInfo fi(sourcePath);
@@ -323,27 +326,13 @@ bool BlobHub::send(const QString &hash, const QString &re, const QString &source
         if (!m_store->has(hash))
             return false;
         if (vault::seals(m_store->path(hash))) {
-            if (!m_store->read(hash, &o.bytes))
-                return false;
-            o.fromMemory = true;
-            o.size = o.bytes.size();
+            o.fromMemory = true; // (read when its turn comes)
         } else {
             o.sourcePath = m_store->path(hash);
             o.size = QFileInfo(o.sourcePath).size();
         }
     }
-    if (offset < 0 || offset > o.size)
-        offset = 0;
     o.offset = offset;
-    QJsonObject put = make(QLatin1String(T::BLOB_PUT), QString(),
-                           QJsonObject{{QStringLiteral("transfer"), o.transfer},
-                                       {QStringLiteral("hash"), hash},
-                                       {QStringLiteral("size"), double(o.size)},
-                                       {QStringLiteral("offset"), double(offset)}});
-    if (!re.isEmpty())
-        put.insert(QStringLiteral("re"), re);
-    if (!m_link->sendJson(put))
-        return false;
     m_out << o;
     pump();
     return true;
@@ -366,6 +355,31 @@ void BlobHub::pump()
     while (!m_out.isEmpty()) {
         Out &o = m_out.first();
         bool stalled = false;
+        // (0.111.0) the other side is told of a content when its turn comes: it takes no more than some at a time
+        if (!o.begun) {
+            if (m_link->state() != net::Link::State::Ready)
+                return;
+            if (o.fromMemory) {
+                if (!m_store->read(o.hash, &o.bytes)) {
+                    m_link->sendJson(errorMessage(QStringLiteral("STORAGE_FAILED"), o.re, QStringLiteral("a blob cannot be read")));
+                    m_out.removeFirst();
+                    continue;
+                }
+                o.size = o.bytes.size();
+            }
+            if (o.offset < 0 || o.offset > o.size)
+                o.offset = 0;
+            QJsonObject put = make(QLatin1String(T::BLOB_PUT), QString(),
+                                   QJsonObject{{QStringLiteral("transfer"), o.transfer},
+                                               {QStringLiteral("hash"), o.hash},
+                                               {QStringLiteral("size"), double(o.size)},
+                                               {QStringLiteral("offset"), double(o.offset)}});
+            if (!o.re.isEmpty())
+                put.insert(QStringLiteral("re"), o.re);
+            if (!m_link->sendJson(put))
+                return;
+            o.begun = true;
+        }
         QFile f;
         if (!o.fromMemory && o.size > 0 && o.offset < o.size) {
             f.setFileName(o.sourcePath);

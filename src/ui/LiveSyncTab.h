@@ -5,9 +5,11 @@
 
 #include <QFrame>
 #include <QPointer>
+#include <QSet>
 #include <QWidget>
 
 #include <functional>
+#include <utility>
 
 class QLabel;
 class QPushButton;
@@ -16,6 +18,7 @@ class QVBoxLayout;
 
 namespace qb {
 class ProjectFonts;
+class ProjectQuestions;
 namespace livesync {
 
 // what the interface needs to turn a document id into a title (the window's project); returns "" for an unknown id
@@ -34,11 +37,16 @@ public:
     explicit LiveSyncTab(QWidget *parent = nullptr);
     void setContext(const QString &uuid, const QString &docId, const TitleResolver &titles);
     void setFonts(ProjectFonts *fonts); // 0.111.0: the fonts of the window's project (null: none)
+    void setQuestions(ProjectQuestions *questions); // 0.111.0: what was changed on two devices
     void refresh();
 
 private:
     void refreshFonts();
+    void refreshQuestions();
     QPointer<ProjectFonts> m_fonts;
+    QPointer<ProjectQuestions> m_questions;
+    QLabel *m_questionsText = nullptr;
+    QPushButton *m_openQuestions = nullptr;
     QLabel *m_fontsText = nullptr;
     QPushButton *m_openFonts = nullptr;
     QString m_uuid, m_docId;
@@ -66,14 +74,26 @@ public:
     explicit LiveSyncBars(QWidget *parent = nullptr);
     void setContext(const QString &uuid, const QString &docId, const TitleResolver &titles);
     void setFonts(ProjectFonts *fonts); // 0.111.0: its question whether the project's fonts may go to the other devices
+    void setQuestions(ProjectQuestions *questions); // 0.111.0: also for a project that is not shared any more
     void refresh();
     int barCount() const;
-    // a bar's text by its object name ("barAsked", "barWaiting", "barReadOnly", "barOffline", "barProblem", "barAccess", "barFonts")
+    // a bar's text by its object name ("barAsked", "barWaiting", "barReadOnly", "barOffline", "barProblem", "barAccess", "barFonts",
+    // "barQuestion" for the selected document, "barQuestions" for others, "barMet")
     QString barText(const QString &name) const;
 
 private:
-    QFrame *makeBar(const QString &name, const QString &text, const QList<std::pair<QString, std::function<void()>>> &buttons);
+    struct Bar {
+        QString name, text;
+        QList<std::pair<QString, std::function<void()>>> buttons;
+    };
+    void makeBar(const QString &name, const QString &text, const QList<std::pair<QString, std::function<void()>>> &buttons); // for showBars()
+    void showBars();
+    void addBar(qsizetype at);
+    void questionBars();
+    QList<Bar> m_next, m_shown;
     QPointer<ProjectFonts> m_fonts;
+    QPointer<ProjectQuestions> m_questions;
+    QSet<QString> m_later; // the questions that "Later" was said to: no bar for them, except on their own document
     QString m_uuid, m_docId;
     TitleResolver m_titles;
     QVBoxLayout *m_lay = nullptr;

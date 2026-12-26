@@ -887,6 +887,10 @@ target_compile_definitions(qb_ls9_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINAR
 # 0.111.0 (Live Sync without a constant connection: which version is newer, two copies become one) (./qb_v0111r_tests /tmp/shots)
 add_executable(qb_v0111r_tests v0111r_tests.cpp)
 target_link_libraries(qb_v0111r_tests PRIVATE qbcore)
+# 0.111.0 (Live Sync without a constant connection: the questions to the writer, and what the program says about the devices)
+# (xvfb-run -a ./qb_v0111q_tests /tmp/shots)
+add_executable(qb_v0111q_tests v0111q_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0111q_tests PRIVATE qbui Qt6::Test)
 
 # 0.110.1 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
 add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})

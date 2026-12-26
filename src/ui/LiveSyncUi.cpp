@@ -15,6 +15,8 @@
 #include "ui/NetStatusIcons.h"
 #include "ui/ProjectFonts.h"
 #include "ui/ProjectFontsDialog.h"
+#include "ui/ProjectQuestions.h"
+#include "ui/QuestionsDialog.h"
 #include "ui/PutOnServerDialog.h"
 #include "ui/WindowCare.h"
 
@@ -198,6 +200,8 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     m_hosted->setObjectName(QStringLiteral("lsHostedProjects"));
     m_drafts = m_menu->addAction(tr("Recovery Drafts..."));
     m_drafts->setObjectName(QStringLiteral("lsRecoveryDrafts"));
+    m_questionList = m_menu->addAction(tr("Changed on Two Devices..."));
+    m_questionList->setObjectName(QStringLiteral("lsQuestionList"));
     m_fontList = m_menu->addAction(tr("Fonts of This Project..."));
     m_fontList->setObjectName(QStringLiteral("lsProjectFonts"));
     m_menu->addSeparator();
@@ -238,6 +242,7 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
         if (readyForUse(m_window))
             showDraftsDialog(m_window, projectUuid());
     });
+    connect(m_questionList, &QAction::triggered, this, [this] { showQuestionsDialog(m_window, m_questions); });
     connect(m_fontList, &QAction::triggered, this, [this] { showProjectFontsDialog(m_window, m_fonts); });
     connect(m_stop, &QAction::triggered, this, [this] { stopSharingFlow(m_window, projectUuid()); });
     connect(m_menu, &QMenu::aboutToShow, this, [this] { refreshMenu(); });
@@ -438,6 +443,32 @@ void LiveSyncUi::setFonts(ProjectFonts *fonts)
         m_bars->setFonts(fonts);
 }
 
+void LiveSyncUi::setQuestions(ProjectQuestions *questions)
+{
+    if (m_questions)
+        disconnect(m_questions, nullptr, this, nullptr);
+    m_questions = questions;
+    if (m_tab)
+        m_tab->setQuestions(questions);
+    if (m_bars)
+        m_bars->setQuestions(questions);
+    if (questions)
+        connect(questions, &ProjectQuestions::changed, this, &LiveSyncUi::refreshQuestionMarks);
+    refreshQuestionMarks();
+}
+
+void LiveSyncUi::refreshQuestionMarks()
+{
+    if (!m_binder)
+        return;
+    QHash<QString, QString> tips;
+    if (m_questions)
+        for (const collab::Conflict &q : m_questions->list())
+            if (!q.doc.isEmpty() && !tips.contains(q.doc))
+                tips.insert(q.doc, tr("Changed on two devices (%1). Select it to choose which version stays.").arg(m_questions->whatText(q)));
+    m_binder->setQuestionMarks(tips);
+}
+
 void LiveSyncUi::refreshMenu()
 {
     LiveSyncControl &c = liveSyncControl();
@@ -466,6 +497,7 @@ void LiveSyncUi::refreshMenu()
     m_transfer->setEnabled(canTransfer);
     m_hosted->setEnabled(on && (hosted > 0 || c.waiting()));
     m_drafts->setEnabled(on && (drafts > 0 || c.waiting()));
+    m_questionList->setEnabled(m_questions && !m_questions->list().isEmpty()); // 0.111.0
     m_fontList->setEnabled(m_fonts);
     m_stop->setEnabled(on && shared);
     m_follow->setEnabled(on && shared); // (it acts only on a shared project's documents)

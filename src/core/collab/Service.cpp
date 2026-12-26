@@ -103,6 +103,7 @@ struct Service::Proj {
     QString rawPeer;
     bool retired = false;                  // a host that handed over: commits are refused until it follows the new host
     QStringList notices;
+    QJsonObject met; // (0.111.0) what the writer has to know of the last meetings and no window was told yet
     // direct links to the other members and what their signed presence messages said (package 10)
     QHash<QString, MeshPeer> mesh;
     QHash<QString, QPair<QJsonObject, QString>> book; // device id -> its last presence record and the address it was seen at
@@ -1705,8 +1706,10 @@ QList<Conflict> Service::questions(const QString &uuid) const
     return p ? questionsIn(p->entry.folder) : QList<Conflict>();
 }
 
-bool Service::answerQuestion(const QString &uuid, const QString &id, Keep keep, const AnswerTexts &texts, QString *why)
+bool Service::answerQuestion(const QString &uuid, const QString &id, Keep keep, const AnswerTexts &texts, QString *why, bool *later)
 {
+    if (later)
+        *later = false;
     const auto fail = [&](const QString &w) {
         if (why)
             *why = w;
@@ -1724,8 +1727,11 @@ bool Service::answerQuestion(const QString &uuid, const QString &id, Keep keep, 
     const QString doc = q.doc.isEmpty() ? QString() : QStringLiteral("doc:") + q.doc;
     for (const OutboxEntry &e : p->client->outbox().pending()) {
         const QStringList changes = p->client->resourcesOfUnits(e.units);
-        if ((!doc.isEmpty() && changes.contains(doc)) || changes.contains(QStringLiteral("conflict:") + id))
-            return fail(tr("The last changes are still being saved. Try it again in a moment."));
+        if ((doc.isEmpty() || !changes.contains(doc)) && !changes.contains(QStringLiteral("conflict:") + id))
+            continue;
+        if (later)
+            *later = true;
+        return fail(tr("The last changes are still being saved. Try it again in a moment."));
     }
     const Answer a = answerFor(p->entry.folder, q, keep, texts, QDateTime::fromMSecsSinceEpoch(m_clock->wallMs()));
     if (!a.error.isEmpty())
@@ -1882,9 +1888,34 @@ QString Service::nameOfMember(const QString &uuid, const QString &device) const
 // what the writer has to know of a meeting
 void Service::tellMeeting(const QString &uuid, const QList<Conflict> &conflicts, const QList<ReconcilePlan::Note> &notes)
 {
-    Q_UNUSED(uuid);
-    Q_UNUSED(conflicts);
-    Q_UNUSED(notes);
+    Proj *p = m_projects.value(uuid);
+    if (!p)
+        return;
+    if (!conflicts.isEmpty())
+        emit projectChanged(uuid);
+    const auto more = [&](const char *name, ReconcilePlan::Note::What what) {
+        QJsonArray l = p->met.value(QLatin1String(name)).toArray();
+        for (const ReconcilePlan::Note &n : notes)
+            if (n.what == what && !l.contains(n.title))
+                l.append(n.title);
+        if (!l.isEmpty())
+            p->met.insert(QLatin1String(name), l);
+    };
+    more("kept", ReconcilePlan::Note::Kept);
+    more("place", ReconcilePlan::Note::PlaceOfHost);
+    more("trash", ReconcilePlan::Note::InTrash);
+    tellMet(uuid);
+}
+
+// (a device without a window keeps it until one opens the project)
+void Service::tellMet(const QString &uuid)
+{
+    Proj *p = m_projects.value(uuid);
+    if (!p || p->met.isEmpty() || std::none_of(m_windows.cbegin(), m_windows.cend(), [&](const Window *w) { return w->uuids.contains(uuid); }))
+        return;
+    QJsonObject m = local::msg(local::MET, std::exchange(p->met, QJsonObject()));
+    m.insert(QStringLiteral("uuid"), uuid);
+    tellWindows(uuid, m);
 }
 
 // every second: a device that has not reached the host for some seconds goes on by itself
@@ -2347,16 +2378,24 @@ void Service::wireClient(Proj *p)
     connect(c, &ClientSession::replicaReplaced, this, [this, uuid] {
         // (0.100.0, S-F07) the copy of an encrypted project got its marker with the files: from now on its folder is in the vault, and the
         // Live Sync files written before the marker came (the record of who hosts, the list of members) are written again, encrypted
+        bool sealed = false;
         if (Proj *q = m_projects.value(uuid); q && (!q->scope || !q->scope->encrypted())) {
             q->scope = std::make_unique<vault::Scope>(q->entry.folder);
             if (q->scope->encrypted()) {
+                sealed = true;
                 ServiceScope scope; // (the service's own writes into the folder pass the gate of a window that has it open)
                 sealLiveSyncFiles(q->entry.folder);
             }
         }
         const Proj *now = m_projects.value(uuid);
-        tellChange(uuid, local::msg(local::REPLACED, {{"uuid", uuid}}), now && now->client ? now->client->replacedFrom() : QHash<QString, qint64>(),
-                   now && now->client ? now->client->replacedKeys() : ClientSession::Newer());
+        const ClientSession *session = now ? now->client.get() : nullptr;
+        // (0.111.0) the open windows take in what became another, like a change of another device. Before, each of them closed the project
+        // and opened it again, now also whenever the connection to the host goes or comes back: in the middle of a sentence.
+        const ClientSession::Replaced what = session && !sealed ? session->replacedWhat() : ClientSession::Replaced();
+        tellChange(uuid, what.known ? local::msg(local::EVENT, {{"uuid", uuid}, {"seq", double(session->seq())}, {"opId", QString()}, {"actor", QString()}, {"own", false},
+                                                                {"ops", what.ops}, {"paths", QJsonArray::fromStringList(what.paths)}, {"revs", QJsonObject()}})
+                                    : local::msg(local::REPLACED, {{"uuid", uuid}}),
+                   session ? session->replacedFrom() : QHash<QString, qint64>(), session ? session->replacedKeys() : ClientSession::Newer());
         scheduleState(uuid);
     });
     connect(c, &ClientSession::committed, this, [this, uuid](const QString &opId, qint64 seq) {
@@ -2404,6 +2443,13 @@ void Service::wireClient(Proj *p)
     });
     connect(c, &ClientSession::cameBack, this, [this, uuid](const ClientSession::Became &became) { tellBecame(uuid, became); });
     connect(c, &ClientSession::meetingTold, this, [this, uuid](const QList<Conflict> &conflicts, const QList<ReconcilePlan::Note> &notes) { tellMeeting(uuid, conflicts, notes); });
+    connect(c, &ClientSession::answerRefused, this, [this, uuid](const QString &question, const QString &code, const QString &holder) {
+        const QString text = !code.startsWith(QLatin1String("LOCK_")) ? tr("The project was changed on another device in the meantime. Look at both versions and answer again.")
+            : holder.isEmpty() ? tr("Another device is writing there now. Answer again when it is done.")
+                               : tr("%1 is writing there now. Answer again when it is done.").arg(holder);
+        tellWindows(uuid, local::msg(local::ANSWER_LOST, {{"uuid", uuid}, {"question", question}, {"text", text}}));
+        scheduleState(uuid);
+    });
     connect(c, &ClientSession::draftKept, this, [this, uuid](const QString &opId, const QString &reason) {
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "draft"}, {"reason", reason}}));
         scheduleState(uuid);
@@ -4593,6 +4639,10 @@ void Service::tellChange(const QString &uuid, const QJsonObject &m, const QHash<
             }
             if (!old.isEmpty())
                 w->unseen[uuid] << Window::Told{w->told, old, keys};
+            // (0.111.0) more than one message can hold: the window opens the project again. Before, it was never told of that change.
+            if (o.value(QStringLiteral("ops")).toArray().size() + o.value(QStringLiteral("paths")).toArray().size() > 1000
+                && QJsonDocument(o).toJson(QJsonDocument::Compact).size() > net::limits::kMaxJson)
+                o = local::msg(local::REPLACED, {{"uuid", uuid}, {"n", o.value(QStringLiteral("n"))}});
             sendWindow(w, o);
         }
 }
@@ -4780,7 +4830,6 @@ QJsonObject Service::stateJson(const QString &uuid) const
     o.insert(QStringLiteral("pending"), c ? int(c->outbox().pending().size()) : 0);
     o.insert(QStringLiteral("drafts"), draftsOf(p->auth.get(), c));
     o.insert(QStringLiteral("role"), c ? c->role() : QString());
-    o.insert(QStringLiteral("fonts"), c && c->state() == ClientSession::State::Ready && c->hostHas(QStringLiteral("fonts"))); // (0.111.0) the host takes fonts
     return o;
 }
 
@@ -4827,10 +4876,11 @@ void Service::windowJob(Window *w, const QJsonObject &m)
         ServiceScope scope;
         const QString keep = m.value(QStringLiteral("keep")).toString();
         const AnswerTexts texts{m.value(QStringLiteral("kept")).toString().left(300), m.value(QStringLiteral("copy")).toString().left(300)};
+        bool later = false;
         ok = answerQuestion(uuid, m.value(QStringLiteral("question")).toString(),
-                            keep == QLatin1String("other") ? Keep::Other : keep == QLatin1String("both") ? Keep::Both : Keep::Standing, texts, &text);
+                            keep == QLatin1String("other") ? Keep::Other : keep == QLatin1String("both") ? Keep::Both : Keep::Standing, texts, &text, &later);
         if (!ok)
-            code = QStringLiteral("FAILED");
+            code = later ? QStringLiteral("LATER") : QStringLiteral("FAILED");
     } else if (p->jobs) {
         ServiceScope scope;
         QJsonObject body = m;
@@ -5002,6 +5052,7 @@ void Service::windowAttach(Window *w, const QJsonObject &m)
     body.insert(QStringLiteral("ok"), true);
     sendWindow(w, body);
     sendWindow(w, netMessage(e.uuid)); // (1.0, card N4) the status icons from the start, not only at the next change
+    tellMet(e.uuid);
 }
 
 void Service::windowSubmit(Window *w, const QJsonObject &m)

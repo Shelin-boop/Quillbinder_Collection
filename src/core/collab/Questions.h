@@ -34,6 +34,13 @@ bool findQuestion(const QString &projectFolder, const QString &id, Conflict *out
 bool readOther(const QString &projectFolder, const Conflict &q, QByteArray *out);
 // whether "both" is a possible answer
 bool canKeepBoth(const Conflict &q);
+// What is in dispute, in words, for a question that is not about a text or notes. A field or a part of a section each (name as in
+// Conflict::names; the value as the project file holds it: the id of a label, for example); of a mind map or a file its words, a line for
+// each, with an empty name.
+struct Point {
+    QString name, standing, other;
+};
+QList<Point> pointsOf(const QString &projectFolder, const Conflict &q);
 
 struct AnswerTexts {     // (in the language of the writer who answers)
     QString kept;        // the title of the snapshot, or of the entry in the Trash, with the version that was not chosen

@@ -93,7 +93,6 @@ bool ClientSession::open(QString *error)
         m_epoch = qint64(o.value(QStringLiteral("epoch")).toDouble());
         m_seq = qint64(o.value(QStringLiteral("seq")).toDouble());
         m_ready = o.value(QStringLiteral("ready")).toBool();
-        m_hasFonts = o.value(QStringLiteral("fonts")).toBool();
         m_wasHosts = o.value(QStringLiteral("wasHosts")).toBool();
         m_olderHead = qint64(o.value(QStringLiteral("older")).toDouble(-1));
         m_setBacks = o.value(QStringLiteral("setBacks")).toArray();
@@ -140,7 +139,6 @@ bool ClientSession::saveReplicaState(bool ready, QString *error)
                             {QStringLiteral("epoch"), double(m_epoch)},
                             {QStringLiteral("seq"), double(m_seq)},
                             {QStringLiteral("ready"), ready},
-                            {QStringLiteral("fonts"), m_hasFonts},
                             {QStringLiteral("revs"), r}});
     if (m_revsEpoch != 0 && m_revsEpoch != m_epoch) // (0.110.1: the revisions are still those that the host before counted)
         o.insert(QStringLiteral("revsEpoch"), double(m_revsEpoch));
@@ -195,7 +193,7 @@ void ClientSession::attach(net::Link *link)
                       {QStringLiteral("protoMax"), kProtocol},
                       {QStringLiteral("name"), m_cfg.deviceName},
                       {QStringLiteral("session"), m_cfg.session},
-                      {QStringLiteral("caps"), QJsonArray{QStringLiteral("live"), QStringLiteral("fonts")}}}))); // (0.105.0, item 250; 0.111.0)
+                      {QStringLiteral("caps"), QJsonArray{QStringLiteral("live")}}}))); // (0.105.0, item 250)
 }
 
 void ClientSession::leaveLine()
@@ -430,12 +428,6 @@ void ClientSession::onJoined(const QJsonObject &m)
     }
     if (moreSetBacks)
         saveReplicaState(m_ready); // (should it fail, the next change that is taken in writes it)
-    // 0.111.0: this copy was kept by a program of before the fonts of a project, which was not told of them: they are fetched once
-    if (!m_hasFonts && !m_cfg.loopback && m.value(QStringLiteral("fonts")).toBool()) {
-        startFullSync();
-        return;
-    }
-    m_hasFonts = true; // (from now on every font comes as an event)
     if (m_head > m_seq) {
         if (!m_events.contains(m_seq + 1) && !m_resyncAsked) {
             m_resyncAsked = true;
@@ -715,7 +707,6 @@ bool ClientSession::becomeCopy(Became *out, QString *error)
     m_revs = there.revs;
     m_epoch = m_revsEpoch = there.epoch;
     m_head = qMax(m_head, m_seq);
-    m_hasFonts = true;
     return saveReplicaState(true, error);
 }
 
@@ -903,6 +894,8 @@ void ClientSession::placeFullSync()
             ops.append(toJson(op));
     known = known && err.isEmpty();
     m_replacedKeys = Newer::changedBy(known ? ops : QJsonArray{QJsonValue()}, m_plan.fetch + m_plan.remove, m_replacedFrom.keys(), m_cfg.folder);
+    // (a copy that is made for the first time has nothing that a window could go on from)
+    m_replaced = Replaced{known && (m_ready || m_cfg.loopback), ops, m_plan.fetch + m_plan.remove};
     m_seq = m_target.seq;
     m_revs = m_target.revs;
     m_revsEpoch = m_target.epoch;
@@ -916,7 +909,6 @@ void ClientSession::placeFullSync()
     }
     m_head = qMax(m_head, m_seq);
     m_full = false;
-    m_hasFonts = true;
     m_manifestHere = false;
     m_fullTries = 0;
     m_resyncAsked = false;
@@ -926,6 +918,7 @@ void ClientSession::placeFullSync()
     }
     settleConfirmed();
     emit replicaReplaced();
+    m_replaced = Replaced();
     takeGrants();
     processEvents();
     checkSyncDone();
@@ -1461,15 +1454,6 @@ void ClientSession::sendRequest(const OutboxEntry &e)
                 it.value() = double(kNoSuchRevision);
         if (!bases.isEmpty())
             u.insert(QStringLiteral("bases"), bases);
-        if (!hostHas(QStringLiteral("trees"))) { // (a host of 0.110.0 refuses the whole request for the removal of an item's folder)
-            QJsonArray files = u.value(QStringLiteral("files")).toArray();
-            for (qsizetype i = files.size() - 1; i >= 0; --i)
-                if (files.at(i).toObject().value(QStringLiteral("kind")).toString() == QLatin1String("removeTree"))
-                    files.removeAt(i);
-            u.insert(QStringLiteral("files"), files);
-            if (files.isEmpty() && u.value(QStringLiteral("ops")).toArray().isEmpty())
-                continue;
-        }
         units.append(u);
     }
     QJsonObject body = object({{QStringLiteral("opId"), e.opId},

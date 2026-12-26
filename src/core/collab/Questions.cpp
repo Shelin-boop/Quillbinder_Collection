@@ -208,6 +208,52 @@ bool canKeepBoth(const Conflict &q)
     return k == PathKind::Object || k == PathKind::MediaFile;
 }
 
+QList<Point> pointsOf(const QString &folder, const Conflict &q)
+{
+    QList<Point> out;
+    if (q.kind == Conflict::Text || q.kind == Conflict::Notes)
+        return out;
+    if (q.kind == Conflict::MindMap || q.kind == Conflict::File) {
+        QByteArray standing, other;
+        vault::readFile(folder + QLatin1Char('/') + q.path, &standing);
+        readOther(folder, q, &other);
+        const auto words = [&](const QByteArray &bytes) {
+            QStringList l;
+            QDomDocument d;
+            if (q.kind == Conflict::File)
+                return classify(q.path).kind == PathKind::MediaFile ? QString() : wordsOfFile(bytes);
+            if (d.setContent(bytes))
+                wordsOfElement(d.documentElement(), &l);
+            return l.join(QLatin1Char('\n'));
+        };
+        out << Point{QString(), words(standing), words(other)};
+        return out;
+    }
+    QByteArray index;
+    if (const QString file = indexFileIn(folder); !file.isEmpty())
+        vault::readFile(file, &index);
+    const IndexParts parts(index);
+    QDomDocument a, b;
+    a.setContent(q.kind == Conflict::Fields ? parts.item(q.doc) : parts.section(q.key.mid(2)));
+    b.setContent(q.element);
+    // the value under a name of mergeParts(): inner elements, and at the end one of them or an attribute
+    const auto value = [](QDomElement e, const QString &name) {
+        const QStringList steps = name.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+        for (qsizetype i = 0; i < steps.size(); ++i) {
+            const QDomElement inner = innerWith(e, steps.at(i));
+            if (inner.isNull())
+                return i == steps.size() - 1 ? e.attribute(steps.at(i)) : QString();
+            e = inner;
+        }
+        QStringList l;
+        wordsOfElement(e, &l);
+        return l.join(QLatin1Char('\n'));
+    };
+    for (const QString &name : q.names)
+        out << Point{name, value(a.documentElement(), name), value(b.documentElement(), name)};
+    return out;
+}
+
 Answer answerFor(const QString &folder, const Conflict &q, Keep keep, const AnswerTexts &texts, const QDateTime &now, const std::function<QString()> &newIdFrom)
 {
     Answer out;
