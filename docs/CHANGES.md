@@ -8,6 +8,12 @@ Manual in the program) describes every function.
 - **The Status toolbar shows the right status at once, also when it stands upright.** At the side of a pane it kept the status of
   the document chosen before until the mouse moved over it (reported by the writer on 2026-12-25, issue #102). A status set
   elsewhere or renamed in the Project Settings shows at once too, and a longer name is no longer cut off.
+- **All AI Models really lists all of them** (issue #104). The window behind **File > Options > General > AI Models > All Models...**
+  and the line above it left out the models of the **Translation Helper** (Hy-MT3 7B, Hy-MT3 7B small, Qwen3 4B, Qwen3 1.7B). They
+  are listed now with what they do, their size on disk, the memory they need, whether they fit this computer and whether they are
+  downloaded, and they can be downloaded and removed there. The page of the Translation Helper stays as it is: which model
+  translates and which one proofreads is chosen there. A helper that is switched off is not listed.
+- **Translation Helper 2.2** comes with the program. If an older one is installed, the window says so and where to update it.
 
 ## 0.110.0 beta
 

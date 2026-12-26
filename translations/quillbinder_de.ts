@@ -6815,6 +6815,10 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Die Dateien entfernter Modelle wurden entfernt.</translation>
     </message>
     <message>
+        <source>The models of %1 are missing here: its version %2 is too old for this window. Update the add-on under Help &gt; Add-ons and Updates. Until then its models are under File &gt; Options &gt; %1.</source>
+        <translation>Die Modelle von %1 fehlen hier: Die Version %2 ist zu alt für dieses Fenster. Aktualisieren Sie die Erweiterung unter Hilfe &gt; Erweiterungen und Updates. Bis dahin stehen die Modelle unter Datei &gt; Einstellungen &gt; %1.</translation>
+    </message>
+    <message>
         <source>The catalog has no models for this function yet.</source>
         <translation>Der Katalog enthält für diese Funktion noch keine Modelle.</translation>
     </message>

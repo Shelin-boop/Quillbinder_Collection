@@ -2,6 +2,16 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0111i (0.111.0: the models of add-ons in "All AI Models")
+
+- `qb_v0111i_tests` (xvfb; about 5 s): the window and the line above **All Models...** with the Translation Helper's own sources as the tool. Parts, each
+  a process of its own: `real`, `german` (the four models of the real catalog and not the dictionary, their figures, the state, Remove, the
+  helper's page following, cut texts, both languages), `work` (a small list from a server on this computer: Download, progress, Cancel, going
+  on, the license question, a download begun on the helper's page, a wrong file), `old`, `old-german` (a helper without the interface),
+  `off` (none, and one switched off).
+- `QB_V0111I_OLD_HELPER=<libqb-translation-proofreading.so of 2.1>` runs the part `old` with that plug-in instead of the stand-in.
+- Without the fix (the window and the count with the program's catalog only): 29 failures.
+
 ## v1100z (0.110.0: the zoom of the inspector)
 
 - `qb_v1100z_tests` (xvfb; about 15 s): the real main window with the Translation Helper's panel in its inspector (the add-on's sources, a stand-in

@@ -5,7 +5,7 @@
 #include "ui/ReadAloudPage.h"
 #include "ui/AboutDialog.h"
 #include "ui/AiModelWindow.h"
-#include "core/AiCatalog.h"
+#include "ui/ToolAiModels.h"
 #include "ui/EncryptionPage.h"
 #include "ui/LiveSyncPage.h"
 #include "ui/ProfileDialogs.h"
@@ -1044,16 +1044,11 @@ QWidget *OptionsDialog::generalSection()
         modelsLabel->setObjectName(QStringLiteral("optAiModelsSummary"));
         modelsLabel->setWordWrap(true);
         auto summary = [modelsLabel] {
-            int have = 0, all = 0;
-            for (const ai::CatalogModel &m : ai::Catalog::builtIn().models) {
-                if (m.is(QStringLiteral("voicepack")) || m.is(QStringLiteral("stylepack")))
-                    continue;
-                ++all;
-                have += ai::isInstalled(m) ? 1 : 0;
-            }
-            modelsLabel->setText(tr("%1 of %2 models are downloaded.").arg(have).arg(all));
+            const AiModelWindow::Counts c = AiModelWindow::counts();   // (0.111.0, issue #104: with the models of the add-ons)
+            modelsLabel->setText(tr("%1 of %2 models are downloaded.").arg(c.downloaded).arg(c.all));
         };
         summary();
+        connect(&ToolAiModels::instance(), &ToolAiModels::changed, modelsLabel, summary);   // (on the add-on's own page, too)
         auto *allModels = new QPushButton(tr("All Models..."), ai);
         allModels->setObjectName(QStringLiteral("optAiAllModels"));
         allModels->setToolTip(tr("Opens the window with the models of all functions: size on disk, memory, whether they fit "

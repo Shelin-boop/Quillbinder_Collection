@@ -139,7 +139,7 @@ OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
                                "good, needs less memory and is slower: the standard model on a computer with 8 GB. A text to proofread "
                                "goes to the Qwen3 model you have downloaded. Qwen3 1.7B and Qwen3 4B translate and proofread, and get "
                                "the meaning wrong more often. One model is loaded at a time."),
-                            {QStringLiteral("hy-mt3-7b"), QStringLiteral("hy-mt3-7b-small"), QStringLiteral("qwen3-4b"), QStringLiteral("qwen3-1.7b")}, true));
+                            TranslateTool::modelOrder(), true));
     // 2.1: Hy-MT3 runs in the program's AI engine, a package of its own: its line with the buttons that install it, shown while
     // Hy-MT3 is chosen and the engine is missing or older than the one that has llama.cpp (refresh)
     if (m_tool->hostHasRegistry() && m_tool->store()->model(QStringLiteral("hy-mt3-7b"))) {
@@ -294,6 +294,10 @@ OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
         m_unload->setValue(m_tool->unloadMinutes());
 
     connect(m_tool->store(), &ModelStore::progress, this, [this](const QString &id, qint64 done, qint64 total) {
+        if (m_progressOf != id) {   // (2.2: begun in the program's window "All AI Models": the buttons follow)
+            m_progressOf = id;
+            refresh();
+        }
         for (const Row &r : m_rows.values(id)) {
             r.bar->setVisible(true);
             r.bar->setRange(0, 1000);
@@ -301,7 +305,9 @@ OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
             r.state->setText(tr("Downloading: %1 of %2 MB").arg(done / 1000000).arg(total / 1000000));
         }
     });
+    connect(m_tool->store(), &ModelStore::changed, this, &OptionsPage::refresh);   // (2.2: removed in that window)
     connect(m_tool->store(), &ModelStore::finished, this, [this](const QString &id, bool ok, const QString &message) {
+        m_progressOf.clear();
         refresh();
         if (!ok)
             for (const Row &r : m_rows.values(id))
@@ -502,17 +508,18 @@ void OptionsPage::refreshServer()
     m_serverText->setText(there ? m_tool->serverTitle() : tr("No server is set up."));
 }
 
-void OptionsPage::startDownload(const QString &id)
+bool OptionsPage::acceptLicense(TranslateTool *tool, const QString &id, QWidget *parent)
 {
-    const CatalogModel *m = m_tool->store()->model(id);
+    const CatalogModel *m = tool->store()->model(id);
     if (!m)
-        return;
+        return false;
     const QString key = QStringLiteral("accepted/") + id;
-    if ((m->nonCommercial || m->askLicense) && !m_tool->setting(key, false).toBool()) {
-        QMessageBox box(QMessageBox::Question, m_tool->name(),
+    if ((m->nonCommercial || m->askLicense) && !tool->setting(key, false).toBool()) {
+        QMessageBox box(QMessageBox::Question, tool->name(),
                         m->nonCommercial ? tr("%1 may be used for non-commercial purposes only (license %2).").arg(m->title, m->license)
                                          : tr("%1 comes under the license %2.").arg(m->title, m->license),
-                        QMessageBox::Cancel, m_w);
+                        QMessageBox::Cancel, parent);
+        box.setObjectName(QStringLiteral("tpLicenseAsk"));
         box.setInformativeText(tr("%1\n\nBy downloading it you accept its license: %2").arg(m->credit, m->licenseUrl));
         QPushButton *accept = box.addButton(tr("Accept and Download"), QMessageBox::AcceptRole);
         box.setDefaultButton(QMessageBox::Cancel);
@@ -524,10 +531,17 @@ void OptionsPage::startDownload(const QString &id)
         if (ask) {
             box.exec();
             if (box.clickedButton() != accept)
-                return;
+                return false;
         }
-        m_tool->setSetting(key, true);
+        tool->setSetting(key, true);
     }
+    return true;
+}
+
+void OptionsPage::startDownload(const QString &id)
+{
+    if (!acceptLicense(m_tool, id, m_w))
+        return;
     m_tool->store()->download(id);
     refresh();
     // a group without a choice yet takes it (a chat model is in both)
