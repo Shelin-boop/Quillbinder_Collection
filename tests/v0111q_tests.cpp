@@ -43,6 +43,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLabel>
+#include <QLayout>
 #include <QMenu>
 #include <QPushButton>
 #include <QRegularExpression>
@@ -265,6 +266,30 @@ static void testAlone(const QString &tmp)
               && tree->questionTip(w.project()->draft()->id).isEmpty() && tree->markTip(one) == tree->questionTip(one),
           QStringLiteral("the binder marks the three documents"), tree->questionTip(one) + '|' + tree->questionTip(two) + '|' + tree->questionTip(three));
     shot(&w, QStringLiteral("question-bar"));
+    // in a narrow window (a tablet held upright) the buttons are below the text, whole and one beside the other
+    if (auto *f = bars->findChild<QFrame *>(QStringLiteral("barQuestion"))) {
+        QLayout *l = f->layout();
+        const QRect before = l->geometry();
+        auto *text = f->findChild<QLabel *>(QStringLiteral("barQuestionText"));
+        QStringList bad;
+        for (const int width : {300, 420, 600, 900}) {
+            const QRect in(0, 0, width, l->heightForWidth(width));
+            l->setGeometry(in);
+            if (!in.contains(text->geometry()) || text->width() < 200 || text->height() < text->heightForWidth(text->width()))
+                bad << QStringLiteral("%1: the text has %2 x %3").arg(width).arg(text->width()).arg(text->height());
+            const QList<QPushButton *> all = f->findChildren<QPushButton *>();
+            for (const QPushButton *b : all) {
+                if (!in.contains(b->geometry()) || b->width() < b->sizeHint().width() || b->geometry().intersects(text->geometry()))
+                    bad << QStringLiteral("%1: %2 at %3,%4").arg(width).arg(b->text()).arg(b->x()).arg(b->y());
+                for (const QPushButton *c : all)
+                    if (c != b && c->geometry().intersects(b->geometry()))
+                        bad << QStringLiteral("%1: %2 over %3").arg(width).arg(b->text(), c->text());
+            }
+        }
+        check(bad.isEmpty() && f->minimumSizeHint().width() <= 300, QStringLiteral("a narrow bar: the buttons below the text, nothing cut off"),
+              bad.join(QLatin1Char('|')) + QStringLiteral(" / least width %1").arg(f->minimumSizeHint().width()));
+        l->setGeometry(before);
+    }
 
     // another document: the general bar, which can be put off
     BinderItem *other = w.project()->model()->createItem(w.project()->draft(), -1, ItemType::Text, QStringLiteral("Something else"));
