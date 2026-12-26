@@ -553,6 +553,11 @@ void ClientSession::asideResult(const QJsonObject &m)
             startFullSync();
         return;
     }
+    // (this copy is not up to date yet, and cannot be as long as its own drive is full: that is no fault of the changes)
+    if (code == QLatin1String("VERSION_CHANGED") && m_seq < m_head) {
+        m_retryAt = now + 2000;
+        return;
+    }
     // (something came before it, or is on its way: worked out anew)
     if (++m_asideTries < 40
         && (code == QLatin1String("VERSION_CHANGED") || code == QLatin1String("BLOB_MISSING"))) {

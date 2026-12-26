@@ -1,7 +1,7 @@
 kind: fixed
-areas: ui
-files: src/ui/FontBox.cpp
-suites: v0111f, v018
+areas: ui, behavior
+files: src/ui/FontBox.cpp, src/core/collab/HostBackup.cpp
+suites: v0111f, v018, ls8
 state: finished
 
-The Font list does nothing any more when Qt empties its fonts at the very end of the program. It crashed there when a window was still open.
+The program could crash at its very end when a window was still open, because Qt empties its font list then and tells the font boxes. A window closed while a backup was running no longer stays open until the next key or click (seen without GLib only).

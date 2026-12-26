@@ -11656,6 +11656,14 @@ Tastenkürzel, die Sie selbst festgelegt haben, bleiben unverändert.</translati
         <translation>die Sperre wurde abgelehnt</translation>
     </message>
     <message>
+        <source>the host cannot save at the moment (its drive is full or reported an error)</source>
+        <translation>der Host kann gerade nicht speichern (sein Laufwerk ist voll oder meldet einen Fehler)</translation>
+    </message>
+    <message>
+        <source>the host is busy; try again in a moment</source>
+        <translation>der Host ist beschäftigt; versuchen Sie es gleich noch einmal</translation>
+    </message>
+    <message>
         <source>A change from another device could not be taken in; close and open the project again. (%1)</source>
         <translation>Eine Änderung von einem anderen Gerät konnte nicht übernommen werden; schließen Sie das Projekt und öffnen Sie es erneut. (%1)</translation>
     </message>

@@ -148,6 +148,8 @@ public:
     virtual qint64 seq() const = 0;         // the commits this device holds (host: its head; client: its replica's)
     virtual QString stateHash() const = 0;  // the state hash of those files
     virtual bool replicaReady() const = 0;  // the copy is complete and may be hosted from
+    // (0.111.0) this device works by itself and began with exactly the state of commit `seq` of that epoch: what it has beyond is its own
+    virtual bool wentOnFrom(qint64 seq, qint64 epoch) const { Q_UNUSED(seq); Q_UNUSED(epoch); return false; }
     // (0.111.0) what this device has is brought together with any host's state, whichever is further: the versions say what is newer
     virtual bool reconciles() const { return false; }
     virtual bool canHost(QString *why) const { Q_UNUSED(why); return true; } // writable folder, free space ...

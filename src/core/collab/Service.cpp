@@ -340,6 +340,7 @@ bool Service::start(QString *error)
     connect(m_peers.get(), &net::PeerStore::changed, this, &Service::devicesChanged);
     connect(m_peers.get(), &net::PeerStore::changed, this, &Service::refreshAnnouncedId); // (a device that is removed stops being announced to)
     m_registry = std::make_unique<Registry>(m_cfg.dir);
+    m_registry->setClock([this] { return m_clock->now(); });
     if (m_cfg.listen) {
         net::TrustPolicy trust = memberTrust();
         m_server = std::make_unique<net::TlsServer>(m_id, trust);
@@ -668,6 +669,7 @@ public:
             return QString();
         return mf.stateHash();
     }
+    bool wentOnFrom(qint64 seq, qint64 epoch) const override { return m_p->alone() && m_p->based && m_p->baseSeq == seq && m_p->auth && m_p->auth->epoch() == epoch; }
     bool replicaReady() const override
     {
         if (m_p->alone())
@@ -830,8 +832,18 @@ void Service::failHost(Proj *p, const QString &why)
 
 void Service::startAgain(const QString &uuid)
 {
-    const Proj *p = m_projects.value(uuid);
-    if (!m_running || !p || p->host || !m_hostFailed.contains(uuid) || (p->client && !p->client->isLoopback()))
+    Proj *p = m_projects.value(uuid);
+    if (!m_running || !p || !m_hostFailed.contains(uuid))
+        return;
+    // The hosting was given to this device, which could not begin with it (its lock file names nobody, its drive was full), and its copy went
+    // on: it has the signature, no other device hosts before it does. (Found by the random test: both devices worked by themselves for good.)
+    if (p->auth && p->auth->isHost() && (p->alone() || (!p->host && p->client && !p->client->isLoopback()))) {
+        ServiceScope scope;
+        activateHost(p, p->auth->epoch(), nullptr, QJsonArray(), true);
+        scheduleState(uuid);
+        return;
+    }
+    if (p->host || (p->client && !p->client->isLoopback()))
         return;
     const RegistryEntry e = p->entry;
     stopProject(uuid, false);
@@ -1290,6 +1302,9 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
         p->client->followEpoch(p->host->epoch());
         noteCount(p);
         refreshHostInfo(p);
+        p->problem.clear();
+        if (m_hostFailed.remove(entry.uuid))
+            emit notice(tr("\"%1\" is shared again.").arg(entry.title));
         emit projectsChanged();
         return true;
     }
@@ -1523,6 +1538,7 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
     cc.loopback = true;
     cc.host = p->host.get();
     cc.nameOf = [this, uuid = entry.uuid](const QString &device) { return nameOfMember(uuid, device); };
+    cc.notRead = [this, uuid = entry.uuid](const QString &opId) { return notReadHere(uuid, opId); };
     p->client = std::make_unique<ClientSession>(cc);
     if (!p->client->open(&why)) {
         p->client.reset();
@@ -1656,6 +1672,10 @@ bool Service::goAlone(Proj *p, bool inDoubt)
     if (!m_running || p->host || !mayGoAlone(*p) || p->auth->handoverRunning())
         return false;
     const QString uuid = p->entry.uuid;
+    if (p->auth->isHost()) { // (it is the host by the signed list, and could not begin yet: startAgain)
+        p->aloneRetryAt = m_clock->now() + kHostRetryMs;
+        return activateHost(p, p->auth->epoch(), nullptr, QJsonArray(), true);
+    }
     p->baseSeq = c->seq();
     p->based = c->epoch() == p->auth->epoch();
     p->locksBefore = c->heldLocks() + c->othersLocks().keys();
@@ -1817,6 +1837,14 @@ bool Service::answerQuestion(const QString &uuid, const QString &id, Keep keep, 
     if (opId.isEmpty())
         return fail(tr("The answer could not be saved: %1.").arg(err));
     p->client->noteOfService(opId);
+    // The windows read the answer when it is in the copy, and that can take a while (the host sleeps). What is typed into the same document
+    // until then stands on the text from before the answer: it is a second version of it, and never written over the answer. (Found by the
+    // random test: the version the writer had just chosen was gone.)
+    const auto unsent = p->client->unsentContents();
+    if (const auto it = unsent.constFind(opId); it != unsent.constEnd())
+        for (Window *w : std::as_const(m_windows))
+            if (w->uuids.contains(uuid))
+                w->unread[uuid].insert(opId, *it);
     scheduleState(uuid);
     return true;
 }
@@ -1929,6 +1957,14 @@ void Service::tellBecame(const QString &uuid, const ClientSession::Became &becam
                became.before, ClientSession::Newer::changedBy(ops, became.paths, became.before.keys(), p->entry.folder));
 }
 
+bool Service::notReadHere(const QString &uuid, const QString &opId) const
+{
+    return std::any_of(m_windows.cbegin(), m_windows.cend(), [&](const Window *w) {
+        const auto waiting = w->unread.constFind(uuid);
+        return waiting != w->unread.constEnd() && waiting->contains(opId);
+    });
+}
+
 QString Service::nameOfMember(const QString &uuid, const QString &device) const
 {
     if (device == m_id->deviceId())
@@ -1987,7 +2023,10 @@ void Service::lookWhoIsAlone()
         if (!p || p->host || !p->client || p->client->isLoopback())
             continue;
         const ClientSession::State st = p->client->state();
-        if (st != ClientSession::State::Offline && st != ClientSession::State::Idle && st != ClientSession::State::Connecting) {
+        // (a device that is reached and does not host the project is as good as none: both can take the other for the host, when one of them
+        // was killed while the hosting went over to it. Found by the random test: nobody hosted, and nobody could write any more.)
+        const bool hostsNot = st == ClientSession::State::Failed && p->client->failure().startsWith(QLatin1String("UNKNOWN_PROJECT"));
+        if (st != ClientSession::State::Offline && st != ClientSession::State::Idle && st != ClientSession::State::Connecting && !hostsNot) {
             p->awaySince = -1;
         } else if (p->awaySince < 0) {
             p->awaySince = p->client->silentSince() >= 0 ? p->client->silentSince() : now; // (0.111.0: a host that fell silent is away since it was heard last)
@@ -2270,6 +2309,7 @@ void Service::startClientPart(Proj *p)
     cc.deviceName = m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName;
     cc.clock = m_scopedClock.get();
     cc.usedSite = usedSite(entry.uuid);
+    cc.notRead = [this, uuid = entry.uuid](const QString &opId) { return notReadHere(uuid, opId); };
     p->client = std::make_unique<ClientSession>(cc);
     QString why;
     if (!p->client->open(&why)) {
@@ -2533,6 +2573,15 @@ void Service::wireClient(Proj *p)
                 q->storageProblem = tr("The host could not save changes (its drive reported an error). Yours are kept on this device and sent when the host can save again.");
             else if (code == QLatin1String("HOST_BUSY") && q->storageTries >= 3)
                 q->storageProblem = tr("The host has been busy for a while and has not taken your changes. They are kept on this device and sent when it can.");
+            // (0.111.0, found by the random test) a host whose drive is full is no use for longer: this device goes on by itself, as when the
+            // host is not there. What was written is in its own copy then, also after its program was started again, and the two are
+            // brought together when the host has space.
+            if (q->client && q->client->hostFull() >= 3 && m_cfg.aloneMs >= 0)
+                QMetaObject::invokeMethod(this, [this, uuid] {
+                    Proj *w = m_projects.value(uuid);
+                    if (w && !w->host && w->client && !w->client->isLoopback() && w->client->hostFull() >= 3 && m_clock->now() >= w->aloneRetryAt)
+                        goAlone(w, false);
+                }, Qt::QueuedConnection);
         }
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "problem"}, {"code", code}}));
         scheduleState(uuid);
@@ -2570,8 +2619,7 @@ void Service::wireClient(Proj *p)
                                                          {"waitMs", double(waitMs)}, {"mayForce", mayForce}, {"holder", holder}}));
         emit locksChanged(uuid);
     });
-    const QStringList asking = std::exchange(p->locksAsking, QStringList()); // (the window still waits for the answers)
-    for (const QString &r : asking) // (each by itself: ClientSession::askWaitingLocks)
+    for (const QString &r : std::exchange(p->locksAsking, QStringList())) // (the window still waits for the answer)
         c->lock({r});
 }
 
@@ -4704,13 +4752,32 @@ void Service::attachWindow(Link *link)
     connect(link, &Link::closed, this, [this, w](const QString &) { onWindowClosed(w); });
 }
 
+// (0.111.0) The last window of a project is closed: this device writes in none of its documents any more. A lock that was still being
+// asked for came later otherwise, and the document read "is being edited on ..." until the program ended.
+void Service::windowLeft(const QString &uuid)
+{
+    if (std::any_of(m_windows.cbegin(), m_windows.cend(), [&](const Window *w) { return w->uuids.contains(uuid); }))
+        return;
+    if (Proj *p = m_projects.value(uuid))
+        p->locksAsking.clear();
+    ClientSession *c = clientSession(uuid);
+    if (!c)
+        return;
+    QStringList docs = c->heldLocks() + c->waitingLocks();
+    docs.removeIf([](const QString &r) { return !r.startsWith(QLatin1String("doc:")); });
+    if (!docs.isEmpty())
+        c->unlock(docs);
+}
+
 void Service::onWindowClosed(Window *w)
 {
     if (!m_windows.contains(w))
         return;
     m_windows.removeOne(w);
-    const QSet<QString> refused = w->refused;
+    const QSet<QString> refused = w->refused, uuids = w->uuids;
     delete w;
+    for (const QString &uuid : uuids)
+        windowLeft(uuid);
     for (const QString &uuid : refused)
         scheduleState(uuid);
     checkIdle();
@@ -5058,11 +5125,13 @@ void Service::onWindowMessage(Window *w, const QJsonObject &m)
     } else if (t == QLatin1String(local::PING)) {
         sendWindow(w, local::msg(local::PONG, {{"re", m.value(QStringLiteral("id"))}}));
     } else if (t == QLatin1String(local::DETACH)) {
-        w->uuids.remove(uuid);
+        const bool had = w->uuids.remove(uuid);
         w->unseen.remove(uuid);
         w->unread.remove(uuid);
         if (w->refused.remove(uuid))
             scheduleState(uuid);
+        if (had)
+            windowLeft(uuid);
     } else if (t == QLatin1String(local::SEEN)) {
         const qint64 seen = qint64(m.value(QStringLiteral("seen")).toDouble());
         w->unseen[uuid].removeIf([&](const Window::Told &x) { return x.n <= seen; });
@@ -5175,7 +5244,11 @@ void Service::windowAttach(Window *w, const QJsonObject &m)
     w->uuids.insert(e.uuid);
     w->unseen.remove(e.uuid); // (the window opens the project after this)
     w->unread.remove(e.uuid);
-    if (const auto waiting = p->client->unsentContents(); !waiting.isEmpty())
+    // (0.111.0) what is in the outbox still but became a commit before the program ended is in the folder that the window reads. Without this
+    // the writer was asked to choose between two texts of their own.
+    auto waiting = p->client->unsentContents();
+    waiting.removeIf([p](const auto &i) { return p->host && p->host->hasCommitted(i.key()); });
+    if (!waiting.isEmpty())
         w->unread.insert(e.uuid, waiting);
     QJsonObject body = stateJson(e.uuid);
     body.insert(QStringLiteral("t"), QLatin1String(local::ATTACHED));

@@ -57,6 +57,9 @@ public:
         HostSession *own = nullptr;
         std::function<QString(const QString &deviceId)> nameOf; // (for the questions)
         std::function<bool()> backupMade;                       // (Meeting::Config)
+        // 0.111.0: a change in the outbox that an open window of this device has not read (the program that made it ended before it was
+        // sent). Without this function every change counts as not read.
+        std::function<bool(const QString &opId)> notRead;
         QPointer<HostSession> host;                             // loopback: the host's session
     };
     explicit ClientSession(const Config &config, QObject *parent = nullptr);
@@ -124,6 +127,8 @@ public:
     void unlock(const QStringList &resources);
     // what was asked for and has no answer yet, once the session is detached: the session that follows this one asks for it
     QStringList waitingLocks() const { return m_waitingLocks; }
+    // 0.111.0: how many times in a row the host said that it cannot save (its drive is full, or reported an error)
+    int hostFull() const { return m_hostFull; }
     bool holds(const QString &resource) const { return m_held.contains(resource); }
     proto::Token token(const QString &resource) const { return m_held.value(resource); }
     // who holds the resource now (""): a device of another session
@@ -335,6 +340,7 @@ private:
     void flushReleases();
     QString sendLockRequest(const QStringList &resources);
     void askWaitingLocks();
+    void hostCannotSave(const QString &code);
 
     Config m_cfg;
     std::unique_ptr<Outbox> m_outbox;
@@ -413,6 +419,7 @@ private:
     QHash<QString, Other> m_others;
     QHash<QString, qint64> m_waitUntil; // resource -> local time when taking over becomes possible
     QStringList m_releasing;
+    int m_hostFull = 0;
     QStringList m_waitingLocks; // asked for while a change of this device to the same document was still on its way
     QSet<QString> m_forceOffered;
     Extension m_extension;

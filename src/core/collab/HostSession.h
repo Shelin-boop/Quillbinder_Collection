@@ -194,6 +194,8 @@ public:
     qint64 revOf(const QString &resource) const { return m_revs.value(resource); }
     QJsonArray setBacks() const { return m_setBacks; } // (0.111.0) see onJoin()
     QHash<QString, qint64> revs() const { return m_revs; }
+    // 0.111.0: the request became a commit: what it writes is in the folder
+    bool hasCommitted(const QString &opId) const { return m_ops.contains(opId); }
     // 0.111.0: the versions of everything in the project (Versions.h). Whoever counts a version for the exchange with a host stores it
     // first (false when it could not be written).
     const VersionStore &versions() const { return m_versions; }

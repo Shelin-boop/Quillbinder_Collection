@@ -5,12 +5,8 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
-## 0.111.0: two repairs that the tablets' suites led to (2026-12-26)
+## 0.111.0: event loops below a backup (2026-12-26)
 
-- **An answer that never came** (`v1101l`, part "way"; cause found in the Linux thread): `ClientSession::detach` cleared `m_grants`, the locks that
-  the host had granted while the copy was still behind its newest change, so no window was told of them; they go into `m_waitingLocks` now.
-  `m_lockReqs` loses what was answered (before, the device asked again for everything it had written in since the last connection, and
-  `SilenceWatch` always counted with 7 s). What is asked again is asked one by one: the host grants all of a request or none and names one.
 - **`HostBackup::pump` and the loops further out** (`ls8` stood still on a tablet, on Linux with `QT_NO_GLIB=1`): `processEvents()` inside the
   backup may run the timer that ends an outer `QEventLoop`. `quit()` sets the loop's mark and interrupts the dispatcher, and the next
   `processEvents()` of the pump takes the interruption back; Qt's Unix dispatcher then sleeps in the outer loop although its mark is set. The
@@ -30,7 +26,34 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - After a time in which this device itself did not look (asleep, busy with a large save) the other end has 5 s to be heard.
 - Checks: `ls4` ("a connection that falls silent"), `v0111q` ("the network between them falls silent", real TLS through a relay). `ls4`'s old
   cases with a device that sends nothing for 30 s were changed: such a device is not connected any more.
-- `ServiceClient::handOver` and `flush` wait without timers on Android (`waitAMoment`): Qt stops them there while the program is put away.
+- The random test has a rule for it: **T**, a writer who types is answered within 12 s (the editor lets the keys go after that). It found, on
+  the same day, without any silent connection:
+  - **A host with a full drive.** A lock was held back while a change of this device to the same document was on its way, so a new document on
+    another device never took a letter. Now only a change that the open window has not read holds a lock back (`Config::notRead`,
+    `Service::notReadHere`), and a lock that waits for such a change is refused with a reason when the host cannot save (`hostCannotSave`).
+    After three refusals in a row (`hostFull()`, about 15 s) the device goes on alone (`goAlone`); the meeting is tried again every 5 s.
+  - **A host that was killed during a snapshot** gave the document's text a new version at its next start, because its list of files was already
+    that of the changed folder. Another device's change to the text then became a question. `job-pending.json` says now what the document's
+    files were (`was`), and a job whose commit is in the log is not published again.
+- When the last window of a project closes, the locks of its documents that are held or waited for are given back (`Service::windowLeft`).
+- Seven more faults that wide random runs and the suites found on the same day, each with a run in `kKnown` or a check:
+  - **Nobody hosts for good, 1**: the old host was killed just after it had signed the hand-over, and the target had gone on by itself meanwhile and
+    refused the proof with BEHIND. A target that went on from exactly the proof's state takes it (`HostingBackend::wentOnFrom`; `ls6`).
+  - **Nobody hosts for good, 2**: a device was given the hosting and could not begin with it (its lock file named nobody after a power cut, or its drive was
+    full). Its copy went on, and nothing tried it again. `startAgain` and `goAlone` see now that the signed list names this device (`Authority::isHost`).
+    A device that is reached and answers UNKNOWN_PROJECT is as good as none: this one goes on by itself after `aloneMs`.
+  - **The version just chosen was written over**: a question was answered while the host was silent, so the answer waited in the outbox, and the window went on
+    in the text from before it. `Service::answerQuestion` puts the answer on the windows' `unread` list now: what is typed on the old text is
+    a second version and becomes a question of its own.
+  - **A document without an answer when the device comes home**: `detach()` forgot the locks that were granted while the copy was still behind (`m_grants`), and never
+    took an answered request out of `m_lockReqs`, so that after each connection every document was asked for again (`v1101l`, part `way`).
+  - Locks that wait are asked for one by one: the host grants all of a request or none, and names one of them only.
+  - A window that opens does not count a change as "not read" that its own host has committed already (`HostSession::hasCommitted`).
+  - `VERSION_CHANGED` while the copy is behind the host is no failed try (`ClientSettle`): with a full drive of its own a device made recovery drafts for nothing.
+- Known and left as it is, no text is lost in any of them: the writer is asked once more than needed when (a) a document is deleted for good on one device,
+  changed on a second and written in on a third while all three are apart; (b) a device is killed while it takes a change over, starts again
+  without the host and is written in, in that very document; (c) a folder was put back from an old copy and another device was killed or had a full drive.
+- `ServiceClient::handOver` waits without timers on Android (`waitForTheService`): Qt stops them there while the program is put away.
 
 ## 0.111.0: Quillbinder Server, a device without a window (a program of the Linux line)
 

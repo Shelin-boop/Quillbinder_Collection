@@ -113,7 +113,7 @@ public:
     // *error when the commit could not be written (the changes are on disk, the copies catch up by manifest).
     // `afterRestart`: the host has read the folder at its start, so a cut-off job's files are in its list already; every snapshot file, the
     // project file and the text of the job's document `doc` (a snapshot rolled back) are then published again (copies that have them take them as they are)
-    bool publishChanges(const QString &opId, const QString &actorDevice, QString *error, qint64 *seqOut = nullptr, bool afterRestart = false, const QString &doc = {});
+    bool publishChanges(const QString &opId, const QString &actorDevice, QString *error, qint64 *seqOut = nullptr, bool afterRestart = false, const QJsonObject &mark = {});
     // after a restart: a job that was cut off between its files and its commit is published now
     bool recoverJobs(QString *error = nullptr);
 

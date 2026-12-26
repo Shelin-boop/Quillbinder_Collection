@@ -77,6 +77,8 @@ struct FakeBackend : HostingBackend {
 
     qint64 seq() const override { return s; }
     QString stateHash() const override { return hashOf(s, tag); }
+    qint64 aloneFrom = -1; // it works by itself since this commit of epoch 1
+    bool wentOnFrom(qint64 seq, qint64 epoch) const override { return aloneFrom >= 0 && aloneFrom == seq && epoch == 1; }
     bool replicaReady() const override { return ready; }
     bool startHosting(qint64 epoch, const QJsonArray &l, QString *) override
     {
@@ -764,6 +766,25 @@ static void testHandoverKills()
         w.net.dropTypes.clear();
         w.net.step(10000);
         check(B->auth->isHost() && A->auth->state() == AuthState::Follower && A->auth->host() == B->deviceId(), "the restarted old host resends the proof and becomes a client");
+    }
+    // 0.111.0 (the random test, seed 230325): the target worked by itself until the proof came, so its files are others than the proof names.
+    // Before, it refused the proof for good, and the old host may not host any more: nobody did.
+    for (const bool same : {true, false}) {
+        World w({QStringLiteral("A"), QStringLiteral("B")}, QStringLiteral("A"));
+        Node *A = w.n(QStringLiteral("A")), *B = w.n(QStringLiteral("B"));
+        w.net.dropTypes.insert(QStringLiteral("HANDOVER_COMMIT"));
+        A->auth->transferHosting(B->deviceId());
+        w.net.step(20000);
+        w.crashAndRestart(A);
+        B->be->tag = QStringLiteral("written on B alone");
+        B->be->aloneFrom = same ? A->be->s : A->be->s + 7;
+        w.net.dropTypes.clear();
+        w.net.step(10000);
+        if (same)
+            check(B->auth->isHost() && B->auth->epoch() == 2 && A->auth->state() == AuthState::Follower && !w.net.violated,
+                  "a target that went on by itself from the state of the proof takes the hosting over", w.net.violation);
+        else
+            check(!B->auth->isHost() && !w.net.violated, "... but not from another state");
     }
     // a restart in DRAINING and in PREPARED: the old host is the host again (aborted); the target goes back to FOLLOWER
     {
