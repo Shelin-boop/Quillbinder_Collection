@@ -1092,13 +1092,18 @@ void caseSF02()
           QStringLiteral("Laptop's text arrives in the host's folder"), detail);
     }
     grabOn(b, QStringLiteral("after-laptop"));
-    // 0.111.0: both wrote in chapter one, so both versions are there, and the writer is asked (Laptop's is in the project: it held it)
+    // 0.111.0: what Desk had typed last and not sent. Laptop, which writes nothing yet, gives the document up after 5 s: Desk's words go into
+    // the text then, before Laptop's, and there is nothing to ask. If Laptop's came first, both versions are there, and the writer is asked.
     {
-        const bool waited = waitFor([&] { return barsOf(a).contains(QStringLiteral("barQuestion")) && barsOf(b).contains(QStringLiteral("barQuestion")); }, 90000);
-        check(waited, QStringLiteral("both devices ask about chapter one, over the text: \"... was changed on two devices.\""),
+        auto asked = [&] { return barsOf(a).contains(QStringLiteral("barQuestion")) && barsOf(b).contains(QStringLiteral("barQuestion")); };
+        auto within = [&] { return rawDoc(m.folder, m.ch1).contains(tail) && rawDoc(replicaOf(b, uuid), m.ch1).contains(tail); };
+        const bool waited = waitFor([&] { return within() || asked(); }, 90000);
+        check(waited, QStringLiteral("what Desk typed last is in the text on both devices, or both ask: \"... was changed on two devices.\""),
               barsOf(a).value(QStringLiteral("barQuestion")) + QStringLiteral(" | ") + barsOf(b).value(QStringLiteral("barQuestion")));
-        check(allFilesText(m.folder + QStringLiteral("/conflicts")).contains(tail), QStringLiteral("the version kept for the question ends with what Desk typed"), tail);
-        check(rawDoc(m.folder, m.ch1) == norm(shownB), QStringLiteral("... and Laptop's text stays in the project until then"), rawDoc(m.folder, m.ch1).right(60));
+        const QString conflicts = allFilesText(m.folder + QStringLiteral("/conflicts"));
+        check(within() ? conflicts.isEmpty() : conflicts.contains(tail), QStringLiteral("... and it is there once: in the text, or in the version kept for the question"), tail);
+        check(rawDoc(m.folder, m.ch1) == norm(shownB), QStringLiteral("... and Laptop's text stays in the project"), rawDoc(m.folder, m.ch1).right(60));
+        fact(QStringLiteral("S-F02 what Desk typed last"), within() ? QStringLiteral("in the text") : QStringLiteral("a question"));
     }
     grabOn(a, QStringLiteral("question-desk"));
     fact(QStringLiteral("S-F02 times"), QStringLiteral("decline at %1 s after the request, Take Over offered %2 s after the decline").arg(10).arg(after / 1000.0, 0, 'f', 1));
