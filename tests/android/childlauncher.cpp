@@ -126,8 +126,10 @@ int main(int argc, char **argv)
         ::unlink((dir + f).c_str());
     // the arguments: the environment first ("--env" NAME=VALUE, as the app's arguments file has it), then the program's own
     std::string args;
+    // (0.111.0: whether Qt stops when Android puts the program away is the child's own: Qt sets this variable from the activity's entry in
+    // the manifest before main(), and the test app's own, which never stops, went over it. So the fifth was not put away at all)
     for (char **e = environ; *e; ++e)
-        if (!std::strchr(*e, '\n') && std::strncmp(*e, "QB_CS_LOG=", 10) != 0)
+        if (!std::strchr(*e, '\n') && std::strncmp(*e, "QB_CS_LOG=", 10) != 0 && std::strncmp(*e, "QT_BLOCK_EVENT_LOOPS_WHEN_SUSPENDED=", 36) != 0)
             args += std::string("--env\n") + *e + "\n";
     int first = 1;
     if (argc > 1 && std::strcmp(argv[1], "--qb-harness") == 0)

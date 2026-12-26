@@ -10,8 +10,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Put away** (`mobile::saveAllNow`, at the first state that is not Active): the project is saved, then `MainWindow::handOverToLiveSync` waits until
   the Live Sync service (in this process) has the changes in its own files. While Android puts the app away Qt runs its event dispatcher
   without timers and sockets (`goingToStop`), and at Suspended every event loop stands (`QAndroidEventDispatcherStopper::stopAll`): a wait
-  with a `QTimer` ends when the app is back, if ever. So `ServiceClient::waitAMoment` delivers the posted events by itself; the service
-  answers through `MemLink` with nothing but those.
+  with a `QTimer` ends when the app is back, if ever. So `ServiceClient::waitForTheService` delivers the posted events by itself; the service
+  answers through `MemLink` with nothing but those. (Only that wait: `flush`, at the closing of a project, waits for the host and needs the sockets.)
 - **Back again**: the clock of Live Sync (CLOCK_BOOTTIME) has gone on; `SilenceWatch` sees the gap and gives the other device 5 s to be heard,
   then the connection is closed and the tablet goes on alone (`live-sync.md`, the section on silent connections).
 - **A tool's own object**: `Host::modelStore` (tool interface 1.8) goes through `PluginManager::toolObject` like the older interfaces; a
@@ -21,6 +21,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **The system test's fifth second process** (`ChildActivity5`, `QB_CHILD_PAUSES=1`) has no `android.app.background_running`: Android and Qt stop it as
   they stop the app itself. The other four keep running, which hid all of the above. **A-L01** uses it: the screen off and the app ended
   there, 45 s of screen off, another app in front with the connection gone, the host put away.
+  Qt takes that setting from the environment (`QT_BLOCK_EVENT_LOOPS_WHEN_SUSPENDED`, set from the manifest before `main()`), and the launcher hands
+  the test app's whole environment to the child: it leaves this variable out, or the fifth keeps running like the others (it did in the first
+  run, 51973697511; the case now asks whether the program answers while it is away).
 - The handover tool knows the kind `fixed` (Linux, 2026-12-22); this line's older entries (`defect`, finished) count as fixed.
 
 ## Android 0.110.0 beta: Hy-MT3 7B and Context in the Translation Helper (2026-12-23)

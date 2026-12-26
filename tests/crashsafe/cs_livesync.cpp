@@ -2266,6 +2266,11 @@ void caseSF16()
 //   3  another program in front, and the connection ends meanwhile: back in front, the first words go into the text at once, and the
 //      tablet says that it is not connected; then the two are brought together
 //   4  the tablet is the host and is put away: it closes nothing, but Desk notices it, goes on alone and loses nothing
+namespace {
+// whether the program really is put away: it answers nothing (its answer comes at the return; the next question drops it, see call())
+bool standsStill(Dev &d) { return call(d, {{"op", "windows"}}, 3000).value(QStringLiteral("error")).toString() == QLatin1String("no answer"); }
+} // namespace
+
 void caseAL01()
 {
     Fleet f;
@@ -2297,6 +2302,7 @@ void caseAL01()
     const QString shownTwo = editorText(b);
     check(norm(shownTwo).contains(norm(two).right(40)), QStringLiteral("(the words are in the editor)"), shownTwo.right(60));
     check(outsideSteps({QStringLiteral("input keyevent 223"), QStringLiteral("sleep 5")}, 60000), QStringLiteral("(the script switched the screen off)"));
+    check(standsStill(b), QStringLiteral("(the tablet's program is put away: it answers nothing)"));
     // (the case reads the tablet's files itself: its program does not answer now)
     check(rawDoc(rb, m.ch2) == norm(shownTwo), QStringLiteral("every word is in the tablet's copy while the program is put away"), rawDoc(rb, m.ch2).right(60));
     killDev(b);
@@ -2382,6 +2388,8 @@ void caseAL01()
     settle(1000);
     op(a, "front");
     back.restart();
+    settle(2000);
+    check(standsStill(b), QStringLiteral("(the tablet's program is put away: it answers nothing)"));
     {
         const bool says = waitFor([&] { return barsOf(a).value(QStringLiteral("barOffline")).contains(QLatin1String("You can go on writing")); }, 60000);
         check(says, QStringLiteral("Desk notices that the host does not answer any more, and says that writing goes on"), barsOf(a).values().join(QStringLiteral(" / ")) + QStringLiteral(" | ") + buttonText(a));
@@ -2396,6 +2404,7 @@ void caseAL01()
     const QString shownLate = editorText(a);
     check(norm(shownLate).contains(norm(late)), QStringLiteral("Desk writes a document meanwhile"), shownLate.right(160));
     check(hostTask >= 0 && ok(op(a, "front", {{"task", hostTask}})), QStringLiteral("(the tablet's program comes back in front)"), QString::number(hostTask));
+    settle(1500); // (its late answer to standsStill comes now and is dropped)
     {
         const bool waited = waitFor([&] { return sameEverywhere({n.folder, ra}, n.ch2, shownLate, &detail); }, 90000);
         check(waited, QStringLiteral("the tablet is back: both devices have what Desk wrote"), detail);
