@@ -2,7 +2,7 @@
 // collab::Service, a window's real project (ServiceClient, Project::open with the follower, the gate and the capture) and a folder of its
 // own; a list of steps made from a number (the seed) is done on them: writing, new items, moves, deletions, mind maps, objects,
 // snapshots, cut connections, sleep, programs that end or are killed in the middle of a save, wrong clocks, folders put back from an
-// old copy, full disks. Then every device is connected again and left alone until nothing changes any more, and five rules must hold:
+// old copy, full disks. Then every device is connected again and left alone until nothing changes any more, and these rules must hold:
 //
 //   A  no word is lost: every marker word that was written, and not taken out again by its own writer, is somewhere the writer can find
 //      it: in a document, a title, a mind map, an object, a snapshot, a kept version or a recovery draft
@@ -12,6 +12,8 @@
 //   C  no conflict (and no draft) without a cause: only when two devices changed the same document without knowing of each other
 //   D  the project opens, no item is there twice, none is lost, every document's folder belongs to an item
 //   E  nothing hangs: everything comes to rest in time
+//   T  (in the mode "new") a writer who types into a document is answered: within 12 s the text takes the keys, or the program says who
+//      writes there. An editor that gets no answer lets the keys go then, and they never come into the text.
 //
 // Time, chance, network and disk are simulated (lsprobe_sim.h), so an hour of a device's life takes a second and the same seed makes
 // the same run.
@@ -302,6 +304,7 @@ public:
     QHash<QString, std::shared_ptr<mindmap::Board>> boards;
     bool wantsReopen = false, sharingEnded = false, ended = false;
     QStringList troubles;
+    std::function<void(const QString &)> noAnswer; // (rule T: a document that was asked for)
 
     bool open(const QString &folder, QString *error)
     {
@@ -447,8 +450,13 @@ private:
     {
         if (ended || !project)
             return;
+        const qint64 before = std::exchange(m_ticked, sim::nowMs());
+        if (sim::nowMs() - before > 1500)
+            m_slept = sim::nowMs(); // (the device slept, or its program was busy: what was typed just before is no matter of the connection)
         for (auto it = m_waiting.begin(); it != m_waiting.end();) {
             if (sim::nowMs() - it->first().since >= 12000) {
+                if (noAnswer && !wantsReopen && !sharingEnded && !client->readOnly() && m_slept < it->first().since)
+                    noAnswer(it.key());
                 m_asked.remove(it.key());
                 it = m_waiting.erase(it);
             } else {
@@ -494,6 +502,7 @@ private:
     std::unique_ptr<Jobs> m_jobs;
     QHash<QString, QList<Waiting>> m_waiting;
     QSet<QString> m_asked, m_releasing;
+    qint64 m_ticked = 0, m_slept = 0;
     QHash<QString, qint64> m_lastEdit;
     QTimer m_tick;
 };
@@ -518,6 +527,7 @@ public:
     std::unique_ptr<Service> svc;
     Window *window = nullptr;
     Mode mode = Mode::Today;
+    std::function<void(const QString &)> noAnswer;
     qint64 sleptMs = 0, asleepSince = -1, diskTrouble = -1;
     bool dying = false;      // it is killed at one of its next changes of the disk
     QString copy, copyOf;    // the copy the writer took of the project's folder on this device, and where that folder was
@@ -577,6 +587,7 @@ public:
     {
         const sim::As as(life);
         window = new Window(svc.get());
+        window->noAnswer = noAnswer;
         QString error;
         if (window->open(folder(), &error))
             return true;
@@ -769,7 +780,7 @@ static bool counts(const FileText &f, const QString &project, const QList<FileTe
         });
     }
     if (rel.startsWith(QLatin1String("livesync-local/")) || rel.startsWith(QLatin1String("settings/conflicts/")))
-        return !rel.startsWith(QLatin1String("livesync-local/ledger"));
+        return !rel.startsWith(QLatin1String("livesync-local/ledger")) && !rel.startsWith(QLatin1String("livesync-local/meeting")); // (what a meeting fetches)
     const PathInfo info = classify(rel);
     return info.replicated() && info.kind != PathKind::Derived;
 }
@@ -797,6 +808,8 @@ public:
             d->name = QLatin1String(kNames[i]);
             d->root = folder + QLatin1Char('/') + d->name;
             d->mode = mode;
+            if (mode == Mode::New)
+                d->noAnswer = [this, name = d->name](const QString &doc) { fault('T', QStringLiteral("%1: who types into %2 gets no answer for 12 s").arg(name, doc)); };
             sim::setRoot(i, d->root);
             m_devices.push_back(std::move(d));
         }
@@ -825,7 +838,11 @@ public:
 private:
     QString m_folder;
     Mode m_mode;
+    bool m_wasFull = false; // a disk was full
     bool m_putBack = false; // a folder was replaced by an old copy of it
+    QHash<int, QList<qint64>> m_killedAt;  // when a device was killed
+    QSet<QString> m_deletedOnce;           // the items that somebody deleted for good (one can come back with another device's change)
+    QHash<QString, qint64> m_answeredAt;   // when the question about an item was answered last
     std::vector<std::unique_ptr<Device>> m_devices;
     QList<Word> m_words;
     struct Item {
@@ -928,6 +945,7 @@ void World::bury(Device &d)
 {
     say(QStringLiteral("%1 was killed").arg(d.name));
     d.dying = false;
+    m_killedAt[d.index] << sim::nowMs();
     {
         const sim::As as(d.life);
         d.dropProgram();
@@ -947,9 +965,10 @@ void World::bury(Device &d)
         if (!lock.open(QIODevice::ReadWrite))
             continue;
         QByteArray all = lock.readAll();
-        const QByteArray own = QByteArray::number(QCoreApplication::applicationPid());
-        if (all.contains(own)) {
-            all.replace(own, "999999999");
+        // (its first line only: a short number can stand in the name of the machine, too)
+        const QByteArray own = QByteArray::number(QCoreApplication::applicationPid()) + '\n';
+        if (all.startsWith(own)) {
+            all.replace(0, own.size(), "999999999\n");
             lock.resize(0);
             lock.seek(0);
             lock.write(all);
@@ -980,16 +999,19 @@ void World::excuseLost(Device &d, const QList<FileText> &old, const QString &why
             continue;
         if (w.removed || !w.excused.isEmpty() || holds(now, w.text.toLatin1()))
             continue;
-        const bool young = d.awakeMs() - w.awake < kSaveSoon || (d.diskTrouble >= 0 && w.at >= 0 && sim::nowMs() - d.diskTrouble < kSaveSoon) || sim::diskFull(d.index);
+        const bool young = d.awakeMs() - w.awake < kSaveSoon || (d.diskTrouble >= 0 && d.awakeMs() - d.diskTrouble < kSaveSoon) || sim::diskFull(d.index);
         if (youngOnly ? young : holds(old, w.text.toLatin1())) {
             w.excused = why;
             say(QStringLiteral("(%1 may be lost: %2)").arg(w.text, why));
         }
     }
+    // (a mind map is saved by itself: its file can be there before the item is, and alone it does not bring the item back)
+    QList<FileText> named = now;
+    named.removeIf([](const FileText &f) { return !f.path.endsWith(QLatin1String(".qbx")) && !f.text.contains("item.create"); });
     for (Item &i : m_items) {
-        if ((i.device != d.index && youngOnly) || !i.excused.isEmpty() || holds(now, i.id.toLatin1()))
+        if ((i.device != d.index && youngOnly) || !i.excused.isEmpty() || holds(named, i.id.toLatin1()))
             continue;
-        if (youngOnly ? d.awakeMs() - i.awake < kSaveSoon || sim::diskFull(d.index) || (d.diskTrouble >= 0 && sim::nowMs() - d.diskTrouble < kSaveSoon)
+        if (youngOnly ? d.awakeMs() - i.awake < kSaveSoon || sim::diskFull(d.index) || (d.diskTrouble >= 0 && d.awakeMs() - d.diskTrouble < kSaveSoon)
                       : holds(old, i.id.toLatin1()))
             i.excused = why;
     }
@@ -1114,12 +1136,21 @@ void World::deleteForGood(Device &d, const Step &s)
         if (const auto board = d.window->boards.value(b->id))
             for (const mindmap::Note &n : board->notes)
                 seen += n.text;
+        // (the version that an answered question did not take is a snapshot of the document, and goes with it)
+        for (const QFileInfo &f : QDir(d.folder() + QLatin1String("/snapshots/") + b->id).entryInfoList(QDir::Files))
+            seen += QString::fromUtf8(fileWords(f.filePath()));
         auto it = markers().globalMatch(seen);
         while (it.hasNext()) {
             const int n = it.next().captured(1).toInt() - 1;
             if (n >= 0 && n < m_words.size())
                 m_words[n].excused = QStringLiteral("in an item that was deleted for good");
         }
+        m_deletedOnce << b->id;
+        // (the answer to a question changed the text elsewhere a moment ago, and this window does not show that yet)
+        if (m_answeredAt.contains(b->id) && sim::nowMs() - m_answeredAt.value(b->id) < 3000)
+            for (Word &w : m_words)
+                if (w.item == b->id && w.excused.isEmpty())
+                    w.excused = QStringLiteral("in an item that was deleted for good in the moment in which its question was answered");
         for (Word &w : m_words) // (a snapshot's title goes with the document)
             if (w.kind == Kind::Snapshot && w.item == b->id)
                 w.excused = QStringLiteral("the snapshot of an item that was deleted for good");
@@ -1421,11 +1452,14 @@ void World::doStep(const Step &s)
         m_putBack = true;
         break;
     }
-    case Do::DiskFull: sim::setDiskFull(d.index, true); break;
+    case Do::DiskFull:
+        sim::setDiskFull(d.index, true);
+        m_wasFull = true;
+        break;
     case Do::DiskFine:
         if (sim::diskFull(d.index)) {
             sim::setDiskFull(d.index, false);
-            d.diskTrouble = sim::nowMs();
+            d.diskTrouble = d.awakeMs(); // (a sleeping program saves nothing)
         }
         break;
     case Do::Wait: break;
@@ -1436,6 +1470,8 @@ void World::doStep(const Step &s)
                 const Conflict &c = l[int(s.r1 % quint32(l.size()))];
                 const int answer = int(s.r2 % (c.mayBoth ? 3 : 2));
                 const bool taken = d.solve(c, answer);
+                if (taken)
+                    m_answeredAt.insert(c.item, sim::nowMs());
                 say(QStringLiteral("... the question about %1 of %2: %3, %4").arg(c.what, c.item, answer == 0 ? QStringLiteral("what stands") : answer == 1 ? QStringLiteral("the other one") : QStringLiteral("both"),
                                                                                  taken ? QStringLiteral("taken") : d.lastWhy));
             }
@@ -1822,11 +1858,28 @@ void World::checkSame()
 void World::checkConflicts()
 {
     // a document has a cause for a conflict when two devices wrote into it and neither knew the other's words
-    const auto unknown = [&](int a, int b) { return !m_words[a].knew.contains(b) || m_words[a].behind; };
+    // (A device that was killed while it took the other's words over has them in the document, but does not know yet that it has. It learns
+    // that from the host at its next start; when it writes in that document before that, the writer is asked once more than needed.)
+    const auto killedOverIt = [&](int a, int b) {
+        const QList<qint64> killed = m_killedAt.value(m_words[a].device);
+        return std::any_of(killed.begin(), killed.end(), [&](qint64 t) { return t >= m_words[b].at && t <= m_words[a].at && t - m_words[b].at < 20000; });
+    };
+    const auto unknown = [&](int a, int b) { return !m_words[a].knew.contains(b) || m_words[a].behind || killedOverIt(a, b); };
     const auto cause = [&](const QString &item) {
+        // (a folder set back to an old copy is met by asking when the versions cannot be told apart any more; that is so when the other device
+        // did not get to note what it has either: its disk was full, or it was killed)
+        if (m_putBack && (m_wasFull || !m_killedAt.isEmpty()))
+            return true;
+        // (deleted for good on one device, changed on a second: it comes back as something new; what a third one had written into it
+        // meanwhile meets that as a change of the text)
+        if (m_deletedOnce.contains(item) && std::any_of(m_words.begin(), m_words.end(), [&](const Word &w) { return w.item == item; }))
+            return true;
         for (int a = 0; a < m_words.size(); ++a)
             for (int b = a + 1; b < m_words.size(); ++b)
-                if (m_words[a].item == item && m_words[a].place == m_words[b].place && m_words[a].device != m_words[b].device && unknown(a, b) && unknown(b, a))
+                if (m_words[a].item == item && m_words[a].place == m_words[b].place
+                    && (m_words[a].device != m_words[b].device ? unknown(a, b) && unknown(b, a)
+                                                               // (one device, started again before a full disk, there or here, took what it had sent)
+                                                               : m_wasFull))
                     return true;
         return false;
     };
@@ -1888,8 +1941,9 @@ void World::checkProject()
         for (const Item &i : m_items)
             if (i.excused.isEmpty() && !ids.contains(i.id) && !(m_mode == Mode::Today && inDraft(i.id))) // (rule K counts its title)
                 fault('D', QStringLiteral("%1: the item %2 of %3 is gone").arg(d->name, i.id, QLatin1String(kNames[i.device])));
+        const auto mayBeGone = [&](const QString &id) { return std::any_of(m_items.cbegin(), m_items.cend(), [&](const Item &i) { return i.id == id && !i.excused.isEmpty(); }); };
         for (const QString &c : QDir(look + QLatin1String("/p/content")).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
-            if (!ids.contains(c) && !QDir(look + QLatin1String("/p/content/") + c).entryList(QDir::Files | QDir::NoDotAndDotDot).isEmpty())
+            if (!ids.contains(c) && !mayBeGone(c) && !QDir(look + QLatin1String("/p/content/") + c).entryList(QDir::Files | QDir::NoDotAndDotDot).isEmpty())
                 fault('D', QStringLiteral("%1: the folder content/%2 belongs to no item").arg(d->name, c));
         const QStringList missing = p->docs()->textsNotArrived();
         if (!missing.isEmpty())
@@ -2285,6 +2339,7 @@ struct Known {
     const char *only;
     const char *kind; // as kindOf() names it ("" = any)
     bool announces = true;
+    int steps = 60;
 };
 const Known kKnown[] = {
     {"a window's save undoes what another device just changed: a new item is deleted again", 5039, 5, "19,25,26", "D an item is gone"},
@@ -2337,6 +2392,16 @@ const Known kKnown[] = {
     {"another device takes over before it has the snapshot that the host made for it", 120156, 2, "2,3,4,5,7,9,11,12,13,14,22,24,25,26,27,28,30", ""},
     {"a document deleted for good comes back with another device's text, and is deleted once more", 170012, 3, "3,4,5,7,10,12,16,17,23,25,26,43", ""},
     {"the host's project starts a new day: nobody is told of the new project file", 110144, 2, "4,14,15,16,17,22,23,24,25,26,28,29,30,31,37,38,39,41,51,52,54,56", ""},
+    {"typed keys get no answer: the connection fell silent and nobody noticed", 200100, 3, "", ""},
+    {"... or the host's disk is full, and a change to a new document is still on its way", 210101, 3, "7,11,13,27,28,29,31", ""},
+    {"... or another document that was asked for in the same request is being written elsewhere", 240027, 3, "7,9,10,12,13", ""},
+    {"a full host: this device goes on by itself, also after a new start", 200009, 3, "22,23,24,33,34,40,41,44", ""},
+    {"the host ends in the middle of a snapshot: the text does not count as changed", 220291, 3, "8,15,19,39", ""},
+    {"the host ends while it hands the hosting over: somebody hosts again", 230325, 3, "2,3,8,9,10,12,13,15,22,24,26,28,38,39,40,42,43,49", ""},
+    {"a device whose own disk is full: what it sent is not given up", 240068, 3, "", ""},
+    {"a question answered while the host is silent, and the document written in at once: the version that was chosen stays", 280513, 2,
+     "54,57,75,77,78,80,84,86,88,90,91,92,93,94,97,98,99,100", "", true, 100},
+    {"a device killed when it had just been given the hosting, its lock file still empty: it hosts all the same", 280103, 2, "", "", true, 100},
 };
 
 Case caseOf(const Known &k)
@@ -2345,6 +2410,7 @@ Case caseOf(const Known &k)
     c.seed = quint64(k.seed);
     c.devices = k.devices;
     c.announces = k.announces;
+    c.steps = k.steps;
     for (const QString &n : QString::fromLatin1(k.only).split(QLatin1Char(','), Qt::SkipEmptyParts))
         c.only << n.toInt();
     return c;

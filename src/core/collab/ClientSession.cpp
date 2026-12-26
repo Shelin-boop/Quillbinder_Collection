@@ -190,6 +190,8 @@ void ClientSession::attach(net::Link *link)
     });
     setState(State::Connecting);
     m_lastHb = m_cfg.clock ? m_cfg.clock->now() : 0;
+    m_silence.start(m_lastHb);
+    m_silentSince = -1;
     send(make(QLatin1String(T::HELLO), m_cfg.uuid,
               object({{QStringLiteral("protoMin"), kProtocol},
                       {QStringLiteral("protoMax"), kProtocol},
@@ -225,7 +227,7 @@ void ClientSession::detach()
     m_resyncAsked = false;
     m_full = false;
     m_manifestHere = false;
-    m_grants.clear();
+    const QList<Grant> notUsed = std::exchange(m_grants, QList<Grant>());
     m_pages.clear();
     m_confirmed.clear(); // (asked again when the link is back)
     m_asideRequest = QJsonObject(); // (worked out anew then)
@@ -235,6 +237,9 @@ void ClientSession::detach()
             for (const QString &r : l)
                 if (!m_waitingLocks.contains(r))
                     m_waitingLocks << r; // (its answer does not come any more: asked again when the link is back)
+        for (const Grant &g : notUsed) // (granted, but the window was not told yet: the copy was still behind the host)
+            if (!m_waitingLocks.contains(g.token.resource))
+                m_waitingLocks << g.token.resource;
     }
     m_lockReqs.clear();
     endMeeting();
@@ -258,6 +263,8 @@ bool ClientSession::sendMessage(const QJsonObject &m)
 
 void ClientSession::onFrame(const net::Frame &f)
 {
+    if (m_cfg.clock)
+        m_silence.heard(m_cfg.clock->now());
     if (f.kind == net::Frame::Data) {
         if (m_hub)
             m_hub->handleData(f);
@@ -295,6 +302,11 @@ void ClientSession::onMessage(const QJsonObject &m)
             m_hub->handleMessage(m);
     } else if (is(t, T::LOCK_GRANTED)) {
         const Token tk = tokenFromJson(m);
+        // (0.111.0) what is answered is not waited for any more: an answered request stayed in the list, and after the next connection the
+        // device asked again for every document it had written in since the last one
+        if (const auto asked = m_lockReqs.find(m.value(QStringLiteral("re")).toString()); asked != m_lockReqs.end())
+            if (asked->removeAll(tk.resource); asked->isEmpty())
+                m_lockReqs.erase(asked);
         if (tk.valid() && m_cfg.own) { // (0.111.0: a document that is being written in here goes on being so when the copy is the host's)
             m_held.insert(tk.resource, tk);
             emit lockGranted(tk.resource);
@@ -305,6 +317,7 @@ void ClientSession::onMessage(const QJsonObject &m)
         }
     } else if (is(t, T::LOCK_DENIED)) {
         const QString r = m.value(QStringLiteral("resource")).toString();
+        m_lockReqs.remove(m.value(QStringLiteral("re")).toString()); // (all of a request or none)
         if (m_held.contains(r) && m.value(QStringLiteral("reason")).toString() == QLatin1String("BASE_MISMATCH"))
             dropHeldFor(r, QStringLiteral("lost"));
         emit lockDenied(r, m.value(QStringLiteral("holder")).toString(), m.value(QStringLiteral("reason")).toString());
@@ -482,6 +495,7 @@ void ClientSession::onError(const QJsonObject &m)
         // of the content. Before, it was counted as one, and after twenty seconds the change became a recovery draft and was not sent again.
         m_blobRetries.remove(op);
         m_retryAt = (m_cfg.clock ? m_cfg.clock->now() : 0) + 5000;
+        hostCannotSave(code);
         emit problem(op, code);
     }
 }
@@ -1565,6 +1579,7 @@ void ClientSession::onResult(const QJsonObject &m)
         m_blobRetries.remove(opId);
         m_structureTries.remove(opId);
         m_epochTries = 0;
+        m_hostFull = 0;
         emit committed(opId, qint64(m.value(QStringLiteral("seq")).toDouble()));
         flushReleases();
         pumpOutbox();
@@ -1652,6 +1667,7 @@ void ClientSession::onResult(const QJsonObject &m)
         m_inFlight.clear();
         m_requestSent = false;
         m_retryAt = (m_cfg.clock ? m_cfg.clock->now() : 0) + 5000;
+        hostCannotSave(code);
         emit problem(opId, code);
         return;
     }
@@ -1681,10 +1697,12 @@ void ClientSession::lock(const QStringList &resources)
         (m_held.contains(r) ? have : need) << r;
     if (!need.isEmpty() && m_state == State::Ready && !m_outbox->pending().isEmpty()) {
         // (0.111.0) a change of this device to the same document is still on its way (the program ended before it was sent): the
-        // window has not read it, so nothing is written there before it is in the copy
+        // window has not read it, so nothing is written there before it is in the copy. What the open window wrote itself holds nothing up
+        // (found by the random test, rule T: with a host whose disk is full a new document never took a letter)
         QStringList busy;
         for (const OutboxEntry &e : m_outbox->pending())
-            busy << resourcesOfUnits(e.units);
+            if (e.aside || !m_cfg.notRead || m_cfg.notRead(e.opId))
+                busy << resourcesOfUnits(e.units);
         for (const QString &r : QStringList(need))
             if (r != QLatin1String("structure") && busy.contains(r)) {
                 need.removeAll(r);
@@ -1722,9 +1740,19 @@ void ClientSession::askWaitingLocks()
 {
     if (m_waitingLocks.isEmpty() || m_state != State::Ready)
         return;
-    const QStringList list = m_waitingLocks;
-    m_waitingLocks.clear();
-    lock(list); // (what still has to wait goes back into the list)
+    for (const QString &r : std::exchange(m_waitingLocks, QStringList())) // (each by itself: the host grants all of a request or none, and names one)
+        lock({r}); // (what still has to wait goes back into the list)
+}
+
+// (0.111.0) the host cannot store anything now, so a change that a lock waits for does not get through: the writer is told, before the
+// editor lets go of what was typed without a word
+void ClientSession::hostCannotSave(const QString &code)
+{
+    if (code != QLatin1String("NO_SPACE") && code != QLatin1String("STORAGE_FAILED"))
+        return;
+    ++m_hostFull;
+    for (const QString &r : std::exchange(m_waitingLocks, QStringList()))
+        emit lockDenied(r, QString(), code);
 }
 
 void ClientSession::unlock(const QStringList &resources)
@@ -1848,6 +1876,15 @@ void ClientSession::tick()
     if (now - m_lastHb >= kHeartbeatMs) {
         m_lastHb = now;
         send(make(QLatin1String(T::HB), m_cfg.uuid));
+    }
+    // (what is under way is kept as at every end of a connection: the changes in the outbox, the locks that were asked for)
+    if (!m_cfg.loopback && m_silence.isSilent(now, m_lockReqs.isEmpty() ? kSilentMs : kSilentAskedMs)) {
+        const QPointer<net::Link> link = m_link;
+        m_silentSince = m_silence.since();
+        detach();
+        if (link)
+            link->close(QStringLiteral("TIMEOUT"));
+        return;
     }
     if (m_meeting)
         m_meeting->tick();

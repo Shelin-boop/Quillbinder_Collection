@@ -43,10 +43,13 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLabel>
+#include <QLayout>
 #include <QMenu>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScopeGuard>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTextBrowser>
 #include <QTextDocument>
@@ -263,6 +266,30 @@ static void testAlone(const QString &tmp)
               && tree->questionTip(w.project()->draft()->id).isEmpty() && tree->markTip(one) == tree->questionTip(one),
           QStringLiteral("the binder marks the three documents"), tree->questionTip(one) + '|' + tree->questionTip(two) + '|' + tree->questionTip(three));
     shot(&w, QStringLiteral("question-bar"));
+    // in a narrow window (a tablet held upright) the buttons are below the text, whole and one beside the other
+    if (auto *f = bars->findChild<QFrame *>(QStringLiteral("barQuestion"))) {
+        QLayout *l = f->layout();
+        const QRect before = l->geometry();
+        auto *text = f->findChild<QLabel *>(QStringLiteral("barQuestionText"));
+        QStringList bad;
+        for (const int width : {300, 420, 600, 900}) {
+            const QRect in(0, 0, width, l->heightForWidth(width));
+            l->setGeometry(in);
+            if (!in.contains(text->geometry()) || text->width() < 200 || text->height() < text->heightForWidth(text->width()))
+                bad << QStringLiteral("%1: the text has %2 x %3").arg(width).arg(text->width()).arg(text->height());
+            const QList<QPushButton *> all = f->findChildren<QPushButton *>();
+            for (const QPushButton *b : all) {
+                if (!in.contains(b->geometry()) || b->width() < b->sizeHint().width() || b->geometry().intersects(text->geometry()))
+                    bad << QStringLiteral("%1: %2 at %3,%4").arg(width).arg(b->text()).arg(b->x()).arg(b->y());
+                for (const QPushButton *c : all)
+                    if (c != b && c->geometry().intersects(b->geometry()))
+                        bad << QStringLiteral("%1: %2 over %3").arg(width).arg(b->text(), c->text());
+            }
+        }
+        check(bad.isEmpty() && f->minimumSizeHint().width() <= 300, QStringLiteral("a narrow bar: the buttons below the text, nothing cut off"),
+              bad.join(QLatin1Char('|')) + QStringLiteral(" / least width %1").arg(f->minimumSizeHint().width()));
+        l->setGeometry(before);
+    }
 
     // another document: the general bar, which can be put off
     BinderItem *other = w.project()->model()->createItem(w.project()->draft(), -1, ItemType::Text, QStringLiteral("Something else"));
@@ -396,7 +423,7 @@ struct Dev {
     std::unique_ptr<Service> svc;
     QString deviceId() const { return id->deviceId(); }
 };
-static std::unique_ptr<Dev> makeDev(const QString &tmp, const QString &name)
+static std::unique_ptr<Dev> makeDev(const QString &tmp, const QString &name, const QString &address = QStringLiteral("127.0.0.1"))
 {
     auto d = std::make_unique<Dev>();
     d->name = name;
@@ -406,7 +433,7 @@ static std::unique_ptr<Dev> makeDev(const QString &tmp, const QString &name)
     cfg.dir = d->dir;
     cfg.identity = d->id.get();
     cfg.deviceName = name;
-    cfg.address = QHostAddress::LocalHost;
+    cfg.address = QHostAddress(address);
     cfg.port = 0;
     cfg.discovery = false;
     cfg.localSocket = false;
@@ -418,7 +445,7 @@ static std::unique_ptr<Dev> makeDev(const QString &tmp, const QString &name)
         std::printf("      service %s: %s\n", qPrintable(name), qPrintable(err));
     return d;
 }
-static bool pair(Dev &host, Dev &guest)
+static bool pair(Dev &host, Dev &guest, quint16 port = 0)
 {
     QString ca, cb;
     QObject ctx;
@@ -429,7 +456,7 @@ static bool pair(Dev &host, Dev &guest)
     QObject::connect(guest.svc.get(), &Service::pairingFinished, &ctx, [&](bool ok, const QString &) { fg = true; okg = ok; });
     if (!host.svc->openPairing())
         return false;
-    guest.svc->pairWith(QStringLiteral("127.0.0.1"), host.svc->port());
+    guest.svc->pairWith(QStringLiteral("127.0.0.1"), port ? port : host.svc->port());
     if (!waitFor([&] { return !ca.isEmpty() && !cb.isEmpty(); }))
         return false;
     host.svc->confirmPairing(ca == cb);
@@ -438,9 +465,40 @@ static bool pair(Dev &host, Dev &guest)
     return okh && okg;
 }
 
+// The network between two devices, which can fall silent: nothing is passed on and nothing is closed (a device that sleeps, a Wi-Fi that
+// is gone without a word, a tablet whose program Android has put away)
+struct Network {
+    QTcpServer server;
+    QHostAddress host;
+    quint16 port = 0;
+    bool silent = false;
+    void start(const QString &address, quint16 hostPort)
+    {
+        host = QHostAddress(address);
+        port = hostPort;
+        server.listen(QHostAddress::LocalHost);
+        QObject::connect(&server, &QTcpServer::newConnection, &server, [this] {
+            while (QTcpSocket *in = server.nextPendingConnection()) {
+                auto *out = new QTcpSocket(in);
+                out->connectToHost(host, port);
+                const auto pass = [this](QTcpSocket *from, QTcpSocket *to) {
+                    if (!silent && to->state() == QAbstractSocket::ConnectedState)
+                        to->write(from->readAll());
+                };
+                QObject::connect(in, &QTcpSocket::readyRead, out, [=] { pass(in, out); });
+                QObject::connect(out, &QTcpSocket::readyRead, in, [=] { pass(out, in); });
+                QObject::connect(out, &QTcpSocket::connected, in, [=] { pass(in, out); });
+                QObject::connect(in, &QTcpSocket::disconnected, out, [=] { if (!silent) out->disconnectFromHost(); });
+                QObject::connect(out, &QTcpSocket::disconnected, in, [=] { if (!silent) in->disconnectFromHost(); });
+            }
+        });
+    }
+};
+
 // two devices with one project: the program's window is open on one of them, a plain window on the other one
 struct Two {
     std::unique_ptr<Dev> H, C;
+    Network net; // (used by makeTwo's `through`)
     QString uuid, folderH, folderC, one, two, three, four, part;
     std::unique_ptr<livesync::ServiceControl> control;
     std::unique_ptr<MainWindow> w;
@@ -506,13 +564,17 @@ struct Two {
         ui::setInProcessLiveSyncService(nullptr);
     }
 };
-static std::unique_ptr<Two> makeTwo(const QString &tmp, const QString &name, bool windowOnHost)
+static std::unique_ptr<Two> makeTwo(const QString &tmp, const QString &name, bool windowOnHost, bool through = false)
 {
     auto s = std::make_unique<Two>();
     s->onHost = windowOnHost;
-    s->H = makeDev(tmp, name + QStringLiteral(" Desk"));
+    // (through the network above: the host has an address of its own, so that the other device does not find a way around it)
+    s->H = makeDev(tmp, name + QStringLiteral(" Desk"), through ? QStringLiteral("127.0.0.2") : QStringLiteral("127.0.0.1"));
     s->C = makeDev(tmp, name + QStringLiteral(" Tablet"));
-    if (!pair(*s->H, *s->C))
+    if (through)
+        s->net.start(QStringLiteral("127.0.0.2"), s->H->svc->port());
+    const quint16 port = through ? s->net.server.serverPort() : s->H->svc->port();
+    if (!pair(*s->H, *s->C, port))
         return nullptr;
     QString err;
     {
@@ -533,7 +595,7 @@ static std::unique_ptr<Two> makeTwo(const QString &tmp, const QString &name, boo
     }
     s->uuid = s->H->svc->shareProject(s->folderH, &err);
     s->H->svc->setAccess(s->uuid, s->C->deviceId(), Role::Editor);
-    s->folderC = s->C->svc->joinProject(s->H->deviceId(), s->uuid, name, QStringLiteral("127.0.0.1"), s->H->svc->port(), &err);
+    s->folderC = s->C->svc->joinProject(s->H->deviceId(), s->uuid, name, QStringLiteral("127.0.0.1"), port, &err);
     if (!waitFor([&] { return s->C->svc->clientSession(s->uuid) && s->C->svc->clientSession(s->uuid)->state() == ClientSession::State::Ready; }, 25000) || !s->openFar())
         return nullptr;
     Dev &mine = windowOnHost ? *s->H : *s->C;
@@ -756,6 +818,33 @@ static void testAtHome(const QString &tmp)
     w.closeProject();
 }
 
+// The connection falls silent without being closed. Found on 2026-12-26 with the network above: after 70 s the device that had joined
+// still took itself for connected.
+static void testSilentNetwork(const QString &tmp)
+{
+    std::printf("== two devices: the network between them falls silent\n");
+    auto s = makeTwo(tmp, QStringLiteral("Silent"), false, true);
+    check(bool(s), QStringLiteral("two devices share a project through a network that can fall silent"));
+    if (!s)
+        return;
+    s->hereWrites(s->two, QStringLiteral("Light before the silence."));
+    check(waitFor([&] { return s->bothHave(s->two, "Light before the silence."); }), QStringLiteral("a change goes to the other device"));
+    settle(1000);
+    s->net.silent = true;
+    QElapsedTimer t;
+    t.start();
+    s->hereWrites(s->three, QStringLiteral("Bell in the silence."));
+    check(waitFor([&] { return s->isAway(); }, 40000), QStringLiteral("the device notices that nobody answers, and goes on alone"));
+    std::printf("      alone after %.1f s\n", t.elapsed() / 1000.0);
+    check(waitFor([&] { return s->H->svc->hostSession(s->uuid) && s->H->svc->hostSession(s->uuid)->joinedPeers().size() == 1; }, 20000),
+          QStringLiteral("the host does not take the silent device for connected either"));
+    s->hereWrites(s->two, QStringLiteral("Light, written alone."));
+    s->farWrites(s->four, QStringLiteral("Rope, written at home."));
+    s->net.silent = false;
+    check(waitFor([&] { return !s->isAway() && s->bothHave(s->two, "Light, written alone.") && s->bothHave(s->three, "Bell in the silence.") && s->bothHave(s->four, "Rope, written at home."); }, 60000),
+          QStringLiteral("they meet again, and both devices have what was written on either"));
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, nullptr, _IOLBF, 0);
@@ -787,6 +876,7 @@ int main(int argc, char **argv)
         if (net::DeviceIdentity::available()) {
             testReturning(tmp + QStringLiteral("/returning"));
             testAtHome(tmp + QStringLiteral("/home"));
+            testSilentNetwork(tmp + QStringLiteral("/silent"));
         } else {
             check(true, QStringLiteral("(this build has no Botan TLS: skipped)"));
         }

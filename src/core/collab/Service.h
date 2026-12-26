@@ -365,6 +365,8 @@ private:
     void tellBecame(const QString &uuid, const ClientSession::Became &became);
     void tellMeeting(const QString &uuid, const QList<Conflict> &conflicts, const QList<ReconcilePlan::Note> &notes);
     void tellMet(const QString &uuid);
+    // 0.111.0: a change that waits in the outbox and that an open window has not read: it was made before the window opened the project
+    bool notReadHere(const QString &uuid, const QString &opId) const;
     QString nameOfMember(const QString &uuid, const QString &device) const;
     VersionSite usedSite(const QString &uuid) const;
     void noteCount(const Proj *p);
@@ -487,6 +489,7 @@ private:
     void onWindowFrame(Window *w, const net::Frame &f);
     void onWindowMessage(Window *w, const QJsonObject &m);
     void onWindowClosed(Window *w);
+    void windowLeft(const QString &uuid);
     void windowAttach(Window *w, const QJsonObject &m);
     void windowSubmit(Window *w, const QJsonObject &m);
     void windowJob(Window *w, const QJsonObject &m);

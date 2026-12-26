@@ -842,7 +842,10 @@ static void testFullDisk(const QString &tmp)
     check(waitFor([&] { return b.live().contains(QLatin1String("auf dem NAS kein Platz mehr ist")); }, 5000), QStringLiteral("... and says so on its page"), b.live());
     check(w.project->docs()->text(m.ch1)->toPlainText() == kept, QStringLiteral("the text is still in the writer's window"));
     const ProjectStatus waits = d.svc->statusModel()->project(uuid);
-    check(waits.pendingChanges > 0 && waits.draftCount == 0, QStringLiteral("... and the device keeps the change, to send it again"), QStringLiteral("pending %1, drafts %2").arg(waits.pendingChanges).arg(waits.draftCount));
+    // (after three refusals the device goes on by itself: the change is in its own copy then, and still counts as not sent)
+    check((waits.pendingChanges > 0 || folderHas(m.folder, kept)) && !waits.everythingSent && waits.state != ShareState::UpToDate && waits.draftCount == 0,
+          QStringLiteral("... and the device keeps the change, to send it again"),
+          QStringLiteral("pending %1, drafts %2, state %3").arg(waits.pendingChanges).arg(waits.draftCount).arg(int(waits.state)));
     check(s.proc->state() == QProcess::Running, QStringLiteral("the server goes on running"));
     if (const int hold = qEnvironmentVariableIntValue("QB_V0111N_HOLD"); hold > 0) { // (seconds: a look at the page in a real browser)
         std::printf("the page: http://127.0.0.1:%d password: a full house\n", int(s.page));

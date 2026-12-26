@@ -55,6 +55,33 @@ constexpr qint64 kUnreachableMs = 10000;
 constexpr qint64 kLeaseExpireMs = 30000;
 constexpr qint64 kEditWaitMs = 20000;
 constexpr qint64 kGenerationBlock = 100;
+// (0.111.0) a connection on which nothing came for this long is closed by the end that notices it (SilenceWatch); sooner when the
+// device waits for the answer about a lock: the editor holds typed keys for 12 s, and a word must reach the text
+constexpr qint64 kSilentMs = 15000;
+constexpr qint64 kSilentAskedMs = 7000;
+constexpr qint64 kAfterPauseMs = 5000;
+
+// 0.111.0: whether the other end of a connection is still there. A device that sleeps or is carried out of its network, or a tablet
+// whose program Android has put away, closes nothing: the connection looks well for many minutes, and the device here would neither go
+// on alone nor ask another one. Both ends send a heartbeat every kHeartbeatMs; any frame is a sign of life. When this device was asleep
+// or busy itself (a long time between two looks), what the other one has sent is not read yet: it has kAfterPauseMs from then on to be
+// heard. So a dead connection is known soon after the return, and a host that was busy does not close all its devices at once.
+class SilenceWatch {
+public:
+    void start(qint64 now) { m_heard = m_looked = now, m_waitUntil = 0; }
+    void heard(qint64 now) { m_heard = now, m_waitUntil = 0; }
+    qint64 since() const { return m_heard; }
+    bool isSilent(qint64 now, qint64 limit = kSilentMs)
+    {
+        if (now - m_looked > 2000)
+            m_waitUntil = now + kAfterPauseMs;
+        m_looked = now;
+        return now - m_heard > limit && now >= m_waitUntil;
+    }
+
+private:
+    qint64 m_heard = 0, m_looked = 0, m_waitUntil = 0;
+};
 
 class LockTable {
 public:

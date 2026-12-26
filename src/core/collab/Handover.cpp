@@ -288,7 +288,9 @@ void Handover::onCommit(const QString &from, const QJsonObject &m)
         return;
     }
     HostingBackend *b = A.m_cfg.backend;
-    if (b->seq() != proof.baseSeq || b->stateHash() != proof.baseHash) {
+    // (0.111.0, found by the random test: the old host was killed just after it had signed. This device went on by itself meanwhile and refused
+    // the proof when it came at last; the old host may not host any more, so nobody did for good)
+    if (!b->wentOnFrom(proof.baseSeq, r.epoch) && (b->seq() != proof.baseSeq || b->stateHash() != proof.baseHash)) {
         A.sendTo(from, proto::errorMessage(QStringLiteral("BEHIND"), m.value(QStringLiteral("id")).toString(), QString(), A.m_cfg.project));
         return;
     }

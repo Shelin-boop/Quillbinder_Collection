@@ -12,6 +12,7 @@
 #include <QLockFile>
 #include <QObject>
 #include <QString>
+#include <functional>
 #include <memory>
 
 namespace qb {
@@ -67,6 +68,8 @@ public:
 
     // one host session per uuid and device: the lock is held until releaseHost or the end of this object
     bool lockHost(const QString &uuid, QString *error = nullptr);
+    // (0.111.0) the clock that says how long a lock file has named nobody; without it the running time of the system
+    void setClock(const std::function<qint64()> &now) { m_now = now; }
     void releaseHost(const QString &uuid);
 
     // (0.111.0) how far this device has counted as the host of `uuid` (epoch and commit), kept beside the list, not in the project
@@ -95,7 +98,8 @@ private:
     QString m_dir, m_file;
     QList<RegistryEntry> m_list;
     QHash<QString, std::shared_ptr<QLockFile>> m_locks;
-    QHash<QString, qint64> m_emptyLocks; // (0.111.0) lock files that name no program: since when they are seen (net::runningMs)
+    QHash<QString, qint64> m_emptyLocks; // (0.111.0) lock files that name no program: since when they are seen
+    std::function<qint64()> m_now;
 };
 
 } // namespace collab

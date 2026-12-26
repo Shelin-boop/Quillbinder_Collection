@@ -39,6 +39,7 @@ struct HostSession::Peer {
     bool joined = false;
     qint64 have = -1;
     QStringList caps; // 0.105.0: what its HELLO said it can take ("live")
+    SilenceWatch silence; // 0.111.0
     QSet<QString> seen;
     QList<QString> seenOrder;
     QPointer<BlobHub> hub;
@@ -1066,6 +1067,8 @@ void HostSession::broadcast(const QJsonObject &m, Peer *except)
 
 void HostSession::onFrame(Peer *p, const net::Frame &f)
 {
+    if (m_clock)
+        p->silence.heard(m_clock->now());
     if (f.kind == net::Frame::Data) {
         p->hub->handleData(f);
         return;
@@ -1211,6 +1214,7 @@ void HostSession::onHello(Peer *p, const QJsonObject &m)
     if (!session.isEmpty() && session.size() <= 64)
         p->owner.session = session;
     p->role = roleOf(p->owner.device);
+    p->silence.start(m_clock ? m_clock->now() : 0);
     send(p, replyTo(m, QLatin1String(T::WELCOME),
                     object({{QStringLiteral("proto"), kProtocol},
                             {QStringLiteral("name"), m_hostName},
@@ -1390,10 +1394,33 @@ void HostSession::onResync(Peer *p, const QJsonObject &m)
         send(p, ev);
 }
 
+void HostSession::hearPeers()
+{
+    if (!m_clock)
+        return;
+    const qint64 now = m_clock->now();
+    const bool beat = now - m_lastHb >= kHeartbeatMs;
+    if (beat)
+        m_lastHb = now;
+    QList<QPointer<net::Link>> gone;
+    for (Peer *p : std::as_const(m_peers)) {
+        if (!p->hello)
+            continue;
+        if (beat)
+            send(p, make(QLatin1String(T::HB), m_uuid));
+        if (p->silence.isSilent(now))
+            gone << p->link;
+    }
+    for (const QPointer<net::Link> &l : std::as_const(gone))
+        if (l)
+            l->close(QStringLiteral("TIMEOUT"));
+}
+
 void HostSession::tick()
 {
     if (!m_started)
         return;
+    hearPeers();
     if (m_lockGraceUntil && m_clock && m_clock->now() >= m_lockGraceUntil)
         endLockGrace();
     if (!m_recent.isEmpty() && m_clock && m_clock->now() >= m_recentUntil)

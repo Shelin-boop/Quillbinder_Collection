@@ -276,7 +276,7 @@ bool Registry::lockHost(const QString &uuid, QString *error)
     qint64 pid = 0;
     QString host, app;
     if (!locked && lock->error() == QLockFile::LockFailedError && !lock->getLockInfo(&pid, &host, &app)) {
-        const qint64 now = net::runningMs();
+        const qint64 now = m_now ? m_now() : net::runningMs();
         if (now - m_emptyLocks.value(uuid, now) >= 5000 && QFile::remove(lock->fileName()))
             locked = lock->tryLock(0);
         else if (!m_emptyLocks.contains(uuid))
