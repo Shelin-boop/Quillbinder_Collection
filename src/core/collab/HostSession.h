@@ -255,6 +255,7 @@ private:
     void onFrame(Peer *p, const net::Frame &f);
     void onMessage(Peer *p, const QJsonObject &m);
     void onClosed(Peer *p);
+    void hearPeers(); // (0.111.0) heartbeats to the devices, and the connections of those that are not heard any more go
     void send(Peer *p, const QJsonObject &m);
     void sendError(Peer *p, const QString &code, const QString &re, const QString &text = QString());
     void broadcast(const QJsonObject &m, Peer *except = nullptr);
@@ -313,6 +314,7 @@ private:
     bool m_started = false;
     bool m_acceptLocks = true;
     qint64 m_lockGraceUntil = 0;
+    qint64 m_lastHb = 0; // 0.111.0: when the devices were sent a heartbeat
     bool m_graceAll = true;    // the table before is not known: every request waits
     QStringList m_graceHeld;   // else: what was locked then
     struct GraceWait {

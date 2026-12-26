@@ -1990,7 +1990,7 @@ void Service::lookWhoIsAlone()
         if (st != ClientSession::State::Offline && st != ClientSession::State::Idle && st != ClientSession::State::Connecting) {
             p->awaySince = -1;
         } else if (p->awaySince < 0) {
-            p->awaySince = now;
+            p->awaySince = p->client->silentSince() >= 0 ? p->client->silentSince() : now; // (0.111.0: a host that fell silent is away since it was heard last)
         } else if (now - p->awaySince >= m_cfg.aloneMs && now >= p->aloneRetryAt) {
             goAlone(p, false);
         }

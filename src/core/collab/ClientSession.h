@@ -206,6 +206,8 @@ public:
     bool sendMessage(const QJsonObject &m);
     // 0.105.0 (item 250): what the host's WELCOME said it can take ("live": the Co-Op stream)
     bool hostHas(const QString &cap) const { return m_hostCaps.contains(cap); }
+    // 0.111.0: when the host was heard last, if the connection was closed because it had fallen silent; else -1
+    qint64 silentSince() const { return m_silentSince; }
     void setFreeSpaceProbe(std::function<qint64()> probe) { m_free = std::move(probe); }
     // makes the replica again from the host's manifest (repairs files that differ; also what a gap in the log leads to)
     void resync() { startFullSync(); }
@@ -392,6 +394,8 @@ private:
     QHash<QString, int> m_blobRetries;
     qint64 m_retryAt = 0;
     qint64 m_lastHb = 0;
+    SilenceWatch m_silence;  // 0.111.0: whether the host is still heard
+    qint64 m_silentSince = -1; // the last connection ended because nothing came any more: when the host was heard last
     // locks
     QHash<QString, proto::Token> m_held;
     // (0.111.0) locks the host granted while commits it told before are still arriving here: they count from the moment the last of

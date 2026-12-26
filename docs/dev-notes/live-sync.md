@@ -5,6 +5,22 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+
+## 0.111.0: a connection that falls silent (2026-12-26, found while Android was made)
+
+- Fault (all systems, 0.110 too): the main connection between a device and its host ended only when the socket ended. A device that sleeps,
+  a Wi-Fi that goes away without a word, or a tablet whose program Android has put away as the host close nothing; the device took itself
+  for connected (seen for 70 s with a relay that stopped passing bytes; TCP itself gives up after about 15 minutes), did not go on alone,
+  and a document's lock got no answer. The tests cut the network with `ls-block.txt`, which closes the connections.
+- Now both ends send HB every 3 s (`HostSession::hearPeers`, `ClientSession::tick`), and `SilenceWatch` (`Locks.h`) says when the other end was
+  not heard for 15 s (any frame counts, parts of files too), or for 7 s while the answer to a lock request is due (the editor holds typed
+  keys for 12 s). The end that notices it closes the connection; the client goes through `detach()`, so that the locks it asked for and the
+  outbox are carried over. `Service::lookWhoIsAlone` counts from the last frame then, so the device goes on alone at once.
+- After a time in which this device itself did not look (asleep, busy with a large save) the other end has 5 s to be heard.
+- Checks: `ls4` ("a connection that falls silent"), `v0111q` ("the network between them falls silent", real TLS through a relay). `ls4`'s old
+  cases with a device that sends nothing for 30 s were changed: such a device is not connected any more.
+- `ServiceClient::handOver` and `flush` wait without timers on Android (`waitAMoment`): Qt stops them there while the program is put away.
+
 ## 0.111.0: Quillbinder Server, a device without a window (`nas-server/`)
 
 - **What it is**: `Service` of `qbcore` in a program without a window, in a Docker container on a NAS. For the other devices it is a member like

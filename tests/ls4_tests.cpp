@@ -1133,12 +1133,14 @@ static void testLeases()
     check(b->s->isUnreachable("doc:docA") && w.host->locks().find("doc:docA"), QStringLiteral("after 10 s without a heartbeat the others see the lock as not reachable"));
     w.advance(10000);
     check(w.host->locks().find("doc:docA") != nullptr && b->s->heldElsewhere("doc:docA") == "devA", QStringLiteral("at 21 s the lease is still there"));
+    // (0.111.0) the connection of a device that is not heard for 15 s is closed; its lease has its own time
+    check(a->s->state() == ClientSession::State::Offline && w.host->joinedPeers().size() == 1, QStringLiteral("... and the silent device is not taken for connected any more"));
     w.advance(10000);
     check(!w.host->locks().find("doc:docA") && b->s->heldElsewhere("doc:docA").isEmpty(), QStringLiteral("at 31 s without a heartbeat the lease is gone"));
     check(lockOn(w, *b, "doc:docA"), QStringLiteral("and another device can lock the document"));
-    a->toHost->setDropping(false);
+    w.join(*a); // (it is back)
     w.advance(3500);
-    check(a->revoked.contains("doc:docA:expired") && !a->s->holds("doc:docA"), QStringLiteral("the old holder is told that its lease is gone"), a->revoked.join(","));
+    check(!a->s->holds("doc:docA") && a->s->heldElsewhere("doc:docA") == "devB", QStringLiteral("the old holder knows when it is back that another device has the document"), a->revoked.join(","));
     // the old holder's changes are refused with its old token
     QHash<QString, QByteArray> blobs;
     const QString op = a->s->submit({textUnit("docA", "late text", &blobs)}, blobs);
@@ -1154,6 +1156,64 @@ static void testLeases()
           QStringLiteral("both wrote: after a minute B's text stands, and the other one is a question to the writer in the project"), QString::number(asked.size()));
     check(a->s->outbox().pending().isEmpty() && waitFor([&] { return questionsIn(a->folder).size() == 1 && questionsIn(b->folder).size() == 1; }),
           QStringLiteral("... which every device has"));
+}
+
+// 0.111.0: a connection that falls silent without being closed (the other device sleeps, its network is gone, Android has put its program
+// away) is closed by the end that notices it. Found with a relay between two devices that stopped passing bytes: after 70 s the device
+// that had joined still took itself for connected.
+static void testSilence()
+{
+    std::printf("== a connection that falls silent\n");
+    World w("silence");
+    w.startHost();
+    auto a = w.client("devA");
+    auto b = w.client("devB");
+    w.join(*a);
+    w.join(*b);
+    w.advance(60000);
+    check(a->s->state() == ClientSession::State::Ready && b->s->state() == ClientSession::State::Ready && w.host->joinedPeers().size() == 2,
+          QStringLiteral("a minute without any work: the heartbeats keep both devices connected"));
+    // nothing of the host comes to A any more; what A sends still arrives
+    a->atHost->setDropping(true);
+    w.advance(13000);
+    check(a->s->state() == ClientSession::State::Ready, QStringLiteral("13 s of silence: still connected"));
+    const qint64 now = w.clock.now();
+    w.advance(5000);
+    check(a->s->state() == ClientSession::State::Offline && a->s->silentSince() >= 0 && a->s->silentSince() <= now - 10000,
+          QStringLiteral("after 15 s the device knows that the host is not there, and since when"), QString::number(now - a->s->silentSince()));
+    check(b->s->state() == ClientSession::State::Ready && waitFor([&] { return w.host->joinedPeers().size() == 1; }), QStringLiteral("... the other device stays connected"));
+    check(w.join(*a) && a->s->silentSince() < 0, QStringLiteral("it connects again"));
+    // an answer that the writer waits for: sooner
+    a->atHost->setDropping(true);
+    a->s->lock({"doc:docA"});
+    w.advance(5000);
+    check(a->s->state() == ClientSession::State::Ready, QStringLiteral("a lock was asked for: 5 s of silence are not enough"));
+    w.advance(5000);
+    check(a->s->state() == ClientSession::State::Offline && !a->s->holds("doc:docA"), QStringLiteral("... after 7 s the device goes on without the host"));
+    a->granted.clear();
+    w.join(*a);
+    check(waitFor([&] { return a->s->holds("doc:docA"); }) && a->granted == QStringList{"doc:docA"}, QStringLiteral("... and the lock is asked for again when it is back"), a->granted.join(","));
+    // any frame is a sign of life, also a part of a large file
+    a->atHost->setDropping(true);
+    for (int i = 0; i < 6; ++i) {
+        w.advance(5000);
+        a->atHost->setDropping(false);
+        a->atHost->send(Frame::data(QByteArray(16, 'x'), 0, "a part"));
+        a->atHost->setDropping(true);
+        settle(10);
+    }
+    check(a->s->state() == ClientSession::State::Ready, QStringLiteral("a slow transfer: every part that comes counts, no heartbeat is needed"));
+    a->atHost->setDropping(false);
+    // this device was asleep: what came meanwhile is read first
+    w.clock.advance(600000, 600000);
+    check(a->s->state() == ClientSession::State::Ready && w.host->joinedPeers().size() == 2, QStringLiteral("after ten minutes asleep nothing is closed at once, on either side"));
+    w.advance(20000);
+    check(a->s->state() == ClientSession::State::Ready && b->s->state() == ClientSession::State::Ready && w.host->joinedPeers().size() == 2,
+          QStringLiteral("... and what answers stays connected"));
+    a->atHost->setDropping(true);
+    w.clock.advance(600000, 600000);
+    w.advance(6000);
+    check(a->s->state() == ClientSession::State::Offline, QStringLiteral("... but a host that is not there any more is noticed 5 s after the return"));
 }
 
 static void testEditRequests()
@@ -1512,7 +1572,11 @@ static void testSecurity(const QString &tmp)
         settle();
         check(lastOf(*raw, "COMMIT_RESULT").value("code").toString() == "STORAGE_FAILED" && recoveredSignals == 0,
               QStringLiteral("(AU-18) within the 30 seconds the host takes no commit"));
-        w.clock.advance(31000);
+        for (int i = 0; i < 7; ++i) { // (the device is heard all the time)
+            w.clock.advance(4500);
+            raw->send(make("HB", QString::fromLatin1(kUuid)));
+            settle(10);
+        }
         raw->send(rawCommit(newId(), QJsonArray{putUnit("content/docB/text.md", "after the full drive", rev, "doc:docB")}));
         settle();
         check(lastOf(*raw, "COMMIT_RESULT").value("status").toString() == "ok" && w.host->seq() == seq0 + 1 && recoveredSignals == 1,
@@ -1859,6 +1923,7 @@ int main(int argc, char **argv)
     testGapsAndReplay();
     testLockRules();
     testLeases();
+    testSilence();
     testEditRequests();
     testLockHandOverRelease();
     testRestartAndReacquire();

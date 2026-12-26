@@ -190,6 +190,8 @@ void ClientSession::attach(net::Link *link)
     });
     setState(State::Connecting);
     m_lastHb = m_cfg.clock ? m_cfg.clock->now() : 0;
+    m_silence.start(m_lastHb);
+    m_silentSince = -1;
     send(make(QLatin1String(T::HELLO), m_cfg.uuid,
               object({{QStringLiteral("protoMin"), kProtocol},
                       {QStringLiteral("protoMax"), kProtocol},
@@ -258,6 +260,8 @@ bool ClientSession::sendMessage(const QJsonObject &m)
 
 void ClientSession::onFrame(const net::Frame &f)
 {
+    if (m_cfg.clock)
+        m_silence.heard(m_cfg.clock->now());
     if (f.kind == net::Frame::Data) {
         if (m_hub)
             m_hub->handleData(f);
@@ -1848,6 +1852,15 @@ void ClientSession::tick()
     if (now - m_lastHb >= kHeartbeatMs) {
         m_lastHb = now;
         send(make(QLatin1String(T::HB), m_cfg.uuid));
+    }
+    // (what is under way is kept as at every end of a connection: the changes in the outbox, the locks that were asked for)
+    if (!m_cfg.loopback && m_silence.isSilent(now, m_lockReqs.isEmpty() ? kSilentMs : kSilentAskedMs)) {
+        const QPointer<net::Link> link = m_link;
+        m_silentSince = m_silence.since();
+        detach();
+        if (link)
+            link->close(QStringLiteral("TIMEOUT"));
+        return;
     }
     if (m_meeting)
         m_meeting->tick();
