@@ -75,7 +75,7 @@ Manual in the program) describes every function.
   that other font for good. They show the name of the text's own font now, with "(missing)", and what is saved keeps it.
 - **Fonts and styles with letters like ä or é in their names keep them in RTF projects.** Their names were read as "?" from the file: the
   text lost its font, and a style like "Überschrift" its connection to the text, with the next save.
-- **Live Sync: what one device writes no longer goes when another one saves.** A new test (below) found cases in which 0.110.0
+- **Live Sync: what one device writes no longer goes when another one saves.** A new test found cases in which 0.110.0
   lost something of a shared project without a word, some of them with all devices connected. They are repaired:
   - Two devices changed the project within the same few seconds: a new document of one went from the binder again, a title went back
     to the old one, or a text replaced the other device's text. Now a save says which state of the project it was made from. The host
