@@ -42,7 +42,7 @@ const QList<Rule> &rules()
         {T::COMMIT_RESULT, {{"opId", S}, {"status", S}}, 0},
         {T::COMMIT_EVENT, {{"epoch", I}, {"seq", I}, {"opId", S}, {"actor", S}, {"files", A}, {"ops", A}}, 100000},
         {T::RESYNC, {{"fromSeq", I}}, 0},
-        {T::LOCK_REQUEST, {{"resources", A}}, 64},
+        {T::LOCK_REQUEST, {{"resources", A}}, kMaxLocksPerRequest},
         {T::LOCK_GRANTED, {{"resource", S}, {"generation", I}, {"epoch", I}, {"lease", S}}, 0},
         {T::LOCK_DENIED, {{"resource", S}}, 0},
         {T::LOCK_RELEASE, {{"resources", A}}, 64},

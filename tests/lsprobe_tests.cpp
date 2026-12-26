@@ -2413,6 +2413,8 @@ const Known kKnown[] = {
     {"a question answered while the host is silent, and the document written in at once: the version that was chosen stays", 280513, 2,
      "54,57,75,77,78,80,84,86,88,90,91,92,93,94,97,98,99,100", "", true, 100},
     {"a device killed when it had just been given the hosting, its lock file still empty: it hosts all the same", 280103, 2, "", "", true, 100},
+    {"a device that went on by itself, and ended before it changed anything, takes the hosting that was signed for it", 9029, 5,
+     "39,42,44,46,47,48,49,50,52,54,55,60,61,68,71,72,73,75,78,79,89,90,91,92,93,94,95,96,97,98,99,100", "", true, 100},
 };
 
 Case caseOf(const Known &k)

@@ -395,11 +395,12 @@ void ClientSession::onJoined(const QJsonObject &m)
             it = m_held.erase(it);
         }
     }
-    if (!again.isEmpty()) {
+    for (qsizetype from = 0; from < again.size(); from += proto::kMaxLocksPerRequest) { // (the host refuses a request for more)
+        const QStringList part = again.mid(from, proto::kMaxLocksPerRequest);
         QJsonObject bases;
-        for (const QString &r : again)
+        for (const QString &r : part)
             bases.insert(r, double(m_revs.value(r)));
-        send(make(QLatin1String(T::LOCK_REQUEST), m_cfg.uuid, object({{QStringLiteral("resources"), QJsonArray::fromStringList(again)}, {QStringLiteral("bases"), bases}})));
+        send(make(QLatin1String(T::LOCK_REQUEST), m_cfg.uuid, object({{QStringLiteral("resources"), QJsonArray::fromStringList(part)}, {QStringLiteral("bases"), bases}})));
     }
     emit locksChanged();
     setState(State::Syncing);

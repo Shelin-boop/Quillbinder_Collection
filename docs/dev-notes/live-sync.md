@@ -6,6 +6,15 @@ why; the details of each part are in the header of its files and in `live-sync-a
 (`test-suites.md`).
 
 
+## 0.111.0: nobody hosts for good, 3 (2026-12-26)
+- A copy that goes on by itself writes `livesync/state.json` as it begins (`writeHostState`), but `"solo"` came into it only with its first change. When the
+  device was ended before that, it did not know after its next start which state of the host's it goes on from (`Proj::based`, `baseSeq` 0). Needed once: the host had
+  signed a hand-over to this device and the connection broke before it arrived. The device refused the proof with BEHIND, the old host may not host
+  any more, and every device worked by itself from then on. `writeHostState` writes `"solo"` at once now.
+- Found by one of 40 random runs with five devices and 100 steps (`lsr`, seed 9029, in `kKnown`); `v1101l`, part `missed`, reads the file.
+- With it: the locks held before a break are asked for again in requests of at most `proto::kMaxLocksPerRequest` (64) each. They were in one request, which a host
+  that had lost its list (a new start within a few seconds) refused when there were more (`ls4`, 197 locks).
+
 ## 0.111.0: a device that missed much (2026-12-26)
 - `FrameReader` closed a link after 200 control messages in one second (`RATE_LIMIT`). A device that comes back asks for every change it missed
   (`RESYNC`), and the host sends them at once: with 450 missed changes the link was closed three times on the way, with 2500 the device did not come to the

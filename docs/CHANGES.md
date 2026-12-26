@@ -109,7 +109,8 @@ Manual in the program) describes every function.
 - **Live Sync: devices find each other again.** A device stayed on "being brought up to date" for ever when two devices had saved at the
   same moment. A device whose clock was set back took no connection any more. When the host changed, devices that were paired only with
   the old host did not find the new one; and without announcements in the network, two hosts did not find each other after a new start.
-  All of this works now.
+  When the connection broke just as one device handed the hosting to another, it could happen that no device hosted the project any more. All of
+  this works now.
 - **Live Sync: a device can join on a later day, too.** The first time a shared project was opened on a new day, the host changed its
   project file without telling anyone. A device that joined then waited for a file that never came, until somebody wrote something.
 - **Live Sync: a device that missed much catches up at once.** When a device came back after hundreds of changes (a long day of writing on another one),

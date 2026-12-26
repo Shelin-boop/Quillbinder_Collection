@@ -1023,6 +1023,16 @@ static void testMissed(const QString &tmp)
               QStringLiteral("%1 of them, window %2").arg(texts()).arg(s->far.client->linkAlive()));
         std::printf("      in %lld ms\n", (long long)t.restart());
     }
+    { // the second one works by itself, and ends without a change: it knows afterwards which state of the host's it goes on from (found by the
+      // random test: it refused the hosting that was signed for it, and nobody hosted for good)
+        s->far.client->detach();
+        s->far = Win();
+        s->H->svc.reset();
+        const QString own = s->replica + "/livesync/state.json";
+        check(waitFor([&] { return s->C->svc->clientSession(uuid) && s->C->svc->clientSession(uuid)->isLoopback(); }, 20000), QStringLiteral("the second one works by itself"));
+        const auto solo = [&] { return QJsonDocument::fromJson(readAll(own)).object().value(QStringLiteral("solo")).toBool(); };
+        check(solo(), QStringLiteral("... and that is written down before it changes anything"), QString::fromUtf8(readAll(own).left(200)));
+    }
 }
 
 // ---------------------------------------------------------------- much at once
