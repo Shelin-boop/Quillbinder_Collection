@@ -137,7 +137,7 @@ static bool ownFor0110(const QString &name)
     return own.match(name).hasMatch();
 }
 
-// the free space the suite gives in place of the system's: by the beginning of the folder's path
+// the free space the suite gives in place of the system's: by the beginning of the folder's path; the system's drive is added first
 struct FakeDrives {
     struct Drive {
         QString under;
@@ -160,8 +160,10 @@ struct FakeDrives {
     {
         backup::setSpaceProbe([this](const QString &folder) {
             backup::Space s;
+            // (the first one is the system's: the program's own folder is there, also on Android, where it is not below the test's folder)
+            const bool own = folder.startsWith(QDir::cleanPath(dataDir()));
             for (const auto &d : drives)
-                if (folder.startsWith(d->under)) {
+                if (own ? d == drives.front() : folder.startsWith(d->under)) {
                     s.free = d->free;
                     s.total = d->total;
                     s.drive = d->name;
