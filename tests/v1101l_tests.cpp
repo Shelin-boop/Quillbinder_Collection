@@ -23,6 +23,7 @@
 #include "core/collab/Registry.h"
 #include "core/collab/Service.h"
 #include "core/collab/ServiceClient.h"
+#include "core/collab/ServiceProtocol.h"
 #include "core/collab/TakeIn.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/MemLink.h"
@@ -983,6 +984,7 @@ static void testMuchAtOnce(const QString &tmp)
     check(there && texts == many / 5 && s->C->svc->drafts(uuid).isEmpty(), QStringLiteral("%1 documents that come with one save reach the host, no draft is made").arg(many),
           QStringLiteral("%1 of %2 texts, %3 drafts").arg(texts).arg(many / 5).arg(s->C->svc->drafts(uuid).size()));
     std::printf("      (%lld ms)\n", (long long)t.restart());
+    const int copies = s->C->svc->clientSession(uuid)->fullSyncCount();
     // the other device writes in one of them, and the whole folder is deleted for good
     Win other;
     check(other.open(*s->H->svc, s->m.folder), QStringLiteral("the host has a window, too"), other.error);
@@ -1025,6 +1027,8 @@ static void testMuchAtOnce(const QString &tmp)
     p->save(&err);
     check(waitFor([&] { return s->far.client->flush(10) && !hostIndex().contains(trashed.first().toUtf8()) && !hostIndex().contains(trashed.last().toUtf8()); }, 120000),
           QStringLiteral("the Trash is emptied for the host, too"));
+    check(left(hostIndex()) == left(p->indexBytes()) && s->C->svc->clientSession(uuid)->fullSyncCount() == copies,
+          QStringLiteral("... and the copy was never made again for all of that"), QStringLiteral("%1, %2 before").arg(s->C->svc->clientSession(uuid)->fullSyncCount()).arg(copies));
     std::printf("      (%lld ms)\n", (long long)t.restart());
     check(s->C->svc->drafts(uuid).isEmpty(), QStringLiteral("no draft was made"));
 }
@@ -1033,6 +1037,244 @@ static void testMuchAtOnce(const QString &tmp)
 
 // A change of the host's own window in a document that another device writes in waits for a minute at most. When Live Sync is switched off or
 // the sharing ends in that minute, it has to be in the project by then: nothing looks for it afterwards.
+// A window with a service that this test plays itself: what a window makes of what it is told, step by step.
+struct PlayedService {
+    struct Asked {
+        QString id, opId;
+        QJsonArray ops, files;
+        bool has(const char *kind, const QString &item) const
+        {
+            return std::any_of(ops.begin(), ops.end(), [&](const QJsonValue &v) {
+                return v.toObject().value("k").toString() == QLatin1String(kind) && v.toObject().value("id").toString() == item;
+            });
+        }
+    };
+    QString folder;
+    QList<Asked> asked;
+    QHash<QByteArray, QByteArray> bytes; // by transfer
+    net::MemLink *link;
+    int events = 0;
+    PlayedService(net::MemLink *l, const QString &f, const QStringList &mine) : folder(f), link(l)
+    {
+        QObject::connect(l, &net::Link::frameReceived, l, [this, mine](const net::Frame &frame) {
+            QByteArray transfer, part;
+            quint64 offset = 0;
+            if (frame.kind == net::Frame::Data && frame.dataParts(&transfer, &offset, &part)) {
+                bytes[transfer] += part;
+                return;
+            }
+            const QJsonObject m = frame.object();
+            if (local::typeOf(m) == QLatin1String(local::ATTACH)) {
+                tell(local::ATTACHED, {{"re", m.value("id")}, {"ok", true}, {"title", "Played"}, {"ready", true}, {"state", 4}, {"mine", QJsonArray::fromStringList(mine)}});
+            } else if (local::typeOf(m) == QLatin1String(local::SUBMIT)) {
+                Asked a{m.value("id").toString(), QStringLiteral("op-%1").arg(asked.size() + 1), {}, {}};
+                for (const QJsonValue &u : m.value("units").toArray()) {
+                    for (const QJsonValue &op : u.toObject().value("ops").toArray())
+                        a.ops.append(op);
+                    for (const QJsonValue &file : u.toObject().value("files").toArray())
+                        a.files.append(file);
+                }
+                asked << a;
+                tell(local::SUBMITTED, {{"re", a.id}, {"ok", true}, {"opId", a.opId}});
+            }
+        });
+    }
+    void tell(const char *type, QJsonObject m)
+    {
+        m.insert("uuid", "played");
+        link->send(net::Frame::json(local::msg(type, m)));
+    }
+    void result(const QString &opId, const char *kind) { tell(local::RESULT, {{"opId", opId}, {"kind", kind}}); }
+    void event(const QString &opId, const QJsonArray &ops, const QStringList &paths = {}, const QStringList &with = {})
+    {
+        tell(local::EVENT, {{"seq", double(++events)}, {"n", double(events)}, {"opId", opId}, {"own", false}, {"ops", ops}, {"paths", QJsonArray::fromStringList(paths)},
+                            {"with", QJsonArray::fromStringList(with)}});
+    }
+    // the files of a request as the service puts them into the folder
+    QStringList place(const Asked &a)
+    {
+        QStringList paths;
+        for (const QJsonValue &v : a.files)
+            if (const QJsonObject f = v.toObject(); f.value("kind").toString() == QLatin1String("put")) {
+                paths << f.value("path").toString();
+                QFile file(folder + "/" + paths.last());
+                QDir().mkpath(QFileInfo(file).path());
+                if (file.open(QIODevice::WriteOnly))
+                    file.write(bytes.value(local::transferOfHash(f.value("hash").toString())));
+            }
+        return paths;
+    }
+};
+
+static void testPlayed(const QString &tmp)
+{
+    std::printf("== what a window counts as its own while a change waits, and when the copy is made again\n");
+    const Made m = makeProject(tmp + "/Played", "Played");
+    const net::MemLink::Pair pr = net::MemLink::createPair(QByteArray(32, 'w'), QByteArray(32, 's'), nullptr);
+    PlayedService service(pr.a, m.folder, {"doc:" + m.ch1});
+    ServiceClient client(pr.b);
+    QString err;
+    auto p = client.attach(m.folder, false).ok ? Project::open(m.folder, &err, client.follower()) : nullptr;
+    check(bool(p), QStringLiteral("a window has a project open"), err);
+    if (!p)
+        return;
+    QObject::connect(&client, &ServiceClient::eventApplied, &client,
+                     [&](qint64, const QString &, const QString &, bool own, const QJsonArray &ops, const QStringList &paths) { takeIn(p.get(), &client, own, ops, paths); });
+    client.follow();
+    const auto quiet = [] { waitFor([] { return false; }, 400); };
+    // the newest request with this operation
+    const auto asks = [&](const char *kind, const QString &id) {
+        PlayedService::Asked a;
+        waitFor([&] {
+            for (const PlayedService::Asked &x : std::as_const(service.asked))
+                if (x.has(kind, id))
+                    a = x;
+            return !a.opId.isEmpty();
+        }, 3000);
+        return a;
+    };
+    const auto opsSince = [&](const PlayedService::Asked &a) {
+        QJsonArray ops;
+        bool since = false;
+        for (const PlayedService::Asked &x : std::as_const(service.asked)) {
+            for (const QJsonValue &op : since ? x.ops : QJsonArray())
+                ops.append(op);
+            since = since || x.opId == a.opId;
+        }
+        return QString::fromUtf8(QJsonDocument(ops).toJson(QJsonDocument::Compact));
+    };
+
+    // ---- a change is set aside, and the item that it made is deleted
+    const QString item = p->model()->createItem(p->trash(), -1, ItemType::Text, QStringLiteral("Soon gone"))->id;
+    p->save(&err);
+    const PlayedService::Asked created = asks("item.create", item);
+    check(!created.opId.isEmpty(), QStringLiteral("a new item goes to the service"));
+    service.result(created.opId, "aside");
+    quiet();
+    p->model()->emptyTrash();
+    p->save(&err);
+    const PlayedService::Asked deleted = asks("item.delete", item);
+    check(!deleted.opId.isEmpty(), QStringLiteral("deleted while its creation waits for another device's change, its deletion goes there, too"));
+    service.event("op-of-the-service", created.ops);
+    service.result(created.opId, "settled");
+    quiet();
+    check(!p->item(item), QStringLiteral("... and it does not come back when the creation is in the project"));
+    service.result(deleted.opId, "committed");
+    service.event(deleted.opId, deleted.ops);
+    quiet();
+    p->save(&err);
+    quiet();
+    check(!p->item(item) && opsSince(deleted) == QLatin1String("[]"), QStringLiteral("... nor with the next save"), opsSince(deleted));
+
+    // ---- the copy was made again with a change of this window in it, which has gone on since
+    p->item(m.ch1)->title = QStringLiteral("First name");
+    p->markIndexDirty();
+    p->docs()->text(m.ch1)->setPlainText(QStringLiteral("The first words."));
+    p->save(&err);
+    const PlayedService::Asked first = asks("item.fields", m.ch1);
+    check(!first.opId.isEmpty(), QStringLiteral("a title and a text go to the service"));
+    service.result(first.opId, "committed");
+    quiet();
+    p->item(m.ch1)->title = QStringLiteral("Second name");
+    p->markIndexDirty();
+    p->docs()->text(m.ch1)->setPlainText(QStringLiteral("The first words. And more."));
+    p->save(&err);
+    quiet();
+    const PlayedService::Asked second = asks("item.fields", m.ch1);
+    check(second.opId != first.opId, QStringLiteral("... and the next ones"));
+    const QStringList paths = service.place(first);
+    check(readAll(m.folder + "/content/" + m.ch1 + "/text.md").contains("The first words.") && !paths.isEmpty(), QStringLiteral("(the first ones are in the copy)"), paths.join(' '));
+    service.event(QString(), first.ops, paths, {first.opId});
+    quiet();
+    check(p->item(m.ch1)->title == QLatin1String("Second name") && p->docs()->text(m.ch1)->toPlainText().contains(QLatin1String("And more.")),
+          QStringLiteral("the copy with the first ones does not put the window back to them"), p->item(m.ch1)->title + " / " + p->docs()->text(m.ch1)->toPlainText());
+    service.result(second.opId, "committed");
+    service.place(second);
+    service.event(second.opId, second.ops, paths);
+    quiet();
+    p->markIndexDirty();
+    p->save(&err);
+    quiet();
+    check(opsSince(second) == QLatin1String("[]"), QStringLiteral("... and afterwards nothing is sent again"), opsSince(second));
+    p.reset();
+}
+
+// 0.111.0 (S-F16): a document that a window asks for just as the connection goes, or comes back. The answer comes in any case, and soon:
+// what the writer types waits for it, and is let go after 12 s without one.
+static void testAskedOnTheWay(const QString &tmp)
+{
+    std::printf("== asked for on the way\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available()) {
+        check(true, QStringLiteral("(this build has no Botan TLS: skipped)"));
+        return;
+    }
+    auto s = std::make_unique<Shared>();
+    s->H = makeDev(tmp, "WayH");
+    s->C = makeDev(tmp, "WayC");
+    check(pair(*s->H, *s->C), QStringLiteral("two devices pair"));
+    s->m = makeProject(tmp + "/Way", "Way");
+    QString err;
+    const QString uuid = s->H->svc->shareProject(s->m.folder, &err);
+    s->H->svc->setAccess(uuid, s->C->deviceId(), Role::Editor);
+    s->replica = s->C->svc->joinProject(s->H->deviceId(), uuid, "Way", "127.0.0.1", s->H->svc->port(), &err);
+    check(isReady(*s->C, uuid) && s->far.open(*s->C->svc, s->replica), QStringLiteral("the second one has a copy"), s->far.error);
+    s->far.client->follow();
+    Project *p = s->far.project.get();
+    QStringList docs, many;
+    for (int i = 0; i < 3; ++i)
+        docs << p->model()->createItem(p->draft(), -1, ItemType::Text, QStringLiteral("Way %1").arg(i))->id;
+    for (int i = 0; i < 2000; ++i)
+        many << p->model()->createItem(p->draft(), -1, ItemType::Text, QStringLiteral("Home %1").arg(i))->id;
+    p->save(&err);
+    check(waitFor([&] { return s->far.client->flush(10) && readAll(Project::resolveProjectFile(s->m.folder)).contains(many.last().toUtf8()); }, 30000),
+          QStringLiteral("... and makes documents"));
+
+    auto session = [&] { return s->C->svc->clientSession(uuid); };
+    auto away = [&] { return session() && session()->isLoopback(); };
+    auto ask = [&](const QString &doc) { s->far.client->lock({"doc:" + doc}); };
+    auto has = [&](const QString &doc) { return s->far.client->holds("doc:" + doc); };
+    // away: the first one is asked for as the link breaks, the others while the device looks for the host
+    const quint16 port = s->H->svc->port();
+    s->H->svc.reset();
+    check(waitFor([&] { return session() && session()->state() != ClientSession::State::Ready; }), QStringLiteral("the host is gone"));
+    ask(docs.at(0));
+    waitFor([] { return false; }, 1200);
+    check(!away(), QStringLiteral("... and the device does not work by itself yet"));
+    ask(docs.at(1));
+    ask(docs.at(2));
+    s->far.client->unlock({"doc:" + docs.at(2)});
+    check(waitFor([&] { return has(docs.at(0)) && has(docs.at(1)); }, 9000) && away(), QStringLiteral("what was asked for before that is given as soon as it does"),
+          QStringLiteral("%1 %2 away %3").arg(has(docs.at(0))).arg(has(docs.at(1))).arg(away()));
+    waitFor([] { return false; }, 300);
+    check(!has(docs.at(2)), QStringLiteral("... but not what was given back meanwhile"));
+    check(s->far.setText(docs.at(0), "Written on the way."), QStringLiteral("... and the text is written"));
+    // home again: one is asked for in every turn until the device follows the host again
+    s->H->cfg.port = port;
+    check(s->H->start(), QStringLiteral("the host is there again"));
+    QSet<QString> answered;
+    QObject::connect(s->far.client.get(), &ServiceClient::lockGranted, s->far.client.get(), [&](const QString &r) { answered.insert(r.mid(4)); });
+    QObject::connect(s->far.client.get(), &ServiceClient::lockDenied, s->far.client.get(), [&](const QString &r) { answered.insert(r.mid(4)); });
+    QStringList asked;
+    QElapsedTimer t;
+    t.start();
+    while (away() && t.elapsed() < 30000 && asked.size() < many.size()) {
+        asked << many.at(asked.size());
+        ask(asked.last());
+        waitFor([&] { return !away(); }, 7);
+    }
+    auto open = [&] {
+        QStringList l;
+        for (const QString &id : std::as_const(asked))
+            if (!answered.contains(id))
+                l << QString::number(asked.indexOf(id));
+        return l;
+    };
+    check(!away() && asked.size() < many.size() && waitFor([&] { return open().isEmpty(); }, 9000), QStringLiteral("a document asked for as it comes home gets its answer, too"),
+          QStringLiteral("away %1, %2 asked for in %3 ms, without an answer: %4").arg(away()).arg(asked.size()).arg(t.elapsed()).arg(open().join(QLatin1Char(' '))));
+    check(waitFor([&] { return readAll(s->m.folder + "/content/" + docs.at(0) + "/text.md").contains("Written on the way."); }, 20000),
+          QStringLiteral("... and what was written on the way is at home"));
+}
+
 static void testWaitingAtTheEnd(const QString &tmp)
 {
     if (!net::DeviceIdentity::available() || !net::TlsLink::available()) {
@@ -1212,6 +1454,10 @@ int main(int argc, char **argv)
         testNewDay(tmp);
     if (want("much"))
         testMuchAtOnce(tmp);
+    if (want("played"))
+        testPlayed(tmp);
+    if (want("way"))
+        testAskedOnTheWay(tmp);
     if (want("ends"))
         testEnds(tmp);
     if (want("waiting"))

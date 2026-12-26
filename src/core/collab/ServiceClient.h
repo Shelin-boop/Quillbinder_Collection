@@ -133,6 +133,8 @@ public:
     }
     // this window deletes something, and the host has not said yet whether it does
     bool isRemoving() const;
+    // this window made the item and deleted it for good since, and neither has come back as a commit
+    bool isMadeAndRemoved(const QString &id) const;
     // (0.111.0) files that this window hands over without having them in its project (a recovery draft that is taken over): when their
     // commit comes, takeIn() reads them like another device's
     void putFiles(const QList<QPair<QString, QByteArray>> &files);
@@ -213,6 +215,8 @@ private:
         OpList ops;
         // (0.111.0) what other devices changed and this window took in since: it stands above the window's own change in its project
         OpList after;
+        QHash<QString, QString> files; // what it wrote whole: the path and the SHA-256
+        QStringList removed;           // the items it deletes for good
     };
     int collect();
     void sendNext();
@@ -254,7 +258,11 @@ private:
     QList<proto::FileOp> m_trees; // the folders of deleted items whose deletion is not saved in the project file yet
     void divided(const QString &opId, const QString &other, const OpList &ops);
     QHash<QString, std::pair<QString, OpList>> m_earlyDivided;
-    QHash<QString, bool> m_earlyResults; // (true: it becomes no commit)
+    // (Aside: it waits for what another device changed. This window goes on showing it, until the service says that both are together.)
+    enum class Outcome { None, Commit, NoCommit, Aside };
+    QHash<QString, Outcome> m_earlyResults;
+    void setOutcome(const QString &opId, Outcome o);
+    void forget(const QJsonArray &opIds); // (their commits are in what this window knows)
     QSet<QString> m_early; // commits and results told before the service's answer gave their operation id
     bool m_replaced = false; // the folder was made again from the host's files: this window's project is of the state before
     qint64 m_seen = 0;       // the number of the last commit message this window has taken in (the service counts them)

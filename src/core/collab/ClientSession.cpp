@@ -55,6 +55,8 @@ void ClientSession::setState(State s)
         return;
     m_state = s;
     emit stateChanged(s);
+    if (s == State::Ready && !m_waitingLocks.isEmpty())
+        QTimer::singleShot(0, this, &ClientSession::askWaitingLocks);
 }
 
 void ClientSession::fail(const QString &code, const QString &why)
@@ -228,6 +230,13 @@ void ClientSession::detach()
     m_confirmed.clear(); // (asked again when the link is back)
     m_asideRequest = QJsonObject(); // (worked out anew then)
     m_asideSeq = m_asideLookAt = 0;
+    if (!m_cfg.own) { // (what a meeting asks for it works out anew)
+        for (const QStringList &l : std::as_const(m_lockReqs))
+            for (const QString &r : l)
+                if (!m_waitingLocks.contains(r))
+                    m_waitingLocks << r; // (its answer does not come any more: asked again when the link is back)
+    }
+    m_lockReqs.clear();
     endMeeting();
     if (m_state != State::Failed)
         setState(State::Offline);
@@ -792,8 +801,22 @@ void ClientSession::onBlobFailed(const QString &hash, const QString &code)
         else
             fail(code, QStringLiteral("a file of the host could not be fetched"));
     } else if (m_applying) {
+        // The host no longer has that content: a newer commit has changed the file again. So the commits are told once more, with the files
+        // as they are now. (Before, the whole copy was made again, after every second save when much was saved at once.)
+        if (code != QLatin1String("STORAGE_FAILED") && code != QLatin1String("NO_SPACE")) {
+            if (!isNeededNow(hash))
+                return; // (it was for a commit that was told again since)
+            m_toldAgain = m_toldAgainAt == m_seq ? m_toldAgain + 1 : 1;
+            m_toldAgainAt = m_seq;
+            if (m_toldAgain <= 5) {
+                m_applying = false;
+                m_events.clear();
+                processEvents();
+                return;
+            }
+        }
         m_applying = false;
-        startFullSync(); // the host no longer has that content: the copy is made again from the manifest
+        startFullSync(); // the copy is made again from the manifest
     } else if (!m_inFlight.isEmpty() && (code == QLatin1String("NO_SPACE") || code == QLatin1String("HOST_BUSY") || code == QLatin1String("TOO_BIG"))) {
         // (an upload that the host refused)
     }
@@ -917,6 +940,9 @@ void ClientSession::placeFullSync()
         fail(QStringLiteral("STORAGE_FAILED"), err);
         return;
     }
+    for (auto it = m_confirmed.constBegin(); it != m_confirmed.constEnd(); ++it)
+        if (it.value().second == m_epoch && it.value().first <= m_seq)
+            m_replaced.with << it.key();
     settleConfirmed();
     emit replicaReplaced();
     m_replaced = Replaced();
@@ -1100,10 +1126,8 @@ QList<QJsonObject> ClientSession::nextEvents() const
     QStringList trees;
     for (qint64 s = first; s <= last; ++s) {
         const auto it = m_events.constFind(s);
-        if (it == m_events.constEnd())
+        if (it == m_events.constEnd() || !it->value(QStringLiteral("replayed")).toBool()) // (told at first, before they were told again)
             return {};
-        if (!it->value(QStringLiteral("replayed")).toBool())
-            break;
         const QJsonArray files = it->value(QStringLiteral("files")).toArray();
         const bool again = std::any_of(files.begin(), files.end(), [&](const QJsonValue &f) { // (something new in a folder that went before)
             const QString path = f.toObject().value(QStringLiteral("path")).toString();
@@ -1118,6 +1142,17 @@ QList<QJsonObject> ClientSession::nextEvents() const
             group << *it;
     }
     return group;
+}
+
+bool ClientSession::isNeededNow(const QString &hash) const
+{
+    if (m_events.isEmpty())
+        return false;
+    for (const QJsonObject &ev : nextEvents())
+        for (const QJsonValue &f : ev.value(QStringLiteral("files")).toArray())
+            if (f.toObject().value(QStringLiteral("hash")).toString() == hash)
+                return true;
+    return false;
 }
 
 void ClientSession::applyEvents()
@@ -1656,6 +1691,15 @@ void ClientSession::lock(const QStringList &resources)
                 if (!m_waitingLocks.contains(r))
                     m_waitingLocks << r;
             }
+    }
+    // 0.111.0 (found by S-F16): a device may write without a connection, so its windows ask for locks then, too. Such a request was
+    // neither sent nor answered: what the writer typed in the first seconds away waited for the answer in the editor and never came into
+    // the text. It is asked again as soon as this session is ready, or by the one that follows it (Service: Proj::locksAsking).
+    if (!need.isEmpty() && !m_cfg.own && !(m_link && m_link->state() == net::Link::State::Ready)) {
+        for (const QString &r : std::as_const(need))
+            if (!m_waitingLocks.contains(r))
+                m_waitingLocks << r;
+        need.clear();
     }
     if (!need.isEmpty())
         sendLockRequest(need);

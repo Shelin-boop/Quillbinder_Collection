@@ -107,6 +107,7 @@ public:
         bool known = false;
         QJsonArray ops;
         QStringList paths;
+        QStringList with; // the requests of this device whose commits are in it: they are not told on their own any more
     };
     Replaced replacedWhat() const { return m_replaced; }
     // (0.111.0) the requests that wait here, with the documents and other files they write whole (the binder's operations are none)
@@ -121,6 +122,8 @@ public:
     void lock(const QStringList &resources);
     // given up as soon as nothing of the outbox refers to them any more (a confirmed flush)
     void unlock(const QStringList &resources);
+    // what was asked for and has no answer yet, once the session is detached: the session that follows this one asks for it
+    QStringList waitingLocks() const { return m_waitingLocks; }
     bool holds(const QString &resource) const { return m_held.contains(resource); }
     proto::Token token(const QString &resource) const { return m_held.value(resource); }
     // who holds the resource now (""): a device of another session
@@ -300,6 +303,7 @@ private:
     void takeGrants();
     void processEvents();
     QList<QJsonObject> nextEvents() const;
+    bool isNeededNow(const QString &hash) const;
     void applyEvents();
     bool placeFiles(const QJsonArray &files, QString *error);
     void checkSyncDone();
@@ -350,6 +354,8 @@ private:
     bool m_full = false;
     int m_fullSyncs = 0;
     int m_fullTries = 0;
+    qint64 m_toldAgainAt = -1; // (0.111.0) after this commit the next ones were asked for once more, so many times (onBlobFailed)
+    int m_toldAgain = 0;
     // 0.111.0
     VersionStore m_versions;
     bool m_versioned = false;

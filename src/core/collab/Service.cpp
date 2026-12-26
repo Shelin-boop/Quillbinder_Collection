@@ -123,6 +123,7 @@ struct Service::Proj {
     qint64 baseSeq = 0;                               // the state of the host's that the copy was made from
     bool based = false;                               // ... and that is a state of the present host's line
     QStringList locksBefore;                          // what other devices held then
+    QStringList locksAsking;                          // what this device's windows asked the session before for, without an answer yet
     QSet<QString> locksAsked;
     bool backupAsked = false;
     bool alone() const { return host && host->isSolo(); }
@@ -1114,6 +1115,7 @@ void Service::followNewHost(Proj *p, const QString &hostDeviceId, qint64 epoch)
             p->retired = false;
             if (p->client) {
                 p->client->detach();
+                p->locksAsking = p->client->waitingLocks();
                 p->client.reset();
             }
             p->online.clear();
@@ -1314,6 +1316,7 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
         if (p->rawLink && joined != ClientSession::State::Ready && joined != ClientSession::State::Syncing)
             p->rawLink = nullptr;
         p->client->detach();
+        p->locksAsking = p->client->waitingLocks();
         if (p->link && !p->rawLink)
             p->link->close();
         p->client.reset();
@@ -1871,6 +1874,7 @@ void Service::meetingDone(const QString &uuid)
     }();
     p->client->disconnect(this);
     p->client->detach();
+    p->locksAsking = p->client->waitingLocks();
     for (const QString &id : done)
         p->client->outbox().done(id);
     p->client.reset();
@@ -2456,8 +2460,9 @@ void Service::wireClient(Proj *p)
         // and opened it again, now also whenever the connection to the host goes or comes back: in the middle of a sentence.
         const ClientSession::Replaced what = session && !sealed ? session->replacedWhat() : ClientSession::Replaced();
         tellChange(uuid, what.known ? local::msg(local::EVENT, {{"uuid", uuid}, {"seq", double(session->seq())}, {"opId", QString()}, {"actor", QString()}, {"own", false},
-                                                                {"ops", what.ops}, {"paths", QJsonArray::fromStringList(what.paths)}, {"revs", QJsonObject()}})
-                                    : local::msg(local::REPLACED, {{"uuid", uuid}}),
+                                                                {"ops", what.ops}, {"paths", QJsonArray::fromStringList(what.paths)}, {"revs", QJsonObject()},
+                                                                {"with", QJsonArray::fromStringList(what.with)}})
+                                    : local::msg(local::REPLACED, {{"uuid", uuid}, {"with", QJsonArray::fromStringList(what.with)}}),
                    session ? session->replacedFrom() : QHash<QString, qint64>(), session ? session->replacedKeys() : ClientSession::Newer());
         scheduleState(uuid);
     });
@@ -2500,7 +2505,8 @@ void Service::wireClient(Proj *p)
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "aside"}}));
         scheduleState(uuid);
     });
-    connect(c, &ClientSession::asideDone, this, [this, uuid] {
+    connect(c, &ClientSession::asideDone, this, [this, uuid](const QString &opId) {
+        tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "settled"}}));
         scheduleState(uuid);
         emit projectChanged(uuid);
     });
@@ -2566,6 +2572,8 @@ void Service::wireClient(Proj *p)
                                                          {"waitMs", double(waitMs)}, {"mayForce", mayForce}, {"holder", holder}}));
         emit locksChanged(uuid);
     });
+    if (!p->locksAsking.isEmpty()) // (the window still waits for the answer)
+        c->lock(std::exchange(p->locksAsking, QStringList()));
 }
 
 void Service::scheduleReconnect(Proj *p)
@@ -4753,8 +4761,12 @@ void Service::tellChange(const QString &uuid, const QJsonObject &m, const QHash<
                 w->unseen[uuid] << Window::Told{w->told, old, keys};
             // (0.111.0) more than one message can hold: the window opens the project again. Before, it was never told of that change.
             if (o.value(QStringLiteral("ops")).toArray().size() + o.value(QStringLiteral("paths")).toArray().size() > 1000
-                && QJsonDocument(o).toJson(QJsonDocument::Compact).size() > net::limits::kMaxJson)
-                o = local::msg(local::REPLACED, {{"uuid", uuid}, {"n", o.value(QStringLiteral("n"))}});
+                && QJsonDocument(o).toJson(QJsonDocument::Compact).size() > net::limits::kMaxJson) {
+                QJsonArray with = o.value(QStringLiteral("with")).toArray();
+                if (const QString opId = o.value(QStringLiteral("opId")).toString(); !opId.isEmpty())
+                    with.append(opId);
+                o = local::msg(local::REPLACED, {{"uuid", uuid}, {"n", o.value(QStringLiteral("n"))}, {"with", with}});
+            }
             sendWindow(w, o);
         }
 }

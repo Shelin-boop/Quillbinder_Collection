@@ -338,6 +338,22 @@ bool BlobHub::send(const QString &hash, const QString &re, const QString &source
     return true;
 }
 
+bool BlobHub::sendBytes(const QString &hash, const QString &re, const QByteArray &bytes, qint64 offset)
+{
+    if (m_link->state() != net::Link::State::Ready || bytes.isEmpty())
+        return false;
+    Out o;
+    o.hash = hash;
+    o.re = re;
+    o.transfer = newTransferId();
+    o.fromMemory = true;
+    o.bytes = bytes;
+    o.offset = offset;
+    m_out << o;
+    pump();
+    return true;
+}
+
 void BlobHub::sendAll(const QStringList &hashes)
 {
     m_hold = true;
@@ -360,7 +376,7 @@ void BlobHub::pump()
             if (m_link->state() != net::Link::State::Ready)
                 return;
             if (o.fromMemory) {
-                if (!m_store->read(o.hash, &o.bytes)) {
+                if (o.bytes.isEmpty() && !m_store->read(o.hash, &o.bytes)) {
                     m_link->sendJson(errorMessage(QStringLiteral("STORAGE_FAILED"), o.re, QStringLiteral("a blob cannot be read")));
                     m_out.removeFirst();
                     continue;

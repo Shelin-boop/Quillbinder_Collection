@@ -1303,7 +1303,31 @@ void HostSession::onBlobGet(Peer *p, const QJsonObject &m)
             if (p->hub->send(hash, re, path, offset))
                 return;
         }
+    // (0.111.0) the project file of a moment ago: a large save comes in several commits, one right after the other
+    for (const Recent &r : std::as_const(m_recent))
+        if (r.hash == hash && p->hub->sendBytes(hash, re, r.bytes, offset))
+            return;
     sendError(p, QStringLiteral("BLOB_MISSING"), re);
+}
+
+// A file that every commit writes anew (the project file, the list of titles) is kept in memory for a short time as this commit made it: the
+// other devices ask for it when the next commit may have replaced it already.
+void HostSession::keepRecent(const QString &path, const QString &hash)
+{
+    constexpr qint64 kMost = 32 * 1024 * 1024;
+    constexpr qint64 kKeepMs = 60000;
+    if (m_peers.size() < 2) // (this device's own session reads the folder)
+        return;
+    QFile f(m_folder + QLatin1Char('/') + path);
+    if (f.size() > kMost / 4 || !f.open(QIODevice::ReadOnly))
+        return;
+    m_recent << Recent{hash, f.readAll()};
+    qint64 all = 0;
+    for (const Recent &r : std::as_const(m_recent))
+        all += r.bytes.size();
+    while (all > kMost)
+        all -= m_recent.takeFirst().bytes.size();
+    m_recentUntil = m_clock ? m_clock->now() + kKeepMs : 0;
 }
 
 void HostSession::sendEvent(Peer *p, const QJsonObject &event)
@@ -1372,6 +1396,8 @@ void HostSession::tick()
         return;
     if (m_lockGraceUntil && m_clock && m_clock->now() >= m_lockGraceUntil)
         endLockGrace();
+    if (!m_recent.isEmpty() && m_clock && m_clock->now() >= m_recentUntil)
+        m_recent.clear();
     bool changed = false;
     for (const Lock &l : m_locks.expire()) {
         changed = true;
@@ -1936,11 +1962,16 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
             eventFiles.append(object({{QStringLiteral("path"), f.path}, {QStringLiteral("kind"), QStringLiteral("removeTree")}}));
         }
     }
+    const auto everyTime = [&](const QString &path) {
+        upsert(path);
+        if (const ManifestEntry *e = m_manifest.find(path))
+            keepRecent(path, e->sha256);
+    };
     if (indexListed)
-        upsert(QFileInfo(m_indexPath).fileName());
+        everyTime(QFileInfo(m_indexPath).fileName());
     for (const QString &d : derived) {
         if (QFileInfo::exists(m_folder + QLatin1Char('/') + d))
-            upsert(d);
+            everyTime(d);
     }
     StoredResult sr;
     sr.seq = newSeq;

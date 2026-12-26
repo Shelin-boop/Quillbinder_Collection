@@ -228,6 +228,10 @@ TakenIn takeIn(Project *p, ServiceClient *client, bool own, const QJsonArray &op
         const Op &op = ops.at(i);
         if ((op.kind == Op::ItemCreate && p->item(op.id)) || (op.kind == Op::ItemDelete && !p->item(op.id)))
             continue; // (it was in the project file already when the project was opened)
+        // It was made here, waited for what another device changed, and was deleted here since: the deletion comes after it. (An item that
+        // comes back because another device wrote in it is not one of these: skipped, it was deleted once more, with that text.)
+        if (op.kind == Op::ItemCreate && client->isMadeAndRemoved(op.id))
+            continue;
         if (op.kind == Op::ItemDelete)
             rescued = rescue(p, known, ops, i) || rescued;
         QString err;

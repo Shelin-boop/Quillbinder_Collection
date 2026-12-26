@@ -2335,6 +2335,7 @@ const Known kKnown[] = {
     {"a refused request goes on without its refused part: a new title is taken back", 111189, 3, "8,9,11,12,16,17,18,19,23,24,27,40,41,42,43,44,47,49,50,51,52,53,54,55,57", ""},
     {"a device takes over while its connection to the other host is being made: both go on hosting", 110168, 2, "1,2,3,5,6,8,14,19,21,22,24,25,26,27,31,33,34,36,37,41,42,46,49,51,56", ""},
     {"another device takes over before it has the snapshot that the host made for it", 120156, 2, "2,3,4,5,7,9,11,12,13,14,22,24,25,26,27,28,30", ""},
+    {"a document deleted for good comes back with another device's text, and is deleted once more", 170012, 3, "3,4,5,7,10,12,16,17,23,25,26,43", ""},
     {"the host's project starts a new day: nobody is told of the new project file", 110144, 2, "4,14,15,16,17,22,23,24,25,26,28,29,30,31,37,38,39,41,51,52,54,56", ""},
 };
 

@@ -3,7 +3,10 @@
 # Makes the container image of Quillbinder Server (0.111.0) from a finished build of the program on Ubuntu 24.04.
 #
 #   nas-server/packaging/build-image.sh [--collect-only] <build folder> <folder for the result>
+#   nas-server/packaging/build-image.sh --image-only <folder for the result>
 #
+# --collect-only stops before docker is needed, --image-only goes on from there, on another computer (release.yml: the build runs in a
+# container without docker).
 # The build folder is a release build with QB_BUILD_NAS_SERVER (on by itself): build-appimage/ of packaging/linux/build-appimage.sh will do.
 # The result:
 #   context/                                          what docker gets: the server, its parts of Qt, the licenses (root/), the Dockerfile
@@ -13,17 +16,36 @@
 # A build with the test switches is refused unless QB_IMAGE_FOR_TESTS=1 is set.
 set -euo pipefail
 
-collect_only=0
-[ "${1:-}" != --collect-only ] || { collect_only=1; shift; }
-[ $# = 2 ] || { sed -n '3,17s/^# \{0,1\}//p' "$0" >&2; exit 64; }
+usage() { sed -n '3,21s/^# \{0,1\}//p' "$0" >&2; exit 64; }
 top=$(cd "$(dirname "$0")/../.." && pwd)
-build=$(cd "$1" && pwd)
-mkdir -p "$2"
-out=$(cd "$2" && pwd)
 version=$(sed -n 's/^set(APP_VERSION *"\(.*\)")/\1/p' "$top/CMakeLists.txt")
 qt_version=$(sed -n 's/^set(QB_QT_VERSION *"\(.*\)")/\1/p' "$top/CMakeLists.txt")
 qt=${QB_QT_DIR:-/opt/qt/$qt_version/gcc_64}
 image=${QB_IMAGE:-ghcr.io/shelin-boop/quillbinder-server}
+
+# ---------------------------------------------------------------- the image, from what was collected in $out/context
+make_image() {
+    # shellcheck disable=SC2086
+    docker build --platform linux/amd64 --provenance=false --sbom=false --label "org.opencontainers.image.version=$version" ${QB_DOCKER_BUILD_ARGS:-} -t "$image:$version" -t "$image:latest" "$out/context"
+    local file=$out/quillbinder-server-$version-docker-image.tar.gz
+    docker save "$image:$version" "$image:latest" | gzip -n -9 > "$file.part"
+    mv "$file.part" "$file"
+    echo "$file"
+}
+
+mode=${1:-}
+case "$mode" in --collect-only|--image-only) shift ;; *) mode=all ;; esac
+if [ "$mode" = --image-only ]; then
+    [ $# = 1 ] || usage
+    out=$(cd "$1" && pwd)
+    [ -x "$out/context/root/opt/quillbinder-server/bin/quillbinder-server" ] || { echo "no server in $out/context: run this script with --collect-only first" >&2; exit 1; }
+    make_image
+    exit 0
+fi
+[ $# = 2 ] || usage
+build=$(cd "$1" && pwd)
+mkdir -p "$2"
+out=$(cd "$2" && pwd)
 [ -x "$build/nas-server/quillbinder-server" ] || { echo "no nas-server/quillbinder-server in $build: build the target quillbinder-server first" >&2; exit 1; }
 if grep -q '^QB_TEST_SWITCHES:BOOL=ON' "$build/CMakeCache.txt" && [ "${QB_IMAGE_FOR_TESTS:-0}" != 1 ]; then
     echo "$build is a build for the tests (QB_TEST_SWITCHES): its server must not go into an image" >&2
@@ -59,12 +81,4 @@ cp -r "$top/resources/licenses/." "$app/licenses/"
 cp "$top/nas-server/Dockerfile" "$out/context/Dockerfile"
 cp "$top/nas-server/compose.yaml" "$top/nas-server/compose-de.yaml" "$out/"
 echo "collected in $out/context"
-[ "$collect_only" = 0 ] || exit 0
-
-# ---------------------------------------------------------------- the image
-# shellcheck disable=SC2086
-docker build --platform linux/amd64 --provenance=false --sbom=false --label "org.opencontainers.image.version=$version" ${QB_DOCKER_BUILD_ARGS:-} -t "$image:$version" -t "$image:latest" "$out/context"
-file=$out/quillbinder-server-$version-docker-image.tar.gz
-docker save "$image:$version" "$image:latest" | gzip -n -9 > "$file.part"
-mv "$file.part" "$file"
-echo "$file"
+[ "$mode" = --collect-only ] || make_image

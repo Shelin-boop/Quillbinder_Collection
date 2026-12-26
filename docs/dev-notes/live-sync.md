@@ -97,6 +97,19 @@ refused with the message for another version. The parts, each explained in the h
   was there last, and travels in the presence. `StatusModel.h`: `projectStateText`, `lastActiveName`.
 - **A window takes a copy that was brought up to date as an ordinary event** (`W_EVENT` with the operations and paths, when the service knows them). Before, every
   connection that went or came back closed and opened the project in the window. An event too big for one message becomes `W_REPLACED`.
+- **A content that the host no longer has** (a newer commit changed the file before this device had fetched it, usual with the project file when a large
+  save goes in parts): the host keeps the project file and the list of titles of each commit in memory for a minute (`HostSession::keepRecent`, 32 MB at
+  most). If it is gone all the same, the commits are asked for once more (`RESYNC`; they are told with the files as they are now). Before, the whole copy was
+  made again each time. Only after five such rounds without a step forward it still is (`ClientSession::onBlobFailed`).
+- **A document that is asked for while there is no connection** (`ClientSession::lock`): since a device may write without the host, its windows ask then, too.
+  A request that cannot be sent, or whose answer is lost with the connection, stays in `m_waitingLocks`: it is asked again when the session is ready, or by the
+  session that follows it (`Service::Proj::locksAsking`: the device goes on by itself, comes home, hosts). Before, what was typed in the about
+  three seconds until the device works by itself waited in the editor for an answer that never came, and was not written (found by `S-F16`).
+- **What a window counts as its own** (`ServiceClient::Taken`): what it handed over and has not been told as a commit yet. It is what the next save is compared
+  with, so nothing may fall out of it too early: a change that is set aside stays in it until `settled`, and a copy that was made again names the
+  requests that are in it (`with`). Without the first, an item that was deleted while its creation waited came back; without the second,
+  the window went back to an earlier text of its own. The check plays the service itself (`v1101l`, part `played`). An item that comes back because another
+  device wrote in it is taken in although this window deleted it: only what this window itself made and deleted is passed over (`isMadeAndRemoved`).
 - **Compare** (`compare::compareVersions`): two versions of one document are compared as one pair of texts, however different they are.
 - Decided: nothing is merged inside one text, a title or any other field, not even when the two changes are far apart (the writer, 2026-12-26). A project's
   folder that was set back by hand gets the newer state from the other devices again; an older state comes back only through a restored backup.

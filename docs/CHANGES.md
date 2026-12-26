@@ -103,7 +103,8 @@ Manual in the program) describes every function.
   project file without telling anyone. A device that joined then waited for a file that never came, until somebody wrote something.
 - **Live Sync: large changes arrive.** A save with hundreds of documents (an import, a Trash that is emptied) could be refused as a whole or was
   never sent. It goes in parts now. A folder whose documents are deleted for good was always refused; it is deleted now. When a change is refused, only
-  the part of it that the host has something newer for waits for your answer; the rest goes on.
+  the part of it that the host has something newer for waits for your answer; the rest goes on. And the other devices no longer copy the whole
+  project again after every second part.
 - **Live Sync: when the sharing ends, or the computer is switched off,** with changes that are not sent yet, they stay in the project of this
   device. With a full drive they stay in the window, and saving is tried again every few seconds.
 - **Live Sync: the project's window stays open when a connection goes or comes back.** Until now the program closed the project and opened it again, and

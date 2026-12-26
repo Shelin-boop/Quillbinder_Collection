@@ -29,11 +29,12 @@
 //     W_SUBMITTED  {re, ok, opId, error}
 //     W_JOB_RESULT {re, ok, code, text, file}
 //     W_STATE      {uuid, ...}                         the state of the project as the window needs it (see Service::stateJson)
-//     W_EVENT      {uuid, seq, opId, actor, own, ops[], paths[], revs{}, n}   a commit is in the folder
-//     W_REPLACED   {uuid, n}                           the folder was made again from the host's files
+//     W_EVENT      {uuid, seq, opId, actor, own, ops[], paths[], revs{}, n, with[]}   a commit is in the folder; with: the requests whose commits
+//                                                      are in it without an event of their own (the copy was brought up to date as a whole)
+//     W_REPLACED   {uuid, n, with[]}                   the folder was made again from the host's files
 //     W_ENDED      {uuid}                              the sharing ended (Stop Sharing, Leave, the host took this device out): the window
 //                                                      opens its project again as one of its own (0.100.0, S-F05)
-//     W_RESULT     {uuid, opId, kind, seq, code, rejects[]}   kind: committed, rejected, draft, problem; notRemoved {items[], over}
+//     W_RESULT     {uuid, opId, kind, seq, code, rejects[]}   kind: committed, rejected, draft, problem; aside, later settled; notRemoved {items[], over}
 //     W_LOCK_EVT   {uuid, kind, resource, holder, reason}     kind: granted, denied, revoked
 //     W_EDIT_EVT   {uuid, kind, resource, asker, waitMs, declined, mayForce, holder}   kind: asked, status
 //     W_QUIT       {}                                  the service ends (another version, or "Stop Hosting and Quit")

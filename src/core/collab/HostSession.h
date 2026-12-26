@@ -332,6 +332,13 @@ private:
     QList<std::pair<qint64, QString>> m_opOrder; // (seq, opId), oldest first
     QList<std::pair<qint64, qint64>> m_logSeqs;   // (seq, wall ms), oldest first
     Manifest m_manifest;
+    struct Recent {
+        QString hash;
+        QByteArray bytes; // as they are on the drive
+    };
+    QList<Recent> m_recent; // see keepRecent
+    qint64 m_recentUntil = 0;
+    void keepRecent(const QString &path, const QString &hash);
     LockTable m_locks;
     EditRequests m_requests;
     BlobStore m_incoming;

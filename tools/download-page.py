@@ -11,8 +11,8 @@ Since Android 0.94.0 (to-do item 105) the page is two pages:
 (From 0.90.2 to 0.94.0 the cards listed all of it.)
 
 Since 2026-12-25 (the writer's wish) the programs for a computer of the writer's own that serves the other devices have one card,
-"Servers", below the systems: the sync server and the translation server for Windows and for Linux (before, the sync server had
-the card alone, and the translation server was among each system's other downloads).
+"Servers", below the systems: the server for a NAS (0.111.0), the sync server and the translation server for Windows and for Linux
+(before, the sync server had the card alone, and the translation server was among each system's other downloads).
 
     tools/download-page.py <folder with the release's files (their names are enough)> <tag> <out dir>
         [--also <folder> <tag>]...
@@ -343,6 +343,7 @@ SCRIPT = """<script>
 </script>"""
 
 
+NAS_FILE = re.compile(r"^quillbinder-server-\d+(?:\.\d+)*-docker-image\.tar\.gz$")
 SERVER_FILE = re.compile(r"^quillbinder-sync-server-(\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)\.tar\.gz$")
 
 
@@ -370,6 +371,13 @@ def translation_servers(files, tag, also=()):
         if f:
             found.append((name, f, t))
     return found
+
+
+def nas_server(files, tag, also=()):
+    """The container image of Quillbinder Server for a NAS (0.111.0): (file, tag, the texts for the Docker app beside it)."""
+    f, t = newest_file(NAS_FILE.match, files, tag, also)
+    beside = next((names for names, r in [(files, tag)] + list(also) if r == t and f in names), [])
+    return f, t, [n for n in ("compose.yaml", "compose-de.yaml") if n in beside]
 
 
 def sync_server_part(home, f, t):
@@ -426,12 +434,35 @@ def translation_server_part(home, servers):
        "steps": "".join("<li>%s</li>" % x for x in steps), "manual": html.escape(manual)})
 
 
+def nas_server_part(home, f, t, compose):
+    """The server for a NAS on the card "Servers" (0.111.0): its image, the text for the Docker app in both languages, the first steps."""
+    link = lambda n: html.escape("%s/releases/download/%s/%s" % (home, t, n))
+    names = {"compose.yaml": "compose.yaml (English)", "compose-de.yaml": "compose-de.yaml (Deutsch)"}
+    texts = " or ".join('<a href="%s">%s</a>' % (link(n), names[n]) for n in compose)
+    return ("""    <div class="server" id="nas-server">
+    <h3>Server for your NAS <span>a Docker container for a NAS with an Intel or AMD processor (x86_64)</span></h3>
+    <p>For Live Sync at home: the NAS keeps your shared projects, is there when your other devices are off, and makes a backup every
+    hour in which something changed.</p>
+    <a class="button" href="%(url)s">Download the container image</a>
+    <p class="file">%(file)s</p>
+    <details><summary>How to set it up</summary>
+    <ol><li>In the Docker app of the NAS, import the downloaded file as a local image.</li>
+    <li>Make a new project there from the text %(texts)s, with the two folders of your NAS filled in.</li>
+    <li>Open the setup page, http://&lt;address of the NAS&gt;:50575, and connect your devices.</li></ol>
+    <p class="folder"><a href="%(manual)s">More in the manual</a> (section 21, &ldquo;A server on your NAS&rdquo;)</p>
+    </details>
+    </div>
+""" % {"url": link(f), "file": html.escape(f), "texts": texts or "compose.yaml",
+       "manual": html.escape("%s/blob/%s/docs/manual.md#a-server-on-your-nas" % (home, t))})
+
+
 def servers_card(home, files, tag, also=()):
-    """The card "Servers" below the three systems (2026-12-25; the sync server alone before): the sync server and the
-    translation server, each only when a release has it; no card without either."""
+    """The card "Servers" below the three systems (2026-12-25; the sync server alone before): the server for a NAS, the sync server
+    and the translation server, each only when a release has it; no card without any."""
     f, t = sync_server(files, tag, also)
     translation = translation_servers(files, tag, also)
-    parts = (sync_server_part(home, f, t) if f else "") + (translation_server_part(home, translation) if translation else "")
+    nf, nt, compose = nas_server(files, tag, also)
+    parts = (nas_server_part(home, nf, nt, compose) if nf else "") + (sync_server_part(home, f, t) if f else "") + (translation_server_part(home, translation) if translation else "")
     if not parts:
         return ""
     return ("""  <section class="system" id="servers">

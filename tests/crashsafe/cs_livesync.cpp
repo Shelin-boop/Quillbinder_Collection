@@ -1947,6 +1947,13 @@ void caseSF16()
     const QString two = wordsText(ctx().seed + 1, 120);
     typeOn(b, two, 90);
     waitTyped(b, 30000);
+    {
+        bool readOnly = false;
+        const QString shown = editorText(b, &readOnly);
+        check(norm(shown).contains(norm(two).right(40)), QStringLiteral("what is typed on the way is in Laptop's editor"),
+              QStringLiteral("%1 | read-only %2 | %3").arg(shown.right(60)).arg(readOnly).arg(barsOf(b).values().join(QStringLiteral(" / "))));
+        grabOn(b, QStringLiteral("typed-away"));
+    }
     showOn(b, QStringLiteral("Chapter One"));
     op(b, "focusEditor");
     const QString oneB = wordsText(ctx().seed + 2, 90);

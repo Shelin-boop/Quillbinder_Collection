@@ -210,6 +210,7 @@ void ServiceClient::onFrame(const Frame &f)
     } else if (t == QLatin1String(local::REPLACED)) {
         m_told = qMax(m_told, qint64(m.value(QStringLiteral("n")).toDouble()));
         collect();
+        forget(m.value(QStringLiteral("with")).toArray()); // (they are in the project that the window opens now)
         m_replaced = true;
         emit replicaReplaced();
     } else if (t == QLatin1String(local::ENDED)) {
@@ -222,7 +223,7 @@ void ServiceClient::onFrame(const Frame &f)
             for (const QJsonValue &v : m.value(QStringLiteral("items")).toArray())
                 items << v.toString();
             if (m.value(QStringLiteral("over")).toBool() && m_open.removeAll(opId) == 0 && !m_sentId.isEmpty())
-                m_earlyResults.insert(opId, false);
+                m_earlyResults.insert(opId, Outcome::Commit);
             keepItems(opId, items);
             return;
         }
@@ -234,13 +235,17 @@ void ServiceClient::onFrame(const Frame &f)
             divided(opId, m.value(QStringLiteral("other")).toString(), ops);
             return;
         }
-        const bool noCommit = kind == QLatin1String("rejected") || kind == QLatin1String("draft") || kind == QLatin1String("aside");
-        if (kind != QLatin1String("problem") && m_open.removeAll(opId) == 0 && !m_sentId.isEmpty())
-            m_earlyResults.insert(opId, noCommit || m_earlyResults.value(opId));
-        if (noCommit) {
-            m_wrote.remove(opId); // (it does not become a commit)
-            m_taken.removeIf([&](const Taken &t) { return t.opId == opId; });
+        if (kind == QLatin1String("settled")) { // (what it became was told before)
+            if (m_earlyResults.contains(opId))
+                m_earlyResults.insert(opId, Outcome::NoCommit);
+            setOutcome(opId, Outcome::NoCommit);
+            return;
         }
+        const bool none = kind == QLatin1String("rejected") || kind == QLatin1String("draft");
+        const Outcome end = none ? Outcome::NoCommit : kind == QLatin1String("aside") ? Outcome::Aside : Outcome::Commit;
+        if (kind != QLatin1String("problem") && m_open.removeAll(opId) == 0 && !m_sentId.isEmpty())
+            m_earlyResults.insert(opId, qMax(end, m_earlyResults.value(opId)));
+        setOutcome(opId, end);
         if (kind == QLatin1String("committed"))
             emit committed(opId, qint64(m.value(QStringLiteral("seq")).toDouble()));
         else if (kind == QLatin1String("rejected"))
@@ -267,6 +272,23 @@ void ServiceClient::onFrame(const Frame &f)
             emit editStatus(r, m.value(QStringLiteral("declined")).toBool(), qint64(m.value(QStringLiteral("waitMs")).toDouble()),
                             m.value(QStringLiteral("mayForce")).toBool(), m.value(QStringLiteral("holder")).toString());
     }
+}
+
+// A change that is set aside stays among those this window counts as its own on top of what it knows: it is still what the window shows.
+// (Before, what was deleted next seemed never to have been there: a part of an emptied Trash came back.)
+void ServiceClient::setOutcome(const QString &opId, Outcome o)
+{
+    if (o != Outcome::Aside && o != Outcome::NoCommit)
+        return;
+    m_wrote.remove(opId); // (it does not become a commit)
+    if (o == Outcome::Aside)
+        return;
+    for (qsizetype i = m_taken.size() - 1; i >= 0; --i)
+        if (m_taken.at(i).opId == opId) {
+            if (i > 0)
+                m_taken[i - 1].after << m_taken.at(i).after; // (it stands above that one, too)
+            m_taken.removeAt(i);
+        }
 }
 
 // ---------------------------------------------------------------- what the window changed
@@ -351,6 +373,28 @@ bool ServiceClient::isRemoving() const
     };
     return std::any_of(m_taken.begin(), m_taken.end(), [&](const Taken &t) { return removes(t.ops); })
            || std::any_of(m_unsent.begin(), m_unsent.end(), [&](const Change &c) { return removes(c.what.ops); });
+}
+
+void ServiceClient::forget(const QJsonArray &opIds)
+{
+    for (const QJsonValue &v : opIds) {
+        const QString opId = v.toString();
+        m_wrote.remove(opId);
+        m_taken.removeIf([&](const Taken &t) { return t.opId == opId; });
+    }
+}
+
+bool ServiceClient::isMadeAndRemoved(const QString &id) const
+{
+    const auto makes = [&](const OpList &ops) { return std::any_of(ops.begin(), ops.end(), [&](const Op &op) { return op.kind == Op::ItemCreate && op.id == id; }); };
+    if (std::none_of(m_taken.begin(), m_taken.end(), [&](const Taken &t) { return makes(t.ops); })
+        && std::none_of(m_unsent.begin(), m_unsent.end(), [&](const Change &c) { return makes(c.what.ops); }))
+        return false;
+    const QString path = QStringLiteral("content/") + id;
+    return std::any_of(m_taken.begin(), m_taken.end(), [&](const Taken &t) { return t.removed.contains(id); })
+           || std::any_of(m_unsent.begin(), m_unsent.end(), [&](const Change &c) {
+                  return std::any_of(c.what.files.begin(), c.what.files.end(), [&](const proto::FileOp &f) { return f.kind == proto::FileOp::RemoveTree && f.path == path; });
+              });
 }
 
 QByteArray ServiceClient::expectedIndex()
@@ -483,22 +527,26 @@ void ServiceClient::onSubmitted(const QJsonObject &m)
     }
     const Change c = m_unsent.takeFirst();
     const QString opId = m.value(QStringLiteral("opId")).toString();
-    const bool answered = m_earlyResults.contains(opId), noCommit = m_earlyResults.take(opId);
-    if (!answered)
+    const Outcome end = m_earlyResults.take(opId);
+    if (end == Outcome::None)
         m_open << opId;
     if (!m_early.remove(opId)) {
         m_wrote.insert(opId);
-        if (!c.what.ops.isEmpty())
-            m_taken << Taken{opId, c.what.ops, c.after};
+        if (!c.what.isEmpty()) {
+            Taken t{opId, c.what.ops, c.after, {}, {}};
+            for (const proto::FileOp &f : c.what.files)
+                if (f.kind == proto::FileOp::Put)
+                    t.files.insert(f.path, f.hash);
+                else if (f.kind == proto::FileOp::RemoveTree)
+                    t.removed << classifyTree(f.path).id;
+            m_taken << t;
+        }
     }
     if (m_earlyDivided.contains(opId)) {
         const std::pair<QString, OpList> part = m_earlyDivided.take(opId);
         divided(opId, part.first, part.second);
     }
-    if (noCommit) {
-        m_wrote.remove(opId);
-        m_taken.removeIf([&](const Taken &t) { return t.opId == opId; });
-    }
+    setOutcome(opId, end);
     if (m_refused) {
         m_refused = false;
         emit takenAgain();
@@ -517,25 +565,30 @@ void ServiceClient::divided(const QString &opId, const QString &other, const OpL
             m_earlyDivided.insert(opId, {other, ops});
         return;
     }
-    const bool answered = m_earlyResults.contains(other), noCommit = m_earlyResults.take(other);
-    if (!answered)
+    const Outcome end = m_earlyResults.take(other);
+    if (end == Outcome::None)
         m_open << other;
     qsizetype at = m_taken.size();
     OpList after;
+    QHash<QString, QString> files; // (which part has which file does not matter here: both name them)
+    QStringList removed;
     for (qsizetype i = 0; i < m_taken.size(); ++i)
         if (m_taken.at(i).opId == opId) {
             m_taken[i].ops.removeIf([&](const Op &op) { return ops.contains(op); });
             at = i + 1;
             after = std::exchange(m_taken[i].after, {});
+            files = m_taken.at(i).files;
+            removed = m_taken.at(i).removed;
         }
-    if (m_early.remove(other) || noCommit) {
+    if (m_early.remove(other) || end == Outcome::NoCommit) {
         if (!after.isEmpty())
             m_taken[at - 1].after = after;
         return;
     }
     m_wrote.insert(other);
-    if (!ops.isEmpty() || !after.isEmpty())
-        m_taken.insert(at, Taken{other, ops, after});
+    if (!ops.isEmpty() || !after.isEmpty() || !files.isEmpty() || !removed.isEmpty())
+        m_taken.insert(at, Taken{other, ops, after, files, removed});
+    setOutcome(other, end);
 }
 
 void ServiceClient::keepItems(const QString &opId, const QStringList &items)
@@ -549,9 +602,11 @@ void ServiceClient::keepItems(const QString &opId, const QStringList &items)
         m_wrote.remove(opId); // (nothing of it becomes a commit)
     collect(); // (what was saved since was made without them)
     for (Taken &t : m_taken)
-        if (t.opId == opId)
+        if (t.opId == opId) {
             t.ops.removeIf([&](const Op &op) { return (op.kind == Op::ItemDelete || op.kind == Op::ItemTrash) && items.contains(op.id); });
-    m_taken.removeIf([](const Taken &t) { return t.ops.isEmpty() && t.after.isEmpty(); });
+            t.removed.removeIf([&](const QString &id) { return items.contains(id); });
+        }
+    m_taken.removeIf([](const Taken &t) { return t.ops.isEmpty() && t.after.isEmpty() && t.files.isEmpty() && t.removed.isEmpty(); });
     emit notRemoved(items);
 }
 
@@ -652,7 +707,32 @@ void ServiceClient::onEvent(const QJsonObject &m)
     // it is read as another's. (The host's own window hears of its commit before it has the answer to its request.)
     const QString opId = m.value(QStringLiteral("opId")).toString();
     const bool own = m_wrote.remove(opId) || (m_host && m.value(QStringLiteral("own")).toBool());
-    const QJsonArray opsJson = m.value(QStringLiteral("ops")).toArray();
+    const QJsonArray allOps = m.value(QStringLiteral("ops")).toArray();
+    QJsonArray opsJson = allOps;
+    // (0.111.0) The whole copy was made again, and commits of this window are in it: they are told now, and are no other device's. What was
+    // changed here since then, in the same place, stays.
+    QStringList with;
+    for (const QJsonValue &v : m.value(QStringLiteral("with")).toArray())
+        with << v.toString();
+    if (!with.isEmpty()) {
+        OpList mine;
+        QMultiHash<QString, QString> files;
+        for (const Taken &t : std::as_const(m_taken))
+            if (with.contains(t.opId)) {
+                mine << t.ops;
+                for (auto it = t.files.constBegin(); it != t.files.constEnd(); ++it)
+                    files.insert(it.key(), it.value());
+            }
+        opsJson = QJsonArray();
+        for (const QJsonValue &v : allOps)
+            if (Op op; !proto::fromJson(v.toObject(), &op) || !mine.contains(op))
+                opsJson.append(v);
+        paths.removeIf([&](const QString &path) {
+            QByteArray now;
+            return !isPutHere(path) && files.contains(path) && vault::readFile(m_folder + QLatin1Char('/') + path, &now)
+                   && files.contains(path, sha256Hex(now));
+        });
+    }
     if (own && !std::any_of(m_taken.begin(), m_taken.end(), [&](const Taken &t) { return t.opId == opId; }) && !m_open.contains(opId) && !m_sentId.isEmpty())
         m_early.insert(opId);
     m_notTaken.clear();
@@ -661,8 +741,12 @@ void ServiceClient::onEvent(const QJsonObject &m)
     // what the window saved while it took the commit in (it hands over its own changes first) is a change of the state before it, too
     collect();
     m_taken.removeIf([&](const Taken &t) { return t.opId == opId; });
-    OpList taken;
-    for (const QJsonValue &v : opsJson) {
+    forget(m.value(QStringLiteral("with")).toArray());
+    OpList taken, others;
+    for (const QJsonValue &v : opsJson)
+        if (Op op; !own && proto::fromJson(v.toObject(), &op) && !m_notTaken.contains(op))
+            others << op;
+    for (const QJsonValue &v : allOps) {
         Op op;
         if (proto::fromJson(v.toObject(), &op) && !m_notTaken.contains(op))
             taken << op;
@@ -670,12 +754,12 @@ void ServiceClient::onEvent(const QJsonObject &m)
     m_indexOps << taken;
     // (0.111.0) A change of this window that waits, and another device's that came over it: the window shows the other device's now. Before,
     // the next save took that for a change of the writer, and it stood above the waiting one: a title was gone without a question.
-    if (!own && !taken.isEmpty()) {
+    if (!others.isEmpty()) {
         const auto change = std::find_if(m_unsent.rbegin(), m_unsent.rend(), [](const Change &c) { return !c.what.ops.isEmpty(); });
         if (change != m_unsent.rend())
-            change->after << taken;
+            change->after << others;
         else if (!m_taken.isEmpty())
-            m_taken.last().after << taken;
+            m_taken.last().after << others;
     }
     m_missed << m_notTaken;
     m_notTaken.clear();

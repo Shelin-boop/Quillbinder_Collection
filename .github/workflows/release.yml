@@ -314,7 +314,20 @@ jobs:
           mkdir -p tserver
           cp build-translation-server/*.AppImage tserver/
           APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen tserver/*.AppImage --version
+          # 0.111.0: Quillbinder Server for a NAS: what goes into its container. There is no docker in this container: the job
+          # "nas-image" makes the image (packed, because artifacts do not keep the executable bit)
+          tools/ci-step.sh nas nas-server/packaging/build-image.sh --collect-only build-appimage build-nas-image
+          mkdir -p nas
+          tar -C build-nas-image -czf nas/nas-image-context.tar.gz context compose.yaml compose-de.yaml
           ccache -s
+
+      - name: Hand the server for a NAS to the job "nas-image"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nas-context
+          path: nas
+          retention-days: 3
+          if-no-files-found: error
 
       - name: The compiled files into the cache (main only)
         if: github.ref == 'refs/heads/main' && needs.version.outputs.fresh != 'true'
@@ -624,6 +637,53 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends cppcheck
           tools/code-check.sh
 
+  nas-image:
+    # 0.111.0: the container image of Quillbinder Server, as a file for the Docker app of a NAS (nothing goes to an image registry), and
+    # its check: the image is loaded from the file and started as on a NAS
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nas-context
+          path: nas
+
+      - name: The image
+        run: |
+          mkdir -p build-nas-image nas-image
+          tar -C build-nas-image -xzf nas/nas-image-context.tar.gz
+          tools/ci-step.sh nas-image nas-server/packaging/build-image.sh --image-only build-nas-image
+          cp build-nas-image/quillbinder-server-*-docker-image.tar.gz build-nas-image/compose.yaml build-nas-image/compose-de.yaml nas-image/
+          ls -la nas-image
+
+      - name: Check the image
+        run: tools/ci-step.sh nas-check nas-server/packaging/check-image.sh nas-image/quillbinder-server-*-docker-image.tar.gz
+
+      - name: Hand the image to the job "sign-checksums"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nas-image
+          path: nas-image
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: The end of the failed step's log (as an annotation)
+        if: failure()
+        run: |
+          s=$(cat /tmp/ci-log/last-step 2>/dev/null || echo unknown)
+          f=/tmp/ci-log/$s.log
+          [ -f "$f" ] || { echo "::error title=Step $s failed::no log"; exit 0; }
+          msg=$(tail -n 80 "$f" | cut -c1-300 | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::error title=Step $s failed::$msg"
+
   sign-packages:
     # 0.70.0 (audit A S-03): the key is only here and in "sign-checksums": no third-party code runs in either
     needs: [version, build]
@@ -787,7 +847,7 @@ jobs:
     # the checksum list of every release file, signed (0.65.0, audit F12). 0.70.0: does not wait for the test suites
     # (the writer's decision of 2026-11-11: the release is published as soon as it is built, signed and checked end to
     # end; the job "tests" runs beside it and reports)
-    needs: [version, assemble]
+    needs: [version, assemble, nas-image]
     runs-on: ubuntu-24.04
     # (audit WINwinflow-1, for every system since 1.0) the keys can be kept in this environment, limited to main
     # (GitHub's settings), as in the Windows workflows
@@ -805,6 +865,11 @@ jobs:
         with:
           name: assembled
           path: assembled
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nas-image
+          path: nas-image
 
       # 0.92.0: the file the program's check for updates reads (tools/update-feed.py, packaging/update-feed/README.md).
       # The blocks of the other systems come from the file published so far, taken only when its signature is the
@@ -839,6 +904,7 @@ jobs:
           # update and the packages are only the steps to it. The update file then offers the full AppImage.
           cp assembled/dist/*-full-*-x86_64.AppImage release/dist/
           cp assembled/unsigned/tserver/*.AppImage release/dist/   # 0.110.0: the translation server
+          cp nas-image/* release/dist/                              # 0.111.0: the server for a NAS and its texts for the Docker app
           cp -r assembled/unsigned/sources/. release/sources/
           cp assembled/full-addons-size release/full-addons-size   # (0.94.0: for the download page; not published)
           cp packaging/quillbinder-signing-public.pem release/dist/

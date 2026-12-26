@@ -72,6 +72,8 @@ public:
     // answers ("" for an unprompted upload). `sourcePath`: a file whose raw bytes are the blob (a stored project file);
     // empty: the store's blob. Returns false (nothing sent) when the blob is not there.
     bool send(const QString &hash, const QString &re, const QString &sourcePath = QString(), qint64 offset = 0);
+    // ... from memory (0.111.0; not empty)
+    bool sendBytes(const QString &hash, const QString &re, const QByteArray &bytes, qint64 offset = 0);
     // several of them for one request: idle() comes when all are on their way (0.111.0: before, after the first small one, and the host
     // had to answer that a content was missing)
     void sendAll(const QStringList &hashes);

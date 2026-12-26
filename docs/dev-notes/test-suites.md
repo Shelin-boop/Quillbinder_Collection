@@ -31,7 +31,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `Blobs.cpp` and `ClientSession.cpp` the change ends as a recovery draft and two checks fail.
 - **With the container**: `nas-server/packaging/build-image.sh` with `QB_IMAGE_FOR_TESTS=1 QB_IMAGE=quillbinder-server-test` on the test build, then
   `QB_V0111N_IMAGE=quillbinder-server-test:latest QB_V0111N_PART=server`. Needs a running Docker and the machine's own network. The runs on
-  GitHub do not do this.
+  GitHub do not do this. A release makes the image in its job `nas-image` and tries the finished file with `nas-server/packaging/check-image.sh`
+  (loads it, starts it with each compose text, asks its health and its page, stops it).
 - `QB_V0111N_HOLD=<seconds>` keeps the page open in the part `full`, to look at it with a browser.
 ## v0111f (0.111.0: the fonts of a project)
 
@@ -94,9 +95,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   the folder of the waiting changes was, so that it holds for root, too).
   With two or three devices over TLS: the host's folder set back while a device was away, and the host writes and starts again (`setback`) or
   hands the hosting over (`setback2`); a copy left and joined again (`again`); a project used on another day
-  (`newday`); 2,500 documents in one save, their folder deleted for good, the Trash emptied (`much`); the sharing ends with unsent changes and a
-  full drive, the computer is switched off, the project is closed twice (`ends`).
-- `QB_V1101L_PART=parts|early|window|drafts|drive|setback|setback2|again|newday|much|ends|waiting` does one part.
+  (`newday`); 2,500 documents in one save, their folder deleted for good, the Trash emptied, and the copy is never made again for it (`much`); a window alone with a service that the
+  test plays: what it makes of a change that is set aside, and of a copy that was made again (`played`); the sharing ends with unsent changes and a
+  full drive, the computer is switched off, the project is closed twice (`ends`); documents that a window asks for in the seconds after the
+  connection broke, and one after the other while the device comes home: every request gets its answer (`way`).
+- `QB_V1101L_PART=parts|early|window|drafts|drive|setback|setback2|again|newday|much|played|way|ends|waiting` does one part.
 
 ## v1100z (0.110.0: the zoom of the inspector)
 
