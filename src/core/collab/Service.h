@@ -67,6 +67,9 @@ public:
         // ("" = the default backup folder, 5)
         std::function<QString()> backupDir;
         std::function<int()> backupKeep;
+        // 0.111.0: a hosted project is backed up by itself after this many milliseconds when something was committed (HostBackup.h);
+        // no function: every hour; 0: never
+        std::function<qint64()> backupIntervalMs;
         bool wanOnly = false;        // (a suite) only the internet addresses (iroh) are dialed
     };
     explicit Service(const Config &config, QObject *parent = nullptr);

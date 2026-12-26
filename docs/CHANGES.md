@@ -16,6 +16,23 @@ Manual in the program) describes every function.
 - **Translation Helper 2.2** comes with the program. If an older one is installed, the window says so and where to update it.
 - The project's daily security watch shows nine old findings of llama.cpp as done, each with its reason: all of them were fixed before
   the version that Quillbinder brings.
+- **A shared project is backed up by itself every hour.** The device that hosts a project shared with Live Sync makes a backup every
+  hour when something was changed since the last one, with or without an open window, into its own backup folder. No window comes up
+  for it, and you can go on writing. When the hosting moves to another device, that one goes on from there. Every other device
+  backs up its own copy when the project is closed there, as before; the manual said that only the host makes backups.
+- **One backup of each day stays for 30 days.** Beside the newest backups (the number under **File > Options > Backup**), the last
+  one of each day stays for 30 days, so a day with many backups does not push out those of the days before. 0 still means no limit;
+  the field's tooltip says so now.
+- **Several devices can save into one backup folder.** Each device deletes only its own old backups: a backup's name ends with a
+  short code of the device that made it (*... @R4PX.zip*). **Restore From Backup** lists the backups of all your devices. Version
+  0.110.0 lists them too and does not touch them.
+- **A backup never fills a drive.** 2 GB stay free, or a tenth of a small drive. When there is less, no more backups are put there, nothing
+  older is deleted, and you get one warning that names the folder and what to do. The new backup waits in the program's own folder
+  if there is room. Closing a project and quitting go on. **Back Up To...** says when the backup does not fit.
+- **Backups that wait go along to a new backup folder.** Those that could not be put into the old one stayed in the program's own folder for good
+  when you chose another backup folder; the next backup takes them there now, and **Restore From Backup** lists them until then.
+- **Live Sync: a host whose project is on a drive without hard links (a USB stick in exFAT, some network drives) no longer stands still
+  while a backup is copied.**
 
 ## 0.110.0 beta
 

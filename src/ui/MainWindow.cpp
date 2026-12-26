@@ -829,6 +829,11 @@ MainWindow::MainWindow()
         box->setModal(false);
         box->show();
     });
+    // 0.111.0: the backup that the host of a shared project makes by itself found its drive nearly full
+    backup::setFullDriveHandler([self = QPointer<MainWindow>(this)](const QString &text) {
+        if (self)
+            self->tellBackupDriveFull(text);
+    });
     backup::setProgressHandler([self = QPointer<MainWindow>(this)](const QString &what, qint64 done, qint64 total, bool *stop) {
         static QPointer<QProgressDialog> dlg;
         static QElapsedTimer since;
@@ -3906,11 +3911,15 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
         QString out, err;
         QStringList notes;
         bool waits = false;
+        backup::FullDrive full;
         const bool ok = backup::backupProject(proj, AppSettings::instance().backupDir, AppSettings::instance().backupKeep, &out, &err,
-                                              backup::Where::BackupFolder, &waits, &notes);
+                                              backup::Where::BackupFolder, &waits, &notes, nullptr, &full);
         if (markedDue && (ok || waits))
             backup::clearDue(proj->displayFile());
-        if (!ok || !err.isEmpty())
+        if (full.full) { // 0.111.0: told once, not at every opening
+            if (full.tell)
+                QTimer::singleShot(0, this, [this, err] { tellBackupDriveFull(err); });
+        } else if (!ok || !err.isEmpty())
             QTimer::singleShot(0, this, [this, ok, err] { tellBackupProblem(ok, err, tr("when the project opened")); });
         else if (due)
             showStatusNote(tr("The last session was ended before its backup could be made (a shutdown or a kill "
@@ -3933,6 +3942,26 @@ void MainWindow::tellBackupProblem(bool made, const QString &why, const QString 
     showStatusNote(made ? tr("The automatic backup is incomplete.") : tr("The automatic backup failed."), 15000);
     if (!QB_TEST_ENV_SET("QB_NO_DIALOGS"))
         QMessageBox::warning(this, tr("Backup"), msg);
+}
+
+// 0.111.0: the drive of the backups is nearly full (backup::FullDrive says when to tell it: once). The text names the folder and what
+// to do. While writing goes on it is a notice beside the text that does not take the keyboard; at closing it waits for OK.
+void MainWindow::tellBackupDriveFull(const QString &text, bool modal)
+{
+    m_lastBackupProblem = text;
+    ++m_backupDriveFullTold;
+    showStatusNote(tr("The drive for the backups is nearly full."), 15000);
+    if (modal) {
+        if (!QB_TEST_ENV_SET("QB_NO_DIALOGS"))
+            QMessageBox::warning(this, tr("Backup"), text);
+        return;
+    }
+    auto *box = new QMessageBox(QMessageBox::Warning, tr("Backup"), text, QMessageBox::Ok, this);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->setObjectName(QStringLiteral("backupDriveFullNotice"));
+    placeBesideText(box);
+    showWithoutTakingKeys(box, box->button(QMessageBox::Ok));
+    QTimer::singleShot(0, box, [this, box] { placeBesideText(box); });
 }
 
 void MainWindow::tellBackupCleanup(const QStringList &notes, bool modal)
@@ -4039,9 +4068,14 @@ bool MainWindow::closeProject()
     if (AppSettings::instance().backupOnClose && backupFolderReady(AskFolder::Once)) {
         QString out;
         QStringList notes;
+        backup::FullDrive full;
         const bool ok = backup::backupProject(m_project.get(), AppSettings::instance().backupDir,
-                                              AppSettings::instance().backupKeep, &out, &err, backup::Where::BackupFolder, nullptr, &notes);
-        if (!ok || !err.isEmpty()) // 0.65.0 (audit F03): an incomplete backup is told too
+                                              AppSettings::instance().backupKeep, &out, &err, backup::Where::BackupFolder, nullptr, &notes,
+                                              nullptr, &full);
+        if (full.full) { // 0.111.0: told once, not at every closing
+            if (full.tell)
+                tellBackupDriveFull(err, true);
+        } else if (!ok || !err.isEmpty()) // 0.65.0 (audit F03): an incomplete backup is told too
             tellBackupProblem(ok, err, tr("when the project closed"));
         tellBackupCleanup(notes, true);
     }
@@ -5944,9 +5978,17 @@ bool MainWindow::manualSave()
         QString out;
         bool waits = false;
         QStringList cleanupNotes;
+        backup::FullDrive full;
         const bool ok = backup::backupProject(m_project.get(), s.backupDir, s.backupKeep, &out, &err, backup::Where::BackupFolder, &waits,
-                                              &cleanupNotes);
+                                              &cleanupNotes, nullptr, &full);
         tellBackupCleanup(cleanupNotes);
+        if (full.full) { // 0.111.0: the notice comes once, the short line at every save
+            if (full.tell)
+                tellBackupDriveFull(err);
+            else
+                showStatusNote(tr("The drive for the backups is nearly full."), 15000);
+            return true;
+        }
         if (!ok && waits) // 0.90.3: made, but not in the backup folder yet: its own text says so (and where it is kept)
             showStatusNote(QString(err).replace(QLatin1String("\n\n"), QLatin1String(" ")), 20000);
         else if (!ok)

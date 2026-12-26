@@ -11,6 +11,14 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `off` (none, and one switched off).
 - `QB_V0111I_OLD_HELPER=<libqb-translation-proofreading.so of 2.1>` runs the part `old` with that plug-in instead of the stand-in.
 - Without the fix (the window and the count with the program's catalog only): 29 failures.
+## v0111b (0.111.0: backups)
+
+- `qb_v0111b_tests` (xvfb; about 75 s, most of it waiting for seconds and intervals): the names with a device's code, and that 0.110.0's form does
+  not know them; the code file (damaged, six at once); `namesToDelete` with 120 names, its ends, and 400 lists by chance against the rule
+  before; a real folder with two devices, other projects, sync copies and names without a code; what waits; two backups in one second,
+  one inside the other; nearly full drives by a stand-in (`setSpaceProbe`) for one drive, two drives, a stick, Back Up To..., and
+  how often the writer is told; the host by itself with an interval of 0.4 s (no change, change, restart, 0.110.0's state, failure, full drive,
+  moved here, no hard links with changes while it copies); two services with a hand-over; the window, both tooltips, German.
 
 ## v1100z (0.110.0: the zoom of the inspector)
 

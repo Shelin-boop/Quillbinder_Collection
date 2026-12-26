@@ -118,7 +118,10 @@ public:
     QString lastBackupProblem() const { return m_lastBackupProblem; }
     // 0.93.0: older backups that the clean-up could not delete (the last text, for the checks)
     QString lastBackupCleanupNote() const { return m_lastBackupCleanupNote; }
+    int backupDriveFullTold() const { return m_backupDriveFullTold; } // (the suites: how often)
     void tellBackupCleanup(const QStringList &notes, bool modal = false);
+    // 0.111.0: the one warning that the drive of the backups is nearly full (backup::FullDrive)
+    void tellBackupDriveFull(const QString &text, bool modal = false);
     // 0.93.0: the last message of Restore From Backup, in its form (restored, restored incompletely, not restored)
     QString lastRestoreText() const { return m_lastRestoreText; }
     // 0.93.0: the message about an emergency copy (the three places that make one)
@@ -732,6 +735,7 @@ private:
     QStringList m_lastSettingsNotes;
     QString m_lastBackupProblem;
     QString m_lastBackupCleanupNote;
+    int m_backupDriveFullTold = 0;
     QString m_lastRestoreText;
     QString m_lastMoveOldText;
     QSet<QString> m_backupCausesTold;                       // 0.92.0: the notice of a manual save's backup, per cause

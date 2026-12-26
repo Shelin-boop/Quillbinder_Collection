@@ -1175,6 +1175,11 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
         jc.projectOf = [backend] { return backend->project(); };
         jc.backupDirOf = m_cfg.backupDir;
         jc.keepOf = m_cfg.backupKeep;
+        jc.intervalMsOf = m_cfg.backupIntervalMs ? m_cfg.backupIntervalMs : [] { return qint64(3600000); };
+        if (p->jobsClient) { // (the hosting moved here: what the host before said of its last backup)
+            jc.knownOk = p->jobsClient->status().lastSuccess;
+            jc.knownOkSeq = p->jobsClient->okSeq();
+        }
         p->jobs = std::make_unique<HostBackup>(jc);
         connect(p->jobs.get(), &HostBackup::statusChanged, this, [this, uuid] {
             scheduleState(uuid);

@@ -4112,6 +4112,38 @@ Sie liegt in %3, und die nächste Sicherung bringt sie an ihren Platz.</translat
         <translation>die Kopie weicht von der Sicherung ab</translation>
     </message>
     <message>
+        <source>Beside these newest backups, the last backup of each day stays for %1 days. The others are deleted when a new backup is made.</source>
+        <translation>Neben diesen neuesten Sicherungen bleibt %1 Tage lang von jedem Tag die letzte Sicherung erhalten. Die übrigen werden gelöscht, wenn eine neue Sicherung erstellt wird.</translation>
+    </message>
+    <message>
+        <source>The backup does not fit into %1: it needs %2, and %3 are free there. Choose another folder.</source>
+        <translation>Die Sicherung passt nicht nach %1: Sie braucht %2, und dort sind %3 frei. Wählen Sie einen anderen Ordner.</translation>
+    </message>
+    <message>
+        <source>The backup does not fit on the drive of the program&apos;s work folder %1, where every backup is put together first: it can need %2, and %3 are free there. Delete files you no longer need on this drive.</source>
+        <translation>Die Sicherung passt nicht auf das Laufwerk mit dem Arbeitsordner des Programms %1, in dem jede Sicherung zuerst zusammengesetzt wird: Sie kann %2 brauchen, und dort sind %3 frei. Löschen Sie auf diesem Laufwerk Dateien, die Sie nicht mehr brauchen.</translation>
+    </message>
+    <message>
+        <source>No older backup was deleted, and your text is saved.</source>
+        <translation>Es wurde keine ältere Sicherung gelöscht, und Ihr Text ist gespeichert.</translation>
+    </message>
+    <message>
+        <source>No backup was made: the drive of the backup folder %1 is nearly full. %2 are free there, and the program leaves %3 free. Choose a backup folder on another drive (File &gt; Options &gt; Backup), or delete old backups by hand.</source>
+        <translation>Es wurde keine Sicherung erstellt: Das Laufwerk mit dem Sicherungsordner %1 ist fast voll. Dort sind %2 frei, und das Programm lässt %3 frei. Wählen Sie einen Sicherungsordner auf einem anderen Laufwerk (Datei &gt; Einstellungen &gt; Sicherung), oder löschen Sie alte Sicherungen von Hand.</translation>
+    </message>
+    <message>
+        <source>No backup was made: it could not be put into the backup folder %1 (%2), and the drive of the program&apos;s work folder %3, where it would wait, is nearly full (%4 are free). Choose another backup folder (File &gt; Options &gt; Backup), or delete files you no longer need on this drive.</source>
+        <translation>Es wurde keine Sicherung erstellt: Sie konnte nicht in den Sicherungsordner %1 gebracht werden (%2), und das Laufwerk mit dem Arbeitsordner des Programms %3, in dem sie warten würde, ist fast voll (%4 sind frei). Wählen Sie einen anderen Sicherungsordner (Datei &gt; Einstellungen &gt; Sicherung), oder löschen Sie auf diesem Laufwerk Dateien, die Sie nicht mehr brauchen.</translation>
+    </message>
+    <message>
+        <source>No backup was made: the drive of the program&apos;s work folder %1, where every backup is put together first, is nearly full. %2 are free there. Delete files you no longer need on this drive.</source>
+        <translation>Es wurde keine Sicherung erstellt: Das Laufwerk mit dem Arbeitsordner des Programms %1, in dem jede Sicherung zuerst zusammengesetzt wird, ist fast voll. Dort sind %2 frei. Löschen Sie auf diesem Laufwerk Dateien, die Sie nicht mehr brauchen.</translation>
+    </message>
+    <message>
+        <source>The drive of the backup folder %1 is nearly full: %2 are free there, and the program leaves %3 free. The new backup is kept in %4 until there is room. Choose another backup folder (File &gt; Options &gt; Backup), or delete old backups by hand.</source>
+        <translation>Das Laufwerk mit dem Sicherungsordner %1 ist fast voll: Dort sind %2 frei, und das Programm lässt %3 frei. Die neue Sicherung bleibt in %4, bis wieder Platz ist. Wählen Sie einen anderen Sicherungsordner (Datei &gt; Einstellungen &gt; Sicherung), oder löschen Sie alte Sicherungen von Hand.</translation>
+    </message>
+    <message>
         <source>This project folder is a copy of %1, made outside the program: both had the same backup ID, so their backups would have replaced each other&apos;s. This copy now has an ID of its own (#%2); its backups are kept apart from now on.</source>
         <translation>Dieser Projektordner ist eine Kopie von %1, außerhalb des Programms angelegt: Beide hatten dieselbe Sicherungs-ID, sodass ihre Sicherungen einander ersetzt hätten. Diese Kopie hat jetzt eine eigene ID (#%2); ihre Sicherungen werden von nun an getrennt aufbewahrt.</translation>
     </message>
@@ -4298,8 +4330,8 @@ Take these too? Take them only if you made the file yourself or trust where it c
 Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei selbst erstellt haben oder ihrer Herkunft vertrauen.</translation>
     </message>
     <message>
-        <source>The profile “%1” keeps %2 backups of a project, the settings now keep %3. Backups beyond the smaller number are deleted at the next backup. Switch anyway?</source>
-        <translation>Das Profil „%1“ behält %2 Sicherungen eines Projekts, die Einstellungen behalten jetzt %3. Sicherungen über die kleinere Zahl hinaus werden bei der nächsten Sicherung gelöscht. Trotzdem wechseln?</translation>
+        <source>The profile “%1” keeps %2 backups of a project, the settings now keep %3. Backups beyond the smaller number are deleted at the next backup, except the last one of each day of the past 30 days. Switch anyway?</source>
+        <translation>Das Profil „%1“ behält %2 Sicherungen eines Projekts, die Einstellungen behalten jetzt %3. Sicherungen über die kleinere Zahl hinaus werden bei der nächsten Sicherung gelöscht, außer der letzten von jedem Tag der vergangenen 30 Tage. Trotzdem wechseln?</translation>
     </message>
     <message>
         <source>all</source>
@@ -12915,6 +12947,10 @@ Der Inhalt wird so gut wie möglich gelesen angezeigt und kann nicht bearbeitet 
         <translation>Die automatische Sicherung ist fehlgeschlagen.</translation>
     </message>
     <message>
+        <source>The drive for the backups is nearly full.</source>
+        <translation>Das Laufwerk für die Sicherungen ist fast voll.</translation>
+    </message>
+    <message>
         <source>Backup</source>
         <translation>Sicherung</translation>
     </message>
@@ -19545,6 +19581,10 @@ Fortfahren?</translation>
         <translation>Sicherungen je Projekt</translation>
     </message>
     <message>
+        <source>0 = no limit</source>
+        <translation>0 = keine Begrenzung</translation>
+    </message>
+    <message>
         <source>Open Backup Folder...</source>
         <translation>Sicherungsordner öffnen...</translation>
     </message>
@@ -24402,6 +24442,14 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>The backup was made, but the backup folder cannot take it now. It waits on the host.</source>
         <translation>Die Sicherung wurde erstellt, aber der Sicherungsordner kann sie jetzt nicht aufnehmen. Sie wartet auf dem Host.</translation>
+    </message>
+    <message>
+        <source>The drive for the backups is nearly full on the host, so no backup was made. On the host, choose another backup folder or delete old backups by hand.</source>
+        <translation>Das Laufwerk für die Sicherungen ist auf dem Host fast voll, daher wurde keine Sicherung erstellt. Wählen Sie auf dem Host einen anderen Sicherungsordner, oder löschen Sie dort alte Sicherungen von Hand.</translation>
+    </message>
+    <message>
+        <source>The drive of the backup folder is nearly full on the host. The backup waits there in another folder. On the host, choose another backup folder or delete old backups by hand.</source>
+        <translation>Das Laufwerk mit dem Sicherungsordner ist auf dem Host fast voll. Die Sicherung wartet dort in einem anderen Ordner. Wählen Sie auf dem Host einen anderen Sicherungsordner, oder löschen Sie dort alte Sicherungen von Hand.</translation>
     </message>
     <message>
         <source>Some files could not be read, so the backup is incomplete.</source>

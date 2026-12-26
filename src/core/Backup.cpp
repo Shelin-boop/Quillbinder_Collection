@@ -16,6 +16,7 @@
 #include <QDirIterator>
 #include <QElapsedTimer>
 #include <QThread>
+#include <QTimeZone>
 
 #include <algorithm>
 #include <memory>
@@ -53,13 +54,68 @@ std::function<void(const QString &, qint64, qint64, bool *)> &progressHandler()
 qint64 sizeOf(const QString &dir)
 {
     qint64 n = 0;
+    // (0.111.0: Live Sync's own folders are never packed, see Zip.cpp: they do not count)
+    const QString skip1 = dir + QLatin1String("/livesync/"), skip2 = dir + QLatin1String("/livesync-local/");
     QDirIterator it(dir, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
     while (it.hasNext()) {
-        it.next();
-        n += it.fileInfo().size();
+        const QString path = it.next();
+        if (!path.startsWith(skip1) && !path.startsWith(skip2))
+            n += it.fileInfo().size();
     }
     return n;
 }
+
+std::atomic<int> g_busy{0}; // backups being made by this program
+
+// ------------------------------------------------------------------ 0.111.0: room on the drives
+
+std::function<Space(const QString &)> &spaceProbe()
+{
+    static std::function<Space(const QString &)> probe;
+    return probe;
+}
+
+std::function<void(const QString &)> &fullDriveHandler()
+{
+    static std::function<void(const QString &)> h;
+    return h;
+}
+
+// `bytes` more on the drive leave `spare` free (a drive that does not say how much it has free is tried)
+bool leavesFree(const Space &s, qint64 bytes, qint64 spare) { return s.free < 0 || s.total <= 0 || s.free - bytes >= spare; }
+
+// Which folders the writer was told about, and for which projects. One warning for a folder: a project that was told stays quiet
+// until a backup of it had room there; another project is told only when a backup had room there since the last warning.
+struct Told {
+    QSet<QString> projects;
+    bool full = false; // told, and no backup had room there since
+};
+QHash<QString, Told> &toldFolders()
+{
+    static QHash<QString, Told> t; // (the window's thread)
+    return t;
+}
+QString placeKey(const QString &folder) { return QDir::cleanPath(QFileInfo(folder).absoluteFilePath()); }
+
+bool noteFull(const QString &folder, const QString &project)
+{
+    Told &t = toldFolders()[placeKey(folder)];
+    const bool tell = !t.full && !t.projects.contains(project);
+    t.full = t.full || tell;
+    t.projects.insert(project);
+    return tell;
+}
+
+void noteRoom(const QString &folder, const QString &project)
+{
+    const auto it = toldFolders().find(placeKey(folder));
+    if (it == toldFolders().end())
+        return;
+    it->projects.remove(project);
+    it->full = false;
+}
+
+QString sizeText(qint64 bytes) { return QLocale().formattedDataSize(qMax<qint64>(0, bytes), 1, QLocale::DataSizeSIFormat); }
 
 bool isIncomplete(const QString &file) { return QFileInfo(file).completeBaseName().contains(QLatin1String(" (incomplete")); }
 
@@ -115,11 +171,13 @@ QStringList zipsIn(const QString &dir, const QStringList &patterns)
 
 // ------------------------------------------------------------------ 0.90.3: names, the work folder, putting in place
 
-// "<title> bak <date time>[ (n)][ (incomplete[ n])].zip": 1 = up to the time, 2 = n, 3 = the incomplete note, 4 = its n
+// "<title> bak <date time>[ (n)][ @<code>][ (incomplete[ n])].zip": 1 = up to the time, 2 = n, 3 = the code of the device that
+// made it (0.111.0), 4 = the incomplete note, 5 = its n
 const QRegularExpression &ownForm()
 {
     static const QRegularExpression own(QStringLiteral(
-        "^(.+ bak \\d{4}-\\d{2}-\\d{2} \\d{2}-\\d{2}-\\d{2})(?: \\((\\d+)\\))?( \\(incomplete(?: (\\d+))?\\))?\\.zip(?:\\.gpg)?$"));
+        "^(.+ bak \\d{4}-\\d{2}-\\d{2} \\d{2}-\\d{2}-\\d{2})(?: \\((\\d+)\\))?(?: @([2-9A-HJKMNP-Z]{4}))?"
+        "( \\(incomplete(?: (\\d+))?\\))?\\.zip(?:\\.gpg)?$"));
     return own;
 }
 
@@ -134,14 +192,17 @@ QString ownTitle(const QString &fileName)
 }
 
 // 0.91.0: the backups in dir that this program made of the project with this title (its safe file name form), oldest
-// first: the only files the clean-up counts and may delete.
-QStringList ownBackupsOf(const QString &dir, const QString &title)
+// first: the only files the clean-up counts and may delete. 0.111.0: on this device (`code`), and those without a code.
+QStringList ownBackupsOf(const QString &dir, const QString &title, const QString &code)
 {
     QStringList out;
     const QStringList all = zipsIn(dir, backupPatterns());
     for (const QString &f : all) {
         const QString name = QFileInfo(f).fileName();
-        if (isOwnBackupName(name) && ownTitle(name) == title)
+        if (!isOwnBackupName(name) || ownTitle(name) != title)
+            continue;
+        const QString madeBy = ownForm().match(name).captured(3);
+        if (madeBy.isEmpty() || madeBy == code)
             out << f;
     }
     return out;
@@ -155,7 +216,8 @@ QString numberedName(const QString &fileName, int n)
     if (!m.hasMatch())
         return fileName.left(fileName.size() - (fileName.endsWith(ext, Qt::CaseInsensitive) ? ext.size() : 0))
                + QStringLiteral(" (%1)").arg(n) + ext;
-    return m.captured(1) + QStringLiteral(" (%1)").arg(n) + m.captured(3) + ext;
+    return m.captured(1) + QStringLiteral(" (%1)").arg(n) + (m.captured(3).isEmpty() ? QString() : QLatin1String(" @") + m.captured(3))
+           + m.captured(4) + ext;
 }
 
 QByteArray sha1Of(const QString &file, qint64 *size)
@@ -571,11 +633,113 @@ bool isOwnBackupName(const QString &fileName)
     if (!m.hasMatch())
         return false;
     // the second backup of a second is "(2)" and the second incomplete one "(incomplete 2)": a "(1)" was made elsewhere
-    for (int group : {2, 4})
+    for (int group : {2, 5})
         if (!m.captured(group).isEmpty() && m.captured(group).toInt() < 2)
             return false;
     return true;
 }
+
+QString deviceCode()
+{
+    static const QRegularExpression form(QStringLiteral("^[2-9A-HJKMNP-Z]{4}$"));
+    const QString file = dataDir() + QLatin1String("/backup-device.txt");
+    auto kept = [&file] {
+        QFile f(file);
+        const QString c = f.open(QIODevice::ReadOnly) ? QString::fromLatin1(f.read(100)).trimmed() : QString();
+        return form.match(c).hasMatch() ? c : QString();
+    };
+    QString code = kept();
+    if (!code.isEmpty())
+        return code;
+    // made once: two programs of this device that start together agree on one
+    QDir().mkpath(dataDir());
+    QLockFile lock(file + QLatin1String(".lock"));
+    lock.setStaleLockTime(0);
+    if (!lock.tryLock(5000))
+        return kept();
+    code = kept();
+    if (!code.isEmpty())
+        return code;
+    code = idFromSeed(QUuid::createUuid().toString()).left(4);
+    return safesave::writeFile(file, code.toLatin1() + '\n') ? code : QString();
+}
+
+QStringList namesToDelete(const QStringList &names, int keep, const QDate &today)
+{
+    if (keep <= 0)
+        return {};
+    struct Backup {
+        QString name;
+        QDateTime made;
+        int number; // the second one of a second has 2
+    };
+    QList<Backup> all;
+    for (const QString &name : names) {
+        if (!isOwnBackupName(name) || isIncomplete(name))
+            continue;
+        const QRegularExpressionMatch m = ownForm().match(name);
+        const QDate date = QDate::fromString(m.captured(1).right(19).left(10), QStringLiteral("yyyy-MM-dd"));
+        const QTime time = QTime::fromString(m.captured(1).right(8), QStringLiteral("HH-mm-ss"));
+        if (date.isValid() && time.isValid())
+            all << Backup{name, QDateTime(date, time, QTimeZone::UTC), qMax(1, m.captured(2).toInt())}; // (the time as it is written)
+    }
+    std::stable_sort(all.begin(), all.end(), [](const Backup &a, const Backup &b) {
+        return a.made != b.made ? a.made < b.made : a.number < b.number;
+    });
+    const qsizetype before = all.size() - keep; // those before this one are not among the newest `keep`
+    QStringList out;
+    for (qsizetype i = 0; i < before; ++i) {
+        const QDate day = all.at(i).made.date();
+        const bool lastOfItsDay = all.at(i + 1).made.date() != day; // (there is a next one: keep is 1 at least)
+        if (!lastOfItsDay || day < today.addDays(-kDailyDays))
+            out << all.at(i).name;
+    }
+    return out;
+}
+
+QString keptText()
+{
+    return QObject::tr("Beside these newest backups, the last backup of each day stays for %1 days. The others are deleted when a new "
+                       "backup is made.")
+        .arg(kDailyDays);
+}
+
+Space spaceAt(const QString &folder)
+{
+    QString at = placeKey(folder);
+    while (!QFileInfo::exists(at)) { // a folder that is not made yet: the drive it will be on
+        const QString up = QFileInfo(at).absolutePath();
+        if (up == at)
+            break;
+        at = up;
+    }
+    if (spaceProbe())
+        return spaceProbe()(placeKey(folder));
+    Space s;
+    const QStorageInfo disk(at);
+    if (!disk.isValid() || !disk.isReady())
+        return s;
+    s.drive = QString::fromLocal8Bit(disk.device()) + QLatin1Char('|') + disk.rootPath();
+    if (disk.bytesTotal() > 0 && disk.bytesAvailable() >= 0) {
+        s.total = disk.bytesTotal();
+        s.free = disk.bytesAvailable();
+    }
+    return s;
+}
+
+qint64 spaceReserve(qint64 driveTotal) { return qMin<qint64>(qint64(2000) * 1000 * 1000, driveTotal / 10); }
+
+void setSpaceProbe(std::function<Space(const QString &)> probe) { spaceProbe() = std::move(probe); }
+
+void setFullDriveHandler(std::function<void(const QString &)> handler) { fullDriveHandler() = std::move(handler); }
+
+void tellFullDrive(const QString &text)
+{
+    if (fullDriveHandler())
+        fullDriveHandler()(text);
+}
+
+bool isBusy() { return g_busy.load() > 0; }
 
 QString projectKey(const Project *p)
 {
@@ -634,6 +798,9 @@ QStringList waitingBackupsFor(const Project *p, const QString &dirIn)
     const QString former = formerProjectFolder(p, dir);
     if (!former.isEmpty())
         works << workFolderFor(former);
+    // 0.111.0: and those for a backup folder chosen before
+    for (const QString &d : QDir(workDirectory()).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+        works << workDirectory() + QLatin1Char('/') + d;
     works.removeDuplicates();
     QStringList out;
     for (const QString &w : std::as_const(works))
@@ -730,9 +897,66 @@ bool removeBackupFile(const QString &path, QStringList *notes)
 }
 } // namespace
 
-bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath, QString *error, Where where, bool *waiting,
-                   QStringList *cleanupNotes, const FrozenView *frozen)
+namespace {
+// Which of this project's backups in `dir` go after the backup `made` (it is never one of them, whatever its name says, 0.81.0).
+// The older complete ones go only after a complete backup (namesToDelete says which); then incomplete ones older than the oldest
+// complete one that stays are of no more use.
+// After an incomplete backup the older complete ones stay until a complete one is made; of the incomplete ones, the newest `keep`
+// stay (0.81.0: before, they were never deleted, so a project with a file that cannot be read collected incomplete backups without
+// end). `waiting`: the folder is the work folder: the number of incomplete ones that wait is kept down at every backup.
+// 0.90.3: only files named as this program names its backups count; a copy a sync program made of a backup
+// ("... bak <date>-<computer>-safeBackup-0001.zip") counted as a backup of that moment, and six of them pushed every real older
+// backup out of a folder that keeps five. 0.91.0: and of those only the ones with this project's title; 0.111.0: of this device.
+QStringList overdue(const QString &dir, const QString &mine, const QString &code, int keep, const QString &made, bool madeComplete, bool waiting)
 {
+    QStringList out;
+    if (keep <= 0)
+        return out;
+    QStringList complete, incomplete; // oldest first
+    for (const QString &f : ownBackupsOf(dir, mine, code))
+        (isIncomplete(f) ? incomplete : complete) << f;
+    if (madeComplete) {
+        QStringList names;
+        for (const QString &f : std::as_const(complete))
+            names << QFileInfo(f).fileName();
+        const QStringList gone = namesToDelete(names, keep, QDate::currentDate());
+        const QSet<QString> goes(gone.begin(), gone.end());
+        QString oldestLeft;
+        for (const QString &f : std::as_const(complete)) {
+            if (f != made && goes.contains(QFileInfo(f).fileName()))
+                out << f;
+            else if (oldestLeft.isEmpty())
+                oldestLeft = ageKey(QFileInfo(f));
+        }
+        if (!waiting && !oldestLeft.isEmpty())
+            for (const QString &f : std::as_const(incomplete))
+                if (f != made && ageKey(QFileInfo(f)) < oldestLeft)
+                    out << f;
+    }
+    if (!madeComplete || waiting) {
+        qsizetype over = incomplete.size() - keep;
+        for (const QString &f : std::as_const(incomplete)) {
+            if (over <= 0)
+                break;
+            if (f == made)
+                continue;
+            out << f;
+            --over;
+        }
+    }
+    return out;
+}
+} // namespace
+
+bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath, QString *error, Where where, bool *waiting,
+                   QStringList *cleanupNotes, const FrozenView *frozen, FullDrive *full)
+{
+    if (full)
+        *full = FullDrive();
+    struct Busy {
+        Busy() { ++g_busy; }
+        ~Busy() { --g_busy; }
+    } busy;
     if (cleanupNotes)
         cleanupNotes->clear();
     if (waiting)
@@ -756,15 +980,22 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
     // 0.92.0: "<title> #<ID>": the backups of this project, and no other project's of the same title (Backup.h)
     const QString plainTitle = text::safeFileName(p->title());
     const QString mine = nameStart(p);
+    const QString code = deviceCode(); // 0.111.0: whose backup it is (Backup.h)
     // Backups that waited for the project's own folder of 0.70.0 to 0.90.4 (it could not be reached then) wait in
     // that folder's work folder; they are put into the backup folder with this backup.
     QStringList formerWork;
+    QStringList otherWork; // 0.111.0: the work folders of other backup folders
     if (where == Where::BackupFolder) {
         const QString wouldBe = QDir(dir).filePath(plainTitle + QLatin1Char(' ') + projectKey(p));
         formerWork << workFolderFor(wouldBe);
         const QString former = formerProjectFolder(p, dir);
         if (!former.isEmpty() && QDir::cleanPath(former) != QDir::cleanPath(wouldBe))
             formerWork << workFolderFor(former);
+        for (const QString &d : QDir(workDirectory()).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+            const QString other = workDirectory() + QLatin1Char('/') + d;
+            if (other != workFolderFor(dir) && !formerWork.contains(other))
+                otherWork << other;
+        }
     }
     // 0.64.1: a backup is made only of a project whose latest changes were saved (before, a failed save
     // was passed over and the backup reported success without them)
@@ -824,16 +1055,23 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
     const QString ext = sealBackup ? QStringLiteral(".zip.gpg") : QStringLiteral(".zip");
     const QString stem = mine + QLatin1String(" bak ")
                          + QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH-mm-ss"));
+    const QString by = code.isEmpty() ? QString() : QLatin1String(" @") + code;
     // two backups in the same second (File > Save twice with "back up with each manual save",
     // 0.21): the second gets a number instead of failing. The name must be free in the backup folder and among
     // the backups that wait in the work folder.
     auto taken = [&dir, &work](const QString &name) {
         return QFile::exists(QDir(dir).filePath(name)) || QFile::exists(QDir(work).filePath(name));
     };
-    QString name = stem + ext;
-    QString numbered = stem; // the name without its extension
-    for (int n = 2; taken(name) && n < 100; ++n) {
-        numbered = stem + QStringLiteral(" (%1)").arg(n);
+    // 0.111.0: and no other backup is being packed under it (the one the host of a shared project makes every hour can run beside
+    // the one of a project that closes): its lock file is there from the moment it chose its name
+    auto beingMade = [&work](const QString &numbered) {
+        const QString other = QDir(work).filePath(numbered + QLatin1String(".zip.part"));
+        return QFile::exists(other) || QFile::exists(other + QLatin1String(".lock"));
+    };
+    QString numbered = stem + by; // the name without its extension
+    QString name = numbered + ext;
+    for (int n = 2; (taken(name) || beingMade(numbered)) && n < 100; ++n) {
+        numbered = stem + QStringLiteral(" (%1)").arg(n) + by;
         name = numbered + ext;
     }
     // written under a temporary name, checked, then renamed: a backup that was cut off
@@ -847,6 +1085,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
         ~TellAtEnd() { tellPlainLeft(); }
     } tellAtEnd;
     // what the work needs from the project, taken here in the window's thread
+    const QString shownTitle = p->title(); // (0.111.0: a hosted project can be stopped while the copy is packed: p is gone then)
     const QString projectDisplay = p->displayFolder();
     const QString display = frozen ? frozen->folder : projectDisplay;
     const QString folderName = QFileInfo(projectDisplay).fileName(); // (0.99.0: a frozen view is packed under the project's name)
@@ -864,6 +1103,11 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
         Put put = Put::Failed;  // whether it reached the backup folder
         QString putWhy;
         QString path;           // where it is in the backup folder
+        // 0.111.0: the drive that has too little room ("" when none): `tight` names the folder, the numbers as they were
+        QString tight;
+        Space space;
+        qint64 needed = 0, spare = 0;
+        bool dropped = false;   // not even kept in the work folder
     } res;
     std::atomic<qint64> done{0};
     std::atomic<bool> cancel{false};
@@ -875,7 +1119,23 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
         else
             QFile::remove(part);
     };
+    const qint64 total = sizeOf(display) + (working.isEmpty() ? 0 : sizeOf(working));
+    const bool asChosen = where == Where::AsChosen;
     auto work_ = [&] {
+        // 0.111.0: is there room? (Asked here and not in the window's thread: a network drive that is gone can take its time to
+        // answer.) In the work folder the backup is only put together when the backup folder is on another drive: a tenth of the
+        // reserve is enough then, so that a small system drive does not keep a large backup drive from being used.
+        const Space here = spaceAt(work), there = spaceAt(dir);
+        const bool oneDrive = !here.drive.isEmpty() && here.drive == there.drive;
+        const qint64 needHere = sealBackup ? 2 * total : total; // (an encrypted one is made beside the plain ZIP file)
+        const qint64 spareHere = asChosen ? 0 : spaceReserve(here.total) / 10;
+        if (!leavesFree(here, needHere, spareHere) || (oneDrive && !asChosen && !leavesFree(here, total, spaceReserve(here.total)))) {
+            res.tight = oneDrive ? dir : work;
+            res.space = here;
+            res.needed = needHere;
+            res.spare = oneDrive ? spaceReserve(here.total) : spareHere;
+            return;
+        }
         {
             ZipWriter zw(part);
             if (!zw.isOpen()) {
@@ -910,6 +1170,21 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
             finished = base + QLatin1String(" (incomplete)") + ext;
             for (int n = 2; taken(finished) && n < 100; ++n)
                 finished = base + QStringLiteral(" (incomplete %1)").arg(n) + ext;
+        }
+        // 0.111.0: one backup after the other from here on: another one that is being made (by this program or by another one of
+        // this device) would take this finished file for one that waits
+        QLockFile turn(work + QLatin1String("/put.lock"));
+        turn.setStaleLockTime(0);
+        QElapsedTimer waited;
+        waited.start();
+        while (!turn.tryLock(50)) {
+            if (cancel.load()) {
+                dropPart();
+                res.cancelled = true;
+                return;
+            }
+            if (turn.error() != QLockFile::LockFailedError || waited.elapsed() > 120000)
+                break;
         }
         res.staged = QDir(work).filePath(finished);
         if (sealBackup) {
@@ -965,10 +1240,30 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
         // backups that could not be put into the backup folder before go first, oldest first (those of every
         // project: they all belong into this folder)
         bool takes = true;
+        // 0.111.0: a file goes into the backup folder only when that leaves the reserve of its drive. On one drive the file is moved
+        // and takes no more room: one that waits goes always; the new one was looked at before it was packed, and once more here (the
+        // project can be larger than its folder: a link to a folder elsewhere is packed with its files)
+        auto roomFor = [&](const QString &file) {
+            if (oneDrive && (asChosen || file != res.staged))
+                return true;
+            const Space now = spaceAt(dir);
+            const qint64 size = oneDrive ? 0 : QFileInfo(file).size(), spare = asChosen ? 0 : spaceReserve(now.total);
+            if (leavesFree(now, size, spare))
+                return true;
+            res.tight = dir;
+            res.space = now;
+            res.needed = size;
+            res.spare = spare;
+            return false;
+        };
         const QStringList waitingOnes = zipsIn(work, backupPatterns(QStringLiteral("*")));
         for (const QString &w : waitingOnes) {
             if (QFileInfo(w).fileName() == finished)
                 continue;
+            if (!roomFor(w)) {
+                takes = false;
+                break;
+            }
             QString at, whyNot;
             if (putInPlace(w, dir, &at, &whyNot, &cancel) != Put::Done) {
                 takes = false;
@@ -981,6 +1276,10 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
                 break;
             const QStringList formerOnes = zipsIn(fw, backupPatterns(QStringLiteral("*")));
             for (const QString &w : formerOnes) {
+                if (!roomFor(w)) {
+                    takes = false;
+                    break;
+                }
                 QString at, whyNot;
                 if (putInPlace(w, dir, &at, &whyNot, &cancel) != Put::Done) {
                     takes = false;
@@ -992,31 +1291,60 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
                 QDir().rmdir(fw);
             }
         }
+        // 0.111.0: and this project's that wait for a backup folder chosen before (the writer chose another one, because the drive
+        // of that one is full or gone): without this they stayed in the work folder for good
+        for (const QString &ow : std::as_const(otherWork)) {
+            if (!takes)
+                break;
+            for (const QString &w : ownBackupsOf(ow, mine, code)) {
+                QString at, whyNot;
+                if (!roomFor(w) || putInPlace(w, dir, &at, &whyNot, &cancel) != Put::Done) {
+                    takes = false;
+                    break;
+                }
+            }
+        }
         if (cancel.load()) {
             res.cancelled = true;
             return;
         }
-        res.put = putInPlace(res.staged, dir, &res.path, &res.putWhy, &cancel);
-        if (res.put == Put::Cancelled)
+        res.tight.clear(); // (what counts from here on is this backup)
+        if (roomFor(res.staged))
+            res.put = putInPlace(res.staged, dir, &res.path, &res.putWhy, &cancel);
+        if (res.put == Put::Cancelled) {
             res.cancelled = true;
+        } else if (res.put != Put::Done && !asChosen) {
+            // it waits in the work folder: it stays there, so the reserve of that drive holds
+            const Space now = spaceAt(work);
+            if (!leavesFree(now, 0, spaceReserve(now.total))) {
+                QFile::remove(res.staged);
+                res.dropped = true;
+                if (res.tight.isEmpty()) {
+                    res.tight = work;
+                    res.space = now;
+                    res.spare = spaceReserve(now.total);
+                }
+            }
+        }
     };
-    const qint64 total = sizeOf(display) + (working.isEmpty() ? 0 : sizeOf(working));
     if (progressHandler() || (frozen && frozen->keepAlive)) {
         QThread *t = QThread::create(work_);
         t->start();
         QElapsedTimer clock;
         clock.start();
-        while (!t->wait(50)) {
+        const bool shown = progressHandler() && !(frozen && frozen->quiet);
+        // (0.111.0: with a frozen view the program goes on meanwhile, also the typing in its windows: they wait 5 ms at most)
+        while (!t->wait(frozen && frozen->keepAlive ? 5 : 50)) {
             bool stop = false;
-            if (progressHandler())
-                progressHandler()(QObject::tr("Backing up \"%1\"...").arg(p->title()), done.load(), total, &stop);
+            if (shown && progressHandler())
+                progressHandler()(QObject::tr("Backing up \"%1\"...").arg(shownTitle), done.load(), total, &stop);
             if (frozen && frozen->keepAlive)
                 frozen->keepAlive();
             if (stop)
                 cancel.store(true);
         }
         delete t;
-        if (progressHandler())
+        if (shown && progressHandler())
             progressHandler()(QString(), total, total, nullptr); // done: the progress window goes
     } else {
         work_();
@@ -1029,6 +1357,53 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
             *error = QObject::tr("The backup was cancelled.");
         return false;
     }
+    // 0.111.0: too little room (FullDrive in Backup.h)
+    const QString shownFolder = QDir::toNativeSeparators(dir), shownWork = QDir::toNativeSeparators(work);
+    if (!res.tight.isEmpty() && asChosen) {
+        if (!res.staged.isEmpty())
+            QFile::remove(res.staged);
+        if (error)
+            *error = res.tight == dir
+                         ? QObject::tr("The backup does not fit into %1: it needs %2, and %3 are free there. Choose another folder.")
+                               .arg(shownFolder, sizeText(res.needed), sizeText(res.space.free))
+                         : QObject::tr("The backup does not fit on the drive of the program's work folder %1, where every backup is put "
+                                       "together first: it can need %2, and %3 are free there. Delete files you no longer need on this "
+                                       "drive.")
+                               .arg(shownWork, sizeText(res.needed), sizeText(res.space.free));
+        return false;
+    }
+    if (!asChosen) {
+        if (!res.tight.isEmpty()) {
+            const bool tell = noteFull(res.tight, mine);
+            if (full)
+                *full = FullDrive{true, tell, res.tight};
+        }
+        if (res.packed && !res.dropped)
+            noteRoom(work, mine);
+        if (res.put == Put::Done)
+            noteRoom(dir, mine);
+    }
+    if (!res.tight.isEmpty() && (!res.packed || res.dropped)) {
+        const QString safe = QLatin1String("\n\n") + QObject::tr("No older backup was deleted, and your text is saved.");
+        if (error && res.tight == dir)
+            *error = QObject::tr("No backup was made: the drive of the backup folder %1 is nearly full. %2 are free there, and the "
+                                 "program leaves %3 free. Choose a backup folder on another drive (File > Options > Backup), or delete "
+                                 "old backups by hand.")
+                         .arg(shownFolder, sizeText(res.space.free), sizeText(res.spare))
+                     + safe;
+        else if (error && res.packed)
+            *error = QObject::tr("No backup was made: it could not be put into the backup folder %1 (%2), and the drive of the program's "
+                                 "work folder %3, where it would wait, is nearly full (%4 are free). Choose another backup folder "
+                                 "(File > Options > Backup), or delete files you no longer need on this drive.")
+                         .arg(shownFolder, res.putWhy, shownWork, sizeText(res.space.free))
+                     + safe;
+        else if (error)
+            *error = QObject::tr("No backup was made: the drive of the program's work folder %1, where every backup is put together "
+                                 "first, is nearly full. %2 are free there. Delete files you no longer need on this drive.")
+                         .arg(shownWork, sizeText(res.space.free))
+                     + safe;
+        return false;
+    }
     if (!res.packed) {
         QFile::remove(part); // (0.99.0: never a plain ZIP file left of an encrypted backup)
         const QString shown = QDir(work).filePath(name);
@@ -1038,8 +1413,8 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
         return false;
     }
     if (res.put != Put::Done) {
-        const QString shownDir = QDir::toNativeSeparators(dir);
-        if (where == Where::AsChosen) {
+        const QString shownDir = shownFolder;
+        if (asChosen) {
             // the writer chose this folder a moment ago and can choose another: nothing is kept for it
             QFile::remove(res.staged);
             if (error)
@@ -1047,20 +1422,20 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
             return false;
         }
         // The backup is whole and stays in the work folder; the next backup into this folder puts it in place. Of
-        // those of this project that wait, the newest `keep` stay (as in the backup folder).
-        if (keep > 0) {
-            QStringList waitingOnes = ownBackupsOf(work, mine); // oldest first
-            while (waitingOnes.size() > keep) {
-                const QString oldest = waitingOnes.takeFirst();
-                if (QFileInfo(oldest).fileName() != QFileInfo(res.staged).fileName())
-                    QFile::remove(oldest);
-            }
-        }
+        // those of this project that wait, the same ones stay as in the backup folder.
+        for (const QString &f : overdue(work, mine, code, keep, QFileInfo(res.staged).absoluteFilePath(), res.skipped.isEmpty(), true))
+            QFile::remove(f);
         if (waiting)
             *waiting = true;
         if (outPath)
             *outPath = res.staged;
-        if (error)
+        if (error && !res.tight.isEmpty())
+            *error = QObject::tr("The drive of the backup folder %1 is nearly full: %2 are free there, and the program leaves %3 free. "
+                                 "The new backup is kept in %4 until there is room. Choose another backup folder (File > Options > "
+                                 "Backup), or delete old backups by hand.")
+                         .arg(shownDir, sizeText(res.space.free), sizeText(res.spare), shownWork)
+                     + QLatin1String("\n\n") + QObject::tr("No older backup was deleted, and your text is saved.");
+        else if (error)
             *error = QObject::tr("The backup was made, but it could not be put into the backup folder %1: %2\n\nIt is kept "
                                  "in %3, and the next backup will put it in place.")
                          .arg(shownDir, res.putWhy, QDir::toNativeSeparators(work));
@@ -1074,40 +1449,9 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
                              "backups were kept.", nullptr, int(res.skipped.size()))
                      .arg(res.skipped.join(QLatin1String(", ")));
     if (keep > 0 && where == Where::BackupFolder) {
-        QStringList complete, incomplete; // oldest first
-        // 0.90.3: only files named as this program names its backups; a copy a sync program made of a backup
-        // ("... bak <date>-<computer>-safeBackup-0001.zip") counted as a backup of that moment, and six of them pushed
-        // every real older backup out of a folder that keeps five
-        // 0.91.0: and of those only the ones with this project's title (the folder holds every project's backups)
-        const QStringList found = ownBackupsOf(dir, mine);
-        for (const QString &f : found)
-            (isIncomplete(f) ? incomplete : complete) << f;
         const QString made = QFileInfo(path).absoluteFilePath();
-        // the backup just made is never one of those deleted, whatever its name says (0.81.0)
-        auto trim = [&made, cleanupNotes](QStringList &list, int keepCount) {
-            for (int i = 0; list.size() > keepCount && i < list.size();) {
-                if (list.at(i) == made) {
-                    ++i;
-                    continue;
-                }
-                removeBackupFile(list.takeAt(i), cleanupNotes);
-            }
-        };
-        if (res.skipped.isEmpty()) {
-            trim(complete, keep);
-            // incomplete ones older than the oldest complete backup that stays are of no more use
-            if (!complete.isEmpty()) {
-                const QString oldest = ageKey(QFileInfo(complete.first()));
-                for (const QString &f : std::as_const(incomplete))
-                    if (f != made && ageKey(QFileInfo(f)) < oldest)
-                        removeBackupFile(f, cleanupNotes);
-            }
-        } else {
-            // 0.81.0: older complete backups stay until a complete one is made; of the incomplete ones, the newest
-            // `keep` stay (before, they were never deleted, so a project with a file that cannot be read collected
-            // incomplete backups without end)
-            trim(incomplete, keep);
-        }
+        for (const QString &f : overdue(dir, mine, code, keep, made, res.skipped.isEmpty(), false))
+            removeBackupFile(f, cleanupNotes);
         // 0.81.0 (audit of 0.80.0, F-01): the clean-up must have left the new backup in place
         if (!QFileInfo::exists(made)) {
             if (outPath)

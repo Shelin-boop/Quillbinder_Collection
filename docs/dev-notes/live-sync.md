@@ -501,21 +501,37 @@ Measured with `qb_ls8_tests --measure <dir> --docs 1000 --pad 4000 --text 2000 -
 
 ## Backups and snapshots as host jobs (`collab/HostBackup.*`, work package 8)
 
-- **Only the host backs up.** `HostBackup` sits beside the `HostSession` of a project and the host's own `Project`. The service gives
+- **Who backs up.** The host backs up the shared project: by itself (next point) and when asked. Beside that every device's window backs up its
+  own folder as any project does (`MainWindow::closeProject`, on opening, with a manual save, Back Up Now; no check for a
+  follower), into that device's backup folder. Of a follower this is the replica as it is on its disk: what waits in the outbox (`livesync-local/`)
+  is not in it, because `Zip.cpp` leaves Live Sync's folders out and `Project::save` of a follower only hands the change over. If a replica's
+  files ever hold text the host has not taken, this backup holds it by itself. `HostBackup` sits beside the `HostSession` of a project and the host's own `Project`. The service gives
   `HostSession::setExtensionHandler` a function that calls `HostBackup::handle` for the types `BACKUP_REQUEST` and `SNAPSHOT_OP`
   (and chains the other packages' types), and `HostSession::setSnapshotHook(jobs->protectiveSnapshotHook())`.
+- **By itself (0.111.0).** `Config::intervalMsOf` (0 or no function = off; `Service::Config::backupIntervalMs`, no function = one hour). A timer looks
+  every tenth of the interval, once a minute at most (`lookIfDue`; the wall's clock, so a device that slept looks at once): due when the last good
+  backup AND the last try are older than the interval and the commit number is not the one the last good backup holds.
+  `backup-state.json` holds `lastOk`, `okSeq` and `tried` (a state of 0.110.0 has no `okSeq`: its `seq` counts when it says "done"), so
+  a restart changes nothing, a failure waits for the next time, and a program that crashed in a backup does not begin it at once. A backup
+  that waits in the work folder counts for its commit (else the same commit would be packed every hour and push out the older ones
+  that wait), an incomplete one does not. Without any backup the first one is made a minute after the start. When the hosting moves here,
+  `Service::beginHost` passes on what `HostJobsClient` knew (`status().lastSuccess`, `okSeq()`): nothing new goes over the wire.
+  Such a backup is quiet (`FrozenView::quiet`): the progress window is modal and would take the keyboard. So is one another device asked for.
 - **The copy at one commit.** `HostBackup::freeze` runs in the host's own thread, so no commit can come in the middle of it (the host
   commits in that thread; a host that does not pauses its queue through `Config::pauseCommits`). It reads the commit number, links or
   copies every file except Live Sync's own folders, the journal, staged and lock files into `livesync/freeze-<seq>/`, and counts the
   copy as good only when no save was under way and the number in memory and in `livesync/state.json` is still the one it began with
   (else it tries again, then says "busy"). Hard links are safe because the program only ever replaces a file by renaming a new
-  one over it: a linked file keeps its old content. Where links fail (another drive, a file system without them) files are copied, after
-  a check that the project and 64 MiB fit. Symbolic links are followed (as the ZIP code does), links to nothing are left out.
+  one over it: a linked file keeps its old content. Where links fail (another drive, a file system without them, Android) files are copied, after
+  a check that the project and 64 MiB fit. 0.111.0: these copies are made before that moment, in a thread of its own, while the host's event
+  loop goes on (`copyEarly` into `livesync/freeze-early/`); at the moment of the commit a copy whose file is unchanged (size, time, and the hash in the
+  host's manifest) is only moved into the view, the others are copied anew. Symbolic links are followed (as the ZIP code does), links to nothing are left out.
 - **Packing.** `backup::backupProject` got an optional `FrozenView`: it packs that folder under the project's name and identity and does
-  not save the project first. While it packs, `keepAlive` runs every 50 ms: the host's event loop goes on, so commits are not held up
+  not save the project first. While it packs, `keepAlive` runs every 5 ms (50 before 0.111.0): the host's event loop goes on, so commits are not held up
   by a large backup. The copy is removed afterwards (also after a crash: `removeOldFreezes`). The result becomes the state: done;
   incomplete (files could not be read: named so, no older backup is removed); waiting (made, but the backup folder cannot take it: it
-  stays in the work folder, as always); failed. The last success only moves for a complete backup. The state is kept in
+  stays in the work folder, as always); failed. Reason codes of a nearly full drive (0.111.0): `folder-full` with waiting, `disk-full` with failed;
+  a client of 0.110.0 does not know them and shows the host's words. The last success only moves for a complete backup. The state is kept in
   `livesync/backup-state.json`; a state "running" found at the start is "failed: interrupted".
 - **What a client sees.** `BACKUP_REQUEST {query?}` is answered with `BACKUP_STATUS {state, lastOk, seq, code, detail}`; the host
   tells every connection that asked when the state changes. The client turns the reason code into its own language

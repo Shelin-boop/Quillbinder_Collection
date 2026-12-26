@@ -1,11 +1,14 @@
 #pragma once
 // Live Sync, backups and snapshots as jobs of the host (0.99.0), section 7 of the design.
 //
-// Only the device that hosts a shared project makes its backups. A client may ask for one (BACKUP_REQUEST) and sees the state
+// The device that hosts a shared project backs it up from the state all devices share: by itself (0.111.0: every hour when something
+// was committed since the last one, with or without a window) and when asked. (Beside this, every device backs up its own copy when
+// its window closes, as any project: MainWindow.) A client may ask for a backup (BACKUP_REQUEST) and sees the state
 // (BACKUP_STATUS): running, done, waiting (made, but not yet in the backup folder), incomplete (files could not be read) or failed,
 // and the time of the last success. A backup is made from a copy of the project that is whole at one commit: the host looks at
 // the commit number, makes the copy (hard links where the file system has them, else real copies; files are only ever replaced by
-// renaming, so a linked file never changes), checks that no commit came meanwhile, and packs the copy with the existing backup
+// renaming, so a linked file never changes; 0.111.0: what cannot be linked is copied before that, in a thread of its own, while the
+// host goes on), checks that no commit came meanwhile, and packs the copy with the existing backup
 // code (backup::backupProject with a frozen view). The copy is removed afterwards; Live Sync's own folders never go into it.
 //
 // Snapshots of a shared project are jobs of the host too (SNAPSHOT_OP: take, rename, delete, roll back). The host does them
@@ -31,6 +34,7 @@
 #include <QPointer>
 #include <QSet>
 #include <QString>
+#include <QTimer>
 #include <functional>
 
 namespace qb {
@@ -63,6 +67,12 @@ public:
         // the writer's settings as they are when a backup is made (the service of a program gives them); used instead of the two above when set
         std::function<QString()> backupDirOf;
         std::function<int()> keepOf;
+        // 0.111.0: a backup by itself when the last good one is older than this many milliseconds and holds another commit than the
+        // project has now. 0 (or no function): none. A backup that failed is tried again after the same time, not before.
+        std::function<qint64()> intervalMsOf;
+        // what this device knew of the backups of the host before it, when the hosting moved here (HostJobsClient::status, okSeq)
+        QDateTime knownOk;
+        qint64 knownOkSeq = -1;
         qint64 minIntervalMs = 10000; // a device may ask for a backup this often (a host that is asked more often says HOST_BUSY)
         // What the host does around the copy. The copy itself is made in one step of the host's own thread, between two commits
         // (the host commits in that thread); a host that commits in another thread pauses its queue here.
@@ -125,7 +135,12 @@ private:
     };
     friend class HostBackupTestPeer;
     Project *project() const { return m_cfg.projectOf ? m_cfg.projectOf() : m_cfg.project; }
+    bool ask(bool quiet, QString *why);
+    int tickMs() const;
+    void lookIfDue();
     void begin(const QString &requester);
+    void pump();
+    struct Freezer;
     void pack(const FreezeResult &view);
     void finish(BackupStatus::State state, const QString &code, const QString &detail);
     void setState(BackupStatus::State state, const QString &code, const QString &detail);
@@ -146,6 +161,10 @@ private:
     QString m_code;                // the reason code of the state ("" for done and running)
     QString m_rawDetail;           // the host's own words for the reason
     qint64 m_statusSeq = 0;        // the commit the last backup (or the running one) holds
+    qint64 m_okSeq = -1;           // the commit the newest complete backup holds (in the backup folder, or waiting for it); -1 = not known
+    qint64 m_triedMs = 0;          // when the last backup was begun, however it ended
+    bool m_quiet = false;          // the running one was not asked for in a window of this device: no progress window
+    QTimer m_tick;                 // looks whether a backup is due
     QString m_requester;
     QHash<QString, qint64> m_lastAsk; // device -> time of its last request (the host's clock)
     QList<QPointer<net::Link>> m_watchers; // connections that asked for the state: they are told when it changes
@@ -170,6 +189,8 @@ public:
     // asks for the state without starting anything (done once when the session becomes ready)
     bool queryStatus();
     BackupStatus status() const { return m_status; }
+    // 0.111.0: the commit the host's last good backup holds (status().lastSuccess is its time); -1 = not known
+    qint64 okSeq() const { return m_okSeq; }
     // the snapshot hooks for snapshots::setRemoteJobs(folder, ...). Each call waits for the host's answer, at most timeoutMs.
     snapshots::RemoteJobs *remoteJobs() { return &m_remote; }
     void setTimeoutMs(int ms) { m_timeoutMs = ms; }
@@ -198,6 +219,7 @@ private:
     QPointer<ClientSession> m_session;
     QString m_uuid;
     BackupStatus m_status;
+    qint64 m_okSeq = -1;
     Remote m_remote;
     int m_timeoutMs = 8000;
     QString m_lastCode;

@@ -2593,6 +2593,10 @@ QWidget *OptionsDialog::backupSection()
         kl->addWidget(m_backupKeep);
         kl->addWidget(new QLabel(tr("backups of each project"), keepRow));
         kl->addStretch(1);
+        // 0.111.0: what stays (the field and the words around it)
+        const QString tip = tr("0 = no limit") + QLatin1String("\n\n") + backup::keptText();
+        m_backupKeep->setToolTip(tip);
+        keepRow->setToolTip(tip);
         f->addRow(keepRow);
     }
     auto *row = new QHBoxLayout;
