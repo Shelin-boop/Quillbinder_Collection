@@ -175,8 +175,13 @@ static bool pair(Dev &host, Dev &guest)
     QObject::connect(guest.svc.get(), &Service::pairingFinished, &ctx, [&](bool ok, const QString &) { fg = true; okg = ok; });
     if (!host.svc->openPairing())
         return false;
-    guest.svc->pairWith("127.0.0.1", host.svc->port());
-    if (!waitFor([&] { return !ca.isEmpty() && !cb.isEmpty(); })) {
+    // (a device that has just been paired takes no other pairing until that connection has closed: on a tablet that was not yet so, and
+    // the call did nothing. A writer needs longer than that to choose the next device)
+    for (int again = 0; again < 3 && (ca.isEmpty() || cb.isEmpty()); ++again) {
+        guest.svc->pairWith("127.0.0.1", host.svc->port());
+        waitFor([&] { return !ca.isEmpty() && !cb.isEmpty(); }, 4000);
+    }
+    if (ca.isEmpty() || cb.isEmpty()) {
         std::printf("      no codes: '%s' '%s'\n", qPrintable(ca), qPrintable(cb));
         return false;
     }

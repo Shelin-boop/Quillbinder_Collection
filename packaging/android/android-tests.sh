@@ -378,7 +378,16 @@ for s in $list; do
       if [ -n "$(alive)" ]; then
         "$ADB" exec-out screencap -p > "$OUT/st-logs/$s-timeout.png" 2>/dev/null
         # where the suite stood: every thread's stack (Android's debuggerd; the libraries keep their exported names)
-        "$ADB" shell debuggerd -b "$(alive | awk '{print $1}')" 2>/dev/null | grep -E '^"|#[0-9]+ pc' | head -120 | cut -c1-260 > "$OUT/st-logs/$s-stacks.txt"
+        # (Android 0.111.0, ls8: the first 120 lines were those of Java's own threads and ended before the first one of Qt's) the threads
+        # of the runtime come last; and a second look three seconds later: a thread that waits for good stands where it stood
+        for look in 1 2; do
+          echo "---- look $look"
+          "$ADB" shell debuggerd -b "$(alive | awk '{print $1}')" 2>/dev/null | tr -d '\r' | grep -E '^"|#[0-9]+ pc' | cut -c1-260 \
+            | awk '/^"/ { late = /^"(Signal Catcher|perfetto|Jit thread|HeapTask|ReferenceQueue|Finalizer|binder:|Profile Saver|RenderThread|hwui|SurfaceSync|mali|queued-work)/ }
+                   { if (late) rest = rest $0 "\n"; else print } END { printf "%s", rest }' | head -400
+          "$ADB" shell "cd /proc/$(alive | awk '{print $1}')/task && for t in *; do echo \"\$t \$(cat \$t/comm) \$(cat \$t/schedstat) \$(cat \$t/wchan 2>/dev/null)\"; done" 2>/dev/null
+          [ "$look" = 2 ] || sleep 3
+        done > "$OUT/st-logs/$s-stacks.txt"
         # (Android 0.106.0, item 340: two suites stood with an empty log and no thread of Qt's in the app, run of 71aeb97) Android's log of the
         # app's start and of its processes, and what "am start" answered
         { cat /tmp/qbsuite-start.txt; echo "----"; "$ADB" logcat -d -t 2000 2>/dev/null \
@@ -390,7 +399,11 @@ for s in $list; do
           > "$OUT/st-logs/$s-logcat.txt"
         "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $t s)"; rc=124
       else
-        "$ADB" logcat -d -t 300 2>/dev/null | grep -E -i "fatal|crash|abort|signal|quillbinder|libqb" | tail -40 > "$OUT/st-logs/$s-logcat.txt"
+        # (Android 0.111.0: v018 ended after its last check, and the 300 lines before the look held nothing of it. Android writes a crash
+        # with its stack into a log of its own, which other programs' messages do not push out; the rest is searched from the suite's start)
+        { sleep 2; "$ADB" logcat -b crash -d 2>/dev/null | tail -150
+          echo "----"; "$ADB" logcat -d 2>/dev/null | grep -E -i "fatal|crash|abort|signal [0-9]|has died|lowmemorykiller|lmkd|Killing|AndroidRuntime|libqb|DEBUG  *:" | tail -120; } \
+          | cut -c1-300 > "$OUT/st-logs/$s-logcat.txt"
         note="(the app ended without a result: see $s-logcat.txt)"; rc=134
       fi
     fi

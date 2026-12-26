@@ -13,6 +13,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   held upright. Everything has to be in sight and in full (`notWhole`), as Android has it, too. The questions are planted in the project's
   folder. Pictures of the screen: `st-shots/A-W09-*.png`.
 - The suites `lsr` and `v0111n` stay with Linux: they need its C library and the server's program.
+- A suite that stands still on a tablet leaves `<suite>-stacks.txt`: the places of the program's own threads first, Java's after them, looked at
+  twice, 3 s apart. One that ends without a result leaves Android's crash log (`logcat -b crash`) in `<suite>-logcat.txt`.
+- What the suites of Linux took for granted and a tablet does not have: hard links (`ls8`: the backup's view is copied and can hold the last
+  commit), a work folder below the test's folder (`v0111b`), a pairing that is over the moment the next one starts (`v1101l`).
 
 ## v0111i (0.111.0: the models of add-ons in "All AI Models")
 

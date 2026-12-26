@@ -284,11 +284,13 @@ static void testBackupDuringCommits()
     auto a = w.client("devA");
     check(w.join(*a) && lockOn(*a, "doc:" + w.docs.at(1)), QStringLiteral("a client joins and locks a document"));
     // the copy itself: whole at one commit, made by links
+    bool byLinks = false;
     {
         const FreezeResult f = HostBackup::freeze(w.host.get(), w.hostFolder + "/livesync", false, nullptr);
         // (Android: the app's storage refuses hard links, and the copy falls back to copying each file)
         check(f.ok && f.seq == w.host->seq() && f.linked + f.copied > 0, QStringLiteral("the copy is made (by copies where the storage refuses hard links) and holds the commit the host is at"),
               QString::number(f.linked) + "/" + QString::number(f.copied) + " " + f.why);
+        byLinks = f.linked > 0;
         const bool same = [&] {
             QMap<QString, QString> got = filesOf(f.folder), want = w.states.value(f.seq);
             return got == want;
@@ -319,7 +321,10 @@ static void testBackupDuringCommits()
     }
     check(waitState(*w.jobs, BackupStatus::Done), QStringLiteral("the backup ends as done"), QString::number(int(w.jobs->status().state)) + " " + w.jobs->status().detail);
     const qint64 s = w.jobs->statusSeq();
-    check(s >= seqBefore && s < w.host->seq() && w.states.contains(s), QStringLiteral("commits went on while the copy was packed (the backup holds commit %1 of %2)").arg(s).arg(w.host->seq()));
+    // (0.111.0: linked, the view stands before the first of these commits. Where links are refused, as on a tablet, the files are copied
+    // first, while the commits go on, and the view takes in what came meanwhile: it can hold the last one)
+    check(s >= seqBefore && w.host->seq() > seqBefore && (byLinks ? s < w.host->seq() : s <= w.host->seq()) && w.states.contains(s),
+          QStringLiteral("commits went on while the backup ran (it holds commit %1 of %2)").arg(s).arg(w.host->seq()));
     check(w.jobs->status().lastSuccess.isValid() && !QFileInfo::exists(w.hostFolder + QString("/livesync/freeze-%1").arg(s)), QStringLiteral("the time of the last success is kept and the copy is removed"));
     const QString zip = w.newestBackup();
     check(!zip.isEmpty(), QStringLiteral("the backup file is in the backup folder"));

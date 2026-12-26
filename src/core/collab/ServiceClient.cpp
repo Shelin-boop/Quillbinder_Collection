@@ -613,18 +613,23 @@ void ServiceClient::keepItems(const QString &opId, const QStringList &items)
 }
 
 // A moment of a wait for the service.
-// Android: the service runs in this process, and its answers are posted events. While Android puts the program away (Home, the screen
-// off) Qt stops the timers and the sockets and then holds every event loop until the program is back: a wait there may need none of
-// them, or it would end when the writer comes back, if ever.
 static void waitAMoment()
+{
+    QEventLoop l;
+    QTimer::singleShot(10, &l, &QEventLoop::quit);
+    l.exec();
+}
+
+// The wait for this device's own service. Android: it runs in this process, and its answers are posted events. While Android puts the
+// program away (Home, the screen off) Qt stops the timers and the sockets and then holds every event loop until the program is back: this
+// wait may need none of them, or it would end when the writer comes back, if ever. (A wait for the host needs them: waitAMoment.)
+static void waitForTheService()
 {
 #ifdef Q_OS_ANDROID
     QCoreApplication::sendPostedEvents();
     QThread::msleep(2);
 #else
-    QEventLoop l;
-    QTimer::singleShot(10, &l, &QEventLoop::quit);
-    l.exec();
+    waitAMoment();
 #endif
 }
 
@@ -637,7 +642,7 @@ bool ServiceClient::handOver(QString *why, int timeoutMs)
     QElapsedTimer t;
     t.start();
     while (!m_unsent.isEmpty() && !m_sentId.isEmpty() && t.elapsed() < timeoutMs && !m_gone) {
-        waitAMoment();
+        waitForTheService();
     }
     if (m_unsent.isEmpty() && !m_follower.capture().hasReady())
         return true;
