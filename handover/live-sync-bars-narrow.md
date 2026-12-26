@@ -1,5 +1,5 @@
 kind: changed
-areas: interface
+areas: ui
 files: src/ui/LiveSyncTab.cpp, src/ui/QuestionsDialog.cpp
 suites: v0111q, ls5
 state: finished

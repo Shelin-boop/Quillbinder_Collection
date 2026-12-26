@@ -2,6 +2,18 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## A-L01 and A-W09: Live Sync on a tablet that Android really puts away; the new windows by hand (Android 0.111.0)
+
+- **A-L01** (`cs_livesync.cpp`, about 6 min): "Tablet" runs in the fifth second process (`ChildActivity5`, `QB_CHILD_PAUSES=1`: without
+  `android.app.background_running`, so Android and Qt stop it as they stop the app), "Desk" in an ordinary one. Words typed, the screen off a moment
+  later and the app ended there; 45 s with the screen off while the other device writes; another app in front with the connection gone; the
+  host put away and back. Every word has to be in both copies at the end, and nothing may have become a question that is none.
+- **A-W09** (`cs_hands.cpp`, about 4 min, a Lenovo Idea Tab Pro's screen): the bar "... was changed on two devices", the window Compare opens, an answer in
+  each, the Live Sync button's menu, the Fonts window, Put on the Server: with a finger on the tablet held wide, with a pen on the tablet
+  held upright. Everything has to be in sight and in full (`notWhole`), as Android has it, too. The questions are planted in the project's
+  folder. Pictures of the screen: `st-shots/A-W09-*.png`.
+- The suites `lsr` and `v0111n` stay with Linux: they need its C library and the server's program.
+
 ## v0111i (0.111.0: the models of add-ons in "All AI Models")
 
 - `qb_v0111i_tests` (xvfb; about 5 s): the window and the line above **All Models...** with the Translation Helper's own sources as the tool. Parts, each

@@ -15,12 +15,21 @@
 #include "cs.h"
 #include "cs_plat.h"
 
+#include "core/FontFile.h"
+#include "core/collab/Reconcile.h"
 #include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
 #include "ui/Corkboard.h"
 #include "ui/Inspector.h"
+#include "ui/LiveSyncControl.h"
+#include "ui/LiveSyncTab.h"
+#include "ui/LiveSyncUi.h"
 #include "ui/MainWindow.h"
 #include "ui/Outliner.h"
+#include "ui/ProjectFontsDialog.h"
+#include "ui/ProjectQuestions.h"
+#include "ui/PutOnServerDialog.h"
+#include "ui/QuestionsDialog.h"
 #include "ui/StyleDialogs.h"
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
@@ -33,6 +42,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCalendarWidget>
+#include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
 #include <QDateTime>
@@ -43,6 +53,7 @@
 #include <QElapsedTimer>
 #include <QFileDialog>
 #include <QFontDialog>
+#include <QFrame>
 #include <QGraphicsItem>
 #include <QHeaderView>
 #include <QInputMethod>
@@ -74,6 +85,7 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
+#include <QTreeWidget>
 #include <QToolTip>
 #include <QTreeView>
 #include <QVBoxLayout>
@@ -2609,6 +2621,287 @@ void caseAW08()
     }
     fact(QStringLiteral("submenus: found off the screen"), foundOffScreen() - before);
     check(covered.isEmpty(), QStringLiteral("a submenu that opens as the program looks at its menu takes its tap (24 times)"), covered.join(QStringLiteral(" || ")).left(3000));
+    leaveWindowsOpen(false);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W09 what was changed on two devices, answered by hand
+// (Android 0.111.0) The bar over the text and the windows that came with 0.111.0, on the screen of a Lenovo Idea Tab Pro, wide and upright:
+// everything of them is in sight, takes a tap of a finger and of a pen, and the answer does what it says. The questions are planted in the
+// project's folder as Live Sync leaves them there, with names as devices have them.
+namespace {
+
+// the parts of `of` that are cut off by it or by the window, or stand over each other
+QStringList cutOff(QWidget *of)
+{
+    QStringList bad;
+    QWidget *window = of->window();
+    const QRect all = window->isWindow() ? window->rect() : QRect();
+    QList<QWidget *> parts;
+    for (QWidget *c : of->findChildren<QWidget *>())
+        if (c->isVisible() && (qobject_cast<QAbstractButton *>(c) || qobject_cast<QLabel *>(c)) && c->parentWidget() && !qobject_cast<QAbstractItemView *>(c->parentWidget()))
+            parts << c;
+    for (QWidget *c : std::as_const(parts)) {
+        const QRect r(c->mapTo(window, QPoint(0, 0)), c->size());
+        auto *l = qobject_cast<QLabel *>(c);
+        const QString name = l ? l->text().left(30) : static_cast<QAbstractButton *>(c)->text();
+        if (l && l->text().isEmpty())
+            continue;
+        if (!all.contains(r))
+            bad << QStringLiteral("%1 is outside of the window (%2,%3 %4x%5 of %6x%7)").arg(name).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()).arg(all.width()).arg(all.height());
+        if (l ? l->wordWrap() && l->height() < l->heightForWidth(l->width()) : c->width() < c->sizeHint().width() - 1)
+            bad << QStringLiteral("%1 is cut off (%2x%3)").arg(name).arg(c->width()).arg(c->height());
+        for (QWidget *o : std::as_const(parts))
+            if (o != c && o->parentWidget() == c->parentWidget() && o->geometry().intersects(c->geometry()))
+                bad << QStringLiteral("%1 stands over another part").arg(name);
+    }
+    return bad;
+}
+
+// a window of the program: wholly on the screen, as Android has it, too
+QStringList notWhole(QWidget *d)
+{
+    QStringList bad = cutOff(d);
+    const QRect room = d->screen()->availableGeometry();
+    if (!room.contains(d->frameGeometry()))
+        bad << QStringLiteral("the window is beyond the screen (%1,%2 %3x%4 of %5x%6)").arg(d->frameGeometry().x()).arg(d->frameGeometry().y()).arg(d->frameGeometry().width())
+                   .arg(d->frameGeometry().height()).arg(room.width()).arg(room.height());
+    if (const QString state = onScreenState(d); !state.isEmpty())
+        bad << state;
+    return bad;
+}
+
+QStringList plantQuestions(const QString &folder, const QStringList &docs, const QStringList &titles)
+{
+    using collab::Conflict;
+    QStringList bad;
+    QDir().mkpath(folder + QStringLiteral("/conflicts"));
+    const qint64 at = QDateTime::currentMSecsSinceEpoch() - 7200000;
+    for (int i = 0; i < docs.size(); ++i) {
+        Conflict c;
+        c.id = QStringLiteral("hand-%1").arg(i);
+        c.kind = Conflict::Text;
+        c.path = QStringLiteral("content/%1/text.md").arg(docs[i]);
+        if (!QFile::exists(folder + QLatin1Char('/') + c.path))
+            c.path = QStringLiteral("content/%1/text.rtf").arg(docs[i]);
+        QFile now(folder + QLatin1Char('/') + c.path);
+        if (!now.open(QIODevice::ReadOnly)) {
+            bad << c.path;
+            continue;
+        }
+        QByteArray other = now.readAll();
+        const QByteArray line = "The gulls circled over the masts of ship " + QByteArray::number(i) + ".";
+        if (c.path.endsWith(QLatin1String(".rtf")))
+            other.insert(other.lastIndexOf('}'), "\\par " + line);
+        else
+            other += "\n\n" + line + "\n";
+        c.key = QStringLiteral("f:") + c.path;
+        c.doc = docs[i];
+        c.title = titles[i];
+        c.found = at + i;
+        c.standing = {QString(32, QLatin1Char('a')), QStringLiteral("Arbeitszimmer-PC"), at - 60000};
+        c.other = {QString(32, QLatin1Char('b')), QStringLiteral("Lenovo Idea Tab Pro"), at - 900000};
+        for (const auto &[path, bytes] : {std::pair(Conflict::recordPath(c.id), c.toFile()), std::pair(Conflict::contentPath(c.id), other)}) {
+            QFile f(folder + QLatin1Char('/') + path);
+            if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size())
+                bad << path;
+        }
+    }
+    return bad;
+}
+} // namespace
+
+void caseAW09()
+{
+    outsideSteps({QStringLiteral("ime off"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    qputenv("QB_LS_PORT", "0");
+    qputenv("QB_LS_NO_DISCOVERY", "1");
+    qputenv("QB_TEST_KEYSTORE", "memory");
+    const QString project = fixtureCopy(QStringLiteral("fx1-qb"));
+    MainWindow *w = openWindow(project);
+    if (!w || !w->project())
+        return;
+    settle(800);
+    QStringList docs, titles;
+    const std::function<void(BinderItem *)> look = [&](BinderItem *i) {
+        for (BinderItem *c : i->children) {
+            if (docs.size() < 6 && c->type == ItemType::Text && w->project()->docs()->text(c->id)->characterCount() > 40) {
+                docs << c->id;
+                titles << c->title;
+            }
+            look(c);
+        }
+    };
+    look(w->project()->draft());
+    const QString folder = w->project()->folderPath();
+    finishProject(w);
+    dropWindow(w);
+    check(docs.size() == 6, QStringLiteral("(six documents with a text)"), QString::number(docs.size()));
+    const QStringList left = plantQuestions(folder, docs, titles);
+    QDir().mkpath(folder + QLatin1Char('/') + fontfile::folderName()); // (a project that brings fonts along: its Fonts window has something to say)
+    w = openWindow(project);
+    auto *questions = w ? w->findChild<ProjectQuestions *>() : nullptr;
+    check(left.isEmpty() && questions && questions->list().size() == docs.size(), QStringLiteral("(the project has its questions)"),
+          left.join(QLatin1Char(' ')) + (questions ? QString::number(questions->list().size()) : QStringLiteral(" none")));
+    if (!questions || docs.size() < 6)
+        return;
+    if (QAction *full = action(w, QStringLiteral("smallChoiceFull")))
+        full->trigger();
+    settle(1200);
+    auto *ui = w->findChild<livesync::LiveSyncUi *>();
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    const auto inText = [&](const QString &doc, int i) {
+        return w->project()->docs()->text(doc)->toPlainText().contains(QStringLiteral("the masts of ship %1").arg(i));
+    };
+    int next = 0;
+    for (const auto &[tool, way] : {std::pair(Tool::Finger, 0), std::pair(Tool::Pen, 1)}) {
+        Hand hand(tool, seed);
+        const QString who = QStringLiteral("%1, %2: ").arg(nameOf(tool), way ? QStringLiteral("upright") : QStringLiteral("wide"));
+        const QString tag = QStringLiteral("%1-%2").arg(nameOf(tool), way ? QStringLiteral("upright") : QStringLiteral("wide"));
+        const auto picture = [&](const char *name) { outsideSteps({QStringLiteral("screen %1-%2").arg(QLatin1String(name), tag)}, 60000); };
+        heartbeat();
+        outsideSteps({QStringLiteral("rotate %1").arg(way)}, 30000);
+        waitFor([w, way] { const QSize s = w->screen()->size(); return way ? s.height() > s.width() : s.width() > s.height(); }, 10000);
+        settle(2000);
+
+        step(who + QStringLiteral("the bar over the text"));
+        const int first = next++, second = next++, third = next++;
+        w->toolShowDocument(docs[first]);
+        settle(900);
+        QFrame *bar = ui->barsWidget()->findChild<QFrame *>(QStringLiteral("barQuestion"));
+        check(bar && bar->isVisible(), who + QStringLiteral("the bar is there"));
+        if (!bar)
+            return;
+        QStringList bad = cutOff(bar);
+        const QSize screen = w->screen()->size();
+        if (w->width() > screen.width() + 1 || w->minimumSizeHint().width() > screen.width())
+            bad << QStringLiteral("the window is wider than the screen: %1, at least %2, of %3").arg(w->width()).arg(w->minimumSizeHint().width()).arg(screen.width());
+        check(bad.isEmpty(), who + QStringLiteral("... with its text and its four buttons in full"), bad.mid(0, 6).join(QLatin1String("; ")));
+        picture("bar");
+        const auto barButton = [&](int i) -> QPushButton * { // (made anew with every change: asked for each time)
+            QFrame *f = ui->barsWidget()->findChild<QFrame *>(QStringLiteral("barQuestion"));
+            return f ? f->findChildren<QPushButton *>().value(i) : nullptr;
+        };
+
+        step(who + QStringLiteral("Compare"));
+        hand.begin(tag + QStringLiteral(" compare"));
+        if (QPushButton *b = barButton(0))
+            hand.tap(b, b->rect());
+        QPointer<QuestionsDialog> d;
+        waitFor([&] { d = w->findChild<QuestionsDialog *>(); return d && d->isVisible(); }, 4000);
+        check(d, who + QStringLiteral("a tap on Compare opens the window"), hand.way());
+        if (!d)
+            return;
+        settle(900);
+        bad = notWhole(d);
+        check(bad.isEmpty(), who + QStringLiteral("... wholly on the screen, nothing cut off"), bad.mid(0, 6).join(QLatin1String("; ")));
+        picture("window");
+        auto *tree = d->findChild<QTreeWidget *>(QStringLiteral("questionsTree"));
+        const auto row = [&](const QString &doc) -> QTreeWidgetItem * {
+            for (int i = 0; tree && i < tree->topLevelItemCount(); ++i)
+                if (tree->topLevelItem(i)->text(0) == titles[docs.indexOf(doc)])
+                    return tree->topLevelItem(i);
+            return nullptr;
+        };
+        if (QTreeWidgetItem *it = row(docs[second])) {
+            tree->scrollToItem(it);
+            hand.begin(tag + QStringLiteral(" row"));
+            hand.tap(tree->viewport(), tree->visualItemRect(it).adjusted(4, 2, -tree->visualItemRect(it).width() / 2, -2));
+            check(waitFor([&] { return tree->currentItem() == it; }, 2000), who + QStringLiteral("a tap on a line of the list chooses its question"), hand.way());
+        }
+        auto *whole = d->findChild<QCheckBox *>(QStringLiteral("questionsWhole"));
+        const bool was = whole->isChecked();
+        hand.begin(tag + QStringLiteral(" whole"));
+        hand.tap(whole, QRect(0, 0, qMin(whole->width(), whole->sizeHint().width()), whole->height()));
+        check(waitFor([&] { return whole->isChecked() != was; }, 2000), who + QStringLiteral("Show the whole text takes a tap"), hand.way());
+        settle(300);
+        // the other device's version comes in; what was there is a snapshot
+        const qsizetype before = questions->list().size();
+        auto *kept = d->findChild<QPushButton *>(tool == Tool::Finger ? QStringLiteral("questionSecond") : QStringLiteral("questionBoth"));
+        const qsizetype items = w->project()->allItems().size();
+        hand.begin(tag + QStringLiteral(" answer"));
+        hand.tap(kept, kept->rect());
+        check(waitFor([&] { return questions->list().size() == before - 1; }, 8000), who + QStringLiteral("\"%1\" answers the question").arg(kept->text()), hand.way());
+        if (tool == Tool::Finger)
+            check(inText(docs[second], second), who + QStringLiteral("... and the other device's version is in the text"), w->project()->docs()->text(docs[second])->toPlainText().right(120));
+        else
+            check(!inText(docs[second], second) && w->project()->allItems().size() == items + 1, who + QStringLiteral("... and both are in the binder"),
+                  QStringLiteral("%1 items, before %2").arg(w->project()->allItems().size()).arg(items));
+        settle(400);
+        if (d) {
+            auto *close = d->findChild<QPushButton *>(QStringLiteral("questionsClose"));
+            hand.begin(tag + QStringLiteral(" close"));
+            hand.tap(close, close->rect());
+        }
+        check(waitFor([&] { return !d || !d->isVisible(); }, 3000), who + QStringLiteral("Close closes the window"), hand.way());
+        settle(500);
+
+        step(who + QStringLiteral("answered in the bar"));
+        w->toolShowDocument(docs[third]);
+        settle(900);
+        if (QPushButton *b = barButton(2)) { // (the kept version: "Version of Lenovo Idea Tab Pro")
+            const QString name = b->text();
+            hand.begin(tag + QStringLiteral(" bar"));
+            hand.tap(b, b->rect());
+            check(waitFor([&] { return inText(docs[third], third); }, 8000), who + QStringLiteral("\"%1\" in the bar brings that version").arg(name), hand.way());
+        } else {
+            check(false, who + QStringLiteral("the bar of the third document has its buttons"));
+        }
+        settle(500);
+
+        step(who + QStringLiteral("the Live Sync button's menu, the Fonts window, Put on the Server"));
+        livesync::liveSyncControl().setEnabled(true);
+        QToolButton *button = ui->button();
+        check(waitFor([&] { return button->isVisible() && ui->active(); }, 20000), who + QStringLiteral("(Live Sync is on, its button shows)"));
+        settle(800);
+        hand.begin(tag + QStringLiteral(" button"));
+        hand.tap(button, button->rect());
+        const bool open = waitFor([&] { return ui->menu()->isVisible(); }, 3000);
+        check(open, who + QStringLiteral("a tap on the Live Sync button opens its menu"), hand.way());
+        settle(500);
+        picture("menu");
+        QPointer<ProjectFontsDialog> fonts;
+        if (QAction *a = ui->menu()->findChild<QAction *>(QStringLiteral("lsProjectFonts")); a && open) {
+            hand.begin(tag + QStringLiteral(" fonts"));
+            hand.tap(ui->menu(), ui->menu()->actionGeometry(a));
+            waitFor([&] { fonts = w->findChild<ProjectFontsDialog *>(); return fonts && fonts->isVisible(); }, 4000);
+        }
+        check(fonts, who + QStringLiteral("Fonts of This Project... opens its window"), hand.way());
+        if (fonts) {
+            settle(1500);
+            bad = notWhole(fonts);
+            check(bad.isEmpty(), who + QStringLiteral("... wholly on the screen, nothing cut off"), bad.mid(0, 6).join(QLatin1String("; ")));
+            picture("fonts");
+            auto *list = fonts->findChild<QTreeWidget *>(QStringLiteral("projectFontsTree"));
+            QStringList rows;
+            for (int i = 0; list && i < list->topLevelItemCount(); ++i)
+                rows << QStringLiteral("%1 | %2 | %3").arg(list->topLevelItem(i)->text(0), list->topLevelItem(i)->text(1), list->topLevelItem(i)->text(2));
+            fact(QStringLiteral("the project's fonts"), QJsonArray::fromStringList(rows));
+            note(QStringLiteral("the project's fonts: %1").arg(rows.join(QLatin1String("; "))));
+            auto *close = fonts->findChild<QPushButton *>(QStringLiteral("projectFontsClose"));
+            hand.begin(tag + QStringLiteral(" fonts close"));
+            hand.tap(close, close->rect());
+            check(waitFor([&] { return !fonts || !fonts->isVisible(); }, 3000), who + QStringLiteral("... and Close closes it"), hand.way());
+        }
+        // (without a server in the network its entry is gray: the window is opened by itself)
+        const QPointer<QDialog> put = livesync::showPutOnServerDialog(w, w->project()->folderPath(), w->project()->title());
+        settle(1500);
+        bad = put ? notWhole(put) : QStringList(QStringLiteral("no window"));
+        check(bad.isEmpty(), who + QStringLiteral("Put on the Server is wholly on the screen, nothing cut off"), bad.mid(0, 6).join(QLatin1String("; ")));
+        picture("server");
+        if (auto *close = put ? put->findChild<QPushButton *>(QStringLiteral("putClose")) : nullptr) {
+            hand.begin(tag + QStringLiteral(" server close"));
+            hand.tap(close, close->rect());
+            check(waitFor([&] { return !put || !put->isVisible(); }, 3000), who + QStringLiteral("... and Close closes it"), hand.way());
+        }
+        hand.leave();
+    }
+    livesync::liveSyncControl().setEnabled(false);
+    outsideSteps({QStringLiteral("rotate 0")}, 30000);
+    settle(1500);
     leaveWindowsOpen(false);
     finishProject(w);
     dropWindow(w);
