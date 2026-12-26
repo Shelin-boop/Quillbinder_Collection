@@ -2,6 +2,15 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.111.0: the window's state before its geometry (2026-12-26, found while Windows was made)
+- `QMainWindow::restoreState` on a hidden window that is to be maximized and does not fit keeps a copy of the state (`restoredState`) and applies it in
+  the next `setGeometry`. `BarDock::load` takes every toolbar out and puts it in anew meanwhile; the copy then holds freed layout items, and the
+  start crashes. In every version since 0.91.1. Without the maximized flag there is no copy, so the constructor restores the state first and
+  the geometry after it.
+- Not seen on a tablet, but its window is always maximized, and it can be smaller than last time (turned, or beside another app). `v0911`, "a start with
+  a maximized window": three starts. Linux runs the same once more in a process of its own on the platform "offscreen" (800 x 800 pixels), where it
+  crashed at the second start; an app has no such second process.
+
 ## 0.111.0: a tab of the inspector must not decide the inspector's height (suite `v0930d`)
 
 - The inspector's `QStackedWidget` is as high as its tallest page, also when that page is hidden. `LiveSyncTab` was that page (329 px), and its two

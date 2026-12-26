@@ -66,7 +66,10 @@ Manual in the program) describes every function.
   kept and sent again. It is now sent again until there is space, however long that takes. After about 15 seconds the other device goes on
   by itself, as when the host is off, and a new document there takes what you type.
 - **The bar that asks about two versions fits into a narrow window.** Its buttons go below the text when there is little room.
-- **The Live Sync tab of the inspector scrolls when there is little room**, so that it does not take height from the editor in the upright layout.
+- **A start in a smaller window than last time is safe**, for example after the tablet was turned or beside another app. On computers the
+  program could crash there, because it read the saved places of the toolbars at the wrong moment; Android shares that part.
+- **The upright layout gives the editor its room.** The inspector's Live Sync tab was the tallest one and kept the inspector higher than
+  needed, whichever tab was open. It scrolls now when there is little room.
 - **Live Sync: more than ten shared projects between two devices.** A device takes ten new connections a minute from one address,
   every shared project has a connection of its own, and refused attempts counted as well: with more than ten shared projects two
   devices could lock each other out, for example after a restart. Paired devices are no longer counted.
@@ -94,6 +97,8 @@ Manual in the program) describes every function.
   - A document was deleted on one device while another one was writing in it, drew in its mind map, renamed it, or put something new
     into its folder. Now it stays where it was, and a note says so. What is deleted for good now goes from the drives of the other
     devices, too.
+  - A window could stop sending what was written in it, without a word, until it was closed: an answer inside the program could carry a
+    wrong mark, and the window waited for the right one. (Such a mark is no longer read from memory that was given back already.)
   - The drive was full: a text counted as saved, and was gone when the program ended. Now it stays in the window, a note says that it is
     not saved, and saving is tried again every few seconds. Live Sync goes on by itself when there is room again; before, it stayed
     stopped, or two devices went on hosting the same project.

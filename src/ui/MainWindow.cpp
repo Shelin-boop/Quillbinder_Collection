@@ -677,8 +677,10 @@ MainWindow::MainWindow()
     m_focusLine = new FocusLine(this, m_binder, m_inspector, [this] { return QList<EditorPane *>{m_panes[0], m_panes[1]}; });
 
     QSettings s;
-    restoreGeometry(s.value(QStringLiteral("window/geometry")).toByteArray());
+    // 0.111.0: the state first. For a window that is already to be maximized and is too small for the state, Qt puts the state by and applies it
+    // when the window gets its size. By then the toolbars have been put in anew (below), and the state named places that were gone: a crash.
     restoreState(s.value(QStringLiteral("window/state")).toByteArray());
+    restoreGeometry(s.value(QStringLiteral("window/geometry")).toByteArray());
     // 0.106.0 (item 258): closed in full screen: full screen again at the start (File > Options > General)
     m_maximizedBeforeFullScreen = s.value(QStringLiteral("window/maximizedBeforeFullScreen"), isMaximized()).toBool();
     if (AppSettings::instance().reopenFullScreen && s.value(QStringLiteral("window/fullScreen"), false).toBool()) {

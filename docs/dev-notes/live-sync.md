@@ -13,6 +13,16 @@ why; the details of each part are in the header of its files and in `live-sync-a
   pump interrupts it again at its end. **Whoever calls `processEvents()` below an unknown loop has to do the same**; a nested `QEventLoop`
   does it by itself.
 
+## 0.111.0: an id read after it was freed (2026-12-26, found while Windows was made)
+- `Service::onWindowFrame` gave `finishSubmit` a reference to the key of the window's `submits`; `finishSubmit` erases that entry and then answers
+  with the id (SUBMITTED, "re"). When the freed memory was in use again, the window did not know the answer (`ServiceClient::onSubmitted`) and sent
+  none of its later changes until it was closed. In 0.110 as well. `finishSubmit` takes the id by value now.
+- It showed with a Windows program under Wine as the second device, and on Linux with `MALLOC_PERTURB_=85` (glibc writes over freed memory):
+  `lsr` had 9 failures in its first run, `v0111q` stood still in its part "devices". Linux' test scripts set the variable from now on, so every
+  suite looks for this kind of fault there (Android's C library does not know it).
+- A build with the compiler's address checks finds the line at once: `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize=vptr -g1"`,
+  the same for C and as linker flags, `ASAN_OPTIONS=detect_leaks=0`.
+
 ## 0.111.0: a connection that falls silent (2026-12-26, found while Android was made)
 
 - Fault (all systems, 0.110 too): the main connection between a device and its host ended only when the socket ended. A device that sleeps,

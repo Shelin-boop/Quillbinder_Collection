@@ -5275,7 +5275,8 @@ void Service::windowSubmit(Window *w, const QJsonObject &m)
     finishSubmit(w, ps.id);
 }
 
-void Service::finishSubmit(Window *w, const QString &id)
+// (id by value: a caller may pass the entry's own key, which is gone when the answer is written)
+void Service::finishSubmit(Window *w, QString id)
 {
     auto it = w->submits.find(id);
     if (it == w->submits.end())
