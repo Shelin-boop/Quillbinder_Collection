@@ -13,6 +13,7 @@
 #include <QLabel>
 #include <QLocale>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QTreeWidget>
 #include <QStyle>
 #include <QVBoxLayout>
@@ -69,7 +70,18 @@ QString seenText(const QDateTime &t)
 LiveSyncTab::LiveSyncTab(QWidget *parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("liveSyncTab"));
-    auto *v = new QVBoxLayout(this);
+    // The tab scrolls when the pane is low. Its rows were the tallest of the inspector's tabs and with the two of 0.111.0 kept the whole
+    // pane 58 px higher than before, whichever tab was open: in the upright layout the editor lost them
+    auto *whole = new QVBoxLayout(this);
+    whole->setContentsMargins(0, 0, 0, 0);
+    auto *scroll = new QScrollArea(this);
+    scroll->setObjectName(QStringLiteral("lsScroll"));
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    whole->addWidget(scroll);
+    auto *rows = new QWidget;
+    auto *v = new QVBoxLayout(rows);
+    scroll->setWidget(rows);
     m_summary = new QLabel(this);
     m_summary->setObjectName(QStringLiteral("lsSummary"));
     m_summary->setWordWrap(true);

@@ -66,6 +66,7 @@ Manual in the program) describes every function.
   kept and sent again. It is now sent again until there is space, however long that takes. After about 15 seconds the other device goes on
   by itself, as when the host is off, and a new document there takes what you type.
 - **The bar that asks about two versions fits into a narrow window.** Its buttons go below the text when there is little room.
+- **The Live Sync tab of the inspector scrolls when there is little room**, so that it does not take height from the editor in the upright layout.
 - **Live Sync: more than ten shared projects between two devices.** A device takes ten new connections a minute from one address,
   every shared project has a connection of its own, and refused attempts counted as well: with more than ten shared projects two
   devices could lock each other out, for example after a restart. Paired devices are no longer counted.

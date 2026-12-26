@@ -2,6 +2,13 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.111.0: a tab of the inspector must not decide the inspector's height (suite `v0930d`)
+
+- The inspector's `QStackedWidget` is as high as its tallest page, also when that page is hidden. `LiveSyncTab` was that page (329 px), and its two
+  rows of 0.111 (questions, fonts) made it 387: in the upright layout the side row could not be lower than 441 px instead of 383, and
+  on the tablet the editor stood at its least height. The tab's rows now lie in a `QScrollArea` (`lsScroll`), as those of General do. **A page
+  with more than a few rows belongs in a scroll area**; `v0930d` compares the tab's least height with that of the other pages.
+
 ## 0.111.0: the Font list at the very end of the program (suites `v0111f`, `v018`)
 
 - `~QGuiApplication` removes the fonts the program brought and says so to every `QFontComboBox`-like list that is still there; `FontBox` then set its
