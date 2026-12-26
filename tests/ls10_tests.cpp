@@ -979,19 +979,35 @@ struct Win10 {
     }
 };
 
+// what a device did not send, or keeps as drafts (for a check that failed)
+static QString waitingAt(const QString &folder)
+{
+    QString all;
+    for (const char *sub : {"outbox", "drafts"}) {
+        const QDir d(folder + "/livesync-local/" + sub);
+        for (const QString &n : d.entryList({"*.json"}, QDir::Files))
+            all += QLatin1String(sub) + "/" + n + ": " + QString::fromUtf8(readAll(d.filePath(n))) + "\n";
+    }
+    return all + "state: " + QString::fromUtf8(readAll(folder + "/livesync-replica.json"));
+}
+
 // a window of device `w` types `text` into a document of its folder, under a lock
 static bool typeInto(Win10 &w, const QString &folder, const QString &docId, const QString &text)
 {
     QString err;
     auto p = Project::open(folder, &err, w.c->follower());
-    if (!p)
+    if (!p) {
+        std::printf("      (the project does not open: %s)\n", qPrintable(err));
         return false;
+    }
     w.c->lock({"doc:" + docId});
     if (!waitFor([&] { return w.c->holds("doc:" + docId); }, 15000))
         return false;
     w.c->follower()->capture().setListener([c = w.c.get()] { QMetaObject::invokeMethod(c, [c] { c->sendCaptured(); }, Qt::QueuedConnection); });
     p->docs()->text(docId)->setPlainText(text);
     const bool ok = p->save(&err);
+    if (!ok)
+        std::printf("      (the text is not saved: %s)\n", qPrintable(err));
     waitFor([&] { return !w.c->busy(); }, 15000);
     return ok;
 }
@@ -1172,7 +1188,7 @@ static void testHandover(const QString &tmp, const QString &app)
           QStringLiteral("the old host's window cannot take that document: it is held"), deniedA.join(','));
     check(typeInto(wc, c.replicaC, c.m.ch1, QStringLiteral("Typed under the lock that went along.")) &&
               waitFor([&] { return readAll(c.replicaB + "/content/" + c.m.ch1 + "/text.md").contains("lock that went along"); }, 20000),
-          QStringLiteral("what C types under that lock reaches the new host's folder"));
+          QStringLiteral("what C types under that lock reaches the new host's folder"), waitingAt(c.replicaC) + QStringLiteral(" window: busy %1 refused %2 unsent %3 error '%4' holds %5").arg(wc.c->busy()).arg(wc.c->isRefused()).arg(wc.c->follower()->hasUnsent()).arg(wc.c->lastError()).arg(wc.c->holds(r1)));
 
     // the next hand-over (back to A): A dies right after it stored that it hosts, before it started hosting
     wa.c->detach();

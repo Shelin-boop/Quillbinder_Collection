@@ -1106,7 +1106,8 @@ static void testWindow(const QString &tmp)
               QStringLiteral("the remote commit shows in the open document of the window"));
         check(ed->toPlainText().contains("Z"), QStringLiteral("the text typed here is untouched by the remote commit"));
         check(waitFor([&] { return p->item(m.ch2)->wordCount == 5; }, 5000), QStringLiteral("the derived data (the word count) came with it"), QString::number(p->item(m.ch2)->wordCount));
-        // unsaved text here is never overwritten by a remote commit (what was typed in chapter one is saved first)
+        // unsaved text here is never lost by a remote commit (what was typed in chapter one is saved first): it becomes a recovery draft,
+        // and the document shows what the others have (before 0.110.1 it stayed, and the next save undid the other device's text)
         QString saveErr;
         p->save(&saveErr);
         waitFor([&] { return readAll(m.folder + "/content/" + m.ch1 + "/text.md").contains("Z"); }, 8000);
@@ -1114,9 +1115,16 @@ static void testWindow(const QString &tmp)
         check(cw.lock(m.ch3), QStringLiteral("the other device locks chapter three (nobody holds it)"));
         cw.setText(m.ch3, QStringLiteral("Remote text for chapter three."));
         check(waitFor([&] { return readAll(m.folder + "/content/" + m.ch3 + "/text.md").contains("Remote text"); }, 10000), QStringLiteral("its text reaches the host"));
-        waitFor([&] { return false; }, 700);
-        check(p->docs()->text(m.ch3)->toPlainText() == "Unsaved local text of chapter three.", QStringLiteral("the open document with unsaved text was not overwritten"),
-              p->docs()->text(m.ch3)->toPlainText());
+        const auto kept = [&] {
+            for (const Service::DraftEntry &e : H->svc->drafts(uuid))
+                if (H->svc->draftContent(e.id).text.contains(QLatin1String("Unsaved local text of chapter three.")))
+                    return true;
+            return false;
+        };
+        check(waitFor(kept, 10000), QStringLiteral("the text that was not saved yet is kept as a recovery draft"));
+        check(p->docs()->text(m.ch3)->toPlainText() == "Remote text for chapter three." && !p->docs()->hasDirty(m.ch3),
+              QStringLiteral("the open document shows the other device's text"), p->docs()->text(m.ch3)->toPlainText());
+        check(readAll(m.folder + "/content/" + m.ch3 + "/text.md").contains("Remote text"), QStringLiteral("... and the next save does not undo it"));
         p->docs()->text(m.ch3)->setPlainText(QStringLiteral("The remote text.")); // (what the other device wrote)
         p->docs()->reload(m.ch3);
         // (the lock of chapter one is held here: the other device cannot lock it)

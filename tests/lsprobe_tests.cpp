@@ -46,6 +46,7 @@
 #include "core/collab/Registry.h"
 #include "core/collab/Service.h"
 #include "core/collab/ServiceClient.h"
+#include "core/collab/TakeIn.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/MemLink.h"
 #include "core/collab/net/PeerStore.h"
@@ -342,12 +343,15 @@ public:
     {
         if (ended)
             return true;
-        if (!project->save(error))
-            return false;
+        do {
+            if (!project->save(error) || !client->handOver(error))
+                return false;
+        } while (project->hasUnsavedChanges());
         ended = true;
         m_tick.stop();
         snapshots::setRemoteJobs(m_folder, nullptr);
-        client->follower()->capture().setListener(nullptr);
+        client->stopFollowing();
+        client->follower()->capture().flush();
         client->sendCaptured();
         client->flush(5000);
         if (!client->follower()->mine().isEmpty()) {
@@ -399,7 +403,7 @@ private:
 
     void begin()
     {
-        client->follower()->capture().setListener([this] { QMetaObject::invokeMethod(this, [this] { client->sendCaptured(); }, Qt::QueuedConnection); });
+        client->follow();
         connect(client, &ServiceClient::eventApplied, this,
                 [this](qint64, const QString &, const QString &, bool own, const QJsonArray &ops, const QStringList &paths, const QJsonObject &) { onEvent(own, ops, paths); });
         connect(client, &ServiceClient::lockGranted, this, [this](const QString &r) { onLock(r, true); });
@@ -413,6 +417,10 @@ private:
                 });
         });
         connect(client, &ServiceClient::replicaReplaced, this, [this] { wantsReopen = true; });
+        connect(client, &ServiceClient::notRemoved, this, [this](const QStringList &items) {
+            if (project && !ended)
+                takeBack(project.get(), client, items);
+        });
         connect(client, &ServiceClient::sharingEnded, this, [this] { sharingEnded = true; });
         connect(client, &ServiceClient::problem, this, [this](const QString &, const QString &code) { troubles << code; });
         m_jobs = std::make_unique<Jobs>(client);
@@ -473,46 +481,13 @@ private:
         Project *p = project.get();
         if (!p || ended)
             return;
-        WindowScope window;
-        Capture &cap = client->follower()->capture();
-        cap.setSuspended(true);
-        p->beginRemoteApply();
-        p->acknowledgeIndexOnDisk();
-        if (!own) {
-            OpList ops;
-            for (const QJsonValue &v : opsJson) {
-                Op op;
-                if (proto::fromJson(v.toObject(), &op))
-                    ops << op;
-            }
-            QString err;
-            if (!ops.isEmpty() && !applyToProject(p, ops, &err))
-                troubles << QStringLiteral("a change of another device could not be taken in: ") + err;
-            QStringList docs;
-            bool objects = false;
-            for (const QString &path : paths) {
-                const PathInfo info = classify(path);
-                if (info.kind == PathKind::Text || info.kind == PathKind::Notes || info.kind == PathKind::MediaFile)
-                    docs << info.id;
-                else if (info.kind == PathKind::Object || info.kind == PathKind::ObjectSchema)
-                    objects = true;
-                else if (info.kind == PathKind::MindMap && !client->busy())
-                    boards.remove(info.id); // (read again when it is opened next)
-            }
-            for (const Op &op : ops)
-                if (op.kind == Op::ItemCreate)
-                    docs << op.id;
-            docs.removeDuplicates();
-            for (const QString &id : docs)
-                if (p->item(id)) {
-                    p->docs()->reload(id);
-                    p->docs()->recount(id);
-                }
-            if (objects && p->objects())
-                p->objects()->load();
-        }
-        p->endRemoteApply();
-        cap.setSuspended(false);
+        TakeInHooks hooks;
+        hooks.readMindMap = [this](const QString &id) { boards.remove(id); }; // (read again when it is opened next)
+        const TakenIn taken = takeIn(p, client, own, opsJson, paths, hooks);
+        if (!taken.problem.isEmpty())
+            troubles << QStringLiteral("a change of another device could not be taken in: ") + taken.problem;
+        if (!taken.notSaved.isEmpty())
+            troubles << QStringLiteral("not saved: ") + taken.notSaved;
     }
 
     Service *m_svc;
@@ -543,7 +518,8 @@ public:
     Window *window = nullptr;
     Mode mode = Mode::Today;
     qint64 sleptMs = 0, asleepSince = -1, diskTrouble = -1;
-    QString copy;            // the copy the writer took of the device's folder
+    bool dying = false;      // it is killed at one of its next changes of the disk
+    QString copy, copyOf;    // the copy the writer took of the project's folder on this device, and where that folder was
     QString lastWhy;
 
     ~Device()
@@ -876,18 +852,18 @@ private:
     QString projectState() const;
 };
 
-static QString treeHash(const QString &folder)
+// (contents-by-title.txt is a list for people, made anew from the project file with every save: no text is in it)
+static Manifest manifestOf(const QString &folder)
 {
     Manifest m;
     Manifest::scan(folder, QString(), {}, &m);
-    return m.stateHash();
+    m.entries.removeIf([](const ManifestEntry &e) { return e.path == QLatin1String("contents-by-title.txt"); });
+    return m;
 }
+static QString treeHash(const QString &folder) { return manifestOf(folder).stateHash(); }
 static QString treeDiff(const QString &a, const QString &b)
 {
-    Manifest ma, mb;
-    Manifest::scan(a, QString(), {}, &ma);
-    Manifest::scan(b, QString(), {}, &mb);
-    const ManifestDiff d = compare(ma, mb);
+    const ManifestDiff d = compare(manifestOf(a), manifestOf(b));
     return QStringLiteral("different or only in the first: %1; only in the second: %2").arg(d.fetch.join(QStringLiteral(", ")), d.remove.join(QStringLiteral(", ")));
 }
 
@@ -930,6 +906,7 @@ bool World::pass(qint64 ms, const std::function<bool()> &until)
 void World::bury(Device &d)
 {
     say(QStringLiteral("%1 was killed").arg(d.name));
+    d.dying = false;
     {
         const sim::As as(d.life);
         d.dropProgram();
@@ -966,11 +943,11 @@ void World::excuseLost(Device &d, const QList<FileText> &old, const QString &why
 {
     QList<FileText> now;
     for (const auto &x : m_devices) {
-        const QList<FileText> tree = readTree(x->root);
-        if (!youngOnly) {
-            now += tree;
+        if (x->dying && x->index != d.index) // (it may die before it knows what it has: no copy to count on)
             continue;
-        }
+        QList<FileText> tree = readTree(x->root);
+        // (a file that a program was about to put in its place when it was killed is no copy)
+        tree.removeIf([](const FileText &f) { return f.path.endsWith(QLatin1String(".qbstage")); });
         const QString project = x->index == d.index ? m_projectAt.value(x->index) : x->folder();
         for (const FileText &f : tree)
             if (counts(f, project.startsWith(x->root) ? project.mid(x->root.size() + 1) : project, tree))
@@ -1384,7 +1361,7 @@ void World::doStep(const Step &s)
         break;
     case Do::KillSoon:
         if (d.runs())
-            sim::dieAtChange(d.index, 1 + int(s.r1 % 60), m_folder + QLatin1String("/image-") + d.name);
+            sim::dieAtChange(d.index, 1 + int(s.r1 % 60), m_folder + QLatin1String("/image-") + d.name), d.dying = true;
         break;
     case Do::Calendar: {
         static const qint64 hours[] = {0, -1, 1, -30, 30, -24 * 40, 24 * 40, 24 * 400};
@@ -1393,9 +1370,18 @@ void World::doStep(const Step &s)
     }
     case Do::TakeCopy: {
         const sim::Free f;
+        // the project folder only, as a backup or a sync program does it. (A whole device set back to an old state, with the
+        // program's own files, is not played: such a device cannot know that it has counted further before.)
+        QString of = d.folder();
+        for (QDirIterator it(d.root, {QStringLiteral("*.quillbinder")}, QDir::Dirs, QDirIterator::Subdirectories); of.isEmpty() && it.hasNext();)
+            if (const QString path = it.next(); QFileInfo::exists(path + QLatin1String("/livesync")) || QFileInfo::exists(path + QLatin1String("/livesync-replica.json")))
+                of = path;
+        if (of.isEmpty())
+            break;
         d.copy = m_folder + QLatin1String("/copy-") + d.name;
+        d.copyOf = of;
         sim::removeTree(d.copy);
-        sim::copyTree(d.root, d.copy);
+        sim::copyTree(of, d.copy);
         break;
     }
     case Do::PutBack: {
@@ -1403,9 +1389,9 @@ void World::doStep(const Step &s)
             break;
         const sim::Free f;
         const QList<FileText> old = readTree(d.root);
-        sim::removeTree(d.root);
-        sim::copyTree(d.copy, d.root);
-        QDirIterator it(d.root, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+        sim::removeTree(d.copyOf);
+        sim::copyTree(d.copy, d.copyOf);
+        QDirIterator it(d.copyOf, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
         while (it.hasNext()) // (a copy of a running program's folder: its locks are of a program that is gone)
             if (const QString path = it.next(); path.endsWith(QLatin1String("lock")))
                 QFile::remove(path);
@@ -1666,9 +1652,15 @@ bool World::settle()
 {
     const qint64 end = sim::nowMs() + kRestLimit;
     QString last;
-    qint64 since = 0;
+    qint64 since = 0, opened = sim::nowMs();
     while (sim::nowMs() < end) {
         pass(2000);
+        if (sim::nowMs() - opened >= 20000) { // (the writer tries again to open a project that did not open)
+            opened = sim::nowMs();
+            for (const auto &d : m_devices)
+                if (d->runs() && !d->window)
+                    d->openWindow();
+        }
         if (!whyNotSettled().isEmpty()) {
             last.clear();
             continue;
@@ -1701,8 +1693,11 @@ void World::checkWords()
             const sim::As as(d->life);
             for (const Service::DraftEntry &e : d->drafts()) {
                 const Service::DraftContent c = d->svc->draftContent(e.id);
+                QByteArray all = QJsonDocument(c.ops).toJson(QJsonDocument::Compact);
+                for (const auto &f : c.files)
+                    all += '\n' + f.second;
                 if (c.ok)
-                    places << Place{QStringLiteral("a recovery draft"), Place::Shown, c.text};
+                    places << Place{QStringLiteral("a recovery draft"), Place::Shown, all};
             }
             for (const Conflict &c : d->conflicts())
                 places << Place{QStringLiteral("a conflict's versions"), Place::Shown, c.versions.join(QLatin1Char('\n')).toUtf8()};
@@ -1771,8 +1766,7 @@ void World::checkWords()
             ++notShown;
             const QString what = QStringLiteral("a word is kept, but the program does not show it: %1 is in %2").arg(who, shown);
             say(QStringLiteral("rule K: ") + what);
-            if (m_mode == Mode::New)
-                fault('K', what);
+            fault('K', what);
         } else if (!shown.isEmpty()) {
             ++where[shown];
         } else if (!hidden.isEmpty()) {
@@ -2252,13 +2246,14 @@ void report(Runner &r, const Case &c, const Result &x, bool shorten, int seconds
     std::fflush(stdout);
 }
 
-// ---- the faults this test found in the program as it was in 0.110 (2026-12-26). `--known` does the shortest run of each and tells which
-// are still there; the suite does not count them. Once 0.111.0's reconciling is in, none should be left (docs/dev-notes/test-suites.md).
+// ---- the faults this test found in the program as it was in 0.110 (2026-12-26), each with a short run that shows it. All are repaired:
+// the suite does every one of these runs, and none may break a rule (docs/dev-notes/test-suites.md). `--known` does them one after the
+// other and tells which are there. A fault that is found and not repaired yet does not belong into this list.
 struct Known {
     const char *what;
     int seed, devices;
     const char *only;
-    const char *kind; // as kindOf() names it
+    const char *kind; // as kindOf() names it ("" = any)
     bool announces = true;
 };
 const Known kKnown[] = {
@@ -2281,6 +2276,36 @@ const Known kKnown[] = {
     {"the date is set back: the device takes no connection any more", 639, 5, "15,18,24,25,41", "E state 5"},
     {"devices that are paired with the old host only do not find the new one", 462, 4, "2,3,21,22,23,29,30,33,34,45,46,47,59,60", "E state 0"},
     {"no announcements in the network: two hosts do not find each other after a new start", 264, 2, "2,3,14,15,23", "E hosts", false},
+    {"deleted for good while another device renames the item or puts it elsewhere", 30175, 5, "4,10,11,12,16,17,18,19,20,21,22,23,25,27,28,29,30,31,32,33,34,57,58,59,60", ""},
+    {"... or makes a new item in the folder", 50012, 2, "2,6,7,19,23,32,36,39,51,53", ""},
+    {"... or draws in the mind map of the document", 72269, 3, "20,27,28,29,30,31,36,38,42,57", ""},
+    {"... or goes on writing, and the deletion was not saved yet", 70098, 4, "2,3,4,5,9,10,12,15,17,22,23,24,25,26,31,32,35,36,37,50,60", ""},
+    {"a document is moved out of a folder that is deleted for good next", 62043, 5, "3,9,13,14,15,19,24,25,27", ""},
+    {"the host ends in the middle of a commit", 30068, 2, "11,12,13,24,25,28", ""},
+    {"... and another device goes on as the host", 30172, 2, "31,33,37,38,39,44", ""},
+    {"... and more devices meet again", 30035, 5, "1,15,17,28", ""},
+    {"the host ends in the middle of a snapshot", 30148, 2, "", ""},
+    {"a commit that came with a whole copy was in no list of what this device wrote", 30159, 5, "1,3,4,6,11,12,13,22,24,26,27,28", ""},
+    {"a key that waits for its lock when the project closes", 40042, 4, "4,5,6,7,9,46,48,49", ""},
+    {"what is left of a refused request was sent after newer ones", 50287, 5, "15,21,24,32,35,45,46,47,48,49", ""},
+    {"a mind map that is drawn in while the change from before the start is still on its way", 60278, 4, "4,6,18,19,46", ""},
+    {"the host's folder is put back and the host counts on", 50136, 2, "32,34,35,39,43,44,45,46,48,50", ""},
+    {"... and the folder is that of a device that became the host later", 70165, 3, "11,13,14,17,18,31,33,35", ""},
+    {"... and a device waits with a change to an item that is not there any more", 91033, 3, "5,7,30,34", ""},
+    {"... and a device comes back that was cut off in an earlier epoch", 90192, 2, "", ""},
+    {"... and the folder is from an earlier epoch than this device knows", 97144, 2, "2,3,4,5,9,11,12,13,14,15,31,34,35,44", ""},
+    {"a full drive while the device catches up: it stays behind for good", 71158, 4, "2,3,4,8,9,10,30", ""},
+    {"a full drive when two hosts meet: both go on hosting", 71200, 2, "2,47,48,54,56,58,59,60", ""},
+    {"a full drive at the end of a handover: both host", 80166, 4, "1,2,3,4,5", ""},
+    {"two changes of the host while a device was away: a text is gone without a draft", 72035, 5, "1,3,7,13,14,26,27,29", ""},
+    {"a device ends while it catches up and becomes the host: texts are missing", 72176, 2, "1,2,3,10,17,18,19,43,52,53,54,59", ""},
+    {"two hosts counted the same number for the same document", 73088, 2, "4,19,21,26,30,41,42,44,47,50,53,54,56,57", ""},
+    {"a snapshot while the hosting is handed over: the handover never ends", 91078, 4, "1,2,3,4,10,11,14,17,18,21,22,23,29,30,50", ""},
+    {"the hosting changes while a snapshot waits for the host: the program crashed", 95100, 2, "", ""},
+    {"a refused request goes on without its refused part: a new title is taken back", 111189, 3, "8,9,11,12,16,17,18,19,23,24,27,40,41,42,43,44,47,49,50,51,52,53,54,55,57", ""},
+    {"a device takes over while its connection to the other host is being made: both go on hosting", 110168, 2, "1,2,3,5,6,8,14,19,21,22,24,25,26,27,31,33,34,36,37,41,42,46,49,51,56", ""},
+    {"another device takes over before it has the snapshot that the host made for it", 120156, 2, "2,3,4,5,7,9,11,12,13,14,22,24,25,26,27,28,30", ""},
+    {"the host's project starts a new day: nobody is told of the new project file", 110144, 2, "4,14,15,16,17,22,23,24,25,26,28,29,30,31,37,38,39,41,51,52,54,56", ""},
 };
 
 Case caseOf(const Known &k)
@@ -2289,7 +2314,7 @@ Case caseOf(const Known &k)
     c.seed = quint64(k.seed);
     c.devices = k.devices;
     c.announces = k.announces;
-    for (const QString &n : QString::fromLatin1(k.only).split(QLatin1Char(',')))
+    for (const QString &n : QString::fromLatin1(k.only).split(QLatin1Char(','), Qt::SkipEmptyParts))
         c.only << n.toInt();
     return c;
 }
@@ -2300,7 +2325,7 @@ void knownFaults(Runner &runner)
     for (const Known &k : kKnown) {
         const Case c = caseOf(k);
         const Result r = runner.one(c);
-        const bool still = std::any_of(r.faults.begin(), r.faults.end(), [&](const QString &f) { return kindOf(f) == QLatin1String(k.kind); });
+        const bool still = std::any_of(r.faults.begin(), r.faults.end(), [&](const QString &f) { return !*k.kind || kindOf(f) == QLatin1String(k.kind); });
         there += still;
         std::printf("%-6s %s\n         %s\n", still ? "THERE" : r.faults.isEmpty() ? "gone" : "OTHER", k.what, qPrintable(commandOf(c)));
         if (!still)
@@ -2311,18 +2336,14 @@ void knownFaults(Runner &runner)
     std::printf("%d of %d known faults are still there\n", there, int(std::size(kKnown)));
 }
 
-// ---- the suite: runs that must hold every rule. Each of these seeds holds them in today's program with five different beginnings (--late),
-// so that a small change of the program's timing does not turn one into a known fault of the list above.
-constexpr int kSuiteSteps = 40;
-const int kSuiteSeeds[] = {
-    2, 3, 4, 6, 7, 8, 10, 11, 12, 16, 20, 21, 22, 24, 25, 27, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 45, 46, 49, 51, 54, 57, 58, 65,
-};
+// ---- the suite: runs that must hold every rule. Any seed must do; these are the first ones.
+constexpr int kSuiteSteps = 40, kSuiteRuns = 60, kSuiteFirst = 1;
 
 void suite(Runner &runner, const QString &mode)
 {
-    std::printf("== fixed seeds: %d runs of %d steps, 2 to 5 devices\n", int(std::size(kSuiteSeeds)), kSuiteSteps);
+    std::printf("== fixed seeds: %d runs of %d steps, 2 to 5 devices\n", kSuiteRuns, kSuiteSteps);
     QHash<QString, int> where;
-    for (const int seed : kSuiteSeeds) {
+    for (int seed = kSuiteFirst; seed < kSuiteFirst + kSuiteRuns; ++seed) {
         Case c;
         c.seed = quint64(seed);
         c.steps = kSuiteSteps;
@@ -2333,7 +2354,7 @@ void suite(Runner &runner, const QString &mode)
     int words = 0, noCause = 0, withCause = 0;
     Result first;
     runner.all([&](const Case &c, const Result &r) {
-        if (c.seed == quint64(kSuiteSeeds[0]))
+        if (c.seed == quint64(kSuiteFirst))
             first = r;
         for (auto it = r.where.constBegin(); it != r.where.constEnd(); ++it) {
             where[it.key()] += it.value();
@@ -2346,15 +2367,26 @@ void suite(Runner &runner, const QString &mode)
         if (!r.faults.isEmpty())
             printSteps(c);
     });
+    std::printf("== the faults that were found: %d short runs\n", int(std::size(kKnown)));
+    QHash<QString, QString> whats;
+    for (const Known &k : kKnown) {
+        Case c = caseOf(k);
+        c.mode = mode;
+        whats.insert(commandOf(c), QString::fromUtf8(k.what));
+        runner.add(c);
+    }
+    runner.all([&](const Case &c, const Result &r) {
+        check(r.faults.isEmpty(), whats.value(commandOf(c)), r.faults.isEmpty() ? QString() : commandOf(c) + QStringLiteral("\n      rule ") + r.faults.join(QStringLiteral("\n      rule ")));
+    });
     printWhere(where);
     std::printf("      drafts and conflicts: %d with a cause, %d without\n", withCause, noCause);
     check(words > 200, QStringLiteral("the devices wrote something (%1 words)").arg(words));
 
     std::printf("== the test itself\n");
     Case c;
-    c.seed = quint64(kSuiteSeeds[0]);
+    c.seed = quint64(kSuiteFirst);
     c.steps = kSuiteSteps;
-    c.devices = 2 + kSuiteSeeds[0] % 4;
+    c.devices = 2 + kSuiteFirst % 4;
     c.mode = mode;
     const Result again = runner.one(c);
     check(!first.state.isEmpty() && again.state == first.state, QStringLiteral("the same seed makes the same run"), first.state + QStringLiteral(" and ") + again.state);

@@ -854,6 +854,9 @@ target_compile_definitions(qb_ls5_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINAR
 add_executable(qb_ls9_tests ls9_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_ls9_tests PRIVATE qbui Qt6::Test Qt6::Network)
 target_compile_definitions(qb_ls9_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.110.1 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
+add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v1101l_tests PRIVATE qbui Qt6::Test Qt6::Network)
 # 0.99.0 (Live Sync, work package 10: the networking behind the failover rules: direct links, names, locks across a hand-over, three
 # and more devices, real programs) (xvfb-run -a ./qb_ls10_tests /tmp/shots)
 add_executable(qb_ls10_tests ls10_tests.cpp)
