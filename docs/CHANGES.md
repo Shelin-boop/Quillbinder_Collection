@@ -12,7 +12,13 @@ Manual in the program) describes every function.
   devices, and a bar over the text offers **Compare**, **My Version**, **Other Version**, and **Keep Both**. You can go on writing and decide
   later, on any device: **Changed on Two Devices...** in the menu of the Live Sync button lists what is waiting. The version of a text
   that you do not choose becomes a snapshot. **Take Over Single Changes...** opens both versions in the compare window.
-- **"Everything sent"** on the Live Sync button is the sign that what you wrote is on another device, too, and that you can switch this one off.
+- **A connection that dies without a word is noticed.** When the other device sleeps, its network is gone, or Android has put its program away, nothing
+  closes the connection; this device took itself for connected for many minutes, and a document there could not be opened for writing.
+  After 15 seconds without a sign of life it goes on by itself now, and connects again when the other device is back.
+- **A tablet that is put away loses nothing of a shared project.** Android stops the app when you go to the home screen or the screen goes off,
+  and may end it there. What you wrote is in the project and in the list of what is still to be sent before that. Back in front, the app
+  notices within seconds whether the connection is still there, lets you write at once, and takes in what the others wrote.
+- **"Everything sent"** on the Live Sync button is the sign that what you wrote is on another device, too, and that you can put the tablet away.
   When no other device is there, the program names the one that was active last, with the date and time.
 - **Live Sync: with three or more devices, two are enough to go on.** When the host is lost, more than half of the devices had to be there to choose a
   new one, and all the others were read-only. Now those that reach each other choose it, and a single device goes on by itself.
@@ -23,15 +29,15 @@ Manual in the program) describes every function.
   elsewhere or renamed in the Project Settings shows at once too, and a longer name is no longer cut off.
 - **All AI Models really lists all of them** (issue #104). The window behind **File > Options > General > AI Models > All Models...**
   and the line above it left out the models of the **Translation Helper** (Hy-MT3 7B, Hy-MT3 7B small, Qwen3 4B, Qwen3 1.7B). They
-  are listed now with what they do, their size on disk, the memory they need, whether they fit this computer and whether they are
+  are listed now with what they do, their size on disk, the memory they need, whether they fit this tablet and whether they are
   downloaded, and they can be downloaded and removed there. The page of the Translation Helper stays as it is: which model
   translates and which one proofreads is chosen there. A helper that is switched off is not listed.
 - **Translation Helper 2.2** comes with the program. If an older one is installed, the window says so and where to update it.
 - The project's daily security watch shows nine old findings of llama.cpp as done, each with its reason: all of them were fixed before
   the version that Quillbinder brings.
 - **A shared project is backed up by itself every hour.** The device that hosts a project shared with Live Sync makes a backup every
-  hour when something was changed since the last one, with or without an open window, into its own backup folder. No window comes up
-  for it, and you can go on writing. When the hosting moves to another device, that one goes on from there. Every other device
+  hour when something was changed since the last one, into its own backup folder. No window comes up for it, and you can go on
+  writing. A tablet does so while the app is in front: Android stops an app that is put away, and the backup is made up for afterwards. When the hosting moves to another device, that one goes on from there. Every other device
   backs up its own copy when the project is closed there, as before; the manual said that only the host makes backups.
 - **One backup of each day stays for 30 days.** Beside the newest backups (the number under **File > Options > Backup**), the last
   one of each day stays for 30 days, so a day with many backups does not push out those of the days before. 0 still means no limit;
@@ -44,9 +50,9 @@ Manual in the program) describes every function.
   if there is room. Closing a project and quitting go on. **Back Up To...** says when the backup does not fit.
 - **Backups that wait go along to a new backup folder.** Those that could not be put into the old one stayed in the program's own folder for good
   when you chose another backup folder; the next backup takes them there now, and **Restore From Backup** lists them until then.
-- **Live Sync: a host whose project is on a drive without hard links (a USB stick in exFAT, some network drives) no longer stands still
-  while a backup is copied.**
-- **A server on your NAS.** The new small program **Quillbinder Server** runs in a Docker container on a NAS (x86-64, for example the
+- **Live Sync: a host whose project is on a drive without hard links (a tablet's shared storage, a USB stick in exFAT) no longer stands
+  still while a backup is copied.**
+- **A server on your NAS.** The new small program **Quillbinder Server** (it comes with the Linux version) runs in a Docker container on a NAS (x86-64, for example the
   UGREEN DXP models) and takes part in Live Sync all day: it hosts the projects you put on it and makes their backups on the NAS, so
   that none of your other devices has to be on while you write. It is set up in the browser, on a page in English or German: a
   device is let in with six digits that both sides show, and the page lists the devices, the projects with their state and the last
@@ -105,7 +111,7 @@ Manual in the program) describes every function.
   never sent. It goes in parts now. A folder whose documents are deleted for good was always refused; it is deleted now. When a change is refused, only
   the part of it that the host has something newer for waits for your answer; the rest goes on. And the other devices no longer copy the whole
   project again after every second part.
-- **Live Sync: when the sharing ends, or the computer is switched off,** with changes that are not sent yet, they stay in the project of this
+- **Live Sync: when the sharing ends, or the device is switched off,** with changes that are not sent yet, they stay in the project of this
   device. With a full drive they stay in the window, and saving is tried again every few seconds.
 - **Live Sync: the project's window stays open when a connection goes or comes back.** Until now the program closed the project and opened it again, and
   the cursor and the scroll position were lost.
@@ -113,7 +119,7 @@ Manual in the program) describes every function.
   put the document into the Trash. This happened with recovery drafts, too.
 - **Live Sync: a crash is gone.** The program could crash when another device took over the hosting while this one was waiting for a
   snapshot.
-- **Live Sync is tested harder.** A new test lets two to five devices write, move, delete, lose their connection, sleep, crash and
+- **Live Sync is tested harder.** A new test (on Linux, for the parts that are the same on every system) lets two to five devices write, move, delete, lose their connection, sleep, crash and
   run out of disk space in random order, and then checks that no word is lost and that all devices hold the same project.
 
 ## 0.110.0 beta (Android)

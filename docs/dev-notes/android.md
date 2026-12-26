@@ -2,6 +2,27 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.111.0 beta: Linux 0.111.0 taken over, and what is Android's own (2026-12-26)
+
+- Taken over from Linux's patch against 0.110.0 (d2e56e9) with `git apply --3way`; left out: `nas-server/`, `translation-server/`,
+  `release.yml`, `release-notes.py`, the random test (`lsr`, `lsprobe*`) and the server's suite `v0111n`. `src/core/collab/` is Linux's but for
+  `LocalLink.cpp`, a permission bit in `Service.cpp` and `MulticastLock*`; a fault there goes to the Linux thread and is repaired for all.
+- **Put away** (`mobile::saveAllNow`, at the first state that is not Active): the project is saved, then `MainWindow::handOverToLiveSync` waits until
+  the Live Sync service (in this process) has the changes in its own files. While Android puts the app away Qt runs its event dispatcher
+  without timers and sockets (`goingToStop`), and at Suspended every event loop stands (`QAndroidEventDispatcherStopper::stopAll`): a wait
+  with a `QTimer` ends when the app is back, if ever. So `ServiceClient::waitAMoment` delivers the posted events by itself; the service
+  answers through `MemLink` with nothing but those.
+- **Back again**: the clock of Live Sync (CLOCK_BOOTTIME) has gone on; `SilenceWatch` sees the gap and gives the other device 5 s to be heard,
+  then the connection is closed and the tablet goes on alone (`live-sync.md`, the section on silent connections).
+- **A tool's own object**: `Host::modelStore` (tool interface 1.8) goes through `PluginManager::toolObject` like the older interfaces; a
+  `dynamic_cast` from the tool's interface gives nothing on Android. `addToolForTests` registers the object, too.
+- **Fonts of a project**: Qt's font list on Android is FreeType's (`QFreeTypeFontDatabase`), so `fontfaces::filesOf` names the files as on Linux. A
+  font of the tablet's own (Roboto, Noto Serif in /system/fonts) is sent like any other font: a computer does not have it.
+- **The system test's fifth second process** (`ChildActivity5`, `QB_CHILD_PAUSES=1`) has no `android.app.background_running`: Android and Qt stop it as
+  they stop the app itself. The other four keep running, which hid all of the above. **A-L01** uses it: the screen off and the app ended
+  there, 45 s of screen off, another app in front with the connection gone, the host put away.
+- The handover tool knows the kind `fixed` (Linux, 2026-12-22); this line's older entries (`defect`, finished) count as fixed.
+
 ## Android 0.110.0 beta: Hy-MT3 7B and Context in the Translation Helper (2026-12-23)
 
 - The function, the reasons and the figures: `runtime-and-addons.md`, the section at the top (Linux's, the same code here).
