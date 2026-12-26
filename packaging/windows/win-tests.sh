@@ -86,8 +86,9 @@ SUITES="qb_m6_tests qb_storyarc_tests qb_tests qb_ui_tests qb_fixes_tests qb_w2_
 # outside converter is a shell script: its Cancel check stays Unix's), v0990l (the upright window as tall as the
 # screen allows), v0930e and v060 (the README's links of each system; CR LF in the checkout), ls3 and ls4 (links made with
 # mklink: a symbolic link to a folder, or a junction, which Live Sync refuses as well).
-# 1.0 (card L): lsx (Live Sync between two machines) is not run here: two Windows processes add nothing to ls5 and ls10, and
-# on GitHub a Windows machine reaches no machine of another system (Windows to Linux and Android is the writer's check).
+# 1.0 (card L): lsx (Live Sync between two machines): on GitHub a Windows machine reaches no machine of another system. Windows 0.111.0: run
+# by its name only (QB_WIN_SUITES), as two Windows programs; the program is kept in the results, so that it can be run against the same
+# suite of the Linux line, one project between the two systems.
 # Windows 0.104.0: the suites of Linux 0.102.0 to 0.104.0 tried here once ("explore": reported, not counted): v0102a (45 checks)
 # and v0103a (57) passed their first run and are counted; v0104a is counted with its Windows forms (no AppImage, the settings
 # file in data\settings, no cache outside the program folder, the program folder in Uninstall's plan)
@@ -113,6 +114,7 @@ if [ -n "${QB_WIN_SUITES:-}" ]; then
                 case " $EXPLORE " in *" $s "*) keepx="$keepx $s" ;; *) keep="$keep $s" ;; esac
             fi
         done
+        [ "$want" = lsx ] && found=1 && keep="$keep qb_lsx_tests"
         [ $found -eq 1 ] || unknown="$unknown $want"
     done
     SUITES=$(echo $keep)
@@ -315,6 +317,7 @@ for s in $SUITES $EXPLORE; do
         [ $rc -eq 0 ] && echo "  $name: counted as failed (end line: ${last:-none}, checks passed: $pass)"
         if [ $explore -eq 1 ]; then xbad=$((xbad + 1)); else bad=$((bad + 1)); fi
     fi
+    [ "$name" = lsx ] && cp "$exe" "$OUT/"   # (Windows 0.111.0: for the check with another system, see above)
     # screenshots stay small: only the first 30 of a suite
     ls "$shots" 2>/dev/null | tail -n +31 | while read -r f; do rm -f "$shots/$f"; done
 done
