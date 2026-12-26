@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.16)
 # ---------------------------------------------------------------------------
 set(APP_NAME "Quillbinder")
 set(APP_ID   "quillbinder")
-set(APP_VERSION "0.110.0")
+set(APP_VERSION "0.111.0")
 # 2026-12-17 (the user): Linux, Windows and Android are three code bases of their own (main, windows/main, android/main), released
 # apart and compatible by their first two numbers; this is the Linux line (the AppImage, the tag v<version>[-<label>]).
 # A word shown after the version number in Help > About, System Information and the
