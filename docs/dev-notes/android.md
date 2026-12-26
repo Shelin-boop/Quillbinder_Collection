@@ -4,6 +4,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## Android 0.111.0 beta: Linux 0.111.0 taken over, and what is Android's own (2026-12-26)
 
+- **A test version beside the released app**: the APK that `android.yml` keeps (started without "release") has the id `...quillbinder.trial`, the trial key,
+  and, new, the name "Quillbinder Test". At its first start choose "Keep Everything Inside the App", or both use Documents/Quillbinder.
 - Taken over from Linux's patch against 0.110.0 (d2e56e9) with `git apply --3way`; left out: `nas-server/`, `translation-server/`,
   `release.yml`, `release-notes.py`, the random test (`lsr`, `lsprobe*`) and the server's suite `v0111n`. `src/core/collab/` is Linux's but for
   `LocalLink.cpp`, a permission bit in `Service.cpp` and `MulticastLock*`; a fault there goes to the Linux thread and is repaired for all.

@@ -272,6 +272,11 @@ math(EXPR QB_ANDROID_VERSION_CODE
 # (QB_ANDROID_ASSETS: a folder whose content goes into the APK as it is; the workflow puts the spelling
 # dictionaries there, which the program copies into its data folder at the start, android/MobileStart.cpp).
 set(QB_ANDROID_ASSETS "" CACHE PATH "A folder whose content becomes the APK's assets (the dictionaries)")
+# (0.111.0) the name under the app's icon: a trial build stands beside the released app on a tablet, so it has a name of its own
+set(QB_ANDROID_APP_LABEL "${APP_NAME}")
+if(QB_ANDROID_PACKAGE MATCHES "\\.trial$")
+  set(QB_ANDROID_APP_LABEL "${APP_NAME} Test")
+endif()
 set(QB_ANDROID_PACKAGE_DIR "${CMAKE_BINARY_DIR}/android-package")
 file(REMOVE_RECURSE "${QB_ANDROID_PACKAGE_DIR}")
 file(COPY "${CMAKE_SOURCE_DIR}/packaging/android/package/" DESTINATION "${QB_ANDROID_PACKAGE_DIR}")
@@ -290,7 +295,7 @@ endif()
 set_target_properties(${APP_ID} PROPERTIES
   QT_ANDROID_PACKAGE_SOURCE_DIR "${QB_ANDROID_PACKAGE_DIR}"
   QT_ANDROID_PACKAGE_NAME "${QB_ANDROID_PACKAGE}"
-  QT_ANDROID_APP_NAME "${APP_NAME}"
+  QT_ANDROID_APP_NAME "${QB_ANDROID_APP_LABEL}"
   QT_ANDROID_APP_ICON "@mipmap/ic_launcher"
   QT_ANDROID_VERSION_NAME "${QB_ANDROID_VERSION_SHOWN}"
   QT_ANDROID_VERSION_CODE "${QB_ANDROID_VERSION_CODE}"
