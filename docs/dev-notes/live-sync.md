@@ -72,6 +72,8 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - Known and left as it is, no text is lost in any of them: the writer is asked once more than needed when (a) a document is deleted for good on one device,
   changed on a second and written in on a third while all three are apart; (b) a device is killed while it takes a change over, starts again
   without the host and is written in, in that very document; (c) a folder was put back from an old copy and another device was killed or had a full drive.
+- Known as well: two devices that are apart take a snapshot of the same text in the same second. One snapshot is left after the meeting, with one of the two
+  titles (`lsr --seed 3200 --steps 80 --devices 2`).
 
 ## 0.111.0: Quillbinder Server, a device without a window (`nas-server/`)
 
