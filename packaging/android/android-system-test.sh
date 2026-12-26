@@ -531,7 +531,7 @@ dump_stacks() { # <file>
     { echo "== $pn ($pp)"
       "$ADB" shell debuggerd -j "$pp" < /dev/null 2>/dev/null | tr -d '\r' | grep -E '^"|^  at |^  - |state=' | head -160
       echo "-- native"
-      "$ADB" shell debuggerd -b "$pp" < /dev/null 2>/dev/null | tr -d '\r' | grep -E '^"|#[0-9]+ pc' | head -160 | cut -c1-240
+      "$ADB" shell debuggerd -b "$pp" < /dev/null 2>/dev/null | tr -d '\r' | grep -E '^"|#[0-9]+ pc' | head -600 | cut -c1-240
       echo "-- log"
       "$ADB" shell logcat -d -v time --pid "$pp" < /dev/null 2>/dev/null | tr -d '\r' | grep -v s_glBind | tail -40 | cut -c1-300
     } >> "$1" 2>/dev/null
@@ -854,7 +854,7 @@ run_case() {
   # (Android 0.106.0, items 341 to 344) the case's second processes (tests/android/childrun.h): what Android said about starting
   # them, and each slot's files (arguments, exit code, output); with the case's own program.log
   "$ADB" logcat -d -v time 2>/dev/null | grep -E "ChildActivity|:child[1-5]|qbchild|START u0 .*$PKG|Start proc [0-9]+:$PKG|Process $PKG|libqbchild|avc: denied.*$PKG|test (mouse|pointer|scroll|key|keys|sender)" \
-    | tail -80 | cut -c1-400 > "$OUT/st-logs/$name/children-log.txt"
+    | tail -240 | cut -c1-400 > "$OUT/st-logs/$name/children-log.txt"
   "$ADB" shell "cd /data/user/0/$PKG/files/qbchild 2>/dev/null && for d in child-*; do [ -d \$d ] || continue; echo \"== \$d: \$(ls \$d | tr '\\n' ' ')\"; for f in args.used rc pid failed; do [ -f \$d/\$f ] && echo \"-- \$f: \$(head -c 600 \$d/\$f | tr '\\n' ' ')\"; done; for f in out.log err.log; do [ -f \$d/\$f ] && { echo \"-- \$f\"; tail -n 40 \$d/\$f; }; done; done" \
     >> "$OUT/st-logs/$name/children-log.txt" 2>/dev/null
   "$ADB" pull "$DEV/results/$name/program.log" "$OUT/st-logs/$name/program.log" > /dev/null 2>&1

@@ -2,6 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.111.0: the Font list at the very end of the program (suites `v0111f`, `v018`)
+
+- `~QGuiApplication` removes the fonts the program brought and says so to every `QFontComboBox`-like list that is still there; `FontBox` then set its
+  own index and asked `isActiveWindow()`, which has no application any more (signal 11). `FontBox::fontsChanged` returns at once when
+  `QCoreApplication::closingDown()`. `v0111f` leaves a window with such a list open at its end, so without the test it ends with a signal.
+
 ## 0.111.0: a turned box needs its box's signals (issue #102, suite `v0106a`)
 
 - `TurnedButton` (ui/TurnedBox.*) reads its text from its box at every paint and is told to paint by `QComboBox::currentTextChanged`.

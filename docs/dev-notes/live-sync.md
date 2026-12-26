@@ -5,6 +5,18 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.111.0: two repairs that the tablets' suites led to (2026-12-26)
+
+- **An answer that never came** (`v1101l`, part "way"; cause found in the Linux thread): `ClientSession::detach` cleared `m_grants`, the locks that
+  the host had granted while the copy was still behind its newest change, so no window was told of them; they go into `m_waitingLocks` now.
+  `m_lockReqs` loses what was answered (before, the device asked again for everything it had written in since the last connection, and
+  `SilenceWatch` always counted with 7 s). What is asked again is asked one by one: the host grants all of a request or none and names one.
+- **`HostBackup::pump` and the loops further out** (`ls8` stood still on a tablet, on Linux with `QT_NO_GLIB=1`): `processEvents()` inside the
+  backup may run the timer that ends an outer `QEventLoop`. `quit()` sets the loop's mark and interrupts the dispatcher, and the next
+  `processEvents()` of the pump takes the interruption back; Qt's Unix dispatcher then sleeps in the outer loop although its mark is set. The
+  pump interrupts it again at its end. **Whoever calls `processEvents()` below an unknown loop has to do the same**; a nested `QEventLoop`
+  does it by itself.
+
 ## 0.111.0: a connection that falls silent (2026-12-26, found while Android was made)
 
 - Fault (all systems, 0.110 too): the main connection between a device and its host ended only when the socket ended. A device that sleeps,

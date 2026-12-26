@@ -227,7 +227,7 @@ void ClientSession::detach()
     m_resyncAsked = false;
     m_full = false;
     m_manifestHere = false;
-    m_grants.clear();
+    const QList<Grant> notUsed = std::exchange(m_grants, QList<Grant>());
     m_pages.clear();
     m_confirmed.clear(); // (asked again when the link is back)
     m_asideRequest = QJsonObject(); // (worked out anew then)
@@ -237,6 +237,10 @@ void ClientSession::detach()
             for (const QString &r : l)
                 if (!m_waitingLocks.contains(r))
                     m_waitingLocks << r; // (its answer does not come any more: asked again when the link is back)
+        // (granted, but the copy was still behind the host's newest change, so no window was told: asked again, too)
+        for (const Grant &g : notUsed)
+            if (!m_waitingLocks.contains(g.token.resource))
+                m_waitingLocks << g.token.resource;
     }
     m_lockReqs.clear();
     endMeeting();
@@ -299,6 +303,9 @@ void ClientSession::onMessage(const QJsonObject &m)
             m_hub->handleMessage(m);
     } else if (is(t, T::LOCK_GRANTED)) {
         const Token tk = tokenFromJson(m);
+        if (const auto asked = m_lockReqs.find(m.value(QStringLiteral("re")).toString()); asked != m_lockReqs.end()) // (answered)
+            if (asked->removeAll(tk.resource); asked->isEmpty())
+                m_lockReqs.erase(asked);
         if (tk.valid() && m_cfg.own) { // (0.111.0: a document that is being written in here goes on being so when the copy is the host's)
             m_held.insert(tk.resource, tk);
             emit lockGranted(tk.resource);
@@ -309,6 +316,7 @@ void ClientSession::onMessage(const QJsonObject &m)
         }
     } else if (is(t, T::LOCK_DENIED)) {
         const QString r = m.value(QStringLiteral("resource")).toString();
+        m_lockReqs.remove(m.value(QStringLiteral("re")).toString());
         if (m_held.contains(r) && m.value(QStringLiteral("reason")).toString() == QLatin1String("BASE_MISMATCH"))
             dropHeldFor(r, QStringLiteral("lost"));
         emit lockDenied(r, m.value(QStringLiteral("holder")).toString(), m.value(QStringLiteral("reason")).toString());
@@ -1728,7 +1736,9 @@ void ClientSession::askWaitingLocks()
         return;
     const QStringList list = m_waitingLocks;
     m_waitingLocks.clear();
-    lock(list); // (what still has to wait goes back into the list)
+    // each by itself: the host grants all of a request or none and names one of them, so the others got no answer
+    for (const QString &r : list)
+        lock({r}); // (what still has to wait goes back into the list)
 }
 
 void ClientSession::unlock(const QStringList &resources)

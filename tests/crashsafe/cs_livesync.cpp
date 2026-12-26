@@ -2328,6 +2328,13 @@ void caseAL01()
     check(outsideSteps({QStringLiteral("input keyevent 223"), QStringLiteral("sleep 45"), QStringLiteral("wake")}, 120000), QStringLiteral("(the script switched the screen off and on)"));
     QElapsedTimer back;
     back.start();
+    {
+        const bool answers = waitFor([&] { return !standsStill(b); }, 20000);
+        check(answers, QStringLiteral("back in front, the tablet's program goes on"));
+        fact(QStringLiteral("A-L01 the tablet's program goes on after the return"), QStringLiteral("%1 s").arg(back.elapsed() / 1000.0, 0, 'f', 1));
+        if (!answers) // (what the screen shows, and where each process stands)
+            outsideSteps({QStringLiteral("screen still"), QStringLiteral("stacks")}, 180000);
+    }
     waitTyped(a, 60000);
     {
         const bool waited = waitFor([&] { return rawDoc(rb, m.ch3).contains(norm(three).right(40)); }, 60000);

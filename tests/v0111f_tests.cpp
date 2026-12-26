@@ -78,6 +78,7 @@
 #include <QJsonDocument>
 #include <QLabel>
 #include <QListWidget>
+#include <QMainWindow>
 #include <QMenu>
 #include <QPointer>
 #include <QPushButton>
@@ -1290,6 +1291,14 @@ int main(int argc, char **argv)
     }
     if (want("box"))
         testBox();
+    // a list that is still there when the program ends: Qt empties its fonts then and tells it (Android: v018 crashed there). It is not
+    // deleted, so without the test in FontBox::fontsChanged this suite ends with a signal
+    auto *last = new QMainWindow;
+    last->setCentralWidget(new FontBox(last));
+    last->show();
+    auto *under = new QMainWindow(last); // (the window that is active is another one)
+    under->show();
+    under->activateWindow();
     if (want("open"))
         testOpen(tmp);
     if (want("sync"))

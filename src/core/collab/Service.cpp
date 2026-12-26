@@ -2570,8 +2570,9 @@ void Service::wireClient(Proj *p)
                                                          {"waitMs", double(waitMs)}, {"mayForce", mayForce}, {"holder", holder}}));
         emit locksChanged(uuid);
     });
-    if (!p->locksAsking.isEmpty()) // (the window still waits for the answer)
-        c->lock(std::exchange(p->locksAsking, QStringList()));
+    const QStringList asking = std::exchange(p->locksAsking, QStringList()); // (the window still waits for the answers)
+    for (const QString &r : asking) // (each by itself: ClientSession::askWaitingLocks)
+        c->lock({r});
 }
 
 void Service::scheduleReconnect(Proj *p)

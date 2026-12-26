@@ -11,6 +11,7 @@
 #include "core/collab/PathClass.h"
 #include "core/crypto/Vault.h"
 
+#include <QAbstractEventDispatcher>
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
@@ -591,6 +592,10 @@ void HostBackup::pump()
     m_inPump = true;
     WindowScope outside; // what the windows of this process do meanwhile is theirs, not the host's
     QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    // a loop further out (a window's own, the program's) that was told meanwhile to end must look at once whether it is to go on: the call
+    // above has used up that sign, and without Glib (Android) the loop slept until something else came
+    if (auto *d = QAbstractEventDispatcher::instance())
+        d->interrupt();
     if (self)
         m_inPump = false;
 }
