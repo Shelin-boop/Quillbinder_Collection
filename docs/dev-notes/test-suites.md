@@ -30,9 +30,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - The full disk is `tests/faultshim.cpp` in the server (writes below the data folder fail while a file exists). Without the two fixes in
   `Blobs.cpp` and `ClientSession.cpp` the change ends as a recovery draft and two checks fail.
 - **With the container**: `nas-server/packaging/build-image.sh` with `QB_IMAGE_FOR_TESTS=1 QB_IMAGE=quillbinder-server-test` on the test build, then
-  `QB_V0111N_IMAGE=quillbinder-server-test:latest QB_V0111N_PART=server`. Needs a running Docker and the machine's own network. The runs on
-  GitHub do not do this. A release makes the image in its job `nas-image` and tries the finished file with `nas-server/packaging/check-image.sh`
-  (loads it, starts it with each compose text, asks its health and its page, stops it).
+  `QB_V0111N_IMAGE=quillbinder-server-test:latest QB_V0111N_PART=server`. Needs a running Docker and the machine's own network. The suite on
+  GitHub does not do this. A release makes the image in its job `nas-image` and tries the finished file with `nas-server/packaging/check-image.sh`
+  (loads it, starts it with each compose text, asks its health and its page, stops it); so does the job of the same name in `linux.yml`, with the
+  test build, in every complete run and when `v0111n` runs.
 - `QB_V0111N_HOLD=<seconds>` keeps the page open in the part `full`, to look at it with a browser.
 ## v0111f (0.111.0: the fonts of a project)
 

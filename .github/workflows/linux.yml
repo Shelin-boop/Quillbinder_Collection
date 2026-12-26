@@ -246,6 +246,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      # 0.111.0: what the image of the server for a NAS is made of, from the test build; the job "nas-image" makes the image and starts it,
+      # with the scripts and in the order of release.yml (which would be the first to run them otherwise)
+      - name: The server for a NAS, for the job "nas-image"
+        if: ${{ !cancelled() && steps.suites.outcome != 'skipped' && (needs.plan.outputs.suites == 'all' || contains(needs.plan.outputs.suites, 'v0111n')) }}
+        run: |
+          mkdir -p build-nas-image nas
+          QB_IMAGE_FOR_TESTS=1 nas-server/packaging/build-image.sh --collect-only build build-nas-image > /tmp/nas.log 2>&1 || { tail -40 /tmp/nas.log; exit 1; }
+          tar -C build-nas-image -czf nas/nas-image-context.tar.gz context compose.yaml compose-de.yaml
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.suites.outcome != 'skipped' && (needs.plan.outputs.suites == 'all' || contains(needs.plan.outputs.suites, 'v0111n')) }}
+        with:
+          name: nas-context
+          path: nas
+          retention-days: 1
+          if-no-files-found: error
+
       # the runner's lines of every suite, for the job "record"
       - name: The suites' results
         if: always() && github.ref != 'refs/heads/main'
@@ -287,6 +304,31 @@ jobs:
         env:
           QB_RELAY_GITHUB_TOKEN: ${{ github.token }}
         run: sudo -E bash tests/server/relay-run.sh ${{ matrix.system }} /tmp/unpacked/quillbinder-sync-server-0.0.0 /tmp/venv/bin/python3
+
+  # 0.111.0: the container image of Quillbinder Server, made and started as on a NAS (as in release.yml; nothing is kept)
+  nas-image:
+    needs: [plan, tests]
+    if: ${{ !cancelled() && github.ref != 'refs/heads/main' && needs.tests.result != 'skipped' && (needs.plan.outputs.suites == 'all' || contains(needs.plan.outputs.suites, 'v0111n')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nas-context
+          path: nas
+
+      - name: The image
+        run: |
+          mkdir -p build-nas-image
+          tar -C build-nas-image -xzf nas/nas-image-context.tar.gz
+          nas-server/packaging/build-image.sh --image-only build-nas-image
+
+      - name: Check the image
+        run: nas-server/packaging/check-image.sh build-nas-image/quillbinder-server-*-docker-image.tar.gz
 
   # 2026-12-23: the run's record on the branch ci/linux-suites, which the job "plan" above and release.yml read, and what is still
   # open for this source (its suites that failed or were corrected and have not passed since)
@@ -356,7 +398,7 @@ jobs:
           echo "why=$(echo "${why#*title=Not tested::}" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
 
   status:
-    needs: [plan, tests, server, record]
+    needs: [plan, tests, server, nas-image, record]
     if: always() && github.ref != 'refs/heads/main' && github.repository == 'Shelin-boop/Quillbinder_Collection'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -373,6 +415,7 @@ jobs:
           FAILED: ${{ needs.tests.outputs.failed }}
           AGAIN: ${{ needs.tests.outputs.again }}
           SERVER: ${{ needs.server.result }}
+          NAS: ${{ needs.nas-image.result }}
           STATE: ${{ needs.record.outputs.state }}
           WHY: ${{ needs.record.outputs.why }}
         run: |
@@ -396,6 +439,11 @@ jobs:
             success) ;;
             cancelled) [ "$state" != success ] || { state=error; text="cancelled (a newer push or by hand)"; } ;;
             *) state=failure; text="sync server script: $SERVER; $text" ;;
+          esac
+          case "$NAS" in
+            success | skipped) ;;
+            cancelled) [ "$state" != success ] || { state=error; text="cancelled (a newer push or by hand)"; } ;;
+            *) state=failure; text="image of the server for a NAS: $NAS; $text" ;;
           esac
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$state" -f context="linux/full" \
             -f description="$(echo "$text" | cut -c1-138)" \
