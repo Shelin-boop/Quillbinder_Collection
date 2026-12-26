@@ -532,6 +532,7 @@ void ClientSession::asideResult(const QJsonObject &m)
     const qint64 now = m_cfg.clock ? m_cfg.clock->now() : 0;
     if (status == QLatin1String("ok")) {
         m_asideTries = 0;
+        m_hostFull = 0;
         m_asideSeq = qint64(m.value(QStringLiteral("seq")).toDouble());
         if (!m_asideConflicts.isEmpty() || !m_asideNotes.isEmpty())
             emit meetingTold(std::exchange(m_asideConflicts, {}), std::exchange(m_asideNotes, {}));
@@ -540,6 +541,7 @@ void ClientSession::asideResult(const QJsonObject &m)
     }
     if (code == QLatin1String("NO_SPACE") || code == QLatin1String("HOST_BUSY") || code == QLatin1String("STORAGE_FAILED")) {
         m_retryAt = now + 5000;
+        hostCannotSave(code);
         emit problem(QString(), code);
         return;
     }

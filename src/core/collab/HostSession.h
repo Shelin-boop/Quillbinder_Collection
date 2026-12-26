@@ -60,6 +60,8 @@ protected:
 QString roleName(Role r);
 
 constexpr int kKeepCommits = 10000;
+// (0.111.0) a device that missed more changes than this is not told of each: it compares what it has with the host's list of files
+constexpr int kReplayMost = 500;
 constexpr qint64 kKeepDays = 30;
 
 class HostBackup; // the host jobs (backups, snapshots) publish their own commits through the private parts
@@ -82,6 +84,7 @@ public:
         // 0.111.0: this device writes for itself while it is not connected to the host: nobody joins but its own windows, and what is made
         // here goes to the host when it is there again (Reconcile.h)
         bool solo = false;
+        int replayMost = kReplayMost;
     };
     HostSession(const Options &options, QObject *parent = nullptr);
     ~HostSession() override;
@@ -351,6 +354,7 @@ private:
     VersionStore m_versions;
     VersionSite m_usedSite;
     bool m_solo = false, m_inDoubt = false;
+    int m_replayMost = kReplayMost;
     QHash<QString, QList<std::pair<VersionVector, QString>>> m_earlier;
     bool m_earlierRead = false;
     void noteEarlier(const QJsonObject &was);

@@ -1376,6 +1376,8 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
     if (!alone) // (what this device counted by itself is no number of the host's line)
         m_registry->lastCount(entry.uuid, &o.usedEpoch, &o.usedSeq);
     o.usedSite = usedSite(entry.uuid);
+    if (m_cfg.replayMost > 0)
+        o.replayMost = m_cfg.replayMost;
     p->host = std::make_unique<HostSession>(o);
     {
         ServiceScope scope;
@@ -1563,6 +1565,8 @@ void Service::joinOwnHost(Proj *p)
 {
     const QByteArray hostPin = QCryptographicHash::hash(QByteArray("loopback-host") + p->entry.uuid.toUtf8(), QCryptographicHash::Sha256);
     MemLink::Pair pair = MemLink::createPair(hostPin, m_id->pin(), p->host.get());
+    pair.a->setOwnProgram();
+    pair.b->setOwnProgram();
     p->loop = pair.a;
     p->host->addLink(ScopedLink::wrap(pair.a));
     // (0.111.0) this device's windows go on by themselves when the link to their own host ended, by a full drive most of all. A guest
@@ -4748,6 +4752,7 @@ void Service::attachWindow(Link *link)
 {
     auto *w = new Window;
     w->link = link;
+    link->setOwnProgram();
     m_windows << w;
     m_idleTimer.stop();
     connect(link, &Link::frameReceived, this, [this, w](const Frame &f) { onWindowFrame(w, f); });

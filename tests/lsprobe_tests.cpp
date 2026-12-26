@@ -28,6 +28,7 @@
 //   --without "kill,disk,copy"   leaves out the steps whose names contain one of these words
 //   --no-announce   the network does not show the devices to each other (no multicast): they know only the addresses they remember
 //   --late 137   the steps begin 137 ms later: the same steps, but the program's timers stand elsewhere
+//   --replay 2   a device that missed more than 2 changes compares the files (500 in the program); random runs with an odd seed set it by themselves
 //   --kind "A text: nowhere"   shortens to this kind of fault (as the table of a long run names them), not to the first one
 //   --keep DIR   leaves the run's folders in DIR
 #include "core/BinderItem.h"
@@ -95,6 +96,7 @@ constexpr qint64 kRestLimit = 20 * 60 * 1000; // so long the devices have at the
 constexpr qint64 kRestFor = 100 * 1000;       // so long nothing may change then (the hosting is handed back after 60 s)
 
 static bool g_verbose = false;
+static int g_replayMost = 0;
 static void say(const QString &text)
 {
     if (!g_verbose)
@@ -568,6 +570,7 @@ public:
         cfg.localSocket = false;
         cfg.backupDir = [dir = root + QLatin1String("/backups")] { return dir; };
         cfg.backupKeep = [] { return 3; };
+        cfg.replayMost = g_replayMost;
         svc = std::make_unique<Service>(cfg);
         if (!svc->start(&error)) {
             lastWhy = QStringLiteral("the service did not start: ") + error;
@@ -2021,6 +2024,7 @@ struct Case {
     QString plant;
     bool announces = true;
     int late = 0;      // the steps begin so many ms later (the program's own timers stand elsewhere then)
+    int replay = 0;    // a device that missed more changes than this compares the files instead (0: as in the program, 500)
 };
 
 struct Result {
@@ -2071,6 +2075,8 @@ QString onlyText(const QList<int> &only)
         l << QString::number(n);
     return l.join(QLatin1Char(','));
 }
+// Few steps make few changes, so half of the random runs let a device compare the files after 1 to 3 missed changes.
+int replayOf(quint64 seed) { return seed % 2 ? 1 + int(seed / 2 % 3) : 0; }
 QString commandOf(const Case &c)
 {
     QString t = QStringLiteral("--seed %1 --steps %2 --devices %3 --mode %4").arg(c.seed).arg(c.steps).arg(c.devices).arg(c.mode);
@@ -2080,6 +2086,8 @@ QString commandOf(const Case &c)
         t += QStringLiteral(" --no-announce");
     if (c.late)
         t += QStringLiteral(" --late %1").arg(c.late);
+    if (c.replay)
+        t += QStringLiteral(" --replay %1").arg(c.replay);
     if (!c.only.isEmpty())
         t += QStringLiteral(" --only ") + onlyText(c.only);
     return t;
@@ -2167,6 +2175,8 @@ public:
                     args << QStringLiteral("--no-announce");
                 if (r.c.late)
                     args << QStringLiteral("--late") << QString::number(r.c.late);
+                if (r.c.replay)
+                    args << QStringLiteral("--replay") << QString::number(r.c.replay);
                 if (verbose)
                     args << QStringLiteral("--verbose");
                 r.since.start();
@@ -2394,6 +2404,7 @@ const Known kKnown[] = {
     {"the host's project starts a new day: nobody is told of the new project file", 110144, 2, "4,14,15,16,17,22,23,24,25,26,28,29,30,31,37,38,39,41,51,52,54,56", ""},
     {"typed keys get no answer: the connection fell silent and nobody noticed", 200100, 3, "", ""},
     {"... or the host's disk is full, and a change to a new document is still on its way", 210101, 3, "7,11,13,27,28,29,31", ""},
+    {"... or a change to it that another device's writing held up", 14, 4, "3,4,5,8,9,10,28,40,41,42,43,44,46", ""},
     {"... or another document that was asked for in the same request is being written elsewhere", 240027, 3, "7,9,10,12,13", ""},
     {"a full host: this device goes on by itself, also after a new start", 200009, 3, "22,23,24,33,34,40,41,44", ""},
     {"the host ends in the middle of a snapshot: the text does not count as changed", 220291, 3, "8,15,19,39", ""},
@@ -2443,6 +2454,7 @@ void suite(Runner &runner, const QString &mode)
     for (int seed = kSuiteFirst; seed < kSuiteFirst + kSuiteRuns; ++seed) {
         Case c;
         c.seed = quint64(seed);
+        c.replay = replayOf(c.seed);
         c.steps = kSuiteSteps;
         c.devices = 2 + seed % 4;
         c.mode = mode;
@@ -2564,6 +2576,7 @@ int childMain(QGuiApplication &app, const QHash<QString, QString> &opt)
         only << n.toInt();
     const QList<Step> steps = chosen(stepsOf(opt.value(QStringLiteral("seed")).toULongLong(), opt.value(QStringLiteral("steps")).toInt(), devices),
                                      opt.value(QStringLiteral("without")), only);
+    g_replayMost = opt.value(QStringLiteral("replay")).toInt();
     if (world.begin(uuid)) {
         world.wait(opt.value(QStringLiteral("late")).toInt());
         world.run(steps, opt.value(QStringLiteral("plant")));
@@ -2640,6 +2653,7 @@ int main(int argc, char **argv)
     c.without = opt.value(QStringLiteral("without"));
     c.announces = !opt.contains(QStringLiteral("no-announce"));
     c.late = opt.value(QStringLiteral("late")).toInt();
+    c.replay = opt.value(QStringLiteral("replay")).toInt();
     for (const QString &n : opt.value(QStringLiteral("only")).split(QLatin1Char(','), Qt::SkipEmptyParts))
         c.only << n.toInt();
     const bool shorten = !opt.contains(QStringLiteral("no-shorten"));
@@ -2690,6 +2704,8 @@ int main(int argc, char **argv)
                     return false;
                 Case k = c;
                 k.seed = next++;
+                if (!k.replay)
+                    k.replay = replayOf(k.seed);
                 if (!fixedDevices)
                     k.devices = 2 + int(k.seed % 4);
                 runner.add(k);

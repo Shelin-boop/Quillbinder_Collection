@@ -145,7 +145,7 @@ QList<Frame> FrameReader::feed(const QByteArray &bytes)
                 break;
             }
             const bool blob = type == QLatin1String("BLOB_GET") || type == QLatin1String("BLOB_PUT") || type == QLatin1String("BLOB_DONE");
-            if (!allowControl(blob)) {
+            if (rated && !allowControl(blob)) {
                 err = FrameError::RateLimit;
                 break;
             }

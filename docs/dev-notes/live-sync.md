@@ -6,6 +6,22 @@ why; the details of each part are in the header of its files and in `live-sync-a
 (`test-suites.md`).
 
 
+## 0.111.0: a device that missed much (2026-12-26)
+- `FrameReader` closed a link after 200 control messages in one second (`RATE_LIMIT`). A device that comes back asks for every change it missed
+  (`RESYNC`), and the host sends them at once: with 450 missed changes the link was closed three times on the way, with 2500 the device did not come to the
+  end (every new connection began where the last one was cut). In 0.110 as well. Found by a check of `v1101l` (part `way`) that failed
+  once on GitHub's machines: there it was the window's link.
+- Now: `kMaxControlPerSecond` is 5000, as for the messages of files; a device that missed more than `kReplayMost` (500) changes gets GAP and compares its
+  copy with the host's list of files, which was there before for 10,000 (`HostSession::onResync`).
+- A window and its service, and a device and its own host, are one program: their links have no limit (`Link::setOwnProgram`). A window whose link was closed
+  this way said "The connection to the Live Sync service was lost" and could only be read until it was opened again.
+- Checks: `v1101l`, part `missed` (400 and 600 changes missed, 400 made on the way, 300 documents asked for without a pause), `ls1`. The random test makes
+  few changes, so every run with an odd seed compares the files after 1 to 3 missed changes (`--replay`, `Service::Config::replayMost`).
+- With it: a change that another device's writing had held up (`ClientSettle::asideResult`) told nobody that the host's drive is full, so a lock that waited for
+  it got no answer, and the device did not go on alone (`hostCannotSave`; `lsr`, a run in `kKnown`). And two devices that write in the same document
+  without a pause for more than a minute after they met: the question came only when one of them paused; a document in `yield` gives way now also when it is in
+  `writing` (`Reconcile.cpp`, `v0111r`; found while Windows was made).
+
 ## 0.111.0: an id read after it was freed (2026-12-26, found while Windows was made)
 - `Service::onWindowFrame` gave `finishSubmit` a reference to the key of the window's `submits`; `finishSubmit` erases that entry and then answers
   with the id (SUBMITTED, "re"). When the freed memory was in use again, the window did not know the answer (`ServiceClient::onSubmitted`) and sent
@@ -621,7 +637,7 @@ Measured with `qb_ls8_tests --measure <dir> --docs 1000 --pad 4000 --text 2000 -
 - **A fault found on the way**: a copy of a project of about 100 documents or more never got ready. Every file of the copy costs three control
   messages (`BLOB_GET`, `BLOB_PUT`, `BLOB_DONE`) and a fast link carried more than the 200 control frames a second that `FrameReader` allows, so the
   receiver closed the link with `RATE_LIMIT` at once and again at each try. The three file messages now have a budget of their own
-  (`limits::kMaxBlobControlPerSecond`, 5000 a second); everything else keeps 200. Check: `ls1` (`testFrames`).
+  (`limits::kMaxBlobControlPerSecond`, 5000 a second); everything else keeps 200 (5000 since 0.111.0). Check: `ls1` (`testFrames`).
 - **Before the fix**: a commit of texts alone cost p50 188 ms / p95 239 ms for the project file (read and hashed twice, the file built, written:
   only the counts had changed) plus the ledger, 229 ms / 279 ms together (plain). Leaving the file unwritten (autosave only) is no way: the
   project file is a replicated file, `HostSession` sends the one the backend wrote at each commit, and the replicas, `ls5` and `treeHash`
