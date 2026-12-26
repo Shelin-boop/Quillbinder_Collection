@@ -3969,6 +3969,7 @@ QJsonObject Service::stateJson(const QString &uuid) const
     o.insert(QStringLiteral("pending"), c ? int(c->outbox().pending().size()) : 0);
     o.insert(QStringLiteral("drafts"), draftsOf(p->auth.get(), c));
     o.insert(QStringLiteral("role"), c ? c->role() : QString());
+    o.insert(QStringLiteral("fonts"), c && c->state() == ClientSession::State::Ready && c->hostHas(QStringLiteral("fonts"))); // (0.111.0) the host takes fonts
     return o;
 }
 

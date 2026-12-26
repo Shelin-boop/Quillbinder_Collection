@@ -9367,6 +9367,17 @@ Seiten (250 Wörter): %5</translation>
     </message>
 </context>
 <context>
+    <name>qb::FontBox</name>
+    <message>
+        <source>%1 (missing)</source>
+        <translation>%1 (fehlt)</translation>
+    </message>
+    <message>
+        <source>%1 is not installed on this device. Text in it is shown in another font and keeps its own.</source>
+        <translation>%1 ist auf diesem Gerät nicht installiert. Text in dieser Schrift wird in einer anderen angezeigt und behält seine eigene.</translation>
+    </message>
+</context>
+<context>
     <name>qb::FontDialog</name>
     <message>
         <source>Fonts</source>
@@ -9479,6 +9490,14 @@ Seiten (250 Wörter): %5</translation>
     <message>
         <source>Left</source>
         <translation>Links</translation>
+    </message>
+    <message>
+        <source>Weight %1 Italic</source>
+        <translation>Strichstärke %1 kursiv</translation>
+    </message>
+    <message>
+        <source>Weight %1</source>
+        <translation>Strichstärke %1</translation>
     </message>
 </context>
 <context>
@@ -21031,6 +21050,197 @@ Die Kopie ist vollständig: %2 von %2 Dateien wurden geschrieben, mit der Projek
     </message>
 </context>
 <context>
+    <name>qb::ProjectFonts</name>
+    <message numerus="yes">
+        <source>%1 and %n more</source>
+        <translation>
+            <numerusform>%1 und %n weitere</numerusform>
+            <numerusform>%1 und %n weitere</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The fonts go to all devices and people of this project. You are responsible for being allowed to use them there: the license of each font says what is allowed.</source>
+        <translation>Die Schriften gehen an alle Geräte und Personen dieses Projekts. Sie sind selbst dafür verantwortlich, dass Sie sie dort verwenden dürfen: Die Lizenz jeder Schrift sagt, was erlaubt ist.</translation>
+    </message>
+    <message>
+        <source>New fonts from another device: %1.</source>
+        <translation>Neue Schriften von einem anderen Gerät: %1.</translation>
+    </message>
+    <message>
+        <source>Fonts missing on this device: %1. Their texts keep them and are only shown in another font.</source>
+        <translation>Auf diesem Gerät fehlende Schriften: %1. Ihre Texte behalten sie und werden nur in einer anderen Schrift angezeigt.</translation>
+    </message>
+    <message>
+        <source>The Live Sync menu has the list: Fonts of This Project.</source>
+        <translation>Die Liste steht im Live-Sync-Menü: Schriften dieses Projekts.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This project uses fonts that its other devices may not have: %1 (%n file(s), %2). Without them, lines and pages look different there.</source>
+        <translation>
+            <numerusform>Dieses Projekt verwendet Schriften, die seine anderen Geräte vielleicht nicht haben: %1 (%n Datei, %2). Ohne sie sehen Zeilen und Seiten dort anders aus.</numerusform>
+            <numerusform>Dieses Projekt verwendet Schriften, die seine anderen Geräte vielleicht nicht haben: %1 (%n Dateien, %2). Ohne sie sehen Zeilen und Seiten dort anders aus.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Fonts are sent to the project&apos;s other devices: %1.</source>
+        <translation>Schriften werden an die anderen Geräte des Projekts gesendet: %1.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::ProjectFontsDialog</name>
+    <message>
+        <source>Not usable</source>
+        <translation>Nicht verwendbar</translation>
+    </message>
+    <message>
+        <source>Missing</source>
+        <translation>Fehlt</translation>
+    </message>
+    <message>
+        <source>Came with the project</source>
+        <translation>Kam mit dem Projekt</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Installiert</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Ja</translation>
+    </message>
+    <message>
+        <source>Yes, no longer used</source>
+        <translation>Ja, nicht mehr verwendet</translation>
+    </message>
+    <message>
+        <source>Will be sent</source>
+        <translation>Wird gesendet</translation>
+    </message>
+    <message>
+        <source>Not sent</source>
+        <translation>Nicht gesendet</translation>
+    </message>
+    <message>
+        <source>Not sent: restricted license</source>
+        <translation>Nicht gesendet: Lizenz erlaubt es nicht</translation>
+    </message>
+    <message>
+        <source>Not sent: no font file</source>
+        <translation>Nicht gesendet: keine Schriftdatei</translation>
+    </message>
+    <message>
+        <source>Removed</source>
+        <translation>Entfernt</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Nein</translation>
+    </message>
+    <message>
+        <source>Damaged file</source>
+        <translation>Beschädigte Datei</translation>
+    </message>
+    <message>
+        <source>Fonts of This Project</source>
+        <translation>Schriften dieses Projekts</translation>
+    </message>
+    <message>
+        <source>A device that does not have a font shows its texts in another one, with other lines and pages. The texts keep their font all the same. Fonts in the project are known to Quillbinder only; they are not installed on the device.</source>
+        <translation>Ein Gerät, das eine Schrift nicht hat, zeigt deren Texte in einer anderen, mit anderen Zeilen und Seiten. Die Texte behalten ihre Schrift trotzdem. Schriften im Projekt kennt nur Quillbinder; sie werden auf dem Gerät nicht installiert.</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Schrift</translation>
+    </message>
+    <message>
+        <source>On this device</source>
+        <translation>Auf diesem Gerät</translation>
+    </message>
+    <message>
+        <source>In the project</source>
+        <translation>Im Projekt</translation>
+    </message>
+    <message>
+        <source>About the selected font</source>
+        <translation>Zur ausgewählten Schrift</translation>
+    </message>
+    <message>
+        <source>Remove from the Project</source>
+        <translation>Aus dem Projekt entfernen</translation>
+    </message>
+    <message>
+        <source>Allow Again</source>
+        <translation>Wieder erlauben</translation>
+    </message>
+    <message>
+        <source>Takes back that the font was removed: a device that has it may send it again.</source>
+        <translation>Nimmt zurück, dass die Schrift entfernt wurde: Ein Gerät, das sie hat, darf sie wieder senden.</translation>
+    </message>
+    <message>
+        <source>Send the fonts of this device that the project uses</source>
+        <translation>Die Schriften dieses Geräts senden, die das Projekt verwendet</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Remove Font</source>
+        <translation>Schrift entfernen</translation>
+    </message>
+    <message>
+        <source>Remove &quot;%1&quot; from this project? Devices that do not have it installed show its texts in another font from the next start on. The texts keep the name of the font.</source>
+        <translation>„%1“ aus diesem Projekt entfernen? Geräte, auf denen sie nicht installiert ist, zeigen ihre Texte ab dem nächsten Start in einer anderen Schrift. Die Texte behalten den Namen der Schrift.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>This project names no font of its own.</source>
+        <translation>Dieses Projekt nennt keine eigene Schrift.</translation>
+    </message>
+    <message>
+        <source>The project&apos;s files are being read...</source>
+        <translation>Die Dateien des Projekts werden gelesen…</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n font file(s) in the project, %1.</source>
+        <translation>
+            <numerusform>%n Schriftdatei im Projekt, %1.</numerusform>
+            <numerusform>%n Schriftdateien im Projekt, %1.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This device cannot use them.</source>
+        <translation>Dieses Gerät kann sie nicht verwenden.</translation>
+    </message>
+    <message>
+        <source>This device has the font; other devices may not. It is sent when the box below is checked.</source>
+        <translation>Dieses Gerät hat die Schrift, andere Geräte vielleicht nicht. Sie wird gesendet, wenn das Kästchen unten angehakt ist.</translation>
+    </message>
+    <message>
+        <source>The font itself says that its license does not allow passing it on. Install it on the other devices by hand.</source>
+        <translation>Die Schrift gibt selbst an, dass ihre Lizenz die Weitergabe nicht erlaubt. Installieren Sie sie auf den anderen Geräten von Hand.</translation>
+    </message>
+    <message>
+        <source>This device has no file of the font that could be sent. Install the font on the other devices by hand.</source>
+        <translation>Dieses Gerät hat keine Datei der Schrift, die gesendet werden könnte. Installieren Sie die Schrift auf den anderen Geräten von Hand.</translation>
+    </message>
+    <message>
+        <source>The font was taken out of the project; no device sends it again by itself.</source>
+        <translation>Die Schrift wurde aus dem Projekt genommen; kein Gerät sendet sie von selbst wieder.</translation>
+    </message>
+    <message>
+        <source>Its texts are shown in another font here and keep the name of this one. Install it on this device by hand, or open the project on a device that has it and send it from there.</source>
+        <translation>Ihre Texte werden hier in einer anderen Schrift angezeigt und behalten den Namen dieser Schrift. Installieren Sie sie auf diesem Gerät von Hand, oder öffnen Sie das Projekt auf einem Gerät, das sie hat, und senden Sie sie von dort.</translation>
+    </message>
+    <message>
+        <source>The file is not a sound font and is not used. It can be removed.</source>
+        <translation>Die Datei ist keine einwandfreie Schrift und wird nicht verwendet. Sie kann entfernt werden.</translation>
+    </message>
+</context>
+<context>
     <name>qb::ProjectReplaceDialog</name>
     <message>
         <source>Project Replace</source>
@@ -26205,6 +26415,14 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <source>Ask to Edit</source>
         <translation>Bearbeitung anfragen</translation>
     </message>
+    <message>
+        <source>Send</source>
+        <translation>Senden</translation>
+    </message>
+    <message>
+        <source>Do Not Send</source>
+        <translation>Nicht senden</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncControl</name>
@@ -26733,6 +26951,29 @@ Zustand: %3</translation>
         <source>You asked; waiting for the answer.</source>
         <translation>Sie haben angefragt; es wird auf die Antwort gewartet.</translation>
     </message>
+    <message>
+        <source>Fonts...</source>
+        <translation>Schriften…</translation>
+    </message>
+    <message>
+        <source>The fonts of this project: which ones this device has, and which ones are in the project.</source>
+        <translation>Die Schriften dieses Projekts: welche dieses Gerät hat und welche im Projekt liegen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n font(s) of this project missing here.</source>
+        <translation>
+            <numerusform>%n Schrift dieses Projekts fehlt hier.</numerusform>
+            <numerusform>%n Schriften dieses Projekts fehlen hier.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some fonts of this project are not sent.</source>
+        <translation>Einige Schriften dieses Projekts werden nicht gesendet.</translation>
+    </message>
+    <message>
+        <source>All fonts of this project are here.</source>
+        <translation>Alle Schriften dieses Projekts sind hier.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncUi</name>
@@ -26842,6 +27083,10 @@ Zustand: %3</translation>
     <message>
         <source>Live Sync is not running.</source>
         <translation>Live Sync läuft nicht.</translation>
+    </message>
+    <message>
+        <source>Fonts of This Project...</source>
+        <translation>Schriften dieses Projekts…</translation>
     </message>
 </context>
 <context>

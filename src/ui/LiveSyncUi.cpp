@@ -13,6 +13,8 @@
 #include "ui/LiveSyncTab.h"
 #include "ui/LiveSyncWallet.h"
 #include "ui/NetStatusIcons.h"
+#include "ui/ProjectFonts.h"
+#include "ui/ProjectFontsDialog.h"
 #include "ui/PutOnServerDialog.h"
 #include "ui/WindowCare.h"
 
@@ -196,6 +198,8 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     m_hosted->setObjectName(QStringLiteral("lsHostedProjects"));
     m_drafts = m_menu->addAction(tr("Recovery Drafts..."));
     m_drafts->setObjectName(QStringLiteral("lsRecoveryDrafts"));
+    m_fontList = m_menu->addAction(tr("Fonts of This Project..."));
+    m_fontList->setObjectName(QStringLiteral("lsProjectFonts"));
     m_menu->addSeparator();
     // 0.105.0 (item 250, Co-Op): a watcher's view follows the cursor of the one who writes (each device its own choice)
     m_follow = m_menu->addAction(tr("Follow the Writer"));
@@ -234,6 +238,7 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
         if (readyForUse(m_window))
             showDraftsDialog(m_window, projectUuid());
     });
+    connect(m_fontList, &QAction::triggered, this, [this] { showProjectFontsDialog(m_window, m_fonts); });
     connect(m_stop, &QAction::triggered, this, [this] { stopSharingFlow(m_window, projectUuid()); });
     connect(m_menu, &QMenu::aboutToShow, this, [this] { refreshMenu(); });
 
@@ -424,6 +429,15 @@ void LiveSyncUi::refreshButton()
     m_place->measure();
 }
 
+void LiveSyncUi::setFonts(ProjectFonts *fonts)
+{
+    m_fonts = fonts;
+    if (m_tab)
+        m_tab->setFonts(fonts);
+    if (m_bars)
+        m_bars->setFonts(fonts);
+}
+
 void LiveSyncUi::refreshMenu()
 {
     LiveSyncControl &c = liveSyncControl();
@@ -452,6 +466,7 @@ void LiveSyncUi::refreshMenu()
     m_transfer->setEnabled(canTransfer);
     m_hosted->setEnabled(on && (hosted > 0 || c.waiting()));
     m_drafts->setEnabled(on && (drafts > 0 || c.waiting()));
+    m_fontList->setEnabled(m_fonts);
     m_stop->setEnabled(on && shared);
     m_follow->setEnabled(on && shared); // (it acts only on a shared project's documents)
     if (m_follow->isChecked() != CoOpWindow::followSetting()) {

@@ -43,6 +43,7 @@
 #include "ui/LiveSyncUi.h"
 #include "ui/ToolbarConfig.h"
 #include "ui/Windows.h"
+#include "ui/FontBox.h"
 
 #include <QActionGroup>
 #include <QInputDialog>
@@ -54,7 +55,6 @@
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
-#include <QFontComboBox>
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
@@ -1028,18 +1028,18 @@ void MainWindow::createToolBars()
             updateFormatBar();
         }
     });
-    m_fontCombo = new QFontComboBox;
+    m_fontCombo = new FontBox;
     m_fontCombo->setMaximumWidth(200);
     m_fontCombo->setFocusPolicy(Qt::NoFocus);
     m_fontCombo->setToolTip(tr("Font of the selected text"));
     wrap(QStringLiteral("fontCombo"), m_fontCombo);
     turned::markList(m_fontCombo); // (0.106.0, item 254)
-    connect(m_fontCombo, &QFontComboBox::currentFontChanged, this, [this](const QFont &f) {
+    connect(m_fontCombo, &FontBox::familyChanged, this, [this](const QString &family) {
         if (m_updatingUi)
             return;
         if (TextEditor *e = editor()) {
             direct::CharSpec sp;
-            sp.family = f.family();
+            sp.family = family;
             applyFontFromBar(sp, direct::Family);
             e->setFocus();
         }

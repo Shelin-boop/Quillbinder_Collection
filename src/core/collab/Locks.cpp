@@ -23,6 +23,8 @@ LockKind lockKindOf(const QString &r)
         return LockKind::Object;
     if (r.startsWith(QLatin1String("mindmap:")) && idOk(r.mid(8)))
         return LockKind::Object;
+    if (r.startsWith(QLatin1String("font:")) && idOk(r.mid(5))) // (0.111.0) a font of the project: a thing of its own, like an object
+        return LockKind::Object;
     return LockKind::Invalid;
 }
 

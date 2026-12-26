@@ -15,6 +15,7 @@
 #include "core/collab/Service.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/SafeSave.h"
+#include "text/ProjectFontFiles.h"
 #include "core/crypto/KeyStore.h"
 #include "core/crypto/ProjectCrypto.h"
 #include "ui/LiveSyncServiceControl.h"
@@ -28,6 +29,7 @@
 #include "ui/MainWindow.h"
 #include "ui/ProjectCryptoUi.h"
 #include "ui/NetStatusIcons.h"
+#include "ui/ProjectFonts.h"
 #include "ui/ToolHost.h"
 #include "ui/Corkboard.h"
 #include "ui/EditorPane.h"
@@ -229,6 +231,15 @@ void MainWindow::liveSyncAdopted()
     if (m_liveSync && m_project)
         m_liveSync->begin(m_project.get());
     liveSyncNetIcons();
+    // 0.111.0: the fonts of a shared project, or of one that brings some along (openProject made most of them known already)
+    const QStringList left = std::exchange(m_fontsLeft, {});
+    if (m_project && (m_liveSync || QFileInfo(m_project->folderPath() + QLatin1Char('/') + fontfile::folderName()).isDir())) {
+        m_projectFonts = new ProjectFonts(m_project.get(), m_liveSync ? m_liveSync->client() : nullptr, this);
+        connect(m_projectFonts, &ProjectFonts::note, this, [this](const QString &t, int ms) { showStatusNote(t, ms); });
+        if (m_liveSyncUi)
+            m_liveSyncUi->setFonts(m_projectFonts);
+        m_projectFonts->start(left);
+    }
 }
 
 // 1.0 (card N4): the window's status icons: this program's Live Sync, or, for a window whose project is served by the service
@@ -255,8 +266,15 @@ void MainWindow::liveSyncEnd() { liveSyncDetach(); }
 // deleted before, and what the closing project asked its follower read freed memory).
 std::unique_ptr<QObject> MainWindow::liveSyncDetach()
 {
-    if (m_liveSyncUi)
+    if (m_liveSyncUi) {
+        m_liveSyncUi->setFonts(nullptr);
         m_liveSyncUi->setProject(nullptr);
+    }
+    if (m_projectFonts) { // (before the connection goes)
+        m_projectFonts->stop();
+        delete m_projectFonts;
+        m_projectFonts = nullptr;
+    }
     if (NetStatusIcons *n = m_liveSyncUi ? m_liveSyncUi->netIcons() : nullptr) { // (the icons let go of the window's link to the service first)
         n->setSource(nullptr);
         n->setProjectUuid(QString());
@@ -407,8 +425,13 @@ void LiveSyncGlue::begin(Project *project)
     });
     connect(m_client, &collab::ServiceClient::rejected, this, [this](const QString &, const QJsonArray &rejects) {
         QStringList what;
-        for (const QJsonValue &v : rejects)
-            what << v.toObject().value(QStringLiteral("unit")).toString();
+        for (const QJsonValue &v : rejects) {
+            const QString unit = v.toObject().value(QStringLiteral("unit")).toString();
+            if (!unit.startsWith(QLatin1String("font:"))) // (0.111.0: a font that was not taken is no change of the writer's)
+                what << unit;
+        }
+        if (what.isEmpty())
+            return;
         m_window->showStatusNote(tr("Some changes were not accepted by the host and were kept as a draft: %1").arg(what.join(QStringLiteral(", "))), 10000);
     });
     connect(m_client, &collab::ServiceClient::serviceGone, this, [this] {
@@ -667,6 +690,8 @@ void LiveSyncGlue::onEvent(qint64, const QString &, const QString &, bool own, c
     }
     p->endRemoteApply();
     cap.setSuspended(false);
+    if (m_window->m_projectFonts)
+        m_window->m_projectFonts->applied(paths, own); // 0.111.0: a font arrived, or the texts name other ones
     m_window->updateActions();
 }
 
@@ -765,6 +790,8 @@ void MainWindow::liveSyncInstallUi()
             [this](livesync::DraftAction *action) { liveSyncDraftAction(action); }, Qt::DirectConnection);
     if (m_project)
         m_liveSyncUi->setProject(m_project.get());
+    if (m_projectFonts) // (a project opened before this, from the command line for example)
+        m_liveSyncUi->setFonts(m_projectFonts);
     liveSyncNetIcons();
 }
 

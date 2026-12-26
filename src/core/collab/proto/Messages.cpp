@@ -374,6 +374,7 @@ QStringList resourcesOfPath(const QString &relativePath, bool *refused)
     case PathKind::ObjectImage:
     case PathKind::ObjectSchema:
     case PathKind::ToolData:
+    case PathKind::Font:
     case PathKind::Settings: return {info.resource};
     default: break;
     }

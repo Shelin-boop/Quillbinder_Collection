@@ -218,6 +218,7 @@ private:
     qint64 m_epoch = 0, m_seq = 0, m_head = 0;
     QString m_role;
     QStringList m_hostCaps; // 0.105.0 (item 250)
+    bool m_hasFonts = false; // 0.111.0: this copy holds the project's fonts or was told of every one (see onJoined)
     QHash<QString, qint64> m_revs;
     QSet<QString> m_ownRevs; // "resource@rev" produced by this session's own commits
     QMap<qint64, QJsonObject> m_events;

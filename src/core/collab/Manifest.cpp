@@ -94,6 +94,10 @@ QString Manifest::stateHash() const
 {
     QCryptographicHash h(QCryptographicHash::Sha256);
     for (const ManifestEntry &e : entries) { // sorted
+        // 0.111.0: a device of an older version has no fonts of the project; it must still agree with the others on the state (a new
+        // host is chosen by it). A font is nothing that was written, and a device that has it adds it again.
+        if (classify(e.path).kind == PathKind::Font)
+            continue;
         h.addData(e.path.toUtf8());
         h.addData(QByteArray(1, '\0'));
         h.addData(QByteArray::number(e.size));

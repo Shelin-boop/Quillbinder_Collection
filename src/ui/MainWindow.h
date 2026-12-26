@@ -22,7 +22,6 @@ class QMessageBox;
 class QLabel;
 class QActionGroup;
 class QComboBox;
-class QFontComboBox;
 class QDoubleSpinBox;
 class QLineEdit;
 class QMenu;
@@ -38,6 +37,8 @@ class QCompleter;
 class QStandardItemModel;
 
 namespace qb {
+
+class FontBox;
 namespace livesync {
 class LiveSyncUi;
 struct DraftAction;
@@ -63,6 +64,7 @@ class FormatFindWindow;
 class Inspector;
 class FocusLine;
 class LiveSyncGlue;
+class ProjectFonts;
 namespace handwriting { class HandwritingController; }
 namespace readaloud { class Controller; }
 class TextEditor;
@@ -629,6 +631,8 @@ private:
     // 0.99.0 (Live Sync, MainWindowLiveSync.cpp): this window's project is shared; the window is a follower of the service
     friend class LiveSyncGlue;
     LiveSyncGlue *m_liveSync = nullptr;
+    ProjectFonts *m_projectFonts = nullptr; // 0.111.0: the fonts of the open project (null: not shared, and it brings none)
+    QStringList m_fontsLeft;                // font files of the project that openProject did not make known in time
     livesync::LiveSyncUi *m_liveSyncUi = nullptr; // the button, the tab, the bars and the marks (0.99.0)
     bool m_liveSyncReopening = false;
     // 0.103.1 (item 222): the project was opened as a plain project although this device hosts it (Live Sync was off); when Live Sync
@@ -829,7 +833,7 @@ private:
     QPointer<StylesPanel> m_stylesPanel;
     QPointer<QWidget> m_styleUiParent;
     QPointer<FormatFindWindow> m_formatFind;
-    QFontComboBox *m_fontCombo = nullptr;
+    FontBox *m_fontCombo = nullptr;
     QDoubleSpinBox *m_sizeSpin = nullptr;
     QComboBox *m_lineCombo = nullptr;
     // space before, space after, first line indent, indent of the whole paragraph (0.60.4)

@@ -56,6 +56,7 @@
 #include "import/FileImporter.h"
 #include "text/DirectFormat.h"
 #include "text/DisplayFormat.h"
+#include "text/ProjectFontFiles.h"
 #include "ui/FormatDialogs.h"
 #include "ui/FormattingChange.h"
 #include "ui/Ruler.h"
@@ -106,6 +107,7 @@
 #include "ui/TextEditor.h"
 #include "ui/ToolDialogs.h"
 #include "ui/Windows.h"
+#include "ui/FontBox.h"
 
 #include <QAction>
 #include <cstdio>
@@ -129,7 +131,6 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFontComboBox>
 #include <QSysInfo>
 #include <QInputDialog>
 #include <QGraphicsOpacityEffect>
@@ -2979,8 +2980,7 @@ void MainWindow::updateFormatBar()
         // empty instead of showing the font, size and spacing of a text that is not there
         m_updatingUi = true;
         m_styleCombo->setCurrentIndex(-1);
-        m_fontCombo->setCurrentIndex(-1);
-        m_fontCombo->setEditText(QString());
+        m_fontCombo->clearFamily();
         if (QLineEdit *le = m_sizeSpin->findChild<QLineEdit *>())
             le->clear();
         m_lineCombo->setCurrentIndex(-1);
@@ -3014,10 +3014,9 @@ void MainWindow::updateFormatBar()
         m_stylesPanel->setCurrent(style, charStyle);
     if (m_project) {
         if (st.family.isEmpty()) {
-            m_fontCombo->setCurrentIndex(-1);
-            m_fontCombo->setEditText(QString());
+            m_fontCombo->clearFamily();
         } else {
-            m_fontCombo->setCurrentFont(QFont(st.family));
+            m_fontCombo->setFamily(st.family); // (0.111.0: the font the text names, also when this device does not have it)
         }
         if (!m_sizeSpin->hasFocus()) {
             if (st.size > 0) {
@@ -3603,6 +3602,8 @@ bool MainWindow::openProject(const QString &path)
         return false;
     }
     QString notice = p->openNotice;
+    // 0.111.0: the fonts the project brings are known before its texts are laid out (a moment at most; the rest follows)
+    m_fontsLeft = projectfonts::addAll(p->folderPath(), 150);
     if (!adoptProject(std::move(p))) {
         liveSyncEnd();
         return false;

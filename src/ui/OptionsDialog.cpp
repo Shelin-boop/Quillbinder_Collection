@@ -41,6 +41,7 @@
 #include "ui/MainWindow.h"
 #include "core/SettingsLayer.h"
 #include "ui/Zoom.h"
+#include "ui/FontBox.h"
 
 #include <QAbstractSpinBox>
 #include <QApplication>
@@ -55,7 +56,6 @@
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QFileDialog>
-#include <QFontComboBox>
 #include <QFontDialog>
 #include <QFormLayout>
 #include <QGridLayout>
@@ -1402,9 +1402,9 @@ QWidget *OptionsDialog::editingSection()
         bv->addLayout(bf);
         m_newAutoFont = new QCheckBox(tr("Automatic serif font"), box);
         m_newAutoFont->setChecked(s.newFontFamily.isEmpty());
-        m_newFont = new QFontComboBox(box);
+        m_newFont = new FontBox(box);
         if (!s.newFontFamily.isEmpty())
-            m_newFont->setCurrentFont(QFont(s.newFontFamily));
+            m_newFont->setFamily(s.newFontFamily);
         m_newFont->setEnabled(!s.newFontFamily.isEmpty());
         connect(m_newAutoFont, &QCheckBox::toggled, m_newFont, &QWidget::setDisabled);
         m_newSize = new QDoubleSpinBox(box);
@@ -1444,7 +1444,7 @@ QWidget *OptionsDialog::editingSection()
                 return;
             m_newAutoFont->setChecked(cur.fontFamily.isEmpty());
             if (!cur.fontFamily.isEmpty())
-                m_newFont->setCurrentFont(QFont(cur.fontFamily));
+                m_newFont->setFamily(cur.fontFamily);
             m_newSize->setValue(cur.fontSize);
             m_newSpacing->setValue(cur.lineSpacing);
             m_newIndent->setValue(units::fromPx(cur.firstLineIndent));
@@ -3281,7 +3281,7 @@ void OptionsDialog::apply()
     s.blockCursor = m_blockCursor->isChecked();
     s.blockCursorWidth = m_blockWidth->value();
     s.revisionColors = m_revColors == text::standardRevisionColors() ? QList<QColor>() : m_revColors;
-    s.newFontFamily = m_newAutoFont->isChecked() ? QString() : m_newFont->currentFont().family();
+    s.newFontFamily = m_newAutoFont->isChecked() ? QString() : m_newFont->family();
     s.newFontSize = m_newSize->value();
     s.newLineSpacing = m_newSpacing->value();
     if (qAbs(m_newIndent->value() - units::fromPx(s.newFirstLineIndent)) > 0.006)

@@ -17,7 +17,6 @@
 class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
-class QFontComboBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -26,6 +25,8 @@ class QSpinBox;
 class QStackedWidget;
 
 namespace qb {
+
+class FontBox;
 
 class Project;
 class MindMapDoc;
@@ -108,7 +109,7 @@ private:
     QListWidget *m_styles;
     ColorWell *m_background, *m_defaultText;
     QLabel *m_backgroundLabel = nullptr;
-    QFontComboBox *m_font;
+    FontBox *m_font;
     QComboBox *m_direction;
 };
 

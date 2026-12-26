@@ -1,6 +1,7 @@
 #include "core/collab/HostSession.h"
 #include "core/collab/CoOp.h"
 
+#include "core/FontFile.h"
 #include "core/PathSafety.h"
 #include "core/SafeSave.h"
 #include "core/SaveBatch.h"
@@ -36,7 +37,8 @@ struct HostSession::Peer {
     Role role = Role::None;
     bool hello = false;
     bool joined = false;
-    QStringList caps; // 0.105.0: what its HELLO said it can take ("live")
+    QStringList caps; // 0.105.0: what its HELLO said it can take ("live"; 0.111.0: "fonts")
+    bool takesFonts() const { return caps.contains(QLatin1String("fonts")); }
     QSet<QString> seen;
     QList<QString> seenOrder;
     QPointer<BlobHub> hub;
@@ -58,6 +60,17 @@ QHash<QString, qint64> toHash(const QJsonObject &o)
     for (auto it = o.constBegin(); it != o.constEnd(); ++it)
         h.insert(it.key(), qint64(it.value().toDouble()));
     return h;
+}
+// 0.111.0: a program of before the fonts of a project knows no such path and stops at one: it is told of the rest only
+bool isFont(const QString &path) { return classify(path).kind == PathKind::Font; }
+QJsonObject withoutFonts(QJsonObject event)
+{
+    QJsonArray files;
+    for (const QJsonValue &v : event.value(QStringLiteral("files")).toArray())
+        if (!isFont(v.toObject().value(QStringLiteral("path")).toString()))
+            files.append(v);
+    event.insert(QStringLiteral("files"), files);
+    return event;
 }
 QJsonObject object(std::initializer_list<std::pair<QString, QJsonValue>> l)
 {
@@ -926,7 +939,7 @@ void HostSession::onHello(Peer *p, const QJsonObject &m)
     send(p, replyTo(m, QLatin1String(T::WELCOME),
                     object({{QStringLiteral("proto"), kProtocol},
                             {QStringLiteral("name"), m_hostName},
-                            {QStringLiteral("caps"), QJsonArray{QStringLiteral("blob-resume"), QStringLiteral("live")}}})));
+                            {QStringLiteral("caps"), QJsonArray{QStringLiteral("blob-resume"), QStringLiteral("live"), QStringLiteral("fonts")}}})));
 }
 
 void HostSession::onJoin(Peer *p, const QJsonObject &m)
@@ -950,13 +963,16 @@ void HostSession::onJoin(Peer *p, const QJsonObject &m)
                             {QStringLiteral("role"), roleName(p->role)},
                             {QStringLiteral("membership"), m_membership},
                             {QStringLiteral("proofs"), m_proofs},
+                            {QStringLiteral("fonts"), std::any_of(m_manifest.entries.cbegin(), m_manifest.entries.cend(), [](const ManifestEntry &e) { return isFont(e.path); })},
                             {QStringLiteral("locks"), m_locks.toJson()}})));
     emit peerJoined(p->owner.device, p->name);
 }
 
 void HostSession::onManifestGet(Peer *p, const QJsonObject &m)
 {
-    const Manifest mf = manifest();
+    Manifest mf = manifest();
+    if (!p->takesFonts())
+        mf.entries.removeIf([](const ManifestEntry &e) { return isFont(e.path); });
     const int perPage = 2000;
     const int pages = qMax(1, (mf.entries.size() + perPage - 1) / perPage);
     for (int i = 0; i < pages; ++i) {
@@ -994,7 +1010,7 @@ void HostSession::sendEvent(Peer *p, const QJsonObject &event)
         p->link->close(QStringLiteral("HOST_BUSY"));
         return;
     }
-    send(p, event);
+    send(p, p->takesFonts() ? event : withoutFonts(event));
 }
 
 void HostSession::onResync(Peer *p, const QJsonObject &m)
@@ -1039,7 +1055,7 @@ void HostSession::onResync(Peer *p, const QJsonObject &m)
         events << ev;
     }
     for (const QJsonObject &ev : events)
-        send(p, ev);
+        send(p, p->takesFonts() ? ev : withoutFonts(ev));
 }
 
 QStringList HostSession::descendantsOf(const QByteArray &index, const QString &id) const
@@ -1256,6 +1272,15 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
                 if (m_incoming.size(f.hash) != f.size && !vault::seals(m_incoming.path(f.hash))) {
                     bad(QStringLiteral("HASH_MISMATCH"), QString(), f.path);
                     continue;
+                }
+                if (isFont(f.path)) { // 0.111.0: the name is the content, so a font that is there already needs nothing (two devices added it)
+                    if (exact)
+                        continue;
+                    QByteArray font;
+                    if (f.size > fontfile::kMaxBytes || !m_incoming.read(f.hash, &font) || !fontfile::check(f.path.section(QLatin1Char('/'), -1), font, &pathWhy)) {
+                        bad(QStringLiteral("BAD_OP"), QString(), QStringLiteral("%1 is no font for a project: %2").arg(f.path, pathWhy));
+                        continue;
+                    }
                 }
                 putBytes += f.size;
             }

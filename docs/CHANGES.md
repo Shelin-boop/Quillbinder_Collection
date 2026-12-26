@@ -48,6 +48,21 @@ Manual in the program) describes every function.
 - **Live Sync: more than ten shared projects between two devices.** A device takes ten new connections a minute from one address,
   every shared project has a connection of its own, and refused attempts counted as well: with more than ten shared projects two
   devices could lock each other out, for example after a restart. Paired devices are no longer counted.
+- **Live Sync takes the fonts of a project along.** A device that did not have a font of the project showed its text in another one,
+  with other lines and pages. Now the fonts that a shared project really uses can go into the project, and its other devices show
+  the text as it was written. They are known to Quillbinder only: nothing is installed on the other devices.
+- **It asks you once for each project** before the first font is sent, in a bar above the editor: which fonts, how large they are, that
+  they go to all devices and people of the project, and that you are responsible for being allowed to use them there. **Send** or
+  **Do Not Send**; the answer can be changed later.
+- **Fonts of This Project...** in the menu of the **Live Sync** button (and **Fonts...** in the inspector's Live Sync tab) lists every
+  font: whether this device has it, whether it is in the project, and why one is not sent. A font whose license does not allow passing it
+  on is never sent; the list says that it has to be installed on the other devices by hand. **Remove from the Project** takes a font
+  out again on all devices.
+- **A missing font says so.** The font lists (the format bar, **Show Fonts...**, the project's settings, styles, scripts, printing, mind
+  maps, the options) showed another font for a text whose font is not on the device, and choosing anything there could give the text
+  that other font for good. They show the name of the text's own font now, with "(missing)", and what is saved keeps it.
+- **Fonts and styles with letters like ä or é in their names keep them in RTF projects.** Their names were read as "?" from the file: the
+  text lost its font, and a style like "Überschrift" its connection to the text, with the next save.
 
 ## 0.110.0 beta
 

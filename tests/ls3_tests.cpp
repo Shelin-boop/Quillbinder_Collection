@@ -180,6 +180,12 @@ static void testPathClasses()
         {"tooldata/sticky-notes/a/b.json", PathKind::Unknown, "", false},
         {"tooldata/sticky notes/a.json", PathKind::Unknown, "", false},
         {"tooldata/a.json", PathKind::Unknown, "", false},
+        // 0.111.0: a font of the project, named by its content
+        {"fonts/0123456789abcdef0123456789abcdef.ttf", PathKind::Font, "font:0123456789abcdef0123456789abcdef", true},
+        {"fonts/0123456789abcdef0123456789abcdef.exe", PathKind::Unknown, "", false},
+        {"fonts/0123456789abcdef.ttf", PathKind::Unknown, "", false},
+        {"fonts/x/0123456789abcdef0123456789abcdef.ttf", PathKind::Unknown, "", false},
+        {"fonts/My Font.ttf", PathKind::Unknown, "", false},
     };
     int bad = 0;
     for (const Row &r : rows) {

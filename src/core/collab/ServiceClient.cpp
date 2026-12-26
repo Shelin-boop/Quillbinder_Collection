@@ -103,6 +103,7 @@ void ServiceClient::applyState(const QJsonObject &m)
     m_seq = qint64(m.value(QStringLiteral("seq")).toDouble());
     m_epoch = qint64(m.value(QStringLiteral("epoch")).toDouble());
     m_hostId = m.value(QStringLiteral("hostDeviceId")).toString();
+    m_takesFonts = m.value(QStringLiteral("fonts")).toBool();
     QHash<QString, QString> held;
     const QJsonObject h = m.value(QStringLiteral("held")).toObject();
     for (auto it = h.constBegin(); it != h.constEnd(); ++it)

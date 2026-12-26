@@ -1,6 +1,7 @@
 #include "core/collab/Outbox.h"
 
 #include "core/SafeSave.h"
+#include "core/collab/PathClass.h"
 #include "core/collab/proto/Messages.h"
 #include "core/crypto/Vault.h"
 
@@ -39,6 +40,20 @@ bool fromObject(const QJsonObject &o, OutboxEntry *e)
     e->createdMs = qint64(o.value(QStringLiteral("created")).toDouble());
     e->reason = o.value(QStringLiteral("reason")).toString();
     return !e->opId.isEmpty();
+}
+
+// the change holds fonts of the project and nothing else
+bool fontsOnly(const QJsonArray &units)
+{
+    for (const QJsonValue &v : units) {
+        proto::Unit u;
+        if (!v.isObject() || !proto::fromJson(v.toObject(), &u) || !u.ops.isEmpty() || u.files.isEmpty())
+            return false;
+        for (const proto::FileOp &f : u.files)
+            if (classify(f.path).kind != PathKind::Font)
+                return false;
+    }
+    return !units.isEmpty();
 }
 } // namespace
 
@@ -180,6 +195,8 @@ bool Outbox::toDraft(const QString &opId, const QString &reason, QString *error)
         if (m_pending.at(i).opId == opId) {
             OutboxEntry e = m_pending.at(i);
             e.reason = reason;
+            if (fontsOnly(e.units)) // (0.111.0) nothing the writer wrote: no recovery draft; the device that has the font adds it again
+                return done(opId);
             if (!write(m_root + QStringLiteral("/drafts/") + e.opId + QStringLiteral(".json"), e, error))
                 return false;
             m_pending.removeAt(i);

@@ -85,6 +85,7 @@ bool ClientSession::open(QString *error)
         m_epoch = qint64(o.value(QStringLiteral("epoch")).toDouble());
         m_seq = qint64(o.value(QStringLiteral("seq")).toDouble());
         m_ready = o.value(QStringLiteral("ready")).toBool();
+        m_hasFonts = o.value(QStringLiteral("fonts")).toBool();
         const QJsonObject r = o.value(QStringLiteral("revs")).toObject();
         for (auto it = r.constBegin(); it != r.constEnd(); ++it)
             m_revs.insert(it.key(), qint64(it.value().toDouble()));
@@ -116,6 +117,7 @@ bool ClientSession::saveReplicaState(bool ready, QString *error)
                                                {QStringLiteral("epoch"), double(m_epoch)},
                                                {QStringLiteral("seq"), double(m_seq)},
                                                {QStringLiteral("ready"), ready},
+                                               {QStringLiteral("fonts"), m_hasFonts},
                                                {QStringLiteral("revs"), r}}))
                             .toJson(QJsonDocument::Compact);
     QDir().mkpath(QFileInfo(statePath()).absolutePath());
@@ -153,7 +155,7 @@ void ClientSession::attach(net::Link *link)
                       {QStringLiteral("protoMax"), kProtocol},
                       {QStringLiteral("name"), m_cfg.deviceName},
                       {QStringLiteral("session"), m_cfg.session},
-                      {QStringLiteral("caps"), QJsonArray{QStringLiteral("live")}}}))); // (0.105.0, item 250)
+                      {QStringLiteral("caps"), QJsonArray{QStringLiteral("live"), QStringLiteral("fonts")}}}))); // (0.105.0, item 250; 0.111.0)
 }
 
 void ClientSession::detach()
@@ -327,6 +329,12 @@ void ClientSession::onJoined(const QJsonObject &m)
         startFullSync();
         return;
     }
+    // 0.111.0: this copy was kept by a program of before the fonts of a project, which was not told of them: they are fetched once
+    if (!m_hasFonts && !m_cfg.loopback && m.value(QStringLiteral("fonts")).toBool()) {
+        startFullSync();
+        return;
+    }
+    m_hasFonts = true; // (from now on every font comes as an event)
     if (m_head > m_seq) {
         if (!m_events.contains(m_seq + 1) && !m_resyncAsked) {
             m_resyncAsked = true;
@@ -566,6 +574,7 @@ void ClientSession::placeFullSync()
     m_revs = m_target.revs;
     m_head = qMax(m_head, m_seq);
     m_full = false;
+    m_hasFonts = true;
     m_fullTries = 0;
     m_resyncAsked = false;
     if (!saveReplicaState(m_ready, &err)) {

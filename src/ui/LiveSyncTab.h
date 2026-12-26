@@ -4,6 +4,7 @@
 #include "ui/LiveSyncControl.h"
 
 #include <QFrame>
+#include <QPointer>
 #include <QWidget>
 
 #include <functional>
@@ -14,6 +15,7 @@ class QTreeWidget;
 class QVBoxLayout;
 
 namespace qb {
+class ProjectFonts;
 namespace livesync {
 
 // what the interface needs to turn a document id into a title (the window's project); returns "" for an unknown id
@@ -31,9 +33,14 @@ class LiveSyncTab : public QWidget
 public:
     explicit LiveSyncTab(QWidget *parent = nullptr);
     void setContext(const QString &uuid, const QString &docId, const TitleResolver &titles);
+    void setFonts(ProjectFonts *fonts); // 0.111.0: the fonts of the window's project (null: none)
     void refresh();
 
 private:
+    void refreshFonts();
+    QPointer<ProjectFonts> m_fonts;
+    QLabel *m_fontsText = nullptr;
+    QPushButton *m_openFonts = nullptr;
     QString m_uuid, m_docId;
     TitleResolver m_titles;
     QLabel *m_summary = nullptr;
@@ -58,13 +65,15 @@ class LiveSyncBars : public QWidget
 public:
     explicit LiveSyncBars(QWidget *parent = nullptr);
     void setContext(const QString &uuid, const QString &docId, const TitleResolver &titles);
+    void setFonts(ProjectFonts *fonts); // 0.111.0: its question whether the project's fonts may go to the other devices
     void refresh();
     int barCount() const;
-    // a bar's text by its object name ("barAsked", "barWaiting", "barReadOnly", "barOffline", "barProblem", "barAccess")
+    // a bar's text by its object name ("barAsked", "barWaiting", "barReadOnly", "barOffline", "barProblem", "barAccess", "barFonts")
     QString barText(const QString &name) const;
 
 private:
     QFrame *makeBar(const QString &name, const QString &text, const QList<std::pair<QString, std::function<void()>>> &buttons);
+    QPointer<ProjectFonts> m_fonts;
     QString m_uuid, m_docId;
     TitleResolver m_titles;
     QVBoxLayout *m_lay = nullptr;

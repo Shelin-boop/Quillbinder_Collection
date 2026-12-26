@@ -2,6 +2,8 @@
 
 #include "text/DisplayFormat.h"
 #include "ui/AppSettings.h"
+#include "text/FontFaces.h"
+#include "ui/FontBox.h"
 
 #include <QCheckBox>
 #include <QColorDialog>
@@ -62,6 +64,20 @@ FontDialog::FontDialog(const FontChoice &current, const Formatting &project, con
             continue;
         auto *it = new QListWidgetItem(fam, m_families);
         it->setData(Qt::UserRole, fam);
+    }
+    // 0.111.0: the text's own font is in the list although this device does not have it: before, the project's font was selected,
+    // and OK took the font from the text
+    if (const QString own = current.spec.family; !own.isEmpty()) {
+        bool listed = false;
+        for (int i = 1; i < m_families->count() && !listed; ++i)
+            listed = m_families->item(i)->data(Qt::UserRole).toString().compare(own, Qt::CaseInsensitive) == 0;
+        if (!listed) {
+            auto *it = new QListWidgetItem(FontBox::shownName(own));
+            it->setData(Qt::UserRole, own);
+            if (fontfaces::isMissing(own))
+                it->setToolTip(FontBox::missingTip(own));
+            m_families->insertItem(1, it);
+        }
     }
 
     // typeface
@@ -240,6 +256,13 @@ void FontDialog::fillTypefaces()
         const bool i = QFontDatabase::italic(fam, st) || st.contains(QLatin1String("Italic"), Qt::CaseInsensitive)
                        || st.contains(QLatin1String("Oblique"), Qt::CaseInsensitive);
         faces.append({st, w, i});
+    }
+    // 0.111.0: the face the text has stays in the list when the font is not here or has no face of that weight (SemiBold ...): the
+    // nearest one was selected, and OK changed the text's weight
+    if (const int own = m_initial.spec.weight; own > 0 && fam.compare(m_initial.spec.family, Qt::CaseInsensitive) == 0) {
+        const bool here = std::any_of(faces.cbegin(), faces.cend(), [&](const Face &f) { return f.weight == own && f.italic == m_initial.italic; });
+        if (!here)
+            faces.append({m_initial.italic ? tr("Weight %1 Italic").arg(own) : tr("Weight %1").arg(own), own, m_initial.italic});
     }
     // light to heavy, upright before italic; condensed cuts last
     std::stable_sort(faces.begin(), faces.end(), [](const Face &a, const Face &b) {

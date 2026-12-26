@@ -1196,6 +1196,13 @@ private:
             pictWord(w, hasParam, p);
             return;
         }
+        if ((dest == D_FontTable || dest == D_StyleSheet) && w == "u" && hasParam) {
+            // 0.111.0: a letter outside ASCII in the name of a font or a style ("Überschrift" is written "\u220?berschrift"): the
+            // number was dropped and the "?" for older readers taken, so the text lost its font (or its style) with the next save
+            emitChar(QChar(ushort(p < 0 ? p + 65536 : p)));
+            m_ucSkip = cs().uc;
+            return;
+        }
         if (dest == D_FontTable) {
             if (w == "f") {
                 m_curFont = p;
@@ -1719,6 +1726,10 @@ private:
         }
         if (d == D_FontTable) {
             for (char ch : bytes) {
+                if (m_ucSkip > 0) { // (0.111.0: the character for readers without Unicode)
+                    --m_ucSkip;
+                    continue;
+                }
                 if (ch == ';') {
                     if (m_curFont >= 0) {
                         m_fonts[m_curFont] = m_fontName.trimmed();
@@ -1744,6 +1755,10 @@ private:
         }
         if (d == D_StyleSheet) {
             for (char ch : bytes) {
+                if (m_ucSkip > 0) {
+                    --m_ucSkip;
+                    continue;
+                }
                 if (ch == ';') {
                     if (!m_styleIsChar)
                         m_styleNames[m_curStyle] = m_styleName.trimmed();
@@ -1782,6 +1797,14 @@ private:
         if (d == D_QbNote || d == D_QbColor || d == D_QbList || d == D_FldInst || d == D_Collect
             || d == D_Annotation || d == D_QbData) {
             m_collect += s;
+            return;
+        }
+        if (d == D_FontTable) { // 0.111.0: \'xx and \uN in a name
+            m_fontName += s;
+            return;
+        }
+        if (d == D_StyleSheet) {
+            m_styleName += s;
             return;
         }
         if (d != D_Normal)

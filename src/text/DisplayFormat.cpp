@@ -2,6 +2,7 @@
 #include "text/DisplayFormat.h"
 
 #include "text/DirectFormat.h"
+#include "text/ProjectFontFiles.h"
 #include "text/TextProps.h"
 
 #include <QFontDatabase>
@@ -29,7 +30,7 @@ QString resolvedFontFamily(const Formatting &f)
                                        QStringLiteral("DejaVu Serif"), QStringLiteral("Times New Roman"),
                                        QStringLiteral("FreeSerif")};
         for (const QString &p : preferred) {
-            if (families.contains(p, Qt::CaseInsensitive)) {
+            if (families.contains(p, Qt::CaseInsensitive) && !projectfonts::cameWithProject(p)) { // (0.111.0: not one that only a project brought)
                 cached = p;
                 break;
             }

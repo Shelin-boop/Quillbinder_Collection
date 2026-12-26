@@ -1,5 +1,6 @@
 #include "core/collab/PathClass.h"
 
+#include "core/FontFile.h"
 #include "core/PathSafety.h"
 
 #include <QDir>
@@ -109,6 +110,13 @@ PathInfo classify(const QString &rel)
             if (pathsafety::isSafeId(oid) && pathsafety::isSafeId(parts.at(1)))
                 return make(PathKind::Object, QStringLiteral("object:") + oid, oid);
         }
+        return make(PathKind::Unknown);
+    }
+    // 0.111.0: a font of the project, named by its content, so that two devices never have different files of one name
+    if (top == QLatin1String("fonts")) {
+        QString hash;
+        if (parts.size() == 2 && fontfile::isFontName(parts.at(1), &hash))
+            return make(PathKind::Font, QStringLiteral("font:") + hash, hash);
         return make(PathKind::Unknown);
     }
     // item 170: a writing tool's data (ToolHost::setProjectData): one file is one unit, so two devices that change two

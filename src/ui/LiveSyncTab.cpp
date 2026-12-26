@@ -2,6 +2,8 @@
 
 #include "ui/HintLabel.h"
 #include "ui/LiveSyncDialogs.h"
+#include "ui/ProjectFonts.h"
+#include "ui/ProjectFontsDialog.h"
 
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -93,6 +95,18 @@ LiveSyncTab::LiveSyncTab(QWidget *parent) : QWidget(parent)
     drow->addWidget(m_openDrafts);
     v->addLayout(drow);
 
+    // 0.111.0: the fonts that go along with the project
+    auto *frow = new QHBoxLayout;
+    m_fontsText = new QLabel(this);
+    m_fontsText->setObjectName(QStringLiteral("lsFonts"));
+    m_fontsText->setWordWrap(true);
+    m_openFonts = new QPushButton(tr("Fonts..."), this);
+    m_openFonts->setObjectName(QStringLiteral("lsOpenFonts"));
+    m_openFonts->setToolTip(tr("The fonts of this project: which ones this device has, and which ones are in the project."));
+    frow->addWidget(m_fontsText, 1);
+    frow->addWidget(m_openFonts);
+    v->addLayout(frow);
+
     // 1.0 (card N3): over the internet, the program's sync server or one of this project's own
     auto *srow = new QHBoxLayout;
     m_server = new QLabel(this);
@@ -127,6 +141,7 @@ LiveSyncTab::LiveSyncTab(QWidget *parent) : QWidget(parent)
     LiveSyncControl &c = liveSyncControl();
     connect(m_requestBackup, &QPushButton::clicked, this, [this] { liveSyncControl().actions()->requestBackup(m_uuid); });
     connect(m_openDrafts, &QPushButton::clicked, this, [this] { showDraftsDialog(window(), m_uuid); });
+    connect(m_openFonts, &QPushButton::clicked, this, [this] { showProjectFontsDialog(window(), m_fonts); });
     connect(m_setServer, &QPushButton::clicked, this, [this] {
         const QString program = tr("The program's sync server");
         const QString own = tr("A server of its own (paste its server code)");
@@ -172,6 +187,30 @@ void LiveSyncTab::setContext(const QString &uuid, const QString &docId, const Ti
     m_docId = docId;
     m_titles = titles;
     refresh();
+}
+
+void LiveSyncTab::setFonts(ProjectFonts *fonts)
+{
+    if (m_fonts)
+        disconnect(m_fonts, nullptr, this, nullptr);
+    m_fonts = fonts;
+    if (fonts)
+        connect(fonts, &ProjectFonts::changed, this, &LiveSyncTab::refreshFonts);
+    refreshFonts();
+}
+
+void LiveSyncTab::refreshFonts()
+{
+    m_openFonts->setEnabled(m_fonts);
+    if (!m_fonts || !m_fonts->read()) {
+        m_fontsText->clear();
+        return;
+    }
+    const qsizetype gone = m_fonts->missing().size();
+    const bool waits = !m_fonts->waiting().isEmpty();
+    m_fontsText->setText(gone > 0 ? tr("%n font(s) of this project missing here.", nullptr, int(gone))
+                         : waits && m_fonts->answer() != ProjectFonts::Answer::Send ? tr("Some fonts of this project are not sent.")
+                                                                                    : tr("All fonts of this project are here."));
 }
 
 void LiveSyncTab::refresh()
@@ -281,6 +320,21 @@ LiveSyncBars::LiveSyncBars(QWidget *parent) : QWidget(parent)
         if (u == m_uuid)
             refresh();
     });
+}
+
+void LiveSyncBars::setFonts(ProjectFonts *fonts)
+{
+    if (m_fonts)
+        disconnect(m_fonts, nullptr, this, nullptr);
+    m_fonts = fonts;
+    if (fonts)
+        connect(fonts, &ProjectFonts::changed, this, [this] {
+            // (only when the question comes, goes or says something else: a button of a bar may be under the pointer)
+            const QString is = barText(QStringLiteral("barFonts"));
+            if (is != (m_fonts && m_fonts->question() ? m_fonts->questionText() : QString()))
+                refresh();
+        });
+    refresh();
 }
 
 void LiveSyncBars::setContext(const QString &uuid, const QString &docId, const TitleResolver &titles)
@@ -398,6 +452,13 @@ void LiveSyncBars::refresh()
                             {{tr("Ask to Edit"), [act, uuid, res] { act->askToEdit(uuid, res); }}});
                 }
             }
+        }
+        // 0.111.0: the question before the first font of this device goes into the project
+        if (m_fonts && m_fonts->question()) {
+            const QPointer<ProjectFonts> f = m_fonts;
+            makeBar(QStringLiteral("barFonts"), f->questionText(),
+                    {{tr("Send"), [f] { if (f) f->setAnswer(ProjectFonts::Answer::Send); }},
+                     {tr("Do Not Send"), [f] { if (f) f->setAnswer(ProjectFonts::Answer::DoNotSend); }}});
         }
     }
     setVisible(barCount() > 0);

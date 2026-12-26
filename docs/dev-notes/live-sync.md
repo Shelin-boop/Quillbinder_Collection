@@ -43,6 +43,33 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - **Two more faults of the core found with it** (checks in `v0111n`, the part `full`): `BlobHub::handleData` did not see that a small piece was not
   written (it lay in the file's buffer), so a full disk came out only at the end as "not whole"; and `ClientSession` counted the host's
   BLOB_MISSING, which follows from that, as a fault of the content and gave the change up after three tries (a recovery draft).
+## 0.111.0: the fonts of a project travel with it
+
+- **The files.** `fonts/<first 32 hex digits of the content's SHA-256>.<ttf|otf|ttc|otc>`, class `PathKind::Font`, resource `font:<hash>`,
+  written by editors, replicated, in every backup, sealed in an encrypted project. The name is the content: two devices that add the
+  same font write the same file, and the host skips a put of a file it has. `settings/fonts.json` (`{"v":1,"removed":[names]}`, class
+  Settings) holds the fonts a writer took out, so that no device adds them again.
+- **Untrusted input.** A font from another device is parsed by `core/FontFile` first (own reader, every offset checked: header, table directory,
+  no table outside the file, `head`/`maxp`/`name`/`OS/2`, at most 64 MiB and 64 faces), on the host at the commit (`BAD_OP`) and again on
+  every device before Qt sees it; name and content must agree. Qt (FreeType) opens it only in a program with a window, from the bytes that
+  were checked, never from the file (`text/ProjectFontFiles`). A host without a window stores fonts and never opens them.
+- **Older devices.** Capability `fonts` in HELLO and WELCOME. A peer without it stops at a path it does not know, so the host leaves fonts out of
+  its manifest, its events, and its resync; a window whose host lacks it sends none (`ServiceClient::takesFonts`). JOINED says
+  whether the project has fonts: a copy kept by an older program does one full comparison then (`m_hasFonts` in the replica's
+  state). Fonts are no part of the hash the election compares. A 0.110 device that becomes host drops them; the devices that have the
+  fonts add them again later.
+- **Which fonts** (`core/FontUse`, no window needed): the names in the texts, notes, styles, comments, objects, mind maps, and the project's
+  settings, read in a thread of the lowest priority 2.5 s after opening, 3 s after an own save, 20 s after another device's; only files
+  that changed are read again. An encrypted project is read in the window's thread, 6 ms at a time and only while nobody types: its key
+  may have to be asked for. `ui/ProjectFonts` compares that with the fonts here and in the folder, asks (`barFonts`; the answer
+  is `livesync/fonts/<uuid>` in the device's settings), and hands the files over one by one, in a pause of the typing.
+- **`safesave::writeFile` outside a save waits for the next save:** the follower's capture is handed on at the end of a batch. A part that writes
+  one file by itself calls `follower()->capture().flush()` (`ProjectFonts::handOver`).
+- **Never sent:** OS/2 `fsType` bit 1 (one such face is enough to keep the family back), fonts without an sfnt file, files over
+  64 MiB. A family that is in the project in another version is not added beside it.
+- **For Windows and Android:** `fontfaces::filesOf` finds the files of a family through Qt's FreeType list. Where Qt uses another font list it
+  returns nothing: received fonts work, but none is sent until the system's own way is built in (DirectWrite; `/system/fonts` needs no
+  sending). `separate()` does nothing there either. The rest is plain Qt.
 
 ## 0.110.0: after a takeover the other device could get the document back by itself; every address of a host is tried
 

@@ -732,6 +732,12 @@ target_link_libraries(qb_v0109b_tests PRIVATE qbui Qt6::Test)
 # notes of a mind map; a read-only text stays as it is (xvfb-run -a ./qb_v1000a_tests /tmp/shots)
 add_executable(qb_v1000a_tests v1000a_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1000a_tests PRIVATE qbui Qt6::Test)
+# 0.111.0: the fonts of a shared project travel with it: the file and its check, which fonts are sent, the question with the note on
+# their licenses, their use on a device without them, removing; a font that is missing never changes what is saved
+# (xvfb-run -a ./qb_v0111f_tests /tmp/shots)
+add_executable(qb_v0111f_tests v0111f_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0111f_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0111f_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
 # 0.109.4: "Add to Dictionary" with several project windows, and names that look alike (starts itself again as the other windows;
 # xvfb-run -a ./qb_v1000b_tests /tmp/shots)

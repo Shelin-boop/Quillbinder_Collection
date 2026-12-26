@@ -108,6 +108,15 @@ QTextDocument *DocumentStore::loadedText(const QString &id) const
 
 QTextDocument *DocumentStore::text(const QString &id) { return load(id, false); }
 QTextDocument *DocumentStore::notes(const QString &id) { return load(id, true); }
+QList<QTextDocument *> DocumentStore::loadedDocuments() const
+{
+    QList<QTextDocument *> out;
+    for (const auto &e : m_entries)
+        if (e.doc)
+            out << e.doc;
+    return out;
+}
+
 QTextDocument *DocumentStore::projectNotes() { return load(QStringLiteral("PROJECT"), true); }
 
 void DocumentStore::preloadImages(QTextDocument *doc, const QString &dir)

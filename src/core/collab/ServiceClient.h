@@ -66,6 +66,8 @@ public:
     bool replicaReady() const { return m_ready; }
     bool readOnly() const { return m_readOnly; }
     QString readOnlyReason() const { return m_readOnlyReason; }
+    // 0.111.0: connected, and the host's program takes fonts into the project (one of before 0.111 would refuse them)
+    bool takesFonts() const { return m_takesFonts; }
     int pendingCount() const { return m_pending; }
     int draftCount() const { return m_drafts; }
     qint64 seq() const { return m_seq; }
@@ -141,7 +143,7 @@ private:
     net::Link *m_link;
     LiveFollower m_follower;
     QString m_uuid, m_folder, m_hostName, m_readOnlyReason, m_error;
-    bool m_host = false, m_ready = false, m_readOnly = false;
+    bool m_host = false, m_ready = false, m_readOnly = false, m_takesFonts = false;
     int m_state = 0, m_pending = 0, m_drafts = 0;
     qint64 m_seq = 0;
     qint64 m_epoch = 0;

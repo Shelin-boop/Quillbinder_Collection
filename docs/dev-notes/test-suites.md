@@ -33,6 +33,15 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `QB_V0111N_IMAGE=quillbinder-server-test:latest QB_V0111N_PART=server`. Needs a running Docker and the machine's own network. The runs on
   GitHub do not do this.
 - `QB_V0111N_HOLD=<seconds>` keeps the page open in the part `full`, to look at it with a browser.
+## v0111f (0.111.0: the fonts of a project)
+
+- `qb_v0111f_tests` (xvfb; about 20 s), one part alone with `QB_V0111F_PART=file|use|keep|box|open|sync|protocol|crypt`. The fonts are made in the
+  test from the ones in `tests/fonts` and the system's typewriter font: the same letters under names no system has ("Harbor Test ...").
+- `file`: the reader takes real fonts and reads 6,000 damaged ones without a crash. `use`: which fonts a project names, in Markdown and RTF. `keep`: a
+  text, notes, styles, a mind map, and every window with a font list keep a missing font. `box`: `FontBox`. `open`: a project that brings
+  fonts. `sync`: two services, a window, a client: the question, Send, Do Not Send, a font that arrives while its text is open, unsound files,
+  a reader, Remove, Allow Again, a copy from before. `protocol`: a peer without the capability. `crypt`: sealed fonts.
+- Not checked here: fonts other than sfnt by their real files, Windows, Android.
 
 ## v1100z (0.110.0: the zoom of the inspector)
 
