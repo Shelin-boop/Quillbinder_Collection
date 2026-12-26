@@ -11,6 +11,7 @@
 #include "core/collab/PathClass.h"
 #include "core/crypto/Vault.h"
 
+#include <QAbstractEventDispatcher>
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
@@ -596,6 +597,10 @@ void HostBackup::pump()
     m_inPump = true;
     WindowScope outside; // what the windows of this process do meanwhile is theirs, not the host's
     QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    // a loop further out (a window's own, the program's) that was told meanwhile to end must look at once whether it is to go on: the call
+    // above has used up that sign, and without Glib (Android) the loop slept until something else came
+    if (auto *d = QAbstractEventDispatcher::instance())
+        d->interrupt();
     if (self)
         m_inPump = false;
 }
@@ -908,7 +913,8 @@ bool HostBackup::keepProtectiveSnapshot(const QString &resource, const QString &
             *error = handedOverNow();
         return false;
     }
-    markPending(QStringLiteral("protective"), doc);
+    const QString opId = newId();
+    markPending(opId, doc);
     QString err;
     if (!snapshots::take(p, doc, label, &err, &committed)) {
         QFile::remove(pendingPath());
@@ -917,7 +923,7 @@ bool HostBackup::keepProtectiveSnapshot(const QString &resource, const QString &
         return false;
     }
     QString pubErr;
-    const bool published = publishChanges(newId(), QString(), &pubErr);
+    const bool published = publishChanges(opId, QString(), &pubErr);
     QFile::remove(pendingPath());
     if (!published && error)
         *error = pubErr;
@@ -937,12 +943,18 @@ HostSession::SnapshotHook HostBackup::protectiveSnapshotHook()
     };
 }
 
-// (the snapshots the document has before the job: Service::completeLedger finds the new one)
+// (the snapshots the document has before the job: Service::completeLedger finds the new one; 0.111.0 `was`: its files as they are now,
+// so that the next start knows what the job has changed)
 void HostBackup::markPending(const QString &opId, const QString &doc)
 {
     const QStringList had = QDir(m_cfg.host->m_folder + QStringLiteral("/snapshots/") + doc).entryList(QDir::Files);
+    QJsonObject was;
+    for (const ManifestEntry &e : std::as_const(m_cfg.host->m_manifest.entries))
+        if (classify(e.path).id == doc)
+            was.insert(e.path, e.sha256);
     safesave::writeFile(pendingPath(), QJsonDocument(QJsonObject{{QStringLiteral("opId"), opId}, {QStringLiteral("doc"), doc},
-                                                                 {QStringLiteral("had"), QJsonArray::fromStringList(had)}}).toJson(QJsonDocument::Compact), nullptr);
+                                                                 {QStringLiteral("had"), QJsonArray::fromStringList(had)}, {QStringLiteral("was"), was}})
+                                           .toJson(QJsonDocument::Compact), nullptr);
 }
 
 bool HostBackup::recoverJobs(QString *error)
@@ -950,8 +962,9 @@ bool HostBackup::recoverJobs(QString *error)
     ServiceScope serviceScope; // the host's own writes are never a window's (Gate.h)
     if (!QFileInfo::exists(pendingPath()))
         return true;
-    const QString doc = QJsonDocument::fromJson(vault::readOrEmpty(pendingPath())).object().value(QStringLiteral("doc")).toString();
-    const bool ok = publishChanges(newId(), QString(), error, nullptr, true, doc);
+    const QJsonObject mark = QJsonDocument::fromJson(vault::readOrEmpty(pendingPath())).object();
+    const bool done = m_cfg.host->m_ops.contains(mark.value(QStringLiteral("opId")).toString()); // (cut off between its commit and this)
+    const bool ok = done || publishChanges(newId(), QString(), error, nullptr, true, mark);
     if (ok)
         QFile::remove(pendingPath());
     return ok;
@@ -960,7 +973,7 @@ bool HostBackup::recoverJobs(QString *error)
 // What the host's own code changed in the project folder becomes one commit: the files are on disk already, so the batch holds
 // the state and the log record. The host's list of files is compared with the folder; every changed file raises the revision of its
 // resource, and the others are told by an event like for any commit.
-bool HostBackup::publishChanges(const QString &opId, const QString &actorDevice, QString *error, qint64 *seqOut, bool afterRestart, const QString &doc)
+bool HostBackup::publishChanges(const QString &opId, const QString &actorDevice, QString *error, qint64 *seqOut, bool afterRestart, const QJsonObject &mark)
 {
     HostSession *h = m_cfg.host;
     auto fail = [&](const QString &w) {
@@ -975,12 +988,23 @@ bool HostBackup::publishChanges(const QString &opId, const QString &actorDevice,
     QHash<QString, const ManifestEntry *> before;
     for (const ManifestEntry &e : h->m_manifest.entries)
         before.insert(e.path, &e);
+    // After a restart the host's list of files is of the folder as the job left it. The mark says what the document's files were before
+    // (0.111.0, found by the random test: without that the text counted as changed, and another device's change to it became a question).
+    const QString doc = mark.value(QStringLiteral("doc")).toString();
+    const bool known = mark.contains(QStringLiteral("was")); // (a mark of an earlier version does not say it)
+    const QJsonObject was = mark.value(QStringLiteral("was")).toObject();
+    const auto byTheJob = [&](const ManifestEntry &e) {
+        const PathInfo info = classify(e.path);
+        if (info.kind == PathKind::Index)
+            return true;
+        if (known)
+            return info.id == doc && was.value(e.path).toString() != e.sha256;
+        return info.kind == PathKind::Snapshot || (!doc.isEmpty() && info.kind == PathKind::Text && info.id == doc);
+    };
     QStringList put, removed;
     for (const ManifestEntry &e : now.entries) {
         const ManifestEntry *old = before.value(e.path, nullptr);
-        const PathInfo info = afterRestart ? classify(e.path) : PathInfo();
-        if (!old || old->sha256 != e.sha256 || old->size != e.size
-            || (afterRestart && (info.kind == PathKind::Snapshot || info.kind == PathKind::Index || (!doc.isEmpty() && info.kind == PathKind::Text && info.id == doc))))
+        if (!old || old->sha256 != e.sha256 || old->size != e.size || (afterRestart && byTheJob(e)))
             put << e.path;
     }
     QSet<QString> nowPaths;
@@ -989,6 +1013,10 @@ bool HostBackup::publishChanges(const QString &opId, const QString &actorDevice,
     for (const ManifestEntry &e : h->m_manifest.entries)
         if (!nowPaths.contains(e.path))
             removed << e.path;
+    if (afterRestart)
+        for (auto it = was.constBegin(); it != was.constEnd(); ++it)
+            if (!nowPaths.contains(it.key()) && !removed.contains(it.key()))
+                removed << it.key();
     if (put.isEmpty() && removed.isEmpty()) {
         if (seqOut)
             *seqOut = h->m_seq;

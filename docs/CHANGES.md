@@ -56,7 +56,12 @@ Manual in the program) describes every function.
   because the server has no key; the command says so and leaves the project as it is.
 - **Live Sync: a full disk on the host no longer makes recovery drafts of what others write.** When the host had no space left, a
   change of another device was given up after about 20 seconds and became a recovery draft, although the program says that it is
-  kept and sent again. It is now sent again until there is space, however long that takes.
+  kept and sent again. It is now sent again until there is space, however long that takes. After about 15 seconds the other device goes on
+  by itself, as when the host is off, and a new document there takes what you type.
+- **Live Sync notices a connection that is gone without a word.** When the other device fell asleep or its network went away without
+  closing the connection, a device counted as connected for up to 15 minutes, and what was typed into a document could be lost. It is
+  noticed after 15 seconds now (7 while a document waits for its answer), and the device goes on by itself.
+- **The bar that asks about two versions fits into a narrow window.** Its buttons go below the text when there is little room.
 - **Live Sync: more than ten shared projects between two devices.** A device takes ten new connections a minute from one address,
   every shared project has a connection of its own, and refused attempts counted as well: with more than ten shared projects two
   devices could lock each other out, for example after a restart. Paired devices are no longer counted.

@@ -53,6 +53,7 @@ QuestionsDialog::QuestionsDialog(ProjectQuestions *questions, QWidget *parent) :
     m_tree->setHeaderLabels({tr("Document"), tr("What"), tr("In the project now"), tr("Kept version")});
     m_tree->setRootIsDecorated(false);
     m_tree->header()->setStretchLastSection(false);
+    m_tree->header()->setMinimumSectionSize(m_tree->fontMetrics().averageCharWidth() * 16); // (in a narrow window the title was left with three letters)
     m_tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     for (int i = 1; i < 4; ++i)
         m_tree->header()->setSectionResizeMode(i, QHeaderView::ResizeToContents);

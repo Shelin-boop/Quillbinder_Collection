@@ -139,6 +139,10 @@ void FontBox::clearFamily()
 // fonts were added: Qt filled the list anew and may have moved to another font; one that was missing may be here now
 void FontBox::fontsChanged()
 {
+    // (0.111.0) the program ends: Qt empties its font list at the very end and tells the boxes, when it can no longer draw one. (Found on
+    // a tablet by v018, whose windows stay open to the end: the program crashed there)
+    if (QCoreApplication::closingDown())
+        return;
     m_seen = g_changes;
     if (m_family.isEmpty())
         clearFamily();

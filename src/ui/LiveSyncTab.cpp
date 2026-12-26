@@ -14,6 +14,7 @@
 #include <QLocale>
 #include <QPushButton>
 #include <QTreeWidget>
+#include <QStyle>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -333,6 +334,98 @@ void LiveSyncTab::refresh()
 
 // ================================================================== the bars
 
+namespace {
+
+// (0.111.0) The text of a bar with its buttons beside it or, where that leaves the text too little room (a tablet held upright, a narrow
+// editor), in lines below it. A row of four buttons made the text a column of ten short lines and the window wider than the screen.
+// The first item is the text, all others are buttons.
+class BarLayout : public QLayout
+{
+public:
+    explicit BarLayout(QWidget *bar) : QLayout(bar)
+    {
+        setContentsMargins(8, 4, 8, 4);
+        setSpacing(6);
+    }
+    ~BarLayout() override { qDeleteAll(m_items); }
+    void addItem(QLayoutItem *item) override { m_items << item; }
+    int count() const override { return int(m_items.size()); }
+    QLayoutItem *itemAt(int i) const override { return m_items.value(i); }
+    QLayoutItem *takeAt(int i) override { return i >= 0 && i < m_items.size() ? m_items.takeAt(i) : nullptr; }
+    Qt::Orientations expandingDirections() const override { return Qt::Horizontal; }
+    bool hasHeightForWidth() const override { return true; }
+    int heightForWidth(int width) const override { return arrange(QRect(0, 0, width, 0), false); }
+    QSize sizeHint() const override
+    {
+        QSize s(0, 0);
+        for (const QLayoutItem *i : m_items)
+            s = QSize(s.width() + i->sizeHint().width() + spacing(), qMax(s.height(), i->sizeHint().height()));
+        return s.grownBy(contentsMargins());
+    }
+    QSize minimumSize() const override
+    {
+        QSize s(0, 0);
+        for (const QLayoutItem *i : m_items)
+            s = s.expandedTo(i->minimumSize());
+        return s.grownBy(contentsMargins());
+    }
+    void setGeometry(const QRect &r) override
+    {
+        QLayout::setGeometry(r);
+        arrange(r, true);
+    }
+
+private:
+    // the bar's height in this width; its parts are put in their places when `place` is true
+    int arrange(const QRect &all, bool place) const
+    {
+        const QMargins around = contentsMargins();
+        if (m_items.isEmpty())
+            return around.top() + around.bottom();
+        const QRect in = all.marginsRemoved(around);
+        QLayoutItem *text = m_items.first();
+        const auto textHeight = [text](int w) { return text->hasHeightForWidth() ? text->heightForWidth(w) : text->sizeHint().height(); };
+        const auto put = [&](QLayoutItem *item, const QRect &r) {
+            if (place)
+                item->setGeometry(QStyle::visualRect(parentWidget() ? parentWidget()->layoutDirection() : Qt::LeftToRight, in, r));
+        };
+        int buttons = 0, high = 0;
+        for (const QLayoutItem *i : m_items.sliced(1)) {
+            buttons += i->sizeHint().width() + spacing();
+            high = qMax(high, i->sizeHint().height());
+        }
+        const int least = parentWidget() ? parentWidget()->fontMetrics().averageCharWidth() * 44 : 280; // (for the text beside the buttons)
+        const int beside = in.width() - buttons;
+        if (buttons == 0 || beside >= least || (beside > 0 && textHeight(beside) <= textHeight(QWIDGETSIZE_MAX))) { // (the last: one short line)
+            const int h = qMax(high, place ? in.height() : textHeight(beside));
+            put(text, QRect(in.left(), in.top(), beside, h));
+            int x = in.left() + beside + spacing();
+            for (QLayoutItem *i : m_items.sliced(1)) {
+                const QSize s = i->sizeHint();
+                put(i, QRect(QPoint(x, in.top() + (h - s.height()) / 2), s));
+                x += s.width() + spacing();
+            }
+            return h + around.top() + around.bottom();
+        }
+        const int h = textHeight(in.width());
+        put(text, QRect(in.left(), in.top(), in.width(), h));
+        int x = in.left(), y = in.top() + h + spacing();
+        for (QLayoutItem *i : m_items.sliced(1)) {
+            const QSize s(qMin(i->sizeHint().width(), in.width()), high);
+            if (x > in.left() && x + s.width() > in.left() + in.width()) {
+                x = in.left();
+                y += high + spacing();
+            }
+            put(i, QRect(QPoint(x, y), s));
+            x += s.width() + spacing();
+        }
+        return y + high - in.top() + around.top() + around.bottom();
+    }
+    QList<QLayoutItem *> m_items;
+};
+
+} // namespace
+
 LiveSyncBars::LiveSyncBars(QWidget *parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("liveSyncBars"));
@@ -429,14 +522,13 @@ void LiveSyncBars::addBar(qsizetype at)
     QPalette pal = f->palette();
     pal.setColor(QPalette::Window, pal.color(QPalette::AlternateBase));
     f->setPalette(pal);
-    auto *l = new QHBoxLayout(f);
-    l->setContentsMargins(8, 4, 8, 4);
+    auto *l = new BarLayout(f);
     auto *label = new QLabel(text, f);
     label->setObjectName(name + QStringLiteral("Text"));
     label->setTextFormat(Qt::PlainText); // (a title may look like markup)
     label->setWordWrap(true);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    l->addWidget(label, 1);
+    l->addWidget(label); // (first: BarLayout)
     for (qsizetype i = 0; i < buttons.size(); ++i) {
         auto *btn = new QPushButton(buttons.at(i).first, f);
         btn->setObjectName(name + QStringLiteral(":") + buttons.at(i).first);

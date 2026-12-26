@@ -378,6 +378,18 @@ static void openAnew(MainWindow *w, const QString &file, const std::function<voi
     });
 }
 
+// why a document cannot be edited here now, in words
+QString LiveSyncGlue::refusalText(const QString &holder, const QString &reason)
+{
+    if (!holder.isEmpty())
+        return tr("it is being edited on %1").arg(holder);
+    if (reason == QLatin1String("NO_SPACE") || reason == QLatin1String("STORAGE_FAILED"))
+        return tr("the host cannot save at the moment (its drive is full or reported an error)");
+    if (reason == QLatin1String("HOST_BUSY"))
+        return tr("the host is busy; try again in a moment");
+    return reason;
+}
+
 void LiveSyncGlue::begin(Project *project)
 {
     m_project = project;
@@ -390,7 +402,7 @@ void LiveSyncGlue::begin(Project *project)
     connect(m_client, &collab::ServiceClient::stateChanged, this, &LiveSyncGlue::onState);
     connect(m_client, &collab::ServiceClient::lockGranted, this, [this](const QString &r) { onLockResult(r, true, QString()); });
     connect(m_client, &collab::ServiceClient::lockDenied, this, [this](const QString &r, const QString &holder, const QString &reason) {
-        onLockResult(r, false, holder.isEmpty() ? reason : tr("it is being edited on %1").arg(holder));
+        onLockResult(r, false, refusalText(holder, reason));
     });
     connect(m_client, &collab::ServiceClient::lockRevoked, this, [this](const QString &r, const QString &reason) {
         if (r.startsWith(QLatin1String("doc:"))) {
@@ -583,7 +595,7 @@ bool LiveSyncGlue::lockAndWait(const QString &docId, QString *why, int timeoutMs
     auto c2 = connect(m_client, &collab::ServiceClient::lockDenied, this, [&](const QString &r, const QString &holder, const QString &reason) {
         if (r == resource) {
             answered = true;
-            text = holder.isEmpty() ? reason : tr("it is being edited on %1").arg(holder);
+            text = refusalText(holder, reason);
         }
     });
     m_client->lock({resource});

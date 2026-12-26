@@ -66,6 +66,7 @@ private:
     void onEvent(qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &ops, const QStringList &paths);
     void onState();
     void onLockResult(const QString &resource, bool granted, const QString &text);
+    static QString refusalText(const QString &holder, const QString &reason);
     // how long ago another writer moved in the document, or took it over, ms; -1: neither was seen (0.110.0)
     qint64 sinceOther(const QString &docId) const;
     void releaseUnused();
