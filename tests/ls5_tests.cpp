@@ -1107,7 +1107,7 @@ static void testWindow(const QString &tmp)
         check(ed->toPlainText().contains("Z"), QStringLiteral("the text typed here is untouched by the remote commit"));
         check(waitFor([&] { return p->item(m.ch2)->wordCount == 5; }, 5000), QStringLiteral("the derived data (the word count) came with it"), QString::number(p->item(m.ch2)->wordCount));
         // unsaved text here is never lost by a remote commit (what was typed in chapter one is saved first): it becomes a question (0.111.0;
-        // before, a recovery draft), and the document shows what the others have (before 0.110.1 it stayed, and the next save undid the
+        // before, a recovery draft), and the document shows what the others have (before 0.111.0 it stayed, and the next save undid the
         // other device's text)
         QString saveErr;
         p->save(&saveErr);

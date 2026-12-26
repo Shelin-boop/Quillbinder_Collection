@@ -62,7 +62,7 @@ struct DraftInfo {
     QString docTitle;
     QDateTime when;
     QString reason;   // "not sent before the takeover", "made after the split" (translated)
-    // (0.110.1) a document's text can be compared, kept as a copy and taken over; snapshots can be kept as documents; anything else (a
+    // (0.111.0) a document's text can be compared, kept as a copy and taken over; snapshots can be kept as documents; anything else (a
     // mind map, an object, an entry of the binder ...) can be taken over
     enum What { Text, Snapshots, Other } what = Text;
 };
@@ -77,7 +77,7 @@ struct DraftAction {
     QString title;     // the document's title in the draft
     DraftInfo::What what = DraftInfo::Text;
     QByteArray text;   // the draft's text file (Markdown, or RTF when `rtf`)
-    QJsonArray ops;    // (0.110.1) what the draft has of the project file
+    QJsonArray ops;    // (0.111.0) what the draft has of the project file
     QList<QPair<QString, QByteArray>> files; // all its files by their place in the project
     bool rtf = false;
     bool handled = false;

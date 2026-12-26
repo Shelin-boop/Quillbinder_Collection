@@ -46,7 +46,7 @@ OpList diffIndex(const QByteArray &from, const QByteArray &to, QString *error = 
 // a result equals what was meant)
 QByteArray canonicalIndex(const QByteArray &index, QString *error = nullptr);
 
-// (0.110.1) The parts of a project file as the operations carry them: an item without its children, a section, both without the
+// (0.111.0) The parts of a project file as the operations carry them: an item without its children, a section, both without the
 // derived attributes; "" for one that is not there.
 class IndexParts
 {
@@ -75,7 +75,7 @@ private:
     QString m_trash;
 };
 
-// (0.110.1) `mine` and `theirs` were both made from `base` (the same element each time, "" = not there): both changes in one.
+// (0.111.0) `mine` and `theirs` were both made from `base` (the same element each time, "" = not there): both changes in one.
 // Attributes and inner elements are taken one by one (elements by their id, or by their name where it is there once). False when
 // both changed the same thing in two ways.
 bool mergeParts(const QString &base, const QString &mine, const QString &theirs, QString *out);

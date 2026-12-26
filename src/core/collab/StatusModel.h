@@ -106,6 +106,7 @@ struct ProjectStatus {
     BackupStatus backup;
     QStringList notices;      // warnings of this project (an unknown device announced hosting ...), newest last; additive field
     // 0.111.0
+    bool onlyReadsAway = false;  // while it is not connected, this device can only read (a reader; a copy that has not met its host since the update)
     bool everythingSent = false; // another device has everything that this one has (the host; of a host: every device that is connected)
     bool othersBehind = false;   // (a host) a device that is connected is still getting the last changes
     QString lastActiveName;      // the other device that was connected last, and when

@@ -362,7 +362,7 @@ QString LiveSyncGlue::titleOf(const QString &id) const
 
 QString LiveSyncGlue::whyReadOnly() const { return m_client->readOnly() ? m_client->readOnlyReason() : QString(); }
 
-// the project is closed and opened again; `refused`: its writer kept it open. (0.110.1) While it is being closed already, or a question
+// the project is closed and opened again; `refused`: its writer kept it open. (0.111.0) While it is being closed already, or a question
 // about that is open, this one waits.
 static void openAnew(MainWindow *w, const QString &file, const std::function<void()> &refused = {})
 {
@@ -418,7 +418,7 @@ void LiveSyncGlue::begin(Project *project)
             w->showStatusNote(LiveSyncGlue::tr("This project was brought up to date from the host. Close and open it to see the newest state."), 0);
         });
     });
-    // (0.110.1) the service could not keep a change (mostly a full disk): the writer knows it, before it counted as saved
+    // (0.111.0) the service could not keep a change (mostly a full disk): the writer knows it, before it counted as saved
     connect(m_client, &collab::ServiceClient::refused, this, [this](const QString &reason) {
         m_window->showStatusNote(tr("Your last changes are not saved: Live Sync cannot write on this device (%1). They are kept in this window and "
                                     "tried again every few seconds. Make room on the disk before you close the project.")
@@ -500,7 +500,7 @@ void LiveSyncGlue::begin(Project *project)
 
 // LIVESYNC-2: the folder is this device's own now. What the window captured and did not send yet is written into it, and the gate is
 // left, so that the final save of closeProject() writes the files itself (before, it was captured and sent to a service that had
-// dropped the project: the typing since the last save was lost). 0.110.1: only once all of it is written (the drive may be full).
+// dropped the project: the typing since the last save was lost). 0.111.0: only once all of it is written (the drive may be full).
 bool LiveSyncGlue::keepAsOwn(QString *why)
 {
     const QString root = m_project->folderPath(), file = m_project->indexPath();
@@ -545,10 +545,10 @@ void LiveSyncGlue::end()
         m_coop->stop();
     if (!m_jobsFolder.isEmpty() && snapshots::remoteJobsFor(m_jobsFolder) == m_jobs.get())
         snapshots::setRemoteJobs(m_jobsFolder, nullptr);
-    // (0.110.1: nothing can be typed any more while the last changes are on their way: it would be saved nowhere)
+    // (0.111.0: nothing can be typed any more while the last changes are on their way: it would be saved nowhere)
     TextEditor::setLockGate(m_project, [](const QString &, bool) { return false; });
     m_client->stopFollowing();
-    m_client->follower()->capture().flush(); // (0.110.1: also a file that was written alone since the last save)
+    m_client->follower()->capture().flush(); // (0.111.0: also a file that was written alone since the last save)
     // what was captured is handed over, then every lock is given up once the host confirmed
     if (m_project)
         m_client->sendCaptured();
@@ -861,7 +861,7 @@ void MainWindow::liveSyncDraftAction(livesync::DraftAction *a)
     livesync::LiveSyncControl &control = livesync::liveSyncControl();
     BinderItem *item = m_project->item(a->docId);
     const bool there = item && item->hasText();
-    // (0.110.1) the snapshots that one of two hosts had made: each becomes a document (a snapshot is made by the host alone)
+    // (0.111.0) the snapshots that one of two hosts had made: each becomes a document (a snapshot is made by the host alone)
     if (a->what == livesync::DraftInfo::Snapshots) {
         if (a->kind != livesync::DraftAction::KeepAsCopy)
             return;
@@ -890,7 +890,7 @@ void MainWindow::liveSyncDraftAction(livesync::DraftAction *a)
             emit control.draftNote(tr("%n snapshot(s) are kept as new documents.", nullptr, made));
         return;
     }
-    // (0.110.1) what is no text of a document of the project: a mind map, an object, an entry of the binder, a text whose document is gone
+    // (0.111.0) what is no text of a document of the project: a mind map, an object, an entry of the binder, a text whose document is gone
     if (a->what == livesync::DraftInfo::Other || (!there && a->kind == livesync::DraftAction::TakeOver)) {
         if (a->kind != livesync::DraftAction::TakeOver)
             return;
@@ -905,7 +905,7 @@ void MainWindow::liveSyncDraftAction(livesync::DraftAction *a)
         emit control.draftNote(tr("The document of this draft is not in the project any more. Keep the draft as a copy to read it."));
         return;
     }
-    // (0.110.1) what else belongs to the draft's text: its pictures and media, and its notes
+    // (0.111.0) what else belongs to the draft's text: its pictures and media, and its notes
     const auto putRest = [this, a](const QString &id, bool notes) {
         QList<QPair<QString, QByteArray>> rest;
         for (const auto &f : std::as_const(a->files)) {
@@ -932,7 +932,7 @@ void MainWindow::liveSyncDraftAction(livesync::DraftAction *a)
             emit control.draftNote(tr("The copy could not be saved: %1").arg(err));
             return;
         }
-        putRest(copy->id, true); // (0.110.1: its notes and pictures, too)
+        putRest(copy->id, true); // (0.111.0: its notes and pictures, too)
         emit control.draftNote(tr("The draft is kept as the new document \"%1\".").arg(copy->title));
         return;
     }

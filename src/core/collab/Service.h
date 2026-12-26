@@ -177,7 +177,7 @@ public:
     bool setPriority(const QString &uuid, const QStringList &deviceIdsInOrder, QString *why = nullptr);
     void answerEditRequest(const QString &uuid, const QString &resource, bool handOver);
     // recovery drafts of a project (the outbox's kept changes and the authority's drafts), for the drafts dialog
-    // (0.110.1: one entry for each document, mind map, object ... that was kept)
+    // (0.111.0: one entry for each document, mind map, object ... that was kept)
     struct DraftEntry {
         enum What { Other, Text, MindMap, Object, Snapshots } what = Other;
         QString id, uuid, docId, docTitle, reason;
@@ -349,12 +349,13 @@ private:
         QJsonArray units;
         QHash<QString, qint64> sizes;
         QHash<QString, QByteArray> data;
-        qint64 seen = -1; // (0.110.1) what its window had taken in when it made the change
+        qint64 seen = -1; // (0.111.0) what its window had taken in when it made the change
     };
 
     Proj *openProject(const RegistryEntry &entry);
     bool beginHost(Proj *p, qint64 epoch, QString *why, bool alone = false);
     // 0.111.0: this device works by itself while it does not reach the host, and meets it again
+    bool mayGoAlone(const Proj &p) const;
     bool goAlone(Proj *p, bool inDoubt);
     void lookWhoIsAlone();
     void startMeeting(Proj *p);
@@ -386,6 +387,7 @@ private:
     void refreshHostInfo(Proj *p);
     void startHost(const RegistryEntry &entry);
     void startClient(const RegistryEntry &entry);
+    bool finishOwn(const QString &uuid, bool all, int ms);
     void stopProject(const QString &uuid, bool removeEntry);
     void wireClient(Proj *p);
     void wireToHost(Proj *p, ClientSession *c);
@@ -408,7 +410,7 @@ private:
     void meshLost(Proj *p, const QString &device);
     void noteSeen(Proj *p, const QString &device, qint64 at); // (0.111.0) when another device was connected last (seconds since 1970)
     void keepSeen(Proj *p);                                   // ... kept for the next start
-    void keepAddresses(Proj *p, const QString &device); // (0.110.1: in the registry, for the next start)
+    void keepAddresses(Proj *p, const QString &device); // (0.111.0: in the registry, for the next start)
     QJsonObject presenceRecord(Proj *p);
     void sendPresence(Proj *p);
     void onPresence(Proj *p, const QString &from, const QJsonObject &m, const QString &seen);
@@ -418,7 +420,7 @@ private:
     bool blocked(const QString &device) const; // a test build's way to cut the network between two devices
     void noteWireRefusal(const QString &code);
     qint64 m_wireNoticeAt = 0;
-    QHash<QString, QString> m_hostFailed; // (0.110.1) projects that could not be hosted: uuid -> why (tried again by a timer)
+    QHash<QString, QString> m_hostFailed; // (0.111.0) projects that could not be hosted: uuid -> why (tried again by a timer)
     QSet<QString> m_hostRetry;            // those with a timer running
     // ---- Live Sync over the internet (1.0, card N3)
     // a client link to `host`: TCP, or through the internet for an address "iroh:<id>" (nullptr when WAN is off or the server
@@ -492,7 +494,7 @@ private:
     void hostLive(Proj *p, const QString &device, net::Link *link, const QJsonObject &m); // 0.105.0 (item 250)
     void finishSubmit(Window *w, const QString &id);
     void sendWindow(Window *w, const QJsonObject &m);
-    // (0.110.1) a message that changes the folder under the windows; `before`: the revisions it replaces
+    // (0.111.0) a message that changes the folder under the windows; `before`: the revisions it replaces
     void tellChange(const QString &uuid, const QJsonObject &m, const QHash<QString, qint64> &before, const ClientSession::Newer &newer);
     void tellWindows(const QString &uuid, const QJsonObject &m);
     void scheduleState(const QString &uuid);

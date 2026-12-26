@@ -778,7 +778,7 @@ HostBackup::JobResult HostBackup::runSnapshotJob(const QString &deviceId, const 
     Project *p = project();
     if (!p || !host->isStarted() || host->m_broken)
         return fail("STORAGE_FAILED", QStringLiteral("the host cannot change the project now"));
-    if (!host->m_acceptCommits) // (0.110.1: a change now was in no state that the other device takes over, and the handover never ended)
+    if (!host->m_acceptCommits) // (0.111.0: a change now was in no state that the other device takes over, and the handover never ended)
         return fail("HOST_BUSY", handedOverNow());
     if (host->roleOf(deviceId) != Role::Editor)
         return fail("READ_ONLY");
@@ -945,7 +945,8 @@ bool HostBackup::recoverJobs(QString *error)
     ServiceScope serviceScope; // the host's own writes are never a window's (Gate.h)
     if (!QFileInfo::exists(pendingPath()))
         return true;
-    const bool ok = publishChanges(newId(), QString(), error, nullptr, true);
+    const QString doc = QJsonDocument::fromJson(vault::readOrEmpty(pendingPath())).object().value(QStringLiteral("doc")).toString();
+    const bool ok = publishChanges(newId(), QString(), error, nullptr, true, doc);
     if (ok)
         QFile::remove(pendingPath());
     return ok;
@@ -954,7 +955,7 @@ bool HostBackup::recoverJobs(QString *error)
 // What the host's own code changed in the project folder becomes one commit: the files are on disk already, so the batch holds
 // the state and the log record. The host's list of files is compared with the folder; every changed file raises the revision of its
 // resource, and the others are told by an event like for any commit.
-bool HostBackup::publishChanges(const QString &opId, const QString &actorDevice, QString *error, qint64 *seqOut, bool afterRestart)
+bool HostBackup::publishChanges(const QString &opId, const QString &actorDevice, QString *error, qint64 *seqOut, bool afterRestart, const QString &doc)
 {
     HostSession *h = m_cfg.host;
     auto fail = [&](const QString &w) {
@@ -972,7 +973,9 @@ bool HostBackup::publishChanges(const QString &opId, const QString &actorDevice,
     QStringList put, removed;
     for (const ManifestEntry &e : now.entries) {
         const ManifestEntry *old = before.value(e.path, nullptr);
-        if (!old || old->sha256 != e.sha256 || old->size != e.size || (afterRestart && (classify(e.path).kind == PathKind::Snapshot || classify(e.path).kind == PathKind::Index)))
+        const PathInfo info = afterRestart ? classify(e.path) : PathInfo();
+        if (!old || old->sha256 != e.sha256 || old->size != e.size
+            || (afterRestart && (info.kind == PathKind::Snapshot || info.kind == PathKind::Index || (!doc.isEmpty() && info.kind == PathKind::Text && info.id == doc))))
             put << e.path;
     }
     QSet<QString> nowPaths;
@@ -1173,7 +1176,7 @@ bool HostJobsClient::job(const QJsonObject &body, QString *error)
     const bool sent = m_session->sendMessage(msg);
     QElapsedTimer t;
     t.start();
-    // (0.110.1: this object may go while it waits, when another device takes over the hosting: the program crashed)
+    // (0.111.0: this object may go while it waits, when another device takes over the hosting: the program crashed)
     const QPointer<HostJobsClient> self(this);
     const int timeoutMs = m_timeoutMs;
     const auto gone = [error] {

@@ -51,7 +51,7 @@ public:
     void begin(Project *project);
     // before the project goes: pending changes sent, locks given up, the gate removed
     void end();
-    // (0.110.1) everything saved is with the service, which keeps it on the disk; false with the reason: the project must not close
+    // (0.111.0) everything saved is with the service, which keeps it on the disk; false with the reason: the project must not close
     // without a question
     bool handOver(QString *why, int timeoutMs = 5000) { return m_ended || (m_sharingOver ? keepAsOwn(why) : m_client->handOver(why, timeoutMs)); }
 

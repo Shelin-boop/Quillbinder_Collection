@@ -132,7 +132,7 @@ struct AuthorityRecord {
     qint64 pendEpoch = 0, pendSeq = 0;
     QString pendFrom, pendHash;
     QHash<qint64, QString> votes;  // epoch -> candidate this device voted for
-    qint64 saves = 0;              // (0.110.1) counts up with every write: which of two records is the newer one
+    qint64 saves = 0;              // (0.111.0) counts up with every write: which of two records is the newer one
 
     QJsonObject toJson() const;
     static bool fromJson(const QJsonObject &o, AuthorityRecord *out, QString *why = nullptr);
@@ -190,7 +190,7 @@ public:
         QString title;            // shown in warnings
         QString folder;           // the project folder or the replica folder: `livesync/` inside it holds authority.json
         QString localRoot;        // device-local files (recovery drafts): <replica>/livesync-local
-        QString keepFile;         // (0.110.1) a second place for the two files, outside the project folder ("" = none)
+        QString keepFile;         // (0.111.0) a second place for the two files, outside the project folder ("" = none)
         net::DeviceIdentity *identity = nullptr;
         Clock *clock = nullptr;
         HostingBackend *backend = nullptr;
@@ -247,7 +247,7 @@ public:
     QString unknownDeviceWarning() const;
     // (item 176) this copy is replaced by a host's older state `seq`: what goes (its files, and the operations that would bring its
     // project file back) is kept as recovery drafts; the number of drafts, -1 when they could not be kept (failed() says why).
-    // (0.110.1: whoever made it. Before, only what this device had made itself was kept, and what the host's own writer had written was
+    // (0.111.0: whoever made it. Before, only what this device had made itself was kept, and what the host's own writer had written was
     // gone from all devices when the host's folder was set back.)
     int keepBeforeOlder(qint64 seq, const QStringList &paths, const QJsonArray &ops);
     // the dialog of a drafts list reads this store
@@ -282,7 +282,7 @@ signals:
     // too long to follow the chain; it has to leave the project and join again
     void rejoinNeeded();
     void failed(const QString &what); // a file could not be written; the step was not taken
-    void stored();                    // (0.110.1) ... and now it could
+    void stored();                    // (0.111.0) ... and now it could
 
 private:
     friend class Election;

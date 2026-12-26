@@ -892,7 +892,7 @@ target_link_libraries(qb_v0111r_tests PRIVATE qbcore)
 add_executable(qb_v0111q_tests v0111q_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0111q_tests PRIVATE qbui Qt6::Test)
 
-# 0.110.1 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
+# 0.111.0 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
 add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1101l_tests PRIVATE qbui Qt6::Test Qt6::Network)
 # 0.99.0 (Live Sync, work package 10: the networking behind the failover rules: direct links, names, locks across a hand-over, three

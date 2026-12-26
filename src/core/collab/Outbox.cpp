@@ -101,7 +101,7 @@ bool Outbox::load(QString *error)
             m_nextOrder = qMax(m_nextOrder, e.order + 1);
             continue;
         }
-        if (notNow(kind)) { // (0.110.1) it stays where it is, for the next time; what comes now is numbered after it
+        if (notNow(kind)) { // (0.111.0) it stays where it is, for the next time; what comes now is numbered after it
             m_unread = true;
             m_nextOrder = qMax(m_nextOrder, name.section(QLatin1Char('-'), 0, 0).toLongLong() + 1);
             continue;

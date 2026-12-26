@@ -593,6 +593,13 @@ static void testJobRecovery()
     check(w.jobs->recoverJobs(&err) && w.host->seq() == seq + 1 && !QFileInfo::exists(w.hostFolder + "/livesync/job-pending.json"), QStringLiteral("at the next start the job's files become a commit"), err);
     check(waitFor([&] { return snapshotCount(a->folder, doc) == 1 && filesOf(a->folder) == filesOf(w.hostFolder); }, 5000), QStringLiteral("and reach the copy"));
     check(w.jobs->recoverJobs(&err) && w.host->seq() == seq + 1, QStringLiteral("nothing is committed twice"));
+    // (0.111.0) the same for a snapshot that was being rolled back: its text is in the folder, and the host has read the folder at its start. Before,
+    // the other copies kept the old text, and the next change there replaced the rolled back one
+    const QString text = w.hostFolder + "/content/" + doc + "/text.md";
+    writeBytes(text, "The text of the snapshot, rolled back.\n");
+    writeBytes(w.hostFolder + "/livesync/job-pending.json", QByteArray("{\"opId\":\"cutoff-0002\",\"doc\":\"") + doc.toUtf8() + "\"}");
+    check(w.host->start(&err) && w.jobs->recoverJobs(&err) && w.host->seq() == seq + 2, QStringLiteral("a snapshot that was being rolled back becomes a commit, too"), err);
+    check(waitFor([&] { return filesOf(a->folder) == filesOf(w.hostFolder); }, 5000), QStringLiteral("... and its text reaches the copy"));
 }
 
 // ---------------------------------------------------------------- 5. a restore is always a new project

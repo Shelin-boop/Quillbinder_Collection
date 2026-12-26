@@ -114,7 +114,7 @@ public:
     // File > Compare and Transfer with this file (0.18; also for the tests): false if not compared
     bool compareWithFile(const QString &path);
     bool closeProject();
-    // (0.110.1) it runs just now: it may wait for the Live Sync service or for an answer, and a second one gives false at once
+    // (0.111.0) it runs just now: it may wait for the Live Sync service or for an answer, and a second one gives false at once
     bool isClosingProject() const { return m_closingProject; }
     // an automatic backup that failed or is incomplete (0.65.0, audit F03); the last text for the tests
     void tellBackupProblem(bool made, const QString &why, const QString &when);

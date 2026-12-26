@@ -3998,7 +3998,7 @@ bool MainWindow::closeProject()
 {
     if (!m_project)
         return true;
-    // 0.110.1: a second one while this one waits (the service answers, a question is open) would take the project away under it
+    // 0.111.0: a second one while this one waits (the service answers, a question is open) would take the project away under it
     if (m_closingProject)
         return false;
     const QScopedValueRollback<bool> closingNow(m_closingProject, true);
@@ -4030,7 +4030,7 @@ bool MainWindow::closeProject()
         projectSaved = false;
         err = err.isEmpty() ? boardErr : err + QLatin1Char('\n') + boardErr;
     }
-    // 0.110.1: a shared project is saved when its Live Sync service has the changes on the disk. A key that waited for its document's
+    // 0.111.0: a shared project is saved when its Live Sync service has the changes on the disk. A key that waited for its document's
     // lock may be typed meanwhile, and a commit of another device be taken in: that is saved, too.
     for (int round = 0; projectSaved && m_liveSync && round < 10; ++round) {
         projectSaved = m_liveSync->handOver(&err);
@@ -4427,7 +4427,7 @@ void MainWindow::saveForTermination()
             projectSaved = false;
             err = err.isEmpty() ? boardErr : err + QLatin1Char('\n') + boardErr;
         }
-        // 0.110.1: what a shared project saves is on the disk when its Live Sync service has it (that may be ending, too)
+        // 0.111.0: what a shared project saves is on the disk when its Live Sync service has it (that may be ending, too)
         if (projectSaved && m_liveSync)
             projectSaved = m_liveSync->handOver(&err, 4000);
         if (!projectSaved) {

@@ -1,5 +1,5 @@
 #pragma once
-// Live Sync: a commit is in the folder, and a window's open project takes it in (0.110.1; before, the program's window did it by
+// Live Sync: a commit is in the folder, and a window's open project takes it in (0.111.0; before, the program's window did it by
 // itself). What the window changed and has not handed over goes first: the change is one of the state before, so the host finds
 // what both changed and keeps it as a draft, instead of one of the two going without a word. Then the operations go into the
 // project in memory; a section (the labels ...) or an item's fields that this window changed too are put together. Then the texts,

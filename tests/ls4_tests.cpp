@@ -1078,7 +1078,7 @@ static void testLockRules()
     tu.ops << tr;
     // fold1 contains docC (and docB now)
     lockOn(w, holder, "doc:docC");
-    // (0.110.1) the item stays, and the window is told so: a draft would hold no text
+    // (0.111.0) the item stays, and the window is told so: a draft would hold no text
     QStringList kept;
     const QMetaObject::Connection keptTold = QObject::connect(other.s.get(), &ClientSession::notRemoved, [&](const QString &, const QStringList &items) { kept << items; });
     const qsizetype draftsBefore = other.drafts.size();

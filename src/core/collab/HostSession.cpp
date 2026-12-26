@@ -388,7 +388,7 @@ bool HostSession::start(QString *error)
     return true;
 }
 
-// (0.110.1) The project folder is an older copy of itself (a backup or a sync program put it back). Its numbers would be given a second
+// (0.111.0) The project folder is an older copy of itself (a backup or a sync program put it back). Its numbers would be given a second
 // time, for other texts: a device that had counted further would take the new changes for ones it has, and keep a text that nobody else
 // has, or write over a newer one. So the count goes on after the highest number ever used, for the commits and for every document.
 void HostSession::goOnAfterSetBack()
@@ -1527,7 +1527,7 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
     QHash<QString, QString> requestLower; // lower-case path -> path, of this request
     QStringList reacquire;
     qint64 putBytes = 0;
-    // (0.110.1) An item that is deleted for good goes with its files, and with those of the items in it, whether the request names
+    // (0.111.0) An item that is deleted for good goes with its files, and with those of the items in it, whether the request names
     // them or not; the files of an item that stays are not taken away as a whole (a window of 0.110.0 asked for that first, and for
     // the deletion with its next save: when one of the two was refused, a text was gone without its item, or the other way round).
     QSet<QString> deleted, named; // (named: what the request gives a revision for)
@@ -1599,12 +1599,12 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
                     if (d != op.id)
                         mineImplied.insert(QStringLiteral("doc:") + d);
         }
-        // (0.110.1) the mind map and the snapshots of a deleted item: changed on another device since
+        // (0.111.0) the mind map and the snapshots of a deleted item: changed on another device since
         for (auto b = u.bases.constBegin(); b != u.bases.constEnd(); ++b)
             if (!apart && (b.key().startsWith(QLatin1String("mindmap:")) || b.key().startsWith(QLatin1String("snapshots:")))
                 && deleted.contains(b.key().section(QLatin1Char(':'), 1)) && b.value() != m_revs.value(b.key()))
                 bad(QStringLiteral("BASE_MISMATCH"), QString(), b.key());
-        // (0.110.1) what the deletion of a folder does not name came into it after the window that asks for it knew it
+        // (0.111.0) what the deletion of a folder does not name came into it after the window that asks for it knew it
         if (!apart && std::any_of(u.files.begin(), u.files.end(), [](const FileOp &f) { return f.kind == FileOp::RemoveTree; }))
             for (const Op &op : u.ops)
                 for (const QString &d : op.kind == Op::ItemDelete ? partsBefore().below(op.id) : QStringList())

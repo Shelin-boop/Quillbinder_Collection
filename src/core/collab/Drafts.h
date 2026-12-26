@@ -5,7 +5,7 @@
 // found again by the same id however often the step is repeated (the id comes from project, fork and document), so a crash in
 // the middle of the step is repaired by running it again.
 //   <root>/recovery/<id>/draft.json   <root>/recovery/<id>/text   <root>/recovery/<id>/notes   <root>/recovery/<id>/file-<n>
-// (0.110.1) What is no text is kept as well: a mind map, an object, the snapshots of a document, the settings and the data of a writing
+// (0.111.0) What is no text is kept as well: a mind map, an object, the snapshots of a document, the settings and the data of a writing
 // tool become drafts of their own, a document's pictures and media go with its text. Before, they were gone without a word.
 // The ledger remembers, per device, the commits it authored that the host confirmed (a client has no log of its own); a host reads
 // its own commit log instead (authoredFromLog).
@@ -33,7 +33,7 @@ struct Draft {
     QString id;
     QString project;
     QString document;   // the binder id; "" = changes of the project itself
-    QString resource;   // (0.110.1) what it concerns: "doc:<id>", "mindmap:<id>", "object:<oid>", "snapshots:<id>", "settings"; "" = project
+    QString resource;   // (0.111.0) what it concerns: "doc:<id>", "mindmap:<id>", "object:<oid>", "snapshots:<id>", "settings"; "" = project
     QString title;
     QString reason;     // "split" (made after the split), "outbox" ...
     QString author;     // the device id
@@ -42,7 +42,7 @@ struct Draft {
     qint64 createdMs = 0;
     bool hasText = false, hasNotes = false;
     QString textPath, notesPath; // where the text and notes were in the project
-    QStringList files;           // (0.110.1) the other files, by their place in the project (their contents: file-0, file-1 ...)
+    QStringList files;           // (0.111.0) the other files, by their place in the project (their contents: file-0, file-1 ...)
     QJsonArray fields;           // the other changes (operations)
     QJsonObject toJson() const;
     static bool fromJson(const QJsonObject &o, Draft *out);

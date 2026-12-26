@@ -52,7 +52,7 @@ public:
     bool keepItem(const QString &opId, const QString &id, const QString &element, const QString &parent, const QHash<QString, QByteArray> &files);
     // the highest number of this site that a change here has, sent or kept as a draft
     qint64 highestTick(const QString &site) const;
-    // (0.110.1) the units of these names stay in the entry; the others become a new entry in its place (nothing to do when there are no
+    // (0.111.0) the units of these names stay in the entry; the others become a new entry in its place (nothing to do when there are no
     // others: true). False when it could not be written: the entry stays whole. `other`: the new entry's id ("" = none was made)
     bool split(const QString &opId, const QSet<QString> &names, QString *other = nullptr, QString *error = nullptr);
     // the entry is in the project (or answered for good): removed, and the blobs nothing refers to any more

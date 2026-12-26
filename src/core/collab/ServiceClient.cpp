@@ -473,7 +473,7 @@ void ServiceClient::onSubmitted(const QJsonObject &m)
         return;
     m_sentId.clear();
     if (!m.value(QStringLiteral("ok")).toBool()) {
-        // The service could not keep it (its disk is full, mostly). (0.110.1: before, the change was dropped here without a word.)
+        // The service could not keep it (its disk is full, mostly). (0.111.0: before, the change was dropped here without a word.)
         m_error = m.value(QStringLiteral("error")).toString();
         m_refused = true;
         m_again.start();

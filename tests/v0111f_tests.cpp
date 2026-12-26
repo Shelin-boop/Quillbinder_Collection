@@ -3,8 +3,7 @@
 // of a font file (also damaged ones, thousands of them), its class, which fonts a project's files name; a missing font in the texts,
 // notes, styles, the script format, the mind map and in every window that shows a font; the fonts in the folder made known when the
 // project opens, sealed in an encrypted one, and packed into the backup; two devices with real services: the question once, sending,
-// arriving, removing, a font that may not be passed on, a reader, a damaged file, two devices that add the same font, and programs
-// of before 0.111.
+// arriving, removing, a font that may not be passed on, a reader, a damaged file, and two devices that add the same font.
 //
 //   xvfb-run -a ./qb_v0111f_tests /tmp/shots      (QB_V0111F_PART=file|use|keep|box|open|sync|protocol|crypt: one part only)
 // Exit code = number of failed checks. The fonts of the checks are made while they run, from the DejaVu fonts of the system and the

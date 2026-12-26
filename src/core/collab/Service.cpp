@@ -20,6 +20,7 @@
 #include <cstdlib>
 #include <QCryptographicHash>
 #include <QDomDocument>
+#include <QEventLoop>
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -139,7 +140,7 @@ struct Service::Window {
     QPointer<Link> link;
     QSet<QString> uuids;
     QHash<QString, PendingSubmit> submits; // by message id
-    // (0.110.1) what the window was told and has not taken in yet, by project: a change it makes meanwhile is one of the state before.
+    // (0.111.0) what the window was told and has not taken in yet, by project: a change it makes meanwhile is one of the state before.
     // (Before, it counted as one of the newest state, and its text replaced another device's without a word.)
     struct Told {
         qint64 n = 0;
@@ -148,10 +149,10 @@ struct Service::Window {
     };
     qint64 told = 0;
     QHash<QString, QList<Told>> unseen;
-    // (0.110.1) this device's own changes that were on their way when the window opened the project (the program ended before they
+    // (0.111.0) this device's own changes that were on their way when the window opened the project (the program ended before they
     // were sent): they are not in the folder the window read, so what it writes meanwhile must not count as written on top of them
     QHash<QString, QHash<QString, ClientSession::Unsent>> unread; // by project: request -> what it writes
-    QSet<QString> refused; // (0.110.1) the projects whose last change of this window could not be written on this device
+    QSet<QString> refused; // (0.111.0) the projects whose last change of this window could not be written on this device
 };
 
 // ---------------------------------------------------------------- the status model of this service
@@ -421,6 +422,9 @@ void Service::stop()
 {
     if (!m_running && m_projects.isEmpty())
         return;
+    if (m_running) // (what waits for another device's document comes into the project now: with Live Sync off nobody would find it)
+        for (const QString &uuid : m_projects.keys())
+            finishOwn(uuid, false, 1500);
     m_running = false;
     m_presence.stop();
     m_invites.clear();
@@ -736,7 +740,7 @@ Service::Proj *Service::openProject(const RegistryEntry &entry)
     m_projects.insert(entry.uuid, p);
     for (auto it = entry.seen.constBegin(); it != entry.seen.constEnd(); ++it)
         p->seen.insert(it.key(), qint64(it.value().toDouble()));
-    for (auto it = entry.addresses.constBegin(); it != entry.addresses.constEnd(); ++it) { // (0.110.1: where the others were last)
+    for (auto it = entry.addresses.constBegin(); it != entry.addresses.constEnd(); ++it) { // (0.111.0: where the others were last)
         const QJsonArray l = it.value().toArray();
         for (int i = int(l.size()) / 2 - 1; i >= 0; --i)
             learnAddress(it.key(), plainAddress(l.at(2 * i).toString()), quint16(l.at(2 * i + 1).toInt()));
@@ -753,7 +757,7 @@ Service::Proj *Service::openProject(const RegistryEntry &entry)
     return p;
 }
 
-// (0.110.1) A host whose program ended in the middle of a commit has it in its folder and in its log, and nowhere else. When another
+// (0.111.0) A host whose program ended in the middle of a commit has it in its folder and in its log, and nowhere else. When another
 // device has taken over meanwhile, the folder follows that one: what is in the log and not in the list of this device's commits goes
 // into the list first, so that it becomes a recovery draft like the rest.
 void Service::completeLedger(Proj *p)
@@ -814,7 +818,7 @@ void Service::failHost(Proj *p, const QString &why)
         emit notice(tr("Hosting \"%1\" could not start: %2").arg(p->entry.title, why));
     m_hostFailed.insert(uuid, why);
     emit projectChanged(uuid);
-    // (0.110.1) tried again until it works: a drive that was full, or a file that another program held for a moment, does not keep the
+    // (0.111.0) tried again until it works: a drive that was full, or a file that another program held for a moment, does not keep the
     // project from being shared until the next start of the program
     if (m_hostRetry.contains(uuid))
         return;
@@ -1014,7 +1018,7 @@ void Service::makeAuthority(Proj *p)
             emit projectChanged(uuid);
         }
     });
-    connect(a, &Authority::stored, this, [this, uuid] { // (0.110.1: what could not be written before is written now)
+    connect(a, &Authority::stored, this, [this, uuid] { // (0.111.0: what could not be written before is written now)
         if (Proj *q = m_projects.value(uuid)) {
             q->problem.clear();
             emit projectChanged(uuid);
@@ -1304,7 +1308,7 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
         QFile::remove(entry.folder + QStringLiteral("/livesync-local/loopback.json")); // (the loopback copy starts again from the host's state)
         p->rawPeer = p->entry.hostDeviceId;
         p->rawLink = alone ? nullptr : p->link; // (kept: the old host's DONE message comes on it)
-        // (0.110.1) a connection that is only being made is none: the old host would close it at the first message, and the proof that
+        // (0.111.0) a connection that is only being made is none: the old host would close it at the first message, and the proof that
         // this device hosts now went with it, so that both went on hosting beside each other
         const ClientSession::State joined = p->client->state();
         if (p->rawLink && joined != ClientSession::State::Ready && joined != ClientSession::State::Syncing)
@@ -1542,7 +1546,7 @@ void Service::joinOwnHost(Proj *p)
     MemLink::Pair pair = MemLink::createPair(hostPin, m_id->pin(), p->host.get());
     p->loop = pair.a;
     p->host->addLink(ScopedLink::wrap(pair.a));
-    // (0.110.1) this device's windows go on by themselves when the link to their own host ended, by a full drive most of all. A guest
+    // (0.111.0) this device's windows go on by themselves when the link to their own host ended, by a full drive most of all. A guest
     // connects anew after every error; here nothing did, and Live Sync of the device stood still until the program was started again.
     connect(pair.b, &Link::closed, this, [this, uuid = p->entry.uuid, session = p->client.get()] {
         QTimer::singleShot(kOwnHostRetryMs, this, [this, uuid, session] {
@@ -1554,6 +1558,35 @@ void Service::joinOwnHost(Proj *p)
         });
     });
     p->client->attach(ScopedLink::wrap(pair.b));
+}
+
+// The session of this device itself (as the host, or by itself) takes in the changes of its own windows that still wait: those that were set
+// aside because another device writes there, or all of them. False when some are left (a full drive).
+bool Service::finishOwn(const QString &uuid, bool all, int ms)
+{
+    const auto waits = [this, uuid, all] {
+        const Proj *p = m_projects.value(uuid);
+        if (!p || !p->host || !p->client)
+            return false;
+        const QList<OutboxEntry> l = p->client->outbox().pending();
+        return std::any_of(l.begin(), l.end(), [all](const OutboxEntry &e) { return all || e.aside; });
+    };
+    if (!waits())
+        return true;
+    {
+        ServiceScope scope;
+        m_projects.value(uuid)->client->settleNow();
+    }
+    QEventLoop loop;
+    QTimer look;
+    int left = ms / 20;
+    connect(&look, &QTimer::timeout, &loop, [&] {
+        if (!waits() || --left <= 0)
+            loop.quit();
+    });
+    look.start(20);
+    loop.exec(QEventLoop::ExcludeUserInputEvents);
+    return !waits();
 }
 
 void Service::stopProject(const QString &uuid, bool removeEntry)
@@ -1607,13 +1640,19 @@ void Service::noteCount(const Proj *p)
 
 // The host is not reached for a while: this device works by itself. Its session is one like a host's (every change is a commit, the
 // windows notice no difference), but nobody else joins it, and it is no host for the authority.
+bool Service::mayGoAlone(const Proj &p) const
+{
+    const ClientSession *c = p.client.get();
+    if (!c || c->isLoopback() || !c->replicaReady() || !c->isVersioned() || !p.auth)
+        return false;
+    const Member *me = p.auth->membership().find(m_id->deviceId());
+    return me && me->editor;
+}
+
 bool Service::goAlone(Proj *p, bool inDoubt)
 {
     ClientSession *c = p->client.get();
-    if (!m_running || p->host || !c || c->isLoopback() || !c->replicaReady() || !c->isVersioned() || !p->auth || p->auth->handoverRunning())
-        return false;
-    const Member *me = p->auth->membership().find(m_id->deviceId());
-    if (!me || !me->editor)
+    if (!m_running || p->host || !mayGoAlone(*p) || p->auth->handoverRunning())
         return false;
     const QString uuid = p->entry.uuid;
     p->baseSeq = c->seq();
@@ -2006,7 +2045,9 @@ bool Service::stopSharing(const QString &uuid, QString *error)
     RegistryEntry e;
     if (!m_registry || !m_registry->find(uuid, &e))
         return false;
-    const bool host = e.host;
+    const bool host = e.host, taken = finishOwn(uuid, true, 3000);
+    if (!m_registry || !m_registry->find(uuid, &e)) // (it ended while that was waited for)
+        return false;
     // the others are told first, by a last signed list of devices that names only this device: they keep their copies as projects
     // of their own and none of them takes over hosting (before, they got only BYE and one of them became the host 30 s later)
     if (Proj *p = m_projects.value(uuid); host && p && p->auth && p->auth->isHost()) {
@@ -2017,8 +2058,9 @@ bool Service::stopSharing(const QString &uuid, QString *error)
     // LIVESYNC-2: what this device sent to its outbox and the host did not confirm yet becomes recovery drafts, kept with the folder
     // (a stopped project is listed too, see drafts()); before it stayed in a folder that nothing opened again
     const Proj *running = m_projects.value(uuid);
-    const bool alone = running && running->alone(); // (0.111.0: its session has taken everything into the folder)
-    if (Proj *p = m_projects.value(uuid); !host && p && p->client && !alone)
+    const bool alone = running && running->alone();
+    // (0.111.0: a session of this device itself has taken everything into the folder, unless the drive is full)
+    if (Proj *p = m_projects.value(uuid); p && p->client && ((!host && !alone) || !taken))
         p->client->pendingToDrafts(tr("Sharing ended before the host confirmed it"));
     stopProject(uuid, false);
     if (host || alone)
@@ -2026,10 +2068,12 @@ bool Service::stopSharing(const QString &uuid, QString *error)
     // the entry stays, marked, so that the folder is never taken for a copy of a project that is shared elsewhere
     e.stopped = true;
     m_registry->forgetState(uuid);
-    if (host)
+    if (host && taken)
         m_registry->remove(uuid);
-    else
+    else {
+        e.host = false; // (a host's project with drafts is listed like any other that is not shared any more)
         m_registry->upsert(e);
+    }
     return true;
 }
 
@@ -2257,7 +2301,7 @@ void Service::wireToHost(Proj *p, ClientSession *c)
             const QString h = q->entry.hostDeviceId;
             if (c->isMeeting() && st == ClientSession::State::Syncing) // (0.111.0: it is connected, and brings the two states together)
                 st = ClientSession::State::Ready;
-            // (0.110.1) a link alone is not enough: with a full drive here or a project not hosted there, every link ended at once, and
+            // (0.111.0) a link alone is not enough: with a full drive here or a project not hosted there, every link ended at once, and
             // the next one came after a second for hours
             if (st == ClientSession::State::Ready)
                 q->tries = 0;
@@ -3787,7 +3831,7 @@ static std::unique_ptr<Outbox> stoppedOutboxOf(const Registry *reg, const QStrin
     return ob;
 }
 
-// (0.110.1) One part of what was kept: a document with its text, a mind map, an object ... Before, a draft of several documents showed
+// (0.111.0) One part of what was kept: a document with its text, a mind map, an object ... Before, a draft of several documents showed
 // the first one alone, and one without a text could not be used at all.
 struct Service::Kept {
     DraftEntry entry;
@@ -5109,7 +5153,7 @@ void Service::windowAttach(Window *w, const QJsonObject &m)
         return;
     }
     Proj *p = m_projects.value(e.uuid);
-    if (!p->client && m_hostFailed.contains(e.uuid)) { // (0.110.1) opening the project tries it again at once, not at the next turn
+    if (!p->client && m_hostFailed.contains(e.uuid)) { // (0.111.0) opening the project tries it again at once, not at the next turn
         startAgain(e.uuid);
         p = m_projects.value(e.uuid);
     }
@@ -5235,6 +5279,7 @@ ProjectStatus ServiceStatus::project(const QString &uuid) const
     s.notices = p->notices;
     s.readOnly = !why.isEmpty();
     s.readOnlyReason = why;
+    s.onlyReadsAway = s.state == ShareState::NotConnected && !p->host && !m_s->mayGoAlone(*p);
     const QString self = m_s->m_id->deviceId();
     ParticipantStatus host;
     host.deviceId = p->entry.hostDeviceId;

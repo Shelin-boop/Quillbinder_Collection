@@ -97,7 +97,7 @@ struct FileOp {
 
 // What one follower save changes in one resource group: its operations on the project file, its files, and the revision of
 // every resource it touches as the follower knew it (0 for a resource that is not there yet).
-// (0.110.1) As a base: made from nothing that the host has, so the host refuses the change (BASE_MISMATCH) and the device that made it keeps
+// (0.111.0) As a base: made from nothing that the host has, so the host refuses the change (BASE_MISMATCH) and the device that made it keeps
 // it as a draft. It stands in the outbox only: a host of 0.110.0 would refuse the whole request because of it, so the message has a
 // revision that no resource ever reaches (ClientSession::sendRequest).
 constexpr qint64 kNotRead = -1;

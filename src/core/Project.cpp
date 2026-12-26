@@ -1074,7 +1074,7 @@ QString Project::titleListText() const
 bool Project::needsEmergencyCopy() const
 {
     // 0.93.0: also a change of the binder alone or of the objects (before: only texts, notes and boards)
-    // 0.110.1: also what a shared project's window saved and its Live Sync service could not take (a full disk)
+    // 0.111.0: also what a shared project's window saved and its Live Sync service could not take (a full disk)
     return m_indexDirty || (m_docs && m_docs->hasDirty()) || (m_objects && m_objects->isDirty()) || !m_unsavedExtra.isEmpty()
            || (m_follower && m_follower->hasUnsent());
 }
@@ -2546,7 +2546,7 @@ bool Project::loadIndex(QString *error)
     m_indexSha = QCryptographicHash::hash(m_loadedIndex, QCryptographicHash::Sha256);
     m_indexShaLazy = false;
     if (m_follower)
-        m_follower->setIndexRead(m_loadedIndex); // (0.110.1)
+        m_follower->setIndexRead(m_loadedIndex); // (0.111.0)
     {
         // 0.70.0 (audit A F-08): nesting deeper than kRefusedDepth: refused as damaged
         int depth = 0, deepest = 0;

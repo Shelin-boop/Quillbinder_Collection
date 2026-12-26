@@ -140,7 +140,7 @@ bool ClientSession::saveReplicaState(bool ready, QString *error)
                             {QStringLiteral("seq"), double(m_seq)},
                             {QStringLiteral("ready"), ready},
                             {QStringLiteral("revs"), r}});
-    if (m_revsEpoch != 0 && m_revsEpoch != m_epoch) // (0.110.1: the revisions are still those that the host before counted)
+    if (m_revsEpoch != 0 && m_revsEpoch != m_epoch) // (0.111.0: the revisions are still those that the host before counted)
         o.insert(QStringLiteral("revsEpoch"), double(m_revsEpoch));
     if (m_wasHosts)
         o.insert(QStringLiteral("wasHosts"), true);
@@ -338,7 +338,7 @@ void ClientSession::onJoined(const QJsonObject &m)
 {
     m_role = m.value(QStringLiteral("role")).toString();
     m_haveTold = -1;
-    m_events.clear(); // (0.110.1: what an earlier connection left; the host tells all of it again)
+    m_events.clear(); // (0.111.0: what an earlier connection left; the host tells all of it again)
     m_head = qint64(m.value(QStringLiteral("head")).toDouble());
     const qint64 epoch = qint64(m.value(QStringLiteral("epoch")).toDouble());
     bool epochDiffers = false;
@@ -404,7 +404,7 @@ void ClientSession::onJoined(const QJsonObject &m)
     // (item 176, 0.102.0) a host whose state is older than this copy (its folder was set back, by a backup or a sync program): its next
     // changes would be taken for old ones here and passed over, so the copy is made again from what the host has
     qint64 older = !epochDiffers && m_head < m_seq ? m_head : -1;
-    // (0.110.1) ... also when the host has counted on since then, or was set back in a later epoch than this copy is from
+    // (0.111.0) ... also when the host has counted on since then, or was set back in a later epoch than this copy is from
     const QJsonArray setBacks = m.value(QStringLiteral("setBacks")).toArray();
     const bool moreSetBacks = setBacks != m_setBacks;
     m_setBacks = setBacks;
@@ -575,7 +575,7 @@ void ClientSession::onManifest(const QJsonObject &m)
 
 void ClientSession::pumpDownloads()
 {
-    // (0.110.1: a content that was on its way already and arrives before the list of the copy is no reason to go on: the copy counted as
+    // (0.111.0: a content that was on its way already and arrives before the list of the copy is no reason to go on: the copy counted as
     // complete then, with the list of the copy before, and the device stayed "being brought up to date")
     if (!m_full || !m_manifestHere || !m_hub)
         return;
@@ -1075,7 +1075,7 @@ void ClientSession::processEvents()
         checkSyncDone();
         return;
     }
-    // (0.110.1: also when none is left of those that an earlier connection brought, but the host is further)
+    // (0.111.0: also when none is left of those that an earlier connection brought, but the host is further)
     if (m_events.isEmpty() || m_events.firstKey() > m_seq + 1) {
         if (!m_resyncAsked) {
             m_resyncAsked = true;
@@ -1088,7 +1088,7 @@ void ClientSession::processEvents()
     applyEvents();
 }
 
-// The events that are placed together, the next one first. (0.110.1) Events that are told again describe the files as they are now, not
+// The events that are placed together, the next one first. (0.111.0) Events that are told again describe the files as they are now, not
 // as they were then: a copy that stood in the middle of them had the newest project file without the texts it names, and when the device
 // ended just there, it could become the host with that. So all of them go into the folder in one step. Empty: more are on their way.
 QList<QJsonObject> ClientSession::nextEvents() const
@@ -1293,7 +1293,7 @@ QString ClientSession::submit(QList<Unit> units, const QHash<QString, QByteArray
 {
     for (Unit &u : units) {
         QStringList res;
-        QSet<QString> gone; // (0.110.1) with an item its mind map and its snapshots go, too: another device may have changed those only
+        QSet<QString> gone; // (0.111.0) with an item its mind map and its snapshots go, too: another device may have changed those only
         for (const Op &op : u.ops) {
             res << resourcesOfOp(op);
             if (op.kind == Op::ItemDelete)
@@ -1381,7 +1381,7 @@ QJsonArray ClientSession::rebased(const QJsonArray &units)
             continue;
         }
         for (auto it = u.bases.begin(); it != u.bases.end(); ++it) {
-            // (0.110.1) operations on the binder say what they do, not what the result is: they hold on any state (an item that is
+            // (0.111.0) operations on the binder say what they do, not what the result is: they hold on any state (an item that is
             // gone, or a folder, still makes the host refuse them)
             if (it.key() == QLatin1String("structure")) {
                 it.value() = m_revs.value(it.key());
@@ -1487,7 +1487,7 @@ void ClientSession::toDraft(const QString &opId, const QString &reason, const QJ
         m_inFlight.clear();
         m_requestSent = false;
     }
-    if (!kept) { // (0.110.1: the drive is full, mostly. It stays in the outbox; the next try is not at once.)
+    if (!kept) { // (0.111.0: the drive is full, mostly. It stays in the outbox; the next try is not at once.)
         m_retryAt = (m_cfg.clock ? m_cfg.clock->now() : 0) + 5000;
         emit problem(opId, QStringLiteral("STORAGE_FAILED"));
         return;
@@ -1543,7 +1543,7 @@ void ClientSession::onResult(const QJsonObject &m)
             pumpOutbox();
             return;
         }
-        // (0.110.1) only the binder moved on meanwhile (a commit of another device was on its way here): once more on the new state
+        // (0.111.0) only the binder moved on meanwhile (a commit of another device was on its way here): once more on the new state
         if (code == QLatin1String("BASE_MISMATCH") && std::all_of(rejects.begin(), rejects.end(), [](const QJsonValue &v) {
                 return v.toObject().value(QStringLiteral("detail")).toString() == QLatin1String("structure");
             }) && m_structureTries[opId]++ < 5) {
@@ -1589,7 +1589,7 @@ void ClientSession::onResult(const QJsonObject &m)
             setAside(opId);
             return;
         }
-        // (0.110.1) one text that was changed on two devices is no reason to hold back what else was saved with it: the parts the host
+        // (0.111.0) one text that was changed on two devices is no reason to hold back what else was saved with it: the parts the host
         // named become the draft, the others are sent again on their own
         QSet<QString> named;
         QString other;
@@ -1645,7 +1645,7 @@ void ClientSession::lock(const QStringList &resources)
     for (const QString &r : resources)
         (m_held.contains(r) ? have : need) << r;
     if (!need.isEmpty() && m_state == State::Ready && !m_outbox->pending().isEmpty()) {
-        // (0.110.1) a change of this device to the same document is still on its way (the program ended before it was sent): the
+        // (0.111.0) a change of this device to the same document is still on its way (the program ended before it was sent): the
         // window has not read it, so nothing is written there before it is in the copy
         QStringList busy;
         for (const OutboxEntry &e : m_outbox->pending())

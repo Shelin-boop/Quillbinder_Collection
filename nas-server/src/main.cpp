@@ -173,7 +173,7 @@ int main(int argc, char *argv[])
             if (!table.isEmpty() && !NasServer::isMounted(d, table)) {
                 say(QStringLiteral("The folder %1 is not connected with a folder of the NAS. The projects or the backups would be lost with the next update of the "
                                    "container, so the server does not start. Look at the lines below \"volumes:\" in the compose file.").arg(d));
-                say(QStringLiteral("(Deutsch) Der Ordner %1 ist mit keinem Ordner des NAS verbunden. Die Projekte oder Backups gingen mit der nächsten Aktualisierung des "
+                say(QStringLiteral("(Deutsch) Der Ordner %1 ist mit keinem Ordner des NAS verbunden. Die Projekte oder Sicherungen gingen mit der nächsten Aktualisierung des "
                                    "Containers verloren, deshalb startet der Server nicht. Sehen Sie die Zeilen unter „volumes:“ in der Compose-Datei nach.").arg(d));
                 return 1;
             }

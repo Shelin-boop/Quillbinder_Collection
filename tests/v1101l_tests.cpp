@@ -1,4 +1,4 @@
-// 0.110.1 (Live Sync: the repairs after the random test `lsr`): the parts that test does not reach, and each of them alone. Without a
+// 0.111.0 (Live Sync: the repairs after the random test `lsr`): the parts that test does not reach, and each of them alone. Without a
 // connection: both changes of one entry of the project file in one, a refused deletion taken back, the order of what waits to be sent, the
 // highest commit number outside the project folder, an empty lock file, recovery drafts of every kind. With two devices and the
 // program's window: an open mind map that another device changes, a document put into the Trash while another device writes in it, the
@@ -1031,6 +1031,60 @@ static void testMuchAtOnce(const QString &tmp)
 
 // ---------------------------------------------------------------- the end of the program, the end of the sharing
 
+// A change of the host's own window in a document that another device writes in waits for a minute at most. When Live Sync is switched off or
+// the sharing ends in that minute, it has to be in the project by then: nothing looks for it afterwards.
+static void testWaitingAtTheEnd(const QString &tmp)
+{
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available()) {
+        check(true, QStringLiteral("(this build has no Botan TLS: skipped)"));
+        return;
+    }
+    for (const bool sharing : {false, true}) {
+        std::printf("== a change waits for another device's document, and %s\n", sharing ? "the sharing ends" : "Live Sync is switched off");
+        const QString n = sharing ? QStringLiteral("WaitB") : QStringLiteral("WaitA");
+        auto H = makeDev(tmp, n + "H"), C = makeDev(tmp, n + "C");
+        check(pair(*H, *C), QStringLiteral("two devices pair"));
+        const Made m = makeProject(tmp + "/" + n, n);
+        QString err;
+        const QString uuid = H->svc->shareProject(m.folder, &err);
+        H->svc->setAccess(uuid, C->deviceId(), Role::Editor);
+        const QString replica = C->svc->joinProject(H->deviceId(), uuid, n, "127.0.0.1", H->svc->port(), &err);
+        check(waitFor([&] { return isReady(*C, uuid); }, 25000), QStringLiteral("... and share a project"), err);
+        Win here, there;
+        check(here.open(*H->svc, m.folder) && there.open(*C->svc, replica), QStringLiteral("each has it open in a window"), here.error + there.error);
+        here.client->follow();
+        there.client->follow();
+        const QString file = m.folder + "/content/" + m.ch1 + "/text.md";
+        check(there.lock(m.ch1) && there.setText(m.ch1, "Written on the laptop.") && waitFor([&] { return readAll(file).contains("Written on the laptop."); }),
+              QStringLiteral("the other device writes in chapter one, and holds it"));
+        here.setText(m.ch1, "Written on the desk at the same time.");
+        const auto aside = [&] {
+            const ClientSession *c = H->svc->clientSession(uuid);
+            const QList<OutboxEntry> l = c ? c->outbox().pending() : QList<OutboxEntry>();
+            return std::any_of(l.begin(), l.end(), [](const OutboxEntry &e) { return e.aside; });
+        };
+        check(waitFor(aside), QStringLiteral("a change of the host's own window in it waits"), readAll(file));
+        waitFor([] { return false; }, 1500);
+        check(aside() && QDir(m.folder + "/conflicts").entryList(QDir::Files).isEmpty(), QStringLiteral("... and is no question as long as the other one writes"));
+        QElapsedTimer t;
+        t.start();
+        if (sharing)
+            H->svc->stopSharing(uuid, &err);
+        else
+            H->svc->stop();
+        check(t.elapsed() < 1400, QStringLiteral("the end takes no longer than it has to"), QString::number(t.elapsed()));
+        bool kept = false;
+        for (const QString &f : QDir(m.folder + "/conflicts").entryList(QDir::Files))
+            kept = kept || readAll(m.folder + "/conflicts/" + f).contains("Written on the desk at the same time.");
+        check(kept && readAll(file).contains("Written on the laptop."), QStringLiteral("both versions are in the project now, as a question"),
+              QDir(m.folder + "/conflicts").entryList(QDir::Files).join(','));
+        for (Win *w : {&here, &there}) {
+            w->project.reset();
+            w->client.reset();
+        }
+    }
+}
+
 static void testEnds(const QString &tmp)
 {
     std::printf("== the program is ended while something is on its way\n");
@@ -1160,6 +1214,8 @@ int main(int argc, char **argv)
         testMuchAtOnce(tmp);
     if (want("ends"))
         testEnds(tmp);
+    if (want("waiting"))
+        testWaitingAtTheEnd(tmp);
     std::printf("\n%d check(s)\n%d failure(s)\n", total, failures); // (the runner reads a line that starts with "<n> failure(s)")
     return failures;
 }

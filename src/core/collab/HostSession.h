@@ -74,7 +74,7 @@ public:
         QString hostName; // shown to the others
         Clock *clock = nullptr;
         qint64 epoch = 1; // used when the folder has no state yet
-        // (0.110.1) how far this device had counted when it hosted the project last, kept outside the project folder (-1: not known)
+        // (0.111.0) how far this device had counted when it hosted the project last, kept outside the project folder (-1: not known)
         qint64 usedEpoch = 0, usedSeq = -1;
         // 0.111.0: this device, and how far it had counted its versions, kept outside the folder as well (Versions.h)
         QString deviceId;
@@ -188,11 +188,11 @@ public:
     QString folder() const { return m_folder; }
     QString uuid() const { return m_uuid; }
     qint64 epoch() const { return m_epoch; }
-    // (0.110.1) the folder was found set back at this start: the number it stood at (-1: it was not)
+    // (0.111.0) the folder was found set back at this start: the number it stood at (-1: it was not)
     qint64 foundSetBack() const { return m_foundSetBack; }
     qint64 seq() const { return m_seq; }
     qint64 revOf(const QString &resource) const { return m_revs.value(resource); }
-    QJsonArray setBacks() const { return m_setBacks; } // (0.110.1) see onJoin()
+    QJsonArray setBacks() const { return m_setBacks; } // (0.111.0) see onJoin()
     QHash<QString, qint64> revs() const { return m_revs; }
     // 0.111.0: the versions of everything in the project (Versions.h). Whoever counts a version for the exchange with a host stores it
     // first (false when it could not be written).

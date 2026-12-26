@@ -28,7 +28,7 @@ public:
     bool holdsLock(const QString &resource) const { return m_mine.contains(resource); }
     QStringList mine() const { return m_mine.values(); }
     void setMine(const QStringList &resources) { m_mine = QSet<QString>(resources.begin(), resources.end()); }
-    // (0.110.1) ServiceClient knows what waits
+    // (0.111.0) ServiceClient knows what waits
     bool hasUnsent() const override { return m_unsent && m_unsent(); }
     void writeUnsent(const QString &dir, CopyTally *tally) const override
     {
@@ -104,7 +104,7 @@ public:
     bool unreachable(const QString &resource) const { return m_unreachable.contains(resource); }
 
     // ---- what the window does
-    // (0.110.1) What the window's saves would write goes to the service from now on, by itself: the sets of a save at once, a file
+    // (0.111.0) What the window's saves would write goes to the service from now on, by itself: the sets of a save at once, a file
     // that is written alone (a mind map) after a moment. stopFollowing(): not any more (before the window goes).
     void follow();
     void stopFollowing();
@@ -121,7 +121,7 @@ public:
     // what was captured and is not with the service, in order (the sharing ended: the window writes it itself, then forgets it here)
     QList<FileChange> unsent();
     void forgetUnsent();
-    // (0.110.1) while eventApplied is told: an operation of that commit which this window could not take in. It is not counted as
+    // (0.111.0) while eventApplied is told: an operation of that commit which this window could not take in. It is not counted as
     // known here: else the next save would undo it for everybody.
     void notTaken(const Op &op) { m_notTaken << op; }
     // The operations that could not be taken in; once one is after all (the folder it is about came back), it counts as known.
@@ -133,7 +133,7 @@ public:
     }
     // this window deletes something, and the host has not said yet whether it does
     bool isRemoving() const;
-    // (0.110.1) files that this window hands over without having them in its project (a recovery draft that is taken over): when their
+    // (0.111.0) files that this window hands over without having them in its project (a recovery draft that is taken over): when their
     // commit comes, takeIn() reads them like another device's
     void putFiles(const QList<QPair<QString, QByteArray>> &files);
     bool isPutHere(const QString &path) { return m_putHere.remove(path); }
@@ -184,10 +184,10 @@ signals:
     void metOthers();
     // (0.111.0) the answer to this question (collab/Questions.h) did not become a change; the question is still there
     void answerLost(const QString &question, const QString &text);
-    // (0.110.1) these items were deleted (or put into the Trash) here, and the host did not do it: takeBack() (collab/TakeIn.h)
+    // (0.111.0) these items were deleted (or put into the Trash) here, and the host did not do it: takeBack() (collab/TakeIn.h)
     void notRemoved(const QStringList &items);
     void problem(const QString &opId, const QString &code);
-    void refused(const QString &reason); // (0.110.1) the service could not keep a change: this window still has it
+    void refused(const QString &reason); // (0.111.0) the service could not keep a change: this window still has it
     void takenAgain();
     void lockGranted(const QString &resource);
     void lockDenied(const QString &resource, const QString &holder, const QString &reason);
@@ -236,7 +236,7 @@ private:
     QJsonObject m_tokens, m_met;
     QSet<QString> m_unreachable;
     QStringList m_open;
-    // (0.110.1) the requests not answered by the service, oldest first; m_sentId: the first of them is on its way
+    // (0.111.0) the requests not answered by the service, oldest first; m_sentId: the first of them is on its way
     QList<Change> m_unsent;
     QString m_sentId;
     bool m_refused = false;

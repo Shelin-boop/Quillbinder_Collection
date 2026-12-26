@@ -13,7 +13,7 @@
     </message>
     <message>
         <source>&quot;%1&quot; was taken off the server by the device that hosts it. Its last copy and its backups stay on the NAS.</source>
-        <translation>„%1“ wurde von dem Gerät, das es hostet, vom Server genommen. Die letzte Kopie und die Backups bleiben auf dem NAS.</translation>
+        <translation>„%1“ wurde von dem Gerät, das es hostet, vom Server genommen. Die letzte Kopie und die Sicherungen bleiben auf dem NAS.</translation>
     </message>
 </context>
 <context>
@@ -56,7 +56,7 @@
     </message>
     <message>
         <source>The server keeps your projects and makes backups on this NAS. Keep a copy of the backups in a second place as well.</source>
-        <translation>Der Server bewahrt Ihre Projekte auf diesem NAS auf und legt dort Backups an. Bewahren Sie eine Kopie der Backups auch an einem zweiten Ort auf.</translation>
+        <translation>Der Server bewahrt Ihre Projekte auf diesem NAS auf und erstellt dort Sicherungen. Bewahren Sie eine Kopie der Sicherungen auch an einem zweiten Ort auf.</translation>
     </message>
     <message>
         <source>Password</source>
@@ -124,7 +124,7 @@
     </message>
     <message>
         <source>Now, within two minutes, open Quillbinder on the device: File &gt; Options &gt; Live Sync &gt; Pair a Device... Pick &quot;%1&quot; in the list there and press Pair With Selected Device.</source>
-        <translation>Öffnen Sie jetzt, innerhalb von zwei Minuten, Quillbinder auf dem Gerät: Datei &gt; Optionen &gt; Live Sync &gt; Gerät koppeln... Wählen Sie dort „%1“ in der Liste, und drücken Sie auf „Mit ausgewähltem Gerät koppeln“.</translation>
+        <translation>Öffnen Sie jetzt, innerhalb von zwei Minuten, Quillbinder auf dem Gerät: Datei &gt; Einstellungen &gt; Live Sync &gt; Gerät koppeln... Wählen Sie dort „%1“ in der Liste, und drücken Sie auf „Mit ausgewähltem Gerät koppeln“.</translation>
     </message>
     <message>
         <source>If this server is not in the list, press Connect by Address... there and type the address of this NAS, the one in the address line of this browser (without http:// and without the number after the colon).</source>
@@ -224,23 +224,23 @@
     </message>
     <message>
         <source>Last backup: %1</source>
-        <translation>Letztes Backup: %1</translation>
+        <translation>Letzte Sicherung: %1</translation>
     </message>
     <message>
         <source>There is no backup yet.</source>
-        <translation>Es gibt noch kein Backup.</translation>
+        <translation>Es gibt noch keine Sicherung.</translation>
     </message>
     <message>
         <source>A backup is being made...</source>
-        <translation>Ein Backup wird gerade angelegt...</translation>
+        <translation>Eine Sicherung wird gerade erstellt...</translation>
     </message>
     <message>
         <source>The last backup did not work as it should: %1</source>
-        <translation>Das letzte Backup lief nicht so, wie es sollte: %1</translation>
+        <translation>Die letzte Sicherung lief nicht so, wie sie sollte: %1</translation>
     </message>
     <message>
         <source>The device you choose then hosts the project, also while this server runs, and makes its backups. The server keeps a copy that follows. Do this before you take a project off the server.</source>
-        <translation>Das Gerät, das Sie wählen, hostet das Projekt dann, auch während dieser Server läuft, und legt seine Backups an. Der Server behält eine Kopie, die mitläuft. Tun Sie das, bevor Sie ein Projekt vom Server nehmen.</translation>
+        <translation>Das Gerät, das Sie wählen, hostet das Projekt dann, auch während dieser Server läuft, und erstellt seine Sicherungen. Der Server behält eine Kopie, die mitläuft. Tun Sie das, bevor Sie ein Projekt vom Server nehmen.</translation>
     </message>
     <message>
         <source>No device with a complete copy of this project is connected now.</source>
@@ -284,7 +284,7 @@
     </message>
     <message>
         <source>Backups: %1 free of %2</source>
-        <translation>Backups: %1 von %2 frei</translation>
+        <translation>Sicherungen: %1 von %2 frei</translation>
     </message>
     <message>
         <source>Messages</source>

@@ -32,7 +32,7 @@ struct RegistryEntry {
     QString hostWan;
     QString wanHost;
     QString wanPin;
-    // (0.110.1) where the project's other devices were reached last: device id -> ["address", port, "address", port, ...]. Without it a
+    // (0.111.0) where the project's other devices were reached last: device id -> ["address", port, "address", port, ...]. Without it a
     // device that was started anew found the others by announcements in the network alone: in a network that passes none on, two devices
     // that both host a part of a split project never met again, and a new host was not found by devices paired with the old one only.
     QJsonObject addresses;
@@ -69,7 +69,7 @@ public:
     bool lockHost(const QString &uuid, QString *error = nullptr);
     void releaseHost(const QString &uuid);
 
-    // (0.110.1) how far this device has counted as the host of `uuid` (epoch and commit), kept beside the list, not in the project
+    // (0.111.0) how far this device has counted as the host of `uuid` (epoch and commit), kept beside the list, not in the project
     // folder: a project folder that was put back is known by it
     QString sideFile(const QString &name, const QString &uuid) const { return m_dir + QLatin1Char('/') + name + uuid + QStringLiteral(".json"); }
     // (0.111.0) ... and how far it has counted its versions (`site`: VersionSite::toJson), as a host or not
@@ -95,7 +95,7 @@ private:
     QString m_dir, m_file;
     QList<RegistryEntry> m_list;
     QHash<QString, std::shared_ptr<QLockFile>> m_locks;
-    QHash<QString, qint64> m_emptyLocks; // (0.110.1) lock files that name no program: since when they are seen (net::runningMs)
+    QHash<QString, qint64> m_emptyLocks; // (0.111.0) lock files that name no program: since when they are seen (net::runningMs)
 };
 
 } // namespace collab

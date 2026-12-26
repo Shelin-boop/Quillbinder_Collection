@@ -9,9 +9,9 @@
 //     W_DETACH     {uuid}                              the window closed the project
 //     W_SUBMIT     {id, uuid, units[], blobs[{hash,size}], seen}  a change request; the bytes of the blobs follow as data frames whose
 //                                                      transfer id is the first 16 bytes of the SHA-256; answered by W_SUBMITTED. seen
-//                                                      (0.110.1): the "n" of the last message below that the window had taken in when the
+//                                                      (0.111.0): the "n" of the last message below that the window had taken in when the
 //                                                      change was made
-//     W_SEEN       {uuid, seen}                        (0.110.1) the window needs no older state than this one any more
+//     W_SEEN       {uuid, seen}                        (0.111.0) the window needs no older state than this one any more
 //     W_LOCK, W_UNLOCK {uuid, resources[]}             explicit locks (the editor's first key)
 //     W_ASK, W_CANCEL_ASK, W_TAKEOVER {uuid, resource} edit requests
 //     W_ANSWER     {uuid, resource, handOver, asker}   the holder's answer to a request

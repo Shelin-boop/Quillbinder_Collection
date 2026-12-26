@@ -101,7 +101,7 @@ public:
     void setMaxSaveWait(int ms) { m_maxSaveWait = ms; }
     void setGapSave(int afterMs, int pauseMs) { m_gapSaveAfter = afterMs; m_gapTimer.setInterval(pauseMs); }
     int autosaveCount() const { return m_autosaves; }   // tests
-    // (0.110.1) Whoever keeps this project decides when a save that came due by itself is written (the host of a shared project: every
+    // (0.111.0) Whoever keeps this project decides when a save that came due by itself is written (the host of a shared project: every
     // write of the project file must be told to the other devices). Called in place of the save.
     void setTimedSave(std::function<void()> save) { m_timedSave = std::move(save); }
     // The automatic save writes in another thread (design decision 10; a window's own project, switched on by the window):

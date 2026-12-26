@@ -1,5 +1,5 @@
 #pragma once
-// (0.110.1) Milliseconds from some moment on, for what lasts a time: attempts per minute, frames per second, the pairing window, how old
+// (0.111.0) Milliseconds from some moment on, for what lasts a time: attempts per minute, frames per second, the pairing window, how old
 // an announcement is. It never goes back, and it goes on while the computer sleeps. The calendar must not be used for these: with a
 // date that was set back a device refused every connection until the old date had come again.
 #include <QtGlobal>

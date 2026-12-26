@@ -139,6 +139,14 @@ QJsonObject ClientSession::madeFrom(const QList<Unit> &units, const Newer &newer
 }
 
 // The host did not take this change: it is set aside, with everything that this device changed after it (which goes on from it)
+// (the session ends soon: a document that another device writes in is not waited for any more)
+void ClientSession::settleNow()
+{
+    m_noWaiting = true;
+    m_asideLookAt = 0;
+    pumpOutbox();
+}
+
 void ClientSession::setAside(const QString &opId)
 {
     QStringList ids;
@@ -414,7 +422,7 @@ bool ClientSession::settleAside()
     for (auto it = m_others.constBegin(); it != m_others.constEnd(); ++it)
         if (const QString doc = it.key().section(QLatin1Char(':'), 1); !doc.isEmpty()) {
             waiting.insert(doc, m_asideWaits.value(doc, now));
-            (now - waiting.value(doc) >= kYieldMs ? in.yield : in.held).insert(doc);
+            (m_noWaiting || now - waiting.value(doc) >= kYieldMs ? in.yield : in.held).insert(doc);
         }
     const ReconcilePlan plan = reconcile(in);
     if (!plan.error.isEmpty() || !plan.need.isEmpty())

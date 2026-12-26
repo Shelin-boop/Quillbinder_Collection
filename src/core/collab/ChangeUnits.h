@@ -33,7 +33,7 @@ struct WindowChange {
     QList<proto::FileOp> files;
     QHash<QString, QByteArray> blobs; // plain bytes by SHA-256 (hex)
     QByteArray index;                 // the captured project file ("" when it was not among the changes)
-    QHash<QString, QStringList> inside; // (0.110.1) for an item that is deleted for good: itself and what goes with it
+    QHash<QString, QStringList> inside; // (0.111.0) for an item that is deleted for good: itself and what goes with it
     bool isEmpty() const { return ops.isEmpty() && files.isEmpty(); }
     // `later` joined to it: what it replaces (a file, the fields of an item, a section) goes
     void append(const WindowChange &later);
@@ -42,10 +42,10 @@ struct WindowChange {
 // `base` is the project file that the window's own was made from (ServiceClient keeps it): what differs is what this window
 // changed. False with *error when one of the two is not a project file.
 bool changeFromSet(const ChangeSet &set, const QByteArray &base, WindowChange *out, QStringList *skipped, QString *error);
-// (0.110.1) The deletion of an item with more than `most` items in it becomes several, the innermost first (`before` is the project file
+// (0.111.0) The deletion of an item with more than `most` items in it becomes several, the innermost first (`before` is the project file
 // with them, `after` the one without): a host takes a request of limited size only.
 void divideDeletions(WindowChange *c, const QByteArray &before, const QByteArray &after, int most = 200);
-// (0.110.1) A change that is too large for one request (net::limits, HostSession::onCommit) in several, to be handed over one after the
+// (0.111.0) A change that is too large for one request (net::limits, HostSession::onCommit) in several, to be handed over one after the
 // other: the operations keep their order, the files of an item go with it, the project file with the last.
 QList<WindowChange> dividedChange(const WindowChange &c, int mostResources = 800, qint64 mostBytes = 300 * 1024);
 // The units of it: operations and files that share a resource are one unit

@@ -169,7 +169,7 @@ bool ProjectHostBackend::open(QString *error)
     return true;
 }
 
-// (0.110.1) A change that the Project made by itself came due for saving. Before, its own timer wrote the project file and nobody was
+// (0.111.0) A change that the Project made by itself came due for saving. Before, its own timer wrote the project file and nobody was
 // told: the host went on offering the file with the hash it had before, so a device that needed it (one that joined on a day after
 // the first) was sent bytes that did not fit and could not finish its copy, until somebody wrote something.
 void ProjectHostBackend::saveByItself()

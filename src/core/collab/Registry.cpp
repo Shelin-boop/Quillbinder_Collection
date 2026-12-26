@@ -271,7 +271,7 @@ bool Registry::lockHost(const QString &uuid, QString *error)
     auto lock = std::make_shared<QLockFile>(m_dir + QStringLiteral("/host-") + uuid + QStringLiteral(".lock"));
     lock->setStaleLockTime(0); // a crashed program's lock is detected by its process id, never by its age
     bool locked = lock->tryLock(0);
-    // (0.110.1) A lock file that names no program (the device lost its power while it was written) counts as somebody's for ever. One that
+    // (0.111.0) A lock file that names no program (the device lost its power while it was written) counts as somebody's for ever. One that
     // is still so some seconds later is nobody's.
     qint64 pid = 0;
     QString host, app;

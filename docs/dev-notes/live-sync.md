@@ -67,10 +67,47 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - **For Windows and Android:** `fontfaces::filesOf` finds the files of a family through Qt's FreeType list. Where Qt uses another font list it
   returns nothing: received fonts work, but none is sent until the system's own way is built in (DirectWrite; `/system/fonts` needs no
   sending). `separate()` does nothing there either. The rest is plain Qt.
-## 0.110.1: the faults that the random test found (2026-12-26)
+## 0.111.0: writing without a connection, and the meeting (2026-12-26)
+
+Until 0.110 a device that did not reach the host could only read, and after a split all changes of one side became drafts. Now every device
+that may write always writes, and two copies are put together when they meet. Protocol version 3 (`proto/Messages.h`): devices of 0.110 are
+refused with the message for another version. The parts, each explained in the head of its header:
+
+- **`Versions`**: every file (`f:<path>`) and every part of the project file (`i:<id>` an item's fields, `p:<id>` its place, `s:<name>` a section) has a version
+  vector: one counter for each device (and run: a new one after a folder was set back) that changed it. It alone says what is newer; revisions
+  (the host's commit numbers) still say which state of the host a change was made from. Kept in `state.json` and in the replica's state, sent with the manifest and
+  with every commit. A deleted item keeps a version that holds what its writer knew, so a deletion never beats a change it did not know.
+- **A solo session** (`Service::goAlone`, `HostSession::Options::solo`): after `Config::aloneMs` (3 s) without the host a device goes on with a `HostSession` of
+  its own on its copy. The windows notice no difference: every save is a commit there. It is no host for the authority: no new epoch, nobody
+  joins it. It makes the hourly backup of its copy. `mayGoAlone`: an editor whose copy has versions, that is, a copy from 0.110 has to meet
+  its host once before; the bar says so (`ProjectStatus::onlyReadsAway`).
+- **`Meeting`** (a second `ClientSession`, `Proj::meet`, beside the solo session): when the host is back, `Reconcile` (a pure function) compares both
+  states key by key. What is newer here goes to the host as commits that name the versions they were made from (compare and swap: the host takes
+  them only if its versions are still those); what both changed becomes a question; then the host's files are fetched, and the copy becomes the host's
+  state in one step. The writer goes on meanwhile. An interruption loses nothing: the next meeting compares anew.
+- **`ClientSettle`**: a change that a connected host refuses (`BASE_MISMATCH`, a lock taken over) is set aside in the outbox and goes the same way. Before, it
+  became a draft. A document that somebody holds is waited for up to 60 s (`kYieldMs`), then the host's version stands and a question arises.
+- **`Questions`** (`conflicts/<id>.json` and `.dat` in the project): the version that does not stand, who wrote it and when. They are replicated like any
+  file, so every device asks, and the answer is one commit (`answer:<id>`, `answerFor`); two devices that answer apart from each other end in one state. In the program:
+  `ProjectQuestions` (the list, the words, the answer), `QuestionsDialog`, `DiffHtml`, the bars `barQuestion`, `barQuestions`, `barMet`, the marks in the binder.
+- **Elections**: `votesNeeded` stays the majority, but min(majority, the members that can be reached) are enough, two at least (`fewestVotes`). Two hosts in one epoch are
+  possible then: the order of the devices decides, and the copies of the loser's followers are made anew (`leaveLine`). A host that was replaced goes on
+  alone and meets the new one like any device; nothing becomes a draft (`Authority::adopt`).
+- **"Everything sent" and "Last active device"**: a peer tells the host up to where it has everything on its drive (`HAVE`); `RegistryEntry::seen` keeps when each device
+  was there last, and travels in the presence. `StatusModel.h`: `projectStateText`, `lastActiveName`.
+- **A window takes a copy that was brought up to date as an ordinary event** (`W_EVENT` with the operations and paths, when the service knows them). Before, every
+  connection that went or came back closed and opened the project in the window. An event too big for one message becomes `W_REPLACED`.
+- **Compare** (`compare::compareVersions`): two versions of one document are compared as one pair of texts, however different they are.
+- Decided: nothing is merged inside one text, a title or any other field, not even when the two changes are far apart (the writer, 2026-12-26). A project's
+  folder that was set back by hand gets the newer state from the other devices again; an older state comes back only through a restored backup.
+
+## 0.111.0: the faults that the random test found (2026-12-26)
+
+Written before the section above: where it says that a change becomes a recovery draft, it is brought together or becomes a question now.
+Drafts are still made of what a folder that was set back had beyond the host's state, when it cannot be compared.
 
 The suite `lsr` (`test-suites.md`) found 19 faults in 0.110.0 and about 30 more while they were repaired. In the code the changes are
-marked `(0.110.1)`; each fault has its short run in `kKnown` (`tests/lsprobe_tests.cpp`), and the parts have their checks in `v1101l`. By what
+marked `(0.111.0)`; each fault has its short run in `kKnown` (`tests/lsprobe_tests.cpp`), and the parts have their checks in `v1101l`. By what
 they are about:
 
 **Which state a change was made from.** The rule of all of it: a window or a replica says for every resource which revision it had seen,

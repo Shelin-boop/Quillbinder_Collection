@@ -659,6 +659,18 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     settle(30);
     check(bars->barText(QStringLiteral("barOffline")) == QLatin1String("Not connected. You can go on writing: your changes stay on this device and are brought together with the others when the devices meet again."), QStringLiteral("bars: not connected"));
     shot(&w, QStringLiteral("bar-offline"));
+    // (0.111.0) who cannot write alone is not told that writing goes on: a reader, and a copy that has not met its host since the update
+    for (const col::ShareRole role : {col::ShareRole::Reader, col::ShareRole::Editor}) {
+        st = makeStatus(uuid, p->folderPath(), role, col::ShareState::NotConnected);
+        st.readOnly = st.onlyReadsAway = true;
+        st.readOnlyReason = QStringLiteral("this device is not connected to the host");
+        fake.status.setProject(st);
+        settle(30);
+        const QString said = bars->barText(QStringLiteral("barOffline"));
+        check(said == QLatin1String(role == col::ShareRole::Reader ? "Not connected. You see the project as it was when this device was connected last."
+                                                                   : "Not connected. The project can only be read on this device until it has reached the others once."),
+              QStringLiteral("bars: not connected, and this device can only read"), said);
+    }
     fake.status.setState(uuid, col::ShareState::Problem, QStringLiteral("The host's folder is full."));
     settle(30);
     check(bars->barText(QStringLiteral("barProblem")).contains(QLatin1String("folder is full")), QStringLiteral("bars: a problem"));

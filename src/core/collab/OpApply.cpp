@@ -85,7 +85,7 @@ struct Tree {
         if (!afterId.isEmpty()) {
             after = items.value(afterId);
             if (after.isNull() || after.parentNode().toElement() != list) {
-                // (0.110.1: the neighbor was moved or deleted on another device at the same time: the item goes to the end, as in a
+                // (0.111.0: the neighbor was moved or deleted on another device at the same time: the item goes to the end, as in a
                 // window's binder, see rowAfter in applyToProject; before, the whole request was refused)
                 list.appendChild(item);
                 return true;

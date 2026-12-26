@@ -19,7 +19,7 @@ services:
 
     volumes:
       # (1) Zwei Ordner Ihres NAS. Ändern Sie nur den Teil vor dem Doppelpunkt. Legen Sie beide Ordner vorher mit der Datei-App des NAS an.
-      #     Der erste enthält alles, was der Server braucht, mit Ihren Projekten; der zweite enthält die Backups.
+      #     Der erste enthält alles, was der Server braucht, mit Ihren Projekten; der zweite enthält die Sicherungen.
       - /volume1/docker/quillbinder/data:/data
       - /volume1/docker/quillbinder/backups:/backups
 
@@ -28,13 +28,13 @@ services:
       #     Wenn Sie es leer lassen, macht der Server eines und schreibt es ins Protokoll des Containers.
       QUILLBINDER_PASSWORD: ""
 
-      # (3) Der Name, den Ihre Geräte für diesen Server zeigen. Leer: der Name des NAS.
+      # (3) Der Name, den Ihre Geräte für diesen Server zeigen. Leer: „Quillbinder Server“.
       QUILLBINDER_NAME: ""
 
-      # (4) Ihre Zeitzone, für die Uhrzeiten auf der Seite und in den Namen der Backups.
+      # (4) Ihre Zeitzone, für die Uhrzeiten auf der Seite und in den Namen der Sicherungen.
       TZ: "Europe/Berlin"
 
-      # So viele Backups werden von jedem Projekt aufbewahrt. 0: alle.
+      # So viele Sicherungen werden von jedem Projekt aufbewahrt. 0: alle.
       QUILLBINDER_KEEP_BACKUPS: "20"
 
       # Der Benutzer und die Gruppe des NAS, denen die Dateien gehören (zwei Nummern). Leer: der Besitzer des ersten Ordners oben.

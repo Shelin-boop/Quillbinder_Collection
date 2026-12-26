@@ -54,7 +54,7 @@ public:
     bool isSuspended() const;
     // runs (in the thread that closed a set) whenever a set is ready
     void setListener(std::function<void()> listener);
-    // (0.110.1) runs whenever a write outside a batch joined the open set, and nothing closed it yet: a file that is written by itself
+    // (0.111.0) runs whenever a write outside a batch joined the open set, and nothing closed it yet: a file that is written by itself
     // (a mind map) must not wait for the next save of the project to be handed over
     void setOpenListener(std::function<void()> listener);
 

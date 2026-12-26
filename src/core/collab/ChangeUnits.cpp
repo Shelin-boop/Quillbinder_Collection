@@ -278,7 +278,7 @@ bool withoutRemovals(const QJsonArray &units, const QJsonArray &rejects, QJsonAr
     if (removed.isEmpty())
         return false;
     bool forThem = false, all = false;
-    QSet<QString> kept; // (a host of 0.110.1 says which of them it is about: the others are deleted all the same)
+    QSet<QString> kept; // (a host of 0.111.0 says which of them it is about: the others are deleted all the same)
     for (const QJsonValue &v : rejects) {
         const QJsonObject r = v.toObject();
         const QString code = r.value(QStringLiteral("code")).toString(), what = r.value(QStringLiteral("detail")).toString();

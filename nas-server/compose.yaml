@@ -28,7 +28,7 @@ services:
       #     If you leave it empty, the server makes one and writes it into the log of the container.
       QUILLBINDER_PASSWORD: ""
 
-      # (3) The name your devices show for this server. Empty: the name of the NAS.
+      # (3) The name your devices show for this server. Empty: "Quillbinder Server".
       QUILLBINDER_NAME: ""
 
       # (4) Your time zone, for the times on the page and in the names of the backups.

@@ -5,6 +5,19 @@ Manual in the program) describes every function.
 
 ## 0.111.0 beta
 
+- **Live Sync without a constant connection.** Every device that may write can always write now, also when it reaches no other device: a tablet
+  on the way, or a PC while the host is off. Until 0.110 such a device was read-only. When the devices meet again, they are brought together by
+  themselves within seconds: what was changed on one device only goes to the others.
+- **The same thing changed on two devices: you are asked.** Nothing is mixed and nothing is chosen for you. Both versions are kept, on all
+  devices, and a bar over the text offers **Compare**, **My Version**, **Other Version**, and **Keep Both**. You can go on writing and decide
+  later, on any device: **Changed on Two Devices...** in the menu of the Live Sync button lists what is waiting. The version of a text
+  that you do not choose becomes a snapshot. **Take Over Single Changes...** opens both versions in the compare window.
+- **"Everything sent"** on the Live Sync button is the sign that what you wrote is on another device, too, and that you can switch this one off.
+  When no other device is there, the program names the one that was active last, with the date and time.
+- **Live Sync: with three or more devices, two are enough to go on.** When the host is lost, more than half of the devices had to be there to choose a
+  new one, and all the others were read-only. Now those that reach each other choose it, and a single device goes on by itself.
+- **All devices of a shared project need 0.111.0.** A device with 0.110 is refused with a message, keeps what it has, and takes part again after
+  its update. After the update, a device has to reach the host once before it can write alone.
 - **The Status toolbar shows the right status at once, also when it stands upright.** At the side of a pane it kept the status of
   the document chosen before until the mouse moved over it (reported by the writer on 2026-12-25, issue #102). A status set
   elsewhere or renamed in the Project Settings shows at once too, and a longer name is no longer cut off.
@@ -67,8 +80,7 @@ Manual in the program) describes every function.
   lost something of a shared project without a word, some of them with all devices connected. They are repaired:
   - Two devices changed the project within the same few seconds: a new document of one went from the binder again, a title went back
     to the old one, or a text replaced the other device's text. Now a save says which state of the project it was made from. The host
-    takes a change only if nothing newer is in its place; otherwise the newer one stays, and the other one is kept as a recovery
-    draft.
+    takes a change only if nothing newer is in its place; otherwise both are kept, and you are asked.
   - Objects, labels, and a mind map that were not saved yet went when another device's change arrived, or when the project was closed.
   - A document was deleted on one device while another one was writing in it, drew in its mind map, renamed it, or put something new
     into its folder. Now it stays where it was, and a note says so. What is deleted for good now goes from the drives of the other
@@ -76,12 +88,13 @@ Manual in the program) describes every function.
   - The drive was full: a text counted as saved, and was gone when the program ended. Now it stays in the window, a note says that it is
     not saved, and saving is tried again every few seconds. Live Sync goes on by itself when there is room again; before, it stayed
     stopped, or two devices went on hosting the same project.
-  - The project's folder was set back to an older copy, by a backup or a sync program: the newer text went on all devices. Now what the
-    other devices had beyond it is kept there under **Recovery Drafts**.
+  - The project's folder was set back to an older copy, by a backup or a sync program: the newer text went on all devices. Now it
+    comes back from the other devices, and a note says what happened.
   - The host was switched off or crashed in the middle of a save, or the hosting changed more than once while a device was away: a text
     could be missing without a recovery draft.
-- **Recovery drafts hold everything.** Mind maps, snapshots, notes, objects, labels, and the project's settings are kept as recovery
-  drafts now; before, only the texts were, and **Take Over** worked for texts alone.
+- **Recovery drafts hold everything.** Drafts are rare now, because what could not be sent goes into the project or becomes a question. Where one is
+  still made, it can hold mind maps, snapshots, notes, objects, labels, and the project's settings; before, only texts, and **Take Over**
+  worked for texts alone.
 - **Live Sync: devices find each other again.** A device stayed on "being brought up to date" for ever when two devices had saved at the
   same moment. A device whose clock was set back took no connection any more. When the host changed, devices that were paired only with
   the old host did not find the new one; and without announcements in the network, two hosts did not find each other after a new start.
@@ -90,9 +103,13 @@ Manual in the program) describes every function.
   project file without telling anyone. A device that joined then waited for a file that never came, until somebody wrote something.
 - **Live Sync: large changes arrive.** A save with hundreds of documents (an import, a Trash that is emptied) could be refused as a whole or was
   never sent. It goes in parts now. A folder whose documents are deleted for good was always refused; it is deleted now. When a change is refused, only
-  the part of it that the host has something newer for becomes a recovery draft; the rest goes on.
+  the part of it that the host has something newer for waits for your answer; the rest goes on.
 - **Live Sync: when the sharing ends, or the computer is switched off,** with changes that are not sent yet, they stay in the project of this
   device. With a full drive they stay in the window, and saving is tried again every few seconds.
+- **Live Sync: the project's window stays open when a connection goes or comes back.** Until now the program closed the project and opened it again, and
+  the cursor and the scroll position were lost.
+- **The compare window knows two versions of one text.** Two versions with few words in common were taken for two different chapters, and it offered to
+  put the document into the Trash. This happened with recovery drafts, too.
 - **Live Sync: a crash is gone.** The program could crash when another device took over the hosting while this one was waiting for a
   snapshot.
 - **Live Sync is tested harder.** A new test lets two to five devices write, move, delete, lose their connection, sleep, crash and

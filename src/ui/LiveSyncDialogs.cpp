@@ -163,8 +163,13 @@ QString lastActiveText(const collab::ProjectStatus &p)
 
 QString offlineText(const collab::ProjectStatus &p)
 {
-    QString t = QCoreApplication::translate("LiveSync", "Not connected. You can go on writing: your changes stay on this device and are brought "
-                                                        "together with the others when the devices meet again.");
+    QString t = !p.onlyReadsAway
+                    ? QCoreApplication::translate("LiveSync", "Not connected. You can go on writing: your changes stay on this device and are brought "
+                                                              "together with the others when the devices meet again.")
+                : p.role == collab::ShareRole::Reader
+                    ? QCoreApplication::translate("LiveSync", "Not connected. You see the project as it was when this device was connected last.")
+                    : QCoreApplication::translate("LiveSync", "Not connected. The project can only be read on this device until it has reached the others "
+                                                              "once.");
     if (const QString last = lastActiveText(p); !last.isEmpty())
         t += QLatin1Char(' ') + last;
     return t;

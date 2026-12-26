@@ -160,7 +160,7 @@ void Handover::onDone(const QString &from, const QJsonObject &m)
     r.hoEpoch = r.hoSeq = 0;
     r.hoHash.clear();
     if (!A.persist()) {
-        r = before; // still RETIRED: the proof is resent and answered again (0.110.1: not in the memory before, and nothing went on)
+        r = before; // still RETIRED: the proof is resent and answered again (0.111.0: not in the memory before, and nothing went on)
         return;
     }
     A.resetHostContact();

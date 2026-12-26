@@ -477,7 +477,7 @@ bool Authority::persist()
     return true;
 }
 
-// (0.110.1) A project folder that is put back to an old state takes this device's knowledge of who hosts back with it: a device that had
+// (0.111.0) A project folder that is put back to an old state takes this device's knowledge of who hosts back with it: a device that had
 // become the host meanwhile held another one for the host, the others held it for the host, and none of them could write any more.
 void Authority::keepSecond()
 {
@@ -934,7 +934,7 @@ bool Authority::adopt(const QList<Proof> &chain, const ChainResult &r, const QSt
     Q_UNUSED(from);
     const bool wasHost = isHost();
     const qint64 oldEpoch = m_rec.epoch;
-    // (0.110.1) with several changes of the host since the epoch this device knows, the earliest state that one of them went on from:
+    // (0.111.0) with several changes of the host since the epoch this device knows, the earliest state that one of them went on from:
     // a commit after it is in nobody's history any more. (Before, the last one alone counted, and such a text was gone without a draft.)
     qint64 forkSeq = r.baseSeq;
     for (const Proof &p : chain)
@@ -1090,7 +1090,7 @@ void Authority::tick()
 {
     if (m_dead || !m_started || !m_cfg.clock)
         return;
-    if (m_unwritten && m_cfg.clock->now() >= m_writeAgain) { // (0.110.1) a full drive: tried again, and the note about it goes
+    if (m_unwritten && m_cfg.clock->now() >= m_writeAgain) { // (0.111.0) a full drive: tried again, and the note about it goes
         if (!persistMembership() || !persist())
             return;
         m_unwritten = false;
@@ -1111,7 +1111,7 @@ void Authority::tick()
     if (m_dead)
         return;
     checkHandback();
-    // (0.110.1) a member that is connected and does not follow this host has not heard of it (a message was lost): told again
+    // (0.111.0) a member that is connected and does not follow this host has not heard of it (a message was lost): told again
     if (isHost() && m_cfg.clock->now() - m_announced >= 60 * 1000) {
         m_announced = m_cfg.clock->now();
         for (const QString &d : std::as_const(m_online))

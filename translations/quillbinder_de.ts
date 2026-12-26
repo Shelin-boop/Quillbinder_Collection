@@ -124,20 +124,12 @@
         <translation>Änderungen werden gesendet...</translation>
     </message>
     <message>
-        <source>Not connected (draft kept)</source>
-        <translation>Nicht verbunden (Entwurf behalten)</translation>
-    </message>
-    <message>
         <source>Problem</source>
         <translation>Problem</translation>
     </message>
     <message>
         <source>Stop sharing &quot;%1&quot;? The other devices keep their copies as projects of their own that no longer follow this one.</source>
         <translation>Das Teilen von „%1“ beenden? Die anderen Geräte behalten ihre Kopien als eigene Projekte, die diesem nicht mehr folgen.</translation>
-    </message>
-    <message>
-        <source>Leave &quot;%1&quot;? The copy on this device stays as a project of its own that no longer follows the host. Changes not sent yet are kept as recovery drafts.</source>
-        <translation>„%1“ verlassen? Die Kopie auf diesem Gerät bleibt als eigenes Projekt bestehen, das dem Host nicht mehr folgt. Noch nicht gesendete Änderungen werden als Wiederherstellungsentwürfe behalten.</translation>
     </message>
     <message numerus="yes">
         <source>%n other device(s) (is|are) connected now.</source>
@@ -352,6 +344,34 @@
     <message>
         <source>Host</source>
         <translation>Host</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Nicht verbunden</translation>
+    </message>
+    <message>
+        <source>Everything sent</source>
+        <translation>Alles übertragen</translation>
+    </message>
+    <message>
+        <source>Leave &quot;%1&quot;? The copy on this device stays as a project of its own that no longer follows the host. Changes that are not sent yet stay on this device.</source>
+        <translation>„%1“ verlassen? Die Kopie auf diesem Gerät bleibt als eigenes Projekt bestehen, das dem Host nicht mehr folgt. Noch nicht gesendete Änderungen bleiben auf diesem Gerät.</translation>
+    </message>
+    <message>
+        <source>Last active device: %1, seen on %2 at %3.</source>
+        <translation>Letztes aktives Gerät: %1, gesehen am %2 um %3 Uhr.</translation>
+    </message>
+    <message>
+        <source>Not connected. You see the project as it was when this device was connected last.</source>
+        <translation>Nicht verbunden. Sie sehen das Projekt so, wie es war, als dieses Gerät zuletzt verbunden war.</translation>
+    </message>
+    <message>
+        <source>Not connected. The project can only be read on this device until it has reached the others once.</source>
+        <translation>Nicht verbunden. Das Projekt kann auf diesem Gerät nur gelesen werden, bis es die anderen einmal erreicht hat.</translation>
+    </message>
+    <message>
+        <source>Not connected. You can go on writing: your changes stay on this device and are brought together with the others when the devices meet again.</source>
+        <translation>Nicht verbunden. Sie können weiterschreiben: Ihre Änderungen bleiben auf diesem Gerät und werden mit den anderen zusammengeführt, wenn sich die Geräte wieder treffen.</translation>
     </message>
 </context>
 <context>
@@ -7520,6 +7540,17 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
             <numerusform>%n Änderungen in eine Kopie der Datei schreiben</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>&lt;b&gt;%1&lt;/b&gt;. Differences: %n place(s).</source>
+        <translation>
+            <numerusform>&lt;b&gt;%1&lt;/b&gt;. Unterschiede: %n Stelle.</numerusform>
+            <numerusform>&lt;b&gt;%1&lt;/b&gt;. Unterschiede: %n Stellen.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shown: what happens to the document. %1 is taken from the other version, %2 goes, %3 gets the bold, italic or underline of the other version. The document gets a snapshot first.</source>
+        <translation>Angezeigt: was mit dem Dokument geschieht. %1 wird aus der anderen Version übernommen, %2 entfällt, %3 erhält Fett, Kursiv oder Unterstreichung aus der anderen Version. Das Dokument bekommt vorher eine Momentaufnahme.</translation>
+    </message>
 </context>
 <context>
     <name>qb::CompileDialog</name>
@@ -11508,10 +11539,6 @@ Tastenkürzel, die Sie selbst festgelegt haben, bleiben unverändert.</translati
         <translation>es wird auf %1 bearbeitet</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; is now edited on another device. Your unsaved changes there are kept as a draft.</source>
-        <translation>„%1“ wird jetzt auf einem anderen Gerät bearbeitet. Ihre dort nicht gespeicherten Änderungen werden als Entwurf behalten.</translation>
-    </message>
-    <message>
         <source>Some changes were not accepted by the host and were kept as a draft: %1</source>
         <translation>Einige Änderungen wurden vom Host nicht angenommen und als Entwurf behalten: %1</translation>
     </message>
@@ -11561,6 +11588,10 @@ Tastenkürzel, die Sie selbst festgelegt haben, bleiben unverändert.</translati
             <numerusform>%n Dokument bleibt, wo es war: Auf einem anderen Gerät wird gerade darin geschrieben, oder es wurde dort eben geändert.</numerusform>
             <numerusform>%n Dokumente bleiben, wo sie waren: Auf einem anderen Gerät wird gerade darin geschrieben, oder sie wurden dort eben geändert.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is now edited on another device. What you wrote there last is not lost: if you both changed the document, you are asked which version stays.</source>
+        <translation>„%1“ wird jetzt auf einem anderen Gerät bearbeitet. Was Sie dort zuletzt geschrieben haben, ist nicht verloren: Wurde das Dokument auf beiden Geräten geändert, werden Sie gefragt, welche Version bleibt.</translation>
     </message>
 </context>
 <context>
@@ -15904,6 +15935,18 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>It also has notes: Keep as Copy brings them into the project.</source>
         <translation>Er hat auch Notizen: „Als Kopie behalten“ bringt sie ins Projekt.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; cannot be changed here now: %2.</source>
+        <translation>„%1“ kann hier jetzt nicht geändert werden: %2.</translation>
+    </message>
+    <message>
+        <source>Kept version of &quot;%1&quot; (%2)</source>
+        <translation>Aufbewahrte Version von „%1“ (%2)</translation>
+    </message>
+    <message>
+        <source>The kept version of &quot;%1&quot; cannot be read.</source>
+        <translation>Die aufbewahrte Version von „%1“ kann nicht gelesen werden.</translation>
     </message>
 </context>
 <context>
@@ -24682,6 +24725,18 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>it holds nothing that can be put into the project</source>
         <translation>er enthält nichts, was ins Projekt übernommen werden kann</translation>
     </message>
+    <message>
+        <source>Text of a deleted document</source>
+        <translation>Text eines gelöschten Dokuments</translation>
+    </message>
+    <message>
+        <source>the project file cannot be read</source>
+        <translation>die Projektdatei kann nicht gelesen werden</translation>
+    </message>
+    <message>
+        <source>the other version cannot be read</source>
+        <translation>die andere Version kann nicht gelesen werden</translation>
+    </message>
 </context>
 <context>
     <name>qb::collab::Follower</name>
@@ -24784,7 +24839,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     </message>
     <message>
         <source>No Quillbinder server is paired with this device. Open the server&apos;s page in a browser, press Let a Device In there, and pair this device with it (File &gt; Options &gt; Live Sync &gt; Pair a Device...).</source>
-        <translation>Mit diesem Gerät ist kein Quillbinder-Server gekoppelt. Öffnen Sie die Seite des Servers in einem Browser, drücken Sie dort auf „Gerät einlassen“, und koppeln Sie dieses Gerät mit ihm (Datei &gt; Optionen &gt; Live Sync &gt; Gerät koppeln...).</translation>
+        <translation>Mit diesem Gerät ist kein Quillbinder-Server gekoppelt. Öffnen Sie die Seite des Servers in einem Browser, drücken Sie dort auf „Gerät einlassen“, und koppeln Sie dieses Gerät mit ihm (Datei &gt; Einstellungen &gt; Live Sync &gt; Gerät koppeln...).</translation>
     </message>
     <message>
         <source>Only projects in Quillbinder&apos;s own format can be put on a server.</source>
@@ -24882,10 +24937,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Die Kopie von „%1“ kann nicht verwendet werden: %2</translation>
     </message>
     <message>
-        <source>The host of &quot;%1&quot; has an older state of the project than this device had (a backup or a sync program may have set its folder back). This device now gets the host&apos;s state; what was changed on this device since then is kept under Recovery Drafts.</source>
-        <translation>Der Host von „%1“ hat einen älteren Stand des Projekts, als dieses Gerät hatte (eine Sicherung oder ein Sync-Programm hat seinen Ordner möglicherweise zurückgesetzt). Dieses Gerät übernimmt jetzt den Stand des Hosts; was seitdem auf diesem Gerät geändert wurde, bleibt unter „Wiederherstellungsentwürfe“ erhalten.</translation>
-    </message>
-    <message>
         <source>The host&apos;s list of devices cannot be used: %1</source>
         <translation>Die Geräteliste des Hosts kann nicht verwendet werden: %1</translation>
     </message>
@@ -24916,14 +24967,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>Only the host can change the order.</source>
         <translation>Nur der Host kann die Reihenfolge ändern.</translation>
-    </message>
-    <message>
-        <source>This draft holds no text of a document.</source>
-        <translation>Dieser Entwurf enthält keinen Text eines Dokuments.</translation>
-    </message>
-    <message>
-        <source>The project of this draft is not shared on this device any more.</source>
-        <translation>Das Projekt dieses Entwurfs wird auf diesem Gerät nicht mehr geteilt.</translation>
     </message>
     <message>
         <source>The draft is not there any more.</source>
@@ -24998,10 +25041,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Das Hosting kann jetzt nicht übergeben werden: %1</translation>
     </message>
     <message>
-        <source>The folder of &quot;%1&quot; on this device was set back to an older state (by a backup or a sync program?). The other devices get this state, too; what they had beyond it is kept there under Recovery Drafts.</source>
-        <translation>Der Ordner von „%1“ auf diesem Gerät wurde auf einen älteren Stand zurückgesetzt (durch eine Sicherung oder ein Sync-Programm?). Die anderen Geräte bekommen diesen Stand ebenfalls; was sie darüber hinaus hatten, bleibt dort unter „Wiederherstellungsentwürfe“ erhalten.</translation>
-    </message>
-    <message>
         <source>&quot;%1&quot; is shared again.</source>
         <translation>„%1“ wird wieder geteilt.</translation>
     </message>
@@ -25044,6 +25083,54 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>The last changes made on this device are not saved yet: its drive takes nothing (is it full?). They are kept in the window and tried again every few seconds.</source>
         <translation>Die letzten Änderungen auf diesem Gerät sind noch nicht gespeichert: Sein Laufwerk nimmt nichts an (ist es voll?). Sie bleiben im Fenster, und das Speichern wird alle paar Sekunden neu versucht.</translation>
+    </message>
+    <message>
+        <source>The folder of &quot;%1&quot; on this device was set back to an older state (by a backup or a sync program?). What the other devices have beyond it comes back from them.</source>
+        <translation>Der Ordner von „%1“ auf diesem Gerät wurde auf einen älteren Stand zurückgesetzt (durch eine Sicherung oder ein Sync-Programm?). Was die anderen Geräte darüber hinaus haben, kommt von ihnen zurück.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; cannot be changed on this device while it is not connected: %2</source>
+        <translation>„%1“ kann auf diesem Gerät nicht geändert werden, solange es nicht verbunden ist: %2</translation>
+    </message>
+    <message>
+        <source>This device has no free space left, so Live Sync cannot fetch what was written on other devices. Your changes are kept here, and Live Sync goes on when there is space again.</source>
+        <translation>Auf diesem Gerät ist kein Platz mehr frei, deshalb kann Live Sync nicht holen, was auf anderen Geräten geschrieben wurde. Ihre Änderungen bleiben hier erhalten, und Live Sync macht weiter, sobald wieder Platz ist.</translation>
+    </message>
+    <message>
+        <source>The changes made on this device could not be brought together with the host&apos;s state yet. They are kept here, and Live Sync tries again by itself.</source>
+        <translation>Die Änderungen auf diesem Gerät konnten noch nicht mit dem Stand des Hosts zusammengeführt werden. Sie bleiben hier erhalten, und Live Sync versucht es von selbst noch einmal.</translation>
+    </message>
+    <message>
+        <source>The project is not shared on this device.</source>
+        <translation>Das Projekt ist auf diesem Gerät nicht geteilt.</translation>
+    </message>
+    <message>
+        <source>The project cannot be changed here now: %1.</source>
+        <translation>Das Projekt kann hier jetzt nicht geändert werden: %1.</translation>
+    </message>
+    <message>
+        <source>This question is answered already.</source>
+        <translation>Diese Frage ist schon beantwortet.</translation>
+    </message>
+    <message>
+        <source>The last changes are still being saved. Try it again in a moment.</source>
+        <translation>Die letzten Änderungen werden noch gespeichert. Versuchen Sie es gleich noch einmal.</translation>
+    </message>
+    <message>
+        <source>The answer could not be saved: %1.</source>
+        <translation>Die Antwort konnte nicht gespeichert werden: %1.</translation>
+    </message>
+    <message>
+        <source>The project was changed on another device in the meantime. Look at both versions and answer again.</source>
+        <translation>Das Projekt wurde inzwischen auf einem anderen Gerät geändert. Sehen Sie sich beide Versionen an und antworten Sie noch einmal.</translation>
+    </message>
+    <message>
+        <source>Another device is writing there now. Answer again when it is done.</source>
+        <translation>Dort schreibt gerade ein anderes Gerät. Antworten Sie noch einmal, wenn es fertig ist.</translation>
+    </message>
+    <message>
+        <source>%1 is writing there now. Answer again when it is done.</source>
+        <translation>Dort schreibt gerade %1. Antworten Sie noch einmal, wenn das Gerät fertig ist.</translation>
     </message>
 </context>
 <context>
@@ -26486,10 +26573,6 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
 <context>
     <name>qb::livesync::LiveSyncBars</name>
     <message>
-        <source>Not connected. Your changes are kept on this device.</source>
-        <translation>Nicht verbunden. Ihre Änderungen bleiben auf diesem Gerät erhalten.</translation>
-    </message>
-    <message>
         <source>Read-only: %1</source>
         <translation>Schreibgeschützt: %1</translation>
     </message>
@@ -26508,10 +26591,6 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>another device</source>
         <translation>ein anderes Gerät</translation>
-    </message>
-    <message>
-        <source>%1 has not answered. You can take over &quot;%2&quot;; the changes %1 has not saved stay on %1 as a recovery draft.</source>
-        <translation>%1 hat nicht geantwortet. Sie können „%2“ übernehmen; die Änderungen, die %1 nicht gespeichert hat, bleiben auf %1 als Wiederherstellungsentwurf erhalten.</translation>
     </message>
     <message>
         <source>Take Over</source>
@@ -26552,6 +26631,37 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>Do Not Send</source>
         <translation>Nicht senden</translation>
+    </message>
+    <message>
+        <source>%1 has not answered. You can take over &quot;%2&quot;. What %1 has not sent yet is not lost: if you both changed the document, you are asked which version stays.</source>
+        <translation>%1 hat nicht geantwortet. Sie können „%2“ übernehmen. Was %1 noch nicht gesendet hat, ist nicht verloren: Wurde das Dokument auf beiden Geräten geändert, werden Sie gefragt, welche Version bleibt.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>(1 of %1 for this document)</source>
+        <translation>(1 von %1 für dieses Dokument)</translation>
+    </message>
+    <message>
+        <source>Compare</source>
+        <translation>Vergleichen</translation>
+    </message>
+    <message numerus="yes">
+        <source>Changed on two devices: %n, waiting for your decision.</source>
+        <translation>
+            <numerusform>Auf zwei Geräten geändert: %n, wartet auf Ihre Entscheidung.</numerusform>
+            <numerusform>Auf zwei Geräten geändert: %n, warten auf Ihre Entscheidung.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Decide...</source>
+        <translation>Entscheiden...</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Später</translation>
     </message>
 </context>
 <context>
@@ -27083,7 +27193,7 @@ Zustand: %3</translation>
     </message>
     <message>
         <source>Fonts...</source>
-        <translation>Schriften…</translation>
+        <translation>Schriften...</translation>
     </message>
     <message>
         <source>The fonts of this project: which ones this device has, and which ones are in the project.</source>
@@ -27103,6 +27213,21 @@ Zustand: %3</translation>
     <message>
         <source>All fonts of this project are here.</source>
         <translation>Alle Schriften dieses Projekts sind hier.</translation>
+    </message>
+    <message>
+        <source>Decide...</source>
+        <translation>Entscheiden...</translation>
+    </message>
+    <message>
+        <source>What was changed on two devices: compare both versions and choose.</source>
+        <translation>Was auf zwei Geräten geändert wurde: beide Versionen vergleichen und wählen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Changed on two devices: %n, waiting for your decision.</source>
+        <translation>
+            <numerusform>Auf zwei Geräten geändert: %n, wartet auf Ihre Entscheidung.</numerusform>
+            <numerusform>Auf zwei Geräten geändert: %n, warten auf Ihre Entscheidung.</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -27216,7 +27341,19 @@ Zustand: %3</translation>
     </message>
     <message>
         <source>Fonts of This Project...</source>
-        <translation>Schriften dieses Projekts…</translation>
+        <translation>Schriften dieses Projekts...</translation>
+    </message>
+    <message>
+        <source>Changed on Two Devices...</source>
+        <translation>Auf zwei Geräten geändert...</translation>
+    </message>
+    <message>
+        <source>What you wrote on this device is on another device, too: you can switch it off or take it with you.</source>
+        <translation>Was Sie auf diesem Gerät geschrieben haben, ist auch auf einem anderen: Sie können es ausschalten oder mitnehmen.</translation>
+    </message>
+    <message>
+        <source>Changed on two devices (%1). Select it to choose which version stays.</source>
+        <translation>Auf zwei Geräten geändert (%1). Wählen Sie es aus, um zu entscheiden, welche Version bleibt.</translation>
     </message>
 </context>
 <context>
@@ -27366,7 +27503,7 @@ Zustand: %3</translation>
     </message>
     <message>
         <source>The server keeps &quot;%1&quot;, makes its backups and hosts it from then on. You go on writing as before, and your other devices can open the project even while this one is off.</source>
-        <translation>Der Server bewahrt „%1“ auf, legt die Backups an und hostet es von da an. Sie schreiben weiter wie bisher, und Ihre anderen Geräte können das Projekt öffnen, auch wenn dieses hier ausgeschaltet ist.</translation>
+        <translation>Der Server bewahrt „%1“ auf, legt die Sicherungen an und hostet es von da an. Sie schreiben weiter wie bisher, und Ihre anderen Geräte können das Projekt öffnen, auch wenn dieses hier ausgeschaltet ist.</translation>
     </message>
     <message>
         <source>Calling the server...</source>
@@ -27542,12 +27679,14 @@ Zustand: %3</translation>
     <message>
         <source>Live Sync was switched off, so the server did not take the project yet. It does so by itself when Live Sync runs again on this device.</source>
         <translation>Live Sync wurde ausgeschaltet, deshalb hat der Server das Projekt noch nicht übernommen. Er tut es von selbst, wenn Live Sync auf diesem Gerät wieder läuft.</translation>
-        <source>newer than the host&apos;s state</source>
-        <translation>neuer als der Stand des Hosts</translation>
     </message>
     <message>
         <source>changed on another device at the same time</source>
         <translation>gleichzeitig auf einem anderen Gerät geändert</translation>
+    </message>
+    <message>
+        <source>newer than the host&apos;s state</source>
+        <translation>neuer als der Stand des Hosts</translation>
     </message>
 </context>
 <context>
@@ -29812,6 +29951,387 @@ Zustand: %3</translation>
     <message>
         <source>The translation server %1 could not translate this. Its window says why.</source>
         <translation>Der Übersetzungsserver %1 konnte das nicht übersetzen. Sein Fenster sagt, warum.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::ProjectQuestions</name>
+    <message>
+        <source>Title</source>
+        <translation>Titel</translation>
+    </message>
+    <message>
+        <source>Synopsis</source>
+        <translation>Synopse</translation>
+    </message>
+    <message>
+        <source>Keywords</source>
+        <translation>Stichwörter</translation>
+    </message>
+    <message>
+        <source>Custom metadata</source>
+        <translation>Eigene Metadaten</translation>
+    </message>
+    <message>
+        <source>Bookmarks</source>
+        <translation>Lesezeichen</translation>
+    </message>
+    <message>
+        <source>Label</source>
+        <translation>Etikett</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Include in Compile</source>
+        <translation>In Kompilierung einbeziehen</translation>
+    </message>
+    <message>
+        <source>Section type</source>
+        <translation>Abschnittstyp</translation>
+    </message>
+    <message>
+        <source>Icon</source>
+        <translation>Symbol</translation>
+    </message>
+    <message>
+        <source>Target</source>
+        <translation>Ziel</translation>
+    </message>
+    <message>
+        <source>Place on the corkboard</source>
+        <translation>Platz auf der Pinnwand</translation>
+    </message>
+    <message>
+        <source>Other settings</source>
+        <translation>Andere Einstellungen</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etiketten</translation>
+    </message>
+    <message>
+        <source>Status list</source>
+        <translation>Statusliste</translation>
+    </message>
+    <message>
+        <source>Section types</source>
+        <translation>Abschnittstypen</translation>
+    </message>
+    <message>
+        <source>Formatting</source>
+        <translation>Formatierung</translation>
+    </message>
+    <message>
+        <source>Targets</source>
+        <translation>Ziele</translation>
+    </message>
+    <message>
+        <source>Pronunciations</source>
+        <translation>Aussprache</translation>
+    </message>
+    <message>
+        <source>Collections</source>
+        <translation>Sammlungen</translation>
+    </message>
+    <message>
+        <source>Compile</source>
+        <translation>Kompilieren</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Einstellungen</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Nein</translation>
+    </message>
+    <message>
+        <source>Yes</source>
+        <translation>Ja</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Text</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation>Notizen</translation>
+    </message>
+    <message>
+        <source>Mind map</source>
+        <translation>Mindmap</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Datei</translation>
+    </message>
+    <message>
+        <source>Object</source>
+        <translation>Objekt</translation>
+    </message>
+    <message>
+        <source>Picture</source>
+        <translation>Bild</translation>
+    </message>
+    <message>
+        <source>A tool&apos;s data</source>
+        <translation>Daten eines Werkzeugs</translation>
+    </message>
+    <message>
+        <source>this device</source>
+        <translation>dieses Gerät</translation>
+    </message>
+    <message>
+        <source>%1 (this device)</source>
+        <translation>%1 (dieses Gerät)</translation>
+    </message>
+    <message>
+        <source>another device</source>
+        <translation>ein anderes Gerät</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Version of %1</source>
+        <translation>Version von %1</translation>
+    </message>
+    <message>
+        <source>Kept Version</source>
+        <translation>Aufbewahrte Version</translation>
+    </message>
+    <message>
+        <source>Version in the Project</source>
+        <translation>Version im Projekt</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; was changed on two devices.</source>
+        <translation>„%1“ wurde auf zwei Geräten geändert.</translation>
+    </message>
+    <message>
+        <source>The notes of &quot;%1&quot; were changed on two devices.</source>
+        <translation>Die Notizen von „%1“ wurden auf zwei Geräten geändert.</translation>
+    </message>
+    <message>
+        <source>The mind map of &quot;%1&quot; was changed on two devices.</source>
+        <translation>Die Mindmap von „%1“ wurde auf zwei Geräten geändert.</translation>
+    </message>
+    <message>
+        <source>The project&apos;s settings were changed on two devices (%1).</source>
+        <translation>Die Einstellungen des Projekts wurden auf zwei Geräten geändert (%1).</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; was changed on two devices (%2).</source>
+        <translation>„%1“ wurde auf zwei Geräten geändert (%2).</translation>
+    </message>
+    <message>
+        <source>In the project now: %1. Kept until you decide: %2.</source>
+        <translation>Jetzt im Projekt: %1. Aufbewahrt, bis Sie entscheiden: %2.</translation>
+    </message>
+    <message>
+        <source>Keep Both</source>
+        <translation>Beide behalten</translation>
+    </message>
+    <message>
+        <source>My Version</source>
+        <translation>Meine Version</translation>
+    </message>
+    <message>
+        <source>Other Version</source>
+        <translation>Andere Version</translation>
+    </message>
+    <message>
+        <source>the project is closed</source>
+        <translation>das Projekt ist geschlossen</translation>
+    </message>
+    <message>
+        <source>the project cannot be changed here now</source>
+        <translation>das Projekt kann hier jetzt nicht geändert werden</translation>
+    </message>
+    <message>
+        <source>Live Sync is not running</source>
+        <translation>Live Sync läuft nicht</translation>
+    </message>
+    <message>
+        <source>The last answer is still being saved.</source>
+        <translation>Die letzte Antwort wird noch gespeichert.</translation>
+    </message>
+    <message>
+        <source>This question is answered already.</source>
+        <translation>Diese Frage ist schon beantwortet.</translation>
+    </message>
+    <message>
+        <source>The project cannot be changed here now: %1.</source>
+        <translation>Das Projekt kann hier jetzt nicht geändert werden: %1.</translation>
+    </message>
+    <message>
+        <source>Notes, version of %1</source>
+        <translation>Notizen, Version von %1</translation>
+    </message>
+    <message>
+        <source>%1 (version of %2)</source>
+        <translation>%1 (Version von %2)</translation>
+    </message>
+    <message>
+        <source>Notes of &quot;%1&quot; (version of %2)</source>
+        <translation>Notizen von „%1“ (Version von %2)</translation>
+    </message>
+    <message>
+        <source>Live Sync did not answer. Try it again in a moment.</source>
+        <translation>Live Sync hat nicht geantwortet. Versuchen Sie es gleich noch einmal.</translation>
+    </message>
+    <message>
+        <source>Both versions are in the project: &quot;%1&quot; is new.</source>
+        <translation>Beide Versionen sind im Projekt: „%1“ ist neu.</translation>
+    </message>
+    <message>
+        <source>The version that was not chosen is kept as a snapshot of &quot;%1&quot;.</source>
+        <translation>Die nicht gewählte Version bleibt als Momentaufnahme von „%1“ erhalten.</translation>
+    </message>
+    <message>
+        <source>What the version that was not chosen had to say is in the Trash.</source>
+        <translation>Was in der nicht gewählten Version stand, liegt im Papierkorb.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot;: %2</source>
+        <translation>„%1“: %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more</source>
+        <translation>
+            <numerusform>%n weiteres</numerusform>
+            <numerusform>%n weitere</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Deleted on one device and changed on another one, so it stays in the project: %1.</source>
+        <translation>Auf einem Gerät gelöscht und auf einem anderen geändert, deshalb bleibt es im Projekt: %1.</translation>
+    </message>
+    <message>
+        <source>Moved on two devices, so it is where the other device put it: %1.</source>
+        <translation>Auf zwei Geräten verschoben, deshalb liegt es dort, wohin das andere Gerät es gelegt hat: %1.</translation>
+    </message>
+    <message>
+        <source>Changed here, but another device put it into the Trash, where it is now with your changes: %1.</source>
+        <translation>Hier geändert, aber ein anderes Gerät hat es in den Papierkorb gelegt. Dort liegt es jetzt mit Ihren Änderungen: %1.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::QuestionsDialog</name>
+    <message>
+        <source>Changed on Two Devices</source>
+        <translation>Auf zwei Geräten geändert</translation>
+    </message>
+    <message>
+        <source>These were changed on two devices while they were not connected. Choose which version stays. Nothing is lost: the other version of a text or of notes becomes a snapshot of the document, anything else goes to the Trash. You can go on writing and decide later, on any device.</source>
+        <translation>Dies wurde auf zwei Geräten geändert, während sie nicht verbunden waren. Wählen Sie, welche Version bleibt. Es geht nichts verloren: Die andere Version eines Textes oder von Notizen wird zu einer Momentaufnahme des Dokuments, alles andere kommt in den Papierkorb. Sie können weiterschreiben und später entscheiden, auf jedem Gerät.</translation>
+    </message>
+    <message>
+        <source>Document</source>
+        <translation>Dokument</translation>
+    </message>
+    <message>
+        <source>What</source>
+        <translation>Was</translation>
+    </message>
+    <message>
+        <source>In the project now</source>
+        <translation>Jetzt im Projekt</translation>
+    </message>
+    <message>
+        <source>Kept version</source>
+        <translation>Aufbewahrte Version</translation>
+    </message>
+    <message>
+        <source>Nothing is waiting for a decision.</source>
+        <translation>Es wartet nichts auf eine Entscheidung.</translation>
+    </message>
+    <message>
+        <source>What differs</source>
+        <translation>Was sich unterscheidet</translation>
+    </message>
+    <message>
+        <source>Show the whole text</source>
+        <translation>Den ganzen Text zeigen</translation>
+    </message>
+    <message>
+        <source>Keep Both</source>
+        <translation>Beide behalten</translation>
+    </message>
+    <message>
+        <source>The version in the project stays as it is, and the kept version becomes an entry of its own beside it.</source>
+        <translation>Die Version im Projekt bleibt, wie sie ist, und die aufbewahrte Version wird zu einem eigenen Eintrag daneben.</translation>
+    </message>
+    <message>
+        <source>Take Over Single Changes...</source>
+        <translation>Einzelne Änderungen übernehmen...</translation>
+    </message>
+    <message>
+        <source>Goes through the kept version change by change, and takes the ones you choose into the text of the project.</source>
+        <translation>Geht die aufbewahrte Version Änderung für Änderung durch und übernimmt die, die Sie wählen, in den Text des Projekts.</translation>
+    </message>
+    <message>
+        <source>Go to Document</source>
+        <translation>Zum Dokument</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>(the project)</source>
+        <translation>(das Projekt)</translation>
+    </message>
+    <message>
+        <source>&lt;span style=&quot;color:#1a5fd0; text-decoration:underline;&quot;&gt;Blue&lt;/span&gt;: only in the project now (%1). &lt;span style=&quot;color:#c02020; text-decoration:line-through;&quot;&gt;Red&lt;/span&gt;: only in the kept version (%2).</source>
+        <translation>&lt;span style=&quot;color:#1a5fd0; text-decoration:underline;&quot;&gt;Blau&lt;/span&gt;: nur jetzt im Projekt (%1). &lt;span style=&quot;color:#c02020; text-decoration:line-through;&quot;&gt;Rot&lt;/span&gt;: nur in der aufbewahrten Version (%2).</translation>
+    </message>
+    <message>
+        <source>The kept version cannot be read.</source>
+        <translation>Die aufbewahrte Version kann nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>Both versions have the same words. Only the formatting differs, or a picture.</source>
+        <translation>Beide Versionen haben dieselben Wörter. Nur die Formatierung unterscheidet sich, oder ein Bild.</translation>
+    </message>
+    <message>
+        <source>Both versions have the same words. The drawing differs.</source>
+        <translation>Beide Versionen haben dieselben Wörter. Die Zeichnung unterscheidet sich.</translation>
+    </message>
+    <message>
+        <source>The two versions of the file differ. What is in them cannot be shown here.</source>
+        <translation>Die beiden Versionen der Datei unterscheiden sich. Ihr Inhalt kann hier nicht gezeigt werden.</translation>
+    </message>
+    <message>
+        <source>(empty)</source>
+        <translation>(leer)</translation>
+    </message>
+    <message>
+        <source>The two versions of these settings differ.</source>
+        <translation>Die beiden Versionen dieser Einstellungen unterscheiden sich.</translation>
+    </message>
+    <message>
+        <source>My Version</source>
+        <translation>Meine Version</translation>
+    </message>
+    <message>
+        <source>Other Version</source>
+        <translation>Andere Version</translation>
+    </message>
+    <message>
+        <source>What is in the project now stays: %1.</source>
+        <translation>Was jetzt im Projekt ist, bleibt: %1.</translation>
+    </message>
+    <message>
+        <source>The kept version comes into the project: %1.</source>
+        <translation>Die aufbewahrte Version kommt ins Projekt: %1.</translation>
+    </message>
+    <message>
+        <source>The project cannot be changed here now: %1.</source>
+        <translation>Das Projekt kann hier jetzt nicht geändert werden: %1.</translation>
     </message>
 </context>
 </TS>
