@@ -41,8 +41,11 @@ namespace qb {
 namespace collab {
 namespace net {
 
-// the "v" of the HELLO both sides send first (0.100.0: 2; 0.99.x sent 1 and is refused with PROTOCOL_VERSION)
-constexpr int kHelloVersion = 2;
+// the "v" of the HELLO both sides send first (0.111.0: 3, every device may write without a connection; 0.100.0: 2; 0.99.x: 1). Another one is
+// refused with PROTOCOL_VERSION.
+constexpr int kHelloVersion = 3;
+// ... and between Quillbinder and a translation server, which has a protocol of its own over the same connections (0.110.0 and later)
+constexpr int kTranslationHello = 2;
 
 struct TrustPolicy {
     // Reject: the handshake is stopped (IDENTITY_MISMATCH). Unknown: handshake done, then NOT_PAIRED (a client treats it
@@ -72,6 +75,7 @@ struct TrustPolicy {
     // invitations (a pairing knock made with one of them is admitted as Pairing, the window closed or not)
     QByteArray joinSecret;
     std::function<QList<QByteArray>()> joinSecrets;
+    int hello = kHelloVersion;
 
     static TrustPolicy paired(const PeerStore *peers);
     // every key is taken for a pairing exchange (the host's window is open); `open` says whether it is still

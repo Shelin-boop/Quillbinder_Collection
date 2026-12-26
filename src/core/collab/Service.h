@@ -14,6 +14,8 @@
 #include "core/collab/Authority.h"
 #include "core/collab/ChangeUnits.h"
 #include "core/collab/ClientSession.h"
+#include "core/collab/Meeting.h"
+#include "core/collab/Questions.h"
 #include "core/collab/Clock.h"
 #include "core/collab/Drafts.h"
 #include "core/collab/HostSession.h"
@@ -62,6 +64,7 @@ public:
         QString localName;           // "" = LocalLink::serverName(dir)
         bool quitWhenIdle = false;   // the service process: ends after the last window unless it keeps hosting
         int idleMs = 10000;          // ... after this many milliseconds
+        int aloneMs = 3000;          // 0.111.0: a device that has not reached the host for this long works by itself (-1: it waits)
         QString replicasDir;         // default <dir>/replicas
         // where and how many backups of a hosted project are kept: the writer's settings of the program, read when a backup is made
         // ("" = the default backup folder, 5)
@@ -197,6 +200,11 @@ public:
     // only on the writer's decision (the interface asks first); an unknown id is false
     bool deleteDraft(const QString &id);
 
+    // ---- questions to the writer (0.111.0, Questions.h): two devices changed the same thing apart from each other
+    QList<Conflict> questions(const QString &uuid) const;
+    // the answer goes into the project like any other change, connected or not; false with a sentence when it cannot be given now
+    bool answerQuestion(const QString &uuid, const QString &id, Keep keep, const AnswerTexts &texts, QString *why = nullptr);
+
     // ---- who hosts (package 6 through the service)
     // where a paired device can be reached when discovery does not know it (a new host after a handover or a failover)
     void setPeerAddress(const QString &deviceId, const QString &host, quint16 port);
@@ -284,6 +292,7 @@ public:
     StatusActions *statusActions() const;
     // the state of a project as the windows and the status model need it
     QJsonObject stateJson(const QString &uuid) const;
+    bool windowsBehind(const QString &uuid) const; // (for the tests) a window has not taken in the newest changes yet
     int hostedCount() const;
     QStringList projectUuids() const { return m_projects.keys(); }
 
@@ -343,7 +352,19 @@ private:
     };
 
     Proj *openProject(const RegistryEntry &entry);
-    bool beginHost(Proj *p, qint64 epoch, QString *why);
+    bool beginHost(Proj *p, qint64 epoch, QString *why, bool alone = false);
+    // 0.111.0: this device works by itself while it does not reach the host, and meets it again
+    bool goAlone(Proj *p, bool inDoubt);
+    void lookWhoIsAlone();
+    void startMeeting(Proj *p);
+    void endMeeting(Proj *p);
+    void wireMeeting(Proj *p);
+    void meetingDone(const QString &uuid);
+    void tellBecame(const QString &uuid, const ClientSession::Became &became);
+    void tellMeeting(const QString &uuid, const QList<Conflict> &conflicts, const QList<ReconcilePlan::Note> &notes);
+    QString nameOfMember(const QString &uuid, const QString &device) const;
+    VersionSite usedSite(const QString &uuid) const;
+    void noteCount(const Proj *p);
     struct Kept;
     QList<Kept> keptParts(const QString &uuid, const QString &onlyId = QString()) const;
     void completeLedger(Proj *p);
@@ -365,6 +386,8 @@ private:
     void startClient(const RegistryEntry &entry);
     void stopProject(const QString &uuid, bool removeEntry);
     void wireClient(Proj *p);
+    void wireToHost(Proj *p, ClientSession *c);
+    void armRetry(Proj *p);
     void connectClient(Proj *p);
     void scheduleReconnect(Proj *p);
     // ---- direct links between the devices of one project (package 10)
@@ -466,7 +489,7 @@ private:
     void finishSubmit(Window *w, const QString &id);
     void sendWindow(Window *w, const QJsonObject &m);
     // (0.110.1) a message that changes the folder under the windows; `before`: the revisions it replaces
-    void tellChange(const QString &uuid, const QJsonObject &m, const QHash<QString, qint64> &before);
+    void tellChange(const QString &uuid, const QJsonObject &m, const QHash<QString, qint64> &before, const ClientSession::Newer &newer);
     void tellWindows(const QString &uuid, const QJsonObject &m);
     void scheduleState(const QString &uuid);
     void emitState(const QString &uuid);

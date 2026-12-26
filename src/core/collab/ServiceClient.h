@@ -201,10 +201,13 @@ private:
         WindowChange what;
         QString indexPath;
         qint64 seen = 0;
+        OpList after; // see Taken
     };
     struct Taken { // by the service; its commit was not told yet
         QString opId;
         OpList ops;
+        // (0.111.0) what other devices changed and this window took in since: it stands above the window's own change in its project
+        OpList after;
     };
     int collect();
     void sendNext();

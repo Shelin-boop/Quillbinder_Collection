@@ -101,7 +101,7 @@ static quint16 freePort()
 
 // ---------------------------------------------------------------- a browser
 
-struct Answer {
+struct WebAnswer {
     int status = 0;
     QByteArray head, body;
     QByteArray header(const QByteArray &name) const
@@ -114,12 +114,12 @@ struct Answer {
     QString text() const { return QString::fromUtf8(body); }
 };
 // sends the bytes as they are and reads until the server closes; `from`: another address of this computer (127.0.0.2 ...)
-static Answer raw(quint16 port, const QByteArray &bytes, const char *from = "127.0.0.1", int ms = 15000)
+static WebAnswer raw(quint16 port, const QByteArray &bytes, const char *from = "127.0.0.1", int ms = 15000)
 {
     QTcpSocket s;
     s.bind(QHostAddress(QString::fromLatin1(from)));
     s.connectToHost(QHostAddress::LocalHost, port);
-    Answer a;
+    WebAnswer a;
     if (!waitFor([&] { return s.state() == QAbstractSocket::ConnectedState; }, 5000))
         return a;
     s.write(bytes);
@@ -137,12 +137,12 @@ struct Browser {
     QByteArray cookie, language = "en-US,en;q=0.9";
     const char *from = "127.0.0.1";
     QByteArray host() const { return "127.0.0.1:" + QByteArray::number(port); }
-    Answer get(const QByteArray &path) const
+    WebAnswer get(const QByteArray &path) const
     {
         return raw(port, "GET " + path + " HTTP/1.1\r\nHost: " + host() + "\r\nAccept-Language: " + language + "\r\n"
                              + (cookie.isEmpty() ? QByteArray() : "Cookie: other=1; " + cookie + "\r\n") + "\r\n", from);
     }
-    Answer post(const QByteArray &path, const QList<QPair<QString, QString>> &form, const QByteArray &extra = "ORIGIN") const
+    WebAnswer post(const QByteArray &path, const QList<QPair<QString, QString>> &form, const QByteArray &extra = "ORIGIN") const
     {
         QByteArray body;
         for (const auto &f : form)
@@ -154,7 +154,7 @@ struct Browser {
     }
     bool login(const QString &password)
     {
-        const Answer a = post("/login", {{QStringLiteral("password"), password}});
+        const WebAnswer a = post("/login", {{QStringLiteral("password"), password}});
         if (a.status != 303)
             return false;
         cookie = a.header("Set-Cookie").split(';').first();
@@ -167,7 +167,7 @@ struct Browser {
         return re.match(get("/").text()).captured(1);
     }
     // presses the button that posts to `path`
-    Answer press(const QByteArray &path, QList<QPair<QString, QString>> form = {}) const
+    WebAnswer press(const QByteArray &path, QList<QPair<QString, QString>> form = {}) const
     {
         form.append({QStringLiteral("token"), token()});
         return post(path, form);
@@ -629,7 +629,7 @@ static void testServer(const QString &tmp)
     check(s.start() && s.madePassword().isEmpty() && !s.log.contains(password), QStringLiteral("with a password in the settings the log shows none"), s.log);
     Browser b;
     b.port = s.page;
-    const Answer front = b.get("/");
+    const WebAnswer front = b.get("/");
     check(front.status == 200 && front.text().contains(QLatin1String("type=\"password\"")) && !front.text().contains(QLatin1String("NAS &lt;1&gt;")) && !front.text().contains(QLatin1String("id=\"live\"")),
           QStringLiteral("before the login the page shows nothing but the login"), front.text());
     check(front.header("Content-Security-Policy").contains("default-src 'none'") && front.header("X-Frame-Options") == "DENY" && front.header("Cache-Control") == "no-store"
@@ -647,14 +647,14 @@ static void testServer(const QString &tmp)
         int wrong = 0;
         for (int i = 0; i < 5; ++i)
             wrong += w.post("/login", {{QStringLiteral("password"), QStringLiteral("guess %1").arg(i)}}).status == 403;
-        const Answer sixth = w.post("/login", {{QStringLiteral("password"), password}});
+        const WebAnswer sixth = w.post("/login", {{QStringLiteral("password"), password}});
         check(wrong == 5 && sixth.status == 429 && sixth.header("Retry-After").toInt() > 200 && sixth.header("Set-Cookie").isEmpty(),
               QStringLiteral("five wrong passwords, then even the right one has to wait"), QString::fromUtf8(sixth.head));
     }
     check(b.post("/login", {{QStringLiteral("password"), password}}, "Origin: http://evil.example.com\r\n").status == 403, QStringLiteral("a login form of another site is refused"));
     check(b.login(password), QStringLiteral("the right password opens the page (from another address than the one that waits)"));
     {
-        const Answer again = b.post("/login", {{QStringLiteral("password"), password}});
+        const WebAnswer again = b.post("/login", {{QStringLiteral("password"), password}});
         check(again.header("Set-Cookie").contains("HttpOnly") && again.header("Set-Cookie").contains("SameSite=Strict") && again.header("Location") == "/", QStringLiteral("the login is a cookie that no script and no other site gets; nothing of it is in the address"));
     }
     QString page = b.get("/").text();

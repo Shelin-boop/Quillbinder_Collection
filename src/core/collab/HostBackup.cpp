@@ -390,6 +390,12 @@ HostBackup::HostBackup(const Config &config, QObject *parent) : QObject(parent),
         m_statusSeq = qMax<qint64>(0, m_okSeq);
         saveState();
     }
+    connect(m_cfg.host, &HostSession::changedOnDisk, this, [this] {
+        ServiceScope scope;
+        QString err;
+        if (m_cfg.host->m_broken || !m_cfg.host->m_acceptCommits || !publishChanges(newId(), QString(), &err))
+            std::fprintf(stderr, "Live Sync: files changed in the project's folder could not be told to the other devices: %s\n", qPrintable(err));
+    }, Qt::QueuedConnection);
     if (m_cfg.intervalMsOf) {
         m_tick.setSingleShot(true);
         connect(&m_tick, &QTimer::timeout, this, [this] {
@@ -993,6 +999,9 @@ bool HostBackup::publishChanges(const QString &opId, const QString &actorDevice,
         }
     }
     const qint64 at = h->m_clock->wallMs();
+    if (!h->m_versions.tidy(&err))
+        return fail(err);
+    const HostSession::Counted count = h->counted({}, put + removed, {}, {}, actorDevice.isEmpty() ? h->m_deviceId : actorDevice, at);
     QJsonArray logFiles, eventFiles;
     for (const QString &path : put) {
         logFiles.append(QJsonObject{{QStringLiteral("path"), path}, {QStringLiteral("kind"), QStringLiteral("put")}});
@@ -1015,9 +1024,10 @@ bool HostBackup::publishChanges(const QString &opId, const QString &actorDevice,
                                {QStringLiteral("ops"), QJsonArray()},
                                {QStringLiteral("files"), logFiles},
                                {QStringLiteral("revs"), changedRevs},
+                               {QStringLiteral("versions"), count.versions},
                                {QStringLiteral("job"), true}};
     savebatch::Batch batch(h->m_folder, h->m_folder + QStringLiteral("/settings/journal.json"));
-    bool staged = batch.stage(h->m_folder + QStringLiteral("/livesync/state.json"), h->stateJson(newSeq, newRevs, h->m_genReserve),
+    bool staged = batch.stage(h->m_folder + QStringLiteral("/livesync/state.json"), h->stateJson(newSeq, newRevs, h->m_genReserve, count.store),
                               QStringLiteral("state"), QStringLiteral("Live Sync"), &err);
     if (staged)
         staged = batch.stage(h->logPath(newSeq), QJsonDocument(logEntry).toJson(QJsonDocument::Compact), QStringLiteral("log"), QStringLiteral("Live Sync"), &err);
@@ -1030,6 +1040,7 @@ bool HostBackup::publishChanges(const QString &opId, const QString &actorDevice,
     }
     h->m_seq = newSeq;
     h->m_revs = newRevs;
+    h->m_versions = count.store;
     h->m_manifest = now;
     HostSession::StoredResult sr;
     sr.seq = newSeq;
@@ -1048,6 +1059,7 @@ bool HostBackup::publishChanges(const QString &opId, const QString &actorDevice,
     ev.insert(QStringLiteral("ops"), QJsonArray());
     ev.insert(QStringLiteral("files"), eventFiles);
     ev.insert(QStringLiteral("revs"), changedRevs);
+    ev.insert(QStringLiteral("versions"), count.versions);
     ev.insert(QStringLiteral("derived"), QJsonObject());
     for (HostSession::Peer *q : h->m_peers)
         h->sendEvent(q, ev);

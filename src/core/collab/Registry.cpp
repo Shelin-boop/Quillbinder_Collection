@@ -181,14 +181,20 @@ bool Registry::upsert(const RegistryEntry &entry, QString *error)
     return true;
 }
 
-void Registry::noteCount(const QString &uuid, qint64 epoch, qint64 seq) const
+QJsonObject Registry::counts(const QString &uuid) const
+{
+    QFile f(sideFile(QStringLiteral("count-"), uuid));
+    return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+}
+
+void Registry::writeCounts(const QString &uuid, const QJsonObject &o) const
 {
     // (after every commit: in one step, and without waiting for the drive. A number that is too low after a power loss does no harm.)
     if (!isUuid(uuid))
         return;
     const QString path = sideFile(QStringLiteral("count-"), uuid), next = path + QStringLiteral(".new");
     QFile f(next);
-    const QByteArray b = QJsonDocument(QJsonObject{{QStringLiteral("epoch"), double(epoch)}, {QStringLiteral("seq"), double(seq)}}).toJson(QJsonDocument::Compact);
+    const QByteArray b = QJsonDocument(o).toJson(QJsonDocument::Compact);
     if (!f.open(QIODevice::WriteOnly) || f.write(b) != b.size() || !f.flush()) {
         f.remove();
         return;
@@ -198,12 +204,23 @@ void Registry::noteCount(const QString &uuid, qint64 epoch, qint64 seq) const
     std::filesystem::rename(QFileInfo(next).filesystemFilePath(), QFileInfo(path).filesystemFilePath(), ec);
 }
 
+void Registry::noteCount(const QString &uuid, qint64 epoch, qint64 seq, const QJsonObject &site) const
+{
+    writeCounts(uuid, QJsonObject{{QStringLiteral("epoch"), double(epoch)}, {QStringLiteral("seq"), double(seq)}, {QStringLiteral("site"), site}});
+}
+
+void Registry::noteSite(const QString &uuid, const QJsonObject &site) const
+{
+    QJsonObject o = counts(uuid);
+    o.insert(QStringLiteral("site"), site);
+    writeCounts(uuid, o);
+}
+
+QJsonObject Registry::lastSite(const QString &uuid) const { return counts(uuid).value(QStringLiteral("site")).toObject(); }
+
 bool Registry::lastCount(const QString &uuid, qint64 *epoch, qint64 *seq) const
 {
-    QFile f(sideFile(QStringLiteral("count-"), uuid));
-    if (!f.open(QIODevice::ReadOnly))
-        return false;
-    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+    const QJsonObject o = counts(uuid);
     if (!o.contains(QStringLiteral("seq")))
         return false;
     *epoch = qint64(o.value(QStringLiteral("epoch")).toDouble());

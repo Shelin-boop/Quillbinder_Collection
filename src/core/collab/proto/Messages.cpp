@@ -123,7 +123,7 @@ QStringList errorCodes()
             "NO_ACCESS",   "READ_ONLY",   "UNKNOWN_PROJECT", "WRONG_EPOCH",      "NOT_HOST",     "LOCK_HELD",         "LOCK_STALE",
             "LOCK_NEEDED", "BASE_MISMATCH", "BAD_PATH",   "BAD_OP",              "BLOB_MISSING", "HASH_MISMATCH",     "NO_SPACE",
             "STORAGE_FAILED", "HOST_BUSY", "DUPLICATE",   "UNKNOWN_OLD",         "GAP",          "PAIRING_CLOSED",    "PAIRING_MISMATCH",
-            "HOST_ALIVE",  "ALREADY_VOTED", "BEHIND"};
+            "HOST_ALIVE",  "ALREADY_VOTED", "BEHIND",    "VERSION_CHANGED"};
 }
 
 bool knownError(const QString &code) { return errorCodes().contains(code); }
@@ -385,6 +385,7 @@ QStringList resourcesOfPath(const QString &relativePath, bool *refused)
     case PathKind::ObjectSchema:
     case PathKind::ToolData:
     case PathKind::Font:
+    case PathKind::Conflict:
     case PathKind::Settings: return {info.resource};
     default: break;
     }

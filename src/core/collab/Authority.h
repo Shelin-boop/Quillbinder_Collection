@@ -80,6 +80,8 @@ struct Proof {
 QByteArray voteBytes(const QString &project, qint64 epoch, const QString &candidate, qint64 baseSeq, const QString &baseHash, const QString &voter);
 // "more than half of all the devices of the project, the candidate counted"; 0 for two devices (the other takes over alone)
 int votesNeeded(int deviceCount);
+// (0.111.0) the fewest votes a new host's proof may have: 0 of two devices, 2 of more (its own and another device's)
+int fewestVotes(int deviceCount);
 
 Proof makeFounding(const QString &project, qint64 epoch, const net::DeviceIdentity &host);
 Proof makeHandover(const QString &project, qint64 previous, qint64 epoch, const QString &target, qint64 seq, const QString &hash,
@@ -146,6 +148,8 @@ public:
     virtual qint64 seq() const = 0;         // the commits this device holds (host: its head; client: its replica's)
     virtual QString stateHash() const = 0;  // the state hash of those files
     virtual bool replicaReady() const = 0;  // the copy is complete and may be hosted from
+    // (0.111.0) what this device has is brought together with any host's state, whichever is further: the versions say what is newer
+    virtual bool reconciles() const { return false; }
     virtual bool canHost(QString *why) const { Q_UNUSED(why); return true; } // writable folder, free space ...
     // called just before startHosting() when this device hosts without the lock table the devices last had (it won an election, or
     // it hosted and restarted): the table starts empty and the devices that were editing get a short time to ask for their locks
@@ -273,7 +277,7 @@ signals:
     // the current host's signed list of devices no longer names this device (the host stopped sharing, or took this device out):
     // it takes no part in the project any more
     void sharingEnded();
-    void epochConflict(const QString &ours, const QString &theirs); // two hosts in one epoch (should not happen)
+    void epochConflict(const QString &ours, const QString &theirs); // two hosts in one epoch (two groups of devices without the majority each made one)
     // a chain from another device starts with a checkpoint that is newer than everything this device holds: this device was away
     // too long to follow the chain; it has to leave the project and join again
     void rejoinNeeded();

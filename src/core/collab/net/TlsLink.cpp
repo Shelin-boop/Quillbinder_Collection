@@ -512,7 +512,7 @@ void TlsLink::sendHello()
     phase = Phase::Hello;
     if (!quiet)
         sendRaw(Frame::json(QJsonObject{{QStringLiteral("t"), QStringLiteral("HELLO")},
-                                        {QStringLiteral("v"), QB_TEST_ENV_SET("QB_LS_HELLO_V") ? QB_TEST_ENV("QB_LS_HELLO_V").toInt() : kHelloVersion}, // (the switch: a fake peer of another version)
+                                        {QStringLiteral("v"), QB_TEST_ENV_SET("QB_LS_HELLO_V") ? QB_TEST_ENV("QB_LS_HELLO_V").toInt() : d->cb->trust.hello}, // (the switch: a fake peer of another version)
                                         {QStringLiteral("id"), d->self->deviceId()}}));
 }
 
@@ -655,7 +655,7 @@ void TlsLink::onFrames(const QList<Frame> &frames)
                 failWith(valid.match(c).hasMatch() ? c : QStringLiteral("BAD_FRAME"));
                 return;
             }
-            if (t == QLatin1String("HELLO") && o.value(QStringLiteral("v")).toInt() != kHelloVersion) {
+            if (t == QLatin1String("HELLO") && o.value(QStringLiteral("v")).toInt() != d->cb->trust.hello) {
                 failWith(QStringLiteral("PROTOCOL_VERSION"));
                 return;
             }

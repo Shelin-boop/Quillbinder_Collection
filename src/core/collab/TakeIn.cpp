@@ -14,6 +14,7 @@
 #include <QCoreApplication>
 #include <QDomDocument>
 #include <QTextStream>
+#include <functional>
 
 namespace qb {
 namespace collab {
@@ -72,6 +73,55 @@ bool renumber(Project *p, const IndexParts &known, const QString &name, const QS
     if (any)
         *mine = textOf(m.documentElement());
     return any;
+}
+
+// A commit deletes a folder for good, and this window has something in it that was not there for the device that deleted it (moved or made
+// there here, a moment ago): that goes back to where the others have it, and something new to where the folder was. (Before 0.111.0 it went
+// with the folder, and the next save deleted it for everybody.)
+bool rescue(Project *p, const QByteArray &knownIndex, const OpList &ops, int at)
+{
+    const BinderItem *folder = p->item(ops.at(at).id);
+    if (!folder || folder->children.isEmpty())
+        return false;
+    QByteArray before = knownIndex;
+    OpList there;
+    if (at > 0)
+        applyToIndex(&before, ops.mid(0, at), nullptr, &there);
+    const IndexParts known(before);
+    if (!known.isValid())
+        return false;
+    const QStringList l = known.below(folder->id);
+    const QSet<QString> gone(l.begin(), l.end());
+    QStringList out;
+    const std::function<void(const BinderItem *)> look = [&](const BinderItem *in) {
+        for (const BinderItem *i : in->children)
+            if (gone.contains(i->id))
+                look(i);
+            else
+                out << i->id;
+    };
+    look(folder);
+    for (const QString &id : std::as_const(out)) {
+        Op op;
+        op.kind = Op::ItemMove;
+        op.id = id;
+        if (known.has(id)) {
+            op.parent = known.parentOf(id);
+            const QStringList beside = known.childrenOf(op.parent);
+            for (qsizetype i = beside.indexOf(id) - 1; i >= 0 && op.after.isEmpty(); --i)
+                if (const BinderItem *b = p->item(beside.at(i)); b && b->parent && b->parent->id == op.parent)
+                    op.after = b->id;
+        } else {
+            op.parent = folder->parent && p->item(folder->parent->id) ? folder->parent->id : QString();
+            op.after = folder->id;
+        }
+        if (!applyToProject(p, {op}) && p->draft()) {
+            op.parent = p->draft()->id;
+            op.after.clear();
+            applyToProject(p, {op});
+        }
+    }
+    return !out.isEmpty();
 }
 
 } // namespace
@@ -168,6 +218,9 @@ TakenIn takeIn(Project *p, ServiceClient *client, bool own, const QJsonArray &op
         cap.flush();
     }
     // ---- the commit
+    const bool deletes = std::any_of(ops.begin(), ops.end(), [&](const Op &op) { return op.kind == Op::ItemDelete && p->item(op.id); });
+    const QByteArray known = deletes ? client->knownIndex() : QByteArray();
+    bool rescued = false;
     cap.setSuspended(true);
     p->beginRemoteApply();
     p->acknowledgeIndexOnDisk();
@@ -175,6 +228,8 @@ TakenIn takeIn(Project *p, ServiceClient *client, bool own, const QJsonArray &op
         const Op &op = ops.at(i);
         if ((op.kind == Op::ItemCreate && p->item(op.id)) || (op.kind == Op::ItemDelete && !p->item(op.id)))
             continue; // (it was in the project file already when the project was opened)
+        if (op.kind == Op::ItemDelete)
+            rescued = rescue(p, known, ops, i) || rescued;
         QString err;
         if (!applyToProject(p, {together.value(i, op)}, &err)) {
             client->notTaken(op); // (the next save must not undo it for the others)
@@ -199,7 +254,7 @@ TakenIn takeIn(Project *p, ServiceClient *client, bool own, const QJsonArray &op
             hooks.readMindMap(id);
     p->endRemoteApply();
     cap.setSuspended(false);
-    if (!together.isEmpty())
+    if (!together.isEmpty() || rescued)
         p->markIndexDirty(); // (both together goes to the others with the next save)
     return out;
 }

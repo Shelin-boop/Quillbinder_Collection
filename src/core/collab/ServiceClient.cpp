@@ -225,7 +225,7 @@ void ServiceClient::onFrame(const Frame &f)
             divided(opId, m.value(QStringLiteral("other")).toString(), ops);
             return;
         }
-        const bool noCommit = kind == QLatin1String("rejected") || kind == QLatin1String("draft");
+        const bool noCommit = kind == QLatin1String("rejected") || kind == QLatin1String("draft") || kind == QLatin1String("aside");
         if (kind != QLatin1String("problem") && m_open.removeAll(opId) == 0 && !m_sentId.isEmpty())
             m_earlyResults.insert(opId, noCommit || m_earlyResults.value(opId));
         if (noCommit) {
@@ -332,7 +332,7 @@ QByteArray ServiceClient::knownIndex()
 
 bool ServiceClient::indexOnItsWay() const
 {
-    return !m_taken.isEmpty() || std::any_of(m_unsent.begin(), m_unsent.end(), [](const Change &c) { return !c.what.ops.isEmpty(); });
+    return std::any_of(m_taken.begin(), m_taken.end(), [](const Taken &t) { return !t.ops.isEmpty(); }) || std::any_of(m_unsent.begin(), m_unsent.end(), [](const Change &c) { return !c.what.ops.isEmpty(); });
 }
 
 bool ServiceClient::isRemoving() const
@@ -347,11 +347,11 @@ bool ServiceClient::isRemoving() const
 QByteArray ServiceClient::expectedIndex()
 {
     QByteArray index = knownIndex();
-    OpList own, there;
+    OpList own, there; // (in the order in which they came into the project of this window)
     for (const Taken &t : std::as_const(m_taken))
-        own << t.ops;
+        own << t.ops << t.after;
     for (const Change &u : std::as_const(m_unsent))
-        own << u.what.ops;
+        own << u.what.ops << u.after;
     if (!index.isEmpty() && !own.isEmpty())
         applyToIndex(&index, own, nullptr, &there);
     return index;
@@ -480,7 +480,7 @@ void ServiceClient::onSubmitted(const QJsonObject &m)
     if (!m_early.remove(opId)) {
         m_wrote.insert(opId);
         if (!c.what.ops.isEmpty())
-            m_taken << Taken{opId, c.what.ops};
+            m_taken << Taken{opId, c.what.ops, c.after};
     }
     if (m_earlyDivided.contains(opId)) {
         const std::pair<QString, OpList> part = m_earlyDivided.take(opId);
@@ -512,16 +512,21 @@ void ServiceClient::divided(const QString &opId, const QString &other, const OpL
     if (!answered)
         m_open << other;
     qsizetype at = m_taken.size();
+    OpList after;
     for (qsizetype i = 0; i < m_taken.size(); ++i)
         if (m_taken.at(i).opId == opId) {
             m_taken[i].ops.removeIf([&](const Op &op) { return ops.contains(op); });
             at = i + 1;
+            after = std::exchange(m_taken[i].after, {});
         }
-    if (m_early.remove(other) || noCommit)
+    if (m_early.remove(other) || noCommit) {
+        if (!after.isEmpty())
+            m_taken[at - 1].after = after;
         return;
+    }
     m_wrote.insert(other);
-    if (!ops.isEmpty())
-        m_taken.insert(at, Taken{other, ops});
+    if (!ops.isEmpty() || !after.isEmpty())
+        m_taken.insert(at, Taken{other, ops, after});
 }
 
 void ServiceClient::keepItems(const QString &opId, const QStringList &items)
@@ -537,7 +542,7 @@ void ServiceClient::keepItems(const QString &opId, const QStringList &items)
     for (Taken &t : m_taken)
         if (t.opId == opId)
             t.ops.removeIf([&](const Op &op) { return (op.kind == Op::ItemDelete || op.kind == Op::ItemTrash) && items.contains(op.id); });
-    m_taken.removeIf([](const Taken &t) { return t.ops.isEmpty(); });
+    m_taken.removeIf([](const Taken &t) { return t.ops.isEmpty() && t.after.isEmpty(); });
     emit notRemoved(items);
 }
 
@@ -647,10 +652,21 @@ void ServiceClient::onEvent(const QJsonObject &m)
     // what the window saved while it took the commit in (it hands over its own changes first) is a change of the state before it, too
     collect();
     m_taken.removeIf([&](const Taken &t) { return t.opId == opId; });
+    OpList taken;
     for (const QJsonValue &v : opsJson) {
         Op op;
         if (proto::fromJson(v.toObject(), &op) && !m_notTaken.contains(op))
-            m_indexOps << op;
+            taken << op;
+    }
+    m_indexOps << taken;
+    // (0.111.0) A change of this window that waits, and another device's that came over it: the window shows the other device's now. Before,
+    // the next save took that for a change of the writer, and it stood above the waiting one: a title was gone without a question.
+    if (!own && !taken.isEmpty()) {
+        const auto change = std::find_if(m_unsent.rbegin(), m_unsent.rend(), [](const Change &c) { return !c.what.ops.isEmpty(); });
+        if (change != m_unsent.rend())
+            change->after << taken;
+        else if (!m_taken.isEmpty())
+            m_taken.last().after << taken;
     }
     m_missed << m_notTaken;
     m_notTaken.clear();

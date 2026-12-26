@@ -279,8 +279,8 @@ bool ProjectHostBackend::afterCommit(const OpList &ops, const QStringList &putPa
     }
     if (!ok && error)
         *error = saveErr;
-    // the list of documents follows the binder: it is written whenever the structure changed
-    if (structural || !QFileInfo::exists(m_project->titleListFile())) {
+    // the list of documents follows the binder: it is written whenever the structure changed, or a title (0.111.0)
+    if (structural || !ops.isEmpty() || !QFileInfo::exists(m_project->titleListFile())) {
         const QByteArray list = m_project->titleListText().toUtf8();
         QByteArray cur;
         if (!(vault::readFile(m_project->titleListFile(), &cur) && cur == list)) {

@@ -61,7 +61,8 @@ static bool waitFor(const std::function<bool()> &cond, int ms = 8000)
 
 static void testVersions()
 {
-    check(proto::kProtocol == 2 && kHelloVersion == 2 && mdns::kDiscoveryVersion == 2, QStringLiteral("every part of Live Sync is at version 2"));
+    check(proto::kProtocol == 3 && kHelloVersion == 3, QStringLiteral("Live Sync speaks version 3 (0.111.0)"));
+    check(kTranslationHello == 2 && mdns::kDiscoveryVersion == 2, QStringLiteral("... a translation server and the search in the network stay at version 2"));
     QJsonObject old = proto::make(proto::T::HB, QString(), {});
     QString code, why;
     check(proto::validate(old, &code, &why), QStringLiteral("a session message of this version is accepted"), why);

@@ -22,6 +22,7 @@
 #include "core/collab/Manifest.h"
 #include "core/collab/Registry.h"
 #include "core/collab/Service.h"
+#include "core/collab/Questions.h"
 #include "core/collab/ServiceClient.h"
 #include "core/collab/ServiceProtocol.h"
 #include "core/collab/StatusModel.h"
@@ -946,9 +947,8 @@ static void testHosting(const QString &tmp)
         check(hw.open(*A->svc, m.folder) && hw.lock(m.ch1), QStringLiteral("a window of the first host edits"), hw.error);
         hw.setText(m.ch1, QStringLiteral("Before the hand-over there were exactly seven words."));
         check(waitFor([&] { return B->svc->clientSession(uuid)->seq() >= 1 && treeHash(replica) == treeHash(m.folder); }, 10000), QStringLiteral("and the replica follows"));
-        CommitLedger ledger(m.folder + "/livesync-local/ledger.json");
-        ledger.load();
-        check(ledger.size() >= 1, QStringLiteral("the commit the device wrote was entered in its ledger"), QString::number(ledger.size()));
+        // (0.111.0: before, a ledger said which commits a device wrote; now every file and entry says which device changed it last)
+        check(B->svc->clientSession(uuid)->isVersioned(), QStringLiteral("the replica knows who changed what last (versions)"));
         hw.project.reset();
         hw.client.reset();
     }
@@ -1106,8 +1106,9 @@ static void testWindow(const QString &tmp)
               QStringLiteral("the remote commit shows in the open document of the window"));
         check(ed->toPlainText().contains("Z"), QStringLiteral("the text typed here is untouched by the remote commit"));
         check(waitFor([&] { return p->item(m.ch2)->wordCount == 5; }, 5000), QStringLiteral("the derived data (the word count) came with it"), QString::number(p->item(m.ch2)->wordCount));
-        // unsaved text here is never lost by a remote commit (what was typed in chapter one is saved first): it becomes a recovery draft,
-        // and the document shows what the others have (before 0.110.1 it stayed, and the next save undid the other device's text)
+        // unsaved text here is never lost by a remote commit (what was typed in chapter one is saved first): it becomes a question (0.111.0;
+        // before, a recovery draft), and the document shows what the others have (before 0.110.1 it stayed, and the next save undid the
+        // other device's text)
         QString saveErr;
         p->save(&saveErr);
         waitFor([&] { return readAll(m.folder + "/content/" + m.ch1 + "/text.md").contains("Z"); }, 8000);
@@ -1116,12 +1117,14 @@ static void testWindow(const QString &tmp)
         cw.setText(m.ch3, QStringLiteral("Remote text for chapter three."));
         check(waitFor([&] { return readAll(m.folder + "/content/" + m.ch3 + "/text.md").contains("Remote text"); }, 10000), QStringLiteral("its text reaches the host"));
         const auto kept = [&] {
-            for (const Service::DraftEntry &e : H->svc->drafts(uuid))
-                if (H->svc->draftContent(e.id).text.contains(QLatin1String("Unsaved local text of chapter three.")))
+            QByteArray other;
+            for (const Conflict &q : questionsIn(m.folder))
+                if (q.doc == m.ch3 && readOther(m.folder, q, &other) && other.contains("Unsaved local text of chapter three."))
                     return true;
             return false;
         };
-        check(waitFor(kept, 10000), QStringLiteral("the text that was not saved yet is kept as a recovery draft"));
+        cw.client->unlock({"doc:" + m.ch3}); // (while the other device writes in it, the question waits, for a minute at most)
+        check(waitFor(kept, 10000), QStringLiteral("the text that was not saved yet is kept as a question to the writer"));
         check(p->docs()->text(m.ch3)->toPlainText() == "Remote text for chapter three." && !p->docs()->hasDirty(m.ch3),
               QStringLiteral("the open document shows the other device's text"), p->docs()->text(m.ch3)->toPlainText());
         check(readAll(m.folder + "/content/" + m.ch3 + "/text.md").contains("Remote text"), QStringLiteral("... and the next save does not undo it"));
@@ -1715,14 +1718,18 @@ static void testScreens(const QString &tmp)
     check(waitFor([&] { return B->svc->clientSession(uuid) && B->svc->clientSession(uuid)->heldLocks().contains("doc:" + m.ch1); }, 10000),
           QStringLiteral("taking over gives the second program the lock of the document"));
     check(waitFor([&] { return !A->svc->clientSession(uuid)->heldLocks().contains("doc:" + m.ch1); }, 8000), QStringLiteral("and the first program lost it"));
-    // the protective snapshot of the committed text came first, and the first program's unsent text became a draft on its device
+    // the protective snapshot of the committed text came first, and the first program's unsent text stays on its device
     check(waitFor([&] {
               for (const Snapshot &sn : snapshots::list(wa.project(), m.ch1))
                   if (sn.title.startsWith(QLatin1String("Before takeover by")))
                       return true;
               return false;
           }, 8000), QStringLiteral("a protective snapshot \"Before takeover by ...\" of the document was made first"));
-    check(waitFor([&] { return A->svc->clientSession(uuid)->outbox().drafts().size() >= 1; }, 10000), QStringLiteral("the text the first program had not sent is kept as a recovery draft on its device"),
+    // (0.111.0: it waits while the other device has the document, and is brought together with what that device writes; before, a draft)
+    check(waitFor([&] {
+              const QList<OutboxEntry> waiting = A->svc->clientSession(uuid)->outbox().pending();
+              return std::any_of(waiting.begin(), waiting.end(), [](const OutboxEntry &e) { return e.aside; });
+          }, 10000), QStringLiteral("the text the first program had not sent is kept on its device"),
           QStringLiteral("drafts=%1 pending=%2").arg(A->svc->clientSession(uuid)->outbox().drafts().size()).arg(A->svc->clientSession(uuid)->outbox().pending().size()));
     wb.grab().save(QDir::tempPath() + "/ls5-screen-b.png");
 

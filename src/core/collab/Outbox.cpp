@@ -22,9 +22,18 @@ QJsonObject toObject(const OutboxEntry &e)
     QJsonArray blobs;
     for (const QString &b : e.blobs)
         blobs.append(b);
-    return QJsonObject{{QStringLiteral("opId"), e.opId},         {QStringLiteral("order"), double(e.order)}, {QStringLiteral("units"), e.units},
-                       {QStringLiteral("blobs"), blobs},         {QStringLiteral("created"), double(e.createdMs)},
-                       {QStringLiteral("reason"), e.reason}};
+    QJsonObject o{{QStringLiteral("opId"), e.opId},         {QStringLiteral("order"), double(e.order)}, {QStringLiteral("units"), e.units},
+                  {QStringLiteral("blobs"), blobs},         {QStringLiteral("created"), double(e.createdMs)},
+                  {QStringLiteral("reason"), e.reason}};
+    if (e.tick.isValid())
+        o.insert(QStringLiteral("tick"), e.tick.toJson());
+    if (e.aside)
+        o.insert(QStringLiteral("aside"), true);
+    if (!e.from.isEmpty())
+        o.insert(QStringLiteral("from"), e.from);
+    if (!e.kept.isEmpty())
+        o.insert(QStringLiteral("kept"), e.kept);
+    return o;
 }
 
 bool fromObject(const QJsonObject &o, OutboxEntry *e)
@@ -39,6 +48,10 @@ bool fromObject(const QJsonObject &o, OutboxEntry *e)
         e->blobs << v.toString();
     e->createdMs = qint64(o.value(QStringLiteral("created")).toDouble());
     e->reason = o.value(QStringLiteral("reason")).toString();
+    e->tick = ChangeTick::fromJson(o.value(QStringLiteral("tick")));
+    e->aside = o.value(QStringLiteral("aside")).toBool();
+    e->from = o.value(QStringLiteral("from")).toObject();
+    e->kept = o.value(QStringLiteral("kept")).toObject();
     return !e->opId.isEmpty();
 }
 
@@ -114,13 +127,16 @@ bool Outbox::load(QString *error)
     return true;
 }
 
-QString Outbox::add(const QJsonArray &units, const QHash<QString, QByteArray> &byHash, qint64 createdMs, QString *error, const QString &id)
+QString Outbox::add(const QJsonArray &units, const QHash<QString, QByteArray> &byHash, qint64 createdMs, QString *error, const QString &id,
+                    const ChangeTick &tick, const QJsonObject &from)
 {
     OutboxEntry e;
     e.opId = id.isEmpty() ? proto::newId() : id;
     e.order = m_nextOrder;
     e.units = units;
     e.createdMs = createdMs;
+    e.tick = tick;
+    e.from = from;
     for (auto it = byHash.constBegin(); it != byHash.constEnd(); ++it) {
         const QString h = m_blobs.put(it.value(), error);
         if (h.isEmpty())
@@ -146,6 +162,68 @@ const OutboxEntry *Outbox::find(const QString &opId) const
         if (e.opId == opId)
             return &e;
     return nullptr;
+}
+
+bool Outbox::rewrite(OutboxEntry &e, const OutboxEntry &as, QString *error)
+{
+    if (!write(QStringLiteral("%1/outbox/%2-%3.json").arg(m_root).arg(e.order, 12, 10, QLatin1Char('0')).arg(e.opId), as, error))
+        return false;
+    e = as;
+    return true;
+}
+
+bool Outbox::setTick(const QString &opId, const ChangeTick &tick, QString *error)
+{
+    for (OutboxEntry &e : m_pending)
+        if (e.opId == opId) {
+            OutboxEntry n = e;
+            n.tick = tick;
+            return rewrite(e, n, error);
+        }
+    return false;
+}
+
+bool Outbox::setAside(const QString &opId, QString *error)
+{
+    for (OutboxEntry &e : m_pending)
+        if (e.opId == opId) {
+            OutboxEntry n = e;
+            n.aside = true;
+            return rewrite(e, n, error);
+        }
+    return false;
+}
+
+bool Outbox::keepItem(const QString &opId, const QString &id, const QString &element, const QString &parent, const QHash<QString, QByteArray> &files)
+{
+    for (OutboxEntry &e : m_pending)
+        if (e.opId == opId) {
+            if (e.kept.contains(id))
+                return true;
+            OutboxEntry n = e;
+            QJsonObject list;
+            for (auto it = files.constBegin(); it != files.constEnd(); ++it) {
+                const QString h = m_blobs.put(it.value());
+                if (h.isEmpty())
+                    return false;
+                list.insert(it.key(), QJsonArray{h, double(it.value().size())});
+                if (!n.blobs.contains(h))
+                    n.blobs << h;
+            }
+            n.kept.insert(id, QJsonObject{{QStringLiteral("element"), element}, {QStringLiteral("parent"), parent}, {QStringLiteral("files"), list}});
+            return rewrite(e, n, nullptr);
+        }
+    return false;
+}
+
+qint64 Outbox::highestTick(const QString &site) const
+{
+    qint64 n = 0;
+    for (const QList<OutboxEntry> *l : {&m_pending, &m_drafts})
+        for (const OutboxEntry &e : *l)
+            if (e.tick.site == site)
+                n = qMax(n, e.tick.n);
+    return n;
 }
 
 bool Outbox::updateUnits(const QString &opId, const QJsonArray &units, QString *error)

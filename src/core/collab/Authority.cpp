@@ -150,6 +150,7 @@ QByteArray voteBytes(const QString &project, qint64 epoch, const QString &candid
 }
 
 int votesNeeded(int n) { return n <= 2 ? 0 : n / 2 + 1; }
+int fewestVotes(int n) { return n <= 2 ? 0 : 2; }
 
 QString locksDigestOf(const QJsonArray &locks)
 {
@@ -329,7 +330,7 @@ ChainResult verifyChain(const QList<Proof> &chain, const Membership &members, co
             } else if (p.kind == Proof::Failover) {
                 if (p.signer != p.host || p.host == curHost)
                     return fail(QStringLiteral("a failover that is not the candidate's"));
-                const int need = votesNeeded(members.count());
+                const int need = fewestVotes(members.count());
                 QSet<QString> voters;
                 for (const Vote &v : p.votes) {
                     const Member *vm = members.find(v.voter);
@@ -902,7 +903,7 @@ void Authority::onAuthority(const QString &from, const QJsonObject &m)
         return;
     }
     if (r.epoch == m_rec.epoch && r.host != m_rec.host) {
-        // two hosts in one epoch cannot come from the rules; if it happens the priority decides and it is told
+        // two groups of devices that did not see each other each made a new host: the order of the devices decides (0.111.0)
         emit epochConflict(m_rec.host, r.host);
         if (m_members.priorityIndex(r.host) < m_members.priorityIndex(m_rec.host)) {
             if (!adopt(chain, r, from))

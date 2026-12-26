@@ -8,6 +8,9 @@
 #include <QSet>
 #include <QTextStream>
 
+#include <algorithm>
+#include <utility>
+
 namespace qb {
 namespace collab {
 
@@ -307,14 +310,50 @@ IndexParts::IndexParts(const QByteArray &index)
     m_root = rootOf(m_dom, index, nullptr);
     if (m_root.isNull())
         return;
-    QList<QDomElement> queue{m_root.firstChildElement(QStringLiteral("Binder"))};
-    for (qsizetype q = 0; q < queue.size(); ++q)
-        for (QDomElement e = queue.at(q).firstChildElement(QStringLiteral("Item")); !e.isNull(); e = e.nextSiblingElement(QStringLiteral("Item"))) {
-            m_items.insert(e.attribute(QStringLiteral("id")), e);
+    const QString trashType = itemTypeToString(ItemType::Trash);
+    QList<std::pair<QDomElement, QString>> queue{{m_root.firstChildElement(QStringLiteral("Binder")), QString()}};
+    for (qsizetype q = 0; q < queue.size(); ++q) {
+        const auto [list, parent] = queue.at(q);
+        for (QDomElement e = list.firstChildElement(QStringLiteral("Item")); !e.isNull(); e = e.nextSiblingElement(QStringLiteral("Item"))) {
+            const QString id = e.attribute(QStringLiteral("id"));
+            if (!m_items.contains(id)) {
+                m_parent.insert(id, parent);
+                m_children[parent] << id;
+                if (e.attribute(QStringLiteral("type")) == trashType)
+                    m_trash = id;
+            }
+            m_items.insert(id, e);
             const QDomElement ch = e.firstChildElement(QStringLiteral("Children"));
             if (!ch.isNull())
-                queue.append(ch);
+                queue.append({ch, id});
         }
+    }
+    QStringList open = m_children.value(QString()); // (the last one is next)
+    std::reverse(open.begin(), open.end());
+    while (!open.isEmpty()) {
+        const QString id = open.takeLast();
+        m_order << id;
+        const QStringList kids = m_children.value(id);
+        for (auto it = kids.crbegin(); it != kids.crend(); ++it)
+            open << *it;
+    }
+}
+
+bool IndexParts::isInTrash(const QString &id) const
+{
+    for (QString up = m_parent.value(id); !up.isEmpty(); up = m_parent.value(up))
+        if (up == m_trash)
+            return true;
+    return false;
+}
+
+QStringList IndexParts::sections() const
+{
+    QStringList out{QStringLiteral("@root")};
+    for (QDomElement e = m_root.firstChildElement(); !e.isNull(); e = e.nextSiblingElement())
+        if (!derivedSection(e.tagName()) && !out.contains(e.tagName()))
+            out << e.tagName();
+    return out;
 }
 
 QStringList IndexParts::below(const QString &id) const
@@ -357,6 +396,19 @@ QString ownText(const QDomElement &e)
     return t;
 }
 
+// what to do where both sides changed the same thing in two ways; nothing given: the whole call fails
+struct Dispute {
+    Prefer take = Prefer::Theirs;
+    QStringList *names = nullptr;
+    QString in; // the inner element that is being put together ("" = the element itself)
+    void add(const QString &attribute)
+    {
+        const QString name = in.isEmpty() ? attribute : attribute.isEmpty() ? in : in + QLatin1Char('/') + attribute;
+        if (names && !names->contains(name))
+            *names << name;
+    }
+};
+
 // one value changed on two sides; false: in two ways
 bool one(const QString &b, const QString &m, const QString &t, QString *out)
 {
@@ -392,7 +444,7 @@ Inner innerOf(const QDomElement &e, const QSet<QString> &several)
     return in;
 }
 
-bool mergeElement(const QDomElement &b, const QDomElement &m, const QDomElement &t, QDomDocument &doc, QDomElement *out)
+bool mergeElement(const QDomElement &b, const QDomElement &m, const QDomElement &t, QDomDocument &doc, QDomElement *out, Dispute *dispute)
 {
     if (m.tagName() != t.tagName() || (!b.isNull() && b.tagName() != t.tagName()))
         return false;
@@ -407,8 +459,12 @@ bool mergeElement(const QDomElement &b, const QDomElement &m, const QDomElement 
         // (an attribute that is not there is not the same as an empty one)
         auto v = [&](const QDomElement &e) { return e.hasAttribute(n) ? QLatin1Char('=') + e.attribute(n) : QString(); };
         QString x;
-        if (!one(v(b), v(m), v(t), &x))
-            return false;
+        if (!one(v(b), v(m), v(t), &x)) {
+            if (!dispute)
+                return false;
+            dispute->add(n);
+            x = dispute->take == Prefer::Mine ? v(m) : v(t);
+        }
         if (!x.isEmpty())
             r.setAttribute(n, x.mid(1));
     }
@@ -424,8 +480,12 @@ bool mergeElement(const QDomElement &b, const QDomElement &m, const QDomElement 
     const Inner ib = innerOf(b, several), im = innerOf(m, several), it = innerOf(t, several);
     if (ib.order.isEmpty() && im.order.isEmpty() && it.order.isEmpty()) {
         QString x;
-        if (!one(ownText(b), ownText(m), ownText(t), &x))
-            return false;
+        if (!one(ownText(b), ownText(m), ownText(t), &x)) {
+            if (!dispute)
+                return false;
+            dispute->add(QString());
+            x = ownText(dispute->take == Prefer::Mine ? m : t);
+        }
         if (!x.isEmpty())
             r.appendChild(doc.createTextNode(x));
         *out = r;
@@ -459,7 +519,13 @@ bool mergeElement(const QDomElement &b, const QDomElement &m, const QDomElement 
             continue;
         }
         QDomElement inner;
-        if (!mergeElement(ib.by.value(k), im.by.value(k), it.by.value(k), doc, &inner))
+        const QString outside = dispute ? dispute->in : QString();
+        if (dispute)
+            dispute->in = outside.isEmpty() ? k : outside + QLatin1Char('/') + k;
+        const bool ok = mergeElement(ib.by.value(k), im.by.value(k), it.by.value(k), doc, &inner, dispute);
+        if (dispute)
+            dispute->in = outside;
+        if (!ok)
             return false;
         r.appendChild(inner);
     }
@@ -467,9 +533,7 @@ bool mergeElement(const QDomElement &b, const QDomElement &m, const QDomElement 
     return true;
 }
 
-} // namespace
-
-bool mergeParts(const QString &base, const QString &mine, const QString &theirs, QString *out)
+bool mergeWhole(const QString &base, const QString &mine, const QString &theirs, QString *out, Dispute *dispute)
 {
     if (one(base, mine, theirs, out))
         return true;
@@ -479,10 +543,25 @@ bool mergeParts(const QString &base, const QString &mine, const QString &theirs,
     if ((!base.isEmpty() && !b.setContent(base)) || !m.setContent(mine) || !t.setContent(theirs))
         return false;
     QDomElement r;
-    if (!mergeElement(b.documentElement(), m.documentElement(), t.documentElement(), doc, &r))
+    if (!mergeElement(b.documentElement(), m.documentElement(), t.documentElement(), doc, &r, dispute))
         return false;
     *out = xmlOf(r);
     return true;
+}
+
+} // namespace
+
+bool mergeParts(const QString &base, const QString &mine, const QString &theirs, QString *out)
+{
+    return mergeWhole(base, mine, theirs, out, nullptr);
+}
+
+bool mergeParts(const QString &base, const QString &mine, const QString &theirs, QString *out, Prefer take, QStringList *disputed)
+{
+    Dispute d;
+    d.take = take;
+    d.names = disputed;
+    return mergeWhole(base, mine, theirs, out, &d);
 }
 
 QByteArray canonicalIndex(const QByteArray &bytes, QString *error)

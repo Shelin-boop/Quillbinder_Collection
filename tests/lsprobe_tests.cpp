@@ -28,8 +28,6 @@
 //   --late 137   the steps begin 137 ms later: the same steps, but the program's timers stand elsewhere
 //   --kind "A text: nowhere"   shortens to this kind of fault (as the table of a long run names them), not to the first one
 //   --keep DIR   leaves the run's folders in DIR
-//
-// What 0.111.0's reconciling has to fill in is marked with "TO FILL IN": Device::mayType, Device::conflicts, Device::solve.
 #include "core/BinderItem.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
@@ -123,6 +121,7 @@ struct Word {
     qint64 at = 0;       // the simulated time
     qint64 awake = 0;    // ... of the device, without its sleep
     QSet<int> knew;      // the words of the same place its writer had before him, and what their writers had
+    bool behind = false; // the window had not taken in the newest changes: what it had then counts as not seen
     bool removed = false; // taken out again by its writer (or, a title, replaced by somebody who saw it)
     QString excused;     // why it may be gone all the same ("" = it may not)
 };
@@ -504,7 +503,9 @@ private:
 struct Conflict {
     QString id;       // what solve() takes
     QString item;     // the document (or another place both sides changed)
+    QString what;     // the file, or the fields
     QStringList versions; // the texts as the writer sees them
+    bool mayBoth = false;
 };
 
 // What the test does with a device. Everything goes through these functions; the code behind them is today's (0.110).
@@ -628,30 +629,49 @@ public:
     }
 
     // ---- writing
-    // May the writer type into this document now? TO FILL IN FOR 0.111: true for every document of a device in use, connected or not
-    // (`needsLock` false then: the text is not held back until a lock comes). Until then "new" asks for no lock where there is no
-    // connection, and today's service keeps such a text in its outbox and then as a draft.
+    // May the writer type into this document now? Yes (0.111.0: every device may always write); no only while the copy is not complete yet
+    // or a copy from 0.110 has not met its host yet, and where another device that can be reached writes in it.
     bool mayType(const QString &doc, bool *needsLock) const
     {
-        const bool connected = !client()->readOnly();
-        *needsLock = mode == Mode::Today || connected;
-        if (mode == Mode::Today)
-            return client()->holds(QStringLiteral("doc:") + doc) || connected;
-        return true;
+        *needsLock = true;
+        return client()->holds(QStringLiteral("doc:") + doc) || !client()->readOnly();
     }
     ServiceClient *client() const { return window ? window->client : nullptr; }
 
     // ---- what the writer finds besides the project
     QList<Service::DraftEntry> drafts() const { return svc ? svc->drafts(uuid) : QList<Service::DraftEntry>(); }
-    // TO FILL IN FOR 0.111: the documents both sides changed, with both versions, as the program lists them for the writer
-    QList<Conflict> conflicts() const { return {}; }
-    // TO FILL IN FOR 0.111: the writer decides for version `version` on this device; false when it was not taken. The version that was
-    // not chosen must stay findable (rule A looks for its words after the decision too).
-    bool solve(const Conflict &conflict, int version)
+    // the questions the program shows: two devices changed the same thing apart from each other
+    QList<Conflict> conflicts() const
     {
-        Q_UNUSED(conflict);
-        Q_UNUSED(version);
-        return false;
+        QList<Conflict> out;
+        if (!svc)
+            return out;
+        const QString folder = this->folder();
+        for (const collab::Conflict &q : svc->questions(uuid)) {
+            Conflict c;
+            c.id = q.id;
+            c.item = q.doc;
+            c.what = q.path.isEmpty() ? q.names.join(QLatin1Char(' ')) : q.path;
+            QByteArray other;
+            readOther(folder, q, &other);
+            c.versions << QString::fromUtf8(q.path.isEmpty() ? QByteArray() : vault::readOrEmpty(folder + QLatin1Char('/') + q.path)) << QString::fromUtf8(other);
+            c.mayBoth = canKeepBoth(q);
+            out << c;
+        }
+        return out;
+    }
+    // the writer decides (0: what stands, 1: the other version, 2: both); false when it was not taken. The version that was not chosen
+    // must stay findable (rule A looks for its words after the decision too).
+    bool solve(const Conflict &conflict, int answer)
+    {
+        QString err;
+        if (!window->project->save(&err))
+            return false;
+        client()->sendCaptured();
+        client()->flush(5000);
+        const sim::As as(life);
+        const AnswerTexts texts{QStringLiteral("The version that was not chosen"), QStringLiteral("The other version")};
+        return svc->answerQuestion(uuid, conflict.id, answer == 0 ? Keep::Standing : answer == 1 ? Keep::Other : Keep::Both, texts, &lastWhy);
     }
 };
 
@@ -1000,6 +1020,7 @@ QString World::newWord(Device &d, Kind kind, const QString &item, const QString 
     w.at = sim::nowMs();
     w.awake = d.awakeMs();
     w.knew = knownIn(before);
+    w.behind = d.svc->windowsBehind(d.uuid);
     m_words << w;
     say(QStringLiteral("%1 writes %2 (%3 %4)").arg(d.name, w.text, QLatin1String(nameOf(kind)), item));
     return w.text;
@@ -1086,7 +1107,7 @@ void World::deleteForGood(Device &d, const Step &s)
     }
     // what the writer saw in them is deleted with a purpose
     for (BinderItem *b : gone) {
-        QString seen = b->title + QLatin1Char('\n') + p->docs()->text(b->id)->toPlainText() + QLatin1Char('\n') + p->docs()->notes(b->id)->toPlainText();
+        QString seen = b->title + QLatin1Char('\n') + b->synopsis + QLatin1Char('\n') + p->docs()->text(b->id)->toPlainText() + QLatin1Char('\n') + p->docs()->notes(b->id)->toPlainText();
         if (d.window->boards.contains(b->id) || QFile::exists(p->contentDir(b->id) + QLatin1String("/mindmap.scap")))
             seen += QString::fromUtf8(fileWords(p->contentDir(b->id) + QLatin1String("/mindmap.scap")));
         if (const auto board = d.window->boards.value(b->id))
@@ -1411,7 +1432,10 @@ void World::doStep(const Step &s)
             const QList<Conflict> l = d.conflicts();
             if (!l.isEmpty()) {
                 const Conflict &c = l[int(s.r1 % quint32(l.size()))];
-                d.solve(c, int(s.r2 % quint32(qMax<qsizetype>(1, c.versions.size()))));
+                const int answer = int(s.r2 % (c.mayBoth ? 3 : 2));
+                const bool taken = d.solve(c, answer);
+                say(QStringLiteral("... the question about %1 of %2: %3, %4").arg(c.what, c.item, answer == 0 ? QStringLiteral("what stands") : answer == 1 ? QStringLiteral("the other one") : QStringLiteral("both"),
+                                                                                 taken ? QStringLiteral("taken") : d.lastWhy));
             }
         }
         break;
@@ -1622,6 +1646,8 @@ QString World::whyNotSettled()
         } else {
             hosts += d->svc->isHosting(d->uuid);
             const ClientSession *c = d->svc->clientSession(d->uuid);
+            if (d->svc->stateJson(d->uuid).value(QStringLiteral("alone")).toBool())
+                s << QStringLiteral("still works by itself");
             if (!c)
                 s << QStringLiteral("has no session");
             else if (c->state() != ClientSession::State::Ready)
@@ -1794,10 +1820,11 @@ void World::checkSame()
 void World::checkConflicts()
 {
     // a document has a cause for a conflict when two devices wrote into it and neither knew the other's words
+    const auto unknown = [&](int a, int b) { return !m_words[a].knew.contains(b) || m_words[a].behind; };
     const auto cause = [&](const QString &item) {
         for (int a = 0; a < m_words.size(); ++a)
             for (int b = a + 1; b < m_words.size(); ++b)
-                if (m_words[a].item == item && m_words[a].place == m_words[b].place && m_words[a].device != m_words[b].device && !m_words[a].knew.contains(b) && !m_words[b].knew.contains(a))
+                if (m_words[a].item == item && m_words[a].place == m_words[b].place && m_words[a].device != m_words[b].device && unknown(a, b) && unknown(b, a))
                     return true;
         return false;
     };
@@ -1931,7 +1958,7 @@ struct Case {
     quint64 seed = 1;
     int steps = 60;
     int devices = 3;
-    QString mode = QStringLiteral("today");
+    QString mode = QStringLiteral("new");
     QList<int> only;   // empty: all
     QString without;   // kinds of steps left out
     QString plant;
@@ -2416,7 +2443,7 @@ int childMain(QGuiApplication &app, const QHash<QString, QString> &opt)
     const bool prepare = opt.contains(QStringLiteral("prepare"));
     const QString folder = QDir::cleanPath(prepare ? opt.value(QStringLiteral("prepare")) : opt.value(QStringLiteral("one")));
     const int devices = qBound(2, opt.value(QStringLiteral("devices"), QStringLiteral("3")).toInt(), 5);
-    const Mode mode = opt.value(QStringLiteral("mode")) == QLatin1String("new") ? Mode::New : Mode::Today;
+    const Mode mode = opt.value(QStringLiteral("mode")) == QLatin1String("today") ? Mode::Today : Mode::New;
     g_verbose = opt.contains(QStringLiteral("verbose"));
     if (!net::DeviceIdentity::available() || !net::TlsLink::available()) {
         std::printf("\nRESULT {\"notes\":[\"this build has no Botan TLS\"]}\n");
@@ -2536,7 +2563,7 @@ int main(int argc, char **argv)
     runner.keep = opt.value(QStringLiteral("keep"));
     runner.wanted = opt.value(QStringLiteral("kind"));
     Case c;
-    c.mode = opt.value(QStringLiteral("mode"), QStringLiteral("today"));
+    c.mode = opt.value(QStringLiteral("mode"), QStringLiteral("new"));
     c.steps = opt.value(QStringLiteral("steps"), QStringLiteral("60")).toInt();
     c.devices = qBound(2, opt.value(QStringLiteral("devices"), QStringLiteral("3")).toInt(), 5);
     c.plant = opt.value(QStringLiteral("plant"));

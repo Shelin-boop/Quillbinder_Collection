@@ -14,6 +14,8 @@
 #include "core/collab/Locks.h"
 #include "core/collab/Manifest.h"
 #include "core/collab/Outbox.h"
+#include "core/collab/Reconcile.h"
+#include "core/collab/Versions.h"
 #include "core/collab/net/Link.h"
 #include "core/collab/proto/Messages.h"
 
@@ -28,6 +30,9 @@
 
 namespace qb {
 namespace collab {
+
+class HostSession;
+class Meeting;
 
 class ClientSession : public QObject {
     Q_OBJECT
@@ -45,6 +50,14 @@ public:
         // are never written or fetched; only the bookkeeping (sequence, revisions, locks, the outbox) is kept, in
         // livesync-local/loopback.json instead of livesync-replica.json.
         bool loopback = false;
+        // 0.111.0: this device's counter as it is kept outside the folder (Versions.h)
+        VersionSite usedSite;
+        // 0.111.0: this device works by itself (HostSession::Options::solo) while this session looks for the host. It brings the two states
+        // together (Meeting.h) and touches nothing in the folder until becomeCopy() is called.
+        HostSession *own = nullptr;
+        std::function<QString(const QString &deviceId)> nameOf; // (for the questions)
+        std::function<bool()> backupMade;                       // (Meeting::Config)
+        QPointer<HostSession> host;                             // loopback: the host's session
     };
     explicit ClientSession(const Config &config, QObject *parent = nullptr);
     ~ClientSession() override;
@@ -73,13 +86,27 @@ public:
     // ready. Revisions the units leave out are filled in with the ones this session knows. Returns the operation id; empty with
     // *error when it could not be kept (nothing is sent then). `older` (0.110.1): the revisions a change was made from where they are
     // not the ones known now, because its window had not taken in the newest commits yet.
+    // `newer` (0.111.0): the same by the keys of the versions (Versions.h), so that a text that another device changed says nothing about
+    // the document's title; without it, everything of the resources in `older` counts.
+    struct Newer {
+        QSet<QString> keys;
+        QSet<QString> resources; // (where the keys are not known: all of these)
+        void add(const Newer &other) { keys.unite(other.keys), resources.unite(other.resources); }
+        // what a commit with these operations and files changed; `of`: its resources; `folder`: the project as it is after it ("": not known)
+        static Newer changedBy(const QJsonArray &ops, const QStringList &paths, const QStringList &of, const QString &folder = QString());
+    };
     QString submit(QList<proto::Unit> units, const QHash<QString, QByteArray> &blobsByHash, QString *error = nullptr,
-                   const QHash<QString, qint64> &older = {});
+                   const QHash<QString, qint64> &older = {}, const Newer *newer = nullptr);
     // (0.110.1) while replicaReplaced is told: the revisions of the state before, of every resource that is another now (-1: the number
     // is the same, the content is not: the state of another host)
     QHash<QString, qint64> replacedFrom() const { return m_replacedFrom; }
+    Newer replacedKeys() const { return m_replacedKeys; }
     // (0.110.1) the requests that wait here, with the documents and other files they write whole (the binder's operations are none)
-    QHash<QString, QStringList> unsentContents() const;
+    struct Unsent {
+        QStringList resources;
+        Newer newer;
+    };
+    QHash<QString, Unsent> unsentContents() const;
     bool hasPending() const { return !m_outbox->pending().isEmpty() || !m_inFlight.isEmpty(); }
 
     // ---- locks (this device's session holds them)
@@ -132,6 +159,34 @@ public:
     // milliseconds of waiting left for a request of this session (0 = may take over)
     qint64 editWaitMs(const QString &resource) const;
 
+    // ---- 0.111.0: the versions, and working without the host
+    const VersionStore &versions() const { return m_versions; }
+    // the versions of this copy came from its host (not so for one of 0.110.0 before it was connected again)
+    // (0.111.0) the copy follows another host now that counts in the same epoch: nothing of the numbers so far holds
+    void leaveLine();
+    bool isVersioned() const { return m_versioned; }
+    bool isMeeting() const { return m_cfg.own != nullptr; }
+    const Meeting *meeting() const { return m_meeting.get(); }
+    // The meeting is finished (metUp): the copy becomes the host's state, and this session goes on as the one that keeps it. False with a
+    // reason when the files could not be written: nothing has changed then, and the device goes on by itself. What the windows have to
+    // know: the operations and files that are other ones now, and the resources that are (they count as not read, see kNotRead).
+    struct Became {
+        OpList ops;
+        QStringList paths;
+        QHash<QString, qint64> before;
+    };
+    bool becomeCopy(Became *out, QString *error);
+    void meetAgain(); // looks once more whether everything is as it was found (metUp follows)
+    // to be called when the session that this device worked with is gone: the changes that wait in the outbox are sent to the host
+    void goOnAsCopy(const QList<OutboxEntry> &waiting, const Became &became);
+
+    // the changes that wait here, on the revisions as this session knows them now
+    QList<OutboxEntry> waitingChanges();
+    // 0.111.0 (loopback): the own host counts in another epoch from now on
+    void followEpoch(qint64 epoch);
+    // 0.111.0: whatever this copy has beside the host's state is not kept (a device that may only read)
+    void takeHostsState();
+
     // Messages of types this class does not handle (hosting, host jobs): handed to this function; true = handled
     using Extension = std::function<bool(const QJsonObject &)>;
     void setExtensionHandler(Extension e) { m_extension = std::move(e); }
@@ -148,6 +203,10 @@ public:
     void setHostOlderHandler(std::function<bool(qint64 head, const QStringList &paths, const QJsonArray &ops)> h) { m_hostOlder = std::move(h); }
     // the number of full copies made (tests: a resync by manifest happened)
     int fullSyncCount() const { return m_fullSyncs; }
+    // a change that no window made (the answer to a question): every window takes it in
+    void noteOfService(const QString &opId) { m_ofService.insert(opId); }
+    // what these units change (of an outbox entry), as the locks name it
+    QStringList resourcesOfUnits(const QJsonArray &units) const;
 
 signals:
     void stateChanged(qb::collab::ClientSession::State state);
@@ -166,9 +225,28 @@ signals:
     void draftKept(const QString &opId, const QString &reason);
     // (0.110.1) told before `rejected`: what the host did not refuse of this request goes on as a request of its own
     void divided(const QString &opId, const QString &other);
+    // 0.111.0: this copy has something that its host does not have (the host was set back, or another device hosts now that did not get it
+    // yet). The session has stopped; the device goes on by itself and meets the host then.
+    // `inDoubt`: the host has counted less than this copy knows of it, so its drive was put back as a whole (HostSession::inDoubt)
+    void apart(bool inDoubt);
+    // 0.111.0: the meeting is finished, becomeCopy() can be called
+    void metUp();
+    void meetingTold(const QList<qb::collab::Conflict> &conflicts, const QList<qb::collab::ReconcilePlan::Note> &notes);
+    void meetingFailed(const QString &code, const QString &why);
+    // 0.111.0: how far this device has counted now (to be kept outside the folder)
+    void counted(const qb::collab::VersionSite &site);
     // (0.110.1) The host did not delete these items, or put them into the Trash: another device writes in one of them, or changed it
     // meanwhile. The rest of the request is sent again; a window that has them no more takes them back.
     void notRemoved(const QString &opId, const QStringList &items);
+    // (0.111.0, ClientSettle.cpp) the host did not take this change as it is: it is brought together with what came before it ...
+    void wasSetAside(const QString &opId);
+    // ... and this became another thing than its window has ...
+    void cameBack(const qb::collab::ClientSession::Became &became);
+    // ... and it is over
+    void asideDone(const QString &opId);
+    // (0.111.0) the answer to this question was not taken (`holder`: who writes in the document now, "" = something else came before it):
+    // the question is still there
+    void answerRefused(const QString &question, const QString &code, const QString &holder);
     void problem(const QString &opId, const QString &code);
     void lockGranted(const QString &resource);
     void lockDenied(const QString &resource, const QString &holder, const QString &reason);
@@ -220,11 +298,23 @@ private:
     void pumpOutbox();
     void sendRequest(const OutboxEntry &e);
     QJsonArray rebased(const QJsonArray &units);
-    QStringList resourcesOfUnits(const QJsonArray &units) const;
     void toDraft(const QString &opId, const QString &reason, const QJsonArray &rejects = {});
     bool saveReplicaState(bool ready, QString *error = nullptr);
     QString statePath() const;
+    void meet(const Manifest &there);
+    void endMeeting();
+    void tellOthersWriting();
+    bool hostWasPutBack() const;
+    void stopForMeeting(bool inDoubt);
     void dropHeldFor(const QString &resource, const QString &reason);
+    // ClientSettle.cpp
+    const VersionMap &versionsNow() const;
+    QJsonObject madeFrom(const QList<proto::Unit> &units, const Newer &newer) const;
+    void setAside(const QString &opId);
+    void keepForWaiting(const QJsonArray &ops);
+    bool sideHere(const QList<OutboxEntry> &aside, ReconcileInput *in, QHash<QString, QString> *contents);
+    bool settleAside();
+    void asideResult(const QJsonObject &m);
     void flushReleases();
     QString sendLockRequest(const QStringList &resources);
     void askWaitingLocks();
@@ -250,12 +340,20 @@ private:
     bool m_full = false;
     int m_fullSyncs = 0;
     int m_fullTries = 0;
+    // 0.111.0
+    VersionStore m_versions;
+    bool m_versioned = false;
+    int m_epochTries = 0;
+    VersionMap m_versionsThere; // of the running copy
+    QJsonObject m_siteThere;
+    std::unique_ptr<Meeting> m_meeting;
     QMap<int, Manifest> m_pages;
     int m_pagesExpected = 0;
     QString m_manifestRe;
     bool m_manifestHere = false; // (0.110.1) the list of the running copy has come: m_target, m_plan and m_toFetch are of it
     qint64 m_revsEpoch = 0;      // the epoch m_revs and m_ownRevs are of
     QHash<QString, qint64> m_replacedFrom;
+    Newer m_replacedKeys;
     Manifest m_target;
     ManifestDiff m_plan;
     QStringList m_toFetch;   // hashes still to get
@@ -263,6 +361,14 @@ private:
     // the outbox
     QString m_inFlight;       // the operation id sent and not answered
     bool m_requestSent = false; // its request went out (the contents first)
+    QJsonObject m_asideRequest;           // the request that brings the changes together that are set aside, on its way
+    QList<Conflict> m_asideConflicts;
+    QList<ReconcilePlan::Note> m_asideNotes;
+    QStringList m_asideBlobs;
+    qint64 m_asideSeq = 0, m_asideLookAt = 0;
+    int m_asideTries = 0;
+    QHash<QString, qint64> m_asideWaits;  // documents that another device writes in: since when they are waited for
+    QSet<QString> m_ofService;            // operations that no window made: every window takes them in
     QHash<QString, QStringList> m_lockReqs; // message id -> resources asked
     QList<std::pair<QString, QString>> m_answers; // hand-overs waiting for the outbox to empty
     QHash<QString, int> m_blobRetries;

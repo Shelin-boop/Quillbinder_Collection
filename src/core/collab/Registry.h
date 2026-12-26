@@ -71,7 +71,10 @@ public:
     // (0.110.1) how far this device has counted as the host of `uuid` (epoch and commit), kept beside the list, not in the project
     // folder: a project folder that was put back is known by it
     QString sideFile(const QString &name, const QString &uuid) const { return m_dir + QLatin1Char('/') + name + uuid + QStringLiteral(".json"); }
-    void noteCount(const QString &uuid, qint64 epoch, qint64 seq) const;
+    // (0.111.0) ... and how far it has counted its versions (`site`: VersionSite::toJson), as a host or not
+    void noteCount(const QString &uuid, qint64 epoch, qint64 seq, const QJsonObject &site = {}) const;
+    void noteSite(const QString &uuid, const QJsonObject &site) const;
+    QJsonObject lastSite(const QString &uuid) const;
     bool lastCount(const QString &uuid, qint64 *epoch, qint64 *seq) const;
     // the notes kept beside the registry for this project go (it was left, or is joined anew)
     void forgetState(const QString &uuid) const;
@@ -85,6 +88,8 @@ signals:
     void changed();
 
 private:
+    QJsonObject counts(const QString &uuid) const;
+    void writeCounts(const QString &uuid, const QJsonObject &o) const;
     bool save(const QList<RegistryEntry> &next, QString *error);
     QString m_dir, m_file;
     QList<RegistryEntry> m_list;

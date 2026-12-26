@@ -22,6 +22,7 @@ enum class PathKind {
     ToolData,     // tooldata/<tool>/<name>.json (item 170)    OBJECT(<tool>_<name>): a writing tool's data (ToolHost 1.5)
     Font,         // fonts/<first 32 hex digits of its SHA-256>.<ttf|otf|ttc|otc> (0.111.0)  font:<hash>: a font of the project (core/FontFile.h)
     Settings,     // the shared settings files below settings/ (look.json ...)  SETTINGS
+    Conflict,     // conflicts/<id>.json and .dat (0.111.0)  conflict:<id>: two versions of the same thing, for the writer to choose (Reconcile.h)
     Marker,       // encryption.json: replicated, never written by a follower
     Derived,      // contents-by-title.txt: computed by the host, a client's version is ignored
     DeviceLocal,  // settings/ui-*.json, the lock and its work marks, the journal, conflicts, spare copies, *.qbstage
