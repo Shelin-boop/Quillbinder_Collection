@@ -14,6 +14,7 @@
 #include "core/collab/Locks.h"
 #include "core/collab/Manifest.h"
 #include "core/collab/Outbox.h"
+#include "core/collab/Questions.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/MemLink.h"
 #include "core/collab/net/TlsLink.h"
@@ -372,9 +373,9 @@ static void testMessages()
 {
     std::printf("== messages\n");
     const QStringList types = messageTypes();
-    check(types.size() == 56 && knownType("EDIT_ENDED") && knownType("COMMIT_REQUEST") && knownType("EDIT_FORCE") && knownType("LIVE") && !knownType("NOPE"), QStringLiteral("the message types of the design are known (and the cancel and the end of an edit request; 0.105.0: LIVE, Co-Op's stream)"),
+    check(types.size() == 57 && knownType("HAVE") && knownType("EDIT_ENDED") && knownType("COMMIT_REQUEST") && knownType("EDIT_FORCE") && knownType("LIVE") && !knownType("NOPE"), QStringLiteral("the message types of the design are known (and the cancel and the end of an edit request; 0.105.0: LIVE, Co-Op's stream)"),
           QString::number(types.size()));
-    check(errorCodes().size() == 31 && knownError("LOCK_STALE") && knownError("UNKNOWN_OLD") && !knownError("OOPS"), QStringLiteral("the error codes of section 3.2 are known"));
+    check(errorCodes().size() == 32 && knownError("VERSION_CHANGED") && knownError("LOCK_STALE") && knownError("UNKNOWN_OLD") && !knownError("OOPS"), QStringLiteral("the error codes of section 3.2 are known"));
     QString code, why;
     check(validate(make("HB"), &code), QStringLiteral("a plain HB is valid"));
     check(!validate(QJsonObject{{"t", "HB"}}, &code, &why) && code == "BAD_OP", QStringLiteral("a message without an id is refused"), why);
@@ -479,6 +480,8 @@ static void testLocks()
     check(all, QStringLiteral("the lock matrix of the design: every pair of 6 resources"), first);
     check(!conflicts("doc:x", "doc:y") && conflicts("doc:x", "doc:x") && !conflicts("structure", "doc:x") && conflicts("project", "settings"),
           QStringLiteral("two documents never conflict, a document and the structure never, anything and the whole project always"));
+    check(!conflicts("conflict:q", "doc:x") && !conflicts("snapshots:x", "doc:x") && conflicts("snapshots:x", "project"),
+          QStringLiteral("a question to the writer and a snapshot do not wait for the locks of others (0.111.0)"));
     check(conflicts("bogus", "doc:x") && !validResource("bogus") && !validResource("doc:../x") && validResource("mindmap:a") && validResource("object:schema"),
           QStringLiteral("a resource that is not understood is never let through"));
 
@@ -975,8 +978,16 @@ static void testGapsAndReplay()
     b->s->resync();
     check(waitFor([&] { return b->s->fullSyncCount() == 3 && b->s->state() == ClientSession::State::Ready && treeHash(b->folder) == treeHash(w.hostFolder); }),
           QStringLiteral("a copy by manifest fetches what differs and removes what the host does not have"));
+    // a client that cannot reach the host keeps its request and sends it when it can
+    w.cut(*a);
+    const QString op = commitText(*a, "docB", "written offline");
+    settle();
+    check(!op.isEmpty() && a->s->outbox().pending().size() == 1 && w.host->seq() == 8, QStringLiteral("offline: the request waits in the outbox, nothing is sent"));
+    w.link(*a);
+    check(waitCommitted(*a, 9) && w.host->seq() == 9 && hostText(w, "docB") == "written offline", QStringLiteral("when the link is back the outbox goes through by itself"));
     // item 176 (0.102.0): the host's folder was set back (a backup, a sync program): its state is older than B's copy. Before, B took
-    // the host's next changes for old ones and passed them over
+    // the host's next changes for old ones and passed them over. (0.111.0) The copy says so and stays as it is: the service brings both
+    // together (v0111s).
     {
         w.cut(*a);
         w.cut(*b);
@@ -986,39 +997,27 @@ static void testGapsAndReplay()
         waitFor([&] { return a->s->state() == ClientSession::State::Ready; });
         w.link(*b);
         waitFor([&] { return b->s->state() == ClientSession::State::Ready; });
-        commitText(*a, "docA", "version 9");
-        waitCommitted(*a, 9);
-        check(waitFor([&] { return b->s->seq() == 9; }), QStringLiteral("(B has commit 9)"));
-        qint64 asked = -1;
-        b->s->setHostOlderHandler([&](qint64 head) {
-            asked = head;
-            return true;
-        });
+        commitText(*a, "docA", "version 10");
+        waitCommitted(*a, 10);
+        check(waitFor([&] { return b->s->seq() == 10; }), QStringLiteral("(B has commit 10)"));
+        int apart = 0, doubt = 0;
+        QObject::connect(b->s.get(), &ClientSession::apart, [&](bool inDoubt) { ++apart, doubt += inDoubt; });
         w.cut(*a);
         w.cut(*b);
         w.host->stop();
-        QFile::remove(w.hostFolder + QString("/livesync/log/%1.json").arg(9, 12, 10, QLatin1Char('0')));
+        QFile::remove(w.hostFolder + QString("/livesync/log/%1.json").arg(10, 12, 10, QLatin1Char('0')));
         writeBytes(w.hostFolder + "/livesync/state.json", state8);
         writeBytes(w.hostFolder + "/content/docA/text.md", text8);
         const Role ra = Role::Editor;
         w.startHost();
         w.host->setRole(a->device, ra);
         w.host->setRole(b->device, ra);
-        check(w.host->seq() == 8, QStringLiteral("(the host is back at commit 8)"), QString::number(w.host->seq()));
+        check(w.host->seq() == 9, QStringLiteral("(the host is back at commit 9)"), QString::number(w.host->seq()));
         w.link(*b);
-        check(waitFor([&] { return b->s->state() == ClientSession::State::Ready && b->s->seq() == 8; }) && asked == 8 && treeHash(b->folder) == treeHash(w.hostFolder),
-              QStringLiteral("a host whose state is older than the copy: the device's own changes are kept, then the copy is the host's again"),
-              QStringLiteral("seq %1, asked %2").arg(b->s->seq()).arg(asked));
-        w.link(*a);
-        waitFor([&] { return a->s->state() == ClientSession::State::Ready; });
+        check(waitFor([&] { return apart == 1; }) && doubt == 0 && readFileBytes(b->folder + "/content/docA/text.md") == "version 10",
+              QStringLiteral("a host whose state is older than the copy: nothing of the copy is replaced, both have to be brought together"),
+              QStringLiteral("seq %1, apart %2, doubt %3, state %4, syncs %5, text %6").arg(b->s->seq()).arg(apart).arg(doubt).arg(int(b->s->state())).arg(b->s->fullSyncCount()).arg(QString::fromUtf8(readFileBytes(b->folder + "/content/docA/text.md"))));
     }
-    // a client that cannot reach the host keeps its request and sends it when it can
-    w.cut(*a);
-    const QString op = commitText(*a, "docB", "written offline");
-    settle();
-    check(!op.isEmpty() && a->s->outbox().pending().size() == 1 && w.host->seq() == 8, QStringLiteral("offline: the request waits in the outbox, nothing is sent"));
-    w.link(*a);
-    check(waitCommitted(*a, 10) && w.host->seq() == 9 && hostText(w, "docB") == "written offline", QStringLiteral("when the link is back the outbox goes through by itself"));
 }
 
 // ---------------------------------------------------------------- 7. locks over the network
@@ -1054,10 +1053,11 @@ static void testLockRules()
     check(lockOn(w, other, "structure"), QStringLiteral("structure beside text: the structure lock is free while someone writes a chapter"));
     // a change of the held document by the other device is rejected, the structure change goes through
     commitText(other, "docA", "text by the wrong device");
-    waitFor([&] { return !other.drafts.isEmpty(); });
-    check(!other.drafts.isEmpty() && other.drafts.first().endsWith(":LOCK_HELD") && other.rejectedCodes.contains("LOCK_HELD") && hostText(w, "docA") == "Text of docA\n",
-          QStringLiteral("a text change of a document someone else holds is rejected, nothing is written, the content is kept as a draft"));
-    check(other.s->outbox().drafts().size() == 1 && other.s->outbox().blobs().has(sha256Hex("text by the wrong device")), QStringLiteral("the draft keeps the typed text"));
+    const auto waits = [&] { return other.s->outbox().pending().size() == 1 && other.s->outbox().pending().first().aside; };
+    waitFor(waits);
+    check(waits() && other.drafts.isEmpty() && w.refusals.isEmpty() == false && hostText(w, "docA") == "Text of docA\n",
+          QStringLiteral("a text change of a document someone else holds is rejected, nothing is written, and the change waits (0.111.0; before, it became a draft)"));
+    check(other.s->outbox().blobs().has(sha256Hex("text by the wrong device")), QStringLiteral("the typed text is kept"));
     Op mv;
     mv.kind = Op::ItemMove;
     mv.id = "docB";
@@ -1078,9 +1078,14 @@ static void testLockRules()
     tu.ops << tr;
     // fold1 contains docC (and docB now)
     lockOn(w, holder, "doc:docC");
+    // (0.111.0) the item stays, and the window is told so: a draft would hold no text
+    QStringList kept;
+    const QMetaObject::Connection keptTold = QObject::connect(other.s.get(), &ClientSession::notRemoved, [&](const QString &, const QStringList &items) { kept << items; });
+    const qsizetype draftsBefore = other.drafts.size();
     other.s->submit({tu}, {});
-    waitFor([&] { return other.drafts.size() >= 2; });
-    check(other.drafts.size() >= 2 && other.rejectedCodes.count("LOCK_HELD") >= 2 && readFileBytes(w.hostFolder + "/Test.qbx").indexOf("id=\"fold1\"") < readFileBytes(w.hostFolder + "/Test.qbx").indexOf("id=\"TRASH\""),
+    waitFor([&] { return !kept.isEmpty(); });
+    QObject::disconnect(keptTold);
+    check(kept == QStringList{"fold1"} && other.drafts.size() == draftsBefore && readFileBytes(w.hostFolder + "/Test.qbx").indexOf("id=\"fold1\"") < readFileBytes(w.hostFolder + "/Test.qbx").indexOf("id=\"TRASH\""),
           QStringLiteral("trashing a folder is refused while someone holds a document below it"));
     // unrelated documents do not conflict
     check(lockOn(w, other, "doc:docB") && holder.s->holds("doc:docA"), QStringLiteral("locks on different documents are independent"));
@@ -1102,6 +1107,9 @@ static void testLockRules()
     // releasing after the flush
     holder.s->unlock({"doc:docA"});
     check(waitFor([&] { return !holder.s->holds("doc:docA") && other.s->heldElsewhere("doc:docA").isEmpty(); }), QStringLiteral("a lock is released when asked, and the others see it go"));
+    w.advance(3000);
+    check(hostText(w, "docA") == "text by the wrong device" && other.s->outbox().pending().isEmpty() && other.drafts.isEmpty(),
+          QStringLiteral("now the change that waited goes to the host: nobody else changed the document"));
     check(lockOn(w, other, "doc:docA"), QStringLiteral("then another device can take it"));
 }
 
@@ -1133,8 +1141,18 @@ static void testLeases()
     // the old holder's changes are refused with its old token
     QHash<QString, QByteArray> blobs;
     const QString op = a->s->submit({textUnit("docA", "late text", &blobs)}, blobs);
-    waitFor([&] { return !a->drafts.isEmpty(); });
-    check(!a->drafts.isEmpty() && hostText(w, "docA") == "Text of docA\n" && !op.isEmpty(), QStringLiteral("changes of the old holder are not taken (they become a draft)"), a->drafts.join(","));
+    settle();
+    check(!op.isEmpty() && a->drafts.isEmpty() && a->s->outbox().pending().size() == 1 && a->s->outbox().pending().first().aside && hostText(w, "docA") == "Text of docA\n",
+          QStringLiteral("changes of the old holder are not taken while another device has the document (they wait)"), a->drafts.join(","));
+    commitText(*b, "docA", "B's text");
+    waitCommitted(*b, 1);
+    w.advance(70000);
+    const QList<Conflict> asked = questionsIn(w.hostFolder);
+    QByteArray other;
+    check(hostText(w, "docA") == "B's text" && asked.size() == 1 && asked.first().doc == "docA" && readOther(w.hostFolder, asked.first(), &other) && other == "late text",
+          QStringLiteral("both wrote: after a minute B's text stands, and the other one is a question to the writer in the project"), QString::number(asked.size()));
+    check(a->s->outbox().pending().isEmpty() && waitFor([&] { return questionsIn(a->folder).size() == 1 && questionsIn(b->folder).size() == 1; }),
+          QStringLiteral("... which every device has"));
 }
 
 static void testEditRequests()
@@ -1195,8 +1213,8 @@ static void testEditRequests()
     settle();
     check(b->s->holds("doc:docA") && b->s->token("doc:docA").generation > oldGen && w.snapshotLabels.size() == 2, QStringLiteral("after the snapshot B holds the lock with a higher generation"));
     check(waitFor([&] { return a->revoked.contains("doc:docA:takeover") && !a->s->holds("doc:docA"); }), QStringLiteral("A is told the lock was taken over"));
-    check(a->s->outbox().pending().isEmpty() && a->s->outbox().drafts().size() >= 1 && a->s->outbox().blobs().has(sha256Hex("A's unconfirmed text")),
-          QStringLiteral("A's unconfirmed text stays on A as a draft"));
+    check(a->s->outbox().pending().size() == 1 && a->s->outbox().pending().first().aside && a->s->outbox().blobs().has(sha256Hex("A's unconfirmed text")),
+          QStringLiteral("A's unconfirmed text stays on A and waits"));
     check(hostText(w, "docA") == "Text of docA\n", QStringLiteral("the host never took that text"));
     // the old token is refused
     auto raw = rawPeer(w, "devA", Role::Editor); // same device as A, another connection
@@ -1314,8 +1332,9 @@ static void testRestartAndReacquire()
     commitText(*a, "docA", "A's older change");
     w.link(*a);
     waitFor([&] { return a->s->state() == ClientSession::State::Ready; });
-    waitFor([&] { return !a->drafts.isEmpty(); });
-    check(!a->drafts.isEmpty() && hostText(w, "docA") == "B was first" && !a->s->holds("doc:docA"), QStringLiteral("when someone else has the document and changed it, A's old change becomes a draft and the lock is not given back"), a->drafts.join(","));
+    waitFor([&] { return a->s->outbox().pending().first().aside; });
+    check(a->drafts.isEmpty() && a->s->outbox().pending().size() == 1 && a->s->outbox().pending().first().aside && hostText(w, "docA") == "B was first" && !a->s->holds("doc:docA"),
+          QStringLiteral("when someone else has the document and changed it, A's older change waits and the lock is not given back"), a->drafts.join(","));
     check(a->revoked.contains("doc:docA:lost") || a->denied.contains("doc:docA:LOCK_HELD") || a->denied.contains("doc:docA:BASE_MISMATCH"), QStringLiteral("A is told that it no longer holds the lock"), a->revoked.join(",") + "|" + a->denied.join(","));
     // the rule at the host: a stale token whose resource is free and unchanged gets a new lock; a changed one does not
     auto raw = rawPeer(w, "devRaw", Role::Editor);
@@ -1424,7 +1443,12 @@ static void testSecurity(const QString &tmp)
     bu.bases.insert("doc:noSuchItem", 0);
     raw->send(rawCommit(newId(), QJsonArray{toJson(bu)}));
     settle();
-    check(lastOf(*raw, "COMMIT_RESULT").value("code").toString() == "BAD_OP" && w.host->seq() == 0, QStringLiteral("an operation that names an item that is not there: BAD_OP, nothing applied"));
+    check(lastOf(*raw, "COMMIT_RESULT").value("code").toString() == "BASE_MISMATCH" && w.host->seq() == 0,
+          QStringLiteral("an operation that names an item that is not there: made for another state (BASE_MISMATCH), nothing applied"));
+    bu.ops.first().element = "<Item id=\"noSuchItem\"";
+    raw->send(rawCommit(newId(), QJsonArray{toJson(bu)}));
+    settle();
+    check(lastOf(*raw, "COMMIT_RESULT").value("code").toString() == "BAD_OP" && w.host->seq() == 0, QStringLiteral("an operation that is not well made: BAD_OP, nothing applied"));
     // all or nothing: one good unit and one bad
     upload(*raw, "good one");
     raw->send(rawCommit(newId(), QJsonArray{putUnit("content/docB/text.md", "good one", 0, "doc:docB"), putUnit("../bad", "good one", 0, "doc:docB")}));

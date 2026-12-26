@@ -1,8 +1,8 @@
 #include "core/collab/net/Discovery.h"
 
 #include "core/collab/net/MulticastLock.h"
+#include "core/collab/net/RunningTime.h"
 
-#include <QDateTime>
 #include <QSet>
 #include <QTimer>
 
@@ -88,7 +88,7 @@ Discovery::Discovery(mdns::Transport *transport, QObject *parent) : QObject(pare
 {
     m_t->setParent(this);
     m_holder = QStringLiteral("discovery-%1").arg(quintptr(this));
-    m_clock = []() { return QDateTime::currentMSecsSinceEpoch(); };
+    m_clock = []() { return net::runningMs(); };
     connect(m_t, &mdns::Transport::datagram, this, &Discovery::onDatagram);
     m_queryTimer = new QTimer(this);
     m_queryTimer->setSingleShot(true);

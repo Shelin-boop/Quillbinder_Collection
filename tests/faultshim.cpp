@@ -9,7 +9,7 @@
 //   QB_SHIM_MODE=dirsync-early   the other folders: those with a temporary file or journal.json (before anything is replaced)
 //   QB_SHIM_MODE=dirsync-notsup   fsync() of a folder (only) fails with ENOTSUP (a file system that cannot sync folders)
 //   QB_SHIM_MODE=dirsync-err   fsync() of a folder fails with the error number in QB_SHIM_ERRNO (EBADF, EACCES, EPERM ...)
-//   QB_SHIM_ARM=<file>     the dirsync modes act only once this file exists (the program switches the fault on after opening)
+//   QB_SHIM_ARM=<file>     the dirsync modes and (0.111.0) write act only while this file exists (the program switches the fault on after opening)
 //   QB_SHIM_MODE=close     close() fails with EIO (the descriptor is closed all the same, as the kernel does)
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
@@ -82,7 +82,7 @@ ssize_t write(int fd, const void *buf, size_t count)
 {
     using Fn = ssize_t (*)(int, const void *, size_t);
     static Fn real = reinterpret_cast<Fn>(dlsym(RTLD_NEXT, "write"));
-    if (mode("write") && below(fd)) {
+    if (mode("write") && armed() && below(fd)) {
         errno = ENOSPC;
         return -1;
     }

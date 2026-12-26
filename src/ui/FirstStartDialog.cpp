@@ -151,6 +151,8 @@ FirstStartDialog::FirstStartDialog(QWidget *parent, bool again) : QDialog(parent
     kl->addWidget(m_keep);
     kl->addWidget(keepAfter);
     kl->addStretch(1);
+    m_keep->setToolTip(backup::keptText()); // 0.111.0: what stays, as File > Options > Backup says it
+    keepRow->setToolTip(backup::keptText());
     bf->addRow(keepRow);
     auto *row = new QHBoxLayout;
     // W4b: the portable program has no standard backup folder (the writer's answer 4b of 2026-11-11)

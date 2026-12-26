@@ -85,6 +85,7 @@ bool ServerCore::turnOn(QString *error)
         return false;
     // (every device of the network may ask; the writer answers, see startPairing())
     TrustPolicy trust = TrustPolicy::pairedOrPairing(m_peers.get(), [] { return true; });
+    trust.hello = qb::collab::net::kTranslationHello;
     trust.pairsAgain = true;   // (a device that forgot this server)
     auto server = std::make_unique<TlsServer>(m_id, std::move(trust));
     // (TlsServer takes a free port when the one asked for is taken; here the firewall is open for this one only)

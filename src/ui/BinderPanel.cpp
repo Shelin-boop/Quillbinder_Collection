@@ -68,7 +68,11 @@ public:
             const QString id = index.data(BinderModel::IdRole).toString();
             const int right = qMin(option.rect.right(), tree->viewport()->width() - 1);
             QColor ink = option.palette.color((option.state & QStyle::State_Selected) ? QPalette::HighlightedText : QPalette::Text);
-            if (!tree->lockTip(id).isEmpty()) {
+            if (!tree->questionTip(id).isEmpty()) { // 0.111.0
+                const bool selected = option.state & QStyle::State_Selected;
+                const bool dark = option.palette.color(QPalette::Base).lightness() < 128;
+                rowmarks::paintQuestion(p, rowmarks::lockRect(option.rect, right), selected ? ink : dark ? QColor(0xff, 0xb3, 0x47) : QColor(0xb8, 0x5c, 0x00));
+            } else if (!tree->lockTip(id).isEmpty()) {
                 QColor c = ink;
                 c.setAlpha(190);
                 const int kind = tree->lockKind(id);
@@ -284,7 +288,7 @@ void BinderTree::mousePressEvent(QMouseEvent *e)
     m_lockPressed = QModelIndex();
     if (windowcare::tabletMode() && e->button() == Qt::LeftButton) {
         const QModelIndex idx = indexAt(e->pos());
-        if (idx.isValid() && !lockTip(idx.data(BinderModel::IdRole).toString()).isEmpty()
+        if (idx.isValid() && !markTip(idx.data(BinderModel::IdRole).toString()).isEmpty()
             && lockRectOf(idx).adjusted(-4, -4, 4, 4).contains(e->pos()))
             m_lockPressed = idx.siblingAtColumn(0);
     }
@@ -325,6 +329,20 @@ void BinderTree::setLockKinds(const QHash<QString, int> &kinds)
         return;
     m_lockKinds = kinds;
     viewport()->update();
+}
+
+void BinderTree::setQuestionMarks(const QHash<QString, QString> &tips)
+{
+    if (tips == m_questionTips)
+        return;
+    m_questionTips = tips;
+    viewport()->update();
+}
+
+QString BinderTree::markTip(const QString &id) const
+{
+    const QString question = questionTip(id), lock = lockTip(id);
+    return question.isEmpty() ? lock : lock.isEmpty() ? question : question + QLatin1Char('\n') + lock;
 }
 
 QRect BinderTree::pinRectOf(const QModelIndex &index) const
@@ -378,8 +396,8 @@ bool BinderTree::viewportEvent(QEvent *e)
         const QModelIndex idx = indexAt(he->pos());
         if (idx.isValid()) {
             const QString id = idx.data(BinderModel::IdRole).toString();
-            if (!lockTip(id).isEmpty() && lockRectOf(idx).adjusted(-2, -2, 2, 2).contains(he->pos())) {
-                QToolTip::showText(he->globalPos(), lockTip(id), viewport());
+            if (const QString tip = markTip(id); !tip.isEmpty() && lockRectOf(idx).adjusted(-2, -2, 2, 2).contains(he->pos())) {
+                QToolTip::showText(he->globalPos(), tip, viewport());
                 return true;
             }
             if (pinRectOf(idx).adjusted(-2, -2, 2, 2).contains(he->pos()) && (id == m_fixedMapId || (canFixMindMap && canFixMindMap(idx)))) {
@@ -407,7 +425,7 @@ void BinderTree::mouseReleaseEvent(QMouseEvent *e)
         const QPersistentModelIndex pressed = m_lockPressed;
         m_lockPressed = QModelIndex();
         if (idx.isValid() && QModelIndex(pressed) == idx && lockRectOf(idx).adjusted(-4, -4, 4, 4).contains(e->pos())) {
-            const QString tip = lockTip(idx.data(BinderModel::IdRole).toString());
+            const QString tip = markTip(idx.data(BinderModel::IdRole).toString());
             const QPoint at = viewport()->mapToGlobal(lockRectOf(idx).bottomLeft() + QPoint(0, 4));
             QPointer<QWidget> port = viewport();
             // after the release and the selection it makes (both would close a tip shown now)
@@ -1197,12 +1215,15 @@ void BinderPanel::setLockKinds(const QHash<QString, int> &kinds)
     m_tree->setLockKinds(kinds);
 }
 
+void BinderPanel::setQuestionMarks(const QHash<QString, QString> &tips) { m_tree->setQuestionMarks(tips); }
+
 void BinderPanel::setProject(Project *p)
 {
     m_project = p;
     setFixedMindMap(nullptr);
     m_tree->setLockMarks({});
     m_tree->setLockKinds({});
+    m_tree->setQuestionMarks({});
     m_results->setProject(p);
     m_results->setReorderable(false);
     m_tree->setEditorItemId(QString());

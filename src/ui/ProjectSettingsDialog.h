@@ -8,7 +8,6 @@ class QListWidget;
 class QStackedWidget;
 class QTableWidget;
 class QLineEdit;
-class QFontComboBox;
 class QDoubleSpinBox;
 class QCheckBox;
 class QRadioButton;
@@ -17,6 +16,8 @@ class QTreeWidget;
 class QTextEdit;
 
 namespace qb {
+
+class FontBox;
 
 class ProjectSettingsDialog : public QDialog
 {
@@ -54,7 +55,7 @@ private:
     QListWidget *m_statusList;
     QListWidget *m_typeList;
     QTreeWidget *m_structureTree;
-    QFontComboBox *m_font;
+    qb::FontBox *m_font;
     QCheckBox *m_autoFont;
     QDoubleSpinBox *m_size, *m_spacing, *m_indent, *m_paraSpacing;
     qb::AlignButtons *m_align; // 0.40.3: four alignments instead of "Justify text"

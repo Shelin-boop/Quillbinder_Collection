@@ -4,7 +4,8 @@
 // takes the new state into its Project (the operations through the binder model, the changed documents read again), lets the
 // Project's own code recompute what depends on it (word and character counts, modified times, the list of documents with
 // their titles, written to the project file and contents-by-title.txt), and the host sends the results to every replica as
-// files like any others. The Project is never changed by anyone else: the windows of the host's device are followers of the
+// files like any others. What the Project changes by itself (the first opening of a day starts a new writing session, counts found
+// different at the opening) is written and told to the replicas in the same way. The Project is never changed by anyone else: the windows of the host's device are followers of the
 // service, like every other device's.
 #include "core/collab/HostSession.h"
 
@@ -45,9 +46,11 @@ private:
     void armCountsTimer(bool backOff = false);
     void startSeal();
     void finishSeal(bool publish);
+    void saveByItself();
     QString m_folder;
     std::unique_ptr<Project> m_project;
     QTimer m_countsTimer;
+    QTimer m_saveAgain; // a save of the Project's own changes that failed or could not be told yet
     QElapsedTimer m_pendingSince;
     int m_idleMs = 2000, m_maxMs = 10000;
     QList<qint64> m_derivedUs;

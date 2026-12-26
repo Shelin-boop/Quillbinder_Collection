@@ -14,6 +14,8 @@
 #include "core/collab/Authority.h"
 #include "core/collab/ChangeUnits.h"
 #include "core/collab/ClientSession.h"
+#include "core/collab/Meeting.h"
+#include "core/collab/Questions.h"
 #include "core/collab/Clock.h"
 #include "core/collab/Drafts.h"
 #include "core/collab/HostSession.h"
@@ -62,12 +64,17 @@ public:
         QString localName;           // "" = LocalLink::serverName(dir)
         bool quitWhenIdle = false;   // the service process: ends after the last window unless it keeps hosting
         int idleMs = 10000;          // ... after this many milliseconds
+        int aloneMs = 3000;          // 0.111.0: a device that has not reached the host for this long works by itself (-1: it waits)
         QString replicasDir;         // default <dir>/replicas
         // where and how many backups of a hosted project are kept: the writer's settings of the program, read when a backup is made
         // ("" = the default backup folder, 5)
         std::function<QString()> backupDir;
         std::function<int()> backupKeep;
+        // 0.111.0: a hosted project is backed up by itself after this many milliseconds when something was committed (HostBackup.h);
+        // no function: every hour; 0: never
+        std::function<qint64()> backupIntervalMs;
         bool wanOnly = false;        // (a suite) only the internet addresses (iroh) are dialed
+        bool server = false;         // 0.111.0: this device is a Quillbinder server (nas-server/): the paired devices are told
     };
     explicit Service(const Config &config, QObject *parent = nullptr);
     ~Service() override;
@@ -136,6 +143,7 @@ public:
         QString uuid, title, hostDeviceId, hostName;
         QString address;
         quint16 port = 0;
+        bool encrypted = false; // 0.111.0: its files are encrypted (a host of before 0.111.0 does not say so)
     };
     void fetchRemoteProjects();
     QList<RemoteProject> remoteProjects() const { return m_remote; }
@@ -169,22 +177,34 @@ public:
     bool setPriority(const QString &uuid, const QStringList &deviceIdsInOrder, QString *why = nullptr);
     void answerEditRequest(const QString &uuid, const QString &resource, bool handOver);
     // recovery drafts of a project (the outbox's kept changes and the authority's drafts), for the drafts dialog
+    // (0.111.0: one entry for each document, mind map, object ... that was kept)
     struct DraftEntry {
+        enum What { Other, Text, MindMap, Object, Snapshots } what = Other;
         QString id, uuid, docId, docTitle, reason;
         qint64 whenMs = 0;
     };
     QList<DraftEntry> drafts(const QString &uuid) const;
-    // what a draft holds: the text of its document (the interface compares it, keeps it as a copy or takes it over)
+    // what a draft holds (the interface compares a text, keeps it as a copy, or takes over what the draft has)
     struct DraftContent {
         bool ok = false;
-        QString uuid, docId, docTitle, reason, why; // `why`: the reason when not ok (a draft that holds no text of a document)
+        DraftEntry::What what = DraftEntry::Other;
+        QString uuid, docId, docTitle, reason, why; // `why`: the reason when not ok
+        QString title;                              // the document's own title (docTitle says what the draft is, too)
         QByteArray text;                            // the document's text file as it was (Markdown, or RTF when `rtf`)
         bool rtf = false;
+        QJsonArray ops;                             // what was changed in the project file (proto::toJson(Op))
+        QList<QPair<QString, QByteArray>> files;    // every file, the text too, by its place in the project
         qint64 whenMs = 0;
     };
     DraftContent draftContent(const QString &id) const;
     // only on the writer's decision (the interface asks first); an unknown id is false
     bool deleteDraft(const QString &id);
+
+    // ---- questions to the writer (0.111.0, Questions.h): two devices changed the same thing apart from each other
+    QList<Conflict> questions(const QString &uuid) const;
+    // the answer goes into the project like any other change, connected or not; false with a sentence when it cannot be given now
+    // *later: only a change that is still on its way stands before it
+    bool answerQuestion(const QString &uuid, const QString &id, Keep keep, const AnswerTexts &texts, QString *why = nullptr, bool *later = nullptr);
 
     // ---- who hosts (package 6 through the service)
     // where a paired device can be reached when discovery does not know it (a new host after a handover or a failover)
@@ -193,6 +213,8 @@ public:
     // the devices this one has a direct link to for the project (besides the main link to the host); and where the signed presence
     // messages said a device can be reached
     QStringList directLinks(const QString &uuid) const;
+    // 0.111.0: the device said lately (beside its presence messages) that its copy of the project is complete, so that it could host it
+    bool copyComplete(const QString &uuid, const QString &deviceId) const;
     // an address a device was reached at, or named in its signed presence messages: the newest first, four at most
     void learnAddress(const QString &device, const QString &address, quint16 port);
     QList<QPair<QString, quint16>> addressesOf(const QString &deviceId) const { return m_addrs.value(deviceId); }
@@ -271,6 +293,7 @@ public:
     StatusActions *statusActions() const;
     // the state of a project as the windows and the status model need it
     QJsonObject stateJson(const QString &uuid) const;
+    bool windowsBehind(const QString &uuid) const; // (for the tests) a window has not taken in the newest changes yet
     int hostedCount() const;
     QStringList projectUuids() const { return m_projects.keys(); }
 
@@ -288,6 +311,9 @@ signals:
     void notice(const QString &text);
     void discoveredChanged();
     void remoteProjectsChanged();
+    // 0.111.0: a paired device just asked which projects of this device it may join: it is there, and its address is known
+    // (addressesOf). A Quillbinder server takes it as the call to look for projects that were given to it.
+    void projectListAsked(const QString &deviceId);
     void editAsked(const QString &uuid, const QString &resource, const QString &askerName);
     void editAskEnded(const QString &uuid, const QString &resource);
     void unknownHostRefused(const QString &projectTitle);
@@ -323,11 +349,31 @@ private:
         QJsonArray units;
         QHash<QString, qint64> sizes;
         QHash<QString, QByteArray> data;
+        qint64 seen = -1; // (0.111.0) what its window had taken in when it made the change
     };
 
     Proj *openProject(const RegistryEntry &entry);
-    bool beginHost(Proj *p, qint64 epoch, QString *why);
+    bool beginHost(Proj *p, qint64 epoch, QString *why, bool alone = false);
+    // 0.111.0: this device works by itself while it does not reach the host, and meets it again
+    bool mayGoAlone(const Proj &p) const;
+    bool goAlone(Proj *p, bool inDoubt);
+    void lookWhoIsAlone();
+    void startMeeting(Proj *p);
+    void endMeeting(Proj *p);
+    void wireMeeting(Proj *p);
+    void meetingDone(const QString &uuid);
+    void tellBecame(const QString &uuid, const ClientSession::Became &became);
+    void tellMeeting(const QString &uuid, const QList<Conflict> &conflicts, const QList<ReconcilePlan::Note> &notes);
+    void tellMet(const QString &uuid);
+    QString nameOfMember(const QString &uuid, const QString &device) const;
+    VersionSite usedSite(const QString &uuid) const;
+    void noteCount(const Proj *p);
+    struct Kept;
+    QList<Kept> keptParts(const QString &uuid, const QString &onlyId = QString()) const;
+    void completeLedger(Proj *p);
     void failHost(Proj *p, const QString &why);
+    void startAgain(const QString &uuid); // a project that could not be hosted: once more
+    void joinOwnHost(Proj *p); // the loopback link of this device's windows to the project it hosts; made again when it ended
     void startClientPart(Proj *p);
     void makeAuthority(Proj *p);
     bool activateHost(Proj *p, qint64 epoch, QString *why, const QJsonArray &locks = QJsonArray(), bool tableLost = false);
@@ -341,8 +387,11 @@ private:
     void refreshHostInfo(Proj *p);
     void startHost(const RegistryEntry &entry);
     void startClient(const RegistryEntry &entry);
+    bool finishOwn(const QString &uuid, bool all, int ms);
     void stopProject(const QString &uuid, bool removeEntry);
     void wireClient(Proj *p);
+    void wireToHost(Proj *p, ClientSession *c);
+    void armRetry(Proj *p);
     void connectClient(Proj *p);
     void scheduleReconnect(Proj *p);
     // ---- direct links between the devices of one project (package 10)
@@ -359,6 +408,9 @@ private:
     bool meshReady(const Proj *p, const QString &device) const;
     bool mainReach(const Proj *p, const QString &device) const;
     void meshLost(Proj *p, const QString &device);
+    void noteSeen(Proj *p, const QString &device, qint64 at); // (0.111.0) when another device was connected last (seconds since 1970)
+    void keepSeen(Proj *p);                                   // ... kept for the next start
+    void keepAddresses(Proj *p, const QString &device); // (0.111.0: in the registry, for the next start)
     QJsonObject presenceRecord(Proj *p);
     void sendPresence(Proj *p);
     void onPresence(Proj *p, const QString &from, const QJsonObject &m, const QString &seen);
@@ -368,6 +420,8 @@ private:
     bool blocked(const QString &device) const; // a test build's way to cut the network between two devices
     void noteWireRefusal(const QString &code);
     qint64 m_wireNoticeAt = 0;
+    QHash<QString, QString> m_hostFailed; // (0.111.0) projects that could not be hosted: uuid -> why (tried again by a timer)
+    QSet<QString> m_hostRetry;            // those with a timer running
     // ---- Live Sync over the internet (1.0, card N3)
     // a client link to `host`: TCP, or through the internet for an address "iroh:<id>" (nullptr when WAN is off or the server
     // cannot be reached; `p` says whose server: a project's own, else the program's)
@@ -440,10 +494,13 @@ private:
     void hostLive(Proj *p, const QString &device, net::Link *link, const QJsonObject &m); // 0.105.0 (item 250)
     void finishSubmit(Window *w, const QString &id);
     void sendWindow(Window *w, const QJsonObject &m);
+    // (0.111.0) a message that changes the folder under the windows; `before`: the revisions it replaces
+    void tellChange(const QString &uuid, const QJsonObject &m, const QHash<QString, qint64> &before, const ClientSession::Newer &newer);
     void tellWindows(const QString &uuid, const QJsonObject &m);
     void scheduleState(const QString &uuid);
     void emitState(const QString &uuid);
     void checkIdle();
+    QString problemOf(const Proj &p) const; // what the writer has to know about (Problem); "" = nothing
     ShareState shareStateOf(const Proj &p) const;
     QString readOnlyReason(const Proj &p) const;
     void refreshDiscovery();

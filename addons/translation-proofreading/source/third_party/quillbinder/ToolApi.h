@@ -55,6 +55,10 @@
 // (which server this device is paired with), showTranslationServer() (the program's window that finds, pairs and forgets it) and
 // translationServerEngine() (a table of the AI engine's kind whose models work at that server); events() gets the signal
 // translationServerChanged(). A tool uses them only when host->apiVersion() >= 170.
+// Version 1.8 (0.111.0: all AI models in one window) adds a fifth interface, ToolModelStore (its own IID), and the struct AiModel: a
+// tool with AI models of its own (its own catalog and downloads) names them, so that the program's window "All AI Models" lists,
+// downloads and removes them with the program's own. ToolHost gets nothing new: a tool may implement it for every program (an
+// older one never asks for it), and of a tool without it (one built for 1.4 to 1.7) the window says that it has to be updated.
 // Nothing of 1.0 may change: the program reads the structs and calls the
 // functions of tools built years earlier.
 
@@ -401,6 +405,50 @@ public:
     virtual QString licenseText() const = 0;
 };
 
+// ---- 1.8 (program 0.111.0)
+
+// One AI model of a tool's own catalog, as the program's window "All AI Models" shows it. The texts are plain text in the program's
+// language. The struct never changes (a tool gives it by value): a later version would get a struct and an interface of its own.
+struct AiModel {
+    QString id;               // in the tool's catalog ("hy-mt3-7b")
+    QString title;            // "Hy-MT3 7B (Tencent)"
+    QString function;         // what it is for, one or two words (empty: the tool's name)
+    QString summary;          // what it does, a sentence or two (may be empty, as the next three)
+    QString credit;           // its maker and what was changed
+    QString license, licenseUrl;
+    qint64 diskBytes = 0;     // what its files take on the disk, downloaded or not
+    qint64 memoryBytes = 0;   // what it needs in the memory when it is loaded (0: not known)
+    bool installed = false;   // every file is there and was checked
+    bool partial = false;     // files of a stopped download are there: removeModel() removes them
+    QString tooLarge;         // why this computer's memory is too small for it at any time, by the tool's own rule (empty: it is not)
+    QString problem;          // why it cannot be downloaded now, tooLarge or a full disk for example (empty: it can)
+};
+
+// Implemented by a tool that keeps AI models of its own (next to ToolInterface; declared with Q_INTERFACES). The models that a tool
+// uses from the program's catalog (aiPanel, aiModelFile) do not belong here, nor does data that is no AI model, such as a
+// dictionary. The program calls it in the window's thread only, after setHost().
+class ToolModelStore
+{
+public:
+    virtual ~ToolModelStore() = default;
+    // The models in the order the tool lists them, read anew at each call.
+    virtual QList<AiModel> aiModels() const = 0;
+    // Starts the download of a model with the tool's own store. A model whose license needs a yes asks for it first, in a window
+    // over `parent`. False: nothing was started, and *why says why (empty: the writer said no).
+    virtual bool downloadAiModel(const QString &id, QWidget *parent, QString *why) = 0;
+    // The model that is being downloaded now, wherever that was started (empty: none; one at a time), and the end of that download:
+    // what was fetched stays, and the next download goes on from there.
+    virtual QString downloadingAiModel() const = 0;
+    virtual void cancelAiModelDownload() = 0;
+    // Deletes a model's files, those of a stopped download too; false with the reason in *why.
+    virtual bool removeAiModel(const QString &id, QString *why) = 0;
+    // An object with the signals (connect with SIGNAL()):
+    //   progress(QString,qint64,qint64)   a download: the model's id, the bytes that are there, all bytes
+    //   finished(QString,bool,QString)    it ended: the model's id, true when the model is ready, a sentence for the writer
+    //   changed()                         a model was installed or removed, wherever that was done
+    virtual QObject *aiModelEvents() const = 0;
+};
+
 } // namespace tools
 } // namespace qb
 
@@ -412,3 +460,5 @@ Q_DECLARE_INTERFACE(qb::tools::ToolExtension, QB_TOOL_EXTENSION_IID)
 Q_DECLARE_INTERFACE(qb::tools::ToolModels, QB_TOOL_MODELS_IID)
 #define QB_TOOL_LICENSES_IID "org.quillbinder.ToolLicenses/1.4"
 Q_DECLARE_INTERFACE(qb::tools::ToolLicenses, QB_TOOL_LICENSES_IID)
+#define QB_TOOL_MODEL_STORE_IID "org.quillbinder.ToolModelStore/1.8"
+Q_DECLARE_INTERFACE(qb::tools::ToolModelStore, QB_TOOL_MODEL_STORE_IID)

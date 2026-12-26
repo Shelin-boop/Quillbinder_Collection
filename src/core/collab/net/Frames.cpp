@@ -1,7 +1,8 @@
 // Live Sync's frames: see Frames.h.
 #include "core/collab/net/Frames.h"
 
-#include <QDateTime>
+#include "core/collab/net/RunningTime.h"
+
 #include <QJsonDocument>
 #include <QtEndian>
 
@@ -84,7 +85,7 @@ QByteArray encodeFrame(const Frame &f)
 FrameReader::FrameReader(std::function<qint64()> nowMs) : clock(std::move(nowMs))
 {
     if (!clock)
-        clock = [] { return QDateTime::currentMSecsSinceEpoch(); };
+        clock = [] { return runningMs(); };
 }
 
 bool FrameReader::allowControl(bool blobTransfer)

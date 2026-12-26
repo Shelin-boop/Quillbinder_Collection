@@ -32,6 +32,10 @@ public:
     // for the tests
     void download(const QString &id) { startDownload(id); }
 
+    // The question before the download of a model (or the dictionary) whose license needs a yes, over `parent`; asked once, the yes
+    // is kept. True: go on. (2.2: also for the program's window "All AI Models".)
+    static bool acceptLicense(TranslateTool *tool, const QString &id, QWidget *parent);
+
 private slots:
     void refresh();
 
@@ -67,6 +71,7 @@ private:
     QCheckBox *m_useServer = nullptr;
     QLabel *m_serverText = nullptr;
     QLabel *m_engineText = nullptr;
+    QString m_progressOf;   // 2.2: the download whose progress is shown (it may have been started in "All AI Models")
 };
 
 } // namespace tp

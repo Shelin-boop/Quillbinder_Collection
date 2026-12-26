@@ -9,6 +9,7 @@ namespace collab {
 
 namespace {
 constexpr int kKeepVotes = 16;
+constexpr qint64 kPassedOverMs = 60000; // a device of higher priority that did not become the host is passed over after this
 
 bool wholeNumber(const QJsonValue &v) { return v.isDouble() && v.toDouble() >= 0 && v.toDouble() < 1e15; }
 } // namespace
@@ -19,6 +20,19 @@ qint64 Election::nextEpoch() const
     for (auto it = A.m_rec.votes.constBegin(); it != A.m_rec.votes.constEnd(); ++it)
         top = qMax(top, it.key());
     return top + 1;
+}
+
+// 0.111.0: the votes of the devices that can be reached decide, at least two. (Before, the majority of all devices was needed, so two devices
+// on a journey could only read as soon as the project had four.) Another group may make a host of its own meanwhile: both states are brought
+// together when they meet, as after any time without a connection.
+int Election::votesHere() const
+{
+    const int all = A.m_members.count();
+    int here = 1;
+    for (const QString &d : std::as_const(A.m_online))
+        if (d != A.m_rec.host && d != A.selfId() && A.m_members.isMember(d))
+            ++here;
+    return all <= 2 ? 0 : qMin(votesNeeded(all), qMax(2, here));
 }
 
 void Election::tick()
@@ -46,7 +60,7 @@ void Election::tick()
     QString why;
     if (!A.m_cfg.backend->canHost(&why))
         return;
-    if (votesNeeded(A.m_members.count()) == 0) { // two devices: the other takes over alone
+    if (votesHere() == 0) { // two devices: the other takes over alone
         m_nextAllowed = now + kElectionRetryMs;
         emit A.electionStarted(nextEpoch());
         becomeHost(nextEpoch(), {}, A.m_cfg.backend->seq(), A.m_cfg.backend->stateHash());
@@ -59,6 +73,7 @@ void Election::beginRound(qint64 epoch)
 {
     AuthorityRecord &rec = A.m_rec;
     m_epoch = epoch;
+    m_need = votesHere();
     m_baseSeq = A.m_cfg.backend->seq();
     m_baseHash = A.m_cfg.backend->stateHash();
     m_votes.clear();
@@ -104,7 +119,7 @@ void Election::onVote(const QString &from, const QJsonObject &m)
         return;
     m_votes.append({from, sig});
     m_voters.insert(from);
-    if (m_voters.size() >= votesNeeded(A.m_members.count())) {
+    if (m_voters.size() >= m_need) {
         m_active = false;
         becomeHost(m_epoch, m_votes, m_baseSeq, m_baseHash);
     }
@@ -183,15 +198,16 @@ void Election::onRequest(const QString &from, const QJsonObject &m)
         return;
     }
     HostingBackend *b = A.m_cfg.backend;
-    if (seq < b->seq() || (seq == b->seq() && hash != b->stateHash())) {
+    if (!b->reconciles() && (seq < b->seq() || (seq == b->seq() && hash != b->stateHash()))) {
         deny("BEHIND");
         return;
     }
     // a candidate of higher priority that we reach should be asked first
     const QStringList cands = A.m_members.hostCandidates(rec.host);
     const int mine = int(cands.indexOf(from));
+    const bool waited = now - A.m_lastHostContact > kFailoverMs + kRankStaggerMs * cands.size() + kPassedOverMs; // (it had its time)
     for (int i = 0; i < mine; ++i) {
-        if (cands.at(i) != A.selfId() && A.online(cands.at(i))) {
+        if (!waited && cands.at(i) != A.selfId() && A.online(cands.at(i))) {
             A.sendTo(from, proto::replyTo(m, proto::T::VOTE, {{QStringLiteral("epoch"), double(epoch)}, {QStringLiteral("candidate"), from},
                                                               {QStringLiteral("voter"), A.selfId()}, {QStringLiteral("granted"), false},
                                                               {QStringLiteral("code"), QStringLiteral("HIGHER_PRIORITY")}}));

@@ -19,7 +19,7 @@
 #include <QGroupBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
-#include <QFontComboBox>
+#include "ui/FontBox.h"
 #include <QPushButton>
 #include <QKeySequenceEdit>
 #include <QLineEdit>

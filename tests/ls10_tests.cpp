@@ -19,6 +19,7 @@
 #include "core/collab/Drafts.h"
 #include "core/collab/LocalLink.h"
 #include "core/collab/Manifest.h"
+#include "core/collab/Questions.h"
 #include "core/collab/Registry.h"
 #include "core/collab/Service.h"
 #include "core/collab/ServiceClient.h"
@@ -979,19 +980,35 @@ struct Win10 {
     }
 };
 
+// what a device did not send, or keeps as drafts (for a check that failed)
+static QString waitingAt(const QString &folder)
+{
+    QString all;
+    for (const char *sub : {"outbox", "drafts"}) {
+        const QDir d(folder + "/livesync-local/" + sub);
+        for (const QString &n : d.entryList({"*.json"}, QDir::Files))
+            all += QLatin1String(sub) + "/" + n + ": " + QString::fromUtf8(readAll(d.filePath(n))) + "\n";
+    }
+    return all + "state: " + QString::fromUtf8(readAll(folder + "/livesync-replica.json"));
+}
+
 // a window of device `w` types `text` into a document of its folder, under a lock
 static bool typeInto(Win10 &w, const QString &folder, const QString &docId, const QString &text)
 {
     QString err;
     auto p = Project::open(folder, &err, w.c->follower());
-    if (!p)
+    if (!p) {
+        std::printf("      (the project does not open: %s)\n", qPrintable(err));
         return false;
+    }
     w.c->lock({"doc:" + docId});
     if (!waitFor([&] { return w.c->holds("doc:" + docId); }, 15000))
         return false;
     w.c->follower()->capture().setListener([c = w.c.get()] { QMetaObject::invokeMethod(c, [c] { c->sendCaptured(); }, Qt::QueuedConnection); });
     p->docs()->text(docId)->setPlainText(text);
     const bool ok = p->save(&err);
+    if (!ok)
+        std::printf("      (the text is not saved: %s)\n", qPrintable(err));
     waitFor([&] { return !w.c->busy(); }, 15000);
     return ok;
 }
@@ -1087,6 +1104,8 @@ static void testPartition(const QString &tmp, const QString &app)
     check(typeInto(wa, c.m.folder, c.m.ch2, QStringLiteral("Typed on the old host after the split.")) &&
               waitFor([&] { return readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"); }, 20000),
           QStringLiteral("the old host still accepts its own window's edit"));
+    check(typeInto(wa, c.m.folder, c.m.ch1, QStringLiteral("Chapter one as the old host has it.")), QStringLiteral("... and one in a text that the other side changes, too"));
+    wa.c->unlock({"doc:" + c.m.ch1, "doc:" + c.m.ch2}); // (as a window does when the writer goes elsewhere: what somebody writes in is waited for)
     check(waitFor([&] { return wb.c->isHost() && wb.c->epoch() == 2; }, 100000), QStringLiteral("the majority (B and C) elects B: epoch 2"));
     check(since.elapsed() >= 24000, QStringLiteral("... after about half a minute"), QString::number(since.elapsed()));
     check(waitFor([&] { return wc.c->hostDeviceId() == B.id && wc.c->epoch() == 2 && wc.c->replicaReady(); }, 60000), QStringLiteral("C follows B"));
@@ -1094,23 +1113,29 @@ static void testPartition(const QString &tmp, const QString &app)
     check(typeInto(wc, c.replicaC, c.m.ch3, QStringLiteral("Typed on the third device in the new epoch.")) &&
               waitFor([&] { return readAll(c.replicaB + "/content/" + c.m.ch3 + "/text.md").contains("new epoch"); }, 20000),
           QStringLiteral("the new side works"), QStringLiteral("C holds=%1 host=%2 epoch=%3 state=%4").arg(wc.c->holds("doc:" + c.m.ch3)).arg(wc.c->hostDeviceId().left(4)).arg(wc.c->epoch()).arg(wc.c->stateCode()));
+    check(typeInto(wc, c.replicaC, c.m.ch1, QStringLiteral("Chapter one as the third device has it.")) &&
+              waitFor([&] { return readAll(c.replicaB + "/content/" + c.m.ch1 + "/text.md").contains("third device has it"); }, 20000),
+          QStringLiteral("... also in the text that the old host changed"));
+    wc.c->unlock({"doc:" + c.m.ch1, "doc:" + c.m.ch3});
     // the network is whole again
     block(false);
     QElapsedTimer healed;
     healed.start();
     check(waitFor([&] { return !wa.c->isHost() && wa.c->epoch() == 2 && wa.c->hostDeviceId() == B.id; }, 90000), QStringLiteral("reunion: the old host meets the newer epoch, stops hosting and follows"),
           QStringLiteral("A host=%1 epoch=%2").arg(wa.c->isHost()).arg(wa.c->epoch()));
-    RecoveryDrafts drafts(c.m.folder + "/livesync-local");
-    check(waitFor([&] { return !drafts.list().isEmpty(); }, 20000), QStringLiteral("what the old host accepted after the split is kept as a recovery draft on that device"));
-    bool forCh2 = false;
-    for (const Draft &d : drafts.list())
-        forCh2 = forCh2 || d.document == c.m.ch2;
-    check(forCh2, QStringLiteral("... one per document (chapter two)"));
     check(waitFor([&] { return treeHash(c.m.folder) == treeHash(c.replicaB) && treeHash(c.replicaC) == treeHash(c.replicaB); }, 60000), QStringLiteral("all three folders are equal again"),
           "A-B " + treeDiff(c.m.folder, c.replicaB) + " C-B " + treeDiff(c.replicaC, c.replicaB) + QStringLiteral(" A state=%1 ready=%2").arg(wa.c->stateCode()).arg(wa.c->replicaReady()));
-    check(!readAll(c.replicaB + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split") && !readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"),
-          QStringLiteral("nothing was merged: the newer host's text stays"));
+    // (0.111.0: what only one side changed is taken over; before, all that the old host had written since the split became recovery drafts)
+    check(readAll(c.replicaB + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"), QStringLiteral("what only the old host changed is in the project"));
     check(readAll(c.m.folder + "/content/" + c.m.ch3 + "/text.md").contains("new epoch"), QStringLiteral("and the old host has the new side's edit"));
+    const QList<Conflict> asked = questionsIn(c.replicaC);
+    QByteArray other;
+    check(asked.size() == 1 && asked.value(0).doc == c.m.ch1 && readOther(c.replicaC, asked.value(0), &other), QStringLiteral("one question, about the text that both sides changed"),
+          QString::number(asked.size()));
+    const QByteArray stands = readAll(c.replicaC + "/content/" + c.m.ch1 + "/text.md");
+    check((stands + other).contains("old host has it") && (stands + other).contains("third device has it") && stands != other,
+          QStringLiteral("... and it has both versions, one of them stands in the project"), QString::fromUtf8(stands + " / " + other));
+    check(RecoveryDrafts(c.m.folder + "/livesync-local").list().isEmpty(), QStringLiteral("no recovery draft was made"));
     // the handback to the highest priority device after a minute in step
     check(waitFor([&] { return wa.c->isHost() && wa.c->epoch() == 3; }, 150000), QStringLiteral("the original host takes its hosting back (epoch 3)"),
           QStringLiteral("A host=%1 epoch=%2 state=%3; B host=%4 epoch=%5").arg(wa.c->isHost()).arg(wa.c->epoch()).arg(wa.c->stateCode()).arg(wb.c->isHost()).arg(wb.c->epoch()));
@@ -1172,7 +1197,7 @@ static void testHandover(const QString &tmp, const QString &app)
           QStringLiteral("the old host's window cannot take that document: it is held"), deniedA.join(','));
     check(typeInto(wc, c.replicaC, c.m.ch1, QStringLiteral("Typed under the lock that went along.")) &&
               waitFor([&] { return readAll(c.replicaB + "/content/" + c.m.ch1 + "/text.md").contains("lock that went along"); }, 20000),
-          QStringLiteral("what C types under that lock reaches the new host's folder"));
+          QStringLiteral("what C types under that lock reaches the new host's folder"), waitingAt(c.replicaC) + QStringLiteral(" window: busy %1 refused %2 unsent %3 error '%4' holds %5").arg(wc.c->busy()).arg(wc.c->isRefused()).arg(wc.c->follower()->hasUnsent()).arg(wc.c->lastError()).arg(wc.c->holds(r1)));
 
     // the next hand-over (back to A): A dies right after it stored that it hosts, before it started hosting
     wa.c->detach();
@@ -1206,7 +1231,7 @@ static void testHandover(const QString &tmp, const QString &app)
 
 static void testReunionCrash(const QString &tmp, const QString &app)
 {
-    std::printf("== three programs: the old host crashes during the reunion (after its drafts; after it stored the new epoch)\n");
+    std::printf("== three programs: the old host crashes during the reunion (before and after it stored the new epoch)\n");
     if (app.isEmpty() || !QFileInfo::exists(app) || !net::DeviceIdentity::available()) {
         check(true, QStringLiteral("(the program's file or the TLS pack is not here: the process checks are skipped)"));
         return;
@@ -1242,28 +1267,23 @@ static void testReunionCrash(const QString &tmp, const QString &app)
     wa.c->detach();
     wa.link->close();
     block(false);
-    check(died(A, 60000), QStringLiteral("at the reunion the old host crashes after it kept its edits as drafts (before it stored the new epoch)"));
-    RecoveryDrafts drafts(c.m.folder + "/livesync-local");
-    const int n1 = int(drafts.list().size());
-    check(n1 >= 1, QStringLiteral("the drafts were written before the crash"), QString::number(n1));
+    check(died(A, 60000), QStringLiteral("at the reunion the old host crashes before it stored the new epoch"));
+    check(readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"), QStringLiteral("its folder has the edit"));
     check(restartProc(c, A, {{"QB_LS_KILL_AT", "adopt-persisted"}}) && died(A, 60000),
           QStringLiteral("restarted, it hosts epoch 1 again until it meets the newer epoch, and crashes after it stored it"));
-    RecoveryDrafts again(c.m.folder + "/livesync-local");
-    check(int(again.list().size()) == n1, QStringLiteral("the same drafts, not a second set"), QStringLiteral("%1 / %2").arg(again.list().size()).arg(n1));
+    check(readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"), QStringLiteral("... and has it still"));
     check(restartProc(c, A), QStringLiteral("(A's program is started again)"));
     Win10 wa2;
     const bool opened2 = wa2.open(A, c.m.folder);
     check(opened2 && waitFor([&] { return !wa2.c->isHost() && wa2.c->epoch() == 2 && wa2.c->hostDeviceId() == B.id; }, 30000),
           QStringLiteral("restarted again, it follows the new host and never hosts epoch 1 again"),
           QStringLiteral("A host=%1 epoch=%2").arg(wa2.c->isHost()).arg(wa2.c->epoch()));
-    check(waitFor([&] { return wa2.c->replicaReady() && treeHash(c.m.folder) == treeHash(c.replicaB); }, 60000), QStringLiteral("its files are made again from the new host's"),
+    check(waitFor([&] { return wa2.c->replicaReady() && treeHash(c.m.folder) == treeHash(c.replicaB); }, 60000), QStringLiteral("both folders are equal"),
           "A-B " + treeDiff(c.m.folder, c.replicaB));
-    check(!readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split") && !readAll(c.replicaB + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"),
-          QStringLiteral("nothing was merged"));
-    bool forCh2 = false;
-    for (const Draft &d : RecoveryDrafts(c.m.folder + "/livesync-local").list())
-        forCh2 = forCh2 || d.document == c.m.ch2;
-    check(forCh2, QStringLiteral("the edit after the split is kept as a recovery draft"));
+    check(waitFor([&] { return readAll(c.replicaB + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split")
+                               && readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"); }, 30000),
+          QStringLiteral("the edit after the split is in the project of both"));
+    check(questionsIn(c.replicaB).isEmpty() && RecoveryDrafts(c.m.folder + "/livesync-local").list().isEmpty(), QStringLiteral("... without a question and without a draft"));
     stopCluster(c);
 }
 

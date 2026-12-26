@@ -13,6 +13,11 @@
 #include "ui/LiveSyncTab.h"
 #include "ui/LiveSyncWallet.h"
 #include "ui/NetStatusIcons.h"
+#include "ui/ProjectFonts.h"
+#include "ui/ProjectFontsDialog.h"
+#include "ui/ProjectQuestions.h"
+#include "ui/QuestionsDialog.h"
+#include "ui/PutOnServerDialog.h"
 #include "ui/WindowCare.h"
 
 #include <QAction>
@@ -184,6 +189,8 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     m_join->setObjectName(QStringLiteral("lsJoinProject"));
     m_invite = m_menu->addAction(tr("Invite over the Internet..."));
     m_invite->setObjectName(QStringLiteral("lsInvite"));
+    m_server = m_menu->addAction(tr("Put on the Server..."));
+    m_server->setObjectName(QStringLiteral("lsPutOnServer"));
     m_menu->addSeparator();
     m_backup = m_menu->addAction(tr("Request Backup"));
     m_backup->setObjectName(QStringLiteral("lsRequestBackup"));
@@ -193,6 +200,10 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     m_hosted->setObjectName(QStringLiteral("lsHostedProjects"));
     m_drafts = m_menu->addAction(tr("Recovery Drafts..."));
     m_drafts->setObjectName(QStringLiteral("lsRecoveryDrafts"));
+    m_questionList = m_menu->addAction(tr("Changed on Two Devices..."));
+    m_questionList->setObjectName(QStringLiteral("lsQuestionList"));
+    m_fontList = m_menu->addAction(tr("Fonts of This Project..."));
+    m_fontList->setObjectName(QStringLiteral("lsProjectFonts"));
     m_menu->addSeparator();
     // 0.105.0 (item 250, Co-Op): a watcher's view follows the cursor of the one who writes (each device its own choice)
     m_follow = m_menu->addAction(tr("Follow the Writer"));
@@ -217,6 +228,10 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
         if (readyForUse(m_window))
             showInviteDialog(m_window, projectUuid());
     });
+    connect(m_server, &QAction::triggered, this, [this] { // 0.111.0
+        if (m_project && readyForUse(m_window))
+            showPutOnServerDialog(m_window, m_project->folderPath(), m_project->title());
+    });
     connect(m_backup, &QAction::triggered, this, [this] { liveSyncControl().actions()->requestBackup(projectUuid()); });
     connect(m_transfer, &QAction::triggered, this, [this] { transferHostingFlow(m_window, projectUuid()); });
     connect(m_hosted, &QAction::triggered, this, [this] {
@@ -227,6 +242,8 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
         if (readyForUse(m_window))
             showDraftsDialog(m_window, projectUuid());
     });
+    connect(m_questionList, &QAction::triggered, this, [this] { showQuestionsDialog(m_window, m_questions); });
+    connect(m_fontList, &QAction::triggered, this, [this] { showProjectFontsDialog(m_window, m_fonts); });
     connect(m_stop, &QAction::triggered, this, [this] { stopSharingFlow(m_window, projectUuid()); });
     connect(m_menu, &QMenu::aboutToShow, this, [this] { refreshMenu(); });
 
@@ -396,8 +413,8 @@ void LiveSyncUi::refreshButton()
     QToolButton *m_button = m_place->button();
     LiveSyncControl &c = liveSyncControl();
     const collab::ProjectStatus p = c.model()->project(projectUuid());
-    collab::ShareState state = p.valid ? p.state : c.model()->overallState();
-    const QString text = collab::shareStateText(state);
+    const collab::ShareState state = p.valid ? collab::shownState(p) : c.model()->overallState();
+    const QString text = p.valid ? collab::projectStateText(p) : collab::shareStateText(state);
     m_button->setText(text);
     m_button->setIcon(stateIcon(state, m_button->palette().color(QPalette::ButtonText)));
     m_button->setAccessibleName(tr("Live Sync, %1").arg(text));
@@ -407,6 +424,12 @@ void LiveSyncUi::refreshButton()
             tip += QLatin1Char('\n') + tr("Host: %1").arg(p.hostName);
         if (p.pendingChanges > 0)
             tip += QLatin1Char('\n') + tr("%n change(s) waiting to be sent", nullptr, p.pendingChanges);
+        if (p.state == collab::ShareState::UpToDate && p.everythingSent) // (0.111.0)
+            tip += QLatin1Char('\n') + tr("What you wrote on this device is on another device, too: you can switch it off or take it with you.");
+        if (p.state == collab::ShareState::NotConnected)
+            tip += QLatin1Char('\n') + offlineText(p);
+        else if (const QString last = lastActiveText(p); !last.isEmpty())
+            tip += QLatin1Char('\n') + last;
         if (!p.problemText.isEmpty())
             tip += QLatin1Char('\n') + p.problemText;
         tip += QLatin1Char('\n') + backupText(p.backup);
@@ -415,6 +438,41 @@ void LiveSyncUi::refreshButton()
     }
     m_button->setToolTip(tip);
     m_place->measure();
+}
+
+void LiveSyncUi::setFonts(ProjectFonts *fonts)
+{
+    m_fonts = fonts;
+    if (m_tab)
+        m_tab->setFonts(fonts);
+    if (m_bars)
+        m_bars->setFonts(fonts);
+}
+
+void LiveSyncUi::setQuestions(ProjectQuestions *questions)
+{
+    if (m_questions)
+        disconnect(m_questions, nullptr, this, nullptr);
+    m_questions = questions;
+    if (m_tab)
+        m_tab->setQuestions(questions);
+    if (m_bars)
+        m_bars->setQuestions(questions);
+    if (questions)
+        connect(questions, &ProjectQuestions::changed, this, &LiveSyncUi::refreshQuestionMarks);
+    refreshQuestionMarks();
+}
+
+void LiveSyncUi::refreshQuestionMarks()
+{
+    if (!m_binder)
+        return;
+    QHash<QString, QString> tips;
+    if (m_questions)
+        for (const collab::Conflict &q : m_questions->list())
+            if (!q.doc.isEmpty() && !tips.contains(q.doc))
+                tips.insert(q.doc, tr("Changed on two devices (%1). Select it to choose which version stays.").arg(m_questions->whatText(q)));
+    m_binder->setQuestionMarks(tips);
 }
 
 void LiveSyncUi::refreshMenu()
@@ -439,10 +497,14 @@ void LiveSyncUi::refreshMenu()
     m_join->setEnabled(on);
     // (1.0, card N4) only on the host, with sync over the internet on
     m_invite->setEnabled(on && shared && p.thisDeviceHosts() && c.wanEnabled());
+    // 0.111.0: with a paired server, on the device that hosts the project (or will, when it is not shared yet)
+    m_server->setEnabled(on && m_project && (!shared || p.thisDeviceHosts()) && !c.servers().isEmpty());
     m_backup->setEnabled(on && shared);
     m_transfer->setEnabled(canTransfer);
     m_hosted->setEnabled(on && (hosted > 0 || c.waiting()));
     m_drafts->setEnabled(on && (drafts > 0 || c.waiting()));
+    m_questionList->setEnabled(m_questions && !m_questions->list().isEmpty()); // 0.111.0
+    m_fontList->setEnabled(m_fonts);
     m_stop->setEnabled(on && shared);
     m_follow->setEnabled(on && shared); // (it acts only on a shared project's documents)
     if (m_follow->isChecked() != CoOpWindow::followSetting()) {
