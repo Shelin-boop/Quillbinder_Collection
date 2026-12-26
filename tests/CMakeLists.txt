@@ -865,6 +865,11 @@ target_compile_definitions(qb_ls10_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINA
 add_executable(qb_lsx_tests lsx_tests.cpp)
 target_link_libraries(qb_lsx_tests PRIVATE qbcore Qt6::Network)
 target_compile_definitions(qb_lsx_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
+# 0.111.0 (Live Sync: the random test): two to five devices in one process with simulated time, chance, network and disk do a list of
+# steps made from a seed; then no word may be lost, all devices hold the same project, and nothing hangs (no display)
+# (./qb_lsr_tests /tmp/shots; one run: ./qb_lsr_tests --seed 17 --steps 60 --devices 3)
+add_executable(qb_lsr_tests lsprobe_tests.cpp lsprobe_sim.cpp lsprobe_sim.h)
+target_link_libraries(qb_lsr_tests PRIVATE qbcore Qt6::Network)
 # 0.99.0 (the format bar's controls act on the notes of a mind map, NoteFormatTarget; several notes at once) (xvfb-run -a ./qb_mmfmt_tests /tmp/shots)
 add_executable(qb_mmfmt_tests mmfmt_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_mmfmt_tests PRIVATE qbui Qt6::Test)

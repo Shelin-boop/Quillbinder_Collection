@@ -3,6 +3,11 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.111.0 beta
+
+- **Live Sync is tested harder.** A new test lets two to five devices write, move, delete, lose their connection, sleep, crash and
+  run out of disk space in random order, and then checks that no word is lost and that all devices hold the same project.
+
 ## 0.110.0 beta
 
 - **A better translator: Hy-MT3 7B is the standard model of the Translation Helper.** The Qwen3 models sometimes turn the meaning
