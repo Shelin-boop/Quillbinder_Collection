@@ -191,10 +191,17 @@ static const QString kMono = QStringLiteral("DejaVu Sans Mono"); // (16 letters,
 static QByteArray monoFile(bool bold = false)
 {
     static QHash<bool, QByteArray> kept;
+    const QString file = bold ? QStringLiteral("DejaVuSansMono-Bold.ttf") : QStringLiteral("DejaVuSansMono.ttf");
+    // (Windows 0.111.0: Windows tells the name of a font's file in capital letters)
     if (!kept.contains(bold))
         for (const fontfaces::FamilyFile &f : fontfaces::filesOf(kMono))
-            if (QFileInfo(f.path).fileName() == (bold ? QLatin1String("DejaVuSansMono-Bold.ttf") : QLatin1String("DejaVuSansMono.ttf")))
+            if (QFileInfo(f.path).fileName().compare(file, Qt::CaseInsensitive) == 0)
                 kept.insert(bold, readAll(f.path));
+#ifdef Q_OS_WIN
+    // (what is asked of the system has checks of its own, testSystem; the others go on with the file itself)
+    if (!kept.contains(bold))
+        kept.insert(bold, readAll(qEnvironmentVariable("WINDIR") + QStringLiteral("/Fonts/") + file));
+#endif
     return kept.value(bold);
 }
 static QByteArray fontNamed(const QString &name, bool bold = false, int fsType = -1) { return renamed(monoFile(bold), kMono, name, fsType); }
@@ -1271,6 +1278,9 @@ static void testSystem()
         l.sort();
         return l;
     };
+    const QStringList mono = names(kMono);
+    check(mono.contains(QLatin1String("dejavusansmono.ttf")) && mono.contains(QLatin1String("dejavusansmono-bold.ttf")), QStringLiteral("a font that was installed gives its files"),
+          mono.join(',') + QLatin1Char('|') + fontfaces::filesOf(kMono).value(0).path);
     const QStringList arial = names(QStringLiteral("Arial"));
     check(arial.contains(QLatin1String("arial.ttf")) && arial.contains(QLatin1String("arialbd.ttf")) && arial.contains(QLatin1String("ariali.ttf"))
               && arial.size() == QSet<QString>(arial.begin(), arial.end()).size(),
@@ -1319,6 +1329,10 @@ int main(int argc, char **argv)
     const QString tmp = tmpDir.path();
     const QString only = qEnvironmentVariable("QB_V0111F_PART");
     auto want = [&](const char *n) { return only.isEmpty() || only == QLatin1String(n); };
+#ifdef Q_OS_WIN
+    if (want("system"))
+        testSystem();
+#endif
     if (want("file"))
         testFile();
     if (want("use"))
@@ -1339,10 +1353,6 @@ int main(int argc, char **argv)
     under->activateWindow();
     if (want("open"))
         testOpen(tmp);
-#ifdef Q_OS_WIN
-    if (want("system"))
-        testSystem();
-#endif
     if (want("sync"))
         testSync(tmp);
     if (want("protocol"))
