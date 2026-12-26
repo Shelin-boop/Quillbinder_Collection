@@ -126,14 +126,16 @@ public:
     bool chance(double p) { return any(0, 1) < p; }
     // what the hand did, to be read beside a failure
     QString way() const { return m_way; }
+    // short taps only (Menus::at: on a machine that makes every tap longer)
+    void setBrief(bool on) { m_brief = on; }
 
     // a tap or a click on a target (in the widget's coordinates)
     void tap(QWidget *w, const QRect &target, bool mayRest = true)
     {
         if (gone(w))
             return;
-        const bool rests = mayRest && m_tool != Tool::Mouse && chance(0.08);
-        const int hold = m_tool == Tool::Mouse ? int(any(40, 160)) : rests ? int(any(380, 480)) : int(any(45, 330));
+        const bool rests = mayRest && !m_brief && m_tool != Tool::Mouse && chance(0.08);
+        const int hold = m_tool == Tool::Mouse ? int(any(40, 160)) : rests ? int(any(380, 480)) : int(any(45, m_brief ? 90 : 330));
         const QPointF from = aim(target);
         // (what is meant as two taps on two things is no double tap: a hand takes its time when it stays in the same place)
         const QPointF place = w->mapToGlobal(from);
@@ -366,6 +368,7 @@ private:
     QPointF m_at;
     QElapsedTimer m_lastTap;
     qint64 m_pause = 0; // ms from there until the next tap in the same place is one of its own
+    bool m_brief = false;
     QString m_way;
 };
 
@@ -802,14 +805,21 @@ private:
             return true;
         // (a tap is over after a third of a second. On an emulated tablet that is busy it became half a second and more: Android's long
         // press, which has an answer of its own on a text, its handles and its small menu. Such a tap is made once more, when the machine
-        // has come to rest. The program's clock and Android's differ a little: one of 388 ms here was Android's long press, A-T18)
-        for (int again = 0; again < 4 && m_hand.tool() == Tool::Finger && m_given.longest() >= 350; ++again) {
+        // has come to rest. The program's clock and Android's differ a little: one of 388 ms here was Android's long press, A-T18. The machine
+        // of run 51986926243 added 340 to 420 ms to each of five taps, so the taps made again are short ones)
+        for (int again = 0; again < 6 && m_hand.tool() == Tool::Finger && m_given.longest() >= 350; ++again) {
             note(QStringLiteral("  %1: the tap took %2 ms on this machine, a long press for Android; once more").arg(place).arg(m_given.longest()));
             settle(1500);
             prepare();
             settle(1500); // (selecting the word brings Android's handles and its small menu, which keep the machine busy: A-T05)
             m_given.clear();
-            if (openedAt(place, then))
+            m_hand.setBrief(true);
+            const bool opened = openedAt(place, [&](QMenu *m) {
+                m_hand.setBrief(false); // (what is chosen in the menu is tapped as always)
+                then(m);
+            });
+            m_hand.setBrief(false);
+            if (opened)
                 return true;
         }
         return false;
