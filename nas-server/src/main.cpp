@@ -7,7 +7,7 @@
 // Settings, from the environment (the compose file):
 //   QUILLBINDER_PASSWORD      the setup page's password, 8 characters at least ("" = the server makes one and shows it in its log)
 //   QUILLBINDER_NAME          the name that the devices show ("" = Quillbinder Server)
-//   QUILLBINDER_KEEP_BACKUPS  how many backups of each project are kept (20; 0 = all)
+//   QUILLBINDER_KEEP_BACKUPS  how many backups of each project are kept (25; 0 = all)
 //   QUILLBINDER_PAGE_PORT     the setup page's port (50575)
 //   QUILLBINDER_PAGE_ADDRESS  the address the page listens at ("" = every IPv4 address of this computer)
 //   QUILLBINDER_CONTAINER=1   set by the image: the two folders have to be folders of the NAS

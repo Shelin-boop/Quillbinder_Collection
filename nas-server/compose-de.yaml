@@ -35,7 +35,7 @@ services:
       TZ: "Europe/Berlin"
 
       # So viele Sicherungen werden von jedem Projekt aufbewahrt. 0: alle.
-      QUILLBINDER_KEEP_BACKUPS: "20"
+      QUILLBINDER_KEEP_BACKUPS: "25"
 
       # Der Benutzer und die Gruppe des NAS, denen die Dateien gehören (zwei Nummern). Leer: der Besitzer des ersten Ordners oben.
       PUID: ""

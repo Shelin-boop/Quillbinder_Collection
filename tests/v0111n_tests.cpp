@@ -1114,6 +1114,13 @@ static void testCompose()
         if (const QString v = it.next().captured(1); !readers.contains(v))
             unknown << v;
     check(n >= 6 && unknown.isEmpty(), QStringLiteral("every setting in it is one that the server knows"), unknown.join(QLatin1Char(' ')));
+    // The server keeps as many backups as the program does when nobody chose a number, and the compose text and the manual say the same.
+    const int keep = NasServer::Config().keepBackups;
+    const QString manual = QString::fromUtf8(readAll(QStringLiteral(QB_TEST_SOURCE_DIR) + QStringLiteral("/docs/manual.md")));
+    check(keep == AppSettings::instance().backupKeep && all.contains(QStringLiteral("QUILLBINDER_KEEP_BACKUPS: \"%1\"").arg(keep))
+              && manual.contains(QStringLiteral("The server keeps the last %1 of each project").arg(keep)),
+          QStringLiteral("the server keeps as many backups as the program, and the compose text and the manual name that number"),
+          QStringLiteral("server %1, program %2").arg(keep).arg(AppSettings::instance().backupKeep));
 }
 
 int main(int argc, char **argv)

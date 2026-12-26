@@ -2119,7 +2119,7 @@ Since 0.111.0 there are drafts of everything, not of texts alone; the words behi
 
 **The server's page** shows the server's name, your devices, the projects with their state and the time of the last backup, and the free space on the NAS. It never shows any text of your projects. **Back Up Now** makes a backup at once. **Transfer Hosting...** gives a project to one of your devices. **Remove...** takes a device's access away. The page is in English or German, as your browser is set.
 
-**The backups** are ordinary {{APP}} backups: ZIP files with the project's title, the date and the time in their names, all in the folder `backups`. The server keeps the last 20 of each project, and beside them one of each day for 30 days; `QUILLBINDER_KEEP_BACKUPS` in the compose text sets another number, and 0 keeps them all. To go back to one, copy it from the NAS to your computer and restore it there as any backup (section 15).
+**The backups** are ordinary {{APP}} backups: ZIP files with the project's title, the date and the time in their names, all in the folder `backups`. The server keeps the last 25 of each project, and beside them one of each day for 30 days; `QUILLBINDER_KEEP_BACKUPS` in the compose text sets another number, and 0 keeps them all. To go back to one, copy it from the NAS to your computer and restore it there as any backup (section 15).
 
 **Taking a project off the server.** On the server's page choose **Transfer Hosting...** and one of your devices. Then set the server to **None** in **Hosted Projects...** on that device. A little later the project is gone from the server's page. Nothing is deleted: the server's last copy and the backups stay on the NAS until you delete them.
 

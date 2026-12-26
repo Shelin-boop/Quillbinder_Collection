@@ -36,7 +36,7 @@ public:
     struct Config {
         QString data, backups;
         QString name;                    // what the devices show
-        int keepBackups = 20;            // complete backups of a project that are kept; 0 = all
+        int keepBackups = 25;            // complete backups of a project that are kept (as many as the program itself, AppSettings::backupKeep); 0 = all
         // the checks
         QHostAddress address = QHostAddress::AnyIPv4;
         quint16 port = qb::collab::net::TlsServer::kPreferredPort;
