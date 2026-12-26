@@ -924,10 +924,15 @@ private:
         if (op == QLatin1String("front")) {
             // (Android 0.106.0, item 343) this process's activity in front of the others of the app, so that the keys and the pointer of
             // Android reach it (a second process of the system test's app: tests/android/java/ChildActivity.java)
+            // (Android 0.111.0) "task": another program's activity, which this one, in front, brings back (one that Android has put away
+            // cannot do it itself); the answer names this program's own task
             const QJniObject activity(QNativeInterface::QAndroidApplication::context());
-            const jboolean ok = QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/ChildActivity", "toFront",
-                                                                       "(Landroid/app/Activity;)Z", activity.object());
-            return {{"ok", bool(ok)}};
+            const int task = q.value("task").toInt(-1);
+            const jboolean ok = task >= 0 ? QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/ChildActivity", "toFront",
+                                                                                   "(Landroid/app/Activity;I)Z", activity.object(), jint(task))
+                                          : QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/ChildActivity", "toFront",
+                                                                                   "(Landroid/app/Activity;)Z", activity.object());
+            return {{"ok", bool(ok)}, {"task", int(activity.callMethod<jint>("getTaskId"))}};
         }
         // (Android 0.109.0) keys and the pointer from inside this program, when its window is the one in front (the case asks
         // "inFront" first, cs_plat_android.cpp): Android 16 refuses the test app's own injection into another process's window, and

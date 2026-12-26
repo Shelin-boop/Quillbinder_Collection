@@ -311,6 +311,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-F07"), QStringLiteral("Live Sync: an encrypted project hosted again after a restart"), 160, 160, QString(), caseSF07, false},
         {QStringLiteral("S-F08"), QStringLiteral("Live Sync: one chapter written on two devices, compared, both kept"), 130, 130, QString(), caseSF08, false},
         {QStringLiteral("S-F16"), QStringLiteral("Live Sync: a device away from home writes alone and meets the other again"), 170, 170, QString(), caseSF16, false},
+        {QStringLiteral("A-L01"), QStringLiteral("Live Sync on a tablet that Android puts away: the screen off, ended there, the connection gone, the host put away"), 420, 420, QStringLiteral("O"), caseAL01, false},
         {QStringLiteral("S-F09"), QStringLiteral("Co-Op: live writing, the token after 5 s, the colors"), 120, 120, QString(), caseSF09, false},
         {QStringLiteral("S-F10"), QStringLiteral("Co-Op with three programs: the host relays, the handover"), 130, 130, QString(), caseSF10, false},
         {QStringLiteral("S-F11"), QStringLiteral("Co-Op on two computers in one network"), 150, 150, QString(), caseSF11, false},

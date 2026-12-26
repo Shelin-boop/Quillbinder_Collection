@@ -19,6 +19,8 @@
 //   S-F06  Live Sync off: a shared project opens read-only, nothing listens (ss, or /proc/net where ss is missing), no service
 //   S-F07  an encrypted project shared and hosted again after a restart (AU-13): its files stay encrypted on disk
 //   S-F08  one chapter written on two devices (a takeover): the question on both, compared, and Keep Both through the window
+//   A-L01  (Android 0.111.0) a shared project on a tablet that Android puts away: ended there, the screen off, the connection gone
+//          meanwhile, the host put away
 //   S-F16  (0.111.0) a device away from home: it writes alone, is closed and opened again there, and meets the other one again
 // Windows 0.106.0 (item 302): on Windows too. The driver is qbdriver.dll there, which a test build of the program loads when
 // QB_TEST_PRELOAD names it (core/TestPreload.h); a device's folders are its data folder (QB_DATA_DIR: settings in its folder
@@ -87,6 +89,7 @@ struct Dev {
     qint64 pid = 0;
     QByteArray passphrase;        // typed when the program asks for a key's passphrase (S-F07)
     bool switches = true;         // the suites' Live Sync switches (S-F06 starts without them)
+    bool putAway = false;         // (Android 0.111.0) Android puts this program away as it does the app itself (A-L01): ChildActivity5
     // rc8 (items 272 to 274): a device on another computer, reached through the system test's agent there (remoteAgent())
     QTcpSocket *agent = nullptr;
     // rc8 (S-F15): the driver's socket when the program is not the process the case started (a released AppImage)
@@ -762,6 +765,8 @@ bool spawn(Fleet &f, Dev &d, const QString &open)
     for (auto i = e.begin(); i != e.end(); ++i)
         pe.insert(i.key(), i.value());
     pe.remove(QStringLiteral("APPIMAGE"));
+    if (d.putAway)
+        pe.insert(QStringLiteral("QB_CHILD_PAUSES"), QStringLiteral("1")); // (tests/android/childlauncher.cpp)
     if (!d.switches)
         for (const char *k : {"QB_LS_PORT", "QB_LS_NO_DISCOVERY", "QB_LS_PEERS", "QB_LS_BLOCK", "QB_LS_SWITCH_ON"})
             pe.remove(QLatin1String(k));
@@ -2251,6 +2256,152 @@ void caseSF16()
     grabOn(b, QStringLiteral("answered"));
     quit(b);
     quit(a);
+}
+
+// ================================================================ A-L01 a shared project on a tablet that Android puts away (Android 0.111.0)
+// The tablet of this case is the fifth second process (ChildActivity5): Android puts it away as it does the program itself; Qt stops its
+// timers, its sockets and its event loop, and nothing it left undone goes on. The other device (Desk) keeps running.
+//   1  typed, and the screen goes off in the same second; Android ends the program there: every word is in the copy and reaches Desk
+//   2  the screen off for 45 s while Desk writes: soon after the return the tablet has Desk's text
+//   3  another program in front, and the connection ends meanwhile: back in front, the first words go into the text at once, and the
+//      tablet says that it is not connected; then the two are brought together
+//   4  the tablet is the host and is put away: it closes nothing, but Desk notices it, goes on alone and loses nothing
+void caseAL01()
+{
+    Fleet f;
+    Dev &a = f.add(QStringLiteral("Desk"));
+    Dev &b = f.add(QStringLiteral("Tablet"));
+    b.putAway = true;
+    if (!f.identities())
+        return;
+    f.pairAll();
+    const Made m = makeProject(a.root + QStringLiteral("/projects"), QStringLiteral("Travel Novel"));
+    if (!start(f, a, m.file) || !start(f, b, QString()))
+        return;
+    const QString uuid = shareAndJoin(a, {&b}, QStringLiteral("Travel Novel"));
+    if (uuid.isEmpty())
+        return;
+    const QString rb = replicaOf(b, uuid);
+    QString detail;
+    {
+        const bool waited = waitFor([&] { return buttonText(b) == QLatin1String("Everything sent"); }, 30000);
+        check(waited, QStringLiteral("the tablet says \"Everything sent\""), buttonText(b));
+    }
+
+    step(QStringLiteral("typed on the tablet, and the screen goes off at once; Android ends the program there"));
+    showOn(b, QStringLiteral("Chapter Two"));
+    op(b, "focusEditor");
+    const QString two = wordsText(ctx().seed + 1, 160);
+    typeOn(b, two, 20);
+    waitTyped(b, 30000);
+    const QString shownTwo = editorText(b);
+    check(norm(shownTwo).contains(norm(two).right(40)), QStringLiteral("(the words are in the editor)"), shownTwo.right(60));
+    check(outsideSteps({QStringLiteral("input keyevent 223"), QStringLiteral("sleep 5")}, 60000), QStringLiteral("(the script switched the screen off)"));
+    // (the case reads the tablet's files itself: its program does not answer now)
+    check(rawDoc(rb, m.ch2) == norm(shownTwo), QStringLiteral("every word is in the tablet's copy while the program is put away"), rawDoc(rb, m.ch2).right(60));
+    killDev(b);
+    check(outsideSteps({QStringLiteral("wake")}, 60000), QStringLiteral("(the script switched the screen on)"));
+    if (!start(f, b, rb))
+        return;
+    showOn(b, QStringLiteral("Chapter Two"));
+    {
+        const bool waited = waitFor([&] { return norm(editorText(b)) == norm(shownTwo); }, 20000);
+        check(waited, QStringLiteral("started again, the tablet shows every word"), editorText(b).right(60));
+        const bool both = waitFor([&] { return sameEverywhere({m.folder, rb}, m.ch2, shownTwo, &detail); }, 60000);
+        check(both, QStringLiteral("... and Desk has them, too"), detail);
+    }
+
+    step(QStringLiteral("the screen off for 45 s; Desk writes meanwhile"));
+    showOn(a, QStringLiteral("Chapter Three"));
+    op(a, "focusEditor");
+    op(b, "front");
+    settle(1000);
+    waitFor([&] { return buttonText(b) == QLatin1String("Everything sent"); }, 30000);
+    const QString three = wordsText(ctx().seed + 2, 120);
+    typeOn(a, three, 350); // (about 45 s: Desk writes on while the screen is off, it is not put away)
+    check(outsideSteps({QStringLiteral("input keyevent 223"), QStringLiteral("sleep 45"), QStringLiteral("wake")}, 120000), QStringLiteral("(the script switched the screen off and on)"));
+    QElapsedTimer back;
+    back.start();
+    waitTyped(a, 60000);
+    {
+        const bool waited = waitFor([&] { return rawDoc(rb, m.ch3).contains(norm(three).right(40)); }, 60000);
+        check(waited, QStringLiteral("the tablet has what Desk wrote while it was put away"), rawDoc(rb, m.ch3).right(60));
+        fact(QStringLiteral("A-L01 Desk's text on the tablet after the return"), QStringLiteral("%1 s").arg(back.elapsed() / 1000.0, 0, 'f', 1));
+    }
+    grabOn(b, QStringLiteral("back"));
+
+    step(QStringLiteral("another program in front; the connection ends meanwhile"));
+    const int task = op(b, "front").value(QStringLiteral("task")).toInt(-1);
+    settle(1000);
+    showOn(b, QStringLiteral("Chapter One"));
+    op(b, "focusEditor");
+    settle(1500);
+    op(a, "front");
+    settle(8000);
+    QFile block(a.lsdir + QStringLiteral("/ls-block.txt")); // (Desk refuses the tablet: it closes the connection, which the tablet cannot see now)
+    if (block.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        block.write((b.id + QLatin1Char('\n')).toUtf8());
+    block.close();
+    settle(5000);
+    check(task >= 0 && ok(op(a, "front", {{"task", task}})), QStringLiteral("(the tablet's program comes back in front)"), QString::number(task));
+    settle(700);
+    back.restart();
+    const QString one = wordsText(ctx().seed + 3, 120);
+    typeOn(b, one, 60);
+    waitTyped(b, 60000);
+    {
+        bool readOnly = false;
+        const bool waited = waitFor([&] { return norm(editorText(b, &readOnly)).contains(norm(one)); }, 20000);
+        check(waited, QStringLiteral("typed in the second of the return: every word is in the text"), QStringLiteral("%1 | read-only %2").arg(editorText(b).right(160)).arg(readOnly));
+        const bool says = waitFor([&] { return barsOf(b).value(QStringLiteral("barOffline")).contains(QLatin1String("You can go on writing")); }, 40000);
+        check(says, QStringLiteral("the tablet says that it is not connected, and that writing goes on"), barsOf(b).values().join(QStringLiteral(" / ")) + QStringLiteral(" | ") + buttonText(b));
+        fact(QStringLiteral("A-L01 the tablet knows that it is alone after the return"), QStringLiteral("%1 s").arg(back.elapsed() / 1000.0, 0, 'f', 1));
+    }
+    grabOn(b, QStringLiteral("alone"));
+    const QString shownOne = editorText(b);
+    block.remove();
+    {
+        const bool waited = waitFor([&] { return sameEverywhere({m.folder, rb}, m.ch1, shownOne, &detail); }, 90000);
+        check(waited, QStringLiteral("connected again, both devices have it"), detail);
+        check(QDir(m.folder + QStringLiteral("/conflicts")).entryList({QStringLiteral("*.json")}, QDir::Files).isEmpty(), QStringLiteral("... and nobody is asked anything"));
+        const bool sent = waitFor([&] { return buttonText(b) == QLatin1String("Everything sent"); }, 30000);
+        check(sent, QStringLiteral("the tablet says \"Everything sent\""), buttonText(b));
+    }
+    quit(b);
+    quit(a);
+
+    step(QStringLiteral("the tablet hosts a project and is put away"));
+    const Made n = makeProject(b.root + QStringLiteral("/projects"), QStringLiteral("Second Novel"));
+    if (!start(f, a, QString()) || !start(f, b, n.file))
+        return;
+    const QString second = shareAndJoin(b, {&a}, QStringLiteral("Second Novel"));
+    if (second.isEmpty())
+        return;
+    const QString ra = replicaOf(a, second);
+    const int hostTask = op(b, "front").value(QStringLiteral("task")).toInt(-1);
+    settle(1000);
+    op(a, "front");
+    back.restart();
+    {
+        const bool says = waitFor([&] { return barsOf(a).value(QStringLiteral("barOffline")).contains(QLatin1String("You can go on writing")); }, 60000);
+        check(says, QStringLiteral("Desk notices that the host does not answer any more, and says that writing goes on"), barsOf(a).values().join(QStringLiteral(" / ")) + QStringLiteral(" | ") + buttonText(a));
+        fact(QStringLiteral("A-L01 Desk knows that the host is put away"), QStringLiteral("%1 s").arg(back.elapsed() / 1000.0, 0, 'f', 1));
+    }
+    grabOn(a, QStringLiteral("host-away"));
+    showOn(a, QStringLiteral("Chapter Two"));
+    op(a, "focusEditor");
+    const QString late = wordsText(ctx().seed + 4, 120);
+    typeOn(a, late, 60);
+    waitTyped(a, 60000);
+    const QString shownLate = editorText(a);
+    check(norm(shownLate).contains(norm(late)), QStringLiteral("Desk writes a document meanwhile"), shownLate.right(160));
+    check(hostTask >= 0 && ok(op(a, "front", {{"task", hostTask}})), QStringLiteral("(the tablet's program comes back in front)"), QString::number(hostTask));
+    {
+        const bool waited = waitFor([&] { return sameEverywhere({n.folder, ra}, n.ch2, shownLate, &detail); }, 90000);
+        check(waited, QStringLiteral("the tablet is back: both devices have what Desk wrote"), detail);
+    }
+    quit(a);
+    quit(b);
 }
 
 // ================================================================ S-F09 Co-Op: live writing with one write token (0.105.0, item 250)

@@ -27,6 +27,18 @@ public class ChildActivity extends PenActivity {
         }
     }
 
+    /** (0.111.0) Another activity of the app in front, by its task: one that is put away cannot do it itself. */
+    public static boolean toFront(Activity activity, int task) {
+        try {
+            ActivityManager am = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
+            am.moveTaskToFront(task, 0);
+            return true;
+        } catch (Exception e) {
+            Log.w("Quillbinder", "the test's task " + task + " could not come to the front: " + e);
+            return false;
+        }
+    }
+
     /** This process's activity in front of the app's others (the test's driver asks for it before Android's keys go to it). */
     public static boolean toFront(Activity activity) {
         try {

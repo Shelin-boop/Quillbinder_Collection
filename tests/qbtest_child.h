@@ -42,7 +42,7 @@ inline qint64 pidOf(const QProcess &p)
     QElapsedTimer t;
     t.start();
     do {
-        for (int n = 1; n <= 4 && !ctl.isEmpty(); ++n) {
+        for (int n = 1; n <= 5 && !ctl.isEmpty(); ++n) {
             const QString dir = ctl + QStringLiteral("/child-%1").arg(n);
             QFile l(dir + QStringLiteral("/launcher")), c(dir + QStringLiteral("/pid"));
             if (l.open(QIODevice::ReadOnly) && QString::fromLatin1(l.readAll()).trimmed().toLongLong() == p.processId() && c.open(QIODevice::ReadOnly)) {

@@ -96,9 +96,12 @@ int main(int argc, char **argv)
     }
     const std::string ctl = ctlEnv;
     // a free slot: its lock made by this launcher, or a lock whose launcher has ended
+    // (0.111.0) QB_CHILD_PAUSES=1: the fifth, which Android puts away as it does the program itself; the others keep running then
+    const char *pauses = std::getenv("QB_CHILD_PAUSES");
+    const int from = pauses && *pauses == '1' ? 5 : 1, to = from == 5 ? 5 : 4;
     int slot = 0;
     for (int tries = 0; tries < 600 && !slot; ++tries) {
-        for (int n = 1; n <= 4 && !slot; ++n) {
+        for (int n = from; n <= to && !slot; ++n) {
             const std::string lock = ctl + "/child-" + std::to_string(n) + ".lock";
             const int fd = ::open(lock.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
             if (fd >= 0) {
@@ -114,7 +117,7 @@ int main(int argc, char **argv)
             sleepMs(100);
     }
     if (!slot) {
-        std::fprintf(stderr, "libqbchild.so: all four slots stayed busy for 60 s\n");
+        std::fprintf(stderr, "libqbchild.so: every slot stayed busy for 60 s\n");
         return 127;
     }
     const std::string dir = ctl + "/child-" + std::to_string(slot), lock = dir + ".lock";

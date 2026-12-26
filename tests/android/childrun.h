@@ -19,7 +19,7 @@ namespace qbchild {
 
 // the folder of the slots, from the app's own package name (the process's name without ":child<n>")
 std::string controlDir();
-// "--qb-child <n>" among the arguments: n (1 to 4); 0: the app's own first process
+// "--qb-child <n>" among the arguments: n (1 to 5); 0: the app's own first process
 int slotOf(int argc, char **argv);
 // (a child) the lines of its slot's args.txt, which it takes (renamed args.used: a start Android repeats later finds none); its
 // process number into "pid"; its output into "out.log". False: no arguments (a stale start): the caller ends at once.
