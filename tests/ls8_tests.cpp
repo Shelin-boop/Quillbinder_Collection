@@ -311,12 +311,20 @@ static void testBackupDuringCommits()
     const qint64 seqBefore = w.host->seq();
     QString why;
     check(w.jobs->requestBackup(&why) && w.jobs->running(), QStringLiteral("the host starts a backup"), why);
+    // (Windows 0.111.0) by a timer: the host copies the files before it packs them here, all of it inside one turn of the loop that
+    // waited for a commit, so that the changes ended with the first one
     int n = 0;
-    while (w.jobs->running() && n < 400) {
+    QTimer typing;
+    typing.setInterval(1);
+    QObject::connect(&typing, &QTimer::timeout, &typing, [&] {
+        if (!w.jobs->running() || a->committed < n + 1 || n >= 400)
+            return;
         commitText(*a, w.docs.at(1), QByteArray("typing ") + QByteArray::number(n) + QByteArray(40000, 'x') + "\n");
-        waitFor([&] { return a->committed >= n + 2; }, 3000);
         ++n;
-    }
+    });
+    typing.start();
+    waitFor([&] { return !w.jobs->running(); }, 30000);
+    typing.stop();
     check(waitState(*w.jobs, BackupStatus::Done), QStringLiteral("the backup ends as done"), QString::number(int(w.jobs->status().state)) + " " + w.jobs->status().detail);
     const qint64 s = w.jobs->statusSeq();
     check(s >= seqBefore && s < w.host->seq() && w.states.contains(s), QStringLiteral("commits went on while the copy was packed (the backup holds commit %1 of %2)").arg(s).arg(w.host->seq()));

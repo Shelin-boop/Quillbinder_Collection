@@ -758,7 +758,7 @@ static void testAtHome(const QString &tmp)
 
 int main(int argc, char **argv)
 {
-    setvbuf(stdout, nullptr, _IOLBF, 0);
+    setvbuf(stdout, nullptr, _IONBF, 0);   // (Windows 0.106.0: MSVC refuses a line buffer of size 0 and ends the program, 0xC0000409)
     QTemporaryDir home;
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
     qputenv("QB_NO_UPDATE_CHECK", "1");

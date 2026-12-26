@@ -774,9 +774,11 @@ static void hostChecks(const QString &H)
                 return;
             ++turns;
             // (Windows 0.111.0) the big file itself is replaced while it is read: a save must get in between
-            if (!replaced && QFileInfo(w.folder + QStringLiteral("/livesync/freeze-early/content/") + doc + QStringLiteral("/file.bin")).size() > 0)
+            const QString early = w.folder + QStringLiteral("/livesync/freeze-early");
+            if (!replaced && QFileInfo(early + QStringLiteral("/content/") + doc + QStringLiteral("/file.bin")).size() > 0)
                 replaced = savebatch::replace(next, big) ? 1 : 2;
-            if (replaced && during < 3) {
+            // (only while the files are copied: a change that comes while the copy is packed belongs into the next backup)
+            if (replaced && during < 3 && QFileInfo::exists(early)) {
                 w.commit();
                 texts.insert(w.host->seq(), readAll(textFile));
                 ++during;
@@ -1054,6 +1056,8 @@ int main(int argc, char **argv)
     qputenv("HOME", H.toUtf8());
     qputenv("XDG_CONFIG_HOME", (H + QLatin1String("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (H + QLatin1String("/data")).toUtf8());
+    // (Windows 0.111.0) the work folder too lies below H, whose drive the suite gives sizes to (the test run names another drive's folder)
+    qputenv("QB_DATA_DIR", (H + QLatin1String("/data")).toUtf8());
     qputenv("XDG_RUNTIME_DIR", (H + QLatin1String("/run")).toUtf8());
     QDir().mkpath(H + QLatin1String("/run"));
     QFile::setPermissions(H + QLatin1String("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);

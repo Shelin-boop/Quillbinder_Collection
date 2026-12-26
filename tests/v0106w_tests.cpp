@@ -239,6 +239,9 @@ static void ctrlAltKeys()
     win.show();
     field->setFocus();
     settle(200);
+    // (Windows 0.111.0) once more: a window that gets the keyboard gets the machine's own layout with it
+    ActivateKeyboardLayout(de, 0);
+    check((quintptr(GetKeyboardLayout(0)) & 0xffff) == 0x0407, QStringLiteral("(the German layout is on)"), QString::number(quintptr(GetKeyboardLayout(0)), 16));
     auto press = [&](int key, UINT vk) {
         const quint32 scan = MapVirtualKeyExW(vk, MAPVK_VK_TO_VSC, GetKeyboardLayout(0));
         // as Windows' Qt delivers a key: first the ShortcutOverride with the key's native codes (QWindowSystemInterface), then the
