@@ -825,6 +825,7 @@ public:
 private:
     QString m_folder;
     Mode m_mode;
+    bool m_putBack = false; // a folder was replaced by an old copy of it
     std::vector<std::unique_ptr<Device>> m_devices;
     QList<Word> m_words;
     struct Item {
@@ -1417,6 +1418,7 @@ void World::doStep(const Step &s)
             if (const QString path = it.next(); path.endsWith(QLatin1String("lock")))
                 QFile::remove(path);
         excuseLost(d, old, QStringLiteral("only in the folder that was replaced by an old copy"), false);
+        m_putBack = true;
         break;
     }
     case Do::DiskFull: sim::setDiskFull(d.index, true); break;
@@ -1836,7 +1838,8 @@ void World::checkConflicts()
             found << qMakePair(c.item, QStringLiteral("a conflict"));
         for (const auto &f : found) {
             const bool gone = !f.first.isEmpty() && d->project() && !d->project()->item(f.first);
-            if (cause(f.first) || gone) {
+            // (a device that cannot trust what its folder says of itself any more keeps what it had: only after a folder was put back)
+            if (cause(f.first) || gone || (m_putBack && f.second.endsWith(QLatin1String("(older)")))) {
                 ++withCause;
                 continue;
             }

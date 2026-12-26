@@ -337,6 +337,7 @@ void ClientSession::onWelcome(const QJsonObject &m)
 void ClientSession::onJoined(const QJsonObject &m)
 {
     m_role = m.value(QStringLiteral("role")).toString();
+    m_haveTold = -1;
     m_events.clear(); // (0.110.1: what an earlier connection left; the host tells all of it again)
     m_head = qint64(m.value(QStringLiteral("head")).toDouble());
     const qint64 epoch = qint64(m.value(QStringLiteral("epoch")).toDouble());
@@ -1253,11 +1254,22 @@ void ClientSession::checkSyncDone()
 {
     if (m_full || m_applying || !m_link)
         return;
+    if (m_state == State::Ready && m_seq >= m_head && m_events.isEmpty())
+        tellHave();
     if (m_state != State::Syncing && m_state != State::Joining)
         return;
     if (m_seq < m_head || !m_events.isEmpty())
         return;
     becomeReady();
+}
+
+// (0.111.0) the host learns that this copy has everything
+void ClientSession::tellHave()
+{
+    if (m_cfg.loopback || m_state != State::Ready || m_haveTold == m_seq)
+        return;
+    m_haveTold = m_seq;
+    send(make(QLatin1String(T::HAVE), m_cfg.uuid, object({{QStringLiteral("seq"), double(m_seq)}})));
 }
 
 void ClientSession::becomeReady()
@@ -1268,6 +1280,7 @@ void ClientSession::becomeReady()
         return;
     }
     setState(State::Ready);
+    tellHave();
     emit readyToUse();
     pumpOutbox();
     flushReleases();

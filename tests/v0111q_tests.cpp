@@ -565,9 +565,20 @@ static void testReturning(const QString &tmp)
     QStringList notes;
     QObject::connect(questions, &ProjectQuestions::note, questions, [&](const QString &t, int) { notes << t; });
 
+    QToolButton *button = w.findChild<livesync::LiveSyncUi *>()->button();
+    const auto there = [&] { return s->H->svc->statusModel()->project(s->uuid); };
+    const auto here = [&] { return s->C->svc->statusModel()->project(s->uuid); };
+    check(waitFor([&] { return button->text() == QLatin1String("Everything sent") && there().everythingSent && !there().othersBehind; }), QStringLiteral("connected: \"Everything sent\" on both"), button->text());
     s->cut(true);
     check(waitFor([&] { return s->isAway(); }, 30000), QStringLiteral("the network is gone: the device goes on alone"));
     settle(500);
+    check(button->text() == QLatin1String("Not connected") && button->toolTip().contains(QLatin1String("Last active device: Away Desk, seen on ")) && here().lastActiveAt.secsTo(QDateTime::currentDateTime()) < 60,
+          QStringLiteral("the button says so, and which device was there last"), button->text() + '|' + button->toolTip());
+    check(bars->barText(QStringLiteral("barOffline")).contains(QLatin1String("You can go on writing")) && bars->barText(QStringLiteral("barOffline")).contains(QLatin1String("Last active device: Away Desk, ")), QStringLiteral("... the bar, too"),
+          bars->barText(QStringLiteral("barOffline")));
+    check(!there().everythingSent && there().lastActiveName == QLatin1String("Away Tablet") && there().participants.size() == 2 && !there().participants.last().online && there().participants.last().lastSeen.isValid(),
+          QStringLiteral("the other device names this one, and does not say that everything is sent"),
+          QStringLiteral("%1 sent %2 '%3' %4 online %5").arg(there().participants.size()).arg(there().everythingSent).arg(there().lastActiveName, there().lastActiveAt.toString(Qt::ISODate)).arg(there().participants.last().online));
     EditorPane *pane = w.findChild<EditorPane *>();
     show(w, s->one);
     settle();
@@ -626,6 +637,7 @@ static void testReturning(const QString &tmp)
     }
     settle(50);
     check(bars->barText(QStringLiteral("barQuestion")).isEmpty() && tree->questionTip(s->one).isEmpty(), QStringLiteral("no bar and no mark any more"));
+    check(waitFor([&] { return button->text() == QLatin1String("Everything sent") && there().everythingSent; }) && bars->barText(QStringLiteral("barOffline")).isEmpty(), QStringLiteral("and everything is sent"), button->text());
     w.closeProject();
 }
 

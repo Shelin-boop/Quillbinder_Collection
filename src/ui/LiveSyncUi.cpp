@@ -413,8 +413,8 @@ void LiveSyncUi::refreshButton()
     QToolButton *m_button = m_place->button();
     LiveSyncControl &c = liveSyncControl();
     const collab::ProjectStatus p = c.model()->project(projectUuid());
-    collab::ShareState state = p.valid ? p.state : c.model()->overallState();
-    const QString text = collab::shareStateText(state);
+    const collab::ShareState state = p.valid ? collab::shownState(p) : c.model()->overallState();
+    const QString text = p.valid ? collab::projectStateText(p) : collab::shareStateText(state);
     m_button->setText(text);
     m_button->setIcon(stateIcon(state, m_button->palette().color(QPalette::ButtonText)));
     m_button->setAccessibleName(tr("Live Sync, %1").arg(text));
@@ -424,6 +424,12 @@ void LiveSyncUi::refreshButton()
             tip += QLatin1Char('\n') + tr("Host: %1").arg(p.hostName);
         if (p.pendingChanges > 0)
             tip += QLatin1Char('\n') + tr("%n change(s) waiting to be sent", nullptr, p.pendingChanges);
+        if (p.state == collab::ShareState::UpToDate && p.everythingSent) // (0.111.0)
+            tip += QLatin1Char('\n') + tr("What you wrote on this device is on another device, too: you can switch it off or take it with you.");
+        if (p.state == collab::ShareState::NotConnected)
+            tip += QLatin1Char('\n') + offlineText(p);
+        else if (const QString last = lastActiveText(p); !last.isEmpty())
+            tip += QLatin1Char('\n') + last;
         if (!p.problemText.isEmpty())
             tip += QLatin1Char('\n') + p.problemText;
         tip += QLatin1Char('\n') + backupText(p.backup);

@@ -110,6 +110,7 @@ public:
     struct PeerSummary {
         QString deviceId, session, name;
         Role role = Role::None;
+        qint64 have = -1; // (0.111.0) up to where its copy has the project, as it said last
     };
     QList<PeerSummary> joinedPeers() const;
 
@@ -228,6 +229,7 @@ signals:
     void committed(qint64 seq, const QString &opId, const QString &actorDevice);
     void peerJoined(const QString &deviceId, const QString &name);
     void peerLeft(const QString &deviceId);
+    void peerHas(const QString &deviceId, qint64 seq); // (0.111.0)
     void locksChanged();
     // a message that was refused with this code (for the log and the tests)
     void refused(const QString &deviceId, const QString &code);

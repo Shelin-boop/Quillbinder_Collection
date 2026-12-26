@@ -471,6 +471,8 @@ QString propOf(Dev &d, const QString &name, const char *prop)
 }
 
 QString buttonText(Dev &d) { return propOf(d, QStringLiteral("liveSyncButton"), "text"); }
+// (0.111.0: "Everything sent" while another device has everything)
+bool upToDate(const QString &text) { return text == QLatin1String("Up to date") || text == QLatin1String("Everything sent"); }
 QString buttonTip(Dev &d) { return propOf(d, QStringLiteral("liveSyncButton"), "toolTip"); }
 
 // the bars over the editor: name -> text ("barReadOnly", "barAsked", "barWaiting" ...)
@@ -711,7 +713,7 @@ QString shareAndJoin(Dev &host, const QList<Dev *> &guests, const QString &title
     waitFor([&] { return !(uuid = uuidHostedBy(host, title)).isEmpty(); }, 20000);
     check(!uuid.isEmpty(), QStringLiteral("%1 hosts the project now").arg(host.name));
     {
-        const bool waited = waitFor([&] { return buttonText(host) == QLatin1String("Up to date"); }, 20000);
+        const bool waited = waitFor([&] { return upToDate(buttonText(host)); }, 20000);
         check(waited,
           QStringLiteral("%1's Live Sync button says \"Up to date\"").arg(host.name), buttonText(host));
     }
@@ -740,7 +742,7 @@ QString shareAndJoin(Dev &host, const QList<Dev *> &guests, const QString &title
             answerUnlock(*g);
             const col::RegistryEntry e = entryOf(*g, uuid);
             return !e.folder.isEmpty() && op(*g, "ping").value(QStringLiteral("title")).toString().contains(title)
-                   && buttonText(*g) == QLatin1String("Up to date");
+                   && upToDate(buttonText(*g));
         }, 90000);
         check(joined, QStringLiteral("%1 joins: its copy is complete and open, \"Up to date\"").arg(g->name),
               buttonText(*g) + QStringLiteral(" | ") + op(*g, "ping").value(QStringLiteral("title")).toString());
@@ -926,7 +928,7 @@ void caseSF01()
     QString d1, d2;
     const bool arrived = waitFor([&] {
         return sameEverywhere({m.folder, rb}, m.ch1, shownA, &d1) && sameEverywhere({m.folder, rb}, m.ch2, shownB, &d2)
-               && buttonText(a) == QLatin1String("Up to date") && buttonText(b) == QLatin1String("Up to date");
+               && upToDate(buttonText(a)) && upToDate(buttonText(b));
     }, 60000);
     check(arrived, QStringLiteral("every change arrived: both folders hold both texts, both buttons \"Up to date\""), d1 + QStringLiteral(" || ") + d2);
     // the bar on a document held elsewhere
@@ -949,7 +951,7 @@ void caseSF01()
         return;
     QString e1, e2;
     const bool again = waitFor([&] {
-        return buttonText(b) == QLatin1String("Up to date") && sameEverywhere({m.folder, rb}, m.ch1, shownA, &e1) && sameEverywhere({m.folder, rb}, m.ch2, shownB, &e2);
+        return upToDate(buttonText(b)) && sameEverywhere({m.folder, rb}, m.ch1, shownA, &e1) && sameEverywhere({m.folder, rb}, m.ch2, shownB, &e2);
     }, 60000);
     check(again, QStringLiteral("after the restart: the same text in both folders, Laptop \"Up to date\" again"), e1 + QStringLiteral(" || ") + e2);
     // what the window says besides the button: no note of a lost connection once it is there again
@@ -1166,7 +1168,7 @@ void caseSF03()
         }
         ++opened;
         {
-            const bool waited = waitFor([&] { return buttonText(b) == QLatin1String("Up to date"); }, 60000);
+            const bool waited = waitFor([&] { return upToDate(buttonText(b)); }, 60000);
             check(waited, QStringLiteral("round %1: Laptop is connected again, \"Up to date\"").arg(n), buttonText(b));
         }
         const QString hostNow = rawDoc(m.folder, m.ch2);
@@ -1240,7 +1242,7 @@ void caseSF04()
     for (Dev *g : guests)
         if (g != &b)
             {
-                const bool waited = waitFor([&] { return entryOf(*g, uuid).hostDeviceId == b.id && buttonText(*g) == QLatin1String("Up to date"); }, 60000);
+                const bool waited = waitFor([&] { return entryOf(*g, uuid).hostDeviceId == b.id && upToDate(buttonText(*g)); }, 60000);
                 check(waited,
                   QStringLiteral("%1 follows the new host: \"Up to date\", host Laptop").arg(g->name), buttonText(*g) + QStringLiteral(" | ") + buttonTip(*g));
             }
@@ -1346,7 +1348,7 @@ void caseSF04()
     check(handbackMs >= 50000, QStringLiteral("... not before it had been in step for about a minute"), QString::number(handbackMs));
     for (Dev *g : guests)
         {
-            const bool waited = waitFor([&] { return entryOf(*g, uuid).hostDeviceId == a.id && buttonText(*g) == QLatin1String("Up to date"); }, 60000);
+            const bool waited = waitFor([&] { return entryOf(*g, uuid).hostDeviceId == a.id && upToDate(buttonText(*g)); }, 60000);
             check(waited,
               QStringLiteral("%1 follows Desk again").arg(g->name), buttonText(*g));
         }
@@ -1416,11 +1418,11 @@ void caseSF05()
         }
     }
     {
-        const bool waited = waitFor([&] { return buttonText(c) != QLatin1String("Up to date"); }, 30000);
+        const bool waited = waitFor([&] { return !upToDate(buttonText(c)); }, 30000);
         check(waited, QStringLiteral("Study is disconnected"), buttonText(c));
     }
     {
-        const bool waited = waitFor([&] { return buttonText(b) == QLatin1String("Up to date"); }, 10000);
+        const bool waited = waitFor([&] { return upToDate(buttonText(b)); }, 10000);
         check(waited, QStringLiteral("Laptop stays connected"));
     }
     // a removed device can no longer join: if its Join a Project lists the project, joining it fails
@@ -1440,7 +1442,7 @@ void caseSF05()
         }, 40000);
         const col::RegistryEntry e = entryOf(c, uuid);
         fact(QStringLiteral("S-F05 Study pressed Join"), joinNote);
-        check(!joinNote.contains(QLatin1String("The project is here")) && buttonText(c) != QLatin1String("Up to date"),
+        check(!joinNote.contains(QLatin1String("The project is here")) && !upToDate(buttonText(c)),
               QStringLiteral("Study's Join a Project still listed the project, but joining it gives Study no copy"), joinNote + QStringLiteral(" | ") + buttonText(c) + QStringLiteral(" | ") + e.folder);
     } else
         check(true, QStringLiteral("Study's Join a Project no longer lists the project"));
@@ -1724,18 +1726,18 @@ void caseSF07()
     step(QStringLiteral("the host's program is closed and started again"));
     check(quit(a), QStringLiteral("Desk closes"));
     {
-        const bool waited = waitFor([&] { return buttonText(b) != QLatin1String("Up to date"); }, 30000);
+        const bool waited = waitFor([&] { return !upToDate(buttonText(b)); }, 30000);
         check(waited, QStringLiteral("Laptop is not connected while Desk is gone"), buttonText(b));
     }
     if (!start(f, a, m.file))
         return;
     {
-        const bool waited = waitFor([&] { return !uuidHostedBy(a, QStringLiteral("Sealed Novel")).isEmpty() && buttonText(a) == QLatin1String("Up to date"); }, 30000);
+        const bool waited = waitFor([&] { return !uuidHostedBy(a, QStringLiteral("Sealed Novel")).isEmpty() && upToDate(buttonText(a)); }, 30000);
         check(waited,
           QStringLiteral("Desk hosts the encrypted project again (its Live Sync files read through the keys)"), buttonText(a));
     }
     {
-        const bool waited = waitFor([&] { return buttonText(b) == QLatin1String("Up to date"); }, 60000);
+        const bool waited = waitFor([&] { return upToDate(buttonText(b)); }, 60000);
         check(waited, QStringLiteral("Laptop is connected again"), buttonText(b));
     }
     op(b, "focusEditor");
@@ -2233,7 +2235,7 @@ bool liveSyncUp(Dev &d)
         const QString t = buttonText(d);
         if (seen.isEmpty() || seen.last() != t)
             seen << t;
-        return t == QLatin1String("Up to date");
+        return upToDate(t);
     }, 60000);
     if (!up)
         note(QStringLiteral("(the Live Sync button said: %1)").arg(seen.join(QLatin1String(" > "))));
@@ -3224,7 +3226,7 @@ void caseSF13()
     check(liveSyncSwitch(true), QStringLiteral("Live Sync is switched on on Desk"));
     const bool reopened = waitFor([&] {
         const QJsonObject o = op(a, "ping");
-        return o.value(QStringLiteral("title")).toString().contains(QLatin1String("Harbour Novel")) && buttonText(a) == QLatin1String("Up to date");
+        return o.value(QStringLiteral("title")).toString().contains(QLatin1String("Harbour Novel")) && upToDate(buttonText(a));
     }, 60000);
     check(reopened, QStringLiteral("item 274: the project is open again, Live Sync \"Up to date\""), buttonText(a));
     const bool arrived = waitFor([&] {
@@ -3247,7 +3249,7 @@ void caseSF13()
         return e.host && e.epoch >= 2;
     }, 150000);
     check(bHosts, QStringLiteral("item 274: Laptop hosts in a new epoch"), QStringLiteral("after %1 s").arg(since.elapsed() / 1000));
-    check(waitFor([&] { return buttonText(b) == QLatin1String("Up to date"); }, 30000), QStringLiteral("... its button says \"Up to date\""), buttonText(b) + QStringLiteral(" | ") + buttonTip(b));
+    check(waitFor([&] { return upToDate(buttonText(b)); }, 30000), QStringLiteral("... its button says \"Up to date\""), buttonText(b) + QStringLiteral(" | ") + buttonTip(b));
     op(b, "focusEditor");
     const QString onLaptop = QStringLiteral(" Laptop writes on while Desk is away.");
     typeOn(b, onLaptop, 90);
@@ -3273,7 +3275,7 @@ void caseSF13()
         return e.host && e.epoch >= 3;
     }, 200000);
     check(back, QStringLiteral("item 274: Desk hosts again"), QStringLiteral("host=%1 epoch=%2").arg(entryOf(a, uuid).host).arg(entryOf(a, uuid).epoch));
-    check(waitFor([&] { return entryOf(b, uuid).hostDeviceId == a.id && buttonText(b) == QLatin1String("Up to date"); }, 60000), QStringLiteral("Laptop follows Desk again"),
+    check(waitFor([&] { return entryOf(b, uuid).hostDeviceId == a.id && upToDate(buttonText(b)); }, 60000), QStringLiteral("Laptop follows Desk again"),
           buttonText(b));
     showOn(b, QStringLiteral("Chapter Three"));
     op(b, "focusEditor");
@@ -3407,7 +3409,7 @@ void caseSF12()
             waitFor([&] { return !(u = uuidHostedBy(a, title)).isEmpty(); }, 30000);
             return u;
         }();
-        check(!uuid.isEmpty() && waitFor([&] { return buttonText(a) == QLatin1String("Up to date"); }, 30000), QStringLiteral("the project is shared"));
+        check(!uuid.isEmpty() && waitFor([&] { return upToDate(buttonText(a)); }, 30000), QStringLiteral("the project is shared"));
         op(a, "close", {{"in", "hostedDialog"}});
 
         step(QStringLiteral("Invite over the Internet...; the code goes to the other side"));
@@ -3510,7 +3512,7 @@ void caseSF12()
     const bool waited = waitFor([&] {
         note = op(a, "find", {{"name", "joinNote"}, {"in", "joinDialog"}}).value(QStringLiteral("text")).toString();
         ended = note.contains(QLatin1String("could not be joined"));
-        return ended || (op(a, "ping").value(QStringLiteral("title")).toString().contains(title) && buttonText(a) == QLatin1String("Up to date"));
+        return ended || (op(a, "ping").value(QStringLiteral("title")).toString().contains(title) && upToDate(buttonText(a)));
     }, 20 * 60 * 1000);
     const bool joined = waited && !ended;
     grabOn(a, QStringLiteral("joined"));
@@ -3787,7 +3789,7 @@ QString readWhileOnline(Dev &d, int seconds, int *checks, int *reading)
         editorText(d, &ro);
         if (!lost.isEmpty())
             wrong = QStringLiteral("after %1 s: %2").arg(t.elapsed() / 1000).arg(lost);
-        else if (button != QLatin1String("Up to date") && button != QLatin1String("Sending changes..."))
+        else if (!upToDate(button) && button != QLatin1String("Sending changes..."))
             wrong = QStringLiteral("after %1 s the Live Sync button says \"%2\" (%3)").arg(t.elapsed() / 1000).arg(button, buttonTip(d));
         else if (ro)
             wrong = QStringLiteral("after %1 s the text is read-only").arg(t.elapsed() / 1000);
@@ -3832,7 +3834,7 @@ void caseSF14()
     QString state;
     check(internetOn(a, &state), QStringLiteral("item 232: sync over the internet is on through the official server"), state);
     fact(QStringLiteral("S-F14 internet state"), state);
-    check(trigger(a, QStringLiteral("lsShareProject")) && waitFor([&] { return buttonText(a) == QLatin1String("Up to date"); }, 30000), QStringLiteral("the project is shared"),
+    check(trigger(a, QStringLiteral("lsShareProject")) && waitFor([&] { return upToDate(buttonText(a)); }, 30000), QStringLiteral("the project is shared"),
           buttonText(a));
     op(a, "close", {{"in", "hostedDialog"}});
 
@@ -3846,7 +3848,7 @@ void caseSF14()
     op(a, "focusEditor");
     typeOn(a, QStringLiteral(" Typed after the reading."), 90);
     waitTyped(a, 20000);
-    check(waitFor([&] { return rawDoc(m.folder, m.ch1).contains(norm(QStringLiteral("Typed after the reading."))) && buttonText(a) == QLatin1String("Up to date"); }, 30000),
+    check(waitFor([&] { return rawDoc(m.folder, m.ch1).contains(norm(QStringLiteral("Typed after the reading."))) && upToDate(buttonText(a)); }, 30000),
           QStringLiteral("... and what is typed afterwards is saved through it"), buttonText(a));
 
     step(QStringLiteral("Keep hosting on, the program closed and started again: the same once more"));
@@ -3864,7 +3866,7 @@ void caseSF14()
     check(waitFor([&] { return !serviceProcessesOf(a).isEmpty(); }, 20000), QStringLiteral("the service process hosts on"));
     if (!start(f, a, m.file))
         return;
-    check(waitFor([&] { return buttonText(a) == QLatin1String("Up to date"); }, 60000), QStringLiteral("the program takes the hosting back"), buttonText(a));
+    check(waitFor([&] { return upToDate(buttonText(a)); }, 60000), QStringLiteral("the program takes the hosting back"), buttonText(a));
     wrong = readWhileOnline(a, 90, &checks, &reading);
     check(wrong.isEmpty(), QStringLiteral("item 232: Live Sync stays connected while Read Aloud reads (after the hosting came back)"), wrong);
     // the service process of Keep hosting is ended by the next close: Keep hosting off again
@@ -4177,7 +4179,7 @@ void caseSF15()
               const QJsonObject b = op(a, "msgbox");
               if (ok(b))
                   op(a, "msgbox", {{"button", b.value(QStringLiteral("buttons")).toArray().contains(QStringLiteral("Share")) ? QStringLiteral("Share") : QStringLiteral("OK")}});
-              return buttonText(a) == QLatin1String("Up to date");
+              return upToDate(buttonText(a));
           }, 60000),
           QStringLiteral("the project is shared"), buttonText(a) + QStringLiteral(" / ") + buttonTip(a));
     op(a, "close", {{"in", "hostedDialog"}});
@@ -4194,7 +4196,7 @@ void caseSF15()
     op(a, "focusEditor");
     typeOn(a, QStringLiteral(" Typed after the reading."), 90);
     waitTyped(a, 20000);
-    check(waitFor([&] { return rawDoc(m.folder, m.ch1).contains(norm(QStringLiteral("Typed after the reading."))) && buttonText(a) == QLatin1String("Up to date"); }, 30000),
+    check(waitFor([&] { return rawDoc(m.folder, m.ch1).contains(norm(QStringLiteral("Typed after the reading."))) && upToDate(buttonText(a)); }, 30000),
           QStringLiteral("... and what is typed afterwards is saved through it"), buttonText(a));
 
     step(QStringLiteral("Keep hosting on, the program closed and started again: the same once more"));
@@ -4218,7 +4220,7 @@ void caseSF15()
         return;
     }
     if (spawnApp(f, a, appNow, {m.file}, fuse) && upAnswering(a, QStringLiteral("Reading Novel"), kAppPin, QByteArray(), &pins, &passes)) {
-        check(waitFor([&] { return buttonText(a) == QLatin1String("Up to date"); }, 60000), QStringLiteral("the program takes the hosting back"), buttonText(a));
+        check(waitFor([&] { return upToDate(buttonText(a)); }, 60000), QStringLiteral("the program takes the hosting back"), buttonText(a));
         wrong = readWhileOnline(a, 90, &checks, &reading);
         check(wrong.isEmpty(), QStringLiteral("item 232: Live Sync stays connected while Read Aloud reads (after the hosting came back)"), wrong);
         trigger(a, QStringLiteral("options"));

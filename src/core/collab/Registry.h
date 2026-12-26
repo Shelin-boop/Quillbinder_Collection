@@ -36,6 +36,7 @@ struct RegistryEntry {
     // device that was started anew found the others by announcements in the network alone: in a network that passes none on, two devices
     // that both host a part of a split project never met again, and a new host was not found by devices paired with the old one only.
     QJsonObject addresses;
+    QJsonObject seen;        // (0.111.0) when the project's other devices were connected last: device id -> seconds since 1970
     qint64 epoch = 0;
     bool stopped = false;    // sharing was stopped here; kept so that the folder is not taken for a copy later
     QJsonObject access;      // host: device id -> "editor" or "reader" (a device that is not listed has no access)

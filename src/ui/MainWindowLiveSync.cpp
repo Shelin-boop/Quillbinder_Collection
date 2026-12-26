@@ -397,9 +397,10 @@ void LiveSyncGlue::begin(Project *project)
             // (0.110.0) taken over, or handed over: from now on the other device counts as writing (sinceOther)
             if (reason == QLatin1String("takeover") || reason == QLatin1String("handover"))
                 m_takenAt.insert(r.mid(4), QDateTime::currentMSecsSinceEpoch());
-            m_window->showStatusNote(tr("\"%1\" is now edited on another device. Your unsaved changes there are kept as a draft.").arg(titleOf(r.mid(4))), 8000);
-            // what was typed and not yet saved is handed to the service now: without the lock the host refuses it and it is kept as a
-            // recovery draft (Live Sync > Recovery Drafts); it is never written over the other device's text
+            m_window->showStatusNote(tr("\"%1\" is now edited on another device. What you wrote there last is not lost: if you both changed the document, "
+                                          "you are asked which version stays.").arg(titleOf(r.mid(4))), 8000);
+            // what was typed and not yet saved is handed to the service now: without the lock the host refuses it, and it is brought
+            // together with what the other device writes (0.111.0; before, it became a recovery draft); it is never written over that text
             QTimer::singleShot(0, this, [this] {
                 if (m_project && !m_ended) {
                     QString err;

@@ -275,11 +275,13 @@ void LiveSyncTab::refresh()
         return;
     }
     QString s = tr("Host: %1\nYour role: %2\nState: %3")
-                    .arg(p.thisDeviceHosts() ? tr("this device") : p.hostName, roleName(p.role), collab::shareStateText(p.state));
+                    .arg(p.thisDeviceHosts() ? tr("this device") : p.hostName, roleName(p.role), collab::projectStateText(p));
     if (!p.problemText.isEmpty())
         s += QStringLiteral("\n") + p.problemText;
     if (p.readOnly && !p.readOnlyReason.isEmpty())
         s += QStringLiteral("\n") + tr("Read-only: %1").arg(p.readOnlyReason);
+    if (const QString last = lastActiveText(p); !last.isEmpty())
+        s += QStringLiteral("\n") + last;
     m_summary->setText(s);
     for (const collab::ParticipantStatus &x : p.participants) {
         QStringList editing;
@@ -479,7 +481,7 @@ void LiveSyncBars::refresh()
         if (p.state == collab::ShareState::Problem && !p.problemText.isEmpty())
             makeBar(QStringLiteral("barProblem"), p.problemText, {});
         if (p.state == collab::ShareState::NotConnected)
-            makeBar(QStringLiteral("barOffline"), tr("Not connected. Your changes are kept on this device."), {});
+            makeBar(QStringLiteral("barOffline"), offlineText(p), {});
         else if (p.readOnly && !p.readOnlyReason.isEmpty())
             makeBar(QStringLiteral("barAccess"), tr("Read-only: %1").arg(p.readOnlyReason), {});
         // another device asks to edit a document this device holds
@@ -504,7 +506,8 @@ void LiveSyncBars::refresh()
                 const QString holder = li.holderName.isEmpty() ? tr("another device") : li.holderName;
                 if (li.askOpen && li.askWaitMs <= 0) {
                     makeBar(QStringLiteral("barWaiting"),
-                            tr("%1 has not answered. You can take over \"%2\"; the changes %1 has not saved stay on %1 as a recovery draft.")
+                            tr("%1 has not answered. You can take over \"%2\". What %1 has not sent yet is not lost: if you both changed the "
+                               "document, you are asked which version stays.")
                                 .arg(holder, title),
                             {{tr("Take Over"), [act, uuid, res] { act->takeOver(uuid, res); }},
                              {tr("Cancel"), [act, uuid, res] { act->cancelAsk(uuid, res); }}});

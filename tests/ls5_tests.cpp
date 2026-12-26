@@ -413,7 +413,7 @@ static void testFakeStatus()
     m.askToEdit("u1", "doc:a");
     m.stopSharing("u1");
     check(m.calls() == QStringList({"ask:u1:doc:a", "stopsharing:u1"}), QStringLiteral("the actions are noted"));
-    check(shareStateText(ShareState::NotConnected) == "Not connected (draft kept)" && shareStateText(ShareState::Sending) == "Sending changes...",
+    check(shareStateText(ShareState::NotConnected) == "Not connected" && shareStateText(ShareState::Sending) == "Sending changes...",
           QStringLiteral("the five states have their words"));
     m.removeProject("u1");
     check(m.projects().size() == 1, QStringLiteral("a project is removed"));
@@ -1696,6 +1696,7 @@ static void testScreens(const QString &tmp)
     advance(15000);
     const qint64 leftBefore = B->svc->statusModel()->lockInfo(uuid, "doc:" + m.ch1).askWaitMs;
     useA();
+    uiA->refresh(); // (as above)
     if (auto *dec2 = barsA->findChild<QPushButton *>("barAsked:Decline"))
         dec2->click();
     useB();

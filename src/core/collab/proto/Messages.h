@@ -57,6 +57,8 @@ constexpr const char *PRESENCE = "PRESENCE", *MEMBERSHIP = "MEMBERSHIP", *HANDOV
 // device sends it only to a host whose WELCOME named the capability "live", and a host relays it only to peers whose HELLO named it
 // and only from the device that holds the document's lock. Not a session type: the service's extension handlers take it.
 constexpr const char *LIVE = "LIVE";
+// 0.111.0: {seq} a device tells the host up to where its copy has the project ("Everything sent" on the host)
+constexpr const char *HAVE = "HAVE";
 } // namespace T
 
 inline bool is(const QString &type, const char *name) { return type == QLatin1String(name); }

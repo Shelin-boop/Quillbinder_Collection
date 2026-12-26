@@ -34,7 +34,7 @@ enum class ShareState {
     NotShared,    // the project is not shared (or Live Sync is off)
     UpToDate,     // connected, nothing waits to be sent
     Sending,      // changes are on their way
-    NotConnected, // the host cannot be reached: read-only, the changes made are kept as drafts
+    NotConnected, // the host cannot be reached: the changes made are kept and brought together with the others' later (0.111.0)
     Problem       // something needs the writer's attention; ProjectStatus::problemText says what
 };
 
@@ -49,7 +49,7 @@ inline QString shareStateText(ShareState s)
     case ShareState::Sending:
         return QCoreApplication::translate("LiveSync", "Sending changes...");
     case ShareState::NotConnected:
-        return QCoreApplication::translate("LiveSync", "Not connected (draft kept)");
+        return QCoreApplication::translate("LiveSync", "Not connected");
     case ShareState::Problem:
         return QCoreApplication::translate("LiveSync", "Problem");
     }
@@ -105,7 +105,19 @@ struct ProjectStatus {
     QList<ParticipantStatus> participants; // the host first, then the others by name; this device included
     BackupStatus backup;
     QStringList notices;      // warnings of this project (an unknown device announced hosting ...), newest last; additive field
+    // 0.111.0
+    bool everythingSent = false; // another device has everything that this one has (the host; of a host: every device that is connected)
+    bool othersBehind = false;   // (a host) a device that is connected is still getting the last changes
+    QString lastActiveName;      // the other device that was connected last, and when
+    QDateTime lastActiveAt;
 };
+
+// The words of a project's state (0.111.0). "Everything sent" is the sign that this device can be switched off or taken away.
+inline ShareState shownState(const ProjectStatus &p) { return p.state == ShareState::UpToDate && p.othersBehind ? ShareState::Sending : p.state; }
+inline QString projectStateText(const ProjectStatus &p)
+{
+    return p.state == ShareState::UpToDate && p.everythingSent ? QCoreApplication::translate("LiveSync", "Everything sent") : shareStateText(shownState(p));
+}
 
 // A paired device (the options page's list, the join dialog, the access list of the hosted projects).
 struct DeviceStatus {

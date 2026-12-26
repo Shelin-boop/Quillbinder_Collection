@@ -79,7 +79,7 @@ bool stopSharingFlow(QWidget *parent, const QString &uuid)
                    .arg(p.title);
     else
         text = QCoreApplication::translate("LiveSync", "Leave \"%1\"? The copy on this device stays as a project of its own that no longer "
-                                                        "follows the host. Changes not sent yet are kept as recovery drafts.")
+                                                        "follows the host. Changes that are not sent yet stay on this device.")
                    .arg(p.title);
     if (online > 0)
         text += QLatin1Char(' ') + QCoreApplication::translate("LiveSync", "%n other device(s) (is|are) connected now.", nullptr, online);
@@ -151,6 +151,24 @@ QString roleText(AccessEntry::Role r)
 }
 
 } // namespace
+
+QString lastActiveText(const collab::ProjectStatus &p)
+{
+    if (!p.lastActiveAt.isValid() || p.lastActiveName.isEmpty()
+        || std::any_of(p.participants.cbegin(), p.participants.cend(), [](const collab::ParticipantStatus &x) { return x.online && !x.thisDevice; }))
+        return QString();
+    return QCoreApplication::translate("LiveSync", "Last active device: %1, seen on %2 at %3.")
+        .arg(p.lastActiveName, QLocale().toString(p.lastActiveAt.date(), QLocale::ShortFormat), QLocale().toString(p.lastActiveAt.time(), QLocale::ShortFormat));
+}
+
+QString offlineText(const collab::ProjectStatus &p)
+{
+    QString t = QCoreApplication::translate("LiveSync", "Not connected. You can go on writing: your changes stay on this device and are brought "
+                                                        "together with the others when the devices meet again.");
+    if (const QString last = lastActiveText(p); !last.isEmpty())
+        t += QLatin1Char(' ') + last;
+    return t;
+}
 
 QString backupText(const collab::BackupStatus &b)
 {

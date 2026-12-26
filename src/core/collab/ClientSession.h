@@ -302,6 +302,8 @@ private:
     void applyEvents();
     bool placeFiles(const QJsonArray &files, QString *error);
     void checkSyncDone();
+    void tellHave();
+    qint64 m_haveTold = -1;
     void becomeReady();
     void pumpOutbox();
     void sendRequest(const OutboxEntry &e);

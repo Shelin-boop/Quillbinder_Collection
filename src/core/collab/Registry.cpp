@@ -38,6 +38,8 @@ QJsonObject RegistryEntry::toJson() const
     }
     if (!addresses.isEmpty())
         o.insert(QStringLiteral("addresses"), addresses);
+    if (!seen.isEmpty())
+        o.insert(QStringLiteral("seen"), seen);
     o.insert(QStringLiteral("epoch"), double(epoch));
     o.insert(QStringLiteral("stopped"), stopped);
     if (!access.isEmpty())
@@ -62,6 +64,7 @@ RegistryEntry RegistryEntry::fromJson(const QJsonObject &o)
     e.wanHost = o.value(QStringLiteral("wanHost")).toString();
     e.wanPin = o.value(QStringLiteral("wanPin")).toString();
     e.addresses = o.value(QStringLiteral("addresses")).toObject();
+    e.seen = o.value(QStringLiteral("seen")).toObject();
     e.epoch = qint64(o.value(QStringLiteral("epoch")).toDouble());
     e.stopped = o.value(QStringLiteral("stopped")).toBool();
     e.access = o.value(QStringLiteral("access")).toObject();

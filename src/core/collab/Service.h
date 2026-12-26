@@ -406,6 +406,8 @@ private:
     bool meshReady(const Proj *p, const QString &device) const;
     bool mainReach(const Proj *p, const QString &device) const;
     void meshLost(Proj *p, const QString &device);
+    void noteSeen(Proj *p, const QString &device, qint64 at); // (0.111.0) when another device was connected last (seconds since 1970)
+    void keepSeen(Proj *p);                                   // ... kept for the next start
     void keepAddresses(Proj *p, const QString &device); // (0.110.1: in the registry, for the next start)
     QJsonObject presenceRecord(Proj *p);
     void sendPresence(Proj *p);

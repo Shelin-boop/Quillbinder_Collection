@@ -108,6 +108,10 @@ struct Service::Proj {
     QHash<QString, MeshPeer> mesh;
     QHash<QString, QPair<QJsonObject, QString>> book; // device id -> its last presence record and the address it was seen at
     QHash<QString, double> bookAt;                    // device id -> the time of that record (older ones are ignored)
+    QHash<QString, qint64> seen;                      // 0.111.0: device id -> when it was connected last (seconds since 1970)
+    QSet<QString> near;                               // ... and those that are now, as far as this device sees them itself
+    qint64 seenKept = 0;
+    QList<int> shown;                                 // 0.111.0: the state that the screens were told of last (emitState)
     QHash<QString, QString> clientAddr;               // (a host) device id -> the address its last joined link came from
     QSet<QString> complete;                           // 0.111.0: the devices whose copy is complete, as they say
     // 0.111.0: without a connection to the host this device works by itself: `host` is then a session of its own on the copy (nobody else
@@ -195,7 +199,10 @@ public:
                 if (p->online.contains(d.deviceId) || (!p->entry.host && p->entry.hostDeviceId == d.deviceId && p->reachesHost()))
                     d.online = true;
             }
-            d.lastSeen = QDateTime::fromSecsSinceEpoch(r.pairedAt);
+            qint64 seen = r.pairedAt;
+            for (const Service::Proj *p : m_s->m_projects)
+                seen = qMax(seen, p->seen.value(d.deviceId));
+            d.lastSeen = QDateTime::fromSecsSinceEpoch(seen);
             d.needsRepairing = r.legacy; // paired by 0.99.x: not used, pair again
             d.server = r.server;
             l << d;
@@ -727,6 +734,8 @@ Service::Proj *Service::openProject(const RegistryEntry &entry)
     auto *p = new Proj;
     p->entry = entry;
     m_projects.insert(entry.uuid, p);
+    for (auto it = entry.seen.constBegin(); it != entry.seen.constEnd(); ++it)
+        p->seen.insert(it.key(), qint64(it.value().toDouble()));
     for (auto it = entry.addresses.constBegin(); it != entry.addresses.constEnd(); ++it) { // (0.110.1: where the others were last)
         const QJsonArray l = it.value().toArray();
         for (int i = int(l.size()) / 2 - 1; i >= 0; --i)
@@ -1446,6 +1455,7 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
         if (Proj *q = m_projects.value(uuid)) {
             q->online.insert(device);
             q->peerNames.insert(device, name);
+            noteSeen(q, device, m_clock->wallMs() / 1000);
             if (q->auth && device != m_id->deviceId()) {
                 q->auth->peerConnected(device);
                 q->auth->setPeerInSync(device, true); // (helper's choice: a joined device is taken as in step; it catches up at once)
@@ -1461,6 +1471,7 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
                     still = still || s.deviceId == device;
             if (!still) {
                 q->online.remove(device);
+                noteSeen(q, device, m_clock->wallMs() / 1000);
                 q->complete.remove(device);
                 if (q->auth && device != m_id->deviceId()) {
                     q->auth->setPeerInSync(device, false);
@@ -1476,6 +1487,10 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
         scheduleState(uuid);
     });
     connect(p->host.get(), &HostSession::committed, this, [this, uuid] { emit projectChanged(uuid); });
+    connect(p->host.get(), &HostSession::peerHas, this, [this, uuid](const QString &, qint64 seq) {
+        if (const Proj *q = m_projects.value(uuid); q && q->host && seq >= q->host->seq())
+            emit projectChanged(uuid);
+    });
     // 0.99.0 (AU-18): the host says so when a save fails and when it takes changes again
     connect(p->host.get(), &HostSession::storageFailed, this, [this, uuid](const QString &why) {
         const Proj *q = m_projects.value(uuid);
@@ -1547,6 +1562,8 @@ void Service::stopProject(const QString &uuid, bool removeEntry)
     if (!p)
         return;
     p->retry.stop();
+    if (!removeEntry)
+        keepSeen(p);
     p->auth.reset();
     if (p->meet) {
         p->meet->detach();
@@ -2246,9 +2263,11 @@ void Service::wireToHost(Proj *p, ClientSession *c)
                 q->tries = 0;
             if (st == ClientSession::State::Ready && !q->online.contains(h)) {
                 q->online.insert(h);
+                noteSeen(q, h, m_clock->wallMs() / 1000);
                 q->auth->peerConnected(h);
             } else if (st != ClientSession::State::Ready && q->online.contains(h)) {
                 q->online.remove(h);
+                noteSeen(q, h, m_clock->wallMs() / 1000);
                 if (!meshReady(q, h))
                     q->auth->peerDisconnected(h);
             }
@@ -2779,6 +2798,32 @@ void Service::keepAddresses(Proj *p, const QString &device)
     m_registry->upsert(p->entry);
 }
 
+void Service::noteSeen(Proj *p, const QString &device, qint64 at)
+{
+    at = qMin(at, m_clock->wallMs() / 1000); // (its clock may be wrong)
+    if (device != m_id->deviceId() && at > p->seen.value(device))
+        p->seen.insert(device, at);
+}
+
+void Service::keepSeen(Proj *p)
+{
+    if (!p->auth || p->auth->membership().isEmpty() || !m_registry)
+        return;
+    QJsonObject o;
+    for (auto it = p->seen.begin(); it != p->seen.end();) {
+        if (p->auth->membership().isMember(it.key())) {
+            o.insert(it.key(), double(it.value()));
+            ++it;
+        } else {
+            it = p->seen.erase(it);
+        }
+    }
+    if (o == p->entry.seen)
+        return;
+    p->entry.seen = o;
+    m_registry->upsert(p->entry);
+}
+
 QJsonObject Service::presenceRecord(Proj *p)
 {
     Q_UNUSED(p);
@@ -2815,6 +2860,10 @@ void Service::sendPresence(Proj *p)
         if (!relay.isEmpty())
             body.insert(QStringLiteral("relay"), relay);
     }
+    QJsonObject seen;
+    for (auto it = p->seen.constBegin(); it != p->seen.constEnd(); ++it)
+        seen.insert(it.key(), double(it.value()));
+    body.insert(QStringLiteral("seen"), seen); // (0.111.0: when it met the others last: "Last active device")
     if (p->remote()) // (0.111.0: whether hosting could be handed to this device now)
         body.insert(QStringLiteral("complete"), !p->meet && p->client->replicaReady());
     const QJsonObject msg = proto::make(proto::T::PRESENCE, p->entry.uuid, body);
@@ -2851,6 +2900,7 @@ void Service::onPresence(Proj *p, const QString &from, const QJsonObject &m, con
         // (older ones are passed over, but not what the device says itself just now: its clock may have been set back, item 176)
         if (!itself && at < p->bookAt.value(device, -1))
             return;
+        noteSeen(p, device, itself ? m_clock->wallMs() / 1000 : qint64(at));
         p->bookAt.insert(device, at);
         const QString shown = plainAddress(seen);
         p->book.insert(device, qMakePair(r, shown));
@@ -2895,6 +2945,10 @@ void Service::onPresence(Proj *p, const QString &from, const QJsonObject &m, con
             else
                 p->complete.remove(from);
         }
+        const QJsonObject seen = m.value(QStringLiteral("seen")).toObject();
+        for (auto it = seen.constBegin(); it != seen.constEnd(); ++it)
+            if (ms.isMember(it.key()))
+                noteSeen(p, it.key(), qint64(it.value().toDouble()));
     }
     if (from == p->auth->host() || from == p->entry.hostDeviceId)
         for (const QJsonValue &v : m.value(QStringLiteral("relay")).toArray()) {
@@ -2958,6 +3012,20 @@ void Service::meshTick()
             continue;
         ServiceScope scope;
         const QList<Member> members = p->auth->membership().members;
+        QSet<QString> near;
+        for (const Member &mb : members)
+            if (mb.id != m_id->deviceId() && !blocked(mb.id) && (mainReach(p, mb.id) || meshReady(p, mb.id))) {
+                near.insert(mb.id);
+                noteSeen(p, mb.id, m_clock->wallMs() / 1000);
+            }
+        const bool changed = near != p->near;
+        if (!p->near.subtract(near).isEmpty() || (!near.isEmpty() && now - p->seenKept > 15 * 60 * 1000)) { // (one has gone, or now and then)
+            p->seenKept = now;
+            keepSeen(p);
+        }
+        p->near = near;
+        if (changed)
+            emit projectChanged(p->entry.uuid);
         for (const Member &mb : members) {
             if (mb.id == m_id->deviceId())
                 continue;
@@ -4667,6 +4735,14 @@ void Service::emitState(const QString &uuid)
         return;
     tellWindows(uuid, stateJson(uuid));
     tellWindows(uuid, netMessage(uuid)); // (1.0, card N4: the status icons of windows in another process)
+    // (0.111.0) and the screens of this program: a change counts as sent once it is in the copy, a moment after the host's answer, and
+    // nothing told the button of that: it went on saying "Sending changes..."
+    const ProjectStatus now = m_status->project(uuid);
+    const QList<int> shown{int(now.state), now.pendingChanges, now.draftCount, now.everythingSent, now.othersBehind};
+    if (Proj *p = m_projects.value(uuid); p->shown != shown) {
+        p->shown = shown;
+        emit projectChanged(uuid);
+    }
 }
 
 // 1.0 (card N4): the network state of the status icons (see Service.h)
@@ -5213,6 +5289,39 @@ ProjectStatus ServiceStatus::project(const QString &uuid) const
     }
     if (p->entry.host)
         s.participants.first().isHost = true;
+    // (0.111.0) the project's other devices, also those that are not there now; and whether they have everything
+    if (p->auth) {
+        const qint64 now = m_s->m_clock->wallMs() / 1000;
+        for (const Member &mb : p->auth->membership().members) {
+            if (mb.id == self)
+                continue;
+            const qint64 seen = p->seen.value(mb.id);
+            ParticipantStatus &o = mb.id == p->entry.hostDeviceId ? s.participants[0] : others[mb.id];
+            o.deviceId = mb.id;
+            if (o.name.isEmpty())
+                o.name = p->peerNames.value(mb.id, mb.name);
+            // (the host passes on every three seconds what it hears of the others)
+            o.online = o.online || (!p->entry.host && p->reachesHost() && now - seen <= 15);
+            if (!o.online && seen > 0)
+                o.lastSeen = QDateTime::fromSecsSinceEpoch(seen);
+            if (seen > 0 && (!s.lastActiveAt.isValid() || seen > s.lastActiveAt.toSecsSinceEpoch())) {
+                s.lastActiveAt = QDateTime::fromSecsSinceEpoch(seen);
+                s.lastActiveName = o.name;
+            }
+        }
+    }
+    if (p->serving()) {
+        int there = 0, behind = 0;
+        for (const HostSession::PeerSummary &ps : p->host->joinedPeers())
+            if (ps.deviceId != self) {
+                ++there;
+                behind += ps.have < p->host->seq();
+            }
+        s.everythingSent = there > 0 && behind == 0;
+        s.othersBehind = behind > 0;
+    } else {
+        s.everythingSent = p->reachesHost() && s.state == ShareState::UpToDate;
+    }
     QList<ParticipantStatus> rest = others.values();
     std::sort(rest.begin(), rest.end(), [](const ParticipantStatus &a, const ParticipantStatus &b) { return a.name.toLower() < b.name.toLower(); });
     s.participants << rest;

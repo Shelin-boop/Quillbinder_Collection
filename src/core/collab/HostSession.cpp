@@ -37,6 +37,7 @@ struct HostSession::Peer {
     Role role = Role::None;
     bool hello = false;
     bool joined = false;
+    qint64 have = -1;
     QStringList caps; // 0.105.0: what its HELLO said it can take ("live")
     QSet<QString> seen;
     QList<QString> seenOrder;
@@ -909,7 +910,7 @@ QList<HostSession::PeerSummary> HostSession::joinedPeers() const
     QList<PeerSummary> out;
     for (const Peer *p : m_peers)
         if (p->joined)
-            out.append(PeerSummary{p->owner.device, p->owner.session, p->name, p->role});
+            out.append(PeerSummary{p->owner.device, p->owner.session, p->name, p->role, p->have});
     return out;
 }
 
@@ -1184,6 +1185,10 @@ void HostSession::onMessage(Peer *p, const QJsonObject &m)
         onEditForce(p, m);
     else if (is(t, T::EDIT_CANCEL))
         onEditCancel(p, m);
+    else if (is(t, T::HAVE)) {
+        p->have = qint64(m.value(QStringLiteral("seq")).toDouble(-1));
+        emit peerHas(p->owner.device, p->have);
+    }
     else
         sendError(p, QStringLiteral("BAD_OP"), re);
 }
