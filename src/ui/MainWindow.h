@@ -146,6 +146,9 @@ public:
     void showStartNotice();
     // Saves the project, mind maps and tool notes without questions (termination signal; 0.19).
     void saveForTermination();
+    // (Android 0.111.0) what a shared project has saved is on the drive when its Live Sync service has it: true when it has, or when the
+    // project is not shared. It waits without timers, so that it works while Android puts the program away (android/MobileStart.cpp)
+    bool handOverToLiveSync(QString *why, int timeoutMs);
     // 0.65.0 (audit F07): a notice for the next start (notice.txt in the emergency folder), shown then once
     static void writeEmergencyNotice(const QString &what, const EmergencyReport &rep);
     // the words of the last message about an emergency copy (for the checks)

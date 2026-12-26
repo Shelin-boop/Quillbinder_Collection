@@ -16,6 +16,8 @@
 #include <QFileInfo>
 #include <QMetaMethod>
 #include <QPointer>
+#include <QThread>
+#include <QTimer>
 #include <QUuid>
 
 #include <algorithm>
@@ -610,6 +612,22 @@ void ServiceClient::keepItems(const QString &opId, const QStringList &items)
     emit notRemoved(items);
 }
 
+// A moment of a wait for the service.
+// Android: the service runs in this process, and its answers are posted events. While Android puts the program away (Home, the screen
+// off) Qt stops the timers and the sockets and then holds every event loop until the program is back: a wait there may need none of
+// them, or it would end when the writer comes back, if ever.
+static void waitAMoment()
+{
+#ifdef Q_OS_ANDROID
+    QCoreApplication::sendPostedEvents();
+    QThread::msleep(2);
+#else
+    QEventLoop l;
+    QTimer::singleShot(10, &l, &QEventLoop::quit);
+    l.exec();
+#endif
+}
+
 bool ServiceClient::handOver(QString *why, int timeoutMs)
 {
     m_follower.capture().flush();
@@ -619,9 +637,7 @@ bool ServiceClient::handOver(QString *why, int timeoutMs)
     QElapsedTimer t;
     t.start();
     while (!m_unsent.isEmpty() && !m_sentId.isEmpty() && t.elapsed() < timeoutMs && !m_gone) {
-        QEventLoop l;
-        QTimer::singleShot(10, &l, &QEventLoop::quit);
-        l.exec();
+        waitAMoment();
     }
     if (m_unsent.isEmpty() && !m_follower.capture().hasReady())
         return true;
@@ -667,9 +683,7 @@ bool ServiceClient::flush(int timeoutMs)
     QElapsedTimer t;
     t.start();
     while (busy() && !(m_refused && m_sentId.isEmpty()) && t.elapsed() < timeoutMs && !m_gone) {
-        QEventLoop l;
-        QTimer::singleShot(10, &l, &QEventLoop::quit);
-        l.exec();
+        waitAMoment();
     }
     return !busy();
 }

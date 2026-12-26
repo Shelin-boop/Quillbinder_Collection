@@ -4443,6 +4443,11 @@ void MainWindow::saveWindowPlace()
     s.sync();
 }
 
+bool MainWindow::handOverToLiveSync(QString *why, int timeoutMs)
+{
+    return !m_project || !m_liveSync || m_liveSync->handOver(why, timeoutMs);
+}
+
 void MainWindow::saveForTermination()
 {
     // SIGTERM, SIGINT or SIGHUP (log out, shutdown, a kill command): everything saved

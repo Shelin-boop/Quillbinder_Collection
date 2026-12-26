@@ -17,6 +17,7 @@
 #include "core/AiCatalog.h"
 #include "core/Addons.h"
 #include "core/SystemMemory.h"
+#include "qbtest_child.h"
 #include "ui/AiDownloads.h"
 #include "ui/AiModelWindow.h"
 #include "ui/AppSettings.h"
@@ -521,9 +522,12 @@ int main(int argc, char **argv)
             std::printf("---- %s\n", p);
             std::fflush(stdout);
             QProcess child;
-            child.setProcessChannelMode(QProcess::ForwardedChannels);
-            child.start(QCoreApplication::applicationFilePath(), {outDir, QLatin1String(p)});
+            child.setProcessChannelMode(QProcess::MergedChannels);
+            // (Android: a second process of the app, tests/qbtest_child.h; its output is printed when it has ended)
+            child.start(qbtest::selfProgram(), qbtest::selfArgs({outDir, QLatin1String(p)}));
             const bool ended = child.waitForFinished(240000) && child.exitStatus() == QProcess::NormalExit;
+            std::printf("%s", child.readAll().constData());
+            std::fflush(stdout);
             if (!ended)
                 check(false, QStringLiteral("the part %1 ran to its end").arg(QLatin1String(p)), child.errorString());
             else
@@ -553,7 +557,7 @@ int main(int argc, char **argv)
                                                                                         : partOff();
     std::fflush(stdout);
     home.remove();
-    std::_Exit(qMin(result, 100));   // (the tools stay loaded to the end, as in the program)
+    return qMin(result, 100); // (Android: the launcher hands the exit code to the suite's own process and ends without unloading the tools)
 }
 
 #include "v0111i_tests.moc"
