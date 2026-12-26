@@ -13,7 +13,10 @@ headings every time (HEADINGS below).
   among its files and another source commit (so a tested release of an untested release's files, same commit, uses
   the same range again). Without one, the range starts at the empty tree.
 - Sections 1, 2 and 7 come from the entry files in handover/ (format: handover/README.md) that were added or changed
-  in the range, read at the source commit. --used-entries writes their paths, one per line.
+  in the range, read at the source commit. --used-entries writes their paths, one per line. Section 1 lists the kinds
+  added, changed, fixed and removed; section 7 the kind defect, a defect the version still has (its state is
+  unfinished). An entry of the kind defect with the state finished counts as fixed: the entries of this line up to
+  Android 0.110.0 were written so (the Linux line refuses them since 2026-12-22).
 - An entry is "verified" when it names suites and every one of them passed in this release's own run (--results:
   tools/run-all-tests.sh's output, or the log of the run that ran it; a later line of a suite counts over an earlier
   one, as the run of the failed suites once more); "unfinished" when it is marked so; otherwise "untested".
@@ -44,7 +47,7 @@ HEADINGS = [
     "## 7 Known defects",
     "## 8 Changes without description",
 ]
-KINDS = ("added", "changed", "removed", "defect")
+KINDS = ("added", "changed", "fixed", "removed", "defect")
 AREAS = ("ui", "behavior", "file-format", "interface", "protocol", "other")
 AREA_TITLES = [("ui", "UI"), ("behavior", "Behavior"), ("file-format", "File formats"), ("interface", "Interfaces"),
                ("protocol", "Protocols")]
@@ -152,6 +155,8 @@ def parse_entry(text):
         problems.append("files: none named")
     if e["state"] not in STATES:
         problems.append("state must be finished or unfinished")
+    elif e["kind"] == "defect" and e["state"] == "finished":
+        e["kind"] = "fixed"   # the form of this line's entries up to 0.110.0; new ones say fixed
     n = len(re.findall(r"[.!?](?=\s|$)", e["text"]))
     if not 1 <= n <= 3:
         problems.append("the text has %d sentences (one to three)" % n)
@@ -456,7 +461,7 @@ def build(args):
 
     # 1
     out.append(HEADINGS[0])
-    for kind in ("added", "changed", "removed"):
+    for kind in ("added", "changed", "fixed", "removed"):
         out.append("")
         out.append("### " + kind.capitalize())
         rows = [entry_line(e) for e in entries if e["kind"] == kind]

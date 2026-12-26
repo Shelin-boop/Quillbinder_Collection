@@ -33,6 +33,13 @@ using collab::net::PeerStore;
 using collab::net::TlsLink;
 using collab::net::TrustPolicy;
 
+// a connection to a translation server (its first message has a number of its own)
+static collab::net::TrustPolicy ofTranslation(collab::net::TrustPolicy p)
+{
+    p.hello = collab::net::kTranslationHello;
+    return p;
+}
+
 namespace {
 
 QString say(const char *text) { return QCoreApplication::translate("qb::translation", text); }
@@ -529,7 +536,7 @@ void ServerLink::endDialing()
 
 void ServerLink::dial(const QString &host, quint16 port)
 {
-    TlsLink *link = TlsLink::connectTo(host, port, m_id, TrustPolicy::pinned(record().pin, m_peers.get()), this);
+    TlsLink *link = TlsLink::connectTo(host, port, m_id, ofTranslation(TrustPolicy::pinned(record().pin, m_peers.get())), this);
     m_dialing << link;
     QTimer::singleShot(m_cfg.dialMs, link, [this, link] {
         if (m_dialing.contains(link))
@@ -777,7 +784,7 @@ void ServerLink::pair(const QString &host, quint16 port)
     if (record().pin.isEmpty())
         return askToPair();
     // the paired server at another address? Then its key says so, and nobody has to be asked
-    TlsLink *link = TlsLink::connectTo(host, port, m_id, TrustPolicy::pinned(record().pin, m_peers.get()), this);
+    TlsLink *link = TlsLink::connectTo(host, port, m_id, ofTranslation(TrustPolicy::pinned(record().pin, m_peers.get())), this);
     m_pairLink = link;
     QTimer::singleShot(m_cfg.dialMs, link, [this, link] {
         if (link == m_pairLink)
@@ -816,7 +823,7 @@ void ServerLink::askToPair()
     if (m_pairing)
         m_pairing->disconnect(this);   // (one that has ended goes with its connection, a moment later)
     m_pairing = nullptr;
-    TlsLink *link = TlsLink::connectTo(m_pairHost, m_pairPort, m_id, TrustPolicy::pairing(), this);
+    TlsLink *link = TlsLink::connectTo(m_pairHost, m_pairPort, m_id, ofTranslation(TrustPolicy::pairing()), this);
     m_pairLink = link;
     connect(link, &Link::stateChanged, this, [this, link](Link::State st) {
         if (st != Link::State::Ready || link != m_pairLink || m_pairing)

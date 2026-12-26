@@ -540,7 +540,7 @@ static void testProofsAndChains()
     hostile = fo.toJson();
     hostile.remove(QStringLiteral("sig"));
     check(!Proof::fromJson(hostile, &back), "a proof without a signature is refused");
-    // four devices: three votes
+    // four devices: the votes of those who can be reached, two at least (0.111.0; before, three)
     World w4({QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C"), QStringLiteral("D")}, QStringLiteral("A"));
     const QString b4 = w4.n(QStringLiteral("B"))->deviceId();
     auto v4 = [&](const QString &name) {
@@ -550,7 +550,9 @@ static void testProofsAndChains()
     const Proof f4 = w4.n(QStringLiteral("A"))->auth->chain().first();
     const Proof two = makeFailover(P, 1, 2, 4, QStringLiteral("hh"), {v4(QStringLiteral("B")), v4(QStringLiteral("C"))}, *w4.n(QStringLiteral("B"))->id);
     const Proof three = makeFailover(P, 1, 2, 4, QStringLiteral("hh"), {v4(QStringLiteral("B")), v4(QStringLiteral("C")), v4(QStringLiteral("D"))}, *w4.n(QStringLiteral("B"))->id);
-    check(!verifyChain({f4, two}, w4.members).ok && verifyChain({f4, three}, w4.members).ok, "four devices: two votes are not enough, three are (2:2 elects nobody)");
+    const Proof lone = makeFailover(P, 1, 2, 4, QStringLiteral("hh"), {v4(QStringLiteral("B"))}, *w4.n(QStringLiteral("B"))->id);
+    check(!verifyChain({f4, lone}, w4.members).ok && verifyChain({f4, two}, w4.members).ok && verifyChain({f4, three}, w4.members).ok,
+          "four devices: one's own vote is not enough, two votes are, and three");
     // a reader or a device that is marked not to host cannot be a host in a chain
     World wr({QStringLiteral("A"), QStringLiteral("B")}, QStringLiteral("A"), {QStringLiteral("B")});
     const Proof toB = makeHandover(P, 1, 2, wr.n(QStringLiteral("B"))->deviceId(), 1, QStringLiteral("x"), QString(), *wr.n(QStringLiteral("A"))->id);
@@ -830,9 +832,29 @@ static void testFailoverMajority()
     {
         World w({QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C"), QStringLiteral("D")}, QStringLiteral("A"));
         w.net.partition({{w.n(QStringLiteral("A")), w.n(QStringLiteral("B"))}, {w.n(QStringLiteral("C")), w.n(QStringLiteral("D"))}});
+        Node *A = w.n(QStringLiteral("A")), *B = w.n(QStringLiteral("B")), *C = w.n(QStringLiteral("C")), *D = w.n(QStringLiteral("D"));
         w.net.step(150000);
-        check(!w.n(QStringLiteral("C"))->auth->isHost() && !w.n(QStringLiteral("D"))->auth->isHost() && w.n(QStringLiteral("C"))->auth->epoch() == 1,
-              "four devices split 2:2: nobody is elected (3 votes needed)");
+        check(C->auth->isHost() && C->auth->epoch() == 2 && D->auth->host() == C->deviceId() && A->auth->isHost() && B->auth->host() == A->deviceId(),
+              "four devices split 2:2: the two without the host make one of their own (0.111.0; before, they could only read)");
+        w.net.partition({{A, B, C, D}});
+        w.net.step(20000);
+        check(C->auth->isHost() && A->auth->host() == C->deviceId() && B->auth->host() == C->deviceId() && !A->auth->isHost(), "... and when all meet again, the newer one is the host of all");
+    }
+    {
+        // five devices in three groups: two of them make a new host each, in the same epoch
+        World w({QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C"), QStringLiteral("D"), QStringLiteral("E")}, QStringLiteral("A"));
+        Node *A = w.n(QStringLiteral("A")), *B = w.n(QStringLiteral("B")), *C = w.n(QStringLiteral("C")), *D = w.n(QStringLiteral("D")), *E = w.n(QStringLiteral("E"));
+        w.net.partition({{A}, {B, C}, {D, E}});
+        w.net.step(150000);
+        check(B->auth->isHost() && D->auth->isHost() && B->auth->epoch() == D->auth->epoch() && C->auth->host() == B->deviceId() && E->auth->host() == D->deviceId(),
+              "two groups without the host each make one, in the same epoch", QString::number(D->auth->epoch()));
+        w.net.partition({{A, B, C, D, E}});
+        w.net.step(20000);
+        bool one = B->auth->isHost();
+        for (Node *n : {A, C, D, E})
+            one = one && n->auth->host() == B->deviceId() && !n->auth->isHost();
+        check(one, "... and when all meet again, the order of the devices decides: one host for all");
+        check(E->be->following == B->deviceId() && D->be->following == B->deviceId(), "... and every device makes its copy from that one");
     }
     {
         // the second device by priority cannot be reached: the third one starts 5 s later

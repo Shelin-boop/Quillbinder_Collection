@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Suite handover (0.108.0, item 367): tools/release-handover.py on a small history made here (releases, entries,
 suites, pinned parts and a run log of its own, no network), the entry files of the repository, and the three release
-workflows that run it (tools/handover-commit.sh).
+workflows that run it (tools/handover-commit.sh). 2026-12-26 (Android 0.111.0, from the Linux line): a fixed defect has the
+kind fixed and is listed under 1 Functionality, Fixed; this line's older entries (kind defect, state finished) count as fixed.
 
   python3 -I tests/release_handover_tests.py
 """
@@ -52,9 +53,14 @@ check("an entry is read: kind, areas, files, suites, state and its text", not pr
       and e["areas"] == ["ui", "behavior"] and e["files"] == ["src/a.cpp"] and e["suites"] == ["x"]
       and e["text"] == "One sentence. Two sentences.", problems)
 _, p4 = rh.parse_entry(good.replace("Two sentences.", "Two. Three. Four."))
+ef, pf = rh.parse_entry(good.replace("kind: changed", "kind: fixed"))
+ed, pd = rh.parse_entry(good.replace("kind: changed", "kind: defect"))
+eu, pu = rh.parse_entry(good.replace("kind: changed", "kind: defect").replace("state: finished", "state: unfinished"))
 _, pk = rh.parse_entry(good.replace("kind: changed", "kind: improved"))
 _, pa = rh.parse_entry(good.replace("areas: ui, behavior", "areas: looks"))
 _, ps = rh.parse_entry(good.replace("state: finished", "state: done"))
+check("an entry of the kind fixed is read; a defect with the state finished counts as fixed, an unfinished one stays a defect",
+      not pf and not pd and not pu and (ef["kind"], ed["kind"], eu["kind"]) == ("fixed", "fixed", "defect"), (pf, pd, pu))
 check("an entry with four sentences, another kind, an unknown area or state is refused, each with its reason",
       any("sentences" in p for p in p4) and any("kind" in p for p in pk) and any("areas" in p for p in pa)
       and any("state" in p for p in ps))
@@ -152,7 +158,9 @@ put("handover/b-added.md", entry("added", "behavior, file-format", "src/b*", "m1
 commit("Add b")
 put("src/c.cpp", "c\n")
 put("handover/c-unfinished.md", entry("added", "protocol", "src/c.cpp", "x", "unfinished", "C talks to the other side, not yet all of it."))
-put("handover/known-bug.md", entry("defect", "behavior", "src/a.cpp", "", "finished", "A known fault of A remains."))
+put("handover/known-bug.md", entry("defect", "behavior", "src/a.cpp", "", "unfinished", "A known fault of A remains."))
+put("handover/d-fixed.md", entry("fixed", "behavior", "src/a.cpp", "x", "finished", "A no longer drops its last line."))
+put("handover/e-old-form.md", entry("defect", "behavior", "src/a.cpp", "x", "finished", "A no longer loses its color."))
 commit("Add c")
 put("src/d.cpp", "d2\n")
 commit("Change d")
@@ -239,6 +247,10 @@ check("1: b-added is untested (its suite m1 failed), c-unfinished is unfinished 
       and "- **c-unfinished** (unfinished)" in s1.split("### Added")[1].split("### Changed")[0], s1)
 check("1: only the entries of the range (not the one of the release before, not README.md), a defect not here",
       "old-entry" not in doc and "README" not in s1 and "known-bug" not in s1, s1)
+check("1: the subsections Added, Changed, Fixed, Removed in this order; the fixed defects, also one in the older form, are under Fixed",
+      [l for l in s1.splitlines() if l.startswith("### ")] == ["### Added", "### Changed", "### Fixed", "### Removed"]
+      and "- **d-fixed** (verified): A no longer drops its last line." in s1.split("### Fixed")[1].split("### Removed")[0]
+      and "- **e-old-form** (verified): A no longer loses its color." in s1.split("### Fixed")[1].split("### Removed")[0], s1)
 check("2: entries under their areas (UI, File formats, Protocols, Behavior)",
       "a-change" in s2.split("### UI")[1].split("### Behavior")[0] and "b-added" in s2.split("### File formats")[1]
       and "c-unfinished" in s2.split("### Protocols")[1] and "b-added" in s2.split("### Behavior")[1].split("### File formats")[0], s2)
@@ -258,12 +270,13 @@ check("6: gaps: the entries not verified and the changed program file without an
       and "- File without an entry: `src/d.cpp`" in s6 and "windows" not in s6 and "b2.cpp" not in s6, s6)
 check("7: the open bug issue (number and title), the failed and skipped suites, the defect entry, the broken entry file",
       "- Issue #12: Crash when saving" in s7 and "- Suite m1: failed" in s7 and "- Suite py: skipped" in s7
-      and "- **known-bug** (untested): A known fault of A remains." in s7 and "`handover/broken.md`" in s7, s7)
+      and "- **known-bug** (unfinished): A known fault of A remains." in s7 and "`handover/broken.md`" in s7, s7)
+check("7: a fixed defect is not a known defect", "d-fixed" not in s7 and "e-old-form" not in s7, s7)
 check("8: the program file without an entry with its commit; the other system's files left out",
       re.search(r"- `src/d.cpp` \(changed\): [0-9a-f]{7,} Change d", s8) and "windows" not in s8 and "tests/" not in s8, s8)
 check("the entries used are listed for the commit that takes them out (not README.md, not the older entry)",
       sorted(used) == ["handover/a-change.md", "handover/b-added.md", "handover/broken.md", "handover/c-unfinished.md",
-                       "handover/known-bug.md"], used)
+                       "handover/d-fixed.md", "handover/e-old-form.md", "handover/known-bug.md"], used)
 
 r, doc, _ = handover("v0.2.0-untested", "untested", "--start-test", "passed")
 s1, s5, s7 = section(doc, 1), section(doc, 5), section(doc, 7)

@@ -390,7 +390,7 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     const QList<std::pair<col::ShareState, QString>> states = {{col::ShareState::NotShared, QStringLiteral("Not shared")},
                                                                {col::ShareState::UpToDate, QStringLiteral("Up to date")},
                                                                {col::ShareState::Sending, QStringLiteral("Sending changes...")},
-                                                               {col::ShareState::NotConnected, QStringLiteral("Not connected (draft kept)")},
+                                                               {col::ShareState::NotConnected, QStringLiteral("Not connected")},
                                                                {col::ShareState::Problem, QStringLiteral("Problem")}};
     // not shared: the button says so
     check(btn->text() == QLatin1String("Not shared") && btn->accessibleName().contains(QLatin1String("Not shared")), QStringLiteral("button: a project that is not shared"));
@@ -423,7 +423,7 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
         ui2.attachFooter(&panel2, nullptr);
         fake.status.setState(uuid, col::ShareState::NotConnected);
         settle(30);
-        check(ui2.button()->text() == QLatin1String("Not connected (draft kept)"), QStringLiteral("button: with no shared project open it shows the worst state of all"));
+        check(ui2.button()->text() == QLatin1String("Not connected"), QStringLiteral("button: with no shared project open it shows the worst state of all"));
     }
     fake.status.setState(uuid, col::ShareState::UpToDate);
 
@@ -431,9 +431,9 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     btn->menu()->aboutToShow();
     check(entryTexts(btn->menu())
               == QStringList({QStringLiteral("Share This Project..."), QStringLiteral("Join a Project..."), QStringLiteral("Invite over the Internet..."),
-                              QStringLiteral("Request Backup"), QStringLiteral("Transfer Hosting..."), QStringLiteral("Hosted Projects..."),
-                              QStringLiteral("Recovery Drafts..."), QStringLiteral("Follow the Writer"), QStringLiteral("Stop Sharing")}),
-          QStringLiteral("menu: the nine commands (1.0: Invite over the Internet...; 0.105.0: Follow the Writer)"), entryTexts(btn->menu()).join(QLatin1Char('|')));
+                              QStringLiteral("Put on the Server..."), QStringLiteral("Request Backup"), QStringLiteral("Transfer Hosting..."),
+                              QStringLiteral("Hosted Projects..."), QStringLiteral("Recovery Drafts..."), QStringLiteral("Changed on Two Devices..."), QStringLiteral("Fonts of This Project..."), QStringLiteral("Follow the Writer"), QStringLiteral("Stop Sharing")}),
+          QStringLiteral("menu: the twelve commands (1.0: Invite over the Internet...; 0.105.0: Follow the Writer; 0.111.0: Put on the Server..., Changed on Two Devices..., Fonts of This Project...)"), entryTexts(btn->menu()).join(QLatin1Char('|')));
     auto en = [&](const char *n) { return entry(btn->menu(), QLatin1String(n)) && entry(btn->menu(), QLatin1String(n))->isEnabled(); };
     check(!en("lsShareProject") && en("lsJoinProject") && en("lsRequestBackup") && en("lsHostedProjects") && !en("lsRecoveryDrafts") && en("lsCoopFollow")
               && en("lsStopSharing"),
@@ -505,6 +505,36 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
           QStringLiteral("tab: what each edits, with titles"), people->topLevelItem(1)->text(2));
     check(child<QLabel>(tab, "lsSummary")->text().contains(QLatin1String("Host: this device")) && child<QLabel>(tab, "lsSummary")->text().contains(QLatin1String("Up to date")),
           QStringLiteral("tab: host, role and state"));
+    {
+        // 0.111.0: whether the others have everything, and who was there last
+        const auto both = [&] { return ui.button()->text() + QLatin1Char('|') + child<QLabel>(tab, "lsSummary")->text(); };
+        col::ProjectStatus more = st;
+        more.everythingSent = true;
+        fake.status.setProject(more);
+        settle(50);
+        check(both().startsWith(QLatin1String("Everything sent|")) && both().endsWith(QLatin1String("State: Everything sent")) && ui.button()->toolTip().contains(QLatin1String("you can switch it off")),
+              QStringLiteral("button and tab: \"Everything sent\" when the other device has everything"), both());
+        more.everythingSent = false;
+        more.othersBehind = true;
+        fake.status.setProject(more);
+        settle(50);
+        check(both().startsWith(QLatin1String("Sending changes...|")) && both().endsWith(QLatin1String("State: Sending changes...")), QStringLiteral("... \"Sending changes...\" while it does not have it yet"), both());
+        more.othersBehind = false;
+        more.lastActiveName = QStringLiteral("Tablet");
+        more.lastActiveAt = QDateTime(QDate(2026, 11, 27), QTime(20, 5));
+        fake.status.setProject(more);
+        settle(50);
+        check(both().startsWith(QLatin1String("Up to date|")) && !both().contains(QLatin1String("Last active device")), QStringLiteral("... nobody is named while another device is connected"), both());
+        for (col::ParticipantStatus &x : more.participants)
+            x.online = x.thisDevice;
+        fake.status.setProject(more);
+        settle(50);
+        const QString last = QStringLiteral("Last active device: Tablet, seen on %1 at %2.")
+                                 .arg(QLocale().toString(more.lastActiveAt.date(), QLocale::ShortFormat), QLocale().toString(more.lastActiveAt.time(), QLocale::ShortFormat));
+        check(both().endsWith(last) && ui.button()->toolTip().contains(last), QStringLiteral("alone: the last active device, with day and time"), both() + QLatin1Char('|') + ui.button()->toolTip());
+        fake.status.setProject(st);
+        settle(50);
+    }
     check(child<QLabel>(tab, "lsBackup")->text().contains(QLatin1String("Backup done")) && child<QLabel>(tab, "lsBackup")->text().contains(QLatin1String("Last successful")),
           QStringLiteral("tab: the last backup"));
     check(child<QLabel>(tab, "lsDrafts")->text().contains(QLatin1String("2")), QStringLiteral("tab: the number of drafts"));
@@ -603,8 +633,8 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     li.askWaitMs = 0;
     fake.status.setLock(uuid, li);
     settle(30);
-    check(bars->barText(QStringLiteral("barWaiting")).contains(QLatin1String("recovery draft")) && child<QPushButton>(bars, "barWaiting:Take Over"),
-          QStringLiteral("bars: after the time, Take Over, saying the other's unsaved changes stay as a draft"));
+    check(bars->barText(QStringLiteral("barWaiting")).contains(QLatin1String("What Tablet has not sent yet is not lost")) && child<QPushButton>(bars, "barWaiting:Take Over"),
+          QStringLiteral("bars: after the time, Take Over, saying that the other's unsaved changes are not lost"));
     shot(&w, QStringLiteral("bar-take-over"));
     child<QPushButton>(bars, "barWaiting:Take Over")->click();
     check(fake.status.calls().contains(QStringLiteral("take:%1:doc:%2").arg(uuid, a->id)), QStringLiteral("bars: Take Over takes over"));
@@ -627,8 +657,20 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     // not connected, problem, read-only access
     fake.status.setState(uuid, col::ShareState::NotConnected);
     settle(30);
-    check(bars->barText(QStringLiteral("barOffline")) == QLatin1String("Not connected. Your changes are kept on this device."), QStringLiteral("bars: not connected"));
+    check(bars->barText(QStringLiteral("barOffline")) == QLatin1String("Not connected. You can go on writing: your changes stay on this device and are brought together with the others when the devices meet again."), QStringLiteral("bars: not connected"));
     shot(&w, QStringLiteral("bar-offline"));
+    // (0.111.0) who cannot write alone is not told that writing goes on: a reader, and a copy that has not met its host since the update
+    for (const col::ShareRole role : {col::ShareRole::Reader, col::ShareRole::Editor}) {
+        st = makeStatus(uuid, p->folderPath(), role, col::ShareState::NotConnected);
+        st.readOnly = st.onlyReadsAway = true;
+        st.readOnlyReason = QStringLiteral("this device is not connected to the host");
+        fake.status.setProject(st);
+        settle(30);
+        const QString said = bars->barText(QStringLiteral("barOffline"));
+        check(said == QLatin1String(role == col::ShareRole::Reader ? "Not connected. You see the project as it was when this device was connected last."
+                                                                   : "Not connected. The project can only be read on this device until it has reached the others once."),
+              QStringLiteral("bars: not connected, and this device can only read"), said);
+    }
     fake.status.setState(uuid, col::ShareState::Problem, QStringLiteral("The host's folder is full."));
     settle(30);
     check(bars->barText(QStringLiteral("barProblem")).contains(QLatin1String("folder is full")), QStringLiteral("bars: a problem"));

@@ -26,11 +26,13 @@ private:
     void beginRound(qint64 epoch);
     void becomeHost(qint64 epoch, const QList<Vote> &votes, qint64 baseSeq, const QString &baseHash);
     qint64 nextEpoch() const;
+    int votesHere() const;
 
     Authority &A;
     bool m_active = false;
     qint64 m_epoch = 0, m_started = 0, m_nextAllowed = 0, m_baseSeq = 0;
     QString m_baseHash;
+    int m_need = 0; // the votes this round needs
     QList<Vote> m_votes;
     QSet<QString> m_voters;
 };

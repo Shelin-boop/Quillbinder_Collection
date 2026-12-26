@@ -54,6 +54,12 @@ public:
     // it), 2 the dimmed padlock (the holder is not reachable); a row without an entry shows the padlock
     void setLockKinds(const QHash<QString, int> &kinds);
     int lockKind(const QString &id) const { return m_lockKinds.value(id, 0); }
+    // 0.111.0: the documents that were changed on two devices, with the tool tip of each: a question mark in the padlock's place, until the
+    // writer chose a version
+    void setQuestionMarks(const QHash<QString, QString> &tips);
+    QString questionTip(const QString &id) const { return m_questionTips.value(id); }
+    // the tool tip of the mark in the padlock's place ("" = there is none)
+    QString markTip(const QString &id) const;
     // the places of the two marks in a row, for the tests (viewport coordinates)
     QRect pinRectOf(const QModelIndex &index) const;
     QRect lockRectOf(const QModelIndex &index) const;
@@ -88,6 +94,7 @@ private:
     QPersistentModelIndex m_hover;
     QHash<QString, QString> m_lockTips;
     QHash<QString, int> m_lockKinds;
+    QHash<QString, QString> m_questionTips;
     bool m_pinPressed = false;
     QPersistentModelIndex m_lockPressed;   // Android 0.92.0: a tap that began on this row's padlock
     QTimer *m_widthTimer = nullptr;
@@ -183,6 +190,7 @@ public:
     // 0.92.0: the padlocks (documents another device works on; id -> tool tip)
     void setLockMarks(const QHash<QString, QString> &tips);
     void setLockKinds(const QHash<QString, int> &kinds); // 0.99.0 (Live Sync): the pen and the dimmed padlock
+    void setQuestionMarks(const QHash<QString, QString> &tips); // 0.111.0
 
     // project search
     void showSearch(bool focus);

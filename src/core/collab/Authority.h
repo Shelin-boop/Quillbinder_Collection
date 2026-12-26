@@ -41,6 +41,7 @@ constexpr qint64 kVoteSlackMs = 2000;       // a voter counts the host as lost t
 constexpr qint64 kLockGraceMs = 5000;       // a new host after a failover: first lock requests wait this long while the editors ask again
 constexpr qint64 kResendMs = 3000;          // the old host resends a proof that was not answered
 constexpr qint64 kHandbackMs = 60000;       // the highest-priority device must be online and in sync this long
+constexpr qint64 kWriteAgainMs = 10000;     // a file of the hosting that could not be written is tried again this often
 
 enum class AuthState { Follower, Active, Draining, Prepared, Retired };
 QString authStateName(AuthState s);
@@ -79,6 +80,8 @@ struct Proof {
 QByteArray voteBytes(const QString &project, qint64 epoch, const QString &candidate, qint64 baseSeq, const QString &baseHash, const QString &voter);
 // "more than half of all the devices of the project, the candidate counted"; 0 for two devices (the other takes over alone)
 int votesNeeded(int deviceCount);
+// (0.111.0) the fewest votes a new host's proof may have: 0 of two devices, 2 of more (its own and another device's)
+int fewestVotes(int deviceCount);
 
 Proof makeFounding(const QString &project, qint64 epoch, const net::DeviceIdentity &host);
 Proof makeHandover(const QString &project, qint64 previous, qint64 epoch, const QString &target, qint64 seq, const QString &hash,
@@ -129,6 +132,7 @@ struct AuthorityRecord {
     qint64 pendEpoch = 0, pendSeq = 0;
     QString pendFrom, pendHash;
     QHash<qint64, QString> votes;  // epoch -> candidate this device voted for
+    qint64 saves = 0;              // (0.111.0) counts up with every write: which of two records is the newer one
 
     QJsonObject toJson() const;
     static bool fromJson(const QJsonObject &o, AuthorityRecord *out, QString *why = nullptr);
@@ -144,6 +148,8 @@ public:
     virtual qint64 seq() const = 0;         // the commits this device holds (host: its head; client: its replica's)
     virtual QString stateHash() const = 0;  // the state hash of those files
     virtual bool replicaReady() const = 0;  // the copy is complete and may be hosted from
+    // (0.111.0) what this device has is brought together with any host's state, whichever is further: the versions say what is newer
+    virtual bool reconciles() const { return false; }
     virtual bool canHost(QString *why) const { Q_UNUSED(why); return true; } // writable folder, free space ...
     // called just before startHosting() when this device hosts without the lock table the devices last had (it won an election, or
     // it hosted and restarted): the table starts empty and the devices that were editing get a short time to ask for their locks
@@ -184,6 +190,7 @@ public:
         QString title;            // shown in warnings
         QString folder;           // the project folder or the replica folder: `livesync/` inside it holds authority.json
         QString localRoot;        // device-local files (recovery drafts): <replica>/livesync-local
+        QString keepFile;         // (0.111.0) a second place for the two files, outside the project folder ("" = none)
         net::DeviceIdentity *identity = nullptr;
         Clock *clock = nullptr;
         HostingBackend *backend = nullptr;
@@ -238,9 +245,11 @@ public:
     void abortHandover(const QString &reason = QStringLiteral("cancelled"));
     // the text of the warning for an unknown device (translated)
     QString unknownDeviceWarning() const;
-    // (item 176) what this device changed after the state `seq`, kept as recovery drafts before its copy is replaced by a host's older
-    // state; the number of drafts, -1 when they could not be kept (failed() says why)
-    int keepOwnAfter(qint64 seq);
+    // (item 176) this copy is replaced by a host's older state `seq`: what goes (its files, and the operations that would bring its
+    // project file back) is kept as recovery drafts; the number of drafts, -1 when they could not be kept (failed() says why).
+    // (0.111.0: whoever made it. Before, only what this device had made itself was kept, and what the host's own writer had written was
+    // gone from all devices when the host's folder was set back.)
+    int keepBeforeOlder(qint64 seq, const QStringList &paths, const QJsonArray &ops);
     // the dialog of a drafts list reads this store
     RecoveryDrafts &drafts() { return m_drafts; }
 
@@ -268,17 +277,21 @@ signals:
     // the current host's signed list of devices no longer names this device (the host stopped sharing, or took this device out):
     // it takes no part in the project any more
     void sharingEnded();
-    void epochConflict(const QString &ours, const QString &theirs); // two hosts in one epoch (should not happen)
+    void epochConflict(const QString &ours, const QString &theirs); // two hosts in one epoch (two groups of devices without the majority each made one)
     // a chain from another device starts with a checkpoint that is newer than everything this device holds: this device was away
     // too long to follow the chain; it has to leave the project and join again
     void rejoinNeeded();
     void failed(const QString &what); // a file could not be written; the step was not taken
+    void stored();                    // (0.111.0) ... and now it could
 
 private:
     friend class Election;
     friend class Handover;
     bool persist();
     bool persistMembership();
+    void keepSecond();
+    void readSecond();
+    void writeFailed(const QString &why);
     void setState(AuthState s);
     bool sendTo(const QString &deviceId, const QJsonObject &m);
     void sendAuthorityTo(const QString &deviceId);
@@ -303,6 +316,7 @@ private:
     QSet<QString> m_online;
     QHash<QString, qint64> m_syncSince;       // device -> clock time it became online and in sync
     QSet<QString> m_inSync;
+    qint64 m_announced = 0;                   // when the members that do not follow were told last
     QHash<QString, qint64> m_answeredAt;      // "device|epoch" -> a chain was already sent back
     qint64 m_lastHostContact = 0;
     qint64 m_handbackBlockedUntil = 0;
@@ -310,6 +324,15 @@ private:
     bool m_dead = false;
     bool m_started = false;
     bool m_loaded = false;
+    bool m_unwritten = false; // a file of the hosting could not be written: tried again
+    qint64 m_writeAgain = 0;
+    // another device hosts from a later epoch on, and what this device wrote after the fork could not be kept (a full drive): its
+    // announcement is looked at again later. (Before, it was looked at once, and two devices went on hosting for good.)
+    void adoptLater(const QString &from, const QJsonObject &m);
+    QString m_adoptFrom;
+    QJsonObject m_adoptMessage;
+    qint64 m_adoptAgain = 0;
+    qint64 m_savedBefore = 0; // the epoch the copy before the rejoining was made for (once, not with every attempt)
 };
 
 } // namespace collab

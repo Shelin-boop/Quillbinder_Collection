@@ -16,9 +16,9 @@ namespace qb {
 namespace collab {
 namespace proto {
 
-// 0.100.0: 2. A device of Live Sync 0.99.x speaks 1 everywhere (pairing, discovery, link hello, session) and is refused with
-// PROTOCOL_VERSION; there is no negotiation and no fallback.
-constexpr int kProtocol = 2;
+// 0.111.0: 3 (every change carries its versions). A device of another version is refused with PROTOCOL_VERSION at the link's HELLO (TlsLink.h);
+// there is no negotiation and no fallback.
+constexpr int kProtocol = 3;
 
 // the message types as they are written on the wire
 namespace T {
@@ -57,6 +57,8 @@ constexpr const char *PRESENCE = "PRESENCE", *MEMBERSHIP = "MEMBERSHIP", *HANDOV
 // device sends it only to a host whose WELCOME named the capability "live", and a host relays it only to peers whose HELLO named it
 // and only from the device that holds the document's lock. Not a session type: the service's extension handlers take it.
 constexpr const char *LIVE = "LIVE";
+// 0.111.0: {seq} a device tells the host up to where its copy has the project ("Everything sent" on the host)
+constexpr const char *HAVE = "HAVE";
 } // namespace T
 
 inline bool is(const QString &type, const char *name) { return type == QLatin1String(name); }
@@ -95,6 +97,12 @@ struct FileOp {
 
 // What one follower save changes in one resource group: its operations on the project file, its files, and the revision of
 // every resource it touches as the follower knew it (0 for a resource that is not there yet).
+// (0.111.0) As a base: made from nothing that the host has, so the host refuses the change (BASE_MISMATCH) and the device that made it keeps
+// it as a draft. It stands in the outbox only: a host of 0.110.0 would refuse the whole request because of it, so the message has a
+// revision that no resource ever reaches (ClientSession::sendRequest).
+constexpr qint64 kNotRead = -1;
+constexpr qint64 kNoSuchRevision = 8'000'000'000'000'000;
+
 struct Unit {
     QString name;
     QHash<QString, qint64> bases;
@@ -114,6 +122,7 @@ bool fromJson(const QJsonObject &o, Unit *u, QString *why = nullptr);
 // capturable class gives an empty list and *refused set.
 QStringList resourcesOfOp(const Op &op);
 QStringList resourcesOfPath(const QString &relativePath, bool *refused = nullptr);
+QStringList resourcesOfFile(const FileOp &f, bool *refused = nullptr); // (a removed folder counts as the files in it)
 
 // a lock token as it travels in a request: {resource, epoch, generation, lease}
 struct Token {

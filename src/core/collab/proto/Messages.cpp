@@ -91,7 +91,7 @@ QStringList messageTypes()
             T::LOCK_RELEASE, T::LOCK_REVOKED,  T::LOCK_TABLE,   T::EDIT_REQUEST,  T::EDIT_ASKED,   T::EDIT_ANSWER,  T::EDIT_STATUS,
             T::EDIT_FORCE,   T::EDIT_CANCEL,   T::EDIT_ENDED,   T::SNAPSHOT_OP,  T::SNAPSHOT_RESULT, T::BACKUP_REQUEST, T::BACKUP_STATUS, T::PRESENCE,
             T::MEMBERSHIP,   T::HANDOVER_PREPARE, T::HANDOVER_READY, T::HANDOVER_COMMIT, T::HANDOVER_DONE, T::HANDOVER_ABORT,
-            T::ELECTION_REQUEST, T::VOTE,      T::AUTHORITY, T::LIVE};
+            T::ELECTION_REQUEST, T::VOTE,      T::AUTHORITY, T::LIVE, T::HAVE};
 }
 
 bool knownType(const QString &type)
@@ -123,7 +123,7 @@ QStringList errorCodes()
             "NO_ACCESS",   "READ_ONLY",   "UNKNOWN_PROJECT", "WRONG_EPOCH",      "NOT_HOST",     "LOCK_HELD",         "LOCK_STALE",
             "LOCK_NEEDED", "BASE_MISMATCH", "BAD_PATH",   "BAD_OP",              "BLOB_MISSING", "HASH_MISMATCH",     "NO_SPACE",
             "STORAGE_FAILED", "HOST_BUSY", "DUPLICATE",   "UNKNOWN_OLD",         "GAP",          "PAIRING_CLOSED",    "PAIRING_MISMATCH",
-            "HOST_ALIVE",  "ALREADY_VOTED", "BEHIND"};
+            "HOST_ALIVE",  "ALREADY_VOTED", "BEHIND",    "VERSION_CHANGED"};
 }
 
 bool knownError(const QString &code) { return errorCodes().contains(code); }
@@ -322,7 +322,7 @@ bool fromJson(const QJsonObject &o, Unit *u, QString *why)
     u->name = o.value(QStringLiteral("name")).toString();
     const QJsonObject b = o.value(QStringLiteral("bases")).toObject();
     for (auto it = b.constBegin(); it != b.constEnd(); ++it) {
-        if (!isInt(it.value()) || it.value().toDouble() < 0)
+        if (!isInt(it.value()) || it.value().toDouble() < double(kNotRead))
             return fail(QStringLiteral("a base revision is no number"));
         u->bases.insert(it.key(), qint64(it.value().toDouble()));
     }
@@ -354,6 +354,16 @@ QStringList resourcesOfOp(const Op &op)
     return {};
 }
 
+QStringList resourcesOfFile(const FileOp &f, bool *refused)
+{
+    if (f.kind != FileOp::RemoveTree)
+        return resourcesOfPath(f.path, refused);
+    const PathInfo info = classifyTree(f.path);
+    if (refused)
+        *refused = info.resource.isEmpty();
+    return info.resource.isEmpty() ? QStringList() : QStringList{info.resource};
+}
+
 QStringList resourcesOfPath(const QString &relativePath, bool *refused)
 {
     const PathInfo info = classify(relativePath);
@@ -374,6 +384,8 @@ QStringList resourcesOfPath(const QString &relativePath, bool *refused)
     case PathKind::ObjectImage:
     case PathKind::ObjectSchema:
     case PathKind::ToolData:
+    case PathKind::Font:
+    case PathKind::Conflict:
     case PathKind::Settings: return {info.resource};
     default: break;
     }

@@ -357,6 +357,7 @@ void ModelStore::download(const QString &id)
     for (const CatalogFile &f : m->files)
         m_total += f.size;
     m_cancelled = false;
+    emit progress(id, 0, m_total);   // (2.2) wherever it was started, everybody sees it now: the first bytes, or the check of what is there, take a while
     nextFile();
 }
 
