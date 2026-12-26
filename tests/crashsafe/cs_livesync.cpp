@@ -2261,7 +2261,7 @@ void caseSF16()
 // ================================================================ A-L01 a shared project on a tablet that Android puts away (Android 0.111.0)
 // The tablet of this case is the fifth second process (ChildActivity5): Android puts it away as it does the program itself; Qt stops its
 // timers, its sockets and its event loop, and nothing it left undone goes on. The other device (Desk) keeps running.
-//   1  typed, and the screen goes off in the same second; Android ends the program there: every word is in the copy and reaches Desk
+//   1  typed, and the screen goes off in the same second; Android ends the program there: every word is on the drive and reaches Desk
 //   2  the screen off for 45 s while Desk writes: soon after the return the tablet has Desk's text
 //   3  another program in front, and the connection ends meanwhile: back in front, the first words go into the text at once, and the
 //      tablet says that it is not connected; then the two are brought together
@@ -2303,8 +2303,11 @@ void caseAL01()
     check(norm(shownTwo).contains(norm(two).right(40)), QStringLiteral("(the words are in the editor)"), shownTwo.right(60));
     check(outsideSteps({QStringLiteral("input keyevent 223"), QStringLiteral("sleep 5")}, 60000), QStringLiteral("(the script switched the screen off)"));
     check(standsStill(b), QStringLiteral("(the tablet's program is put away: it answers nothing)"));
-    // (the case reads the tablet's files itself: its program does not answer now)
-    check(rawDoc(rb, m.ch2) == norm(shownTwo), QStringLiteral("every word is in the tablet's copy while the program is put away"), rawDoc(rb, m.ch2).right(60));
+    // (the case reads the tablet's files itself: its program does not answer now. The last words are in the document's file when the host's
+    // answer was there before Android stopped the program; else they wait in the same folder to be sent, livesync-local/)
+    const bool inFile = rawDoc(rb, m.ch2) == norm(shownTwo);
+    check(inFile || allFilesText(rb).contains(norm(shownTwo)), QStringLiteral("every word is on the tablet's drive while the program is put away"), rawDoc(rb, m.ch2).right(60));
+    note(QStringLiteral("the last words: %1").arg(inFile ? QStringLiteral("in the document's file") : QStringLiteral("waiting to be sent")));
     killDev(b);
     check(outsideSteps({QStringLiteral("wake")}, 60000), QStringLiteral("(the script switched the screen on)"));
     if (!start(f, b, rb))
