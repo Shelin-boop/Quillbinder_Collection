@@ -367,6 +367,9 @@ void ClientSession::onError(const QJsonObject &m)
         const QString op = m_inFlight;
         m_inFlight.clear();
         m_requestSent = false;
+        // (0.111.0) the host has no space for the content, so it answers the request that is on its way with BLOB_MISSING: that is no fault
+        // of the content. Before, it was counted as one, and after twenty seconds the change became a recovery draft and was not sent again.
+        m_blobRetries.remove(op);
         m_retryAt = (m_cfg.clock ? m_cfg.clock->now() : 0) + 5000;
         emit problem(op, code);
     }
