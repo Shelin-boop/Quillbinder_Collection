@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
+#include <QThread>
 #include <QUuid>
 #include <filesystem>
 
@@ -205,6 +206,13 @@ void Registry::writeCounts(const QString &uuid, const QJsonObject &o) const
     f.close();
     std::error_code ec;
     std::filesystem::rename(QFileInfo(next).filesystemFilePath(), QFileInfo(path).filesystemFilePath(), ec);
+#ifdef Q_OS_WIN
+    // (a file that another program looks at, the virus scanner for one, cannot be replaced at that moment: a few more tries, 0.2 s at most)
+    for (int n = 0; ec && n < 10; ++n) {
+        QThread::msleep(20);
+        std::filesystem::rename(QFileInfo(next).filesystemFilePath(), QFileInfo(path).filesystemFilePath(), ec);
+    }
+#endif
 }
 
 void Registry::noteCount(const QString &uuid, qint64 epoch, qint64 seq, const QJsonObject &site) const
