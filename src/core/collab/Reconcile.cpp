@@ -198,14 +198,27 @@ private:
 
     VersionVector va(const QString &key) const { return in.host.versions.vector(key); }
     VersionVector vb(const QString &key) const { return in.here.versions.vector(key); }
+    // (0.111.0, found by the random test: without it, a device in doubt asked the same questions again after each answer of the host, without end)
+    bool putTogetherSince(const QString &key, const VersionSite &since) const { return va(key).at(since.name()) > since.tick; }
+    bool changed(const QString &key) const
+    {
+        const auto it = in.changedHere.constFind(key);
+        return it != in.changedHere.constEnd() && !putTogetherSince(key, *it);
+    }
+    bool doubted(const QString &key) const { return changed(key) || (in.inDoubt && !putTogetherSince(key, in.doubtSince)); }
     // nothing about this key can differ
-    bool settled(const QString &key) const { return !in.inDoubt && !in.changedHere.contains(key) && va(key) == vb(key); }
+    bool settled(const QString &key) const { return !doubted(key) && va(key) == vb(key); }
     Way way(const QString &key) const
     {
         switch (vb(key).comparedTo(va(key))) {
-        case VersionVector::Order::Newer: return !in.yield.isEmpty() && in.yield.contains(docOf(key)) ? Way::Apart : Way::Mine;
+        case VersionVector::Order::Newer:
+            // (0.111.0) the host's drive was put back, and it was written in there afterwards under numbers that this device knows for something else:
+            // the older one by its number is the later one by the clock
+            if (in.inDoubt && doubted(key) && in.host.versions.of(key).at > in.here.versions.of(key).at)
+                return Way::Apart;
+            return !in.yield.isEmpty() && in.yield.contains(docOf(key)) ? Way::Apart : Way::Mine;
         case VersionVector::Order::Apart: return Way::Apart;
-        default: return in.inDoubt || in.changedHere.contains(key) ? Way::Apart : Way::Host;
+        default: return doubted(key) ? Way::Apart : Way::Host;
         }
     }
     static QString docOf(const QString &key)
@@ -355,12 +368,12 @@ QStringList Work::ownKeys(const QString &id, bool here) const
 bool Work::staysHere(const QString &id) const
 {
     const VersionVector gone = va(itemKey(id));
-    if (in.inDoubt)
+    if (in.inDoubt && doubted(itemKey(id)))
         return true;
     for (const QString &key : ownKeys(id, true)) {
         if (key == placeKey(id))
             continue;
-        if (in.changedHere.contains(key) || !gone.holds(vb(key)))
+        if (changed(key) || !gone.holds(vb(key)))
             return true;
     }
     return !b.isInTrash(id) && !gone.holds(vb(placeKey(id)));
@@ -620,7 +633,7 @@ void Work::deletions()
         const VersionVector gone = vb(itemKey(id));
         if (gone.isEmpty()) { // new there (or deleted here before the project knew versions: it comes back)
             m_hostNewer = m_hostNewer || !va(itemKey(id)).isEmpty();
-            if (in.changedHere.contains(itemKey(id)))
+            if (changed(itemKey(id)))
                 note(Note::Kept, id);
             continue;
         }
@@ -687,7 +700,7 @@ void Work::oneFile(const QString &path)
         return;
     if (settled(key))
         return;
-    if (!doc.isEmpty() && !tree.has(doc) && va(itemKey(doc)).holds(vb(key)) && !in.changedHere.contains(key)) // (deleted there with this file in it)
+    if (!doc.isEmpty() && !tree.has(doc) && va(itemKey(doc)).holds(vb(key)) && !changed(key)) // (deleted there with this file in it)
         return;
     const ManifestEntry *there = fa.value(path), *here = fb.value(path);
     if (!there && !here)
@@ -856,6 +869,9 @@ ReconcilePlan Work::run()
         for (const QString &key : ownKeys(*it, false) + ownKeys(*it, true)) { // (also the files that the host never had)
             Version v = gone;
             v.v.merge(va(key));
+            // (0.111.0) a drive was put back, and a number was given twice: what goes has to get another version than it has, or the host refuses all of it
+            if (v.v == va(key) && in.site && (!key.startsWith(QLatin1String("f:")) || fa.contains(key.mid(2))))
+                v.v.set(in.site->name(), tick());
             if (v.v != va(key))
                 give(c, key, v);
         }

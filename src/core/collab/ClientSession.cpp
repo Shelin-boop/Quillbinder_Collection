@@ -1700,16 +1700,20 @@ void ClientSession::lock(const QStringList &resources)
         // (0.111.0) a change of this device to the same document is still on its way (the program ended before it was sent): the
         // window has not read it, so nothing is written there before it is in the copy. What the open window wrote itself holds nothing up
         // (found by the random test, rule T: with a host whose disk is full a new document never took a letter)
-        QStringList busy;
+        QStringList busy, aside;
         for (const OutboxEntry &e : m_outbox->pending())
             if (e.aside || !m_cfg.notRead || m_cfg.notRead(e.opId))
-                busy << resourcesOfUnits(e.units);
+                (e.aside ? aside : busy) << resourcesOfUnits(e.units);
         for (const QString &r : QStringList(need))
-            if (r != QLatin1String("structure") && busy.contains(r)) {
+            if (r != QLatin1String("structure") && (busy.contains(r) || aside.contains(r))) {
                 need.removeAll(r);
-                if (m_others.contains(r)) { // (another device writes there: the answer is no, and it does not wait. Found by S-F02: it came
-                    m_waitingLocks.removeAll(r); // when that device gave the document up, and the document jumped back by itself)
-                    QTimer::singleShot(0, this, [this, r] { emit lockDenied(r, heldElsewhere(r), QStringLiteral("LOCK_HELD")); });
+                // Another device writes there: the answer is no, and it does not wait (found by S-F02: it came when that device gave the document up, and
+                // the document jumped back by itself). The same where the change to it waits with others for a document that another device writes in:
+                // that takes as long as it takes, and the editor would let go of what was typed (found by the random test, rule T)
+                const QString there = m_others.contains(r) ? r : aside.contains(r) && !m_asideFor.isEmpty() ? QStringLiteral("doc:") + m_asideFor : QString();
+                if (m_others.contains(there)) {
+                    m_waitingLocks.removeAll(r);
+                    QTimer::singleShot(0, this, [this, r, holder = heldElsewhere(there)] { emit lockDenied(r, holder, QStringLiteral("LOCK_HELD")); });
                 } else if (!m_waitingLocks.contains(r)) {
                     m_waitingLocks << r;
                 }

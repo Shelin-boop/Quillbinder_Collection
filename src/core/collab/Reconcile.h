@@ -80,10 +80,14 @@ struct ReconcileInput {
     QSet<QString> held, yield;
     // earlier states of an item's fields or of a section, the newest first (what this device has written down of them)
     std::function<QList<std::pair<VersionVector, QString>>(const QString &key)> earlier;
-    // keys that this device changed since the split by the rule of 0.110 (they have no version yet)
-    QSet<QString> changedHere;
-    // this device's copy was set back without its noticing (the host knows a higher count of it): another content is never "older" then
+    // Keys whose versions say nothing about their contents here: this device changed them by the rule of 0.110 (they have no version yet), or two
+    // devices gave the same version to two contents. With each, this device's count when it was found: as soon as the host's version has a
+    // higher one, the key was put together already, and its versions count again.
+    QHash<QString, VersionSite> changedHere;
+    // this device's copy was set back without its noticing (the host knows a higher count of it): another content is never "older" then,
+    // until the key was put together once since this device's count `doubtSince`
     bool inDoubt = false;
+    VersionSite doubtSince;
 };
 
 struct ReconcilePlan {

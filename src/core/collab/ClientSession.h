@@ -393,6 +393,7 @@ private:
     qint64 m_asideSeq = 0, m_asideLookAt = 0;
     int m_asideTries = 0;
     bool m_noWaiting = false;
+    QString m_asideFor;                   // the document that the rest of them waits for: another device writes in it
     QHash<QString, qint64> m_asideWaits;  // documents that another device writes in: since when they are waited for
     QSet<QString> m_ofService;            // operations that no window made: every window takes them in
     QHash<QString, QStringList> m_lockReqs; // message id -> resources asked

@@ -2415,6 +2415,9 @@ const Known kKnown[] = {
     {"a device killed when it had just been given the hosting, its lock file still empty: it hosts all the same", 280103, 2, "", "", true, 100},
     {"a device that went on by itself, and ended before it changed anything, takes the hosting that was signed for it", 9029, 5,
      "39,42,44,46,47,48,49,50,52,54,55,60,61,68,71,72,73,75,78,79,89,90,91,92,93,94,95,96,97,98,99,100", "", true, 100},
+    {"a device whose whole drive was put back asks each question once", 10057, 5, "2,3,10,25,28,29,35,57", "", true, 100},
+    {"a text whose change waits for a document that another device writes in: who types there gets an answer", 10198, 5,
+     "4,5,18,21,22,23,24,26,30,36,41,42,52,53,54,64,65,66,67,68,69,70,71,72,79,80,81,82,83,84,85,86,87", "", true, 100},
 };
 
 Case caseOf(const Known &k)

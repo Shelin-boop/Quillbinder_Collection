@@ -49,6 +49,8 @@ struct Device {
     VersionSite site;
     QHash<QString, QList<std::pair<VersionVector, QString>>> earlier; // what it has written down of items and sections
     QSet<QString> writing, yield;
+    bool doubt = false;     // set back as a whole (the image of a drive), and that is noticed (HostSession::inDoubt)
+    VersionSite doubtSince;
 
     void remember(const QString &key, const VersionVector &v, const QString &element)
     {
@@ -130,6 +132,14 @@ struct Device {
             return ReconcileInput::Read::Ok;
         };
         return s;
+    }
+    QStringList texts() const
+    {
+        QStringList l;
+        for (auto it = files.constBegin(); it != files.constEnd(); ++it)
+            if (it.value().startsWith("words"))
+                l << QString::fromUtf8(it.value());
+        return l;
     }
     QString text(const QString &doc) const { return QString::fromUtf8(files.value(QStringLiteral("content/%1/text.md").arg(doc))); }
     QString titleOf(const QString &doc) const
@@ -252,6 +262,8 @@ static ReconcilePlan planFor(Device &here, const Device &host, bool allRead = tr
     in.writing = here.writing;
     in.yield = here.yield;
     in.encrypted = encrypted;
+    in.inDoubt = here.doubt;
+    in.doubtSince = here.doubtSince.run == here.site.run ? here.doubtSince : VersionSite{here.site.device, here.site.run, 0};
     in.nameOf = [](const QString &id) { return QStringLiteral("device %1").arg(id.left(8)); };
     in.earlier = [&here](const QString &key) { return here.earlier.value(key); };
     static int n = 0;
@@ -259,9 +271,27 @@ static ReconcilePlan planFor(Device &here, const Device &host, bool allRead = tr
     return reconcile(in);
 }
 
+// one of the two counts less than the other one knows of it (Meeting::begin, and HostSession for the host's own count)
+static void lookForSetBack(Device &here, Device &host)
+{
+    const auto less = [](const Device &d, const Device &other) {
+        return other.versions.highest(d.site.name()) > d.site.tick || other.versions.highestRun(d.site.device) > d.site.run;
+    };
+    const bool meBack = less(here, host), hostBack = less(host, here);
+    if ((meBack || hostBack) && !here.doubt) {
+        here.doubt = true;
+        here.doubtSince = here.site;
+    }
+    if (meBack)
+        here.site = VersionSite::goOn(here.site, {}, host.versions);
+    if (hostBack)
+        host.site = VersionSite::goOn(host.site, {}, here.versions);
+}
+
 // `here` joins `host`: what it has goes there, then it takes everything. `most`: the connection breaks after so many requests (-1 = never)
 static bool meet(Device &here, Device &host, QString *why, ReconcilePlan *said = nullptr, int most = -1)
 {
+    lookForSetBack(here, host);
     const ReconcilePlan plan = planFor(here, host);
     if (said)
         *said = plan;
@@ -285,6 +315,7 @@ static bool meet(Device &here, Device &host, QString *why, ReconcilePlan *said =
     here.index = host.index;
     here.files = host.files;
     here.versions = host.versions;
+    here.doubt = false;
     const IndexParts now(here.index);
     for (const QString &k : here.versions.keys())
         if (k.startsWith(QLatin1String("i:")) || k.startsWith(QLatin1String("s:")))
@@ -637,13 +668,40 @@ static void cases()
         in.host = d[0].side(true, true);
         in.site = &d[1].site;
         in.device = d[1].id;
-        in.changedHere = {fileKey(kText.arg(QStringLiteral("one")))};
+        in.changedHere = {{fileKey(kText.arg(QStringLiteral("one"))), VersionSite()}};
         const ReconcilePlan p = reconcile(in);
         check(p.conflicts.size() == 1 && p.conflicts.first().doc == QLatin1String("one") && p.conflicts.first().other.device == d[1].id,
               "a project of 0.110.0: what this device wrote since they parted is a question, the rest is the host's");
         in.changedHere.clear();
         in.inDoubt = true;
         check(reconcile(in).conflicts.size() == 2, "a copy that was set back without its noticing: everything that differs is a question");
+    }
+    for (const bool hostBack : {false, true}) {
+        // the image of a whole drive is put back: everything that differs is a question, but only once (found by the random test: the device asked again
+        // after each answer of the host, without end, and every time the questions came into the project once more)
+        QList<Device> d = devices(2);
+        d[1].save({}, textOf(QStringLiteral("one"), "of the image"));
+        d[1].save({makeOp(Op::ItemFields, QStringLiteral("two"), {}, {}, itemXml(QStringLiteral("two"), QStringLiteral("Title of the image")))});
+        check(meet(d[1], d[0], &why), "(a state of both)", why);
+        const Device image = d[1];
+        d[1].save({}, textOf(QStringLiteral("one"), "written after it"));
+        d[1].save({makeOp(Op::ItemFields, QStringLiteral("two"), {}, {}, itemXml(QStringLiteral("two"), QStringLiteral("Title after it")))});
+        d[1].save({sectionOp(QStringLiteral("Labels"), QStringLiteral("<Labels title=\"Label\"><Label id=\"1\" name=\"After it\" color=\"#f00\"/></Labels>"))});
+        d[1].save({}, textOf(QStringLiteral("three"), "also after it"));
+        check(meet(d[1], d[0], &why), "(... and a later one)", why);
+        d[1] = image;
+        d[1].save({}, textOf(QStringLiteral("three"), "after the image was put back")); // (under a number that was given before)
+        Device &here = d[hostBack ? 0 : 1], &host = d[hostBack ? 1 : 0];
+        const bool ok = meet(here, host, &why);
+        const auto asked = host.conflicts();
+        const auto about = [&](const char *doc) { return std::count_if(asked.begin(), asked.end(), [&](const Conflict &c) { return c.doc == QLatin1String(doc); }); };
+        if (hostBack) // (what the other device has is newer; only what was written on the host after that is not to be lost)
+            check(ok && asked.size() == 1 && about("three") == 1 && host.text(QStringLiteral("one")) == QLatin1String("written after it"),
+                  "the drive of the host is put back: a question for the text that was written there afterwards", why + QStringLiteral(" %1 questions").arg(asked.size()));
+        else
+            check(ok && asked.size() == 3 && about("one") == 1 && about("three") == 1, "a drive is put back: one question for each text that differs",
+                  why + QStringLiteral(" %1 questions").arg(asked.size()));
+        check(here.files == host.files && !planFor(here, host).requests.size() && meet(here, host, &why) && host.conflicts().size() == asked.size(), "... and none more at the next meeting", why);
     }
     {
         // three devices, one after the other
@@ -681,6 +739,7 @@ static void cases()
 struct Many {
     QRandomGenerator rnd;
     bool tell = false;
+    bool images = false;
     int next = 0, saves = 0, meetings = 0, questions = 0;
     QStringList story;
     QHash<QString, VersionVector> written; // every text that was ever written -> its version
@@ -812,10 +871,36 @@ struct Many {
         rnd.seed(seed);
         const int n = 2 + rnd.bounded(3);
         QList<Device> d = devices(n);
+        QList<Device> image(n);
+        QList<VersionSite> lost(n, VersionSite{QString(), 0, 0});
         const int steps = 10 + rnd.bounded(50);
         for (int i = 0; i < steps; ++i) {
-            if (rnd.bounded(5)) {
-                Device &x = d[rnd.bounded(n)];
+            if (images && rnd.bounded(12) == 0) { // the image of a whole drive is made, or put back
+                const int x = rnd.bounded(n);
+                if (!image[x].id.isEmpty() && rnd.bounded(2)) {
+                    say(QStringLiteral("%1 is put back").arg(d[x].name));
+                    lost[x] = d[x].site;
+                    d[x] = image[x];
+                    for (auto it = written.begin(); it != written.end();) // (what nobody else has by now is gone with the drive)
+                        it = std::any_of(d.begin(), d.end(), [&](const Device &one) { return one.files.values().contains(it.key().toUtf8()); }) ? std::next(it) : written.erase(it);
+                } else {
+                    say(QStringLiteral("an image of %1").arg(d[x].name));
+                    image[x] = d[x];
+                }
+            } else if (rnd.bounded(5)) {
+                const int who = rnd.bounded(n);
+                Device &x = d[who];
+                // (a drive that was put back shows by its count: one that has counted as far again as the others know of it, before it met them, is not told
+                // from the one that was lost. A known limit, docs/dev-notes/live-sync.md)
+                if (lost[who].run == x.site.run) {
+                    qint64 known = 0;
+                    for (const QList<Device> &all : {d, image})
+                        for (const Device &one : all)
+                            if (one.id != x.id)
+                                known = qMax(known, one.versions.highest(x.site.name()));
+                    if (x.site.tick + 1 >= known)
+                        continue;
+                }
                 const auto before = written;
                 change(x);
                 for (auto it = written.constBegin(); it != written.constEnd(); ++it)
@@ -837,10 +922,15 @@ struct Many {
         }
         // the end: everybody meets the first one, twice
         say(QStringLiteral("the end"));
-        for (int round = 0; round < 2; ++round)
-            for (int i = 1; i < n; ++i)
+        for (int round = 0; round < (images ? 3 : 2); ++round) // (a device that was put back is noticed by the others one after the other)
+            for (int i = 1; i < n; ++i) {
+                QStringList before = d[0].texts();
                 if (!meet(d[i], d[0], &why))
                     return false;
+                for (const QString &t : std::as_const(before))
+                    if (!d[0].texts().contains(t))
+                        say(QStringLiteral("  after %1 met %2 this is gone: %3").arg(d[i].name, d[0].name, t));
+            }
         for (int i = 1; i < n; ++i)
             if (d[i].files != d[0].files || canonicalIndex(d[i].index) != canonicalIndex(d[0].index)) {
                 why = QStringLiteral("%1 and %2 have different projects").arg(d[i].name, d[0].name);
@@ -858,13 +948,14 @@ struct Many {
     }
 };
 
-static void many(int runs, int from)
+static void many(int runs, int from, bool images)
 {
-    std::printf("== many\n");
+    std::printf(images ? "== many, with drives that are put back\n" : "== many\n");
     int bad = 0, saves = 0, meetings = 0, questions = 0;
     QString first;
     for (int seed = from; seed < from + runs; ++seed) {
         Many m;
+        m.images = images;
         if (!m.run(quint32(seed)) && ++bad <= 5)
             first += QStringLiteral("seed %1: %2; ").arg(seed).arg(m.why);
         saves += m.saves;
@@ -872,7 +963,7 @@ static void many(int runs, int from)
         questions += m.questions;
     }
     std::printf("(%d runs, %d changes, %d meetings, %d questions left)\n", runs, saves, meetings, questions);
-    check(bad == 0, "random changes on two to four devices that meet in any order: nothing written is lost, all end with the same project",
+    check(bad == 0, images ? "... also when the drive of a device is put back" : "random changes on two to four devices that meet in any order: nothing written is lost, all end with the same project",
           QStringLiteral("%1 of %2 runs: %3").arg(bad).arg(runs).arg(first));
     check(questions > runs / 20 && meetings > runs, "(there was something to put together)");
 }
@@ -884,6 +975,7 @@ int main(int argc, char **argv)
     if (const qsizetype i = args.indexOf(QStringLiteral("--seed")); i > 0) {
         Many m;
         m.tell = true;
+        m.images = args.contains(QStringLiteral("--images"));
         const bool ok = m.run(args.value(i + 1).toUInt());
         std::printf("%s %s\n", ok ? "fine" : "WRONG", qPrintable(m.why));
         return ok ? 0 : 1;
@@ -893,7 +985,8 @@ int main(int argc, char **argv)
     versionsPart();
     partsPart();
     cases();
-    many(r > 0 ? args.value(r + 1).toInt() : 400, from > 0 ? args.value(from + 1).toInt() : 1);
+    for (const bool images : {false, true})
+        many(r > 0 ? args.value(r + 1).toInt() : 400, from > 0 ? args.value(from + 1).toInt() : 1, images);
     std::printf("%d failure(s)\n", failures);
     return failures;
 }

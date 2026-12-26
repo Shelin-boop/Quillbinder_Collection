@@ -100,7 +100,8 @@ Manual in the program) describes every function.
     not saved, and saving is tried again every few seconds. Live Sync goes on by itself when there is room again; before, it stayed
     stopped, or two devices went on hosting the same project.
   - The project's folder was set back to an older copy, by a backup or a sync program: the newer text went on all devices. Now it
-    comes back from the other devices, and a note says what happened.
+    comes back from the other devices, and a note says what happened. When the whole computer was set back, for example from a system
+    image, you are asked once for each document that differs.
   - The host was switched off or crashed in the middle of a save, or the hosting changed more than once while a device was away: a text
     could be missing without a recovery draft.
 - **Recovery drafts hold everything.** Drafts are rare now, because what could not be sent goes into the project or becomes a question. Where one is
