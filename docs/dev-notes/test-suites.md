@@ -98,8 +98,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   (`newday`); 2,500 documents in one save, their folder deleted for good, the Trash emptied, and the copy is never made again for it (`much`); a window alone with a service that the
   test plays: what it makes of a change that is set aside, and of a copy that was made again (`played`); the sharing ends with unsent changes and a
   full drive, the computer is switched off, the project is closed twice (`ends`); documents that a window asks for in the seconds after the
-  connection broke, and one after the other while the device comes home: every request gets its answer (`way`).
-- `QB_V1101L_PART=parts|early|window|drafts|drive|setback|setback2|again|newday|much|played|way|ends|waiting` does one part.
+  connection broke, and one after the other while the device comes home: every request gets its answer (`way`); a document that was
+  handed over and is asked for again at once (`handed`).
+- `QB_V1101L_PART=parts|early|window|drafts|drive|setback|setback2|again|newday|much|played|handed|way|ends|waiting` does one part.
 
 ## v1100z (0.110.0: the zoom of the inspector)
 

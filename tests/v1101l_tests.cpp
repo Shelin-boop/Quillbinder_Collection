@@ -1199,6 +1199,61 @@ static void testPlayed(const QString &tmp)
     p.reset();
 }
 
+// 0.111.0 (S-F02): the document was handed over to another device while this one still had a change to it on its way; it is asked for again at
+// once (the writer types on). The answer is "no", now: an answer that waits for the change comes seconds later, when the other device, which
+// writes nothing yet, has given the document up, and the document jumps back.
+static void testAskedAfterHandOver(const QString &tmp)
+{
+    std::printf("== asked for again after it was handed over\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available()) {
+        check(true, QStringLiteral("(this build has no Botan TLS: skipped)"));
+        return;
+    }
+    auto s = std::make_unique<Shared>();
+    s->H = makeDev(tmp, "TakenH");
+    s->C = makeDev(tmp, "TakenC");
+    check(pair(*s->H, *s->C), QStringLiteral("two devices pair"));
+    s->m = makeProject(tmp + "/Taken", "Taken");
+    QString err;
+    const QString uuid = s->H->svc->shareProject(s->m.folder, &err);
+    s->H->svc->setAccess(uuid, s->C->deviceId(), Role::Editor);
+    s->replica = s->C->svc->joinProject(s->H->deviceId(), uuid, "Taken", "127.0.0.1", s->H->svc->port(), &err);
+    Win desk;
+    check(isReady(*s->C, uuid) && s->far.open(*s->C->svc, s->replica) && desk.open(*s->H->svc, s->m.folder), QStringLiteral("both have a window"), s->far.error + desk.error);
+    s->far.client->follow();
+    desk.client->follow();
+    const QString doc = s->m.ch1, res = "doc:" + doc;
+    check(desk.lock(doc) && desk.setText(doc, "Written on the first device."), QStringLiteral("the first one writes"));
+    waitFor([&] { return desk.client->flush(10); });
+    // the first one's writer goes on: the text is saved and the document asked for, as the program does it when the lock is gone
+    int denied = 0, granted = 0;
+    qint64 after = -1;
+    QElapsedTimer t;
+    QObject::connect(desk.client.get(), &ServiceClient::lockRevoked, desk.client.get(), [&](const QString &r) {
+        if (r != res)
+            return;
+        t.start();
+        QTimer::singleShot(0, desk.client.get(), [&] {
+            desk.setText(doc, "Written on the first device. And some words more.");
+            QTimer::singleShot(50, desk.client.get(), [&] { desk.client->lock({res}); });
+        });
+    });
+    QObject::connect(desk.client.get(), &ServiceClient::lockDenied, desk.client.get(), [&](const QString &r) {
+        denied += r == res ? 1 : 0;
+        after = after < 0 && r == res ? t.elapsed() : after;
+    });
+    QObject::connect(desk.client.get(), &ServiceClient::lockGranted, desk.client.get(), [&](const QString &r) { granted += r == res ? 1 : 0; });
+    QObject::connect(desk.client.get(), &ServiceClient::editAsked, desk.client.get(), [&](const QString &r) { desk.client->answerEdit(r, true); });
+    s->far.client->askToEdit(res);
+    check(waitFor([&] { return s->far.client->holds(res) && t.isValid(); }, 10000), QStringLiteral("the second one asks and gets the document"));
+    check(waitFor([&] { return denied + granted > 0; }, 3000) && denied == 1 && granted == 0, QStringLiteral("the first one asks again and is refused at once"),
+          QStringLiteral("refused %1, given %2, after %3 ms").arg(denied).arg(granted).arg(after));
+    waitFor([] { return false; }, 1500);
+    s->far.client->unlock({res});
+    waitFor([] { return false; }, 2500);
+    check(!desk.client->holds(res) && granted == 0, QStringLiteral("... and does not get it later by itself, when the second one gives it up"));
+}
+
 // 0.111.0 (S-F16): a document that a window asks for just as the connection goes, or comes back. The answer comes in any case, and soon:
 // what the writer types waits for it, and is let go after 12 s without one.
 static void testAskedOnTheWay(const QString &tmp)
@@ -1456,6 +1511,8 @@ int main(int argc, char **argv)
         testMuchAtOnce(tmp);
     if (want("played"))
         testPlayed(tmp);
+    if (want("handed"))
+        testAskedAfterHandOver(tmp);
     if (want("way"))
         testAskedOnTheWay(tmp);
     if (want("ends"))

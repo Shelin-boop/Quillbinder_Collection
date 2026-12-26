@@ -105,6 +105,8 @@ refused with the message for another version. The parts, each explained in the h
   A request that cannot be sent, or whose answer is lost with the connection, stays in `m_waitingLocks`: it is asked again when the session is ready, or by the
   session that follows it (`Service::Proj::locksAsking`: the device goes on by itself, comes home, hosts). Before, what was typed in the about
   three seconds until the device works by itself waited in the editor for an answer that never came, and was not written (found by `S-F16`).
+  A request also waits while a change of this device to the same document is on its way; not when another device holds the document: then the answer is
+  "no" at once (else it came when that device gave the document up, and the document jumped back by itself: `S-F02`, `v1101l` part `handed`).
 - **What a window counts as its own** (`ServiceClient::Taken`): what it handed over and has not been told as a commit yet. It is what the next save is compared
   with, so nothing may fall out of it too early: a change that is set aside stays in it until `settled`, and a copy that was made again names the
   requests that are in it (`with`). Without the first, an item that was deleted while its creation waited came back; without the second,

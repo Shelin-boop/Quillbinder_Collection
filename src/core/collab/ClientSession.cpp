@@ -1688,8 +1688,12 @@ void ClientSession::lock(const QStringList &resources)
         for (const QString &r : QStringList(need))
             if (r != QLatin1String("structure") && busy.contains(r)) {
                 need.removeAll(r);
-                if (!m_waitingLocks.contains(r))
+                if (m_others.contains(r)) { // (another device writes there: the answer is no, and it does not wait. Found by S-F02: it came
+                    m_waitingLocks.removeAll(r); // when that device gave the document up, and the document jumped back by itself)
+                    QTimer::singleShot(0, this, [this, r] { emit lockDenied(r, heldElsewhere(r), QStringLiteral("LOCK_HELD")); });
+                } else if (!m_waitingLocks.contains(r)) {
                     m_waitingLocks << r;
+                }
             }
     }
     // 0.111.0 (found by S-F16): a device may write without a connection, so its windows ask for locks then, too. Such a request was
