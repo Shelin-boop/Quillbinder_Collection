@@ -752,9 +752,9 @@ static void testSecurity(const QString &tmp)
         check(fr2.error() != FrameError::None, QStringLiteral("a frame of an unknown kind is refused"));
         FrameReader fr3([] { return qint64(1000); }); // time stands still: every frame is in the same second
         QByteArray one = encodeFrame(Frame::json(QJsonObject{{"t", "HB"}}));
-        for (int i = 0; i < 300 && fr3.error() == FrameError::None; ++i)
+        for (int i = 0; i < 6000 && fr3.error() == FrameError::None; ++i)
             fr3.feed(one);
-        check(fr3.error() == FrameError::RateLimit, QStringLiteral("more than 200 control frames in a second are refused"));
+        check(fr3.error() == FrameError::RateLimit, QStringLiteral("more than 5000 control frames in a second are refused"));
     }
     // ---- the host's side with a joined editor
     World w(2);

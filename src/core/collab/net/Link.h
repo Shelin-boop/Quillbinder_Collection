@@ -39,6 +39,9 @@ public:
     virtual bool send(const Frame &frame) = 0;
     // bytes accepted but not yet on the wire (for the protocol's flow control)
     virtual qint64 bytesWaiting() const = 0;
+    // (0.111.0) the other end is this program itself or one of its windows: any number of messages a second is right. A window was cut off
+    // from its service, and could only read from then on, when the service told it of some hundred changes at once.
+    virtual void setOwnProgram() {}
     // closes at once; the code (BAD_FRAME, ...) is what closed() reports
     virtual void close(const QString &code = QString()) = 0;
     // the code the link was closed with ("" for a normal close); valid once state() is Closed

@@ -148,6 +148,7 @@ void caseC11()
                 gapTo = n;
             }
             lastTick = n;
+            heartbeat(); // (the compile window lets events through here, too: a slow computer's 10 s for a whole PDF are no freeze)
         });
         QElapsedTimer t;
         t.start();

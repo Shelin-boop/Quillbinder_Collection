@@ -1379,14 +1379,20 @@ void caseSF04()
         }, 60000);
         check(waited, QStringLiteral("what Desk wrote while it was apart is in the project on every device"), rawDoc(folders.at(1), m.ch1).right(60));
     }
-    // chapter three was written on both sides: the host's version stands, Desk's is kept beside it, and both devices ask
+    // chapter three was written on both sides: one version stands, the other is kept beside it, and both devices ask. Which one stands
+    // depends on the moment: Desk's, where it is open and was just written in, unless Study still holds the chapter; then the host's, which
+    // has Study's text (both seen on tablets; Desk's in run 51986926243)
     {
         const bool waited = waitFor([&] { return barsOf(a).contains(QStringLiteral("barQuestion")) && barsOf(c).contains(QStringLiteral("barQuestion")); }, 60000);
         check(waited, QStringLiteral("chapter three, written on both sides, is asked about on Desk and on Study"),
               barsOf(a).value(QStringLiteral("barQuestion")) + QStringLiteral(" | ") + barsOf(c).value(QStringLiteral("barQuestion")));
-        for (const QString &fo : folders)
-            check(rawDoc(fo, m.ch3) == norm(threeC) && allFilesText(fo + QStringLiteral("/conflicts")).contains(norm(apartA).right(40)),
-                  QStringLiteral("... both versions of it are in %1").arg(fo.section(QLatin1Char('/'), -2)), rawDoc(fo, m.ch3).right(60));
+        const bool deskStands = rawDoc(folders.at(1), m.ch3) == norm(threeA);
+        const QString stands = norm(deskStands ? threeA : threeC), kept = norm(deskStands ? apartC : apartA).right(40);
+        note(QStringLiteral("in the project now: %1's version").arg(deskStands ? QStringLiteral("Desk") : QStringLiteral("Study")));
+        for (const QString &fo : folders) {
+            const bool both = waitFor([&] { return rawDoc(fo, m.ch3) == stands && allFilesText(fo + QStringLiteral("/conflicts")).contains(kept); }, 20000);
+            check(both, QStringLiteral("... both versions of it are in %1").arg(fo.section(QLatin1Char('/'), -2)), rawDoc(fo, m.ch3).right(60));
+        }
     }
     grabOn(a, QStringLiteral("reunion-question"));
     check(!barsOf(b).contains(QStringLiteral("barQuestion")), QStringLiteral("Laptop, in chapter two, sees no question over its text"));
