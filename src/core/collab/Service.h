@@ -495,7 +495,7 @@ private:
     void windowJob(Window *w, const QJsonObject &m);
     void windowLive(Window *w, const QJsonObject &m);                                   // 0.105.0 (item 250)
     void hostLive(Proj *p, const QString &device, net::Link *link, const QJsonObject &m); // 0.105.0 (item 250)
-    void finishSubmit(Window *w, const QString &id);
+    void finishSubmit(Window *w, QString id);
     void sendWindow(Window *w, const QJsonObject &m);
     // (0.111.0) a message that changes the folder under the windows; `before`: the revisions it replaces
     void tellChange(const QString &uuid, const QJsonObject &m, const QHash<QString, qint64> &before, const ClientSession::Newer &newer);

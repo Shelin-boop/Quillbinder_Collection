@@ -573,6 +573,9 @@ void prepareProcess(int, char **argv)
     ::setenv("QT_HASH_SEED", "0", 1);
     ::setenv("QT_QPA_PLATFORM", "offscreen", 1);
     ::setenv("LC_ALL", "C.UTF-8", 1);
+    // (glibc writes over freed memory: on 2026-12-26 a window kept its later changes to itself, because an answer to it was written with
+    // an id that was freed already; without this it showed only now and then)
+    ::setenv("MALLOC_PERTURB_", "85", 1);
     // (the same addresses in every run: the order in a set of pointers depends on them)
     ::personality(ADDR_NO_RANDOMIZE);
     ::execv("/proc/self/exe", argv);

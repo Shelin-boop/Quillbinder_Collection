@@ -273,7 +273,10 @@ static int partReal(bool german)
     check(!QFileInfo::exists(tool->store()->modelsDir() + QStringLiteral("/qwen3-4b")) && win.rowText(key("qwen3-4b"), 5) == QLatin1String("Not downloaded")
               && win.message() == QLatin1String("Qwen3 4B (Qwen team, Alibaba Cloud) is removed.") && told.count() == 1,
           QStringLiteral("Remove deletes the helper's files of that model"), win.message());
-    check(state && state->text().startsWith(QLatin1String("Not downloaded")) && summary && summary->text().startsWith(QLatin1String("1 of ")),
+    // (with too little room or memory for the model the page says that instead)
+    const QString problem = tool->store()->downloadProblem(QStringLiteral("qwen3-4b"));
+    check(state && (problem.isEmpty() ? state->text().startsWith(QLatin1String("Not downloaded")) : state->text() == problem) && summary
+              && summary->text().startsWith(QLatin1String("1 of ")),
           QStringLiteral("... and the helper's page and the line in the options say so"), (state ? state->text() : QString()) + QLatin1Char('/') + (summary ? summary->text() : QString()));
     check(tool->store()->isInstalled(QStringLiteral("qwen3-1.7b")) && tool->store()->isInstalled(QStringLiteral("wiktionary-de")), QStringLiteral("... the other files stay"));
 

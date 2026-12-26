@@ -2,6 +2,14 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.111.0: the window's state before its geometry (2026-12-26, found while Windows was made)
+- `QMainWindow::restoreState` on a hidden window that is to be maximized and does not fit keeps a copy of the state (`restoredState`) and applies it in
+  the next `setGeometry`. `BarDock::load` takes every toolbar out and puts it in anew meanwhile; the copy then holds freed layout items, and the
+  start crashes. In every version since 0.91.1. Without the maximized flag there is no copy, so the constructor restores the state first and
+  the geometry after it.
+- `v0911`, "a start with a maximized window": three starts, and the same in a process of its own on the platform "offscreen" (800 x 800 pixels), where
+  it crashed at the second start (`QB_V0911_PART=maximized` runs that part alone).
+
 ## 0.111.0: a turned box needs its box's signals (issue #102, suite `v0106a`)
 
 - `TurnedButton` (ui/TurnedBox.*) reads its text from its box at every paint and is told to paint by `QComboBox::currentTextChanged`.
