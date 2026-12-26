@@ -8,6 +8,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `android.app.background_running`, so Android and Qt stop it as they stop the app), "Desk" in an ordinary one. Words typed, the screen off a moment
   later and the app ended there; 45 s with the screen off while the other device writes; another app in front with the connection gone; the
   host put away and back. Every word has to be in both copies at the end, and nothing may have become a question that is none.
+  `focusEditor` brings its program in front, so Android puts the tablet's away: ask the tablet for its task first, and let Desk bring it back
+  (`front` with `task`). The runs of 2026-12-26 waited in vain for a tablet that was behind Desk, screen on.
 - **A-W09** (`cs_hands.cpp`, about 4 min, a Lenovo Idea Tab Pro's screen): the bar "... was changed on two devices", the window Compare opens, an answer in
   each, the Live Sync button's menu, the Fonts window, Put on the Server: with a finger on the tablet held wide, with a pen on the tablet
   held upright. Everything has to be in sight and in full (`notWhole`), as Android has it, too. The questions are planted in the project's

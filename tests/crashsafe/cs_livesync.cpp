@@ -2318,9 +2318,12 @@ void caseAL01()
     }
 
     step(QStringLiteral("the screen off for 45 s; Desk writes meanwhile"));
+    // (Desk's editor takes the focus and with it the front, so Android puts the tablet's program away; Desk brings it back)
+    const int tabletTask = op(b, "front").value(QStringLiteral("task")).toInt(-1);
     showOn(a, QStringLiteral("Chapter Three"));
     op(a, "focusEditor");
-    op(b, "front");
+    settle(1000);
+    check(tabletTask >= 0 && ok(op(a, "front", {{"task", tabletTask}})), QStringLiteral("(the tablet's program is in front)"), QString::number(tabletTask));
     settle(1000);
     waitFor([&] { return buttonText(b) == QLatin1String("Everything sent"); }, 30000);
     const QString three = wordsText(ctx().seed + 2, 120);
