@@ -11484,6 +11484,29 @@ Tastenkürzel, die Sie selbst festgelegt haben, bleiben unverändert.</translati
         <source>A change from another device could not be taken in; close and open the project again. (%1)</source>
         <translation>Eine Änderung von einem anderen Gerät konnte nicht übernommen werden; schließen Sie das Projekt und öffnen Sie es erneut. (%1)</translation>
     </message>
+    <message>
+        <source>This project was brought up to date from the host. Close and open it to see the newest state.</source>
+        <translation>Dieses Projekt wurde vom Host auf den neuesten Stand gebracht. Schließen und öffnen Sie es, um den neuesten Stand zu sehen.</translation>
+    </message>
+    <message>
+        <source>Your last changes are not saved: Live Sync cannot write on this device (%1). They are kept in this window and tried again every few seconds. Make room on the disk before you close the project.</source>
+        <translation>Ihre letzten Änderungen sind nicht gespeichert: Live Sync kann auf diesem Gerät nicht schreiben (%1). Sie bleiben in diesem Fenster, und das Speichern wird alle paar Sekunden neu versucht. Schaffen Sie Platz auf dem Laufwerk, bevor Sie das Projekt schließen.</translation>
+    </message>
+    <message>
+        <source>Live Sync could write again: your changes are saved on this device.</source>
+        <translation>Live Sync konnte wieder schreiben: Ihre Änderungen sind auf diesem Gerät gespeichert.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; stays where it was: it is being written in on another device, or was changed there just now.</source>
+        <translation>„%1“ bleibt, wo es war: Auf einem anderen Gerät wird gerade darin geschrieben, oder es wurde dort eben geändert.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s) stay where they were: they are being written in on another device, or were changed there just now.</source>
+        <translation>
+            <numerusform>%n Dokument bleibt, wo es war: Auf einem anderen Gerät wird gerade darin geschrieben, oder es wurde dort eben geändert.</numerusform>
+            <numerusform>%n Dokumente bleiben, wo sie waren: Auf einem anderen Gerät wird gerade darin geschrieben, oder sie wurden dort eben geändert.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>qb::MainWindow</name>
@@ -15795,6 +15818,33 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>Edit...</source>
         <translation>Bearbeiten...</translation>
+    </message>
+    <message>
+        <source>%1 (snapshot of %2)</source>
+        <translation>%1 (Momentaufnahme vom %2)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n snapshot(s) are kept as new documents.</source>
+        <translation>
+            <numerusform>%n Momentaufnahme ist als neues Dokument behalten worden.</numerusform>
+            <numerusform>%n Momentaufnahmen sind als neue Dokumente behalten worden.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What the draft held is in the project now. The draft stays in the list.</source>
+        <translation>Was der Entwurf enthielt, ist jetzt im Projekt. Der Entwurf bleibt in der Liste.</translation>
+    </message>
+    <message>
+        <source>The draft could not be taken over: %1.</source>
+        <translation>Der Entwurf konnte nicht übernommen werden: %1.</translation>
+    </message>
+    <message>
+        <source>The document of this draft is not in the project any more. Keep the draft as a copy to read it.</source>
+        <translation>Das Dokument dieses Entwurfs ist nicht mehr im Projekt. Behalten Sie den Entwurf als Kopie, um ihn zu lesen.</translation>
+    </message>
+    <message>
+        <source>It also has notes: Keep as Copy brings them into the project.</source>
+        <translation>Er hat auch Notizen: „Als Kopie behalten“ bringt sie ins Projekt.</translation>
     </message>
 </context>
 <context>
@@ -24362,6 +24412,22 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>The files of Live Sync cannot be written.</source>
         <translation>Die Dateien von Live Sync können nicht geschrieben werden.</translation>
     </message>
+    <message>
+        <source>Another device is just taking over the hosting of the project. Try it again in a moment.</source>
+        <translation>Ein anderes Gerät übernimmt gerade das Hosting des Projekts. Versuchen Sie es gleich noch einmal.</translation>
+    </message>
+    <message>
+        <source>the project is not open</source>
+        <translation>das Projekt ist nicht geöffnet</translation>
+    </message>
+    <message>
+        <source>no document could be made for it</source>
+        <translation>dafür konnte kein Dokument angelegt werden</translation>
+    </message>
+    <message>
+        <source>it holds nothing that can be put into the project</source>
+        <translation>er enthält nichts, was ins Projekt übernommen werden kann</translation>
+    </message>
 </context>
 <context>
     <name>qb::collab::Follower</name>
@@ -24634,12 +24700,72 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>Hosting cannot be handed over now: %1</source>
         <translation>Das Hosting kann jetzt nicht übergeben werden: %1</translation>
     </message>
+    <message>
+        <source>The folder of &quot;%1&quot; on this device was set back to an older state (by a backup or a sync program?). The other devices get this state, too; what they had beyond it is kept there under Recovery Drafts.</source>
+        <translation>Der Ordner von „%1“ auf diesem Gerät wurde auf einen älteren Stand zurückgesetzt (durch eine Sicherung oder ein Sync-Programm?). Die anderen Geräte bekommen diesen Stand ebenfalls; was sie darüber hinaus hatten, bleibt dort unter „Wiederherstellungsentwürfe“ erhalten.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is shared again.</source>
+        <translation>„%1“ wird wieder geteilt.</translation>
+    </message>
+    <message>
+        <source>The host of &quot;%1&quot; has an older state of the project than this device had (a backup or a sync program may have set its folder back). This device now gets the host&apos;s state; what this device had beyond it is kept under Recovery Drafts.</source>
+        <translation>Der Host von „%1“ hat einen älteren Stand des Projekts, als dieses Gerät hatte (eine Sicherung oder ein Sync-Programm hat seinen Ordner möglicherweise zurückgesetzt). Dieses Gerät übernimmt jetzt den Stand des Hosts; was dieses Gerät darüber hinaus hatte, bleibt unter „Wiederherstellungsentwürfe“ erhalten.</translation>
+    </message>
+    <message>
+        <source>%1 (mind map)</source>
+        <translation>%1 (Mindmap)</translation>
+    </message>
+    <message>
+        <source>%1 (snapshots)</source>
+        <translation>%1 (Momentaufnahmen)</translation>
+    </message>
+    <message>
+        <source>%1 (object)</source>
+        <translation>%1 (Objekt)</translation>
+    </message>
+    <message>
+        <source>%1 (notes)</source>
+        <translation>%1 (Notizen)</translation>
+    </message>
+    <message>
+        <source>%1 (its entry in the binder)</source>
+        <translation>%1 (sein Eintrag im Binder)</translation>
+    </message>
+    <message>
+        <source>Settings of the project</source>
+        <translation>Einstellungen des Projekts</translation>
+    </message>
+    <message>
+        <source>Data of the project</source>
+        <translation>Daten des Projekts</translation>
+    </message>
+    <message>
+        <source>Labels, statuses, and other lists of the project</source>
+        <translation>Etiketten, Status und andere Listen des Projekts</translation>
+    </message>
+    <message>
+        <source>The last changes made on this device are not saved yet: its drive takes nothing (is it full?). They are kept in the window and tried again every few seconds.</source>
+        <translation>Die letzten Änderungen auf diesem Gerät sind noch nicht gespeichert: Sein Laufwerk nimmt nichts an (ist es voll?). Sie bleiben im Fenster, und das Speichern wird alle paar Sekunden neu versucht.</translation>
+    </message>
 </context>
 <context>
     <name>qb::collab::ServiceClient</name>
     <message>
         <source>the connection to the Live Sync service was lost</source>
         <translation>die Verbindung zum Live-Sync-Dienst wurde getrennt</translation>
+    </message>
+    <message>
+        <source>The connection to the Live Sync service was lost.</source>
+        <translation>Die Verbindung zum Live-Sync-Dienst wurde getrennt.</translation>
+    </message>
+    <message>
+        <source>Live Sync could not keep the changes on this device: %1</source>
+        <translation>Live Sync konnte die Änderungen auf diesem Gerät nicht speichern: %1</translation>
+    </message>
+    <message>
+        <source>The Live Sync service did not answer.</source>
+        <translation>Der Live-Sync-Dienst hat nicht geantwortet.</translation>
     </message>
 </context>
 <context>
@@ -25793,6 +25919,10 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>Delete this draft? Its text cannot be brought back.</source>
         <translation>Diesen Entwurf löschen? Sein Text kann nicht wiederhergestellt werden.</translation>
+    </message>
+    <message>
+        <source>Take over this draft? What it holds replaces what the project has now.</source>
+        <translation>Diesen Entwurf übernehmen? Was er enthält, ersetzt, was das Projekt jetzt hat.</translation>
     </message>
 </context>
 <context>
@@ -27021,6 +27151,14 @@ Zustand: %3</translation>
     <message>
         <source>Open the project &quot;%1&quot; in a window first: the draft&apos;s text is taken into it from there.</source>
         <translation>Öffnen Sie zuerst das Projekt „%1“ in einem Fenster: Der Text des Entwurfs wird von dort aus in das Projekt übernommen.</translation>
+    </message>
+    <message>
+        <source>newer than the host&apos;s state</source>
+        <translation>neuer als der Stand des Hosts</translation>
+    </message>
+    <message>
+        <source>changed on another device at the same time</source>
+        <translation>gleichzeitig auf einem anderen Gerät geändert</translation>
     </message>
 </context>
 <context>

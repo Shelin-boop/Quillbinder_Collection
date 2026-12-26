@@ -4,11 +4,11 @@
 #include "core/TestSwitches.h"
 
 #include <cstdio>
+#include "core/collab/net/RunningTime.h"
 #include "core/collab/net/TlsInternal.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
-#include <QDateTime>
 #include <QJsonArray>
 #include <QMessageAuthenticationCode>
 #include <QRegularExpression>
@@ -748,7 +748,7 @@ void TlsLink::deleteWhenDone()
 TlsServer::TlsServer(DeviceIdentity *s, TrustPolicy t, QObject *parent) : QObject(parent), self(s), trust(std::move(t))
 {
     server.setParent(this);
-    clock = [] { return QDateTime::currentMSecsSinceEpoch(); };
+    clock = [] { return runningMs(); };
     connect(&server, &QTcpServer::newConnection, this, &TlsServer::onNew);
 }
 
@@ -791,14 +791,18 @@ void TlsServer::take(ByteStream *s, const QString &addr)
         QList<qint64> &list = attempts[addr];
         while (!list.isEmpty() && now - list.first() >= 60000)
             list.removeFirst();
-        list.append(now);
+        // (0.110.1) An attempt that is refused here does not count: a device that kept trying because of a full drive was refused for as
+        // long as it tried, also when there was room again.
+        const bool tooOften = list.size() >= kAttemptsPerMinute;
+        if (!tooOften)
+            list.append(now);
         links.removeIf([](TlsLink *l) { return l->state() == Link::State::Closed; });
         int unauth = 0;
         for (TlsLink *l : std::as_const(links))
             if (l->state() != Link::State::Ready)
                 ++unauth;
         QString refusal;
-        if (list.size() > kAttemptsPerMinute)
+        if (tooOften)
             refusal = QStringLiteral("RATE_LIMIT");
         else if (links.size() >= kMaxLinks)
             refusal = QStringLiteral("TOO_MANY");

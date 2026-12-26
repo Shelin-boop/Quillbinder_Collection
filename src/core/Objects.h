@@ -113,6 +113,9 @@ public:
     QString dir() const { return m_dir; }
     QString pictureDir() const { return m_dir + QLatin1String("/images"); }
     bool load(QString *error = nullptr);
+    // 0.110.1 (Live Sync): only these files (relative to the project's folder) were written by another device, or removed: they are
+    // read again, everything else stays as it is here, also what is not saved yet
+    void loadChanged(const QStringList &relativePaths);
     // files written since the last save: changed objects, removed ones, the schema
     bool isDirty() const;
     bool save(QString *error = nullptr);

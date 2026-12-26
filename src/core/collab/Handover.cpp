@@ -148,6 +148,7 @@ void Handover::onDone(const QString &from, const QJsonObject &m)
     if (r.state != AuthState::Retired || from != r.hoProof.host || !wholeNumber(m.value(QStringLiteral("epoch"))) ||
         qint64(m.value(QStringLiteral("epoch")).toDouble()) != r.hoProof.epoch)
         return;
+    const AuthorityRecord before = r;
     r.chain.append(r.hoProof);
     r.epoch = r.hoProof.epoch;
     r.host = r.hoProof.host;
@@ -158,8 +159,10 @@ void Handover::onDone(const QString &from, const QJsonObject &m)
     r.hoTarget.clear();
     r.hoEpoch = r.hoSeq = 0;
     r.hoHash.clear();
-    if (!A.persist())
-        return; // still RETIRED on disk: the proof is resent and answered again
+    if (!A.persist()) {
+        r = before; // still RETIRED: the proof is resent and answered again (0.110.1: not in the memory before, and nothing went on)
+        return;
+    }
     A.resetHostContact();
     A.m_cfg.backend->followHost(r.host, r.epoch);
     emit A.stateChanged(r.state);

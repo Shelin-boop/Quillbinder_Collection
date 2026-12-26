@@ -71,8 +71,15 @@ public:
     // ---- changes
     // Keeps the request in the outbox (units and the plain bytes the units name by hash) and sends it as soon as the session is
     // ready. Revisions the units leave out are filled in with the ones this session knows. Returns the operation id; empty with
-    // *error when it could not be kept (nothing is sent then).
-    QString submit(QList<proto::Unit> units, const QHash<QString, QByteArray> &blobsByHash, QString *error = nullptr);
+    // *error when it could not be kept (nothing is sent then). `older` (0.110.1): the revisions a change was made from where they are
+    // not the ones known now, because its window had not taken in the newest commits yet.
+    QString submit(QList<proto::Unit> units, const QHash<QString, QByteArray> &blobsByHash, QString *error = nullptr,
+                   const QHash<QString, qint64> &older = {});
+    // (0.110.1) while replicaReplaced is told: the revisions of the state before, of every resource that is another now (-1: the number
+    // is the same, the content is not: the state of another host)
+    QHash<QString, qint64> replacedFrom() const { return m_replacedFrom; }
+    // (0.110.1) the requests that wait here, with the documents and other files they write whole (the binder's operations are none)
+    QHash<QString, QStringList> unsentContents() const;
     bool hasPending() const { return !m_outbox->pending().isEmpty() || !m_inFlight.isEmpty(); }
 
     // ---- locks (this device's session holds them)
@@ -111,6 +118,8 @@ public:
     // the sequence of the host's newest commit as far as known
     qint64 headSeq() const { return m_head; }
     QHash<QString, qint64> revs() const { return m_revs; }
+    // (0.110.1) when the host's folder was set back to an older state, as the host told it: whoever hosts next tells it on
+    QJsonArray setBacks() const { return m_setBacks; }
     // every change request not yet confirmed becomes a recovery draft (the old host took commits after the split); the number
     int pendingToDrafts(const QString &reason);
     bool isLoopback() const { return m_cfg.loopback; }
@@ -135,7 +144,8 @@ public:
     void resync() { startFullSync(); }
     // (item 176) asked before this copy is replaced by the state of a host that is older than it (`head`: how far the host is): keeps
     // what this device changed since then; false = it could not, and the session stops
-    void setHostOlderHandler(std::function<bool(qint64 head)> h) { m_hostOlder = std::move(h); }
+    // (0.110.1: `paths` and `ops` are what goes: the files of this copy that are replaced or removed, and what its project file has)
+    void setHostOlderHandler(std::function<bool(qint64 head, const QStringList &paths, const QJsonArray &ops)> h) { m_hostOlder = std::move(h); }
     // the number of full copies made (tests: a resync by manifest happened)
     int fullSyncCount() const { return m_fullSyncs; }
 
@@ -147,10 +157,18 @@ signals:
     void eventApplied(qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &ops, const QStringList &paths, const QJsonObject &revs);
     // the replica was made again from the host's manifest (the windows reload everything)
     void replicaReplaced();
+    // (0.110.1) a commit of this device, or of the host itself, is in the folder; told before the copy's state says so, and before the
+    // request leaves the outbox: whoever keeps a list of them has it before a crash could lose it
+    void ownPlaced(qint64 seq, const QString &actor, const QJsonArray &ops, const QStringList &paths);
     void committed(const QString &opId, qint64 seq);
     // the request was refused (no part of it was applied); it moved to the drafts
     void rejected(const QString &opId, const QJsonArray &rejects);
     void draftKept(const QString &opId, const QString &reason);
+    // (0.110.1) told before `rejected`: what the host did not refuse of this request goes on as a request of its own
+    void divided(const QString &opId, const QString &other);
+    // (0.110.1) The host did not delete these items, or put them into the Trash: another device writes in one of them, or changed it
+    // meanwhile. The rest of the request is sent again; a window that has them no more takes them back.
+    void notRemoved(const QString &opId, const QStringList &items);
     void problem(const QString &opId, const QString &code);
     void lockGranted(const QString &resource);
     void lockDenied(const QString &resource, const QString &holder, const QString &reason);
@@ -191,8 +209,11 @@ private:
     void startFullSync();
     void pumpDownloads();
     void placeFullSync();
+    void noteReplaced();
+    void takeGrants();
     void processEvents();
-    void applyEvent(QJsonObject event); // (by value: the buffered copy is removed while it runs)
+    QList<QJsonObject> nextEvents() const;
+    void applyEvents();
     bool placeFiles(const QJsonArray &files, QString *error);
     void checkSyncDone();
     void becomeReady();
@@ -200,12 +221,13 @@ private:
     void sendRequest(const OutboxEntry &e);
     QJsonArray rebased(const QJsonArray &units);
     QStringList resourcesOfUnits(const QJsonArray &units) const;
-    void toDraft(const QString &opId, const QString &reason);
+    void toDraft(const QString &opId, const QString &reason, const QJsonArray &rejects = {});
     bool saveReplicaState(bool ready, QString *error = nullptr);
     QString statePath() const;
     void dropHeldFor(const QString &resource, const QString &reason);
     void flushReleases();
     QString sendLockRequest(const QStringList &resources);
+    void askWaitingLocks();
 
     Config m_cfg;
     std::unique_ptr<Outbox> m_outbox;
@@ -230,6 +252,9 @@ private:
     QMap<int, Manifest> m_pages;
     int m_pagesExpected = 0;
     QString m_manifestRe;
+    bool m_manifestHere = false; // (0.110.1) the list of the running copy has come: m_target, m_plan and m_toFetch are of it
+    qint64 m_revsEpoch = 0;      // the epoch m_revs and m_ownRevs are of
+    QHash<QString, qint64> m_replacedFrom;
     Manifest m_target;
     ManifestDiff m_plan;
     QStringList m_toFetch;   // hashes still to get
@@ -244,12 +269,29 @@ private:
     qint64 m_lastHb = 0;
     // locks
     QHash<QString, proto::Token> m_held;
+    // (0.110.1) locks the host granted while commits it told before are still arriving here: they count from the moment the last of
+    // these is in the folder. (Before, a device could write on over the text of the one that had the lock before it.)
+    struct Grant {
+        proto::Token token;
+        qint64 after = 0;
+    };
+    QList<Grant> m_grants;
+    // (0.110.1) requests the host confirmed whose commit is not in this copy yet: the place it has (sequence, epoch). They stay in the
+    // outbox until it is: when the host goes for good in between, they are sent to the next one.
+    QHash<QString, QPair<qint64, qint64>> m_confirmed;
+    void settleConfirmed(const QStringList &told = {}); // `told`: ownPlaced() was told for this one
+    QHash<QString, int> m_structureTries;
     QHash<QString, Other> m_others;
     QHash<QString, qint64> m_waitUntil; // resource -> local time when taking over becomes possible
     QStringList m_releasing;
+    QStringList m_waitingLocks; // asked for while a change of this device to the same document was still on its way
     QSet<QString> m_forceOffered;
     Extension m_extension;
-    std::function<bool(qint64)> m_hostOlder;
+    std::function<bool(qint64, const QStringList &, const QJsonArray &)> m_hostOlder;
+    bool m_wasHosts = false; // (0.110.1) the files are those this device had as the host: a whole project, although it is no copy of the new host's yet
+    qint64 m_olderHead = -1; // the host's state is older than this copy: its number (what the copy has is kept before it is replaced)
+    QJsonArray m_setBacks;
+    bool keepBeforeOlder();
     std::function<qint64()> m_free;
 };
 

@@ -20,6 +20,9 @@
 class QSaveFile;
 
 namespace qb {
+
+struct CopyTally;
+
 namespace collab {
 
 // What a window of a shared project knows about the project's state. The service's session classes derive from it
@@ -34,6 +37,17 @@ public:
 
     QString folder() const { return m_folder; } // set by Gate::attach (Project::open)
     Capture &capture() { return m_capture; }
+    // (0.110.1) the project file as this window read it when it opened the project: what the window's own changes are compared with
+    void setIndexRead(const QByteArray &bytes)
+    {
+        m_indexRead = bytes;
+        indexWasRead();
+    }
+    QByteArray indexRead() const { return m_indexRead; }
+    // (0.110.1) what was captured and is kept nowhere yet (the service could not take it: a full disk): for the question when the
+    // project closes, and as files under `dir` for the emergency copy
+    virtual bool hasUnsent() const { return false; }
+    virtual void writeUnsent(const QString &dir, CopyTally *tally) const { Q_UNUSED(dir); Q_UNUSED(tally); }
 
     // writes the gate refused (a path of no class) and which
     int refusedCount() const;
@@ -58,9 +72,13 @@ public:
     // the reason canChange gave false ("" when it is true)
     virtual QString whyNotChangeable(const QString &resource) const;
 
+protected:
+    virtual void indexWasRead() {}
+
 private:
     friend class Gate;
     QString m_folder;
+    QByteArray m_indexRead;
     Capture m_capture;
     mutable QMutex m_lock;
     QStringList m_refused;

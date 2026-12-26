@@ -124,6 +124,14 @@ PathInfo classify(const QString &rel)
     return make(PathKind::Unknown);
 }
 
+PathInfo classifyTree(const QString &rel)
+{
+    if (!rel.startsWith(QLatin1String("content/")))
+        return make(PathKind::Unknown);
+    const PathInfo i = classify(rel + QStringLiteral("/_"));
+    return i.kind == PathKind::DocPicture ? i : make(PathKind::Unknown);
+}
+
 bool isAcceptablePath(const QString &rel, QString *why)
 {
     auto no = [&](const char *text) {

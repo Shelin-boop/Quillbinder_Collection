@@ -5,6 +5,83 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.110.1: the faults that the random test found (2026-12-26)
+
+The suite `lsr` (`test-suites.md`) found 19 faults in 0.110.0 and about 30 more while they were repaired. In the code the changes are
+marked `(0.110.1)`; each fault has its short run in `kKnown` (`tests/lsprobe_tests.cpp`), and the parts have their checks in `v1101l`. By what
+they are about:
+
+**Which state a change was made from.** The rule of all of it: a window or a replica says for every resource which revision it had seen,
+and the host refuses (BASE_MISMATCH) what was made from an older one. A refused change becomes a recovery draft; nothing is merged.
+- `Service`: EVENT and REPLACED to a window carry a number, SUBMIT carries the last one the window had taken in (`seen`). `Window::unseen` holds
+  what the window has not seen, `unread` the service's own requests that were on their way when the window opened the project. What a window
+  changes there gets the base -1 (`proto::kNotRead`: "not made from anything the host has"). It stands in the outbox only; the message to the
+  host has `kNoSuchRevision` instead, because a host of 0.110.0 refuses a whole request with a negative base.
+- What a window was told before it read the project (`Project::open` calls `Follower::setIndexRead`) is in what it read: `ServiceClient::projectRead`.
+- `TakeIn` (new, was in `LiveSyncGlue::onEvent`): the window's own unsaved changes are handed over first, as changes of the state before; then the
+  operations go into the project in memory, and what both changed in the index is put together by parts (`IndexDiff`: `IndexParts`,
+  `mergeParts`). `Follower::setIndexRead` holds the index the window's changes are compared with.
+- A document whose text is still arriving takes no keys; a lock is asked for only when no own change of the document is on its way
+  (`ClientSession::m_waitingLocks`).
+- `Outbox::split` keeps what is left of a refused request at its place in the order.
+
+**Deleting.** `ChangeUnits::withoutRemovals`: a refused deletion is taken back as a whole (the item, what is in it, its files), the window is told
+(`notRemoved`), and `takeBack()` puts the items back at their places. A deletion carries the revisions of the item's text, notes, mind map and
+snapshots. Files of items moved out of a folder that is deleted in the same request stay. `PathClass::classifyTree` lets a replica remove a
+document's picture folder.
+
+**Nothing counts as saved before the service has it on the drive.** `ServiceClient::handOver()` waits for it when a project closes; `refused` and
+`takenAgain` tell the window; `Gate::hasUnsent` / `writeUnsent` bring it into the emergency copy. `Authority`, `Registry` and the replica try a file that
+could not be written again every 10 s (`writeFailed`, `adoptLater`, `lockHost`). A lock file without a content (power loss) goes after 5 s.
+
+**A host that ends in the middle of a commit.** `HostBackup::markPending` and `Service::completeLedger` complete the ledger from the files;
+`CommitLedger` holds a commit once. A snapshot that the host made for another device (`"job"` in the log record and the event) stands in the host's ledger, too:
+the other device has it only when it arrives there. After a connection all missed events are placed in one batch (`nextEvents()`), so a replica is never in a
+state between two of them.
+
+**A folder that was put back** (a backup or a sync program). What must not go back with it is kept in the program's data folder
+(`Registry::sideFile`): `count-<uuid>.json`, the highest commit number ever given, and `authority-<uuid>.json`, a second copy of `authority.json` and
+`membership.json` (`AuthorityRecord::saves` says which is newer).
+- The host (`HostSession::goOnAfterSetBack`) goes on counting after the highest number, every revision is new, and `setBacks` in `state.json` and JOINED
+  tells the replicas from where on their copy is newer; they keep that part as drafts (`Authority::keepBeforeOlder`, reason `older`) before the full sync.
+- A folder from an earlier epoch than the second record is treated as a device that was away (`Authority::readSecond`).
+- Not covered: a device whose program data folder is set back together with the project (a whole disk image). It cannot know that it had
+  counted further.
+
+**Two hosts, and the way back to one.** `Authority::adopt`: the fork is the lowest `baseSeq` of all changes of the host since the known epoch.
+Drafts are made of every kind of resource (`Drafts::makeSplitDrafts`), and `putBack()` brings such a draft into the project. While commits are not
+accepted (a handover) no snapshot is made either. The registry remembers the addresses of all members, so that a new host is found
+without a pairing with it, and without announcements.
+
+**The host's own Project** (`ProjectHostBackend`). A save that its timer asks for (the first opening of a day starts a writing session) goes through
+`Project::setTimedSave` to `saveByItself()`, which writes and then publishes the project file. Before, the file changed behind the manifest: the
+host offered it with the old hash, and a replica that had to fetch it threw it away every time.
+
+**Large changes.** `ChangeUnits::dividedChange` (800 resources or 300 KB for a request) and `divideDeletions` (200 items, the innermost first);
+`ServiceClient::sendNext` sends one part after the other. `HostSession::onCommit` looks the bases up once for the whole request (`named`) and builds
+`IndexParts` once, so 2,500 documents take about 3 s. A refusal names its item (`"item"` in `rejects`), and `withoutRemovals` keeps only those
+back. `ServiceClient::expectedIndex()` is the index with everything that is on its way; `takeBack()` compares with it.
+
+**A request that is divided on its way.** `Outbox::split` gives the kept part an id of its own; the service tells the window
+(RESULT `"divided"`: `other`, `ops`) before the refused part becomes a draft, so that the window knows the later commit as its own. `ClientSession::toDraft`
+tells `rejected` only when the draft is on the drive; if it cannot be written, the request stays in the outbox and is tried again.
+
+**Between versions.** A host says in WELCOME (`"trees"`) that it knows the removal of a folder; to one of 0.110.0 it is not sent. `setBacks` stays in the state at
+every commit and travels in JOINED and in the replica's state, so a replica that becomes the host passes it on. `Registry::forgetState` removes
+the side files of a project that is left, joined again or shared anew.
+
+**The end of a window or of the sharing.** `LiveSyncGlue::keepAsOwn` writes what the service has not taken into the project, now this device's own, and tries
+again while the drive is full (`ServiceClient::unsent`, `forgetUnsent`). `MainWindow::saveForTermination` waits up to 4 s for the service, then makes the
+emergency copy. A second `closeProject()` while the first one waits does nothing.
+
+**An outbox entry that cannot be read just now** (the drive, a locked key) stays where it is; only a damaged one is set aside among the drafts.
+
+**Taking over while the connection to the other host is being made** (`Service::startHosting`): a connection that is not joined is closed, not kept
+as the way to the old host; before, the proof of the new host went into it and both hosted on. A host tells members that are connected and do not follow it
+once a minute again (`Authority::tick`).
+
+**Time.** Everything that measures a span uses `net::runningMs()` (`net/RunningTime.h`, a clock that cannot be set), not the date.
+
 ## 0.110.0: after a takeover the other device could get the document back by itself; every address of a host is tried
 
 - **The takeover.** `LiveSyncGlue::onLockResult` asks again for a refused lock while the editor holds keys and the other writer is quiet

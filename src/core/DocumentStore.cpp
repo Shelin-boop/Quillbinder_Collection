@@ -653,6 +653,16 @@ bool DocumentStore::hasDirty() const
     return false;
 }
 
+bool DocumentStore::hasDirty(const QString &id) const
+{
+    for (const bool notes : {false, true}) {
+        const auto it = m_entries.constFind(keyFor(id, notes));
+        if (it != m_entries.constEnd() && it->dirty)
+            return true;
+    }
+    return false;
+}
+
 QStringList DocumentStore::dirtyTitles(int max) const
 {
     QStringList out;

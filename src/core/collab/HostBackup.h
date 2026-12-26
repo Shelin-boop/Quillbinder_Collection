@@ -140,6 +140,7 @@ private:
     void refuse(const QString &deviceId, net::Link *link, const QString &code, const QString &re, const QString &text = QString());
     QString statePath() const;
     QString pendingPath() const;
+    void markPending(const QString &opId, const QString &doc);
 
     Config m_cfg;
     BackupStatus m_status;

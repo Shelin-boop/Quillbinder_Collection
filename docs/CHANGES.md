@@ -5,6 +5,38 @@ Manual in the program) describes every function.
 
 ## 0.111.0 beta
 
+- **Live Sync: what one device writes no longer goes when another one saves.** A new test (below) found cases in which 0.110.0
+  lost something of a shared project without a word, some of them with all devices connected. They are repaired:
+  - Two devices changed the project within the same few seconds: a new document of one went from the binder again, a title went back
+    to the old one, or a text replaced the other device's text. Now a save says which state of the project it was made from. The host
+    takes a change only if nothing newer is in its place; otherwise the newer one stays, and the other one is kept as a recovery
+    draft.
+  - Objects, labels, and a mind map that were not saved yet went when another device's change arrived, or when the project was closed.
+  - A document was deleted on one device while another one was writing in it, drew in its mind map, renamed it, or put something new
+    into its folder. Now it stays where it was, and a note says so. What is deleted for good now goes from the drives of the other
+    devices, too.
+  - The drive was full: a text counted as saved, and was gone when the program ended. Now it stays in the window, a note says that it is
+    not saved, and saving is tried again every few seconds. Live Sync goes on by itself when there is room again; before, it stayed
+    stopped, or two devices went on hosting the same project.
+  - The project's folder was set back to an older copy, by a backup or a sync program: the newer text went on all devices. Now what the
+    other devices had beyond it is kept there under **Recovery Drafts**.
+  - The host was switched off or crashed in the middle of a save, or the hosting changed more than once while a device was away: a text
+    could be missing without a recovery draft.
+- **Recovery drafts hold everything.** Mind maps, snapshots, notes, objects, labels, and the project's settings are kept as recovery
+  drafts now; before, only the texts were, and **Take Over** worked for texts alone.
+- **Live Sync: devices find each other again.** A device stayed on "being brought up to date" for ever when two devices had saved at the
+  same moment. A device whose clock was set back took no connection any more. When the host changed, devices that were paired only with
+  the old host did not find the new one; and without announcements in the network, two hosts did not find each other after a new start.
+  All of this works now.
+- **Live Sync: a device can join on a later day, too.** The first time a shared project was opened on a new day, the host changed its
+  project file without telling anyone. A device that joined then waited for a file that never came, until somebody wrote something.
+- **Live Sync: large changes arrive.** A save with hundreds of documents (an import, a Trash that is emptied) could be refused as a whole or was
+  never sent. It goes in parts now. A folder whose documents are deleted for good was always refused; it is deleted now. When a change is refused, only
+  the part of it that the host has something newer for becomes a recovery draft; the rest goes on.
+- **Live Sync: when the sharing ends, or the computer is switched off,** with changes that are not sent yet, they stay in the project of this
+  device. With a full drive they stay in the window, and saving is tried again every few seconds.
+- **Live Sync: a crash is gone.** The program could crash when another device took over the hosting while this one was waiting for a
+  snapshot.
 - **Live Sync is tested harder.** A new test lets two to five devices write, move, delete, lose their connection, sleep, crash and
   run out of disk space in random order, and then checks that no word is lost and that all devices hold the same project.
 

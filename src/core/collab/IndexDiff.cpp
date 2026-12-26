@@ -302,6 +302,189 @@ OpList diffIndex(const QByteArray &from, const QByteArray &to, QString *error)
     return ops;
 }
 
+IndexParts::IndexParts(const QByteArray &index)
+{
+    m_root = rootOf(m_dom, index, nullptr);
+    if (m_root.isNull())
+        return;
+    QList<QDomElement> queue{m_root.firstChildElement(QStringLiteral("Binder"))};
+    for (qsizetype q = 0; q < queue.size(); ++q)
+        for (QDomElement e = queue.at(q).firstChildElement(QStringLiteral("Item")); !e.isNull(); e = e.nextSiblingElement(QStringLiteral("Item"))) {
+            m_items.insert(e.attribute(QStringLiteral("id")), e);
+            const QDomElement ch = e.firstChildElement(QStringLiteral("Children"));
+            if (!ch.isNull())
+                queue.append(ch);
+        }
+}
+
+QStringList IndexParts::below(const QString &id) const
+{
+    QStringList out;
+    const QDomElement top = m_items.value(id);
+    if (top.isNull())
+        return out;
+    out << id;
+    const QDomNodeList inside = top.elementsByTagName(QStringLiteral("Item"));
+    for (int i = 0; i < inside.size(); ++i)
+        if (const QString at = inside.at(i).toElement().attribute(QStringLiteral("id")); m_items.contains(at))
+            out << at;
+    return out;
+}
+
+QString IndexParts::item(const QString &id) const
+{
+    const QDomElement e = m_items.value(id);
+    return e.isNull() ? QString() : xmlOf(fieldsCopy(e));
+}
+
+QString IndexParts::section(const QString &name) const
+{
+    if (name == QLatin1String("@root"))
+        return rootAttributes(m_root);
+    const QDomElement e = m_root.firstChildElement(name);
+    return e.isNull() ? QString() : xmlOf(sectionCopy(e));
+}
+
+namespace {
+
+// the direct text of an element
+QString ownText(const QDomElement &e)
+{
+    QString t;
+    for (QDomNode n = e.firstChild(); !n.isNull(); n = n.nextSibling())
+        if (n.isCharacterData())
+            t += n.toCharacterData().data();
+    return t;
+}
+
+// one value changed on two sides; false: in two ways
+bool one(const QString &b, const QString &m, const QString &t, QString *out)
+{
+    if (m == t || m == b)
+        *out = t;
+    else if (t == b)
+        *out = m;
+    else
+        return false;
+    return true;
+}
+
+struct Inner {
+    QStringList order; // the keys as they stand
+    QHash<QString, QDomElement> by;
+};
+
+// the inner elements under a key that is the same on both sides: the id, or the name where it is there once, or all of it
+Inner innerOf(const QDomElement &e, const QSet<QString> &several)
+{
+    Inner in;
+    for (QDomElement c = e.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) {
+        QString key = c.tagName();
+        if (c.hasAttribute(QStringLiteral("id")))
+            key += QLatin1Char('#') + c.attribute(QStringLiteral("id"));
+        else if (several.contains(c.tagName()))
+            key += QLatin1Char('=') + xmlOf(c);
+        while (in.by.contains(key))
+            key += QLatin1Char('+');
+        in.order << key;
+        in.by.insert(key, c);
+    }
+    return in;
+}
+
+bool mergeElement(const QDomElement &b, const QDomElement &m, const QDomElement &t, QDomDocument &doc, QDomElement *out)
+{
+    if (m.tagName() != t.tagName() || (!b.isNull() && b.tagName() != t.tagName()))
+        return false;
+    QDomElement r = doc.createElement(t.tagName());
+    QSet<QString> names;
+    for (const QDomElement *e : {&b, &m, &t}) {
+        const QDomNamedNodeMap map = e->attributes();
+        for (int i = 0; i < map.size(); ++i)
+            names.insert(map.item(i).nodeName());
+    }
+    for (const QString &n : std::as_const(names)) {
+        // (an attribute that is not there is not the same as an empty one)
+        auto v = [&](const QDomElement &e) { return e.hasAttribute(n) ? QLatin1Char('=') + e.attribute(n) : QString(); };
+        QString x;
+        if (!one(v(b), v(m), v(t), &x))
+            return false;
+        if (!x.isEmpty())
+            r.setAttribute(n, x.mid(1));
+    }
+    QSet<QString> several;
+    for (const QDomElement *e : {&b, &m, &t}) {
+        QSet<QString> once;
+        for (QDomElement c = e->firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) {
+            if (once.contains(c.tagName()))
+                several.insert(c.tagName());
+            once.insert(c.tagName());
+        }
+    }
+    const Inner ib = innerOf(b, several), im = innerOf(m, several), it = innerOf(t, several);
+    if (ib.order.isEmpty() && im.order.isEmpty() && it.order.isEmpty()) {
+        QString x;
+        if (!one(ownText(b), ownText(m), ownText(t), &x))
+            return false;
+        if (!x.isEmpty())
+            r.appendChild(doc.createTextNode(x));
+        *out = r;
+        return true;
+    }
+    auto text = [](const Inner &i, const QString &k) { return i.by.contains(k) ? xmlOf(i.by.value(k)) : QString(); };
+    // what goes where: the order of the others, with this side's new elements after the one they stand after here
+    QStringList order = it.order;
+    for (qsizetype i = 0; i < im.order.size(); ++i)
+        if (!order.contains(im.order.at(i))) {
+            qsizetype at = 0;
+            for (qsizetype k = i - 1; k >= 0; --k)
+                if (const qsizetype p = order.indexOf(im.order.at(k)); p >= 0) {
+                    at = p + 1;
+                    break;
+                }
+            order.insert(at, im.order.at(i));
+        }
+    if (it.order == ib.order && im.order.size() == it.order.size() && QSet<QString>(im.order.begin(), im.order.end()) == QSet<QString>(it.order.begin(), it.order.end()))
+        order = im.order; // (only this side sorted them)
+    for (const QString &k : std::as_const(order)) {
+        const QString xb = text(ib, k), xm = text(im, k), xt = text(it, k);
+        QString x;
+        if (one(xb, xm, xt, &x)) {
+            if (!x.isEmpty())
+                r.appendChild(doc.importNode(x == xt ? it.by.value(k) : im.by.value(k), true));
+            continue;
+        }
+        if (xm.isEmpty() || xt.isEmpty()) { // deleted on one side and changed on the other: kept
+            r.appendChild(doc.importNode(xm.isEmpty() ? it.by.value(k) : im.by.value(k), true));
+            continue;
+        }
+        QDomElement inner;
+        if (!mergeElement(ib.by.value(k), im.by.value(k), it.by.value(k), doc, &inner))
+            return false;
+        r.appendChild(inner);
+    }
+    *out = r;
+    return true;
+}
+
+} // namespace
+
+bool mergeParts(const QString &base, const QString &mine, const QString &theirs, QString *out)
+{
+    if (one(base, mine, theirs, out))
+        return true;
+    if (mine.isEmpty() || theirs.isEmpty())
+        return false;
+    QDomDocument b, m, t, doc;
+    if ((!base.isEmpty() && !b.setContent(base)) || !m.setContent(mine) || !t.setContent(theirs))
+        return false;
+    QDomElement r;
+    if (!mergeElement(b.documentElement(), m.documentElement(), t.documentElement(), doc, &r))
+        return false;
+    *out = xmlOf(r);
+    return true;
+}
+
 QByteArray canonicalIndex(const QByteArray &bytes, QString *error)
 {
     QDomDocument dom;

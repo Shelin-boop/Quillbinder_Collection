@@ -432,6 +432,11 @@ void HostBackup::refuse(const QString &deviceId, net::Link *link, const QString 
     answer(link, errorMessage(code, re, text, m_cfg.host->m_uuid));
 }
 
+static QString handedOverNow()
+{
+    return QCoreApplication::translate("qb::collab", "Another device is just taking over the hosting of the project. Try it again in a moment.");
+}
+
 bool HostBackup::handle(const QString &deviceId, net::Link *link, const QJsonObject &m)
 {
     ServiceScope serviceScope; // the host's own writes are never a window's (Gate.h)
@@ -561,6 +566,8 @@ HostBackup::JobResult HostBackup::runSnapshotJob(const QString &deviceId, const 
     Project *p = project();
     if (!p || !host->isStarted() || host->m_broken)
         return fail("STORAGE_FAILED", QStringLiteral("the host cannot change the project now"));
+    if (!host->m_acceptCommits) // (0.110.1: a change now was in no state that the other device takes over, and the handover never ended)
+        return fail("HOST_BUSY", handedOverNow());
     if (host->roleOf(deviceId) != Role::Editor)
         return fail("READ_ONLY");
     const QString op = m.value(QStringLiteral("op")).toString();
@@ -608,7 +615,7 @@ HostBackup::JobResult HostBackup::runSnapshotJob(const QString &deviceId, const 
     QString err;
     p->docs()->reload(doc); // the host's Project follows what the commits wrote on disk
     // a mark that tells the next start that a job's files may lack their commit
-    safesave::writeFile(pendingPath(), QJsonDocument(QJsonObject{{QStringLiteral("opId"), opId}}).toJson(QJsonDocument::Compact), nullptr);
+    markPending(opId, doc);
     bool ok = false;
     JobResult r;
     if (op == QLatin1String("take")) {
@@ -679,7 +686,12 @@ bool HostBackup::keepProtectiveSnapshot(const QString &resource, const QString &
         return true;
     }
     p->docs()->deserialize(doc, bytes, &committed, tp.endsWith(QLatin1String(".rtf")));
-    safesave::writeFile(pendingPath(), QJsonDocument(QJsonObject{{QStringLiteral("opId"), QStringLiteral("protective")}}).toJson(QJsonDocument::Compact), nullptr);
+    if (!m_cfg.host->m_acceptCommits) {
+        if (error)
+            *error = handedOverNow();
+        return false;
+    }
+    markPending(QStringLiteral("protective"), doc);
     QString err;
     if (!snapshots::take(p, doc, label, &err, &committed)) {
         QFile::remove(pendingPath());
@@ -706,6 +718,14 @@ HostSession::SnapshotHook HostBackup::protectiveSnapshotHook()
         }
         return self->keepProtectiveSnapshot(resource, label, error);
     };
+}
+
+// (the snapshots the document has before the job: Service::completeLedger finds the new one)
+void HostBackup::markPending(const QString &opId, const QString &doc)
+{
+    const QStringList had = QDir(m_cfg.host->m_folder + QStringLiteral("/snapshots/") + doc).entryList(QDir::Files);
+    safesave::writeFile(pendingPath(), QJsonDocument(QJsonObject{{QStringLiteral("opId"), opId}, {QStringLiteral("doc"), doc},
+                                                                 {QStringLiteral("had"), QJsonArray::fromStringList(had)}}).toJson(QJsonDocument::Compact), nullptr);
 }
 
 bool HostBackup::recoverJobs(QString *error)
@@ -817,6 +837,7 @@ bool HostBackup::publishChanges(const QString &opId, const QString &actorDevice,
     ev.insert(QStringLiteral("seq"), double(newSeq));
     ev.insert(QStringLiteral("opId"), opId);
     ev.insert(QStringLiteral("actor"), logEntry.value(QStringLiteral("actor")));
+    ev.insert(QStringLiteral("job"), true);
     ev.insert(QStringLiteral("actorName"), h->m_hostName);
     ev.insert(QStringLiteral("ops"), QJsonArray());
     ev.insert(QStringLiteral("files"), eventFiles);
@@ -932,23 +953,32 @@ bool HostJobsClient::job(const QJsonObject &body, QString *error)
     const bool sent = m_session->sendMessage(msg);
     QElapsedTimer t;
     t.start();
-    while (sent && !w.done && t.elapsed() < m_timeoutMs) {
-        QEventLoop loop;
-        QTimer::singleShot(5, &loop, &QEventLoop::quit);
-        loop.exec();
-    }
-    // the files of the host's commit follow its answer: wait until they are in the copy
-    while (sent && w.done && w.ok && m_session && m_session->seq() < w.seq && t.elapsed() < m_timeoutMs) {
-        QEventLoop loop;
-        QTimer::singleShot(5, &loop, &QEventLoop::quit);
-        loop.exec();
-    }
-    m_waiting.remove(opId);
-    if (!sent || !w.done) {
+    // (0.110.1: this object may go while it waits, when another device takes over the hosting: the program crashed)
+    const QPointer<HostJobsClient> self(this);
+    const int timeoutMs = m_timeoutMs;
+    const auto gone = [error] {
         if (error)
             *error = QCoreApplication::translate("qb::collab::HostBackup", "The host did not answer in time.");
         return false;
+    };
+    while (sent && !w.done && t.elapsed() < timeoutMs) {
+        QEventLoop loop;
+        QTimer::singleShot(5, &loop, &QEventLoop::quit);
+        loop.exec();
+        if (!self)
+            return gone();
     }
+    // the files of the host's commit follow its answer: wait until they are in the copy
+    while (sent && w.done && w.ok && m_session && m_session->seq() < w.seq && t.elapsed() < timeoutMs) {
+        QEventLoop loop;
+        QTimer::singleShot(5, &loop, &QEventLoop::quit);
+        loop.exec();
+        if (!self)
+            return gone();
+    }
+    m_waiting.remove(opId);
+    if (!sent || !w.done)
+        return gone();
     if (!w.ok) {
         m_lastCode = w.code;
         if (error)

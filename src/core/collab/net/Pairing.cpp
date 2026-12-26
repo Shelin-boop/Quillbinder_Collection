@@ -1,10 +1,10 @@
 // Pairing two devices: see Pairing.h.
 #include "core/collab/net/Pairing.h"
 
+#include "core/collab/net/RunningTime.h"
 #include "core/collab/net/TlsInternal.h"
 
 #include <QCryptographicHash>
-#include <QDateTime>
 #include <QMessageAuthenticationCode>
 #include <QRandomGenerator>
 #include <QtEndian>
@@ -71,7 +71,7 @@ PairingWindow::PairingWindow(std::function<qint64()> nowMs, QObject *parent) : Q
     connect(&timer, &QTimer::timeout, this, [this] { isOpen(); });
 }
 
-qint64 PairingWindow::now() const { return clock ? clock() : QDateTime::currentMSecsSinceEpoch(); }
+qint64 PairingWindow::now() const { return clock ? clock() : runningMs(); }
 
 bool PairingWindow::open(QString *why)
 {

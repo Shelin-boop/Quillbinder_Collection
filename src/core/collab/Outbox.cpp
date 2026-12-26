@@ -50,19 +50,32 @@ bool Outbox::write(const QString &path, const OutboxEntry &e, QString *error)
     return safesave::writeFile(path, QJsonDocument(toObject(e)).toJson(QJsonDocument::Compact), error);
 }
 
+// a file that is not damaged, only not to be read just now: the drive reported an error, or the project's key is locked
+static bool notNow(crypto::Error e)
+{
+    return e == crypto::Error::Io || e == crypto::Error::Locked || e == crypto::Error::NoSecretKey || e == crypto::Error::Unavailable;
+}
+
 bool Outbox::load(QString *error)
 {
     m_pending.clear();
     m_drafts.clear();
+    m_unread = false;
     QDir().mkpath(m_root + QStringLiteral("/outbox"));
     QDir().mkpath(m_root + QStringLiteral("/drafts"));
     for (const QString &name : QDir(m_root + QStringLiteral("/outbox")).entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name)) {
         const QString path = m_root + QStringLiteral("/outbox/") + name;
         QByteArray raw;
         OutboxEntry e;
-        if (vault::readFile(path, &raw) && fromObject(QJsonDocument::fromJson(raw).object(), &e)) {
+        crypto::Error kind = crypto::Error::None;
+        if (vault::readFile(path, &raw, nullptr, &kind) && fromObject(QJsonDocument::fromJson(raw).object(), &e)) {
             m_pending << e;
             m_nextOrder = qMax(m_nextOrder, e.order + 1);
+            continue;
+        }
+        if (notNow(kind)) { // (0.110.1) it stays where it is, for the next time; what comes now is numbered after it
+            m_unread = true;
+            m_nextOrder = qMax(m_nextOrder, name.section(QLatin1Char('-'), 0, 0).toLongLong() + 1);
             continue;
         }
         // a damaged entry is kept, set aside among the drafts under its file name
@@ -75,8 +88,11 @@ bool Outbox::load(QString *error)
     for (const QString &name : QDir(m_root + QStringLiteral("/drafts")).entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name)) {
         QByteArray raw;
         OutboxEntry e;
-        if (vault::readFile(m_root + QStringLiteral("/drafts/") + name, &raw) && fromObject(QJsonDocument::fromJson(raw).object(), &e))
+        crypto::Error kind = crypto::Error::None;
+        if (vault::readFile(m_root + QStringLiteral("/drafts/") + name, &raw, nullptr, &kind) && fromObject(QJsonDocument::fromJson(raw).object(), &e))
             m_drafts << e;
+        else if (notNow(kind))
+            m_unread = true;
     }
     std::sort(m_pending.begin(), m_pending.end(), [](const OutboxEntry &a, const OutboxEntry &b) { return a.order < b.order; });
     Q_UNUSED(error);
@@ -132,8 +148,48 @@ bool Outbox::updateUnits(const QString &opId, const QJsonArray &units, QString *
     return false;
 }
 
+bool Outbox::split(const QString &opId, const QSet<QString> &names, QString *otherId, QString *error)
+{
+    for (int i = 0; i < m_pending.size(); ++i) {
+        const OutboxEntry whole = m_pending.at(i);
+        if (whole.opId != opId)
+            continue;
+        OutboxEntry kept = whole, other = whole;
+        kept.units = other.units = QJsonArray();
+        for (const QJsonValue &v : whole.units)
+            (names.contains(v.toObject().value(QStringLiteral("name")).toString()) ? kept : other).units.append(v);
+        if (other.units.isEmpty() || kept.units.isEmpty())
+            return true;
+        for (OutboxEntry *e : {&kept, &other}) {
+            e->blobs.clear();
+            for (const QJsonValue &v : e->units)
+                for (const QJsonValue &f : v.toObject().value(QStringLiteral("files")).toArray()) {
+                    const QString h = f.toObject().value(QStringLiteral("hash")).toString();
+                    if (whole.blobs.contains(h) && !e->blobs.contains(h))
+                        e->blobs << h;
+                }
+        }
+        // (at the place of the whole request: one that waits behind it may change the same thing once more, and is the newer one)
+        other.opId = proto::newId();
+        auto pathOf = [this](const OutboxEntry &e) { return QStringLiteral("%1/outbox/%2-%3.json").arg(m_root).arg(e.order, 12, 10, QLatin1Char('0')).arg(e.opId); };
+        // the new entry first: a stop between the two leaves a part twice, never none of it
+        if (!write(pathOf(other), other, error))
+            return false;
+        m_pending.insert(i + 1, other);
+        if (otherId)
+            *otherId = other.opId;
+        if (!write(pathOf(kept), kept, error))
+            return false;
+        m_pending[i] = kept;
+        return true;
+    }
+    return false;
+}
+
 bool Outbox::referenced(const QString &hash) const
 {
+    if (m_unread)
+        return true;
     for (const OutboxEntry &e : m_pending)
         if (e.blobs.contains(hash))
             return true;
@@ -155,7 +211,7 @@ void Outbox::collectBlobs()
     // only the blobs that an entry once named are ours to remove: the folder also holds blobs downloaded for the replica,
     // which their session removes itself
     for (const QString &h : m_released)
-        if (!used.contains(h))
+        if (!used.contains(h) && !m_unread)
             m_blobs.remove(h);
     m_released.clear();
 }
@@ -200,6 +256,34 @@ bool Outbox::removeDraft(const QString &opId)
             collectBlobs();
             return true;
         }
+    return false;
+}
+
+bool Outbox::removeDraftUnit(const QString &opId, int unit)
+{
+    for (OutboxEntry &d : m_drafts) {
+        if (d.opId != opId || unit < 0 || unit >= d.units.size())
+            continue;
+        if (d.units.size() == 1)
+            return removeDraft(opId);
+        OutboxEntry e = d;
+        e.units.removeAt(unit);
+        QStringList used;
+        for (const QJsonValue &v : std::as_const(e.units))
+            for (const QJsonValue &f : v.toObject().value(QStringLiteral("files")).toArray())
+                used << f.toObject().value(QStringLiteral("hash")).toString();
+        QStringList gone;
+        for (const QString &h : std::as_const(d.blobs))
+            if (!used.contains(h))
+                gone << h;
+        e.blobs.removeIf([&](const QString &h) { return gone.contains(h); });
+        if (!write(m_root + QStringLiteral("/drafts/") + opId + QStringLiteral(".json"), e, nullptr))
+            return false;
+        d = e;
+        m_released += gone;
+        collectBlobs();
+        return true;
+    }
     return false;
 }
 

@@ -44,6 +44,8 @@ ProjectHostBackend::ProjectHostBackend(const QString &folder) : m_folder(folder)
         m_maxMs = mx;
     m_countsTimer.setSingleShot(true);
     QObject::connect(&m_countsTimer, &QTimer::timeout, &m_countsTimer, [this] { startSeal(); });
+    m_saveAgain.setSingleShot(true);
+    QObject::connect(&m_saveAgain, &QTimer::timeout, &m_saveAgain, [this] { saveByItself(); });
 }
 
 ProjectHostBackend::~ProjectHostBackend()
@@ -160,9 +162,29 @@ bool ProjectHostBackend::open(QString *error)
 {
     ServiceScope scope;
     m_project = Project::open(m_folder, error);
-    if (m_project)
-        m_project->primeIndexCache(); // the first commit pays for no decryption
-    return m_project != nullptr;
+    if (!m_project)
+        return false;
+    m_project->primeIndexCache(); // the first commit pays for no decryption
+    m_project->setTimedSave([this] { saveByItself(); });
+    return true;
+}
+
+// (0.110.1) A change that the Project made by itself came due for saving. Before, its own timer wrote the project file and nobody was
+// told: the host went on offering the file with the hash it had before, so a device that needed it (one that joined on a day after
+// the first) was sent bytes that did not fit and could not finish its copy, until somebody wrote something.
+void ProjectHostBackend::saveByItself()
+{
+    if (!m_project)
+        return;
+    ServiceScope scope;
+    QString err;
+    bool ok = m_project->autosave(&err);
+    if (ok && m_publisher)
+        ok = m_publisher(QString(), -1, &err); // (nothing is told when the file is what the replicas have)
+    if (!ok) {
+        std::fprintf(stderr, "Live Sync: the project file of the host could not be written or told: %s\n", qPrintable(err));
+        m_saveAgain.start(m_maxMs);
+    }
 }
 
 QStringList ProjectHostBackend::derivedPaths() const { return {QStringLiteral("contents-by-title.txt")}; }
@@ -211,6 +233,7 @@ bool ProjectHostBackend::afterCommit(const OpList &ops, const QStringList &putPa
             return false;
         }
         m_project->primeIndexCache();
+        m_project->setTimedSave([this] { saveByItself(); });
         structural = true;
     } else {
         // a commit of texts alone leaves the project file as the last save wrote it: reading and hashing a large file again

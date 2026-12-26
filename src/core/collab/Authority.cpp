@@ -381,7 +381,8 @@ QJsonObject AuthorityRecord::toJson() const
                   {QStringLiteral("pendEpoch"), double(pendEpoch)},
                   {QStringLiteral("pendSeq"), double(pendSeq)},
                   {QStringLiteral("pendFrom"), pendFrom},
-                  {QStringLiteral("pendHash"), pendHash}};
+                  {QStringLiteral("pendHash"), pendHash},
+                  {QStringLiteral("saves"), double(saves)}};
     if (hoHasProof)
         o.insert(QStringLiteral("hoProof"), hoProof.toJson());
     if (!hoLocks.isEmpty())
@@ -426,6 +427,7 @@ bool AuthorityRecord::fromJson(const QJsonObject &o, AuthorityRecord *out, QStri
         r.hoHasProof = true;
     }
     r.hoLocks = o.value(QStringLiteral("hoLocks")).toArray();
+    r.saves = qint64(o.value(QStringLiteral("saves")).toDouble());
     if (r.state == AuthState::Retired && !r.hoHasProof)
         return fail(QStringLiteral("retired without its proof"));
     *out = r;
@@ -462,15 +464,70 @@ bool Authority::persist()
         if (shorter.size() < m_rec.chain.size() && verifyChain(shorter, m_members, m_rec.chain).ok)
             m_rec.chain = shorter;
     }
+    ++m_rec.saves;
     const QString path = m_cfg.folder + QStringLiteral("/livesync/authority.json");
     QDir().mkpath(QFileInfo(path).absolutePath());
     QString err;
     if (!safesave::writeFile(path, QJsonDocument(m_rec.toJson()).toJson(QJsonDocument::Compact), &err)) {
-        emit failed(err);
+        writeFailed(err);
         return false;
     }
+    keepSecond();
     return true;
 }
+
+// (0.110.1) A project folder that is put back to an old state takes this device's knowledge of who hosts back with it: a device that had
+// become the host meanwhile held another one for the host, the others held it for the host, and none of them could write any more.
+void Authority::keepSecond()
+{
+    if (m_cfg.keepFile.isEmpty())
+        return;
+    QString err; // (it is a second place: nothing depends on it as long as the folder's own files are the newest)
+    safesave::writeFile(m_cfg.keepFile,
+                        QJsonDocument(QJsonObject{{QStringLiteral("v"), 1}, {QStringLiteral("authority"), m_rec.toJson()}, {QStringLiteral("membership"), m_members.toJson()}})
+                            .toJson(QJsonDocument::Compact),
+                        &err);
+}
+
+void Authority::readSecond()
+{
+    bool exists = false;
+    const QByteArray b = m_cfg.keepFile.isEmpty() ? QByteArray() : readFile(m_cfg.keepFile, &exists);
+    const QJsonObject o = exists ? QJsonDocument::fromJson(b).object() : QJsonObject();
+    AuthorityRecord r;
+    Membership members;
+    if (!o.contains(QStringLiteral("authority")) || !AuthorityRecord::fromJson(o.value(QStringLiteral("authority")).toObject(), &r) || r.project != m_cfg.project
+        || !Membership::fromJson(o.value(QStringLiteral("membership")).toObject(), &members))
+        return;
+    // (a record without a count was written by an older version, which may have gone on after this one)
+    if (m_rec.saves > 0 ? r.saves <= m_rec.saves : r.epoch <= m_rec.epoch)
+        return;
+    m_members = members;
+    if (m_rec.epoch == 0 || r.epoch == m_rec.epoch || r.host == selfId()) {
+        m_rec = r;
+        return;
+    }
+    // The folder is from an epoch before this one: what was written in it then may be in nobody's history. It is treated like a device
+    // that was away since: the newer chain is taken in a moment later (tick), and what it leaves behind becomes recovery drafts.
+    m_rec.saves = r.saves;
+    m_rec.highest = qMax(m_rec.highest, r.highest);
+    for (auto it = r.votes.constBegin(); it != r.votes.constEnd(); ++it)
+        m_rec.votes.insert(it.key(), it.value());
+    QJsonArray chain;
+    for (const Proof &p : std::as_const(r.chain))
+        chain.append(p.toJson());
+    m_adoptFrom = r.host;
+    m_adoptMessage = QJsonObject{{QStringLiteral("chain"), chain}};
+    m_adoptAgain = 1;
+}
+
+void Authority::writeFailed(const QString &why)
+{
+    m_unwritten = true;
+    m_writeAgain = (m_cfg.clock ? m_cfg.clock->now() : 0) + kWriteAgainMs;
+    emit failed(why);
+}
+
 
 bool Authority::persistMembership()
 {
@@ -478,9 +535,10 @@ bool Authority::persistMembership()
     QDir().mkpath(QFileInfo(path).absolutePath());
     QString err;
     if (!safesave::writeFile(path, QJsonDocument(m_members.toJson()).toJson(QJsonDocument::Compact), &err)) {
-        emit failed(err);
+        writeFailed(err);
         return false;
     }
+    keepSecond();
     return true;
 }
 
@@ -510,6 +568,7 @@ bool Authority::load(QString *error)
         if (m_rec.project != m_cfg.project)
             return fail(QStringLiteral("authority.json belongs to another project"));
     }
+    readSecond();
     m_loaded = true;
     return true;
 }
@@ -838,14 +897,16 @@ void Authority::onAuthority(const QString &from, const QJsonObject &m)
         return;
     }
     if (r.epoch > m_rec.epoch) {
-        adopt(chain, r, from);
+        if (!adopt(chain, r, from))
+            adoptLater(from, m);
         return;
     }
     if (r.epoch == m_rec.epoch && r.host != m_rec.host) {
         // two hosts in one epoch cannot come from the rules; if it happens the priority decides and it is told
         emit epochConflict(m_rec.host, r.host);
         if (m_members.priorityIndex(r.host) < m_members.priorityIndex(m_rec.host)) {
-            adopt(chain, r, from);
+            if (!adopt(chain, r, from))
+                adoptLater(from, m);
             return;
         }
     }
@@ -858,19 +919,35 @@ void Authority::onAuthority(const QString &from, const QJsonObject &m)
     }
 }
 
+void Authority::adoptLater(const QString &from, const QJsonObject &m)
+{
+    if (m_dead)
+        return;
+    m_adoptFrom = from;
+    m_adoptMessage = m;
+    m_adoptAgain = (m_cfg.clock ? m_cfg.clock->now() : 0) + kWriteAgainMs;
+}
+
 bool Authority::adopt(const QList<Proof> &chain, const ChainResult &r, const QString &from)
 {
     Q_UNUSED(from);
     const bool wasHost = isHost();
     const qint64 oldEpoch = m_rec.epoch;
-    const qint64 forkSeq = r.baseSeq;
+    // (0.110.1) with several changes of the host since the epoch this device knows, the earliest state that one of them went on from:
+    // a commit after it is in nobody's history any more. (Before, the last one alone counted, and such a text was gone without a draft.)
+    qint64 forkSeq = r.baseSeq;
+    for (const Proof &p : chain)
+        if (p.epoch > oldEpoch && p.kind != Proof::Founding)
+            forkSeq = qMin(forkSeq, p.baseSeq);
     HostingBackend *b = m_cfg.backend;
     if (wasHost) {
         b->setAcceptingCommits(false);
         b->setAcceptingLocks(false);
         QString e;
-        if (!b->backupBeforeRejoin(&e)) // the drafts below protect the edits; a missing backup is told
+        if (m_savedBefore != r.epoch && !b->backupBeforeRejoin(&e)) // the drafts below protect the edits; a missing backup is told
             emit failed(e.isEmpty() ? QStringLiteral("the backup before rejoining failed") : e);
+        else
+            m_savedBefore = r.epoch;
     }
     // everything this device authored after the fork becomes a draft, one per document, before anything is replaced
     QString err;
@@ -932,11 +1009,16 @@ bool Authority::adopt(const QList<Proof> &chain, const ChainResult &r, const QSt
     return true;
 }
 
-int Authority::keepOwnAfter(qint64 seq)
+int Authority::keepBeforeOlder(qint64 seq, const QStringList &paths, const QJsonArray &ops)
 {
     QString err;
-    const int made = makeSplitDrafts(m_drafts, m_cfg.folder, m_cfg.project, selfId(), m_cfg.backend->authoredCommits(seq, m_rec.epoch + 1), m_rec.epoch, seq,
-                                     QStringLiteral("split"), m_cfg.clock ? m_cfg.clock->wallMs() : 0, &err);
+    AuthoredCommit all;
+    all.seq = seq + 1;
+    all.epoch = m_rec.epoch;
+    all.paths = paths;
+    all.ops = ops;
+    const int made = makeSplitDrafts(m_drafts, m_cfg.folder, m_cfg.project, selfId(), {all}, m_rec.epoch, seq, QStringLiteral("older"),
+                                     m_cfg.clock ? m_cfg.clock->wallMs() : 0, &err);
     if (made < 0)
         emit failed(err);
     return made;
@@ -1007,6 +1089,20 @@ void Authority::tick()
 {
     if (m_dead || !m_started || !m_cfg.clock)
         return;
+    if (m_unwritten && m_cfg.clock->now() >= m_writeAgain) { // (0.110.1) a full drive: tried again, and the note about it goes
+        if (!persistMembership() || !persist())
+            return;
+        m_unwritten = false;
+        emit stored();
+    }
+    if (m_adoptAgain > 0 && m_cfg.clock->now() >= m_adoptAgain) {
+        const QJsonObject m = m_adoptMessage;
+        m_adoptAgain = 0;
+        m_adoptMessage = QJsonObject();
+        onAuthority(m_adoptFrom, m); // (it verifies all of it again; an older one than what is known now changes nothing)
+        if (m_dead)
+            return;
+    }
     m_handover->tick();
     if (m_dead)
         return;
@@ -1014,6 +1110,13 @@ void Authority::tick()
     if (m_dead)
         return;
     checkHandback();
+    // (0.110.1) a member that is connected and does not follow this host has not heard of it (a message was lost): told again
+    if (isHost() && m_cfg.clock->now() - m_announced >= 60 * 1000) {
+        m_announced = m_cfg.clock->now();
+        for (const QString &d : std::as_const(m_online))
+            if (!m_inSync.contains(d))
+                sendAuthorityTo(d);
+    }
 }
 
 void Authority::checkHandback()
