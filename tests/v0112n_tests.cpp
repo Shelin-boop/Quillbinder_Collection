@@ -646,6 +646,7 @@ static void testReseal(const QString &tmp)
         write(file, content);
         QFile back(file);
         check(back.open(QIODevice::ReadWrite) && back.setFileTime(time, QFileDevice::FileModificationTime), QStringLiteral("(it is as it was)"));
+        back.close(); // (Windows does not replace a file that is open)
         check(e == crypto::Error::None && host->replaceSealed({r}, &replaced, &err) && replaced == 1 && readAll(file) == anew && !QFileInfo::exists(made), QStringLiteral("... and one that nobody wrote is replaced"),
               [&] { return QStringLiteral("%1 replaced; ").arg(replaced) + crypto::errorText(e) + err; });
     }
