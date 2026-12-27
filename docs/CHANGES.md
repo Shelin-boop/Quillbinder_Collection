@@ -25,8 +25,8 @@ Manual in the program) describes every function.
 - **Encrypted projects keep their names on your other devices.** Each of them was called "project" there, in the lists of Live Sync, so two of them could
   not be told apart.
 - **A device that knows a server with locks starts Live Sync by itself,** a moment after Quillbinder. Otherwise it still waits until you use it.
-- **Letting a device in on the server** is described the way it looks: the list on the device shows the server by its address, not by its name, until it is
-  let in. The server's page now says so and names the address.
+- **Letting a device in on the server** is described the way it looks: the list on the device shows the server by its address, not by its name, until
+  the device is let in. The server's page now says so and names the address.
 
 ## 0.111.0 beta (Android)
 

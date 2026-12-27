@@ -64,6 +64,8 @@ void PeerStore::reload()
                 r.vaultFingerprint = vault.value(QStringLiteral("fingerprint")).toString();
                 r.vaultKey = vault.value(QStringLiteral("openpgp")).toString().toLatin1();
                 r.vaultProof = QByteArray::fromBase64(vault.value(QStringLiteral("proof")).toString().toLatin1());
+                r.address = o.value(QStringLiteral("address")).toString();
+                r.port = quint16(o.value(QStringLiteral("port")).toInt());
                 read.append(r);
             }
         }
@@ -140,6 +142,10 @@ bool PeerStore::save(const QList<PeerRecord> &next, QString *error) const
         if (!r.vaultOf.isEmpty())
             o[QStringLiteral("vault")] = QJsonObject{{QStringLiteral("of"), r.vaultOf}, {QStringLiteral("fingerprint"), r.vaultFingerprint},
                                                      {QStringLiteral("openpgp"), QString::fromLatin1(r.vaultKey)}, {QStringLiteral("proof"), QString::fromLatin1(r.vaultProof.toBase64())}};
+        if (!r.address.isEmpty()) {
+            o[QStringLiteral("address")] = r.address;
+            o[QStringLiteral("port")] = int(r.port);
+        }
         if (!r.discoveryKey.isEmpty())
             o[QStringLiteral("dsk")] = QString::fromLatin1(r.discoveryKey.toBase64());
         if (!r.myKey.isEmpty())

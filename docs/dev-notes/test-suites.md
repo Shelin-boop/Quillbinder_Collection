@@ -4,7 +4,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## v0112n and A-L02: encrypted projects on a server, on a tablet (Android 0.112.0)
 
-- `v0112n` on a tablet has the parts `base`, `apart`, `apart0`, `reseal`, `home`, and `windows` (Linux's suite has the real server as well). `home`: the interfaces of the tablet and what counts as the home
+- `v0112n` on a tablet has the parts `base`, `apart`, `apart0`, `reseal`, `home`, `found`, and `windows` (Linux's suite has the real server as well). `home`: the interfaces of the tablet and what counts as the home
   network. `windows`: also that nothing asks while the app is not in front (`QWindowSystemInterface::handleApplicationStateChanged`); without the change in `LiveSyncUi` one check fails.
 - **A-L02** (`cs_livesync.cpp`, about 3 min): a stand-in for the server asks "Tablet" (the fifth second process, which Android really puts away) at its own address in the network. At home it
   gives its share by itself; an Emergency Opening that is asked for with the screen off is asked at the return, once; a window that is open stays through a screen off; Don't Allow. Then an

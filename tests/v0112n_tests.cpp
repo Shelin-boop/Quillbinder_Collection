@@ -1008,6 +1008,8 @@ static void testVault(const QString &tmp, const QByteArray &part)
     const quint16 vaultPort = freePort();
     s.env = {{QStringLiteral("QUILLBINDER_PASSWORD"), QStringLiteral("page password")}, {QStringLiteral("QB_TEST_NAS_VAULT_PORT"), QString::number(vaultPort)},
              {QStringLiteral("QB_TEST_NAS_LOOK_MS"), QStringLiteral("300")}, {QStringLiteral("QB_TEST_NAS_GONE_MS"), QStringLiteral("2500")}};
+    if (part == "back") // (what opens with the locks cannot start at the first try: a full disk, for example)
+        s.env.append({QStringLiteral("QB_TEST_NAS_VAULT_FAILS"), QStringLiteral("1")});
     check(s.start(), QStringLiteral("the server runs"), s.log);
     Browser b{s.page};
     Dev desk(tmp, QStringLiteral("Desk"));
@@ -1017,6 +1019,7 @@ static void testVault(const QString &tmp, const QByteArray &part)
     check(b.live().contains(QLatin1String("href=\"/locks\"")) && pageSays(b).isEmpty(), QStringLiteral("the page leads to the locks"), [&] { return b.live(); });
     LocksForm f{b};
     check(b.get("/locks").status == 200 && waitFor([&] { return f.writer() == keys().writer; }), QStringLiteral("the device tells the public part of the writer's key by itself"), [&] { return f.live(); });
+    check((s.readLog(), !s.log.contains(QLatin1String("server's memory"))), QStringLiteral("without locks the server's memory is left alone"), s.log);
     // the key file
     const WebAnswer made = f.post("/locks/keyfile");
     const QString router = tmp + QStringLiteral("/router");
@@ -1035,7 +1038,21 @@ static void testVault(const QString &tmp, const QByteArray &part)
     check(f.set(false, QString()) && f.live().contains(QLatin1String("at least one lock")), QStringLiteral("no lock at all is not taken"));
     check(!QFileInfo::exists(s.data + QStringLiteral("/encrypted/locks.json")), QStringLiteral("nothing was set up by that"));
     putKey(made.body);
-    check(f.set(true, address) && waitFor([&] { return f.live().contains(QLatin1String("id=\"done\"")); }), QStringLiteral("both locks are set up"), [&] { return f.live(); });
+    // The keys are not to reach a drive by the swap space. Whether the server may lock its memory is the container's matter (check-image.sh looks at
+    // that); here it counts that it asks before the first part of a secret arrives, and only when there are locks.
+    const auto memoryBefore = [&](const char *line) {
+        s.readLog();
+        const qsizetype asked = s.log.indexOf(QRegularExpression(QStringLiteral("server's memory (with the keys is never written to a drive|to a drive \\(swap\\))"))), then = s.log.indexOf(QLatin1String(line));
+        return asked >= 0 && asked < then;
+    };
+    if (part == "back") {
+        check(f.set(true, address) && waitFor([&] { return s.readLog(), pageSays(b) == QLatin1String("open"); }) && s.log.contains(QLatin1String("The locks could not be set up: a test's switch")),
+              QStringLiteral("both locks are set up, and what could not start at once is started a little later"), [&] { return b.live() + s.log; });
+        check(!f.live().contains(QLatin1String("id=\"done\"")), QStringLiteral("(the page does not say that all went well)"), [&] { return f.live(); });
+    } else {
+        check(f.set(true, address) && waitFor([&] { return f.live().contains(QLatin1String("id=\"done\"")); }), QStringLiteral("both locks are set up"), [&] { return f.live(); });
+    }
+    check(memoryBefore("The locks of the encrypted projects were set up"), QStringLiteral("the server keeps its memory off the drive before it makes the keys"), [&] { return s.log; });
     if (failures)
         return; // (nothing of what follows can work)
     check(waitFor([&] { return pageSays(b) == QLatin1String("open"); }), QStringLiteral("... and open"), [&] { return b.live(); });
@@ -1084,6 +1101,7 @@ static void testVault(const QString &tmp, const QByteArray &part)
         check(took >= 0 && took < 9000, QStringLiteral("it stops in time"), QString::number(took));
         check(waitFor([&] { return host() == desk.id->deviceId(); }), QStringLiteral("the device leads the project meanwhile"), [&] { return host() + s.log; });
         check(s.start(), QStringLiteral("it starts"), s.log);
+        check(waitFor([&] { return memoryBefore("The locks of the encrypted projects are closed"); }), QStringLiteral("... and keeps its memory off the drive from the start on, with the locks still closed"), [&] { return s.log; });
         b.cookie.clear();
         check(b.login(QStringLiteral("page password")) && waitFor([&] { return b.live().contains(QLatin1String("Your own devices</h3><p class=\"good\">Open")); }, 20000), QStringLiteral("the device opens its lock by itself"), [&] { return b.live() + s.log; });
         pause(1500);
@@ -1170,6 +1188,35 @@ static void testVault(const QString &tmp, const QByteArray &part)
 
 // ================================================================ the windows in the program
 #endif // QB_NAS_SERVER
+
+// A device that was started again finds its server where it was, also in a network that does not carry the calls by which devices find each
+// other: a server that waits for this device to open its locks waits for good otherwise
+static void testFound(const QString &tmp)
+{
+    std::printf("== a server is found where it was\n");
+    Dev desk(tmp, QStringLiteral("Desk")), nas(tmp, QStringLiteral("NAS"));
+    know(desk, nas);
+    net::PeerRecord r;
+    desk.svc->peers()->find(nas.id->pin(), &r);
+    r.server = true;
+    desk.svc->peers()->add(r);
+    int called = 0;
+    QObject::connect(nas.svc.get(), &Service::projectListAsked, nas.svc.get(), [&] { ++called; });
+    check(waitFor([&] { return called > 0 && !desk.svc->remoteHosts().isEmpty(); }, 20000), QStringLiteral("(a device calls its server)"));
+    desk.svc.reset();
+    called = 0;
+    Service::Config c;
+    c.dir = tmp + QStringLiteral("/Desk");
+    c.identity = desk.id.get();
+    c.deviceName = desk.name;
+    c.address = QHostAddress::LocalHost;
+    c.port = 0;
+    c.discovery = false;
+    c.localSocket = false;
+    desk.svc = std::make_unique<Service>(c);
+    QString err;
+    check(desk.svc->start(&err) && waitFor([&] { return called > 0; }, 20000), QStringLiteral("started again, it calls it where it was last"), [&] { return err; });
+}
 
 // Live Sync waits until it is used, but not on a device that a server with locks may ask
 static void testStart(const QString &tmp)
@@ -1431,6 +1478,8 @@ int main(int argc, char **argv)
 #endif
     if (want("home"))
         testHome();
+    if (net && want("found"))
+        testFound(dir("found"));
     if (net && crypto::available() && want("windows"))
         testStart(dir("start"));
     if (want("windows"))

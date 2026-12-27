@@ -4,7 +4,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## Android 0.112.0 beta: encrypted projects on a server, and what is Android's own (2026-12-27)
 
-- Taken over from Linux's branch (931efa5a) as one patch; how the parts work: `live-sync.md`, the section "0.112.0". The server itself is Linux's.
+- Taken over from Linux's branch (931efa5a, then 84da5198 and cf8ff67e) as patches; how the parts work: `live-sync.md`, the section "0.112.0". The server itself is Linux's.
 - **A question of the server needs an app in front.** Between "not Active" and "Suspended" Live Sync goes on, so a question could come while Android puts
   the app away. `LiveSyncUi` shows it only at `Qt::ApplicationActive`, and at every return it shows what `vaultQuestions()` still has and no window shows (`isVaultAskOpen`: a
   window that is open stays, else its passphrase window would go with it).
