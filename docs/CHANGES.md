@@ -27,6 +27,14 @@ Manual in the program) describes every function.
 - **The Status toolbar shows the right status at once, also when it stands upright.** At the side of a pane it kept the status of
   the document chosen before until the mouse moved over it (reported by the writer on 2026-12-25, issue #102). A status set
   elsewhere or renamed in the Project Settings shows at once too, and a longer name is no longer cut off.
+- **Projects in Scrivener format: five faults are repaired that could keep words out of the *.scriv*, or lose them.** All of them are in the
+  versions before as well; projects in Quillbinder's own format never had them. (1) A text that was changed while the automatic save
+  wrote, and then went back to exactly what had been saved (deleted, then Undo), kept the state in between in the *.scriv*. (2) A save
+  into the *.scriv* that failed half way, on a full drive for example, could leave a text behind there until it was changed again.
+  (3) When a file of the working copy could not be read for a moment while everything was saved, the *.scriv* got an empty text in its
+  place. (4) When the *.scriv* was changed elsewhere while changes made here had not got into it yet, those texts stayed out of it, and a
+  synopsis or a snapshot made here was lost. (5) A text changed in both places lost the version written here; it is a snapshot now, and
+  the program says so.
 - **All AI Models really lists all of them** (issue #104). The window behind **File > Options > General > AI Models > All Models...**
   and the line above it left out the models of the **Translation Helper** (Hy-MT3 7B, Hy-MT3 7B small, Qwen3 4B, Qwen3 1.7B). They
   are listed now with what they do, their size on disk, the memory they need, whether they fit this tablet and whether they are

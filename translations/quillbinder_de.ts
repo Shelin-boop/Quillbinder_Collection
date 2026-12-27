@@ -2230,6 +2230,10 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         <translation>Andere Version (anderswo geändert, %1)</translation>
     </message>
     <message>
+        <source>Version of this computer (%1)</source>
+        <translation>Version dieses Computers (%1)</translation>
+    </message>
+    <message>
         <source>Cannot copy %1 into the Scrivener project: %2</source>
         <translation>%1 kann nicht ins Scrivener-Projekt kopiert werden: %2</translation>
     </message>
