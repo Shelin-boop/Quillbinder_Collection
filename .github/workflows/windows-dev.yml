@@ -19,6 +19,11 @@ on:
         required: false
         type: boolean
         default: false
+      two_windows:
+        description: "Also Co-Op and takeover (S-F11, S-F13) with two program windows on this one computer, about 10 minutes"
+        required: false
+        type: boolean
+        default: false
 permissions:
   actions: read
   contents: read
@@ -470,7 +475,7 @@ jobs:
           QB_CS_PROFILE=full QB_CS_EXACT=1 bash packaging/windows/win-run-crashsafe.sh build split S-M02
 
       - name: Exercise Co-Op and takeover on one Windows runner
-        if: startsWith(github.event.head_commit.message, '[windows-coop]')
+        if: inputs.two_windows || startsWith(github.event.head_commit.message, '[windows-coop]')
         timeout-minutes: 40
         shell: bash
         run: |
@@ -573,6 +578,9 @@ jobs:
             recovery/*/result.line
             recovery/*/case.log
             recovery/*/verify.log
+            coop/S-F1*/result.line
+            coop/S-F1*/case.log
+            coop/S-F1*/verify.log
           retention-days: 7
           compression-level: 1
 

@@ -12,8 +12,8 @@ released AppImage) skip there and count as failed (packaging/windows/win-run-cra
     ("failed-1,case-skip@<line>": no FAIL, no timeout, no verification finding).
 
 Any other finding, or a skip of any other case, fails the run. S-F11 and S-F13 can run on one Windows runner in a
-development build whose commit message starts with [windows-coop] (its step "Exercise Co-Op and takeover on one Windows
-runner"); the release gate does not require that run.
+development build that is started by hand with "two_windows", or whose commit message starts with [windows-coop] (its step
+"Exercise Co-Op and takeover on one Windows runner"); the release gate does not require that run.
 
   tools/windows-system-verdict.py <campaign.txt>     prints the verdict; exit status 0 when the run passes
 """
