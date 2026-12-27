@@ -18,6 +18,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
@@ -33,6 +34,7 @@ QString say(const char *text) { return QCoreApplication::translate("qb::crypto",
 
 const char *kFormat = "quillbinder-encryption";
 const QLatin1String kConvertSuffix(".qbconvert");
+constexpr qint64 kMarkerMax = 256 * 1024; // (0.112.0: it can carry some public keys)
 
 bool isFingerprint(const QString &f)
 {
@@ -42,20 +44,8 @@ bool isFingerprint(const QString &f)
 
 bool writeMarker(const QString &folder, const ProjectSettings &s, QString *error)
 {
-    QJsonObject o;
-    o.insert(QStringLiteral("format"), QLatin1String(kFormat));
-    o.insert(QStringLiteral("version"), 1);
-    o.insert(QStringLiteral("encryptedProject"), s.encryptedProject);
-    o.insert(QStringLiteral("encryptedBackups"), s.encryptedBackups || s.encryptedProject);
-    o.insert(QStringLiteral("writerKey"), s.recipients.writer);
-    o.insert(QStringLiteral("recoveryKey"), s.recipients.recovery);
-    if (!s.converting.isEmpty()) {
-        o.insert(QStringLiteral("converting"), s.converting);
-        o.insert(QStringLiteral("convertingDevice"), s.convertingDevice);
-        o.insert(QStringLiteral("convertingSince"), s.convertingSince);
-    }
     QString why;
-    if (!safesave::writeFile(markerPath(folder), QJsonDocument(o).toJson(), &why)) {
+    if (!safesave::writeFile(markerPath(folder), markerContent(s), &why)) {
         if (error)
             *error = why;
         return false;
@@ -85,7 +75,7 @@ bool publicKeysHere(const Recipients &r, QString *error)
         return false;
     }
     std::lock_guard<std::recursive_mutex> g(deviceRingLock());
-    for (const QString &f : r.list()) {
+    for (const QString &f : r.owners()) {
         if (!KeyRing::device().contains(f)) {
             if (error)
                 *error = say(QT_TRANSLATE_NOOP("qb::crypto", "The key %1 is not in Quillbinder's key ring.")).arg(groupedFingerprint(f));
@@ -230,7 +220,104 @@ ImportKeysHandler &importHandler()
 
 bool Recipients::isComplete() const { return isFingerprint(writer) && isFingerprint(recovery) && writer != recovery; }
 
-QStringList Recipients::list() const { return {writer, recovery}; }
+QStringList Recipients::list() const
+{
+    QStringList l = owners();
+    if (!servers.isEmpty() && available()) {
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        for (const ServerKey &s : servers)
+            if (!l.contains(s.fingerprint) && KeyRing::device().contains(s.fingerprint))
+                l << s.fingerprint;
+    }
+    return l;
+}
+
+QStringList backupRecipients(const Recipients &r)
+{
+    QStringList l = r.owners();
+    if (!r.servers.isEmpty() && available()) {
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        for (const ServerKey &s : r.servers)
+            if (!l.contains(s.fingerprint) && KeyRing::device().hasSecret(s.fingerprint))
+                l << s.fingerprint;
+    }
+    return l;
+}
+
+QByteArray markerContent(const ProjectSettings &s)
+{
+    QJsonObject o;
+    o.insert(QStringLiteral("format"), QLatin1String(kFormat));
+    o.insert(QStringLiteral("version"), 1);
+    o.insert(QStringLiteral("encryptedProject"), s.encryptedProject);
+    o.insert(QStringLiteral("encryptedBackups"), s.encryptedBackups || s.encryptedProject);
+    o.insert(QStringLiteral("writerKey"), s.recipients.writer);
+    o.insert(QStringLiteral("recoveryKey"), s.recipients.recovery);
+    if (!s.converting.isEmpty()) {
+        o.insert(QStringLiteral("converting"), s.converting);
+        o.insert(QStringLiteral("convertingDevice"), s.convertingDevice);
+        o.insert(QStringLiteral("convertingSince"), s.convertingSince);
+    }
+    // 0.112.0: the servers, and for them the public keys of the other two (a server encrypts to all of them)
+    if (s.encryptedProject && !s.recipients.servers.isEmpty()) {
+        QJsonArray servers;
+        for (const ServerKey &k : s.recipients.servers)
+            servers.append(QJsonObject{{QStringLiteral("device"), k.device},
+                                       {QStringLiteral("name"), k.name},
+                                       {QStringLiteral("fingerprint"), k.fingerprint},
+                                       {QStringLiteral("publicKey"), QString::fromLatin1(k.publicKey)},
+                                       {QStringLiteral("proof"), QString::fromLatin1(k.proof.toBase64())}});
+        o.insert(QStringLiteral("servers"), servers);
+        QJsonObject keys;
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        for (const QString &f : s.recipients.owners())
+            if (const QByteArray key = KeyRing::device().exportPublicKey(f); !key.isEmpty())
+                keys.insert(f, QString::fromLatin1(key));
+        o.insert(QStringLiteral("publicKeys"), keys);
+    }
+    return QJsonDocument(o).toJson();
+}
+
+QHash<QString, QByteArray> ownersKeys(const QString &projectFolder)
+{
+    QHash<QString, QByteArray> out;
+    QFile f(markerPath(projectFolder));
+    if (!f.open(QIODevice::ReadOnly))
+        return out;
+    const QJsonObject keys = QJsonDocument::fromJson(f.read(kMarkerMax)).object().value(QStringLiteral("publicKeys")).toObject();
+    for (auto it = keys.begin(); it != keys.end(); ++it)
+        if (isFingerprint(it.key().toUpper()))
+            out.insert(it.key().toUpper(), it.value().toString().toLatin1());
+    return out;
+}
+
+bool takePublicKey(const QString &fingerprint, const QByteArray &publicKey, QString *error)
+{
+    const auto fail = [&](const QString &why) {
+        if (error)
+            *error = why;
+        return false;
+    };
+    if (!available())
+        return fail(errorText(Error::Unavailable));
+    std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+    KeyRing &ring = KeyRing::device();
+    if (ring.contains(fingerprint))
+        return true;
+    // (looked at in a ring of its own first: the data may hold other keys, or a secret one)
+    KeyRing look;
+    const ImportReport r = look.importKeys(publicKey);
+    if (r.error != Error::None || r.imported != QStringList{fingerprint} || !r.withSecret.isEmpty())
+        return fail(errorText(r.error == Error::None ? Error::NotAKey : r.error));
+    if (!ring.importKeys(look.exportPublicKey(fingerprint)).imported.contains(fingerprint))
+        return fail(errorText(Error::Failed));
+    QString why;
+    if (!ring.save(KeyRing::deviceDir(), &why)) {
+        ring.removeKey(fingerprint);
+        return fail(why);
+    }
+    return true;
+}
 
 QString markerName() { return QStringLiteral("encryption.json"); }
 
@@ -249,7 +336,7 @@ ProjectSettings settingsOf(const QString &projectFolder, QString *error)
         return s;
     }
     QJsonParseError pe;
-    const QJsonDocument d = QJsonDocument::fromJson(f.read(64 * 1024), &pe);
+    const QJsonDocument d = QJsonDocument::fromJson(f.read(kMarkerMax), &pe);
     const QJsonObject o = d.object();
     if (pe.error != QJsonParseError::NoError || o.value(QStringLiteral("format")).toString() != QLatin1String(kFormat)) {
         s.unreadable = true;
@@ -266,6 +353,17 @@ ProjectSettings settingsOf(const QString &projectFolder, QString *error)
         s.converting.clear();
     s.convertingDevice = o.value(QStringLiteral("convertingDevice")).toString();
     s.convertingSince = o.value(QStringLiteral("convertingSince")).toString();
+    for (const QJsonValue &v : o.value(QStringLiteral("servers")).toArray()) {
+        const QJsonObject k = v.toObject();
+        ServerKey key;
+        key.device = k.value(QStringLiteral("device")).toString();
+        key.name = k.value(QStringLiteral("name")).toString().left(200);
+        key.fingerprint = k.value(QStringLiteral("fingerprint")).toString().toUpper();
+        key.publicKey = k.value(QStringLiteral("publicKey")).toString().toLatin1();
+        key.proof = QByteArray::fromBase64(k.value(QStringLiteral("proof")).toString().toLatin1());
+        if (isFingerprint(key.fingerprint) && !key.device.isEmpty() && s.recipients.servers.size() < 16)
+            s.recipients.servers << key;
+    }
     return s;
 }
 
@@ -498,7 +596,7 @@ Access accessFor(const QString &projectFolder, QString *fingerprint)
     bool unlocked = false;
     {
         std::lock_guard<std::recursive_mutex> g(deviceRingLock());
-        for (const QString &f : s.recipients.list())
+        for (const QString &f : s.recipients.owners())
             if (!ring.contains(f)) {
                 missing = f;
                 break;
@@ -612,7 +710,7 @@ QString accessText(Access access, const QString &projectFolder)
         QStringList absent;
         {
             std::lock_guard<std::recursive_mutex> g(deviceRingLock());
-            for (const QString &f : s.recipients.list())
+            for (const QString &f : s.recipients.owners())
                 if (!KeyRing::device().contains(f))
                     absent << groupedFingerprint(f);
         }

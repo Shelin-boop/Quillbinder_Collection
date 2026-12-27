@@ -30,6 +30,7 @@
 #include "core/collab/net/MemLink.h"
 #include "core/collab/net/Pairing.h"
 #include "core/collab/net/TlsLink.h"
+#include "core/crypto/ProjectCrypto.h"
 #include "core/crypto/Vault.h"
 
 #include <QHash>
@@ -145,7 +146,24 @@ public:
         QString address;
         quint16 port = 0;
         bool encrypted = false; // 0.111.0: its files are encrypted (a host of before 0.111.0 does not say so)
+        QStringList sealedFor;  // 0.112.0: ... to the keys of these servers as well, every file of it (device ids)
     };
+    // ---- encrypted projects on a server (0.112.0, ServerKeys.h)
+    // A project that this device hosts: its files are encrypted to this server's key as well from now on, those that are there one after the
+    // other while everybody goes on writing; `sealing` says how far that is. False with a sentence when it cannot be done now.
+    bool setServerKey(const QString &uuid, const crypto::ServerKey &key, QString *why = nullptr);
+    // ... or not any more (setAccess(None) and removeDevice do it by themselves)
+    bool removeServerKey(const QString &uuid, const QString &device, QString *why = nullptr);
+    struct Sealing {
+        bool encrypted = false;
+        QStringList servers;   // the device ids of the servers in the marker whose key this device trusts
+        bool running = false;
+        bool complete = false; // every file is encrypted to the keys that the marker names
+        int done = 0, total = 0;
+        QString problem;       // why it did not get to the end the last time (it is tried again)
+    };
+    Sealing sealing(const QString &uuid) const;
+
     void fetchRemoteProjects();
     QList<RemoteProject> remoteProjects() const { return m_remote; }
 
@@ -312,6 +330,7 @@ signals:
     void notice(const QString &text);
     void discoveredChanged();
     void remoteProjectsChanged();
+    void sealingChanged(const QString &uuid); // 0.112.0
     // 0.111.0: a paired device just asked which projects of this device it may join: it is there, and its address is known
     // (addressesOf). A Quillbinder server takes it as the call to look for projects that were given to it.
     void projectListAsked(const QString &deviceId);
@@ -354,6 +373,10 @@ private:
     };
 
     Proj *openProject(const RegistryEntry &entry);
+    // 0.112.0
+    void refreshKeys(Proj *p);
+    QByteArray publicKeyOf(const Proj *p, const QString &device) const;
+    void dropServerKeys(const QString &folder);
     bool beginHost(Proj *p, qint64 epoch, QString *why, bool alone = false);
     // 0.111.0: this device works by itself while it does not reach the host, and meets it again
     bool mayGoAlone(const Proj &p) const;

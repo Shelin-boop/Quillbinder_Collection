@@ -18,8 +18,10 @@ class ZipWriter
 {
 public:
     explicit ZipWriter(const QString &path);
+    // 0.112.0: into another kind of file (a veiled one: crypto/Veil.h), which is opened here
+    explicit ZipWriter(std::unique_ptr<QIODevice> file);
     ~ZipWriter();
-    bool isOpen() const { return m_file.isOpen(); }
+    bool isOpen() const { return m_file->isOpen(); }
     bool addFile(const QString &name, const QByteArray &data, bool compress = true,
                  const QDateTime &time = QDateTime::currentDateTime());
     // A file from disk, read and compressed in pieces (any size; Zip64 above 4 GiB).
@@ -36,6 +38,7 @@ public:
     // Reads the end of a written ZIP file and its directory (not the data): the
     // number of entries, or -1 with error when the file is not a complete ZIP file.
     static qint64 verify(const QString &path, QString *error = nullptr);
+    static qint64 verify(QIODevice &file, QString *error = nullptr); // (open for reading)
 
 private:
     struct Entry {
@@ -47,7 +50,7 @@ private:
         quint16 time, date;
         quint64 offset;
     };
-    QFile m_file;
+    std::unique_ptr<QIODevice> m_file;
     QList<Entry> m_entries;
     QString m_error;
     QStringList m_skipped;

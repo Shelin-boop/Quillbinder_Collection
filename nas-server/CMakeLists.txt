@@ -7,6 +7,8 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Network)
 add_library(qbnascore STATIC
   src/HttpServer.cpp src/HttpServer.h
   src/KeyFile.cpp src/KeyFile.h
+  src/KeyPlace.cpp src/KeyPlace.h
+  src/LockBox.cpp src/LockBox.h
   src/NasServer.cpp src/NasServer.h
   src/PagePassword.cpp src/PagePassword.h
   src/SetupPage.cpp src/SetupPage.h)

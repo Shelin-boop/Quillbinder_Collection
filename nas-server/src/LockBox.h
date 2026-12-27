@@ -1,0 +1,92 @@
+#pragma once
+// The locks of the server's encrypted projects (0.112.0), as a file: <data>/encrypted/locks.json.
+//
+// What an encrypted project needs of the server are two secrets: the key of the device identity under which it hosts encrypted projects,
+// and the passphrase of its OpenPGP key. Both are in this file, sealed with a random key K. K itself is in the file as well, sealed with a
+// key that is made from one share of every lock the writer has chosen. All of them have to be there (a logical AND), and no share is on
+// the NAS:
+//   devices   the share is in the file as an OpenPGP message to the writer's key. A device of the writer opens it and gives it back.
+//   file      the share is in the file, sealed with the secret that stands in the key file. The key file lies on another device.
+// (room is left for a third one, the token: a kind is a name and a share)
+// K is besides in the file as an OpenPGP message to the writer's key and the recovery key: the Emergency Opening.
+//
+// So a NAS that is switched off, or a copy of its folders, says nothing about the texts. Whenever the locks are changed there is a new K
+// and new shares; the two secrets stay, so the projects need not be encrypted again.
+#include <QByteArray>
+#include <QHash>
+#include <QJsonObject>
+#include <QString>
+#include <QStringList>
+#include <optional>
+
+namespace qbns {
+
+class LockBox
+{
+public:
+    static constexpr const char *kDevices = "devices", *kFile = "file";
+
+    // where the key file lies
+    struct Place {
+        QString address;  // smb://name/share/folder/file, http://name/path, or (the checks) a path of this computer
+        QString user, password;
+        bool operator==(const Place &o) const { return address == o.address && user == o.user && password == o.password; }
+    };
+    struct Owner {
+        QString fingerprint;
+        QByteArray publicKey; // armored
+        QString name;         // the key's user id, for the page
+    };
+    struct Secrets {
+        QByteArray deviceKey, passphrase;
+        QString fingerprint; // of the server's OpenPGP key (no secret; here so that nobody can put another one in its place)
+        ~Secrets();
+        bool isEmpty() const { return passphrase.isEmpty(); }
+    };
+    struct Choice {
+        bool devices = false, file = false;
+        Place place;
+        QByteArray fileSecret; // what the key file holds
+        QString server;        // the id of the server that the devices know: they give the share to this one alone
+        Owner writer, recovery;
+    };
+
+    explicit LockBox(const QString &path) : m_path(path) {}
+    enum class State { Missing, Ok, Damaged };
+    State load();
+    State state() const { return m_state; }
+    QString path() const { return m_path; }
+
+    // new locks for these secrets; the file is written whole or not at all. False with a reason (English, for the log).
+    bool make(const Choice &choice, const Secrets &secrets, QString *error);
+
+    QString id() const { return m_o.value(QStringLiteral("id")).toString(); }
+    QStringList kinds() const; // in a fixed order
+    bool has(const char *kind) const { return m_o.value(QStringLiteral("locks")).toObject().contains(QLatin1String(kind)); }
+    Place place() const;
+    Owner writer() const, recovery() const;
+    QByteArray messageForDevices() const;   // OpenPGP, armored
+    QByteArray messageForEmergency() const;
+
+    // the share is the right one for this lock
+    bool fits(const char *kind, const QByteArray &share) const;
+    // the share of the lock "file", from what the key file holds; empty when it is another key file
+    QByteArray shareOfFile(const QByteArray &fileSecret) const;
+    // every lock's share: the secrets, or nothing
+    std::optional<Secrets> open(const QHash<QString, QByteArray> &shares) const;
+    // K itself (the Emergency Opening)
+    std::optional<Secrets> openWithKey(const QByteArray &key) const;
+
+    // the key file: a few lines of text
+    static QByteArray newKeyFile();
+    static QByteArray secretOfKeyFile(const QByteArray &content); // empty: this is no key file, or a damaged one
+
+private:
+    QString m_path;
+    State m_state = State::Missing;
+    QJsonObject m_o;
+};
+
+QByteArray randomBytes(int n);
+
+} // namespace qbns
