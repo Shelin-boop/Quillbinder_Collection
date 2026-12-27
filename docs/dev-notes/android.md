@@ -2,6 +2,19 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.112.0 beta: encrypted projects on a server, and what is Android's own (2026-12-27)
+
+- Taken over from Linux's branch (931efa5a) as one patch; how the parts work: `live-sync.md`, the section "0.112.0". The server itself is Linux's.
+- **A question of the server needs an app in front.** Between "not Active" and "Suspended" Live Sync goes on, so a question could come while Android puts
+  the app away. `LiveSyncUi` shows it only at `Qt::ApplicationActive`, and at every return it shows what `vaultQuestions()` still has and no window shows (`isVaultAskOpen`: a
+  window that is open stays, else its passphrase window would go with it).
+- **"At home"** (`serverlocks::isAtHome`): Android gives an app no link messages (API 30 and later), so Qt has no type for an interface (`Unknown`), which counts as a
+  network card; the names decide: `tun` (every VPN of Android) is none, and neither are the mobile networks (`rmnet`, `ccmni`, `pdp`, `wwan`, new here). `v0112n`, part `home`, prints what the
+  tablet has.
+- **The server's page in the tablet's own browser**: Quillbinder is behind it then and answers nothing. The server's service calls every device each 20 s; the keys for the setup are asked for only up to a
+  minute after the page was last looked at (`kKeysWantedMs`), an Emergency Opening for ten. The manual says how to go to and fro.
+- **A-L02**: the stand-in for the server is a `Service` with `Config::server` in the case's process.
+
 ## Android 0.111.0 beta: Linux 0.111.0 taken over, and what is Android's own (2026-12-26)
 
 - **A test version beside the released app**: the APK that `android.yml` keeps (started without "release") has the id `...quillbinder.trial`, the trial key,

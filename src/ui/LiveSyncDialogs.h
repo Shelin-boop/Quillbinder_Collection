@@ -256,6 +256,7 @@ PairingDialog *showNetworkInvite(QWidget *parent, const QString &uuid, AccessEnt
 AccessAskDialog *showAccessAsk(QWidget *parent, const QString &deviceId, const QString &deviceName, const QString &uuid);
 // (0.112.0) the question of a server about its locks (one window for each question)
 VaultAskDialog *showVaultAsk(QWidget *parent, const LiveSyncControl::VaultQuestion &question);
+bool isVaultAskOpen(const LiveSyncControl::VaultQuestion &question); // (Android 0.112.0)
 // (card N4) the invitation window of a project (one at a time; another project's closes first)
 InviteDialog *showInviteDialog(QWidget *parent, const QString &uuid, bool makeCode = true);
 

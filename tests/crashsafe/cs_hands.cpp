@@ -22,6 +22,7 @@
 #include "ui/Corkboard.h"
 #include "ui/Inspector.h"
 #include "ui/LiveSyncControl.h"
+#include "ui/LiveSyncDialogs.h"
 #include "ui/LiveSyncTab.h"
 #include "ui/LiveSyncUi.h"
 #include "ui/MainWindow.h"
@@ -2906,6 +2907,30 @@ void caseAW09()
             hand.begin(tag + QStringLiteral(" server close"));
             hand.tap(close, close->rect());
             check(waitFor([&] { return !put || !put->isVisible(); }, 3000), who + QStringLiteral("... and Close closes it"), hand.way());
+        }
+
+        // (Android 0.112.0) the questions of a Quillbinder server about its locks: the longest one with Don't Allow, the shorter with Allow
+        step(who + QStringLiteral("a server asks this tablet to open its locks"));
+        for (const auto &[kind, key, choice] : {std::tuple("emergency", "0123456789ABCDEF", "vaultAskRefuse"), std::tuple("open", "", "vaultAskAllow")}) {
+            emit livesync::liveSyncControl().vaultAsked({QStringLiteral("no-server"), QStringLiteral("Quillbinder Server im Arbeitszimmer"), QLatin1String(kind), QLatin1String(key)});
+            QPointer<livesync::VaultAskDialog> asked;
+            for (livesync::VaultAskDialog *d : w->findChildren<livesync::VaultAskDialog *>())
+                if (d->isVisible())
+                    asked = d;
+            const QString what = who + QStringLiteral("the question (%1) ").arg(QLatin1String(kind));
+            check(asked, what + QStringLiteral("is there"));
+            if (!asked)
+                continue;
+            settle(1500);
+            bad = notWhole(asked);
+            check(bad.isEmpty(), what + QStringLiteral("is wholly on the screen, nothing cut off"), bad.mid(0, 6).join(QLatin1String("; ")));
+            picture(kind);
+            auto *b = asked->findChild<QPushButton *>(QLatin1String(choice));
+            const QString name = b->text();
+            hand.begin(tag + QLatin1Char(' ') + QLatin1String(kind));
+            hand.tap(b, b->rect());
+            check(waitFor([&] { return !asked || !asked->isVisible(); }, 3000), what + QStringLiteral("is answered by a tap on \"%1\"").arg(name), hand.way());
+            settle(500);
         }
         hand.leave();
     }

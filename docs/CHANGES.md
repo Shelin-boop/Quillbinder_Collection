@@ -12,6 +12,7 @@ Manual in the program) describes every function.
   Server...** works for encrypted projects as well. When a lock is lost, an **Emergency Opening** asks one of your devices.
 - **While the locks are closed,** nothing stops: your devices go on with the project among themselves, and the server catches up when it opens. When the
   key file is gone for ten minutes, the server closes the encrypted projects by itself.
+- **On a tablet** the server's questions come when Quillbinder is in front: Android stops an app that is put away. A question that came meanwhile is asked at the return.
 - **Every device that uses an encrypted project on a server needs 0.112.0.** A device with 0.111 is told so and keeps what it has. For all other
   projects 0.111 and 0.112 work together. For the container on the NAS, take the new compose text (two new lines keep the server's keys out of the swap file).
 - **Shared encrypted projects: two devices that were apart come together again.** In 0.111.0 a device that had been away from the host could not read

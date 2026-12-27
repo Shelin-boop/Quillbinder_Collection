@@ -3,12 +3,13 @@
 //            that is not whole yet); the marker names the keys of servers, and a device uses only one that the server itself has signed
 //   reseal   a project that goes to a server is encrypted once more while everybody goes on writing, and again when it leaves it
 //   apart    an encrypted project that was written on two devices while they did not reach each other comes together again (apart0: a plain one)
+//   home     (Android 0.112.0) which connections are "at home", by the interfaces that this device has
 //   lockbox  the locks as a file: all of them have to be open, one gives nothing
 //   keyplace the key file on another device: addresses, a web server, a real Samba server
 //   vault, gone, emergency, back   the real server and a device: locks are set up on its page and an encrypted project goes there; then
 //            the server starts again, the key file goes, the Emergency Opening and other locks, the project leaves the server
 //   windows  the questions of a server in the program, and "Put on the Server" with an encrypted project
-// Built without QB_NAS_SERVER (a program that comes without the server) it has the parts base, reseal, apart, apart0, and windows.
+// Built without QB_NAS_SERVER (a program that comes without the server) it has the parts base, reseal, apart, apart0, home, and windows.
 //   xvfb-run -a ./qb_v0112n_tests /tmp/shots        (QB_V0112N_PART=<base|reseal|...>[,...] runs those parts)
 #include "nas_fixture.h"
 
@@ -31,9 +32,11 @@
 #include <QRandomGenerator>
 #include <QSet>
 #include <QLineEdit>
+#include <QNetworkInterface>
 #include <QStandardPaths>
 #include <QTest>
 #include <QThread>
+#include <qpa/qwindowsysteminterface.h>
 
 #include <atomic>
 #ifdef QB_NAS_SERVER
@@ -968,6 +971,31 @@ static void testVault(const QString &tmp, const QByteArray &part)
 // ================================================================ the windows in the program
 #endif // QB_NAS_SERVER
 
+// Whether a server that asks is in the same home network goes by the interfaces of this device, which each system describes in its own way.
+static void testHome()
+{
+    std::printf("== at home, or somewhere else\n");
+    using serverlocks::isAtHome;
+    static const QRegularExpression made(QStringLiteral("^(tun|tap|wg|ppp|veth|docker|br-|rmnet|ccmni|wwan|wwp)"));
+    int cards = 0;
+    for (const QNetworkInterface &i : QNetworkInterface::allInterfaces())
+        for (const QNetworkAddressEntry &e : i.addressEntries()) {
+            std::printf("      %s: type %d, flags %d, %s/%d\n", qPrintable(i.name()), int(i.type()), int(i.flags()), qPrintable(e.ip().toString()), e.prefixLength());
+            if (e.ip().protocol() != QAbstractSocket::IPv4Protocol || e.ip().isLoopback() || !(i.flags() & QNetworkInterface::IsUp) || e.prefixLength() > 30 || made.match(i.name()).hasMatch())
+                continue;
+            ++cards;
+            const quint32 ip = e.ip().toIPv4Address(), mask = ~quint32(0) << (32 - e.prefixLength());
+            const QHostAddress neighbor((ip & mask) | (((ip & ~mask) ^ 1) & ~mask)), outside(ip ^ (quint32(1) << (32 - e.prefixLength())));
+            check(isAtHome(e.ip(), neighbor) && isAtHome(QHostAddress(QStringLiteral("::ffff:") + e.ip().toString()), neighbor), QStringLiteral("%1: a device in the same network is at home").arg(i.name()),
+                  neighbor.toString());
+            check(!isAtHome(e.ip(), outside), QStringLiteral("... and one behind a router is not"), outside.toString());
+        }
+    check(cards > 0, QStringLiteral("this device has a network card or Wi-Fi"));
+    const QHostAddress self(QHostAddress::LocalHost), strange(QStringLiteral("10.250.3.4"));
+    check(isAtHome(self, self), QStringLiteral("a server on this very device is"));
+    check(!isAtHome(self, strange) && !isAtHome(strange, strange) && !isAtHome(QHostAddress(), strange) && !isAtHome(strange, QHostAddress()), QStringLiteral("an address that no interface here has is not"));
+}
+
 static void testWindows(const QString &tmp)
 {
     std::printf("== the windows in the program\n");
@@ -998,6 +1026,11 @@ static void testWindows(const QString &tmp)
         return l ? l->text() : QString();
     };
     const auto press = [](QWidget *w, const char *name) { w->findChild<QPushButton *>(QLatin1String(name))->click(); };
+    const auto inFront = [](bool yes) {
+        QWindowSystemInterface::handleApplicationStateChanged<QWindowSystemInterface::SynchronousDelivery>(yes ? Qt::ApplicationActive : Qt::ApplicationInactive);
+        pause(200);
+    };
+    inFront(true);
     // a question that came before the window was there
     fake.vaultQuestionList = {{QStringLiteral("s1"), QStringLiteral("NAS <1>"), QStringLiteral("open"), QString()}};
     LiveSyncUi ui(&win);
@@ -1049,6 +1082,29 @@ static void testWindows(const QString &tmp)
         crypto::KeyRing::device().unlock(keys().writer, kWriterPass);
         press(ask(), "vaultAskAllow");
         check(!ask() && fake.calls == QStringList{QStringLiteral("vault:s1:open:1")}, QStringLiteral("... with it the answer is yes"), fake.calls.join(QLatin1Char('\n')));
+    }
+
+    // (Android 0.112.0) the app is not in front: nothing asks, and what stands is asked when it is in front again
+    std::printf("== the program is not in front\n");
+    {
+        const LiveSyncControl::VaultQuestion q{QStringLiteral("s1"), QStringLiteral("NAS"), QStringLiteral("emergency"), QString()};
+        inFront(false);
+        fake.vaultQuestionList = {q};
+        emit fake.vaultAsked(q);
+        pause(300);
+        check(!ask(), QStringLiteral("a server asks while the app is put away: no window"));
+        inFront(true);
+        VaultAskDialog *first = ask();
+        check(first, QStringLiteral("... it comes when the app is in front again"));
+        inFront(false);
+        inFront(true);
+        check(first && ask() == first && win.findChildren<VaultAskDialog *>(QStringLiteral("vaultAskDialog")).size() == 1, QStringLiteral("one that is open stays as it is, and no second one comes"));
+        fake.vaultQuestionList.clear();
+        emit fake.vaultAskEnded(q.server, q.kind);
+        inFront(false);
+        inFront(true);
+        check(!ask(), QStringLiteral("one that is over does not come back"));
+        fake.calls.clear();
     }
 
     std::printf("== \"Put on the Server\" with an encrypted project\n");
@@ -1152,6 +1208,8 @@ int main(int argc, char **argv)
         if (net && want(p))
             testVault(dir(p), p);
 #endif
+    if (want("home"))
+        testHome();
     if (want("windows"))
         testWindows(dir("windows"));
     std::printf("%d pass\n%d failure(s)\n", passes, failures);

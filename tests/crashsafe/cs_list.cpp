@@ -260,7 +260,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-W06"), QStringLiteral("Enter on the on-screen keyboard: a paragraph, a heading, a list"), 150, 150, QStringLiteral("OW"), caseAW06, false},
         {QStringLiteral("A-W07"), QStringLiteral("Words on the on-screen keyboard: marked, written, undone, deleted; a script's list and the quick search"), 330, 330, QStringLiteral("OW"), caseAW07, false},
         {QStringLiteral("A-W08"), QStringLiteral("A window that opens is on the screen: again and again, and put right when Android has it hidden or behind"), 480, 480, QStringLiteral("OD"), caseAW08, false},
-        {QStringLiteral("A-W09"), QStringLiteral("What was changed on two devices, answered with a finger and a pen, wide and upright; the Fonts window, Put on the Server"), 240, 240, QStringLiteral("OD"), caseAW09, false},
+        {QStringLiteral("A-W09"), QStringLiteral("What was changed on two devices, answered with a finger and a pen, wide and upright; the Fonts window, Put on the Server, a server's questions"), 270, 270, QStringLiteral("OD"), caseAW09, false},
         {QStringLiteral("A-F02"), QStringLiteral("Focus mode with a finger, a pen and a mouse: the whole screen, its control bar, Exit"), 240, 240, QStringLiteral("OD"), focusCase, false},
         // Windows 0.106.0 (items 299, 300, 305, 306)
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},
@@ -313,6 +313,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-F08"), QStringLiteral("Live Sync: one chapter written on two devices, compared, both kept"), 130, 130, QString(), caseSF08, false},
         {QStringLiteral("S-F16"), QStringLiteral("Live Sync: a device away from home writes alone and meets the other again"), 170, 170, QString(), caseSF16, false},
         {QStringLiteral("A-L01"), QStringLiteral("Live Sync on a tablet that Android puts away: the screen off, ended there, the connection gone, the host put away"), 420, 420, QStringLiteral("O"), caseAL01, false},
+        {QStringLiteral("A-L02"), QStringLiteral("A Quillbinder server asks a tablet to open its locks: at home by itself, an Emergency Opening asked for in front only"), 180, 180, QStringLiteral("O"), caseAL02, false},
         {QStringLiteral("S-F09"), QStringLiteral("Co-Op: live writing, the token after 5 s, the colors"), 120, 120, QString(), caseSF09, false},
         {QStringLiteral("S-F10"), QStringLiteral("Co-Op with three programs: the host relays, the handover"), 130, 130, QString(), caseSF10, false},
         {QStringLiteral("S-F11"), QStringLiteral("Co-Op on two computers in one network"), 150, 150, QString(), caseSF11, false},

@@ -1520,9 +1520,21 @@ AccessAskDialog *showAccessAsk(QWidget *parent, const QString &deviceId, const Q
     d->activateWindow();
     return d;
 }
-VaultAskDialog *showVaultAsk(QWidget *parent, const LiveSyncControl::VaultQuestion &q)
+namespace {
+QHash<QString, QPointer<VaultAskDialog>> &vaultAsksOpen()
 {
     static QHash<QString, QPointer<VaultAskDialog>> open;
+    return open;
+}
+} // namespace
+bool isVaultAskOpen(const LiveSyncControl::VaultQuestion &q)
+{
+    const VaultAskDialog *d = vaultAsksOpen().value(q.server + QLatin1Char('|') + q.kind);
+    return d && d->isVisible();
+}
+VaultAskDialog *showVaultAsk(QWidget *parent, const LiveSyncControl::VaultQuestion &q)
+{
+    QHash<QString, QPointer<VaultAskDialog>> &open = vaultAsksOpen();
     const QString which = q.server + QLatin1Char('|') + q.kind;
     if (VaultAskDialog *old = open.value(which); old && old->isVisible()) // (it is asked in every window of the program: the last one shows it)
         old->over();
