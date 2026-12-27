@@ -1423,6 +1423,52 @@ static void testAtStart(const QString &tmp)
         got << answered("qb-ls10-" + name + "-" + QString::number(QCoreApplication::applicationPid()), [&] { d = makeDev(tmp + "/start", name, true); });
     }
     check(got.count(QStringLiteral("answered")) == 10, QStringLiteral("a window that connects in that moment is answered (10 starts)"), got.join(", "));
+    // (temporary) the order as it was: heard only after listen has returned
+    QStringList old;
+    for (int i = 0; i < 10; ++i) {
+        LocalServer srv;
+        const QString name = QStringLiteral("qb-ls10-old%1-").arg(i) + QString::number(QCoreApplication::applicationPid());
+        old << answered(name, [&] {
+            srv.listen(name);
+            QObject::connect(&srv, &LocalServer::newLink, &srv, [](LocalLink *l) {
+                QObject::connect(l, &net::Link::frameReceived, l, [l](const net::Frame &) { l->send(net::Frame::json({{"t", "x"}, {"re", "at-start"}})); });
+            });
+        });
+    }
+    check(false, QStringLiteral("PROOF, not a fault: the order as it was"), QStringLiteral("%1 of 10 answered").arg(old.count(QStringLiteral("answered"))));
+    std::fflush(stdout);
+}
+
+// (temporary, 2026-12-27: how often does a window get no answer right after its service started?)
+static void testAttach(const QString &tmp, const QString &app)
+{
+    std::printf("== a window right after the start of its service\n");
+    Cluster c;
+    check(makeCluster(tmp + "/at", app, "Attach", c), QStringLiteral("three service processes run"));
+    if (c.dev.size() < 3)
+        return;
+    int good = 0;
+    for (int i = 0; i < 100; ++i) {
+        ProcDev &d = c[i % 2];
+        const bool up = restartProc(c, d);
+        Win10 w;
+        const bool ok = w.open(d, i % 2 ? c.replicaB : c.m.folder);
+        check(up && ok, QStringLiteral("restart %1").arg(i), w.how);
+        good += up && ok;
+        std::printf("      %s\n", qPrintable(w.how));
+        std::fflush(stdout);
+    }
+    check(false, QStringLiteral("PROOF, not a fault: with the repair"), QStringLiteral("%1 of 100 starts answered").arg(good));
+    for (int i = 0; i < 200; ++i) {
+        const bool up = LocalServer::isServed(nameOf(c[1]), 100);
+        Win10 w;
+        const bool ok = w.open(c[1], c.replicaB);
+        if (!up || !ok || i % 20 == 0) {
+            check(up && ok, QStringLiteral("again %1").arg(i), w.how);
+            std::printf("      %s\n", qPrintable(w.how));
+        }
+    }
+    stopCluster(c);
 }
 
 int main(int argc, char **argv)
@@ -1444,6 +1490,10 @@ int main(int argc, char **argv)
     const QString program = qbtest::program();
     const QStringList only = qEnvironmentVariable("QB_LS10_PART").split(QLatin1Char(','), Qt::SkipEmptyParts); // (one part or several)
     auto want = [&](const char *n) { return only.isEmpty() || only.contains(QLatin1String(n)); };
+    testAtStart(tmp);
+    testAttach(tmp, program);
+    std::printf("\n%d check(s)\n%d failure(s)\n", total, failures);
+    return failures;
     if (want("mesh"))
         testMesh(tmp);
     if (want("names"))
