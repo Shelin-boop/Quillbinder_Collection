@@ -8,7 +8,10 @@
 #include <QDir>
 #include <QStandardPaths>
 
+#include <winsock2.h> // (before windows.h; ws2ipdef.h, the IPv6 tables, before iphlpapi.h)
+#include <ws2ipdef.h>
 #include <windows.h>
+#include <iphlpapi.h>
 #include <io.h>
 
 namespace qb {
@@ -64,6 +67,30 @@ bool commitFile(int fd)
         return true;
     const DWORD e = ::GetLastError();
     return e == ERROR_INVALID_FUNCTION || e == ERROR_NOT_SUPPORTED || e == ERROR_INVALID_PARAMETER || e == ERROR_CALL_NOT_IMPLEMENTED;
+}
+
+bool removeFile(const QString &path)
+{
+    for (int tries = 0;; ++tries) {
+        if (QFile::remove(path))
+            return true;
+        if (tries >= 10)
+            return false;
+        // (why: asked once more by Windows' own function, whose error is not lost on the way)
+        if (::DeleteFileW(winPath(path).c_str()))
+            return true;
+        if (::GetLastError() != ERROR_SHARING_VIOLATION)
+            return false;
+        ::Sleep(50);
+    }
+}
+
+bool isNetworkHardware(int interfaceIndex)
+{
+    MIB_IF_ROW2 row = {};
+    row.InterfaceIndex = NET_IFINDEX(interfaceIndex);
+    return interfaceIndex > 0 && ::GetIfEntry2(&row) == NO_ERROR && row.InterfaceAndOperStatusFlags.HardwareInterface && row.InterfaceAndOperStatusFlags.ConnectorPresent
+        && (row.Type == IF_TYPE_ETHERNET_CSMACD || row.Type == IF_TYPE_IEEE80211);
 }
 
 QString findProgram(const QString &name)

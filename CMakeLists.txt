@@ -248,6 +248,8 @@ target_link_libraries(qbcore PUBLIC Qt6::Core Qt6::Gui Qt6::Xml Qt6::Network ZLI
 target_link_libraries(qbcore PRIVATE Qt6::GuiPrivate)
 # Windows 0.111.0: the files behind the fonts of the system (src/text/WinFontFiles.cpp)
 target_link_libraries(qbcore PRIVATE dwrite)
+# Windows 0.112.0: what kind of network adapter a connection runs over (src/core/Platform.cpp, isNetworkHardware)
+target_link_libraries(qbcore PRIVATE iphlpapi)
 # 0.99.0: the encryption layer (src/core/crypto): RNP (above), the system's key store through QtKeychain 0.18.0
 # (src/third_party/qtkeychain, static, with this Qt; on Linux through Qt D-Bus, which the AppImage carries for Qt GUI)
 # and the word list of the passphrase generator (a resource of the library)

@@ -8,7 +8,9 @@
 //   vault, gone, emergency, back   the real server and a device: locks are set up on its page and an encrypted project goes there; then
 //            the server starts again, the key file goes, the Emergency Opening and other locks, the project leaves the server
 //   windows  the questions of a server in the program, and "Put on the Server" with an encrypted project
-// Built without QB_NAS_SERVER (a program that comes without the server) it has the parts base, reseal, apart, apart0, and windows.
+//   held     (Windows) files that another program or another thread has open: encrypted once more all the same, once only, and removed
+//   home     (Windows) which network adapters count as the home network: none that a program made, a VPN's above all
+// Built without QB_NAS_SERVER (a program that comes without the server) it has the parts base, reseal, apart, apart0, windows, held, and home.
 //   xvfb-run -a ./qb_v0112n_tests /tmp/shots        (QB_V0112N_PART=<base|reseal|...>[,...] runs those parts)
 #include "nas_fixture.h"
 
@@ -18,6 +20,8 @@
 #endif
 
 #include "core/Backup.h"
+#include "core/PathSafety.h"
+#include "core/Platform.h"
 #include "core/SafeSave.h"
 #include "core/Zip.h"
 #include "core/collab/Blobs.h"
@@ -28,6 +32,7 @@
 #include "core/crypto/Veil.h"
 
 #include <QJsonDocument>
+#include <QNetworkInterface>
 #include <QRandomGenerator>
 #include <QSet>
 #include <QLineEdit>
@@ -38,6 +43,9 @@
 #include <atomic>
 #ifdef QB_NAS_SERVER
 #include <unistd.h>
+#endif
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
 #endif
 
 namespace {
@@ -71,6 +79,26 @@ const Keys &keys()
     return k;
 }
 } // namespace
+
+// the first bytes of a file that the program is at work with. (Windows: opened so that the program can go on; a QFile that reads it would keep
+// it from being replaced or removed)
+static QByteArray startOf(const QString &path, qsizetype most)
+{
+#ifdef Q_OS_WIN
+    const HANDLE h = ::CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(path).utf16()), GENERIC_READ,
+                                   FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE)
+        return QByteArray();
+    QByteArray b(most, Qt::Uninitialized);
+    DWORD n = 0;
+    b.resize(::ReadFile(h, b.data(), DWORD(most), &n, nullptr) ? qsizetype(n) : 0);
+    ::CloseHandle(h);
+    return b;
+#else
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.read(most) : QByteArray();
+#endif
+}
 
 // every file below a folder whose bytes hold one of the words
 static QStringList filesWith(const QString &folder, const QList<QByteArray> &words)
@@ -144,6 +172,13 @@ static void testBase(const QString &tmp)
     }
     check(readAll(f).left(4096) != before.left(4096), QStringLiteral("a new file has a new key"));
     check(veil::remove(f) && !QFileInfo::exists(f) && veil::sizeOf(f) == 0, QStringLiteral("it goes with its key"));
+    {
+        veil::File few(f);
+        const bool ok = few.open(QIODevice::WriteOnly | QIODevice::Truncate) && few.write("few") == 3;
+        check(ok && readAll(f).size() == 3, QStringLiteral("a few letters are on the drive at once: a full drive is told by the write that did not fit"), QString::number(readAll(f).size()));
+        few.close();
+        veil::remove(f);
+    }
     {
         QFile strange(f);
         strange.open(QIODevice::WriteOnly);
@@ -232,10 +267,7 @@ static void testBase(const QString &tmp)
         std::unique_ptr<QThread> watcher(QThread::create([&] {
             while (!stop) {
                 for (const QString &n : QDir(dir).entryList(QDir::Files | QDir::Hidden)) {
-                    QFile f(dir + QLatin1Char('/') + n); // (the start is enough: a ZIP file begins with its sign and the first name)
-                    if (!f.open(QIODevice::ReadOnly))
-                        continue;
-                    const QByteArray start = f.read(20000);
+                    const QByteArray start = startOf(dir + QLatin1Char('/') + n, 20000); // (enough: a ZIP file begins with its sign and the first name)
                     looked += start.isEmpty() ? 0 : 1;
                     if (start.contains(sign) || start.contains("PK\x03\x04") || start.contains("content/"))
                         plain << n;
@@ -308,6 +340,20 @@ static void testBase(const QString &tmp)
         const bool came = waitFor([&] { return whole; });
         check(came && got < content.size() && here.read(hash, &back) && back == content && filesWith(m.folder, {sign, "harbor"}).isEmpty(),
               QStringLiteral("... the rest follows, and the whole is encrypted"), QStringLiteral("%1 came").arg(got));
+        check(!QFileInfo::exists(here.partialPath(hash)), QStringLiteral("... and of the parts nothing is left"));
+        // one whose bytes are not what was promised
+        QString wrong;
+        QObject::connect(in.get(), &BlobHub::failed, in.get(), [&](const QString &, const QString &code) { wrong = code; });
+        const QByteArray other = longText(300000, sign);
+        const QString bad = there.put(other);
+        {
+            QFile f(there.path(bad));
+            f.open(QIODevice::ReadWrite);
+            f.write("x");
+        }
+        in->request(bad);
+        check(waitFor([&] { return !wrong.isEmpty(); }) && wrong == QLatin1String("HASH_MISMATCH") && !here.has(bad) && !QFileInfo::exists(here.partialPath(bad)),
+              QStringLiteral("one that is not what was promised is thrown away as a whole"), wrong);
         in.reset();
         out.reset();
     }
@@ -501,6 +547,142 @@ static void testReseal(const QString &tmp)
     check(p && p->docs()->text(m.ch1)->toPlainText() == QLatin1String("Written later.") && p->docs()->text(more.at(33))->toPlainText() == QLatin1String("Scene number 33 begins here."),
           QStringLiteral("all texts are there"), err);
 }
+
+// ================================================================ Windows: files that are open elsewhere, and the network adapters
+
+#ifdef Q_OS_WIN
+static HANDLE holdAlone(const QString &path)
+{
+    return ::CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(path).utf16()), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+}
+
+static void testHeld(const QString &tmp)
+{
+    std::printf("== files that are open elsewhere\n");
+    {
+        const QString dir = tmp + QStringLiteral("/open/doc"), f = dir + QStringLiteral("/text.md");
+        for (int tree = 0; tree < 2; ++tree) {
+            QDir().mkpath(dir);
+            QFile(f).open(QIODevice::WriteOnly);
+            std::atomic<bool> has{false};
+            const std::unique_ptr<QThread> reader(QThread::create([&] {
+                QFile r(f);
+                has = r.open(QIODevice::ReadOnly);
+                QThread::msleep(200);
+            }));
+            reader->start();
+            waitFor([&] { return has.load(); });
+            const bool gone = tree ? pathsafety::removeTree(dir) : safesave::removeFile(f);
+            check(gone && !QFileInfo::exists(tree ? dir : f), tree ? QStringLiteral("... and so does its folder") : QStringLiteral("a file that is read for a moment goes all the same"));
+            reader->wait();
+        }
+    }
+    if (!crypto::available()) {
+        check(true, QStringLiteral("(this build has no encryption)"));
+        return;
+    }
+    QString err;
+    const Made m = makeProject(tmp + QStringLiteral("/mine"), QStringLiteral("Held"));
+    QHash<QString, QByteArray> want; // path -> what is in it
+    {
+        auto p = Project::open(m.folder, &err);
+        for (int i = 0; i < 40; ++i)
+            p->docs()->text(p->model()->createItem(p->draft(), -1, ItemType::Text, QStringLiteral("Scene %1").arg(i))->id)->setPlainText(QStringLiteral("Scene number %1 begins here.").arg(i));
+        p->save(&err);
+        QFile big(m.folder + QStringLiteral("/content/") + m.ch2 + QStringLiteral("/picture.png"));
+        big.open(QIODevice::WriteOnly);
+        big.write(longText(9000000, "BIGFILE"));
+    }
+    QDirIterator it(m.folder + QStringLiteral("/content"), QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        const QString f = it.next();
+        want.insert(f, readAll(f));
+    }
+    check(crypto::encryptFolder(m.folder, keys().pair(), {}, &err) && want.size() > 42, QStringLiteral("a project with 42 texts and a file of 9 MB is encrypted"), err);
+    Dev a(tmp, QStringLiteral("Desk"));
+    const std::unique_ptr<net::DeviceIdentity> nas(net::DeviceIdentity::createEphemeral(QStringLiteral("NAS")));
+    net::PeerRecord r, other;
+    r.pin = nas->pin(), r.publicKey = nas->publicKeyDer(), r.name = QStringLiteral("NAS");
+    net::PeerRecord::makeKeys(r, other);
+    a.svc->peers()->add(r);
+    const QString uuid = a.svc->shareProject(m.folder, &err);
+    waitFor([&] { return a.svc->isHosting(uuid); });
+    // another program goes through the project meanwhile and has each file for itself for a moment
+    std::atomic<bool> stop{false};
+    std::atomic<int> held{0};
+    const QStringList files = want.keys();
+    const std::unique_ptr<QThread> scanner(QThread::create([&] {
+        for (int i = 0; !stop; i = (i + 1) % int(files.size())) {
+            const HANDLE h = holdAlone(files.at(i));
+            QThread::msleep(h == INVALID_HANDLE_VALUE ? 1 : 25);
+            if (h != INVALID_HANDLE_VALUE) {
+                ++held;
+                ::CloseHandle(h);
+            }
+        }
+    }));
+    scanner->start();
+    QElapsedTimer took;
+    took.start();
+    check(a.svc->setServerKey(uuid, serverkeys::make(*nas, QStringLiteral("NAS"), keys().server, serverPublic()), &err), QStringLiteral("it is given to a server's key"), err);
+    check(waitFor([&] { return a.svc->sealing(uuid).complete; }, 45000), QStringLiteral("it comes to an end, although another program has its files open again and again"), a.svc->sealing(uuid).problem);
+    stop = true;
+    scanner->wait();
+    std::printf("INFO  %lld ms, %d times a file was held\n", static_cast<long long>(took.elapsed()), held.load());
+    check(recipientCounts(m.folder) == QSet<int>{3}, QStringLiteral("every file is encrypted to the server's key as well"));
+    QStringList wrong;
+    for (auto w = want.constBegin(); w != want.constEnd(); ++w) {
+        QByteArray now;
+        if (!vault::readFile(w.key(), &now) || now != w.value())
+            wrong << QDir(m.folder).relativeFilePath(w.key()) + (vault::isSealedData(now.left(64)) ? QStringLiteral(" (encrypted twice)") : QString());
+    }
+    check(wrong.isEmpty(), QStringLiteral("... once, and holds what it held"), wrong.join(QLatin1Char('\n')));
+    check(QDir(m.folder + QStringLiteral("/livesync/reseal")).entryList(QDir::Files).isEmpty(), QStringLiteral("nothing is left over"));
+}
+
+static void testHome()
+{
+    std::printf("== which adapters lead into the home network\n");
+    using serverlocks::isAtHome;
+    check(isAtHome(QHostAddress(QStringLiteral("127.0.0.1")), QHostAddress(QStringLiteral("127.0.0.1"))), QStringLiteral("a server on this computer is at home"));
+    // what Windows says of the adapters, asked in another way
+    QProcess ps;
+    ps.start(QStringLiteral("powershell"), {QStringLiteral("-NoProfile"), QStringLiteral("-Command"),
+             QStringLiteral("ConvertTo-Json -Compress @(Get-NetAdapter -IncludeHidden | Select-Object ifIndex,InterfaceDescription,Virtual,InterfaceType)")});
+    ps.waitForFinished(60000);
+    QHash<int, QJsonObject> says;
+    for (const QJsonValue &v : QJsonDocument::fromJson(ps.readAllStandardOutput()).array())
+        says.insert(v.toObject().value(QStringLiteral("ifIndex")).toInt(), v.toObject());
+    int real = 0, made = 0, asked = 0;
+    QStringList wrong;
+    for (const QNetworkInterface &i : QNetworkInterface::allInterfaces()) {
+        const QJsonObject w = says.value(i.index());
+        const bool hardware = platform::isNetworkHardware(i.index());
+        std::printf("INFO  %s (type %d, %s): hardware %d, Windows says %s\n", qPrintable(i.humanReadableName()), int(i.type()), i.flags() & QNetworkInterface::IsUp ? "up" : "down", hardware,
+                    QJsonDocument(w).toJson(QJsonDocument::Compact).constData());
+        if (w.isEmpty())
+            continue;
+        ++asked;
+        (hardware ? real : made) += 1;
+        if (hardware && w.value(QStringLiteral("Virtual")).toBool())
+            wrong << i.humanReadableName() + QStringLiteral(": a program's adapter counts as hardware");
+        if (!(i.flags() & QNetworkInterface::IsUp))
+            continue;
+        for (const QNetworkAddressEntry &a : i.addressEntries()) {
+            bool v4 = false;
+            const quint32 ip = a.ip().toIPv4Address(&v4);
+            if (!v4 || a.prefixLength() < 1 || a.prefixLength() > 30)
+                continue;
+            const QHostAddress beside(ip ^ 1), mapped(QStringLiteral("::ffff:") + a.ip().toString()), far(QStringLiteral("203.0.113.9"));
+            const bool home = isAtHome(a.ip(), beside);
+            if (home != hardware || isAtHome(mapped, beside) != home || isAtHome(a.ip(), far))
+                wrong << i.humanReadableName() + QStringLiteral(": at home %1").arg(home);
+        }
+    }
+    check(asked > 0 && real > 0, QStringLiteral("this computer's network card counts as one (%1 adapters, %2 of them hardware)").arg(asked).arg(real));
+    check(wrong.isEmpty(), QStringLiteral("only a network card or Wi-Fi leads home, and only into its own network"), wrong.join(QLatin1Char('\n')));
+}
+#endif
 
 // ================================================================ the locks as a file, and the key file
 
@@ -1154,6 +1336,12 @@ int main(int argc, char **argv)
 #endif
     if (want("windows"))
         testWindows(dir("windows"));
+#ifdef Q_OS_WIN
+    if (net && want("held"))
+        testHeld(dir("held"));
+    if (want("home"))
+        testHome();
+#endif
     std::printf("%d pass\n%d failure(s)\n", passes, failures);
     return failures ? 1 : 0;
 }

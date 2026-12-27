@@ -1347,13 +1347,18 @@ Error KeyRing::decryptFile(const QString &source, const QString &target) const
 
 Error KeyRing::decryptTo(const QString &source, QIODevice &plain) const
 {
+    QFile from(source);
+    if (d->ffi && !from.open(QIODevice::ReadOnly))
+        return Error::Io;
+    return decryptTo(from, plain);
+}
+
+Error KeyRing::decryptTo(QIODevice &source, QIODevice &plain) const
+{
     if (!d->ffi)
         return Error::Unavailable;
-    QFile from(source);
-    if (!from.open(QIODevice::ReadOnly))
-        return Error::Io;
     Source src;
-    src.file = &from;
+    src.file = &source;
     Sink sink;
     sink.file = &plain;
     rnp_input_t in = nullptr;
@@ -1471,6 +1476,7 @@ QByteArray KeyRing::decrypt(const QByteArray &, Error *error, qint64, QStringLis
 Error KeyRing::decryptFile(const QString &, const QString &) const { return Error::Unavailable; }
 Error KeyRing::encryptFrom(QIODevice &, const QString &, const QStringList &) const { return Error::Unavailable; }
 Error KeyRing::decryptTo(const QString &, QIODevice &) const { return Error::Unavailable; }
+Error KeyRing::decryptTo(QIODevice &, QIODevice &) const { return Error::Unavailable; }
 QByteArray KeyRing::decryptFileSha256(const QString &, Error *error) const
 {
     if (error)

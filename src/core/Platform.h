@@ -41,6 +41,15 @@ std::wstring winPath(const QString &path);
 // (an I/O error, a full disk). _commit counted every answer as an error.
 bool commitFile(int fd);
 
+// Windows 0.112.0: removes a file; one that another program, or another thread of this one, reads at that moment cannot be removed on
+// Windows: tried again for up to 0.5 s. (Live Sync removes a deleted document's files once, right after the commit.)
+bool removeFile(const QString &path);
+
+// Windows 0.112.0: the network interface with this index (QNetworkInterface::index) is a piece of hardware with a connector or an
+// antenna: a network card, also one on USB, or Wi-Fi. Not one that a program made: a VPN's (TAP adapters call themselves Ethernet),
+// those of Hyper-V, WSL and other virtual machines, a network bridge.
+bool isNetworkHardware(int interfaceIndex);
+
 // 0.90.4 (Windows requirement W-03): Windows reports the AltGr key as Ctrl+Alt, so on a German keyboard AltGr+7
 // ("{") ran the command on Ctrl+Alt+7 instead of typing. Qt's Windows platform tells the two apart when it is
 // started with the switch "altgr" (then AltGr is Qt::GroupSwitchModifier). Given the present value of

@@ -1,0 +1,25 @@
+# TEMPORARY (0.112.0, taken out again): what Windows says of network adapters that programs make (VPN, virtual machines), so that Live Sync
+# never takes one of them for the home network (src/core/Platform.cpp, isNetworkHardware).
+name: Windows adapter probe
+on:
+  push:
+    branches: ['claude/project-thread-eyk79z']
+    paths: ['.github/workflows/windows-adapter-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - shell: pwsh
+        run: |
+          function Show { Get-NetAdapter -IncludeHidden | Sort-Object ifIndex | Format-Table ifIndex, Name, InterfaceDescription, InterfaceType, Virtual, HardwareInterface, ConnectorPresent, Status, NdisPhysicalMedium -AutoSize | Out-String -Width 260 }
+          Show
+          choco install openvpn wireguard -y --no-progress | Select-Object -Last 8
+          $t = Get-ChildItem 'C:\Program Files\OpenVPN\bin\tapctl.exe' -ErrorAction SilentlyContinue
+          foreach ($h in 'root\tap0901', 'ovpn-dco', 'wintun') { & $t.FullName create --hwid $h --name "probe $($h -replace '\W','')" }
+          Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V | Select-Object FeatureName, State
+          Get-Command New-VMSwitch -ErrorAction SilentlyContinue | Out-String
+          try { New-VMSwitch -Name probe -SwitchType Internal -ErrorAction Stop | Out-String } catch { "no switch: $_" }
+          Show

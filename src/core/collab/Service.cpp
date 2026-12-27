@@ -343,8 +343,11 @@ bool Service::start(QString *error)
         m_id = m_ownId.get();
     }
     m_id->setServer(m_cfg.server);
-    for (VaultState &v : m_vaults) // (0.112.0: the servers are called again; the writer's no to one of them stays until the program ends)
-        v = VaultState{.refusedOpen = v.refusedOpen};
+    for (VaultState &v : m_vaults) { // (0.112.0: the servers are called again; the writer's no to one of them stays until the program ends)
+        const bool refused = v.refusedOpen;
+        v = VaultState();
+        v.refusedOpen = refused;
+    }
     if (m_cfg.clock)
         m_clock = m_cfg.clock;
     else {
