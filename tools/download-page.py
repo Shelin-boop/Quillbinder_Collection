@@ -431,7 +431,7 @@ def translation_servers(files, tag, also=()):
 
 
 def nas_server(files, tag, also=()):
-    """The container image of Quillbinder Server for a NAS (0.111.0): (file, tag, the texts for the Docker app beside it)."""
+    """Quillbinder Server for a NAS (0.111.0): (the file with its container image, tag, the texts for the Docker app beside it)."""
     f, t = newest_file(NAS_FILE.match, files, tag, also)
     beside = next((names for names, r in [(files, tag)] + list(also) if r == t and f in names), [])
     return f, t, [n for n in ("compose.yaml", "compose-de.yaml") if n in beside]
@@ -492,24 +492,28 @@ def translation_server_part(home, servers):
 
 
 def nas_server_part(home, f, t, compose):
-    """The server for a NAS on the card "Servers" (0.111.0): its image, the text for the Docker app in both languages, the first steps."""
+    """The server for a NAS on the card "Servers" (0.111.0): the text for the Docker app in both languages, the first steps, and the image
+    as a file for a NAS without internet access (any other NAS fetches it by itself from the registry that the text names)."""
     link = lambda n: html.escape("%s/releases/download/%s/%s" % (home, t, n))
-    names = {"compose.yaml": "compose.yaml (English)", "compose-de.yaml": "compose-de.yaml (Deutsch)"}
-    texts = " or ".join('<a href="%s">%s</a>' % (link(n), names[n]) for n in compose)
+    names = {"compose.yaml": "English", "compose-de.yaml": "Deutsch"}
+    texts = "\n".join('    <div><a class="button" href="%s">The text for the Docker app (%s)</a>\n    <p class="file">%s</p></div>'
+                      % (link(n), names[n], n) for n in compose)
     return ("""    <div class="server" id="nas-server">
     <h3>Server for your NAS <span>a Docker container for a NAS with an Intel or AMD processor (x86_64)</span></h3>
     <p>For Live Sync at home: the NAS keeps your shared projects, is there when your other devices are off, and makes a backup every
     hour in which something changed.</p>
-    <a class="button" href="%(url)s">Download the container image</a>
-    <p class="file">%(file)s</p>
+    <div class="downloads">
+%(texts)s
+    </div>
     <details><summary>How to set it up</summary>
-    <ol><li>In the Docker app of the NAS, import the downloaded file as a local image.</li>
-    <li>Make a new project there from the text %(texts)s, with the two folders of your NAS filled in.</li>
+    <ol><li>Open the text in a text editor and fill in the two folders of your NAS and a password.</li>
+    <li>In the Docker app of the NAS make a new project, paste the text, and deploy it. The NAS fetches the server by itself.</li>
     <li>Open the setup page, http://&lt;address of the NAS&gt;:50575, and connect your devices.</li></ol>
+    <p>For a NAS without internet access: <a href="%(url)s">%(file)s</a>, to import in the Docker app as a local image first.</p>
     <p class="folder"><a href="%(manual)s">More in the manual</a> (section 21, &ldquo;A server on your NAS&rdquo;)</p>
     </details>
     </div>
-""" % {"url": link(f), "file": html.escape(f), "texts": texts or "compose.yaml",
+""" % {"url": link(f), "file": html.escape(f), "texts": texts,
        "manual": html.escape("%s/blob/%s/docs/manual.md#a-server-on-your-nas" % (home, t))})
 
 

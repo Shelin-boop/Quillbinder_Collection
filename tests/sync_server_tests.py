@@ -230,12 +230,15 @@ try:
     check("... with the one server a release has: one button, no word of Windows",
           page.count('<div class="server"') == 1 and "with Linux (64-bit)" in page and "Download for Windows</a>\n    <p" not in page
           and "<b>On Windows</b>" not in page and "blob/v1.0.1/docs/manual.md#translation-helper" in page)
-    # 0.111.0: the server for a NAS stands first; its image, and the text for the Docker app in both languages
+    # 0.111.0: the server for a NAS stands first: a button for the text for the Docker app in each language (the NAS fetches the image by
+    # itself), and the image as a file for a NAS without internet access
     nas = "quillbinder-server-1.0.1-docker-image.tar.gz"
     page = dp.page(lin + [arch, nas, "compose.yaml", "compose-de.yaml"], "v1.0.1", old)
     card = page[page.find('id="servers"'):page.find("</section>", page.find('id="servers"'))]
-    check("the card \"Servers\": the server for a NAS with its image and the two texts for the Docker app",
+    part = card[card.find('id="nas-server"'):card.find('id="sync-server"')]
+    check("the card \"Servers\": the server for a NAS with the two texts for the Docker app, and its image for a NAS without internet",
           0 < card.find('id="nas-server"') < card.find('id="sync-server"') and card.count(link % ("v1.0.1", nas)) == 1
+          and part.count('class="button"') == 2 and 'class="button" ' + link % ("v1.0.1", nas) not in part and "The NAS fetches the server by itself" in part
           and card.count(link % ("v1.0.1", "compose.yaml")) == 1 and card.count(link % ("v1.0.1", "compose-de.yaml")) == 1
           and "blob/v1.0.1/docs/manual.md#a-server-on-your-nas" in card, card)
     page = dp.page(lin, "v1.0.2", [([nas, "compose.yaml", "compose-de.yaml"], "v1.0.1")])

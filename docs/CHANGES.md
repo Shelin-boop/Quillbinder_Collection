@@ -54,7 +54,8 @@ Manual in the program) describes every function.
   still while a backup is copied.**
 - **A server on your NAS.** The new small program **Quillbinder Server** (it comes with the Linux version) runs in a Docker container on a NAS (x86-64, for example the
   UGREEN DXP models) and takes part in Live Sync all day: it hosts the projects you put on it and makes their backups on the NAS, so
-  that none of your other devices has to be on while you write. It is set up in the browser, on a page in English or German: a
+  that none of your other devices has to be on while you write. You paste one text into the Docker app, and the NAS fetches the server by itself
+  (a file to import is there for a NAS without internet access). It is set up in the browser, on a page in English or German: a
   device is let in with six digits that both sides show, and the page lists the devices, the projects with their state and the last
   backup, and the free space. It never shows any text of a project. The manual has the steps (section 21, "A server on your NAS"),
   and says what the server is not: no second place for your backups, no shared folder, and nothing for the internet.
