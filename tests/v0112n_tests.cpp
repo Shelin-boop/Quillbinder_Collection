@@ -819,9 +819,9 @@ static void testHome()
             const quint32 ip = a.ip().toIPv4Address(&v4);
             if (!v4 || a.prefixLength() < 1 || a.prefixLength() > 30)
                 continue;
-            const QHostAddress beside(ip ^ 1), mapped(QStringLiteral("::ffff:") + a.ip().toString()), far(QStringLiteral("203.0.113.9"));
+            const QHostAddress beside(ip ^ 1), mapped(QStringLiteral("::ffff:") + a.ip().toString()), elsewhere(QStringLiteral("203.0.113.9"));
             const bool home = isAtHome(a.ip(), beside);
-            if (home != hardware || isAtHome(mapped, beside) != home || isAtHome(a.ip(), far))
+            if (home != hardware || isAtHome(mapped, beside) != home || isAtHome(a.ip(), elsewhere))
                 wrong << i.humanReadableName() + QStringLiteral(": at home %1").arg(home);
         }
     }
