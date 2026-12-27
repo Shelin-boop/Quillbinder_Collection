@@ -2378,8 +2378,17 @@ void caseAL01()
         bool readOnly = false;
         const bool waited = waitFor([&] { return norm(editorText(b, &readOnly)).contains(norm(one)); }, 20000);
         check(waited, QStringLiteral("typed in the second of the return: every word is in the text"), QStringLiteral("%1 | read-only %2").arg(editorText(b).right(160)).arg(readOnly));
-        const bool says = waitFor([&] { return barsOf(b).value(QStringLiteral("barOffline")).contains(QLatin1String("You can go on writing")); }, 40000);
-        check(says, QStringLiteral("the tablet says that it is not connected, and that writing goes on"), barsOf(b).values().join(QStringLiteral(" / ")) + QStringLiteral(" | ") + buttonText(b));
+        // (half a minute after the last word of the host the tablet hosts the project itself: "Up to date", which it says only while no other
+        // device is there. It has been away for longer than that when the connection did not come back between the two times that it was put
+        // away, and then the bar is gone before anybody could read it: run 52031818450)
+        QString said;
+        const bool says = waitFor([&] {
+            said = buttonText(b);
+            return said == QLatin1String("Up to date") || barsOf(b).value(QStringLiteral("barOffline")).contains(QLatin1String("You can go on writing"));
+        }, 40000);
+        check(says, QStringLiteral("the tablet says that no other device is there: not connected and writing goes on, or it hosts the project itself"),
+              barsOf(b).values().join(QStringLiteral(" / ")) + QStringLiteral(" | ") + buttonText(b));
+        note(QStringLiteral("the tablet says: ") + said);
         fact(QStringLiteral("A-L01 the tablet knows that it is alone after the return"), QStringLiteral("%1 s").arg(back.elapsed() / 1000.0, 0, 'f', 1));
     }
     grabOn(b, QStringLiteral("alone"));
