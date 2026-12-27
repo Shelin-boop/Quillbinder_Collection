@@ -792,15 +792,24 @@ static void testHome()
     std::printf("== which adapters lead into the home network\n");
     using serverlocks::isAtHome;
     check(isAtHome(QHostAddress(QStringLiteral("127.0.0.1")), QHostAddress(QStringLiteral("127.0.0.1"))), QStringLiteral("a server on this computer is at home"));
+    const auto powershell = [](const QString &command) {
+        QProcess ps;
+        ps.start(QStringLiteral("powershell"), {QStringLiteral("-NoProfile"), QStringLiteral("-Command"), command});
+        ps.waitForFinished(60000);
+        return ps.readAllStandardOutput().trimmed();
+    };
+    // A program's adapter can have any name, as OpenVPN's "Ethernet 3" does. On GitHub's computers, and only there, the one of Hyper-V gets such a
+    // name for a moment: its own begins like those that are passed over by name
+    const QByteArray plain = !qEnvironmentVariableIsSet("GITHUB_ACTIONS") ? QByteArray()
+        : powershell(QStringLiteral("$a = Get-NetAdapter -IncludeHidden | Where-Object { $_.Virtual -and $_.Status -eq 'Up' -and $_.Name -like 'vEthernet*' } | Select-Object -First 1; "
+                                    "if ($a) { Rename-NetAdapter -Name $a.Name -NewName 'Office 2' -ErrorAction Stop; $a.Name }"));
     // what Windows says of the adapters, asked in another way
-    QProcess ps;
-    ps.start(QStringLiteral("powershell"), {QStringLiteral("-NoProfile"), QStringLiteral("-Command"),
-             QStringLiteral("ConvertTo-Json -Compress @(Get-NetAdapter -IncludeHidden | Select-Object ifIndex,InterfaceDescription,Virtual,InterfaceType)")});
-    ps.waitForFinished(60000);
     QHash<int, QJsonObject> says;
-    for (const QJsonValue &v : QJsonDocument::fromJson(ps.readAllStandardOutput()).array())
+    for (const QJsonValue &v : QJsonDocument::fromJson(powershell(QStringLiteral(
+             "ConvertTo-Json -Compress @(Get-NetAdapter -IncludeHidden | Select-Object ifIndex,InterfaceDescription,Virtual,InterfaceType)"))).array())
         says.insert(v.toObject().value(QStringLiteral("ifIndex")).toInt(), v.toObject());
     int real = 0, made = 0, asked = 0;
+    bool plainSeen = false;
     QStringList wrong;
     for (const QNetworkInterface &i : QNetworkInterface::allInterfaces()) {
         const QJsonObject w = says.value(i.index());
@@ -824,7 +833,12 @@ static void testHome()
             const bool home = isAtHome(a.ip(), beside);
             if (home != hardware || isAtHome(mapped, beside) != home || isAtHome(a.ip(), elsewhere))
                 wrong << i.humanReadableName() + QStringLiteral(": at home %1").arg(home);
+            plainSeen = plainSeen || (i.humanReadableName() == QLatin1String("Office 2") && i.type() == QNetworkInterface::Ethernet && !hardware);
         }
+    }
+    if (!plain.isEmpty()) {
+        powershell(QStringLiteral("Rename-NetAdapter -Name 'Office 2' -NewName '%1'").arg(QString::fromLocal8Bit(plain)));
+        check(plainSeen, QStringLiteral("(one of them is a program's, with a name that says nothing)"));
     }
     check(asked > 0 && real > 0, QStringLiteral("this computer's network card counts as one (%1 adapters, %2 of them hardware)").arg(asked).arg(real));
     check(wrong.isEmpty(), QStringLiteral("only a network card or Wi-Fi leads home, and only into its own network"), wrong.join(QLatin1Char('\n')));
