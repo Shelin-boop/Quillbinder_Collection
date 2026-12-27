@@ -136,6 +136,14 @@ struct OpenResult {
     std::unique_ptr<Project> project;  // the working copy (scrivenerPath set)
     bool reread = false;               // the .scriv was read (first time or changed elsewhere)
     int changedElsewhere = 0;          // documents whose text came from the .scriv
+    // 0.111.0: versions of this computer that were kept beside the .scriv's: they had not got into the .scriv, and it was changed
+    // elsewhere as well (told as Project::conflictKept does)
+    struct Kept {
+        QString id, what;       // the document; "text", "notes" or "synopsis"
+        QString copy;           // the file it was kept in ("" : none)
+        bool snapshot = false;  // kept as a snapshot of the document
+    };
+    QList<Kept> kept;
     QStringList warnings;
 };
 OpenResult open(const QString &scrivPath, QString *error);
