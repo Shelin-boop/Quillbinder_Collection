@@ -605,7 +605,7 @@ void TlsLink::onAuthFrame(const Frame &f)
         Trust v = trust.decide ? trust.decide(pin, role == Role::Server) : TrustPolicy::Reject;
         if (role == Role::Server && !joinedWith.isEmpty())
             v = Trust::Pairing; // (a join code's pairing: only the pairing exchange runs on it, even with a paired key)
-        else if (role == Role::Server && v == Trust::Paired && askedPairing && trust.pairsAgain)
+        else if (role == Role::Server && (v == Trust::Paired || v == Trust::Member) && askedPairing && trust.pairsAgain)
             v = Trust::Pairing; // (it forgot this side, which still knows it: the same exchange, and the new pairing takes the old one's place)
         if (v == TrustPolicy::Reject || (role == Role::Client && v == Trust::Unknown)) {
             failWith(QStringLiteral("IDENTITY_MISMATCH"));

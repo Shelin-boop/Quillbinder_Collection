@@ -119,7 +119,7 @@ ls7 200
 lsroute 15
 ls8 145
 ls9 97
-ls10 143
+ls10 187
 lsx 49
 lsr 115
 v1101l 145
