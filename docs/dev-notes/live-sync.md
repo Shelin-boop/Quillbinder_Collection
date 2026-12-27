@@ -6,6 +6,33 @@ why; the details of each part are in the header of its files and in `live-sync-a
 (`test-suites.md`).
 
 
+## 0.112.0: encrypted projects on a server (2026-12-27)
+- **The idea.** A host has to read a project's files. The server has an OpenPGP key of its own, a third recipient beside the writer's key and the recovery key
+  (`Recipients::servers`, `encryption.json`, "servers"). The two secrets the server needs (the passphrase of that key, and the device key of its second name, below) are in
+  `encrypted/locks.json` (`nas-server/src/LockBox`), sealed with a random key K; K is sealed with a key made from one share of every lock (a logical "and"). No share is on
+  the NAS: that of "devices" is an OpenPGP message to the writer's key, which a device opens and gives back; that of "file" is sealed with the content of the key file. K is there as an
+  OpenPGP message to the writer's key and the recovery key, too: the Emergency Opening. Other locks mean a new K and new shares around the same two secrets, so no project is encrypted anew. A
+  third kind (a token) has its place there.
+- **Two names.** The server's ordinary name and key lie in `data/keys` as a plain file: whoever copies the disk can pass for it. So the encrypted projects are hosted by a
+  second `NasServer` with an identity of its own, a port of its own (50577), and folders of its own (`encrypted/`). It exists only while
+  the locks are open. Devices trust it because the ordinary name told them of it over a pairing that exists (`VaultPeer`; `PeerRecord::vaultOf`), and lists show the two as one device
+  except where the access to an encrypted project is given.
+- **The way of the question** (`core/collab/ServerLocks`, `ServiceVault.cpp`): the server asks in PROJECT_LIST, beside the question which projects a device has for it, and the device answers beside its list;
+  versions of before 0.112.0 pass over both. A device gives the share of "open" by itself only when the link runs over a network card or Wi-Fi of its own into that card's network (`isAtHome`: no VPN) and
+  its key needs no passphrase; otherwise `LiveSyncUi` shows a window. An Emergency Opening is always asked. The message names the server that may have the share, so another server's question gets nothing.
+- **Putting it there** (`PutOnServer`, step `Encrypting`): the host adds the server's key to `encryption.json` first, then `Reseal` goes through all files in pieces and adds the recipient to
+  each (`HostSession::replaceSealed`: the bytes change, the content and its version do not), then the access and the hosting go over. Files that are written meanwhile get
+  the third key anyway. A device without the capability `kCapServerKeys` is not let into such a project (it would write files that the server cannot read) and is told to update.
+- **Closing** (key file gone for ten minutes, or the server stops): the hosting goes to a device that is there, the service ends, the keys are wiped. `m_server` goes on.
+- **In between.** On a NAS there is no private folder in the memory (`XDG_RUNTIME_DIR` is on the disk there). `crypto/Veil` encrypts what must lie on a disk for a while with a key that exists in the
+  process alone: the parts of a transfer (`Blobs`) and the ZIP file an encrypted backup is made of. The compose text's `ulimits: memlock` lets the server lock its memory (`Locks::isMemoryKept`).
+- **The key file** (`nas-server/src/KeyPlace`): `smbclient` as a process with the password in its environment, or plain HTTP; only addresses of the home network, 4 KiB at most.
+- **Found with it, in 0.111.0 as released:** `BlobStore::readHostsFile`. A device that had been away compares the host's project file with its own; the file comes sealed from the host and was parsed
+  as it was. So in an encrypted project two devices that had both been changed never came together ("the project file of the host cannot be read"). Check: `v0112n`, part `apart` (fails
+  without it), and `apart0` with a project that is not encrypted.
+- A server that is stopped a moment after it was given a project hands it back: presence goes out as soon as a link is ready, not only with the next tick.
+- Checks: `v0112n` (see `test-suites.md`). **Not checked:** a router's own SMB server, a real NAS, a home network with several subnets.
+
 ## 0.111.0: every way a project comes into a window (2026-12-27)
 - `LiveSyncUi::setProject()` was reached only from `MainWindow::openProject()` (and once from `liveSyncInstallUi()`, for a project that is there before the window's Live Sync parts).
   File > New Project, the welcome project, File > Import > Scrivener Project and Save As call `adoptProject()` alone, so the menu knew no project: Share This Project... and Put on
