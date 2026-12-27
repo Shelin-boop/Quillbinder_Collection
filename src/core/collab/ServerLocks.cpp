@@ -77,7 +77,8 @@ bool isAtHome(const QHostAddress &localIn, const QHostAddress &peerIn)
         return false;
     if (local.isLoopback() && peer.isLoopback()) // the server runs on this very computer
         return true;
-    static const QRegularExpression made(QStringLiteral("(^|[^a-z])(tun|tap|wg|ppp|utun|ipsec|zt|veth|docker|virbr|vmnet|vboxnet|br-|tailscale|zerotier|nordlynx|hamachi)|vpn|wireguard|openvpn"),
+    // (made by a VPN or a container program; and a mobile network, whose other users can have addresses beside this device's own)
+    static const QRegularExpression made(QStringLiteral("(^|[^a-z])(tun|tap|wg|ppp|utun|ipsec|zt|veth|docker|virbr|vmnet|vboxnet|br-|tailscale|zerotier|nordlynx|hamachi|rmnet|ccmni|pdp|wwan|wwp)|vpn|wireguard|openvpn"),
                                          QRegularExpression::CaseInsensitiveOption);
     for (const QNetworkInterface &i : QNetworkInterface::allInterfaces()) {
         if (!(i.flags() & QNetworkInterface::IsUp) || (i.flags() & (QNetworkInterface::IsLoopBack | QNetworkInterface::IsPointToPoint)))

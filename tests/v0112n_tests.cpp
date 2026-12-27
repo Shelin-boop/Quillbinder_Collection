@@ -3,12 +3,13 @@
 //            that is not whole yet); the marker names the keys of servers, and a device uses only one that the server itself has signed
 //   reseal   a project that goes to a server is encrypted once more while everybody goes on writing, and again when it leaves it
 //   apart    an encrypted project that was written on two devices while they did not reach each other comes together again (apart0: a plain one)
+//   home     which connections are "at home", by the interfaces that this device has
 //   lockbox  the locks as a file: all of them have to be open, one gives nothing
 //   keyplace the key file on another device: addresses, a web server, a real Samba server
 //   vault, gone, emergency, back   the real server and a device: locks are set up on its page and an encrypted project goes there; then
 //            the server starts again, the key file goes, the Emergency Opening and other locks, the project leaves the server
 //   windows  the questions of a server in the program, and "Put on the Server" with an encrypted project
-// Built without QB_NAS_SERVER (a program that comes without the server) it has the parts base, reseal, apart, apart0, and windows.
+// Built without QB_NAS_SERVER (a program that comes without the server) it has the parts base, reseal, apart, apart0, home, and windows.
 //   xvfb-run -a ./qb_v0112n_tests /tmp/shots        (QB_V0112N_PART=<base|reseal|...>[,...] runs those parts)
 #include "nas_fixture.h"
 
@@ -31,6 +32,7 @@
 #include <QRandomGenerator>
 #include <QSet>
 #include <QLineEdit>
+#include <QNetworkInterface>
 #include <QStandardPaths>
 #include <QTest>
 #include <QThread>
@@ -805,6 +807,8 @@ static void testVault(const QString &tmp, const QByteArray &part)
     const quint16 vaultPort = freePort();
     s.env = {{QStringLiteral("QUILLBINDER_PASSWORD"), QStringLiteral("page password")}, {QStringLiteral("QB_TEST_NAS_VAULT_PORT"), QString::number(vaultPort)},
              {QStringLiteral("QB_TEST_NAS_LOOK_MS"), QStringLiteral("300")}, {QStringLiteral("QB_TEST_NAS_GONE_MS"), QStringLiteral("2500")}};
+    if (part == "back") // (what opens with the locks cannot start at the first try: a full disk, for example)
+        s.env.append({QStringLiteral("QB_TEST_NAS_VAULT_FAILS"), QStringLiteral("1")});
     check(s.start(), QStringLiteral("the server runs"), s.log);
     Browser b{s.page};
     Dev desk(tmp, QStringLiteral("Desk"));
@@ -832,7 +836,13 @@ static void testVault(const QString &tmp, const QByteArray &part)
     check(f.set(false, QString()) && f.live().contains(QLatin1String("at least one lock")), QStringLiteral("no lock at all is not taken"));
     check(!QFileInfo::exists(s.data + QStringLiteral("/encrypted/locks.json")), QStringLiteral("nothing was set up by that"));
     putKey(made.body);
-    check(f.set(true, address) && waitFor([&] { return f.live().contains(QLatin1String("id=\"done\"")); }), QStringLiteral("both locks are set up"), [&] { return f.live(); });
+    if (part == "back") {
+        check(f.set(true, address) && waitFor([&] { return s.readLog(), pageSays(b) == QLatin1String("open"); }) && s.log.contains(QLatin1String("The locks could not be set up: a test's switch")),
+              QStringLiteral("both locks are set up, and what could not start at once is started a little later"), [&] { return b.live() + s.log; });
+        check(!f.live().contains(QLatin1String("id=\"done\"")), QStringLiteral("(the page does not say that all went well)"), [&] { return f.live(); });
+    } else {
+        check(f.set(true, address) && waitFor([&] { return f.live().contains(QLatin1String("id=\"done\"")); }), QStringLiteral("both locks are set up"), [&] { return f.live(); });
+    }
     if (failures)
         return; // (nothing of what follows can work)
     check(waitFor([&] { return pageSays(b) == QLatin1String("open"); }), QStringLiteral("... and open"), [&] { return b.live(); });
@@ -967,6 +977,31 @@ static void testVault(const QString &tmp, const QByteArray &part)
 
 // ================================================================ the windows in the program
 #endif // QB_NAS_SERVER
+
+// Whether a server that asks is in the same home network goes by the interfaces of this device, which each system describes in its own way.
+static void testHome()
+{
+    std::printf("== at home, or somewhere else\n");
+    using serverlocks::isAtHome;
+    static const QRegularExpression made(QStringLiteral("^(tun|tap|wg|ppp|veth|docker|br-|rmnet|ccmni|wwan|wwp)"));
+    int cards = 0;
+    for (const QNetworkInterface &i : QNetworkInterface::allInterfaces())
+        for (const QNetworkAddressEntry &e : i.addressEntries()) {
+            std::printf("      %s: type %d, flags %d, %s/%d\n", qPrintable(i.name()), int(i.type()), int(i.flags()), qPrintable(e.ip().toString()), e.prefixLength());
+            if (e.ip().protocol() != QAbstractSocket::IPv4Protocol || e.ip().isLoopback() || !(i.flags() & QNetworkInterface::IsUp) || e.prefixLength() > 30 || made.match(i.name()).hasMatch())
+                continue;
+            ++cards;
+            const quint32 ip = e.ip().toIPv4Address(), mask = ~quint32(0) << (32 - e.prefixLength());
+            const QHostAddress neighbor((ip & mask) | (((ip & ~mask) ^ 1) & ~mask)), outside(ip ^ (quint32(1) << (32 - e.prefixLength())));
+            check(isAtHome(e.ip(), neighbor) && isAtHome(QHostAddress(QStringLiteral("::ffff:") + e.ip().toString()), neighbor), QStringLiteral("%1: a device in the same network is at home").arg(i.name()),
+                  neighbor.toString());
+            check(!isAtHome(e.ip(), outside), QStringLiteral("... and one behind a router is not"), outside.toString());
+        }
+    check(cards > 0, QStringLiteral("this device has a network card or Wi-Fi"));
+    const QHostAddress self(QHostAddress::LocalHost), strange(QStringLiteral("10.250.3.4"));
+    check(isAtHome(self, self), QStringLiteral("a server on this very device is"));
+    check(!isAtHome(self, strange) && !isAtHome(strange, strange) && !isAtHome(QHostAddress(), strange) && !isAtHome(strange, QHostAddress()), QStringLiteral("an address that no interface here has is not"));
+}
 
 static void testWindows(const QString &tmp)
 {
@@ -1152,6 +1187,8 @@ int main(int argc, char **argv)
         if (net && want(p))
             testVault(dir(p), p);
 #endif
+    if (want("home"))
+        testHome();
     if (want("windows"))
         testWindows(dir("windows"));
     std::printf("%d pass\n%d failure(s)\n", passes, failures);

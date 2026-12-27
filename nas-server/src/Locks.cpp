@@ -2,6 +2,7 @@
 #include "KeyFile.h"
 
 #include "core/PathSafety.h"
+#include "core/TestSwitches.h"
 #include "core/collab/ServerKeys.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/crypto/OpenPgp.h"
@@ -11,6 +12,8 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QMetaEnum>
+
+#include <utility>
 
 #include <sys/mman.h>
 #include <sys/prctl.h>
@@ -361,6 +364,10 @@ void Locks::tryToOpen()
 bool Locks::open(const LockBox::Secrets &secrets, QString *why)
 {
     keepMemoryOffTheDrive();
+    if (static bool once = QB_TEST_ENV_SET("QB_TEST_NAS_VAULT_FAILS"); std::exchange(once, false)) {
+        *why = QStringLiteral("a test's switch");
+        return false;
+    }
     {
         std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
         crypto::KeyRing &ring = crypto::KeyRing::device();
@@ -565,8 +572,10 @@ void Locks::finishSetUp(const QByteArray &fileSecret)
     if (first) {
         m_nonce = QString::fromLatin1(randomBytes(16).toHex());
         m_state = State::Closed;
-        if (!open(secrets, &why))
+        if (!open(secrets, &why)) {
+            m_again.start(); // (the locks are there and open: it is tried again)
             return endSetUp(SetUpResult::Failed, why);
+        }
     }
     endSetUp(SetUpResult::Done);
 }

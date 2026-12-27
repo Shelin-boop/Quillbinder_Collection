@@ -21,16 +21,18 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   moved here, no hard links with changes while it copies); two services with a hand-over; the window, both tooltips, German.
 ## v0112n (0.112.0: encrypted projects on a server)
 
-- `qb_v0112n_tests` (xvfb; about 9 min for all, `QB_V0112N_PART=base,apart,apart0,reseal,lockbox,keyplace,vault,gone,emergency,back,windows`; the parts run side by side
+- `qb_v0112n_tests` (xvfb; about 9 min for all, `QB_V0112N_PART=base,apart,apart0,reseal,home,lockbox,keyplace,vault,gone,emergency,back,windows`; the parts run side by side
   without disturbing each other). `base`: the third key, `Veil`, the marker, older programs. `apart`, `apart0`: two devices that both wrote while they were apart. `reseal`: the files of a shared
-  project get the third key while somebody writes. `lockbox`: every combination of the locks, damaged files. `keyplace`: addresses, a web server, and a **real Samba server** that the suite starts (`samba`,
+  project get the third key while somebody writes. `home`: which connections are "at home", by the network cards that
+  this device has (it prints them). `lockbox`: every combination of the locks, damaged files. `keyplace`: addresses, a web server, and a **real Samba server** that the suite starts (`samba`,
   `smbclient`, as root; skipped with a line when they are missing). `vault`: the real server program: the page, the setup, Put on the Server, a restart, a missing key file. `gone`, `emergency`, `back`: the key file goes
-  while it runs; a lost lock; taken off the server. `windows`: the program's windows, English and German.
+  while it runs; a lost lock; taken off the server (in `back` the part of the server that opens with the locks cannot start at the first try). `windows`: the program's windows, English and German.
 - A check that changes a host's folder while its Live Sync is off has to call `HostSession::recordOfflineBase` first, as the window does. Without that list the host does not notice the change, and the
   others never get it (seen on 2026-12-27 in a trial; no fault of the program).
 - `tests/nas_fixture.h` holds what `v0111n` and `v0112n` share: the server as a process, a browser over a socket, devices, windows. `check()` takes a function for the
   details as well, so that they are those of the moment after the wait.
-- The server's test build knows `QB_TEST_NAS_VAULT_PORT`, `QB_TEST_NAS_LOOK_MS` (the key file's minute), `QB_TEST_NAS_GONE_MS` (its ten minutes), `QB_TEST_NAS_SMB_PORT`, and the address `test:<path>`.
+- The server's test build knows `QB_TEST_NAS_VAULT_PORT`, `QB_TEST_NAS_LOOK_MS` (the key file's minute), `QB_TEST_NAS_GONE_MS` (its ten minutes), `QB_TEST_NAS_SMB_PORT`,
+  `QB_TEST_NAS_VAULT_FAILS`, and the address `test:<path>`.
 - **Docker in the cloud machine** (2026-12-27): `dockerd` can be started by hand there. `check-image.sh` stops at "error setting rlimit type 8", because that machine may not raise the limit that `ulimits:
   memlock` asks for; take the lines out of a copy of the compose text to go on. On GitHub's machines and on a NAS Docker may do it.
 ## v0111n (0.111.0: Quillbinder Server)
