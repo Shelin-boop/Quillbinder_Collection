@@ -20,6 +20,7 @@
 #include <QPair>
 #include <QString>
 #include <QStringList>
+#include <functional>
 #include <memory>
 
 namespace qb {
@@ -138,10 +139,12 @@ public:
     Error decryptFile(const QString &source, const QString &target) const;
     // 0.112.0: ... into an open device. When it fails, what was written is a part of the text, unchecked: the caller throws it away
     Error decryptTo(const QString &source, QIODevice &plain) const;
-    Error decryptTo(QIODevice &source, QIODevice &plain) const; // (both open)
+    // (both open. between: called after each piece of the text, where the work holds nothing of this ring: another thread may use the ring
+    // then, SharedRing in ProjectCrypto.h)
+    Error decryptTo(QIODevice &source, QIODevice &plain, const std::function<void()> &between = {}) const;
     // 0.99.0 (part 2): decrypts a file without writing its text anywhere and gives the SHA-256 of the text (the check of
     // an encrypted backup against the backup it was made of); empty on failure
-    QByteArray decryptFileSha256(const QString &source, Error *error = nullptr) const;
+    QByteArray decryptFileSha256(const QString &source, Error *error = nullptr, const std::function<void()> &between = {}) const;
 
     // the library's own words about the last failure of this ring (for logs, not for the writer)
     QString errorDetail() const;

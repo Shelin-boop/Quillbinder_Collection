@@ -1,6 +1,7 @@
 #include "core/collab/Reseal.h"
 
 #include "core/PathSafety.h"
+#include "core/SyncSafety.h"
 #include "core/collab/Gate.h"
 #include "core/collab/PathClass.h"
 #include "core/crypto/OpenPgp.h"
@@ -9,10 +10,9 @@
 #include "core/crypto/Veil.h"
 
 #include <QBuffer>
-#include <QDateTime>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
-#include <QFileInfo>
 #include <QMutex>
 #include <QMutexLocker>
 #include <QSet>
@@ -64,21 +64,22 @@ bool openPatiently(QFile &f)
     return true;
 }
 
-// what tells one state of a file from another
-using Stamp = QPair<qint64, QDateTime>;
-Stamp stampOf(const QString &path)
-{
-    const QFileInfo fi(path);
-    return {fi.size(), fi.lastModified()};
-}
-
 // (Windows) A large file, read in pieces, and closed between them: a file that is being read can be neither replaced nor removed there, and
 // the writer goes on meanwhile (as HostBackup does it for its early copies). One that has become another file in between cannot be read on.
 class InPieces : public QIODevice
 {
 public:
-    explicit InPieces(const QString &path) : m_file(path), m_stamp(stampOf(path)) {}
+    InPieces(const QString &path, const syncsafe::Stamp &stamp) : m_file(path), m_stamp(stamp) {}
     bool isSequential() const override { return true; }
+    // the SHA-256 of the whole file (what nobody read of it is read now); empty when it could not be read
+    QByteArray sha256()
+    {
+        char rest[4096];
+        qint64 n = 0;
+        while ((n = read(rest, sizeof(rest))) > 0) {
+        }
+        return n == 0 && m_read == m_stamp.size ? m_hash.result().toHex() : QByteArray();
+    }
 
 protected:
     qint64 readData(char *data, qint64 maxSize) override
@@ -86,13 +87,14 @@ protected:
         qint64 done = 0;
         while (done < maxSize) {
             if (m_at >= m_piece.size()) {
-                const bool same = openPatiently(m_file) && stampOf(m_file.fileName()) == m_stamp && m_file.seek(m_read);
+                const bool same = openPatiently(m_file) && m_stamp.sameAs(syncsafe::stampOf(m_file.fileName())) && m_file.seek(m_read);
                 m_piece = same ? m_file.read(4 << 20) : QByteArray();
                 const bool failed = !same || m_file.error() != QFileDevice::NoError;
                 m_file.close();
                 if (failed)
                     return -1;
                 m_read += m_piece.size();
+                m_hash.addData(m_piece);
                 m_at = 0;
                 if (m_piece.isEmpty())
                     break;
@@ -108,7 +110,8 @@ protected:
 
 private:
     QFile m_file;
-    const Stamp m_stamp;
+    const syncsafe::Stamp m_stamp;
+    QCryptographicHash m_hash{QCryptographicHash::Sha256};
     QByteArray m_piece;
     qint64 m_at = 0, m_read = 0;
 };
@@ -134,28 +137,35 @@ struct Reseal::Run {
     QString error;
 
     void work(Reseal *owner, const std::shared_ptr<Run> &self);
-    bool make(const File &f, const crypto::KeyRing &to, const QString &out, QString *why);
+    bool make(const File &f, const crypto::KeyRing &to, HostSession::Resealed *made, QString *why);
     bool handOver(Reseal *owner, const std::shared_ptr<Run> &self, QList<HostSession::Resealed> *ready);
 };
 
-bool Reseal::Run::make(const File &f, const crypto::KeyRing &to, const QString &out, QString *why)
+// f, encrypted to the other keys, in made->file; and all that the host needs to know to put it in place without reading either of them again
+bool Reseal::Run::make(const File &f, const crypto::KeyRing &to, HostSession::Resealed *made, QString *why)
 {
-    const QString from = folder + QLatin1Char('/') + f.path;
+    const QString from = folder + QLatin1Char('/') + f.path, out = made->file;
     const auto fail = [&](crypto::Error e) {
         *why = QStringLiteral("%1: %2").arg(f.path, crypto::errorText(e));
         return false;
+    };
+    const auto done = [&](const QByteArray &before) {
+        made->known.before = before;
+        made->known.sha = Manifest::fileSha256(out, &made->known.size).toLatin1();
+        return (!before.isEmpty() && !made->known.sha.isEmpty()) || fail(crypto::Error::Io);
     };
     QFile in(from);
     if (!openPatiently(in))
         return fail(crypto::Error::Io);
     // (a file that another program wrote may be plain; asked of the bytes that are read, never of a second look at the file: one that could
     // not be read for a moment would be taken for a plain one, and be encrypted twice)
-    if (f.size <= kInMemory) {
+    if (made->read.size <= kInMemory) {
         QByteArray data = in.readAll();
-        const bool whole = in.error() == QFileDevice::NoError;
+        const bool whole = in.error() == QFileDevice::NoError && data.size() == made->read.size;
         in.close();
         if (!whole)
             return fail(crypto::Error::Io);
+        const QByteArray before = QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex();
         crypto::Error e = crypto::Error::None;
         if (vault::isSealedData(data.left(64))) {
             std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
@@ -168,32 +178,32 @@ bool Reseal::Run::make(const File &f, const crypto::KeyRing &to, const QString &
         e = to.encryptFrom(plain, out, recipients);
         plain.close();
         crypto::wipe(data);
-        return e == crypto::Error::None || fail(e);
+        return e == crypto::Error::None ? done(before) : fail(e);
     }
     const QByteArray head = in.read(64);
     in.close();
     if (head.isEmpty())
         return fail(crypto::Error::Io);
-    InPieces source(from);
+    InPieces source(from, made->read);
     source.open(QIODevice::ReadOnly | QIODevice::Unbuffered);
     if (!vault::isSealedData(head)) {
         const crypto::Error e = to.encryptFrom(source, out, recipients);
-        return e == crypto::Error::None || fail(e);
+        return e == crypto::Error::None ? done(source.sha256()) : fail(e);
     }
     const QString between = out + QStringLiteral(".part");
     veil::File plain(between);
     bool opened = plain.open(QIODevice::WriteOnly | QIODevice::Truncate);
     crypto::Error e = crypto::Error::Io;
     if (opened) {
-        std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
-        e = crypto::KeyRing::device().decryptTo(source, plain);
+        crypto::SharedRing ring; // (the window goes on saving and opening texts meanwhile)
+        e = crypto::KeyRing::device().decryptTo(source, plain, [&ring] { ring.between(); });
     }
     plain.close();
     if (e == crypto::Error::None)
         e = plain.open(QIODevice::ReadOnly) ? to.encryptFrom(plain, out, recipients) : crypto::Error::Io;
     plain.close();
     veil::remove(between);
-    return e == crypto::Error::None || fail(e);
+    return e == crypto::Error::None ? done(source.sha256()) : fail(e);
 }
 
 // the files that are ready go to the window's thread, and the work waits until the host has them; false: it is to stop
@@ -244,12 +254,12 @@ void Reseal::Run::work(Reseal *owner, const std::shared_ptr<Run> &self)
             if (stop)
                 return;
         }
-        const QString out = temp + QLatin1Char('/') + QString::number(++n), from = folder + QLatin1Char('/') + f.path;
-        const Stamp before = stampOf(from);
+        const QString from = folder + QLatin1Char('/') + f.path;
+        HostSession::Resealed made{f.path, temp + QLatin1Char('/') + QString::number(++n), f.was, syncsafe::stampOf(from), {}};
         QString why;
-        if (!make(f, to, out, &why)) {
+        if (!make(f, to, &made, &why)) {
             // (written or removed by somebody just now: it is looked at again in the next run)
-            if (!QFileInfo::exists(from) || stampOf(from) != before)
+            if (!made.read.exists || syncsafe::changedSince(made.read, from))
                 continue;
             handOver(owner, self, &ready);
             QMutexLocker l(&lock);
@@ -257,7 +267,7 @@ void Reseal::Run::work(Reseal *owner, const std::shared_ptr<Run> &self)
                 error = why;
             return;
         }
-        ready << HostSession::Resealed{f.path, out, f.was};
+        ready << made;
         bytes += f.size;
         if (ready.size() >= kFilesAtOnce || bytes >= kBytesAtOnce) {
             bytes = 0;

@@ -4,7 +4,6 @@
 #include "core/FontFile.h"
 #include "core/PathSafety.h"
 #include "core/SafeSave.h"
-#include "core/SaveBatch.h"
 #include "core/collab/OpApply.h"
 #include "core/collab/PathClass.h"
 #include "core/crypto/ProjectCrypto.h"
@@ -733,25 +732,25 @@ bool HostSession::replaceSealed(const QList<Resealed> &files, int *replaced, QSt
         && !m_backend->flushPending(true, error))
         return false;
     QList<ManifestEntry> written;
-    QStringList sources, paths;
+    QList<const Resealed *> taken;
+    QStringList paths;
     for (const Resealed &r : files) {
         const ManifestEntry *now = m_manifest.find(r.path);
         // (written by somebody meanwhile: what is written now is encrypted to the right keys anyway)
-        if (!now || now->sha256 != r.was || paths.contains(r.path))
+        if (!now || now->sha256 != r.was || paths.contains(r.path) || syncsafe::changedSince(r.read, m_folder + QLatin1Char('/') + r.path))
             continue;
         ManifestEntry e = *now;
-        e.sha256 = Manifest::fileSha256(r.file, &e.size);
-        if (e.sha256.isEmpty())
-            return fail(QStringLiteral("%1 cannot be read").arg(r.file));
+        e.sha256 = QString::fromLatin1(r.known.sha);
+        e.size = r.known.size;
         written << e;
-        sources << r.file;
+        taken << &r;
         paths << r.path;
     }
     if (written.isEmpty())
         return true;
     const auto stage = [&](savebatch::Batch &batch, QString *err) {
         for (qsizetype i = 0; i < paths.size(); ++i)
-            if (!batch.stageSealed(m_folder + QLatin1Char('/') + paths.at(i), sources.at(i), paths.at(i), QStringLiteral("Live Sync"), err))
+            if (!batch.stageSealed(m_folder + QLatin1Char('/') + paths.at(i), taken.at(i)->file, paths.at(i), QStringLiteral("Live Sync"), err, &taken.at(i)->known))
                 return false;
         return true;
     };

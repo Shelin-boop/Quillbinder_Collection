@@ -9,6 +9,8 @@
 // files as they are). What the host's program computes for its own saves (counts, modified times, the title list) is not
 // recomputed here: the events carry the files the host really wrote, so every replica holds exactly them. A Project-based
 // host (the service of package 5) plugs in through the hooks below.
+#include "core/SaveBatch.h"
+#include "core/SyncSafety.h"
 #include "core/collab/Blobs.h"
 #include "core/collab/Clock.h"
 #include "core/collab/Locks.h"
@@ -199,7 +201,11 @@ public:
     // is the same, so nothing is counted, and the windows are told of no change. A file that was written meanwhile (its SHA-256 is not
     // `was` any more) is passed over. One commit; false with a reason when it was not made.
     struct Resealed {
-        QString path, file, was; // in the project; the new file, encrypted (it stays); the SHA-256 of the file it was made from
+        QString path, file, was; // in the project; the new file, encrypted; the SHA-256 of the file it was made from, as the host knows it
+        // what the work has read, so that the window's thread need not read a large file again: the file it was made from (what it looked
+        // like, its SHA-256) and the new one. A file that looks different by now, written by another program, is passed over.
+        syncsafe::Stamp read;
+        savebatch::Batch::Known known;
     };
     bool replaceSealed(const QList<Resealed> &files, int *replaced = nullptr, QString *error = nullptr);
     // 0.112.0: the marker (encryption.json) names other keys from now on; every device gets it by a commit

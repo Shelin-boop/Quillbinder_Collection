@@ -19,6 +19,8 @@ Manual in the program) describes every function.
   lost by it. Projects that are not encrypted never had this fault. Update all devices, and they come together by themselves.
 - **What Live Sync and the encrypted backups need for a moment on the disk is never plain text there.** A transfer that is not whole yet, and the ZIP file an
   encrypted backup is made of, are encrypted with a key that only the running program knows.
+- **A large backup no longer holds up your writing.** In an encrypted project the window could stand still for some seconds while a large encrypted backup
+  was checked.
 
 ## Windows 0.111.0 beta
 
