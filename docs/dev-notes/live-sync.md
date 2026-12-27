@@ -22,6 +22,9 @@ why; the details of each part are in the header of its files and in `live-sync-a
   its key needs no passphrase; otherwise `LiveSyncUi` shows a window. An Emergency Opening is always asked. The message names the server that may have the share, so another server's question gets nothing.
 - **The device has to be there.** Live Sync starts only when it is used (0.103.0, item 212), so a program with any other project open never heard the server (found by the Android line, its case A-L02).
   `ServiceControl::startIfEnabled` wakes by itself after 2 s when `peers.json` has a server's other name (`PeerRecord::vaultOf`). A device that has not met the server with open locks yet has none: the server's page says "press Start Now".
+- **Where a server is.** `PeerRecord::address`, `port` (peers.json): where a server answered last, never an address of the internet connection. `Service::start()` learns it from there, so that a
+  device that was started again calls its server in a network that does not carry discovery, too (another VLAN, some routers). An encrypted project's registry entry names the server's second
+  identity alone (from the Windows line; v0112n, part `found`).
 - **Names.** An encrypted project's file is "project.qbx" (0.109.0), so every one was called "project" on the other devices; `Service::shareProject` and `openProject` take the folder's name then (`titleOf`).
 - **Putting it there** (`PutOnServer`, step `Encrypting`): the host adds the server's key to `encryption.json` first, then `Reseal` goes through all files in pieces and adds the recipient to
   each (`HostSession::replaceSealed`: the bytes change, the content and its version do not), then the access and the hosting go over. Files that are written meanwhile get

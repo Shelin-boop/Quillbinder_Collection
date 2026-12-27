@@ -29,6 +29,10 @@ struct PeerRecord {
     // it was paired under, and the OpenPGP key of the server, signed by this name (core/collab/ServerKeys.h)
     QString vaultOf, vaultFingerprint;
     QByteArray vaultKey, vaultProof;
+    // 0.112.0: where a server answered last. A device that starts finds it there, also in a network that does not carry the calls by which
+    // devices find each other
+    QString address;
+    quint16 port = 0;
     QString deviceId() const { return QString::fromLatin1(pin.left(16).toHex()); }
     // the id this peer announces now (or up to 12 hours before or after: the clocks of two devices differ) is `id`; a legacy peer never
     bool announces(const QString &id, qint64 hour) const;

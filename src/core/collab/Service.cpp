@@ -362,6 +362,8 @@ bool Service::start(QString *error)
     connect(m_peers.get(), &net::PeerStore::changed, this, &Service::refreshAnnouncedId); // (a device that is removed stops being announced to)
     m_registry = std::make_unique<Registry>(m_cfg.dir);
     m_registry->setClock([this] { return m_clock->now(); });
+    for (const net::PeerRecord &r : m_peers->peers()) // (a server, 0.112.0)
+        learnAddress(r.deviceId(), r.address, r.port);
     if (m_cfg.listen) {
         net::TrustPolicy trust = memberTrust();
         m_server = std::make_unique<net::TlsServer>(m_id, trust);
@@ -4021,14 +4023,17 @@ void Service::fetchFrom(const net::PeerRecord &r, QList<Address> at)
             std::sort(m_remoteHosts.begin(), m_remoteHosts.end(), [](const RemoteHost &a, const RemoteHost &b) { return a.name < b.name || (a.name == b.name && a.deviceId < b.deviceId); });
             m_remoteSeen.insert(devId, m_clock ? m_clock->now() : 0);
             m_answeredAt.insert(devId, Address(address, port));
-            if (m.value(QStringLiteral("server")).toBool()) // (0.111.0; the link is that of the paired device: its word counts)
-                for (const net::PeerRecord &known : m_peers->peers())
-                    if (known.deviceId() == devId && !known.server) {
-                        net::PeerRecord n = known;
-                        n.server = true;
+            // (0.111.0; the link is that of the paired device: its word counts. 0.112.0: and where the server is, for the next start)
+            for (const net::PeerRecord &known : m_peers->peers())
+                if (known.deviceId() == devId && (known.server || m.value(QStringLiteral("server")).toBool())) {
+                    net::PeerRecord n = known;
+                    n.server = true;
+                    if (!isWanAddress(address))
+                        n.address = address, n.port = port;
+                    if (!known.server || n.address != known.address || n.port != known.port)
                         m_peers->add(n);
-                        break;
-                    }
+                    break;
+                }
             for (const QJsonValue &v : m.value(QStringLiteral("projects")).toArray()) {
                 const QJsonObject o = v.toObject();
                 RemoteProject rp;
