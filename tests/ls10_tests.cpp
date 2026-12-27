@@ -9,7 +9,7 @@
 // and after it stored the new epoch; QB_LS_KILL_AT=<step> ends a test build's service process there).
 //
 //   QB_SAMPLE=0 QB_SUITES=ls10 tools/run-all-tests.sh build/test-results-x11 x11       (or ./qb_ls10_tests /tmp/shots)
-//   QB_LS10_PART=<mesh|names|locks|revoke|pairagain|joinpath|stopshare|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
+//   QB_LS10_PART=<mesh|names|locks|revoke|pairagain|atstart|joinpath|stopshare|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
 #include "test_program.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
@@ -24,6 +24,7 @@
 #include "core/collab/Registry.h"
 #include "core/collab/Service.h"
 #include "core/collab/ServiceClient.h"
+#include "core/collab/ServiceProtocol.h"
 #include "core/collab/StatusModel.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/MemLink.h"
@@ -44,7 +45,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QHostAddress>
 #include <QJsonDocument>
+#include <QLocalSocket>
+#include <QNetworkInterface>
 #include <QProcess>
 #include <QSslCertificate>
 #include <QSslKey>
@@ -53,7 +57,9 @@
 #include <QTimer>
 #include <QThread>
 
+#include <atomic>
 #include <cstdio>
+#include <functional>
 #include <memory>
 
 using namespace qb;
@@ -1068,8 +1074,10 @@ static void testFailover(const QString &tmp, const QString &app)
         Registry rc(C.lsdir);
         RegistryEntry e;
         rc.find(c.uuid, &e);
-        check(e.lastAddress == "127.0.0.1" && e.lastPort == B.port, QStringLiteral("it found the new host by the address in the signed presence message (no discovery, no address given)"),
-              e.lastAddress + ":" + QString::number(e.lastPort));
+        // (every address of this computer is in B's message; which of them answers first is chance)
+        const bool here = QHostAddress(e.lastAddress).isLoopback() || QNetworkInterface::allAddresses().contains(QHostAddress(e.lastAddress));
+        check(here && e.lastPort == B.port, QStringLiteral("it found the new host by the address in the signed presence message (no discovery, no address given)"),
+              QStringLiteral("%1:%2, B has %3").arg(e.lastAddress).arg(e.lastPort).arg(B.port));
     }
     check(waitFor([&] { return wc.c->holds("doc:" + c.m.ch1) && wc.c->heldEpoch("doc:" + c.m.ch1) == 2; }, 40000), QStringLiteral("C asked the new host for its lock again and holds it in epoch 2"));
     check(wc.c->heldLease("doc:" + c.m.ch1) != lease0, QStringLiteral("(a new lock: the table of a failover starts empty)"));
@@ -1370,33 +1378,65 @@ static void testPairAgain(const QString &tmp)
     }
 }
 
-// (temporary, 2026-12-27: how often does a window get no answer right after its service started?)
-static void testAttach(const QString &tmp, const QString &app)
+// 0.111.0: a window that connects in the moment in which the service begins to listen gets its answer. (On Windows QLocalServer::listen takes
+// such a connection in and tells of it itself; the service heard that only when it had returned, and the window waited in vain.)
+static void testAtStart(const QString &tmp)
 {
-    std::printf("== a window right after the start of its service\n");
-    Cluster c;
-    check(makeCluster(tmp + "/at", app, "Attach", c), QStringLiteral("three service processes run"));
-    if (c.dev.size() < 3)
+    std::printf("== a window that connects while the service starts\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
         return;
-    for (int i = 0; i < 40; ++i) {
-        ProcDev &d = c[i % 2];
-        const bool up = restartProc(c, d);
-        Win10 w;
-        const bool ok = w.open(d, i % 2 ? c.replicaB : c.m.folder);
-        check(up && ok, QStringLiteral("restart %1").arg(i), w.how);
-        std::printf("      %s\n", qPrintable(w.how));
-        std::fflush(stdout);
+    auto answered = [](const QString &name, const std::function<void()> &begin) {
+        std::atomic<bool> connected{false}, answer{false}, up{false};
+        std::unique_ptr<QThread> window(QThread::create([&, name] {
+            QLocalSocket s;
+            QElapsedTimer t;
+            t.start();
+            up = true;
+            while (t.elapsed() < 15000 && s.state() != QLocalSocket::ConnectedState) { // (without a pause: the first moment is the one that counts)
+                s.connectToServer(name);
+                if (s.state() != QLocalSocket::ConnectedState)
+                    s.waitForConnected(1);
+            }
+            connected = s.state() == QLocalSocket::ConnectedState;
+            s.write(net::encodeFrame(net::Frame::json(local::msg(local::ATTACH, {{"id", "at-start"}, {"folder", "/no/such/project"}}))));
+            s.flush();
+            net::FrameReader reader;
+            t.restart();
+            while (connected && !answer && t.elapsed() < 5000 && s.state() == QLocalSocket::ConnectedState) {
+                s.waitForReadyRead(50);
+                for (const net::Frame &f : reader.feed(s.readAll()))
+                    if (f.object().value(QStringLiteral("re")).toString() == QLatin1String("at-start"))
+                        answer = true;
+            }
+        }));
+        window->start();
+        waitFor([&] { return bool(up); }, 5000);
+        begin();
+        waitFor([&] { return window->isFinished(); }, 25000);
+        window->wait();
+        return QStringLiteral("%1%2").arg(connected ? QString() : QStringLiteral("not connected ")).arg(answer ? QStringLiteral("answered") : QStringLiteral("no answer"));
+    };
+    QStringList got;
+    for (int i = 0; i < 10; ++i) {
+        const QString name = QStringLiteral("Start%1").arg(i);
+        std::unique_ptr<Dev> d;
+        got << answered("qb-ls10-" + name + "-" + QString::number(QCoreApplication::applicationPid()), [&] { d = makeDev(tmp + "/start", name, true); });
     }
-    for (int i = 0; i < 200; ++i) {
-        const bool up = LocalServer::isServed(nameOf(c[1]), 100);
-        Win10 w;
-        const bool ok = w.open(c[1], c.replicaB);
-        if (!up || !ok || i % 20 == 0) {
-            check(up && ok, QStringLiteral("again %1").arg(i), w.how);
-            std::printf("      %s\n", qPrintable(w.how));
-        }
+    check(got.count(QStringLiteral("answered")) == 10, QStringLiteral("a window that connects in that moment is answered (10 starts)"), got.join(", "));
+    // (temporary) the order as it was: heard only after listen has returned
+    QStringList old;
+    for (int i = 0; i < 10; ++i) {
+        LocalServer srv;
+        const QString name = QStringLiteral("qb-ls10-old%1-").arg(i) + QString::number(QCoreApplication::applicationPid());
+        old << answered(name, [&] {
+            srv.listen(name);
+            QObject::connect(&srv, &LocalServer::newLink, &srv, [](LocalLink *l) {
+                QObject::connect(l, &net::Link::frameReceived, l, [l](const net::Frame &) { l->send(net::Frame::json({{"t", "x"}, {"re", "at-start"}})); });
+            });
+        });
     }
-    stopCluster(c);
+    std::printf("      PROOF the order as it was: %s\n", qPrintable(old.join(", ")));
+    std::fflush(stdout);
 }
 
 int main(int argc, char **argv)
@@ -1418,10 +1458,6 @@ int main(int argc, char **argv)
     const QString program = qbtest::program();
     const QStringList only = qEnvironmentVariable("QB_LS10_PART").split(QLatin1Char(','), Qt::SkipEmptyParts); // (one part or several)
     auto want = [&](const char *n) { return only.isEmpty() || only.contains(QLatin1String(n)); };
-    testAttach(tmp, program);
-    for (int i = 0; i < 6; ++i)
-        testReunionCrash(tmp + QStringLiteral("/r%1").arg(i), program);
-    return failures;
     if (want("mesh"))
         testMesh(tmp);
     if (want("names"))
@@ -1432,6 +1468,8 @@ int main(int argc, char **argv)
         testRevoke(tmp);
     if (want("pairagain"))
         testPairAgain(tmp);
+    if (want("atstart"))
+        testAtStart(tmp);
     if (want("joinpath"))
         testJoinPath(tmp);
     if (want("stopshare"))
