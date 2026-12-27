@@ -6,6 +6,7 @@
 //
 //   xvfb-run -a ./qb_ls5_tests /tmp/shots
 // Exit code = number of failed checks.
+#include "test_program.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -1259,7 +1260,7 @@ static void testSwitchOff(const QString &tmp, const QString &app)
     const QString xdg = tmp + "/off-xdg";
     const QString lsdir = xdg + "/Quillbinder/livesync";
     QDir().mkpath(lsdir);
-    qputenv("XDG_DATA_HOME", xdg.toUtf8());
+    qbtest::setDataHome(xdg);
     qunsetenv("QB_LS_SWITCH_ON"); // (the suite's switch stands in for "Live Sync is on": here it is off, as the settings say)
     Made m = makeProject(tmp + "/offproj", "OffShared");
     Made hosted = makeProject(tmp + "/offhosted", "OffHosted");
@@ -1288,7 +1289,7 @@ static void testSwitchOff(const QString &tmp, const QString &app)
     QProcess proc;
     proc.setProcessChannelMode(QProcess::ForwardedChannels);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert("XDG_DATA_HOME", xdg);
+    qbtest::setDataHome(env, xdg);
     env.insert("QB_TEST_KEYSTORE", "file:" + tmp + "/off-keys.json");
     env.insert("QT_QPA_PLATFORM", "offscreen");
     env.insert("QB_LS_PORT", "0");
@@ -1403,7 +1404,7 @@ static int serviceProcess(const QString &tmp, const QString &app)
     QDir().mkpath(xdg);
     const QString lsdir = xdg + "/Quillbinder/livesync";
     QDir().mkpath(lsdir);
-    qputenv("XDG_DATA_HOME", xdg.toUtf8());
+    qbtest::setDataHome(xdg);
     Made m = makeProject(tmp + "/procproj", "ProcShared");
     // the registry says this folder is hosted (as if it had been shared earlier)
     {
@@ -1419,7 +1420,7 @@ static int serviceProcess(const QString &tmp, const QString &app)
     QProcess proc;
     proc.setProcessChannelMode(QProcess::ForwardedChannels);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert("XDG_DATA_HOME", xdg);
+    qbtest::setDataHome(env, xdg);
     env.insert("QB_TEST_KEYSTORE", "file:" + tmp + "/proc-keys.json");
     env.insert("QT_QPA_PLATFORM", "offscreen");
     env.insert("QB_LS_PORT", "0");
@@ -1793,7 +1794,7 @@ void startProc(ProcDev &d, const QString &app, int idleMs, const QString &peers)
     d.proc = std::make_unique<QProcess>();
     d.proc->setProcessChannelMode(QProcess::ForwardedChannels);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert("XDG_DATA_HOME", d.xdg);
+    qbtest::setDataHome(env, d.xdg);
     env.insert("QB_TEST_KEYSTORE", "file:" + d.keys);
     env.insert("QT_QPA_PLATFORM", "offscreen");
     env.insert("QB_LS_PORT", QString::number(d.port));
@@ -1957,7 +1958,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     QTemporaryDir tmpDir;
     const QString tmp = tmpDir.path();
-    QString program = QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder");
+    QString program = qbtest::program();
 
     // (a suite's own switch: QB_LS5_PART=screens runs one part only, while a part is being worked on)
     const QString only = qEnvironmentVariable("QB_LS5_PART");

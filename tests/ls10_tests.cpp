@@ -10,6 +10,7 @@
 //
 //   QB_SAMPLE=0 QB_SUITES=ls10 tools/run-all-tests.sh build/test-results-x11 x11       (or ./qb_ls10_tests /tmp/shots)
 //   QB_LS10_PART=<mesh|names|locks|revoke|pairagain|joinpath|stopshare|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
+#include "test_program.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -287,7 +288,7 @@ void startProc(ProcDev &d, const QString &app, int idleMs, const QString &peers,
     d.proc = std::make_unique<QProcess>();
     d.proc->setProcessChannelMode(QProcess::ForwardedChannels);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert("XDG_DATA_HOME", d.xdg);
+    qbtest::setDataHome(env, d.xdg);
     env.insert("QB_TEST_KEYSTORE", "file:" + d.keys);
     env.insert("QT_QPA_PLATFORM", "offscreen");
     env.insert("QB_LS_PORT", QString::number(d.port));
@@ -1375,7 +1376,7 @@ int main(int argc, char **argv)
     QGuiApplication app(argc, argv);
     QTemporaryDir tmpDir;
     const QString tmp = tmpDir.path();
-    const QString program = QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder");
+    const QString program = qbtest::program();
     const QStringList only = qEnvironmentVariable("QB_LS10_PART").split(QLatin1Char(','), Qt::SkipEmptyParts); // (one part or several)
     auto want = [&](const char *n) { return only.isEmpty() || only.contains(QLatin1String(n)); };
     if (want("mesh"))
