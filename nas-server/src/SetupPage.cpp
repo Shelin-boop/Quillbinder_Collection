@@ -400,14 +400,14 @@ QString SetupPage::pairing(const Session &s) const
         const bool usual = port == net::TlsServer::kPreferredPort;
         if (m_address.isEmpty()) {
             p(e(t(QT_TR_NOOP("Now, within two minutes, open Quillbinder on the device: File > Options > Live Sync > Pair a Device... The list there shows this server by "
-                             "the address of this NAS, not by its name, until it is let in. Pick it and press Pair With Selected Device."))));
+                             "the address of this NAS, not by its name, until the device is let in. Pick it and press Pair With Selected Device."))));
             p(e(t(QT_TR_NOOP("If this server is not in the list, press Connect by Address... there and type the address of this NAS, the one in the address line of this "
                              "browser (without http:// and without the number after the colon)."))), "soft");
             if (!usual)
                 p(e(t(QT_TR_NOOP("Add :%1 to that address, because this server uses another port than usual."))).arg(port), "soft");
         } else {
             p(e(t(QT_TR_NOOP("Now, within two minutes, open Quillbinder on the device: File > Options > Live Sync > Pair a Device... The list there shows this server by "
-                             "its address, %1, not by its name, until it is let in. Pick it and press Pair With Selected Device."))).arg(e(m_address)));
+                             "its address, %1, not by its name, until the device is let in. Pick it and press Pair With Selected Device."))).arg(e(m_address)));
             p(e(t(QT_TR_NOOP("If it is not in the list, press Connect by Address... there and type %1."))).arg(e(usual ? m_address : m_address + QLatin1Char(':') + QString::number(port))),
               "soft");
         }

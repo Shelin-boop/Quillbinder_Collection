@@ -127,11 +127,11 @@
         <translation>Ein eingelassenes Gerät kann jedes Projekt öffnen und ändern, das dieser Server hostet, und es kann Projekte auf den Server legen. Lassen Sie nur Ihre eigenen Geräte ein.</translation>
     </message>
     <message>
-        <source>Now, within two minutes, open Quillbinder on the device: File &gt; Options &gt; Live Sync &gt; Pair a Device... The list there shows this server by the address of this NAS, not by its name, until it is let in. Pick it and press Pair With Selected Device.</source>
+        <source>Now, within two minutes, open Quillbinder on the device: File &gt; Options &gt; Live Sync &gt; Pair a Device... The list there shows this server by the address of this NAS, not by its name, until the device is let in. Pick it and press Pair With Selected Device.</source>
         <translation>Öffnen Sie jetzt, innerhalb von zwei Minuten, Quillbinder auf dem Gerät: Datei &gt; Einstellungen &gt; Live Sync &gt; Gerät koppeln... Die Liste dort zeigt diesen Server mit der Adresse dieses NAS an und nicht mit seinem Namen, solange das Gerät nicht eingelassen ist. Wählen Sie ihn aus, und drücken Sie auf „Mit ausgewähltem Gerät koppeln“.</translation>
     </message>
     <message>
-        <source>Now, within two minutes, open Quillbinder on the device: File &gt; Options &gt; Live Sync &gt; Pair a Device... The list there shows this server by its address, %1, not by its name, until it is let in. Pick it and press Pair With Selected Device.</source>
+        <source>Now, within two minutes, open Quillbinder on the device: File &gt; Options &gt; Live Sync &gt; Pair a Device... The list there shows this server by its address, %1, not by its name, until the device is let in. Pick it and press Pair With Selected Device.</source>
         <translation>Öffnen Sie jetzt, innerhalb von zwei Minuten, Quillbinder auf dem Gerät: Datei &gt; Einstellungen &gt; Live Sync &gt; Gerät koppeln... Die Liste dort zeigt diesen Server mit seiner Adresse %1 an und nicht mit seinem Namen, solange das Gerät nicht eingelassen ist. Wählen Sie ihn aus, und drücken Sie auf „Mit ausgewähltem Gerät koppeln“.</translation>
     </message>
     <message>
