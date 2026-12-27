@@ -991,6 +991,9 @@ static void testMissed(const QString &tmp)
         std::printf("      in %lld ms\n", (long long)t.restart());
         s->H->cfg.port = port;
         check(s->H->start(), QStringLiteral("the first one is there again"));
+        // (the suite's devices are reached at 127.0.0.1 alone. When the second one was elected as the host meanwhile and had heard which address the
+        // first one announces, it knows that one only)
+        s->C->svc->setPeerAddress(s->H->deviceId(), "127.0.0.1", port);
         check(waitFor([&] { return text(s->m.folder, s->m.ch2).contains(QStringLiteral("Number %1 on").arg(many).toUtf8()); }, 30000) && isReady(*s->C, uuid) && s->far.client->linkAlive(),
               QStringLiteral("it has all of them, and the window is still connected"), QStringLiteral("window %1").arg(s->far.client->linkAlive()));
         std::printf("      taken in after %lld ms\n", (long long)t.restart());
@@ -1027,9 +1030,15 @@ static void testMissed(const QString &tmp)
       // random test: it refused the hosting that was signed for it, and nobody hosted for good)
         s->far.client->detach();
         s->far = Win();
-        s->H->svc.reset();
-        const QString own = s->replica + "/livesync/state.json";
-        check(waitFor([&] { return s->C->svc->clientSession(uuid) && s->C->svc->clientSession(uuid)->isLoopback(); }, 20000), QStringLiteral("the second one works by itself"));
+        // (a slow computer needs more than 20 s for the 400 changes on the way: the second one was elected as the host meanwhile, and it is the
+        // first one that works by itself now)
+        const ClientSession *first = s->H->svc->clientSession(uuid);
+        const bool elected = first && !first->isLoopback();
+        Dev &host = elected ? *s->C : *s->H, &alone = elected ? *s->H : *s->C;
+        std::printf("      the host is the %s one\n", elected ? "second" : "first");
+        host.svc.reset();
+        const QString own = (elected ? s->m.folder : s->replica) + "/livesync/state.json";
+        check(waitFor([&] { return alone.svc->clientSession(uuid) && alone.svc->clientSession(uuid)->isLoopback(); }, 20000), QStringLiteral("the other one works by itself"));
         const auto solo = [&] { return QJsonDocument::fromJson(readAll(own)).object().value(QStringLiteral("solo")).toBool(); };
         check(solo(), QStringLiteral("... and that is written down before it changes anything"), QString::fromUtf8(readAll(own).left(200)));
     }
