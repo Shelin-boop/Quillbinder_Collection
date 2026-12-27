@@ -549,6 +549,8 @@ void LiveSyncPage::refreshDevices()
     const QString keep = m_devices->currentItem() ? m_devices->currentItem()->data(0, Qt::UserRole).toString() : QString();
     m_devices->clear();
     for (const collab::DeviceStatus &d : liveSyncControl().model()->devices()) {
+        if (!d.vaultOf.isEmpty()) // (0.112.0: it is there, and goes, with the name that was paired)
+            continue;
         const QString seen = d.online ? tr("Online now") : (d.lastSeen.isValid() ? QLocale().toString(d.lastSeen, QLocale::ShortFormat) : tr("Never"));
         auto *it = new QTreeWidgetItem(m_devices, {d.needsRepairing ? tr("%1 (pair again)").arg(d.name) : d.name, seen});
         if (d.needsRepairing) // LIVESYNC-6

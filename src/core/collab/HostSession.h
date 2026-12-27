@@ -27,7 +27,14 @@
 #include <memory>
 
 namespace qb {
+namespace savebatch {
+class Batch;
+}
 namespace collab {
+
+// 0.112.0 (HELLO, "caps"): the device encrypts to the keys of the servers that a project's marker names. One that does not (0.111 and
+// before) may not take part in such a project: as its host it would write files that the server cannot read.
+constexpr const char *kCapServerKeys = "server-keys";
 
 enum class Role { None, Reader, Editor };
 
@@ -51,6 +58,8 @@ public:
     // is sealed whole, which is slow) writes what it holds back when asked, and (publish) tells the replicas by a commit of the
     // project file alone. Called when the session stops; the default has nothing held back.
     virtual bool flushPending(bool publish, QString *error) { Q_UNUSED(publish); Q_UNUSED(error); return true; }
+    // 0.112.0: these files have the same content as before and were written anew (encrypted to other keys)
+    virtual void sameContentWritten(const QStringList &paths) { Q_UNUSED(paths); }
     // set by the session: makes a commit of the project file alone (the file is on disk already); false with a reason
     virtual void setPublisher(std::function<bool(const QString &, qint64, QString *)> publisher) { m_publisher = std::move(publisher); }
 
@@ -186,6 +195,19 @@ public:
     // a commit of the project file alone, written by the host's backend after the commits that changed it (see HostBackend::flushPending)
     bool publishProjectFile(const QString &knownSha = QString(), qint64 knownSize = -1, QString *error = nullptr);
     HostBackend *backend() const { return m_backend; }
+    // 0.112.0: files of an encrypted project, encrypted once more because the keys it is encrypted to are others now (Reseal.h): the content
+    // is the same, so nothing is counted, and the windows are told of no change. A file that was written meanwhile (its SHA-256 is not
+    // `was` any more) is passed over. One commit; false with a reason when it was not made.
+    struct Resealed {
+        QString path, file, was; // in the project; the new file, encrypted (it stays); the SHA-256 of the file it was made from
+    };
+    bool replaceSealed(const QList<Resealed> &files, int *replaced = nullptr, QString *error = nullptr);
+    // 0.112.0: the marker (encryption.json) names other keys from now on; every device gets it by a commit
+    bool changeMarker(const QByteArray &content, QString *error = nullptr);
+    bool hasServerKeys() const { return m_hasServers; }
+    // the names of the devices that are connected and do not know this (HELLO, "caps")
+    QStringList tooOldFor(const QString &cap) const;
+    static QString tooOldForServerKeys();
 
     // ---- state
     QString folder() const { return m_folder; }
@@ -310,6 +332,9 @@ private:
     QString logPath(qint64 seq) const;
     QString indexPath() const { return m_indexPath; }
     void sendEvent(Peer *p, const QJsonObject &event);
+    bool commitOfJob(const QList<ManifestEntry> &written, const std::function<bool(savebatch::Batch &, QString *)> &stage, bool same, QString *error);
+    void readMarker();
+    bool m_hasServers = false; // 0.112.0: the project is encrypted to a server's key as well
 
     QString m_folder, m_uuid, m_hostName;
     Clock *m_clock;

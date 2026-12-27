@@ -339,6 +339,19 @@ bool Batch::stageFile(const QString &target, const QString &source, const QStrin
     return stageImpl(target, QByteArray(), source, title, place, error, true);
 }
 
+bool Batch::stageSealed(const QString &target, const QString &source, const QString &title, const QString &place, QString *error)
+{
+    QFile f(source);
+    const bool gated = collab::gate().active() && collab::gate().decide(target).verdict != collab::Verdict::Pass;
+    if (gated || !f.open(QIODevice::ReadOnly) || !vault::isSealedData(f.read(64))) {
+        if (error)
+            *error = QObject::tr("%1 could not be encrypted.").arg(QDir::toNativeSeparators(target));
+        return false;
+    }
+    f.close();
+    return stageImpl(target, QByteArray(), source, title, place, error, true);
+}
+
 bool Batch::stageImpl(const QString &target, const QByteArray &data, const QString &source, const QString &title, const QString &place,
                       QString *error, bool asStored, bool sealFromFile)
 {

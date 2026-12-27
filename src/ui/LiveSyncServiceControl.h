@@ -84,6 +84,9 @@ public:
     QString putOnServerRefusal(const QString &folder, const QString &deviceId) const override;
     bool putOnServer(const QString &folder, const QString &deviceId, QString *error) override;
     QString puttingOnServer(int *step = nullptr) const override;
+    QPair<int, int> puttingFiles() const override;
+    QList<VaultQuestion> vaultQuestions() const override;
+    void answerVault(const QString &server, const QString &kind, bool allow) override;
 
     QList<DraftInfo> drafts(const QString &uuid) const override;
     // "Keep hosting when the last window is closed": the program is about to end with projects hosted for other devices, so the

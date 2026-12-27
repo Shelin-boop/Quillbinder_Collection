@@ -171,6 +171,15 @@ void add(const QString &folderIn, const QStringList &recipients, const QStringLi
     g_count.store(int(g_folders.size()));
 }
 
+void setRecipients(const QString &folderIn, const QStringList &recipients)
+{
+    const QString folder = clean(folderIn);
+    QMutexLocker l(&g_lock);
+    for (Entry &e : g_folders)
+        if (e.folder == folder)
+            e.recipients = recipients;
+}
+
 static QStringList g_lockWhenIdle; // keys to lock when the last encrypted project closes (guarded by g_lock)
 
 static void lockKeyNow(const QString &fingerprint)
@@ -354,6 +363,13 @@ bool sealWith(const SealPlan &plan, QByteArray &data, QString *error)
 
 bool sealFile(const QString &plainSource, const QString &decidesPath, const QString &outPath, QString *error, bool *handled)
 {
+    QFile f(plainSource);
+    f.open(QIODevice::ReadOnly); // (one that cannot be read is told when it is needed)
+    return sealFile(f, decidesPath, outPath, error, handled);
+}
+
+bool sealFile(QIODevice &plain, const QString &decidesPath, const QString &outPath, QString *error, bool *handled)
+{
     *handled = false;
     if (collab::gate().active() && !collab::gate().sealAllowed(decidesPath, error)) {
         *handled = true;
@@ -371,10 +387,10 @@ bool sealFile(const QString &plainSource, const QString &decidesPath, const QStr
             *error = say(QT_TRANSLATE_NOOP("qb::vault", "%1: the encryption failed (a test's switch)")).arg(QDir::toNativeSeparators(decidesPath));
         return false;
     }
-    crypto::Error e = crypto::Error::None;
-    {
+    crypto::Error e = plain.isOpen() ? crypto::Error::None : crypto::Error::Io;
+    if (plain.isOpen()) {
         std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
-        e = crypto::KeyRing::device().encryptFile(plainSource, outPath, p.recipients);
+        e = crypto::KeyRing::device().encryptFrom(plain, outPath, p.recipients);
     }
     if (e != crypto::Error::None) {
         if (error)

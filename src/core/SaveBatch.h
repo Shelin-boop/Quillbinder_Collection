@@ -65,6 +65,10 @@ public:
     // never sealed again
     bool stageFile(const QString &target, const QString &source, const QString &title, const QString &place, QString *error,
                    bool asStored = false);
+    // 0.112.0: the same with a file that is encrypted itself, for this place (Reseal): its bytes are taken as they are, wherever it
+    // lies. (stageFile takes a file in an encrypted project's folder for one that this folder's encryption was put around, and takes
+    // it off.) A file that is not encrypted is refused.
+    bool stageSealed(const QString &target, const QString &source, const QString &title, const QString &place, QString *error);
     // Runs after the commit put every file in place (marks cleared, stamps taken)
     void after(std::function<void()> done);
     // 0.93.0: runs once every file is in place, also when the folders' sync then reports an error (stamps, what was read,

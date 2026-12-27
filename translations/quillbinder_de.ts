@@ -9232,6 +9232,10 @@ Seiten (250 Wörter): %5</translation>
         <source>The system&apos;s key store would not remove the passphrase: %1</source>
         <translation>Der Schlüsselspeicher des Systems wollte die Passphrase nicht entfernen: %1</translation>
     </message>
+    <message>
+        <source>Key of a server</source>
+        <translation>Schlüssel eines Servers</translation>
+    </message>
 </context>
 <context>
     <name>qb::ExportFilesDialog</name>
@@ -24628,6 +24632,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>the other version cannot be read</source>
         <translation>die andere Version kann nicht gelesen werden</translation>
     </message>
+    <message>
+        <source>This encrypted project is on a server. That needs Quillbinder 0.112 or newer on every device.</source>
+        <translation>Dieses verschlüsselte Projekt liegt auf einem Server. Dafür braucht jedes Gerät Quillbinder 0.112 oder neuer.</translation>
+    </message>
 </context>
 <context>
     <name>qb::collab::Follower</name>
@@ -24737,10 +24745,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Nur Projekte im eigenen Format von Quillbinder können auf einen Server gelegt werden.</translation>
     </message>
     <message>
-        <source>This project is encrypted, so it cannot be put on a server: the device that hosts a project has to read it, and a server has no key. The project stays as it is. You can share it between your devices, or remove its encryption and then put it on the server.</source>
-        <translation>Dieses Projekt ist verschlüsselt und kann deshalb nicht auf einen Server gelegt werden: Das Gerät, das ein Projekt hostet, muss es lesen können, und ein Server hat keinen Schlüssel. Das Projekt bleibt, wie es ist. Sie können es zwischen Ihren Geräten teilen oder seine Verschlüsselung entfernen und es dann auf den Server legen.</translation>
-    </message>
-    <message>
         <source>Another device hosts this project. Choose the command on that device, or have it hand the hosting over to this one first.</source>
         <translation>Ein anderes Gerät hostet dieses Projekt. Wählen Sie den Befehl auf jenem Gerät, oder lassen Sie es das Hosting zuerst auf dieses Gerät übertragen.</translation>
     </message>
@@ -24755,6 +24759,14 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>The server could not be entered in the list of this project&apos;s devices. Pair it with this device again.</source>
         <translation>Der Server konnte nicht in die Liste der Geräte dieses Projekts eingetragen werden. Koppeln Sie ihn noch einmal mit diesem Gerät.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted, and the server has no locks for encrypted projects yet, or has not told this device. Open the server&apos;s page in a browser, and choose Set Up Locks... under Encrypted Projects (Quillbinder Server 0.112 or later).</source>
+        <translation>Dieses Projekt ist verschlüsselt, und der Server hat noch keine Schlösser für verschlüsselte Projekte, oder dieses Gerät weiß noch nichts davon. Öffnen Sie die Seite des Servers in einem Browser, und wählen Sie dort unter „Verschlüsselte Projekte“ „Schlösser einrichten...“ (Quillbinder Server 0.112 oder neuer).</translation>
+    </message>
+    <message>
+        <source>This project is encrypted, and the server&apos;s locks for encrypted projects are closed. The server&apos;s page says which lock is missing. Try again when they are open.</source>
+        <translation>Dieses Projekt ist verschlüsselt, und die Schlösser des Servers für verschlüsselte Projekte sind zu. Die Seite des Servers sagt, welches Schloss fehlt. Versuchen Sie es noch einmal, wenn sie offen sind.</translation>
     </message>
 </context>
 <context>
@@ -25022,6 +25034,30 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>%1 is writing there now. Answer again when it is done.</source>
         <translation>Dort schreibt gerade %1. Antworten Sie noch einmal, wenn das Gerät fertig ist.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; names a server whose key this device does not know (%2). What is written here is not encrypted to that key.</source>
+        <translation>„%1“ nennt einen Server, dessen Schlüssel dieses Gerät nicht kennt (%2). Was hier geschrieben wird, wird nicht für diesen Schlüssel verschlüsselt.</translation>
+    </message>
+    <message>
+        <source>This device does not host the project just now.</source>
+        <translation>Dieses Gerät hostet das Projekt gerade nicht.</translation>
+    </message>
+    <message>
+        <source>The project is not encrypted.</source>
+        <translation>Das Projekt ist nicht verschlüsselt.</translation>
+    </message>
+    <message>
+        <source>The server&apos;s key is not signed by the server.</source>
+        <translation>Der Schlüssel des Servers ist nicht vom Server unterschrieben.</translation>
+    </message>
+    <message>
+        <source>%1 does not know servers for encrypted projects yet. Update Quillbinder there first.</source>
+        <translation>%1 kennt noch keine Server für verschlüsselte Projekte. Aktualisieren Sie Quillbinder dort zuerst.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; has another key for encrypted projects now, and this device does not use it. If you have set up its locks anew, remove &quot;%1&quot; from the devices of Live Sync and pair it again.</source>
+        <translation>„%1“ hat jetzt einen anderen Schlüssel für verschlüsselte Projekte, und dieses Gerät verwendet ihn nicht. Wenn Sie seine Schlösser neu eingerichtet haben, entfernen Sie „%1“ aus den Geräten von Live Sync, und koppeln Sie den Server neu.</translation>
     </message>
 </context>
 <context>
@@ -25426,6 +25462,10 @@ Importieren Sie Ihren Schlüssel auf diesem Gerät, um das Projekt hier zu öffn
     <message>
         <source>This project is encrypted to two keys, and the public part of %1 is not on this device, so nothing could be saved in it here. Import it (the file recovery-key-public.asc or my-key-public.asc of your keys folder) to open the project here. Nothing in the project was changed.</source>
         <translation>Dieses Projekt ist für zwei Schlüssel verschlüsselt, und der öffentliche Teil von %1 ist nicht auf diesem Gerät, daher konnte hier nichts darin gespeichert werden. Importieren Sie ihn (die Datei recovery-key-public.asc oder my-key-public.asc Ihres Schlüsselordners), um das Projekt hier zu öffnen. Im Projekt wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>This project is on a server. Take it off the server first: on the server&apos;s page choose Transfer Hosting... and this device, then set the server to None in Hosted Projects... (in the menu of the Live Sync button).</source>
+        <translation>Dieses Projekt liegt auf einem Server. Nehmen Sie es zuerst vom Server: Wählen Sie auf der Seite des Servers „Hosting übertragen...“ und dieses Gerät, und setzen Sie den Server danach unter „Gehostete Projekte...“ (im Menü der Schaltfläche „Live Sync“) auf „Kein Zugriff“.</translation>
     </message>
 </context>
 <context>
@@ -27423,6 +27463,14 @@ Zustand: %3</translation>
         <source>You can close this window and go on writing. It goes on by itself while Quillbinder runs.</source>
         <translation>Sie können dieses Fenster schließen und weiterschreiben. Es geht von selbst weiter, solange Quillbinder läuft.</translation>
     </message>
+    <message>
+        <source>The project stays encrypted on the server, which can read it only while its locks are open. Every device that was let in on the server&apos;s page and has your key can open and change the project.</source>
+        <translation>Das Projekt bleibt auf dem Server verschlüsselt; lesen kann er es nur, solange seine Schlösser offen sind. Jedes Gerät, das auf der Seite des Servers eingelassen wurde und Ihren Schlüssel hat, kann das Projekt öffnen und ändern.</translation>
+    </message>
+    <message>
+        <source>The project is being encrypted for the server&apos;s key, too...</source>
+        <translation>Das Projekt wird auch für den Schlüssel des Servers verschlüsselt...</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::ServiceControl</name>
@@ -27589,6 +27637,14 @@ Zustand: %3</translation>
     <message>
         <source>newer than the host&apos;s state</source>
         <translation>neuer als der Stand des Hosts</translation>
+    </message>
+    <message>
+        <source>The project cannot be given to &quot;%1&quot;: %2</source>
+        <translation>Das Projekt kann „%1“ nicht gegeben werden: %2</translation>
+    </message>
+    <message>
+        <source>The server&apos;s locks for encrypted projects were closed meanwhile, so it did not take the project yet. It does so by itself when they are open again and Quillbinder runs on this device.</source>
+        <translation>Die Schlösser des Servers für verschlüsselte Projekte wurden inzwischen geschlossen, daher hat er das Projekt noch nicht übernommen. Er tut es von selbst, wenn sie wieder offen sind und Quillbinder auf diesem Gerät läuft.</translation>
     </message>
 </context>
 <context>
@@ -30254,6 +30310,57 @@ Zustand: %3</translation>
     <message>
         <source>The project cannot be changed here now: %1.</source>
         <translation>Das Projekt kann hier jetzt nicht geändert werden: %1.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::VaultAskDialog</name>
+    <message>
+        <source>Emergency Opening</source>
+        <translation>Notöffnung</translation>
+    </message>
+    <message>
+        <source>Open the Server&apos;s Locks</source>
+        <translation>Schlösser des Servers öffnen</translation>
+    </message>
+    <message>
+        <source>An Emergency Opening was asked for on the page of the server &quot;%1&quot;. The server would open your encrypted projects without their locks, until it starts again. Allow it?</source>
+        <translation>Auf der Seite des Servers „%1“ wurde eine Notöffnung verlangt. Der Server würde Ihre verschlüsselten Projekte ohne ihre Schlösser öffnen, bis er neu startet. Erlauben?</translation>
+    </message>
+    <message>
+        <source>The server &quot;%1&quot; has started. It asks this device to open its lock, so that the server can host your encrypted projects. Allow it?</source>
+        <translation>Der Server „%1“ wurde gestartet. Er bittet dieses Gerät, sein Schloss zu öffnen, damit er Ihre verschlüsselten Projekte hosten kann. Erlauben?</translation>
+    </message>
+    <message>
+        <source>Allow it only if you have just pressed the button on that page yourself.</source>
+        <translation>Erlauben Sie es nur, wenn Sie gerade selbst auf dieser Seite auf die Schaltfläche geklickt haben.</translation>
+    </message>
+    <message>
+        <source>Your key is locked on this device: its passphrase is needed.</source>
+        <translation>Ihr Schlüssel ist auf diesem Gerät gesperrt: Dafür wird seine Passphrase gebraucht.</translation>
+    </message>
+    <message>
+        <source>This device is not in the server&apos;s home network now, so you are asked first. If you do not know why the server starts now, choose Don&apos;t Allow.</source>
+        <translation>Dieses Gerät ist gerade nicht im Heimnetz des Servers, deshalb werden Sie vorher gefragt. Wenn Sie nicht wissen, warum der Server jetzt startet, wählen Sie „Nicht erlauben“.</translation>
+    </message>
+    <message>
+        <source>Unlock Key and Allow...</source>
+        <translation>Schlüssel entsperren und erlauben...</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Erlauben</translation>
+    </message>
+    <message>
+        <source>Don&apos;t Allow</source>
+        <translation>Nicht erlauben</translation>
+    </message>
+    <message>
+        <source>Unlock Your Key</source>
+        <translation>Schlüssel entsperren</translation>
+    </message>
+    <message>
+        <source>The server&apos;s locks are opened with your key.</source>
+        <translation>Die Schlösser des Servers werden mit Ihrem Schlüssel geöffnet.</translation>
     </message>
 </context>
 </TS>

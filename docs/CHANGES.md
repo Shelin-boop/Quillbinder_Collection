@@ -3,6 +3,23 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.112.0 beta (Android)
+
+- **Encrypted projects can go on your NAS.** The server hosts them and backs them up like the others, and they stay encrypted there. It can read them
+  only while its **locks** are open, and what opens them is not on the NAS: **your own devices** (one of them, once after each start of the
+  server; at home it happens by itself), a **key file** on another device of your home network (a router with a USB stick, for example), or both. A
+  stolen NAS then shows nobody your texts. You set it up on the server's page, under **Encrypted Projects**; after that, **Put on the
+  Server...** works for encrypted projects as well. When a lock is lost, an **Emergency Opening** asks one of your devices.
+- **While the locks are closed,** nothing stops: your devices go on with the project among themselves, and the server catches up when it opens. When the
+  key file is gone for ten minutes, the server closes the encrypted projects by itself.
+- **Every device that uses an encrypted project on a server needs 0.112.0.** A device with 0.111 is told so and keeps what it has. For all other
+  projects 0.111 and 0.112 work together. For the container on the NAS, take the new compose text (two new lines keep the server's keys out of the swap file).
+- **Shared encrypted projects: two devices that were apart come together again.** In 0.111.0 a device that had been away from the host could not read
+  the host's project file when an encrypted project had been changed meanwhile. The two did not come together, and each went on for itself, with a message. No text was
+  lost by it. Projects that are not encrypted never had this fault. Update all devices, and they come together by themselves.
+- **What Live Sync and the encrypted backups need for a moment on the disk is never plain text there.** A transfer that is not whole yet, and the ZIP file an
+  encrypted backup is made of, are encrypted with a key that only the running program knows.
+
 ## 0.111.0 beta (Android)
 
 - **Live Sync without a constant connection.** Every device that may write can always write now, also when it reaches no other device: a tablet

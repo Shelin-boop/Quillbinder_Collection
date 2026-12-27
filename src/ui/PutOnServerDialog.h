@@ -28,7 +28,7 @@ private:
     QString m_folder, m_title;
     QString m_result;     // how it ended; stays until it is begun again
     bool m_done = false;
-    QLabel *m_intro, *m_serverLabel, *m_state;
+    QLabel *m_intro, *m_who, *m_serverLabel, *m_state;
     QComboBox *m_server;
     QProgressBar *m_progress;
     QPushButton *m_put, *m_close;
