@@ -49,8 +49,9 @@ done
 
 # Another user than at the last start: the server's own files go with it (its own folders alone, whatever else lies in /data).
 if [ -d /data/keys ] && [ "$(stat -c %u /data/keys)" != "$uid" ]; then
-    for d in keys livesync projects state server.lock; do
-        [ ! -e "/data/$d" ] || find "/data/$d" ! -type l ! -user "$uid" -exec chown "$uid:$gid" {} + || true
+    # (encrypted: and the folders of earlier locks beside it, "encrypted 2027-01-31 12-00-00")
+    for d in /data/keys /data/livesync /data/projects /data/state /data/server.lock /data/encrypted*; do
+        [ ! -e "$d" ] || find "$d" ! -type l ! -user "$uid" -exec chown "$uid:$gid" {} + || true
     done
 fi
 

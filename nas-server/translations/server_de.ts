@@ -195,6 +195,10 @@
         <translation>Hier ist noch kein Projekt. Öffnen Sie eines in Quillbinder auf einem eingelassenen Gerät, und wählen Sie „Auf den Server legen...“ im Menü der Live-Sync-Schaltfläche unter dem Binder.</translation>
     </message>
     <message>
+        <source>The encrypted projects are listed here when their locks are open.</source>
+        <translation>Die verschlüsselten Projekte stehen hier, wenn ihre Schlösser offen sind.</translation>
+    </message>
+    <message>
         <source>There is a problem. See the messages below.</source>
         <translation>Es gibt ein Problem. Sehen Sie die Meldungen unten nach.</translation>
     </message>

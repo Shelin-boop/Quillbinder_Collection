@@ -20,6 +20,7 @@ h1 { font-size: 1.35rem; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
 h2 { font-size: 1.1rem; margin: 0 0 .5rem; }
 h3 { font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
 p { margin: .35rem 0; }
+p + h2 { margin-top: 1.1rem; }
 .soft { color: var(--soft); }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
@@ -37,8 +38,8 @@ button { cursor: pointer; }
 button.main { background: var(--main); border-color: var(--main); color: var(--main-ink); font-weight: 600; }
 button:focus-visible, a.button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
 input[type=password], input[type=text], select { width: 100%; max-width: 22rem; }
-input[type=text].long { max-width: none; }
-a.button { display: inline-block; text-decoration: none; }
+input[type=text].long, select.long { max-width: none; }
+a.button { display: inline-flex; align-items: center; text-decoration: none; }
 label.choice { display: flex; gap: .6rem; align-items: flex-start; font-weight: 400; margin: .8rem 0 .3rem; }
 label.choice input { width: 1.3rem; height: 1.3rem; margin: .1rem 0 0; flex: none; }
 .under { margin-left: 1.9rem; }

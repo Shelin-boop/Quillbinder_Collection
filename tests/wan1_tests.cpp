@@ -137,7 +137,8 @@ static bool startRelay(Relay *r, QString *why)
     }
     r->proc = new QProcess();
     r->proc->setProcessChannelMode(QProcess::ForwardedErrorChannel);
-    r->proc->start(bin, {QStringLiteral("--secret"), QStringLiteral("wan1-secret-") + QString::number(QCoreApplication::applicationPid())});
+    // (a server code takes a secret of 16 characters or more; a process number can be under 1000)
+    r->proc->start(bin, {QStringLiteral("--secret"), QStringLiteral("wan1-relay-secret-") + QString::number(QCoreApplication::applicationPid())});
     if (!r->proc->waitForStarted(10000) || !waitFor([&] { r->proc->waitForReadyRead(50); return r->proc->canReadLine(); }, 20000)) {
         *why = QStringLiteral("the test relay did not answer: ") + r->proc->errorString();
         return false;

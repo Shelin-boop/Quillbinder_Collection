@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLocale>
+#include <QSet>
 #include <QStringTokenizer>
 
 using namespace qb::collab;
@@ -226,6 +227,8 @@ HttpAnswer SetupPage::handle(const HttpRequest &r)
     }
     if (r.path != "/")
         return refused(404, QT_TR_NOOP("There is no such page."));
+    if (m_locks->setUpResult() == Locks::SetUpResult::Done)
+        s->typed.clear(); // (the locks are set up: their page begins anew the next time)
     QString body = QStringLiteral("<header><img src=\"/icon.svg\" alt=\"\"><div><h1>%1</h1><span class=\"soft\">Quillbinder Server %2</span></div>%3</header>\n")
                        .arg(e(m_server->config().name), e(QStringLiteral(QB_APP_VERSION)), button(*s, "/logout", t(QT_TR_NOOP("Log Out"))));
     body += QStringLiteral("<p id=\"away\" class=\"note\" role=\"alert\">%1</p>\n").arg(e(t(QT_TR_NOOP("The server does not answer now. This page tries again by itself."))));
@@ -416,10 +419,17 @@ QString SetupPage::devices(const Session &s) const
     const QList<DeviceStatus> all = m_server->service()->statusModel()->devices();
     if (all.isEmpty())
         return h + QStringLiteral("<p class=\"soft\">%1</p>\n</section>\n").arg(e(t(QT_TR_NOOP("No device was let in yet."))));
+    // (a device that has only encrypted projects here is connected with the server's second name)
+    QSet<QString> there;
+    if (const NasServer *v = m_locks->vault(); v && v->service())
+        for (const DeviceStatus &d : v->service()->statusModel()->devices())
+            if (d.online)
+                there.insert(d.deviceId);
     h += QStringLiteral("<ul>\n");
     for (const DeviceStatus &d : all) {
-        h += QStringLiteral("<li><h3>%1</h3><p class=\"%2\">%3</p>").arg(e(d.name), d.online ? QStringLiteral("good") : QStringLiteral("soft"),
-                                                                         e(d.online ? t(QT_TR_NOOP("Connected")) : t(QT_TR_NOOP("Not connected now"))));
+        const bool online = d.online || there.contains(d.deviceId);
+        h += QStringLiteral("<li><h3>%1</h3><p class=\"%2\">%3</p>").arg(e(d.name), online ? QStringLiteral("good") : QStringLiteral("soft"),
+                                                                         e(online ? t(QT_TR_NOOP("Connected")) : t(QT_TR_NOOP("Not connected now"))));
         h += QStringLiteral("<div class=\"row\"><details id=\"%1\"><summary>%2</summary><p>%3</p>%4</details></div></li>\n")
                  .arg(e(idOf(QStringLiteral("remove"), d.deviceId)), e(t(QT_TR_NOOP("Remove..."))),
                       e(t(QT_TR_NOOP("The device then gets no more changes from this server, and the server takes none from it. The copies it has stay on it."))),
@@ -440,12 +450,15 @@ QString SetupPage::projects(const Session &s) const
     projectsOf(s, m_server, &list);
     if (m_locks->vault())
         projectsOf(s, m_locks->vault(), &list);
-    if (list.isEmpty())
+    const bool closed = m_locks->state() == Locks::State::Closed && m_locks->hasProjects();
+    if (!list.isEmpty())
+        h += QStringLiteral("<ul>\n") + list + QStringLiteral("</ul>\n");
+    else if (!closed)
         h += QStringLiteral("<p class=\"soft\">%1</p>\n")
                  .arg(e(t(QT_TR_NOOP("There is no project here yet. Open one in Quillbinder on a device that was let in, and choose Put on the Server... in the menu of the "
                                      "Live Sync button under the binder."))));
-    else
-        h += QStringLiteral("<ul>\n") + list + QStringLiteral("</ul>\n");
+    if (closed)
+        h += QStringLiteral("<p class=\"soft\">%1</p>\n").arg(e(t(QT_TR_NOOP("The encrypted projects are listed here when their locks are open."))));
     for (const auto &[title, device] : m_server->encryptedOffers()) {
         // (one that is on its way to the server for encrypted projects is offered to both: that is no news)
         if (m_locks->state() == Locks::State::Open)

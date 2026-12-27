@@ -159,7 +159,7 @@ QString SetupPage::locksLive(const Session &s) const
             h += para(t(QT_TR_NOOP("The server is looking for the key file...")), "soft");
             break;
         case Locks::SetUpResult::Done:
-            return QStringLiteral("<p class=\"good\" id=\"done\">%1</p>\n<div class=\"row\"><a class=\"button main\" href=\"/\">%2</a></div>\n")
+            return QStringLiteral("<p class=\"good\" id=\"done\">%1</p>\n<div class=\"row\"><a class=\"button\" href=\"/\">%2</a></div>\n")
                 .arg(e(t(QT_TR_NOOP("The locks are set up, and they are open. In Quillbinder, choose Put on the Server... for each encrypted project that this server should host."))),
                      e(t(QT_TR_NOOP("Back to the page"))));
         case Locks::SetUpResult::NoLock:
@@ -193,7 +193,7 @@ QString SetupPage::locksLive(const Session &s) const
             + para(t(QT_TR_NOOP("The server asks your devices for the public part of your key. None has answered yet. Start Quillbinder on a device that was let in, with Live Sync switched "
                                 "on, and with your keys (File > Options > Encryption). The device appears here by itself.")),
                    "soft");
-    h += QStringLiteral("<label for=\"writer\">%1</label><select id=\"writer\" name=\"writer\" form=\"set\">").arg(e(t(QT_TR_NOOP("The key that opens the locks"))));
+    h += QStringLiteral("<label for=\"writer\">%1</label><select class=\"long\" id=\"writer\" name=\"writer\" form=\"set\">").arg(e(t(QT_TR_NOOP("The key that opens the locks"))));
     const QString chosen = s.typed.value(QStringLiteral("writer"));
     for (const Locks::Keys &k : std::as_const(keys))
         h += QStringLiteral("<option value=\"%1\"%2>%3</option>")

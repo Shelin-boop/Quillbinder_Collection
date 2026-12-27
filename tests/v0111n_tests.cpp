@@ -652,6 +652,7 @@ static void testGerman()
             for (auto p = piece.globalMatch(it.next().captured(1)); p.hasNext();)
                 text += p.next().captured(1);
             text.replace(QLatin1String("\\\""), QLatin1String("\""));
+            text.replace(QLatin1String("\\\\"), QLatin1String("\\"));
             ++n;
             if (t->translate(context, text.toUtf8().constData()).isEmpty())
                 missing << text;

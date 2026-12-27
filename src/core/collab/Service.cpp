@@ -389,6 +389,7 @@ bool Service::start(QString *error)
     m_localName = m_cfg.localName.isEmpty() ? LocalLink::serverName(m_cfg.dir) : m_cfg.localName;
     if (m_cfg.localSocket) {
         m_local = std::make_unique<LocalServer>();
+        connect(m_local.get(), &LocalServer::newLink, this, [this](LocalLink *l) { attachWindow(l); }); // (before it listens: a window that connects at once)
         QString why;
         if (!m_local->listen(m_localName, &why)) {
             m_local.reset();
@@ -401,7 +402,6 @@ bool Service::start(QString *error)
             m_server.reset();
             return fail(why);
         }
-        connect(m_local.get(), &LocalServer::newLink, this, [this](LocalLink *l) { attachWindow(l); });
     }
     m_running = true;
     if (m_wanCfg.on)

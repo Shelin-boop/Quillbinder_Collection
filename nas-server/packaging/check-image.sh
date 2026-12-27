@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Checks the image file of Quillbinder Server (0.111.0) as a person would use it: loads it, starts it with each compose text beside it (only
+# Checks the image file of Quillbinder Server as a person would use it: loads it, starts it with each compose text beside it (only
 # the two folders and the password are filled in), and looks at the container's health, its page, its log and its end.
 #
 #   nas-server/packaging/check-image.sh [--registry] <quillbinder-server-<version>-docker-image.tar.gz>
@@ -50,6 +50,9 @@ try() {
     curl -fsS --noproxy '*' -L "$page/" | grep -q 'type="password"' || fail "the setup page does not ask for the password"
     owner=$(stat -c %u "$dir/data/keys")
     [ "$owner" != 0 ] || fail "the server works as root"
+    # (0.112.0, encrypted projects) the program that reads the key file is there, and the server's memory is never written to a drive
+    docker exec quillbinder-server smbclient --version > /dev/null || fail "smbclient does not run in the image"
+    docker exec quillbinder-server grep -Eq '^VmLck:[[:space:]]+[1-9]' /proc/1/status || fail "the server's memory can be written to a drive (the lines \"ulimits\" of $text)"
     begin=$(date +%s)
     "${compose[@]}" stop
     [ "$(docker inspect -f '{{.State.ExitCode}}' quillbinder-server)" = 0 ] || fail "the server did not end by itself when the container was stopped"

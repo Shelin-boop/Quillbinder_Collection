@@ -830,6 +830,8 @@ static void testVault(const QString &tmp, const QByteArray &part)
     if (failures)
         return; // (nothing of what follows can work)
     check(waitFor([&] { return pageSays(b) == QLatin1String("open"); }), QStringLiteral("... and open"), [&] { return b.live(); });
+    b.get("/");
+    check(!f.live().contains(QLatin1String("id=\"done\"")) && b.get("/locks").text().contains(QLatin1String("Change the Locks")), QStringLiteral("back on the page of the locks they can be changed"), [&] { return f.live(); });
     check(waitFor([&] { return desk.svc->vaultOf(server).open && !desk.svc->vaultOf(server).peer.isEmpty(); }), QStringLiteral("the device learns of it by itself"));
     const QString vault = desk.svc->vaultOf(server).peer;
     check(PutOnServer::servers(*desk.svc->peers()).size() == 1 && vault != server, QStringLiteral("... and still lists one server"));
@@ -850,7 +852,7 @@ static void testVault(const QString &tmp, const QByteArray &part)
         return it.hasNext() ? it.next() : QString();
     };
     check(!copy().isEmpty() && stateOf(copy()) == stateOf(m.folder) && recipientCounts(copy()) == QSet<int>{3}, QStringLiteral("it has the whole project, encrypted to three keys"));
-    check(b.live().contains(QLatin1String("Night Ferry")), QStringLiteral("the page lists it"), [&] { return b.live(); });
+    check(b.live().contains(QLatin1String("Night Ferry")) && b.live().contains(QLatin1String("Desk</h3><p class=\"good\">Connected")), QStringLiteral("the page lists it, and the device as connected"), [&] { return b.live(); });
     Win w;
     check(w.open(*desk.svc, m.folder) && w.write(m.ch1, QStringLiteral("The ferry left at midnight.")) && waitFor([&] { return stateOf(copy()) == stateOf(m.folder); }), QStringLiteral("what is written arrives there"), [&] { return w.error; });
     b.press("/project/backup", {{QStringLiteral("project"), uuid}});
@@ -877,6 +879,7 @@ static void testVault(const QString &tmp, const QByteArray &part)
         check(b.login(QStringLiteral("page password")) && waitFor([&] { return b.live().contains(QLatin1String("Your own devices</h3><p class=\"good\">Open")); }, 20000), QStringLiteral("the device opens its lock by itself"), [&] { return b.live() + s.log; });
         pause(1500);
         check(pageSays(b) == QLatin1String("closed") && b.live().contains(QLatin1String("the key file is not there")), QStringLiteral("... but the key file is missing: both are needed, so the server stays closed"), [&] { return b.live(); });
+        check(b.live().contains(QLatin1String("The encrypted projects are listed here when")) && !b.live().contains(QLatin1String("no project here yet")), QStringLiteral("the page does not say that there is no project"), [&] { return b.live(); });
         check(waitFor([&] { return desk.svc->vaultOf(server).heard && !desk.svc->vaultOf(server).open; }) && PutOnServer::refusal(*desk.svc, m.folder, server) != PutOnServer::Refusal::OnServer, QStringLiteral("the device knows that it is closed"));
         const QString before = stateOf(copy());
         check(w.write(m.ch1, QStringLiteral("The ferry came back in the morning.")), QStringLiteral("the writer goes on writing on the device"), [&] { return w.error; });
