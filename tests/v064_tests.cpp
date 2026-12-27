@@ -23,6 +23,7 @@
 #include "compile/PluginManager.h"
 #include "import/ScrivenerFormat.h"
 #include "text/DisplayFormat.h"
+#include "text/RtfIO.h"
 #include "ui/AppSettings.h"
 #include "ui/EditorPane.h"
 #include "ui/MainWindow.h"
@@ -595,14 +596,16 @@ int main(int argc, char **argv)
         std::printf("== a project in Scrivener format: the working copy and the .scriv written by threads of their own\n");
         QString err;
         const QString scrivDir = work.path() + QStringLiteral("/Held.scriv");
+        const QString scoopsId = textDoc(p, p->draft(), QStringLiteral("Scoops"), QStringLiteral("Ice cream for everyone."))->id;
+        QTextCursor(p->docs()->notes(scoopsId)).insertText(QStringLiteral("Sprinkles on top."));
         std::unique_ptr<Project> wc = scrivener::convertToScrivener(p, scrivDir, &err, true);
         check(wc != nullptr, QStringLiteral("(a working copy in Scrivener format)"), err);
         BinderItem *doc = wc ? wc->item(third->id) : nullptr;
-        auto contentFile = [&]() -> QString {
+        auto contentFile = [&](const char *word = "Joey") -> QString {
             QDirIterator it(scrivDir + QStringLiteral("/Files/Data"), {QStringLiteral("content.rtf")}, QDir::Files, QDirIterator::Subdirectories);
             while (it.hasNext()) {
                 const QString f = it.next();
-                if (readAll(f).contains("Joey"))
+                if (readAll(f).contains(word))
                     return f;
             }
             return QString();
@@ -667,7 +670,302 @@ int main(int argc, char **argv)
             const QStringList conflicts = QDir(wc->settingsDir() + QStringLiteral("/conflicts")).entryList(QDir::Files);
             check(conflicts.isEmpty(), QStringLiteral("... and takes the file it wrote before for its own (no copy of a version changed elsewhere)"),
                   conflicts.join(QLatin1String(", ")));
+
+            // 0.111.0: the text (or the notes) changes while the working copy is written, and then goes back to exactly what was
+            // written: the .scriv must not keep the state in between (the system test's S-K04 on Android, 2026-12-27: a picture
+            // deleted and brought back with Undo was missing in the .scriv, also after closing)
+            auto readOut = [p](const QString &f) {
+                QTextDocument d;
+                rtf::read(readAll(f), &d, p->formatting);
+                return d.toPlainText();
+            };
+            auto waitQuiet = [&] {
+                QElapsedTimer q;
+                q.start();
+                while ((wc->writing() || wc->hasUnsavedChanges()) && q.elapsed() < 20000)
+                    QTest::qWait(20);
+                return !wc->writing() && !wc->hasUnsavedChanges();
+            };
+            for (const bool notes : {false, true}) {
+                const QString what = notes ? QStringLiteral("notes") : QStringLiteral("text");
+                QTextDocument *d = notes ? wc->docs()->notes(doc->id) : wc->docs()->text(doc->id);
+                const QString file = notes ? folder + QStringLiteral("/notes.rtf") : rtf;
+                QTextCursor e(d);
+                e.movePosition(QTextCursor::End);
+                e.insertText(QStringLiteral(" Umbrella."));
+                check(wc->save(&err) && readOut(file).contains(QLatin1String("Umbrella.")), QStringLiteral("(%1: a word in the .scriv)").arg(what), err);
+                QSemaphore wEntered, wGo, pEntered, pGo;
+                std::atomic<bool> wHold{true}, pHold{true};
+                savebatch::Batch::setWriteHold([&] {
+                    if (!wHold.exchange(false))
+                        return;
+                    wEntered.release();
+                    wGo.acquire();
+                });
+                scrivener::setPlanHold([&] {
+                    if (!pHold.exchange(false))
+                        return;
+                    pEntered.release();
+                    pGo.acquire();
+                });
+                e.insertText(QStringLiteral(" Written."));
+                t.restart();
+                while (!wEntered.tryAcquire() && t.elapsed() < 20000)
+                    QTest::qWait(20);
+                const bool first = t.elapsed() < 20000;
+                // while the working copy is written: the word goes
+                const int at = int(d->toPlainText().indexOf(QLatin1String("Umbrella.")));
+                QTextCursor away(d);
+                away.setPosition(at);
+                away.setPosition(at + 9, QTextCursor::KeepAnchor);
+                away.removeSelectedText();
+                wGo.release();
+                t.restart();
+                while (!pEntered.tryAcquire() && t.elapsed() < 20000)
+                    QTest::qWait(20);
+                const bool then = t.elapsed() < 20000;
+                // while the .scriv is written: the word is back, exactly as it was
+                away.insertText(QStringLiteral("Umbrella."));
+                pGo.release();
+                const bool quiet = waitQuiet();
+                check(first && then && quiet, QStringLiteral("(%1: the word went while the working copy was written, and came back while the .scriv was)").arg(what),
+                      QStringLiteral("%1 %2 %3").arg(first).arg(then).arg(quiet));
+                // (the .scriv may follow with the next save at the latest)
+                check(wc->save(&err), QStringLiteral("(%1: saved)").arg(what), err);
+                check(d->toPlainText().contains(QLatin1String("Umbrella. Written.")) && readOut(file).contains(QLatin1String("Umbrella. Written.")),
+                      QStringLiteral("%1 changed while it was saved and then as it was saved: the .scriv has the same words as the program").arg(what),
+                      readOut(file).right(60));
+                savebatch::Batch::setWriteHold(nullptr);
+                scrivener::setPlanHold(nullptr);
+            }
+
+            // 0.111.0: a save whose writes into the .scriv fail half way: what is there is not taken for what was to be written
+            BinderItem *other = wc->item(secondId);
+            const QString otherRtf = contentFile("birth of the universe");
+            const QString otherFolder = QFileInfo(otherRtf).absolutePath();
+            check(other && !otherRtf.isEmpty() && otherRtf != rtf, QStringLiteral("(a second document of the .scriv)"), otherRtf);
+            if (other && !otherRtf.isEmpty()) {
+                auto block = [&](const QString &dir, bool on) {
+                    if (on) {
+                        QDir().rename(dir, dir + QStringLiteral(".away"));
+                        QFile f(dir);
+                        if (f.open(QIODevice::WriteOnly))
+                            f.write("in the way");
+                    } else {
+                        QFile::remove(dir);
+                        QDir().rename(dir + QStringLiteral(".away"), dir);
+                    }
+                };
+                auto waitFailed = [&](const std::function<void()> &change) {
+                    int n = 0;
+                    const auto con = QObject::connect(wc.get(), &Project::saveFailed, wc.get(), [&](const QString &) { ++n; });
+                    change();
+                    QElapsedTimer q;
+                    q.start();
+                    while (n == 0 && q.elapsed() < 20000)
+                        QTest::qWait(20);
+                    QTest::qWait(200);
+                    QObject::disconnect(con);
+                    return n > 0;
+                };
+                // the first text's file is written, the second's is not; then the first goes back to what it was
+                QTextCursor o(wc->docs()->text(other->id));
+                o.movePosition(QTextCursor::End);
+                scrivener::setPlanHold([&] { block(folder, true); });
+                const bool half = waitFailed([&] {
+                    o.insertText(QStringLiteral(" Halfway."));
+                    c.movePosition(QTextCursor::End);
+                    c.insertText(QStringLiteral(" Halfway too."));
+                });
+                scrivener::setPlanHold(nullptr);
+                block(folder, false);
+                const bool there = readOut(otherRtf).contains(QLatin1String("Halfway."));
+                o.movePosition(QTextCursor::End);
+                o.movePosition(QTextCursor::Left, QTextCursor::KeepAnchor, 9);
+                o.removeSelectedText();
+                check(half && there && wc->save(&err) && !readOut(otherRtf).contains(QLatin1String("Halfway."))
+                          && readOut(rtf).contains(QLatin1String("Halfway too.")),
+                      QStringLiteral("a save that failed half way, and a text back as it was before: the .scriv follows"),
+                      QStringLiteral("%1 %2 %3 %4").arg(half).arg(there).arg(err, readOut(otherRtf).right(40)));
+                // a sync that needs the disk while it decides (notes emptied: their file goes), and the write before it fails
+                block(otherFolder, true);
+                const bool blocked = waitFailed([&] {
+                    o.movePosition(QTextCursor::End);
+                    o.insertText(QStringLiteral(" Not lost."));
+                    QTextCursor n(wc->docs()->notes(doc->id));
+                    n.select(QTextCursor::Document);
+                    n.removeSelectedText();
+                });
+                block(otherFolder, false);
+                check(blocked && !readOut(otherRtf).contains(QLatin1String("Not lost.")) && wc->save(&err)
+                          && readOut(otherRtf).contains(QLatin1String("Not lost.")) && !QFileInfo::exists(folder + QStringLiteral("/notes.rtf")),
+                      QStringLiteral("a text whose write failed while another document's notes went: the next save writes it into the .scriv"),
+                      QStringLiteral("%1 %2 %3").arg(blocked).arg(err, readOut(otherRtf).right(40)));
+            }
             wc->setBackgroundWrites(false);
+
+            // 0.111.0: a file of the working copy that cannot be read for a moment (a virus scanner has it, the disk reports an
+            // error) while everything is written, as at closing: its text and notes stay in the .scriv (they were emptied there)
+            const QString scoopsRtf = contentFile("Ice cream");
+            const QString scoopsNotes = QFileInfo(scoopsRtf).absolutePath() + QStringLiteral("/notes.rtf");
+            check(!scoopsRtf.isEmpty() && readOut(scoopsNotes).contains(QLatin1String("Sprinkles")),
+                  QStringLiteral("(a document with notes that is not open)"), scoopsRtf);
+            if (!scoopsRtf.isEmpty()) {
+                const QStringList files{wc->docs()->textPath(scoopsId), wc->docs()->notesPath(scoopsId)};
+                for (const QString &f : files) {
+                    QFile::rename(f, f + QStringLiteral(".away"));
+                    QDir().mkpath(f);   // (there, but not to be opened, also for root)
+                }
+                QStringList told;
+                const auto tells = QObject::connect(wc->docs(), &DocumentStore::unreadableFile, wc.get(),
+                                                    [&](const QString &id, bool notes) { told << id + (notes ? QLatin1String("/notes") : QLatin1String("/text")); });
+                const bool saved = wc->save(&err);
+                QObject::disconnect(tells);
+                check(readOut(scoopsRtf).contains(QLatin1String("Ice cream")) && readOut(scoopsNotes).contains(QLatin1String("Sprinkles")),
+                      QStringLiteral("a text and notes that cannot be read here stay as they are in the .scriv"),
+                      readOut(scoopsRtf).left(40) + QLatin1Char('|') + readOut(scoopsNotes).left(40));
+                check(saved && told == QStringList{scoopsId + QLatin1String("/text"), scoopsId + QLatin1String("/notes")},
+                      QStringLiteral("... the rest is saved, and the writer is told that they cannot be read"), told.join(QLatin1String(", ")) + err);
+                for (const QString &f : files) {
+                    QDir().rmdir(f);
+                    QFile::rename(f + QStringLiteral(".away"), f);
+                }
+                check(wc->save(&err) && readOut(scoopsRtf).contains(QLatin1String("Ice cream")) && readOut(scoopsNotes).contains(QLatin1String("Sprinkles")),
+                      QStringLiteral("... and readable again, the next save goes through"), err);
+            }
+        }
+    }
+
+    // ================================================================ 0.111.0: a .scriv changed elsewhere, and changes here that never got into it
+    // (its drive was not connected, Scrivener had it open, or the program ended before): it is read again at the opening
+    {
+        std::printf("== a .scriv changed elsewhere while this computer's last changes were not in it yet\n");
+        QString err;
+        const QString scrivDir = work.path() + QStringLiteral("/Elsewhere.scriv");
+        const QString lunaId = textDoc(p, p->draft(), QStringLiteral("Both"), QStringLiteral("Alberto went on vacation."))->id;
+        const QString cardId = textDoc(p, p->draft(), QStringLiteral("Card"), QStringLiteral("Ashley was typing."))->id;
+        std::unique_ptr<Project> wc = scrivener::convertToScrivener(p, scrivDir, &err, true);
+        check(wc != nullptr, QStringLiteral("(a project in Scrivener format)"), err);
+        auto fileOf = [&](const char *word) -> QString {
+            QDirIterator it(scrivDir + QStringLiteral("/Files/Data"), {QStringLiteral("content.rtf")}, QDir::Files, QDirIterator::Subdirectories);
+            while (it.hasNext()) {
+                const QString f = it.next();
+                if (readAll(f).contains(word))
+                    return f;
+            }
+            return QString();
+        };
+        auto readOut = [p](const QString &f) {
+            QTextDocument d;
+            rtf::read(readAll(f), &d, p->formatting);
+            return d.toPlainText();
+        };
+        const QString hereRtf = fileOf("Joey"), thereRtf = fileOf("birth of the universe"), bothRtf = fileOf("Alberto"), cardRtf = fileOf("Ashley");
+        check(!hereRtf.isEmpty() && !thereRtf.isEmpty() && !bothRtf.isEmpty() && !cardRtf.isEmpty(), QStringLiteral("(its texts)"));
+        if (wc && !hereRtf.isEmpty() && !thereRtf.isEmpty() && !bothRtf.isEmpty() && !cardRtf.isEmpty()) {
+            const QString hereId = third->id;
+            // changes here while the .scriv cannot be reached
+            QDir().rename(scrivDir, scrivDir + QStringLiteral(".away"));
+            auto append = [&](const QString &id, const QString &text, bool notes) {
+                QTextCursor c(notes ? wc->docs()->notes(id) : wc->docs()->text(id));
+                c.movePosition(QTextCursor::End);
+                c.insertText(text);
+            };
+            append(hereId, QStringLiteral(" Written here."), false);
+            append(hereId, QStringLiteral("Noted here."), true);
+            append(lunaId, QStringLiteral(" With sunscreen."), false);
+            BinderItem *card = wc->item(cardId);
+            card->synopsis = QStringLiteral("Synopsis made here.");
+            wc->notifyItemChanged(card);
+            snapshots::take(wc.get(), cardId, QStringLiteral("Taken here"), &err);
+            const bool failed = !wc->save(&err);
+            check(failed, QStringLiteral("(saved here, and not into the .scriv)"), err);
+            wc.reset();
+            QDir().rename(scrivDir + QStringLiteral(".away"), scrivDir);
+            // the same .scriv changed on another computer
+            auto change = [](const QString &file, const QByteArray &from, const QByteArray &to) {
+                QByteArray b = readAll(file);
+                b.replace(from, to);
+                QFile f(file);
+                return f.open(QIODevice::WriteOnly) && f.write(b) == b.size();
+            };
+            check(change(thereRtf, "birth of the universe", "end of the universe") && change(bothRtf, "vacation", "holidays"),
+                  QStringLiteral("(two texts changed elsewhere)"));
+            scrivener::OpenResult r = scrivener::open(scrivDir, &err);
+            check(r.project && r.reread, QStringLiteral("(opened, and read again)"), err);
+            if (r.project) {
+                Project *q = r.project.get();
+                check(q->docs()->plainText(secondId).contains(QLatin1String("end of the universe")),
+                      QStringLiteral("the text changed elsewhere is here"));
+                check(q->docs()->plainText(hereId).contains(QLatin1String("Written here.")), QStringLiteral("the text written here is still here"));
+                check(q->docs()->notes(hereId)->toPlainText().contains(QLatin1String("Noted here.")), QStringLiteral("... and the notes"));
+                check(q->item(cardId) && q->item(cardId)->synopsis == QLatin1String("Synopsis made here."), QStringLiteral("... and the synopsis"),
+                      q->item(cardId) ? q->item(cardId)->synopsis : QString());
+                const QList<Snapshot> snaps = snapshots::list(q, cardId);
+                check(std::any_of(snaps.begin(), snaps.end(), [](const Snapshot &x) { return x.title == QLatin1String("Taken here"); }),
+                      QStringLiteral("... and the snapshot"), QString::number(snaps.size()));
+                // changed on both: the .scriv's text is shown, and the one written here is a snapshot
+                const QList<Snapshot> both = snapshots::list(q, lunaId);
+                bool kept = false;
+                for (const Snapshot &x : both) {
+                    QTextDocument d;
+                    snapshots::load(q, x, &d);
+                    kept = kept || d.toPlainText().contains(QLatin1String("sunscreen"));
+                }
+                check(q->docs()->plainText(lunaId).contains(QLatin1String("holidays")) && kept,
+                      QStringLiteral("a text changed here and elsewhere: the one from elsewhere is shown, the one from here is a snapshot"),
+                      QStringLiteral("%1 snapshot(s)").arg(both.size()));
+                check(q->save(&err), QStringLiteral("(saved)"), err);
+                check(readOut(hereRtf).contains(QLatin1String("Written here.")), QStringLiteral("the next save writes the text written here into the .scriv"),
+                      readOut(hereRtf).right(40));
+                check(readOut(QFileInfo(hereRtf).absolutePath() + QStringLiteral("/notes.rtf")).contains(QLatin1String("Noted here.")),
+                      QStringLiteral("... and the notes"));
+                check(readAll(QFileInfo(cardRtf).absolutePath() + QStringLiteral("/synopsis.txt")).contains("Synopsis made here."),
+                      QStringLiteral("... and the synopsis"));
+                check(r.kept.size() == 1 && r.kept.constFirst().id == lunaId && r.kept.constFirst().snapshot,
+                      QStringLiteral("only the text changed in both places is told as kept"), QString::number(r.kept.size()));
+                // the program ends between the .scriv's files and its own note of them: the .scriv then holds what was written here
+                const QString stateFile = scrivener::stateFile(q);
+                const QByteArray before = readAll(stateFile);
+                QTextCursor c(q->docs()->text(hereId));
+                c.movePosition(QTextCursor::End);
+                c.insertText(QStringLiteral(" Then the light went out."));
+                check(q->save(&err) && readOut(hereRtf).contains(QLatin1String("Then the light went out.")), QStringLiteral("(written into the .scriv)"), err);
+                r.project.reset();
+                writeAll(stateFile, before);
+                r = scrivener::open(scrivDir, &err);
+                q = r.project.get();
+                check(q && r.reread && r.kept.isEmpty() && snapshots::list(q, hereId).isEmpty()
+                          && q->docs()->plainText(hereId).contains(QLatin1String("Then the light went out.")),
+                      QStringLiteral("the program ended before it had noted what it wrote: read again, and nothing is taken for changed in both places"),
+                      QString::number(r.kept.size()) + err);
+                // notes and a synopsis changed in both places: the ones from here are files in settings/conflicts
+                if (q) {
+                    const QString folder = QFileInfo(hereRtf).absolutePath(), cardFolder = QFileInfo(cardRtf).absolutePath();
+                    q->save(&err);
+                    QDir().rename(scrivDir, scrivDir + QStringLiteral(".away"));
+                    QTextCursor n(q->docs()->notes(hereId));
+                    n.movePosition(QTextCursor::End);
+                    n.insertText(QStringLiteral(" Blue notebook."));
+                    q->item(cardId)->synopsis = QStringLiteral("Second synopsis from here.");
+                    q->notifyItemChanged(q->item(cardId));
+                    q->save(&err);
+                    r.project.reset();
+                    QDir().rename(scrivDir + QStringLiteral(".away"), scrivDir);
+                    check(change(folder + QStringLiteral("/notes.rtf"), "Noted here", "Noted elsewhere")
+                              && change(cardFolder + QStringLiteral("/synopsis.txt"), "made here", "made elsewhere"),
+                          QStringLiteral("(notes and a synopsis changed elsewhere)"));
+                    r = scrivener::open(scrivDir, &err);
+                    QByteArray keptNotes, keptSynopsis;
+                    for (const scrivener::OpenResult::Kept &k : std::as_const(r.kept))
+                        (k.what == QLatin1String("notes") ? keptNotes : keptSynopsis) = readAll(k.copy);
+                    check(r.project && r.kept.size() == 2 && keptNotes.contains("Blue notebook.") && keptSynopsis == "Second synopsis from here."
+                              && r.project->docs()->notes(hereId)->toPlainText().contains(QLatin1String("Noted elsewhere"))
+                              && r.project->item(cardId)->synopsis.contains(QLatin1String("made elsewhere")),
+                          QStringLiteral("notes and a synopsis changed in both places: those from elsewhere are shown, those from here are kept as files"),
+                          QStringLiteral("%1 | %2 | %3").arg(r.kept.size()).arg(QString::fromUtf8(keptNotes.right(60)), QString::fromUtf8(keptSynopsis)));
+                }
+            }
         }
     }
 
@@ -970,6 +1268,38 @@ int main(int argc, char **argv)
         }
         w.closeProject();
         settle(300);
+        // 0.111.0: changed here while the .scriv could not be reached, and changed elsewhere before it is opened again
+        {
+            scrivener::OpenResult r = scrivener::open(scriv, &err);
+            QDir().rename(scriv, scriv + QStringLiteral(".away"));
+            if (r.project) {
+                QTextCursor c(r.project->docs()->text(alphaId));
+                c.movePosition(QTextCursor::End);
+                c.insertText(QStringLiteral(" Kept from here."));
+            }
+            const bool failed = r.project && !r.project->save(&err);
+            r.project.reset();
+            QDir().rename(scriv + QStringLiteral(".away"), scriv);
+            writeAll(rtf, "{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Times;}}\\f0 Alpha as the tablet wrote it.\\par}");
+            const bool opened = w.openScrivenerProject(scriv);
+            settle(600);
+            Project *q = w.project();
+            QMessageBox *n = visibleBox(QStringLiteral("conflictNotice"));
+            check(failed && opened && q && q->docs()->plainText(alphaId).contains(QLatin1String("as the tablet wrote it"))
+                      && n && n->text().contains(QLatin1String("Alpha")) && n->text().contains(QLatin1String("snapshot")),
+                  QStringLiteral("a text changed here (not in the .scriv yet) and elsewhere: the opening shows the one from elsewhere and says that "
+                                 "the other is a snapshot"),
+                  n ? n->text() : QStringLiteral("no notice; %1").arg(err));
+            if (n)
+                n->accept();
+            w.closeProject();
+            settle(300);
+            bool there = false;
+            QDirIterator it(scriv + QStringLiteral("/Snapshots"), {QStringLiteral("*.rtf")}, QDir::Files, QDirIterator::Subdirectories);
+            while (it.hasNext())
+                there = readAll(it.next()).contains("Kept from here") || there;
+            check(there, QStringLiteral("... and the snapshot is in the .scriv after closing"));
+        }
     }
 
     settle(200);
