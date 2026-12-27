@@ -1,5 +1,6 @@
 #include "ui/PutOnServerDialog.h"
 
+#include "core/crypto/ProjectCrypto.h"
 #include "ui/HintLabel.h"
 
 #include <QComboBox>
@@ -26,11 +27,11 @@ PutOnServerDialog::PutOnServerDialog(QWidget *parent) : QDialog(parent)
     m_intro->setTextFormat(Qt::PlainText);
     m_intro->setWordWrap(true);
     v->addWidget(m_intro);
-    auto *who = new QLabel(tr("Every device that was let in on the server's page can open and change the project."), this);
-    who->setObjectName(QStringLiteral("putWho"));
-    who->setWordWrap(true);
-    hintlabel::style(who);
-    v->addWidget(who);
+    m_who = new QLabel(this);
+    m_who->setObjectName(QStringLiteral("putWho"));
+    m_who->setWordWrap(true);
+    hintlabel::style(m_who);
+    v->addWidget(m_who);
     auto *row = new QHBoxLayout;
     m_serverLabel = new QLabel(tr("Server:"), this);
     m_server = new QComboBox(this);
@@ -90,6 +91,11 @@ void PutOnServerDialog::setProject(const QString &folder, const QString &title)
     m_title = title;
     m_intro->setText(tr("The server keeps \"%1\", makes its backups and hosts it from then on. You go on writing as before, and your other devices can open "
                         "the project even while this one is off.").arg(title));
+    // (0.112.0)
+    m_who->setText(crypto::settingsOf(folder).isEncryptedFolder()
+                       ? tr("The project stays encrypted on the server, which can read it only while its locks are open. Every device that was let in on the server's page and "
+                            "has your key can open and change the project.")
+                       : tr("Every device that was let in on the server's page can open and change the project."));
     refresh();
 }
 
@@ -126,7 +132,11 @@ void PutOnServerDialog::showStep(int step)
 {
     const QString now = step == 0   ? tr("Calling the server...")
                         : step == 1 ? tr("The server is copying the project...")
-                                    : tr("The server is taking over the hosting...");
+                        : step == 2 ? tr("The server is taking over the hosting...")
+                                    : tr("The project is being encrypted for the server's key, too...");
+    const auto [done, total] = liveSyncControl().puttingFiles();
+    m_progress->setRange(0, step == 3 ? total : 0);
+    m_progress->setValue(step == 3 ? done : 0);
     m_state->setText(now + QLatin1Char('\n') + tr("You can close this window and go on writing. It goes on by itself while Quillbinder runs."));
     m_state->show();
 }

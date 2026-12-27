@@ -9,7 +9,9 @@
 #include "core/collab/proto/Messages.h"
 #include "core/SafeSave.h"
 #include "core/collab/PathClass.h"
+#include "core/collab/Reseal.h"
 #include "core/collab/ScopedLink.h"
+#include "core/collab/ServerKeys.h"
 #include "core/collab/ServiceProtocol.h"
 #include "core/collab/net/RunningTime.h"
 #include "core/WanEngine.h"
@@ -126,6 +128,10 @@ struct Service::Proj {
     QStringList locksAsking;                          // what this device's windows asked the session before for, without an answer yet
     QSet<QString> locksAsked;
     bool backupAsked = false;
+    // 0.112.0: the files of an encrypted project are brought in line with the keys that its marker names (Reseal.h; gone with `host`)
+    QPointer<Reseal> reseal;
+    QString resealProblem;
+    QStringList unproven; // the names of servers in the marker whose key this device does not trust
     bool alone() const { return host && host->isSolo(); }
     // the session that serves the other devices, and the one with the host
     HostSession *serving() const { return host && !host->isSolo() ? host.get() : nullptr; }
@@ -207,8 +213,16 @@ public:
             d.lastSeen = QDateTime::fromSecsSinceEpoch(seen);
             d.needsRepairing = r.legacy; // paired by 0.99.x: not used, pair again
             d.server = r.server;
+            d.vaultOf = r.vaultOf;
             l << d;
         }
+        // (0.112.0: a server is there when it is there under one of its two names)
+        for (const DeviceStatus &v : QList<DeviceStatus>(l))
+            for (DeviceStatus &d : l)
+                if (!v.vaultOf.isEmpty() && d.deviceId == v.vaultOf) {
+                    d.online = d.online || v.online;
+                    d.lastSeen = qMax(d.lastSeen, v.lastSeen);
+                }
         return l;
     }
     LockInfo lockInfo(const QString &uuid, const QString &resource) const override;
@@ -329,6 +343,8 @@ bool Service::start(QString *error)
         m_id = m_ownId.get();
     }
     m_id->setServer(m_cfg.server);
+    for (VaultState &v : m_vaults) // (0.112.0: the servers are called again; the writer's no to one of them stays until the program ends)
+        v = VaultState{.refusedOpen = v.refusedOpen};
     if (m_cfg.clock)
         m_clock = m_cfg.clock;
     else {
@@ -403,6 +419,7 @@ bool Service::start(QString *error)
         lookWhoIsAlone();
         refreshAnnouncedId();
         tickAccessAsks();
+        tickVaults();
     });
     m_presence.start();
     // the projects of the registry resume
@@ -760,6 +777,7 @@ Service::Proj *Service::openProject(const RegistryEntry &entry)
     p->ledger->load();
     makeAuthority(p);
     completeLedger(p);
+    refreshKeys(p);
     return p;
 }
 
@@ -1310,6 +1328,7 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
         p->problem.clear();
         if (m_hostFailed.remove(entry.uuid))
             emit notice(tr("\"%1\" is shared again.").arg(entry.title));
+        refreshKeys(p);
         emit projectsChanged();
         return true;
     }
@@ -1557,6 +1576,7 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
     }
     wireClient(p);
     joinOwnHost(p);
+    refreshKeys(p);
     p->problem.clear();
     if (m_hostFailed.remove(entry.uuid))
         emit notice(tr("\"%1\" is shared again.").arg(entry.title));
@@ -2115,6 +2135,7 @@ bool Service::stopSharing(const QString &uuid, QString *error)
     stopProject(uuid, false);
     if (host || alone)
         removeSharingFiles(e.folder);
+    dropServerKeys(e.folder);
     // the entry stays, marked, so that the folder is never taken for a copy of a project that is shared elsewhere
     e.stopped = true;
     m_registry->forgetState(uuid);
@@ -2129,6 +2150,8 @@ bool Service::stopSharing(const QString &uuid, QString *error)
 
 void Service::setAccess(const QString &uuid, const QString &deviceId, Role role)
 {
+    if (role == Role::None) // 0.112.0: a server that is taken out: nothing is encrypted to its key any more
+        removeServerKey(uuid, deviceId);
     RegistryEntry e;
     if (!m_registry->find(uuid, &e))
         return;
@@ -2158,6 +2181,162 @@ void Service::setAccess(const QString &uuid, const QString &deviceId, Role role)
     emit projectChanged(uuid);
 }
 
+// ---------------------------------------------------------------- the keys of the servers (0.112.0, ServerKeys.h and Reseal.h)
+
+namespace {
+QString resealMark(const QString &folder) { return folder + QStringLiteral("/livesync-local/reseal.json"); }
+constexpr int kResealAgainMs = 60000;
+}
+
+QByteArray Service::publicKeyOf(const Proj *p, const QString &device) const
+{
+    if (device == m_id->deviceId())
+        return m_id->publicKeyDer();
+    for (const net::PeerRecord &r : m_peers->peers())
+        if (r.deviceId() == device && !r.publicKey.isEmpty())
+            return r.publicKey;
+    const Member *m = p->auth ? p->auth->membership().find(device) : nullptr;
+    return m ? m->key : QByteArray();
+}
+
+// The marker says which keys the project is encrypted to. Called when the project is opened, when this device begins to host it, and
+// whenever a marker came: what is written from here on is encrypted to them, and the host brings the files that are there in line.
+void Service::refreshKeys(Proj *p)
+{
+    if (!p->scope || !p->scope->encrypted())
+        return;
+    const QString folder = p->entry.folder, uuid = p->entry.uuid;
+    if (m_cfg.server)
+        serverkeys::takeOwners(folder);
+    QStringList missing;
+    const bool servers = serverkeys::take(folder, [this, p](const QString &device) { return publicKeyOf(p, device); }, &missing);
+    if (missing != p->unproven) {
+        p->unproven = missing;
+        if (!missing.isEmpty())
+            emit notice(tr("\"%1\" names a server whose key this device does not know (%2). What is written here is not encrypted to that key.")
+                            .arg(p->entry.title, missing.join(QStringLiteral(", "))));
+    }
+    const crypto::ProjectSettings settings = crypto::settingsOf(folder);
+    if (!settings.encryptedProject)
+        return;
+    vault::setRecipients(folder, settings.recipients.list());
+    // (a server cannot read files that are not encrypted to its key, and a device that does not trust a key in the marker would take
+    // the files away from that server; one that works by itself leaves the files alone until it has met the host)
+    if (m_cfg.server || !missing.isEmpty() || !p->serving() || (!servers && !QFileInfo::exists(resealMark(folder)))) {
+        delete p->reseal;
+        return;
+    }
+    if (!p->reseal) {
+        p->reseal = new Reseal(p->host.get(), p->host.get());
+        connect(p->reseal, &Reseal::progressed, this, [this, uuid] { emit sealingChanged(uuid); });
+        connect(p->reseal, &Reseal::finished, this, [this, uuid, folder, servers](bool complete, const QString &why) {
+            Proj *q = m_projects.value(uuid);
+            if (!q || !q->reseal)
+                return;
+            q->resealProblem = why;
+            if (complete && !servers)
+                QFile::remove(resealMark(folder));
+            if (!complete) { // (the key is locked, the drive is full: looked at again later)
+                std::fprintf(stderr, "Live Sync: files of \"%s\" could not be encrypted again yet: %s\n", qPrintable(q->entry.title), qPrintable(why));
+                QTimer::singleShot(kResealAgainMs, q->reseal, [r = q->reseal] {
+                    if (r && !r->isRunning() && !r->isComplete())
+                        r->start();
+                });
+            }
+            emit sealingChanged(uuid);
+        });
+    }
+    p->reseal->start();
+}
+
+Service::Sealing Service::sealing(const QString &uuid) const
+{
+    Sealing s;
+    const Proj *p = m_projects.value(uuid);
+    if (!p || !p->scope || !p->scope->encrypted())
+        return s;
+    s.encrypted = true;
+    for (const crypto::ServerKey &k : crypto::settingsOf(p->entry.folder).recipients.servers)
+        if (!p->unproven.contains(k.name))
+            s.servers << k.device;
+    if (!p->reseal)
+        return s;
+    s.running = p->reseal->isRunning();
+    s.complete = p->reseal->isComplete();
+    s.done = p->reseal->done();
+    s.total = p->reseal->total();
+    s.problem = p->resealProblem;
+    return s;
+}
+
+bool Service::setServerKey(const QString &uuid, const crypto::ServerKey &key, QString *why)
+{
+    const auto fail = [&](const QString &w) {
+        if (why)
+            *why = w;
+        return false;
+    };
+    Proj *p = m_projects.value(uuid);
+    if (!p || !p->serving() || !p->auth || !p->auth->isHost())
+        return fail(tr("This device does not host the project just now."));
+    if (!p->scope || !p->scope->encrypted())
+        return fail(tr("The project is not encrypted."));
+    if (!serverkeys::isProven(key, publicKeyOf(p, key.device)))
+        return fail(tr("The server's key is not signed by the server."));
+    crypto::ProjectSettings s = crypto::settingsOf(p->entry.folder);
+    if (!s.encryptedProject || !s.converting.isEmpty())
+        return fail(tr("The project is not encrypted."));
+    if (s.recipients.servers.contains(key) && p->unproven.isEmpty()) {
+        if (p->reseal && !p->reseal->isRunning() && !p->reseal->isComplete())
+            p->reseal->start();
+        return true;
+    }
+    if (const QStringList old = p->host->tooOldFor(QLatin1String(kCapServerKeys)); !old.isEmpty())
+        return fail(tr("%1 does not know servers for encrypted projects yet. Update Quillbinder there first.").arg(old.join(QStringLiteral(", "))));
+    QString problem;
+    if (!crypto::takePublicKey(key.fingerprint, key.publicKey, &problem))
+        return fail(problem);
+    s.recipients.servers.removeIf([&](const crypto::ServerKey &k) { return k.device == key.device; });
+    s.recipients.servers << key;
+    ServiceScope scope;
+    if (!p->host->changeMarker(crypto::markerContent(s), &problem))
+        return fail(problem);
+    refreshKeys(p);
+    emit sealingChanged(uuid);
+    return true;
+}
+
+bool Service::removeServerKey(const QString &uuid, const QString &device, QString *why)
+{
+    Proj *p = m_projects.value(uuid);
+    if (!p || !p->serving() || !p->scope || !p->scope->encrypted())
+        return true;
+    crypto::ProjectSettings s = crypto::settingsOf(p->entry.folder);
+    if (s.recipients.servers.removeIf([&](const crypto::ServerKey &k) { return k.device == device; }) == 0)
+        return true;
+    ServiceScope scope;
+    // (noted first: when the program ends before all files are encrypted again, it goes on at the next start)
+    safesave::writeFile(resealMark(p->entry.folder), "{}", nullptr);
+    if (!p->host->changeMarker(crypto::markerContent(s), why))
+        return false;
+    refreshKeys(p);
+    emit sealingChanged(uuid);
+    return true;
+}
+
+// A copy that is no longer shared belongs to no server. (Its files stay readable for the server's key until they are written again; the
+// server has a copy of them anyway.)
+void Service::dropServerKeys(const QString &folder)
+{
+    crypto::ProjectSettings s = crypto::settingsOf(folder);
+    if (m_cfg.server || !s.encryptedProject || s.recipients.servers.isEmpty())
+        return;
+    s.recipients.servers.clear();
+    ServiceScope scope;
+    if (safesave::writeFile(folder + QLatin1Char('/') + crypto::markerName(), crypto::markerContent(s), nullptr))
+        vault::setRecipients(folder, s.recipients.list());
+}
+
 void Service::removeDevice(const QString &deviceId)
 {
     if (!m_peers || !m_registry || deviceId.isEmpty())
@@ -2173,6 +2352,13 @@ void Service::removeDevice(const QString &deviceId)
     for (const RegistryEntry &e : m_registry->entries())
         if (e.access.contains(deviceId))
             setAccess(e.uuid, deviceId, Role::None);
+    // 0.112.0: a server goes with its other name
+    m_vaults.remove(deviceId);
+    for (const net::PeerRecord &r : m_peers->peers())
+        if (r.vaultOf == deviceId) {
+            removeDevice(r.deviceId());
+            break;
+        }
 }
 
 // ---------------------------------------------------------------- joined projects
@@ -2464,6 +2650,10 @@ void Service::wireClient(Proj *p)
     connect(c, &ClientSession::readyToUse, this, [this, uuid] {
         if (Proj *q = m_projects.value(uuid); q && q->jobsClient)
             q->jobsClient->queryStatus(); // the host's backup state, for the inspector tab and the tooltip
+        // (0.112.0: the host hears at once that this copy is complete, not up to three seconds later: a server that is stopped right
+        // after it got the project can hand it back)
+        if (Proj *q = m_projects.value(uuid); q && q->remote())
+            sendPresence(q);
         scheduleState(uuid);
     });
     connect(c, &ClientSession::ownPlaced, this, [this, uuid](qint64 seq, const QString &actor, const QJsonArray &ops, const QStringList &paths) {
@@ -2480,6 +2670,9 @@ void Service::wireClient(Proj *p)
     });
     connect(c, &ClientSession::eventApplied, this,
             [this, uuid](qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &ops, const QStringList &paths, const QJsonObject &revs) {
+                if (paths.contains(crypto::markerName())) // 0.112.0: the project is encrypted to other keys now
+                    if (Proj *q = m_projects.value(uuid))
+                        refreshKeys(q);
                 QHash<QString, qint64> before;
                 if (!own)
                     for (auto it = revs.constBegin(); it != revs.constEnd(); ++it)
@@ -2497,9 +2690,12 @@ void Service::wireClient(Proj *p)
             q->scope = std::make_unique<vault::Scope>(q->entry.folder);
             if (q->scope->encrypted()) {
                 sealed = true;
+                refreshKeys(q);
                 ServiceScope scope; // (the service's own writes into the folder pass the gate of a window that has it open)
                 sealLiveSyncFiles(q->entry.folder);
             }
+        } else if (q) {
+            refreshKeys(q);
         }
         const Proj *now = m_projects.value(uuid);
         const ClientSession *session = now ? now->client.get() : nullptr;
@@ -3569,13 +3765,20 @@ void Service::answerProjectList(TlsLink *link, const QJsonObject &m)
         QJsonObject o{{QStringLiteral("p"), p->entry.uuid}, {QStringLiteral("title"), p->entry.title},
                       {QStringLiteral("name"), m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName},
                       {QStringLiteral("role"), role}};
-        if (p->scope && p->scope->encrypted()) // (0.111.0: a server without the key does not take it)
+        if (p->scope && p->scope->encrypted()) { // (0.111.0: a server without the key does not take it)
             o.insert(QStringLiteral("enc"), true);
+            // 0.112.0: the servers that can read every file of it
+            if (const Sealing now = sealing(p->entry.uuid); now.complete && !now.servers.isEmpty())
+                o.insert(QStringLiteral("sealed"), QJsonArray::fromStringList(now.servers));
+        }
         list.append(o);
     }
     QJsonObject answer{{QStringLiteral("projects"), list}};
     if (m_cfg.server) // (0.111.0; also for a device that was paired by a version that did not keep it)
         answer.insert(QStringLiteral("server"), true);
+    else if (const QJsonObject vault = m.value(QStringLiteral("vault")).toObject(); !vault.isEmpty()) // 0.112.0
+        if (const QJsonObject a = vaultAnswer(link, vault); !a.isEmpty())
+            answer.insert(QStringLiteral("vault"), a);
     link->send(Frame::json(proto::replyTo(m, QLatin1String(proto::T::PROJECTS), answer)));
     QTimer::singleShot(200, link, [link] { link->close(); });
     // 0.111.0: the device says where it listens, so that a server finds it without discovery too
@@ -3781,10 +3984,14 @@ void Service::fetchFrom(const net::PeerRecord &r, QList<Address> at)
             continue;
         const QString devId = r.deviceId(), devName = r.name;
         m_fetching.insert(devId, link);
-        connect(link, &Link::stateChanged, this, [this, link](Link::State st) {
-            if (st == Link::State::Ready)
-                link->send(Frame::json(proto::make(QLatin1String(proto::T::PROJECT_LIST), QString(),
-                                                   QJsonObject{{QStringLiteral("id"), Registry::newUuid()}, {QStringLiteral("port"), int(this->port())}})));
+        connect(link, &Link::stateChanged, this, [this, link, devId](Link::State st) {
+            if (st != Link::State::Ready)
+                return;
+            QJsonObject ask{{QStringLiteral("id"), Registry::newUuid()}, {QStringLiteral("port"), int(this->port())}};
+            if (m_vaultAsk) // 0.112.0: a server, about the locks of its encrypted projects
+                if (const QJsonObject vault = m_vaultAsk(devId); !vault.isEmpty())
+                    ask.insert(QStringLiteral("vault"), vault);
+            link->send(Frame::json(proto::make(QLatin1String(proto::T::PROJECT_LIST), QString(), ask)));
         });
         connect(link, &Link::frameReceived, this, [this, link, devId, devName, address = address, port = port](const Frame &f) {
             bool ok = false;
@@ -3815,12 +4022,16 @@ void Service::fetchFrom(const net::PeerRecord &r, QList<Address> at)
                 rp.address = address;
                 rp.port = port;
                 rp.encrypted = o.value(QStringLiteral("enc")).toBool();
+                for (const QJsonValue &d : o.value(QStringLiteral("sealed")).toArray())
+                    rp.sealedFor << d.toString();
                 RegistryEntry known;
                 if (Registry::isUuid(rp.uuid) && !(m_registry->find(rp.uuid, &known) && !known.stopped)) // (an id becomes a folder name)
                     m_remote << rp;
             }
             emit remoteProjectsChanged();
             link->close();
+            if (const QJsonObject vault = m.value(QStringLiteral("vault")).toObject(); m_vaultAsk && !vault.isEmpty())
+                emit vaultAnswered(devId, vault);
         });
         connect(link, &Link::closed, this, [this, link, r, at](const QString &code) {
             link->deleteLater();

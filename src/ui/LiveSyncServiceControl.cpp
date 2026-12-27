@@ -5,6 +5,7 @@
 #include "core/TestSwitches.h"
 #include "core/WanEngine.h"
 #include "core/crypto/KeyStore.h"
+#include "core/crypto/ProjectCrypto.h"
 #include "core/collab/Authority.h"
 #include "core/collab/net/PeerStore.h"
 #include "ui/AppSettings.h"
@@ -223,6 +224,11 @@ void ServiceControl::wire()
     // 0.103.0 (item 214): a paired device asks to join
     connect(m_svc, &Service::accessAsked, this, &LiveSyncControl::accessAsked);
     connect(m_svc, &Service::accessAskEnded, this, &LiveSyncControl::accessAskEnded);
+    // 0.112.0: a server asks this device to open the locks of its encrypted projects
+    connect(m_svc, &Service::vaultAsked, this, [this](const QString &server, const QString &name, const QString &kind, const QString &needsKey) {
+        emit vaultAsked({server, name, kind, needsKey});
+    });
+    connect(m_svc, &Service::vaultAskEnded, this, &LiveSyncControl::vaultAskEnded);
     connect(m_svc, &Service::joinAskFinished, this, [this](bool ok, const QString &, const QString &uuid, const QString &folderOrReason) {
         if (ok)
             followJoin(uuid, folderOrReason);
@@ -685,7 +691,11 @@ QList<AccessEntry> ServiceControl::access(const QString &uuid) const
     if (!m_svc->registry() || !m_svc->registry()->find(uuid, &e))
         return l;
     const collab::Authority *a = m_svc->authority(uuid);
+    const bool encrypted = crypto::settingsOf(e.folder).isEncryptedFolder();
     for (const collab::net::PeerRecord &r : m_svc->peers()->peers()) {
+        // (0.112.0: a server has two names, one for encrypted projects and one for the others)
+        if (r.server && !r.legacy && r.vaultOf.isEmpty() == encrypted && !e.access.contains(r.deviceId()) && e.hostDeviceId != r.deviceId())
+            continue;
         AccessEntry ae;
         ae.deviceId = r.deviceId();
         ae.name = r.name;
@@ -702,6 +712,15 @@ QList<AccessEntry> ServiceControl::access(const QString &uuid) const
 
 void ServiceControl::setAccess(const QString &uuid, const QString &deviceId, AccessEntry::Role role)
 {
+    // (0.112.0: a server for encrypted projects takes one only when it is encrypted to its key: that comes first)
+    if (const crypto::ServerKey key = m_svc->serverKeyOf(deviceId); role != AccessEntry::None && !key.fingerprint.isEmpty()) {
+        QString why;
+        if (!m_svc->setServerKey(uuid, key, &why)) {
+            emit m_svc->notice(tr("The project cannot be given to \"%1\": %2").arg(key.name, why));
+            emit accessChanged(uuid);
+            return;
+        }
+    }
     m_svc->setAccess(uuid, deviceId, role == AccessEntry::Editor ? Role::Editor : role == AccessEntry::Reader ? Role::Reader : Role::None);
     emit accessChanged(uuid);
 }
@@ -743,7 +762,7 @@ bool ServiceControl::putOnServer(const QString &folder, const QString &deviceId,
     if (!m_put) {
         m_put = new PutOnServer(m_svc, this);
         connect(m_put, &PutOnServer::progress, this, [this](PutOnServer::Step s) {
-            m_putStep = s == PutOnServer::Step::Calling ? 0 : s == PutOnServer::Step::Copying ? 1 : 2;
+            m_putStep = s == PutOnServer::Step::Calling ? 0 : s == PutOnServer::Step::Copying ? 1 : s == PutOnServer::Step::HandingOver ? 2 : 3;
             emit putOnServerStep(m_putStep);
         });
         connect(m_put, &PutOnServer::finished, this, [this](bool ok, const QString &code) {
@@ -755,6 +774,9 @@ bool ServiceControl::putOnServer(const QString &folder, const QString &deviceId,
                           "device while Quillbinder runs. Check that the server is on, and that both are in the same network.");
             else if (code == QLatin1String("ENDED"))
                 text = tr("The project is not shared any more, so the server did not take it.");
+            else if (code == QLatin1String("CLOSED"))
+                text = tr("The server's locks for encrypted projects were closed meanwhile, so it did not take the project yet. It does so by itself when they "
+                          "are open again and Quillbinder runs on this device.");
             else
                 text = tr("Live Sync was switched off, so the server did not take the project yet. It does so by itself when Live Sync runs again on this "
                           "device.");
@@ -773,6 +795,18 @@ QString ServiceControl::puttingOnServer(int *step) const
         *step = m_putStep;
     return m_put && m_put->isRunning() ? m_put->uuid() : QString();
 }
+
+QPair<int, int> ServiceControl::puttingFiles() const { return m_put ? qMakePair(m_put->done(), m_put->total()) : qMakePair(0, 0); }
+
+QList<LiveSyncControl::VaultQuestion> ServiceControl::vaultQuestions() const
+{
+    QList<VaultQuestion> l;
+    for (const Service::VaultQuestion &q : m_svc->vaultQuestions())
+        l.append({q.server, q.name, q.kind, q.needsKey});
+    return l;
+}
+
+void ServiceControl::answerVault(const QString &server, const QString &kind, bool allow) { m_svc->answerVault(server, kind, allow); }
 
 static DraftInfo::What whatOf(Service::DraftEntry::What w)
 {

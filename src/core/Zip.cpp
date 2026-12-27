@@ -94,10 +94,12 @@ static QByteArray inflateRaw(const QByteArray &in, quint64 size)
     return out;
 }
 
-ZipWriter::ZipWriter(const QString &path) : m_file(path)
+ZipWriter::ZipWriter(const QString &path) : ZipWriter(std::make_unique<QFile>(path)) {}
+
+ZipWriter::ZipWriter(std::unique_ptr<QIODevice> file) : m_file(std::move(file))
 {
-    if (!m_file.open(QIODevice::WriteOnly | QIODevice::Truncate))
-        m_error = m_file.errorString();
+    if (!m_file->open(QIODevice::WriteOnly | QIODevice::Truncate))
+        m_error = m_file->errorString();
 }
 
 ZipWriter::~ZipWriter()
@@ -128,7 +130,7 @@ static const quint64 kMax32 = 0xFFFFFFFFULL;
 
 bool ZipWriter::addFile(const QString &name, const QByteArray &data, bool compress, const QDateTime &time)
 {
-    if (!m_file.isOpen())
+    if (!m_file->isOpen())
         return false;
     Entry e;
     e.name = name.toUtf8();
@@ -146,7 +148,7 @@ bool ZipWriter::addFile(const QString &name, const QByteArray &data, bool compre
     e.compSize = quint64(payload.size());
     e.time = dosTime(time);
     e.date = dosDate(time);
-    e.offset = quint64(m_file.pos());
+    e.offset = quint64(m_file->pos());
 
     QByteArray h;
     put32(h, 0x04034b50);
@@ -161,8 +163,8 @@ bool ZipWriter::addFile(const QString &name, const QByteArray &data, bool compre
     put16(h, quint16(e.name.size()));
     put16(h, 0);
     h += e.name;
-    if (m_file.write(h) != h.size() || m_file.write(payload) != payload.size()) {
-        m_error = m_file.errorString();
+    if (m_file->write(h) != h.size() || m_file->write(payload) != payload.size()) {
+        m_error = m_file->errorString();
         return false;
     }
     m_entries.append(e);
@@ -171,7 +173,7 @@ bool ZipWriter::addFile(const QString &name, const QByteArray &data, bool compre
 
 bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool compress)
 {
-    if (!m_file.isOpen())
+    if (!m_file->isOpen())
         return false;
     QFile in(path);
     if (!in.open(QIODevice::ReadOnly)) {
@@ -189,7 +191,7 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
     const QDateTime when = QFileInfo(path).lastModified();
     e.time = dosTime(when);
     e.date = dosDate(when);
-    e.offset = quint64(m_file.pos());
+    e.offset = quint64(m_file->pos());
 
     QByteArray h;
     put32(h, 0x04034b50);
@@ -210,11 +212,11 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
         put64(h, 0);
         put64(h, 0);
     }
-    if (m_file.write(h) != h.size()) {
-        m_error = m_file.errorString();
+    if (m_file->write(h) != h.size()) {
+        m_error = m_file->errorString();
         return false;
     }
-    const qint64 dataStart = m_file.pos();
+    const qint64 dataStart = m_file->pos();
 
     z_stream zs{};
     if (e.method == 8 && deflateInit2(&zs, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -MAX_WBITS, 8, Z_DEFAULT_STRATEGY) != Z_OK) {
@@ -244,8 +246,8 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
         }
         const bool last = n == 0 || in.atEnd();
         if (e.method == 0) {
-            if (n > 0 && m_file.write(buf.constData(), n) != n) {
-                m_error = m_file.errorString();
+            if (n > 0 && m_file->write(buf.constData(), n) != n) {
+                m_error = m_file->errorString();
                 ok = false;
                 break;
             }
@@ -258,8 +260,8 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
                 zs.avail_out = uInt(out.size());
                 r = deflate(&zs, last ? Z_FINISH : Z_NO_FLUSH);
                 const qint64 produced = out.size() - qint64(zs.avail_out);
-                if (produced > 0 && m_file.write(out.constData(), produced) != produced) {
-                    m_error = m_file.errorString();
+                if (produced > 0 && m_file->write(out.constData(), produced) != produced) {
+                    m_error = m_file->errorString();
                     ok = false;
                     break;
                 }
@@ -275,26 +277,26 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
     if (!ok)
         return false;
     e.crc = quint32(crc);
-    e.compSize = quint64(m_file.pos() - dataStart);
+    e.compSize = quint64(m_file->pos() - dataStart);
     if (!big && (e.compSize >= kMax32 || e.size >= kMax32)) {
         m_error = QStringLiteral("%1: the file grew while it was read").arg(path);
         return false;
     }
     // the crc and the sizes into the local header
-    const qint64 endPos = m_file.pos();
+    const qint64 endPos = m_file->pos();
     QByteArray patch;
     put32(patch, e.crc);
     put32(patch, big ? quint32(kMax32) : quint32(e.compSize));
     put32(patch, big ? quint32(kMax32) : quint32(e.size));
-    bool patched = m_file.seek(qint64(e.offset) + 14) && m_file.write(patch) == patch.size();
+    bool patched = m_file->seek(qint64(e.offset) + 14) && m_file->write(patch) == patch.size();
     if (patched && big) {
         QByteArray z;
         put64(z, e.size);
         put64(z, e.compSize);
-        patched = m_file.seek(qint64(e.offset) + 30 + e.name.size() + 4) && m_file.write(z) == z.size();
+        patched = m_file->seek(qint64(e.offset) + 30 + e.name.size() + 4) && m_file->write(z) == z.size();
     }
-    if (!patched || !m_file.seek(endPos)) {
-        m_error = m_file.errorString();
+    if (!patched || !m_file->seek(endPos)) {
+        m_error = m_file->errorString();
         return false;
     }
     m_entries.append(e);
@@ -401,9 +403,9 @@ bool ZipWriter::close()
     if (m_closed)
         return true;
     m_closed = true;
-    if (!m_file.isOpen())
+    if (!m_file->isOpen())
         return false;
-    const quint64 cdStart = quint64(m_file.pos());
+    const quint64 cdStart = quint64(m_file->pos());
     QByteArray cd;
     for (const Entry &e : m_entries) {
         QByteArray extra;
@@ -469,13 +471,14 @@ bool ZipWriter::close()
     put32(end, zip64 ? quint32(kMax32) : quint32(cd.size()));
     put32(end, zip64 ? quint32(kMax32) : quint32(cdStart));
     put16(end, 0);
-    bool ok = m_file.write(cd) == cd.size() && m_file.write(end) == end.size();
+    bool ok = m_file->write(cd) == cd.size() && m_file->write(end) == end.size();
     if (!ok)
-        m_error = m_file.errorString();
-    ok = m_file.flush() && ok;
-    if (ok && !platform::commitFile(m_file.handle()))
+        m_error = m_file->errorString();
+    auto *disk = qobject_cast<QFile *>(m_file.get());
+    ok = (!disk || disk->flush()) && ok;
+    if (ok && disk && !platform::commitFile(disk->handle()))
         ok = false;
-    m_file.close();
+    m_file->close();
     return ok;
 }
 
@@ -489,6 +492,16 @@ qint64 ZipWriter::verify(const QString &path, QString *error)
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly))
         return fail(f.errorString());
+    return verify(f, error);
+}
+
+qint64 ZipWriter::verify(QIODevice &f, QString *error)
+{
+    auto fail = [&](const QString &why) -> qint64 {
+        if (error)
+            *error = why;
+        return -1;
+    };
     const qint64 n = f.size();
     if (n < 22)
         return fail(QStringLiteral("too short"));

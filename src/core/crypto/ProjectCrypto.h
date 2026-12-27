@@ -20,6 +20,8 @@
 #include "core/crypto/OpenPgp.h"
 
 #include <QByteArray>
+#include <QHash>
+#include <QList>
 #include <QString>
 #include <QStringList>
 #include <functional>
@@ -31,13 +33,29 @@ namespace qb {
 class Project;
 namespace crypto {
 
-// The two keys a project is encrypted to: primary fingerprints (40 hex digits, as KeyInfo::fingerprint). Both public
-// keys must be in KeyRing::device() to encrypt.
+// 0.112.0: a Quillbinder server that hosts an encrypted project (nas-server/). It has a key of its own, which the project's files are
+// encrypted to as well as long as the project is on it; it never gets the writer's key.
+struct ServerKey {
+    QString device;       // the server's id in Live Sync
+    QString name;         // what the devices call it
+    QString fingerprint;  // of its OpenPGP key
+    QByteArray publicKey; // that key's public part (armored)
+    QByteArray proof;     // the server's device key signed the fingerprint (collab/ServerSeal.h): the marker is a plain file, and whoever
+                          // can change it must not be able to put a key of their own into it
+    bool operator==(const ServerKey &o) const { return device == o.device && fingerprint == o.fingerprint; }
+};
+
+// The keys a project is encrypted to: primary fingerprints (40 hex digits, as KeyInfo::fingerprint). The public keys of the first two
+// must be in KeyRing::device() to encrypt.
 struct Recipients {
     QString writer;   // the writer's key: its secret part opens the project on each device
     QString recovery; // the recovery key: Quillbinder keeps only its public part
+    QList<ServerKey> servers; // 0.112.0: the servers that the marker names
     bool isComplete() const;
-    QStringList list() const; // {writer, recovery}
+    // {writer, recovery}, and the key of each server that is in this device's ring. One that is not there was not taken (nothing proves
+    // that it is the server's): nothing is encrypted to it.
+    QStringList list() const;
+    QStringList owners() const { return {writer, recovery}; }
     bool operator==(const Recipients &o) const { return writer == o.writer && recovery == o.recovery; }
     bool operator!=(const Recipients &o) const { return !(*this == o); }
 };
@@ -62,6 +80,15 @@ struct ProjectSettings {
     bool isEncryptedFolder() const { return encryptedProject || !converting.isEmpty(); }
 };
 ProjectSettings settingsOf(const QString &projectFolder, QString *error = nullptr);
+// 0.112.0: the marker's content for these settings (Live Sync's host writes it with a commit when a server comes or goes)
+QByteArray markerContent(const ProjectSettings &settings);
+// 0.112.0: a public key comes into this device's ring and stays there (KeyRing::deviceDir()). False when the data does not hold exactly
+// this key, or the ring cannot be written; nothing is taken then.
+bool takePublicKey(const QString &fingerprint, const QByteArray &publicKey, QString *error = nullptr);
+// 0.112.0: the public keys of the writer and the recovery key as the marker carries them for a server (empty: it does not)
+QHash<QString, QByteArray> ownersKeys(const QString &projectFolder);
+// The keys a backup is encrypted to: the writer's and the recovery key, on a server its own as well (it checks what it made)
+QStringList backupRecipients(const Recipients &recipients);
 // "" when the folder's marker can be trusted; else the sentence why not: the marker is there but cannot be read, or it is
 // missing although the project file is encrypted (0.99.0, encryption review M3). Such a project is neither opened nor
 // backed up (a backup would be plain, and the opening would write into files it cannot read).
@@ -117,6 +144,8 @@ enum class Access {
 // What opening the project folder needs. Tries the passphrase kept in the key store (KeyStore::system()) once per key
 // and session when the key is locked.
 Access accessFor(const QString &projectFolder, QString *fingerprint = nullptr);
+// 0.112.0: the same for one key: its secret part is unlocked now (it was already, or the passphrase kept on this device opened it)
+bool unlockWithKept(const QString &fingerprint);
 // The writer typed the passphrase: unlocks the key and, when that worked, keeps the passphrase in the key store of this
 // device (the writer's decision: remembered per device). The KeyStore's status in *kept (Ok, NoBackend ...).
 Error unlockAndRemember(const QString &fingerprint, const QByteArray &passphrase, bool *kept = nullptr);

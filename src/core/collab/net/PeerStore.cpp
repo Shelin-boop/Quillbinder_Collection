@@ -59,6 +59,11 @@ void PeerStore::reload()
                 // not used; the device is paired again
                 r.legacy = o.value(QStringLiteral("legacy")).toBool() || r.discoveryKey.size() != 16 || r.myKey.size() != 16;
                 r.server = o.value(QStringLiteral("server")).toBool();
+                const QJsonObject vault = o.value(QStringLiteral("vault")).toObject();
+                r.vaultOf = vault.value(QStringLiteral("of")).toString();
+                r.vaultFingerprint = vault.value(QStringLiteral("fingerprint")).toString();
+                r.vaultKey = vault.value(QStringLiteral("openpgp")).toString().toLatin1();
+                r.vaultProof = QByteArray::fromBase64(vault.value(QStringLiteral("proof")).toString().toLatin1());
                 read.append(r);
             }
         }
@@ -132,6 +137,9 @@ bool PeerStore::save(const QList<PeerRecord> &next, QString *error) const
             o[QStringLiteral("legacy")] = true;
         if (r.server)
             o[QStringLiteral("server")] = true;
+        if (!r.vaultOf.isEmpty())
+            o[QStringLiteral("vault")] = QJsonObject{{QStringLiteral("of"), r.vaultOf}, {QStringLiteral("fingerprint"), r.vaultFingerprint},
+                                                     {QStringLiteral("openpgp"), QString::fromLatin1(r.vaultKey)}, {QStringLiteral("proof"), QString::fromLatin1(r.vaultProof.toBase64())}};
         if (!r.discoveryKey.isEmpty())
             o[QStringLiteral("dsk")] = QString::fromLatin1(r.discoveryKey.toBase64());
         if (!r.myKey.isEmpty())

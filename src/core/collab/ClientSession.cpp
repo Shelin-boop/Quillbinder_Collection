@@ -197,7 +197,7 @@ void ClientSession::attach(net::Link *link)
                       {QStringLiteral("protoMax"), kProtocol},
                       {QStringLiteral("name"), m_cfg.deviceName},
                       {QStringLiteral("session"), m_cfg.session},
-                      {QStringLiteral("caps"), QJsonArray{QStringLiteral("live")}}}))); // (0.105.0, item 250)
+                      {QStringLiteral("caps"), QJsonArray{QStringLiteral("live"), QLatin1String(kCapServerKeys)}}}))); // (0.105.0, item 250; 0.112.0)
 }
 
 void ClientSession::leaveLine()
@@ -913,7 +913,7 @@ void ClientSession::placeFullSync()
         for (const QString &path : paths)
             if (classify(path).kind == PathKind::Index) {
                 const ManifestEntry *e = m_target.find(path);
-                known = known && e && vault::readFile(m_cfg.folder + QLatin1Char('/') + path, &before) && m_outbox->blobs().read(e->sha256, &after);
+                known = known && e && vault::readFile(m_cfg.folder + QLatin1Char('/') + path, &before) && m_outbox->blobs().readHostsFile(e->sha256, &after);
             }
     if (!placeFiles(files, &err)) {
         fail(QStringLiteral("STORAGE_FAILED"), err);
@@ -992,7 +992,7 @@ bool ClientSession::keepBeforeOlder()
             }
             if (!e || !QDomDocument().setContent(ours))
                 continue;
-            if (!m_outbox->blobs().read(e->sha256, &theirs))
+            if (!m_outbox->blobs().readHostsFile(e->sha256, &theirs))
                 return false;
             QString err;
             ops = diffIndex(theirs, ours, &err);
@@ -1258,6 +1258,8 @@ void ClientSession::applyEvents()
         // (a snapshot that the host made for another device, too: that device has it only when it arrives there)
         if (t.actor == m_cfg.deviceId || t.actor == QLatin1String("host") || (m_cfg.loopback && ev.value(QStringLiteral("job")).toBool()))
             emit ownPlaced(t.seq, t.actor, ev.value(QStringLiteral("ops")).toArray(), t.paths);
+        if (ev.value(QStringLiteral("same")).toBool()) // 0.112.0: only encrypted once more: nothing for the windows to read again
+            t.paths.clear();
         opIds << t.opId;
         told << t;
     }
