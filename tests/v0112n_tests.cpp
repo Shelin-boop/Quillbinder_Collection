@@ -32,6 +32,7 @@
 #include "core/crypto/Veil.h"
 #include "ui/LiveSyncServiceControl.h"
 
+#include <QCryptographicHash>
 #include <QJsonDocument>
 #include <QNetworkInterface>
 #include <QRandomGenerator>
