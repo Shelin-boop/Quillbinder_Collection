@@ -2,6 +2,10 @@
 
 #include "ui/HintLabel.h"
 #include "ui/LiveSyncDialogs.h"
+#include "ui/ProjectFonts.h"
+#include "ui/ProjectFontsDialog.h"
+#include "ui/ProjectQuestions.h"
+#include "ui/QuestionsDialog.h"
 
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -9,8 +13,13 @@
 #include <QLabel>
 #include <QLocale>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QTreeWidget>
+#include <QStyle>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <utility>
 
 namespace qb {
 namespace livesync {
@@ -61,7 +70,18 @@ QString seenText(const QDateTime &t)
 LiveSyncTab::LiveSyncTab(QWidget *parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("liveSyncTab"));
-    auto *v = new QVBoxLayout(this);
+    // The tab scrolls when the pane is low. Its rows were the tallest of the inspector's tabs and with the two of 0.111.0 kept the whole
+    // pane 58 px higher than before, whichever tab was open: in the upright layout the editor lost them
+    auto *whole = new QVBoxLayout(this);
+    whole->setContentsMargins(0, 0, 0, 0);
+    auto *scroll = new QScrollArea(this);
+    scroll->setObjectName(QStringLiteral("lsScroll"));
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    whole->addWidget(scroll);
+    auto *rows = new QWidget;
+    auto *v = new QVBoxLayout(rows);
+    scroll->setWidget(rows);
     m_summary = new QLabel(this);
     m_summary->setObjectName(QStringLiteral("lsSummary"));
     m_summary->setWordWrap(true);
@@ -92,6 +112,30 @@ LiveSyncTab::LiveSyncTab(QWidget *parent) : QWidget(parent)
     drow->addWidget(m_drafts, 1);
     drow->addWidget(m_openDrafts);
     v->addLayout(drow);
+
+    // 0.111.0: what was changed on two devices
+    auto *qrow = new QHBoxLayout;
+    m_questionsText = new QLabel(this);
+    m_questionsText->setObjectName(QStringLiteral("lsQuestions"));
+    m_questionsText->setWordWrap(true);
+    m_openQuestions = new QPushButton(tr("Decide..."), this);
+    m_openQuestions->setObjectName(QStringLiteral("lsOpenQuestions"));
+    m_openQuestions->setToolTip(tr("What was changed on two devices: compare both versions and choose."));
+    qrow->addWidget(m_questionsText, 1);
+    qrow->addWidget(m_openQuestions);
+    v->addLayout(qrow);
+
+    // 0.111.0: the fonts that go along with the project
+    auto *frow = new QHBoxLayout;
+    m_fontsText = new QLabel(this);
+    m_fontsText->setObjectName(QStringLiteral("lsFonts"));
+    m_fontsText->setWordWrap(true);
+    m_openFonts = new QPushButton(tr("Fonts..."), this);
+    m_openFonts->setObjectName(QStringLiteral("lsOpenFonts"));
+    m_openFonts->setToolTip(tr("The fonts of this project: which ones this device has, and which ones are in the project."));
+    frow->addWidget(m_fontsText, 1);
+    frow->addWidget(m_openFonts);
+    v->addLayout(frow);
 
     // 1.0 (card N3): over the internet, the program's sync server or one of this project's own
     auto *srow = new QHBoxLayout;
@@ -127,6 +171,8 @@ LiveSyncTab::LiveSyncTab(QWidget *parent) : QWidget(parent)
     LiveSyncControl &c = liveSyncControl();
     connect(m_requestBackup, &QPushButton::clicked, this, [this] { liveSyncControl().actions()->requestBackup(m_uuid); });
     connect(m_openDrafts, &QPushButton::clicked, this, [this] { showDraftsDialog(window(), m_uuid); });
+    connect(m_openFonts, &QPushButton::clicked, this, [this] { showProjectFontsDialog(window(), m_fonts); });
+    connect(m_openQuestions, &QPushButton::clicked, this, [this] { showQuestionsDialog(window(), m_questions); });
     connect(m_setServer, &QPushButton::clicked, this, [this] {
         const QString program = tr("The program's sync server");
         const QString own = tr("A server of its own (paste its server code)");
@@ -174,6 +220,48 @@ void LiveSyncTab::setContext(const QString &uuid, const QString &docId, const Ti
     refresh();
 }
 
+void LiveSyncTab::setFonts(ProjectFonts *fonts)
+{
+    if (m_fonts)
+        disconnect(m_fonts, nullptr, this, nullptr);
+    m_fonts = fonts;
+    if (fonts)
+        connect(fonts, &ProjectFonts::changed, this, &LiveSyncTab::refreshFonts);
+    refreshFonts();
+}
+
+void LiveSyncTab::setQuestions(ProjectQuestions *questions)
+{
+    if (m_questions)
+        disconnect(m_questions, nullptr, this, nullptr);
+    m_questions = questions;
+    if (questions)
+        connect(questions, &ProjectQuestions::changed, this, &LiveSyncTab::refreshQuestions);
+    refreshQuestions();
+}
+
+void LiveSyncTab::refreshQuestions()
+{
+    const int n = m_questions ? int(m_questions->list().size()) : 0;
+    m_questionsText->setText(n > 0 ? tr("Changed on two devices: %n, waiting for your decision.", nullptr, n) : QString());
+    m_questionsText->setVisible(n > 0);
+    m_openQuestions->setVisible(n > 0);
+}
+
+void LiveSyncTab::refreshFonts()
+{
+    m_openFonts->setEnabled(m_fonts);
+    if (!m_fonts || !m_fonts->read()) {
+        m_fontsText->clear();
+        return;
+    }
+    const qsizetype gone = m_fonts->missing().size();
+    const bool waits = !m_fonts->waiting().isEmpty();
+    m_fontsText->setText(gone > 0 ? tr("%n font(s) of this project missing here.", nullptr, int(gone))
+                         : waits && m_fonts->answer() != ProjectFonts::Answer::Send ? tr("Some fonts of this project are not sent.")
+                                                                                    : tr("All fonts of this project are here."));
+}
+
 void LiveSyncTab::refresh()
 {
     LiveSyncControl &c = liveSyncControl();
@@ -200,11 +288,13 @@ void LiveSyncTab::refresh()
         return;
     }
     QString s = tr("Host: %1\nYour role: %2\nState: %3")
-                    .arg(p.thisDeviceHosts() ? tr("this device") : p.hostName, roleName(p.role), collab::shareStateText(p.state));
+                    .arg(p.thisDeviceHosts() ? tr("this device") : p.hostName, roleName(p.role), collab::projectStateText(p));
     if (!p.problemText.isEmpty())
         s += QStringLiteral("\n") + p.problemText;
     if (p.readOnly && !p.readOnlyReason.isEmpty())
         s += QStringLiteral("\n") + tr("Read-only: %1").arg(p.readOnlyReason);
+    if (const QString last = lastActiveText(p); !last.isEmpty())
+        s += QStringLiteral("\n") + last;
     m_summary->setText(s);
     for (const collab::ParticipantStatus &x : p.participants) {
         QStringList editing;
@@ -256,6 +346,98 @@ void LiveSyncTab::refresh()
 
 // ================================================================== the bars
 
+namespace {
+
+// (0.111.0) The text of a bar with its buttons beside it or, where that leaves the text too little room (a tablet held upright, a narrow
+// editor), in lines below it. A row of four buttons made the text a column of ten short lines and the window wider than the screen.
+// The first item is the text, all others are buttons.
+class BarLayout : public QLayout
+{
+public:
+    explicit BarLayout(QWidget *bar) : QLayout(bar)
+    {
+        setContentsMargins(8, 4, 8, 4);
+        setSpacing(6);
+    }
+    ~BarLayout() override { qDeleteAll(m_items); }
+    void addItem(QLayoutItem *item) override { m_items << item; }
+    int count() const override { return int(m_items.size()); }
+    QLayoutItem *itemAt(int i) const override { return m_items.value(i); }
+    QLayoutItem *takeAt(int i) override { return i >= 0 && i < m_items.size() ? m_items.takeAt(i) : nullptr; }
+    Qt::Orientations expandingDirections() const override { return Qt::Horizontal; }
+    bool hasHeightForWidth() const override { return true; }
+    int heightForWidth(int width) const override { return arrange(QRect(0, 0, width, 0), false); }
+    QSize sizeHint() const override
+    {
+        QSize s(0, 0);
+        for (const QLayoutItem *i : m_items)
+            s = QSize(s.width() + i->sizeHint().width() + spacing(), qMax(s.height(), i->sizeHint().height()));
+        return s.grownBy(contentsMargins());
+    }
+    QSize minimumSize() const override
+    {
+        QSize s(0, 0);
+        for (const QLayoutItem *i : m_items)
+            s = s.expandedTo(i->minimumSize());
+        return s.grownBy(contentsMargins());
+    }
+    void setGeometry(const QRect &r) override
+    {
+        QLayout::setGeometry(r);
+        arrange(r, true);
+    }
+
+private:
+    // the bar's height in this width; its parts are put in their places when `place` is true
+    int arrange(const QRect &all, bool place) const
+    {
+        const QMargins around = contentsMargins();
+        if (m_items.isEmpty())
+            return around.top() + around.bottom();
+        const QRect in = all.marginsRemoved(around);
+        QLayoutItem *text = m_items.first();
+        const auto textHeight = [text](int w) { return text->hasHeightForWidth() ? text->heightForWidth(w) : text->sizeHint().height(); };
+        const auto put = [&](QLayoutItem *item, const QRect &r) {
+            if (place)
+                item->setGeometry(QStyle::visualRect(parentWidget() ? parentWidget()->layoutDirection() : Qt::LeftToRight, in, r));
+        };
+        int buttons = 0, high = 0;
+        for (const QLayoutItem *i : m_items.sliced(1)) {
+            buttons += i->sizeHint().width() + spacing();
+            high = qMax(high, i->sizeHint().height());
+        }
+        const int least = parentWidget() ? parentWidget()->fontMetrics().averageCharWidth() * 44 : 280; // (for the text beside the buttons)
+        const int beside = in.width() - buttons;
+        if (buttons == 0 || beside >= least || (beside > 0 && textHeight(beside) <= textHeight(QWIDGETSIZE_MAX))) { // (the last: one short line)
+            const int h = qMax(high, place ? in.height() : textHeight(beside));
+            put(text, QRect(in.left(), in.top(), beside, h));
+            int x = in.left() + beside + spacing();
+            for (QLayoutItem *i : m_items.sliced(1)) {
+                const QSize s = i->sizeHint();
+                put(i, QRect(QPoint(x, in.top() + (h - s.height()) / 2), s));
+                x += s.width() + spacing();
+            }
+            return h + around.top() + around.bottom();
+        }
+        const int h = textHeight(in.width());
+        put(text, QRect(in.left(), in.top(), in.width(), h));
+        int x = in.left(), y = in.top() + h + spacing();
+        for (QLayoutItem *i : m_items.sliced(1)) {
+            const QSize s(qMin(i->sizeHint().width(), in.width()), high);
+            if (x > in.left() && x + s.width() > in.left() + in.width()) {
+                x = in.left();
+                y += high + spacing();
+            }
+            put(i, QRect(QPoint(x, y), s));
+            x += s.width() + spacing();
+        }
+        return y + high - in.top() + around.top() + around.bottom();
+    }
+    QList<QLayoutItem *> m_items;
+};
+
+} // namespace
+
 LiveSyncBars::LiveSyncBars(QWidget *parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("liveSyncBars"));
@@ -283,6 +465,27 @@ LiveSyncBars::LiveSyncBars(QWidget *parent) : QWidget(parent)
     });
 }
 
+void LiveSyncBars::setFonts(ProjectFonts *fonts)
+{
+    if (m_fonts)
+        disconnect(m_fonts, nullptr, this, nullptr);
+    m_fonts = fonts;
+    if (fonts)
+        connect(fonts, &ProjectFonts::changed, this, &LiveSyncBars::refresh);
+    refresh();
+}
+
+void LiveSyncBars::setQuestions(ProjectQuestions *questions)
+{
+    if (m_questions)
+        disconnect(m_questions, nullptr, this, nullptr);
+    m_questions = questions;
+    m_later.clear();
+    if (questions)
+        connect(questions, &ProjectQuestions::changed, this, &LiveSyncBars::refresh);
+    refresh();
+}
+
 void LiveSyncBars::setContext(const QString &uuid, const QString &docId, const TitleResolver &titles)
 {
     m_uuid = uuid;
@@ -291,8 +494,39 @@ void LiveSyncBars::setContext(const QString &uuid, const QString &docId, const T
     refresh();
 }
 
-QFrame *LiveSyncBars::makeBar(const QString &name, const QString &text, const QList<std::pair<QString, std::function<void()>>> &buttons)
+void LiveSyncBars::makeBar(const QString &name, const QString &text, const QList<std::pair<QString, std::function<void()>>> &buttons)
 {
+    m_next << Bar{name, text, buttons};
+}
+
+// (0.111.0) The bars are made anew only when something in them changed: they are looked at again with every change of the project's state,
+// and a button that goes away under the pointer takes the click with it.
+void LiveSyncBars::showBars()
+{
+    const bool same = m_next.size() == m_shown.size() && std::equal(m_next.cbegin(), m_next.cend(), m_shown.cbegin(), [](const Bar &a, const Bar &b) {
+        return a.name == b.name && a.text == b.text && a.buttons.size() == b.buttons.size()
+               && std::equal(a.buttons.cbegin(), a.buttons.cend(), b.buttons.cbegin(), [](const auto &x, const auto &y) { return x.first == y.first; });
+    });
+    m_shown = std::exchange(m_next, {}); // (what the buttons do can be another thing in the same words)
+    if (!same) {
+        // remove the old bars at once (deleteLater would leave them in the layout until the next event round)
+        while (QLayoutItem *it = m_lay->takeAt(0)) {
+            if (QWidget *w = it->widget()) {
+                w->hide();
+                w->setParent(nullptr);
+                w->deleteLater();
+            }
+            delete it;
+        }
+        for (qsizetype i = 0; i < m_shown.size(); ++i)
+            addBar(i);
+    }
+    setVisible(barCount() > 0);
+}
+
+void LiveSyncBars::addBar(qsizetype at)
+{
+    const auto &[name, text, buttons] = m_shown.at(at);
     auto *f = new QFrame(this);
     f->setObjectName(name);
     f->setFrameShape(QFrame::StyledPanel);
@@ -300,22 +534,25 @@ QFrame *LiveSyncBars::makeBar(const QString &name, const QString &text, const QL
     QPalette pal = f->palette();
     pal.setColor(QPalette::Window, pal.color(QPalette::AlternateBase));
     f->setPalette(pal);
-    auto *l = new QHBoxLayout(f);
-    l->setContentsMargins(8, 4, 8, 4);
+    auto *l = new BarLayout(f);
     auto *label = new QLabel(text, f);
     label->setObjectName(name + QStringLiteral("Text"));
+    label->setTextFormat(Qt::PlainText); // (a title may look like markup)
     label->setWordWrap(true);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    l->addWidget(label, 1);
-    for (const auto &b : buttons) {
-        auto *btn = new QPushButton(b.first, f);
-        btn->setObjectName(name + QStringLiteral(":") + b.first);
-        const auto fn = b.second;
-        connect(btn, &QPushButton::clicked, this, [fn] { fn(); });
+    l->addWidget(label); // (first: BarLayout)
+    for (qsizetype i = 0; i < buttons.size(); ++i) {
+        auto *btn = new QPushButton(buttons.at(i).first, f);
+        btn->setObjectName(name + QStringLiteral(":") + buttons.at(i).first);
+        connect(btn, &QPushButton::clicked, this, [this, at, i] {
+            if (at < m_shown.size() && i < m_shown.at(at).buttons.size()) {
+                const std::function<void()> act = m_shown.at(at).buttons.at(i).second; // (it may change the bars)
+                act();
+            }
+        });
         l->addWidget(btn);
     }
     m_lay->addWidget(f);
-    return f;
 }
 
 int LiveSyncBars::barCount() const
@@ -339,15 +576,7 @@ QString LiveSyncBars::barText(const QString &name) const
 
 void LiveSyncBars::refresh()
 {
-    // remove the old bars at once (deleteLater would leave them in the layout until the next event round)
-    while (QLayoutItem *it = m_lay->takeAt(0)) {
-        if (QWidget *w = it->widget()) {
-            w->hide();
-            w->setParent(nullptr);
-            w->deleteLater();
-        }
-        delete it;
-    }
+    m_next.clear();
     LiveSyncControl &c = liveSyncControl();
     const collab::ProjectStatus p = c.model()->project(m_uuid);
     if (p.valid && c.enabled()) {
@@ -356,7 +585,7 @@ void LiveSyncBars::refresh()
         if (p.state == collab::ShareState::Problem && !p.problemText.isEmpty())
             makeBar(QStringLiteral("barProblem"), p.problemText, {});
         if (p.state == collab::ShareState::NotConnected)
-            makeBar(QStringLiteral("barOffline"), tr("Not connected. Your changes are kept on this device."), {});
+            makeBar(QStringLiteral("barOffline"), offlineText(p), {});
         else if (p.readOnly && !p.readOnlyReason.isEmpty())
             makeBar(QStringLiteral("barAccess"), tr("Read-only: %1").arg(p.readOnlyReason), {});
         // another device asks to edit a document this device holds
@@ -381,7 +610,8 @@ void LiveSyncBars::refresh()
                 const QString holder = li.holderName.isEmpty() ? tr("another device") : li.holderName;
                 if (li.askOpen && li.askWaitMs <= 0) {
                     makeBar(QStringLiteral("barWaiting"),
-                            tr("%1 has not answered. You can take over \"%2\"; the changes %1 has not saved stay on %1 as a recovery draft.")
+                            tr("%1 has not answered. You can take over \"%2\". What %1 has not sent yet is not lost: if you both changed the "
+                               "document, you are asked which version stays.")
                                 .arg(holder, title),
                             {{tr("Take Over"), [act, uuid, res] { act->takeOver(uuid, res); }},
                              {tr("Cancel"), [act, uuid, res] { act->cancelAsk(uuid, res); }}});
@@ -399,8 +629,58 @@ void LiveSyncBars::refresh()
                 }
             }
         }
+        // 0.111.0: the question before the first font of this device goes into the project
+        if (m_fonts && m_fonts->question()) {
+            const QPointer<ProjectFonts> f = m_fonts;
+            makeBar(QStringLiteral("barFonts"), f->questionText(),
+                    {{tr("Send"), [f] { if (f) f->setAnswer(ProjectFonts::Answer::Send); }},
+                     {tr("Do Not Send"), [f] { if (f) f->setAnswer(ProjectFonts::Answer::DoNotSend); }}});
+        }
     }
-    setVisible(barCount() > 0);
+    questionBars();
+    showBars();
+}
+
+// 0.111.0: what was changed on two devices: the selected document's question with its answers, else that there are some
+void LiveSyncBars::questionBars()
+{
+    if (!m_questions)
+        return;
+    const QPointer<ProjectQuestions> all = m_questions;
+    const QPointer<QWidget> self(this);
+    if (const QStringList told = all->told(); !told.isEmpty())
+        makeBar(QStringLiteral("barMet"), told.join(QLatin1Char(' ')), {{tr("OK"), [all] { if (all) all->toldSeen(); }}});
+    if (const QList<collab::Conflict> here = all->ofDocument(m_docId); !here.isEmpty()) {
+        const collab::Conflict q = here.first();
+        const QString id = q.id;
+        QString text = all->sentence(q);
+        if (here.size() > 1)
+            text += QLatin1Char(' ') + tr("(1 of %1 for this document)").arg(here.size());
+        QList<std::pair<QString, std::function<void()>>> buttons{{tr("Compare"), [self, all, id] { if (self && all) showQuestionsDialog(self->window(), all, id); }}};
+        if (all->whyNot().isEmpty())
+            for (const collab::Keep keep : all->answers(q))
+                buttons << std::make_pair(all->buttonText(q, keep), std::function<void()>([all, id, keep] {
+                    QString why;
+                    if (all && !all->answer(id, keep, &why) && all && !why.isEmpty())
+                        emit all->note(why, 0);
+                }));
+        makeBar(QStringLiteral("barQuestion"), text, buttons);
+        return;
+    }
+    QStringList waiting;
+    for (const collab::Conflict &q : all->list())
+        if (!m_later.contains(q.id))
+            waiting << q.id;
+    if (waiting.isEmpty())
+        return;
+    makeBar(QStringLiteral("barQuestions"), tr("Changed on two devices: %n, waiting for your decision.", nullptr, int(all->list().size())),
+            {{tr("Decide..."), [self, all] { if (self && all) showQuestionsDialog(self->window(), all); }},
+             {tr("Later"), [this, self, waiting] {
+                  if (!self)
+                      return;
+                  m_later.unite(QSet<QString>(waiting.begin(), waiting.end()));
+                  refresh();
+              }}});
 }
 
 } // namespace livesync

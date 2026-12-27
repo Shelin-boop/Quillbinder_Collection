@@ -2,6 +2,7 @@
 #include "core/PathSafety.h"
 
 #include "core/SafeSave.h"
+#include "core/collab/PathClass.h"
 #include "core/crypto/Vault.h"
 
 #include <QCryptographicHash>
@@ -10,7 +11,6 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QMap>
-#include <QRegularExpression>
 #include <QXmlStreamReader>
 
 namespace qb {
@@ -32,18 +32,6 @@ bool writeBytes(const QString &path, const QByteArray &data, QString *error)
 {
     QDir().mkpath(QFileInfo(path).absolutePath());
     return safesave::writeFile(path, data, error);
-}
-
-// "content/<id>/text.md" -> "<id>"; also tells text or notes
-bool documentOfPath(const QString &path, QString *id, QString *kind)
-{
-    static const QRegularExpression re(QStringLiteral("^content/([^/]+)/(text|notes)\\.[A-Za-z0-9]+$"));
-    const QRegularExpressionMatch m = re.match(path);
-    if (!m.hasMatch())
-        return false;
-    *id = m.captured(1);
-    *kind = m.captured(2);
-    return true;
 }
 
 QString titleOfElement(const QString &xml)
@@ -93,7 +81,9 @@ QJsonObject Draft::toJson() const
                        {QStringLiteral("hasNotes"), hasNotes},
                        {QStringLiteral("textPath"), textPath},
                        {QStringLiteral("notesPath"), notesPath},
-                       {QStringLiteral("fields"), fields}};
+                       {QStringLiteral("fields"), fields},
+                       {QStringLiteral("resource"), resource},
+                       {QStringLiteral("files"), QJsonArray::fromStringList(files)}};
 }
 
 bool Draft::fromJson(const QJsonObject &o, Draft *out)
@@ -115,6 +105,11 @@ bool Draft::fromJson(const QJsonObject &o, Draft *out)
     d.textPath = o.value(QStringLiteral("textPath")).toString();
     d.notesPath = o.value(QStringLiteral("notesPath")).toString();
     d.fields = o.value(QStringLiteral("fields")).toArray();
+    d.resource = o.value(QStringLiteral("resource")).toString();
+    if (d.resource.isEmpty() && !d.document.isEmpty())
+        d.resource = QStringLiteral("doc:") + d.document;
+    for (const QJsonValue &v : o.value(QStringLiteral("files")).toArray())
+        d.files << v.toString();
     *out = d;
     return true;
 }
@@ -164,7 +159,7 @@ bool RecoveryDrafts::exists(const QString &id) const
     return !m_root.isEmpty() && QFileInfo::exists(m_root + QStringLiteral("/recovery/") + id + QStringLiteral("/draft.json"));
 }
 
-bool RecoveryDrafts::add(const Draft &d, const QByteArray &text, const QByteArray &notes, QString *error)
+bool RecoveryDrafts::add(const Draft &d, const QByteArray &text, const QByteArray &notes, QString *error, const QList<QByteArray> &files)
 {
     if (m_root.isEmpty() || d.id.isEmpty() || d.id.contains(QLatin1Char('/')) || d.id.contains(QLatin1Char('.'))) {
         if (error)
@@ -177,11 +172,19 @@ bool RecoveryDrafts::add(const Draft &d, const QByteArray &text, const QByteArra
         return false;
     if (d.hasNotes && !writeBytes(base + QStringLiteral("/notes"), notes, error))
         return false;
+    for (int i = 0; i < files.size(); ++i)
+        if (!writeBytes(base + QStringLiteral("/file-") + QString::number(i), files.at(i), error))
+            return false;
     return writeBytes(base + QStringLiteral("/draft.json"), QJsonDocument(d.toJson()).toJson(QJsonDocument::Indented), error);
 }
 
 QByteArray RecoveryDrafts::text(const QString &id) const { return readAll(m_root + QStringLiteral("/recovery/") + id + QStringLiteral("/text")); }
 QByteArray RecoveryDrafts::notes(const QString &id) const { return readAll(m_root + QStringLiteral("/recovery/") + id + QStringLiteral("/notes")); }
+
+QByteArray RecoveryDrafts::file(const QString &id, int number) const
+{
+    return readAll(m_root + QStringLiteral("/recovery/") + id + QStringLiteral("/file-") + QString::number(number));
+}
 
 bool RecoveryDrafts::remove(const QString &id)
 {
@@ -215,22 +218,35 @@ int makeSplitDrafts(RecoveryDrafts &store, const QString &folder, const QString 
                     const QList<AuthoredCommit> &commits, qint64 forkEpoch, qint64 forkSeq, const QString &reason, qint64 nowMs, QString *error)
 {
     struct Acc {
-        QString title, textPath, notesPath;
+        QString document, resource, title, textPath, notesPath;
+        QStringList files;
         QJsonArray fields;
     };
-    QMap<QString, Acc> byDoc; // "" = the project itself
+    QMap<QString, Acc> parts; // by the document's id, or by the resource for what is no document; "" = the project itself
     for (const AuthoredCommit &c : commits) {
         for (const QString &path : c.paths) {
-            QString id, kind;
-            if (!documentOfPath(path, &id, &kind))
+            const PathInfo info = classify(path);
+            if (info.resource.isEmpty() || info.kind == PathKind::Index || info.kind == PathKind::Marker || !info.replicated())
                 continue;
-            Acc &a = byDoc[id];
-            (kind == QLatin1String("text") ? a.textPath : a.notesPath) = path;
+            const bool ofDocument = info.resource.startsWith(QLatin1String("doc:"));
+            Acc &a = parts[ofDocument ? info.id : info.resource];
+            a.resource = info.resource;
+            if (ofDocument || info.kind == PathKind::MindMap || info.kind == PathKind::Snapshot)
+                a.document = info.id;
+            if (info.kind == PathKind::Text)
+                a.textPath = path;
+            else if (info.kind == PathKind::Notes)
+                a.notesPath = path;
+            else if (!a.files.contains(path))
+                a.files << path;
         }
         for (const QJsonValue &v : c.ops) {
             const QJsonObject op = v.toObject();
             const QString id = op.value(QStringLiteral("id")).toString();
-            Acc &a = byDoc[id];
+            Acc &a = parts[id];
+            a.document = id;
+            if (!id.isEmpty())
+                a.resource = QStringLiteral("doc:") + id;
             a.fields.append(op);
             if (op.value(QStringLiteral("k")).toString() != QLatin1String("item.delete")) {
                 const QString t = titleOfElement(op.value(QStringLiteral("element")).toString());
@@ -240,10 +256,11 @@ int makeSplitDrafts(RecoveryDrafts &store, const QString &folder, const QString 
         }
     }
     int made = 0;
-    for (auto it = byDoc.constBegin(); it != byDoc.constEnd(); ++it) {
+    for (auto it = parts.constBegin(); it != parts.constEnd(); ++it) {
         Draft d;
         d.project = project;
-        d.document = it.key();
+        d.document = it->document;
+        d.resource = it->resource;
         d.title = it->title;
         d.reason = reason;
         d.author = author;
@@ -253,21 +270,31 @@ int makeSplitDrafts(RecoveryDrafts &store, const QString &folder, const QString 
         d.fields = it->fields;
         d.id = RecoveryDrafts::idFor(project, forkEpoch, forkSeq, it.key(), author);
         QByteArray text, notes;
-        if (!it->textPath.isEmpty()) {
-            if (vault::readFile(folder + QLatin1Char('/') + it->textPath, &text)) {
-                d.hasText = true;
-                d.textPath = it->textPath;
-            }
+        if (!it->textPath.isEmpty() && vault::readFile(folder + QLatin1Char('/') + it->textPath, &text)) {
+            d.hasText = true;
+            d.textPath = it->textPath;
         }
-        if (!it->notesPath.isEmpty()) {
-            if (vault::readFile(folder + QLatin1Char('/') + it->notesPath, &notes)) {
-                d.hasNotes = true;
-                d.notesPath = it->notesPath;
-            }
+        if (!it->notesPath.isEmpty() && vault::readFile(folder + QLatin1Char('/') + it->notesPath, &notes)) {
+            d.hasNotes = true;
+            d.notesPath = it->notesPath;
         }
-        if (!d.hasText && !d.hasNotes && d.fields.isEmpty())
+        QList<QByteArray> files;
+        for (const QString &path : it->files) {
+            QByteArray b;
+            if (!vault::readFile(folder + QLatin1Char('/') + path, &b))
+                continue; // (deleted since)
+            d.files << path;
+            files << b;
+        }
+        if (!d.hasText && !d.hasNotes && d.files.isEmpty() && d.fields.isEmpty())
             continue;
-        if (!store.add(d, text, notes, error))
+        if (reason == QLatin1String("older")) { // (a host can be set back to the same state twice: another content is another draft)
+            QCryptographicHash h(QCryptographicHash::Sha256);
+            for (const QByteArray &b : QList<QByteArray>{text, notes, QJsonDocument(d.fields).toJson(QJsonDocument::Compact)} + files)
+                h.addData(b);
+            d.id = RecoveryDrafts::idFor(project, forkEpoch, forkSeq, it.key(), author + QLatin1Char('|') + QString::fromLatin1(h.result().toHex()));
+        }
+        if (!store.add(d, text, notes, error, files))
             return -1;
         ++made;
     }
@@ -319,6 +346,12 @@ bool CommitLedger::add(const AuthoredCommit &c, QString *error)
         for (const AuthoredCommit &x : m_list)
             m_json << QJsonDocument(x.toJson()).toJson(QJsonDocument::Compact);
     }
+    for (int i = int(m_list.size()) - 1; i >= 0 && m_list.at(i).epoch == c.epoch && m_list.at(i).seq >= c.seq; --i)
+        if (m_list.at(i).seq == c.seq) {
+            m_list.removeAt(i);
+            m_json.removeAt(i);
+            break;
+        }
     m_list << c;
     m_json << QJsonDocument(c.toJson()).toJson(QJsonDocument::Compact);
     while (m_list.size() > kLedgerKeep) {
@@ -326,6 +359,11 @@ bool CommitLedger::add(const AuthoredCommit &c, QString *error)
         m_json.removeFirst();
     }
     return save(error);
+}
+
+bool CommitLedger::has(qint64 seq, qint64 epoch) const
+{
+    return std::any_of(m_list.crbegin(), m_list.crend(), [&](const AuthoredCommit &c) { return c.seq == seq && c.epoch == epoch; });
 }
 
 QList<AuthoredCommit> CommitLedger::after(qint64 afterSeq, qint64 beforeEpoch) const

@@ -75,7 +75,7 @@ public:
     static QString projectDataPath(const QString &toolId, const QString &name);
 
     // ---- tools::ToolHost
-    int apiVersion() const override { return 170; }   // 1.7 (0.110.0); 1.6 (0.108.0, item 360); 1.5 (item 170); 1.4 (0.100.0); 1.3 (0.99.0)
+    int apiVersion() const override { return 180; }   // 1.8 (0.111.0, issue #104); 1.7 (0.110.0); 1.6 (0.108.0, item 360); 1.5 (item 170); 1.4 (0.100.0); 1.3 (0.99.0)
     QString appName() const override;
     QString appVersion() const override;
     QWidget *window() const override;
@@ -137,6 +137,9 @@ public:
     static tools::ToolModels *models(tools::ToolInterface *tool);
     // 0.100.0 (item 143): the tool's licenses for Help > About (null: the tool brings none)
     static tools::ToolLicenses *licenses(tools::ToolInterface *tool);
+    // 0.111.0 (issue #104): the tool's own AI models for the window "All AI Models" (ui/ToolAiModels.h); null: none, or a tool
+    // built before interface 1.8
+    static tools::ToolModelStore *modelStore(tools::ToolInterface *tool);
     // The tool a model id belongs to ("<tool id>:<name>"); null when none is loaded with that id.
     tools::ToolInterface *toolOfModel(const QString &modelId) const;
 

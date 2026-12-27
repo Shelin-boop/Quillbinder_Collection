@@ -3,6 +3,7 @@
 // collab::Service that runs inside this program. The program that has Live Sync switched on runs the service itself (its
 // socket serves the windows of other programs of this device); the status model it gives out stays the same object whether
 // the service runs or not.
+#include "core/collab/PutOnServer.h"
 #include "core/collab/Service.h"
 #include "ui/LiveSyncControl.h"
 
@@ -79,6 +80,11 @@ public:
     void setPriority(const QString &uuid, const QStringList &deviceIdsInOrder) override { m_svc->setPriority(uuid, deviceIdsInOrder); emit accessChanged(uuid); }
     void transferHosting(const QString &uuid, const QString &deviceId) override;
 
+    QList<ServerDevice> servers() const override;
+    QString putOnServerRefusal(const QString &folder, const QString &deviceId) const override;
+    bool putOnServer(const QString &folder, const QString &deviceId, QString *error) override;
+    QString puttingOnServer(int *step = nullptr) const override;
+
     QList<DraftInfo> drafts(const QString &uuid) const override;
     // "Keep hosting when the last window is closed": the program is about to end with projects hosted for other devices, so the
     // hosting goes to a Live Sync service process (`quillbinder --live-sync-service`), which shows its small status window. False when
@@ -124,6 +130,8 @@ private:
     QHash<QString, QTimer *> m_joins;
     QString m_codeUuid; // (card N4) the project of the join with a code under way
     mutable QElapsedTimer m_fetched;
+    collab::PutOnServer *m_put = nullptr; // 0.111.0
+    int m_putStep = 0;
 };
 
 } // namespace livesync

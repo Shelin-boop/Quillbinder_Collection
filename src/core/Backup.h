@@ -1,4 +1,5 @@
 #pragma once
+#include <QDate>
 #include <QDateTime>
 #include <QString>
 #include <QStringList>
@@ -46,11 +47,19 @@ QString claimId(Project *p);
 QString idFromSeed(const QString &seed);
 // The start of this project's backup names: "<title> #<ID>" (the title in its safe file name form).
 QString nameStart(const Project *p);
+// 0.111.0: a short code of this device in the backups' names, since several devices can save into one backup folder (a network
+// drive, a synced folder) and every device may hold text the others do not have: each device counts and deletes only its own
+// backups. It stands behind the time: "<title> #<ID> bak <date time>[ (n)] @<CODE>[ (incomplete)].zip", four of the characters of
+// the ID, made once and kept in <data>/backup-device.txt. Behind the time and not beside the ID, because the versions 0.90.3 to
+// 0.110.0 then list such a backup under Restore From Backup (it begins with the title and " bak "), but do not take it for one of
+// their own, so they neither count nor delete it. Backups without a code (made by the versions before) count as this device's
+// own, as they did. "" when the code cannot be kept: such a backup gets no code.
+QString deviceCode();
 // That folder of 0.70.0 to 0.90.4; "" when the backup folder holds none for this project.
 QString formerProjectFolder(const Project *p, const QString &dir);
 
 enum class Where {
-    BackupFolder, // the backup folder of the options; of this project's backups the newest `keep` complete ones stay
+    BackupFolder, // the backup folder of the options; which of this project's backups stay there: namesToDelete
     AsChosen      // a folder chosen for this one backup (Back Up To...); nothing is deleted
 };
 
@@ -71,13 +80,51 @@ QString workFolderFor(const QString &backupFolder);
 // "... (conflicted copy).zip"): counted as backups of that moment, they pushed the real older backups out.
 bool isOwnBackupName(const QString &fileName);
 
+// 0.111.0: which backups stay: the newest `keep` complete ones, and beside them the newest one of each day, for kDailyDays days back
+// from `today`. `names`: the file names of one project's backups on this device; the result: those to delete, oldest first.
+// Only the names count (the date and time in them, local time). keep 0: nothing is ever deleted. An incomplete backup, a name in
+// another form, and a name whose date is no date are neither counted nor returned; a date in the future is kept.
+constexpr int kDailyDays = 30;
+QStringList namesToDelete(const QStringList &names, int keep, const QDate &today);
+// The same rule in words, for the tooltips of the number to keep.
+QString keptText();
+
+// 0.111.0: the free space of a drive. The writer's texts go first: a backup never takes the last room of a drive. Of a drive with a
+// backup folder (or with backups that wait in the work folder) spaceReserve stays free: 2 GB, or a tenth of the drive when that is
+// less. -1: the system does not say (the backup is then tried, as before).
+struct Space {
+    qint64 free = -1, total = -1;
+    QString drive; // which drive it is, to tell whether two folders are on one
+};
+Space spaceAt(const QString &folder);
+qint64 spaceReserve(qint64 driveTotal);
+// the suites: the answer in place of the system's (it is asked in the thread that packs, too). nullptr: the system's again.
+void setSpaceProbe(std::function<Space(const QString &folder)> probe);
+
+// 0.111.0: a backup that was not made, or waits in the work folder, because it would take the reserve of a drive. No older backup is
+// deleted for it. `tell`: say it to the writer (*error of backupProject holds the text): once for a folder, and again only after a
+// backup of the same project had room there, or in a new start of the program.
+struct FullDrive {
+    bool full = false;
+    bool tell = false;
+    QString folder; // the folder whose drive is nearly full
+};
+// That warning for a backup the program makes by itself while the writer works (collab/HostBackup.h): the window shows it.
+void setFullDriveHandler(std::function<void(const QString &text)> handler);
+void tellFullDrive(const QString &text);
+
+// 0.111.0: a backup is being made by this program now (a backup that starts by itself waits for it to end)
+bool isBusy();
+
 // 0.99.0 (Live Sync): the host of a shared project backs up from a consistent copy made at one commit (collab/HostBackup.h):
 // backupProject packs `folder` (the frozen view) in place of the project's own folder, under the project's title and
 // identity, and does not save the project first (the view is the state at the commit). `keepAlive` is called every 50 ms
 // while the copy is packed (the host keeps answering its devices); `skipped` of the view's making is told by the caller.
+// 0.111.0: `quiet`: without the progress window (a backup the writer of this device did not ask for must not take the keyboard).
 struct FrozenView {
     QString folder;
     std::function<void()> keepAlive;
+    bool quiet = false;
 };
 
 // Zips the whole project folder. True with *error set: written, but files could not be read; such a backup is
@@ -88,9 +135,12 @@ struct FrozenView {
 // to a chosen folder that cannot be put there is removed).
 // 0.93.0: *cleanupNotes: older backups that the clean-up could not delete ("<file>: <reason>"), each told once per
 // session (the backup itself is made: this is no failure)
+// 0.111.0: *full: see FullDrive. The free space is looked at before anything is packed (with the size of the project) and again
+// before the finished file goes into the backup folder. When that folder's drive is nearly full and the work folder's is not, the
+// backup is made and waits there (*waiting), as for a folder out of reach; else none is made. Where::AsChosen: only whether it fits.
 bool backupProject(Project *p, const QString &dir, int keep, QString *outPath, QString *error,
                    Where where = Where::BackupFolder, bool *waiting = nullptr, QStringList *cleanupNotes = nullptr,
-                   const FrozenView *frozen = nullptr);
+                   const FrozenView *frozen = nullptr, FullDrive *full = nullptr);
 // The backups in dir that carry this project's title, oldest first: those in the program's own name form, and other
 // files that begin "<title> bak " (a sync program's copy of a backup), which Restore From Backup offers too.
 QStringList backupsFor(const Project *p, const QString &dir);
@@ -98,6 +148,7 @@ QStringList backupsFor(const Project *p, const QString &dir);
 QStringList formerBackupsFor(const Project *p, const QString &dir);
 // 0.93.0: this project's backups that wait in the work folder (they were made while the backup folder was out of
 // reach, see backupProject), picked as backupsFor picks them; Restore From Backup offers them, marked as waiting.
+// 0.111.0: those too that wait for another backup folder, the one chosen before (the next backup puts them into this one).
 QStringList waitingBackupsFor(const Project *p, const QString &dir);
 
 // 0.93.0: File > Back Up > Move Old Backups Into the Backup Folder: the backups of the project's own folder of

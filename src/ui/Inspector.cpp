@@ -6,6 +6,7 @@
 #include "ui/Ask.h"
 #include "ui/LinkOpen.h"
 #include "ui/LookMenu.h"
+#include "ui/DiffHtml.h"
 #include "ui/DocMirror.h"
 #include "ui/MindMapView.h"
 #include "ui/ViewMemory.h"
@@ -1217,21 +1218,6 @@ void Inspector::refreshSnapshots()
     }
     m_updating = false;
     updateTabDots();
-}
-
-static QString diffHtml(const QList<DiffOp> &ops)
-{
-    QString html = QStringLiteral("<div style=\"white-space: pre-wrap;\">");
-    for (const DiffOp &op : ops) {
-        QString t = op.text.toHtmlEscaped();
-        t.replace(QLatin1Char('\n'), QLatin1String("<br>"));
-        switch (op.type) {
-        case DiffOp::Equal: html += t; break;
-        case DiffOp::Insert: html += QStringLiteral("<span style=\"color:#1a5fd0; text-decoration:underline;\">%1</span>").arg(t); break;
-        case DiffOp::Delete: html += QStringLiteral("<span style=\"color:#c02020; text-decoration:line-through;\">%1</span>").arg(t); break;
-        }
-    }
-    return html + QStringLiteral("</div>");
 }
 
 void Inspector::showSnapshot()

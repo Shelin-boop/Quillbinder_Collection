@@ -180,6 +180,12 @@ static void testPathClasses()
         {"tooldata/sticky-notes/a/b.json", PathKind::Unknown, "", false},
         {"tooldata/sticky notes/a.json", PathKind::Unknown, "", false},
         {"tooldata/a.json", PathKind::Unknown, "", false},
+        // 0.111.0: a font of the project, named by its content
+        {"fonts/0123456789abcdef0123456789abcdef.ttf", PathKind::Font, "font:0123456789abcdef0123456789abcdef", true},
+        {"fonts/0123456789abcdef0123456789abcdef.exe", PathKind::Unknown, "", false},
+        {"fonts/0123456789abcdef.ttf", PathKind::Unknown, "", false},
+        {"fonts/x/0123456789abcdef0123456789abcdef.ttf", PathKind::Unknown, "", false},
+        {"fonts/My Font.ttf", PathKind::Unknown, "", false},
     };
     int bad = 0;
     for (const Row &r : rows) {
@@ -924,6 +930,8 @@ static const AuditEntry kAudit[] = {
     {"src/core/collab/HostBackup.cpp", "outside", "the host's own copies for a backup in livesync/freeze-<seq>/ (hard links or copies, removed afterwards) and its job marks in livesync/; the host is no follower"},
     {"src/core/collab/Drafts.cpp", "outside", "recovery drafts in the device-local folder (writes through safesave)"},
     {"src/core/collab/LocalLink.cpp", "outside", "the service's local socket in the user's runtime folder, owner-only rights (AU-24)"},
+    {"src/core/collab/ClientSession.cpp", "outside", "the only writer of a joined copy: a document's folder that is empty after its last file went (its files go through savebatch and safesave)"},
+    {"src/core/collab/Registry.cpp", "outside", "how far this device has counted as a project's host, beside registry.json in the program's data folder"},
     {"src/core/collab/Service.cpp", "outside", "the service writes only Live Sync's own files (authority, state, log, replica state) and removes them when sharing stops; every project file goes through the host session and the backend"},
     {"src/core/collab/net/DeviceIdentity.cpp", "outside", "the device key and certificate in the program's data folder"},
     {"src/core/collab/net/PeerStore.cpp", "outside", "the paired devices in the program's data folder"},

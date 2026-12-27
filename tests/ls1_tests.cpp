@@ -414,23 +414,26 @@ static void testFrames()
         qint64 now = 1000;
         FrameReader r([&] { return now; });
         QByteArray many;
-        for (int i = 0; i < 200; ++i)
+        for (int i = 0; i < limits::kMaxControlPerSecond; ++i)
             many += encodeFrame(Frame::json({}));
         const int n = r.feed(many).size();
-        check(n == 200 && r.error() == FrameError::None, QStringLiteral("200 control frames in a second are allowed"));
+        check(n == 5000 && r.error() == FrameError::None, QStringLiteral("5000 control frames in a second are allowed"));
         r.feed(encodeFrame(Frame::json({})));
-        check(r.error() == FrameError::RateLimit && frameErrorCode(r.error()) == QLatin1String("RATE_LIMIT"), QStringLiteral("the 201st closes with RATE_LIMIT"));
+        check(r.error() == FrameError::RateLimit && frameErrorCode(r.error()) == QLatin1String("RATE_LIMIT"), QStringLiteral("the 5001st closes with RATE_LIMIT"));
+        FrameReader own([&] { return now; }); // (0.111.0: a window and its service, a device and its own host)
+        own.setNoRate();
+        check(own.feed(many).size() == 5000 && own.feed(many).size() == 5000 && own.error() == FrameError::None, QStringLiteral("... but not within one device"));
         qint64 t2 = 5000;
         FrameReader q([&] { return t2; });
         int total = 0;
         for (int round = 0; round < 5; ++round) {
             QByteArray b;
-            for (int i = 0; i < 100; ++i)
+            for (int i = 0; i < 2500; ++i)
                 b += encodeFrame(Frame::json({}));
             total += q.feed(b).size();
             t2 += 600;
         }
-        check(total == 500 && q.error() == FrameError::None, QStringLiteral("a steady 166 frames per second is no flood (the second slides)"));
+        check(total == 12500 && q.error() == FrameError::None, QStringLiteral("a steady 4166 frames per second are no flood (the second slides)"));
     }
     {
         // the messages of file transfers have a budget of their own (item 132: a project of 100 documents or more could not be copied at once)
@@ -560,10 +563,10 @@ static void testMemLink()
     // a flood closes both ends with RATE_LIMIT
     QString codeB;
     QObject::connect(pr.b, &Link::closed, [&](const QString &c) { codeB = c; });
-    for (int i = 0; i < 260; ++i)
+    for (int i = 0; i < limits::kMaxControlPerSecond * 3; ++i) // (more than a slow computer reads in one second)
         pr.a->sendJson({});
     check(waitFor([&] { return pr.b->state() == Link::State::Closed; }) && codeB == QLatin1String("RATE_LIMIT") && pr.a->state() == Link::State::Closed,
-          QStringLiteral("over 200 control frames a second close the link with RATE_LIMIT"), codeB);
+          QStringLiteral("over 5000 control frames a second close the link with RATE_LIMIT"), codeB);
     check(!pr.a->sendJson({}), QStringLiteral("a closed link sends nothing"));
     delete pr.a;
     delete pr.b;
@@ -811,9 +814,9 @@ static void testTls(const QString &tmp)
         frameCase(raw(2 * 1024 * 1024, 0, QByteArray()), QStringLiteral("TOO_BIG"), QStringLiteral("over TLS: a 2 MiB JSON frame is refused (TOO_BIG)"));
         {
             QByteArray flood;
-            for (int i = 0; i < 400; ++i)
+            for (int i = 0; i < limits::kMaxControlPerSecond * 3; ++i)
                 flood += encodeFrame(Frame::json({}));
-            frameCase(flood, QStringLiteral("RATE_LIMIT"), QStringLiteral("over TLS: 400 control frames at once close with RATE_LIMIT"));
+            frameCase(flood, QStringLiteral("RATE_LIMIT"), QStringLiteral("over TLS: 15000 control frames at once close with RATE_LIMIT"));
         }
     }
     // ---- the listener's limits ----

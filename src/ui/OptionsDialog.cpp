@@ -5,7 +5,7 @@
 #include "ui/ReadAloudPage.h"
 #include "ui/AboutDialog.h"
 #include "ui/AiModelWindow.h"
-#include "core/AiCatalog.h"
+#include "ui/ToolAiModels.h"
 #include "ui/EncryptionPage.h"
 #include "ui/LiveSyncPage.h"
 #include "ui/ProfileDialogs.h"
@@ -41,6 +41,7 @@
 #include "ui/MainWindow.h"
 #include "core/SettingsLayer.h"
 #include "ui/Zoom.h"
+#include "ui/FontBox.h"
 
 #include <QAbstractSpinBox>
 #include <QApplication>
@@ -55,7 +56,6 @@
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QFileDialog>
-#include <QFontComboBox>
 #include <QFontDialog>
 #include <QFormLayout>
 #include <QGridLayout>
@@ -1044,16 +1044,11 @@ QWidget *OptionsDialog::generalSection()
         modelsLabel->setObjectName(QStringLiteral("optAiModelsSummary"));
         modelsLabel->setWordWrap(true);
         auto summary = [modelsLabel] {
-            int have = 0, all = 0;
-            for (const ai::CatalogModel &m : ai::Catalog::builtIn().models) {
-                if (m.is(QStringLiteral("voicepack")) || m.is(QStringLiteral("stylepack")))
-                    continue;
-                ++all;
-                have += ai::isInstalled(m) ? 1 : 0;
-            }
-            modelsLabel->setText(tr("%1 of %2 models are downloaded.").arg(have).arg(all));
+            const AiModelWindow::Counts c = AiModelWindow::counts();   // (0.111.0, issue #104: with the models of the add-ons)
+            modelsLabel->setText(tr("%1 of %2 models are downloaded.").arg(c.downloaded).arg(c.all));
         };
         summary();
+        connect(&ToolAiModels::instance(), &ToolAiModels::changed, modelsLabel, summary);   // (on the add-on's own page, too)
         auto *allModels = new QPushButton(tr("All Models..."), ai);
         allModels->setObjectName(QStringLiteral("optAiAllModels"));
         allModels->setToolTip(tr("Opens the window with the models of all functions: size on disk, memory, whether they fit "
@@ -1407,9 +1402,9 @@ QWidget *OptionsDialog::editingSection()
         bv->addLayout(bf);
         m_newAutoFont = new QCheckBox(tr("Automatic serif font"), box);
         m_newAutoFont->setChecked(s.newFontFamily.isEmpty());
-        m_newFont = new QFontComboBox(box);
+        m_newFont = new FontBox(box);
         if (!s.newFontFamily.isEmpty())
-            m_newFont->setCurrentFont(QFont(s.newFontFamily));
+            m_newFont->setFamily(s.newFontFamily);
         m_newFont->setEnabled(!s.newFontFamily.isEmpty());
         connect(m_newAutoFont, &QCheckBox::toggled, m_newFont, &QWidget::setDisabled);
         m_newSize = new QDoubleSpinBox(box);
@@ -1449,7 +1444,7 @@ QWidget *OptionsDialog::editingSection()
                 return;
             m_newAutoFont->setChecked(cur.fontFamily.isEmpty());
             if (!cur.fontFamily.isEmpty())
-                m_newFont->setCurrentFont(QFont(cur.fontFamily));
+                m_newFont->setFamily(cur.fontFamily);
             m_newSize->setValue(cur.fontSize);
             m_newSpacing->setValue(cur.lineSpacing);
             m_newIndent->setValue(units::fromPx(cur.firstLineIndent));
@@ -2598,6 +2593,10 @@ QWidget *OptionsDialog::backupSection()
         kl->addWidget(m_backupKeep);
         kl->addWidget(new QLabel(tr("backups of each project"), keepRow));
         kl->addStretch(1);
+        // 0.111.0: what stays (the field and the words around it)
+        const QString tip = tr("0 = no limit") + QLatin1String("\n\n") + backup::keptText();
+        m_backupKeep->setToolTip(tip);
+        keepRow->setToolTip(tip);
         f->addRow(keepRow);
     }
     auto *row = new QHBoxLayout;
@@ -3282,7 +3281,7 @@ void OptionsDialog::apply()
     s.blockCursor = m_blockCursor->isChecked();
     s.blockCursorWidth = m_blockWidth->value();
     s.revisionColors = m_revColors == text::standardRevisionColors() ? QList<QColor>() : m_revColors;
-    s.newFontFamily = m_newAutoFont->isChecked() ? QString() : m_newFont->currentFont().family();
+    s.newFontFamily = m_newAutoFont->isChecked() ? QString() : m_newFont->family();
     s.newFontSize = m_newSize->value();
     s.newLineSpacing = m_newSpacing->value();
     if (qAbs(m_newIndent->value() - units::fromPx(s.newFirstLineIndent)) > 0.006)

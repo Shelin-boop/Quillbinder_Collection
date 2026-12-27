@@ -14,3 +14,5 @@ and keeps this notice with it; the source code of what is passed on must be offe
 
 Quillbinder uses parts of other projects, each under its own license; they are
 listed in THIRD-PARTY.md and in the program under Help > Third-Party Licenses.
+The container image of Quillbinder Server also holds Ubuntu 24.04 packages under their own
+licenses (THIRD-PARTY.md names the parts and where their license texts are in the image).

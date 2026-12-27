@@ -137,6 +137,8 @@ def main(dist, test=False):
     # 0.110.0: the translation server is a program of its own
     servers = [f for f in files if f.startswith("Quillbinder-Translation-Server")]
     files = [f for f in files if f not in servers]
+    # 0.111.0: Quillbinder Server, the container for a NAS, and its texts for the Docker app
+    nas = [f for f in files if (f.startswith("quillbinder-server-") and f.endswith("-docker-image.tar.gz")) or f in ("compose.yaml", "compose-de.yaml")]
     pkgs = [f for f in files if f.endswith(".qbpkg")]
     # Linux
     appimage = [f for f in files if f.endswith(".AppImage") and "-full-" not in f]
@@ -290,6 +292,20 @@ def main(dist, test=False):
         out.append("| File | What it is |")
         out.append("|------|------------|")
         out.extend(addon_rows(dist, common))
+        out.append("")
+
+    if nas:
+        out.append("## A server for your NAS (not needed to use the program)")
+        out.append("")
+        out.append("The NAS keeps your shared projects, is there when your other devices are off, and makes backups (the manual, section 21, "
+                   "*A server on your NAS*). It needs an Intel or AMD processor (x86-64) and Docker. Paste the text into the NAS's Docker app; the NAS "
+                   "fetches the server by itself.")
+        out.append("")
+        out.append("| File | What it is |")
+        out.append("|------|------------|")
+        for f in sorted(nas, reverse=True):
+            out.append("| %s | %s |" % (f, {"compose.yaml": "The text for the NAS's Docker app, in English",
+                                            "compose-de.yaml": "The same text in German"}.get(f, "Quillbinder Server as a file, only for a NAS without internet access")))
         out.append("")
 
     checks = [f for f in files if f in ("SHA256SUMS.txt", "SHA256SUMS.txt.sig", "THIRD-PARTY-SOURCES.txt")

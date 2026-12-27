@@ -22,7 +22,6 @@ class QMessageBox;
 class QLabel;
 class QActionGroup;
 class QComboBox;
-class QFontComboBox;
 class QDoubleSpinBox;
 class QLineEdit;
 class QMenu;
@@ -38,6 +37,8 @@ class QCompleter;
 class QStandardItemModel;
 
 namespace qb {
+
+class FontBox;
 namespace livesync {
 class LiveSyncUi;
 struct DraftAction;
@@ -63,6 +64,8 @@ class FormatFindWindow;
 class Inspector;
 class FocusLine;
 class LiveSyncGlue;
+class ProjectFonts;
+class ProjectQuestions;
 namespace handwriting { class HandwritingController; }
 namespace readaloud { class Controller; }
 class TextEditor;
@@ -111,6 +114,8 @@ public:
     // File > Compare and Transfer with this file (0.18; also for the tests): false if not compared
     bool compareWithFile(const QString &path);
     bool closeProject();
+    // (0.111.0) it runs just now: it may wait for the Live Sync service or for an answer, and a second one gives false at once
+    bool isClosingProject() const { return m_closingProject; }
     // an automatic backup that failed or is incomplete (0.65.0, audit F03); the last text for the tests
     void tellBackupProblem(bool made, const QString &why, const QString &when);
     // 0.92.0: the backup with a manual save (a notice that does not take the keyboard, once per cause)
@@ -118,7 +123,10 @@ public:
     QString lastBackupProblem() const { return m_lastBackupProblem; }
     // 0.93.0: older backups that the clean-up could not delete (the last text, for the checks)
     QString lastBackupCleanupNote() const { return m_lastBackupCleanupNote; }
+    int backupDriveFullTold() const { return m_backupDriveFullTold; } // (the suites: how often)
     void tellBackupCleanup(const QStringList &notes, bool modal = false);
+    // 0.111.0: the one warning that the drive of the backups is nearly full (backup::FullDrive)
+    void tellBackupDriveFull(const QString &text, bool modal = false);
     // 0.93.0: the last message of Restore From Backup, in its form (restored, restored incompletely, not restored)
     QString lastRestoreText() const { return m_lastRestoreText; }
     // 0.93.0: the message about an emergency copy (the three places that make one)
@@ -600,6 +608,7 @@ private:
     // (item 380) the project's window state is restored and not yet being closed: only then does keepOpenDocuments() write
     // into it (while a project opens or closes, the panes take up and let go of their documents)
     bool m_uiReady = false;
+    bool m_closingProject = false;
     void restoreUiState();
 
     TextEditor *editor() const;
@@ -626,6 +635,9 @@ private:
     // 0.99.0 (Live Sync, MainWindowLiveSync.cpp): this window's project is shared; the window is a follower of the service
     friend class LiveSyncGlue;
     LiveSyncGlue *m_liveSync = nullptr;
+    ProjectQuestions *m_projectQuestions = nullptr; // 0.111.0: what was changed on two devices (null: not shared, and no question left)
+    ProjectFonts *m_projectFonts = nullptr; // 0.111.0: the fonts of the open project (null: not shared, and it brings none)
+    QStringList m_fontsLeft;                // font files of the project that openProject did not make known in time
     livesync::LiveSyncUi *m_liveSyncUi = nullptr; // the button, the tab, the bars and the marks (0.99.0)
     bool m_liveSyncReopening = false;
     // 0.103.1 (item 222): the project was opened as a plain project although this device hosts it (Live Sync was off); when Live Sync
@@ -639,6 +651,9 @@ private:
     bool liveSyncRunning() const; // rc8 (item 274)
     void liveSyncInstallUi();
     void liveSyncSelected(const QString &docId);
+    // 0.111.0: the kept version of a text that was changed on two devices, beside the present one: change by change
+    void mergeQuestion(const QString &question);
+    void compareWithText(BinderItem *item, QTextDocument *other, const QString &name); // the compare window for a document and another version of it
     // (0.103.1, item 222: whether this device hosts it, and the name of the device that does)
     bool liveSyncShared(const QString &projectFile, bool *hostedHere = nullptr, QString *hostName = nullptr) const;
     bool liveSyncBegin(const QString &projectFile);
@@ -732,6 +747,7 @@ private:
     QStringList m_lastSettingsNotes;
     QString m_lastBackupProblem;
     QString m_lastBackupCleanupNote;
+    int m_backupDriveFullTold = 0;
     QString m_lastRestoreText;
     QString m_lastMoveOldText;
     QSet<QString> m_backupCausesTold;                       // 0.92.0: the notice of a manual save's backup, per cause
@@ -825,7 +841,7 @@ private:
     QPointer<StylesPanel> m_stylesPanel;
     QPointer<QWidget> m_styleUiParent;
     QPointer<FormatFindWindow> m_formatFind;
-    QFontComboBox *m_fontCombo = nullptr;
+    FontBox *m_fontCombo = nullptr;
     QDoubleSpinBox *m_sizeSpin = nullptr;
     QComboBox *m_lineCombo = nullptr;
     // space before, space after, first line indent, indent of the whole paragraph (0.60.4)

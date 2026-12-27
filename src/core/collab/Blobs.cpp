@@ -56,6 +56,19 @@ qint64 BlobStore::partialSize(const QString &hash) const
     const QFileInfo fi(partialPath(hash));
     return isHashHex(hash) && fi.isFile() ? fi.size() : 0;
 }
+bool BlobStore::reserve(const QString &hash, const net::Link *who)
+{
+    QPointer<const net::Link> &p = m_reserved[hash];
+    if (p && p != who && p->state() == net::Link::State::Ready)
+        return false;
+    p = who;
+    return true;
+}
+void BlobStore::release(const QString &hash, const net::Link *who)
+{
+    if (const auto it = m_reserved.constFind(hash); it != m_reserved.constEnd() && (!it.value() || it.value() == who))
+        m_reserved.erase(it);
+}
 void BlobStore::dropPartial(const QString &hash) { safesave::removeFile(partialPath(hash)); }
 
 QString BlobStore::put(const QByteArray &bytes, QString *error)
@@ -103,6 +116,27 @@ BlobHub::BlobHub(net::Link *link, BlobStore *store, QObject *parent) : QObject(p
     };
 }
 
+// (the store may be gone already: a link that ends goes a moment after its session. What it had reserved there is free by itself.)
+BlobHub::~BlobHub()
+{
+    for (const In &in : std::as_const(m_in))
+        if (in.own)
+            safesave::removeFile(in.part);
+}
+
+// a transfer has ended: its file is kept to go on with later, or goes
+void BlobHub::leave(const In &in, bool keepPart)
+{
+    if (in.part.isEmpty())
+        return;
+    if (in.own)
+        safesave::removeFile(in.part);
+    else if (!keepPart)
+        m_store->dropPartial(in.hash);
+    if (!in.own)
+        m_store->release(in.hash, m_link);
+}
+
 bool BlobHub::isReceiving(const QString &hash) const
 {
     for (const In &in : m_in)
@@ -130,22 +164,27 @@ bool BlobHub::handleMessage(const QJsonObject &m)
         if (m_in.size() >= 64)
             return refuse("HOST_BUSY");
         if (m_store->has(hash)) { // already here: take the data frames and drop them, finish at BLOB_DONE
-            m_in.insert(transfer, In{hash, size, size});
+            m_in.insert(transfer, In{hash, size, size, QString(), false});
             return true;
         }
-        if (m_free() < size - m_store->partialSize(hash) + kSpareBytes)
+        In in{hash, size, offset, m_store->partialPath(hash), isReceiving(hash) || !m_store->reserve(hash, m_link)};
+        if (in.own)
+            in.part.insert(in.part.size() - 5, QLatin1Char('-') + QString::fromLatin1(transferBytes(transfer).toHex()));
+        const qint64 have = in.own ? 0 : m_store->partialSize(hash);
+        if (m_free() < size - have + kSpareBytes) {
+            leave(in, true);
             return refuse("NO_SPACE");
-        QDir().mkpath(QFileInfo(m_store->partialPath(hash)).absolutePath());
-        const qint64 have = m_store->partialSize(hash);
+        }
+        QDir().mkpath(QFileInfo(in.part).absolutePath());
         if (offset != have) { // not where the partial file ends: start again if the sender starts at 0, else refuse
-            if (offset != 0)
+            if (offset != 0) {
+                leave(in, true);
                 return refuse("BAD_FRAME");
+            }
             m_store->dropPartial(hash);
         }
-        if (offset == 0 && size == 0) {
-            // an empty blob has no data frames; BLOB_DONE finishes it
-        }
-        m_in.insert(transfer, In{hash, size, offset});
+        // (an empty blob has no data frames; BLOB_DONE finishes it)
+        m_in.insert(transfer, in);
         return true;
     }
     if (is(type, T::BLOB_DONE)) {
@@ -177,8 +216,10 @@ bool BlobHub::handleData(const net::Frame &frame)
         failIn(transfer, QStringLiteral("BAD_FRAME"));
         return true;
     }
-    QFile f(m_store->partialPath(it->hash));
-    if (!f.open(QIODevice::Append) || f.write(bytes) != bytes.size()) {
+    QFile f(it->part);
+    // (0.111.0: flushed here. A full disk or a quota shows when the bytes leave Qt's buffer; before, a small piece looked written, the file
+    // was not whole at the end, and the device set the change aside as a recovery draft and did not send it again.)
+    if (!f.open(QIODevice::Append) || f.write(bytes) != bytes.size() || !f.flush()) {
         failIn(transfer, QStringLiteral("STORAGE_FAILED"));
         return true;
     }
@@ -190,20 +231,20 @@ void BlobHub::failIn(const QString &transfer, const QString &code)
 {
     const In in = m_in.take(transfer);
     m_link->sendJson(errorMessage(code, QString(), QString()));
-    if (code != QLatin1String("STORAGE_FAILED"))
-        m_store->dropPartial(in.hash);
+    leave(in, code == QLatin1String("STORAGE_FAILED"));
     emit failed(in.hash, code);
 }
 
 void BlobHub::finishIn(const QString &, const In &in)
 {
     if (m_store->has(in.hash)) {
+        leave(in, false);
         emit received(in.hash);
         return;
     }
-    const QString part = m_store->partialPath(in.hash);
+    const QString part = in.part;
     if (in.have != in.size || QFileInfo(part).size() != in.size) {
-        m_store->dropPartial(in.hash);
+        leave(in, false);
         m_link->sendJson(errorMessage(QStringLiteral("BAD_FRAME"), QString(), QStringLiteral("the blob is not whole")));
         emit failed(in.hash, QStringLiteral("BAD_FRAME"));
         return;
@@ -213,6 +254,7 @@ void BlobHub::finishIn(const QString &, const In &in)
     QCryptographicHash h(QCryptographicHash::Sha256);
     if (in.size > 0) {
         if (!f.open(QIODevice::ReadOnly)) {
+            leave(in, true);
             emit failed(in.hash, QStringLiteral("STORAGE_FAILED"));
             return;
         }
@@ -221,7 +263,7 @@ void BlobHub::finishIn(const QString &, const In &in)
         f.close();
     }
     if (QString::fromLatin1(h.result().toHex()) != in.hash) {
-        m_store->dropPartial(in.hash);
+        leave(in, false);
         m_link->sendJson(errorMessage(QStringLiteral("HASH_MISMATCH"), QString(), QString()));
         emit failed(in.hash, QStringLiteral("HASH_MISMATCH"));
         return;
@@ -237,9 +279,8 @@ void BlobHub::finishIn(const QString &, const In &in)
         QDir().mkpath(m_store->dir());
         bool handled = false;
         ok = vault::sealFile(part, m_store->path(in.hash), m_store->path(in.hash), nullptr, &handled) && handled;
-        if (ok)
-            m_store->dropPartial(in.hash);
     }
+    leave(in, !ok);
     if (!ok) {
         emit failed(in.hash, QStringLiteral("STORAGE_FAILED"));
         return;
@@ -269,8 +310,11 @@ void BlobHub::requestFailed(const QString &re, const QString &code)
 
 bool BlobHub::send(const QString &hash, const QString &re, const QString &sourcePath, qint64 offset)
 {
+    if (m_link->state() != net::Link::State::Ready)
+        return false;
     Out o;
     o.hash = hash;
+    o.re = re;
     o.transfer = newTransferId();
     if (!sourcePath.isEmpty()) {
         const QFileInfo fi(sourcePath);
@@ -282,37 +326,76 @@ bool BlobHub::send(const QString &hash, const QString &re, const QString &source
         if (!m_store->has(hash))
             return false;
         if (vault::seals(m_store->path(hash))) {
-            if (!m_store->read(hash, &o.bytes))
-                return false;
-            o.fromMemory = true;
-            o.size = o.bytes.size();
+            o.fromMemory = true; // (read when its turn comes)
         } else {
             o.sourcePath = m_store->path(hash);
             o.size = QFileInfo(o.sourcePath).size();
         }
     }
-    if (offset < 0 || offset > o.size)
-        offset = 0;
     o.offset = offset;
-    QJsonObject put = make(QLatin1String(T::BLOB_PUT), QString(),
-                           QJsonObject{{QStringLiteral("transfer"), o.transfer},
-                                       {QStringLiteral("hash"), hash},
-                                       {QStringLiteral("size"), double(o.size)},
-                                       {QStringLiteral("offset"), double(offset)}});
-    if (!re.isEmpty())
-        put.insert(QStringLiteral("re"), re);
-    if (!m_link->sendJson(put))
-        return false;
     m_out << o;
     pump();
     return true;
 }
 
+bool BlobHub::sendBytes(const QString &hash, const QString &re, const QByteArray &bytes, qint64 offset)
+{
+    if (m_link->state() != net::Link::State::Ready || bytes.isEmpty())
+        return false;
+    Out o;
+    o.hash = hash;
+    o.re = re;
+    o.transfer = newTransferId();
+    o.fromMemory = true;
+    o.bytes = bytes;
+    o.offset = offset;
+    m_out << o;
+    pump();
+    return true;
+}
+
+void BlobHub::sendAll(const QStringList &hashes)
+{
+    m_hold = true;
+    for (const QString &h : hashes)
+        send(h, QString());
+    m_hold = false;
+    if (!m_out.isEmpty())
+        pump();
+}
+
 void BlobHub::pump()
 {
+    if (m_hold)
+        return;
     while (!m_out.isEmpty()) {
         Out &o = m_out.first();
         bool stalled = false;
+        // (0.111.0) the other side is told of a content when its turn comes: it takes no more than some at a time
+        if (!o.begun) {
+            if (m_link->state() != net::Link::State::Ready)
+                return;
+            if (o.fromMemory) {
+                if (o.bytes.isEmpty() && !m_store->read(o.hash, &o.bytes)) {
+                    m_link->sendJson(errorMessage(QStringLiteral("STORAGE_FAILED"), o.re, QStringLiteral("a blob cannot be read")));
+                    m_out.removeFirst();
+                    continue;
+                }
+                o.size = o.bytes.size();
+            }
+            if (o.offset < 0 || o.offset > o.size)
+                o.offset = 0;
+            QJsonObject put = make(QLatin1String(T::BLOB_PUT), QString(),
+                                   QJsonObject{{QStringLiteral("transfer"), o.transfer},
+                                               {QStringLiteral("hash"), o.hash},
+                                               {QStringLiteral("size"), double(o.size)},
+                                               {QStringLiteral("offset"), double(o.offset)}});
+            if (!o.re.isEmpty())
+                put.insert(QStringLiteral("re"), o.re);
+            if (!m_link->sendJson(put))
+                return;
+            o.begun = true;
+        }
         QFile f;
         if (!o.fromMemory && o.size > 0 && o.offset < o.size) {
             f.setFileName(o.sourcePath);

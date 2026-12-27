@@ -601,6 +601,11 @@ hd = {h["key"]: h for h in real.get("handled", [])}
 check("the real list: RNP's two CVEs and PCRE2's two JIT advisories are handled, each with its reason",
       all(k in hd and hd[k].get("reason") for k in ("CVE-2026-144690", "CVE-2026-144689", "GHSA-46fg-xrp3-pq67",
                                                         "GHSA-xp6h-2mfg-88g9")), list(hd))
+# 0.111.0: nine findings of llama.cpp that were fixed before the version here (the watch listed them again every day)
+llama = {k for k, h in hd.items() if h.get("part", "").startswith("llama.cpp ") and h.get("reason")}
+check("the real list: llama.cpp's nine old findings are handled, each with its reason",
+      llama >= {"CVE-2026-27940", "CVE-2026-34159", "CVE-2026-33298", "CVE-2026-21869", "CVE-2025-53630", "CVE-2025-52566",
+                "CVE-2025-49847", "CVE-2024-42479", "CVE-2024-32878"}, llama)
 check("the real list: PDFium follows no Chromium tags, PCRE2 names its security notes",
       byname["PDFium (in Qt PDF)"].get("newer") is False
       and byname["PCRE2 (in Qt)"].get("security_notes", "").endswith("SECURITY.md"))

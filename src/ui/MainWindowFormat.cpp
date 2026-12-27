@@ -124,6 +124,9 @@ bool MainWindow::openScrivenerProject(const QString &path)
         return false;
     }
     const bool ok = adoptProject(std::move(r.project));
+    if (ok && m_project)
+        for (const scrivener::OpenResult::Kept &k : std::as_const(r.kept))
+            emit m_project->conflictKept(k.id, k.what, k.copy, k.snapshot);
     QStringList notes;
     if (ok && r.reread && r.changedElsewhere > 0)
         notes << (r.changedElsewhere == 1

@@ -602,7 +602,16 @@
     {"key": "CVE-2026-144690", "part": "RNP 0.18.1", "reason": "fixed in Quillbinder's own build: the patch from RNP's source is applied since 0.102.0 (tools/crypto-patches); ends with RNP 0.19.0"},
     {"key": "CVE-2026-144689", "part": "RNP 0.18.1", "reason": "in RNP's OpenSSL backend, which Quillbinder does not build (it uses Botan); ends with RNP 0.19.0"},
     {"key": "GHSA-46fg-xrp3-pq67", "part": "PCRE2 (in Qt) 10.49", "reason": "the JIT is switched off in the program (QT_ENABLE_REGEXP_JIT=0 in main(), item 358, 0.108.0); ends with the Qt release that brings PCRE2 10.50"},
-    {"key": "GHSA-xp6h-2mfg-88g9", "part": "PCRE2 (in Qt) 10.49", "reason": "the JIT is switched off in the program (QT_ENABLE_REGEXP_JIT=0 in main(), item 358, 0.108.0); ends with the Qt release that brings PCRE2 10.50"}
+    {"key": "GHSA-xp6h-2mfg-88g9", "part": "PCRE2 (in Qt) 10.49", "reason": "the JIT is switched off in the program (QT_ENABLE_REGEXP_JIT=0 in main(), item 358, 0.108.0); ends with the Qt release that brings PCRE2 10.50"},
+    {"key": "CVE-2026-27940", "part": "llama.cpp 12808", "reason": "fixed in b8146; the version shipped is newer"},
+    {"key": "CVE-2026-34159", "part": "llama.cpp 12808", "reason": "fixed in b8492; the RPC backend is not built either"},
+    {"key": "CVE-2026-33298", "part": "llama.cpp 12808", "reason": "fixed in b7824; the version shipped is newer"},
+    {"key": "CVE-2026-21869", "part": "llama.cpp 12808", "reason": "in llama-server, which is not built; its fix (c78fb90) is in the version shipped"},
+    {"key": "CVE-2025-53630", "part": "llama.cpp 12808", "reason": "fixed in commit 26a48ad, which is in the version shipped"},
+    {"key": "CVE-2025-52566", "part": "llama.cpp 12808", "reason": "fixed in b5721; the version shipped is newer"},
+    {"key": "CVE-2025-49847", "part": "llama.cpp 12808", "reason": "fixed in b5662; the version shipped is newer"},
+    {"key": "CVE-2024-42479", "part": "llama.cpp 12808", "reason": "fixed in b3561; the RPC backend is not built either"},
+    {"key": "CVE-2024-32878", "part": "llama.cpp 12808", "reason": "fixed in b2740; the version shipped is newer"}
   ],
   "osv_canaries": [
     {"commit_of": "FFmpeg", "tag": "n4.0"},

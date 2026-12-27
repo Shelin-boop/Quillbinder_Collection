@@ -366,6 +366,16 @@ TranslateTool::TranslateTool()
         }
     });
     connect(this, &TranslateTool::settingsChangedSignal, this, &TranslateTool::updateCommandState);
+    // 2.2: what the program's window "All AI Models" hears of the store (nothing of the dictionary's download)
+    connect(&m_store, &ModelStore::progress, this, [this](const QString &id, qint64 done, qint64 total) {
+        if (aiModel(id))
+            emit progress(id, done, total);
+    });
+    connect(&m_store, &ModelStore::finished, this, [this](const QString &id, bool ok, const QString &message) {
+        if (aiModel(id))
+            emit finished(id, ok, message);
+    });
+    connect(&m_store, &ModelStore::changed, this, &TranslateTool::changed);
 }
 
 TranslateTool::~TranslateTool()
@@ -695,7 +705,7 @@ QString TranslateTool::helperModel() const
     if (usable(chosen))
         return chosen;
     // the chosen one is not there: another one that is; the better one first
-    for (const QString &id : {QStringLiteral("hy-mt3-7b"), QStringLiteral("hy-mt3-7b-small"), QStringLiteral("qwen3-4b"), QStringLiteral("qwen3-1.7b")})
+    for (const QString &id : modelOrder())
         if (usable(id))
             return id;
     // (only its engine is missing, and there is no other one: the work says what to install)
@@ -972,6 +982,92 @@ bool TranslateTool::unloadModel(const QString &id)
     if (m_registered)
         m_registered->unloadAll(model);
     return true;
+}
+
+// ---- 2.2: the models in the program's window "All AI Models" (tool interface 1.8)
+
+QStringList TranslateTool::modelOrder()
+{
+    return {QStringLiteral("hy-mt3-7b"), QStringLiteral("hy-mt3-7b-small"), QStringLiteral("qwen3-4b"), QStringLiteral("qwen3-1.7b")};
+}
+
+const CatalogModel *TranslateTool::aiModel(const QString &id) const
+{
+    const CatalogModel *m = m_store.model(id);
+    return m && m->type != QLatin1String("data") ? m : nullptr;
+}
+
+QList<AiModel> TranslateTool::aiModels() const
+{
+    QStringList ids;
+    for (const QString &id : modelOrder())
+        if (aiModel(id))
+            ids << id;
+    for (const CatalogModel &m : m_store.models())
+        if (aiModel(m.id) && !ids.contains(m.id))
+            ids << m.id;
+    if (!m_host)
+        ids.clear();   // (the store has no folder yet)
+    const Machine machine = Machine::now();
+    QList<AiModel> out;
+    for (const QString &id : std::as_const(ids)) {
+        const CatalogModel &m = *m_store.model(id);
+        AiModel a;
+        a.id = m.id;
+        a.title = m.title;
+        a.function = name();
+        a.summary = QCoreApplication::translate("tp::Catalog", m.summary.toUtf8().constData());
+        a.credit = m.credit;
+        a.license = m.license;
+        a.licenseUrl = m.licenseUrl;
+        for (const CatalogFile &f : m.files)
+            a.diskBytes += f.size;
+        a.memoryBytes = qint64(m.memoryMB) * 1024 * 1024;
+        a.installed = m_store.isInstalled(id);
+        const bool downloading = m_store.busyWith() == id;
+        a.partial = !a.installed && !downloading && !QDir(m_store.modelsDir() + QLatin1Char('/') + id).isEmpty(QDir::Files | QDir::Hidden);
+        a.tooLarge = memoryProblem(m, machine, false);
+        a.problem = a.installed || downloading ? QString() : m_store.downloadProblem(id);
+        out << a;
+    }
+    return out;
+}
+
+bool TranslateTool::downloadAiModel(const QString &id, QWidget *parent, QString *why)
+{
+    QString reason;
+    if (!m_host || !aiModel(id))
+        reason = ModelStore::tr("Unknown model.");
+    else if (m_store.busy())
+        reason = tr("Another download of the Translation Helper is running.");
+    else
+        reason = m_store.downloadProblem(id);
+    if (why)
+        *why = reason;
+    if (!reason.isEmpty() || !OptionsPage::acceptLicense(this, id, parent))
+        return false;
+    m_store.download(id);
+    return true;
+}
+
+QString TranslateTool::downloadingAiModel() const
+{
+    return aiModel(m_store.busyWith()) ? m_store.busyWith() : QString();
+}
+
+void TranslateTool::cancelAiModelDownload()
+{
+    if (!downloadingAiModel().isEmpty())
+        m_store.cancel();
+}
+
+bool TranslateTool::removeAiModel(const QString &id, QString *why)
+{
+    if (m_host && aiModel(id))
+        return m_store.remove(id, why);
+    if (why)
+        *why = ModelStore::tr("Unknown model.");
+    return false;
 }
 
 QString TranslateTool::unloadMessage()

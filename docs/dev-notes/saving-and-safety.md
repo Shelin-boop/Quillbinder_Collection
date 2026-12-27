@@ -2,6 +2,36 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.111.0: which backups stay, the device's code, a nearly full drive (suite `v0111b`)
+
+- **The rule** is one pure function, `backup::namesToDelete(names, keep, today)`: the newest `keep` complete backups stay, and the last one of
+  each day back to `today - kDailyDays` (30). It reads only the names. Not counted and never returned: incomplete ones, names in another
+  form, dates that are none. 0 = nothing. It never returns one of the newest `keep`, which is what stayed before. `overdue()` in
+  `Backup.cpp` uses it for the backup folder and for what waits in the work folder. The rules for incomplete ones are as they were (0.81.0),
+  but in the work folder complete and incomplete ones are counted apart now (before: together).
+- **The device's code**: `"<title> #<ID> bak <time>[ (n)] @<CODE>[ (incomplete)].zip"`, `backup::deviceCode()` (four of the 31 characters, in
+  `<data>/backup-device.txt`, made under a lock file, "" when it cannot be kept: such a backup has no code). `ownBackupsOf` takes the ones
+  with this device's code and those without one. **Why behind the time and not beside the ID** (`#ABCDE-XYZ`): `mineOf` of 0.92.0 to
+  0.110.0 lists a name only when the title without a five-character ID is the project's, or when a name in no own form begins with
+  "<title> #ID bak "; `#ABCDE-XYZ` would have vanished from their Restore From Backup. Behind the time the name is no own form for them:
+  listed, never counted, never deleted (run with 0.110.0's own library). `nameStart`, `projectId` and `claimId` are as they were. Never widen
+  the pattern: a sync program's copies must stay outside it.
+- **Free space** (`Space`, `spaceAt`, `spaceReserve`: 2 GB or a tenth of the drive; -1 or 0 of 0 = not known = tried). All of it is asked in the
+  packing thread, because a dead network drive can block `QStorageInfo`. Where the backup folder and the work folder are on one drive,
+  the reserve is checked before packing with the project's size (twice that for an encrypted backup). On two drives the work folder needs
+  the size and a tenth of the reserve (the file is there only for a moment; with the full reserve, "choose another folder" would not help
+  on a small system drive), and the backup folder's drive is checked with the finished file's real size. What waits in the work
+  folder must leave the full reserve there, else the new file goes (`res.dropped`); older ones stay.
+- **One warning**: `FullDrive{full, tell, folder}`; `noteFull`/`noteRoom` keep per folder which projects were told (in memory: a new start
+  tells again). `tell` only for the first; the callers in `MainWindow` stay quiet otherwise (`tellBackupDriveFull`; modal only at closing).
+  `HostBackup` passes it on through `setFullDriveHandler`. `Where::AsChosen` only checks that it fits and takes no part in this.
+- **Waiting backups of another backup folder** (`otherWork`): this project's own ones go into the folder of the next backup;
+  `waitingBackupsFor` lists them. Before, they stayed in the work folder for good after the writer chose another folder.
+- **Two at a time**: the hourly backup of a host can run beside that of a closing window. A name counts as taken while its `.part` or its
+  lock file is there; `put.lock` in the work folder lets one after the other put its file in place (a finished file of another backup
+  would be taken for one that waits). `backup::isBusy()`: a backup by itself waits.
+- Tests: `setSpaceProbe` gives the free space (it is called from the packing thread too).
+
 ## 0.109.4: the personal dictionary is shared by several processes (suite `v1000b`)
 
 - Every project window is a process of its own, and all of them share `personal-dictionary.txt`. `SpellChecker::savePersonal()` takes

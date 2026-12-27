@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.16)
 # ---------------------------------------------------------------------------
 set(APP_NAME "Quillbinder")
 set(APP_ID   "quillbinder")
-set(APP_VERSION "0.110.0")
+set(APP_VERSION "0.111.0")
 # 2026-12-17 (the user): Linux, Windows and Android are three code bases of their own (main, windows/main, android/main), released
 # apart and compatible by their first two numbers; this is the Linux line (the AppImage, the tag v<version>[-<label>]).
 # A word shown after the version number in Help > About, System Information and the
@@ -327,6 +327,13 @@ set(QB_QBWAN_DIR "${CMAKE_BINARY_DIR}/qbwan" CACHE PATH "libqbwan's folder (tool
 option(QB_BUILD_TRANSLATION_SERVER "Build Quillbinder Translation Server" ON)
 if(QB_BUILD_TRANSLATION_SERVER)
   add_subdirectory(translation-server)
+endif()
+
+# 0.111.0: Quillbinder Server, a small program of its own (nas-server/): it hosts shared projects without a window, on a NAS for example.
+# The program does not need it.
+option(QB_BUILD_NAS_SERVER "Build Quillbinder Server" ON)
+if(QB_BUILD_NAS_SERVER)
+  add_subdirectory(nas-server)
 endif()
 
 # Tests (headless round-trip checks)

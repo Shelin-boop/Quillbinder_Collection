@@ -35,6 +35,20 @@ void Capture::apply(const FileChange &c)
     m_open.files.append(c);
 }
 
+void Capture::one(const FileChange &c)
+{
+    std::function<void()> listener;
+    {
+        QMutexLocker l(&m_lock);
+        if (m_suspended)
+            return;
+        apply(c);
+        listener = m_openListener;
+    }
+    if (listener)
+        listener();
+}
+
 void Capture::put(const QString &path, const QByteArray &plain, const PathInfo &info)
 {
     FileChange c;
@@ -43,9 +57,7 @@ void Capture::put(const QString &path, const QByteArray &plain, const PathInfo &
     c.data = plain;
     c.sha256 = QCryptographicHash::hash(plain, QCryptographicHash::Sha256).toHex();
     c.info = info;
-    QMutexLocker l(&m_lock);
-    if (!m_suspended)
-        apply(c);
+    one(c);
 }
 
 void Capture::remove(const QString &path, const PathInfo &info)
@@ -54,9 +66,7 @@ void Capture::remove(const QString &path, const PathInfo &info)
     c.kind = FileChange::Remove;
     c.path = path;
     c.info = info;
-    QMutexLocker l(&m_lock);
-    if (!m_suspended)
-        apply(c);
+    one(c);
 }
 
 void Capture::removeTree(const QString &path, const PathInfo &info)
@@ -65,9 +75,7 @@ void Capture::removeTree(const QString &path, const PathInfo &info)
     c.kind = FileChange::RemoveTree;
     c.path = path;
     c.info = info;
-    QMutexLocker l(&m_lock);
-    if (!m_suspended)
-        apply(c);
+    one(c);
 }
 
 void Capture::add(const QList<FileChange> &files)
@@ -122,8 +130,15 @@ int Capture::openCount() const
 
 void Capture::setSuspended(bool on)
 {
-    QMutexLocker l(&m_lock);
-    m_suspended = on;
+    std::function<void()> listener;
+    {
+        QMutexLocker l(&m_lock);
+        if (m_suspended && !on && !m_open.isEmpty())
+            listener = m_openListener; // (a flush that came meanwhile did nothing)
+        m_suspended = on;
+    }
+    if (listener)
+        listener();
 }
 
 bool Capture::isSuspended() const
@@ -136,6 +151,12 @@ void Capture::setListener(std::function<void()> listener)
 {
     QMutexLocker l(&m_lock);
     m_listener = std::move(listener);
+}
+
+void Capture::setOpenListener(std::function<void()> listener)
+{
+    QMutexLocker l(&m_lock);
+    m_openListener = std::move(listener);
 }
 
 } // namespace collab

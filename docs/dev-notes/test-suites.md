@@ -2,6 +2,108 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0111i (0.111.0: the models of add-ons in "All AI Models")
+
+- `qb_v0111i_tests` (xvfb; about 5 s): the window and the line above **All Models...** with the Translation Helper's own sources as the tool. Parts, each
+  a process of its own: `real`, `german` (the four models of the real catalog and not the dictionary, their figures, the state, Remove, the
+  helper's page following, cut texts, both languages), `work` (a small list from a server on this computer: Download, progress, Cancel, going
+  on, the license question, a download begun on the helper's page, a wrong file), `old`, `old-german` (a helper without the interface),
+  `off` (none, and one switched off).
+- `QB_V0111I_OLD_HELPER=<libqb-translation-proofreading.so of 2.1>` runs the part `old` with that plug-in instead of the stand-in.
+- Without the fix (the window and the count with the program's catalog only): 29 failures.
+## v0111b (0.111.0: backups)
+
+- `qb_v0111b_tests` (xvfb; about 75 s, most of it waiting for seconds and intervals): the names with a device's code, and that 0.110.0's form does
+  not know them; the code file (damaged, six at once); `namesToDelete` with 120 names, its ends, and 400 lists by chance against the rule
+  before; a real folder with two devices, other projects, sync copies and names without a code; what waits; two backups in one second,
+  one inside the other; nearly full drives by a stand-in (`setSpaceProbe`) for one drive, two drives, a stick, Back Up To..., and
+  how often the writer is told; the host by itself with an interval of 0.4 s (no change, change, restart, 0.110.0's state, failure, full drive,
+  moved here, no hard links with changes while it copies); two services with a hand-over; the window, both tooltips, German.
+## v0111n (0.111.0: Quillbinder Server)
+
+- `qb_v0111n_tests` (xvfb; about 8 min) starts the real `build/nas-server/quillbinder-server` with folders of its own and talks to it as a browser
+  (over a socket) and as the writer's devices (services in the suite's process). Parts (`QB_V0111N_PART=pieces,locks,server,full,many,encrypted,command`):
+  the HTTP reader, the password and the key file; locks that a killed server left; the whole way (start with empty folders, the page's guards,
+  pairing, Put on the Server, edits, a second device, kill -9, a backup, SIGTERM, the way back, Transfer Hosting, off the server and on it
+  again); a full disk for half a minute; 14 projects and two devices, with a kill -9 (more connections than the limit of ten a minute); an encrypted project; the command and its window in both languages. Then the German texts and the
+  two compose files (the same but for their notes).
+- The full disk is `tests/faultshim.cpp` in the server (writes below the data folder fail while a file exists). Without the two fixes in
+  `Blobs.cpp` and `ClientSession.cpp` the change ends as a recovery draft and two checks fail.
+- **With the container**: `nas-server/packaging/build-image.sh` with `QB_IMAGE_FOR_TESTS=1 QB_IMAGE=quillbinder-server-test` on the test build, then
+  `QB_V0111N_IMAGE=quillbinder-server-test:latest QB_V0111N_PART=server`. Needs a running Docker and the machine's own network. The suite on
+  GitHub does not do this. A release makes the image in its job `nas-image` and tries the finished file with `nas-server/packaging/check-image.sh`
+  (loads it, starts it with each compose text, asks its health and its page, stops it); so does the job of the same name in `linux.yml`, with the
+  test build, in every complete run and when `v0111n` runs. There `--registry` goes the NAS's way as well: `publish-image.sh` into a registry on the same
+  machine, every copy of the image removed, and the compose text fetches it.
+- `QB_V0111N_HOLD=<seconds>` keeps the page open in the part `full`, to look at it with a browser.
+## v0111f (0.111.0: the fonts of a project)
+
+- `qb_v0111f_tests` (xvfb; about 20 s), one part alone with `QB_V0111F_PART=file|use|keep|box|open|sync|protocol|crypt`. The fonts are made in the
+  test from the ones in `tests/fonts` and the system's typewriter font: the same letters under names no system has ("Harbor Test ...").
+- `file`: the reader takes real fonts and reads 6,000 damaged ones without a crash. `use`: which fonts a project names, in Markdown and RTF. `keep`: a
+  text, notes, styles, a mind map, and every window with a font list keep a missing font. `box`: `FontBox`. `open`: a project that brings
+  fonts. `sync`: two services, a window, a client: the question, Send, Do Not Send, a font that arrives while its text is open, unsound files,
+  a reader, Remove, Allow Again, a copy from before. `protocol`: a peer without the capability. `crypt`: sealed fonts.
+- Not checked here: fonts other than sfnt by their real files, Windows, Android.
+## v0111r, v0111q (0.111.0: writing without a connection, and the questions)
+
+- `qb_v0111r_tests` (no display; about 20 s): the calculation alone, without a drive or a connection. `versions`: the counters and a copy that was set
+  back. `parts`: both changes in one element. `cases`: each case by name (new, moved, deleted, trashed, renamed on one side or both). `many`: random
+  changes on two to four devices that meet in any order; nothing written is lost and all end with the same project. `--seed 17` tells one run.
+- `qb_v0111q_tests` (xvfb; about 60 s, `QB_V0111Q_PART=alone|devices`): what the writer sees. `alone`: a project with one question of each kind, the
+  words, the window, each answer. `devices`: two services; the one with the window is away, both write, they meet, the bars and marks, the answers of
+  both devices, "Not connected", "Everything sent", "Last active device". Look at the pictures `question-*.png`.
+- What a device does while it is alone and at the meeting, with crashes and full drives in between, is in `lsr`; with real programs in the system test's
+  cases S-F04, S-F08 and S-F16.
+
+## lsr (0.111.0: the random test of Live Sync)
+
+- `qb_lsr_tests` (no display; about 40 s): 60 fixed seeds of 40 steps with two to five devices, then the short run of every fault that was
+  found (`kKnown`), then the test itself: the same seed makes
+  the same run, three planted faults are seen (rules A, B, D), a failing run is shortened. Needs a build with Botan TLS (else SKIP).
+- **What a run is.** One process holds the devices, each with the program's real `collab::Service`, a real project opened through
+  `ServiceClient` as a window does it, and a folder of its own. A list of steps made from the seed is done on them (`kSteps`: writing,
+  notes, titles, new items, moves, trash, deleting for good, labels, mind maps, objects, snapshots, cut and joined connections, sleep,
+  end and start, a kill in the middle of a save, a wrong date, the folder put back from an old copy, a full disk). Then all are connected and
+  left alone. Every text written is a marker word (`mk0017x`), so that each one can be looked for afterward.
+- **The rules.** A: every word is where the writer can find it (else it says in which file it still is, or "nowhere"). K: a word in a
+  draft whose content the program does not show. B: all devices hold the same project. C: no conflict and no draft without a cause. D: the
+  project opens, no item is there twice or gone, no folder without an item. E: everything comes to rest within 20 (simulated) minutes. X: the
+  test itself could not go on.
+- **By hand.** `--seed 17 --steps 60 --devices 3` does one run and shortens it when it fails; the printed line with `--only` repeats the short one.
+  `--seconds 600 --from 1000` does one seed after the other and prints a table of the kinds of faults with their first seeds;
+  `--shorten 0` leaves the shortening out, `--kind "A text: nowhere"` shortens to that kind. `--without "kill,disk,copy"` leaves steps out,
+  `--late 137` starts them later, `--no-announce` is a network without multicast (a container, a guest network), `--verbose` tells what
+  happens, `--keep <folder>` keeps the folders. The other switches stand at the top of `tests/lsprobe_tests.cpp`.
+- **`--known`** does the short run of every fault that the test found (the list `kKnown`) alone and tells which are there. In 0.110.0 about four
+  of ten random runs of 60 steps met one of them. All are repaired (`live-sync.md`, 0.111.0), so a run of any seed that breaks a rule is a new
+  fault: shorten it, repair it, and put its short run into `kKnown`. After a change to Live Sync do some minutes of `--seconds` with a new `--from`.
+- **The simulation** (`tests/lsprobe_sim.cpp`, Linux only): the test defines the C library's functions that Qt and the program use (`ppoll`,
+  `clock_gettime`, `getentropy`, `connect`, `write`, `renameat2` ...). The clock jumps to the next timer when nobody has anything to do, chance
+  comes from the seed, a device's connections and disk can fail alone. Which device is at work is known from its objects (`qtHookData`).
+  A run is a process of its own (a fresh one makes the same run again). Windows and Android need another way for these
+  functions, or a clock and a disk handed to the program from outside; the steps, the rules and the runner can stay.
+- **Questions**: at the end of a run each open question (`Device::conflicts`) is a cause for rule C, and `Device::solve` answers it as the writer would.
+  A draft "older" counts as caused after a project's folder was put back. `Window` repeats what `LiveSyncGlue` and `CoOpWindow` do without
+  their widgets: a change there belongs here too.
+
+## v1101l (0.111.0: the repairs of Live Sync, each part alone)
+
+- `qb_v1101l_tests` (xvfb; about 90 s): what the random test `lsr` does not reach. Without a connection: both changes of one entry in one
+  (`mergeParts`), a refused deletion taken back (`withoutRemovals`), the order after `Outbox::split`, the highest commit number and the lock file outside the
+  project folder (`Registry`), drafts of every kind (`makeSplitDrafts`), the base -1. With two devices and the program's window: a window that
+  came before the copy was whole, an open mind map that another device changes, a document put into the Trash while another device writes in it,
+  the Recovery Drafts window for a mind map, snapshots and a text whose document is gone, and a drive that takes nothing (a file stands where
+  the folder of the waiting changes was, so that it holds for root, too).
+  With two or three devices over TLS: the host's folder set back while a device was away, and the host writes and starts again (`setback`) or
+  hands the hosting over (`setback2`); a copy left and joined again (`again`); a project used on another day
+  (`newday`); 2,500 documents in one save, their folder deleted for good, the Trash emptied, and the copy is never made again for it (`much`); a window alone with a service that the
+  test plays: what it makes of a change that is set aside, and of a copy that was made again (`played`); the sharing ends with unsent changes and a
+  full drive, the computer is switched off, the project is closed twice (`ends`); documents that a window asks for in the seconds after the
+  connection broke, and one after the other while the device comes home: every request gets its answer (`way`); a document that was
+  handed over and is asked for again at once (`handed`).
+- `QB_V1101L_PART=parts|early|window|drafts|drive|setback|setback2|again|newday|much|played|handed|way|ends|waiting` does one part.
+
 ## v1100z (0.110.0: the zoom of the inspector)
 
 - `qb_v1100z_tests` (xvfb; about 15 s): the real main window with the Translation Helper's panel in its inspector (the add-on's sources, a stand-in
@@ -217,6 +319,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   with the small interface). From the run's own findings: a turned button grayed with its box and a box that keeps the enabled
   state the program set when it is turned and back; an unloaded document leaves no live count behind; a toolbar moved with a
   project open reads no setting anew (`AppSettings::changed` stays quiet; it fails without the fix in `profiles::computerId()`).
+  Since issue #102: the upright Status toolbar paints the status of the document clicked in the binder, of one set in its list or
+  elsewhere, and a renamed one, without the mouse over it (5 of its 7 checks fail without the fix).
   It links `translations.qrc`; with `QB_WELCOME_PICTURE=<file>` and `QB_LANGUAGE=<code>` it makes the welcome page's picture of that
   language and nothing else (`resources/welcome/README-pictures.md`).
 - The system test: U-32 (toolbars at the panes' sides, by the mouse), U-33 (the turned boxes used), U-34 (the icon bar's standard set,
@@ -476,7 +580,7 @@ on a machine where another run uses display :90, copy the script with another di
 
 ## ls5 (0.99.0: Live Sync, the service and the windows)
 
-`qb_ls5_tests` (needs a display, e.g. under xvfb; `QB_LS5_PART=<part>` runs one part, among them `switchoff` (0.99.0 audit AU-15: with Live Sync off a shared project opens read-only and starts no service; the suites that start service processes set `QB_LS_SWITCH_ON=1`) and `encrypted` (AU-13); the service and window parts need the encryption pack with Botan TLS and are
+`qb_ls5_tests` (needs a display, e.g. under xvfb; `QB_LS5_PART=<part>` runs one part, among them `switchoff` (0.99.0 audit AU-15: with Live Sync off a shared project opens read-only and starts no service; the suites that start service processes set `QB_LS_SWITCH_ON=1`) `encrypted` (AU-13) and `newproject` (0.111.0: the welcome project is made, shared at once and joined); the service and window parts need the encryption pack with Botan TLS and are
 skipped without it; the last part starts the built program `quillbinder --live-sync-service`, so build the `quillbinder` target
 first). Checks: the registry (two registries of one folder see each other, the claim of one host session per project, a damaged file
 kept aside); the gate's service scope (a write inside it reaches the disk, a window's write inside it is captured); change sets
@@ -514,7 +618,7 @@ after 60 s (not before, not without sync, not while busy). Seven of the checks w
 (majority, the stored RETIRED, the stored vote, the member test, 60 s, the drafts, 30 s, the hash test).
 ## ls10 (0.99.0: Live Sync, the networking behind the failover rules)
 
-`qb_ls10_tests` (under xvfb; about 4.5 minutes; needs the Botan TLS pack and the program `build/quillbinder`; `QB_LS10_PART=<mesh|names|locks|revoke|joinpath|stopshare|failover|partition|handover|crash>[,...]`
+`qb_ls10_tests` (under xvfb; about 4.5 minutes; needs the Botan TLS pack and the program `build/quillbinder`; `QB_LS10_PART=<mesh|names|locks|revoke|pairagain|joinpath|stopshare|failover|partition|handover|crash>[,...]`
 runs one part, `QB_LS10_TRACE=1` traces the service processes). In one process: direct links between two clients that paired only with
 the host, a non-member refused, a member of one project refused for another (link and join), no project list for a member, a forged
 presence message ignored; names that reach existing sessions (peers, locks, the signed list, the host's name) without control
@@ -706,15 +810,16 @@ other for its last part), the binder's tips and the bar over a document held els
 Over while the holder types (the snapshot "Before takeover by ...", every key typed before it kept, the draft in Recovery Drafts);
 **S-F03** the host's program killed 4 to 15 s into a stream of commits (3 rounds, 8 in the full profile): the text file left is old
 or new, every JSON file is whole, the project opens, the program starts again, nothing confirmed is lost (the copy's text at the
-kill is what the host had confirmed), the rest arrives or is a draft; **S-F04** three programs (four in the full profile), the
+kill is what the host had confirmed), the rest arrives; **S-F04** three programs (four in the full profile), the
 host killed, the next by priority hosts, the third follows, editing goes on, the old host started again behind a block
-(`ls-block.txt`, `QB_LS_BLOCK`), writes, the block lifted: it follows, its edits are drafts (reached through the menu), the
-folders are equal, the handback after about a minute; **S-F05** Remove a device (it gets no copy when it tries to join), Stop
+(`ls-block.txt`, `QB_LS_BLOCK`), writes one chapter alone and one that is also written on the other side, the block lifted: it follows, the first chapter is in the
+project everywhere, the second one is asked about and answered in the bar, the folders are equal, the handback after about a minute; **S-F05** Remove a device (it gets no copy when it tries to join), Stop
 Sharing (the others' windows take keys, then closed and opened: copies of their own); **S-F06** Live Sync turned off in Options on
 both, then the shared project and the joined copy opened with the program as it is installed (no Live Sync switches): read-only,
 nothing reaches the folder, no TCP listener and no UDP socket of the program, no service process of that home; **S-F07** an
 encrypted project shared, both write, every file of both folders encrypted, the host's program closed and started again (hosts
-again, the other connects again); **S-F08** a draft made by a takeover, then Compare, Keep as Copy and Take Over in Recovery Drafts.
+again, the other connects again); **S-F08** one chapter written on two devices (a takeover): the bar, Compare, the compare window, Keep Both; **S-F16** (0.111.0) a device
+away from home writes alone, is closed and opened again there, and meets the other one, which wrote in the meantime, too.
 **U-27** three of four mind map notes, the format bar's Bold, Italic and Center by mouse (one undo step each, neutral on a mixed
 selection, kept in the file); **U-28** Navigate > Inspect before and after Turn on Live Sync in Options (the entry is listed, chosen
 by mouse, the tab shows; gone again when it is off); **U-29** View > Themes > Dark Mode (the question about colors of one's own:

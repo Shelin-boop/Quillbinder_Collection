@@ -108,6 +108,15 @@ QTextDocument *DocumentStore::loadedText(const QString &id) const
 
 QTextDocument *DocumentStore::text(const QString &id) { return load(id, false); }
 QTextDocument *DocumentStore::notes(const QString &id) { return load(id, true); }
+QList<QTextDocument *> DocumentStore::loadedDocuments() const
+{
+    QList<QTextDocument *> out;
+    for (const auto &e : m_entries)
+        if (e.doc)
+            out << e.doc;
+    return out;
+}
+
 QTextDocument *DocumentStore::projectNotes() { return load(QStringLiteral("PROJECT"), true); }
 
 void DocumentStore::preloadImages(QTextDocument *doc, const QString &dir)
@@ -305,6 +314,11 @@ void DocumentStore::readFile(const QString &id, bool notes, QTextDocument *doc, 
                 m_unreadable.insert(key);
                 emit damagedFile(id, notes, path, damage);
             }
+        } else if (m_unreadable.contains(key) && !m_entries.contains(key)) {
+            // 0.111.0: it could not be read for a moment, and nothing holds it open: it is a text like any other again (before,
+            // it stayed read-only and out of the .scriv until the project was opened again)
+            m_unreadable.remove(key);
+            m_damaged.remove(key);
         }
     } else {
         QTextCursor c(doc);
@@ -650,6 +664,16 @@ bool DocumentStore::hasDirty() const
     for (const Entry &e : m_entries)
         if (e.dirty)
             return true;
+    return false;
+}
+
+bool DocumentStore::hasDirty(const QString &id) const
+{
+    for (const bool notes : {false, true}) {
+        const auto it = m_entries.constFind(keyFor(id, notes));
+        if (it != m_entries.constEnd() && it->dirty)
+            return true;
+    }
     return false;
 }
 
@@ -1451,7 +1475,10 @@ void DocumentStore::setNotesContent(const QString &id, const QTextDocument *sour
     copyImageResources(source, doc);
     QTextCursor c(doc);
     c.select(QTextCursor::Document);
-    c.insertFragment(QTextDocumentFragment(source));
+    if (source->isEmpty())
+        c.removeSelectedText();   // (0.111.0: as in setContent)
+    else
+        c.insertFragment(QTextDocumentFragment(source));
     takeFirstParagraph(doc, source, false);
     doc->setUndoRedoEnabled(true);
     doc->markContentsDirty(0, doc->characterCount()); // 0.81.1: laid out anew, as in setContent

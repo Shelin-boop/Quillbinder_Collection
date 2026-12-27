@@ -4,6 +4,7 @@
 
 #include "compile/Compiler.h"
 #include "text/Styles.h"
+#include "ui/FontBox.h"
 
 #include <QCheckBox>
 #include <QColorDialog>
@@ -116,10 +117,9 @@ FormatEditorDialog::FormatEditorDialog(const Format &f, Project *p, QWidget *par
     auto *editorFmt = new QCheckBox(tr("Use the project's editor formatting instead of the settings below"), gw);
     editorFmt->setObjectName(QStringLiteral("fmt_editorFormatting"));
     editorFmt->setChecked(f.useEditorFormatting);
-    auto *font = new QFontComboBox(gw);
+    auto *font = new FontBox(gw);
     font->setObjectName(QStringLiteral("fmt_font"));
-    font->setCurrentFont(QFont(f.fontFamily));
-    font->setEditText(f.fontFamily);
+    font->setFamily(f.fontFamily);
     auto *hfont = new QComboBox(gw);
     hfont->setObjectName(QStringLiteral("fmt_headingFont"));
     hfont->setEditable(true);
@@ -129,7 +129,7 @@ FormatEditorDialog::FormatEditorDialog(const Format &f, Project *p, QWidget *par
         for (int i = 0; i < fc.count(); ++i)
             hfont->addItem(fc.itemText(i), fc.itemText(i));
     }
-    hfont->setCurrentIndex(qMax(0, hfont->findData(f.headingFontFamily)));
+    FontBox::showIn(hfont, f.headingFontFamily); // (0.111.0: a font that is not installed was taken for "same as text")
     auto *size = spin(gw, 6, 36, 0.5, tr(" pt"), QStringLiteral("fmt_size"));
     size->setValue(f.fontSize);
     auto *spacing = spin(gw, 0.8, 3, 0.05, QString(), QStringLiteral("fmt_lineSpacing"), 2);
@@ -490,7 +490,7 @@ FormatEditorDialog::FormatEditorDialog(const Format &f, Project *p, QWidget *par
             return;
         StyleOverride &o = m_format.styleOverrides[i];
         o.mode = StyleOverride::Mode(smode->currentIndex());
-        o.fontFamily = sfont->currentIndex() > 0 ? sfont->currentText() : QString();
+        o.fontFamily = FontBox::familyIn(sfont);
         o.fontSize = ssize->value();
         o.bold = triValue(sbold);
         o.italic = triValue(sital);
@@ -523,13 +523,7 @@ FormatEditorDialog::FormatEditorDialog(const Format &f, Project *p, QWidget *par
         }
         const StyleOverride &o = m_format.styleOverrides[i];
         smode->setCurrentIndex(int(o.mode));
-        const int fi = sfont->findText(o.fontFamily);
-        if (o.fontFamily.isEmpty())
-            sfont->setCurrentIndex(0);
-        else if (fi >= 0)
-            sfont->setCurrentIndex(fi);
-        else
-            sfont->setEditText(o.fontFamily);
+        FontBox::showIn(sfont, o.fontFamily);
         ssize->setValue(o.fontSize);
         sbold->setCheckState(o.bold < 0 ? Qt::PartiallyChecked : o.bold ? Qt::Checked : Qt::Unchecked);
         sital->setCheckState(o.italic < 0 ? Qt::PartiallyChecked : o.italic ? Qt::Checked : Qt::Unchecked);
@@ -874,8 +868,8 @@ FormatEditorDialog::FormatEditorDialog(const Format &f, Project *p, QWidget *par
         m_format.name = name->text().trimmed().isEmpty() ? tr("My Format") : name->text().trimmed();
         m_format.builtin = false;
         m_format.useEditorFormatting = editorFmt->isChecked();
-        m_format.fontFamily = font->currentText();
-        m_format.headingFontFamily = hfont->currentIndex() > 0 ? hfont->currentText() : QString();
+        m_format.fontFamily = font->typed();
+        m_format.headingFontFamily = FontBox::familyIn(hfont);
         m_format.fontSize = size->value();
         m_format.lineSpacing = spacing->value();
         m_format.firstLineIndentMm = indent->value();

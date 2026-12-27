@@ -946,7 +946,7 @@ static void testHost()
 {
     std::printf("\n-- tool interface 1.7\n");
     toolhost::Host &h = toolhost::host();
-    check(h.apiVersion() == 170, QStringLiteral("the program offers tool interface 1.7"), QString::number(h.apiVersion()));
+    check(h.apiVersion() >= 170, QStringLiteral("the program offers tool interface 1.7 or later"), QString::number(h.apiVersion()));
     check(h.translationServer().isEmpty(), QStringLiteral("no server is paired"));
     check(h.translationServerEngine(5) == nullptr && h.translationServerEngine(4) && h.translationServerEngine(4)->version == 4, QStringLiteral("its table is version 4"));
     Server s;

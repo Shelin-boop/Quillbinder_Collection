@@ -35,6 +35,7 @@
 #include "core/collab/Manifest.h"
 #include "core/collab/Service.h"
 #include "core/collab/ServiceClient.h"
+#include "core/collab/TakeIn.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/MemLink.h"
 #include "core/collab/net/PeerStore.h"
@@ -123,6 +124,7 @@ struct Win { // a window of the device's own service: a follower project and its
     std::unique_ptr<ServiceClient> client;
     std::unique_ptr<Project> project;
     QString error;
+    QStringList heard; // the files that other devices changed, as this window was told
     bool open(Service &svc, const QString &folder)
     {
         net::MemLink::Pair pr = net::MemLink::createPair(QByteArray(32, 'w'), QByteArray(32, 's'), nullptr);
@@ -136,6 +138,13 @@ struct Win { // a window of the device's own service: a follower project and its
         project = Project::open(folder, &error, client->follower());
         if (!project)
             return false;
+        // (0.111.0) as the program's window does: a change made here counts as made after what the window has taken in
+        QObject::connect(client.get(), &ServiceClient::eventApplied, client.get(),
+                         [this](qint64, const QString &, const QString &, bool own, const QJsonArray &ops, const QStringList &paths) {
+                             takeIn(project.get(), client.get(), own, ops, paths);
+                             if (!own)
+                                 heard << paths;
+                         });
         client->follower()->capture().setListener([c = client.get()] { QMetaObject::invokeMethod(c, [c] { c->sendCaptured(); }, Qt::QueuedConnection); });
         return true;
     }
@@ -589,6 +598,8 @@ static int runConductor(const QString &tmp, bool local)
               QStringLiteral("a window of the far device writes a sticky note"), far.lastError);
         check(waitFor([&] { return readText(m.folder + notePath).contains(QStringLiteral("from far away")); }, 30000 * slow),
               QStringLiteral("the far device's sticky note reaches the host's folder"), readText(m.folder + notePath).left(200));
+        // (0.111.0) the file is there a moment before the window hears of it; a change in that moment would be made on both at once: a question
+        check(waitFor([&] { return mine->heard.contains(notePath.mid(1)); }, 30000 * slow), QStringLiteral("... and this device's window"), mine->heard.join(QLatin1Char(' ')));
         check(mine->setToolData(note, "{\"text\":\"changed here\"}"), QStringLiteral("this device's window changes the note"), mine->error);
         QString seen;
         check(waitFor([&] {

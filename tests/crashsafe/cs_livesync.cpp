@@ -8,16 +8,18 @@
 //
 //   S-F01  pairing through both windows, sharing, joining, both write in different documents; every change arrives, the binder's
 //          marks and the bars say who edits what; both programs closed and started again: the same text everywhere
-//   S-F02  Ask to Edit, Decline (the waiting time starts again), Take Over after it: the protective snapshot, the holder's draft
+//   S-F02  Ask to Edit, Decline (the waiting time starts again), Take Over after it: the protective snapshot, and what the holder had
+//          typed stands beside the new text, as a question on both devices (0.111.0; before: a recovery draft)
 //   S-F03  the host killed while the other device's commits stream in (several points): every file old or new, the project opens,
-//          nothing confirmed is lost, what was not confirmed arrives after the restart or is a draft
-//   S-F04  failover with three devices (four in the full profile), the old host's return: drafts of its edits after the split, the
-//          handback after a minute in step
+//          nothing confirmed is lost, what was not confirmed arrives after the restart
+//   S-F04  failover with three devices (four in the full profile), the old host's return: what it wrote while it was apart is in the
+//          project; the chapter that was written on both sides is asked about; the handback after a minute in step
 //   S-F05  Remove a device (AU-11) and Stop Sharing (AU-17): the others keep their copies as projects of their own; a removed
 //          device can no longer join
 //   S-F06  Live Sync off: a shared project opens read-only, nothing listens (ss, or /proc/net where ss is missing), no service
 //   S-F07  an encrypted project shared and hosted again after a restart (AU-13): its files stay encrypted on disk
-//   S-F08  a recovery draft compared, kept as a copy and taken over through the window
+//   S-F08  one chapter written on two devices (a takeover): the question on both, compared, and Keep Both through the window
+//   S-F16  (0.111.0) a device away from home: it writes alone, is closed and opened again there, and meets the other one again
 // Windows 0.106.0 (item 302): on Windows too. The driver is qbdriver.dll there, which a test build of the program loads when
 // QB_TEST_PRELOAD names it (core/TestPreload.h); a device's folders are its data folder (QB_DATA_DIR: settings in its folder
 // "settings", Live Sync in "livesync"); processes and sockets are read through plat::processes and plat::inetSocketsOf.
@@ -471,6 +473,8 @@ QString propOf(Dev &d, const QString &name, const char *prop)
 }
 
 QString buttonText(Dev &d) { return propOf(d, QStringLiteral("liveSyncButton"), "text"); }
+// (0.111.0: "Everything sent" while another device has everything)
+bool upToDate(const QString &text) { return text == QLatin1String("Up to date") || text == QLatin1String("Everything sent"); }
 QString buttonTip(Dev &d) { return propOf(d, QStringLiteral("liveSyncButton"), "toolTip"); }
 
 // the bars over the editor: name -> text ("barReadOnly", "barAsked", "barWaiting" ...)
@@ -711,7 +715,7 @@ QString shareAndJoin(Dev &host, const QList<Dev *> &guests, const QString &title
     waitFor([&] { return !(uuid = uuidHostedBy(host, title)).isEmpty(); }, 20000);
     check(!uuid.isEmpty(), QStringLiteral("%1 hosts the project now").arg(host.name));
     {
-        const bool waited = waitFor([&] { return buttonText(host) == QLatin1String("Up to date"); }, 20000);
+        const bool waited = waitFor([&] { return upToDate(buttonText(host)); }, 20000);
         check(waited,
           QStringLiteral("%1's Live Sync button says \"Up to date\"").arg(host.name), buttonText(host));
     }
@@ -740,7 +744,7 @@ QString shareAndJoin(Dev &host, const QList<Dev *> &guests, const QString &title
             answerUnlock(*g);
             const col::RegistryEntry e = entryOf(*g, uuid);
             return !e.folder.isEmpty() && op(*g, "ping").value(QStringLiteral("title")).toString().contains(title)
-                   && buttonText(*g) == QLatin1String("Up to date");
+                   && upToDate(buttonText(*g));
         }, 90000);
         check(joined, QStringLiteral("%1 joins: its copy is complete and open, \"Up to date\"").arg(g->name),
               buttonText(*g) + QStringLiteral(" | ") + op(*g, "ping").value(QStringLiteral("title")).toString());
@@ -926,7 +930,7 @@ void caseSF01()
     QString d1, d2;
     const bool arrived = waitFor([&] {
         return sameEverywhere({m.folder, rb}, m.ch1, shownA, &d1) && sameEverywhere({m.folder, rb}, m.ch2, shownB, &d2)
-               && buttonText(a) == QLatin1String("Up to date") && buttonText(b) == QLatin1String("Up to date");
+               && upToDate(buttonText(a)) && upToDate(buttonText(b));
     }, 60000);
     check(arrived, QStringLiteral("every change arrived: both folders hold both texts, both buttons \"Up to date\""), d1 + QStringLiteral(" || ") + d2);
     // the bar on a document held elsewhere
@@ -949,7 +953,7 @@ void caseSF01()
         return;
     QString e1, e2;
     const bool again = waitFor([&] {
-        return buttonText(b) == QLatin1String("Up to date") && sameEverywhere({m.folder, rb}, m.ch1, shownA, &e1) && sameEverywhere({m.folder, rb}, m.ch2, shownB, &e2);
+        return upToDate(buttonText(b)) && sameEverywhere({m.folder, rb}, m.ch1, shownA, &e1) && sameEverywhere({m.folder, rb}, m.ch2, shownB, &e2);
     }, 60000);
     check(again, QStringLiteral("after the restart: the same text in both folders, Laptop \"Up to date\" again"), e1 + QStringLiteral(" || ") + e2);
     // what the window says besides the button: no note of a lost connection once it is there again
@@ -1048,7 +1052,7 @@ void caseSF02()
         check(waited,
           QStringLiteral("Laptop holds chapter one now: no bar over its editor"), barsOf(b).keys().join(QLatin1Char(',')));
     }
-    // the protective snapshot on the host, and Desk's draft of what it had not saved
+    // the protective snapshot on the host; what Desk had not saved is told of below, when Laptop wrote too
     QStringList titles;
     {
         const bool waited = waitFor([&] { return (titles = snapshotTitlesOf(m.folder, m.ch1)).join(QLatin1Char('|')).contains(QLatin1String("Before takeover by Laptop")); }, 15000);
@@ -1057,17 +1061,8 @@ void caseSF02()
     }
     const QString wantA = norm(QStringLiteral("The first chapter begins here.") + typedA.left(k0));
     const QString tail = wantA.right(40);
-    const bool kept = waitFor([&] { return allFilesText(m.folder).contains(tail); }, 15000); // (its draft, a snapshot, or the text)
-    check(kept, QStringLiteral("every key Desk typed before the takeover is kept (in its draft, or saved)"), tail);
-    trigger(a, QStringLiteral("lsRecoveryDrafts"));
-    const bool listed = waitWindow(a, QStringLiteral("draftsDialog"))
-                        && waitFor([&] { return ok(op(a, "pick", {{"name", "draftsTree"}, {"text", "Chapter One"}, {"column", 1}})); }, 10000);
-    const QJsonArray items = op(a, "items", {{"name", "draftsTree"}}).value(QStringLiteral("items")).toArray();
-    check(listed, QStringLiteral("Desk's Recovery Drafts lists the draft of chapter one"),
-          QJsonDocument(items).toJson(QJsonDocument::Compact));
-    fact(QStringLiteral("S-F02 Desk's drafts"), QString::fromUtf8(QJsonDocument(items).toJson(QJsonDocument::Compact)));
-    grabOn(a, QStringLiteral("drafts-desk"), QStringLiteral("draftsDialog"));
-    op(a, "close", {{"in", "draftsDialog"}});
+    const bool kept = waitFor([&] { return allFilesText(m.folder).contains(tail); }, 15000); // (waiting to be sent, a snapshot, or the text)
+    check(kept, QStringLiteral("every key Desk typed before the takeover is kept"), tail);
     settle(qMax(0, 8000 - int(taken.elapsed())));
     {
         const QStringList bars = barsOf(b).keys();
@@ -1097,6 +1092,20 @@ void caseSF02()
           QStringLiteral("Laptop's text arrives in the host's folder"), detail);
     }
     grabOn(b, QStringLiteral("after-laptop"));
+    // 0.111.0: what Desk had typed last and not sent. Laptop, which writes nothing yet, gives the document up after 5 s: Desk's words go into
+    // the text then, before Laptop's, and there is nothing to ask. If Laptop's came first, both versions are there, and the writer is asked.
+    {
+        auto asked = [&] { return barsOf(a).contains(QStringLiteral("barQuestion")) && barsOf(b).contains(QStringLiteral("barQuestion")); };
+        auto within = [&] { return rawDoc(m.folder, m.ch1).contains(tail) && rawDoc(replicaOf(b, uuid), m.ch1).contains(tail); };
+        const bool waited = waitFor([&] { return within() || asked(); }, 90000);
+        check(waited, QStringLiteral("what Desk typed last is in the text on both devices, or both ask: \"... was changed on two devices.\""),
+              barsOf(a).value(QStringLiteral("barQuestion")) + QStringLiteral(" | ") + barsOf(b).value(QStringLiteral("barQuestion")));
+        const QString conflicts = allFilesText(m.folder + QStringLiteral("/conflicts"));
+        check(within() ? conflicts.isEmpty() : conflicts.contains(tail), QStringLiteral("... and it is there once: in the text, or in the version kept for the question"), tail);
+        check(rawDoc(m.folder, m.ch1) == norm(shownB), QStringLiteral("... and Laptop's text stays in the project"), rawDoc(m.folder, m.ch1).right(60));
+        fact(QStringLiteral("S-F02 what Desk typed last"), within() ? QStringLiteral("in the text") : QStringLiteral("a question"));
+    }
+    grabOn(a, QStringLiteral("question-desk"));
     fact(QStringLiteral("S-F02 times"), QStringLiteral("decline at %1 s after the request, Take Over offered %2 s after the decline").arg(10).arg(after / 1000.0, 0, 'f', 1));
     quit(b);
     quit(a);
@@ -1166,22 +1175,21 @@ void caseSF03()
         }
         ++opened;
         {
-            const bool waited = waitFor([&] { return buttonText(b) == QLatin1String("Up to date"); }, 60000);
+            const bool waited = waitFor([&] { return upToDate(buttonText(b)); }, 60000);
             check(waited, QStringLiteral("round %1: Laptop is connected again, \"Up to date\"").arg(n), buttonText(b));
         }
         const QString hostNow = rawDoc(m.folder, m.ch2);
         const bool keptConfirmed = hostNow.startsWith(confirmed) && hostNow.size() >= confirmed.size();
         check(keptConfirmed, QStringLiteral("round %1: nothing the host had confirmed is lost").arg(n), confirmed.right(60) + QStringLiteral(" | ") + hostNow.right(60));
         confirmedKept += keptConfirmed;
-        // what was not confirmed: sent again and committed, or kept as a draft on Laptop
-        const QString tail = norm(shown).right(40);
-        const bool there = waitFor([&] { return rawDoc(m.folder, m.ch2) == norm(shown) || allFilesText(rb + QStringLiteral("/livesync-local")).contains(tail); }, 30000);
-        check(there, QStringLiteral("round %1: what Laptop typed that was not confirmed arrived after the restart or is a draft there").arg(n),
+        // what was not confirmed: sent again and committed
+        const bool there = waitFor([&] { return rawDoc(m.folder, m.ch2) == norm(shown); }, 30000);
+        check(there, QStringLiteral("round %1: what Laptop typed that was not confirmed arrived after the restart").arg(n),
               norm(shown).right(60) + QStringLiteral(" | ") + rawDoc(m.folder, m.ch2).right(60));
         allThere += there;
         fact(QStringLiteral("S-F03 round %1").arg(n), QStringLiteral("killed after %1 s; confirmed %2 characters, typed %3; host after the restart %4 (%5)")
                                                          .arg(killAfter / 1000.0, 0, 'f', 1).arg(confirmed.size()).arg(norm(shown).size()).arg(rawDoc(m.folder, m.ch2).size())
-                                                         .arg(rawDoc(m.folder, m.ch2) == norm(shown) ? QStringLiteral("all arrived") : QStringLiteral("the rest is a draft")));
+                                                         .arg(rawDoc(m.folder, m.ch2) == norm(shown) ? QStringLiteral("all arrived") : QStringLiteral("not all")));
         original = editorText(b);
         QDir(frozen).removeRecursively();
     }
@@ -1240,7 +1248,7 @@ void caseSF04()
     for (Dev *g : guests)
         if (g != &b)
             {
-                const bool waited = waitFor([&] { return entryOf(*g, uuid).hostDeviceId == b.id && buttonText(*g) == QLatin1String("Up to date"); }, 60000);
+                const bool waited = waitFor([&] { return entryOf(*g, uuid).hostDeviceId == b.id && upToDate(buttonText(*g)); }, 60000);
                 check(waited,
                   QStringLiteral("%1 follows the new host: \"Up to date\", host Laptop").arg(g->name), buttonText(*g) + QStringLiteral(" | ") + buttonTip(*g));
             }
@@ -1291,6 +1299,22 @@ void caseSF04()
         const bool waited = waitFor([&] { return rawDoc(m.folder, m.ch1).contains(splitTail); }, 20000);
         check(waited, QStringLiteral("the old host takes its own window's text while it is apart"));
     }
+    // 0.111.0: and in chapter three, where Study writes on its side
+    showOn(a, QStringLiteral("Chapter Three"));
+    op(a, "focusEditor");
+    const QString apartA = wordsText(ctx().seed + 6, 90), apartC = wordsText(ctx().seed + 7, 90);
+    typeOn(a, apartA, 90);
+    op(c, "focusEditor");
+    typeOn(c, apartC, 90);
+    waitTyped(a, 30000);
+    waitTyped(c, 30000);
+    const QString threeA = editorText(a), threeC = editorText(c);
+    check(threeA.contains(apartA) && threeC.contains(apartC), QStringLiteral("Desk and Study both write in chapter three, each on its side of the split"),
+          threeA.right(60) + QStringLiteral(" | ") + threeC.right(60));
+    {
+        const bool waited = waitFor([&] { return rawDoc(m.folder, m.ch3) == norm(threeA) && rawDoc(folders.at(1), m.ch3) == norm(threeC); }, 30000);
+        check(waited, QStringLiteral("... and each side has its own version of it"));
+    }
     grabOn(a, QStringLiteral("apart-desk"));
 
     step(QStringLiteral("the network is whole again: the reunion"));
@@ -1305,22 +1329,33 @@ void caseSF04()
         check(waited, QStringLiteral("the old host meets the newer hosting and follows Laptop"),
           QStringLiteral("host=%1 epoch=%2").arg(entryOf(a, uuid).host).arg(entryOf(a, uuid).epoch));
     }
+    // 0.111.0: chapter one was written on Desk only, so it is in the project now, everywhere and without a question
     {
-        const bool waited = waitFor([&] { return allFilesText(m.folder + QStringLiteral("/livesync-local")).contains(splitTail); }, 30000);
-        check(waited,
-          QStringLiteral("its edits after the split are kept as recovery drafts on that device"));
+        const bool waited = waitFor([&] {
+            for (const QString &fo : folders)
+                if (!rawDoc(fo, m.ch1).contains(splitTail))
+                    return false;
+            return true;
+        }, 60000);
+        check(waited, QStringLiteral("what Desk wrote while it was apart is in the project on every device"), rawDoc(folders.at(1), m.ch1).right(60));
     }
-    // the writer reaches them through the Live Sync menu (Recovery Drafts... is on only when the device counts drafts)
-    const bool offered = waitFor([&] { return op(a, "action", {{"name", "lsRecoveryDrafts"}}).value(QStringLiteral("enabled")).toBool(); }, 15000);
-    check(offered, QStringLiteral("... the Live Sync menu offers Recovery Drafts... for them"),
-          QStringLiteral("the inspector's tab says: ") + propOf(a, QStringLiteral("lsDrafts"), "text"));
-    const bool listed = offered && trigger(a, QStringLiteral("lsRecoveryDrafts")) && waitWindow(a, QStringLiteral("draftsDialog")) && waitFor([&] {
-        return ok(op(a, "pick", {{"name", "draftsTree"}, {"text", "Chapter One"}, {"column", 1}}));
-    }, 15000);
-    check(listed, QStringLiteral("... and its Recovery Drafts window lists the draft of chapter one"),
-          QJsonDocument(op(a, "items", {{"name", "draftsTree"}}).value(QStringLiteral("items")).toArray()).toJson(QJsonDocument::Compact));
-    grabOn(a, QStringLiteral("reunion-drafts"), QStringLiteral("draftsDialog"));
-    op(a, "close", {{"in", "draftsDialog"}});
+    // chapter three was written on both sides: one version stands, the other is kept beside it, and both devices ask. Which one stands
+    // depends on the moment: Desk's, where it is open and was just written in, unless Study still holds the chapter; then the host's, which
+    // has Study's text (both seen on tablets; Desk's in run 51986926243)
+    {
+        const bool waited = waitFor([&] { return barsOf(a).contains(QStringLiteral("barQuestion")) && barsOf(c).contains(QStringLiteral("barQuestion")); }, 60000);
+        check(waited, QStringLiteral("chapter three, written on both sides, is asked about on Desk and on Study"),
+              barsOf(a).value(QStringLiteral("barQuestion")) + QStringLiteral(" | ") + barsOf(c).value(QStringLiteral("barQuestion")));
+        const bool deskStands = rawDoc(folders.at(1), m.ch3) == norm(threeA);
+        const QString stands = norm(deskStands ? threeA : threeC), kept = norm(deskStands ? apartC : apartA).right(40);
+        note(QStringLiteral("in the project now: %1's version").arg(deskStands ? QStringLiteral("Desk") : QStringLiteral("Study")));
+        for (const QString &fo : folders) {
+            const bool both = waitFor([&] { return rawDoc(fo, m.ch3) == stands && allFilesText(fo + QStringLiteral("/conflicts")).contains(kept); }, 20000);
+            check(both, QStringLiteral("... both versions of it are in %1").arg(fo.section(QLatin1Char('/'), -2)), rawDoc(fo, m.ch3).right(60));
+        }
+    }
+    grabOn(a, QStringLiteral("reunion-question"));
+    check(!barsOf(b).contains(QStringLiteral("barQuestion")), QStringLiteral("Laptop, in chapter two, sees no question over its text"));
     QString d3;
     {
         const bool waited = waitFor([&] {
@@ -1334,7 +1369,19 @@ void caseSF04()
     }, 60000);
         check(waited, QStringLiteral("every folder holds the same texts again"));
     }
-    check(!rawDoc(folders.at(1), m.ch1).contains(splitTail), QStringLiteral("nothing was merged: the newer host's chapter one stays"));
+    // the answer on Desk: its own version; Study's becomes a snapshot
+    check(click(a, QStringLiteral("barQuestion:My Version")), QStringLiteral("Desk chooses My Version in the bar"));
+    {
+        const bool waited = waitFor([&] {
+            for (const QString &fo : folders)
+                if (rawDoc(fo, m.ch3) != norm(threeA) || !allFilesText(fo + QStringLiteral("/conflicts")).isEmpty())
+                    return false;
+            return !barsOf(a).contains(QStringLiteral("barQuestion")) && !barsOf(c).contains(QStringLiteral("barQuestion"));
+        }, 60000);
+        check(waited, QStringLiteral("... it is chapter three's text on every device, and nobody asks any more"), rawDoc(folders.at(1), m.ch3).right(60));
+        check(allFilesText(folders.at(1)).contains(norm(apartC).right(40)), QStringLiteral("... Study's version is kept as a snapshot"),
+              snapshotTitlesOf(folders.at(1), m.ch3).join(QStringLiteral(" | ")));
+    }
 
     step(QStringLiteral("the handback after a minute in step"));
     const bool back = waitFor([&] {
@@ -1346,7 +1393,7 @@ void caseSF04()
     check(handbackMs >= 50000, QStringLiteral("... not before it had been in step for about a minute"), QString::number(handbackMs));
     for (Dev *g : guests)
         {
-            const bool waited = waitFor([&] { return entryOf(*g, uuid).hostDeviceId == a.id && buttonText(*g) == QLatin1String("Up to date"); }, 60000);
+            const bool waited = waitFor([&] { return entryOf(*g, uuid).hostDeviceId == a.id && upToDate(buttonText(*g)); }, 60000);
             check(waited,
               QStringLiteral("%1 follows Desk again").arg(g->name), buttonText(*g));
         }
@@ -1416,11 +1463,11 @@ void caseSF05()
         }
     }
     {
-        const bool waited = waitFor([&] { return buttonText(c) != QLatin1String("Up to date"); }, 30000);
+        const bool waited = waitFor([&] { return !upToDate(buttonText(c)); }, 30000);
         check(waited, QStringLiteral("Study is disconnected"), buttonText(c));
     }
     {
-        const bool waited = waitFor([&] { return buttonText(b) == QLatin1String("Up to date"); }, 10000);
+        const bool waited = waitFor([&] { return upToDate(buttonText(b)); }, 10000);
         check(waited, QStringLiteral("Laptop stays connected"));
     }
     // a removed device can no longer join: if its Join a Project lists the project, joining it fails
@@ -1440,7 +1487,7 @@ void caseSF05()
         }, 40000);
         const col::RegistryEntry e = entryOf(c, uuid);
         fact(QStringLiteral("S-F05 Study pressed Join"), joinNote);
-        check(!joinNote.contains(QLatin1String("The project is here")) && buttonText(c) != QLatin1String("Up to date"),
+        check(!joinNote.contains(QLatin1String("The project is here")) && !upToDate(buttonText(c)),
               QStringLiteral("Study's Join a Project still listed the project, but joining it gives Study no copy"), joinNote + QStringLiteral(" | ") + buttonText(c) + QStringLiteral(" | ") + e.folder);
     } else
         check(true, QStringLiteral("Study's Join a Project no longer lists the project"));
@@ -1724,18 +1771,18 @@ void caseSF07()
     step(QStringLiteral("the host's program is closed and started again"));
     check(quit(a), QStringLiteral("Desk closes"));
     {
-        const bool waited = waitFor([&] { return buttonText(b) != QLatin1String("Up to date"); }, 30000);
+        const bool waited = waitFor([&] { return !upToDate(buttonText(b)); }, 30000);
         check(waited, QStringLiteral("Laptop is not connected while Desk is gone"), buttonText(b));
     }
     if (!start(f, a, m.file))
         return;
     {
-        const bool waited = waitFor([&] { return !uuidHostedBy(a, QStringLiteral("Sealed Novel")).isEmpty() && buttonText(a) == QLatin1String("Up to date"); }, 30000);
+        const bool waited = waitFor([&] { return !uuidHostedBy(a, QStringLiteral("Sealed Novel")).isEmpty() && upToDate(buttonText(a)); }, 30000);
         check(waited,
           QStringLiteral("Desk hosts the encrypted project again (its Live Sync files read through the keys)"), buttonText(a));
     }
     {
-        const bool waited = waitFor([&] { return buttonText(b) == QLatin1String("Up to date"); }, 60000);
+        const bool waited = waitFor([&] { return upToDate(buttonText(b)); }, 60000);
         check(waited, QStringLiteral("Laptop is connected again"), buttonText(b));
     }
     op(b, "focusEditor");
@@ -1756,7 +1803,8 @@ void caseSF07()
     quit(a);
 }
 
-// ================================================================ S-F08 a recovery draft through the window
+// ================================================================ S-F08 one chapter written on two devices: the question through the window
+// (until 0.110.0: a recovery draft compared, kept as a copy and taken over; the Recovery Drafts window is tested by the suite ls7)
 void caseSF08()
 {
     Fleet f;
@@ -1789,12 +1837,11 @@ void caseSF08()
     click(a, QStringLiteral("barWaiting:Take Over"));
     settle(2500);
     typedOn(b, nullptr, true);
-    const QString draftWant = norm(QStringLiteral("The first chapter begins here.") + typedB.left(k0));
-    const QString draftTail = draftWant.right(40);
+    const QString wantB = norm(QStringLiteral("The first chapter begins here.") + typedB.left(k0));
+    const QString tailB = wantB.right(40);
     {
-        const bool waited = waitFor([&] { return allFilesText(rb + QStringLiteral("/livesync-local")).contains(draftTail); }, 20000);
-        check(waited,
-          QStringLiteral("Laptop's text that was not saved is a recovery draft there"));
+        const bool waited = waitFor([&] { return allFilesText(rb).contains(tailB); }, 20000);
+        check(waited, QStringLiteral("Laptop's text that was not sent is kept there"));
     }
     // Desk writes on and leaves the document
     op(a, "focusEditor");
@@ -1807,68 +1854,191 @@ void caseSF08()
         check(waited, QStringLiteral("Desk's text after the takeover reaches Laptop's copy"));
     }
     showOn(a, QStringLiteral("Chapter Three"));
-    settle(3000);
 
-    step(QStringLiteral("Laptop opens Recovery Drafts: Compare, Keep as Copy, Take Over"));
-    check(trigger(b, QStringLiteral("lsRecoveryDrafts")) && waitWindow(b, QStringLiteral("draftsDialog")), QStringLiteral("Recovery Drafts... opens on Laptop"));
-    // (the newest draft of chapter one: the list is in the order of time)
-    auto pick = [&] { return ok(op(b, "pick", {{"name", "draftsTree"}, {"text", "Chapter One"}, {"column", 1}, {"in", "draftsDialog"}, {"last", true}})); };
+    step(QStringLiteral("Laptop is asked: Compare, Changed on Two Devices, Keep Both"));
     {
-        const bool waited = waitFor(pick, 15000);
-        check(waited, QStringLiteral("it lists the draft of chapter one"), QJsonDocument(op(b, "items", {{"name", "draftsTree"}}).value(QStringLiteral("items")).toArray()).toJson(QJsonDocument::Compact));
+        const bool waited = waitFor([&] { return barButton(b, QStringLiteral("barQuestion:Compare")); }, 90000);
+        check(waited, QStringLiteral("the bar over chapter one on Laptop: changed on two devices"), barsOf(b).value(QStringLiteral("barQuestion")));
+        check(barButton(b, QStringLiteral("barQuestion:My Version")) && barButton(b, QStringLiteral("barQuestion:Other Version")) && barButton(b, QStringLiteral("barQuestion:Keep Both")),
+              QStringLiteral("... with My Version, Other Version and Keep Both"));
+        const bool told = waitFor([&] { return barsOf(a).contains(QStringLiteral("barQuestions")); }, 15000);
+        check(told, QStringLiteral("Desk, in chapter three, is told that something waits for a decision"), barsOf(a).keys().join(QLatin1Char(',')));
     }
-    const QJsonArray rows = op(b, "items", {{"name", "draftsTree"}}).value(QStringLiteral("items")).toArray();
-    fact(QStringLiteral("S-F08 Laptop's drafts"), QString::fromUtf8(QJsonDocument(rows).toJson(QJsonDocument::Compact)));
-    check(!rows.isEmpty() && rows.first().toString().contains(QLatin1String("takeover")), QStringLiteral("... with the reason (not sent before the takeover)"),
-          rows.isEmpty() ? QString() : rows.first().toString());
-    grabOn(b, QStringLiteral("drafts"), QStringLiteral("draftsDialog"));
-    // Compare: the Compare view with the draft and the document
-    click(b, QStringLiteral("draftCompare"), QStringLiteral("draftsDialog"));
+    grabOn(b, QStringLiteral("question"));
+    check(op(b, "action", {{"name", "lsQuestionList"}}).value(QStringLiteral("enabled")).toBool(), QStringLiteral("the Live Sync menu offers Changed on Two Devices..."));
+    click(b, QStringLiteral("barQuestion:Compare"));
+    check(waitWindow(b, QStringLiteral("questionsDialog")), QStringLiteral("Compare opens the window Changed on Two Devices"));
+    {
+        const bool waited = waitFor([&] { return ok(op(b, "pick", {{"name", "questionsTree"}, {"text", "Chapter One"}, {"in", "questionsDialog"}})); }, 10000);
+        check(waited, QStringLiteral("it lists chapter one"), QJsonDocument(op(b, "items", {{"name", "questionsTree"}}).value(QStringLiteral("items")).toArray()).toJson(QJsonDocument::Compact));
+    }
+    settle(800);
+    grabOn(b, QStringLiteral("window"), QStringLiteral("questionsDialog"));
+    click(b, QStringLiteral("questionMerge"), QStringLiteral("questionsDialog"));
     const bool compared = waitWindow(b, QStringLiteral("qb::CompareDialog"), 15000);
-    check(compared, QStringLiteral("Compare opens the Compare view"));
+    check(compared, QStringLiteral("Take Over Single Changes... opens the compare window"));
     if (compared) {
         settle(800);
         grabOn(b, QStringLiteral("compare"), QStringLiteral("qb::CompareDialog"));
         op(b, "close", {{"in", "qb::CompareDialog"}});
         settle(800);
     }
-    // Keep as Copy: a new document beside the original, on every device
-    pick();
-    click(b, QStringLiteral("draftKeep"), QStringLiteral("draftsDialog"));
-    {
-        const bool waited = waitFor([&] { return marksOf(a).contains(QStringLiteral("Chapter One (draft)")) && marksOf(b).contains(QStringLiteral("Chapter One (draft)")); }, 20000);
-        check(waited,
-          QStringLiteral("Keep as Copy: \"Chapter One (draft)\" is in the binder of both devices"));
+    if (!hasWindow(b, QStringLiteral("questionsDialog"))) {
+        trigger(b, QStringLiteral("lsQuestionList"));
+        waitWindow(b, QStringLiteral("questionsDialog"));
+        op(b, "pick", {{"name", "questionsTree"}, {"text", "Chapter One"}, {"in", "questionsDialog"}});
+        settle(500);
     }
-    const QString note1 = op(b, "find", {{"name", "draftNote"}, {"in", "draftsDialog"}}).value(QStringLiteral("text")).toString();
-    check(note1.contains(QLatin1String("Chapter One (draft)")), QStringLiteral("... and the window says what was done"), note1);
-    // Take Over: a snapshot first, then the draft's text is the document's
-    check(pick(), QStringLiteral("the draft is still in the list"));
-    click(b, QStringLiteral("draftTake"), QStringLiteral("draftsDialog"));
+    check(click(b, QStringLiteral("questionBoth"), QStringLiteral("questionsDialog")), QStringLiteral("Keep Both"));
+    const QString copy = QStringLiteral("Chapter One (version of");
+    const auto copyIn = [&](Dev &d) {
+        const QStringList all = marksOf(d).keys();
+        return std::any_of(all.begin(), all.end(), [&](const QString &t) { return t.startsWith(copy); });
+    };
     {
-        const bool waited = waitFor([&] { return ok(op(b, "msgbox", {{"button", "Take Over"}})); }, 10000);
-        check(waited, QStringLiteral("Take Over asks first"));
+        const bool waited = waitFor([&] { return copyIn(a) && copyIn(b); }, 30000);
+        check(waited, QStringLiteral("\"Chapter One (version of ...)\" is in the binder of both devices"), QStringList(marksOf(a).keys()).join(QLatin1Char('|')));
+        const bool gone = waitFor([&] { return !barsOf(a).contains(QStringLiteral("barQuestions")) && !barsOf(b).contains(QStringLiteral("barQuestion")); }, 20000);
+        check(gone, QStringLiteral("... and nobody asks any more"));
     }
+    grabOn(b, QStringLiteral("answered"), QStringLiteral("questionsDialog"));
+    op(b, "close", {{"in", "questionsDialog"}});
+    for (const QString &fo : {m.folder, rb}) {
+        const bool waited = waitFor([&] { return rawDoc(fo, m.ch1).contains(tailA) && allFilesText(fo + QStringLiteral("/content")).contains(tailB) && allFilesText(fo + QStringLiteral("/conflicts")).isEmpty(); }, 20000);
+        check(waited, QStringLiteral("both versions are documents of the project in %1").arg(fo.section(QLatin1Char('/'), -2)), rawDoc(fo, m.ch1).right(60));
+    }
+    quit(b);
+    quit(a);
+}
+
+// ================================================================ S-F16 a device away from home (0.111.0)
+// What 0.111.0 is made for: one writer with several devices. Laptop goes away, writes alone, is closed and opened again there, and is
+// brought together with Desk when both can reach each other again. Desk wrote in the meantime, too.
+void caseSF16()
+{
+    Fleet f;
+    Dev &a = f.add(QStringLiteral("Desk"));
+    Dev &b = f.add(QStringLiteral("Laptop"));
+    if (!f.identities())
+        return;
+    f.pairAll();
+    const Made m = makeProject(a.root + QStringLiteral("/projects"), QStringLiteral("Travel Novel"));
+    if (!start(f, a, m.file) || !start(f, b, QString()))
+        return;
+    const QString uuid = shareAndJoin(a, {&b}, QStringLiteral("Travel Novel"));
+    if (uuid.isEmpty())
+        return;
+    const QString rb = replicaOf(b, uuid);
+    {
+        const bool waited = waitFor([&] { return buttonText(b) == QLatin1String("Everything sent"); }, 30000);
+        check(waited, QStringLiteral("before it leaves, Laptop says \"Everything sent\""), buttonText(b));
+    }
+    grabOn(b, QStringLiteral("before"));
+
+    step(QStringLiteral("Laptop is away: neither can reach the other, and both write"));
+    const auto away = [&](bool on) {
+        for (Dev *d : {&a, &b}) {
+            QFile bf(d->lsdir + QStringLiteral("/ls-block.txt"));
+            if (!on)
+                bf.remove();
+            else if (bf.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                bf.write(((d == &a ? b.id : a.id) + QLatin1Char('\n')).toUtf8());
+        }
+    };
+    away(true);
+    {
+        const bool waited = waitFor([&] { return barsOf(b).value(QStringLiteral("barOffline")).contains(QLatin1String("You can go on writing")); }, 60000);
+        check(waited, QStringLiteral("Laptop says that it is not connected, and that writing goes on"), barsOf(b).value(QStringLiteral("barOffline")) + QStringLiteral(" | ") + buttonText(b));
+        check(barsOf(b).value(QStringLiteral("barOffline")).contains(QLatin1String("Last active device: Desk")), QStringLiteral("... and which device was active last, and when"),
+              barsOf(b).value(QStringLiteral("barOffline")));
+    }
+    grabOn(b, QStringLiteral("away"));
+    showOn(b, QStringLiteral("Chapter Two"));
+    op(b, "focusEditor");
+    const QString two = wordsText(ctx().seed + 1, 120);
+    typeOn(b, two, 90);
+    waitTyped(b, 30000);
+    {
+        bool readOnly = false;
+        const QString shown = editorText(b, &readOnly);
+        check(norm(shown).contains(norm(two).right(40)), QStringLiteral("what is typed on the way is in Laptop's editor"),
+              QStringLiteral("%1 | read-only %2 | %3").arg(shown.right(60)).arg(readOnly).arg(barsOf(b).values().join(QStringLiteral(" / "))));
+        grabOn(b, QStringLiteral("typed-away"));
+    }
+    showOn(b, QStringLiteral("Chapter One"));
+    op(b, "focusEditor");
+    const QString oneB = wordsText(ctx().seed + 2, 90);
+    typeOn(b, oneB, 90);
+    waitTyped(b, 30000);
+    const QString shownOneB = editorText(b);
+    // Desk in the meantime: chapter three, and chapter one, too
+    showOn(a, QStringLiteral("Chapter Three"));
+    op(a, "focusEditor");
+    const QString three = wordsText(ctx().seed + 3, 120);
+    typeOn(a, three, 90);
+    waitTyped(a, 30000);
+    showOn(a, QStringLiteral("Chapter One"));
+    op(a, "focusEditor");
+    const QString oneA = wordsText(ctx().seed + 4, 90);
+    typeOn(a, oneA, 90);
+    waitTyped(a, 30000);
+    check(!barsOf(a).contains(QStringLiteral("barReadOnly")) && !barsOf(b).contains(QStringLiteral("barReadOnly")), QStringLiteral("neither device was read-only"),
+          barsOf(a).keys().join(QLatin1Char(',')) + QStringLiteral(" | ") + barsOf(b).keys().join(QLatin1Char(',')));
+    {
+        const bool waited = waitFor([&] { return rawDoc(rb, m.ch2).contains(norm(two).right(40)) && rawDoc(rb, m.ch1) == norm(shownOneB); }, 20000);
+        check(waited, QStringLiteral("what was written on the way is in Laptop's own copy at once"), rawDoc(rb, m.ch2).right(60));
+    }
+
+    step(QStringLiteral("Laptop is closed and opened again, still away"));
+    quit(b);
+    if (!start(f, b, rb))
+        return;
+    showOn(b, QStringLiteral("Chapter Two"));
+    {
+        const bool waited = waitFor([&] { return norm(editorText(b)).contains(norm(two).right(40)); }, 20000);
+        check(waited, QStringLiteral("the text is there"), editorText(b).right(60));
+    }
+    op(b, "focusEditor");
+    const QString more = wordsText(ctx().seed + 5, 80);
+    typeOn(b, more, 90);
+    waitTyped(b, 30000);
+    const QString shownTwo = editorText(b);
+    check(norm(shownTwo).contains(norm(more).right(40)), QStringLiteral("... and writing goes on"), shownTwo.right(60));
     settle(3000);
-    fact(QStringLiteral("S-F08 the drafts window after Take Over"), op(b, "find", {{"name", "draftNote"}, {"in", "draftsDialog"}}).value(QStringLiteral("text")).toString());
+    grabOn(b, QStringLiteral("away-again"));
+
+    step(QStringLiteral("Laptop is home again"));
+    away(false);
+    QElapsedTimer home;
+    home.start();
+    QString detail;
     {
-        const bool waited = waitFor([&] { return rawDoc(m.folder, m.ch1).contains(draftTail) && !rawDoc(m.folder, m.ch1).contains(tailA); }, 30000);
-        check(waited,
-          QStringLiteral("Take Over: the draft's text is chapter one's text on the host"), rawDoc(m.folder, m.ch1).right(80));
+        const bool waited = waitFor([&] { return sameEverywhere({m.folder, rb}, m.ch2, shownTwo, &detail); }, 90000);
+        check(waited, QStringLiteral("chapter two, written on Laptop only, is on both"), detail);
+        const bool third = waitFor([&] { return rawDoc(rb, m.ch3).contains(norm(three).right(40)); }, 30000);
+        check(third, QStringLiteral("chapter three, written on Desk only, is on both"), rawDoc(rb, m.ch3).right(60));
     }
-    QStringList titles;
+    fact(QStringLiteral("S-F16 brought together after"), QStringLiteral("%1 s").arg(home.elapsed() / 1000.0, 0, 'f', 1));
+    showOn(b, QStringLiteral("Chapter One"));
     {
-        const bool waited = waitFor([&] { return (titles = snapshotTitlesOf(m.folder, m.ch1)).contains(QStringLiteral("Before taking over a recovery draft")); }, 15000);
-        check(waited,
-          QStringLiteral("... after a snapshot of the text before"), titles.join(QStringLiteral(" | ")));
+        const bool waited = waitFor([&] { return barsOf(a).contains(QStringLiteral("barQuestion")) && barsOf(b).contains(QStringLiteral("barQuestion")); }, 60000);
+        check(waited, QStringLiteral("chapter one, written on both, is asked about on both"), barsOf(b).value(QStringLiteral("barQuestion")));
+        check(QDir(m.folder + QStringLiteral("/conflicts")).entryList({QStringLiteral("*.json")}, QDir::Files).size() == 1, QStringLiteral("... and nothing else is"),
+              QDir(m.folder + QStringLiteral("/conflicts")).entryList(QDir::Files).join(QLatin1Char(',')));
+    }
+    grabOn(b, QStringLiteral("home"));
+    check(click(b, QStringLiteral("barQuestion:My Version")), QStringLiteral("Laptop, the device in use, chooses My Version"));
+    {
+        const bool waited = waitFor([&] { return sameEverywhere({m.folder, rb}, m.ch1, shownOneB, &detail) && !barsOf(a).contains(QStringLiteral("barQuestion")) && !barsOf(b).contains(QStringLiteral("barQuestion")); }, 60000);
+        check(waited, QStringLiteral("its version is chapter one's text on both, and nobody asks any more"), detail);
+        check(allFilesText(m.folder).contains(norm(oneA).right(40)) && allFilesText(rb).contains(norm(oneA).right(40)), QStringLiteral("... Desk's version is kept as a snapshot on both"),
+              snapshotTitlesOf(m.folder, m.ch1).join(QStringLiteral(" | ")));
     }
     {
-        const bool waited = waitFor([&] { return rawDoc(rb, m.ch1) == rawDoc(m.folder, m.ch1); }, 20000);
-        check(waited, QStringLiteral("... and on Laptop's copy"));
+        const bool waited = waitFor([&] { return upToDate(buttonText(a)) && buttonText(b) == QLatin1String("Everything sent"); }, 30000);
+        check(waited, QStringLiteral("Laptop says \"Everything sent\" again"), buttonText(a) + QStringLiteral(" | ") + buttonText(b));
     }
-    check(pick(), QStringLiteral("the draft stays in the list after it was taken over"));
-    grabOn(b, QStringLiteral("taken"), QStringLiteral("draftsDialog"));
-    op(b, "close", {{"in", "draftsDialog"}});
+    grabOn(b, QStringLiteral("answered"));
     quit(b);
     quit(a);
 }
@@ -2233,7 +2403,7 @@ bool liveSyncUp(Dev &d)
         const QString t = buttonText(d);
         if (seen.isEmpty() || seen.last() != t)
             seen << t;
-        return t == QLatin1String("Up to date");
+        return upToDate(t);
     }, 60000);
     if (!up)
         note(QStringLiteral("(the Live Sync button said: %1)").arg(seen.join(QLatin1String(" > "))));
@@ -3224,7 +3394,7 @@ void caseSF13()
     check(liveSyncSwitch(true), QStringLiteral("Live Sync is switched on on Desk"));
     const bool reopened = waitFor([&] {
         const QJsonObject o = op(a, "ping");
-        return o.value(QStringLiteral("title")).toString().contains(QLatin1String("Harbour Novel")) && buttonText(a) == QLatin1String("Up to date");
+        return o.value(QStringLiteral("title")).toString().contains(QLatin1String("Harbour Novel")) && upToDate(buttonText(a));
     }, 60000);
     check(reopened, QStringLiteral("item 274: the project is open again, Live Sync \"Up to date\""), buttonText(a));
     const bool arrived = waitFor([&] {
@@ -3247,7 +3417,7 @@ void caseSF13()
         return e.host && e.epoch >= 2;
     }, 150000);
     check(bHosts, QStringLiteral("item 274: Laptop hosts in a new epoch"), QStringLiteral("after %1 s").arg(since.elapsed() / 1000));
-    check(waitFor([&] { return buttonText(b) == QLatin1String("Up to date"); }, 30000), QStringLiteral("... its button says \"Up to date\""), buttonText(b) + QStringLiteral(" | ") + buttonTip(b));
+    check(waitFor([&] { return upToDate(buttonText(b)); }, 30000), QStringLiteral("... its button says \"Up to date\""), buttonText(b) + QStringLiteral(" | ") + buttonTip(b));
     op(b, "focusEditor");
     const QString onLaptop = QStringLiteral(" Laptop writes on while Desk is away.");
     typeOn(b, onLaptop, 90);
@@ -3273,7 +3443,7 @@ void caseSF13()
         return e.host && e.epoch >= 3;
     }, 200000);
     check(back, QStringLiteral("item 274: Desk hosts again"), QStringLiteral("host=%1 epoch=%2").arg(entryOf(a, uuid).host).arg(entryOf(a, uuid).epoch));
-    check(waitFor([&] { return entryOf(b, uuid).hostDeviceId == a.id && buttonText(b) == QLatin1String("Up to date"); }, 60000), QStringLiteral("Laptop follows Desk again"),
+    check(waitFor([&] { return entryOf(b, uuid).hostDeviceId == a.id && upToDate(buttonText(b)); }, 60000), QStringLiteral("Laptop follows Desk again"),
           buttonText(b));
     showOn(b, QStringLiteral("Chapter Three"));
     op(b, "focusEditor");
@@ -3407,7 +3577,7 @@ void caseSF12()
             waitFor([&] { return !(u = uuidHostedBy(a, title)).isEmpty(); }, 30000);
             return u;
         }();
-        check(!uuid.isEmpty() && waitFor([&] { return buttonText(a) == QLatin1String("Up to date"); }, 30000), QStringLiteral("the project is shared"));
+        check(!uuid.isEmpty() && waitFor([&] { return upToDate(buttonText(a)); }, 30000), QStringLiteral("the project is shared"));
         op(a, "close", {{"in", "hostedDialog"}});
 
         step(QStringLiteral("Invite over the Internet...; the code goes to the other side"));
@@ -3510,7 +3680,7 @@ void caseSF12()
     const bool waited = waitFor([&] {
         note = op(a, "find", {{"name", "joinNote"}, {"in", "joinDialog"}}).value(QStringLiteral("text")).toString();
         ended = note.contains(QLatin1String("could not be joined"));
-        return ended || (op(a, "ping").value(QStringLiteral("title")).toString().contains(title) && buttonText(a) == QLatin1String("Up to date"));
+        return ended || (op(a, "ping").value(QStringLiteral("title")).toString().contains(title) && upToDate(buttonText(a)));
     }, 20 * 60 * 1000);
     const bool joined = waited && !ended;
     grabOn(a, QStringLiteral("joined"));
@@ -3787,7 +3957,7 @@ QString readWhileOnline(Dev &d, int seconds, int *checks, int *reading)
         editorText(d, &ro);
         if (!lost.isEmpty())
             wrong = QStringLiteral("after %1 s: %2").arg(t.elapsed() / 1000).arg(lost);
-        else if (button != QLatin1String("Up to date") && button != QLatin1String("Sending changes..."))
+        else if (!upToDate(button) && button != QLatin1String("Sending changes..."))
             wrong = QStringLiteral("after %1 s the Live Sync button says \"%2\" (%3)").arg(t.elapsed() / 1000).arg(button, buttonTip(d));
         else if (ro)
             wrong = QStringLiteral("after %1 s the text is read-only").arg(t.elapsed() / 1000);
@@ -3832,7 +4002,7 @@ void caseSF14()
     QString state;
     check(internetOn(a, &state), QStringLiteral("item 232: sync over the internet is on through the official server"), state);
     fact(QStringLiteral("S-F14 internet state"), state);
-    check(trigger(a, QStringLiteral("lsShareProject")) && waitFor([&] { return buttonText(a) == QLatin1String("Up to date"); }, 30000), QStringLiteral("the project is shared"),
+    check(trigger(a, QStringLiteral("lsShareProject")) && waitFor([&] { return upToDate(buttonText(a)); }, 30000), QStringLiteral("the project is shared"),
           buttonText(a));
     op(a, "close", {{"in", "hostedDialog"}});
 
@@ -3846,7 +4016,7 @@ void caseSF14()
     op(a, "focusEditor");
     typeOn(a, QStringLiteral(" Typed after the reading."), 90);
     waitTyped(a, 20000);
-    check(waitFor([&] { return rawDoc(m.folder, m.ch1).contains(norm(QStringLiteral("Typed after the reading."))) && buttonText(a) == QLatin1String("Up to date"); }, 30000),
+    check(waitFor([&] { return rawDoc(m.folder, m.ch1).contains(norm(QStringLiteral("Typed after the reading."))) && upToDate(buttonText(a)); }, 30000),
           QStringLiteral("... and what is typed afterwards is saved through it"), buttonText(a));
 
     step(QStringLiteral("Keep hosting on, the program closed and started again: the same once more"));
@@ -3864,7 +4034,7 @@ void caseSF14()
     check(waitFor([&] { return !serviceProcessesOf(a).isEmpty(); }, 20000), QStringLiteral("the service process hosts on"));
     if (!start(f, a, m.file))
         return;
-    check(waitFor([&] { return buttonText(a) == QLatin1String("Up to date"); }, 60000), QStringLiteral("the program takes the hosting back"), buttonText(a));
+    check(waitFor([&] { return upToDate(buttonText(a)); }, 60000), QStringLiteral("the program takes the hosting back"), buttonText(a));
     wrong = readWhileOnline(a, 90, &checks, &reading);
     check(wrong.isEmpty(), QStringLiteral("item 232: Live Sync stays connected while Read Aloud reads (after the hosting came back)"), wrong);
     // the service process of Keep hosting is ended by the next close: Keep hosting off again
@@ -4177,7 +4347,7 @@ void caseSF15()
               const QJsonObject b = op(a, "msgbox");
               if (ok(b))
                   op(a, "msgbox", {{"button", b.value(QStringLiteral("buttons")).toArray().contains(QStringLiteral("Share")) ? QStringLiteral("Share") : QStringLiteral("OK")}});
-              return buttonText(a) == QLatin1String("Up to date");
+              return upToDate(buttonText(a));
           }, 60000),
           QStringLiteral("the project is shared"), buttonText(a) + QStringLiteral(" / ") + buttonTip(a));
     op(a, "close", {{"in", "hostedDialog"}});
@@ -4194,7 +4364,7 @@ void caseSF15()
     op(a, "focusEditor");
     typeOn(a, QStringLiteral(" Typed after the reading."), 90);
     waitTyped(a, 20000);
-    check(waitFor([&] { return rawDoc(m.folder, m.ch1).contains(norm(QStringLiteral("Typed after the reading."))) && buttonText(a) == QLatin1String("Up to date"); }, 30000),
+    check(waitFor([&] { return rawDoc(m.folder, m.ch1).contains(norm(QStringLiteral("Typed after the reading."))) && upToDate(buttonText(a)); }, 30000),
           QStringLiteral("... and what is typed afterwards is saved through it"), buttonText(a));
 
     step(QStringLiteral("Keep hosting on, the program closed and started again: the same once more"));
@@ -4218,7 +4388,7 @@ void caseSF15()
         return;
     }
     if (spawnApp(f, a, appNow, {m.file}, fuse) && upAnswering(a, QStringLiteral("Reading Novel"), kAppPin, QByteArray(), &pins, &passes)) {
-        check(waitFor([&] { return buttonText(a) == QLatin1String("Up to date"); }, 60000), QStringLiteral("the program takes the hosting back"), buttonText(a));
+        check(waitFor([&] { return upToDate(buttonText(a)); }, 60000), QStringLiteral("the program takes the hosting back"), buttonText(a));
         wrong = readWhileOnline(a, 90, &checks, &reading);
         check(wrong.isEmpty(), QStringLiteral("item 232: Live Sync stays connected while Read Aloud reads (after the hosting came back)"), wrong);
         trigger(a, QStringLiteral("options"));

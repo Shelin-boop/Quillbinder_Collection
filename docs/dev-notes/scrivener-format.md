@@ -2,6 +2,28 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## What is in the .scriv and what is not yet (0.111.0, 2026-12-27)
+
+Found by the system test's S-K04 on Android (a picture deleted and brought back with Undo was missing in the .scriv), then by reading
+`write()`, `syncImpl()` and `mergeFromOld()` for relatives. All of it was in 0.110 and before.
+
+- `SyncState::ours` names the state of a text that the .scriv holds. `kWriteAgain` ("?") is an entry no hash equals: "write this
+  again". It is set while the files of a text are written, when the document has unsaved changes (`DocumentStore::hasDirty(id)`: the
+  RTF is made from the open text, the hash is of the file, and the automatic save's writer thread gives the writer time between the
+  two), and for everything a sync had decided that then failed (`writeAgain()`; `runPlan()`, and `needDisk()` through `syncImpl()`).
+- A file of the working copy that is there and cannot be read is no empty text (`fileThere`, `known` in `write()`): the .scriv keeps
+  what it has. `editStored()` does not call its function then. `readFile()` takes the mark "unreadable" off again when the file can
+  be read and no entry holds it; `knownSha1File()` keeps no failed reading.
+- The re-read (`mergeFromOld`): `st.ours` against the working copy's files says what was changed here and never written. Text, notes and
+  synopsis with the .scriv's file as written last: ours, and named in `*unwritten`, so `open()` marks them `kWriteAgain` after
+  `recordAll()` (which takes everything for written). Changed in both: `OpenResult::kept`, told by the window through
+  `Project::conflictKept`; the text is a snapshot, notes and synopsis a file in settings/conflicts. The same words in both are no
+  conflict (a crash between the .scriv's files and the state). Snapshots the state does not know come along.
+- Not done: what is in the .scrivx (titles, labels, order) follows the .scriv at a re-read, also when only this computer changed it. For a
+  .scrivx unchanged since the last write (`st.scrivxSha`) the working copy's could be taken.
+- Checks: v064 (`Batch::setWriteHold` and `scrivener::setPlanHold` hold the two writer threads, so nothing depends on the speed of
+  the machine).
+
 ## Scrivener format, part 3: the rest of a project (0.90.0 beta, 2026-11-12)
 
 - **Texts** (`rtf::WriteOptions::scrivener`, used by `scrivRtf`): lists with a `\listtable` and `\ls`/`\ilvl` plus

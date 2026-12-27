@@ -101,16 +101,18 @@ int weightOfName(const QString &style)
 }
 
 // the named faces of one face of a font file (empty: not a variable font with named faces)
-QList<NamedFace> namedFaces(const QString &fileName, int faceIndex)
+// data: the bytes of a font that was given to Qt as bytes (0.111.0: a font of a project); empty for one read from its file
+QList<NamedFace> namedFaces(const QString &fileName, int faceIndex, const QByteArray &data)
 {
     static QHash<QString, QList<NamedFace>> cache;
     const QString cacheKey = fileName + QLatin1Char('#') + QString::number(faceIndex & 0xffff);
-    if (auto it = cache.constFind(cacheKey); it != cache.constEnd())
-        return it.value();
+    if (data.isEmpty())
+        if (auto it = cache.constFind(cacheKey); it != cache.constEnd())
+            return it.value();
     QList<NamedFace> result;
     QFile f(fileName);
-    if (f.size() > 0 && f.size() < 256 * 1024 * 1024 && f.open(QIODevice::ReadOnly)) {
-        const QByteArray b = f.readAll();
+    if (!data.isEmpty() || (f.size() > 0 && f.size() < 256 * 1024 * 1024 && f.open(QIODevice::ReadOnly))) {
+        const QByteArray b = data.isEmpty() ? f.readAll() : data;
         qsizetype sfnt = 0;
         if (b.startsWith("ttcf")) // a collection: the offset table of this face
             sfnt = be32(b, 12 + 4 * (faceIndex & 0xffff));
@@ -199,7 +201,8 @@ QList<NamedFace> namedFaces(const QString &fileName, int faceIndex)
             }
         }
     }
-    cache.insert(cacheKey, result);
+    if (data.isEmpty())
+        cache.insert(cacheKey, result);
     return result;
 }
 
@@ -274,6 +277,15 @@ int separate()
         bool antialiased;
         QString file;
         int index;
+        QByteArray data; // 0.111.0: of a font given to Qt as bytes
+        int instance;    // Qt's own number of a named face (-1: none, or it is part of index)
+    };
+    // 0.111.0: the bytes of a font given to Qt as bytes. Qt keeps them with some of its faces only
+    auto bytesOf = [d](const FontFile *file) {
+        static const QLatin1String memory(":qmemoryfonts/");
+        return !file->data.isEmpty() || !file->fileName.startsWith(memory)
+                   ? file->data
+                   : d->applicationFonts.value(file->fileName.mid(memory.size()).toInt()).data;
     };
     struct Plan {
         QString family;
@@ -308,7 +320,8 @@ int separate()
                 }
                 const auto *file = static_cast<const FontFile *>(st->pixelSizes[0].handle);
                 const QString fileKey = file->fileName + QLatin1Char('#') + QString::number(file->indexValue & 0xffff);
-                const QList<NamedFace> named = namedFaces(file->fileName, file->indexValue);
+                const QByteArray bytes = bytesOf(file);
+                const QList<NamedFace> named = namedFaces(file->fileName, file->indexValue, bytes);
                 if (!named.isEmpty()) {
                     // a variable font: all its named faces, once per file
                     if (variableFiles.contains(fileKey))
@@ -317,7 +330,7 @@ int separate()
                     for (const NamedFace &nf : named)
                         faces.append({nf.style, parseStyle(nf.style), fo->name, nf.weight, nf.slant,
                                       nf.stretch > 0 ? nf.stretch : int(st->key.stretch), st->antialiased,
-                                      file->fileName, nf.index});
+                                      file->fileName, nf.index, bytes, -1});
                     continue;
                 }
                 if (st->styleName.isEmpty()) {
@@ -326,7 +339,7 @@ int separate()
                 }
                 faces.append({st->styleName, parseStyle(st->styleName), fo->name, int(st->key.weight),
                               QFont::Style(st->key.style), int(st->key.stretch), st->antialiased, file->fileName,
-                              file->indexValue});
+                              file->indexValue, bytes, file->instanceIndex});
             }
         }
         if (!usable || faces.isEmpty())
@@ -425,7 +438,7 @@ int separate()
             if (plan.stays.contains(design))
                 QPlatformFontDatabase::registerFont(plan.family, f.style, f.foundry, QFont::Weight(f.weight), f.slant,
                                                     QFont::Stretch(f.stretch), f.antialiased, true, 0, plan.fixedPitch, plan.colorFont, plan.ws,
-                                                    new FontFile{f.file, f.index});
+                                                    new FontFile{f.file, f.index, f.instance, f.data});
             const QString target = plan.newName.value(design);
             if (target.isEmpty())
                 continue;
@@ -433,7 +446,7 @@ int separate()
             const QString styleName = uses.value(design + QLatin1Char('|') + inDesign.toLower()) > 1 ? f.style : inDesign;
             QPlatformFontDatabase::registerFont(target, styleName, f.foundry, QFont::Weight(f.weight), f.slant,
                                                 QFont::Stretch(f.stretch), f.antialiased, true, 0, plan.fixedPitch, plan.colorFont, plan.ws,
-                                                new FontFile{f.file, f.index});
+                                                new FontFile{f.file, f.index, f.instance, f.data});
         }
         for (const QString &target : plan.newName) {
             s_made.insert(target, plan.family);
@@ -513,8 +526,27 @@ void mapGenericFamilies()
     }
 }
 
+void fontsAdded()
+{
+    if (!qGuiApp || qEnvironmentVariableIntValue("QB_KEEP_FONT_FAMILIES") == 1)
+        return;
+    const QStringList now = QFontDatabase::families();
+    for (auto it = s_made.begin(); it != s_made.end();) {
+        if (now.contains(it.key()))
+            ++it;
+        else
+            it = s_made.erase(it); // gone with the old list
+    }
+    if (separate() > 0) {
+        s_telling = true;
+        emit qGuiApp->fontDatabaseChanged();
+        s_telling = false;
+    }
+}
+
 void install()
 {
+    (void)resolve(QStringLiteral("serif")); // (its list is told of new fonts before any window that asks it again: 0.111.0)
     mapGenericFamilies();
     // QB_KEEP_FONT_FAMILIES=1 leaves Qt's list of fonts as it is (to compare, or if
     // a font ever looks wrong because of the separation)
@@ -531,20 +563,7 @@ void install()
     QObject::connect(qGuiApp, &QGuiApplication::fontDatabaseChanged, qGuiApp, [] {
         if (s_telling)
             return;
-        QTimer::singleShot(0, qGuiApp, [] {
-            const QStringList now = QFontDatabase::families();
-            for (auto it = s_made.begin(); it != s_made.end();) {
-                if (now.contains(it.key()))
-                    ++it;
-                else
-                    it = s_made.erase(it); // gone with the old list
-            }
-            if (separate() > 0) {
-                s_telling = true;
-                emit qGuiApp->fontDatabaseChanged();
-                s_telling = false;
-            }
-        });
+        QTimer::singleShot(0, qGuiApp, [] { fontsAdded(); });
     });
 }
 
@@ -658,6 +677,7 @@ static Resolved resolveUnlocked(const QString &name)
         while (parts.size() > 1 && r.family.isEmpty()) {
             parts.removeLast();
             r.family = found(parts.join(QString()));
+            r.otherDesign = !r.family.isEmpty();
         }
     }
     return r;
@@ -672,6 +692,51 @@ Resolved substituteUnknown(const QString &name)
     if (!QFont::substitutes(n).contains(r.family))
         QFont::insertSubstitution(n, r.family);
     return r;
+}
+
+bool isGeneric(const QString &name)
+{
+    static const QStringList generic{QStringLiteral("serif"), QStringLiteral("sans-serif"), QStringLiteral("sans serif"),
+                                     QStringLiteral("sans"), QStringLiteral("monospace"), QStringLiteral("cursive"),
+                                     QStringLiteral("fantasy"), QStringLiteral("system-ui")};
+    return generic.contains(name.trimmed(), Qt::CaseInsensitive);
+}
+
+bool isMissing(const QString &name)
+{
+    const QString n = name.trimmed();
+    if (n.isEmpty() || n.startsWith(QLatin1Char('.')) || isGeneric(n))
+        return false;
+    const Resolved r = resolve(n);
+    return r.family.isEmpty() || r.otherDesign;
+}
+
+QList<FamilyFile> filesOf(const QString &family)
+{
+    QList<FamilyFile> result;
+    QPlatformIntegration *integration = qGuiApp ? QGuiApplicationPrivate::platformIntegration() : nullptr;
+    if (!integration || !dynamic_cast<QFreeTypeFontDatabase *>(integration->fontDatabase()))
+        return result;
+    (void)QFontDatabase::styles(family); // makes Qt read the family's faces
+    QFontDatabasePrivate *d = QFontDatabasePrivate::instance();
+    QtFontFamily *fam = d ? d->family(family, QFontDatabasePrivate::RequestFamily) : nullptr;
+    if (!fam)
+        return result;
+    QSet<QString> seen;
+    for (int j = 0; j < fam->count; ++j) {
+        const QtFontFoundry *fo = fam->foundries[j];
+        for (int k = 0; k < fo->count; ++k) {
+            const QtFontStyle *st = fo->styles[k];
+            for (int s = 0; s < st->count; ++s) {
+                const auto *file = static_cast<const FontFile *>(st->pixelSizes[s].handle);
+                if (!file || file->fileName.isEmpty() || seen.contains(file->fileName))
+                    continue;
+                seen.insert(file->fileName);
+                result.append({file->fileName, !file->data.isEmpty() || file->fileName.startsWith(QLatin1Char(':'))});
+            }
+        }
+    }
+    return result;
 }
 
 } // namespace fontfaces

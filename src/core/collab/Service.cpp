@@ -11,6 +11,7 @@
 #include "core/collab/PathClass.h"
 #include "core/collab/ScopedLink.h"
 #include "core/collab/ServiceProtocol.h"
+#include "core/collab/net/RunningTime.h"
 #include "core/WanEngine.h"
 
 #include <algorithm>
@@ -19,6 +20,7 @@
 #include <cstdlib>
 #include <QCryptographicHash>
 #include <QDomDocument>
+#include <QEventLoop>
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -70,6 +72,11 @@ struct Service::MeshPeer {
     qint64 lastFrame = 0;
 };
 
+namespace {
+constexpr int kHostRetryMs = 15000;   // a project that could not be hosted is tried again this often
+constexpr int kOwnHostRetryMs = 5000; // the windows of the host join their own host again after this time
+}
+
 struct Service::Proj {
     RegistryEntry entry;
     std::unique_ptr<HostSession> host;
@@ -97,17 +104,56 @@ struct Service::Proj {
     QString rawPeer;
     bool retired = false;                  // a host that handed over: commits are refused until it follows the new host
     QStringList notices;
+    QJsonObject met; // (0.111.0) what the writer has to know of the last meetings and no window was told yet
     // direct links to the other members and what their signed presence messages said (package 10)
     QHash<QString, MeshPeer> mesh;
     QHash<QString, QPair<QJsonObject, QString>> book; // device id -> its last presence record and the address it was seen at
     QHash<QString, double> bookAt;                    // device id -> the time of that record (older ones are ignored)
+    QHash<QString, qint64> seen;                      // 0.111.0: device id -> when it was connected last (seconds since 1970)
+    QSet<QString> near;                               // ... and those that are now, as far as this device sees them itself
+    qint64 seenKept = 0;
+    QList<int> shown;                                 // 0.111.0: the state that the screens were told of last (emitState)
     QHash<QString, QString> clientAddr;               // (a host) device id -> the address its last joined link came from
+    QSet<QString> complete;                           // 0.111.0: the devices whose copy is complete, as they say
+    // 0.111.0: without a connection to the host this device works by itself: `host` is then a session of its own on the copy (nobody else
+    // joins it), and `meet` looks for the host and brings both states together (goAlone, meetingDone)
+    std::unique_ptr<ClientSession> meet;
+    qint64 awaySince = -1;                            // since when the host is not reached
+    qint64 aloneRetryAt = 0;
+    qint64 baseSeq = 0;                               // the state of the host's that the copy was made from
+    bool based = false;                               // ... and that is a state of the present host's line
+    QStringList locksBefore;                          // what other devices held then
+    QStringList locksAsking;                          // what this device's windows asked the session before for, without an answer yet
+    QSet<QString> locksAsked;
+    bool backupAsked = false;
+    bool alone() const { return host && host->isSolo(); }
+    // the session that serves the other devices, and the one with the host
+    HostSession *serving() const { return host && !host->isSolo() ? host.get() : nullptr; }
+    ClientSession *remote() const { return meet ? meet.get() : client && !client->isLoopback() ? client.get() : nullptr; }
+    bool reachesHost() const
+    {
+        const ClientSession *r = remote();
+        return r && (r->state() == ClientSession::State::Ready || (r->isMeeting() && r->state() == ClientSession::State::Syncing));
+    }
 };
 
 struct Service::Window {
     QPointer<Link> link;
     QSet<QString> uuids;
     QHash<QString, PendingSubmit> submits; // by message id
+    // (0.111.0) what the window was told and has not taken in yet, by project: a change it makes meanwhile is one of the state before.
+    // (Before, it counted as one of the newest state, and its text replaced another device's without a word.)
+    struct Told {
+        qint64 n = 0;
+        QHash<QString, qint64> before;
+        ClientSession::Newer newer;
+    };
+    qint64 told = 0;
+    QHash<QString, QList<Told>> unseen;
+    // (0.111.0) this device's own changes that were on their way when the window opened the project (the program ended before they
+    // were sent): they are not in the folder the window read, so what it writes meanwhile must not count as written on top of them
+    QHash<QString, QHash<QString, ClientSession::Unsent>> unread; // by project: request -> what it writes
+    QSet<QString> refused; // (0.111.0) the projects whose last change of this window could not be written on this device
 };
 
 // ---------------------------------------------------------------- the status model of this service
@@ -152,11 +198,15 @@ public:
             d.fingerprint = QString::fromLatin1(r.pin.left(4).toHex());
             // online: a session of some project is connected to it
             for (const Service::Proj *p : m_s->m_projects) {
-                if (p->online.contains(d.deviceId) || (!p->entry.host && p->entry.hostDeviceId == d.deviceId && p->client && p->client->state() == ClientSession::State::Ready))
+                if (p->online.contains(d.deviceId) || (!p->entry.host && p->entry.hostDeviceId == d.deviceId && p->reachesHost()))
                     d.online = true;
             }
-            d.lastSeen = QDateTime::fromSecsSinceEpoch(r.pairedAt);
+            qint64 seen = r.pairedAt;
+            for (const Service::Proj *p : m_s->m_projects)
+                seen = qMax(seen, p->seen.value(d.deviceId));
+            d.lastSeen = QDateTime::fromSecsSinceEpoch(seen);
             d.needsRepairing = r.legacy; // paired by 0.99.x: not used, pair again
+            d.server = r.server;
             l << d;
         }
         return l;
@@ -280,6 +330,7 @@ bool Service::start(QString *error)
             return fail(why);
         m_id = m_ownId.get();
     }
+    m_id->setServer(m_cfg.server);
     if (m_cfg.clock)
         m_clock = m_cfg.clock;
     else {
@@ -291,9 +342,12 @@ bool Service::start(QString *error)
     connect(m_peers.get(), &net::PeerStore::changed, this, &Service::devicesChanged);
     connect(m_peers.get(), &net::PeerStore::changed, this, &Service::refreshAnnouncedId); // (a device that is removed stops being announced to)
     m_registry = std::make_unique<Registry>(m_cfg.dir);
+    m_registry->setClock([this] { return m_clock->now(); });
     if (m_cfg.listen) {
         net::TrustPolicy trust = memberTrust();
         m_server = std::make_unique<net::TlsServer>(m_id, trust);
+        if (m_cfg.server) // (0.111.0: every project of every device has a connection of its own)
+            m_server->setLimits(512, 16);
         if (!m_server->listen(m_cfg.address, m_cfg.port) && m_cfg.port != 0 && !m_server->listen(m_cfg.address, 0)) {
             m_server.reset();
             return fail(QStringLiteral("the service cannot listen for other devices"));
@@ -346,6 +400,7 @@ bool Service::start(QString *error)
                 p->auth->heardFrom(d); // a connected device was heard of: the connection is the heartbeat
         }
         meshTick();
+        lookWhoIsAlone();
         refreshAnnouncedId();
         tickAccessAsks();
     });
@@ -369,6 +424,9 @@ void Service::stop()
 {
     if (!m_running && m_projects.isEmpty())
         return;
+    if (m_running) // (what waits for another device's document comes into the project now: with Live Sync off nobody would find it)
+        for (const QString &uuid : m_projects.keys())
+            finishOwn(uuid, false, 1500);
     m_running = false;
     m_presence.stop();
     m_invites.clear();
@@ -488,10 +546,33 @@ static void removeSharingFiles(const QString &folder)
 {
     for (const char *n : {"/livesync/authority.json", "/livesync/membership.json", "/livesync/state.json", "/livesync/hashes.json",
                           "/livesync/job-pending.json", "/livesync/backup-state.json", "/livesync-local/ledger.json",
-                          "/livesync-local/loopback.json", "/livesync-local/hashes.json", "/livesync-replica.json"})
+                          "/livesync-local/loopback.json", "/livesync-local/hashes.json", "/livesync-local/versions.json", "/livesync-replica.json"})
+        QFile::remove(folder + QLatin1String(n));
+    for (const char *n : {"/livesync/log", "/livesync/incoming", "/livesync-local/meeting"})
+        qb::pathsafety::removeTree(folder + QLatin1String(n));
+}
+
+// 0.111.0: the copy is the host's again
+static void removeOwnState(const QString &folder)
+{
+    // (the state first: without it the copy's own one stands, livesync-replica.json)
+    for (const char *n : {"/livesync/state.json", "/livesync/hashes.json", "/livesync/job-pending.json", "/livesync-local/loopback.json"})
         QFile::remove(folder + QLatin1String(n));
     for (const char *n : {"/livesync/log", "/livesync/incoming"})
         qb::pathsafety::removeTree(folder + QLatin1String(n));
+}
+
+// 0.111.0: whether the folder's state is the one of a session of this device itself (as the host, or by itself while it was away from the
+// host). A copy that follows a host has livesync-replica.json only; what 0.110.0 left there has no versions.
+static bool ownStateStands(const QString &folder, const QString &uuid, QJsonObject *state = nullptr)
+{
+    QByteArray raw;
+    if (!QFileInfo::exists(folder + QStringLiteral("/livesync/state.json")) || !vault::readFile(folder + QStringLiteral("/livesync/state.json"), &raw))
+        return false;
+    const QJsonObject o = QJsonDocument::fromJson(raw).object();
+    if (state)
+        *state = o;
+    return o.value(QStringLiteral("p")).toString() == uuid && !o.value(QStringLiteral("versions")).toObject().isEmpty();
 }
 
 // before a folder is shared anew: what an earlier sharing left there goes; changes that were never confirmed are kept as recovery
@@ -523,7 +604,8 @@ static QString hostOfFolder(const QString &folder)
     return QJsonDocument::fromJson(raw).object().value(QStringLiteral("host")).toString();
 }
 
-static bool writeHostState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs)
+static bool writeHostState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs, const QJsonArray &setBacks,
+                           const QJsonObject &versions, bool alone)
 {
     qb::pathsafety::removeTree(folder + QStringLiteral("/livesync/log"));
     QFile::remove(folder + QStringLiteral("/livesync/hashes.json"));
@@ -531,25 +613,33 @@ static bool writeHostState(const QString &folder, const QString &uuid, qint64 ep
     QJsonObject r;
     for (auto it = revs.constBegin(); it != revs.constEnd(); ++it)
         r.insert(it.key(), double(it.value()));
-    const QByteArray b = QJsonDocument(QJsonObject{{QStringLiteral("v"), 1}, {QStringLiteral("p"), uuid}, {QStringLiteral("epoch"), double(epoch)},
-                                                   {QStringLiteral("seq"), double(seq)}, {QStringLiteral("genReserve"), 0}, {QStringLiteral("revs"), r}})
-                             .toJson(QJsonDocument::Compact);
-    return safesave::writeFile(folder + QStringLiteral("/livesync/state.json"), b, nullptr);
+    QJsonObject o{{QStringLiteral("v"), 1}, {QStringLiteral("p"), uuid}, {QStringLiteral("epoch"), double(epoch)},
+                  {QStringLiteral("seq"), double(seq)}, {QStringLiteral("genReserve"), 0}, {QStringLiteral("setBacks"), setBacks},
+                  {QStringLiteral("versions"), versions}, {QStringLiteral("revs"), r}};
+    // (0.111.0, found by the random test: it was written with the first change only. A device that was ended before that did not know after
+    // its next start which state of the host's it goes on from: it refused a hand-over signed for it, and nobody hosted for good)
+    if (alone)
+        o.insert(QStringLiteral("solo"), true);
+    return safesave::writeFile(folder + QStringLiteral("/livesync/state.json"), QJsonDocument(o).toJson(QJsonDocument::Compact), nullptr);
 }
 
-static bool writeReplicaState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs, bool ready = true)
+static bool writeReplicaState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs, bool ready,
+                              qint64 revsEpoch, const QJsonArray &setBacks, const QJsonObject &versions)
 {
     QJsonObject r;
     for (auto it = revs.constBegin(); it != revs.constEnd(); ++it)
         r.insert(it.key(), double(it.value()));
     const QByteArray b = QJsonDocument(QJsonObject{{QStringLiteral("p"), uuid}, {QStringLiteral("epoch"), double(epoch)}, {QStringLiteral("seq"), double(seq)},
-                                                   {QStringLiteral("ready"), ready}, {QStringLiteral("revs"), r}})
+                                                   {QStringLiteral("ready"), ready}, {QStringLiteral("revsEpoch"), double(revsEpoch)},
+                                                   {QStringLiteral("wasHosts"), true}, {QStringLiteral("setBacks"), setBacks},
+                                                   {QStringLiteral("versions"), versions}, {QStringLiteral("versioned"), true},
+                                                   {QStringLiteral("revs"), r}})
                              .toJson(QJsonDocument::Compact);
     return safesave::writeFile(folder + QStringLiteral("/livesync-replica.json"), b, nullptr);
 }
 
 // the state a copy reached (its livesync-replica.json); false when there is none or the copy was not complete
-static bool readReplicaState(const QString &folder, const QString &uuid, qint64 *seq, QHash<QString, qint64> *revs)
+static bool readReplicaState(const QString &folder, const QString &uuid, qint64 *seq, QHash<QString, qint64> *revs, QJsonArray *setBacks, QJsonObject *versions)
 {
     QByteArray raw;
     if (!vault::readFile(folder + QStringLiteral("/livesync-replica.json"), &raw))
@@ -561,6 +651,9 @@ static bool readReplicaState(const QString &folder, const QString &uuid, qint64 
     const QJsonObject r = o.value(QStringLiteral("revs")).toObject();
     for (auto it = r.constBegin(); it != r.constEnd(); ++it)
         revs->insert(it.key(), qint64(it.value().toDouble()));
+    *setBacks = o.value(QStringLiteral("setBacks")).toArray();
+    if (o.value(QStringLiteral("versioned")).toBool())
+        *versions = o.value(QStringLiteral("versions")).toObject();
     return true;
 }
 
@@ -569,7 +662,8 @@ static bool readReplicaState(const QString &folder, const QString &uuid, qint64 
 class ServiceHosting : public HostingBackend {
 public:
     ServiceHosting(Service *s, Service::Proj *p) : m_s(s), m_p(p) {}
-    qint64 seq() const override { return m_p->host ? m_p->host->seq() : m_p->client ? m_p->client->seq() : 0; }
+    // (0.111.0: a device that works by itself counts on for itself: for the others it stands where it left the host)
+    qint64 seq() const override { return m_p->alone() ? m_p->baseSeq : m_p->host ? m_p->host->seq() : m_p->client ? m_p->client->seq() : 0; }
     QString stateHash() const override
     {
         if (m_p->host)
@@ -580,8 +674,11 @@ public:
             return QString();
         return mf.stateHash();
     }
+    bool wentOnFrom(qint64 seq, qint64 epoch) const override { return m_p->alone() && m_p->based && m_p->baseSeq == seq && m_p->auth && m_p->auth->epoch() == epoch; }
     bool replicaReady() const override
     {
+        if (m_p->alone())
+            return m_p->based;
         return m_p->client && !m_p->client->isLoopback() && m_p->client->replicaReady(); // (the copy is complete; the connection may be gone)
     }
     void lockTableLost() override { m_failover = true; }
@@ -603,22 +700,27 @@ public:
     }
     void setAcceptingLocks(bool on) override
     {
-        if (m_p->host)
+        if (m_p->serving())
             m_p->host->setAcceptingLocks(on);
     }
     void setAcceptingCommits(bool on) override
     {
-        if (m_p->host)
+        if (m_p->serving())
             m_p->host->setAcceptingCommits(on);
     }
     bool drained() const override { return !m_p->client || !m_p->client->hasPending(); }
-    QJsonArray lockTable() const override { return m_p->host ? m_p->host->locks().toJson() : QJsonArray(); }
+    QJsonArray lockTable() const override { return m_p->serving() ? m_p->host->locks().toJson() : QJsonArray(); }
     bool busy() const override { return m_p->auth && m_p->auth->handoverRunning(); }
+    bool reconciles() const override { return knowsVersions(); }
+    // (0.111.0: with the versions nothing has to be kept aside: what this device changed goes to the new host, or becomes a question)
+    bool knowsVersions() const { return m_p->host || (m_p->client && m_p->client->isVersioned()) || ownStateStands(m_p->entry.folder, m_p->entry.uuid); }
     QList<AuthoredCommit> authoredCommits(qint64 afterSeq, qint64 beforeEpoch) override
     {
+        if (knowsVersions())
+            return {};
         return m_p->ledger ? m_p->ledger->after(afterSeq, beforeEpoch) : QList<AuthoredCommit>();
     }
-    int outboxToDrafts(const QString &reason) override { return m_p->client ? m_p->client->pendingToDrafts(reason) : 0; }
+    int outboxToDrafts(const QString &reason) override { return m_p->client && !knowsVersions() ? m_p->client->pendingToDrafts(reason) : 0; }
     void reunionDone(qint64 afterSeq, qint64 newEpoch) override
     {
         if (m_p->ledger)
@@ -631,6 +733,10 @@ private:
     bool m_failover = false;
 };
 
+namespace {
+QString plainAddress(const QString &a);
+}
+
 Service::Proj *Service::openProject(const RegistryEntry &entry)
 {
     if (m_projects.contains(entry.uuid))
@@ -638,6 +744,13 @@ Service::Proj *Service::openProject(const RegistryEntry &entry)
     auto *p = new Proj;
     p->entry = entry;
     m_projects.insert(entry.uuid, p);
+    for (auto it = entry.seen.constBegin(); it != entry.seen.constEnd(); ++it)
+        p->seen.insert(it.key(), qint64(it.value().toDouble()));
+    for (auto it = entry.addresses.constBegin(); it != entry.addresses.constEnd(); ++it) { // (0.111.0: where the others were last)
+        const QJsonArray l = it.value().toArray();
+        for (int i = int(l.size()) / 2 - 1; i >= 0; --i)
+            learnAddress(it.key(), plainAddress(l.at(2 * i).toString()), quint16(l.at(2 * i + 1).toInt()));
+    }
     // 0.100.0 (S-F07): the folder of an encrypted project is in the vault from the start, so that the authority, membership and ledger files
     // are read through the keys after a restart (the service process of the program has no window that would have added it)
     p->scope = std::make_unique<vault::Scope>(entry.folder);
@@ -646,14 +759,106 @@ Service::Proj *Service::openProject(const RegistryEntry &entry)
     p->ledger = std::make_unique<CommitLedger>(entry.folder + QStringLiteral("/livesync-local/ledger.json"));
     p->ledger->load();
     makeAuthority(p);
+    completeLedger(p);
     return p;
+}
+
+// (0.111.0) A host whose program ended in the middle of a commit has it in its folder and in its log, and nowhere else. When another
+// device has taken over meanwhile, the folder follows that one: what is in the log and not in the list of this device's commits goes
+// into the list first, so that it becomes a recovery draft like the rest.
+void Service::completeLedger(Proj *p)
+{
+    if (!p->entry.host || !p->auth || p->auth->record().chain.isEmpty() || ownStateStands(p->entry.folder, p->entry.uuid))
+        return;
+    const QString livesync = p->entry.folder + QStringLiteral("/livesync/");
+    const auto read = [](const QString &path) {
+        QByteArray raw;
+        return QFileInfo::exists(path) && vault::readFile(path, &raw) ? QJsonDocument::fromJson(raw).object() : QJsonObject();
+    };
+    const QJsonObject state = read(livesync + QStringLiteral("state.json"));
+    const qint64 epoch = qint64(state.value(QStringLiteral("epoch")).toDouble()), last = qint64(state.value(QStringLiteral("seq")).toDouble());
+    const Proof &step = p->auth->record().chain.last();
+    if (state.isEmpty() || epoch != p->auth->epoch() || epoch != step.epoch)
+        return;
+    const QStringList waiting = QDir(p->entry.folder + QStringLiteral("/livesync-local/outbox")).entryList({QStringLiteral("*.json")}, QDir::Files);
+    QList<AuthoredCommit> missing;
+    for (qint64 seq = last; seq > step.baseSeq && seq > last - 200 && !p->ledger->has(seq, epoch); --seq) {
+        const QJsonObject e = read(livesync + QStringLiteral("log/%1.json").arg(seq, 12, 10, QLatin1Char('0')));
+        const QString actor = e.value(QStringLiteral("actor")).toString(), opId = e.value(QStringLiteral("opId")).toString();
+        if (actor != QLatin1String("host") && actor != m_id->deviceId() && !e.value(QStringLiteral("job")).toBool())
+            continue;
+        if (!opId.isEmpty() && std::any_of(waiting.begin(), waiting.end(), [&](const QString &n) { return n.endsWith(opId + QStringLiteral(".json")); }))
+            continue; // (it waits in the outbox still, and is sent again)
+        AuthoredCommit ac;
+        ac.seq = seq;
+        ac.epoch = epoch;
+        ac.ops = e.value(QStringLiteral("ops")).toArray();
+        for (const QJsonValue &v : e.value(QStringLiteral("files")).toArray())
+            if (v.toObject().value(QStringLiteral("kind")).toString() == QLatin1String("put"))
+                ac.paths << v.toObject().value(QStringLiteral("path")).toString();
+        missing.prepend(ac);
+    }
+    // a snapshot whose files were written and whose commit was not made yet
+    const QJsonObject job = read(livesync + QStringLiteral("job-pending.json"));
+    if (const QString doc = job.value(QStringLiteral("doc")).toString(); pathsafety::isSafeId(doc)) {
+        const QString dir = QStringLiteral("snapshots/") + doc;
+        const QJsonArray had = job.value(QStringLiteral("had")).toArray();
+        AuthoredCommit ac;
+        ac.seq = last + 1;
+        ac.epoch = epoch;
+        for (const QString &n : QDir(p->entry.folder + QLatin1Char('/') + dir).entryList(QDir::Files))
+            if (!had.contains(n) || n == QLatin1String("index.json"))
+                ac.paths << dir + QLatin1Char('/') + n;
+        if (!ac.paths.isEmpty())
+            missing << ac;
+    }
+    for (const AuthoredCommit &ac : std::as_const(missing))
+        p->ledger->add(ac);
 }
 
 void Service::failHost(Proj *p, const QString &why)
 {
     p->problem = why;
-    emit notice(tr("Hosting \"%1\" could not start: %2").arg(p->entry.title, why));
-    emit projectChanged(p->entry.uuid);
+    const QString uuid = p->entry.uuid;
+    if (m_hostFailed.value(uuid) != why) // (said once for each reason, not at every further try)
+        emit notice(tr("Hosting \"%1\" could not start: %2").arg(p->entry.title, why));
+    m_hostFailed.insert(uuid, why);
+    emit projectChanged(uuid);
+    // (0.111.0) tried again until it works: a drive that was full, or a file that another program held for a moment, does not keep the
+    // project from being shared until the next start of the program
+    if (m_hostRetry.contains(uuid))
+        return;
+    m_hostRetry.insert(uuid);
+    QTimer::singleShot(kHostRetryMs, this, [this, uuid] {
+        m_hostRetry.remove(uuid);
+        startAgain(uuid);
+    });
+}
+
+void Service::startAgain(const QString &uuid)
+{
+    Proj *p = m_projects.value(uuid);
+    if (!m_running || !p || !m_hostFailed.contains(uuid))
+        return;
+    // The hosting was given to this device, which could not begin with it (its lock file names nobody, its drive was full), and its copy went
+    // on: it has the signature, no other device hosts before it does. (Found by the random test: both devices worked by themselves for good.)
+    if (p->auth && p->auth->isHost() && (p->alone() || (!p->host && p->client && !p->client->isLoopback()))) {
+        ServiceScope scope;
+        activateHost(p, p->auth->epoch(), nullptr, QJsonArray(), true);
+        scheduleState(uuid);
+        return;
+    }
+    if (p->host || (p->client && !p->client->isLoopback()))
+        return;
+    const RegistryEntry e = p->entry;
+    stopProject(uuid, false);
+    ServiceScope scope;
+    if (e.host)
+        startHost(e);
+    else
+        startClient(e);
+    emit projectsChanged();
+    scheduleState(uuid);
 }
 
 Membership Service::membershipFor(const RegistryEntry &e) const
@@ -740,6 +945,7 @@ void Service::makeAuthority(Proj *p)
     ac.title = p->entry.title;
     ac.folder = p->entry.folder;
     ac.localRoot = p->entry.folder + QStringLiteral("/livesync-local");
+    ac.keepFile = m_registry->sideFile(QStringLiteral("authority-"), uuid);
     ac.identity = m_id;
     ac.clock = m_scopedClock.get();
     ac.backend = p->hb.get();
@@ -828,6 +1034,12 @@ void Service::makeAuthority(Proj *p)
             emit projectChanged(uuid);
         }
     });
+    connect(a, &Authority::stored, this, [this, uuid] { // (0.111.0: what could not be written before is written now)
+        if (Proj *q = m_projects.value(uuid)) {
+            q->problem.clear();
+            emit projectChanged(uuid);
+        }
+    });
 }
 
 bool Service::activateHost(Proj *p, qint64 epoch, QString *why, const QJsonArray &locks, bool tableLost)
@@ -835,7 +1047,10 @@ bool Service::activateHost(Proj *p, qint64 epoch, QString *why, const QJsonArray
     // what this device's copy last knew to be locked (the old host's table as it was sent round); a restarted host knows nothing
     bool tableKnown = false;
     QStringList heldBefore;
-    if (tableLost && p->client && !p->client->isLoopback()) {
+    if (tableLost && p->alone()) {
+        tableKnown = true;
+        heldBefore = p->locksBefore;
+    } else if (tableLost && p->client && !p->client->isLoopback()) {
         tableKnown = true;
         heldBefore = p->client->heldLocks() + p->client->othersLocks().keys();
     }
@@ -855,6 +1070,7 @@ bool Service::activateHost(Proj *p, qint64 epoch, QString *why, const QJsonArray
             p->host->setLockGrace(kLockGraceMs, heldBefore); // (only requests that clash with those wait)
         else if (tableLost)
             p->host->setLockGrace(kLockGraceMs);
+        p->locksBefore.clear();
     }
     // a replica that takes over knows who may join from the signed list of devices
     if (p->auth) {
@@ -890,13 +1106,22 @@ void Service::followNewHost(Proj *p, const QString &hostDeviceId, qint64 epoch)
         Proj *p = m_projects.value(uuid);
         if (!p || !m_running)
             return;
-        const bool wasHost = p->host != nullptr;
         const bool changed = hostDeviceId != p->entry.hostDeviceId;
         qint64 seq = 0;
         QHash<QString, qint64> revs;
+        QJsonArray setBacks;
+        QJsonObject versions;
+        // After this device's own planned hand-over its files are the new host's starting point (the signed proof names this state).
+        // Anything else is a reunion: the new epoch forked from an older state, and other devices may have written, too. (0.111.0) Then this
+        // device goes on with its session, for itself, until it has met the new host. Decided from the stored chain, so that a restart in
+        // between decides the same way.
+        const bool hosted = p->serving() != nullptr;
+        const bool wasHost = hosted && handedOnFromHere(p, epoch, p->host->seq());
         if (wasHost) {
             seq = p->host->seq();
             revs = p->host->revs();
+            setBacks = p->host->setBacks();
+            versions = p->host->versions().state();
             p->jobs.reset();
             p->host->stop();
             p->host.reset();
@@ -905,6 +1130,7 @@ void Service::followNewHost(Proj *p, const QString &hostDeviceId, qint64 epoch)
             p->retired = false;
             if (p->client) {
                 p->client->detach();
+                p->locksAsking = p->client->waitingLocks();
                 p->client.reset();
             }
             p->online.clear();
@@ -920,7 +1146,7 @@ void Service::followNewHost(Proj *p, const QString &hostDeviceId, qint64 epoch)
         if (p->auth)
             if (const Member *mb = p->auth->membership().find(hostDeviceId); mb && p->entry.hostName.isEmpty())
                 p->entry.hostName = mb->name; // (a host this device never paired with: its name comes from the signed list)
-        if (wasHost || changed) {
+        if (hosted || changed) {
             if (m_peerAddr.contains(hostDeviceId)) {
                 p->entry.lastAddress = m_peerAddr.value(hostDeviceId).first;
                 p->entry.lastPort = m_peerAddr.value(hostDeviceId).second;
@@ -932,17 +1158,30 @@ void Service::followNewHost(Proj *p, const QString &hostDeviceId, qint64 epoch)
         if (wasHost) {
             if (p->link)
                 p->link->close();
-            // After this device's own planned hand-over its files are the new host's starting point (the signed proof names this
-            // state). Anything else (a reunion: the new epoch forked from an older state, and what this device accepted after the
-            // split is kept as recovery drafts by now) makes the copy again from the new host's manifest. Decided from the stored
-            // chain, so that a restart in between decides the same way.
-            writeReplicaState(p->entry.folder, uuid, epoch, seq, revs, handedOnFromHere(p, epoch, seq));
+            if (writeReplicaState(p->entry.folder, uuid, epoch, seq, revs, true, epoch, setBacks, versions))
+                removeOwnState(p->entry.folder); // (else the state of the hosting stands, and the device meets the new host)
             p->tries = 0;
             startClientPart(p);
-        } else if (changed && p->client) {
+        } else if (hosted) {
+            if (p->link)
+                p->link->close();
+            p->retired = false;
+            p->based = false;
+            p->baseSeq = 0;
+            p->host->goAlone(m_id->deviceId());
+            p->host->setAcceptingCommits(true);
+            p->host->setAcceptingLocks(true);
+            p->online.clear();
+            p->tries = 0;
+            startMeeting(p);
+        } else if (changed && p->remote()) {
             QPointer<TlsLink> old = p->link;
             p->link = nullptr;
-            p->client->detach();
+            p->remote()->detach();
+            if (p->remote()->epoch() == epoch) {
+                p->based = false;
+                p->remote()->leaveLine();
+            }
             if (old)
                 old->close();
             p->online.clear();
@@ -972,20 +1211,20 @@ bool Service::authSend(const QString &uuid, const QString &deviceId, const QJson
     Proj *p = m_projects.value(uuid);
     if (!p)
         return false;
-    if (p->host && p->host->sendToDevice(deviceId, m))
+    if (p->serving() && p->host->sendToDevice(deviceId, m))
         return true;
     if (p->rawLink && p->rawPeer == deviceId && p->rawLink->state() == Link::State::Ready) {
         p->rawLink->send(Frame::json(m));
         return true;
     }
-    if (p->client && !p->client->isLoopback() && deviceId == p->entry.hostDeviceId && p->client->state() == ClientSession::State::Ready)
-        return p->client->sendMessage(m);
+    if (deviceId == p->entry.hostDeviceId && p->reachesHost())
+        return p->remote()->sendMessage(m);
     // no main connection: the direct link between the two members (votes and proofs travel here when the host is lost)
     const auto it = p->mesh.constFind(deviceId);
     if (it != p->mesh.constEnd() && it->link && it->link->state() == Link::State::Ready)
         return it->link->send(Frame::json(m));
-    if (p->client && !p->client->isLoopback() && deviceId == p->entry.hostDeviceId)
-        return p->client->sendMessage(m);
+    if (p->remote() && deviceId == p->entry.hostDeviceId)
+        return p->remote()->sendMessage(m);
     return false;
 }
 
@@ -1024,7 +1263,7 @@ void Service::startHost(const RegistryEntry &entry)
     m_registry->releaseHost(entry.uuid); // (beginHost takes it again)
     if (p->auth->record().chain.isEmpty()) {
         // a project shared before the authority existed: this device founds it now
-        if (!p->auth->found(membershipFor(entry), qMax<qint64>(1, entry.epoch), &why) && p->problem.isEmpty())
+        if (!p->auth->found(membershipFor(entry), qMax<qint64>(1, entry.epoch), &why) && !p->host)
             failHost(p, why);
         return;
     }
@@ -1044,7 +1283,7 @@ void Service::startHost(const RegistryEntry &entry)
     }
 }
 
-bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
+bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
 {
     const RegistryEntry &entry = p->entry;
     QString why;
@@ -1053,21 +1292,51 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
             *whyOut = w;
         return false;
     };
+    if (p->alone()) { // (0.111.0) this device works by itself already: its session serves the others from now on
+        const bool was = p->host->inDoubt();
+        endMeeting(p);
+        p->host->setSolo(false);
+        p->host->setEpoch(qMax<qint64>(1, epoch));
+        if (was)
+            p->host->setInDoubt(false);
+        if (!p->host->storeSite(p->host->versions().site(), &why)) {
+            p->host->setSolo(true);
+            startMeeting(p);
+            return fail(why);
+        }
+        p->client->followEpoch(p->host->epoch());
+        noteCount(p);
+        refreshHostInfo(p);
+        p->problem.clear();
+        if (m_hostFailed.remove(entry.uuid))
+            emit notice(tr("\"%1\" is shared again.").arg(entry.title));
+        emit projectsChanged();
+        return true;
+    }
     if (!m_registry->lockHost(entry.uuid, &why))
         return fail(why);
     if (!p->scope)
         p->scope = std::make_unique<vault::Scope>(entry.folder);
     // a replica that becomes the host: its state is the host's state from now on
     if (p->client && !p->client->isLoopback()) {
-        if (!writeHostState(entry.folder, entry.uuid, epoch, p->client->seq(), p->client->revs())) {
+        if (!writeHostState(entry.folder, entry.uuid, epoch, p->client->seq(), p->client->revs(), p->client->setBacks(),
+                            p->client->isVersioned() ? p->client->versions().state() : QJsonObject(), alone)) {
             m_registry->releaseHost(entry.uuid);
             return fail(QStringLiteral("the state of Live Sync cannot be written"));
         }
         p->retry.stop();
         QFile::remove(entry.folder + QStringLiteral("/livesync-local/loopback.json")); // (the loopback copy starts again from the host's state)
         p->rawPeer = p->entry.hostDeviceId;
-        p->rawLink = p->link; // (kept: the old host's DONE message comes on it)
+        p->rawLink = alone ? nullptr : p->link; // (kept: the old host's DONE message comes on it)
+        // (0.111.0) a connection that is only being made is none: the old host would close it at the first message, and the proof that
+        // this device hosts now went with it, so that both went on hosting beside each other
+        const ClientSession::State joined = p->client->state();
+        if (p->rawLink && joined != ClientSession::State::Ready && joined != ClientSession::State::Syncing)
+            p->rawLink = nullptr;
         p->client->detach();
+        p->locksAsking = p->client->waitingLocks();
+        if (p->link && !p->rawLink)
+            p->link->close();
         p->client.reset();
         if (p->rawLink) {
             Link *raw = p->rawLink;
@@ -1084,13 +1353,15 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
             });
         }
         p->link = nullptr;
-    } else if (!p->client && !entry.host) {
+    } else if (!p->client && !entry.host && !ownStateStands(entry.folder, entry.uuid)) {
         // a copy that became the host and whose program ended before it started hosting (a crash right after it stored that it
         // hosts): the state it starts from is its copy's, not what an older hosting of this folder left in livesync/state.json
         qint64 seq = 0;
         QHash<QString, qint64> revs;
-        if (readReplicaState(entry.folder, entry.uuid, &seq, &revs)) {
-            if (!writeHostState(entry.folder, entry.uuid, epoch, seq, revs)) {
+        QJsonArray setBacks;
+        QJsonObject versions;
+        if (readReplicaState(entry.folder, entry.uuid, &seq, &revs, &setBacks, &versions)) {
+            if (!writeHostState(entry.folder, entry.uuid, epoch, seq, revs, setBacks, versions, alone)) {
                 m_registry->releaseHost(entry.uuid);
                 return fail(QStringLiteral("the state of Live Sync cannot be written"));
             }
@@ -1103,6 +1374,13 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
     o.hostName = m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName;
     o.clock = m_scopedClock.get();
     o.epoch = qMax<qint64>(1, epoch);
+    o.deviceId = m_id->deviceId();
+    o.solo = alone;
+    if (!alone) // (what this device counted by itself is no number of the host's line)
+        m_registry->lastCount(entry.uuid, &o.usedEpoch, &o.usedSeq);
+    o.usedSite = usedSite(entry.uuid);
+    if (m_cfg.replayMost > 0)
+        o.replayMost = m_cfg.replayMost;
     p->host = std::make_unique<HostSession>(o);
     {
         ServiceScope scope;
@@ -1136,8 +1414,17 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
             p->ledger->add(ac);
         }
     }
+    if (p->host->foundSetBack() >= 0)
+        emit notice(tr("The folder of \"%1\" on this device was set back to an older state (by a backup or a sync program?). What the other devices "
+                       "have beyond it comes back from them.")
+                        .arg(entry.title));
     p->host->setEpoch(qMax<qint64>(1, epoch));
     const QString uuid = entry.uuid;
+    noteCount(p);
+    connect(p->host.get(), &HostSession::committed, this, [this, uuid] {
+        if (Proj *q = m_projects.value(uuid))
+            noteCount(q);
+    });
     p->host->setRoleProvider([this, uuid](const QString &device) {
         if (device == m_id->deviceId())
             return Role::Editor;
@@ -1175,6 +1462,11 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
         jc.projectOf = [backend] { return backend->project(); };
         jc.backupDirOf = m_cfg.backupDir;
         jc.keepOf = m_cfg.backupKeep;
+        jc.intervalMsOf = m_cfg.backupIntervalMs ? m_cfg.backupIntervalMs : [] { return qint64(3600000); };
+        if (p->jobsClient) { // (the hosting moved here: what the host before said of its last backup)
+            jc.knownOk = p->jobsClient->status().lastSuccess;
+            jc.knownOkSeq = p->jobsClient->okSeq();
+        }
         p->jobs = std::make_unique<HostBackup>(jc);
         connect(p->jobs.get(), &HostBackup::statusChanged, this, [this, uuid] {
             scheduleState(uuid);
@@ -1190,6 +1482,7 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
         if (Proj *q = m_projects.value(uuid)) {
             q->online.insert(device);
             q->peerNames.insert(device, name);
+            noteSeen(q, device, m_clock->wallMs() / 1000);
             if (q->auth && device != m_id->deviceId()) {
                 q->auth->peerConnected(device);
                 q->auth->setPeerInSync(device, true); // (helper's choice: a joined device is taken as in step; it catches up at once)
@@ -1205,6 +1498,8 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
                     still = still || s.deviceId == device;
             if (!still) {
                 q->online.remove(device);
+                noteSeen(q, device, m_clock->wallMs() / 1000);
+                q->complete.remove(device);
                 if (q->auth && device != m_id->deviceId()) {
                     q->auth->setPeerInSync(device, false);
                     if (!meshReady(q, device))
@@ -1219,6 +1514,10 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
         scheduleState(uuid);
     });
     connect(p->host.get(), &HostSession::committed, this, [this, uuid] { emit projectChanged(uuid); });
+    connect(p->host.get(), &HostSession::peerHas, this, [this, uuid](const QString &, qint64 seq) {
+        if (const Proj *q = m_projects.value(uuid); q && q->host && seq >= q->host->seq())
+            emit projectChanged(uuid);
+    });
     // 0.99.0 (AU-18): the host says so when a save fails and when it takes changes again
     connect(p->host.get(), &HostSession::storageFailed, this, [this, uuid](const QString &why) {
         const Proj *q = m_projects.value(uuid);
@@ -1244,6 +1543,9 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
     cc.deviceName = o.hostName;
     cc.clock = m_scopedClock.get();
     cc.loopback = true;
+    cc.host = p->host.get();
+    cc.nameOf = [this, uuid = entry.uuid](const QString &device) { return nameOfMember(uuid, device); };
+    cc.notRead = [this, uuid = entry.uuid](const QString &opId) { return notReadHere(uuid, opId); };
     p->client = std::make_unique<ClientSession>(cc);
     if (!p->client->open(&why)) {
         p->client.reset();
@@ -1253,14 +1555,64 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
         m_registry->releaseHost(entry.uuid);
         return fail(why);
     }
-    const QByteArray hostPin = QCryptographicHash::hash(QByteArray("loopback-host") + entry.uuid.toUtf8(), QCryptographicHash::Sha256);
-    MemLink::Pair pair = MemLink::createPair(hostPin, m_id->pin(), p->host.get());
-    p->loop = pair.a;
-    p->host->addLink(ScopedLink::wrap(pair.a));
     wireClient(p);
-    p->client->attach(ScopedLink::wrap(pair.b));
+    joinOwnHost(p);
+    p->problem.clear();
+    if (m_hostFailed.remove(entry.uuid))
+        emit notice(tr("\"%1\" is shared again.").arg(entry.title));
     emit projectsChanged();
     return true;
+}
+
+void Service::joinOwnHost(Proj *p)
+{
+    const QByteArray hostPin = QCryptographicHash::hash(QByteArray("loopback-host") + p->entry.uuid.toUtf8(), QCryptographicHash::Sha256);
+    MemLink::Pair pair = MemLink::createPair(hostPin, m_id->pin(), p->host.get());
+    pair.a->setOwnProgram();
+    pair.b->setOwnProgram();
+    p->loop = pair.a;
+    p->host->addLink(ScopedLink::wrap(pair.a));
+    // (0.111.0) this device's windows go on by themselves when the link to their own host ended, by a full drive most of all. A guest
+    // connects anew after every error; here nothing did, and Live Sync of the device stood still until the program was started again.
+    connect(pair.b, &Link::closed, this, [this, uuid = p->entry.uuid, session = p->client.get()] {
+        QTimer::singleShot(kOwnHostRetryMs, this, [this, uuid, session] {
+            Proj *q = m_projects.value(uuid);
+            if (!m_running || !q || !q->host || q->retired || q->client.get() != session || session->isAttached())
+                return;
+            ServiceScope scope;
+            joinOwnHost(q);
+        });
+    });
+    p->client->attach(ScopedLink::wrap(pair.b));
+}
+
+// The session of this device itself (as the host, or by itself) takes in the changes of its own windows that still wait: those that were set
+// aside because another device writes there, or all of them. False when some are left (a full drive).
+bool Service::finishOwn(const QString &uuid, bool all, int ms)
+{
+    const auto waits = [this, uuid, all] {
+        const Proj *p = m_projects.value(uuid);
+        if (!p || !p->host || !p->client)
+            return false;
+        const QList<OutboxEntry> l = p->client->outbox().pending();
+        return std::any_of(l.begin(), l.end(), [all](const OutboxEntry &e) { return all || e.aside; });
+    };
+    if (!waits())
+        return true;
+    {
+        ServiceScope scope;
+        m_projects.value(uuid)->client->settleNow();
+    }
+    QEventLoop loop;
+    QTimer look;
+    int left = ms / 20;
+    connect(&look, &QTimer::timeout, &loop, [&] {
+        if (!waits() || --left <= 0)
+            loop.quit();
+    });
+    look.start(20);
+    loop.exec(QEventLoop::ExcludeUserInputEvents);
+    return !waits();
 }
 
 void Service::stopProject(const QString &uuid, bool removeEntry)
@@ -1269,7 +1621,13 @@ void Service::stopProject(const QString &uuid, bool removeEntry)
     if (!p)
         return;
     p->retry.stop();
+    if (!removeEntry)
+        keepSeen(p);
     p->auth.reset();
+    if (p->meet) {
+        p->meet->detach();
+        p->meet.reset();
+    }
     if (p->client) {
         p->client->detach();
         p->client.reset();
@@ -1291,6 +1649,400 @@ void Service::stopProject(const QString &uuid, bool removeEntry)
     if (removeEntry && m_registry)
         m_registry->remove(uuid);
     emit projectsChanged();
+}
+
+// ---------------------------------------------------------------- 0.111.0: without a connection to the host
+
+VersionSite Service::usedSite(const QString &uuid) const { return VersionSite::fromJson(m_registry->lastSite(uuid), m_id->deviceId()); }
+
+// how far this device has counted, beside the folder: the commits of the host's line, and the versions
+void Service::noteCount(const Proj *p)
+{
+    if (p->serving())
+        m_registry->noteCount(p->entry.uuid, p->host->epoch(), p->host->seq(), p->host->versions().site().toJson());
+    else if (p->host || p->client)
+        m_registry->noteSite(p->entry.uuid, (p->host ? p->host->versions() : p->client->versions()).site().toJson());
+}
+
+// The host is not reached for a while: this device works by itself. Its session is one like a host's (every change is a commit, the
+// windows notice no difference), but nobody else joins it, and it is no host for the authority.
+bool Service::mayGoAlone(const Proj &p) const
+{
+    const ClientSession *c = p.client.get();
+    if (!c || c->isLoopback() || !c->replicaReady() || !c->isVersioned() || !p.auth)
+        return false;
+    const Member *me = p.auth->membership().find(m_id->deviceId());
+    return me && me->editor;
+}
+
+bool Service::goAlone(Proj *p, bool inDoubt)
+{
+    ClientSession *c = p->client.get();
+    if (!m_running || p->host || !mayGoAlone(*p) || p->auth->handoverRunning())
+        return false;
+    const QString uuid = p->entry.uuid;
+    if (p->auth->isHost()) { // (it is the host by the signed list, and could not begin yet: startAgain)
+        p->aloneRetryAt = m_clock->now() + kHostRetryMs;
+        return activateHost(p, p->auth->epoch(), nullptr, QJsonArray(), true);
+    }
+    p->baseSeq = c->seq();
+    p->based = c->epoch() == p->auth->epoch();
+    p->locksBefore = c->heldLocks() + c->othersLocks().keys();
+    QJsonArray held;
+    for (const QString &r : c->heldLocks()) {
+        const proto::Token t = c->token(r);
+        held.append(QJsonObject{{QStringLiteral("resource"), r}, {QStringLiteral("device"), m_id->deviceId()}, {QStringLiteral("session"), QStringLiteral("main")},
+                                {QStringLiteral("name"), m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName}, {QStringLiteral("lease"), t.lease}});
+    }
+    QString why;
+    if (!beginHost(p, qMax<qint64>(1, c->epoch()), &why, true)) {
+        p->aloneRetryAt = m_clock->now() + kHostRetryMs;
+        if (!p->client) { // (the copy goes on as it was)
+            removeOwnState(p->entry.folder);
+            startClientPart(p);
+        }
+        emit notice(tr("\"%1\" cannot be changed on this device while it is not connected: %2").arg(p->entry.title, why));
+        return false;
+    }
+    ServiceScope scope;
+    p->host->adoptLocks(held);
+    if (inDoubt)
+        p->host->setInDoubt(true);
+    startMeeting(p);
+    scheduleState(uuid);
+    emit projectChanged(uuid);
+    return true;
+}
+
+// Looks for the host while this device works by itself.
+void Service::startMeeting(Proj *p)
+{
+    endMeeting(p);
+    const QString uuid = p->entry.uuid;
+    ClientSession::Config cc;
+    cc.folder = p->entry.folder;
+    cc.uuid = uuid;
+    cc.deviceId = m_id->deviceId();
+    cc.deviceName = m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName;
+    cc.clock = m_scopedClock.get();
+    cc.own = p->host.get();
+    cc.nameOf = [this, uuid](const QString &device) { return nameOfMember(uuid, device); };
+    cc.backupMade = [this, uuid] {
+        Proj *q = m_projects.value(uuid);
+        if (!q || !q->jobs)
+            return true;
+        if (!q->backupAsked) {
+            q->backupAsked = true;
+            ServiceScope scope;
+            return !q->jobs->requestBackup() && !q->jobs->running(); // (none can be made: the versions keep what is needed)
+        }
+        return !q->jobs->running();
+    };
+    p->meet = std::make_unique<ClientSession>(cc);
+    p->locksAsked.clear();
+    p->backupAsked = false;
+    p->meet->open();
+    wireMeeting(p);
+    armRetry(p);
+    connectClient(p);
+}
+
+void Service::endMeeting(Proj *p)
+{
+    if (!p->meet)
+        return;
+    p->retry.stop();
+    p->meet->disconnect(this);
+    QPointer<TlsLink> old = p->link;
+    p->link = nullptr;
+    p->meet->detach();
+    p->meet.release()->deleteLater(); // (it may be the one that called)
+    if (old)
+        old->close();
+}
+
+void Service::wireMeeting(Proj *p)
+{
+    const QString uuid = p->entry.uuid;
+    ClientSession *c = p->meet.get();
+    wireToHost(p, c);
+    connect(c, &ClientSession::metUp, this, [this, uuid] { meetingDone(uuid); }, Qt::QueuedConnection);
+    connect(c, &ClientSession::lockGranted, this, [this, uuid] { meetingDone(uuid); }, Qt::QueuedConnection);
+    connect(c, &ClientSession::lockDenied, this, [this, uuid] { meetingDone(uuid); }, Qt::QueuedConnection);
+    connect(c, &ClientSession::meetingTold, this, [this, uuid](const QList<Conflict> &conflicts, const QList<ReconcilePlan::Note> &notes) { tellMeeting(uuid, conflicts, notes); });
+    connect(c, &ClientSession::meetingFailed, this, [this, uuid](const QString &code, const QString &why) {
+        Proj *q = m_projects.value(uuid);
+        if (!q)
+            return;
+        const QString before = q->storageProblem;
+        q->storageProblem = code == QLatin1String("NO_SPACE_HERE")
+            ? tr("This device has no free space left, so Live Sync cannot fetch what was written on other devices. Your changes are kept here, and Live Sync goes on when there is space again.")
+            : code == QLatin1String("NO_SPACE") ? tr("The host has no free space left, so it cannot take your changes now. They are kept on this device and sent when the host has space again.")
+            : tr("The changes made on this device could not be brought together with the host's state yet. They are kept here, and Live Sync tries again by itself.");
+        if (q->storageProblem == before)
+            return; // (told already)
+        std::fprintf(stderr, "Live Sync: \"%s\" could not be brought together with the host's state yet: %s %s\n", qPrintable(uuid), qPrintable(code), qPrintable(why));
+        scheduleState(uuid);
+    });
+}
+
+QList<Conflict> Service::questions(const QString &uuid) const
+{
+    const Proj *p = m_projects.value(uuid);
+    return p ? questionsIn(p->entry.folder) : QList<Conflict>();
+}
+
+bool Service::answerQuestion(const QString &uuid, const QString &id, Keep keep, const AnswerTexts &texts, QString *why, bool *later)
+{
+    if (later)
+        *later = false;
+    const auto fail = [&](const QString &w) {
+        if (why)
+            *why = w;
+        return false;
+    };
+    Proj *p = m_projects.value(uuid);
+    if (!p || !p->client)
+        return fail(tr("The project is not shared on this device."));
+    if (const QString no = readOnlyReason(*p); !no.isEmpty())
+        return fail(tr("The project cannot be changed here now: %1.").arg(no));
+    Conflict q;
+    if (!findQuestion(p->entry.folder, id, &q))
+        return fail(tr("This question is answered already."));
+    // (the answer goes by what is in the copy: a change of the same document that is still on its way comes first)
+    const QString doc = q.doc.isEmpty() ? QString() : QStringLiteral("doc:") + q.doc;
+    for (const OutboxEntry &e : p->client->outbox().pending()) {
+        const QStringList changes = p->client->resourcesOfUnits(e.units);
+        if ((doc.isEmpty() || !changes.contains(doc)) && !changes.contains(QStringLiteral("conflict:") + id))
+            continue;
+        if (later)
+            *later = true;
+        return fail(tr("The last changes are still being saved. Try it again in a moment."));
+    }
+    const Answer a = answerFor(p->entry.folder, q, keep, texts, QDateTime::fromMSecsSinceEpoch(m_clock->wallMs()));
+    if (!a.error.isEmpty())
+        return fail(tr("The answer could not be saved: %1.").arg(a.error));
+    proto::Unit u;
+    u.name = QStringLiteral("answer:") + id;
+    u.ops = a.ops;
+    QHash<QString, QByteArray> contents;
+    for (const auto &f : a.put) {
+        proto::FileOp op;
+        op.path = f.first;
+        op.hash = sha256Hex(f.second);
+        op.size = f.second.size();
+        contents.insert(op.hash, f.second);
+        u.files << op;
+    }
+    for (const QString &path : a.remove) {
+        proto::FileOp op;
+        op.kind = proto::FileOp::Remove;
+        op.path = path;
+        u.files << op;
+    }
+    QString err;
+    ServiceScope scope;
+    const QString opId = p->client->submit({u}, contents, &err);
+    if (opId.isEmpty())
+        return fail(tr("The answer could not be saved: %1.").arg(err));
+    p->client->noteOfService(opId);
+    // The windows read the answer when it is in the copy, and that can take a while (the host sleeps). What is typed into the same document
+    // until then stands on the text from before the answer: it is a second version of it, and never written over the answer. (Found by the
+    // random test: the version the writer had just chosen was gone.)
+    const auto unsent = p->client->unsentContents();
+    if (const auto it = unsent.constFind(opId); it != unsent.constEnd())
+        for (Window *w : std::as_const(m_windows))
+            if (w->uuids.contains(uuid))
+                w->unread[uuid].insert(opId, *it);
+    scheduleState(uuid);
+    return true;
+}
+
+void Service::meetingDone(const QString &uuid)
+{
+    Proj *p = m_projects.value(uuid);
+    if (!p || !p->meet || !p->alone() || !p->client || !p->meet->meeting() || !p->meet->meeting()->isDone())
+        return;
+    ServiceScope scope;
+    // the documents that are being written in here go on being so: their locks come first
+    QStringList need;
+    for (const QString &r : p->client->heldLocks())
+        if (!p->meet->holds(r) && !p->locksAsked.contains(r))
+            need << r;
+    if (!need.isEmpty()) {
+        p->locksAsked.unite(QSet<QString>(need.begin(), need.end()));
+        p->meet->lock(need);
+        return; // (goes on with the answer)
+    }
+    const qint64 seq = p->host->seq();
+    if (p->backend)
+        p->backend->flushPending(true, nullptr); // what the backend holds back
+    if (p->host->seq() != seq || (p->jobs && p->jobs->running())) { // (looks again)
+        QTimer::singleShot(250, this, [this, uuid] {
+            if (Proj *q = m_projects.value(uuid); q && q->meet && q->meet->meeting())
+                q->meet->meetAgain();
+        });
+        return;
+    }
+    ClientSession::Became became;
+    QString why;
+    if (!p->meet->becomeCopy(&became, &why)) {
+        p->storageProblem = tr("The changes made on this device could not be brought together with the host's state yet. They are kept here, and Live Sync tries again by itself.");
+        scheduleState(uuid);
+        QTimer::singleShot(kHostRetryMs, this, [this, uuid] {
+            if (Proj *q = m_projects.value(uuid); q && q->meet && q->meet->meeting())
+                q->meet->meetAgain();
+        });
+        return;
+    }
+    const QStringList held = p->client->heldLocks();
+    QList<OutboxEntry> waiting;
+    for (const OutboxEntry &e : p->client->waitingChanges())
+        if (!p->host->knowsOp(e.opId))
+            waiting << e;
+    const QStringList done = [&] {
+        QStringList l;
+        for (const OutboxEntry &e : p->client->waitingChanges())
+            if (p->host->knowsOp(e.opId))
+                l << e.opId;
+        return l;
+    }();
+    p->client->disconnect(this);
+    p->client->detach();
+    p->locksAsking = p->client->waitingLocks();
+    for (const QString &id : done)
+        p->client->outbox().done(id);
+    p->client.reset();
+    p->jobs.reset();
+    p->host->disconnect(this);
+    p->host->stop();
+    p->host.reset();
+    p->backend.reset();
+    m_registry->releaseHost(uuid);
+    removeOwnState(p->entry.folder);
+    p->meet->disconnect(this);
+    p->client = std::move(p->meet);
+    p->online.clear();
+    p->online.insert(p->entry.hostDeviceId);
+    p->awaySince = -1;
+    p->storageProblem.clear();
+    wireClient(p);
+    // the windows: what the host's state changes comes to them as one commit of another device; what they made and did not hand over yet
+    // was made from the state before
+    for (Window *w : std::as_const(m_windows))
+        if (auto told = w->unseen.find(uuid); told != w->unseen.end())
+            for (Window::Told &t : *told)
+                for (qint64 &rev : t.before)
+                    rev = proto::kNotRead;
+    tellBecame(uuid, became);
+    p->client->goOnAsCopy(waiting, became);
+    for (const QString &r : held)
+        if (!p->client->holds(r))
+            tellWindows(uuid, local::msg(local::LOCK_EVT, {{"uuid", uuid}, {"kind", "revoked"}, {"resource", r}, {"reason", QString()}}));
+    QStringList unused;
+    for (const QString &r : p->client->heldLocks())
+        if (!held.contains(r))
+            unused << r;
+    p->client->unlock(unused);
+    scheduleState(uuid);
+    emit locksChanged(uuid);
+    emit projectChanged(uuid);
+}
+
+// to the windows: what became another thing than they have, as one commit of another device
+void Service::tellBecame(const QString &uuid, const ClientSession::Became &became)
+{
+    const Proj *p = m_projects.value(uuid);
+    if (!p || !p->client || (became.ops.isEmpty() && became.paths.isEmpty()))
+        return;
+    QJsonArray ops;
+    for (const Op &op : became.ops)
+        ops.append(proto::toJson(op));
+    QJsonObject revs;
+    for (auto it = became.before.constBegin(); it != became.before.constEnd(); ++it)
+        revs.insert(it.key(), double(p->client->revOf(it.key())));
+    tellChange(uuid, local::msg(local::EVENT, {{"uuid", uuid}, {"seq", double(p->client->seq())}, {"opId", QString()}, {"actor", QString()}, {"own", false},
+                                                 {"ops", ops}, {"paths", QJsonArray::fromStringList(became.paths)}, {"revs", revs}}),
+               became.before, ClientSession::Newer::changedBy(ops, became.paths, became.before.keys(), p->entry.folder));
+}
+
+bool Service::notReadHere(const QString &uuid, const QString &opId) const
+{
+    return std::any_of(m_windows.cbegin(), m_windows.cend(), [&](const Window *w) {
+        const auto waiting = w->unread.constFind(uuid);
+        return waiting != w->unread.constEnd() && waiting->contains(opId);
+    });
+}
+
+QString Service::nameOfMember(const QString &uuid, const QString &device) const
+{
+    if (device == m_id->deviceId())
+        return m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName;
+    const Proj *p = m_projects.value(uuid);
+    if (p && p->auth)
+        if (const Member *mb = p->auth->membership().find(device); mb && !mb->name.isEmpty())
+            return p->peerNames.value(device, mb->name);
+    for (const net::PeerRecord &r : m_peers->peers())
+        if (r.deviceId() == device)
+            return r.name;
+    return QString();
+}
+
+// what the writer has to know of a meeting
+void Service::tellMeeting(const QString &uuid, const QList<Conflict> &conflicts, const QList<ReconcilePlan::Note> &notes)
+{
+    Proj *p = m_projects.value(uuid);
+    if (!p)
+        return;
+    if (!conflicts.isEmpty())
+        emit projectChanged(uuid);
+    const auto more = [&](const char *name, ReconcilePlan::Note::What what) {
+        QJsonArray l = p->met.value(QLatin1String(name)).toArray();
+        for (const ReconcilePlan::Note &n : notes)
+            if (n.what == what && !l.contains(n.title))
+                l.append(n.title);
+        if (!l.isEmpty())
+            p->met.insert(QLatin1String(name), l);
+    };
+    more("kept", ReconcilePlan::Note::Kept);
+    more("place", ReconcilePlan::Note::PlaceOfHost);
+    more("trash", ReconcilePlan::Note::InTrash);
+    tellMet(uuid);
+}
+
+// (a device without a window keeps it until one opens the project)
+void Service::tellMet(const QString &uuid)
+{
+    Proj *p = m_projects.value(uuid);
+    if (!p || p->met.isEmpty() || std::none_of(m_windows.cbegin(), m_windows.cend(), [&](const Window *w) { return w->uuids.contains(uuid); }))
+        return;
+    QJsonObject m = local::msg(local::MET, std::exchange(p->met, QJsonObject()));
+    m.insert(QStringLiteral("uuid"), uuid);
+    tellWindows(uuid, m);
+}
+
+// every second: a device that has not reached the host for some seconds goes on by itself
+void Service::lookWhoIsAlone()
+{
+    if (m_cfg.aloneMs < 0)
+        return;
+    const qint64 now = m_clock->now();
+    for (const QString &uuid : m_projects.keys()) {
+        Proj *p = m_projects.value(uuid);
+        if (!p || p->host || !p->client || p->client->isLoopback())
+            continue;
+        const ClientSession::State st = p->client->state();
+        // (a device that is reached and does not host the project is as good as none: both can take the other for the host, when one of them
+        // was killed while the hosting went over to it. Found by the random test: nobody hosted, and nobody could write any more.)
+        const bool hostsNot = st == ClientSession::State::Failed && p->client->failure().startsWith(QLatin1String("UNKNOWN_PROJECT"));
+        if (st != ClientSession::State::Offline && st != ClientSession::State::Idle && st != ClientSession::State::Connecting && !hostsNot) {
+            p->awaySince = -1;
+        } else if (p->awaySince < 0) {
+            p->awaySince = p->client->silentSince() >= 0 ? p->client->silentSince() : now; // (0.111.0: a host that fell silent is away since it was heard last)
+        } else if (now - p->awaySince >= m_cfg.aloneMs && now >= p->aloneRetryAt) {
+            goAlone(p, false);
+        }
+    }
 }
 
 QString Service::shareProject(const QString &folder, QString *error)
@@ -1328,7 +2080,7 @@ QString Service::shareProject(const QString &folder, QString *error)
     makeReadyToShare(dir);
     startHost(e);
     Proj *p = m_projects.value(e.uuid);
-    if (!p || !p->host) {
+    if (!p || !p->serving()) {
         const QString reason = p ? p->problem : QStringLiteral("unknown");
         stopProject(e.uuid, true);
         removeSharingFiles(dir);
@@ -1343,7 +2095,9 @@ bool Service::stopSharing(const QString &uuid, QString *error)
     RegistryEntry e;
     if (!m_registry || !m_registry->find(uuid, &e))
         return false;
-    const bool host = e.host;
+    const bool host = e.host, taken = finishOwn(uuid, true, 3000);
+    if (!m_registry || !m_registry->find(uuid, &e)) // (it ended while that was waited for)
+        return false;
     // the others are told first, by a last signed list of devices that names only this device: they keep their copies as projects
     // of their own and none of them takes over hosting (before, they got only BYE and one of them became the host 30 s later)
     if (Proj *p = m_projects.value(uuid); host && p && p->auth && p->auth->isHost()) {
@@ -1353,17 +2107,23 @@ bool Service::stopSharing(const QString &uuid, QString *error)
     tellWindows(uuid, local::msg(local::ENDED, {{"uuid", uuid}})); // (0.100.0, S-F05: the windows open the project as one of their own)
     // LIVESYNC-2: what this device sent to its outbox and the host did not confirm yet becomes recovery drafts, kept with the folder
     // (a stopped project is listed too, see drafts()); before it stayed in a folder that nothing opened again
-    if (Proj *p = m_projects.value(uuid); !host && p && p->client)
+    const Proj *running = m_projects.value(uuid);
+    const bool alone = running && running->alone();
+    // (0.111.0: a session of this device itself has taken everything into the folder, unless the drive is full)
+    if (Proj *p = m_projects.value(uuid); p && p->client && ((!host && !alone) || !taken))
         p->client->pendingToDrafts(tr("Sharing ended before the host confirmed it"));
     stopProject(uuid, false);
-    if (host)
+    if (host || alone)
         removeSharingFiles(e.folder);
     // the entry stays, marked, so that the folder is never taken for a copy of a project that is shared elsewhere
     e.stopped = true;
-    if (host)
+    m_registry->forgetState(uuid);
+    if (host && taken)
         m_registry->remove(uuid);
-    else
+    else {
+        e.host = false; // (a host's project with drafts is listed like any other that is not shared any more)
         m_registry->upsert(e);
+    }
     return true;
 }
 
@@ -1494,6 +2254,7 @@ QString Service::joinProject(const QString &hostDeviceId, const QString &uuid, c
     QString why;
     if (!QDir().mkpath(e.folder))
         return fail(tr("The folder for the copy could not be made."));
+    m_registry->forgetState(uuid); // (what a copy of this project counted that this device had before)
     if (!m_registry->upsert(e, &why))
         return fail(why);
     startClient(e);
@@ -1534,12 +2295,30 @@ void Service::startClient(const RegistryEntry &entry)
 void Service::startClientPart(Proj *p)
 {
     const RegistryEntry &entry = p->entry;
+    // 0.111.0: this device worked by itself when the program ended, or was the host and another one is it now: it goes on from there
+    if (QJsonObject state; !p->host && !p->client && ownStateStands(entry.folder, entry.uuid, &state)) {
+        QHash<QString, qint64> revs;
+        QJsonArray setBacks;
+        QJsonObject versions;
+        p->baseSeq = 0;
+        p->based = state.value(QStringLiteral("solo")).toBool() && p->auth && qint64(state.value(QStringLiteral("epoch")).toDouble()) == p->auth->epoch()
+            && readReplicaState(entry.folder, entry.uuid, &p->baseSeq, &revs, &setBacks, &versions);
+        QString why;
+        if (!beginHost(p, qMax<qint64>(1, qint64(state.value(QStringLiteral("epoch")).toDouble())), &why, true)) {
+            failHost(p, why);
+            return;
+        }
+        startMeeting(p);
+        return;
+    }
     ClientSession::Config cc;
     cc.folder = entry.folder;
     cc.uuid = entry.uuid;
     cc.deviceId = m_id->deviceId();
     cc.deviceName = m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName;
     cc.clock = m_scopedClock.get();
+    cc.usedSite = usedSite(entry.uuid);
+    cc.notRead = [this, uuid = entry.uuid](const QString &opId) { return notReadHere(uuid, opId); };
     p->client = std::make_unique<ClientSession>(cc);
     QString why;
     if (!p->client->open(&why)) {
@@ -1549,28 +2328,41 @@ void Service::startClientPart(Proj *p)
         return;
     }
     wireClient(p);
-    p->retry.setSingleShot(true);
-    disconnect(&p->retry, nullptr, this, nullptr);
-    connect(&p->retry, &QTimer::timeout, this, [this, uuid = entry.uuid] {
-        if (Proj *q = m_projects.value(uuid))
-            connectClient(q);
-    });
+    armRetry(p);
     connectClient(p);
     emit projectsChanged();
 }
 
-void Service::wireClient(Proj *p)
+void Service::armRetry(Proj *p)
+{
+    p->retry.setSingleShot(true);
+    disconnect(&p->retry, nullptr, this, nullptr);
+    connect(&p->retry, &QTimer::timeout, this, [this, uuid = p->entry.uuid] {
+        if (Proj *q = m_projects.value(uuid))
+            connectClient(q);
+    });
+}
+
+// what the session with the host says about the connection, and what comes over it for others than this session
+void Service::wireToHost(Proj *p, ClientSession *c)
 {
     const QString uuid = p->entry.uuid;
-    ClientSession *c = p->client.get();
-    connect(c, &ClientSession::stateChanged, this, [this, uuid](ClientSession::State st) {
-        if (Proj *q = m_projects.value(uuid); q && q->auth && q->client && !q->client->isLoopback() && !q->entry.hostDeviceId.isEmpty()) {
+    connect(c, &ClientSession::stateChanged, this, [this, uuid, c](ClientSession::State st) {
+        if (Proj *q = m_projects.value(uuid); q && q->auth && q->remote() == c && !q->entry.hostDeviceId.isEmpty()) {
             const QString h = q->entry.hostDeviceId;
+            if (c->isMeeting() && st == ClientSession::State::Syncing) // (0.111.0: it is connected, and brings the two states together)
+                st = ClientSession::State::Ready;
+            // (0.111.0) a link alone is not enough: with a full drive here or a project not hosted there, every link ended at once, and
+            // the next one came after a second for hours
+            if (st == ClientSession::State::Ready)
+                q->tries = 0;
             if (st == ClientSession::State::Ready && !q->online.contains(h)) {
                 q->online.insert(h);
+                noteSeen(q, h, m_clock->wallMs() / 1000);
                 q->auth->peerConnected(h);
             } else if (st != ClientSession::State::Ready && q->online.contains(h)) {
                 q->online.remove(h);
+                noteSeen(q, h, m_clock->wallMs() / 1000);
                 if (!meshReady(q, h))
                     q->auth->peerDisconnected(h);
             }
@@ -1578,6 +2370,33 @@ void Service::wireClient(Proj *p)
         scheduleState(uuid);
         emit projectChanged(uuid);
     });
+    if (c->isLoopback())
+        return;
+    c->setExtensionHandler([this, uuid](const QJsonObject &m) {
+        Proj *q = m_projects.value(uuid);
+        if (!q)
+            return false;
+        if (m.value(QStringLiteral("t")).toString() == QLatin1String(proto::T::LIVE)) { // 0.105.0 (item 250): to the windows
+            coop::Message live;
+            if (coop::read(m, &live))
+                tellWindows(uuid, local::msg(local::LIVE, {{"uuid", uuid}, {"live", coop::write(live)}}));
+            return true;
+        }
+        if (m.value(QStringLiteral("t")).toString() == QLatin1String(proto::T::PRESENCE)) {
+            onPresence(q, q->entry.hostDeviceId, m, QString());
+            return true;
+        }
+        if (q->auth && q->auth->handleMessage(q->entry.hostDeviceId, m))
+            return true;
+        return q->jobsClient && q->jobsClient->handle(m); // BACKUP_STATUS, SNAPSHOT_RESULT
+    });
+}
+
+void Service::wireClient(Proj *p)
+{
+    const QString uuid = p->entry.uuid;
+    ClientSession *c = p->client.get();
+    wireToHost(p, c);
     if (c->isLoopback()) {
         // 0.105.0 (item 250, Co-Op): the host's own windows get a guest's live stream through the loopback session, as a guest's
         // windows get it through theirs (found by the system test S-F09: Desk, the host, saw Laptop's words only with the save)
@@ -1591,35 +2410,28 @@ void Service::wireClient(Proj *p)
         });
     }
     if (!c->isLoopback()) {
-        c->setHostOlderHandler([this, uuid](qint64 head) {
+        c->setHostOlderHandler([this, uuid](qint64 head, const QStringList &paths, const QJsonArray &ops) {
             Proj *q = m_projects.value(uuid);
             if (!q || !q->auth)
                 return true;
-            if (q->auth->keepOwnAfter(head) < 0)
-                return false;
+            const int kept = q->auth->keepBeforeOlder(head, paths, ops);
+            if (kept <= 0)
+                return kept == 0;
             emit notice(tr("The host of \"%1\" has an older state of the project than this device had (a backup or a sync program may have set "
-                           "its folder back). This device now gets the host's state; what was changed on this device since then is kept "
-                           "under Recovery Drafts.")
+                           "its folder back). This device now gets the host's state; what this device had beyond it is kept under Recovery "
+                           "Drafts.")
                             .arg(q->entry.title));
             return true;
         });
-        c->setExtensionHandler([this, uuid](const QJsonObject &m) {
+        connect(c, &ClientSession::apart, this, [this, uuid](bool inDoubt) {
             Proj *q = m_projects.value(uuid);
-            if (!q)
-                return false;
-            if (m.value(QStringLiteral("t")).toString() == QLatin1String(proto::T::LIVE)) { // 0.105.0 (item 250): to the windows
-                coop::Message live;
-                if (coop::read(m, &live))
-                    tellWindows(uuid, local::msg(local::LIVE, {{"uuid", uuid}, {"live", coop::write(live)}}));
-                return true;
-            }
-            if (m.value(QStringLiteral("t")).toString() == QLatin1String(proto::T::PRESENCE)) {
-                onPresence(q, q->entry.hostDeviceId, m, QString());
-                return true;
-            }
-            if (q->auth && q->auth->handleMessage(q->entry.hostDeviceId, m))
-                return true;
-            return q->jobsClient && q->jobsClient->handle(m); // BACKUP_STATUS, SNAPSHOT_RESULT
+            if (!q || goAlone(q, inDoubt) || !q->client)
+                return;
+            q->client->takeHostsState(); // (a reader: it has nothing of its own)
+        }, Qt::QueuedConnection);
+        connect(c, &ClientSession::counted, this, [this, uuid] {
+            if (const Proj *q = m_projects.value(uuid))
+                noteCount(q);
         });
         p->jobsClient = std::make_unique<HostJobsClient>(c, uuid);
         connect(p->jobsClient.get(), &HostJobsClient::statusChanged, this, [this, uuid] {
@@ -1654,33 +2466,51 @@ void Service::wireClient(Proj *p)
             q->jobsClient->queryStatus(); // the host's backup state, for the inspector tab and the tooltip
         scheduleState(uuid);
     });
+    connect(c, &ClientSession::ownPlaced, this, [this, uuid](qint64 seq, const QString &actor, const QJsonArray &ops, const QStringList &paths) {
+        Proj *q = m_projects.value(uuid);
+        // ("host" are the jobs of this device as the host, the snapshots before a takeover most of all)
+        if (!q || !q->ledger || !q->client || q->host || q->client->isVersioned() || actor != m_id->deviceId()) // (0.111.0: the versions say it)
+            return;
+        AuthoredCommit ac;
+        ac.seq = seq;
+        ac.epoch = q->client->epoch();
+        ac.paths = paths;
+        ac.ops = ops;
+        q->ledger->add(ac);
+    });
     connect(c, &ClientSession::eventApplied, this,
             [this, uuid](qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &ops, const QStringList &paths, const QJsonObject &revs) {
-                if (own) {
-                    if (Proj *q = m_projects.value(uuid); q && q->ledger && q->client) {
-                        AuthoredCommit ac;
-                        ac.seq = seq;
-                        ac.epoch = q->client->epoch();
-                        ac.paths = paths;
-                        ac.ops = ops;
-                        q->ledger->add(ac);
-                    }
-                }
-                tellWindows(uuid, local::msg(local::EVENT, {{"uuid", uuid}, {"seq", double(seq)}, {"opId", opId}, {"actor", actor}, {"own", own},
-                                                              {"ops", ops}, {"paths", QJsonArray::fromStringList(paths)}, {"revs", revs}}));
+                QHash<QString, qint64> before;
+                if (!own)
+                    for (auto it = revs.constBegin(); it != revs.constEnd(); ++it)
+                        before.insert(it.key(), qint64(it.value().toDouble()) - 1);
+                tellChange(uuid, local::msg(local::EVENT, {{"uuid", uuid}, {"seq", double(seq)}, {"opId", opId}, {"actor", actor}, {"own", own},
+                                                             {"ops", ops}, {"paths", QJsonArray::fromStringList(paths)}, {"revs", revs}}), before,
+                           ClientSession::Newer::changedBy(ops, paths, revs.keys(), m_projects.contains(uuid) ? m_projects.value(uuid)->entry.folder : QString()));
                 scheduleState(uuid);
             });
     connect(c, &ClientSession::replicaReplaced, this, [this, uuid] {
         // (0.100.0, S-F07) the copy of an encrypted project got its marker with the files: from now on its folder is in the vault, and the
         // Live Sync files written before the marker came (the record of who hosts, the list of members) are written again, encrypted
+        bool sealed = false;
         if (Proj *q = m_projects.value(uuid); q && (!q->scope || !q->scope->encrypted())) {
             q->scope = std::make_unique<vault::Scope>(q->entry.folder);
             if (q->scope->encrypted()) {
+                sealed = true;
                 ServiceScope scope; // (the service's own writes into the folder pass the gate of a window that has it open)
                 sealLiveSyncFiles(q->entry.folder);
             }
         }
-        tellWindows(uuid, local::msg(local::REPLACED, {{"uuid", uuid}}));
+        const Proj *now = m_projects.value(uuid);
+        const ClientSession *session = now ? now->client.get() : nullptr;
+        // (0.111.0) the open windows take in what became another, like a change of another device. Before, each of them closed the project
+        // and opened it again, now also whenever the connection to the host goes or comes back: in the middle of a sentence.
+        const ClientSession::Replaced what = session && !sealed ? session->replacedWhat() : ClientSession::Replaced();
+        tellChange(uuid, what.known ? local::msg(local::EVENT, {{"uuid", uuid}, {"seq", double(session->seq())}, {"opId", QString()}, {"actor", QString()}, {"own", false},
+                                                                {"ops", what.ops}, {"paths", QJsonArray::fromStringList(what.paths)}, {"revs", QJsonObject()},
+                                                                {"with", QJsonArray::fromStringList(what.with)}})
+                                    : local::msg(local::REPLACED, {{"uuid", uuid}, {"with", QJsonArray::fromStringList(what.with)}}),
+                   session ? session->replacedFrom() : QHash<QString, qint64>(), session ? session->replacedKeys() : ClientSession::Newer());
         scheduleState(uuid);
     });
     connect(c, &ClientSession::committed, this, [this, uuid](const QString &opId, qint64 seq) {
@@ -1692,10 +2522,49 @@ void Service::wireClient(Proj *p)
         scheduleState(uuid);
         emit projectChanged(uuid); // S-F03: the in-process model too (the toolbar button kept "Sending changes..." after the last commit)
     });
+    connect(c, &ClientSession::divided, this, [this, uuid](const QString &opId, const QString &other) {
+        const ClientSession *s = clientSession(uuid);
+        const OutboxEntry *e = s ? s->outbox().find(other) : nullptr;
+        if (!e)
+            return;
+        QJsonArray ops;
+        for (const QJsonValue &v : e->units)
+            for (const QJsonValue &op : v.toObject().value(QStringLiteral("ops")).toArray())
+                ops.append(op);
+        for (Window *w : std::as_const(m_windows))
+            if (auto waiting = w->unread.find(uuid); waiting != w->unread.end() && waiting->contains(opId))
+                waiting->insert(other, waiting->value(opId));
+        tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "divided"}, {"other", other}, {"ops", ops}}));
+    });
     connect(c, &ClientSession::rejected, this, [this, uuid](const QString &opId, const QJsonArray &rejects) {
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "rejected"}, {"rejects", rejects}}));
         scheduleState(uuid);
         emit projectChanged(uuid); // (the number of changes waiting to be sent went down)
+    });
+    connect(c, &ClientSession::notRemoved, this, [this, uuid](const QString &opId, const QStringList &items) {
+        const ClientSession *s = clientSession(uuid);
+        const bool over = !s || !s->outbox().find(opId); // (nothing else was in the request)
+        tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "notRemoved"}, {"items", QJsonArray::fromStringList(items)}, {"over", over}}));
+        scheduleState(uuid);
+        emit projectChanged(uuid);
+    });
+    connect(c, &ClientSession::wasSetAside, this, [this, uuid](const QString &opId) {
+        tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "aside"}}));
+        scheduleState(uuid);
+    });
+    connect(c, &ClientSession::asideDone, this, [this, uuid](const QString &opId) {
+        tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "settled"}}));
+        scheduleState(uuid);
+        emit projectChanged(uuid);
+    });
+    connect(c, &ClientSession::cameBack, this, [this, uuid](const ClientSession::Became &became) { tellBecame(uuid, became); });
+    connect(c, &ClientSession::meetingTold, this, [this, uuid](const QList<Conflict> &conflicts, const QList<ReconcilePlan::Note> &notes) { tellMeeting(uuid, conflicts, notes); });
+    connect(c, &ClientSession::answerRefused, this, [this, uuid](const QString &question, const QString &code, const QString &holder) {
+        const QString text = !code.startsWith(QLatin1String("LOCK_")) ? tr("The project was changed on another device in the meantime. Look at both versions and answer again.")
+            : holder.isEmpty() ? tr("Another device is writing there now. Answer again when it is done.")
+                               : tr("%1 is writing there now. Answer again when it is done.").arg(holder);
+        tellWindows(uuid, local::msg(local::ANSWER_LOST, {{"uuid", uuid}, {"question", question}, {"text", text}}));
+        scheduleState(uuid);
     });
     connect(c, &ClientSession::draftKept, this, [this, uuid](const QString &opId, const QString &reason) {
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "draft"}, {"reason", reason}}));
@@ -1713,6 +2582,15 @@ void Service::wireClient(Proj *p)
                 q->storageProblem = tr("The host could not save changes (its drive reported an error). Yours are kept on this device and sent when the host can save again.");
             else if (code == QLatin1String("HOST_BUSY") && q->storageTries >= 3)
                 q->storageProblem = tr("The host has been busy for a while and has not taken your changes. They are kept on this device and sent when it can.");
+            // (0.111.0, found by the random test) a host whose drive is full is no use for longer: this device goes on by itself, as when the
+            // host is not there. What was written is in its own copy then, also after its program was started again, and the two are
+            // brought together when the host has space.
+            if (q->client && q->client->hostFull() >= 3 && m_cfg.aloneMs >= 0)
+                QMetaObject::invokeMethod(this, [this, uuid] {
+                    Proj *w = m_projects.value(uuid);
+                    if (w && !w->host && w->client && !w->client->isLoopback() && w->client->hostFull() >= 3 && m_clock->now() >= w->aloneRetryAt)
+                        goAlone(w, false);
+                }, Qt::QueuedConnection);
         }
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "problem"}, {"code", code}}));
         scheduleState(uuid);
@@ -1750,11 +2628,13 @@ void Service::wireClient(Proj *p)
                                                          {"waitMs", double(waitMs)}, {"mayForce", mayForce}, {"holder", holder}}));
         emit locksChanged(uuid);
     });
+    for (const QString &r : std::exchange(p->locksAsking, QStringList())) // (the window still waits for the answer)
+        c->lock({r});
 }
 
 void Service::scheduleReconnect(Proj *p)
 {
-    if (!m_running || !p->client)
+    if (!m_running || !p->remote())
         return;
     const int delay = qMin(10000, 1000 << qMin(p->tries, 4));
     ++p->tries;
@@ -1763,7 +2643,7 @@ void Service::scheduleReconnect(Proj *p)
 
 void Service::connectClient(Proj *p)
 {
-    if (!m_running || p->entry.host || !p->client || (p->link && p->link->state() != Link::State::Closed))
+    if (!m_running || p->entry.host || !p->remote() || (p->link && p->link->state() != Link::State::Closed))
         return;
     net::PeerRecord rec;
     bool found = false;
@@ -1821,15 +2701,15 @@ void Service::connectClient(Proj *p)
         Proj *q = m_projects.value(uuid);
         if (!q || q->link != link)
             return;
-        if (st == Link::State::Ready) {
-            q->tries = 0;
+        if (st == Link::State::Ready) { // (q->tries starts again only when the project is up to date: startClientPart)
             if (!isWanAddress(target.first)) { // (the host's endpoint over the internet is kept as hostWan)
                 q->entry.lastAddress = target.first;
                 q->entry.lastPort = target.second;
                 m_peerAddr.insert(q->entry.hostDeviceId, qMakePair(target.first, target.second));
             }
             m_registry->upsert(q->entry);
-            q->client->attach(ScopedLink::wrap(link));
+            if (q->remote())
+                q->remote()->attach(ScopedLink::wrap(link));
         }
     });
     connect(link, &Link::closed, this, [this, uuid, link](const QString &code) {
@@ -1838,7 +2718,8 @@ void Service::connectClient(Proj *p)
         if (!q || q->link != link)
             return;
         noteNoDirect(q->entry.hostDeviceId, code);
-        q->client->detach();
+        if (q->remote())
+            q->remote()->detach();
         scheduleState(uuid);
         emit projectChanged(uuid);
         scheduleReconnect(q);
@@ -1936,6 +2817,9 @@ net::TrustPolicy Service::memberTrust()
         return false;
     };
     t.pairingOpen = [this] { return m_pairWindow.isOpen(); };
+    // 0.111.0: a device that removed this one asks for a pairing: it gets it, although it is still in the list here or in the signed list of
+    // a shared project (before, it was taken for the device it had been, no digits came, and after ten seconds the pairing had failed)
+    t.pairsAgain = true;
     return t;
 }
 
@@ -1968,6 +2852,12 @@ QStringList Service::directLinks(const QString &uuid) const
     return out;
 }
 
+bool Service::copyComplete(const QString &uuid, const QString &deviceId) const
+{
+    const Proj *p = m_projects.value(uuid);
+    return p && p->complete.contains(deviceId);
+}
+
 bool Service::meshReady(const Proj *p, const QString &device) const
 {
     const auto it = p->mesh.constFind(device);
@@ -1976,9 +2866,9 @@ bool Service::meshReady(const Proj *p, const QString &device) const
 
 bool Service::mainReach(const Proj *p, const QString &device) const
 {
-    if (p->host && p->online.contains(device))
+    if (p->serving() && p->online.contains(device))
         return true;
-    return !p->entry.host && p->client && !p->client->isLoopback() && p->entry.hostDeviceId == device && p->client->state() == ClientSession::State::Ready;
+    return !p->entry.host && p->entry.hostDeviceId == device && p->reachesHost();
 }
 
 void Service::meshLost(Proj *p, const QString &device)
@@ -1999,6 +2889,50 @@ void Service::learnAddress(const QString &device, const QString &address, quint1
     while (l.size() > 4)
         l.removeLast();
     m_peerAddr.insert(device, a);
+}
+
+void Service::keepAddresses(Proj *p, const QString &device)
+{
+    if (!p->auth || !p->auth->membership().isMember(device))
+        return;
+    QJsonArray l;
+    for (const QPair<QString, quint16> &a : m_addrs.value(device)) {
+        l.append(a.first);
+        l.append(int(a.second));
+    }
+    if (l.isEmpty() || p->entry.addresses.value(device).toArray() == l)
+        return;
+    p->entry.addresses.insert(device, l);
+    for (const QString &d : p->entry.addresses.keys()) // (a device that was taken out)
+        if (!p->auth->membership().isMember(d))
+            p->entry.addresses.remove(d);
+    m_registry->upsert(p->entry);
+}
+
+void Service::noteSeen(Proj *p, const QString &device, qint64 at)
+{
+    at = qMin(at, m_clock->wallMs() / 1000); // (its clock may be wrong)
+    if (device != m_id->deviceId() && at > p->seen.value(device))
+        p->seen.insert(device, at);
+}
+
+void Service::keepSeen(Proj *p)
+{
+    if (!p->auth || p->auth->membership().isEmpty() || !m_registry)
+        return;
+    QJsonObject o;
+    for (auto it = p->seen.begin(); it != p->seen.end();) {
+        if (p->auth->membership().isMember(it.key())) {
+            o.insert(it.key(), double(it.value()));
+            ++it;
+        } else {
+            it = p->seen.erase(it);
+        }
+    }
+    if (o == p->entry.seen)
+        return;
+    p->entry.seen = o;
+    m_registry->upsert(p->entry);
 }
 
 QJsonObject Service::presenceRecord(Proj *p)
@@ -2026,7 +2960,7 @@ void Service::sendPresence(Proj *p)
         return;
     const QJsonObject rec = presenceRecord(p);
     QJsonObject body{{QStringLiteral("rec"), rec}};
-    if (p->host) { // the host passes on what the others told it (signed by them), so that clients learn each other's addresses
+    if (p->serving()) { // the host passes on what the others told it (signed by them), so that clients learn each other's addresses
         QJsonArray relay;
         for (auto it = p->book.constBegin(); it != p->book.constEnd(); ++it) {
             QJsonObject r = it.value().first;
@@ -2037,16 +2971,22 @@ void Service::sendPresence(Proj *p)
         if (!relay.isEmpty())
             body.insert(QStringLiteral("relay"), relay);
     }
+    QJsonObject seen;
+    for (auto it = p->seen.constBegin(); it != p->seen.constEnd(); ++it)
+        seen.insert(it.key(), double(it.value()));
+    body.insert(QStringLiteral("seen"), seen); // (0.111.0: when it met the others last: "Last active device")
+    if (p->remote()) // (0.111.0: whether hosting could be handed to this device now)
+        body.insert(QStringLiteral("complete"), !p->meet && p->client->replicaReady());
     const QJsonObject msg = proto::make(proto::T::PRESENCE, p->entry.uuid, body);
     if (QB_TEST_ENV_SET("QB_LS_TRACE"))
         std::fprintf(stderr, "[%s] send presence host=%d online=%d client=%d\n", qPrintable(m_id->deviceId().left(4)), int(p->host != nullptr), int(p->online.size()),
                      int(p->client && !p->client->isLoopback() && p->client->state() == ClientSession::State::Ready));
-    if (p->host)
+    if (p->serving())
         for (const QString &d : p->online)
             if (d != m_id->deviceId())
                 p->host->sendToDevice(d, msg);
-    if (p->client && !p->client->isLoopback() && p->client->state() == ClientSession::State::Ready)
-        p->client->sendMessage(msg);
+    if (p->reachesHost())
+        p->remote()->sendMessage(msg);
     for (auto it = p->mesh.constBegin(); it != p->mesh.constEnd(); ++it)
         if (it->link && it->link->state() == Link::State::Ready)
             it->link->send(Frame::json(msg));
@@ -2071,6 +3011,7 @@ void Service::onPresence(Proj *p, const QString &from, const QJsonObject &m, con
         // (older ones are passed over, but not what the device says itself just now: its clock may have been set back, item 176)
         if (!itself && at < p->bookAt.value(device, -1))
             return;
+        noteSeen(p, device, itself ? m_clock->wallMs() / 1000 : qint64(at));
         p->bookAt.insert(device, at);
         const QString shown = plainAddress(seen);
         p->book.insert(device, qMakePair(r, shown));
@@ -2094,20 +3035,32 @@ void Service::onPresence(Proj *p, const QString &from, const QJsonObject &m, con
                 list.prepend(shown); // what the other end saw is the best address; what the device says of itself follows
             for (int i = list.size() - 1; i >= 0; --i) // (the first one ends up first)
                 learnAddress(device, list.at(i), quint16(port));
+            keepAddresses(p, device);
         }
         const QString name = cleanName(r.value(QStringLiteral("name")).toString());
         const bool hostShownOld = device == p->entry.hostDeviceId && !p->entry.host && p->entry.hostName != name;
         if (!name.isEmpty() && (name != p->peerNames.value(device, mb->name) || hostShownOld))
             applyDeviceName(p, device, name);
         // the host that this device waits for is on its way: knock at once instead of at the next turn
-        if (device == p->entry.hostDeviceId && !p->entry.host && p->client && !p->client->isLoopback() && p->client->state() != ClientSession::State::Ready &&
+        if (device == p->entry.hostDeviceId && !p->entry.host && p->remote() && !p->reachesHost() &&
             (!p->link || p->link->state() == Link::State::Closed)) {
             p->tries = 0;
             connectClient(p);
         }
     };
-    if (m.value(QStringLiteral("rec")).toObject().value(QStringLiteral("device")).toString() == from)
+    if (m.value(QStringLiteral("rec")).toObject().value(QStringLiteral("device")).toString() == from) {
         take(m.value(QStringLiteral("rec")).toObject(), seenRaw, true);
+        if (m.contains(QStringLiteral("complete"))) {
+            if (m.value(QStringLiteral("complete")).toBool())
+                p->complete.insert(from);
+            else
+                p->complete.remove(from);
+        }
+        const QJsonObject seen = m.value(QStringLiteral("seen")).toObject();
+        for (auto it = seen.constBegin(); it != seen.constEnd(); ++it)
+            if (ms.isMember(it.key()))
+                noteSeen(p, it.key(), qint64(it.value().toDouble()));
+    }
     if (from == p->auth->host() || from == p->entry.hostDeviceId)
         for (const QJsonValue &v : m.value(QStringLiteral("relay")).toArray()) {
             const QJsonObject r = v.toObject();
@@ -2170,6 +3123,20 @@ void Service::meshTick()
             continue;
         ServiceScope scope;
         const QList<Member> members = p->auth->membership().members;
+        QSet<QString> near;
+        for (const Member &mb : members)
+            if (mb.id != m_id->deviceId() && !blocked(mb.id) && (mainReach(p, mb.id) || meshReady(p, mb.id))) {
+                near.insert(mb.id);
+                noteSeen(p, mb.id, m_clock->wallMs() / 1000);
+            }
+        const bool changed = near != p->near;
+        if (!p->near.subtract(near).isEmpty() || (!near.isEmpty() && now - p->seenKept > 15 * 60 * 1000)) { // (one has gone, or now and then)
+            p->seenKept = now;
+            keepSeen(p);
+        }
+        p->near = near;
+        if (changed)
+            emit projectChanged(p->entry.uuid);
         for (const Member &mb : members) {
             if (mb.id == m_id->deviceId())
                 continue;
@@ -2246,8 +3213,10 @@ void Service::meshDial(Proj *p, const Member &mb)
         ServiceScope scope;
         // the first message names the project (and tells this device's address and name)
         link->send(Frame::json(proto::make(proto::T::PRESENCE, uuid, {{QStringLiteral("rec"), presenceRecord(q)}})));
-        if (meshAdopt(q, device, link, true))
+        if (meshAdopt(q, device, link, true)) {
             learnAddress(device, target.first, target.second);
+            keepAddresses(q, device);
+        }
     });
     connect(link, &Link::closed, this, [this, uuid, device, link](const QString &code) {
         noteWireRefusal(code);
@@ -2532,7 +3501,7 @@ void Service::noteWireRefusal(const QString &code)
 {
     if (code != QLatin1String("PROTOCOL_VERSION"))
         return;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 now = net::runningMs();
     if (m_wireNoticeAt && now - m_wireNoticeAt < 5 * 60 * 1000) // (one note, not one per retry)
         return;
     m_wireNoticeAt = now;
@@ -2597,12 +3566,24 @@ void Service::answerProjectList(TlsLink *link, const QJsonObject &m)
         const QString role = p->entry.access.value(device).toString();
         if (role.isEmpty())
             continue;
-        list.append(QJsonObject{{QStringLiteral("p"), p->entry.uuid}, {QStringLiteral("title"), p->entry.title},
-                                {QStringLiteral("name"), m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName},
-                                {QStringLiteral("role"), role}});
+        QJsonObject o{{QStringLiteral("p"), p->entry.uuid}, {QStringLiteral("title"), p->entry.title},
+                      {QStringLiteral("name"), m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName},
+                      {QStringLiteral("role"), role}};
+        if (p->scope && p->scope->encrypted()) // (0.111.0: a server without the key does not take it)
+            o.insert(QStringLiteral("enc"), true);
+        list.append(o);
     }
-    link->send(Frame::json(proto::replyTo(m, QLatin1String(proto::T::PROJECTS), QJsonObject{{QStringLiteral("projects"), list}})));
+    QJsonObject answer{{QStringLiteral("projects"), list}};
+    if (m_cfg.server) // (0.111.0; also for a device that was paired by a version that did not keep it)
+        answer.insert(QStringLiteral("server"), true);
+    link->send(Frame::json(proto::replyTo(m, QLatin1String(proto::T::PROJECTS), answer)));
     QTimer::singleShot(200, link, [link] { link->close(); });
+    // 0.111.0: the device says where it listens, so that a server finds it without discovery too
+    const int port = m.value(QStringLiteral("port")).toInt();
+    const QString from = plainAddress(link->peer().address);
+    if (port > 0 && port < 65536 && !from.isEmpty())
+        learnAddress(device, from, quint16(port));
+    emit projectListAsked(device);
 }
 
 void Service::route(TlsLink *link, const Frame &first)
@@ -2635,7 +3616,7 @@ void Service::route(TlsLink *link, const Frame &first)
     // a device that is only a member of the signed list (it never paired with this one) may join a project this device hosts, nothing else
     if (p && link->peer().trust == PeerInfo::Trust::Member && !(p->auth && p->auth->membership().isMember(link->peer().deviceId)))
         p = nullptr;
-    if (!p || !p->host) {
+    if (!p || !p->serving()) {
         link->send(Frame::json(proto::errorMessage(QStringLiteral("UNKNOWN_PROJECT"), m.value(QStringLiteral("id")).toString())));
         link->close(QStringLiteral("UNKNOWN_PROJECT"));
         return;
@@ -2800,9 +3781,10 @@ void Service::fetchFrom(const net::PeerRecord &r, QList<Address> at)
             continue;
         const QString devId = r.deviceId(), devName = r.name;
         m_fetching.insert(devId, link);
-        connect(link, &Link::stateChanged, this, [link](Link::State st) {
+        connect(link, &Link::stateChanged, this, [this, link](Link::State st) {
             if (st == Link::State::Ready)
-                link->send(Frame::json(proto::make(QLatin1String(proto::T::PROJECT_LIST), QString(), QJsonObject{{QStringLiteral("id"), Registry::newUuid()}})));
+                link->send(Frame::json(proto::make(QLatin1String(proto::T::PROJECT_LIST), QString(),
+                                                   QJsonObject{{QStringLiteral("id"), Registry::newUuid()}, {QStringLiteral("port"), int(this->port())}})));
         });
         connect(link, &Link::frameReceived, this, [this, link, devId, devName, address = address, port = port](const Frame &f) {
             bool ok = false;
@@ -2815,6 +3797,14 @@ void Service::fetchFrom(const net::PeerRecord &r, QList<Address> at)
             std::sort(m_remoteHosts.begin(), m_remoteHosts.end(), [](const RemoteHost &a, const RemoteHost &b) { return a.name < b.name || (a.name == b.name && a.deviceId < b.deviceId); });
             m_remoteSeen.insert(devId, m_clock ? m_clock->now() : 0);
             m_answeredAt.insert(devId, Address(address, port));
+            if (m.value(QStringLiteral("server")).toBool()) // (0.111.0; the link is that of the paired device: its word counts)
+                for (const net::PeerRecord &known : m_peers->peers())
+                    if (known.deviceId() == devId && !known.server) {
+                        net::PeerRecord n = known;
+                        n.server = true;
+                        m_peers->add(n);
+                        break;
+                    }
             for (const QJsonValue &v : m.value(QStringLiteral("projects")).toArray()) {
                 const QJsonObject o = v.toObject();
                 RemoteProject rp;
@@ -2824,6 +3814,7 @@ void Service::fetchFrom(const net::PeerRecord &r, QList<Address> at)
                 rp.hostName = devName;
                 rp.address = address;
                 rp.port = port;
+                rp.encrypted = o.value(QStringLiteral("enc")).toBool();
                 RegistryEntry known;
                 if (Registry::isUuid(rp.uuid) && !(m_registry->find(rp.uuid, &known) && !known.stopped)) // (an id becomes a folder name)
                     m_remote << rp;
@@ -2875,46 +3866,21 @@ void Service::answerEditRequest(const QString &uuid, const QString &resource, bo
         emit editAskEnded(uuid, resource);
 }
 
-// the title of a binder item as the project file of `folder` has it (a replica's headless view: no Project is opened for it)
-static QString itemTitleIn(const QString &folder, const QString &docId)
+// the titles of the binder items as the project file of `folder` has them (a replica's headless view: no Project is opened for it)
+static QHash<QString, QString> titlesIn(const QString &folder)
 {
-    if (docId.isEmpty())
-        return QString();
+    QHash<QString, QString> out;
     const QString file = Project::resolveProjectFile(folder);
     QByteArray raw;
-    if (file.isEmpty() || !vault::readFile(file, &raw))
-        return docId;
     QDomDocument dom;
-    if (!dom.setContent(raw))
-        return docId;
+    if (file.isEmpty() || !vault::readFile(file, &raw) || !dom.setContent(raw))
+        return out;
     const QDomNodeList items = dom.elementsByTagName(QStringLiteral("Item"));
     for (int i = 0; i < items.size(); ++i) {
         const QDomElement e = items.at(i).toElement();
-        if (e.attribute(QStringLiteral("id")) == docId) {
-            const QString t = e.firstChildElement(QStringLiteral("Title")).text();
-            return t.isEmpty() ? docId : t;
-        }
+        out.insert(e.attribute(QStringLiteral("id")), e.firstChildElement(QStringLiteral("Title")).text());
     }
-    return docId;
-}
-
-// the first document of an outbox entry that has a text file put in it (the units name the files by path)
-static QString firstTextOfUnits(const QJsonArray &units, QString *path, QString *hash)
-{
-    for (const QJsonValue &v : units) {
-        proto::Unit u;
-        if (!v.isObject() || !proto::fromJson(v.toObject(), &u))
-            continue;
-        for (const proto::FileOp &f : u.files) {
-            const PathInfo info = classify(f.path);
-            if (f.kind == proto::FileOp::Put && info.kind == PathKind::Text) {
-                *path = f.path;
-                *hash = f.hash;
-                return info.id;
-            }
-        }
-    }
-    return QString();
+    return out;
 }
 
 // LIVESYNC-2: the registry entry of a project whose sharing ended on this device; its outbox (livesync-local in the folder) still
@@ -2932,127 +3898,189 @@ static std::unique_ptr<Outbox> stoppedOutboxOf(const Registry *reg, const QStrin
     return ob;
 }
 
-QList<Service::DraftEntry> Service::drafts(const QString &uuid) const
+// (0.111.0) One part of what was kept: a document with its text, a mind map, an object ... Before, a draft of several documents showed
+// the first one alone, and one without a text could not be used at all.
+struct Service::Kept {
+    DraftEntry entry;
+    QString resource, title;
+    QJsonArray ops;
+    QList<std::pair<QString, std::function<QByteArray()>>> files; // by their place in the project
+};
+
+QList<Service::Kept> Service::keptParts(const QString &uuid, const QString &onlyId) const
 {
-    QList<DraftEntry> l;
+    QList<Kept> l;
+    auto ofOutbox = [&](const QString &project, const Outbox &ob) {
+        for (const OutboxEntry &d : ob.drafts()) {
+            const QString id = QStringLiteral("outbox:") + project + QLatin1Char(':') + d.opId;
+            if (!onlyId.isEmpty() && !onlyId.startsWith(id))
+                continue;
+            for (int i = 0; i < d.units.size(); ++i) {
+                proto::Unit u; // (one that cannot be read, of a newer version say, is listed all the same)
+                if (!proto::fromJson(d.units.at(i).toObject(), &u))
+                    u = proto::Unit();
+                Kept k;
+                k.entry.id = id + QLatin1Char(':') + QString::number(i);
+                k.entry.uuid = project;
+                k.entry.reason = d.reason;
+                k.entry.whenMs = d.createdMs;
+                k.resource = u.name;
+                for (const Op &op : std::as_const(u.ops))
+                    k.ops.append(proto::toJson(op));
+                for (const proto::FileOp &f : std::as_const(u.files))
+                    if (f.kind == proto::FileOp::Put)
+                        k.files << std::make_pair(f.path, [&ob, hash = f.hash] {
+                            QByteArray b;
+                            ob.blobs().read(hash, &b);
+                            return b;
+                        });
+                l << k;
+            }
+        }
+    };
     if (m_registry)
         for (const RegistryEntry &re : m_registry->entries()) {
             if (!re.stopped || re.host || m_projects.contains(re.uuid) || (!uuid.isEmpty() && re.uuid != uuid))
                 continue;
-            RegistryEntry e;
-            const std::unique_ptr<Outbox> ob = stoppedOutboxOf(m_registry.get(), re.uuid, &e);
-            if (!ob)
-                continue;
-            for (const OutboxEntry &d : ob->drafts()) {
-                DraftEntry de;
-                de.id = QStringLiteral("outbox:") + re.uuid + QLatin1Char(':') + d.opId;
-                de.uuid = re.uuid;
-                de.reason = d.reason;
-                de.whenMs = d.createdMs;
-                QString path, hash;
-                de.docId = firstTextOfUnits(d.units, &path, &hash);
-                de.docTitle = itemTitleIn(e.folder, de.docId);
-                l << de;
+            if (std::unique_ptr<Outbox> ob = stoppedOutboxOf(m_registry.get(), re.uuid, nullptr)) {
+                const std::shared_ptr<Outbox> keep(std::move(ob));
+                const qsizetype first = l.size();
+                ofOutbox(re.uuid, *keep);
+                for (qsizetype i = first; i < l.size(); ++i)
+                    for (auto &f : l[i].files)
+                        f.second = [keep, read = f.second] { return read(); };
             }
         }
     for (auto it = m_projects.constBegin(); it != m_projects.constEnd(); ++it) {
         if (!uuid.isEmpty() && it.key() != uuid)
             continue;
         const Proj *p = it.value();
-        if (p->auth)
+        if (p->auth && !onlyId.startsWith(QLatin1String("outbox:")))
             for (const Draft &d : p->auth->drafts().list()) {
-                DraftEntry e;
-                e.id = d.id;
-                e.uuid = it.key();
-                e.docId = d.document;
-                e.docTitle = itemTitleIn(p->entry.folder, d.document);
-                e.reason = d.reason;
-                e.whenMs = d.createdMs;
-                l << e;
+                if (!onlyId.isEmpty() && d.id != onlyId)
+                    continue;
+                Kept k;
+                k.entry.id = d.id;
+                k.entry.uuid = it.key();
+                k.entry.reason = d.reason;
+                k.entry.whenMs = d.createdMs;
+                k.resource = d.resource;
+                k.title = d.title;
+                k.ops = d.fields;
+                const RecoveryDrafts store = p->auth->drafts();
+                if (d.hasText)
+                    k.files << std::make_pair(d.textPath, [store, id = d.id] { return store.text(id); });
+                if (d.hasNotes)
+                    k.files << std::make_pair(d.notesPath, [store, id = d.id] { return store.notes(id); });
+                for (int i = 0; i < d.files.size(); ++i)
+                    k.files << std::make_pair(d.files.at(i), [store, id = d.id, i] { return store.file(id, i); });
+                l << k;
             }
         if (p->client)
-            for (const OutboxEntry &d : p->client->outbox().drafts()) {
-                DraftEntry e;
-                e.id = QStringLiteral("outbox:") + it.key() + QLatin1Char(':') + d.opId;
-                e.uuid = it.key();
-                e.reason = d.reason;
-                e.whenMs = d.createdMs;
-                QString path, hash;
-                e.docId = firstTextOfUnits(d.units, &path, &hash);
-                e.docTitle = itemTitleIn(p->entry.folder, e.docId);
-                l << e;
-            }
+            ofOutbox(it.key(), p->client->outbox());
     }
+    // what each part is, and the name it is shown with
+    QHash<QString, QHash<QString, QString>> titles;
+    for (Kept &k : l) {
+        DraftEntry &e = k.entry;
+        if (!titles.contains(e.uuid)) {
+            RegistryEntry re;
+            titles.insert(e.uuid, m_projects.contains(e.uuid) ? titlesIn(m_projects.value(e.uuid)->entry.folder)
+                                  : m_registry && m_registry->find(e.uuid, &re) ? titlesIn(re.folder) : QHash<QString, QString>());
+        }
+        QString document;
+        bool notes = false;
+        for (const auto &f : std::as_const(k.files)) {
+            const PathInfo i = classify(f.first);
+            if (i.kind == PathKind::Text || i.kind == PathKind::Notes || i.kind == PathKind::MindMap || i.kind == PathKind::Snapshot || document.isEmpty())
+                document = i.id;
+            if (i.kind == PathKind::Text)
+                e.what = DraftEntry::Text;
+            else if (i.kind == PathKind::MindMap)
+                e.what = DraftEntry::MindMap;
+            else if (i.kind == PathKind::Snapshot)
+                e.what = DraftEntry::Snapshots;
+            else if (i.kind == PathKind::Object)
+                e.what = DraftEntry::Object;
+            else if (i.kind == PathKind::Notes)
+                notes = true;
+        }
+        if (k.resource.startsWith(QLatin1String("doc:")))
+            document = k.resource.mid(4);
+        QString title = k.title; // (the title it has in the draft)
+        for (const QJsonValue &v : std::as_const(k.ops)) {
+            const QJsonObject op = v.toObject();
+            const QString id = op.value(QStringLiteral("id")).toString();
+            if (document.isEmpty())
+                document = id;
+            QDomDocument dom;
+            if (id == document && title.isEmpty() && dom.setContent(op.value(QStringLiteral("element")).toString()))
+                title = dom.documentElement().firstChildElement(QStringLiteral("Title")).text();
+        }
+        const QString now = titles.value(e.uuid).value(document);
+        k.title = !title.isEmpty() ? title : !now.isEmpty() ? now : document;
+        title = !now.isEmpty() ? now : k.title;
+        if (k.resource.startsWith(QLatin1String("object:")) || k.resource == QLatin1String("settings"))
+            document.clear();
+        e.docId = document;
+        switch (e.what) {
+        case DraftEntry::Text: e.docTitle = title; break;
+        case DraftEntry::MindMap: e.docTitle = tr("%1 (mind map)").arg(title); break;
+        case DraftEntry::Snapshots: e.docTitle = tr("%1 (snapshots)").arg(title); break;
+        case DraftEntry::Object: {
+            QString name;
+            for (const auto &f : std::as_const(k.files))
+                if (classify(f.first).kind == PathKind::Object)
+                    name = QJsonDocument::fromJson(f.second()).object().value(QStringLiteral("name")).toString();
+            e.docTitle = tr("%1 (object)").arg(name);
+            break;
+        }
+        case DraftEntry::Other:
+            e.docTitle = notes ? tr("%1 (notes)").arg(title)
+                         : !document.isEmpty() ? tr("%1 (its entry in the binder)").arg(title)
+                         : k.resource == QLatin1String("settings") ? tr("Settings of the project")
+                         : k.ops.isEmpty() ? tr("Data of the project")
+                                           : tr("Labels, statuses, and other lists of the project");
+            break;
+        }
+    }
+    return l;
+}
+
+QList<Service::DraftEntry> Service::drafts(const QString &uuid) const
+{
+    QList<DraftEntry> l;
+    for (const Kept &k : keptParts(uuid))
+        l << k.entry;
     return l;
 }
 
 Service::DraftContent Service::draftContent(const QString &id) const
 {
     DraftContent c;
-    auto fill = [&](const QString &uuid, const QString &docId, const QByteArray &text, bool rtf, const QString &reason, qint64 when) {
-        const Proj *p = m_projects.value(uuid);
-        c.uuid = uuid;
-        c.docId = docId;
-        c.docTitle = p ? itemTitleIn(p->entry.folder, docId) : docId;
-        c.text = text;
-        c.rtf = rtf;
-        c.reason = reason;
-        c.whenMs = when;
-        c.ok = !docId.isEmpty() && !text.isNull();
-        if (!c.ok)
-            c.why = tr("This draft holds no text of a document.");
-    };
-    if (id.startsWith(QLatin1String("outbox:"))) {
-        const QString rest = id.mid(7);
-        const QString uuid = rest.section(QLatin1Char(':'), 0, 0), opId = rest.section(QLatin1Char(':'), 1);
-        const Proj *p = m_projects.value(uuid);
-        if (!p || !p->client) {
-            RegistryEntry e;
-            if (const std::unique_ptr<Outbox> ob = stoppedOutboxOf(m_registry.get(), uuid, &e)) { // LIVESYNC-2: a project that is not shared any more
-                for (const OutboxEntry &d : ob->drafts())
-                    if (d.opId == opId) {
-                        QString path, hash;
-                        const QString doc = firstTextOfUnits(d.units, &path, &hash);
-                        QByteArray bytes;
-                        if (!doc.isEmpty())
-                            ob->blobs().read(hash, &bytes);
-                        c.uuid = uuid;
-                        c.docId = doc;
-                        c.docTitle = itemTitleIn(e.folder, doc);
-                        c.text = bytes;
-                        c.rtf = path.endsWith(QLatin1String(".rtf"));
-                        c.reason = d.reason;
-                        c.whenMs = d.createdMs;
-                        c.ok = !doc.isEmpty() && !bytes.isNull();
-                        if (!c.ok)
-                            c.why = tr("This draft holds no text of a document.");
-                        return c;
-                    }
+    if (!id.isEmpty())
+        for (const Kept &k : keptParts(QString(), id)) {
+            if (k.entry.id != id)
+                continue;
+            c.ok = true;
+            c.uuid = k.entry.uuid;
+            c.docId = k.entry.docId;
+            c.docTitle = k.entry.docTitle;
+            c.title = k.title;
+            c.what = k.entry.what;
+            c.reason = k.entry.reason;
+            c.whenMs = k.entry.whenMs;
+            c.ops = k.ops;
+            for (const auto &f : k.files) {
+                const QByteArray b = f.second();
+                if (classify(f.first).kind == PathKind::Text) {
+                    c.text = b;
+                    c.rtf = f.first.endsWith(QLatin1String(".rtf"));
+                }
+                c.files << qMakePair(f.first, b);
             }
-            c.why = tr("The project of this draft is not shared on this device any more.");
             return c;
         }
-        for (const OutboxEntry &d : p->client->outbox().drafts())
-            if (d.opId == opId) {
-                QString path, hash;
-                const QString doc = firstTextOfUnits(d.units, &path, &hash);
-                QByteArray bytes;
-                if (!doc.isEmpty())
-                    p->client->outbox().blobs().read(hash, &bytes);
-                fill(uuid, doc, bytes, path.endsWith(QLatin1String(".rtf")), d.reason, d.createdMs);
-                return c;
-            }
-        c.why = tr("The draft is not there any more.");
-        return c;
-    }
-    for (const Proj *p : m_projects)
-        if (p->auth && p->auth->drafts().exists(id))
-            for (const Draft &d : p->auth->drafts().list())
-                if (d.id == id) {
-                    fill(p->entry.uuid, d.document, d.hasText ? p->auth->drafts().text(id) : QByteArray(), d.textPath.endsWith(QLatin1String(".rtf")), d.reason,
-                         d.createdMs);
-                    return c;
-                }
     c.why = tr("The draft is not there any more.");
     return c;
 }
@@ -3061,14 +4089,15 @@ bool Service::deleteDraft(const QString &id)
 {
     if (id.startsWith(QLatin1String("outbox:"))) {
         const QString rest = id.mid(7);
-        const QString uuid = rest.section(QLatin1Char(':'), 0, 0), opId = rest.section(QLatin1Char(':'), 1);
+        const QString uuid = rest.section(QLatin1Char(':'), 0, 0), opId = rest.section(QLatin1Char(':'), 1, 1);
+        const int part = rest.section(QLatin1Char(':'), 2).toInt();
         Proj *p = m_projects.value(uuid);
         if (!p || !p->client) {
             if (const std::unique_ptr<Outbox> ob = stoppedOutboxOf(m_registry.get(), uuid, nullptr)) // LIVESYNC-2
-                return ob->removeDraft(opId);
+                return ob->removeDraftUnit(opId, part);
             return false;
         }
-        return p->client->outbox().removeDraft(opId);
+        return p->client->outbox().removeDraftUnit(opId, part);
     }
     for (Proj *p : m_projects)
         if (p->auth && p->auth->drafts().exists(id)) {
@@ -3126,10 +4155,13 @@ void Service::pairWith(const QString &host, quint16 port)
                 m_pairCode = code;
                 emit pairingCodeReady(code, m_pairing ? m_pairing->peerName() : QString(), false);
             });
-            connect(m_pairing.data(), &net::PairingSession::finished, this, [this, l = QPointer<TlsLink>(link)](bool ok, const QString &why) {
+            connect(m_pairing.data(), &net::PairingSession::finished, this, [this, l = QPointer<TlsLink>(link), host, port](bool ok, const QString &why) {
                 m_pairCode.clear();
-                if (ok && l)
+                if (ok && l) {
+                    if (!isWanAddress(host)) // (0.111.0: it answered there; a server that discovery does not find is called there)
+                        learnAddress(l->peer().deviceId, host, port);
                     pairedNow(l->peer().deviceId);
+                }
                 emit pairingFinished(ok, why);
                 emit devicesChanged();
             });
@@ -3726,10 +4758,28 @@ void Service::attachWindow(Link *link)
 {
     auto *w = new Window;
     w->link = link;
+    link->setOwnProgram();
     m_windows << w;
     m_idleTimer.stop();
     connect(link, &Link::frameReceived, this, [this, w](const Frame &f) { onWindowFrame(w, f); });
     connect(link, &Link::closed, this, [this, w](const QString &) { onWindowClosed(w); });
+}
+
+// (0.111.0) The last window of a project is closed: this device writes in none of its documents any more. A lock that was still being
+// asked for came later otherwise, and the document read "is being edited on ..." until the program ended.
+void Service::windowLeft(const QString &uuid)
+{
+    if (std::any_of(m_windows.cbegin(), m_windows.cend(), [&](const Window *w) { return w->uuids.contains(uuid); }))
+        return;
+    if (Proj *p = m_projects.value(uuid))
+        p->locksAsking.clear();
+    ClientSession *c = clientSession(uuid);
+    if (!c)
+        return;
+    QStringList docs = c->heldLocks() + c->waitingLocks();
+    docs.removeIf([](const QString &r) { return !r.startsWith(QLatin1String("doc:")); });
+    if (!docs.isEmpty())
+        c->unlock(docs);
 }
 
 void Service::onWindowClosed(Window *w)
@@ -3737,7 +4787,12 @@ void Service::onWindowClosed(Window *w)
     if (!m_windows.contains(w))
         return;
     m_windows.removeOne(w);
+    const QSet<QString> refused = w->refused, uuids = w->uuids;
     delete w;
+    for (const QString &uuid : uuids)
+        windowLeft(uuid);
+    for (const QString &uuid : refused)
+        scheduleState(uuid);
     checkIdle();
 }
 
@@ -3752,6 +4807,52 @@ void Service::tellWindows(const QString &uuid, const QJsonObject &m)
     for (Window *w : m_windows)
         if (w->uuids.contains(uuid))
             sendWindow(w, m);
+}
+
+void Service::tellChange(const QString &uuid, const QJsonObject &m, const QHash<QString, qint64> &before, const ClientSession::Newer &newer)
+{
+    for (Window *w : m_windows)
+        if (w->uuids.contains(uuid)) {
+            QJsonObject o = m;
+            o.insert(QStringLiteral("n"), double(++w->told));
+            QHash<QString, qint64> old = before;
+            ClientSession::Newer keys = before.isEmpty() ? ClientSession::Newer() : newer;
+            if (auto waiting = w->unread.find(uuid); waiting != w->unread.end()) {
+                const Proj *p = m_projects.value(uuid);
+                const QString opId = m.value(QStringLiteral("opId")).toString();
+                for (auto it = waiting->begin(); it != waiting->end();) {
+                    const bool now = it.key() == opId; // (with its event, or before it with a whole copy)
+                    if (now)
+                        o.insert(QStringLiteral("own"), false);
+                    else if (p && p->client && p->client->outbox().find(it.key())) {
+                        ++it;
+                        continue;
+                    }
+                    for (const QString &r : it->resources)
+                        old.insert(r, proto::kNotRead);
+                    keys.add(now ? newer : it->newer);
+                    it = waiting->erase(it);
+                }
+                if (waiting->isEmpty())
+                    w->unread.erase(waiting);
+            }
+            if (!old.isEmpty())
+                w->unseen[uuid] << Window::Told{w->told, old, keys};
+            // (0.111.0) more than one message can hold: the window opens the project again. Before, it was never told of that change.
+            if (o.value(QStringLiteral("ops")).toArray().size() + o.value(QStringLiteral("paths")).toArray().size() > 1000
+                && QJsonDocument(o).toJson(QJsonDocument::Compact).size() > net::limits::kMaxJson) {
+                QJsonArray with = o.value(QStringLiteral("with")).toArray();
+                if (const QString opId = o.value(QStringLiteral("opId")).toString(); !opId.isEmpty())
+                    with.append(opId);
+                o = local::msg(local::REPLACED, {{"uuid", uuid}, {"n", o.value(QStringLiteral("n"))}, {"with", with}});
+            }
+            sendWindow(w, o);
+        }
+}
+
+bool Service::windowsBehind(const QString &uuid) const
+{
+    return std::any_of(m_windows.begin(), m_windows.end(), [&](const Window *w) { return !w->unseen.value(uuid).isEmpty(); });
 }
 
 void Service::scheduleState(const QString &uuid)
@@ -3769,6 +4870,14 @@ void Service::emitState(const QString &uuid)
         return;
     tellWindows(uuid, stateJson(uuid));
     tellWindows(uuid, netMessage(uuid)); // (1.0, card N4: the status icons of windows in another process)
+    // (0.111.0) and the screens of this program: a change counts as sent once it is in the copy, a moment after the host's answer, and
+    // nothing told the button of that: it went on saying "Sending changes..."
+    const ProjectStatus now = m_status->project(uuid);
+    const QList<int> shown{int(now.state), now.pendingChanges, now.draftCount, now.everythingSent, now.othersBehind};
+    if (Proj *p = m_projects.value(uuid); p->shown != shown) {
+        p->shown = shown;
+        emit projectChanged(uuid);
+    }
 }
 
 // 1.0 (card N4): the network state of the status icons (see Service.h)
@@ -3824,10 +4933,23 @@ QJsonObject Service::netMessage(const QString &uuid) const
     return m;
 }
 
+QString Service::problemOf(const Proj &p) const
+{
+    if (!p.problem.isEmpty())
+        return p.problem;
+    if (!p.storageProblem.isEmpty())
+        return p.storageProblem;
+    if (std::any_of(m_windows.begin(), m_windows.end(), [&](const Window *w) { return w->refused.contains(p.entry.uuid); }))
+        return tr("The last changes made on this device are not saved yet: its drive takes nothing (is it full?). They are kept in the window and tried again every few seconds.");
+    return p.client && p.client->state() == ClientSession::State::Failed ? p.client->failure() : QString();
+}
+
 ShareState Service::shareStateOf(const Proj &p) const
 {
-    if (!p.problem.isEmpty() || !p.storageProblem.isEmpty() || !p.client)
+    if (!problemOf(p).isEmpty() || !p.client)
         return ShareState::Problem;
+    if (p.alone())
+        return p.reachesHost() ? ShareState::Sending : ShareState::NotConnected;
     switch (p.client->state()) {
     case ClientSession::State::Ready:
         return p.client->hasPending() ? ShareState::Sending : ShareState::UpToDate;
@@ -3882,12 +5004,13 @@ QJsonObject Service::stateJson(const QString &uuid) const
     }
     const ClientSession *c = p->client.get();
     o.insert(QStringLiteral("host"), p->entry.host);
+    o.insert(QStringLiteral("alone"), p->alone()); // (0.111.0)
     o.insert(QStringLiteral("title"), p->entry.title);
     o.insert(QStringLiteral("hostName"), p->entry.hostName);
     o.insert(QStringLiteral("hostDeviceId"), p->entry.hostDeviceId);
     o.insert(QStringLiteral("epoch"), double(p->auth ? p->auth->epoch() : p->entry.epoch));
     o.insert(QStringLiteral("state"), int(shareStateOf(*p)));
-    o.insert(QStringLiteral("problem"), !p->problem.isEmpty() ? p->problem : !p->storageProblem.isEmpty() ? p->storageProblem : c && c->state() == ClientSession::State::Failed ? c->failure() : QString());
+    o.insert(QStringLiteral("problem"), problemOf(*p));
     o.insert(QStringLiteral("ready"), c && c->state() == ClientSession::State::Ready && c->replicaReady());
     o.insert(QStringLiteral("seq"), c ? double(c->seq()) : 0.0);
     const QString why = readOnlyReason(*p);
@@ -3960,6 +5083,15 @@ void Service::windowJob(Window *w, const QJsonObject &m)
     const QString title = m.value(QStringLiteral("title")).toString();
     if (!p) {
         code = QStringLiteral("NOT_SHARED");
+    } else if (op == QLatin1String("answer")) { // (0.111.0) not the host's job: a change of this device, connected or not
+        ServiceScope scope;
+        const QString keep = m.value(QStringLiteral("keep")).toString();
+        const AnswerTexts texts{m.value(QStringLiteral("kept")).toString().left(300), m.value(QStringLiteral("copy")).toString().left(300)};
+        bool later = false;
+        ok = answerQuestion(uuid, m.value(QStringLiteral("question")).toString(),
+                            keep == QLatin1String("other") ? Keep::Other : keep == QLatin1String("both") ? Keep::Both : Keep::Standing, texts, &text, &later);
+        if (!ok)
+            code = later ? QStringLiteral("LATER") : QStringLiteral("FAILED");
     } else if (p->jobs) {
         ServiceScope scope;
         QJsonObject body = m;
@@ -4006,7 +5138,16 @@ void Service::onWindowMessage(Window *w, const QJsonObject &m)
     } else if (t == QLatin1String(local::PING)) {
         sendWindow(w, local::msg(local::PONG, {{"re", m.value(QStringLiteral("id"))}}));
     } else if (t == QLatin1String(local::DETACH)) {
-        w->uuids.remove(uuid);
+        const bool had = w->uuids.remove(uuid);
+        w->unseen.remove(uuid);
+        w->unread.remove(uuid);
+        if (w->refused.remove(uuid))
+            scheduleState(uuid);
+        if (had)
+            windowLeft(uuid);
+    } else if (t == QLatin1String(local::SEEN)) {
+        const qint64 seen = qint64(m.value(QStringLiteral("seen")).toDouble());
+        w->unseen[uuid].removeIf([&](const Window::Told &x) { return x.n <= seen; });
     } else if (t == QLatin1String(local::SUBMIT)) {
         windowSubmit(w, m);
     } else if (t == QLatin1String(local::JOB)) {
@@ -4105,17 +5246,30 @@ void Service::windowAttach(Window *w, const QJsonObject &m)
         return;
     }
     Proj *p = m_projects.value(e.uuid);
-    if (!p->client) {
-        sendWindow(w, local::msg(local::ATTACHED, {{"re", id}, {"ok", false}, {"code", "PROBLEM"}, {"text", p->problem}}));
+    if (!p->client && m_hostFailed.contains(e.uuid)) { // (0.111.0) opening the project tries it again at once, not at the next turn
+        startAgain(e.uuid);
+        p = m_projects.value(e.uuid);
+    }
+    if (!p || !p->client) {
+        sendWindow(w, local::msg(local::ATTACHED, {{"re", id}, {"ok", false}, {"code", "PROBLEM"}, {"text", p ? p->problem : QString()}}));
         return;
     }
     w->uuids.insert(e.uuid);
+    w->unseen.remove(e.uuid); // (the window opens the project after this)
+    w->unread.remove(e.uuid);
+    // (0.111.0) what is in the outbox still but became a commit before the program ended is in the folder that the window reads. Without this
+    // the writer was asked to choose between two texts of their own.
+    auto waiting = p->client->unsentContents();
+    waiting.removeIf([p](const auto &i) { return p->host && p->host->hasCommitted(i.key()); });
+    if (!waiting.isEmpty())
+        w->unread.insert(e.uuid, waiting);
     QJsonObject body = stateJson(e.uuid);
     body.insert(QStringLiteral("t"), QLatin1String(local::ATTACHED));
     body.insert(QStringLiteral("re"), id);
     body.insert(QStringLiteral("ok"), true);
     sendWindow(w, body);
     sendWindow(w, netMessage(e.uuid)); // (1.0, card N4) the status icons from the start, not only at the next change
+    tellMet(e.uuid);
 }
 
 void Service::windowSubmit(Window *w, const QJsonObject &m)
@@ -4124,6 +5278,7 @@ void Service::windowSubmit(Window *w, const QJsonObject &m)
     ps.id = m.value(QStringLiteral("id")).toString();
     ps.uuid = m.value(QStringLiteral("uuid")).toString();
     ps.units = m.value(QStringLiteral("units")).toArray();
+    ps.seen = qint64(m.value(QStringLiteral("seen")).toDouble(-1));
     for (const QJsonValue &v : m.value(QStringLiteral("blobs")).toArray()) {
         const QJsonObject b = v.toObject();
         ps.sizes.insert(b.value(QStringLiteral("hash")).toString(), qint64(b.value(QStringLiteral("size")).toDouble()));
@@ -4133,7 +5288,8 @@ void Service::windowSubmit(Window *w, const QJsonObject &m)
     finishSubmit(w, ps.id);
 }
 
-void Service::finishSubmit(Window *w, const QString &id)
+// (id by value: a caller may pass the entry's own key, which is gone when the answer is written)
+void Service::finishSubmit(Window *w, QString id)
 {
     auto it = w->submits.find(id);
     if (it == w->submits.end())
@@ -4166,9 +5322,30 @@ void Service::finishSubmit(Window *w, const QString &id)
         }
     QString opId;
     if (ok) {
+        QHash<QString, qint64> older; // the oldest revision that a message the window had not taken in replaced
+        ClientSession::Newer newer;
+        const auto unread = w->unread.value(ps.uuid);
+        for (auto o = unread.constBegin(); o != unread.constEnd(); ++o)
+            if (c->outbox().find(o.key())) {
+                for (const QString &r : o->resources)
+                    older.insert(r, proto::kNotRead);
+                newer.add(o->newer);
+            }
+        if (ps.seen >= 0)
+            for (const Window::Told &x : w->unseen.value(ps.uuid))
+                if (x.n > ps.seen) {
+                    newer.add(x.newer);
+                    for (auto b = x.before.constBegin(); b != x.before.constEnd(); ++b)
+                        if (!older.contains(b.key()))
+                            older.insert(b.key(), b.value());
+                }
         ServiceScope scope;
-        opId = c->submit(units, ps.data, &error);
+        opId = c->submit(units, ps.data, &error, older, &newer);
         ok = !opId.isEmpty();
+        if (ok)
+            w->refused.remove(ps.uuid);
+        else
+            w->refused.insert(ps.uuid);
     }
     const QString uuid = ps.uuid;
     w->submits.erase(it);
@@ -4193,20 +5370,21 @@ ProjectStatus ServiceStatus::project(const QString &uuid) const
     s.hostName = p->entry.hostName;
     s.epoch = p->client ? p->client->epoch() : p->entry.epoch;
     s.state = m_s->shareStateOf(*p);
-    s.problemText = !p->problem.isEmpty() ? p->problem : !p->storageProblem.isEmpty() ? p->storageProblem : p->client && p->client->state() == ClientSession::State::Failed ? p->client->failure() : QString();
+    s.problemText = m_s->problemOf(*p);
     s.pendingChanges = p->client ? int(p->client->outbox().pending().size()) : 0;
     s.draftCount = draftsOf(p->auth.get(), p->client.get());
     const QString why = m_s->readOnlyReason(*p);
     s.notices = p->notices;
     s.readOnly = !why.isEmpty();
     s.readOnlyReason = why;
+    s.onlyReadsAway = s.state == ShareState::NotConnected && !p->host && !m_s->mayGoAlone(*p);
     const QString self = m_s->m_id->deviceId();
     ParticipantStatus host;
     host.deviceId = p->entry.hostDeviceId;
     host.name = p->entry.hostName;
     host.isHost = true;
     host.thisDevice = p->entry.host;
-    host.online = p->entry.host || (p->client && p->client->state() == ClientSession::State::Ready);
+    host.online = p->entry.host || p->reachesHost();
     ParticipantStatus me;
     me.deviceId = self;
     me.name = m_s->m_cfg.deviceName.isEmpty() ? m_s->m_id->name() : m_s->m_cfg.deviceName;
@@ -4254,6 +5432,39 @@ ProjectStatus ServiceStatus::project(const QString &uuid) const
     }
     if (p->entry.host)
         s.participants.first().isHost = true;
+    // (0.111.0) the project's other devices, also those that are not there now; and whether they have everything
+    if (p->auth) {
+        const qint64 now = m_s->m_clock->wallMs() / 1000;
+        for (const Member &mb : p->auth->membership().members) {
+            if (mb.id == self)
+                continue;
+            const qint64 seen = p->seen.value(mb.id);
+            ParticipantStatus &o = mb.id == p->entry.hostDeviceId ? s.participants[0] : others[mb.id];
+            o.deviceId = mb.id;
+            if (o.name.isEmpty())
+                o.name = p->peerNames.value(mb.id, mb.name);
+            // (the host passes on every three seconds what it hears of the others)
+            o.online = o.online || (!p->entry.host && p->reachesHost() && now - seen <= 15);
+            if (!o.online && seen > 0)
+                o.lastSeen = QDateTime::fromSecsSinceEpoch(seen);
+            if (seen > 0 && (!s.lastActiveAt.isValid() || seen > s.lastActiveAt.toSecsSinceEpoch())) {
+                s.lastActiveAt = QDateTime::fromSecsSinceEpoch(seen);
+                s.lastActiveName = o.name;
+            }
+        }
+    }
+    if (p->serving()) {
+        int there = 0, behind = 0;
+        for (const HostSession::PeerSummary &ps : p->host->joinedPeers())
+            if (ps.deviceId != self) {
+                ++there;
+                behind += ps.have < p->host->seq();
+            }
+        s.everythingSent = there > 0 && behind == 0;
+        s.othersBehind = behind > 0;
+    } else {
+        s.everythingSent = p->reachesHost() && s.state == ShareState::UpToDate;
+    }
     QList<ParticipantStatus> rest = others.values();
     std::sort(rest.begin(), rest.end(), [](const ParticipantStatus &a, const ParticipantStatus &b) { return a.name.toLower() < b.name.toLower(); });
     s.participants << rest;

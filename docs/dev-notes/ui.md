@@ -2,6 +2,37 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.111.0: the window's state before its geometry (2026-12-26, found while Windows was made)
+- `QMainWindow::restoreState` on a hidden window that is to be maximized and does not fit keeps a copy of the state (`restoredState`) and applies it in
+  the next `setGeometry`. `BarDock::load` takes every toolbar out and puts it in anew meanwhile; the copy then holds freed layout items, and the
+  start crashes. In every version since 0.91.1. Without the maximized flag there is no copy, so the constructor restores the state first and
+  the geometry after it.
+- `v0911`, "a start with a maximized window": three starts, and the same in a process of its own on the platform "offscreen" (800 x 800 pixels), where
+  it crashed at the second start (`QB_V0911_PART=maximized` runs that part alone).
+
+## 0.111.0: a turned box needs its box's signals (issue #102, suite `v0106a`)
+
+- `TurnedButton` (ui/TurnedBox.*) reads its text from its box at every paint and is told to paint by `QComboBox::currentTextChanged`.
+  `MainWindow::refreshStatusBox` and `rebuildStatusBar` set the Status box under a `QSignalBlocker`: the lying box still repainted
+  itself (Qt calls `update()` there), the upright one stayed as it was until the mouse came over it. The blockers are gone; they
+  protected nothing, because the status is set on `activated` alone, which only the writer's choice sends. **Never block the signals
+  of a box marked with `turned::mark...`**, or call `GripBar::refreshStandIns()` afterwards. Style, Font and line spacing are set
+  without a blocker (`m_updatingUi`).
+- A check that compares `turnedText()` with the box always passes, because it reads the box; `v0106a` keeps what the button **painted**
+  last (`LastPainted`, an event filter on `QEvent::Paint`).
+## 0.111.0: a font that is not on this device (`ui/FontBox`, suite `v0111f`)
+
+- **`QFontComboBox::currentFont()` is the font shown, not the font asked for:** for a missing family Qt gives its substitute, and a window that
+  wrote it back changed the text. `FontBox` keeps the family that was set (`setFamily`, `family`), shows it with "(missing)", tells of a
+  change only when a writer made it (`familyChanged`), and drops the mark when the font arrives. Use it for every new list of fonts; for a plain
+  `QComboBox` with "Automatic" rows there are `FontBox::showIn` and `familyIn`. Never take a family from `QFontInfo` to save it.
+- `fontfaces::isMissing` is the one question for it (generic names such as "serif" are never missing; another design of the same font counts as missing).
+- `FontDialog` lists the missing family first and keeps the text's own weight as an entry ("Weight 600").
+- **Fonts given to Qt as bytes** (`addApplicationFontFromData`): Qt keeps the bytes with some faces only and has them as `:qmemoryfonts/<n>`;
+  `separate()` fetches them (`bytesOf`), otherwise every face of a variable font came out as Regular. `layOutAnew` (ui/ProjectFonts) lays open texts
+  out again with `setDefaultFont(defaultFont())`: that tells nobody of a changed text.
+- **RTF names** in `\fonttbl` and `\stylesheet` are decoded like text (`\uN`, `\'xx`); before, "Überschrift" was "?berschrift" after reading.
+
 ## 0.110.0: what does not follow `zoom::` by itself (the writer's report of 2026-12-24, suite `v1100z`)
 
 `zoom::attachFonts` sets the font of an area; the widgets in it inherit it. Three things do not, each found in the inspector:

@@ -3,6 +3,8 @@
 #include "core/Addons.h"
 #include "core/Paths.h"
 #include "text/DirectFormat.h"
+#include "text/FontFaces.h"
+#include "text/ProjectFontFiles.h"
 #include "text/TextProps.h"
 
 #include <QDir>
@@ -633,16 +635,21 @@ QString resolvedFontFamily(const Format &f)
     if (qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
         const QStringList families = QFontDatabase::families();
         QStringList wanted;
-        if (!f.fontFamily.isEmpty())
-            wanted << f.fontFamily;
         wanted << QStringLiteral("Courier Prime") << QStringLiteral("Courier New") << QStringLiteral("Courier Final Draft")
                << QStringLiteral("Liberation Mono") << QStringLiteral("Nimbus Mono PS") << QStringLiteral("Courier 10 Pitch")
                << QStringLiteral("FreeMono") << QStringLiteral("DejaVu Sans Mono") << QStringLiteral("Noto Sans Mono");
         for (const QString &w : wanted)
-            if (families.contains(w, Qt::CaseInsensitive)) {
+            if (families.contains(w, Qt::CaseInsensitive) && !projectfonts::cameWithProject(w)) {
                 found = w;
                 break;
             }
+    }
+    // 0.111.0: a font the format names is given as it is, also when this device does not have it: the name of the typewriter font that
+    // stood in for it went into the script's styles and texts, and stayed there. Only the screen takes the typewriter font instead.
+    if (!f.fontFamily.isEmpty()) {
+        if (!found.isEmpty() && fontfaces::isMissing(f.fontFamily) && !QFont::substitutes(f.fontFamily).contains(found, Qt::CaseInsensitive))
+            QFont::insertSubstitution(f.fontFamily, found);
+        found = f.fontFamily;
     }
     if (found.isEmpty())
         found = f.fontFamily.isEmpty() ? QStringLiteral("monospace") : f.fontFamily;

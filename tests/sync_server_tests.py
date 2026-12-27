@@ -230,6 +230,21 @@ try:
     check("... with the one server a release has: one button, no word of Windows",
           page.count('<div class="server"') == 1 and "with Linux (64-bit)" in page and "Download for Windows</a>\n    <p" not in page
           and "<b>On Windows</b>" not in page and "blob/v1.0.1/docs/manual.md#translation-helper" in page)
+    # 0.111.0: the server for a NAS stands first: a button for the text for the Docker app in each language (the NAS fetches the image by
+    # itself), and the image as a file for a NAS without internet access
+    nas = "quillbinder-server-1.0.1-docker-image.tar.gz"
+    page = dp.page(lin + [arch, nas, "compose.yaml", "compose-de.yaml"], "v1.0.1", old)
+    card = page[page.find('id="servers"'):page.find("</section>", page.find('id="servers"'))]
+    part = card[card.find('id="nas-server"'):card.find('id="sync-server"')]
+    check("the card \"Servers\": the server for a NAS with the two texts for the Docker app, and its image for a NAS without internet",
+          0 < card.find('id="nas-server"') < card.find('id="sync-server"') and card.count(link % ("v1.0.1", nas)) == 1
+          and part.count('class="button"') == 2 and 'class="button" ' + link % ("v1.0.1", nas) not in part and "The NAS fetches the server by itself" in part
+          and card.count(link % ("v1.0.1", "compose.yaml")) == 1 and card.count(link % ("v1.0.1", "compose-de.yaml")) == 1
+          and "blob/v1.0.1/docs/manual.md#a-server-on-your-nas" in card, card)
+    page = dp.page(lin, "v1.0.2", [([nas, "compose.yaml", "compose-de.yaml"], "v1.0.1")])
+    check("... with the texts of the release that has the image; and no such part without one",
+          page.count(link % ("v1.0.1", "compose-de.yaml")) == 1 and 'id="nas-server"' not in dp.page(lin + [arch], "v1.0.1", old), page)
+    check("... and the manual has the section", "\n### A server on your NAS\n" in read("docs/manual.md"))
     check("... the manual has the section that the card links to and names",
           "\n### Translation Helper\n" in read("docs/manual.md") and "**Your own translation server**" in read("docs/manual.md"))
 finally:
@@ -242,11 +257,31 @@ for wf in ("release.yml",):
     a, k, s = job.find('tools/sync-server-archive.sh "${v%%-*}" release/dist'), job.find("printf '%s\\n' \"$QB_SIGNING_KEY\""), job.find("sha256sum -- *")
     check("%s: the archive is made in sign-checksums, before the key is on the disk and before the checksums" % wf,
           0 <= a < k < s and "v=${TAG#v}" in job, (a, k, s))
+    # 0.111.0: the server for a NAS: collected by the build, made and tried where docker is, and among the files that are signed
+    part = lambda a, b: t[t.find("\n  %s:" % a):t.find("\n  %s:" % b)]
+    check("%s: the image for a NAS is made, tried and signed with the release" % wf,
+          "build-image.sh --collect-only build-appimage build-nas-image" in part("build", "tests")
+          and 0 < part("nas-image", "sign-packages").find("build-image.sh --image-only") < part("nas-image", "sign-packages").find("check-image.sh")
+          and "container:" not in part("nas-image", "sign-packages") and "secrets." not in part("nas-image", "sign-packages")
+          and "needs: [version, assemble, nas-image]" in job and 0 < job.find("cp nas-image/* release/dist/") < s)
+    # ... and then goes into the registry where the texts say that a NAS finds it, by a job that may do nothing else
+    job = part("nas-registry", "download-page")
+    check("%s: the image goes to the registry after the release is published, by the only job that may write packages" % wf,
+          "needs: [version, nas-image, publish]" in job and "needs.publish.result == 'success'" in job and "publish-image.sh nas-image/" in job
+          and "      contents: read\n      packages: write\n" in job and t.count("packages: write") == 1
+          and "secrets." not in job, job)
+names = [re.findall(r"^    image: (\S+)$", read("nas-server/" + f), re.M) for f in ("compose.yaml", "compose-de.yaml")]
+home = re.search(r"^home=(\S+)$", read("nas-server/packaging/publish-image.sh"), re.M).group(1)
+check("the two texts for the Docker app name the image where the release puts it, by the first two numbers of a version",
+      names[0] == names[1] and len(names[0]) == 1 and re.fullmatch(re.escape(home) + r":\d+\.\d+", names[0][0]) is not None, names)
 lt = read(".github/workflows/linux.yml")
 check("linux.yml: the job server runs the script's test from the unpacked archive on Ubuntu and Debian",
       "system: [ubuntu, debian]" in lt and "tools/sync-server-archive.sh 0.0.0 /tmp/archive" in lt
       and "tests/server/relay-run.sh ${{ matrix.system }} /tmp/unpacked/quillbinder-sync-server-0.0.0" in lt)
-check("... and its result is part of the status linux/full", "needs: [plan, tests, server, record]" in lt and "SERVER: ${{ needs.server.result }}" in lt)
+check("... and its result is part of the status linux/full", "needs: [plan, tests, server, nas-image, record]" in lt and "SERVER: ${{ needs.server.result }}" in lt)
+check("linux.yml: the image of the server for a NAS is made and started from the test build, with the release's scripts, and counts too",
+      0 < lt.find("build-image.sh --collect-only build build-nas-image") < lt.find("build-image.sh --image-only build-nas-image") < lt.find("check-image.sh --registry")
+      and "NAS: ${{ needs.nas-image.result }}" in lt and 'case "$NAS" in' in lt)
 r = subprocess.run(["bash", "-n", os.path.join(ROOT, "tests/server/relay-run.sh")], capture_output=True, text=True)
 try:
     compile(read("tests/server/relay_check.py"), "relay_check.py", "exec")

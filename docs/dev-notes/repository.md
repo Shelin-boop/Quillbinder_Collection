@@ -163,6 +163,7 @@ needs. Where the project's rules card (`claude/quillbinder-rules-card.md`) says 
   `src/compile`: compile, built-in PDF/EPUB/DOCX. `src/import`: file import, Scrivener,
   Compare and Transfer (`Compare.*` engine, `CompareFiles.*` Word/LibreOffice writers, `MiniXml.*`).
 - `src/android`: Android's own code (the Android program only).
+- `nas-server`: Quillbinder Server, the program for a NAS (0.111.0), with its Dockerfile, the compose files and the image's script; notes: `live-sync.md`.
 - `.claude/agents/`: the helpers' role files (`qb-runner`, `qb-ci`, `qb-coder`, `qb-analyst`, `qb-expert`); a lead
   that cannot load them as agent types starts a general helper with the role's model and tells it to read its file.
 - `addons/`: add-on packages (the parts in `packaging/builtin-addons.txt` are built in since 0.100.0; the full AppImage adds the extra formats, the engine packages and the transcription model); `packaging/`: AppImage, update and add-on build scripts per system;
