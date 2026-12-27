@@ -26,6 +26,12 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   Qt takes that setting from the environment (`QT_BLOCK_EVENT_LOOPS_WHEN_SUSPENDED`, set from the manifest before `main()`), and the launcher hands
   the test app's whole environment to the child: it leaves this variable out, or the fifth keeps running like the others (it did in the first
   run, 51973697511; the case now asks whether the program answers while it is away).
+- **A test tablet whose app had no folder of its own** (2026-12-27, tablet 5 of the run 52082826900, before that tablet 13 of 52070150806): Android's log
+  says "Failed to ensure /data/user/0/.../files: mkdir failed: ENOENT" from the first case to the last, and every case that starts a second program
+  fails ("every slot stayed busy for 60 s", in the case's `program.log` or `variant-*.log`; S-F03 and S-F09 say "the service did not end in 30 s").
+  A tablet's fault, not the program's: the same cases were clean on another one. The likely cause (a guess): the app was installed while Android,
+  whose framework is started again for the German keyboard, had not yet unlocked the user's storage. `install_app` in
+  `android-system-test.sh` waits for that, looks for the folder, and installs again when it is missing; `fresh` looks before every case.
 - The handover tool knows the kind `fixed` (Linux, 2026-12-22); this line's older entries (`defect`, finished) count as fixed.
 
 ## Android 0.110.0 beta: Hy-MT3 7B and Context in the Translation Helper (2026-12-23)
