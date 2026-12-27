@@ -655,6 +655,8 @@ void EncryptionPage::refresh()
             role = tr("My key");
         else if (k.fingerprint == roles.recovery)
             role = tr("Recovery key");
+        else if (!k.secret && k.userId == QLatin1String("Quillbinder Server")) // (0.112.0: nas-server/src/Locks.cpp makes it)
+            role = tr("Key of a server");
         QString here = k.secret ? (k.unlocked ? tr("secret part, unlocked") : tr("secret part, locked")) : tr("public part only");
         auto *it = new QTreeWidgetItem(m_list, {role, qc::groupedFingerprint(k.fingerprint), here});
         it->setData(0, Qt::UserRole, k.fingerprint);

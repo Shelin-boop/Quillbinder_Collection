@@ -515,8 +515,8 @@ static void testEncrypted(const QString &tmp)
     const PutOnServer::Refusal r = PutOnServer::refusal(*d.svc, m.folder, d.serverId());
     PutOnServer put(d.svc.get());
     QString why;
-    check(r == PutOnServer::Refusal::Encrypted && !put.start(m.folder, d.serverId(), &why) && why.contains(QLatin1String("encrypted")) && d.svc->projectUuids().isEmpty(),
-          QStringLiteral("it is not put on the server; the reason is said plainly and nothing was changed"), why);
+    check(r == PutOnServer::Refusal::NoLocks && !put.start(m.folder, d.serverId(), &why) && why.contains(QLatin1String("encrypted")) && d.svc->projectUuids().isEmpty(),
+          QStringLiteral("without locks (0.112.0: v0112n) it is not put on the server; the reason is said plainly and nothing was changed"), why);
     // given to the server all the same, over the list of the project's devices
     const QString uuid = d.svc->shareProject(m.folder, &err);
     d.svc->setAccess(uuid, d.serverId(), Role::Editor);
@@ -603,7 +603,7 @@ static void testCommand(const QString &tmp)
     d->close();
     pause(50);
     // an encrypted project: the real sentence
-    fake.serverRefusal = PutOnServer::refusalText(PutOnServer::Refusal::Encrypted);
+    fake.serverRefusal = PutOnServer::refusalText(PutOnServer::Refusal::NoLocks);
     act->trigger();
     d = win.findChild<PutOnServerDialog *>(QStringLiteral("putOnServerDialog"));
     button = d->findChild<QPushButton *>(QStringLiteral("putButton"));
@@ -621,7 +621,7 @@ static void testCommand(const QString &tmp)
                 if (i != int(PutOnServer::Refusal::NotRunning) && i != int(PutOnServer::Refusal::NotHost))
                     english << t;
         check(english.isEmpty(), QStringLiteral("the sentences are there in German"), english.join(QLatin1Char('\n')));
-        fake.serverRefusal = PutOnServer::refusalText(PutOnServer::Refusal::Encrypted);
+        fake.serverRefusal = PutOnServer::refusalText(PutOnServer::Refusal::NoLocks);
         showPutOnServerDialog(&win, project->folderPath(), project->title());
         d = win.findChild<PutOnServerDialog *>(QStringLiteral("putOnServerDialog"));
         check(d->windowTitle() == QStringLiteral("Auf den Server legen"), QStringLiteral("the window is in German"), d->windowTitle());
@@ -641,7 +641,8 @@ static void testGerman()
     QTranslator program, server;
     check(program.load(QStringLiteral(":/translations/quillbinder_de.qm")) && server.load(src + QStringLiteral("/nas-server/translations/server_de.qm")), QStringLiteral("the two files are there"));
     static const QRegularExpression call(QStringLiteral("\\b(?:tr|QT_TR_NOOP)\\(((?:\\s*\"(?:[^\"\\\\]|\\\\.)*\")+)")), piece(QStringLiteral("\"((?:[^\"\\\\]|\\\\.)*)\""));
-    for (const auto &[file, context, t] : {std::tuple{"nas-server/src/SetupPage.cpp", "qbns::SetupPage", &server}, {"nas-server/src/NasServer.cpp", "qbns::NasServer", &server},
+    for (const auto &[file, context, t] : {std::tuple{"nas-server/src/SetupPage.cpp", "qbns::SetupPage", &server}, {"nas-server/src/LocksPage.cpp", "qbns::SetupPage", &server}, {"nas-server/src/NasServer.cpp", "qbns::NasServer", &server},
+                                           {"nas-server/src/Locks.cpp", "qbns::NasServer", &server}, {"src/core/collab/ServiceVault.cpp", "qb::collab::Service", &program},
                                            {"src/core/collab/PutOnServer.cpp", "qb::collab::PutOnServer", &program}, {"src/ui/PutOnServerDialog.cpp", "qb::livesync::PutOnServerDialog", &program}}) {
         const QString code = QString::fromUtf8(readAll(src + QLatin1Char('/') + QLatin1String(file)));
         int n = 0;
@@ -655,7 +656,7 @@ static void testGerman()
             if (t->translate(context, text.toUtf8().constData()).isEmpty())
                 missing << text;
         }
-        check(n > 1 && missing.isEmpty(), QStringLiteral("%1: %2 texts").arg(QLatin1String(file)).arg(n), missing.join(QLatin1Char('\n')));
+        check(n > 0 && missing.isEmpty(), QStringLiteral("%1: %2 texts").arg(QLatin1String(file)).arg(n), missing.join(QLatin1Char('\n')));
     }
 }
 

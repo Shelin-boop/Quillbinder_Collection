@@ -7,6 +7,7 @@
 //   keyplace the key file on another device: addresses, a web server, a real Samba server
 //   vault, gone, emergency, back   the real server and a device: locks are set up on its page and an encrypted project goes there; then
 //            the server starts again, the key file goes, the Emergency Opening and other locks, the project leaves the server
+//   windows  the questions of a server in the program, and "Put on the Server" with an encrypted project
 //   xvfb-run -a ./qb_v0112n_tests /tmp/shots        (QB_V0112N_PART=<base|reseal|...>[,...] runs those parts)
 #include "nas_fixture.h"
 
@@ -26,7 +27,9 @@
 #include <QJsonDocument>
 #include <QRandomGenerator>
 #include <QSet>
+#include <QLineEdit>
 #include <QStandardPaths>
+#include <QTest>
 #include <QThread>
 
 #include <atomic>
@@ -953,6 +956,142 @@ static void testVault(const QString &tmp, const QByteArray &part)
     }
 }
 
+// ================================================================ the windows in the program
+
+static void testWindows(const QString &tmp)
+{
+    std::printf("== the windows in the program\n");
+    using namespace qb::livesync;
+    FakeLiveSyncControl fake;
+    fake.on = true;
+    setLiveSyncControl(&fake);
+    QString err;
+    const Made m = makeProject(tmp, QStringLiteral("Night Ferry"));
+    auto project = Project::open(m.folder, &err);
+    QMainWindow win;
+    win.resize(900, 600);
+    win.show();
+    const auto shot = [&](QWidget *w, const QString &name) {
+        w->adjustSize();
+        pause(80);
+        w->grab().save(outDir + QLatin1Char('/') + name + QStringLiteral(".png"));
+    };
+    const auto ask = [&] {
+        VaultAskDialog *open = nullptr;
+        for (VaultAskDialog *d : win.findChildren<VaultAskDialog *>(QStringLiteral("vaultAskDialog")))
+            if (d->isVisible())
+                open = d;
+        return open;
+    };
+    const auto text = [](QWidget *w, const char *name) {
+        const auto *l = w->findChild<QLabel *>(QLatin1String(name));
+        return l ? l->text() : QString();
+    };
+    const auto press = [](QWidget *w, const char *name) { w->findChild<QPushButton *>(QLatin1String(name))->click(); };
+    // a question that came before the window was there
+    fake.vaultQuestionList = {{QStringLiteral("s1"), QStringLiteral("NAS <1>"), QStringLiteral("open"), QString()}};
+    LiveSyncUi ui(&win);
+    ui.setProject(project.get());
+    check(waitFor([&] { return ask() != nullptr; }, 3000) && !ask()->isModal() && text(ask(), "vaultAskText").contains(QLatin1String("NAS <1>")) && text(ask(), "vaultAskWhy").contains(QLatin1String("not in the server's home network")),
+          QStringLiteral("a server that asks from elsewhere: the writer is asked, in a window that does not block the program"));
+    if (!ask())
+        return;
+    shot(ask(), QStringLiteral("v0112n-ask-open"));
+    press(ask(), "vaultAskAllow");
+    check(!ask() && fake.calls.last() == QLatin1String("vault:s1:open:1"), QStringLiteral("Allow"), fake.calls.join(QLatin1Char('\n')));
+    emit fake.vaultAsked({QStringLiteral("s1"), QStringLiteral("NAS"), QStringLiteral("emergency"), QString()});
+    check(ask() && ask()->windowTitle() == QLatin1String("Emergency Opening") && text(ask(), "vaultAskWhy").contains(QLatin1String("yourself")), QStringLiteral("the Emergency Opening"));
+    shot(ask(), QStringLiteral("v0112n-ask-emergency"));
+    fake.calls.clear();
+    QTest::keyClick(ask(), Qt::Key_Return);
+    check(ask() && fake.calls.isEmpty(), QStringLiteral("the Enter key alone allows nothing"));
+    ask()->close();
+    check(!ask() && fake.calls == QStringList{QStringLiteral("vault:s1:emergency:0")}, QStringLiteral("closing the window is a no"), fake.calls.join(QLatin1Char('\n')));
+    emit fake.vaultAsked({QStringLiteral("s1"), QStringLiteral("NAS"), QStringLiteral("emergency"), QString()});
+    fake.calls.clear();
+    emit fake.vaultAskEnded(QStringLiteral("s1"), QStringLiteral("open"));
+    const bool stays = ask();
+    emit fake.vaultAskEnded(QStringLiteral("s1"), QStringLiteral("emergency"));
+    check(stays && !ask() && fake.calls.isEmpty(), QStringLiteral("answered on another device: the question goes without an answer"));
+    // a key that is locked here
+    if (crypto::available()) {
+        crypto::KeyRing::device().lock(keys().writer);
+        emit fake.vaultAsked({QStringLiteral("s1"), QStringLiteral("NAS"), QStringLiteral("open"), keys().writer});
+        check(ask() && text(ask(), "vaultAskWhy").contains(QLatin1String("passphrase")), QStringLiteral("a locked key: the question says that its passphrase is needed"));
+        shot(ask(), QStringLiteral("v0112n-ask-key"));
+        const auto unlock = [&](const char *pass) { // the passphrase window, which stays in front until it is closed
+            QTimer::singleShot(200, &win, [pass] {
+                auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                if (!d)
+                    return;
+                if (!pass)
+                    return d->reject();
+                d->findChild<QLineEdit *>(QStringLiteral("unlockPassphrase"))->setText(QString::fromLatin1(pass));
+                d->accept();
+                for (QPushButton *b : d->findChildren<QPushButton *>())
+                    if (b->text() == QLatin1String("Unlock"))
+                        b->click();
+            });
+        };
+        unlock(nullptr);
+        press(ask(), "vaultAskAllow");
+        check(ask() && fake.calls.isEmpty(), QStringLiteral("... closed without it: the question stays"));
+        crypto::KeyRing::device().unlock(keys().writer, kWriterPass);
+        press(ask(), "vaultAskAllow");
+        check(!ask() && fake.calls == QStringList{QStringLiteral("vault:s1:open:1")}, QStringLiteral("... with it the answer is yes"), fake.calls.join(QLatin1Char('\n')));
+    }
+
+    std::printf("== \"Put on the Server\" with an encrypted project\n");
+    fake.serverList = {{QStringLiteral("s1"), QStringLiteral("NAS")}};
+    PutOnServerDialog *d = showPutOnServerDialog(&win, m.folder, QStringLiteral("Night Ferry"));
+    check(!text(d, "putWho").contains(QLatin1String("encrypted")), QStringLiteral("a project that is not encrypted: as before"));
+    d->close();
+    pause(50);
+    project.reset();
+    if (crypto::available())
+        check(crypto::encryptFolder(m.folder, keys().pair(), {}, &err), QStringLiteral("(the project is encrypted)"), err);
+    d = showPutOnServerDialog(&win, m.folder, QStringLiteral("Night Ferry"));
+    check(!crypto::available() || text(d, "putWho").contains(QLatin1String("only while its locks are open")), QStringLiteral("an encrypted one: the window says when the server can read it"), text(d, "putWho"));
+    shot(d, QStringLiteral("v0112n-put-1"));
+    fake.putting = QStringLiteral("u1");
+    fake.putStep = 3;
+    fake.putFiles = {12, 62};
+    emit fake.putOnServerStep(3);
+    auto *bar = d->findChild<QProgressBar *>(QStringLiteral("putProgress"));
+    check(bar->isVisible() && bar->maximum() == 62 && bar->value() == 12 && text(d, "putState").contains(QLatin1String("being encrypted")), QStringLiteral("it shows how many files are done"), text(d, "putState"));
+    shot(d, QStringLiteral("v0112n-put-2"));
+    fake.putStep = 1;
+    emit fake.putOnServerStep(1);
+    check(bar->maximum() == 0 && text(d, "putState").contains(QLatin1String("copying")), QStringLiteral("... and then goes on as with any project"));
+    fake.putting.clear();
+    for (const auto &[r, name] : {std::pair{PutOnServer::Refusal::NoLocks, "v0112n-put-nolocks"}, {PutOnServer::Refusal::LocksClosed, "v0112n-put-closed"}}) {
+        fake.serverRefusal = PutOnServer::refusalText(r);
+        d->close();
+        pause(50);
+        d = showPutOnServerDialog(&win, m.folder, QStringLiteral("Night Ferry"));
+        check(text(d, "putState") == fake.serverRefusal && fake.serverRefusal.contains(QLatin1String("server's page")) && !d->findChild<QPushButton *>(QStringLiteral("putButton"))->isEnabled(), QStringLiteral("a server that cannot take it: the window says what to do"));
+        shot(d, QLatin1String(name));
+    }
+    d->close();
+    QTranslator german;
+    if (german.load(QStringLiteral(":/translations/quillbinder_de.qm"))) {
+        qApp->installTranslator(&german);
+        for (const auto &[kind, key] : {std::pair{"open", ""}, {"emergency", "x"}}) {
+            emit fake.vaultAsked({QStringLiteral("s1"), QStringLiteral("NAS"), QLatin1String(kind), QLatin1String(key)});
+            QString all;
+            for (const QLabel *l : ask()->findChildren<QLabel *>())
+                all += l->text() + QLatin1Char('\n');
+            for (const QPushButton *b : ask()->findChildren<QPushButton *>())
+                all += b->text() + QLatin1Char('\n');
+            check(!all.contains(QLatin1String("The ")) && !all.contains(QLatin1String("This ")) && !all.contains(QLatin1String("Allow")), QStringLiteral("in German"), all);
+            shot(ask(), QStringLiteral("v0112n-ask-%1-de").arg(QLatin1String(kind)));
+            ask()->close();
+        }
+        qApp->removeTranslator(&german);
+    }
+    setLiveSyncControl(nullptr);
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -1001,6 +1140,8 @@ int main(int argc, char **argv)
     for (const char *p : {"vault", "gone", "emergency", "back"})
         if (net && want(p))
             testVault(dir(p), p);
+    if (want("windows"))
+        testWindows(dir("windows"));
     std::printf("%d pass\n%d failure(s)\n", passes, failures);
     return failures ? 1 : 0;
 }

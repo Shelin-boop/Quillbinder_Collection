@@ -129,6 +129,7 @@ QJsonObject Service::vaultAnswerOne(const net::PeerRecord &server, bool atHome, 
     }
     const auto askWriter = [&](const QString &needsKey) {
         t.asking = true;
+        t.needsKey = needsKey;
         // (later: the question is a window, and this is the middle of an answer)
         QMetaObject::invokeMethod(this, [this, id, name = server.name, kind, needsKey] { emit vaultAsked(id, name, kind, needsKey); }, Qt::QueuedConnection);
         return with("asking");
@@ -169,6 +170,19 @@ QJsonObject Service::vaultAnswerOne(const net::PeerRecord &server, bool atHome, 
     o.insert(QStringLiteral("secret"), QString::fromLatin1(secret.toBase64()));
     crypto::wipe(secret);
     return with("given");
+}
+
+QList<Service::VaultQuestion> Service::vaultQuestions() const
+{
+    QList<VaultQuestion> l;
+    if (!m_peers)
+        return l;
+    for (const net::PeerRecord &r : m_peers->peers())
+        if (const auto v = m_vaults.constFind(r.deviceId()); v != m_vaults.constEnd())
+            for (auto it = v->talks.constBegin(); it != v->talks.constEnd(); ++it)
+                if (it->asking)
+                    l.append({r.deviceId(), r.name, it.key(), it->needsKey});
+    return l;
 }
 
 void Service::answerVault(const QString &server, const QString &kind, bool allow)

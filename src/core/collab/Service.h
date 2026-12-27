@@ -169,6 +169,11 @@ public:
     void setVaultAsk(std::function<QJsonObject(const QString &deviceId)> ask) { m_vaultAsk = std::move(ask); }
     // a device: the writer's answer to vaultAsked(). A no to "open" counts until the program ends, one to "emergency" for this one question.
     void answerVault(const QString &server, const QString &kind, bool allow);
+    // the questions that stand (a window that opens later shows them, too)
+    struct VaultQuestion {
+        QString server, name, kind, needsKey;
+    };
+    QList<VaultQuestion> vaultQuestions() const;
     struct VaultInfo {
         QString peer;      // the device id of the server's other name, under which it hosts encrypted projects ("" = this device knows none)
         bool heard = false; // the server said something about its locks since this program started
@@ -506,6 +511,7 @@ private:
     struct VaultTalk { // one question of one closing
         QString nonce;
         bool asking = false, allowed = false, refused = false, toldLocked = false;
+        QString needsKey; // while it asks
     };
     struct VaultState {
         bool heard = false, open = false, refusedOpen = false, toldOther = false;

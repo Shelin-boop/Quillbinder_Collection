@@ -23,6 +23,7 @@
 #include "ui/LiveSyncServiceControl.h"
 #include "ui/LiveSyncUi.h"
 #include "ui/PutOnServerDialog.h"
+#include "ui/LiveSyncDialogs.h"
 #include "ui/Theme.h"
 
 #include <QApplication>

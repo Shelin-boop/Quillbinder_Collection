@@ -477,6 +477,13 @@ bool canChangeProjectEncryption(const Project *p, QString *reason)
                           "backups can be encrypted."));
         return false;
     }
+    // 0.112.0: a server hosts it, or did and has not been taken off its list
+    if (!settingsOf(p->folderPath()).recipients.servers.isEmpty()) {
+        if (reason)
+            *reason = say(QT_TRANSLATE_NOOP("qb::crypto", "This project is on a server. Take it off the server first: on the server's page choose Transfer Hosting... and this "
+                          "device, then set the server to None in Hosted Projects... (in the menu of the Live Sync button)."));
+        return false;
+    }
     // 0.99.0 (encryption review M1): another computer or window that has the project open would write its files in the old
     // way while they are converted (a late file would lie in a folder no longer in the vault)
     {

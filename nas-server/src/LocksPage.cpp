@@ -131,7 +131,7 @@ QString SetupPage::locks(const Session &s) const
             h += para(t(QT_TR_NOOP("Locks: %1")).arg(l.join(QStringLiteral(" + "))), "soft");
             if (file && m_locks->fileState() != Locks::FileState::There)
                 h += para(fileText(m_locks->fileState()) + QLatin1Char(' ')
-                              + t(QT_TR_NOOP("It was last seen at %1. When it is gone for ten minutes, the server closes the encrypted projects.")).arg(when(m_locks->fileSeen())),
+                              + t(QT_TR_NOOP("Last seen: %1. When it is gone for ten minutes, the server closes the encrypted projects.")).arg(when(m_locks->fileSeen())),
                           "bad");
         }
         if (!Locks::isMemoryKept())

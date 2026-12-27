@@ -213,8 +213,16 @@ public:
             d.lastSeen = QDateTime::fromSecsSinceEpoch(seen);
             d.needsRepairing = r.legacy; // paired by 0.99.x: not used, pair again
             d.server = r.server;
+            d.vaultOf = r.vaultOf;
             l << d;
         }
+        // (0.112.0: a server is there when it is there under one of its two names)
+        for (const DeviceStatus &v : QList<DeviceStatus>(l))
+            for (DeviceStatus &d : l)
+                if (!v.vaultOf.isEmpty() && d.deviceId == v.vaultOf) {
+                    d.online = d.online || v.online;
+                    d.lastSeen = qMax(d.lastSeen, v.lastSeen);
+                }
         return l;
     }
     LockInfo lockInfo(const QString &uuid, const QString &resource) const override;
