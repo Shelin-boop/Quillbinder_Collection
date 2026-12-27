@@ -127,7 +127,7 @@ static void testCommand(const QString &tmp)
     d->close();
     pause(50);
     // an encrypted project: the real sentence
-    fake.serverRefusal = PutOnServer::refusalText(PutOnServer::Refusal::Encrypted);
+    fake.serverRefusal = PutOnServer::refusalText(PutOnServer::Refusal::NoLocks);
     act->trigger();
     d = win.findChild<PutOnServerDialog *>(QStringLiteral("putOnServerDialog"));
     button = d->findChild<QPushButton *>(QStringLiteral("putButton"));
@@ -145,7 +145,7 @@ static void testCommand(const QString &tmp)
                 if (i != int(PutOnServer::Refusal::NotRunning) && i != int(PutOnServer::Refusal::NotHost))
                     english << t;
         check(english.isEmpty(), QStringLiteral("the sentences are there in German"), english.join(QLatin1Char('\n')));
-        fake.serverRefusal = PutOnServer::refusalText(PutOnServer::Refusal::Encrypted);
+        fake.serverRefusal = PutOnServer::refusalText(PutOnServer::Refusal::NoLocks);
         showPutOnServerDialog(&win, project->folderPath(), project->title());
         d = win.findChild<PutOnServerDialog *>(QStringLiteral("putOnServerDialog"));
         check(d->windowTitle() == QStringLiteral("Auf den Server legen"), QStringLiteral("the window is in German"), d->windowTitle());
