@@ -353,8 +353,28 @@ if [ -z "$ONLY" ] || [[ " $ONLY " == *" S-W17 "* ]]; then
     say "the AT keyboard in German: not made (layout file $([ -f "$d/keyboard_layout_german.kcm" ] && echo there || echo missing), node '${node}')"
   fi
 fi
-"$ADB" install -r /tmp/qb-system-test.apk > "$OUT/st-install.txt" 2>&1
-say "install: rc=$?, $(tail -1 "$OUT/st-install.txt" | tr -d '\r')"
+# (0.111.0) the app is installed once the tablet's user is unlocked, and its own folder is looked for: tablet 5 of the run 52082826900
+# had the app installed without it ("Failed to ensure /data/user/0/.../files: mkdir failed: ENOENT", from the first case to the last), so
+# no case there could start a second program (the launcher's "every slot stayed busy for 60 s"): C-36, S-P01, S-F09 and X-03 failed,
+# before that S-I12 and S-F03 on tablet 13 of the run 52070150806. "pm clear" keeps such an app as it is; a new install makes the folder
+own_folder() { [ "$("$1" shell "[ -d /data/user/0/$PKG ] && echo y" < /dev/null 2>/dev/null | tr -d '\r')" = y ]; }   # $1: the tablet's adb
+install_app() {   # $1: the tablet's adb, $2: the file for the install's answer
+  local try rc=1
+  for try in 1 2 3; do
+    for _ in $(seq 1 40); do
+      "$1" shell am get-started-user-state 0 < /dev/null 2>/dev/null | grep -q RUNNING_UNLOCKED && break
+      sleep 3
+    done
+    "$1" install -r /tmp/qb-system-test.apk > "$2" 2>&1; rc=$?
+    { [ $rc -ne 0 ] || own_folder "$1"; } && return $rc
+    say "the app was installed without its own folder (try $try): once more"
+    "$1" uninstall "$PKG" > /dev/null 2>&1
+    sleep 15
+  done
+  return $rc
+}
+install_app "$ADB" "$OUT/st-install.txt"
+say "install: rc=$?, $(tail -1 "$OUT/st-install.txt" | tr -d '\r'); the app's own folder: $(own_folder "$ADB" && echo there || echo MISSING)"
 # (Android 0.106.0) the launcher of the second processes must be a file of the app's library folder (Android runs no program from
 # elsewhere): its native libraries extracted at the install
 LIBDIR=$("$ADB" shell "dirname \$(pm path $PKG | head -1 | cut -d: -f2)" | tr -d '\r')/lib/x86_64
@@ -467,7 +487,7 @@ start_partner() {
       fz="after the framework's restart: $("$ADBB" shell dumpsys activity settings 2>/dev/null | tr -d '\r' | grep -m1 -i 'use_freezer' | sed 's/^ *//')" ;;
   esac
   say "second tablet: the freezer of cached apps: ${fz:-not shown}"
-  "$ADBB" install -r /tmp/qb-system-test.apk > "$OUT/st-install2.txt" 2>&1
+  install_app "$ADBB" "$OUT/st-install2.txt"
   "$ADBB" shell appops set --uid "$PKG" MANAGE_EXTERNAL_STORAGE allow > /dev/null 2>&1
   "$ADBB" shell mkdir -p "$DEV/agent" > /dev/null 2>&1
   {
@@ -497,6 +517,7 @@ fresh() { # the app as never started: no data, the access to the shared folders 
   "$ADB" shell wm density reset > /dev/null 2>&1
   "$ADB" shell settings put secure show_ime_with_hard_keyboard 0 > /dev/null 2>&1
   "$ADB" shell pm clear "$PKG" > /dev/null 2>&1
+  own_folder "$ADB" || { say "the app's own folder is gone: installed again"; install_app "$ADB" "$OUT/st-install.txt"; }
   # (Android 0.100.0) the app's own folder on the shared storage, where Android 11 and later keep the program's data folder
   # (crash reports, keys, the standard backups): pm clear leaves it, and the full run's one crash report failed the
   # check afterwards ("no crash report") of every later case of its tablet
@@ -531,7 +552,7 @@ dump_stacks() { # <file>
     { echo "== $pn ($pp)"
       "$ADB" shell debuggerd -j "$pp" < /dev/null 2>/dev/null | tr -d '\r' | grep -E '^"|^  at |^  - |state=' | head -160
       echo "-- native"
-      "$ADB" shell debuggerd -b "$pp" < /dev/null 2>/dev/null | tr -d '\r' | grep -E '^"|#[0-9]+ pc' | head -160 | cut -c1-240
+      "$ADB" shell debuggerd -b "$pp" < /dev/null 2>/dev/null | tr -d '\r' | grep -E '^"|#[0-9]+ pc' | head -600 | cut -c1-240
       echo "-- log"
       "$ADB" shell logcat -d -v time --pid "$pp" < /dev/null 2>/dev/null | tr -d '\r' | grep -v s_glBind | tail -40 | cut -c1-300
     } >> "$1" 2>/dev/null
@@ -853,8 +874,8 @@ run_case() {
   case "$id" in A-[TPX]*|A-F02|A-W0*) "$ADB" logcat -d -v time 2>/dev/null | grep -E "fingers: |pen: |windows: |tablet: " | tail -4000 | cut -c1-260 > "$OUT/st-logs/$name/hand-log.txt" ;; esac
   # (Android 0.106.0, items 341 to 344) the case's second processes (tests/android/childrun.h): what Android said about starting
   # them, and each slot's files (arguments, exit code, output); with the case's own program.log
-  "$ADB" logcat -d -v time 2>/dev/null | grep -E "ChildActivity|:child[1-4]|qbchild|START u0 .*$PKG|Start proc [0-9]+:$PKG|Process $PKG|libqbchild|avc: denied.*$PKG|test (mouse|pointer|scroll|key|keys|sender)" \
-    | tail -80 | cut -c1-400 > "$OUT/st-logs/$name/children-log.txt"
+  "$ADB" logcat -d -v time 2>/dev/null | grep -E "ChildActivity|:child[1-5]|qbchild|START u0 .*$PKG|Start proc [0-9]+:$PKG|Process $PKG|libqbchild|avc: denied.*$PKG|test (mouse|pointer|scroll|key|keys|sender)" \
+    | tail -240 | cut -c1-400 > "$OUT/st-logs/$name/children-log.txt"
   "$ADB" shell "cd /data/user/0/$PKG/files/qbchild 2>/dev/null && for d in child-*; do [ -d \$d ] || continue; echo \"== \$d: \$(ls \$d | tr '\\n' ' ')\"; for f in args.used rc pid failed; do [ -f \$d/\$f ] && echo \"-- \$f: \$(head -c 600 \$d/\$f | tr '\\n' ' ')\"; done; for f in out.log err.log; do [ -f \$d/\$f ] && { echo \"-- \$f\"; tail -n 40 \$d/\$f; }; done; done" \
     >> "$OUT/st-logs/$name/children-log.txt" 2>/dev/null
   "$ADB" pull "$DEV/results/$name/program.log" "$OUT/st-logs/$name/program.log" > /dev/null 2>&1

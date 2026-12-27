@@ -25,6 +25,7 @@
 
 #include <QFont>
 #include <QHash>
+#include <QList>
 #include <QString>
 #include <QStringList>
 
@@ -50,6 +51,9 @@ int separate();
 // separate() now and again whenever Qt reads the fonts anew (fonts added or
 // removed while the program runs). Call once after the application object exists.
 void install();
+// What install() does when the fonts have changed, at once instead of in the next round of the event loop: for a caller that lays out
+// text right after it added fonts (0.111.0)
+void fontsAdded();
 
 // The generic names "monospace", "serif" and "sans-serif" (0.93.1). Linux's fontconfig knows them; Qt for Android
 // does not, and gives the default font (Roboto) for a family it lacks unless the font asks for a kind by its style
@@ -79,6 +83,7 @@ struct Resolved {
     QString family;
     bool bold = false;
     bool italic = false;
+    bool otherDesign = false; // 0.111.0: only the family without the name's last words is here ("Arial" for "Arial Narrow")
 };
 Resolved resolve(const QString &name);
 
@@ -86,6 +91,19 @@ Resolved resolve(const QString &name);
 // family in its place everywhere (screen, printing, PDF), while the text keeps the name, so a
 // Scrivener project gets back what it had. Returns what resolve() found.
 Resolved substituteUnknown(const QString &name);
+
+// 0.111.0 (the fonts of a shared project): whether a text in this font is shown in another one here, because the font is not
+// installed. A generic name ("serif", "monospace" ...) and an empty one are never missing; a face name of a family that is here is not
+bool isMissing(const QString &name);
+// "serif", "sans-serif", "monospace" ...: a kind of font, which every system has one for
+bool isGeneric(const QString &name);
+// The files behind a family of Qt's list of fonts (also one that separate() made), each once. `memory`: the font was given to
+// Qt as bytes, not as a file (a font that came with a project). Empty: the family is not here, or its files are not known.
+struct FamilyFile {
+    QString path;
+    bool memory = false;
+};
+QList<FamilyFile> filesOf(const QString &family);
 
 } // namespace fontfaces
 } // namespace qb

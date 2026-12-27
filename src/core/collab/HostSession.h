@@ -13,6 +13,7 @@
 #include "core/collab/Clock.h"
 #include "core/collab/Locks.h"
 #include "core/collab/Manifest.h"
+#include "core/collab/Versions.h"
 #include "core/collab/net/Link.h"
 #include "core/collab/proto/Messages.h"
 
@@ -59,6 +60,8 @@ protected:
 QString roleName(Role r);
 
 constexpr int kKeepCommits = 10000;
+// (0.111.0) a device that missed more changes than this is not told of each: it compares what it has with the host's list of files
+constexpr int kReplayMost = 500;
 constexpr qint64 kKeepDays = 30;
 
 class HostBackup; // the host jobs (backups, snapshots) publish their own commits through the private parts
@@ -73,6 +76,15 @@ public:
         QString hostName; // shown to the others
         Clock *clock = nullptr;
         qint64 epoch = 1; // used when the folder has no state yet
+        // (0.111.0) how far this device had counted when it hosted the project last, kept outside the project folder (-1: not known)
+        qint64 usedEpoch = 0, usedSeq = -1;
+        // 0.111.0: this device, and how far it had counted its versions, kept outside the folder as well (Versions.h)
+        QString deviceId;
+        VersionSite usedSite;
+        // 0.111.0: this device writes for itself while it is not connected to the host: nobody joins but its own windows, and what is made
+        // here goes to the host when it is there again (Reconcile.h)
+        bool solo = false;
+        int replayMost = kReplayMost;
     };
     HostSession(const Options &options, QObject *parent = nullptr);
     ~HostSession() override;
@@ -87,6 +99,7 @@ public:
     // every file that differs from the list one commit of `actor` (this device), which the others get as any change; the list is then
     // removed. Returns the number of changed files (0: none, or no list), -1 with *error when the commit could not be stored (the
     // list stays for the next start).
+    // (0.111.0: beside it a copy of the project file, offline-base.qbx, so that the change names what was changed in the binder)
     static bool recordOfflineBase(const QString &folder, QString *error = nullptr);
     static QString offlineBasePath(const QString &folder);
     int publishOfflineChanges(const QString &actor, QString *error = nullptr, QStringList *changedFiles = nullptr);
@@ -100,6 +113,7 @@ public:
     struct PeerSummary {
         QString deviceId, session, name;
         Role role = Role::None;
+        qint64 have = -1; // (0.111.0) up to where its copy has the project, as it said last
     };
     QList<PeerSummary> joinedPeers() const;
 
@@ -177,9 +191,32 @@ public:
     QString folder() const { return m_folder; }
     QString uuid() const { return m_uuid; }
     qint64 epoch() const { return m_epoch; }
+    // (0.111.0) the folder was found set back at this start: the number it stood at (-1: it was not)
+    qint64 foundSetBack() const { return m_foundSetBack; }
     qint64 seq() const { return m_seq; }
     qint64 revOf(const QString &resource) const { return m_revs.value(resource); }
+    QJsonArray setBacks() const { return m_setBacks; } // (0.111.0) see onJoin()
     QHash<QString, qint64> revs() const { return m_revs; }
+    // 0.111.0: the request became a commit: what it writes is in the folder
+    bool hasCommitted(const QString &opId) const { return m_ops.contains(opId); }
+    // 0.111.0: the versions of everything in the project (Versions.h). Whoever counts a version for the exchange with a host stores it
+    // first (false when it could not be written).
+    const VersionStore &versions() const { return m_versions; }
+    bool storeSite(const VersionSite &site, QString *error = nullptr);
+    // (this device's copy was put back without a trace of it: what differs from another copy counts as changed on both sides; kept until
+    // the copy has become the host's state)
+    bool inDoubt() const { return m_inDoubt; }
+    void setInDoubt(bool on);
+    VersionSite doubtSince() const; // this device's count when the doubt began (ReconcileInput)
+    // earlier states of an item's fields or of a section, the newest first, as far as the log says
+    QList<std::pair<VersionVector, QString>> earlier(const QString &key);
+    // the documents that this device's windows hold
+    QSet<QString> writingHere(const QString &deviceId) const;
+    const ManifestEntry *fileHere(const QString &path) const { return m_manifest.find(path); }
+    bool isSolo() const { return m_solo; }
+    void setSolo(bool on) { m_solo = on; }
+    // this device hosts no more: every other device's connection ends, its own windows go on
+    void goAlone(const QString &deviceId);
     LockTable &locks() { return m_locks; }
     EditRequests &editRequests() { return m_requests; }
     BlobStore &incoming() { return m_incoming; }
@@ -198,9 +235,12 @@ signals:
     void committed(qint64 seq, const QString &opId, const QString &actorDevice);
     void peerJoined(const QString &deviceId, const QString &name);
     void peerLeft(const QString &deviceId);
+    void peerHas(const QString &deviceId, qint64 seq); // (0.111.0)
     void locksChanged();
     // a message that was refused with this code (for the log and the tests)
     void refused(const QString &deviceId, const QString &code);
+    // (0.111.0) a file of the project is another one than the others were told of
+    void changedOnDisk();
     // 0.99.0 (AU-18): a save failed and the host takes no more commits until it has recovered (why: the drive's text), and the
     // moment it takes them again
     void storageFailed(const QString &why);
@@ -221,6 +261,7 @@ private:
     void onFrame(Peer *p, const net::Frame &f);
     void onMessage(Peer *p, const QJsonObject &m);
     void onClosed(Peer *p);
+    void hearPeers(); // (0.111.0) heartbeats to the devices, and the connections of those that are not heard any more go
     void send(Peer *p, const QJsonObject &m);
     void sendError(Peer *p, const QString &code, const QString &re, const QString &text = QString());
     void broadcast(const QJsonObject &m, Peer *except = nullptr);
@@ -247,10 +288,20 @@ private:
     void broadcastLocks();
     QList<Peer *> peersOfOwner(const Owner &o) const;
     Peer *peerByOwner(const Owner &o) const;
-    QStringList descendantsOf(const QByteArray &index, const QString &id) const;
 
-    bool saveStateFiles(QList<std::pair<QString, QByteArray>> *extra, QString *error);
     QByteArray stateJson(qint64 seq, const QHash<QString, qint64> &revs, qint64 genReserve) const;
+    QByteArray stateJson(qint64 seq, const QHash<QString, qint64> &revs, qint64 genReserve, const VersionStore &versions) const;
+    // 0.111.0: what a commit does to the versions: the store as it is afterwards, what the event and the log say of it, and (the log) what
+    // the items and sections were before
+    struct Counted {
+        VersionStore store;
+        QJsonObject versions, was;
+    };
+    // `given`: the number that the device which made the change gave it (else this host counts for it)
+    Counted counted(const OpList &ops, const QStringList &paths, const QByteArray &before, const QByteArray &after, const QString &actor, qint64 at,
+                    const ChangeTick &given = {}) const;
+    Counted countedAsGiven(const QJsonObject &given, const QByteArray &before) const;
+    QStringList manifestPaths() const;
     bool persistReserve(qint64 reserve);
     void rebuildFromLog();
     void pruneLog();
@@ -269,6 +320,7 @@ private:
     bool m_started = false;
     bool m_acceptLocks = true;
     qint64 m_lockGraceUntil = 0;
+    qint64 m_lastHb = 0; // 0.111.0: when the devices were sent a heartbeat
     bool m_graceAll = true;    // the table before is not known: every request waits
     QStringList m_graceHeld;   // else: what was locked then
     struct GraceWait {
@@ -288,9 +340,28 @@ private:
     QList<std::pair<qint64, QString>> m_opOrder; // (seq, opId), oldest first
     QList<std::pair<qint64, qint64>> m_logSeqs;   // (seq, wall ms), oldest first
     Manifest m_manifest;
+    struct Recent {
+        QString hash;
+        QByteArray bytes; // as they are on the drive
+    };
+    QList<Recent> m_recent; // see keepRecent
+    qint64 m_recentUntil = 0;
+    void keepRecent(const QString &path, const QString &hash);
     LockTable m_locks;
     EditRequests m_requests;
     BlobStore m_incoming;
+    qint64 m_usedEpoch = 0, m_usedSeq = -1, m_foundSetBack = -1;
+    QString m_deviceId;
+    VersionStore m_versions;
+    VersionSite m_usedSite;
+    bool m_solo = false, m_inDoubt = false;
+    VersionSite m_doubtSince;
+    int m_replayMost = kReplayMost;
+    QHash<QString, QList<std::pair<VersionVector, QString>>> m_earlier;
+    bool m_earlierRead = false;
+    void noteEarlier(const QJsonObject &was);
+    QJsonArray m_setBacks; // [[the number the folder was set back to, the highest number used before, its epoch], ...]
+    void goOnAfterSetBack();
     QList<Peer *> m_peers;
     struct CoOpColor {
         QColor asked, given;

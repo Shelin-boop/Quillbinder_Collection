@@ -753,6 +753,40 @@ static void windowChecks(MainWindow &w)
     }
 }
 
+// 0.111.0: a window that was maximized when the program ended comes up maximized, with its toolbars where they were
+// (Linux starts this once more as a process on a screen too small for the window, where the start crashed; an app has no such second process)
+static void startMaximizedChecks()
+{
+    std::printf("== a start with a maximized window\n");
+    QString places;
+    for (int run = 0; run < 3; ++run) {
+        MainWindow w;
+        if (run == 0) {
+            w.move(0, 0);
+            w.resize(900, 600);
+            w.show();
+            settle(200);
+            w.showMaximized();
+        } else {
+            check(w.isMaximized(), QStringLiteral("(run %1: maximized)").arg(run + 1));
+            w.show();
+        }
+        settle(500);
+        int inWindow = 0;
+        for (GripBar *bar : w.findChildren<GripBar *>())
+            inWindow += bar->window() == &w && bar->isVisible();
+        const QString now = barplaces::describe(w.barDock()->placesOfWindow());
+        check(inWindow > 5 && (run == 0 || now == places), QStringLiteral("(run %1: the toolbars are where they were)").arg(run + 1), QString::number(inWindow) + QLatin1Char('/') + now);
+        places = now;
+        QSettings s; // (as the program does when it ends, or 0.8 s after a change of the window's place)
+        s.setValue(QStringLiteral("window/geometry"), w.saveGeometry());
+        s.setValue(QStringLiteral("window/state"), w.saveState());
+        s.sync();
+        w.close();
+        settle(100);
+    }
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -805,6 +839,7 @@ int main(int argc, char **argv)
     w.close();
     delete wp;
     settle(100);
+    startMaximizedChecks();
     std::printf("\n%d failure(s)\n", failures);
     return failures;
 }

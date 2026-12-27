@@ -841,6 +841,34 @@ Result compareTexts(Project *p, const QList<QString> &docIds, const QString &com
     return r;
 }
 
+Result compareVersions(Project *p, const QString &docId, QTextDocument *other, const QString &name)
+{
+    const auto withWords = [p](QTextDocument *doc) {
+        QList<Para> l;
+        for (const Para &para : projectParagraphs(doc, p->formatting))
+            if (para.words() > 0)
+                l << para;
+        return l;
+    };
+    Result r;
+    r.version = true;
+    r.filePath = name;
+    const BinderItem *it = p->item(docId);
+    if (!it)
+        return r;
+    Pair pr;
+    pr.docId = docId;
+    pr.title = it->title;
+    p->docs()->editStored(docId, false, [&](QTextDocument *doc) {
+        pr.project = withWords(doc);
+        return 0;
+    });
+    pr.file = withWords(other);
+    diffPair(pr);
+    r.pairs << pr;
+    return r;
+}
+
 bool compareWithFile(Project *p, const QString &path, Result *out, QString *error)
 {
     std::unique_ptr<FileText> file = openFile(path, p->formatting, error);
@@ -1100,7 +1128,7 @@ bool apply(Project *p, Result &r, Direction d, const QString &outPath, Report *r
     Report dummy;
     Report *rep = report ? report : &dummy;
     *rep = Report();
-    const QString snapTitle = QObject::tr("Before Compare and Transfer (%1)").arg(QFileInfo(r.filePath).fileName());
+    const QString snapTitle = QObject::tr("Before Compare and Transfer (%1)").arg(r.version ? r.filePath : QFileInfo(r.filePath).fileName());
     if (d == Direction::IntoProject) {
         // the new documents' places: after the document before them in the file
         QString prevDoc;

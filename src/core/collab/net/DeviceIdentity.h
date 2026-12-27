@@ -45,6 +45,10 @@ public:
     static std::unique_ptr<DeviceIdentity> createEphemeral(const QString &name = QString(), QString *error = nullptr);
 
     QString name() const { return deviceName; }
+    // 0.111.0: this device is a Quillbinder server (nas-server/), which runs all the time and leads the projects it is given; it says so
+    // when it is paired (Pairing.h). A thing of this run of the program: kept in no file.
+    void setServer(bool on) { serverDevice = on; }
+    bool isServer() const { return serverDevice; }
     QString instanceId() const { return instance; }
     // 0.100.0 (AU-23, LIVESYNC-11): a discovery key is made for each pairing (newDiscoveryKey, random, 16 bytes) and given to that
     // one device. The id this device announces for that device is made from the key and the hour (announcedId), so that it changes
@@ -77,6 +81,7 @@ private:
     DeviceIdentity();
     std::unique_ptr<Impl> d;
     QString deviceName, instance;
+    bool serverDevice = false;
     QByteArray pinBytes, certDer, spki;
 };
 

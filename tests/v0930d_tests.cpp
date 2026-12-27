@@ -36,6 +36,7 @@
 #include <QMouseEvent>
 #include <QSettings>
 #include <QSplitter>
+#include <QStackedWidget>
 #include <QSplitterHandle>
 #include <QStyleFactory>
 #include <QTemporaryDir>
@@ -242,6 +243,19 @@ static void uprightChecks(MainWindow &w)
     check(r.binder.right() <= r.inspector.left() + 1 && r.editor.top() >= r.binder.bottom() - 2,
           QStringLiteral("Editor at the Bottom with the binder left"));
     shot(&w, QStringLiteral("upright-bottom-binder-left"));
+
+    // 0.111.0: the Live Sync tab got two rows more, and its height held the whole side row 58 px higher than before, whichever tab was open
+    if (auto *tab = w.findChild<QWidget *>(QStringLiteral("liveSyncTab")); tab && qobject_cast<QStackedWidget *>(tab->parentWidget())) {
+        const auto *pages = qobject_cast<QStackedWidget *>(tab->parentWidget());
+        int others = 0;
+        for (int i = 0; i < pages->count(); ++i)
+            if (pages->widget(i) != tab)
+                others = qMax(others, pages->widget(i)->minimumSizeHint().height());
+        check(tab->minimumSizeHint().height() <= others, QStringLiteral("the Live Sync tab does not keep the side row higher than the other tabs do"),
+              QStringLiteral("%1, the others %2").arg(tab->minimumSizeHint().height()).arg(others));
+    } else {
+        check(false, QStringLiteral("the inspector has the Live Sync tab"));
+    }
 
     // the lines: the height of the rows and the widths of the two
     QSplitter *rows = w.paneSplitter(), *side = w.sideSplitter();

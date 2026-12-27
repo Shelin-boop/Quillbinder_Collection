@@ -168,7 +168,10 @@ QString knownSha1File(const QString &path)
     if (it != known.constEnd() && it->first == st)
         return it->second;
     const QString h = sha1File(path);
-    known.insert(path, {st, h});
+    if (h.isEmpty())
+        known.remove(path);   // (0.111.0: it could not be read; that is no answer to keep)
+    else
+        known.insert(path, {st, h});
     return h;
 }
 
@@ -266,6 +269,20 @@ bool writeFile(const QString &path, const QByteArray &data, QString *error)
         }
     }
     return writeFileNow(path, data, error);
+}
+
+// 0.111.0: an entry of SyncState::ours that no hash equals: the .scriv may hold another state of this text than the file it was
+// decided by, so the next save writes it again. (Before, the entry named the saved state although the .scriv held a later one,
+// typed while the working copy was written, or one of a save that then failed: a text that went back to exactly the saved state
+// was taken for unchanged, and the .scriv kept the state in between.)
+const QString kWriteAgain = QStringLiteral("?");
+
+// what a sync that failed half way had decided: nothing of it counts as written
+void writeAgain(SyncState &state, const SyncState &before, const SyncState &decided)
+{
+    for (auto it = decided.ours.cbegin(); it != decided.ours.cend(); ++it)
+        if (!before.ours.contains(it.key()) || before.ours.value(it.key()) != it.value())
+            state.ours.insert(it.key(), kWriteAgain);
 }
 
 QString scrivxStamp(const QString &path);
@@ -2670,6 +2687,14 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
         return true;
     };
 
+    // 0.111.0: whether the working copy has a file with the text (the notes) of a document. editStored() does nothing with a file
+    // that cannot be read (a virus scanner has it for a moment, the disk reports an error, it is damaged); before, that was taken
+    // for an empty text, and the good one in the .scriv was emptied
+    auto fileThere = [p](const QString &id, bool notes) {
+        const QString base = p->contentDir(id) + (notes ? QLatin1String("/notes.") : QLatin1String("/text."));
+        return QFileInfo::exists(base + QLatin1String("md")) || QFileInfo::exists(base + QLatin1String("rtf"));
+    };
+
     laps.lap("start");
     // Scrivener's styles (0.81.3): the marks of every text written, styles made here added to Files/styles.xml
     ScrivStyles scrivStyles;
@@ -2691,12 +2716,14 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
                 QList<Note> notes;
                 QStringList styleIds;
                 QByteArray rtfBytes;
-                bool empty = true;
+                bool empty = true, known = true;
                 if (isPlaceholder(it)) {
                     rtfBytes = placeholderRtf(it, p->formatting);
                     empty = false;
                 } else {
+                    known = !fileThere(it->id, false);
                     p->docs()->editStored(it->id, false, [&](QTextDocument *d) {
+                        known = true;
                         empty = d->isEmpty();
                         if (!empty)
                             rtfBytes = scrivRtf(d, p->formatting, &notes, &scrivStyles, &styleIds,
@@ -2704,7 +2731,10 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
                         return 0;
                     });
                 }
-                if (empty && !QFile::exists(dir + QLatin1String("content.rtf"))) {
+                state.ours.insert(ourKey, kWriteAgain);   // (until all its files are written)
+                if (!known) {
+                    // its file here cannot be read (the document store tells the writer): the text in the .scriv stays
+                } else if (empty && !QFile::exists(dir + QLatin1String("content.rtf"))) {
                     // Scrivener has no file for an empty text either
                 } else {
                     if (rtfBytes.isEmpty()) {
@@ -2729,7 +2759,9 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
                     }
                     any = true;
                 }
-                state.ours.insert(ourKey, ourHash);
+                // (the open text is written, which may be newer than the file its hash is of)
+                if (known && !p->docs()->hasDirty(it->id))
+                    state.ours.insert(ourKey, ourHash);
             } else {
                 ++rep.unchanged;
             }
@@ -2742,18 +2774,21 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
             const QString notesHash = quick ? knownSha1File(notesPath) : sha1File(notesPath);
             if (mustWrite(notesKey, notesHash, uuid + QLatin1String("/notes.rtf"), dir + QLatin1String("notes.rtf"))) {
                 QByteArray nb;
-                bool empty = true;
+                bool empty = true, known = !fileThere(it->id, true);
                 p->docs()->editStored(it->id, true, [&](QTextDocument *d) {
+                    known = true;
                     empty = d->isEmpty();
                     if (!empty)
                         nb = scrivRtf(d, p->formatting, nullptr);
                     return 0;
                 });
-                if (empty)
+                if (!known)
+                    ; // (as the text above)
+                else if (empty)
                     drop(uuid, QStringLiteral("notes.rtf"));
                 else if (!put(uuid, QStringLiteral("notes.rtf"), nb))
                     return false;
-                state.ours.insert(notesKey, notesHash);
+                state.ours.insert(notesKey, !known || p->docs()->hasDirty(it->id) ? kWriteAgain : notesHash);   // (as the text above)
             }
         }
         // synopsis
@@ -3495,11 +3530,27 @@ static bool takeValue(const Project *np, const QString &fieldId, const QString &
 // all arrived). The caller then stops the re-read and leaves the old working copy as it is: it is removed afterwards,
 // so what only it held (a document that never reached the .scriv, a mind map, a picture, an icon, the objects) would
 // be gone without a word. (Before, none of these copies was looked at.)
+//
+// 0.111.0: what was changed here and had not got into the .scriv yet (it could not be reached, Scrivener had it open, or the
+// program ended before). A text, notes or a synopsis the .scriv still has as it was written last: this computer's version counts,
+// and *unwritten names it, so that the next write puts it into the .scriv (before, it counted as written, and the .scriv never got
+// it; a synopsis was lost here as well). Changed in the .scriv too: the .scriv's version is shown, as before, and this computer's
+// is kept: the text as a snapshot, notes and a synopsis as a file in settings/conflicts (*kept; before, they were gone without a
+// word). A snapshot that never got into the .scriv comes along (*unwritten too).
 static int mergeFromOld(Project *np, Project *op, const QString &scrivDir, const SyncState &st, int *keptNew = nullptr,
-                        bool *metaAdded = nullptr, QString *copyFailed = nullptr)
+                        bool *metaAdded = nullptr, QString *copyFailed = nullptr, QSet<QString> *unwritten = nullptr,
+                        QList<OpenResult::Kept> *kept = nullptr)
 {
     const QString data = scrivDir + QLatin1String("/Files/Data/");
     int fromScriv = 0;
+    auto isUnwritten = [unwritten](const QString &key) {
+        if (unwritten)
+            unwritten->insert(key);
+    };
+    auto tellKept = [&](const QString &id, const QString &what, const QString &file, bool snapshot) {
+        if (kept)
+            kept->append({id, what, file.isEmpty() ? QString() : QDir(np->folderPath()).relativeFilePath(file), snapshot});
+    };
     auto failed = [copyFailed](const QString &what) {
         if (copyFailed && copyFailed->isEmpty())
             *copyFailed = QDir::toNativeSeparators(what);
@@ -3603,6 +3654,16 @@ static int mergeFromOld(Project *np, Project *op, const QString &scrivDir, const
                 *out = added;
         }
     } tellAdded{metaAdded, added};
+    // a file of the working copy that cannot be read: what the .scriv has is shown, and the file is kept as it is
+    auto keepUnread = [&](const BinderItem *old, const BinderItem *it, const QString &what, const QString &file) {
+        if (!QFileInfo::exists(file))
+            return;
+        const QString copy = syncsafe::keepCopy(file, np->settingsDir(), old->title + QLatin1Char(' ') + what);
+        if (copy.isEmpty())
+            failed(file);
+        else
+            tellKept(it->id, what, copy, false);
+    };
     for (BinderItem *it : np->allItems()) {
         it->sectionType = mapSt(it->sectionType);
         BinderItem *old = op->item(it->id);
@@ -3624,20 +3685,110 @@ static int mergeFromOld(Project *np, Project *op, const QString &scrivDir, const
             copyFolder(op->contentDir(old->id), np->contentDir(it->id));
             np->docs()->removeDocument(it->id);
         } else if (it->hasText() && old->hasText()) {
-            if (textSame) {
-                np->docs()->setContent(it->id, op->docs()->text(old->id));
+            const QString oldText = op->docs()->textPath(old->id);
+            const QString textKey = old->id + QLatin1String("/text");
+            const bool textHere = st.ours.value(textKey) != sha1File(oldText);
+            QTextDocument *mine = textSame || textHere ? op->docs()->text(old->id) : nullptr;
+            const bool unread = mine && op->docs()->isUnreadable(old->id);
+            if (unread)
+                keepUnread(old, it, QStringLiteral("text"), oldText);
+            // (the same words in both: this program wrote them into the .scriv and ended before it had noted that)
+            if (!textSame && textHere && !unread && !mine->isEmpty() && mine->toPlainText() != np->docs()->text(it->id)->toPlainText()) {
+                QSet<QString> had;
+                for (const Snapshot &s : snapshots::list(np, it->id))
+                    had.insert(s.file);
+                const QString title = QObject::tr("Version of this computer (%1)")
+                                          .arg(QFileInfo(oldText).lastModified().toString(QStringLiteral("yyyy-MM-dd HH:mm")));
+                if (snapshots::take(np, it->id, title, nullptr, mine)) {
+                    for (const Snapshot &s : snapshots::list(np, it->id))
+                        if (!had.contains(s.file))
+                            isUnwritten(uuid + QLatin1Char('/') + snapshotFileName(s.date));
+                    tellKept(it->id, QStringLiteral("text"), QString(), true);
+                } else {
+                    failed(oldText);
+                }
+            }
+            if (textSame && !unread) {
+                np->docs()->setContent(it->id, mine);
+                if (textHere)
+                    isUnwritten(textKey);
                 // 0.81.2: inline notes that an older version read as text
                 if (np->docs()->text(it->id)->toRawText().contains(QLatin1String("{\\Scrv_")))
                     ScrivenerImporter::convertInlineNotes(np->docs()->text(it->id));
-            } else {
+            } else if (!textSame) {
                 ++fromScriv;
             }
-            if (same(QStringLiteral("notes.rtf"))) {
-                np->docs()->setNotesContent(it->id, op->docs()->notes(old->id));
-                if (np->docs()->notes(it->id)->toRawText().contains(QLatin1String("{\\Scrv_")))
-                    ScrivenerImporter::convertInlineNotes(np->docs()->notes(it->id));
+        }
+        // the notes (of every document; before 0.111.0 only those of texts)
+        {
+            const QString oldNotes = op->docs()->notesPath(old->id);
+            const QString notesKey = old->id + QLatin1String("/notes");
+            const bool notesSame = same(QStringLiteral("notes.rtf"));
+            const bool notesHere = st.ours.value(notesKey) != sha1File(oldNotes);
+            if ((notesSame && it->hasText() && old->hasText()) || notesHere) {
+                QTextDocument *mine = op->docs()->notes(old->id);
+                if (op->docs()->isUnreadable(old->id, true)) {
+                    keepUnread(old, it, QStringLiteral("notes"), oldNotes);
+                } else if (notesSame) {
+                    np->docs()->setNotesContent(it->id, mine);
+                    if (np->docs()->notes(it->id)->toRawText().contains(QLatin1String("{\\Scrv_")))
+                        ScrivenerImporter::convertInlineNotes(np->docs()->notes(it->id));
+                    if (notesHere)
+                        isUnwritten(notesKey);
+                } else if (!mine->isEmpty() && mine->toPlainText() != np->docs()->notes(it->id)->toPlainText()) {
+                    const QString copy = syncsafe::keepCopy(oldNotes, np->settingsDir(), old->title + QLatin1String(" notes"));
+                    if (copy.isEmpty())
+                        failed(oldNotes);
+                    else
+                        tellKept(it->id, QStringLiteral("notes"), copy, false);
+                }
             }
         }
+        // the synopsis
+        {
+            const QString synopsisKey = old->id + QLatin1String("/synopsis");
+            const bool synopsisHere = st.ours.contains(synopsisKey) ? st.ours.value(synopsisKey) != sha1(old->synopsis.toUtf8())
+                                                                    : !old->synopsis.isEmpty();
+            if (synopsisHere && old->synopsis != it->synopsis) {
+                if (same(QStringLiteral("synopsis.txt"))) {
+                    it->synopsis = old->synopsis;
+                    isUnwritten(synopsisKey);
+                } else if (!old->synopsis.isEmpty()) {
+                    const QString copy = np->settingsDir() + QLatin1String("/conflicts/") + text::safeFileName(old->title)
+                                         + QStringLiteral(" synopsis (%1).txt").arg(old->id.left(8));
+                    if (QDir().mkpath(QFileInfo(copy).absolutePath()) && safesave::writeFile(copy, old->synopsis.toUtf8()))
+                        tellKept(it->id, QStringLiteral("synopsis"), copy, false);
+                    else
+                        failed(copy);
+                }
+            }
+        }
+        // snapshots taken here that never got into the .scriv (the automatic save leaves them for the next full one), with the
+        // pictures they name
+        if (it->hasText())
+            for (const Snapshot &s : snapshots::list(op, old->id)) {
+                const QString key = uuid + QLatin1Char('/') + snapshotFileName(s.date);
+                const QString to = np->snapshotsDir(it->id) + QLatin1Char('/') + QFileInfo(s.file).fileName();
+                if (st.snapshots.contains(key) || QFileInfo::exists(to))
+                    continue;
+                QDir().mkpath(QFileInfo(to).absolutePath());
+                copyOne(s.file, to);
+                static const QRegularExpression picture(QStringLiteral("images/[A-Za-z0-9._-]+"));
+                for (auto m = picture.globalMatch(QString::fromUtf8(readFileBytes(s.file))); m.hasNext();) {
+                    const QString name = QLatin1Char('/') + m.next().captured();
+                    if (QFileInfo::exists(op->contentDir(old->id) + name) && !QFileInfo::exists(np->contentDir(it->id) + name)) {
+                        QDir().mkpath(np->contentDir(it->id) + QLatin1String("/images"));
+                        copyOne(op->contentDir(old->id) + name, np->contentDir(it->id) + name);
+                    }
+                }
+                Snapshot copy = s;
+                copy.id = it->id;
+                copy.file = to;
+                if (!s.title.isEmpty())
+                    snapshots::setTitle(np, copy, s.title);
+                it->hasSnapshots = true;
+                isUnwritten(key);
+            }
         it->scriptMode = old->scriptMode && it->hasText();
         if (joinMarks) {
             for (const Bookmark &b : old->bookmarks)
@@ -3891,8 +4042,9 @@ OpenResult open(const QString &path, QString *error)
     }
     res.warnings = rep.warnings;
     QString copyFailed;
+    QSet<QString> unwritten;   // what the .scriv does not have yet
     if (oldP)
-        res.changedElsewhere = mergeFromOld(np.get(), oldP.get(), scrivDir, st, &keptNew, &metaAdded, &copyFailed);
+        res.changedElsewhere = mergeFromOld(np.get(), oldP.get(), scrivDir, st, &keptNew, &metaAdded, &copyFailed, &unwritten, &res.kept);
     if (!copyFailed.isEmpty()) {
         // 0.92.0: the re-read stops; the old working copy stays as it is and the project does not open (the writer's
         // decision of 2026-11-19), with the reason
@@ -3946,6 +4098,14 @@ OpenResult open(const QString &path, QString *error)
     fresh.scrivPath = scrivDir;
     fresh.identifier = identifier;
     recordAll(res.project.get(), scrivDir, fresh);
+    for (const QString &key : std::as_const(unwritten)) {
+        if (fresh.ours.contains(key))
+            fresh.ours.insert(key, kWriteAgain);
+        fresh.snapshots.removeAll(key);
+    }
+    for (OpenResult::Kept &k : res.kept)
+        if (!k.copy.isEmpty())
+            k.copy = QDir(target).filePath(k.copy);
     // 0.81.2: what the working copy alone had is put into the .scriv by the next write; until then a
     // re-read joins again
     fresh.meta = metaAdded ? qMin(haveOld ? st.meta : 0, kMetaLevel - 1) : kMetaLevel;
@@ -4004,6 +4164,8 @@ void runPlan(SyncPlan &plan)
     // 0.64.2, as at a failed write before: what was written is recorded (each file's hash goes into the state only once it is
     // written), what was not keeps its entry as it was; without a fingerprint the next opening reads the .scriv again
     SyncState s = plan.before;
+    if (plan.done > 0)
+        writeAgain(s, plan.before, plan.state);
     for (int i = 0; i < plan.done; ++i) {
         const QString &k = plan.ops.at(i).stateKey;
         if (!k.isEmpty())
@@ -4077,6 +4239,8 @@ static bool syncImpl(Project *p, QString *error, bool quick, std::shared_ptr<Syn
     } else if (!wrote) {
         // 0.64.2: what was written before the failure is recorded (each file's hash goes into the state only once it
         // is written): without it the next save took this program's own files for changes made elsewhere
+        if (plan && !plan->ok)
+            writeAgain(st, plan->before, SyncState(st));   // (0.111.0: a write kept back failed after its text was decided)
         st.save(stateFile(p));
         return false;
     }

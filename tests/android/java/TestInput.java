@@ -566,11 +566,34 @@ public class TestInput {
         }
     }
 
+    // (Android 0.111.0) a finger's tap goes on while the window is still busy with the touch: its events wait in the row, as Android's do.
+    // Given one by one, each after the window had taken in the one before, a tap of 60 ms on selected text lasted 600 on a slow emulated
+    // tablet, and Android took it for a long press (A-T01, A-T05 and A-T06 in the runs 51986926243 and 52005267508).
+    private static boolean dontWait = false;           // (the worker thread's)
+
     // a motion event of the screen's pixels into the window's own coordinates, to the views as Android's input path gives it
     private static boolean give(Activity a, MotionEvent e) {
         final int action = e.getActionMasked();
         final boolean touchType = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_MOVE
                                   || action == MotionEvent.ACTION_CANCEL;
+        if (dontWait) {
+            if (a == null || a.getWindow() == null)
+                return false;
+            a.runOnUiThread(() -> {
+                try {
+                    final View decor = a.getWindow().getDecorView();
+                    int[] at = new int[2];
+                    decor.getLocationOnScreen(at);
+                    e.offsetLocation(-at[0], -at[1]);
+                    decor.dispatchTouchEvent(e);
+                } catch (Exception x) {
+                    Log.w("Quillbinder", "test pointer: " + x);
+                } finally {
+                    e.recycle();
+                }
+            });
+            return true;
+        }
         try {
             return onUiThread(a, decor -> {
                 int[] at = new int[2];
@@ -627,6 +650,19 @@ public class TestInput {
      * mouse: only while it moves).
      */
     private static boolean stroke(Activity a, String[] w) {
+        if (!w[1].equals("finger") || !w[2].equals("du") || Long.parseLong(w[3]) >= 350)
+            return strokeOf(a, w);
+        boolean ok;
+        dontWait = true;
+        try {
+            ok = strokeOf(a, w);
+        } finally {
+            dontWait = false;
+        }
+        return onUiThread(a, decor -> { }) && ok;       // (the tap is over when the window has all of it)
+    }
+
+    private static boolean strokeOf(Activity a, String[] w) {
         final boolean pen = w[1].startsWith("pen"), touch = w[1].equals("finger");
         final int button = w[1].endsWith("2") ? (pen ? MotionEvent.BUTTON_STYLUS_PRIMARY : MotionEvent.BUTTON_SECONDARY)
                                               : (pen || touch ? 0 : MotionEvent.BUTTON_PRIMARY);

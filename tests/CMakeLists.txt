@@ -705,6 +705,13 @@ target_link_libraries(qb_v0109b_tests PRIVATE qbui Qt6::Test)
 # notes of a mind map; a read-only text stays as it is (xvfb-run -a ./qb_v1000a_tests /tmp/shots)
 add_executable(qb_v1000a_tests v1000a_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1000a_tests PRIVATE qbui Qt6::Test)
+# 0.111.0: the fonts of a shared project travel with it: the file and its check, which fonts are sent, the question with the note on
+# their licenses, their use on a device without them, removing; a font that is missing never changes what is saved
+# (xvfb-run -a ./qb_v0111f_tests /tmp/shots)
+add_executable(qb_v0111f_tests v0111f_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0111f_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0111f_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
 # Android 0.109.2: "Add to Dictionary" with several project windows, and names that look alike (starts itself again as the other windows;
 # xvfb-run -a ./qb_v1000b_tests /tmp/shots)
 add_executable(qb_v1000b_tests v1000b_tests.cpp ${QB_RESOURCES_OBJECTS})
@@ -752,6 +759,21 @@ add_executable(qb_v1100z_tests v1100z_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_
 target_include_directories(qb_v1100z_tests PRIVATE ${QB_TP}/src ${QB_TP}/tests ${CMAKE_SOURCE_DIR}/src/tools)
 target_link_libraries(qb_v1100z_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v1100z_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" TP_VERSION="test" TP_TEST_SWITCHES)
+# 0.111.0 (issue #104): the window "All AI Models" and the count in the options with the models of an add-on (tool interface 1.8), with
+# the Translation Helper from its own sources (xvfb-run -a ./qb_v0111i_tests /tmp/shots)
+add_executable(qb_v0111i_tests v0111i_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc
+  ${QB_TP}/src/TranslateTool.cpp ${QB_TP}/src/Panel.cpp ${QB_TP}/src/OptionsPage.cpp ${QB_TP}/src/ModelStore.cpp ${QB_TP}/src/Logic.cpp
+  ${QB_TP}/src/Dictionary.cpp ${QB_TP}/src/Languages.cpp ${QB_TP}/src/Jobs.cpp ${QB_TP}/src/Work.cpp ${QB_TP}/src/LanguageEngine.cpp
+  ${QB_TP}/resources/translation-proofreading.qrc)
+# (the program's own ToolApi.h and QbAi.h, as above)
+target_include_directories(qb_v0111i_tests PRIVATE ${QB_TP}/src ${CMAKE_SOURCE_DIR}/src/tools)
+target_link_libraries(qb_v0111i_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0111i_tests PRIVATE TP_VERSION="test" TP_TEST_SWITCHES)
+# 0.111.0: which backups stay, whose they are, a nearly full drive, and the backups the host of a shared project makes by itself
+# (xvfb-run -a ./qb_v0111b_tests /tmp/shots)
+add_executable(qb_v0111b_tests v0111b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0111b_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0111b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 # 0.106.2 (rc8): the quick search's keys (259), Place This Toolbar's line (261), the Co-Op color button (262), the name plate (263), the
 # free colors (264), the window as left (265), the binder with a toolbar at its side (266), the system's formats (267), the third toolbar
 # row (268), a join's follow (270), the server check (280) (xvfb-run -a ./qb_v0106b_tests /tmp/shots)
@@ -832,6 +854,17 @@ target_compile_definitions(qb_ls5_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINAR
 add_executable(qb_ls9_tests ls9_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_ls9_tests PRIVATE qbui Qt6::Test Qt6::Network)
 target_compile_definitions(qb_ls9_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.111.0 (Live Sync without a constant connection: which version is newer, two copies become one) (./qb_v0111r_tests /tmp/shots)
+add_executable(qb_v0111r_tests v0111r_tests.cpp)
+target_link_libraries(qb_v0111r_tests PRIVATE qbcore)
+# 0.111.0 (Live Sync without a constant connection: the questions to the writer, and what the program says about the devices)
+# (xvfb-run -a ./qb_v0111q_tests /tmp/shots)
+add_executable(qb_v0111q_tests v0111q_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0111q_tests PRIVATE qbui Qt6::Test)
+
+# 0.111.0 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
+add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v1101l_tests PRIVATE qbui Qt6::Test Qt6::Network)
 # 0.99.0 (Live Sync, work package 10: the networking behind the failover rules: direct links, names, locks across a hand-over, three
 # and more devices, real programs) (xvfb-run -a ./qb_ls10_tests /tmp/shots)
 add_executable(qb_ls10_tests ls10_tests.cpp)

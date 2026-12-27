@@ -4,6 +4,7 @@
 #include "text/DirectFormat.h"
 #include "text/DisplayFormat.h"
 #include "core/ItemIcons.h"
+#include "ui/FontBox.h"
 
 #include <QCheckBox>
 #include <QColorDialog>
@@ -11,7 +12,6 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
-#include <QFontComboBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -61,7 +61,7 @@ ScriptSettingsDialog::ScriptSettingsDialog(const script::Format &format, QWidget
     m_autoFont->setToolTip(tr("Courier Prime, Courier New or the nearest font that is installed (now: %1)")
                                .arg(script::resolvedFontFamily(script::Format())));
     top->addWidget(m_autoFont);
-    m_font = new QFontComboBox(this);
+    m_font = new FontBox(this);
     m_font->setObjectName(QStringLiteral("scriptFont"));
     top->addWidget(m_font, 2);
     m_fontSize = new QDoubleSpinBox(this);
@@ -311,13 +311,13 @@ ScriptSettingsDialog::ScriptSettingsDialog(const script::Format &format, QWidget
         m_font->setEnabled(!on);
         if (m_loading)
             return;
-        m_f.fontFamily = on ? QString() : m_font->currentFont().family();
+        m_f.fontFamily = on ? QString() : m_font->family();
         updatePreview();
     });
-    connect(m_font, &QFontComboBox::currentFontChanged, this, [this](const QFont &font) {
+    connect(m_font, &FontBox::familyChanged, this, [this](const QString &family) {
         if (m_loading || m_autoFont->isChecked())
             return;
-        m_f.fontFamily = font.family();
+        m_f.fontFamily = family;
         updatePreview();
     });
     connect(m_fontSize, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [this](double v) {
@@ -351,7 +351,7 @@ void ScriptSettingsDialog::useFormat(const script::Format &f)
     m_formatName->setText(m_f.name);
     m_autoFont->setChecked(m_f.fontFamily.isEmpty());
     m_font->setEnabled(!m_f.fontFamily.isEmpty());
-    m_font->setCurrentFont(QFont(script::resolvedFontFamily(m_f)));
+    m_font->setFamily(script::resolvedFontFamily(m_f)); // (the format's own font, also when this device does not have it)
     m_fontSize->setValue(m_f.fontSize);
     m_unit->setCurrentIndex(m_f.unit == QLatin1String("cm") ? 1 : 0);
     m_loading = false;

@@ -86,7 +86,8 @@ bool confirmLowerBackupKeep(QWidget *parent, const QString &name)
     const QString nowText = now == 0 ? QObject::tr("all") : QString::number(now);
     QMessageBox ask(QMessageBox::Question, QObject::tr("Switch Profile"),
                     QObject::tr("The profile “%1” keeps %2 backups of a project, the settings now keep %3. Backups beyond the "
-                                "smaller number are deleted at the next backup. Switch anyway?")
+                                "smaller number are deleted at the next backup, except the last one of each day of the past 30 days. "
+                                "Switch anyway?")
                         .arg(name, QString::number(then), nowText),
                     QMessageBox::Yes | QMessageBox::No, parent);
     ask.setObjectName(QStringLiteral("switchProfileKeep"));

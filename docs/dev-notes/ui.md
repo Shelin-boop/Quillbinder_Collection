@@ -2,6 +2,51 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.111.0: the window's state before its geometry (2026-12-26, found while Windows was made)
+- `QMainWindow::restoreState` on a hidden window that is to be maximized and does not fit keeps a copy of the state (`restoredState`) and applies it in
+  the next `setGeometry`. `BarDock::load` takes every toolbar out and puts it in anew meanwhile; the copy then holds freed layout items, and the
+  start crashes. In every version since 0.91.1. Without the maximized flag there is no copy, so the constructor restores the state first and
+  the geometry after it.
+- Not seen on a tablet, but its window is always maximized, and it can be smaller than last time (turned, or beside another app). `v0911`, "a start with
+  a maximized window": three starts. Linux runs the same once more in a process of its own on the platform "offscreen" (800 x 800 pixels), where it
+  crashed at the second start; an app has no such second process.
+
+## 0.111.0: a tab of the inspector must not decide the inspector's height (suite `v0930d`)
+
+- The inspector's `QStackedWidget` is as high as its tallest page, also when that page is hidden. `LiveSyncTab` was that page (329 px), and its two
+  rows of 0.111 (questions, fonts) made it 387: in the upright layout the side row could not be lower than 441 px instead of 383, and
+  on the tablet the editor stood at its least height. The tab's rows now lie in a `QScrollArea` (`lsScroll`), as those of General do. **A page
+  with more than a few rows belongs in a scroll area**; `v0930d` compares the tab's least height with that of the other pages.
+
+## 0.111.0: the Font list at the very end of the program (suites `v0111f`, `v018`)
+
+- `~QGuiApplication` removes the fonts the program brought and says so to every `QFontComboBox`-like list that is still there; `FontBox` then set its
+  own index and asked `isActiveWindow()`, which has no application any more (signal 11). `FontBox::fontsChanged` returns at once when
+  `QCoreApplication::closingDown()`. `v0111f` leaves a window with such a list open at its end, so without the test it ends with a signal.
+
+## 0.111.0: a turned box needs its box's signals (issue #102, suite `v0106a`)
+
+- `TurnedButton` (ui/TurnedBox.*) reads its text from its box at every paint and is told to paint by `QComboBox::currentTextChanged`.
+  `MainWindow::refreshStatusBox` and `rebuildStatusBar` set the Status box under a `QSignalBlocker`: the lying box still repainted
+  itself (Qt calls `update()` there), the upright one stayed as it was until the mouse came over it. The blockers are gone; they
+  protected nothing, because the status is set on `activated` alone, which only the writer's choice sends. **Never block the signals
+  of a box marked with `turned::mark...`**, or call `GripBar::refreshStandIns()` afterwards. Style, Font and line spacing are set
+  without a blocker (`m_updatingUi`).
+- A check that compares `turnedText()` with the box always passes, because it reads the box; `v0106a` keeps what the button **painted**
+  last (`LastPainted`, an event filter on `QEvent::Paint`).
+## 0.111.0: a font that is not on this device (`ui/FontBox`, suite `v0111f`)
+
+- **`QFontComboBox::currentFont()` is the font shown, not the font asked for:** for a missing family Qt gives its substitute, and a window that
+  wrote it back changed the text. `FontBox` keeps the family that was set (`setFamily`, `family`), shows it with "(missing)", tells of a
+  change only when a writer made it (`familyChanged`), and drops the mark when the font arrives. Use it for every new list of fonts; for a plain
+  `QComboBox` with "Automatic" rows there are `FontBox::showIn` and `familyIn`. Never take a family from `QFontInfo` to save it.
+- `fontfaces::isMissing` is the one question for it (generic names such as "serif" are never missing; another design of the same font counts as missing).
+- `FontDialog` lists the missing family first and keeps the text's own weight as an entry ("Weight 600").
+- **Fonts given to Qt as bytes** (`addApplicationFontFromData`): Qt keeps the bytes with some faces only and has them as `:qmemoryfonts/<n>`;
+  `separate()` fetches them (`bytesOf`), otherwise every face of a variable font came out as Regular. `layOutAnew` (ui/ProjectFonts) lays open texts
+  out again with `setDefaultFont(defaultFont())`: that tells nobody of a changed text.
+- **RTF names** in `\fonttbl` and `\stylesheet` are decoded like text (`\uN`, `\'xx`); before, "Überschrift" was "?berschrift" after reading.
+
 ## 0.110.0: what does not follow `zoom::` by itself (the writer's report of 2026-12-24, suite `v1100z`)
 
 `zoom::attachFonts` sets the font of an area; the widgets in it inherit it. Three things do not, each found in the inspector:

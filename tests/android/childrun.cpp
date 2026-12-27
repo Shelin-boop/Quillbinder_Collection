@@ -160,7 +160,7 @@ void startServer()
     qputenv("QB_CHILD_LAUNCHER", g_launcher.toLocal8Bit());
     std::thread([ctl] {
         for (;;) {
-            for (int slot = 1; slot <= 4; ++slot) {
+            for (int slot = 1; slot <= 5; ++slot) {
                 const std::string request = ctl + "/start-" + std::to_string(slot);
                 if (::access(request.c_str(), F_OK) != 0)
                     continue;
@@ -181,7 +181,7 @@ QString launcherPath() { return g_launcher.isEmpty() ? qEnvironmentVariable("QB_
 qint64 childOf(qint64 pid)
 {
     const std::string ctl = controlDir();
-    for (int slot = 1; slot <= 4; ++slot) {
+    for (int slot = 1; slot <= 5; ++slot) {
         const std::string dir = ctl + "/child-" + std::to_string(slot);
         if (std::atoll(readFile(dir + "/launcher").c_str()) == pid) {
             const qint64 child = std::atoll(readFile(dir + "/pid").c_str());

@@ -94,6 +94,30 @@ void paintPen(QPainter *p, const QRectF &r, const QColor &color)
     p->restore();
 }
 
+void paintQuestion(QPainter *p, const QRectF &r, const QColor &color)
+{
+    const qreal w = r.width(), h = r.height();
+    auto pt = [&](qreal x, qreal y) { return QPointF(r.left() + x * w, r.top() + y * h); };
+    p->save();
+    p->setRenderHint(QPainter::Antialiasing);
+    QPen pen(color, qMax<qreal>(1.2, w / 9.0));
+    pen.setCapStyle(Qt::RoundCap);
+    pen.setJoinStyle(Qt::RoundJoin);
+    p->setPen(pen);
+    p->setBrush(Qt::NoBrush);
+    p->drawEllipse(QRectF(pt(0.05, 0.05), pt(0.95, 0.95)));
+    // the sign itself: a bow, the stem, the dot
+    QPainterPath sign;
+    sign.moveTo(pt(0.36, 0.40));
+    sign.cubicTo(pt(0.36, 0.18), pt(0.66, 0.18), pt(0.66, 0.38));
+    sign.cubicTo(pt(0.66, 0.50), pt(0.50, 0.48), pt(0.50, 0.60));
+    p->drawPath(sign);
+    p->setPen(Qt::NoPen);
+    p->setBrush(color);
+    p->drawEllipse(pt(0.50, 0.75), w / 14.0, w / 14.0);
+    p->restore();
+}
+
 QIcon pinIcon(const QColor &color, bool filled)
 {
     QIcon icon;

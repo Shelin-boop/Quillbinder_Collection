@@ -284,6 +284,7 @@ void caseAW07();   // (Android 0.109.2) the words of the on-screen keyboard
 // and focus mode with all three
 void handsCase(int tool, int part, int parts);
 void focusCase();
+void caseAW09();   // (Android 0.111.0) what was changed on two devices, answered by hand
 void caseAW08();   // (Android 0.109.2) a window that opens is on the screen
 void caseAR02();   // (Android 0.106.0, item 162)
 void caseAI01();   // (Android 0.106.0, item 34)
@@ -352,6 +353,8 @@ void caseSF05();
 void caseSF06();
 void caseSF07();
 void caseSF08();
+void caseSF16();
+void caseAL01(); // (Android 0.111.0)
 void caseSF09(); // 0.105.0 (item 250, Co-Op)
 void caseSF10();
 // rc8 (cs_livesync.cpp, item 278): the Quillbinder PIN, the whole way, in the real program

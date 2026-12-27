@@ -148,6 +148,7 @@ void Handover::onDone(const QString &from, const QJsonObject &m)
     if (r.state != AuthState::Retired || from != r.hoProof.host || !wholeNumber(m.value(QStringLiteral("epoch"))) ||
         qint64(m.value(QStringLiteral("epoch")).toDouble()) != r.hoProof.epoch)
         return;
+    const AuthorityRecord before = r;
     r.chain.append(r.hoProof);
     r.epoch = r.hoProof.epoch;
     r.host = r.hoProof.host;
@@ -158,8 +159,10 @@ void Handover::onDone(const QString &from, const QJsonObject &m)
     r.hoTarget.clear();
     r.hoEpoch = r.hoSeq = 0;
     r.hoHash.clear();
-    if (!A.persist())
-        return; // still RETIRED on disk: the proof is resent and answered again
+    if (!A.persist()) {
+        r = before; // still RETIRED: the proof is resent and answered again (0.111.0: not in the memory before, and nothing went on)
+        return;
+    }
     A.resetHostContact();
     A.m_cfg.backend->followHost(r.host, r.epoch);
     emit A.stateChanged(r.state);
@@ -285,7 +288,9 @@ void Handover::onCommit(const QString &from, const QJsonObject &m)
         return;
     }
     HostingBackend *b = A.m_cfg.backend;
-    if (b->seq() != proof.baseSeq || b->stateHash() != proof.baseHash) {
+    // (0.111.0, found by the random test: the old host was killed just after it had signed. This device went on by itself meanwhile and refused
+    // the proof when it came at last; the old host may not host any more, so nobody did for good)
+    if (!b->wentOnFrom(proof.baseSeq, r.epoch) && (b->seq() != proof.baseSeq || b->stateHash() != proof.baseHash)) {
         A.sendTo(from, proto::errorMessage(QStringLiteral("BEHIND"), m.value(QStringLiteral("id")).toString(), QString(), A.m_cfg.project));
         return;
     }

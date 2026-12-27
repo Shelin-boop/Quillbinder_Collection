@@ -101,6 +101,10 @@ bool saveAllNow(QMainWindow *window)
         saved = false;
         error = error.isEmpty() ? boardError : error + QLatin1Char('\n') + boardError;
     }
+    // (Android 0.111.0) a shared project: its Live Sync service keeps what was saved in its own files (the outbox) until another device
+    // has it. Android may end the program without a word from now on, so the service has it before this function ends
+    if (saved)
+        saved = main->handOverToLiveSync(&error, 3000);
     if (!saved)
         emit project->saveFailed(error); // (the window's own notice and its retries)
     return saved;

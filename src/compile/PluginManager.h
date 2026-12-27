@@ -56,7 +56,14 @@ public:
     void setMediaOffForTests(bool off) { m_mediaOff = off; }
     // item 170: a writing tool compiled into a suite (the same on Linux, Windows and the Android suites' app, which loads no
     // plug-in files): taken as if it had been loaded, before the window attaches the tools
-    void addToolForTests(tools::ToolInterface *tool) { if (tool && !this->tool(tool->id())) m_tools << tool; }
+    void addToolForTests(tools::ToolInterface *tool)
+    {
+        if (!tool || this->tool(tool->id()))
+            return;
+        m_tools << tool;
+        if (auto *obj = dynamic_cast<QObject *>(tool)) // (a tool of the suite's own sources: one copy of the type information)
+            m_toolObjects.insert(tool, obj);
+    }
 #endif
     ExporterInterface *exporter(const QString &id) const;
     // Importers (import/ImporterApi.h): files by suffix, web pages.

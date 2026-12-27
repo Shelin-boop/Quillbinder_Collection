@@ -26,6 +26,7 @@ public:
     net::PeerInfo peer() const override;
     bool send(const net::Frame &frame) override;
     qint64 bytesWaiting() const override { return m_sock ? m_sock->bytesToWrite() : 0; }
+    void setOwnProgram() override { m_reader.setNoRate(); }
     void close(const QString &code = QString()) override;
 
     // the name of the service's socket for a data folder: short, the same for every program that uses that folder

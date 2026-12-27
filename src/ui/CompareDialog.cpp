@@ -83,20 +83,24 @@ static QString lookName(quint8 f)
 CompareDialog::CompareDialog(Project *p, Result result, QWidget *parent) : QDialog(parent), m_project(p), m_result(std::move(result))
 {
     setObjectName(QStringLiteral("compareDialog"));
-    setWindowTitle(tr("Compare and Transfer: %1").arg(QFileInfo(m_result.filePath).fileName()));
+    const QString name = m_result.version ? m_result.filePath : QFileInfo(m_result.filePath).fileName(); // (a title can hold a slash)
+    setWindowTitle(tr("Compare and Transfer: %1").arg(name));
     resize(1180, 760);
     auto *v = new QVBoxLayout(this);
     m_info = new QLabel(this);
     m_info->setObjectName(QStringLiteral("compareInfo"));
     m_info->setWordWrap(true);
-    m_info->setText(tr("<b>%1</b>: %2 % of its text is in what Compile makes of the project (%3 words), %4 % of that is in the file (%5 words). "
-                       "%6 place(s) differ.")
-                        .arg(QFileInfo(m_result.filePath).fileName().toHtmlEscaped())
-                        .arg(m_result.related)
-                        .arg(m_result.compiledWords)
-                        .arg(m_result.covered)
-                        .arg(m_result.fileWords)
-                        .arg(m_result.changeCount()));
+    if (m_result.version)
+        m_info->setText(tr("<b>%1</b>. Differences: %n place(s).", nullptr, m_result.changeCount()).arg(name.toHtmlEscaped()));
+    else
+        m_info->setText(tr("<b>%1</b>: %2 % of its text is in what Compile makes of the project (%3 words), %4 % of that is in the file (%5 words). "
+                           "%6 place(s) differ.")
+                            .arg(name.toHtmlEscaped())
+                            .arg(m_result.related)
+                            .arg(m_result.compiledWords)
+                            .arg(m_result.covered)
+                            .arg(m_result.fileWords)
+                            .arg(m_result.changeCount()));
     v->addWidget(m_info);
 
     auto *opts = new QHBoxLayout;
@@ -129,6 +133,11 @@ CompareDialog::CompareDialog(Project *p, Result result, QWidget *parent) : QDial
     opts->addWidget(m_byChapter);
     opts->addWidget(m_stepBox);
     v->addLayout(opts);
+    if (m_result.version) { // (one document, and no file)
+        m_intoProject->hide();
+        m_intoFile->hide();
+        m_byChapter->hide();
+    }
 
     auto *split = new QSplitter(this);
     m_list = new QTreeWidget(split);
@@ -173,7 +182,11 @@ CompareDialog::CompareDialog(Project *p, Result result, QWidget *parent) : QDial
     v->addWidget(bb);
 
     auto refreshLegend = [this, legend] {
-        legend->setText(direction() == Direction::IntoProject
+        legend->setText(m_result.version
+                            ? tr("Shown: what happens to the document. %1 is taken from the other version, %2 goes, %3 gets the bold, italic or "
+                                 "underline of the other version. The document gets a snapshot first.")
+                                  .arg(span(kNew, tr("green")), span(kGone, tr("red")), span(kLook, tr("blue")))
+                        : direction() == Direction::IntoProject
                             ? tr("Shown: what happens to the <b>project</b>. %1 is taken from the file, %2 goes, %3 gets the file's bold, "
                                  "italic or underline. Every changed document gets a snapshot first.")
                                   .arg(span(kNew, tr("green")), span(kGone, tr("red")), span(kLook, tr("blue")))
@@ -587,7 +600,7 @@ void CompareDialog::updateMode()
 {
     const bool step = m_stepBox->isChecked();
     const bool chapters = m_byChapter->isChecked() || step;
-    m_list->setVisible(chapters);
+    m_list->setVisible(chapters && !m_result.version);
     m_stepBar->setVisible(step);
     if (step) {
         // from the first change (what is ticked stays ticked until skipped)

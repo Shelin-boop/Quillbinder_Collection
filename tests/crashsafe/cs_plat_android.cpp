@@ -81,7 +81,7 @@ qint64 newestChild()
     qint64 best = 0;
     QDateTime when;
     const QString ctl = QString::fromStdString(qbchild::controlDir());
-    for (int n = 1; n <= 4; ++n) {
+    for (int n = 1; n <= 5; ++n) {
         const QFileInfo fi(ctl + QStringLiteral("/child-%1/pid").arg(n));
         const qint64 pid = readText(fi.absoluteFilePath()).trimmed().toLongLong();
         if (pid > 0 && alive(pid) && (!best || fi.lastModified() > when)) {
@@ -99,7 +99,7 @@ QList<qint64> children()
 {
     QList<std::pair<QDateTime, qint64>> l;
     const QString ctl = QString::fromStdString(qbchild::controlDir());
-    for (int n = 1; n <= 4; ++n) {
+    for (int n = 1; n <= 5; ++n) {
         const QFileInfo fi(ctl + QStringLiteral("/child-%1/pid").arg(n));
         const qint64 pid = readText(fi.absoluteFilePath()).trimmed().toLongLong();
         if (pid > 0 && pid != QCoreApplication::applicationPid() && alive(pid))

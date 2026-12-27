@@ -36,6 +36,10 @@ QString pickItem(QWidget *parent, const QString &title, const QString &label, co
 
 // the backup state in one sentence ("Backup done. Last successful backup: ...")
 QString backupText(const collab::BackupStatus &b);
+// (0.111.0) "Last active device: ..." while no other device of the project is connected; "" else
+QString lastActiveText(const collab::ProjectStatus &p);
+// what "Not connected" means for the writer, with that
+QString offlineText(const collab::ProjectStatus &p);
 // Stop Sharing (host) or Leave (client): asks first, naming the devices online and the unconfirmed changes. True when done.
 bool stopSharingFlow(QWidget *parent, const QString &uuid);
 // Transfer Hosting...: asks which online editor device gets it (desktops that may host); true when a transfer was started
@@ -158,6 +162,7 @@ public:
 
 private:
     void refresh();
+    void updateButtons();
     QString currentId() const;
     QString m_uuid;
     QTreeWidget *m_tree = nullptr;

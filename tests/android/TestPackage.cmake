@@ -1,6 +1,6 @@
 # The test apps' Android package (Android 0.106.0, items 340 to 344): the program's package (QB_ANDROID_PACKAGE_DIR) with what only
 # a test app has, never the program's APK:
-#  - the four child activities (tests/android/java/ChildActivity*.java) in the processes ":child1" to ":child4", which Qt starts with
+#  - the five child activities (tests/android/java/ChildActivity*.java) in the processes ":child1" to ":child5", which Qt starts with
 #    "--qb-child <n>" (tests/android/childrun.h);
 #  - the app's own activity keeps running while a child's window is in front (android.app.background_running);
 #  - the launcher libqbchild.so (tests/android/childlauncher.cpp), a program in the app's library folder, and the libraries extracted
@@ -34,7 +34,13 @@ function(qb_test_package target folder)
   string(REGEX REPLACE "(android:name=\"android.app.arguments\"[^/]*/>)"
          "\\1\n            <meta-data android:name=\"android.app.background_running\" android:value=\"true\" />" manifest "${manifest}")
   set(children "")
-  foreach(n 1 2 3 4)
+  # (0.111.0) the fifth is put away by Android as the program's own activity is (no background_running): a case asks for it with
+  # QB_CHILD_PAUSES=1 (tests/android/childlauncher.cpp)
+  foreach(n 1 2 3 4 5)
+    set(runs "\n            <meta-data android:name=\"android.app.background_running\" android:value=\"true\" />")
+    if(n EQUAL 5)
+      set(runs "")
+    endif()
     string(APPEND children "
         <!-- the test app's second process ${n} (tests/android/TestPackage.cmake) -->
         <activity
@@ -45,8 +51,7 @@ function(qb_test_package target folder)
             android:excludeFromRecents=\"true\"
             android:exported=\"false\">
             <meta-data android:name=\"android.app.lib_name\" android:value=\"-- %%INSERT_APP_LIB_NAME%% --\" />
-            <meta-data android:name=\"android.app.arguments\" android:value=\"--qb-child ${n}\" />
-            <meta-data android:name=\"android.app.background_running\" android:value=\"true\" />
+            <meta-data android:name=\"android.app.arguments\" android:value=\"--qb-child ${n}\" />${runs}
         </activity>")
   endforeach()
   string(REPLACE "</application>" "${children}\n    </application>" manifest "${manifest}")

@@ -41,8 +41,11 @@ namespace qb {
 namespace collab {
 namespace net {
 
-// the "v" of the HELLO both sides send first (0.100.0: 2; 0.99.x sent 1 and is refused with PROTOCOL_VERSION)
-constexpr int kHelloVersion = 2;
+// the "v" of the HELLO both sides send first (0.111.0: 3, every device may write without a connection; 0.100.0: 2; 0.99.x: 1). Another one is
+// refused with PROTOCOL_VERSION.
+constexpr int kHelloVersion = 3;
+// ... and between Quillbinder and a translation server, which has a protocol of its own over the same connections (0.110.0 and later)
+constexpr int kTranslationHello = 2;
 
 struct TrustPolicy {
     // Reject: the handshake is stopped (IDENTITY_MISMATCH). Unknown: handshake done, then NOT_PAIRED (a client treats it
@@ -66,12 +69,13 @@ struct TrustPolicy {
     // a server: may a pairing be asked for now
     std::function<bool()> pairingOpen;
     // a server (0.110.0): a paired device that asks for pairing while that is open gets it, instead of a connection as the paired device
-    // it was: it forgot this side and has nothing to do with such a connection
+    // it was: it forgot this side and has nothing to do with such a connection (0.111.0: the same for a member of a shared project)
     bool pairsAgain = false;
     // 1.0 (card N4): a client: the one-time secret of a join code (with asksPairing); a server: the secrets of its open
     // invitations (a pairing knock made with one of them is admitted as Pairing, the window closed or not)
     QByteArray joinSecret;
     std::function<QList<QByteArray>()> joinSecrets;
+    int hello = kHelloVersion;
 
     static TrustPolicy paired(const PeerStore *peers);
     // every key is taken for a pairing exchange (the host's window is open); `open` says whether it is still
@@ -173,7 +177,8 @@ private:
 };
 
 // The listener of a device (0.99.0): accepts connections, hands each one over as a server-side TlsLink after the limits of
-// the design: at most 32 links, at most 4 not yet Ready, 10 attempts per minute per address.
+// the design: at most 32 links, at most 4 not yet Ready, 10 attempts per minute per address (0.111.0: without those
+// of paired devices and without those that this limit itself refused).
 class TlsServer : public QObject {
     Q_OBJECT
 public:
@@ -197,6 +202,12 @@ public:
     // the links that are not closed
     int linkCount() const;
     void setClock(std::function<qint64()> nowMs) { clock = std::move(nowMs); }
+    // 0.111.0: a Quillbinder server hosts many projects for several devices, each with a connection of its own
+    void setLimits(int linksAtMost, int notReadyAtMost)
+    {
+        maxLinks = linksAtMost;
+        maxUnauthenticated = notReadyAtMost;
+    }
     void setFirstFrameTimeout(int ms) { firstFrameMs = ms; } // (a test's shorter time; for links that come in later)
 
 signals:
@@ -213,6 +224,7 @@ private:
     TrustPolicy trust;
     QTcpServer server;
     QList<TlsLink *> links;
+    int maxLinks = kMaxLinks, maxUnauthenticated = kMaxUnauthenticated;
     QHash<QString, QList<qint64>> attempts;
     std::function<qint64()> clock;
     int firstFrameMs = kFirstFrameMs;
