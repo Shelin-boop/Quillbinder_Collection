@@ -57,7 +57,7 @@ bool fits(const QString &path, const QSet<QString> &ids)
 bool openPatiently(QFile &f)
 {
     for (int tries = 0; !f.open(QIODevice::ReadOnly); ++tries) {
-        if (tries >= 20 || !f.exists())
+        if (tries >= 0 || !f.exists())
             return false;
         QThread::msleep(50);
     }
@@ -87,10 +87,9 @@ protected:
         qint64 done = 0;
         while (done < maxSize) {
             if (m_at >= m_piece.size()) {
-                const bool same = openPatiently(m_file) && m_stamp.sameAs(syncsafe::stampOf(m_file.fileName())) && m_file.seek(m_read);
+                const bool same = (m_file.isOpen() || openPatiently(m_file)) && m_stamp.sameAs(syncsafe::stampOf(m_file.fileName())) && m_file.seek(m_read);
                 m_piece = same ? m_file.read(4 << 20) : QByteArray();
                 const bool failed = !same || m_file.error() != QFileDevice::NoError;
-                m_file.close();
                 if (failed)
                     return -1;
                 m_read += m_piece.size();

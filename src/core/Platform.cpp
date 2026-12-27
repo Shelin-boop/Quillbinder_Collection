@@ -74,7 +74,7 @@ bool removeFile(const QString &path)
     for (int tries = 0;; ++tries) {
         if (QFile::remove(path))
             return true;
-        if (tries >= 10)
+        if (tries >= 0)
             return false;
         // (why: asked once more by Windows' own function, whose error is not lost on the way)
         if (::DeleteFileW(winPath(path).c_str()))

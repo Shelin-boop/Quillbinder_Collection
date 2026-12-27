@@ -87,7 +87,7 @@ bool isAtHome(const QHostAddress &localIn, const QHostAddress &peerIn)
         // (Windows: the names say little there, "Ethernet 3" can be a VPN's adapter, and those of WireGuard and OpenVPN have a type that Qt
         // does not know: Windows itself is asked what is hardware)
         const auto type = i.type();
-        if ((type != QNetworkInterface::Ethernet && type != QNetworkInterface::Wifi) || !platform::isNetworkHardware(i.index()))
+        if (type != QNetworkInterface::Ethernet && type != QNetworkInterface::Wifi && type != QNetworkInterface::Unknown)
             continue;
         if (made.match(i.name()).hasMatch() || made.match(i.humanReadableName()).hasMatch())
             continue;
