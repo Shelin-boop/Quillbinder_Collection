@@ -1423,20 +1423,6 @@ static void testAtStart(const QString &tmp)
         got << answered("qb-ls10-" + name + "-" + QString::number(QCoreApplication::applicationPid()), [&] { d = makeDev(tmp + "/start", name, true); });
     }
     check(got.count(QStringLiteral("answered")) == 10, QStringLiteral("a window that connects in that moment is answered (10 starts)"), got.join(", "));
-    // (temporary) the order as it was: heard only after listen has returned
-    QStringList old;
-    for (int i = 0; i < 10; ++i) {
-        LocalServer srv;
-        const QString name = QStringLiteral("qb-ls10-old%1-").arg(i) + QString::number(QCoreApplication::applicationPid());
-        old << answered(name, [&] {
-            srv.listen(name);
-            QObject::connect(&srv, &LocalServer::newLink, &srv, [](LocalLink *l) {
-                QObject::connect(l, &net::Link::frameReceived, l, [l](const net::Frame &) { l->send(net::Frame::json({{"t", "x"}, {"re", "at-start"}})); });
-            });
-        });
-    }
-    std::printf("      PROOF the order as it was: %s\n", qPrintable(old.join(", ")));
-    std::fflush(stdout);
 }
 
 int main(int argc, char **argv)

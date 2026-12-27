@@ -145,6 +145,8 @@ Manual in the program) describes every function.
   just made, in the welcome project, in one imported from Scrivener, and after **Save As**, until it was closed and opened again
   (reported by the writer on 2026-12-27). They are on for each of them now. For a project in Scrivener's format they stay off, also when the
   program starts with it: such a project cannot be shared.
+- **Live Sync: a shared project opens at once also when its service is only just starting.** On Windows a window that asked in exactly that
+  moment got no answer: after eight seconds the program said that Live Sync cannot take the project now, and it had to be opened again.
 
 ## Windows 0.110.0 beta
 
