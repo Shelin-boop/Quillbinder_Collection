@@ -399,8 +399,8 @@
         <translation>Offen</translation>
     </message>
     <message>
-        <source>The server waits for one of your devices that has your key. Start Quillbinder there, with Live Sync switched on.</source>
-        <translation>Der Server wartet auf eines Ihrer Geräte, das Ihren Schlüssel hat. Starten Sie dort Quillbinder mit eingeschaltetem Live Sync.</translation>
+        <source>The server waits for one of your devices that has your key. Start Quillbinder there, with Live Sync switched on. If nothing happens within a minute, press Start Now there on the page File &gt; Options &gt; Live Sync.</source>
+        <translation>Der Server wartet auf eines Ihrer Geräte, das Ihren Schlüssel hat. Starten Sie dort Quillbinder, mit eingeschaltetem Live Sync. Geschieht binnen einer Minute nichts, dann drücken Sie dort auf der Seite Datei &gt; Einstellungen &gt; Live Sync auf „Jetzt starten“.</translation>
     </message>
     <message>
         <source>Key file</source>
@@ -411,8 +411,8 @@
         <translation>Der Server sucht sie jede Minute: %1</translation>
     </message>
     <message>
-        <source>Emergency Opening: go to one of your devices that has your key (or the recovery key), and press Allow there. Quillbinder has to run on it.</source>
-        <translation>Notöffnung: Gehen Sie zu einem Ihrer Geräte, das Ihren Schlüssel (oder den Wiederherstellungsschlüssel) hat, und klicken Sie dort auf „Erlauben“. Quillbinder muss darauf laufen.</translation>
+        <source>Emergency Opening: go to one of your devices that has your key (or the recovery key), and press Allow there. Quillbinder has to run on it, with Live Sync switched on. If it asks nothing within a minute, press Start Now there on the page File &gt; Options &gt; Live Sync.</source>
+        <translation>Notöffnung: Gehen Sie an eines Ihrer Geräte, das Ihren Schlüssel (oder den Wiederherstellungsschlüssel) hat, und drücken Sie dort auf „Erlauben“. Quillbinder muss dort laufen, mit eingeschaltetem Live Sync. Fragt es binnen einer Minute nichts, dann drücken Sie dort auf der Seite Datei &gt; Einstellungen &gt; Live Sync auf „Jetzt starten“.</translation>
     </message>
     <message>
         <source>Emergency Opening...</source>
@@ -491,8 +491,8 @@
         <translation>Ihr Schlüssel</translation>
     </message>
     <message>
-        <source>The server asks your devices for the public part of your key. None has answered yet. Start Quillbinder on a device that was let in, with Live Sync switched on, and with your keys (File &gt; Options &gt; Encryption). The device appears here by itself.</source>
-        <translation>Der Server fragt Ihre Geräte nach dem öffentlichen Teil Ihres Schlüssels. Noch hat keines geantwortet. Starten Sie Quillbinder auf einem eingelassenen Gerät, mit eingeschaltetem Live Sync und mit Ihren Schlüsseln (Datei &gt; Optionen &gt; Verschlüsselung). Das Gerät erscheint hier von selbst.</translation>
+        <source>The server asks your devices for the public part of your key. None has answered yet. Start Quillbinder on a device that was let in and has your keys (File &gt; Options &gt; Encryption), and look at the page File &gt; Options &gt; Live Sync there: if it has the button Start Now, press it. The device appears here by itself.</source>
+        <translation>Der Server fragt Ihre Geräte nach dem öffentlichen Teil Ihres Schlüssels. Noch hat keines geantwortet. Starten Sie Quillbinder auf einem Gerät, das eingelassen wurde und Ihre Schlüssel hat (Datei &gt; Einstellungen &gt; Verschlüsselung), und sehen Sie dort auf die Seite Datei &gt; Einstellungen &gt; Live Sync: Steht dort die Schaltfläche „Jetzt starten“, dann drücken Sie sie. Das Gerät erscheint hier von selbst.</translation>
     </message>
     <message>
         <source>The key that opens the locks</source>

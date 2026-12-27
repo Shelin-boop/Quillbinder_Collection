@@ -20,9 +20,17 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - **The way of the question** (`core/collab/ServerLocks`, `ServiceVault.cpp`): the server asks in PROJECT_LIST, beside the question which projects a device has for it, and the device answers beside its list;
   versions of before 0.112.0 pass over both. A device gives the share of "open" by itself only when the link runs over a network card or Wi-Fi of its own into that card's network (`isAtHome`: no VPN) and
   its key needs no passphrase; otherwise `LiveSyncUi` shows a window. An Emergency Opening is always asked. The message names the server that may have the share, so another server's question gets nothing.
+- **The device has to be there.** Live Sync starts only when it is used (0.103.0, item 212), so a program with any other project open never heard the server (found by the Android line, its case A-L02).
+  `ServiceControl::startIfEnabled` wakes by itself after 2 s when `peers.json` has a server's other name (`PeerRecord::vaultOf`). A device that has not met the server with open locks yet has none: the server's page says "press Start Now".
+- **Names.** An encrypted project's file is "project.qbx" (0.109.0), so every one was called "project" on the other devices; `Service::shareProject` and `openProject` take the folder's name then (`titleOf`).
 - **Putting it there** (`PutOnServer`, step `Encrypting`): the host adds the server's key to `encryption.json` first, then `Reseal` goes through all files in pieces and adds the recipient to
   each (`HostSession::replaceSealed`: the bytes change, the content and its version do not), then the access and the hosting go over. Files that are written meanwhile get
   the third key anyway. A device without the capability `kCapServerKeys` is not let into such a project (it would write files that the server cannot read) and is told to update.
+- **The window does not wait for it.** Whoever decrypts a large file takes the device's key ring as a `SharedRing` (`ProjectCrypto.h`) and lets others have it every 25 ms,
+  between two pieces of the text (`KeyRing::decryptTo`, `between`): with the plain lock a save stood still for 20 s beside a file of 500 MB. `Reseal` also reads the checksums of both files in its
+  own thread and hands them over (`Resealed::known`), and the new file is moved, not copied: 10 s less in the window's thread. `Resealed::read` is what the old file looked like when it was read: one that
+  another program has written since is passed over and looked at again. Whether a file is encrypted is asked of the bytes that were read; one that cannot be read ends the run with an error,
+  and one that is damaged, also in its first bytes (`vault::hasDamagedStart`), stays as it is: the others go on, and `Sealing::problem` names it at the end.
 - **Closing** (key file gone for ten minutes, or the server stops): the hosting goes to a device that is there, the service ends, the keys are wiped. `m_server` goes on.
 - **In between.** On a NAS there is no private folder in the memory (`XDG_RUNTIME_DIR` is on the disk there). `crypto/Veil` encrypts what must lie on a disk for a while with a key that exists in the
   process alone: the parts of a transfer (`Blobs`) and the ZIP file an encrypted backup is made of. The compose text's `ulimits: memlock` lets the server lock its memory (`Locks::isMemoryKept`).

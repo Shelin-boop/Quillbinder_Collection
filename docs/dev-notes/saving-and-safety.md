@@ -263,7 +263,7 @@ not reset the flag after a save), so a later pass marks it dirty again; it is wr
 - **Backups** (`Backup.cpp`): `"<name>.zip.gpg"` when `encryptedBackups`; the ZIP file is packed and checked in the work
   folder as before, encrypted beside it by a key ring of the packing thread's own with the two public keys
   (`KeyRing::device()` is not thread-safe), the plain ZIP file removed, then the check: decrypted again
-  (`decryptFileSha256`, under `deviceRingLock()`) and compared with the ZIP file's SHA-256 where a recipient's secret key is
+  (`decryptFileSha256`, with a `SharedRing`: others have the ring in between) and compared with the ZIP file's SHA-256 where a recipient's secret key is
   unlocked here, else `isWholeMessage` (the packet headers end exactly at the file's end; needs no key). A backup that cannot
   be encrypted is not made (never plain instead). Names: `ownForm` takes `.zip(.gpg)?`, `backupPatterns()` everywhere
   (listing, the newest-N rule, waiting backups, Move Old Backups); `putInPlace` judges a `.gpg` in the way by

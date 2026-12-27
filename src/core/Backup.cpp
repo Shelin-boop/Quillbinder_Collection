@@ -1216,8 +1216,8 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
                 crypto::Error d = crypto::Error::None;
                 QByteArray back;
                 {
-                    std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
-                    back = crypto::KeyRing::device().decryptFileSha256(sealedPart, &d);
+                    crypto::SharedRing ring; // (0.112.0: the window goes on saving while a large backup is checked)
+                    back = crypto::KeyRing::device().decryptFileSha256(sealedPart, &d, [&ring] { ring.between(); });
                 }
                 if (d != crypto::Error::None)
                     checkWhy = QObject::tr("the encrypted backup could not be decrypted again: %1").arg(crypto::errorText(d));

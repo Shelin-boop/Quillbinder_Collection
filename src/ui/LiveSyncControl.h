@@ -111,7 +111,8 @@ public:
     // why it cannot be switched on here ("" when it can)
     virtual QString unavailableReason() const { return QString(); }
     // 0.103.0 (item 212): Live Sync is switched on and has not started in this session yet: it starts (and asks for what it needs, the
-    // key store's password or the PIN) when a shared project is opened or the writer uses it, with wake(); enabled() is true meanwhile
+    // key store's password or the PIN) when a shared project is opened or the writer uses it, with wake(); enabled() is true meanwhile.
+    // 0.112.0: on a device that knows a server with locks, a moment after the program
     virtual bool waiting() const { return false; }
     // starts it now if it waits; true when it runs. False: it waits on (unavailableReason() says why)
     virtual bool wake() { return true; }

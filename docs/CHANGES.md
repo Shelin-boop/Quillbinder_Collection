@@ -19,6 +19,11 @@ Manual in the program) describes every function.
   lost by it. Projects that are not encrypted never had this fault. Update all devices, and they come together by themselves.
 - **What Live Sync and the encrypted backups need for a moment on the disk is never plain text there.** A transfer that is not whole yet, and the ZIP file an
   encrypted backup is made of, are encrypted with a key that only the running program knows.
+- **A large backup no longer holds up your writing.** In an encrypted project the window could stand still for some seconds while a large encrypted backup
+  was checked.
+- **Encrypted projects keep their names on your other devices.** Each of them was called "project" there, in the lists of Live Sync, so two of them could
+  not be told apart.
+- **A device that knows a server with locks starts Live Sync by itself,** a moment after Quillbinder. Otherwise it still waits until you use it.
 - **Letting a device in on the server** is described the way it looks: the list on the device shows the server by its address, not by its name, until it is
   let in. The server's page now says so and names the address.
 

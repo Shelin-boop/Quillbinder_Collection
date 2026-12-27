@@ -345,8 +345,11 @@ bool Service::start(QString *error)
         m_id = m_ownId.get();
     }
     m_id->setServer(m_cfg.server);
-    for (VaultState &v : m_vaults) // (0.112.0: the servers are called again; the writer's no to one of them stays until the program ends)
-        v = VaultState{.refusedOpen = v.refusedOpen};
+    for (VaultState &v : m_vaults) { // (0.112.0: the servers are called again; the writer's no to one of them stays until the program ends)
+        const bool refused = v.refusedOpen;
+        v = VaultState();
+        v.refusedOpen = refused;
+    }
     if (m_cfg.clock)
         m_clock = m_cfg.clock;
     else {
@@ -754,12 +757,26 @@ namespace {
 QString plainAddress(const QString &a);
 }
 
+// 0.112.0: what a project is called on the other devices: as its file is. The file of an encrypted project is "project.qbx" since 0.109.0, and its
+// folder has the name that the writer gave it (before, every encrypted project was called "project" there, and on the server).
+static QString titleOf(const QString &folder, const QString &title)
+{
+    if (title != QLatin1String("project"))
+        return title;
+    const QString name = QFileInfo(folder).completeBaseName();
+    return name.isEmpty() ? title : name;
+}
+
 Service::Proj *Service::openProject(const RegistryEntry &entry)
 {
     if (m_projects.contains(entry.uuid))
         return nullptr;
     auto *p = new Proj;
     p->entry = entry;
+    if (const QString title = titleOf(entry.folder, entry.title); title != entry.title) { // (shared before 0.112.0)
+        p->entry.title = title;
+        m_registry->upsert(p->entry);
+    }
     m_projects.insert(entry.uuid, p);
     for (auto it = entry.seen.constBegin(); it != entry.seen.constEnd(); ++it)
         p->seen.insert(it.key(), qint64(it.value().toDouble()));
@@ -2090,7 +2107,7 @@ QString Service::shareProject(const QString &folder, QString *error)
     e.uuid = Registry::newUuid();
     e.host = true;
     e.folder = dir;
-    e.title = QFileInfo(file).completeBaseName();
+    e.title = titleOf(dir, QFileInfo(file).completeBaseName());
     e.hostDeviceId = m_id->deviceId();
     e.hostName = m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName;
     e.epoch = 1;

@@ -92,7 +92,8 @@ QString SetupPage::locks(const Session &s) const
             if (m_locks->isThere(LockBox::kDevices))
                 h += para(t(QT_TR_NOOP("Open")), "good");
             else
-                h += para(t(QT_TR_NOOP("The server waits for one of your devices that has your key. Start Quillbinder there, with Live Sync switched on.")), "soft") + told(false);
+                h += para(t(QT_TR_NOOP("The server waits for one of your devices that has your key. Start Quillbinder there, with Live Sync switched on. If nothing happens within a minute, press Start Now "
+                                    "there on the page File > Options > Live Sync.")), "soft") + told(false);
             h += QStringLiteral("</li>\n");
         }
         if (file) {
@@ -106,7 +107,8 @@ QString SetupPage::locks(const Session &s) const
         h += QStringLiteral("</ul>\n");
         if (m_locks->isEmergencyAsked()) {
             h += QStringLiteral("<p id=\"emergency\"><strong>%1</strong></p>\n")
-                     .arg(e(t(QT_TR_NOOP("Emergency Opening: go to one of your devices that has your key (or the recovery key), and press Allow there. Quillbinder has to run on it."))));
+                     .arg(e(t(QT_TR_NOOP("Emergency Opening: go to one of your devices that has your key (or the recovery key), and press Allow there. Quillbinder has to run on it, with Live "
+                                             "Sync switched on. If it asks nothing within a minute, press Start Now there on the page File > Options > Live Sync."))));
             h += told(true);
             h += QStringLiteral("<div class=\"row\">%1</div>\n").arg(button(s, "/locks/emergency/stop", t(QT_TR_NOOP("Stop"))));
         } else {
@@ -190,8 +192,9 @@ QString SetupPage::locksLive(const Session &s) const
     h += QStringLiteral("<h2>%1</h2>\n").arg(e(t(QT_TR_NOOP("Your key"))));
     if (keys.isEmpty())
         return h
-            + para(t(QT_TR_NOOP("The server asks your devices for the public part of your key. None has answered yet. Start Quillbinder on a device that was let in, with Live Sync switched "
-                                "on, and with your keys (File > Options > Encryption). The device appears here by itself.")),
+            + para(t(QT_TR_NOOP("The server asks your devices for the public part of your key. None has answered yet. Start Quillbinder on a device that was let in and has your keys "
+                                "(File > Options > Encryption), and look at the page File > Options > Live Sync there: if it has the button Start Now, press it. The device appears here "
+                                "by itself.")),
                    "soft");
     h += QStringLiteral("<label for=\"writer\">%1</label><select class=\"long\" id=\"writer\" name=\"writer\" form=\"set\">").arg(e(t(QT_TR_NOOP("The key that opens the locks"))));
     const QString chosen = s.typed.value(QStringLiteral("writer"));

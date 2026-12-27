@@ -54,6 +54,9 @@ bool seals(const QString &path);
 
 // whether data starts like an OpenPGP message as Quillbinder writes them (binary; a session-key packet of version 3)
 bool isSealedData(const QByteArray &head);
+// whether a file that starts with head is a damaged one (its first bytes) and no plain text that the next save would write over: it lies where
+// files are encrypted, in a project whose marker says that all of them are, and no conversion is under way (0.99.0, encryption review L1)
+bool hasDamagedStart(const QString &path, const QByteArray &head);
 
 // What goes on disk for `path`: data as it is, or (in a vault folder) OpenPGP to its recipients, in place. False with
 // a reason (data unchanged): the public keys are not there, or this build has no encryption.
