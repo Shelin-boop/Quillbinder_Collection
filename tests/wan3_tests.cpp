@@ -195,7 +195,7 @@ static bool startRelay(Relay *r, QString *why)
     }
     r->proc = new QProcess();
     r->proc->setProcessChannelMode(QProcess::ForwardedErrorChannel);
-    r->proc->start(bin, {QStringLiteral("--secret"), QStringLiteral("wan2-secret-") + QString::number(QCoreApplication::applicationPid())});
+    r->proc->start(bin, {QStringLiteral("--secret"), QStringLiteral("wan2-secret-984")});
     if (!r->proc->waitForStarted(10000) || !waitFor([&] { r->proc->waitForReadyRead(50); return r->proc->canReadLine(); }, 20000)) {
         *why = QStringLiteral("the test relay did not answer: ") + r->proc->errorString();
         return false;
