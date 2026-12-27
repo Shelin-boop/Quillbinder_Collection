@@ -19,6 +19,8 @@ Manual in the program) describes every function.
   lost by it. Projects that are not encrypted never had this fault. Update all devices, and they come together by themselves.
 - **What Live Sync and the encrypted backups need for a moment on the disk is never plain text there.** A transfer that is not whole yet, and the ZIP file an
   encrypted backup is made of, are encrypted with a key that only the running program knows.
+- **Letting a device in on the server** is described the way it looks: the list on the device shows the server by its address, not by its name, until it is
+  let in. The server's page now says so and names the address.
 
 ## 0.111.0 beta
 

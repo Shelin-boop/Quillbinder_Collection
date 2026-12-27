@@ -229,6 +229,27 @@ static void testServer(const QString &tmp)
     }
 
     std::printf("== letting devices in\n");
+    {
+        // (the list on a device that was not let in yet shows the server's address, never its name: 0.112.0)
+        const QString at = QStringLiteral("192.168.1.20:%1").arg(s.port);
+        b.press("/pair");
+        const QString here = b.live();
+        b.typed = "192.168.1.20";
+        const QString live = b.live();
+        b.language = "de";
+        const QString german = b.live();
+        b.language = "en";
+        b.typed = "dxp4800.local";
+        const QString named = b.live();
+        b.typed = "127.0.0.1";
+        check(live.contains(QLatin1String("by its address, 192.168.1.20, not by its name")) && live.contains(QStringLiteral("and type %1.").arg(at))
+                  && german.contains(QLatin1String("mit seiner Adresse 192.168.1.20 an")) && german.contains(QStringLiteral("geben Sie %1 ein").arg(at)),
+              QStringLiteral("while it waits for a device, the page names the address that the list there shows, and the one to type"), live + german);
+        check(!live.contains(QLatin1String("Pick &quot;")) && named.contains(QLatin1String("by the address of this NAS")) && named.contains(QStringLiteral("Add :%1 to").arg(s.port)) && here.contains(QLatin1String("by the address of this NAS")),
+              QStringLiteral("... and speaks of the address of the NAS when a name was typed in the browser"), named + here);
+        b.press("/pair/stop");
+        check(!b.live().contains(QLatin1String("/pair/stop")), QStringLiteral("... and Stop ends it"));
+    }
     Dev laptop(tmp, QStringLiteral("Laptop")), desk(tmp, QStringLiteral("Desk")), other(tmp, QStringLiteral("Other"));
     laptop.svc->pairWith(QStringLiteral("127.0.0.1"), s.port);
     check(waitFor([&] { return laptop.answered; }) && !laptop.paired && laptop.code.isEmpty(), QStringLiteral("a device cannot pair while the page's button was not pressed"));

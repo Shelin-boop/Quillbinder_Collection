@@ -33,6 +33,8 @@ public:
     static bool allowedFrom(const QHostAddress &from);
     // the name in the address line is an IP address, a name without a dot, or one of the endings that home networks use
     static bool allowedHost(const QByteArray &host);
+    // the address of the NAS as it stands in the address line, when it is a number (IPv4) and not this computer itself; empty for a name
+    static QString addressIn(const QByteArray &host);
     // the form was sent by this page and by no other
     static bool ownForm(const HttpRequest &r);
     // "de" or "en"
@@ -88,6 +90,7 @@ private:
     QTranslator m_german;              // the page's own texts
     QTranslator m_program, m_qt;       // the texts of Live Sync itself (its messages), in the language of whoever looks at the page
     QString m_language = QStringLiteral("en");   // of the request that is answered now
+    QString m_address;                           // ... and the address of the NAS that it was sent to (addressIn)
     QString m_installed = QStringLiteral("en");
     QElapsedTimer m_clock;
     std::function<qint64()> m_now;

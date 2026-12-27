@@ -127,8 +127,16 @@
         <translation>Ein eingelassenes Gerät kann jedes Projekt öffnen und ändern, das dieser Server hostet, und es kann Projekte auf den Server legen. Lassen Sie nur Ihre eigenen Geräte ein.</translation>
     </message>
     <message>
-        <source>Now, within two minutes, open Quillbinder on the device: File &gt; Options &gt; Live Sync &gt; Pair a Device... Pick &quot;%1&quot; in the list there and press Pair With Selected Device.</source>
-        <translation>Öffnen Sie jetzt, innerhalb von zwei Minuten, Quillbinder auf dem Gerät: Datei &gt; Einstellungen &gt; Live Sync &gt; Gerät koppeln... Wählen Sie dort „%1“ in der Liste, und drücken Sie auf „Mit ausgewähltem Gerät koppeln“.</translation>
+        <source>Now, within two minutes, open Quillbinder on the device: File &gt; Options &gt; Live Sync &gt; Pair a Device... The list there shows this server by the address of this NAS, not by its name, until it is let in. Pick it and press Pair With Selected Device.</source>
+        <translation>Öffnen Sie jetzt, innerhalb von zwei Minuten, Quillbinder auf dem Gerät: Datei &gt; Einstellungen &gt; Live Sync &gt; Gerät koppeln... Die Liste dort zeigt diesen Server mit der Adresse dieses NAS an und nicht mit seinem Namen, solange das Gerät nicht eingelassen ist. Wählen Sie ihn aus, und drücken Sie auf „Mit ausgewähltem Gerät koppeln“.</translation>
+    </message>
+    <message>
+        <source>Now, within two minutes, open Quillbinder on the device: File &gt; Options &gt; Live Sync &gt; Pair a Device... The list there shows this server by its address, %1, not by its name, until it is let in. Pick it and press Pair With Selected Device.</source>
+        <translation>Öffnen Sie jetzt, innerhalb von zwei Minuten, Quillbinder auf dem Gerät: Datei &gt; Einstellungen &gt; Live Sync &gt; Gerät koppeln... Die Liste dort zeigt diesen Server mit seiner Adresse %1 an und nicht mit seinem Namen, solange das Gerät nicht eingelassen ist. Wählen Sie ihn aus, und drücken Sie auf „Mit ausgewähltem Gerät koppeln“.</translation>
+    </message>
+    <message>
+        <source>If it is not in the list, press Connect by Address... there and type %1.</source>
+        <translation>Wenn er nicht in der Liste steht, drücken Sie dort auf „Per Adresse verbinden...“ und geben Sie %1 ein.</translation>
     </message>
     <message>
         <source>If this server is not in the list, press Connect by Address... there and type the address of this NAS, the one in the address line of this browser (without http:// and without the number after the colon).</source>

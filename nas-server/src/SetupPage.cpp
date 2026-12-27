@@ -59,6 +59,12 @@ bool SetupPage::allowedHost(const QByteArray &host)
     return false;
 }
 
+QString SetupPage::addressIn(const QByteArray &host)
+{
+    const QHostAddress a(hostName(host));
+    return a.protocol() == QAbstractSocket::IPv4Protocol && !a.isLoopback() ? a.toString() : QString();
+}
+
 bool SetupPage::ownForm(const HttpRequest &r)
 {
     const QByteArray origin = r.header("origin"), host = r.header("host"), site = r.header("sec-fetch-site");
@@ -171,6 +177,7 @@ HttpAnswer SetupPage::handle(const HttpRequest &r)
         return refused(403, QT_TR_NOOP("This page answers only in the home network."));
     if (!allowedHost(r.header("host")))
         return refused(403, QT_TR_NOOP("Open this page by the address of the NAS in your home network, for example http://192.168.1.20:50575."));
+    m_address = addressIn(r.header("host"));
     const bool post = r.method == "POST";
     if (!post) {
         if (r.path == "/health") {
@@ -388,12 +395,22 @@ QString SetupPage::pairing(const Session &s) const
         h += QStringLiteral("<div class=\"row\">%1</div>\n").arg(button(s, "/pair", t(QT_TR_NOOP("Let a Device In")), {}, true));
         break;
     case NasServer::PairState::Waiting: {
-        p(e(t(QT_TR_NOOP("Now, within two minutes, open Quillbinder on the device: File > Options > Live Sync > Pair a Device... Pick \"%1\" in the list there and press "
-                         "Pair With Selected Device."))).arg(e(m_server->config().name)));
-        p(e(t(QT_TR_NOOP("If this server is not in the list, press Connect by Address... there and type the address of this NAS, the one in the address line of this browser "
-                         "(without http:// and without the number after the colon)."))), "soft");
-        if (m_server->service()->port() != net::TlsServer::kPreferredPort)
-            p(e(t(QT_TR_NOOP("Add :%1 to that address, because this server uses another port than usual."))).arg(m_server->service()->port()), "soft");
+        // (a server that was not let in yet does not tell the network its name: the list on the device shows its address)
+        const quint16 port = m_server->service()->port();
+        const bool usual = port == net::TlsServer::kPreferredPort;
+        if (m_address.isEmpty()) {
+            p(e(t(QT_TR_NOOP("Now, within two minutes, open Quillbinder on the device: File > Options > Live Sync > Pair a Device... The list there shows this server by "
+                             "the address of this NAS, not by its name, until it is let in. Pick it and press Pair With Selected Device."))));
+            p(e(t(QT_TR_NOOP("If this server is not in the list, press Connect by Address... there and type the address of this NAS, the one in the address line of this "
+                             "browser (without http:// and without the number after the colon)."))), "soft");
+            if (!usual)
+                p(e(t(QT_TR_NOOP("Add :%1 to that address, because this server uses another port than usual."))).arg(port), "soft");
+        } else {
+            p(e(t(QT_TR_NOOP("Now, within two minutes, open Quillbinder on the device: File > Options > Live Sync > Pair a Device... The list there shows this server by "
+                             "its address, %1, not by its name, until it is let in. Pick it and press Pair With Selected Device."))).arg(e(m_address)));
+            p(e(t(QT_TR_NOOP("If it is not in the list, press Connect by Address... there and type %1."))).arg(e(usual ? m_address : m_address + QLatin1Char(':') + QString::number(port))),
+              "soft");
+        }
         h += QStringLiteral("<div class=\"row\">%1</div>\n").arg(button(s, "/pair/stop", t(QT_TR_NOOP("Stop"))));
         break;
     }

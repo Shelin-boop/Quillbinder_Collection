@@ -141,7 +141,8 @@ struct Browser {
     quint16 port = 0;
     QByteArray cookie, language = "en-US,en;q=0.9";
     const char *from = "127.0.0.1";
-    QByteArray host() const { return "127.0.0.1:" + QByteArray::number(port); }
+    QByteArray typed = "127.0.0.1"; // what stands in its address line
+    QByteArray host() const { return typed + ':' + QByteArray::number(port); }
     WebAnswer get(const QByteArray &path) const
     {
         return raw(port, "GET " + path + " HTTP/1.1\r\nHost: " + host() + "\r\nAccept-Language: " + language + "\r\n"
