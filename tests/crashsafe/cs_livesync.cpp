@@ -2567,6 +2567,12 @@ void caseAL02()
     check(qc::encryptFolder(m.folder, qc::Recipients{writer.mine, writer.recovery}, {}, &why), QStringLiteral("(an encrypted project)"), why);
     if (!start(f, b, m.file))
         return;
+    // (Live Sync starts when a shared project is opened or shared, not with the program: item 212 of 0.103.0)
+    check(trigger(b, QStringLiteral("lsShareProject")), QStringLiteral("(Share This Project... is offered on the tablet)"));
+    {
+        const bool up = waitFor([&] { return upToDate(buttonText(b)); }, 30000);
+        check(up, QStringLiteral("(the tablet shares the project: Live Sync runs there)"), buttonText(b));
+    }
     const auto asks = [&] { // how many windows of the question the tablet shows
         int n = 0;
         for (const QJsonValue &v : op(b, "windows").value(QStringLiteral("windows")).toArray())
