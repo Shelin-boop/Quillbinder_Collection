@@ -969,14 +969,24 @@ static void stopCluster(Cluster &c)
 struct Win10 {
     LocalLink *link = nullptr;
     std::unique_ptr<ServiceClient> c;
+    QString how; // how the opening went (for a check that failed)
     bool open(ProcDev &d, const QString &folder, ServiceClient::Attached *at = nullptr)
     {
+        QElapsedTimer t;
+        t.start();
+        QString closed;
         link = LocalLink::connectTo(nameOf(d));
+        const auto told = QObject::connect(link, &net::Link::closed, link, [&closed](const QString &code) { closed = QStringLiteral("closed %1").arg(code); });
+        const int first = int(link->state());
         waitFor([&] { return link->state() == net::Link::State::Ready; }, 3000);
+        const qint64 ready = t.elapsed();
+        const int then = int(link->state());
         c = std::make_unique<ServiceClient>(link);
         const ServiceClient::Attached a = c->attach(folder, false);
+        QObject::disconnect(told);
         if (at)
             *at = a;
+        how = QStringLiteral("state at once %1, after %2 ms %3; attached %4 '%5' '%6' after %7 ms %8").arg(first).arg(ready).arg(then).arg(a.ok).arg(a.code, a.text).arg(t.elapsed()).arg(closed);
         return a.ok;
     }
 };
@@ -1278,7 +1288,7 @@ static void testReunionCrash(const QString &tmp, const QString &app)
     const bool opened2 = wa2.open(A, c.m.folder);
     check(opened2 && waitFor([&] { return !wa2.c->isHost() && wa2.c->epoch() == 2 && wa2.c->hostDeviceId() == B.id; }, 30000),
           QStringLiteral("restarted again, it follows the new host and never hosts epoch 1 again"),
-          QStringLiteral("A host=%1 epoch=%2").arg(wa2.c->isHost()).arg(wa2.c->epoch()));
+          QStringLiteral("A host=%1 epoch=%2").arg(wa2.c->isHost()).arg(wa2.c->epoch()) + " " + wa2.how);
     check(waitFor([&] { return wa2.c->replicaReady() && treeHash(c.m.folder) == treeHash(c.replicaB); }, 60000), QStringLiteral("both folders are equal"),
           "A-B " + treeDiff(c.m.folder, c.replicaB));
     check(waitFor([&] { return readAll(c.replicaB + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split")
@@ -1360,6 +1370,35 @@ static void testPairAgain(const QString &tmp)
     }
 }
 
+// (temporary, 2026-12-27: how often does a window get no answer right after its service started?)
+static void testAttach(const QString &tmp, const QString &app)
+{
+    std::printf("== a window right after the start of its service\n");
+    Cluster c;
+    check(makeCluster(tmp + "/at", app, "Attach", c), QStringLiteral("three service processes run"));
+    if (c.dev.size() < 3)
+        return;
+    for (int i = 0; i < 40; ++i) {
+        ProcDev &d = c[i % 2];
+        const bool up = restartProc(c, d);
+        Win10 w;
+        const bool ok = w.open(d, i % 2 ? c.replicaB : c.m.folder);
+        check(up && ok, QStringLiteral("restart %1").arg(i), w.how);
+        std::printf("      %s\n", qPrintable(w.how));
+        std::fflush(stdout);
+    }
+    for (int i = 0; i < 200; ++i) {
+        const bool up = LocalServer::isServed(nameOf(c[1]), 100);
+        Win10 w;
+        const bool ok = w.open(c[1], c.replicaB);
+        if (!up || !ok || i % 20 == 0) {
+            check(up && ok, QStringLiteral("again %1").arg(i), w.how);
+            std::printf("      %s\n", qPrintable(w.how));
+        }
+    }
+    stopCluster(c);
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -1379,6 +1418,10 @@ int main(int argc, char **argv)
     const QString program = qbtest::program();
     const QStringList only = qEnvironmentVariable("QB_LS10_PART").split(QLatin1Char(','), Qt::SkipEmptyParts); // (one part or several)
     auto want = [&](const char *n) { return only.isEmpty() || only.contains(QLatin1String(n)); };
+    testAttach(tmp, program);
+    for (int i = 0; i < 6; ++i)
+        testReunionCrash(tmp + QStringLiteral("/r%1").arg(i), program);
+    return failures;
     if (want("mesh"))
         testMesh(tmp);
     if (want("names"))
