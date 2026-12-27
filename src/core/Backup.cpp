@@ -1164,6 +1164,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
         QString why;
         veil::File veiled(part);
         if (sealBackup ? !veiled.open(QIODevice::ReadOnly) || ZipWriter::verify(veiled, &why) < 0 : ZipWriter::verify(part, &why) < 0) {
+            veiled.close();
             dropPart();
             res.why = why;
             return;
@@ -1185,6 +1186,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
         waited.start();
         while (!turn.tryLock(50)) {
             if (cancel.load()) {
+                veiled.close();
                 dropPart();
                 res.cancelled = true;
                 return;
