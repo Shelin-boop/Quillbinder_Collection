@@ -242,7 +242,9 @@ bool BlobHub::handleData(const net::Frame &frame)
     // (0.111.0: nothing is left in Qt's buffer. A full disk or a quota shows when the bytes leave it; before, a small piece looked written,
     // the file was not whole at the end, and the device set the change aside as a recovery draft and did not send it again.)
     const std::unique_ptr<QIODevice> f = partFile(it->veiled, it->part);
-    if (!f->open(QIODevice::Append | QIODevice::Unbuffered) || f->write(bytes) != bytes.size()) {
+    const bool written = f->open(QIODevice::Append | QIODevice::Unbuffered) && f->write(bytes) == bytes.size();
+    f->close();
+    if (!written) {
         failIn(transfer, QStringLiteral("STORAGE_FAILED"));
         return true;
     }
@@ -283,6 +285,7 @@ void BlobHub::finishIn(const QString &, const In &in)
         }
         while (!f->atEnd())
             h.addData(f->read(1 << 20));
+        f->close(); // (Windows deletes no file that is open)
     }
     if (QString::fromLatin1(h.result().toHex()) != in.hash) {
         leave(in, false);
@@ -294,14 +297,14 @@ void BlobHub::finishIn(const QString &, const In &in)
     if (in.size == 0) {
         ok = !m_store->put(QByteArray()).isEmpty();
     } else if (!vault::seals(m_store->path(in.hash))) {
-        f->close();
         QDir().mkpath(m_store->dir());
         ok = !in.veiled && QFile::rename(part, m_store->path(in.hash)); // (veiled: the project is not encrypted any more since; it is sent again)
     } else {
         // LIVESYNC-8: an encrypted store gets the file encrypted in pieces, from the partial file into the blob's place
         QDir().mkpath(m_store->dir());
         bool handled = false;
-        ok = f->seek(0) && vault::sealFile(*f, m_store->path(in.hash), m_store->path(in.hash), nullptr, &handled) && handled;
+        ok = f->open(QIODevice::ReadOnly) && vault::sealFile(*f, m_store->path(in.hash), m_store->path(in.hash), nullptr, &handled) && handled;
+        f->close();
     }
     leave(in, !ok);
     if (!ok) {
