@@ -493,12 +493,14 @@ void LiveSyncUi::refreshMenu()
         for (const AccessEntry &e : c.access(uuid))
             if (e.role == AccessEntry::Editor && e.mayHost && e.online)
                 canTransfer = true;
-    m_share->setEnabled(on && m_project && !shared);
+    // (what the window has of a project in Scrivener's format is a copy of the program's own: Live Sync cannot share it)
+    const bool own = m_project && m_project->scrivenerPath.isEmpty();
+    m_share->setEnabled(on && own && !shared);
     m_join->setEnabled(on);
     // (1.0, card N4) only on the host, with sync over the internet on
     m_invite->setEnabled(on && shared && p.thisDeviceHosts() && c.wanEnabled());
     // 0.111.0: with a paired server, on the device that hosts the project (or will, when it is not shared yet)
-    m_server->setEnabled(on && m_project && (!shared || p.thisDeviceHosts()) && !c.servers().isEmpty());
+    m_server->setEnabled(on && own && (!shared || p.thisDeviceHosts()) && !c.servers().isEmpty());
     m_backup->setEnabled(on && shared);
     m_transfer->setEnabled(canTransfer);
     m_hosted->setEnabled(on && (hosted > 0 || c.waiting()));

@@ -1463,6 +1463,58 @@ static int serviceProcess(const QString &tmp, const QString &app)
 
 // ---------------------------------------------------------------- 8. the real screens, two programs
 
+// 0.111.0 (reported on 2026-12-27): a project that was made in the window a moment ago is shared from there, with the real service: without
+// closing it and opening it again first
+static void testNewProjectIsShared(const QString &tmp)
+{
+    std::printf("== a project that was just made is shared\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available()) {
+        check(true, QStringLiteral("(this build has no Botan TLS: the check of a new project is skipped)"));
+        return;
+    }
+    auto H = makeDev(tmp, "NewHost");
+    auto C = makeDev(tmp, "NewClient");
+    check(pair(*H, *C), QStringLiteral("(the devices of a new project pair)"));
+    livesync::ServiceControl ctl(H->svc.get());
+    livesync::setLiveSyncControl(&ctl);
+    ui::setInProcessLiveSyncService(H->svc.get());
+    {
+        AppSettings::instance().welcomeFolder = tmp + "/newproj";
+        QDir().mkpath(tmp + "/newproj");
+        MainWindow w;
+        w.resize(1200, 800);
+        w.show();
+        waitFor([&] { return w.findChild<livesync::LiveSyncUi *>() != nullptr; }, 2000);
+        auto *ui = w.findChild<livesync::LiveSyncUi *>();
+        QAction *share = nullptr;
+        if (ui && ui->menu())
+            for (QAction *a : ui->menu()->actions())
+                if (a->objectName() == QLatin1String("lsShareProject"))
+                    share = a;
+        if (auto *welcome = w.findChild<QAction *>("welcome"))
+            welcome->trigger();
+        const QString folder = w.project() ? w.project()->folderPath() : QString();
+        check(!folder.isEmpty() && !w.project()->isFollower() && share && share->isEnabled(),
+              QStringLiteral("the welcome project was just made, and Share This Project can be used"), folder);
+        if (!folder.isEmpty() && share)
+            share->trigger();
+        check(waitFor([&] { return w.project() && w.project()->isFollower(); }, 15000),
+              QStringLiteral("it is shared, and its window opened it again as a window of the service"));
+        const QString uuid = H->svc->projectUuids().value(0);
+        check(H->svc->isHosting(uuid) && w.project() && w.project()->folderPath() == folder, QStringLiteral("this device hosts it, in the same folder"));
+        H->svc->setAccess(uuid, C->deviceId(), Role::Editor);
+        QString err;
+        const QString replica = C->svc->joinProject(H->deviceId(), uuid, "Welcome", "127.0.0.1", H->svc->port(), &err);
+        check(waitFor([&] { return C->svc->clientSession(uuid) && C->svc->clientSession(uuid)->state() == ClientSession::State::Ready
+                                   && treeHash(replica) == treeHash(folder); }, 40000),
+              QStringLiteral("the other device joins, and its copy is the same"), err + treeDiff(replica, folder));
+        livesync::showHostedProjectsDialog(&w, uuid)->close();
+        w.closeProject();
+    }
+    ui::setInProcessLiveSyncService(nullptr);
+    livesync::setLiveSyncControl(nullptr);
+}
+
 // the screens of Live Sync of two programs (two devices, two main windows, two services in this process; the control the screens
 // talk to is switched to the device whose window is being used)
 static void testScreens(const QString &tmp)
@@ -1980,6 +2032,8 @@ int main(int argc, char **argv)
         testHosting(tmp);
     if (want("window"))
         testWindow(tmp);
+    if (want("newproject"))
+        testNewProjectIsShared(tmp);
     if (want("screens"))
         testScreens(tmp);
     if (want("encrypted"))
