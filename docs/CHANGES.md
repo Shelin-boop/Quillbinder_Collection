@@ -136,6 +136,10 @@ Manual in the program) describes every function.
   message about the network, depending on the device it was started from, and with a shared project from both.
 - **Live Sync is tested harder.** A new test (on Linux, for the parts that are the same on every system) lets two to five devices write, move, delete, lose their connection, sleep, crash and
   run out of disk space in random order, and then checks that no word is lost and that all devices hold the same project.
+- **Live Sync: a new project can be shared at once.** **Share This Project...** and **Put on the Server...** stayed off in a project that was
+  just made, in the welcome project, in one imported from Scrivener, and after **Save As**, until it was closed and opened again
+  (reported by the writer on 2026-12-27). They are on for each of them now. For a project in Scrivener's format they stay off, also when the
+  program starts with it: such a project cannot be shared.
 
 ## 0.110.0 beta (Android)
 

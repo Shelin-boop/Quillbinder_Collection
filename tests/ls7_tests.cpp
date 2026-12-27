@@ -7,6 +7,7 @@
 //   xvfb-run -a ./qb_ls7_tests /tmp/shots
 #include "core/BinderModel.h"
 #include "core/Project.h"
+#include "core/FontFile.h"
 #include "core/collab/Gate.h"
 #include "core/crypto/Wallet.h"
 #include "ui/AppSettings.h"
@@ -21,19 +22,25 @@
 #include "ui/LiveSyncTab.h"
 #include "ui/LiveSyncUi.h"
 #include "ui/LiveSyncWallet.h"
+#include "ui/MainWindow.h"
 #include "ui/NetStatusIcons.h"
 #include "ui/OptionsDialog.h"
 #include "ui/ProjectLook.h"
+#include "ui/ProjectQuestions.h"
+#include "ui/StartDialog.h"
 #include "ui/Theme.h"
 
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileDialog>
 #include <QHBoxLayout>
+#include <QInputDialog>
 #include <QLabel>
 #include <QPointer>
 #include <QLineEdit>
@@ -1276,6 +1283,177 @@ static void testGateFiles(const QString &tmp)
     }
 }
 
+// ----------------------------------------------------------------------------------------------- every way into a window
+
+// what is to be done in the window of type T that a command opens (it waits for it as long as a slow computer needs)
+template<typename T>
+static void whenModal(const std::function<void(T *)> &fn)
+{
+    auto *poll = new QTimer(qApp);
+    auto *began = new QElapsedTimer;
+    began->start();
+    QObject::connect(poll, &QTimer::timeout, qApp, [poll, began, fn] {
+        auto *d = qobject_cast<T *>(QApplication::activeModalWidget());
+        if (!d && began->elapsed() < 30000)
+            return;
+        poll->stop();
+        poll->deleteLater();
+        delete began;
+        if (d)
+            fn(d);
+        else if (QWidget *other = QApplication::activeModalWidget())
+            other->close();
+    });
+    poll->start(50);
+}
+
+// 0.111.0 (reported by the writer on 2026-12-27): a project that was made in the window, or came into it by anything but File > Open Project, was
+// not known to Live Sync there until it was closed and opened again: Share This Project... and Put on the Server... stayed off.
+static void testEveryWay(const QString &tmp, FakeLiveSyncControl &fake)
+{
+    std::printf("== every way a project comes into a window\n");
+    QDir().mkpath(tmp);
+    fake.on = true;
+    fake.shareOk = true;
+    fake.serverList = {{QStringLiteral("s1"), QStringLiteral("NAS")}};
+    AppSettings &as = AppSettings::instance();
+    as.welcomeFolder = tmp;
+    as.welcomeShown = false;
+    as.save();
+    MainWindow w;
+    w.resize(1200, 800);
+    w.show();
+    settle(400);
+    auto *ui = w.findChild<LiveSyncUi *>();
+    QMenu *menu = ui ? ui->menu() : nullptr;
+    check(menu, QStringLiteral("the window has the Live Sync menu"));
+    if (!menu)
+        return;
+    const auto on = [&](const char *n) {
+        emit menu->aboutToShow();
+        return entry(menu, QLatin1String(n)) && entry(menu, QLatin1String(n))->isEnabled();
+    };
+    // Share This Project... acts on the window's own project, and Put on the Server... is on with it
+    const auto known = [&](const QString &way) {
+        Project *p = w.project();
+        fake.calls.clear();
+        const bool both = on("lsShareProject") && on("lsPutOnServer");
+        if (both)
+            entry(menu, QStringLiteral("lsShareProject"))->trigger();
+        settle(50);
+        check(p && both && fake.calls.contains(QStringLiteral("share:") + p->folderPath()), way + QStringLiteral(": it can be shared and put on the server"),
+              (p ? p->folderPath() : QStringLiteral("no project")) + QStringLiteral(" / ") + fake.calls.join(QLatin1String(", ")));
+    };
+    // a project in Scrivener's format cannot be shared: what the window works on is a copy of the program's own
+    const auto scrivener = [&](const QString &way) {
+        check(w.project() && !w.project()->scrivenerPath.isEmpty() && !on("lsShareProject") && !on("lsPutOnServer") && on("lsJoinProject"),
+              way + QStringLiteral(": in Scrivener format it cannot be shared"), w.project() ? w.project()->scrivenerPath : QStringLiteral("no project"));
+    };
+    const auto none = [&](const QString &way) {
+        check(!w.project() && !on("lsShareProject") && !on("lsPutOnServer") && on("lsJoinProject"), way);
+    };
+    const auto command = [&w](const char *key) { return w.findChild<QAction *>(QLatin1String(key)); };
+    const auto make = [&](const QString &name, int format) {
+        whenModal<StartDialog>([&, name, format](StartDialog *d) {
+            d->findChild<QLineEdit *>(QStringLiteral("projectName"))->setText(name);
+            d->findChild<QLineEdit *>(QStringLiteral("projectLocation"))->setText(tmp);
+            d->findChild<QComboBox *>(QStringLiteral("projectFormat"))->setCurrentIndex(format);
+            for (QPushButton *b : d->findChildren<QPushButton *>())
+                if (b->text() == QLatin1String("Create"))
+                    b->click();
+        });
+        command("newProject")->trigger();
+        settle(300);
+    };
+    const auto saveAs = [&](const QString &file) {
+        // (Android: Save As asks for the format in a list of its own before its file dialog)
+        whenModal<QInputDialog>([file](QInputDialog *d) {
+            const QLatin1String kind(file.endsWith(QLatin1String(".scriv")) ? "*.scriv" : "*.qbx");
+            for (const QString &item : d->comboBoxItems())
+                if (item.contains(kind))
+                    d->setTextValue(item);
+            d->accept();
+        });
+        whenModal<QFileDialog>([file](QFileDialog *d) {
+            d->setDirectory(QFileInfo(file).absolutePath());
+            d->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"))->setText(QFileInfo(file).fileName());
+            QMetaObject::invokeMethod(d, "accept", Qt::DirectConnection);
+        });
+        command("saveAs")->trigger();
+        settle(300);
+    };
+
+    none(QStringLiteral("(no project: both commands are off, Join a Project... is on)"));
+    check(w.openWelcomeOnFirstStart(), QStringLiteral("(the welcome project of a first start)"));
+    settle(300);
+    known(QStringLiteral("the welcome project of a first start"));
+    shot(&w, QStringLiteral("welcome-project-can-be-shared"));
+    const QString welcome = w.project() ? w.project()->folderPath() : QString();
+    whenModal<QMessageBox>([](QMessageBox *b) {
+        for (QAbstractButton *btn : b->buttons())
+            if (textOf(btn).remove(QLatin1Char('&')) == QLatin1String("Make a Fresh Copy"))
+                return btn->click();
+        b->reject();
+    });
+    command("welcome")->trigger();
+    settle(300);
+    check(w.project() && w.project()->folderPath() == welcome, QStringLiteral("(a fresh copy of the welcome project)"));
+    known(QStringLiteral("a fresh copy of the welcome project"));
+
+    make(QStringLiteral("Own Format"), 0);
+    known(QStringLiteral("File > New Project"));
+    const QString own = w.project() ? w.project()->folderPath() : QString();
+    // what a project brings along for Live Sync's other two entries: its fonts and its open questions go with Save As
+    QDir().mkpath(own + QStringLiteral("/") + fontfile::folderName());
+    QDir().mkpath(own + QStringLiteral("/conflicts"));
+    saveAs(tmp + QStringLiteral("/Saved As.qbx"));
+    check(w.project() && w.project()->folderPath() != own, QStringLiteral("(saved under another name)"));
+    known(QStringLiteral("File > Save As"));
+    check(on("lsProjectFonts") && w.findChild<ProjectQuestions *>(), QStringLiteral("... and its fonts and its questions are there, too"));
+    make(QStringLiteral("Scrivener Format"), 1);
+    scrivener(QStringLiteral("File > New Project"));
+    const QString scriv = w.project() ? w.project()->scrivenerPath : QString();
+    saveAs(tmp + QStringLiteral("/From Scrivener Format.qbx"));
+    known(QStringLiteral("File > Save As, from Scrivener's format"));
+    saveAs(tmp + QStringLiteral("/To Scrivener Format.scriv"));
+    scrivener(QStringLiteral("File > Save As"));
+    check(w.closeProject(), QStringLiteral("(the project is closed)"));
+    none(QStringLiteral("a closed project: both commands are off again"));
+
+    whenModal<QDialog>([&](QDialog *d) {
+        for (QLineEdit *e : d->findChildren<QLineEdit *>())
+            if (QDir::isAbsolutePath(e->text()))
+                e->setText(tmp + QStringLiteral("/imported"));
+        whenModal<QMessageBox>([](QMessageBox *b) { b->accept(); });
+        d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+    });
+    QDir().mkpath(tmp + QStringLiteral("/imported"));
+    command("importScrivener")->setData(scriv);
+    command("importScrivener")->trigger();
+    command("importScrivener")->setData(QVariant());
+    settle(300);
+    known(QStringLiteral("File > Import > Scrivener Project"));
+    check(w.openProject(scriv), QStringLiteral("(a project in Scrivener format is opened)"));
+    scrivener(QStringLiteral("File > Open Project"));
+    check(w.openProject(own), QStringLiteral("(a project of the own format is opened)"));
+    known(QStringLiteral("File > Open Project"));
+    w.closeProject();
+    // a project that is there before the window has its Live Sync parts (the program starts with it)
+    for (const bool own2 : {true, false}) {
+        MainWindow w2;
+        check(!w2.findChild<LiveSyncUi *>() && w2.openProject(own2 ? own : scriv), QStringLiteral("(a project opens as the program starts)"));
+        w2.show();
+        settle(300);
+        auto *ui2 = w2.findChild<LiveSyncUi *>();
+        QAction *share = ui2 ? entry(ui2->menu(), QStringLiteral("lsShareProject")) : nullptr;
+        check(share && share->isEnabled() == own2, own2 ? QStringLiteral("at the start of the program: it can be shared")
+                                                        : QStringLiteral("at the start of the program: in Scrivener format it cannot be shared"));
+        w2.closeProject();
+    }
+    fake.calls.clear();
+    fake.serverList.clear();
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -1286,6 +1464,7 @@ int main(int argc, char **argv)
     qputenv("HOME", home.path().toUtf8());
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderLs7Test"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderLs7Test"));
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication app(argc, argv);
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
@@ -1311,6 +1490,7 @@ int main(int argc, char **argv)
     testDialogs(fake);
     testWallet();
     testGateFiles(work.path());
+    testEveryWay(work.path() + QStringLiteral("/ways"), fake);
     setLiveSyncControl(nullptr);
 
     std::printf("%d pass\n%d failure(s)\n", passes, failures);

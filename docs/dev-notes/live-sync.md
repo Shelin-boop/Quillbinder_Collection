@@ -13,6 +13,15 @@ why; the details of each part are in the header of its files and in `live-sync-a
   pump interrupts it again at its end. **Whoever calls `processEvents()` below an unknown loop has to do the same**; a nested `QEventLoop`
   does it by itself.
 
+## 0.111.0: every way a project comes into a window (2026-12-27)
+- `LiveSyncUi::setProject()` was reached only from `MainWindow::openProject()` (and once from `liveSyncInstallUi()`, for a project that is there before the window's Live Sync parts).
+  File > New Project, the welcome project, File > Import > Scrivener Project and Save As call `adoptProject()` alone, so the menu knew no project: Share This Project... and Put on
+  the Server... stayed off, and the project's own fonts and its open questions (`ProjectFonts`, `ProjectQuestions`) were not there after a Save As. `liveSyncAdopted()` and
+  `projectfonts::addAll()` are part of `adoptProject()` now. **A new way into a window goes through `adoptProject()`, and nothing that a project needs belongs in `openProject()` alone.**
+- `LiveSyncUi::refreshMenu()` asks for `scrivenerPath` too: what the window has of a project in Scrivener's format is the working copy, and sharing that would leave the .scriv
+  behind. The program's start with a .scriv had both commands on.
+- Checks: `ls7`, `testEveryWay` (each way; 8 of its checks were seen to fail without the repair); `ls5`, part `newproject` (the welcome project is made, shared with the real service, and joined).
+
 ## 0.111.0: paired again after Remove on one device only (2026-12-27)
 - **Remove** takes the pairing away on one side; the other device is not told. When the one that forgot the other dials for a new pairing, the side that dials is still in the list
   there (`Trust::Paired`) or in the signed list of a shared project (`Trust::Member`). So it got a connection as that device, no `PAIR_COMMIT` came, and the listener closed the

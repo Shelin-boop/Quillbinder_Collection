@@ -578,7 +578,7 @@ on a machine where another run uses display :90, copy the script with another di
 
 ## ls5 (0.99.0: Live Sync, the service and the windows)
 
-`qb_ls5_tests` (needs a display, e.g. under xvfb; `QB_LS5_PART=<part>` runs one part, among them `switchoff` (0.99.0 audit AU-15: with Live Sync off a shared project opens read-only and starts no service; the suites that start service processes set `QB_LS_SWITCH_ON=1`) and `encrypted` (AU-13); the service and window parts need the encryption pack with Botan TLS and are
+`qb_ls5_tests` (needs a display, e.g. under xvfb; `QB_LS5_PART=<part>` runs one part, among them `switchoff` (0.99.0 audit AU-15: with Live Sync off a shared project opens read-only and starts no service; the suites that start service processes set `QB_LS_SWITCH_ON=1`) `encrypted` (AU-13) and `newproject` (0.111.0: the welcome project is made, shared at once and joined); the service and window parts need the encryption pack with Botan TLS and are
 skipped without it; the last part starts the built program `quillbinder --live-sync-service`, so build the `quillbinder` target
 first). Checks: the registry (two registries of one folder see each other, the claim of one host session per project, a damaged file
 kept aside); the gate's service scope (a write inside it reaches the disk, a window's write inside it is captured); change sets
