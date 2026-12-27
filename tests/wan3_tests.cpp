@@ -195,7 +195,8 @@ static bool startRelay(Relay *r, QString *why)
     }
     r->proc = new QProcess();
     r->proc->setProcessChannelMode(QProcess::ForwardedErrorChannel);
-    r->proc->start(bin, {QStringLiteral("--secret"), QStringLiteral("wan2-secret-984")});
+    // (0.111.0: a server code takes a secret of 16 characters or more; a process number of Windows can be under 1000)
+    r->proc->start(bin, {QStringLiteral("--secret"), QStringLiteral("wan3-relay-secret-") + QString::number(QCoreApplication::applicationPid())});
     if (!r->proc->waitForStarted(10000) || !waitFor([&] { r->proc->waitForReadyRead(50); return r->proc->canReadLine(); }, 20000)) {
         *why = QStringLiteral("the test relay did not answer: ") + r->proc->errorString();
         return false;
@@ -480,7 +481,7 @@ static void testJoinOverRelay(const QString &tmp, Relay &relay)
     w.watchHost(H->svc.get());
     w.watchGuest(C->svc.get());
     JoinCode parsed;
-    check(parseJoinCode(code.link(), &parsed) && C->svc->joinWithCode(parsed, &why), QStringLiteral("the other device joins with the link's code"), why);
+    check(parseJoinCode(code.link(), &parsed, &why) && C->svc->joinWithCode(parsed, &why), QStringLiteral("the other device joins with the link's code"), why);
     check(waitFor([&] { return !w.asked.isEmpty(); }, 30000) && w.asked.first().value(0) == uuid && w.asked.first().value(1) == QLatin1String("Tablet") &&
               w.asked.first().value(2) == QLatin1String("Far Novel"),
           QStringLiteral("the host's writer is asked, with the device's name and the project's title"),
