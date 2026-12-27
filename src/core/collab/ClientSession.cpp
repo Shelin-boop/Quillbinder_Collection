@@ -1883,7 +1883,7 @@ void ClientSession::tick()
         send(make(QLatin1String(T::HB), m_cfg.uuid));
     }
     // (what is under way is kept as at every end of a connection: the changes in the outbox, the locks that were asked for)
-    if (!m_cfg.loopback && m_silence.isSilent(now, m_lockReqs.isEmpty() ? kSilentMs : kSilentAskedMs)) {
+    if (!m_cfg.loopback && m_silence.isSilent(now, m_lockReqs.isEmpty() && m_waitingLocks.isEmpty() ? kSilentMs : kSilentAskedMs)) {
         const QPointer<net::Link> link = m_link;
         m_silentSince = m_silence.since();
         detach();

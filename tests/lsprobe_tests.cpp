@@ -1868,6 +1868,12 @@ void World::checkConflicts()
         return std::any_of(killed.begin(), killed.end(), [&](qint64 t) { return t >= m_words[b].at && t <= m_words[a].at && t - m_words[b].at < 20000; });
     };
     const auto unknown = [&](int a, int b) { return !m_words[a].knew.contains(b) || m_words[a].behind || killedOverIt(a, b); };
+    // (the text and the notes of a document have one lock. Who has it open is waited for a minute, then the writer is asked, whichever of the two
+    // it is about: with two devices that each wait for a document of the other one, nobody gives way before)
+    const auto oneLock = [](const Word &w) {
+        const int kind = w.place.section(QLatin1Char(':'), 0, 0).toInt();
+        return kind == int(Kind::Text) || kind == int(Kind::Notes);
+    };
     const auto cause = [&](const QString &item) {
         // (a folder set back to an old copy is met by asking when the versions cannot be told apart any more; that is so when the other device
         // did not get to note what it has either: its disk was full, or it was killed)
@@ -1879,7 +1885,7 @@ void World::checkConflicts()
             return true;
         for (int a = 0; a < m_words.size(); ++a)
             for (int b = a + 1; b < m_words.size(); ++b)
-                if (m_words[a].item == item && m_words[a].place == m_words[b].place
+                if (m_words[a].item == item && (m_words[a].place == m_words[b].place || (oneLock(m_words[a]) && oneLock(m_words[b])))
                     && (m_words[a].device != m_words[b].device ? unknown(a, b) && unknown(b, a)
                                                                // (one device, started again before a full disk, there or here, took what it had sent)
                                                                : m_wasFull))
@@ -2416,6 +2422,10 @@ const Known kKnown[] = {
     {"a device that went on by itself, and ended before it changed anything, takes the hosting that was signed for it", 9029, 5,
      "39,42,44,46,47,48,49,50,52,54,55,60,61,68,71,72,73,75,78,79,89,90,91,92,93,94,95,96,97,98,99,100", "", true, 100},
     {"a device whose whole drive was put back asks each question once", 10057, 5, "2,3,10,25,28,29,35,57", "", true, 100},
+    {"two devices meet again, each with a document open that the other one renamed: they do not wait for each other without end", 11042, 5,
+     "8,9,11,12,44,46,47,54,56,60,88,90", "", true, 100},
+    {"a question is answered and the network falls silent at once: who types into that document gets an answer", 11043, 5,
+     "9,11,12,13,15,16,18,19,20,21,22,24,25,26,27,29,30,31,32,36,37,40,41,42,55,58,60,65,69,70,73,75", "", true, 100},
     {"a text whose change waits for a document that another device writes in: who types there gets an answer", 10198, 5,
      "4,5,18,21,22,23,24,26,30,36,41,42,52,53,54,64,65,66,67,68,69,70,71,72,79,80,81,82,83,84,85,86,87", "", true, 100},
 };

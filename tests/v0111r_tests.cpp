@@ -20,6 +20,7 @@
 #include <QRandomGenerator>
 
 #include <algorithm>
+#include <limits>
 #include <cstdio>
 #include <functional>
 
@@ -306,8 +307,14 @@ static bool meet(Device &here, Device &host, QString *why, ReconcilePlan *said =
         if (!take(host, here, plan, r, why))
             return false;
     }
-    // nothing is left to send
-    const ReconcilePlan again = planFor(here, host);
+    // nothing is left to send (where a drive was put back, the places and the folders can take a second time: Meeting::step goes on until nothing is left)
+    ReconcilePlan again = planFor(here, host);
+    if (here.doubt && !again.isEmpty()) {
+        for (const ReconcilePlan::Request &r : again.requests)
+            if (!take(host, here, again, r, why))
+                return false;
+        again = planFor(here, host);
+    }
     if (!again.isEmpty()) {
         *why = QStringLiteral("something is left to send: %1").arg(QString::fromUtf8(QJsonDocument(again.requests.value(0).versions).toJson(QJsonDocument::Compact)));
         return false;
@@ -487,6 +494,22 @@ static void cases()
         check(ok && d[0].text(QStringLiteral("one")) == QLatin1String("home") && d[0].index.contains("One, home") && c.size() == 2
                   && std::any_of(c.begin(), c.end(), [&](const Conflict &q) { return q.kind == Conflict::Text && d[0].other(q) == QLatin1String("tablet"); }),
               "... but not when it gives way to the device that writes there, too", QStringLiteral("%1 %2 %3").arg(why, d[0].text(QStringLiteral("one"))).arg(c.size()));
+    }
+    {
+        // only this device changed the document, but somebody has it open there: what is typed there goes on from the older text, so the text is a question.
+        // The title and the place are not (two devices that did this to each other waited for each other without end)
+        QList<Device> d = devices(2);
+        d[1].yield << QStringLiteral("one");
+        d[1].save({makeOp(Op::ItemFields, QStringLiteral("one"), {}, {}, itemXml(QStringLiteral("one"), QStringLiteral("One, tablet"))),
+                   makeOp(Op::ItemMove, QStringLiteral("one"), QStringLiteral("part"), QString())},
+                  textOf(QStringLiteral("one"), "tablet"));
+        const bool ok = meet(d[1], d[0], &why);
+        const QList<Conflict> c = d[0].conflicts();
+        check(ok && d[0].index.contains("One, tablet") && IndexParts(d[0].index).parentOf(QStringLiteral("one")) == QLatin1String("part") && c.size() == 1
+                  && c.first().kind == Conflict::Text && d[0].other(c.first()) == QLatin1String("tablet"),
+              "a document that is open there takes the title and the place from here, and only the text is a question", QStringLiteral("%1 %2").arg(why).arg(c.size()));
+        d[1].yield.clear();
+        check(planFor(d[1], d[0]).isEmpty(), "that is settled then, too");
     }
     {
         QList<Device> d = devices(2);
@@ -838,8 +861,12 @@ struct Many {
                 written.remove(QString::fromUtf8(d.files.value(Conflict::contentPath(c.id))));
             }
             d.save({}, puts, {Conflict::recordPath(c.id), Conflict::contentPath(c.id)});
-            if (!puts.isEmpty())
-                written.insert(QString::fromUtf8(puts.first()), d.versions.vector(fileKey(c.path)));
+            if (!puts.isEmpty()) {
+                const QString text = QString::fromUtf8(puts.first());
+                if (!m_chosen[d.name].contains(text))
+                    m_chosen[d.name].insert(text, written.contains(text) ? QList<VersionVector>{written.value(text)} : QList<VersionVector>());
+                written.insert(text, d.versions.vector(fileKey(c.path)));
+            }
             say(QStringLiteral("%1 answers the question %2 about %3").arg(d.name, c.id, c.doc));
         }
     }
@@ -865,6 +892,18 @@ struct Many {
         return true;
     }
     QList<std::pair<QString, VersionVector>> m_all;
+    // Texts that a device chose in the answer to a question since its image was made, with what was known of them before (nothing: another device's
+    // answer had dropped them already). When its drive is put back, its answer never was
+    QHash<QString, QHash<QString, QList<VersionVector>>> m_chosen;
+    // the count of a device that every other one knows of (whichever it meets first has to notice that it was put back)
+    static qint64 known(const QList<Device> &d, const Device &x)
+    {
+        qint64 least = std::numeric_limits<qint64>::max();
+        for (const Device &one : d)
+            if (one.id != x.id)
+                least = qMin(least, one.versions.highest(x.site.name()));
+        return least;
+    }
 
     bool run(quint32 seed)
     {
@@ -878,29 +917,38 @@ struct Many {
             if (images && rnd.bounded(12) == 0) { // the image of a whole drive is made, or put back
                 const int x = rnd.bounded(n);
                 if (!image[x].id.isEmpty() && rnd.bounded(2)) {
+                    // (nor when the only device that knows what the first one had counted is put back as well)
+                    QList<Device> then = d;
+                    then[x] = image[x];
+                    bool noticed = true;
+                    for (int y = 0; y < n; ++y)
+                        if (y != x && lost[y].run == d[y].site.run && d[y].site.tick >= known(then, d[y]))
+                            noticed = false;
+                    if (!noticed)
+                        continue;
                     say(QStringLiteral("%1 is put back").arg(d[x].name));
                     lost[x] = d[x].site;
                     d[x] = image[x];
+                    const QHash<QString, QList<VersionVector>> chosen = m_chosen.take(d[x].name);
+                    for (auto it = chosen.begin(); it != chosen.end(); ++it) {
+                        written.remove(it.key());
+                        if (!it.value().isEmpty())
+                            written.insert(it.key(), it.value().first());
+                    }
                     for (auto it = written.begin(); it != written.end();) // (what nobody else has by now is gone with the drive)
                         it = std::any_of(d.begin(), d.end(), [&](const Device &one) { return one.files.values().contains(it.key().toUtf8()); }) ? std::next(it) : written.erase(it);
                 } else {
                     say(QStringLiteral("an image of %1").arg(d[x].name));
                     image[x] = d[x];
+                    m_chosen.remove(d[x].name);
                 }
             } else if (rnd.bounded(5)) {
                 const int who = rnd.bounded(n);
                 Device &x = d[who];
                 // (a drive that was put back shows by its count: one that has counted as far again as the others know of it, before it met them, is not told
                 // from the one that was lost. A known limit, docs/dev-notes/live-sync.md)
-                if (lost[who].run == x.site.run) {
-                    qint64 known = 0;
-                    for (const QList<Device> &all : {d, image})
-                        for (const Device &one : all)
-                            if (one.id != x.id)
-                                known = qMax(known, one.versions.highest(x.site.name()));
-                    if (x.site.tick + 1 >= known)
-                        continue;
-                }
+                if (lost[who].run == x.site.run && x.site.tick + 1 >= known(d, x))
+                    continue;
                 const auto before = written;
                 change(x);
                 for (auto it = written.constBegin(); it != written.constEnd(); ++it)

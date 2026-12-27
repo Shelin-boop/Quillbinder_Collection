@@ -1645,7 +1645,7 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
         }
     }
     for (const Unit &u : units) {
-        QSet<QString> mine, mineImplied;
+        QSet<QString> mine, mineImplied, onlyFields;
         auto bad = [&](const QString &code, const QString &holder = QString(), const QString &detail = QString()) {
             rejects << Reject{u.name, code, holder, detail};
         };
@@ -1657,7 +1657,7 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
             bad(QStringLiteral("BASE_MISMATCH"), QString(), u.name.mid(7)); // (another device was quicker)
         for (const Op &op : u.ops) {
             for (const QString &r : resourcesOfOp(op))
-                mine.insert(r);
+                (apart && op.kind == Op::ItemFields ? onlyFields : mine).insert(r);
             if (op.kind == Op::ItemTrash || op.kind == Op::ItemDelete)
                 for (const QString &d : partsNow().below(op.id))
                     if (d != op.id)
@@ -1731,6 +1731,10 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
                     files.removeAt(i);
             files << f;
         }
+        // (0.111.0) The title and the fields of a document in which somebody writes: a device that was apart has compared their version, so they need not
+        // wait for the text. Two devices that met again, each with a document open that the other one had renamed, waited for each other without end
+        // (found by the random test)
+        onlyFields.subtract(mine);
         // revisions and locks, resource by resource
         QStringList sorted = mine.values();
         sorted.sort();
@@ -1783,6 +1787,7 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
         }
         if (rejects.size() == before) {
             direct.unite(mine);
+            direct.unite(onlyFields);
             implied.unite(mineImplied);
         }
     }

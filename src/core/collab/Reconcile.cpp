@@ -216,7 +216,8 @@ private:
             // the older one by its number is the later one by the clock
             if (in.inDoubt && doubted(key) && in.host.versions.of(key).at > in.here.versions.of(key).at)
                 return Way::Apart;
-            return !in.yield.isEmpty() && in.yield.contains(docOf(key)) ? Way::Apart : Way::Mine;
+            // (what is typed there goes on from the older text. Its title and its place have versions of their own: only the texts get a question)
+            return !in.yield.isEmpty() && key.startsWith(QLatin1String("f:")) && in.yield.contains(docOf(key)) ? Way::Apart : Way::Mine;
         case VersionVector::Order::Apart: return Way::Apart;
         default: return doubted(key) ? Way::Apart : Way::Host;
         }
