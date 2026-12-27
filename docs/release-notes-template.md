@@ -11,6 +11,8 @@ Download the single setup file, open it and follow the installation instructions
 
 **Using a test build with the same version number?** Download and run the full installer above. The update checker only offers versions with a higher number.
 
+**Do you share projects with Live Sync?** Update all your devices. A device with 0.110 or older is refused with a message, keeps what it has, and takes part again after its update.
+
 [Deutsch](#deutsch) · [Quick Start Guide](https://github.com/Shelin-boop/Quillbinder_Collection/blob/windows/main/docs/quick-start.md)
 
 ## Everything for your book
@@ -39,7 +41,7 @@ Download the single setup file, open it and follow the installation instructions
 
 ### Protect your work
 
-- **Save and recover:** Autosave, snapshots and backups when closing a project help protect your work. The last 25 closing backups are retained with the project ID in their names.
+- **Save and recover:** Autosave, snapshots and backups when closing a project help protect your work. The newest 25 backups are kept, and the last one of each day for 30 days. A project shared with Live Sync is also backed up every hour when something was changed.
 - **Keep private writing private:** Choose standard OpenPGP encryption (AES-256) for Quillbinder-format projects and backups. Manage keys and passphrases with the key store, PIN or wallet. With your private key or recovery key and its passphrase, you can decrypt your files and backups outside Quillbinder using compatible OpenPGP tools such as GnuPG or Gpg4win/Kleopatra.
 - **Stay in control:** Work offline without mandatory accounts or online activation. Enable internet functions only when you want them.
 
@@ -53,9 +55,9 @@ Download the single setup file, open it and follow the installation instructions
 ### Write together, or on your own devices
 
 - **Your own sync service:** Keep projects in a folder synchronized by your own service, such as OneDrive, Dropbox, Nextcloud or Syncthing. Quillbinder detects conflicting changes, warns about open projects and preserves conflicting versions where possible; it does not transfer these folder files itself. Close the project and let the sync service finish before switching devices.
-- **Live Sync:** For live collaboration, Quillbinder also supports its own direct, encrypted device-to-device synchronization. Pair devices on the local network; internet invitations require a connection server such as quillbinder.net or your own server. The server helps devices find each other; project data travels directly between devices. A direct connection must be possible.
+- **Live Sync:** For live collaboration, Quillbinder also supports its own direct, encrypted device-to-device synchronization. Pair devices on the local network; internet invitations require a connection server such as quillbinder.net or your own server. The server helps devices find each other; project data travels directly between devices. A direct connection must be possible. Without a connection every device can go on writing: when the devices meet again, the changes are brought together, and you are asked when the same thing was changed on two of them. The fonts of a project can travel along.
 - **Collaborate without losing track:** Use document editing locks, Ask to Edit and Co-Op for live writing together. Host failover and recovery drafts help if a device disconnects.
-- **Host it yourself:** An installation script is available for running your own sync server.
+- **Host it yourself:** An installation script is available for running your own sync server. Quillbinder Server, a Docker container for a NAS with an Intel or AMD processor, can host your shared projects all day and make their backups.
 
 ### Make Quillbinder yours
 
@@ -73,6 +75,8 @@ Windows 11 · 64 Bit · Deutsch / Englisch · INSTALLER_SIZE
 Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen. KI-Modelle und Stimmen kannst du bei Bedarf separat im Programm herunterladen. Kein Konto und keine verpflichtende Online-Aktivierung.
 
 **Nutzt du eine Testversion mit derselben Versionsnummer?** Lade die oben verlinkte Vollversion herunter und starte die Installation. Die Update-Suche bietet nur Versionen mit einer höheren Nummer an.
+
+**Teilst du Projekte mit Live Sync?** Aktualisiere alle deine Geräte. Ein Gerät mit 0.110 oder älter wird mit einer Meldung abgewiesen, behält, was es hat, und nimmt nach dem Aktualisieren wieder teil.
 
 ### Plane deine Geschichte
 
@@ -98,7 +102,7 @@ Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen
 
 ### Schütze dein Werk
 
-- **Speichern und wiederherstellen:** Automatisches Speichern, Schnappschüsse und Sicherungen beim Schließen eines Projekts helfen, dein Werk zu schützen. Die letzten 25 Schließsicherungen werden mit der Projekt-ID im Namen aufbewahrt.
+- **Speichern und wiederherstellen:** Automatisches Speichern, Schnappschüsse und Sicherungen beim Schließen eines Projekts helfen, dein Werk zu schützen. Die neuesten 25 Sicherungen bleiben erhalten, dazu 30 Tage lang die letzte jedes Tages. Ein mit Live Sync geteiltes Projekt wird außerdem stündlich gesichert, wenn sich etwas geändert hat.
 - **Halte private Texte privat:** Verschlüssele Quillbinder-Projekte und Sicherungen auf Wunsch mit dem OpenPGP-Standard (AES-256). Verwalte Schlüssel und Passphrasen mit Schlüsselspeicher, PIN oder Wallet. Mit deinem privaten Schlüssel oder Wiederherstellungsschlüssel und der jeweiligen Passphrase kannst du Dateien und Sicherungen auch ohne Quillbinder mit kompatiblen OpenPGP-Werkzeugen wie GnuPG oder Gpg4win/Kleopatra entschlüsseln.
 - **Behalte die Kontrolle:** Arbeite offline ohne verpflichtende Konten oder Online-Aktivierung. Aktiviere Internetfunktionen nur, wenn du sie nutzen möchtest.
 
@@ -112,9 +116,9 @@ Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen
 ### Schreibe gemeinsam oder auf deinen eigenen Geräten
 
 - **Dein eigener Sync-Dienst:** Speichere Projekte in einem Ordner, den dein eigener Dienst synchronisiert, etwa OneDrive, Dropbox, Nextcloud oder Syncthing. Quillbinder erkennt Konflikte, warnt vor geöffneten Projekten und bewahrt Konfliktversionen nach Möglichkeit auf; die Ordnersynchronisierung übernimmt der externe Dienst. Schließe das Projekt und warte auf dessen vollständige Synchronisierung, bevor du das Gerät wechselst.
-- **Live Sync:** Für die Live-Zusammenarbeit unterstützt Quillbinder außerdem eine eigene direkte, verschlüsselte Synchronisierung zwischen Geräten. Kopple Geräte im lokalen Netzwerk; Einladungen über das Internet benötigen einen Verbindungsserver wie quillbinder.net oder einen eigenen Server. Der Server hilft den Geräten, einander zu finden; Projektdaten werden direkt zwischen den Geräten übertragen. Eine direkte Verbindung muss möglich sein.
+- **Live Sync:** Für die Live-Zusammenarbeit unterstützt Quillbinder außerdem eine eigene direkte, verschlüsselte Synchronisierung zwischen Geräten. Kopple Geräte im lokalen Netzwerk; Einladungen über das Internet benötigen einen Verbindungsserver wie quillbinder.net oder einen eigenen Server. Der Server hilft den Geräten, einander zu finden; Projektdaten werden direkt zwischen den Geräten übertragen. Eine direkte Verbindung muss möglich sein. Ohne Verbindung kannst du auf jedem Gerät weiterschreiben: Treffen sich die Geräte wieder, werden die Änderungen zusammengeführt, und du wirst gefragt, wenn dasselbe auf zwei Geräten geändert wurde. Die Schriftarten eines Projekts können mitreisen.
 - **Zusammenarbeiten ohne den Überblick zu verlieren:** Nutze Dokumentsperren, Bearbeitungsanfragen und Co-Op zum gemeinsamen Schreiben. Host-Übernahme und Wiederherstellungsentwürfe helfen bei Verbindungsabbrüchen.
-- **Betreibe deinen eigenen Server:** Ein Installationsskript steht für den Betrieb eines eigenen Sync-Servers zur Verfügung.
+- **Betreibe deinen eigenen Server:** Ein Installationsskript steht für den Betrieb eines eigenen Sync-Servers zur Verfügung. Quillbinder Server, ein Docker-Container für ein NAS mit Intel- oder AMD-Prozessor, kann deine geteilten Projekte den ganzen Tag hosten und sichern.
 
 ### Mach Quillbinder zu deinem Schreibstudio
 
