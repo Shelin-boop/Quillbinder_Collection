@@ -9,7 +9,7 @@
 // and after it stored the new epoch; QB_LS_KILL_AT=<step> ends a test build's service process there).
 //
 //   QB_SAMPLE=0 QB_SUITES=ls10 tools/run-all-tests.sh build/test-results-x11 x11       (or ./qb_ls10_tests /tmp/shots)
-//   QB_LS10_PART=<mesh|names|locks|revoke|joinpath|stopshare|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
+//   QB_LS10_PART=<mesh|names|locks|revoke|pairagain|joinpath|stopshare|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -1287,6 +1287,78 @@ static void testReunionCrash(const QString &tmp, const QString &app)
     stopCluster(c);
 }
 
+// 0.111.0: a device was removed on one side only, and the two are paired again: from either side, with or without a project that they
+// share. (Before, the side that still knew the other one took it for the paired device, or the member of the project, that it had
+// been: no digits came, and after ten seconds the pairing had failed.)
+static void testPairAgain(const QString &tmp)
+{
+    std::printf("== a pairing that was removed on one device only\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
+        return;
+    int n = 0;
+    for (const bool shared : {false, true})
+        for (const char *removedBy : {"the host", "the other device", "both", "nobody"})
+            for (const bool hostDials : {true, false}) {
+                const QString dir = tmp + "/again" + QString::number(++n), by = QLatin1String(removedBy);
+                const QString what = QStringLiteral("%1, removed by %2, paired again from %3")
+                                         .arg(shared ? QStringLiteral("a shared project") : QStringLiteral("no project"), by,
+                                              hostDials ? QStringLiteral("the host") : QStringLiteral("the other device"));
+                auto H = makeDev(dir, "Hosty"), B = makeDev(dir, "Bee");
+                if (!pair(*H, *B)) {
+                    check(false, QStringLiteral("(two devices are paired)"), what);
+                    continue;
+                }
+                H->svc->closePairing();
+                QString uuid, err;
+                auto together = [&] {
+                    ClientSession *c = B->svc->clientSession(uuid);
+                    return joinedAt(*H, uuid, B->deviceId()) && c && c->state() == ClientSession::State::Ready && c->replicaReady();
+                };
+                if (shared) {
+                    uuid = H->svc->shareProject(makeProject(dir + "/proj", "Again").folder, &err);
+                    waitFor([&] { return H->svc->clientSession(uuid) && H->svc->clientSession(uuid)->state() == ClientSession::State::Ready; });
+                    H->svc->setAccess(uuid, B->deviceId(), Role::Editor);
+                    B->svc->joinProject(H->deviceId(), uuid, "Again", "127.0.0.1", H->svc->port(), &err);
+                    if (!waitFor(together)) {
+                        check(false, QStringLiteral("(the project is shared)"), what + ": " + err);
+                        continue;
+                    }
+                }
+                const QByteArray oldKey = H->svc->peers()->peers().value(0).discoveryKey;
+                if (by == QLatin1String("the host") || by == QLatin1String("both"))
+                    H->svc->removeDevice(B->deviceId());
+                if (by == QLatin1String("the other device") || by == QLatin1String("both"))
+                    B->svc->removeDevice(H->deviceId());
+                waitFor([] { return false; }, 300);
+                Dev &window = hostDials ? *B : *H, &dials = hostDials ? *H : *B;
+                const bool again = pair(window, dials);
+                window.svc->closePairing();
+                const QList<net::PeerRecord> atH = H->svc->peers()->peers(), atB = B->svc->peers()->peers();
+                check(again && atH.size() == 1 && atB.size() == 1 && atH.first().pin == B->id->pin() && atB.first().pin == H->id->pin(), what);
+                check(again && atH.first().discoveryKey != oldKey && atH.first().discoveryKey == atB.first().myKey && atH.first().myKey == atB.first().discoveryKey,
+                      QStringLiteral("... with new keys, the same on both"));
+                if (shared) {
+                    if (H->svc->peers()->contains(B->id->pin()))
+                        H->svc->setAccess(uuid, B->deviceId(), Role::Editor); // (removing it on the host took its access away)
+                    check(waitFor(together, 20000), QStringLiteral("... and the shared project is connected again"));
+                }
+                H->svc->stop();
+                B->svc->stop();
+            }
+    // the window is what lets a device in: without it, a device that is still known gets no pairing either
+    {
+        auto H = makeDev(tmp + "/shut", "Hosty"), B = makeDev(tmp + "/shut", "Bee");
+        const bool first = pair(*H, *B);
+        H->svc->closePairing();
+        B->svc->removeDevice(H->deviceId());
+        bool ended = false, ok = true;
+        QObject::connect(B->svc.get(), &Service::pairingFinished, B->svc.get(), [&](bool good, const QString &) { ended = true; ok = good; });
+        B->svc->pairWith("127.0.0.1", H->svc->port());
+        check(first && waitFor([&] { return ended; }, 12000) && !ok && B->svc->peers()->peers().isEmpty(),
+              QStringLiteral("with the window closed a device that is still known gets no new pairing"));
+    }
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -1314,6 +1386,8 @@ int main(int argc, char **argv)
         testLocks(tmp);
     if (want("revoke"))
         testRevoke(tmp);
+    if (want("pairagain"))
+        testPairAgain(tmp);
     if (want("joinpath"))
         testJoinPath(tmp);
     if (want("stopshare"))
