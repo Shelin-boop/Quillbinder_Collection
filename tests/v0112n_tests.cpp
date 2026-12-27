@@ -2,8 +2,16 @@
 //   base     nothing of an encrypted project lies on the drive as plain text in between (veiled files, the ZIP part of a backup, a transfer
 //            that is not whole yet); the marker names the keys of servers, and a device uses only one that the server itself has signed
 //   reseal   a project that goes to a server is encrypted once more while everybody goes on writing, and again when it leaves it
+//   apart    an encrypted project that was written on two devices while they did not reach each other comes together again (apart0: a plain one)
+//   lockbox  the locks as a file: all of them have to be open, one gives nothing
+//   keyplace the key file on another device: addresses, a web server, a real Samba server
+//   vault, gone, emergency, back   the real server and a device: locks are set up on its page and an encrypted project goes there; then
+//            the server starts again, the key file goes, the Emergency Opening and other locks, the project leaves the server
 //   xvfb-run -a ./qb_v0112n_tests /tmp/shots        (QB_V0112N_PART=<base|reseal|...>[,...] runs those parts)
 #include "nas_fixture.h"
+
+#include "KeyPlace.h"
+#include "LockBox.h"
 
 #include "core/Backup.h"
 #include "core/SafeSave.h"
@@ -11,15 +19,18 @@
 #include "core/collab/Blobs.h"
 #include "core/collab/Reseal.h"
 #include "core/collab/ServerKeys.h"
+#include "core/collab/ServerLocks.h"
 #include "core/crypto/Vault.h"
 #include "core/crypto/Veil.h"
 
 #include <QJsonDocument>
 #include <QRandomGenerator>
 #include <QSet>
+#include <QStandardPaths>
 #include <QThread>
 
 #include <atomic>
+#include <unistd.h>
 
 namespace {
 const QByteArray kWriterPass = "correct horse battery staple again", kRecoveryPass = "the recovery words are kept on paper";
@@ -483,6 +494,465 @@ static void testReseal(const QString &tmp)
           QStringLiteral("all texts are there"), err);
 }
 
+// ================================================================ the locks as a file, and the key file
+
+static LockBox::Choice choiceOf(bool devices, const QByteArray &fileSecret)
+{
+    const crypto::KeyRing &ring = crypto::KeyRing::device();
+    LockBox::Choice c;
+    c.devices = devices;
+    c.file = !fileSecret.isEmpty();
+    c.fileSecret = fileSecret;
+    c.place = {QStringLiteral("smb://router/usb/quillbinder-key.txt"), QStringLiteral("reader"), QStringLiteral("of the file")};
+    c.server = QStringLiteral("server-1");
+    c.writer = {keys().writer, ring.exportPublicKey(keys().writer), QStringLiteral("Test Writer")};
+    c.recovery = {keys().recovery, ring.exportPublicKey(keys().recovery), QStringLiteral("Test Recovery")};
+    c.addition = QStringLiteral("(encrypted)");
+    return c;
+}
+// what a device of the writer makes of a message
+static QByteArray opened(const QByteArray &message)
+{
+    crypto::Error e = crypto::Error::None;
+    return crypto::KeyRing::device().decrypt(message, &e, 65536);
+}
+
+static void testLockBox(const QString &tmp)
+{
+    std::printf("== the locks as a file\n");
+    if (!crypto::available()) {
+        check(true, QStringLiteral("(this build has no encryption)"));
+        return;
+    }
+    namespace sl = qb::collab::serverlocks;
+    QString err;
+    const QString path = tmp + QStringLiteral("/locks.json");
+    LockBox::Secrets secrets;
+    secrets.deviceKey = "the device key of the server";
+    secrets.passphrase = "the passphrase of the server's key";
+    secrets.fingerprint = QStringLiteral("0123456789ABCDEF");
+    const QByteArray keyFile = LockBox::newKeyFile(), fileSecret = LockBox::secretOfKeyFile(keyFile);
+    check(!fileSecret.isEmpty() && LockBox::newKeyFile() != keyFile, QStringLiteral("a key file is made, another one each time"), QString::fromUtf8(keyFile));
+    check(LockBox::secretOfKeyFile("\xef\xbb\xbf" + QByteArray(keyFile).replace("\n", "\r\n")) == fileSecret, QStringLiteral("... and is read after an editor saved it in the Windows way"));
+    QByteArray other = keyFile.trimmed();
+    other.back() = other.back() == 'a' ? 'b' : 'a';
+    check(LockBox::secretOfKeyFile(other).isEmpty() && LockBox::secretOfKeyFile("Hello").isEmpty() && LockBox::secretOfKeyFile("").isEmpty(), QStringLiteral("a damaged one, or another text, is no key file"));
+
+    LockBox box(path);
+    check(box.load() == LockBox::State::Missing, QStringLiteral("no file: no locks"));
+    QHash<QString, QByteArray> shares;
+    check(!box.make(choiceOf(false, {}), secrets, &shares, &err) && !QFileInfo::exists(path), QStringLiteral("without a lock nothing is made"));
+    check(box.make(choiceOf(true, fileSecret), secrets, &shares, &err) && shares.size() == 2, QStringLiteral("two locks are made"), err);
+    const QByteArray raw = readAll(path);
+    check(!raw.contains(secrets.passphrase) && !raw.contains(secrets.passphrase.toBase64()) && !raw.contains(secrets.deviceKey.toBase64()) && !raw.contains(fileSecret)
+              && !raw.contains(shares.value(QStringLiteral("devices")).toBase64()) && !raw.contains(shares.value(QStringLiteral("file")).toBase64()),
+          QStringLiteral("neither the secrets nor a share are in the file"));
+    check(!(QFile::permissions(path) & (QFileDevice::ReadGroup | QFileDevice::ReadOther)), QStringLiteral("... which only its owner reads"));
+    LockBox again(path);
+    check(again.load() == LockBox::State::Ok && again.has(LockBox::kDevices) && again.has(LockBox::kFile) && again.place() == choiceOf(true, fileSecret).place && again.addition() == QLatin1String("(encrypted)"),
+          QStringLiteral("it is read again as it was written"));
+    // a device opens its message, the key file its lock
+    const QByteArray share = sl::fromText(sl::Purpose::Share, opened(again.messageForDevices()), again.id(), QStringLiteral("server-1"));
+    check(!share.isEmpty() && again.fits(LockBox::kDevices, share) && !again.fits(LockBox::kDevices, "something else"), QStringLiteral("a device of the writer finds the share of its lock in the message"));
+    check(sl::fromText(sl::Purpose::Share, opened(again.messageForDevices()), again.id(), QStringLiteral("server-2")).isEmpty()
+              && sl::fromText(sl::Purpose::Share, opened(again.messageForEmergency()), again.id(), QStringLiteral("server-1")).isEmpty(),
+          QStringLiteral("... and not for another server, nor out of the message for the emergency"));
+    const QByteArray fileShare = again.shareOfFile(fileSecret);
+    check(!fileShare.isEmpty() && again.shareOfFile(LockBox::secretOfKeyFile(LockBox::newKeyFile())).isEmpty(), QStringLiteral("the key file opens its lock, another key file does not"));
+    const QHash<QString, QByteArray> both{{QStringLiteral("devices"), share}, {QStringLiteral("file"), fileShare}};
+    const auto open = again.open(both);
+    check(open && open->passphrase == secrets.passphrase && open->deviceKey == secrets.deviceKey && open->fingerprint == secrets.fingerprint, QStringLiteral("both locks open: the secrets are there"));
+    check(!again.open({{QStringLiteral("devices"), share}}) && !again.open({{QStringLiteral("file"), fileShare}}) && !again.open({})
+              && !again.open({{QStringLiteral("devices"), fileShare}, {QStringLiteral("file"), share}}),
+          QStringLiteral("one lock alone gives nothing: both have to be open"));
+    const auto emergency = again.openWithKey(sl::fromText(sl::Purpose::Emergency, opened(again.messageForEmergency()), again.id(), QStringLiteral("server-1")));
+    check(emergency && emergency->passphrase == secrets.passphrase && !again.openWithKey(QByteArray(32, 'x')), QStringLiteral("the writer's key opens in an emergency"));
+
+    // changing them: the same secrets, and what opened the old locks opens nothing any more
+    const QByteArray old = readAll(path);
+    check(again.make(choiceOf(true, {}), secrets, &shares, &err) && shares.size() == 1 && !again.has(LockBox::kFile), QStringLiteral("the locks are changed to one"), err);
+    check(!again.open(both) && again.open(shares) && again.open(shares)->passphrase == secrets.passphrase, QStringLiteral("... that one opens now, and the share of the old locks does not"));
+    // damaged, and tampered with
+    QJsonObject o = QJsonDocument::fromJson(old).object();
+    const auto put = [&](const QByteArray &b) {
+        QFile f(path);
+        f.open(QIODevice::WriteOnly);
+        f.write(b);
+    };
+    put(old.left(old.size() / 2));
+    check(LockBox(path).load() == LockBox::State::Damaged, QStringLiteral("half a file is a damaged one"));
+    QJsonObject locks = o.value(QStringLiteral("locks")).toObject();
+    locks.remove(QStringLiteral("file"));
+    o.insert(QStringLiteral("locks"), locks);
+    put(QJsonDocument(o).toJson());
+    LockBox less(path);
+    check(less.load() != LockBox::State::Ok || !less.open({{QStringLiteral("devices"), share}}), QStringLiteral("a lock that was taken out of the file is not opened by that"));
+}
+
+static void testKeyPlace(const QString &tmp)
+{
+    std::printf("== the key file on another device: addresses\n");
+    using P = KeyPlace::Parts;
+    const auto parts = [](const char *a) { return KeyPlace::parse(QString::fromUtf8(a)); };
+    for (const char *a : {"\\\\192.168.1.1\\usb\\keys\\quillbinder-key.txt", "//192.168.1.1/usb/keys/quillbinder-key.txt", "smb://192.168.1.1/usb/keys/quillbinder-key.txt", "  SMB://192.168.1.1/usb/keys//quillbinder-key.txt "}) {
+        const P p = parts(a);
+        check(p.kind == P::Smb && p.host == QLatin1String("192.168.1.1") && p.share == QLatin1String("usb") && p.path == QLatin1String("keys/quillbinder-key.txt")
+                  && p.address == QLatin1String("smb://192.168.1.1/usb/keys/quillbinder-key.txt") && KeyPlace::check(p) == KeyPlace::Result::Read,
+              QString::fromUtf8(a).trimmed(), p.address);
+    }
+    check(parts("smb://fritz.box/FRITZ.NAS/My%20Stick/key.txt").path == QLatin1String("My Stick/key.txt"), QStringLiteral("a folder with a space"));
+    QStringList bad;
+    for (const char *a : {"", "key.txt", "/data/key.txt", "file:///data/key.txt", "https://192.168.1.1/key.txt", "ftp://192.168.1.1/key.txt", "//192.168.1.1/usb", "//192.168.1.1/usb/../key.txt", "//-host/usb/key.txt",
+                          "//192.168.1.1/-share/key.txt", "//192.168.1.1/usb/a\"; del *;\"", "//192.168.1.1/usb/a\nb", "http://user:word@192.168.1.1/key.txt", "http://192.168.1.1", "test:relative"})
+        if (parts(a).kind != P::None)
+            bad << QString::fromUtf8(a);
+    check(bad.isEmpty(), QStringLiteral("what is no address of a file, or could be taken for something else, is refused"), bad.join(QLatin1Char('\n')));
+    bad.clear();
+    for (const char *a : {"http://93.184.216.34/key.txt", "http://example.com/key.txt", "//8.8.8.8/usb/key.txt", "//nas.example.com/usb/key.txt"})
+        if (KeyPlace::check(parts(a)) != KeyPlace::Result::NotAtHome)
+            bad << QString::fromUtf8(a);
+    check(bad.isEmpty(), QStringLiteral("addresses outside of the home network are refused"), bad.join(QLatin1Char('\n')));
+
+    KeyPlace place;
+    QByteArray content;
+    KeyPlace::Result result = KeyPlace::Result::Failed;
+    int ends = 0;
+    QObject::connect(&place, &KeyPlace::done, &place, [&](KeyPlace::Result r, const QByteArray &c) {
+        ++ends;
+        result = r;
+        content = c;
+    });
+    const auto read = [&](const QString &address, const QString &user = QString(), const QString &password = QString()) {
+        ends = 0;
+        content.clear();
+        place.read({address, user, password});
+        const bool later = ends == 0;
+        waitFor([&] { return ends > 0; }, 40000);
+        pause(30);
+        return later && ends == 1 && !place.isReading() ? result : KeyPlace::Result::Failed;
+    };
+    const QByteArray key = LockBox::newKeyFile();
+
+    std::printf("== ... from a web address\n");
+    QTcpServer web;
+    web.listen(QHostAddress::LocalHost, 0);
+    QByteArray answer, asked;
+    QObject::connect(&web, &QTcpServer::newConnection, &web, [&] {
+        QTcpSocket *s = web.nextPendingConnection();
+        QObject::connect(s, &QTcpSocket::readyRead, s, [&, s] {
+            asked = s->readAll();
+            s->write(answer);
+            s->disconnectFromHost();
+        });
+    });
+    const QString at = QStringLiteral("http://127.0.0.1:%1/key.txt").arg(web.serverPort());
+    const auto http = [](const QByteArray &status, const QByteArray &body, const QByteArray &more = QByteArray()) {
+        return "HTTP/1.1 " + status + "\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\nConnection: close\r\n" + more + "\r\n" + body;
+    };
+    answer = http("200 OK", key);
+    check(read(at) == KeyPlace::Result::Read && content == key && !asked.contains("Authorization"), QStringLiteral("it is read"));
+    check(read(at, QStringLiteral("reader"), QStringLiteral("pass")) == KeyPlace::Result::Read && asked.contains("Authorization: Basic " + QByteArray("reader:pass").toBase64()), QStringLiteral("... with a name and a password"), QString::fromUtf8(asked));
+    answer = http("404 Not Found", "no");
+    check(read(at) == KeyPlace::Result::NoFile, QStringLiteral("not there"));
+    answer = http("401 Unauthorized", "no", "WWW-Authenticate: Basic realm=\"x\"\r\n");
+    check(read(at) == KeyPlace::Result::NotLetIn, QStringLiteral("not let in"));
+    answer = http("302 Found", "", "Location: http://example.com/key.txt\r\n");
+    check(read(at) == KeyPlace::Result::NoFile, QStringLiteral("led somewhere else: not followed"));
+    answer = http("200 OK", QByteArray(100000, 'x'));
+    check(read(at) == KeyPlace::Result::NoFile && content.isEmpty(), QStringLiteral("far too large: given up"));
+    web.close();
+    check(read(at) == KeyPlace::Result::NotReached, QStringLiteral("nobody there"));
+    check(read(QStringLiteral("nonsense")) == KeyPlace::Result::NoAddress && read(QStringLiteral("//8.8.8.8/a/b")) == KeyPlace::Result::NotAtHome, QStringLiteral("a wrong address"));
+
+    std::printf("== ... from a shared folder\n");
+    if (QStandardPaths::findExecutable(QStringLiteral("smbclient")).isEmpty()) {
+        check(read(QStringLiteral("//127.0.0.1/usb/key.txt")) == KeyPlace::Result::Failed, QStringLiteral("(smbclient is not installed here: that says so)"));
+        return;
+    }
+    const quint16 port = freePort();
+    qputenv("QB_TEST_NAS_SMB_PORT", QByteArray::number(port));
+    check(read(QStringLiteral("//127.0.0.1/usb/key.txt")) == KeyPlace::Result::NotReached, QStringLiteral("nobody there"));
+    if (QStandardPaths::findExecutable(QStringLiteral("smbd"), {QStringLiteral("/usr/sbin"), QStringLiteral("/usr/bin")}).isEmpty() || ::geteuid() != 0) {
+        check(true, QStringLiteral("(no Samba server here, or not root: the checks with a real one are skipped)"));
+        return;
+    }
+    const QString smb = tmp + QStringLiteral("/smb");
+    for (const char *d : {"share/sub folder", "closed", "state", "private"})
+        QDir().mkpath(smb + QLatin1Char('/') + QLatin1String(d));
+    for (const QString &d : {tmp, smb, smb + QStringLiteral("/share"), smb + QStringLiteral("/share/sub folder")})
+        QFile::setPermissions(d, QFile::permissions(d) | QFileDevice::ReadOther | QFileDevice::ExeOther | QFileDevice::ReadGroup | QFileDevice::ExeGroup);
+    const auto write = [](const QString &path, const QByteArray &b) {
+        QFile f(path);
+        f.open(QIODevice::WriteOnly);
+        f.write(b);
+        f.close();
+        QFile::setPermissions(path, f.permissions() | QFileDevice::ReadOther);
+    };
+    write(smb + QStringLiteral("/share/key.txt"), key);
+    write(smb + QStringLiteral("/share/sub folder/schlüssel.txt"), key);
+    write(smb + QStringLiteral("/share/large.bin"), QByteArray(300000, 'x'));
+    write(smb + QStringLiteral("/closed/key.txt"), key);
+    write(smb + QStringLiteral("/smb.conf"), QStringLiteral("[global]\nworkgroup = TEST\nserver role = standalone server\nmap to guest = Never\npassdb backend = tdbsam:%1/private/passdb.tdb\n"
+                                                           "state directory = %1/state\ncache directory = %1/state\nlock directory = %1/state\npid directory = %1/state\nprivate dir = %1/private\n"
+                                                           "ncalrpc dir = %1/state/ncalrpc\nsmb ports = %2\ninterfaces = lo\nbind interfaces only = yes\nlog file = %1/log.%m\ndisable netbios = yes\n"
+                                                           "load printers = no\nprinting = bsd\n[usb]\npath = %1/share\nread only = yes\n[closed]\npath = %1/closed\nvalid users = nobody\n").arg(smb).arg(port).toUtf8());
+    QProcess user;
+    user.start(QStringLiteral("smbpasswd"), {QStringLiteral("-c"), smb + QStringLiteral("/smb.conf"), QStringLiteral("-a"), QStringLiteral("-s"), QStringLiteral("root")});
+    user.waitForStarted();
+    user.write("a word; \"with\" $igns\na word; \"with\" $igns\n");
+    user.closeWriteChannel();
+    user.waitForFinished();
+    QProcess smbd;
+    smbd.setProcessChannelMode(QProcess::MergedChannels);
+    smbd.setChildProcessModifier([] { ::setsid(); }); // (at its end it stops its whole process group: that must not be this suite's)
+    smbd.start(QStringLiteral("/usr/sbin/smbd"), {QStringLiteral("--foreground"), QStringLiteral("--no-process-group"), QStringLiteral("--debug-stdout"), QStringLiteral("--configfile=") + smb + QStringLiteral("/smb.conf")});
+    const bool up = waitFor([&] {
+        QTcpSocket s;
+        s.connectToHost(QHostAddress::LocalHost, port);
+        return s.waitForConnected(200);
+    }, 15000);
+    const QString name = QStringLiteral("root"), word = QStringLiteral("a word; \"with\" $igns"), share = QStringLiteral("//127.0.0.1/usb/");
+    check(up && read(share + QStringLiteral("key.txt"), name, word) == KeyPlace::Result::Read && content == key, QStringLiteral("a real one: the file is read with a name and a password"),
+          QString::fromUtf8(user.readAll() + smbd.readAll()) + QString::fromUtf8(content) + QString::number(int(result)));
+    check(read(QStringLiteral("smb://127.0.0.1/usb/sub%20folder/schl%C3%BCssel.txt"), name, word) == KeyPlace::Result::Read && content == key, QStringLiteral("... in a folder with a space, under a name with an umlaut"), QString::number(int(result)));
+    check(read(share + QStringLiteral("key.txt"), name, QStringLiteral("wrong")) == KeyPlace::Result::NotLetIn, QStringLiteral("a wrong password"), QString::number(int(result)));
+    check(read(share + QStringLiteral("key.txt")) == KeyPlace::Result::NotLetIn, QStringLiteral("none, where one is needed"), QString::number(int(result)));
+    check(read(share + QStringLiteral("other.txt"), name, word) == KeyPlace::Result::NoFile && read(share + QStringLiteral("none/key.txt"), name, word) == KeyPlace::Result::NoFile
+              && read(QStringLiteral("//127.0.0.1/none/key.txt"), name, word) == KeyPlace::Result::NoFile,
+          QStringLiteral("no such file, folder, or share"), QString::number(int(result)));
+    check(read(share + QStringLiteral("sub folder"), name, word) == KeyPlace::Result::NoFile && read(share + QStringLiteral("large.bin"), name, word) == KeyPlace::Result::NoFile, QStringLiteral("a folder, and a far too large file"), QString::number(int(result)));
+    check(read(QStringLiteral("//127.0.0.1/closed/key.txt"), name, word) == KeyPlace::Result::NotLetIn, QStringLiteral("a share for somebody else"), QString::number(int(result)));
+    smbd.terminate();
+    if (!smbd.waitForFinished(5000))
+        smbd.kill();
+    smbd.waitForFinished(5000);
+    qunsetenv("QB_TEST_NAS_SMB_PORT");
+}
+
+// ================================================================ the real server
+
+// the browser's setup page for the locks
+struct LocksForm {
+    Browser &b;
+    QString token() const
+    {
+        static const QRegularExpression re(QStringLiteral("name=\"token\" value=\"([0-9a-f]+)\""));
+        return re.match(b.get("/locks").text()).captured(1);
+    }
+    QString live() const { return b.get("/locks/live").text(); }
+    WebAnswer post(const QByteArray &path, QList<QPair<QString, QString>> form = {}) const
+    {
+        form.append({QStringLiteral("token"), token()});
+        return b.post(path, form);
+    }
+    QString writer() const // the key that is offered first
+    {
+        static const QRegularExpression re(QStringLiteral("<option value=\"([0-9A-F]+)\""));
+        return re.match(live()).captured(1);
+    }
+    bool set(bool devices, const QString &file)
+    {
+        QList<QPair<QString, QString>> f{{QStringLiteral("writer"), writer()}, {QStringLiteral("address"), file}, {QStringLiteral("user"), QString()}, {QStringLiteral("filepassword"), QString()}};
+        if (devices)
+            f.append({QStringLiteral("devices"), QStringLiteral("1")});
+        if (!file.isEmpty())
+            f.append({QStringLiteral("file"), QStringLiteral("1")});
+        return post("/locks/set", f).status == 303;
+    }
+};
+
+// what the page says of the locks: "open", "closed" or ""
+static QString pageSays(const Browser &b)
+{
+    const QString l = b.live();
+    return l.contains(QLatin1String("id=\"open\"")) ? QStringLiteral("open") : l.contains(QLatin1String("id=\"closed\"")) ? QStringLiteral("closed") : QString();
+}
+static bool putOn(Dev &d, const QString &folder, QString *why)
+{
+    PutOnServer put(d.svc.get());
+    bool ended = false, ok = false;
+    QObject::connect(&put, &PutOnServer::finished, &put, [&](bool o, const QString &code) {
+        ended = true;
+        ok = o;
+        *why = code;
+    });
+    return put.start(folder, d.serverId(), why) && waitFor([&] { return ended; }, 60000) && ok;
+}
+
+// The real server and a device; each part begins with locks that are set up and a project that was put there:
+//   "vault" the server starts again, "gone" the key file goes while it runs, "emergency" the Emergency Opening and other locks,
+//   "back" the project leaves the server
+static void testVault(const QString &tmp, const QByteArray &part)
+{
+    std::printf("== a server's locks are set up\n");
+    if (!crypto::available()) {
+        check(true, QStringLiteral("(this build has no encryption)"));
+        return;
+    }
+    QString err;
+    const Made m = makeProject(tmp + QStringLiteral("/mine"), QStringLiteral("Night Ferry"));
+    check(crypto::encryptFolder(m.folder, keys().pair(), {}, &err), QStringLiteral("an encrypted project"), [&] { return err; });
+    Server s(tmp + QStringLiteral("/nas"));
+    const quint16 vaultPort = freePort();
+    s.env = {{QStringLiteral("QUILLBINDER_PASSWORD"), QStringLiteral("page password")}, {QStringLiteral("QB_TEST_NAS_VAULT_PORT"), QString::number(vaultPort)},
+             {QStringLiteral("QB_TEST_NAS_LOOK_MS"), QStringLiteral("300")}, {QStringLiteral("QB_TEST_NAS_GONE_MS"), QStringLiteral("2500")}};
+    check(s.start(), QStringLiteral("the server runs"), s.log);
+    Browser b{s.page};
+    Dev desk(tmp, QStringLiteral("Desk"));
+    check(b.login(QStringLiteral("page password")) && letIn(b, s, desk, &err), QStringLiteral("a device is let in"), [&] { return err; });
+    const QString server = desk.serverId();
+    check(PutOnServer::refusal(*desk.svc, m.folder, server) == PutOnServer::Refusal::NoLocks, QStringLiteral("without locks the server takes no encrypted project, and the program says what to do"));
+    check(b.live().contains(QLatin1String("href=\"/locks\"")) && pageSays(b).isEmpty(), QStringLiteral("the page leads to the locks"), [&] { return b.live(); });
+    LocksForm f{b};
+    check(b.get("/locks").status == 200 && waitFor([&] { return f.writer() == keys().writer; }), QStringLiteral("the device tells the public part of the writer's key by itself"), [&] { return f.live(); });
+    // the key file
+    const WebAnswer made = f.post("/locks/keyfile");
+    const QString router = tmp + QStringLiteral("/router");
+    QDir().mkpath(router);
+    const QString keyFile = router + QStringLiteral("/quillbinder-key.txt"), address = QStringLiteral("test:") + keyFile;
+    check(made.status == 200 && !LockBox::secretOfKeyFile(made.body).isEmpty() && made.header("Content-Disposition").contains("quillbinder-key.txt") && made.header("Cache-Control").contains("no-store"),
+          QStringLiteral("a key file is downloaded"), QString::fromUtf8(made.head + "\n" + made.body));
+    const auto putKey = [&](const QByteArray &content) {
+        QFile k(keyFile);
+        k.open(QIODevice::WriteOnly);
+        k.write(content);
+    };
+    check(f.set(true, address) && waitFor([&] { return f.live().contains(QLatin1String("the key file is not there")); }), QStringLiteral("it is not there yet: the page says so"), [&] { return f.live(); });
+    putKey("something else");
+    check(f.set(true, address) && waitFor([&] { return f.live().contains(QLatin1String("not a key file of Quillbinder")); }), QStringLiteral("another file is not taken"), [&] { return f.live(); });
+    check(f.set(false, QString()) && f.live().contains(QLatin1String("at least one lock")), QStringLiteral("no lock at all is not taken"));
+    check(!QFileInfo::exists(s.data + QStringLiteral("/encrypted/locks.json")), QStringLiteral("nothing was set up by that"));
+    putKey(made.body);
+    check(f.set(true, address) && waitFor([&] { return f.live().contains(QLatin1String("id=\"done\"")); }), QStringLiteral("both locks are set up"), [&] { return f.live(); });
+    if (failures)
+        return; // (nothing of what follows can work)
+    check(waitFor([&] { return pageSays(b) == QLatin1String("open"); }), QStringLiteral("... and open"), [&] { return b.live(); });
+    check(waitFor([&] { return desk.svc->vaultOf(server).open && !desk.svc->vaultOf(server).peer.isEmpty(); }), QStringLiteral("the device learns of it by itself"));
+    const QString vault = desk.svc->vaultOf(server).peer;
+    check(PutOnServer::servers(*desk.svc->peers()).size() == 1 && vault != server, QStringLiteral("... and still lists one server"));
+
+    std::printf("== an encrypted project goes to it\n");
+    check(PutOnServer::refusal(*desk.svc, m.folder, server) == PutOnServer::Refusal::None && putOn(desk, m.folder, &err), QStringLiteral("\"Put on the Server\" works with it"), [&] { return err; });
+    RegistryEntry e;
+    desk.svc->registry()->findByFolder(m.folder, &e);
+    const QString uuid = e.uuid;
+    const auto host = [&] {
+        const Authority *a = desk.svc->authority(uuid);
+        return a ? a->host() : QString();
+    };
+    check(host() == vault, QStringLiteral("the server hosts it, under its name for encrypted projects"));
+    const QString safe = s.data + QStringLiteral("/encrypted");
+    const auto copy = [&] {
+        QDirIterator it(safe + QStringLiteral("/projects/") + uuid, {QStringLiteral("*.quillbinder")}, QDir::Dirs);
+        return it.hasNext() ? it.next() : QString();
+    };
+    check(!copy().isEmpty() && stateOf(copy()) == stateOf(m.folder) && recipientCounts(copy()) == QSet<int>{3}, QStringLiteral("it has the whole project, encrypted to three keys"));
+    check(b.live().contains(QLatin1String("Night Ferry")), QStringLiteral("the page lists it"), [&] { return b.live(); });
+    Win w;
+    check(w.open(*desk.svc, m.folder) && w.write(m.ch1, QStringLiteral("The ferry left at midnight.")) && waitFor([&] { return stateOf(copy()) == stateOf(m.folder); }), QStringLiteral("what is written arrives there"), [&] { return w.error; });
+    b.press("/project/backup", {{QStringLiteral("project"), uuid}});
+    const auto zips = [&] {
+        QStringList l;
+        QDirIterator it(s.backups, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext())
+            l << it.next();
+        return l;
+    };
+    check(waitFor([&] { return zips().size() == 1 && b.live().contains(QLatin1String("Last backup: 2")); }, 30000), QStringLiteral("a backup is made"), [&] { return zips().join(QLatin1Char('\n')) + b.live(); });
+    const QList<QByteArray> secret{"ferry left at midnight", "lighthouse keeper", "second chapter"};
+    check(filesWith(tmp + QStringLiteral("/nas"), secret).isEmpty(), QStringLiteral("no text of it lies anywhere on the NAS as it is"), filesWith(tmp + QStringLiteral("/nas"), secret).join(QLatin1Char('\n')));
+    check(filesWith(s.data, {LockBox::secretOfKeyFile(made.body), LockBox::secretOfKeyFile(made.body).toBase64(), "BEGIN PRIVATE"}).size() <= 1, QStringLiteral("the key file's content is not there either"));
+
+    if (part == "vault") {
+        std::printf("== the server starts again\n");
+        QFile::remove(keyFile);
+        const qint64 took = s.stop();
+        check(took >= 0 && took < 9000, QStringLiteral("it stops in time"), QString::number(took));
+        check(waitFor([&] { return host() == desk.id->deviceId(); }), QStringLiteral("the device leads the project meanwhile"), [&] { return host() + s.log; });
+        check(s.start(), QStringLiteral("it starts"), s.log);
+        b.cookie.clear();
+        check(b.login(QStringLiteral("page password")) && waitFor([&] { return b.live().contains(QLatin1String("Your own devices</h3><p class=\"good\">Open")); }, 20000), QStringLiteral("the device opens its lock by itself"), [&] { return b.live() + s.log; });
+        pause(1500);
+        check(pageSays(b) == QLatin1String("closed") && b.live().contains(QLatin1String("the key file is not there")), QStringLiteral("... but the key file is missing: both are needed, so the server stays closed"), [&] { return b.live(); });
+        check(waitFor([&] { return desk.svc->vaultOf(server).heard && !desk.svc->vaultOf(server).open; }) && PutOnServer::refusal(*desk.svc, m.folder, server) != PutOnServer::Refusal::OnServer, QStringLiteral("the device knows that it is closed"));
+        const QString before = stateOf(copy());
+        check(w.write(m.ch1, QStringLiteral("The ferry came back in the morning.")), QStringLiteral("the writer goes on writing on the device"), [&] { return w.error; });
+        pause(1500);
+        check(stateOf(copy()) == before, QStringLiteral("the closed server does nothing with its copy"));
+        putKey(made.body);
+        check(waitFor([&] { return pageSays(b) == QLatin1String("open"); }), QStringLiteral("the key file is back: it opens by itself"), [&] { return b.live(); });
+        check(waitFor([&] { return stateOf(copy()) == stateOf(m.folder) && stateOf(copy()) != before; }, 60000), QStringLiteral("... and catches up"));
+        check(waitFor([&] { return host() == vault; }, 90000), QStringLiteral("... and leads the project again"));
+    }
+
+    if (part == "gone") {
+        std::printf("== the key file goes while the server runs\n");
+        QFile::remove(keyFile);
+        pause(1000);
+        check(pageSays(b) == QLatin1String("open") && b.live().contains(QLatin1String("When it is gone for ten minutes")), QStringLiteral("a short while nothing is closed, and the page says that it is missing"), [&] { return b.live(); });
+        putKey(made.body);
+        pause(3000);
+        check(pageSays(b) == QLatin1String("open"), QStringLiteral("it was back in time"));
+        QFile::remove(keyFile);
+        check(waitFor([&] { return pageSays(b) == QLatin1String("closed"); }, 20000), QStringLiteral("gone for longer: the server closes"), [&] { return b.live(); });
+        check(waitFor([&] { return host() == desk.id->deviceId(); }, 5000), QStringLiteral("it handed the project over before"), [&] { return host(); });
+        desk.svc->stop();
+        putKey(made.body);
+        check(waitFor([&] { return pageSays(b) == QLatin1String("open"); }), QStringLiteral("it opens again with the key file alone: the devices are asked only once after a start"), [&] { return b.live(); });
+        s.stop();
+        check(s.start() && (b.cookie.clear(), b.login(QStringLiteral("page password"))), QStringLiteral("the server starts, and no device is there"), s.log);
+        pause(2000);
+        check(pageSays(b) == QLatin1String("closed") && b.live().contains(QLatin1String("waits for one of your devices")), QStringLiteral("the key file alone does not open it after a start"), [&] { return b.live(); });
+
+    }
+
+    if (part == "emergency") {
+        std::printf("== an Emergency Opening\n");
+        desk.svc->stop();
+        s.stop();
+        QFile::remove(keyFile);
+        check(s.start() && (b.cookie.clear(), b.login(QStringLiteral("page password"))) && pageSays(b) == QLatin1String("closed"), QStringLiteral("the server starts without its key file"), [&] { return s.log; });
+        qputenv("QB_TEST_AWAY", "1"); // (the device is not at home: it asks before it opens its lock)
+        QStringList asked, over;
+        QObject::connect(desk.svc.get(), &Service::vaultAsked, desk.svc.get(), [&](const QString &id, const QString &name, const QString &kind, const QString &needsKey) {
+            asked << kind + QLatin1Char('|') + (id == server ? name : QStringLiteral("?")) + QLatin1Char('|') + needsKey;
+        });
+        QObject::connect(desk.svc.get(), &Service::vaultAskEnded, desk.svc.get(), [&](const QString &, const QString &kind) { over << kind; });
+        check(desk.svc->start(&err) && waitFor([&] { return !asked.isEmpty(); }, 20000) && asked.value(0) == QLatin1String("open|NAS <1>|"), QStringLiteral("a device that is not at home asks the writer first"), [&] { return asked.join(QLatin1Char(' ')) + err; });
+        check(waitFor([&] { return b.live().contains(QLatin1String("Desk: asks you, on its screen")); }), QStringLiteral("... and the page says so"), [&] { return b.live(); });
+        desk.svc->answerVault(server, QStringLiteral("open"), false);
+        check(waitFor([&] { return b.live().contains(QLatin1String("Desk: was told not to open the locks")); }) && pageSays(b) == QLatin1String("closed"), QStringLiteral("Don't Allow: the lock stays closed"), [&] { return b.live(); });
+        asked.clear();
+        check(b.press("/locks/emergency").status == 303 && waitFor([&] { return asked.contains(QLatin1String("emergency|NAS <1>|")); }), QStringLiteral("the Emergency Opening asks the writer on the device"), [&] { return asked.join(QLatin1Char(' ')) + b.live(); });
+        check(b.live().contains(QLatin1String("id=\"emergency\"")) && pageSays(b) == QLatin1String("closed"), QStringLiteral("... and nothing opens before the answer"), [&] { return b.live(); });
+        desk.svc->answerVault(server, QStringLiteral("emergency"), true);
+        check(waitFor([&] { return b.live().contains(QLatin1String("Open, by an Emergency Opening")); }), QStringLiteral("Allow: the server opens without its locks"), [&] { return b.live() + s.log; });
+        check(waitFor([&] { return stateOf(copy()) == stateOf(m.folder); }, 60000), QStringLiteral("the project is brought up to date"));
+        qunsetenv("QB_TEST_AWAY");
+
+        std::printf("== other locks\n");
+        check(b.get("/locks").text().contains(QLatin1String("Change the Locks")) && f.set(true, QString()) && waitFor([&] { return f.live().contains(QLatin1String("id=\"done\"")); }), QStringLiteral("the lost key file is taken out of the locks"), [&] { return f.live(); });
+        check(waitFor([&] { return pageSays(b) == QLatin1String("open") && b.live().contains(QLatin1String("Locks: your own devices")); }), QStringLiteral("... which are open at once"), [&] { return b.live(); });
+        check(s.stop() >= 0 && s.start() && (b.cookie.clear(), b.login(QStringLiteral("page password"))) && waitFor([&] { return pageSays(b) == QLatin1String("open"); }, 30000), QStringLiteral("after the next start the device alone opens it"), [&] { return b.live(); });
+        check(desk.svc->vaultOf(server).peer == vault, QStringLiteral("its name for encrypted projects is the same: nothing has to be paired or encrypted again"));
+
+    }
+
+    if (part == "back") {
+        std::printf("== back from the server\n");
+        check(w.write(m.ch2, QStringLiteral("A second chapter about the sea.")) && waitFor([&] { return textIn(m.folder, m.ch2).contains("about the sea") && stateOf(copy()) == stateOf(m.folder); }), QStringLiteral("(it was written again)"));
+        w.project.reset(), w.client.reset();
+        s.stop();
+        check(waitFor([&] { return host() == desk.id->deviceId() && desk.svc->isHosting(uuid); }, 20000), QStringLiteral("(the server is off, the device leads)"));
+        desk.svc->setAccess(uuid, vault, Role::None);
+        check(waitFor([&] { return desk.svc->sealing(uuid).complete; }, 30000) && recipientCounts(m.folder) == QSet<int>{2}, QStringLiteral("without its access the project is encrypted for the writer's keys alone"));
+        auto p = Project::open(m.folder, &err);
+        check(p && p->docs()->text(m.ch1)->toPlainText() == QLatin1String("The ferry left at midnight.") && p->docs()->text(m.ch2)->toPlainText() == QLatin1String("A second chapter about the sea."),
+              QStringLiteral("all that was written is there"),
+              [&] { return err + (p ? p->docs()->text(m.ch1)->toPlainText() + QLatin1Char('|') + p->docs()->text(m.ch2)->toPlainText() : QString()); });
+    }
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -524,6 +994,13 @@ int main(int argc, char **argv)
         testApart(dir("apart0"), false);
     if (net && want("reseal"))
         testReseal(dir("reseal"));
+    if (net && want("lockbox"))
+        testLockBox(dir("lockbox"));
+    if (net && want("keyplace"))
+        testKeyPlace(dir("keyplace"));
+    for (const char *p : {"vault", "gone", "emergency", "back"})
+        if (net && want(p))
+            testVault(dir(p), p);
     std::printf("%d pass\n%d failure(s)\n", passes, failures);
     return failures ? 1 : 0;
 }

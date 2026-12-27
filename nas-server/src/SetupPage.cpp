@@ -33,7 +33,8 @@ QString idOf(const QString &what, const QString &id) { return what + QLatin1Char
 
 } // namespace
 
-SetupPage::SetupPage(NasServer *server, PagePassword *password, QObject *parent) : QObject(parent), m_server(server), m_password(password)
+SetupPage::SetupPage(NasServer *server, Locks *locks, PagePassword *password, QObject *parent)
+    : QObject(parent), m_server(server), m_locks(locks), m_password(password)
 {
     (void)m_german.load(QStringLiteral(":/nas/translations/server_de.qm"));
     m_clock.start();
@@ -199,7 +200,7 @@ HttpAnswer SetupPage::handle(const HttpRequest &r)
     if (!s) {
         if (r.path == "/")
             return loginPage(QString(), 200);
-        if (r.path == "/live")
+        if (r.path == "/live" || r.path == "/locks/live")
             return refused(403, QT_TR_NOOP("Log in first."));
         return post ? go("/") : refused(404, QT_TR_NOOP("There is no such page."));
     }
@@ -213,6 +214,15 @@ HttpAnswer SetupPage::handle(const HttpRequest &r)
         HttpAnswer a;
         a.body = live(*s).toUtf8();
         return a;
+    }
+    if (r.path == "/locks/live") {
+        HttpAnswer a;
+        a.body = locksLive(*s).toUtf8();
+        return a;
+    }
+    if (r.path == "/locks") {
+        m_locks->askForKeys();
+        return page(locksForm(*s), true);
     }
     if (r.path != "/")
         return refused(404, QT_TR_NOOP("There is no such page."));
@@ -309,12 +319,14 @@ HttpAnswer SetupPage::action(const HttpRequest &r, Session &s)
             emit logged(QStringLiteral("The device \"%1\" was removed on the setup page.").arg(name));
             s.note = t(QT_TR_NOOP("\"%1\" was removed.")).arg(name);
         }
+    } else if (r.path.startsWith("/locks/")) {
+        return locksAction(r, s);
     } else if (r.path == "/project/backup") {
-        if (service->isHosting(field("project")))
-            service->statusActions()->requestBackup(field("project"));
+        if (Service *with = hostOf(field("project"))->service(); with->isHosting(field("project")))
+            with->statusActions()->requestBackup(field("project"));
     } else if (r.path == "/project/host") {
         QString why;
-        if (m_server->giveLead(field("project"), field("device"), &why))
+        if (hostOf(field("project"))->giveLead(field("project"), field("device"), &why))
             s.note = t(QT_TR_NOOP("Hosting is being transferred."));
         else {
             emit logged(QStringLiteral("Hosting could not be transferred: %1").arg(why));
@@ -339,7 +351,7 @@ QString SetupPage::button(const Session &s, const char *path, const QString &tex
 
 QString SetupPage::live(const Session &s) const
 {
-    return pairing(s) + devices(s) + projects(s) + space() + messages();
+    return pairing(s) + devices(s) + projects(s) + locks(s) + space() + messages();
 }
 
 QString SetupPage::pairing(const Session &s) const
@@ -416,19 +428,48 @@ QString SetupPage::devices(const Session &s) const
     return h + QStringLiteral("</ul>\n</section>\n");
 }
 
+NasServer *SetupPage::hostOf(const QString &project) const
+{
+    NasServer *v = m_locks->vault();
+    return v && v->service() && v->service()->projectUuids().contains(project) ? v : m_server;
+}
+
 QString SetupPage::projects(const Session &s) const
 {
-    Service *service = m_server->service();
-    QString h = QStringLiteral("<section id=\"projects\">\n<h2>%1</h2>\n").arg(e(t(QT_TR_NOOP("Projects"))));
-    const QList<ProjectStatus> all = service->statusModel()->projects();
-    if (all.isEmpty())
+    QString h = QStringLiteral("<section id=\"projects\">\n<h2>%1</h2>\n").arg(e(t(QT_TR_NOOP("Projects")))), list;
+    projectsOf(s, m_server, &list);
+    if (m_locks->vault())
+        projectsOf(s, m_locks->vault(), &list);
+    if (list.isEmpty())
         h += QStringLiteral("<p class=\"soft\">%1</p>\n")
                  .arg(e(t(QT_TR_NOOP("There is no project here yet. Open one in Quillbinder on a device that was let in, and choose Put on the Server... in the menu of the "
                                      "Live Sync button under the binder."))));
     else
-        h += QStringLiteral("<ul>\n");
+        h += QStringLiteral("<ul>\n") + list + QStringLiteral("</ul>\n");
+    for (const auto &[title, device] : m_server->encryptedOffers()) {
+        // (one that is on its way to the server for encrypted projects is offered to both: that is no news)
+        if (m_locks->state() == Locks::State::Open)
+            continue;
+        h += QStringLiteral("<p class=\"bad\">%1</p>\n")
+                 .arg(e(m_locks->state() == Locks::State::NotSetUp
+                            ? t(QT_TR_NOOP("\"%1\" on \"%2\" is encrypted. It stays there until you set up the locks for encrypted projects (below)."))
+                            : t(QT_TR_NOOP("\"%1\" on \"%2\" is encrypted. It stays there while the locks of this server are closed.")))
+                          .arg(e(title), e(device)));
+    }
+    return h + QStringLiteral("</section>\n");
+}
+
+void SetupPage::projectsOf(const Session &s, NasServer *server, QString *list) const
+{
+    Service *service = server->service();
+    if (!service || !service->isRunning())
+        return;
+    QString &h = *list;
+    const QList<ProjectStatus> all = service->statusModel()->projects();
     for (const ProjectStatus &p : all) {
         h += QStringLiteral("<li><h3>%1</h3>").arg(e(p.title));
+        if (server->config().vault)
+            h += QStringLiteral("<p class=\"soft\">%1</p>").arg(e(t(QT_TR_NOOP("Encrypted"))));
         const auto line = [&](const QString &text, const char *kind) { h += QStringLiteral("<p class=\"%1\">%2</p>").arg(QLatin1String(kind), e(text)); };
         const Authority *a = service->authority(p.uuid);
         const bool moving = a && a->handoverRunning();
@@ -480,7 +521,7 @@ QString SetupPage::projects(const Session &s) const
             default:
                 line(last, "soft");
             }
-            const QStringList ready = m_server->readyToLead(p.uuid);
+            const QStringList ready = server->readyToLead(p.uuid);
             QString give = QStringLiteral("<p>%1</p>").arg(
                 e(t(QT_TR_NOOP("The device you choose then hosts the project, also while this server runs, and makes its backups. The server keeps a copy that follows. Do this "
                                "before you take a project off the server."))));
@@ -503,12 +544,6 @@ QString SetupPage::projects(const Session &s) const
         }
         h += QStringLiteral("</li>\n");
     }
-    if (!all.isEmpty())
-        h += QStringLiteral("</ul>\n");
-    for (const auto &[title, device] : m_server->encryptedOffers())
-        h += QStringLiteral("<p class=\"bad\">%1</p>\n")
-                 .arg(e(t(QT_TR_NOOP("\"%1\" on \"%2\" is encrypted. It stays there: a server has no key, so it cannot host an encrypted project."))).arg(e(title), e(device)));
-    return h + QStringLiteral("</section>\n");
 }
 
 QString SetupPage::space() const

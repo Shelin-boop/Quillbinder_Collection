@@ -14,7 +14,9 @@
 //   <data>/projects/          the server's copies of the projects
 //   <data>/state/             what a home folder holds for a program (the backups' work folder)
 //   <backups>/                the backups
-// An encrypted project is not taken: whoever leads a project reads and writes its files, and a server has no key.
+// An encrypted project is not taken: whoever leads a project reads and writes its files, and this server has no key. Encrypted projects
+// go to a second server in the same process (0.112.0, Locks.h): a NasServer again, with a device identity, a list of devices and a folder
+// of its own (Config::vault), which runs only while the locks are open.
 #include "KeyFile.h"
 
 #include "core/collab/Service.h"
@@ -36,6 +38,8 @@ public:
     struct Config {
         QString data, backups;
         QString name;                    // what the devices show
+        bool vault = false;              // the server for encrypted projects: it takes these alone, and lets in the devices of the other one
+        qb::crypto::KeyStore *keys = nullptr; // where its device key is, when not in <data>/keys (it must live longer than the server)
         int keepBackups = 25;            // complete backups of a project that are kept (as many as the program itself, AppSettings::backupKeep); 0 = all
         // the checks
         QHostAddress address = QHostAddress::AnyIPv4;
@@ -78,6 +82,8 @@ public:
     // ---- the projects
     // the device leads the project from now on, also when the server is there: it becomes the first in the order. False with *why.
     bool giveLead(const QString &uuid, const QString &deviceId, QString *why = nullptr);
+    // (vault) the devices are those of this server: new ones are let in, those it let go are let go, and they are where it knows them to be
+    void takeDevicesOf(const NasServer &server);
     // the devices that could lead the project now: connected, with a complete copy, in the project's order
     QStringList readyToLead(const QString &uuid) const;
     // the projects that were offered and not taken because they are encrypted: title and device
@@ -88,6 +94,7 @@ public:
         QString text;
     };
     QList<Notice> notices() const { return m_notices; } // the newest last, twenty at most
+    void addNotice(const QString &text) { note(text); }
 
     struct Space {
         qint64 free = -1, total = -1;
@@ -102,6 +109,7 @@ public:
 signals:
     void ended();
     void logged(const QString &text);
+    void noticed(const QString &text); // (vault) a message for the page: the other server keeps it, it is there all the time
 
 private:
     bool lockFolder(QString *error);
@@ -115,6 +123,8 @@ private:
     void onCommitted();
     QString projectOf(const QObject *hostSession) const;
     void note(const QString &text);
+    QString placesFile() const;
+    void keepPlaces();
     void leaveWhereNotWanted();
 
     Config m_cfg;

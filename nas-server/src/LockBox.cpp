@@ -131,7 +131,7 @@ LockBox::State LockBox::load()
     return m_state = State::Ok;
 }
 
-bool LockBox::make(const Choice &c, const Secrets &s, QString *error)
+bool LockBox::make(const Choice &c, const Secrets &s, QHash<QString, QByteArray> *made, QString *error)
 {
     if ((!c.devices && !c.file) || s.isEmpty() || s.deviceKey.isEmpty() || (c.file && c.fileSecret.size() != 32)) {
         *error = QStringLiteral("no lock was chosen, or a part of it is missing");
@@ -170,15 +170,14 @@ bool LockBox::make(const Choice &c, const Secrets &s, QString *error)
                         {QStringLiteral("secrets"), b64(seal(k, "secrets\n" + id.toUtf8(), secrets))},
                         {QStringLiteral("emergency"), QString::fromLatin1(emergency)},
                         {QStringLiteral("writer"), toJson(c.writer)},
-                        {QStringLiteral("recovery"), toJson(c.recovery)}};
+                        {QStringLiteral("recovery"), toJson(c.recovery)},
+                        {QStringLiteral("addition"), c.addition}};
     crypto::wipe(secrets);
     crypto::wipe(k);
     // (the box is tried before it takes the place of the one before)
-    LockBox made(m_path);
-    made.m_o = o;
-    const std::optional<Secrets> back = made.open(shares);
-    for (QByteArray &share : shares)
-        crypto::wipe(share);
+    LockBox tried(m_path);
+    tried.m_o = o;
+    const std::optional<Secrets> back = tried.open(shares);
     if (!back || back->passphrase != s.passphrase || back->deviceKey != s.deviceKey) {
         *error = QStringLiteral("the new locks do not open");
         return false;
@@ -187,6 +186,8 @@ bool LockBox::make(const Choice &c, const Secrets &s, QString *error)
         return false;
     m_o = o;
     m_state = State::Ok;
+    if (made)
+        *made = shares;
     return true;
 }
 

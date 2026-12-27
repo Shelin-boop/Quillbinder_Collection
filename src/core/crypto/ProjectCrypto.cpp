@@ -575,6 +575,35 @@ bool finishConversion(const QString &folder, const Progress &progress, QString *
 
 // ---- opening
 
+// The passphrase kept on this device. (A wrong one, or a store that refused, is not tried again in this session; a passphrase typed later
+// and kept is: unlockAndRemember.)
+bool unlockWithKept(const QString &fingerprint)
+{
+    KeyRing &ring = KeyRing::device();
+    {
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        if (ring.isUnlocked(fingerprint))
+            return true;
+        if (!ring.hasSecret(fingerprint) || keyStoreTried().contains(fingerprint))
+            return false;
+    }
+    QByteArray pass;
+    const KeyStore::Status st = KeyStore::system().read(KeyStore::passphraseEntry(fingerprint), &pass);
+    if (st == KeyStore::Status::Ok) {
+        Error e;
+        {
+            std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+            e = ring.unlock(fingerprint, pass);
+        }
+        wipe(pass);
+        if (e == Error::None)
+            return true;
+    }
+    if (st == KeyStore::Status::Ok || st == KeyStore::Status::Denied)
+        keyStoreTried().insert(fingerprint);
+    return false;
+}
+
 Access accessFor(const QString &projectFolder, QString *fingerprint)
 {
     const ProjectSettings s = settingsOf(projectFolder);
@@ -621,27 +650,9 @@ Access accessFor(const QString &projectFolder, QString *fingerprint)
     };
     if (unlocked)
         return ready();
-    // the passphrase kept on this device (a wrong one, or a store that refused, is not tried again in this session; a
-    // passphrase typed later and kept is: unlockAndRemember)
-    for (const QString &f : std::as_const(locked)) {
-        if (keyStoreTried().contains(f))
-            continue;
-        QByteArray pass;
-        const KeyStore::Status st = KeyStore::system().read(KeyStore::passphraseEntry(f), &pass);
-        if (st == KeyStore::Status::Ok) {
-            Error e;
-            {
-                std::lock_guard<std::recursive_mutex> g(deviceRingLock());
-                e = ring.unlock(f, pass);
-            }
-            wipe(pass);
-            if (e == Error::None)
-                return ready();
-            keyStoreTried().insert(f);
-        } else if (st == KeyStore::Status::Denied) {
-            keyStoreTried().insert(f);
-        }
-    }
+    for (const QString &f : std::as_const(locked))
+        if (unlockWithKept(f))
+            return ready();
     if (!locked.isEmpty()) {
         if (fingerprint)
             *fingerprint = locked.first();

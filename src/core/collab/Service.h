@@ -164,6 +164,20 @@ public:
     };
     Sealing sealing(const QString &uuid) const;
 
+    // ---- 0.112.0: the locks of a server's encrypted projects (ServerLocks.h has the words that go to and fro; ServiceVault.cpp)
+    // the server: what goes beside its question for projects to this device; an empty object: nothing
+    void setVaultAsk(std::function<QJsonObject(const QString &deviceId)> ask) { m_vaultAsk = std::move(ask); }
+    // a device: the writer's answer to vaultAsked(). A no to "open" counts until the program ends, one to "emergency" for this one question.
+    void answerVault(const QString &server, const QString &kind, bool allow);
+    struct VaultInfo {
+        QString peer;      // the device id of the server's other name, under which it hosts encrypted projects ("" = this device knows none)
+        bool heard = false; // the server said something about its locks since this program started
+        bool open = false;  // ... and they were open the last time
+    };
+    VaultInfo vaultOf(const QString &server) const;
+    // that name's OpenPGP key, for setServerKey(); empty when the device is no such name
+    crypto::ServerKey serverKeyOf(const QString &peer) const;
+
     void fetchRemoteProjects();
     QList<RemoteProject> remoteProjects() const { return m_remote; }
 
@@ -331,6 +345,12 @@ signals:
     void discoveredChanged();
     void remoteProjectsChanged();
     void sealingChanged(const QString &uuid); // 0.112.0
+    // 0.112.0, a server: what a device answered to its question about the locks
+    void vaultAnswered(const QString &deviceId, const QJsonObject &answer);
+    // ... a device: the server asks for something that the writer has to allow ("open": from outside of the home network; "emergency"), or
+    // that needs the passphrase of the writer's key (`needsKey`: the fingerprint). Answered with answerVault().
+    void vaultAsked(const QString &server, const QString &serverName, const QString &kind, const QString &needsKey);
+    void vaultAskEnded(const QString &server, const QString &kind);
     // 0.111.0: a paired device just asked which projects of this device it may join: it is there, and its address is known
     // (addressesOf). A Quillbinder server takes it as the call to look for projects that were given to it.
     void projectListAsked(const QString &deviceId);
@@ -482,6 +502,22 @@ private:
     QList<Address> addressesOfPeer(const net::PeerRecord &r) const;
     void fetchFrom(const net::PeerRecord &r, QList<Address> at);
     bool askAt(const net::PeerRecord &r, QList<Address> at);
+    // ---- the locks of a server (0.112.0)
+    struct VaultTalk { // one question of one closing
+        QString nonce;
+        bool asking = false, allowed = false, refused = false, toldLocked = false;
+    };
+    struct VaultState {
+        bool heard = false, open = false, refusedOpen = false, toldOther = false;
+        qint64 heardAt = 0, askedAt = 0, pause = 0;
+        QHash<QString, VaultTalk> talks; // by kind
+    };
+    QHash<QString, VaultState> m_vaults; // by the server's id
+    std::function<QJsonObject(const QString &)> m_vaultAsk;
+    QJsonObject vaultAnswer(net::TlsLink *link, const QJsonObject &vault);
+    QJsonObject vaultAnswerOne(const net::PeerRecord &server, bool atHome, const QJsonObject &ask, VaultState *state);
+    void takeVaultPeer(const net::PeerRecord &server, const QString &address, const QJsonObject &peer, VaultState *state);
+    void tickVaults();
     void onJoinAsk(net::TlsLink *link, const QJsonObject &m);
     void endAccessAsk(const QString &deviceId, const QJsonObject &answer, bool joined);
     void tickAccessAsks();

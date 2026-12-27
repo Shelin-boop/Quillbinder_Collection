@@ -144,6 +144,8 @@ enum class Access {
 // What opening the project folder needs. Tries the passphrase kept in the key store (KeyStore::system()) once per key
 // and session when the key is locked.
 Access accessFor(const QString &projectFolder, QString *fingerprint = nullptr);
+// 0.112.0: the same for one key: its secret part is unlocked now (it was already, or the passphrase kept on this device opened it)
+bool unlockWithKept(const QString &fingerprint);
 // The writer typed the passphrase: unlocks the key and, when that worked, keeps the passphrase in the key store of this
 // device (the writer's decision: remembered per device). The KeyStore's status in *kept (Ok, NoBackend ...).
 Error unlockAndRemember(const QString &fingerprint, const QByteArray &passphrase, bool *kept = nullptr);

@@ -8,8 +8,9 @@
 // What is reached stays when the program is closed on the way: the server goes on copying whenever this device can be reached, and as
 // the first in the order it gets the hosting by itself a minute after its copy is complete (Authority::checkHandback).
 //
-// An encrypted project is not given to a server: whoever hosts a project reads and writes its project file and documents, and the server
-// has no key (and shall have none: it would open the project to everyone who reaches the server's disk).
+// An encrypted project (0.112.0) goes to the server's other name (Service::vaultOf): the server hosts encrypted projects under it, and
+// only while the locks are open that the writer has set up on the server's page. Between 1 and 2 the project is encrypted once more, so
+// that the server's own key opens it as well; the server comes for it when that is complete (it looks at RemoteProject::sealedFor).
 #include <QElapsedTimer>
 #include <QList>
 #include <QObject>
@@ -33,7 +34,7 @@ public:
     explicit PutOnServer(Service *service, QObject *parent = nullptr);
     ~PutOnServer() override;
 
-    // the paired devices that are servers
+    // the paired devices that are servers (without the other names for encrypted projects)
     static QList<net::PeerRecord> servers(const net::PeerStore &peers);
 
     enum class Refusal {
@@ -41,7 +42,8 @@ public:
         NotRunning,  // Live Sync does not run
         NoServer,    // that device is not paired, or is no server
         NotOwnFormat, // a project in another program's format
-        Encrypted,
+        NoLocks,     // it is encrypted, and the server has no locks for encrypted projects (or is older than 0.112)
+        LocksClosed, // ... and the locks are closed now
         NotHost,     // another device hosts the project: the command belongs there
         OnServer     // that server hosts it already
     };
@@ -49,11 +51,14 @@ public:
     // a sentence for the writer ("" for None)
     static QString refusalText(Refusal r);
 
-    enum class Step { Calling, Copying, HandingOver };
+    enum class Step { Calling, Copying, HandingOver, Encrypting };
     // false with *why (a sentence) when it cannot begin; then nothing was changed, except that the project may be shared now
     bool start(const QString &folder, const QString &serverId, QString *why = nullptr);
     bool isRunning() const { return m_running; }
     QString uuid() const { return m_uuid; }
+    // Encrypting: how many files of how many
+    int done() const { return m_done; }
+    int total() const { return m_total; }
     // stops watching; what was set up stays (see above)
     void stopWatching();
 
@@ -63,7 +68,7 @@ public:
 signals:
     void progress(qb::collab::PutOnServer::Step step);
     // ok: the server hosts the project. Else a code: NO_ANSWER (the server did not come within the time; it may still), ENDED (the
-    // project is no longer shared here), STOPPED (Live Sync ended)
+    // project is no longer shared here), STOPPED (Live Sync ended), CLOSED (the locks for encrypted projects were closed on the way)
     void finished(bool ok, const QString &code);
 
 private:
@@ -71,7 +76,10 @@ private:
     void end(bool ok, const QString &code);
     void tell(Step s);
     QPointer<Service> m_svc;
-    QString m_uuid, m_server;
+    static QString targetOf(const Service &service, const QString &folder, const QString &serverId);
+    QString m_uuid, m_server; // the server as it hosts this project: for an encrypted one its other name
+    QString m_vaultOf;        // ... and the name the writer knows it by
+    int m_done = 0, m_total = 0;
     QTimer m_timer;
     QElapsedTimer m_away;       // since when the server is not connected for the project
     qint64 m_callMs = 60000;

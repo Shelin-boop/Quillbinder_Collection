@@ -191,6 +191,8 @@ void KeyPlace::readSmb(const Parts &p, const LockBox::Place &place)
         a << QStringLiteral("--user") << place.user;
         e.insert(QStringLiteral("PASSWD"), place.password);
     }
+    if (QB_TEST_ENV_SET("QB_TEST_NAS_SMB_PORT"))
+        a << QStringLiteral("--port") << QB_TEST_ENV("QB_TEST_NAS_SMB_PORT");
     q->setProcessEnvironment(e);
     q->setStandardInputFile(QProcess::nullDevice());
     connect(q, &QProcess::readyReadStandardOutput, this, [this, q] {

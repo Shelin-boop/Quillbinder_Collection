@@ -69,6 +69,8 @@ static void check(bool ok, const QString &what, const QString &detail = QString(
         std::printf("      %s\n", qPrintable(detail.left(3000)));
     std::fflush(stdout);
 }
+// (what is said about a failure is looked at after the check: a check that waits for something changes it)
+static void check(bool ok, const QString &what, const std::function<QString()> &detail) { check(ok, what, ok ? QString() : detail()); }
 static bool waitFor(const std::function<bool()> &cond, int ms = 10000)
 {
     QElapsedTimer t;

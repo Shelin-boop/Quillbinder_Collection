@@ -1,9 +1,14 @@
 #include "NasServer.h"
 
+#include "core/SafeSave.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QStorageInfo>
 #include <QTemporaryFile>
 
@@ -21,6 +26,11 @@ QStringList pairedIds(const Service &s)
         if (!r.legacy)
             l << r.deviceId();
     return l;
+}
+QByteArray readAll(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 }
 void forThisUserAlone(const QString &dir) { QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner); }
 } // namespace
@@ -135,14 +145,15 @@ bool NasServer::start(QString *error)
 
     // A key that is gone is never replaced silently: every device would refuse the server without a word.
     const QString keyFile = keys + QStringLiteral("/device.key");
-    if (!QFileInfo::exists(keyFile) && QFileInfo::exists(livesync + QStringLiteral("/device.json"))) {
+    if (!m_cfg.keys && !QFileInfo::exists(keyFile) && QFileInfo::exists(livesync + QStringLiteral("/device.json"))) {
         *error = QStringLiteral("The server's key, the file %1, is gone. Put it back from a copy of the data folder. If there is none, delete the "
                                 "file %2: the server then begins with a new key, and every device has to be paired with it again.")
                      .arg(keyFile, livesync + QStringLiteral("/device.json"));
         return false;
     }
-    m_keys = std::make_unique<KeyFile>(keyFile);
-    m_id = net::DeviceIdentity::loadOrCreate(livesync, *m_keys, error);
+    if (!m_cfg.keys)
+        m_keys = std::make_unique<KeyFile>(keyFile);
+    m_id = net::DeviceIdentity::loadOrCreate(livesync, m_cfg.keys ? *m_cfg.keys : *m_keys, error);
     if (!m_id)
         return false;
 
@@ -172,8 +183,10 @@ bool NasServer::start(QString *error)
     connect(s, &Service::pairingFinished, this, &NasServer::onPairingFinished);
     connect(s, &Service::remoteProjectsChanged, this, &NasServer::takeOffered);
     connect(s, &Service::projectListAsked, this, [this] {
-        if (!m_ending)
-            m_service->fetchRemoteProjects();
+        if (m_ending)
+            return;
+        m_service->fetchRemoteProjects();
+        keepPlaces();
     });
     // (later, when the service is done with what it does now)
     connect(s, &Service::projectsChanged, this, &NasServer::letIntoProjects, Qt::QueuedConnection);
@@ -196,6 +209,11 @@ bool NasServer::start(QString *error)
         emit logged(QStringLiteral("Port %1 is in use by another program: the server listens on port %2 until it is started again.")
                         .arg(m_cfg.port).arg(s->port()));
     watchHosts();
+    // (0.112.0: where the devices were the last time: the locks of the encrypted projects need them soon after the start)
+    const QJsonObject places = QJsonDocument::fromJson(readAll(placesFile())).object();
+    for (const QString &d : paired)
+        if (const QJsonArray at = places.value(d).toArray(); at.size() == 2)
+            s->setPeerAddress(d, at.at(0).toString(), quint16(at.at(1).toInt()));
     m_look.start(m_cfg.lookMs);
     m_leave.start(2000);
     s->fetchRemoteProjects();
@@ -203,8 +221,25 @@ bool NasServer::start(QString *error)
     return true;
 }
 
+QString NasServer::placesFile() const { return m_cfg.data + QStringLiteral("/livesync/places.json"); }
+
+void NasServer::keepPlaces()
+{
+    QJsonObject o;
+    for (const QString &d : pairedIds(*m_service))
+        if (const auto at = m_service->addressesOf(d); !at.isEmpty())
+            o.insert(d, QJsonArray{at.first().first, int(at.first().second)});
+    const QByteArray now = QJsonDocument(o).toJson(QJsonDocument::Compact);
+    if (!m_cfg.vault && now != readAll(placesFile()))
+        qb::safesave::writeFile(placesFile(), now, nullptr);
+}
+
 void NasServer::note(const QString &text)
 {
+    if (m_cfg.vault) {
+        emit noticed(text);
+        return;
+    }
     // (the same sentence again: only its time is new)
     m_notices.removeIf([&](const Notice &n) { return n.text == text; });
     m_notices.append({QDateTime::currentDateTime(), text});
@@ -360,6 +395,48 @@ void NasServer::letIntoProjects()
     }
 }
 
+void NasServer::takeDevicesOf(const NasServer &server)
+{
+    if (!m_service || !m_service->isRunning() || m_ending || !server.service())
+        return;
+    const auto known = [](const NasServer &s, const QByteArray &pin, net::PeerRecord *out) {
+        for (const net::PeerRecord &r : s.service()->peers()->peers())
+            if (r.pin == pin && !r.legacy && !r.server && !r.publicKey.isEmpty()) {
+                *out = r;
+                return true;
+            }
+        return false;
+    };
+    net::PeerRecord there, here;
+    bool isNew = false;
+    for (const net::PeerRecord &r : m_service->peers()->peers())
+        if (!known(server, r.pin, &there))
+            removeDevice(r.deviceId());
+    for (const net::PeerRecord &r : server.service()->peers()->peers()) {
+        if (!known(server, r.pin, &there))
+            continue;
+        if (!known(*this, r.pin, &here)) {
+            net::PeerRecord others; // (the device's half: told to it by the other server, Locks.cpp)
+            here = net::PeerRecord();
+            here.pin = r.pin;
+            here.publicKey = r.publicKey;
+            here.name = r.name;
+            net::PeerRecord::makeKeys(here, others);
+            m_service->peers()->add(here);
+            m_known.insert(r.deviceId());
+            isNew = true;
+        } else if (here.name != r.name) {
+            here.name = r.name;
+            m_service->peers()->add(here);
+        }
+        if (const auto at = server.service()->addressesOf(r.deviceId()); !at.isEmpty())
+            m_service->setPeerAddress(r.deviceId(), at.first().first, at.first().second);
+    }
+    letIntoProjects();
+    if (isNew)
+        m_service->fetchRemoteProjects();
+}
+
 // ---------------------------------------------------------------- the projects
 
 void NasServer::takeOffered()
@@ -369,8 +446,9 @@ void NasServer::takeOffered()
     QList<QPair<QString, QString>> encrypted;
     const QList<Service::RemoteProject> offered = m_service->remoteProjects();
     for (const Service::RemoteProject &p : offered) {
-        if (p.encrypted) {
-            encrypted.append({p.title, p.hostName});
+        if (m_cfg.vault ? !p.encrypted || !p.sealedFor.contains(m_id->deviceId()) : p.encrypted) {
+            if (p.encrypted)
+                encrypted.append({p.title, p.hostName});
             continue;
         }
         RegistryEntry known;

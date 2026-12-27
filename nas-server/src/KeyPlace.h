@@ -29,6 +29,7 @@ public:
         NoFile,     // it answers, and has no such folder or file
         Failed
     };
+    Q_ENUM(Result)
     explicit KeyPlace(QObject *parent = nullptr);
     ~KeyPlace() override;
 

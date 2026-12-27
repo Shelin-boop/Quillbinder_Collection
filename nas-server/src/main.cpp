@@ -13,6 +13,7 @@
 //   QUILLBINDER_CONTAINER=1   set by the image: the two folders have to be folders of the NAS
 //   TZ                        the time zone
 #include "HttpServer.h"
+#include "Locks.h"
 #include "NasServer.h"
 #include "PagePassword.h"
 #include "SetupPage.h"
@@ -228,6 +229,19 @@ int main(int argc, char *argv[])
     if (!NasServer::spaceOf(backupDir).writable)
         say(QStringLiteral("The folder for the backups, %1, is not there or cannot be written: no backups are made until that is mended.").arg(backupDir));
 
+    Locks::Config lc;
+#ifdef QB_TEST_SWITCHES
+    if (QB_TEST_ENV_SET("QB_TEST_NAS_PORT"))
+        lc.port = quint16(QB_TEST_ENV("QB_TEST_NAS_VAULT_PORT").toUInt());
+    if (QB_TEST_ENV_SET("QB_TEST_NAS_LOOK_MS"))
+        lc.lookMs = QB_TEST_ENV("QB_TEST_NAS_LOOK_MS").toInt();
+    if (QB_TEST_ENV_SET("QB_TEST_NAS_GONE_MS"))
+        lc.goneMs = QB_TEST_ENV("QB_TEST_NAS_GONE_MS").toInt();
+#endif
+    Locks locks(&server, lc); // (the server for the encrypted projects)
+    QObject::connect(&locks, &Locks::logged, &app, say);
+    locks.start();
+
     PagePassword password(dataDir + QStringLiteral("/keys/page-password.json"));
     bool tooShort = false;
     why.clear();
@@ -238,7 +252,7 @@ int main(int argc, char *argv[])
     if (!why.isEmpty())
         say(QStringLiteral("The password's file cannot be written (%1).").arg(why));
 
-    SetupPage page(&server, &password);
+    SetupPage page(&server, &locks, &password);
     QObject::connect(&page, &SetupPage::logged, &app, say);
     HttpServer http([&page](const HttpRequest &r) { return page.handle(r); });
     http.setAllowed(&SetupPage::allowedFrom);
@@ -269,9 +283,16 @@ int main(int argc, char *argv[])
         }
         say(QStringLiteral("The server is being stopped."));
         http.close();
+        locks.shutDown();
         server.shutDown();
     });
-    QObject::connect(&server, &NasServer::ended, &app, &QCoreApplication::quit);
+    int ended = 0;
+    const auto oneEnded = [&] {
+        if (++ended == 2)
+            app.quit();
+    };
+    QObject::connect(&server, &NasServer::ended, &app, oneEnded);
+    QObject::connect(&locks, &Locks::ended, &app, oneEnded);
     const int code = app.exec();
     say(QStringLiteral("The server has stopped."));
     return code;

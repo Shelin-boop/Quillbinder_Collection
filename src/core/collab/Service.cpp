@@ -337,6 +337,8 @@ bool Service::start(QString *error)
         m_id = m_ownId.get();
     }
     m_id->setServer(m_cfg.server);
+    for (VaultState &v : m_vaults) // (0.112.0: the servers are called again; the writer's no to one of them stays until the program ends)
+        v = VaultState{.refusedOpen = v.refusedOpen};
     if (m_cfg.clock)
         m_clock = m_cfg.clock;
     else {
@@ -409,6 +411,7 @@ bool Service::start(QString *error)
         lookWhoIsAlone();
         refreshAnnouncedId();
         tickAccessAsks();
+        tickVaults();
     });
     m_presence.start();
     // the projects of the registry resume
@@ -2341,6 +2344,13 @@ void Service::removeDevice(const QString &deviceId)
     for (const RegistryEntry &e : m_registry->entries())
         if (e.access.contains(deviceId))
             setAccess(e.uuid, deviceId, Role::None);
+    // 0.112.0: a server goes with its other name
+    m_vaults.remove(deviceId);
+    for (const net::PeerRecord &r : m_peers->peers())
+        if (r.vaultOf == deviceId) {
+            removeDevice(r.deviceId());
+            break;
+        }
 }
 
 // ---------------------------------------------------------------- joined projects
@@ -2632,6 +2642,10 @@ void Service::wireClient(Proj *p)
     connect(c, &ClientSession::readyToUse, this, [this, uuid] {
         if (Proj *q = m_projects.value(uuid); q && q->jobsClient)
             q->jobsClient->queryStatus(); // the host's backup state, for the inspector tab and the tooltip
+        // (0.112.0: the host hears at once that this copy is complete, not up to three seconds later: a server that is stopped right
+        // after it got the project can hand it back)
+        if (Proj *q = m_projects.value(uuid); q && q->remote())
+            sendPresence(q);
         scheduleState(uuid);
     });
     connect(c, &ClientSession::ownPlaced, this, [this, uuid](qint64 seq, const QString &actor, const QJsonArray &ops, const QStringList &paths) {
@@ -3754,6 +3768,9 @@ void Service::answerProjectList(TlsLink *link, const QJsonObject &m)
     QJsonObject answer{{QStringLiteral("projects"), list}};
     if (m_cfg.server) // (0.111.0; also for a device that was paired by a version that did not keep it)
         answer.insert(QStringLiteral("server"), true);
+    else if (const QJsonObject vault = m.value(QStringLiteral("vault")).toObject(); !vault.isEmpty()) // 0.112.0
+        if (const QJsonObject a = vaultAnswer(link, vault); !a.isEmpty())
+            answer.insert(QStringLiteral("vault"), a);
     link->send(Frame::json(proto::replyTo(m, QLatin1String(proto::T::PROJECTS), answer)));
     QTimer::singleShot(200, link, [link] { link->close(); });
     // 0.111.0: the device says where it listens, so that a server finds it without discovery too
@@ -3959,10 +3976,14 @@ void Service::fetchFrom(const net::PeerRecord &r, QList<Address> at)
             continue;
         const QString devId = r.deviceId(), devName = r.name;
         m_fetching.insert(devId, link);
-        connect(link, &Link::stateChanged, this, [this, link](Link::State st) {
-            if (st == Link::State::Ready)
-                link->send(Frame::json(proto::make(QLatin1String(proto::T::PROJECT_LIST), QString(),
-                                                   QJsonObject{{QStringLiteral("id"), Registry::newUuid()}, {QStringLiteral("port"), int(this->port())}})));
+        connect(link, &Link::stateChanged, this, [this, link, devId](Link::State st) {
+            if (st != Link::State::Ready)
+                return;
+            QJsonObject ask{{QStringLiteral("id"), Registry::newUuid()}, {QStringLiteral("port"), int(this->port())}};
+            if (m_vaultAsk) // 0.112.0: a server, about the locks of its encrypted projects
+                if (const QJsonObject vault = m_vaultAsk(devId); !vault.isEmpty())
+                    ask.insert(QStringLiteral("vault"), vault);
+            link->send(Frame::json(proto::make(QLatin1String(proto::T::PROJECT_LIST), QString(), ask)));
         });
         connect(link, &Link::frameReceived, this, [this, link, devId, devName, address = address, port = port](const Frame &f) {
             bool ok = false;
@@ -4001,6 +4022,8 @@ void Service::fetchFrom(const net::PeerRecord &r, QList<Address> at)
             }
             emit remoteProjectsChanged();
             link->close();
+            if (const QJsonObject vault = m.value(QStringLiteral("vault")).toObject(); m_vaultAsk && !vault.isEmpty())
+                emit vaultAnswered(devId, vault);
         });
         connect(link, &Link::closed, this, [this, link, r, at](const QString &code) {
             link->deleteLater();

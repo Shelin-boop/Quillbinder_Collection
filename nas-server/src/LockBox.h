@@ -49,6 +49,7 @@ public:
         QByteArray fileSecret; // what the key file holds
         QString server;        // the id of the server that the devices know: they give the share to this one alone
         Owner writer, recovery;
+        QString addition;      // to the server's name, for the name under which it hosts encrypted projects ("(encrypted)")
     };
 
     explicit LockBox(const QString &path) : m_path(path) {}
@@ -58,13 +59,15 @@ public:
     QString path() const { return m_path; }
 
     // new locks for these secrets; the file is written whole or not at all. False with a reason (English, for the log).
-    bool make(const Choice &choice, const Secrets &secrets, QString *error);
+    // *shares: those of the new locks, as if all of them had just been opened.
+    bool make(const Choice &choice, const Secrets &secrets, QHash<QString, QByteArray> *shares, QString *error);
 
     QString id() const { return m_o.value(QStringLiteral("id")).toString(); }
     QStringList kinds() const; // in a fixed order
     bool has(const char *kind) const { return m_o.value(QStringLiteral("locks")).toObject().contains(QLatin1String(kind)); }
     Place place() const;
     Owner writer() const, recovery() const;
+    QString addition() const { return m_o.value(QStringLiteral("addition")).toString(); }
     QByteArray messageForDevices() const;   // OpenPGP, armored
     QByteArray messageForEmergency() const;
 
