@@ -20,6 +20,10 @@ services:
     volumes:
       # (1) Zwei Ordner Ihres NAS. Ändern Sie nur den Teil vor dem Doppelpunkt. Legen Sie beide Ordner vorher mit der Datei-App des NAS an.
       #     Der erste enthält alles, was der Server braucht, mit Ihren Projekten; der zweite enthält die Sicherungen.
+      #     Die Ordner dürfen auf jedem Laufwerk des NAS liegen, auch auf zwei verschiedenen. Was wächst, sind die Sicherungen: Liegt der
+      #     freigegebene Ordner „docker“ auf einem kleinen Laufwerk, dann legen Sie für sie einen Ordner in einem freigegebenen Ordner auf den
+      #     großen Festplatten an und schreiben Sie seinen Pfad in die zweite Zeile, zum Beispiel /volume2/quillbinder/backups:/backups.
+      #     UGREEN zeigt den Pfad: Dateien, Rechtsklick auf den Ordner, Eigenschaften, dort den Speicherpfad kopieren.
       - /volume1/docker/quillbinder/data:/data
       - /volume1/docker/quillbinder/backups:/backups
 

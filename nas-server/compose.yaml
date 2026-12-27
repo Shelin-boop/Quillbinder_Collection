@@ -20,6 +20,9 @@ services:
     volumes:
       # (1) Two folders of your NAS. Change only the part in front of the colon. Make both folders first, with the file app of the NAS.
       #     The first one holds everything the server needs, with your projects; the second one holds the backups.
+      #     The folders may be on any drive of the NAS, and on two different ones. The backups are what grows: when the shared folder "docker" is
+      #     on a small drive, make a folder for them in a shared folder on the large disks and write its path into the second line, for example
+      #     /volume2/quillbinder/backups:/backups. UGREEN shows the path: Files, a right click on the folder, Properties, Copy Storage Path Location.
       - /volume1/docker/quillbinder/data:/data
       - /volume1/docker/quillbinder/backups:/backups
 

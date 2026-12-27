@@ -3609,14 +3609,11 @@ bool MainWindow::openProject(const QString &path)
         return false;
     }
     QString notice = p->openNotice;
-    // 0.111.0: the fonts the project brings are known before its texts are laid out (a moment at most; the rest follows)
-    m_fontsLeft = projectfonts::addAll(p->folderPath(), 150);
     if (!adoptProject(std::move(p))) {
         liveSyncEnd();
         return false;
     }
     m_hostedOffline = hostedOffline;
-    liveSyncAdopted();
     // 0.109.0 (the audit of 2026-12-18, item 377): a project folder copied by hand gets a backup ID of its own (not a Live Sync
     // copy: its folder belongs to the shared project)
     if (m_project && !m_project->isFollower())
@@ -3641,6 +3638,8 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
         return false;
     m_project = std::move(p);
     m_uiReady = false; // (item 380: until restoreUiState() below)
+    // 0.111.0: the fonts the project brings are known before its texts are laid out (a moment at most; the rest follows)
+    m_fontsLeft = projectfonts::addAll(m_project->folderPath(), 150);
     Project *proj = m_project.get();
     ui::connectWindow(this); // 0.99.0: File > Options > Encryption and Import Keys act on this window's project
     // 0.93.0 (to-do item 39): documents that no editor shows are unloaded a moment after others were read (the
@@ -3939,6 +3938,9 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
         m_lastDueBackup = due && ok ? out : QString();
     }
     toolhost::host().notifyProjectChanged();
+    // 0.111.0: here, for every way a project comes into the window (before, only openProject did it: Share This Project... and Put on the
+    // Server... stayed off in a new project, the welcome project, an imported one and after Save As, until it was opened again)
+    liveSyncAdopted();
     return true;
 }
 
