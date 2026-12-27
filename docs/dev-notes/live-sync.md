@@ -33,7 +33,8 @@ why; the details of each part are in the header of its files and in `live-sync-a
   and one that is damaged, also in its first bytes (`vault::hasDamagedStart`), stays as it is: the others go on, and `Sealing::problem` names it at the end.
 - **Closing** (key file gone for ten minutes, or the server stops): the hosting goes to a device that is there, the service ends, the keys are wiped. `m_server` goes on.
 - **In between.** On a NAS there is no private folder in the memory (`XDG_RUNTIME_DIR` is on the disk there). `crypto/Veil` encrypts what must lie on a disk for a while with a key that exists in the
-  process alone: the parts of a transfer (`Blobs`) and the ZIP file an encrypted backup is made of. The compose text's `ulimits: memlock` lets the server lock its memory (`Locks::isMemoryKept`).
+  process alone: the parts of a transfer (`Blobs`) and the ZIP file an encrypted backup is made of. The compose text's `ulimits: memlock` lets the server lock its memory
+  (`Locks::keepMemory`: from the start when there are locks, before the first secret when they are set up; the log says whether it may; `packaging/check-image.sh` looks at `VmLck`).
 - **The key file** (`nas-server/src/KeyPlace`): `smbclient` as a process with the password in its environment, or plain HTTP; only addresses of the home network, 4 KiB at most.
 - **Found with it, in 0.111.0 as released:** `BlobStore::readHostsFile`. A device that had been away compares the host's project file with its own; the file comes sealed from the host and was parsed
   as it was. So in an encrypted project two devices that had both been changed never came together ("the project file of the host cannot be read"). Check: `v0112n`, part `apart` (fails

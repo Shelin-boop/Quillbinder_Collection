@@ -1018,6 +1018,7 @@ static void testVault(const QString &tmp, const QByteArray &part)
     check(b.live().contains(QLatin1String("href=\"/locks\"")) && pageSays(b).isEmpty(), QStringLiteral("the page leads to the locks"), [&] { return b.live(); });
     LocksForm f{b};
     check(b.get("/locks").status == 200 && waitFor([&] { return f.writer() == keys().writer; }), QStringLiteral("the device tells the public part of the writer's key by itself"), [&] { return f.live(); });
+    check((s.readLog(), !s.log.contains(QLatin1String("server's memory"))), QStringLiteral("without locks the server's memory is left alone"), s.log);
     // the key file
     const WebAnswer made = f.post("/locks/keyfile");
     const QString router = tmp + QStringLiteral("/router");
@@ -1036,6 +1037,13 @@ static void testVault(const QString &tmp, const QByteArray &part)
     check(f.set(false, QString()) && f.live().contains(QLatin1String("at least one lock")), QStringLiteral("no lock at all is not taken"));
     check(!QFileInfo::exists(s.data + QStringLiteral("/encrypted/locks.json")), QStringLiteral("nothing was set up by that"));
     putKey(made.body);
+    // The keys are not to reach a drive by the swap space. Whether the server may lock its memory is the container's matter (check-image.sh looks at
+    // that); here it counts that it asks before the first part of a secret arrives, and only when there are locks.
+    const auto memoryBefore = [&](const char *line) {
+        s.readLog();
+        const qsizetype asked = s.log.indexOf(QRegularExpression(QStringLiteral("server's memory (with the keys is never written to a drive|to a drive \\(swap\\))"))), then = s.log.indexOf(QLatin1String(line));
+        return asked >= 0 && asked < then;
+    };
     if (part == "back") {
         check(f.set(true, address) && waitFor([&] { return s.readLog(), pageSays(b) == QLatin1String("open"); }) && s.log.contains(QLatin1String("The locks could not be set up: a test's switch")),
               QStringLiteral("both locks are set up, and what could not start at once is started a little later"), [&] { return b.live() + s.log; });
@@ -1043,6 +1051,7 @@ static void testVault(const QString &tmp, const QByteArray &part)
     } else {
         check(f.set(true, address) && waitFor([&] { return f.live().contains(QLatin1String("id=\"done\"")); }), QStringLiteral("both locks are set up"), [&] { return f.live(); });
     }
+    check(memoryBefore("The locks of the encrypted projects were set up"), QStringLiteral("the server keeps its memory off the drive before it makes the keys"), [&] { return s.log; });
     if (failures)
         return; // (nothing of what follows can work)
     check(waitFor([&] { return pageSays(b) == QLatin1String("open"); }), QStringLiteral("... and open"), [&] { return b.live(); });
@@ -1091,6 +1100,7 @@ static void testVault(const QString &tmp, const QByteArray &part)
         check(took >= 0 && took < 9000, QStringLiteral("it stops in time"), QString::number(took));
         check(waitFor([&] { return host() == desk.id->deviceId(); }), QStringLiteral("the device leads the project meanwhile"), [&] { return host() + s.log; });
         check(s.start(), QStringLiteral("it starts"), s.log);
+        check(waitFor([&] { return memoryBefore("The locks of the encrypted projects are closed"); }), QStringLiteral("... and keeps its memory off the drive from the start on, with the locks still closed"), [&] { return s.log; });
         b.cookie.clear();
         check(b.login(QStringLiteral("page password")) && waitFor([&] { return b.live().contains(QLatin1String("Your own devices</h3><p class=\"good\">Open")); }, 20000), QStringLiteral("the device opens its lock by itself"), [&] { return b.live() + s.log; });
         pause(1500);

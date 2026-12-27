@@ -94,6 +94,18 @@ Locks::~Locks()
 
 bool Locks::isMemoryKept() { return keepMemoryOffTheDrive(); }
 
+// From the start on where there are locks, and before new ones are made: a share of the secret can wait here for hours until the other lock is
+// open, too. (Not for a server without locks: its memory may go to the swap space like any other program's.)
+void Locks::keepMemory()
+{
+    if (std::exchange(m_memoryAsked, true))
+        return;
+    emit logged(keepMemoryOffTheDrive()
+                    ? QStringLiteral("The server's memory with the keys is never written to a drive.")
+                    : QStringLiteral("The NAS may write parts of the server's memory to a drive (swap). To rule that out, add the lines \"ulimits\" of the current compose text "
+                                     "to yours."));
+}
+
 bool Locks::hasProjects() const
 {
     return !QDir(m_folder + QStringLiteral("/projects")).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty();
@@ -122,9 +134,11 @@ void Locks::start()
         setState(hasProjects() ? State::Lost : State::NotSetUp);
         break;
     case LockBox::State::Damaged:
+        keepMemory();
         setState(State::Lost);
         break;
     case LockBox::State::Ok:
+        keepMemory();
         m_nonce = QString::fromLatin1(randomBytes(16).toHex());
         setState(State::Closed);
         emit logged(QStringLiteral("The locks of the encrypted projects are closed. The server looks for: %1.").arg(m_box.kinds().join(QStringLiteral(", "))));
@@ -363,7 +377,6 @@ void Locks::tryToOpen()
 
 bool Locks::open(const LockBox::Secrets &secrets, QString *why)
 {
-    keepMemoryOffTheDrive();
     if (static bool once = QB_TEST_ENV_SET("QB_TEST_NAS_VAULT_FAILS"); std::exchange(once, false)) {
         *why = QStringLiteral("a test's switch");
         return false;
@@ -497,6 +510,7 @@ void Locks::setUp(bool devices, bool file, const LockBox::Place &place, const QS
     }
     if (m_choice.writer.fingerprint.isEmpty())
         return endSetUp(SetUpResult::NoKeys);
+    keepMemory();
     m_setUp = SetUpResult::Running;
     emit changed();
     if (file) {

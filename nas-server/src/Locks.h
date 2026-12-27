@@ -98,6 +98,7 @@ signals:
 
 private:
     void setState(State s);
+    void keepMemory();
     QJsonObject askOf(const QString &device);
     void onAnswer(const QString &device, const QJsonObject &answer);
     void lookForFile();
@@ -122,7 +123,7 @@ private:
     LockBox::Secrets m_secrets; // while it is open
     qb::crypto::ServerKey m_serverKey;
     QHash<QString, QByteArray> m_shares;
-    bool m_byEmergency = false, m_ending = false;
+    bool m_byEmergency = false, m_ending = false, m_memoryAsked = false;
     QString m_nonce;     // of this closing
     QString m_emergency; // of the question that stands
     QHash<QString, QString> m_said, m_saidEmergency; // device id -> state
