@@ -26,6 +26,7 @@ public:
     PeerInfo peer() const override { return info; }
     bool send(const Frame &frame) override;
     qint64 bytesWaiting() const override { return held.size(); }
+    void setOwnProgram() override { reader.setNoRate(); }
     void close(const QString &code = QString()) override;
 
     void setPeerTrust(PeerInfo::Trust t) { info.trust = t; }

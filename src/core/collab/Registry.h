@@ -12,6 +12,7 @@
 #include <QLockFile>
 #include <QObject>
 #include <QString>
+#include <functional>
 #include <memory>
 
 namespace qb {
@@ -32,6 +33,11 @@ struct RegistryEntry {
     QString hostWan;
     QString wanHost;
     QString wanPin;
+    // (0.111.0) where the project's other devices were reached last: device id -> ["address", port, "address", port, ...]. Without it a
+    // device that was started anew found the others by announcements in the network alone: in a network that passes none on, two devices
+    // that both host a part of a split project never met again, and a new host was not found by devices paired with the old one only.
+    QJsonObject addresses;
+    QJsonObject seen;        // (0.111.0) when the project's other devices were connected last: device id -> seconds since 1970
     qint64 epoch = 0;
     bool stopped = false;    // sharing was stopped here; kept so that the folder is not taken for a copy later
     QJsonObject access;      // host: device id -> "editor" or "reader" (a device that is not listed has no access)
@@ -62,7 +68,20 @@ public:
 
     // one host session per uuid and device: the lock is held until releaseHost or the end of this object
     bool lockHost(const QString &uuid, QString *error = nullptr);
+    // (0.111.0) the clock that says how long a lock file has named nobody; without it the running time of the system
+    void setClock(const std::function<qint64()> &now) { m_now = now; }
     void releaseHost(const QString &uuid);
+
+    // (0.111.0) how far this device has counted as the host of `uuid` (epoch and commit), kept beside the list, not in the project
+    // folder: a project folder that was put back is known by it
+    QString sideFile(const QString &name, const QString &uuid) const { return m_dir + QLatin1Char('/') + name + uuid + QStringLiteral(".json"); }
+    // (0.111.0) ... and how far it has counted its versions (`site`: VersionSite::toJson), as a host or not
+    void noteCount(const QString &uuid, qint64 epoch, qint64 seq, const QJsonObject &site = {}) const;
+    void noteSite(const QString &uuid, const QJsonObject &site) const;
+    QJsonObject lastSite(const QString &uuid) const;
+    bool lastCount(const QString &uuid, qint64 *epoch, qint64 *seq) const;
+    // the notes kept beside the registry for this project go (it was left, or is joined anew)
+    void forgetState(const QString &uuid) const;
 
     static QString newUuid();
     // the form newUuid makes (36 characters: lower-case hex digits and four dashes). A project id is used in folder and file names,
@@ -73,10 +92,14 @@ signals:
     void changed();
 
 private:
+    QJsonObject counts(const QString &uuid) const;
+    void writeCounts(const QString &uuid, const QJsonObject &o) const;
     bool save(const QList<RegistryEntry> &next, QString *error);
     QString m_dir, m_file;
     QList<RegistryEntry> m_list;
     QHash<QString, std::shared_ptr<QLockFile>> m_locks;
+    QHash<QString, qint64> m_emptyLocks; // (0.111.0) lock files that name no program: since when they are seen
+    std::function<qint64()> m_now;
 };
 
 } // namespace collab

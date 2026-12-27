@@ -9,6 +9,7 @@
 #include "ui/MindMapDoc.h"
 #include "ui/MindMapScene.h"
 #include "ui/MindMapView.h"
+#include "ui/FontBox.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -21,7 +22,6 @@
 #include <QDoubleSpinBox>
 #include <QDrag>
 #include <QFileDialog>
-#include <QFontComboBox>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -543,7 +543,7 @@ MindMapFormatPanel::MindMapFormatPanel(MindMapController *ctl, QWidget *parent) 
     df->addRow(QString(), texture);
     m_defaultText = new ColorWell(tr("Clear (black or white)"), docs);
     df->addRow(tr("Default color:"), m_defaultText);
-    m_font = new QFontComboBox(docs);
+    m_font = new FontBox(docs);
     m_font->setObjectName(QStringLiteral("mmFont"));
     df->addRow(tr("Font:"), m_font);
     m_direction = new QComboBox(docs);
@@ -578,8 +578,8 @@ MindMapFormatPanel::MindMapFormatPanel(MindMapController *ctl, QWidget *parent) 
     connect(m_defaultText, &ColorWell::colorChosen, this, [settingsChange](const QColor &c) {
         settingsChange(tr("Default Color"), [c](Settings &s) { s.textColor = c; });
     });
-    connect(m_font, &QFontComboBox::currentFontChanged, this, [settingsChange](const QFont &f) {
-        settingsChange(tr("Font"), [f](Settings &s) { s.font = f.family(); });
+    connect(m_font, &FontBox::familyChanged, this, [settingsChange](const QString &family) {
+        settingsChange(tr("Font"), [family](Settings &s) { s.font = family; });
     });
     connect(m_direction, qOverload<int>(&QComboBox::activated), this, [settingsChange](int i) {
         settingsChange(tr("Writing Direction"), [i](Settings &s) { s.rightToLeft = i == 1; });
@@ -655,7 +655,7 @@ void MindMapFormatPanel::refresh()
     m_defaultText->setColor(b.settings.textColor);
     {
         const QSignalBlocker block(m_font);
-        m_font->setCurrentFont(QFont(b.fontFamily()));
+        m_font->setFamily(b.fontFamily());
     }
     m_direction->setCurrentIndex(b.settings.rightToLeft ? 1 : 0);
     for (QWidget *w : std::initializer_list<QWidget *>{m_background, m_defaultText, m_font, m_direction})

@@ -7,6 +7,7 @@
 //
 //   xvfb-run -a ./qb_ls9_tests /tmp/shots
 // Exit code = number of failed checks.
+#include "test_program.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -533,7 +534,7 @@ static void testDrafts(const QString &tmp)
         }
     });
     button("draftCompare")->click();
-    check(compareSeen && pairs >= 1, QStringLiteral("Compare opens the Compare view with the draft's text and the document"), QStringLiteral("seen=%1 pairs=%2").arg(compareSeen).arg(pairs));
+    check(compareSeen && pairs == 1, QStringLiteral("Compare opens the Compare view with the draft's text and the document, as two versions of one text"), QStringLiteral("seen=%1 pairs=%2").arg(compareSeen).arg(pairs));
 
     // Keep as Copy: a new document beside the original, the original unchanged
     const QByteArray original = readAll(m.folder + "/content/" + m.ch1 + "/text.md");
@@ -652,7 +653,7 @@ static void testKeepHosting(const QString &tmp, const QString &app)
     // this program and the service process it starts are one device: one data folder, one key file
     const QString xdg = tmp + "/kh-xdg";
     QDir().mkpath(xdg);
-    qputenv("XDG_DATA_HOME", xdg.toUtf8());
+    qbtest::setDataHome(xdg);
     qputenv("QT_QPA_PLATFORM", "offscreen");
     qputenv("QB_LS_PORT", "0");
     qputenv("QB_LS_NO_DISCOVERY", "1");
@@ -774,7 +775,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     QTemporaryDir tmpDir;
     const QString tmp = tmpDir.path();
-    const QString program = QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder");
+    const QString program = qbtest::program();
     const QString only = qEnvironmentVariable("QB_LS9_PART");
     auto want = [&](const char *n) { return only.isEmpty() || only == QLatin1String(n); };
     if (want("start"))

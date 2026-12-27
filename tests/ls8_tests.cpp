@@ -311,12 +311,20 @@ static void testBackupDuringCommits()
     const qint64 seqBefore = w.host->seq();
     QString why;
     check(w.jobs->requestBackup(&why) && w.jobs->running(), QStringLiteral("the host starts a backup"), why);
+    // (Windows 0.111.0) by a timer: the host copies the files before it packs them here, all of it inside one turn of the loop that
+    // waited for a commit, so that the changes ended with the first one
     int n = 0;
-    while (w.jobs->running() && n < 400) {
+    QTimer typing;
+    typing.setInterval(1);
+    QObject::connect(&typing, &QTimer::timeout, &typing, [&] {
+        if (!w.jobs->running() || a->committed < n + 1 || n >= 400)
+            return;
         commitText(*a, w.docs.at(1), QByteArray("typing ") + QByteArray::number(n) + QByteArray(40000, 'x') + "\n");
-        waitFor([&] { return a->committed >= n + 2; }, 3000);
         ++n;
-    }
+    });
+    typing.start();
+    waitFor([&] { return !w.jobs->running(); }, 30000);
+    typing.stop();
     check(waitState(*w.jobs, BackupStatus::Done), QStringLiteral("the backup ends as done"), QString::number(int(w.jobs->status().state)) + " " + w.jobs->status().detail);
     const qint64 s = w.jobs->statusSeq();
     check(s >= seqBefore && s < w.host->seq() && w.states.contains(s), QStringLiteral("commits went on while the copy was packed (the backup holds commit %1 of %2)").arg(s).arg(w.host->seq()));
@@ -594,6 +602,41 @@ static void testJobRecovery()
     check(w.jobs->recoverJobs(&err) && w.host->seq() == seq + 1 && !QFileInfo::exists(w.hostFolder + "/livesync/job-pending.json"), QStringLiteral("at the next start the job's files become a commit"), err);
     check(waitFor([&] { return snapshotCount(a->folder, doc) == 1 && filesOf(a->folder) == filesOf(w.hostFolder); }, 5000), QStringLiteral("and reach the copy"));
     check(w.jobs->recoverJobs(&err) && w.host->seq() == seq + 1, QStringLiteral("nothing is committed twice"));
+    // (0.111.0) the same for a snapshot that was being rolled back: its text is in the folder, and the host has read the folder at its start. Before,
+    // the other copies kept the old text, and the next change there replaced the rolled back one
+    const QString text = w.hostFolder + "/content/" + doc + "/text.md";
+    writeBytes(text, "The text of the snapshot, rolled back.\n");
+    writeBytes(w.hostFolder + "/livesync/job-pending.json", QByteArray("{\"opId\":\"cutoff-0002\",\"doc\":\"") + doc.toUtf8() + "\"}");
+    check(w.host->start(&err) && w.jobs->recoverJobs(&err) && w.host->seq() == seq + 2, QStringLiteral("a snapshot that was being rolled back becomes a commit, too"), err);
+    check(waitFor([&] { return filesOf(a->folder) == filesOf(w.hostFolder); }, 5000), QStringLiteral("... and its text reaches the copy"));
+    // (0.111.0, found by the random test) the mark says what the document's files were: a snapshot leaves the text as it was. Before, the text
+    // counted as changed on the host, and what another device wrote there meanwhile became a question
+    QJsonObject was;
+    const Manifest before = w.host->manifest();
+    for (const ManifestEntry &e : before.entries)
+        if (classify(e.path).id == doc)
+            was.insert(e.path, e.sha256);
+    const QByteArray mark = QJsonDocument(QJsonObject{{"opId", "cutoff-0003"}, {"doc", doc}, {"was", was}}).toJson(QJsonDocument::Compact);
+    const qint64 rev = w.host->revOf("doc:" + doc);
+    const QString key = fileKey("content/" + doc + "/text.md");
+    const QJsonObject version = w.host->versions().all().toJson({key});
+    snapshots::take(w.proj.get(), doc, "Cut off once more", &err);
+    writeBytes(w.hostFolder + "/livesync/job-pending.json", mark);
+    check(w.host->start(&err) && w.jobs->recoverJobs(&err) && w.host->seq() == seq + 3 && waitFor([&] { return snapshotCount(a->folder, doc) == 2; }, 5000),
+          QStringLiteral("a snapshot that was cut off, with the mark of 0.111.0: it reaches the copy"), err);
+    check(w.host->revOf("doc:" + doc) == rev && !version.isEmpty() && w.host->versions().all().toJson({key}) == version, QStringLiteral("... and the text does not count as changed"));
+    // the same when the text was changed by the job, and when the commit was made and only the mark was left
+    writeBytes(text, "Rolled back once more.\n");
+    writeBytes(w.hostFolder + "/livesync/job-pending.json", mark);
+    check(w.host->start(&err) && w.jobs->recoverJobs(&err) && w.host->revOf("doc:" + doc) == rev + 1
+              && waitFor([&] { return filesOf(a->folder) == filesOf(w.hostFolder); }, 5000), QStringLiteral("a text that the job changed does count, and reaches the copy"), err);
+    const qint64 last = w.host->seq();
+    QDir log(w.hostFolder + "/livesync/log");
+    const QStringList all = log.entryList({"*.json"}, QDir::Files, QDir::Name);
+    const QString op = QJsonDocument::fromJson(readBytes(log.filePath(all.last()))).object().value("opId").toString();
+    writeBytes(w.hostFolder + "/livesync/job-pending.json", QJsonDocument(QJsonObject{{"opId", op}, {"doc", doc}, {"was", was}}).toJson(QJsonDocument::Compact));
+    check(!op.isEmpty() && w.host->start(&err) && w.jobs->recoverJobs(&err) && w.host->seq() == last && !QFileInfo::exists(w.hostFolder + "/livesync/job-pending.json"),
+          QStringLiteral("a job whose commit was made is not published again"), err);
 }
 
 // ---------------------------------------------------------------- 5. a restore is always a new project
@@ -709,9 +752,9 @@ static void testSecurity(const QString &tmp)
         check(fr2.error() != FrameError::None, QStringLiteral("a frame of an unknown kind is refused"));
         FrameReader fr3([] { return qint64(1000); }); // time stands still: every frame is in the same second
         QByteArray one = encodeFrame(Frame::json(QJsonObject{{"t", "HB"}}));
-        for (int i = 0; i < 300 && fr3.error() == FrameError::None; ++i)
+        for (int i = 0; i < 6000 && fr3.error() == FrameError::None; ++i)
             fr3.feed(one);
-        check(fr3.error() == FrameError::RateLimit, QStringLiteral("more than 200 control frames in a second are refused"));
+        check(fr3.error() == FrameError::RateLimit, QStringLiteral("more than 5000 control frames in a second are refused"));
     }
     // ---- the host's side with a joined editor
     World w(2);

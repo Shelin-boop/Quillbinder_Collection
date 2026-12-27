@@ -85,7 +85,7 @@ README.md                                   steps v0211 v060 v0930e
 SECURITY.md                                 v0930e
 WINDOWS_RC*                                 -
 .claude/                                    -
-docs/CHANGES.md                             v0100k v060 v0903
+docs/CHANGES.md                             v0100k v060 v0903 v0111b
 docs/building.md                            -
 docs/design-decisions.md                    v0930e
 docs/index.html                             steps

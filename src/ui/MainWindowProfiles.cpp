@@ -236,7 +236,8 @@ void MainWindow::rebuildStatusBar()
     if (!m_statusBox)
         return;
     const Project *p = m_project.get();
-    const QSignalBlocker block(m_statusBox);
+    // (issue #102: no QSignalBlocker here and below: the turned box of an upright toolbar (TurnedButton) is painted
+    // again on currentTextChanged; setting the status hangs on activated alone, which only the writer's choice sends)
     m_statusBox->clear();
     const QString title = p && !p->statusTitle.isEmpty() ? p->statusTitle : tr("Status");
     m_statusesBar->setToolTip(title);
@@ -256,7 +257,6 @@ void MainWindow::refreshStatusBox()
     if (!m_statusBox)
         return;
     const QList<BinderItem *> items = m_project ? actionItems() : QList<BinderItem *>();
-    const QSignalBlocker block(m_statusBox);
     m_statusBox->setEnabled(!items.isEmpty());
     m_statusBox->setCurrentIndex(items.isEmpty() ? 0 : qMax(0, m_statusBox->findData(items.first()->status)));
 }

@@ -9,7 +9,8 @@
 // and after it stored the new epoch; QB_LS_KILL_AT=<step> ends a test build's service process there).
 //
 //   QB_SAMPLE=0 QB_SUITES=ls10 tools/run-all-tests.sh build/test-results-x11 x11       (or ./qb_ls10_tests /tmp/shots)
-//   QB_LS10_PART=<mesh|names|locks|revoke|joinpath|stopshare|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
+//   QB_LS10_PART=<mesh|names|locks|revoke|pairagain|atstart|joinpath|stopshare|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
+#include "test_program.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -19,9 +20,11 @@
 #include "core/collab/Drafts.h"
 #include "core/collab/LocalLink.h"
 #include "core/collab/Manifest.h"
+#include "core/collab/Questions.h"
 #include "core/collab/Registry.h"
 #include "core/collab/Service.h"
 #include "core/collab/ServiceClient.h"
+#include "core/collab/ServiceProtocol.h"
 #include "core/collab/StatusModel.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/MemLink.h"
@@ -42,7 +45,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QHostAddress>
 #include <QJsonDocument>
+#include <QLocalSocket>
+#include <QNetworkInterface>
 #include <QProcess>
 #include <QSslCertificate>
 #include <QSslKey>
@@ -51,7 +57,9 @@
 #include <QTimer>
 #include <QThread>
 
+#include <atomic>
 #include <cstdio>
+#include <functional>
 #include <memory>
 
 using namespace qb;
@@ -286,7 +294,7 @@ void startProc(ProcDev &d, const QString &app, int idleMs, const QString &peers,
     d.proc = std::make_unique<QProcess>();
     d.proc->setProcessChannelMode(QProcess::ForwardedChannels);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert("XDG_DATA_HOME", d.xdg);
+    qbtest::setDataHome(env, d.xdg);
     env.insert("QB_TEST_KEYSTORE", "file:" + d.keys);
     env.insert("QT_QPA_PLATFORM", "offscreen");
     env.insert("QB_LS_PORT", QString::number(d.port));
@@ -967,31 +975,57 @@ static void stopCluster(Cluster &c)
 struct Win10 {
     LocalLink *link = nullptr;
     std::unique_ptr<ServiceClient> c;
+    QString how; // how the opening went (for a check that failed)
     bool open(ProcDev &d, const QString &folder, ServiceClient::Attached *at = nullptr)
     {
+        QElapsedTimer t;
+        t.start();
+        QString closed;
         link = LocalLink::connectTo(nameOf(d));
+        const auto told = QObject::connect(link, &net::Link::closed, link, [&closed](const QString &code) { closed = QStringLiteral("closed %1").arg(code); });
+        const int first = int(link->state());
         waitFor([&] { return link->state() == net::Link::State::Ready; }, 3000);
+        const qint64 ready = t.elapsed();
+        const int then = int(link->state());
         c = std::make_unique<ServiceClient>(link);
         const ServiceClient::Attached a = c->attach(folder, false);
+        QObject::disconnect(told);
         if (at)
             *at = a;
+        how = QStringLiteral("state at once %1, after %2 ms %3; attached %4 '%5' '%6' after %7 ms %8").arg(first).arg(ready).arg(then).arg(a.ok).arg(a.code, a.text).arg(t.elapsed()).arg(closed);
         return a.ok;
     }
 };
+
+// what a device did not send, or keeps as drafts (for a check that failed)
+static QString waitingAt(const QString &folder)
+{
+    QString all;
+    for (const char *sub : {"outbox", "drafts"}) {
+        const QDir d(folder + "/livesync-local/" + sub);
+        for (const QString &n : d.entryList({"*.json"}, QDir::Files))
+            all += QLatin1String(sub) + "/" + n + ": " + QString::fromUtf8(readAll(d.filePath(n))) + "\n";
+    }
+    return all + "state: " + QString::fromUtf8(readAll(folder + "/livesync-replica.json"));
+}
 
 // a window of device `w` types `text` into a document of its folder, under a lock
 static bool typeInto(Win10 &w, const QString &folder, const QString &docId, const QString &text)
 {
     QString err;
     auto p = Project::open(folder, &err, w.c->follower());
-    if (!p)
+    if (!p) {
+        std::printf("      (the project does not open: %s)\n", qPrintable(err));
         return false;
+    }
     w.c->lock({"doc:" + docId});
     if (!waitFor([&] { return w.c->holds("doc:" + docId); }, 15000))
         return false;
     w.c->follower()->capture().setListener([c = w.c.get()] { QMetaObject::invokeMethod(c, [c] { c->sendCaptured(); }, Qt::QueuedConnection); });
     p->docs()->text(docId)->setPlainText(text);
     const bool ok = p->save(&err);
+    if (!ok)
+        std::printf("      (the text is not saved: %s)\n", qPrintable(err));
     waitFor([&] { return !w.c->busy(); }, 15000);
     return ok;
 }
@@ -1040,8 +1074,10 @@ static void testFailover(const QString &tmp, const QString &app)
         Registry rc(C.lsdir);
         RegistryEntry e;
         rc.find(c.uuid, &e);
-        check(e.lastAddress == "127.0.0.1" && e.lastPort == B.port, QStringLiteral("it found the new host by the address in the signed presence message (no discovery, no address given)"),
-              e.lastAddress + ":" + QString::number(e.lastPort));
+        // (every address of this computer is in B's message; which of them answers first is chance)
+        const bool here = QHostAddress(e.lastAddress).isLoopback() || QNetworkInterface::allAddresses().contains(QHostAddress(e.lastAddress));
+        check(here && e.lastPort == B.port, QStringLiteral("it found the new host by the address in the signed presence message (no discovery, no address given)"),
+              QStringLiteral("%1:%2, B has %3").arg(e.lastAddress).arg(e.lastPort).arg(B.port));
     }
     check(waitFor([&] { return wc.c->holds("doc:" + c.m.ch1) && wc.c->heldEpoch("doc:" + c.m.ch1) == 2; }, 40000), QStringLiteral("C asked the new host for its lock again and holds it in epoch 2"));
     check(wc.c->heldLease("doc:" + c.m.ch1) != lease0, QStringLiteral("(a new lock: the table of a failover starts empty)"));
@@ -1087,6 +1123,8 @@ static void testPartition(const QString &tmp, const QString &app)
     check(typeInto(wa, c.m.folder, c.m.ch2, QStringLiteral("Typed on the old host after the split.")) &&
               waitFor([&] { return readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"); }, 20000),
           QStringLiteral("the old host still accepts its own window's edit"));
+    check(typeInto(wa, c.m.folder, c.m.ch1, QStringLiteral("Chapter one as the old host has it.")), QStringLiteral("... and one in a text that the other side changes, too"));
+    wa.c->unlock({"doc:" + c.m.ch1, "doc:" + c.m.ch2}); // (as a window does when the writer goes elsewhere: what somebody writes in is waited for)
     check(waitFor([&] { return wb.c->isHost() && wb.c->epoch() == 2; }, 100000), QStringLiteral("the majority (B and C) elects B: epoch 2"));
     check(since.elapsed() >= 24000, QStringLiteral("... after about half a minute"), QString::number(since.elapsed()));
     check(waitFor([&] { return wc.c->hostDeviceId() == B.id && wc.c->epoch() == 2 && wc.c->replicaReady(); }, 60000), QStringLiteral("C follows B"));
@@ -1094,23 +1132,29 @@ static void testPartition(const QString &tmp, const QString &app)
     check(typeInto(wc, c.replicaC, c.m.ch3, QStringLiteral("Typed on the third device in the new epoch.")) &&
               waitFor([&] { return readAll(c.replicaB + "/content/" + c.m.ch3 + "/text.md").contains("new epoch"); }, 20000),
           QStringLiteral("the new side works"), QStringLiteral("C holds=%1 host=%2 epoch=%3 state=%4").arg(wc.c->holds("doc:" + c.m.ch3)).arg(wc.c->hostDeviceId().left(4)).arg(wc.c->epoch()).arg(wc.c->stateCode()));
+    check(typeInto(wc, c.replicaC, c.m.ch1, QStringLiteral("Chapter one as the third device has it.")) &&
+              waitFor([&] { return readAll(c.replicaB + "/content/" + c.m.ch1 + "/text.md").contains("third device has it"); }, 20000),
+          QStringLiteral("... also in the text that the old host changed"));
+    wc.c->unlock({"doc:" + c.m.ch1, "doc:" + c.m.ch3});
     // the network is whole again
     block(false);
     QElapsedTimer healed;
     healed.start();
     check(waitFor([&] { return !wa.c->isHost() && wa.c->epoch() == 2 && wa.c->hostDeviceId() == B.id; }, 90000), QStringLiteral("reunion: the old host meets the newer epoch, stops hosting and follows"),
           QStringLiteral("A host=%1 epoch=%2").arg(wa.c->isHost()).arg(wa.c->epoch()));
-    RecoveryDrafts drafts(c.m.folder + "/livesync-local");
-    check(waitFor([&] { return !drafts.list().isEmpty(); }, 20000), QStringLiteral("what the old host accepted after the split is kept as a recovery draft on that device"));
-    bool forCh2 = false;
-    for (const Draft &d : drafts.list())
-        forCh2 = forCh2 || d.document == c.m.ch2;
-    check(forCh2, QStringLiteral("... one per document (chapter two)"));
     check(waitFor([&] { return treeHash(c.m.folder) == treeHash(c.replicaB) && treeHash(c.replicaC) == treeHash(c.replicaB); }, 60000), QStringLiteral("all three folders are equal again"),
           "A-B " + treeDiff(c.m.folder, c.replicaB) + " C-B " + treeDiff(c.replicaC, c.replicaB) + QStringLiteral(" A state=%1 ready=%2").arg(wa.c->stateCode()).arg(wa.c->replicaReady()));
-    check(!readAll(c.replicaB + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split") && !readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"),
-          QStringLiteral("nothing was merged: the newer host's text stays"));
+    // (0.111.0: what only one side changed is taken over; before, all that the old host had written since the split became recovery drafts)
+    check(readAll(c.replicaB + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"), QStringLiteral("what only the old host changed is in the project"));
     check(readAll(c.m.folder + "/content/" + c.m.ch3 + "/text.md").contains("new epoch"), QStringLiteral("and the old host has the new side's edit"));
+    const QList<Conflict> asked = questionsIn(c.replicaC);
+    QByteArray other;
+    check(asked.size() == 1 && asked.value(0).doc == c.m.ch1 && readOther(c.replicaC, asked.value(0), &other), QStringLiteral("one question, about the text that both sides changed"),
+          QString::number(asked.size()));
+    const QByteArray stands = readAll(c.replicaC + "/content/" + c.m.ch1 + "/text.md");
+    check((stands + other).contains("old host has it") && (stands + other).contains("third device has it") && stands != other,
+          QStringLiteral("... and it has both versions, one of them stands in the project"), QString::fromUtf8(stands + " / " + other));
+    check(RecoveryDrafts(c.m.folder + "/livesync-local").list().isEmpty(), QStringLiteral("no recovery draft was made"));
     // the handback to the highest priority device after a minute in step
     check(waitFor([&] { return wa.c->isHost() && wa.c->epoch() == 3; }, 150000), QStringLiteral("the original host takes its hosting back (epoch 3)"),
           QStringLiteral("A host=%1 epoch=%2 state=%3; B host=%4 epoch=%5").arg(wa.c->isHost()).arg(wa.c->epoch()).arg(wa.c->stateCode()).arg(wb.c->isHost()).arg(wb.c->epoch()));
@@ -1172,7 +1216,7 @@ static void testHandover(const QString &tmp, const QString &app)
           QStringLiteral("the old host's window cannot take that document: it is held"), deniedA.join(','));
     check(typeInto(wc, c.replicaC, c.m.ch1, QStringLiteral("Typed under the lock that went along.")) &&
               waitFor([&] { return readAll(c.replicaB + "/content/" + c.m.ch1 + "/text.md").contains("lock that went along"); }, 20000),
-          QStringLiteral("what C types under that lock reaches the new host's folder"));
+          QStringLiteral("what C types under that lock reaches the new host's folder"), waitingAt(c.replicaC) + QStringLiteral(" window: busy %1 refused %2 unsent %3 error '%4' holds %5").arg(wc.c->busy()).arg(wc.c->isRefused()).arg(wc.c->follower()->hasUnsent()).arg(wc.c->lastError()).arg(wc.c->holds(r1)));
 
     // the next hand-over (back to A): A dies right after it stored that it hosts, before it started hosting
     wa.c->detach();
@@ -1206,7 +1250,7 @@ static void testHandover(const QString &tmp, const QString &app)
 
 static void testReunionCrash(const QString &tmp, const QString &app)
 {
-    std::printf("== three programs: the old host crashes during the reunion (after its drafts; after it stored the new epoch)\n");
+    std::printf("== three programs: the old host crashes during the reunion (before and after it stored the new epoch)\n");
     if (app.isEmpty() || !QFileInfo::exists(app) || !net::DeviceIdentity::available()) {
         check(true, QStringLiteral("(the program's file or the TLS pack is not here: the process checks are skipped)"));
         return;
@@ -1242,29 +1286,143 @@ static void testReunionCrash(const QString &tmp, const QString &app)
     wa.c->detach();
     wa.link->close();
     block(false);
-    check(died(A, 60000), QStringLiteral("at the reunion the old host crashes after it kept its edits as drafts (before it stored the new epoch)"));
-    RecoveryDrafts drafts(c.m.folder + "/livesync-local");
-    const int n1 = int(drafts.list().size());
-    check(n1 >= 1, QStringLiteral("the drafts were written before the crash"), QString::number(n1));
+    check(died(A, 60000), QStringLiteral("at the reunion the old host crashes before it stored the new epoch"));
+    check(readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"), QStringLiteral("its folder has the edit"));
     check(restartProc(c, A, {{"QB_LS_KILL_AT", "adopt-persisted"}}) && died(A, 60000),
           QStringLiteral("restarted, it hosts epoch 1 again until it meets the newer epoch, and crashes after it stored it"));
-    RecoveryDrafts again(c.m.folder + "/livesync-local");
-    check(int(again.list().size()) == n1, QStringLiteral("the same drafts, not a second set"), QStringLiteral("%1 / %2").arg(again.list().size()).arg(n1));
+    check(readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"), QStringLiteral("... and has it still"));
     check(restartProc(c, A), QStringLiteral("(A's program is started again)"));
     Win10 wa2;
     const bool opened2 = wa2.open(A, c.m.folder);
     check(opened2 && waitFor([&] { return !wa2.c->isHost() && wa2.c->epoch() == 2 && wa2.c->hostDeviceId() == B.id; }, 30000),
           QStringLiteral("restarted again, it follows the new host and never hosts epoch 1 again"),
-          QStringLiteral("A host=%1 epoch=%2").arg(wa2.c->isHost()).arg(wa2.c->epoch()));
-    check(waitFor([&] { return wa2.c->replicaReady() && treeHash(c.m.folder) == treeHash(c.replicaB); }, 60000), QStringLiteral("its files are made again from the new host's"),
+          QStringLiteral("A host=%1 epoch=%2").arg(wa2.c->isHost()).arg(wa2.c->epoch()) + " " + wa2.how);
+    check(waitFor([&] { return wa2.c->replicaReady() && treeHash(c.m.folder) == treeHash(c.replicaB); }, 60000), QStringLiteral("both folders are equal"),
           "A-B " + treeDiff(c.m.folder, c.replicaB));
-    check(!readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split") && !readAll(c.replicaB + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"),
-          QStringLiteral("nothing was merged"));
-    bool forCh2 = false;
-    for (const Draft &d : RecoveryDrafts(c.m.folder + "/livesync-local").list())
-        forCh2 = forCh2 || d.document == c.m.ch2;
-    check(forCh2, QStringLiteral("the edit after the split is kept as a recovery draft"));
+    check(waitFor([&] { return readAll(c.replicaB + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split")
+                               && readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"); }, 30000),
+          QStringLiteral("the edit after the split is in the project of both"));
+    check(questionsIn(c.replicaB).isEmpty() && RecoveryDrafts(c.m.folder + "/livesync-local").list().isEmpty(), QStringLiteral("... without a question and without a draft"));
     stopCluster(c);
+}
+
+// 0.111.0: a device was removed on one side only, and the two are paired again: from either side, with or without a project that they
+// share. (Before, the side that still knew the other one took it for the paired device, or the member of the project, that it had
+// been: no digits came, and after ten seconds the pairing had failed.)
+static void testPairAgain(const QString &tmp)
+{
+    std::printf("== a pairing that was removed on one device only\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
+        return;
+    int n = 0;
+    for (const bool shared : {false, true})
+        for (const char *removedBy : {"the host", "the other device", "both", "nobody"})
+            for (const bool hostDials : {true, false}) {
+                const QString dir = tmp + "/again" + QString::number(++n), by = QLatin1String(removedBy);
+                const QString what = QStringLiteral("%1, removed by %2, paired again from %3")
+                                         .arg(shared ? QStringLiteral("a shared project") : QStringLiteral("no project"), by,
+                                              hostDials ? QStringLiteral("the host") : QStringLiteral("the other device"));
+                auto H = makeDev(dir, "Hosty"), B = makeDev(dir, "Bee");
+                if (!pair(*H, *B)) {
+                    check(false, QStringLiteral("(two devices are paired)"), what);
+                    continue;
+                }
+                H->svc->closePairing();
+                QString uuid, err;
+                auto together = [&] {
+                    ClientSession *c = B->svc->clientSession(uuid);
+                    return joinedAt(*H, uuid, B->deviceId()) && c && c->state() == ClientSession::State::Ready && c->replicaReady();
+                };
+                if (shared) {
+                    uuid = H->svc->shareProject(makeProject(dir + "/proj", "Again").folder, &err);
+                    waitFor([&] { return H->svc->clientSession(uuid) && H->svc->clientSession(uuid)->state() == ClientSession::State::Ready; });
+                    H->svc->setAccess(uuid, B->deviceId(), Role::Editor);
+                    B->svc->joinProject(H->deviceId(), uuid, "Again", "127.0.0.1", H->svc->port(), &err);
+                    if (!waitFor(together)) {
+                        check(false, QStringLiteral("(the project is shared)"), what + ": " + err);
+                        continue;
+                    }
+                }
+                const QByteArray oldKey = H->svc->peers()->peers().value(0).discoveryKey;
+                if (by == QLatin1String("the host") || by == QLatin1String("both"))
+                    H->svc->removeDevice(B->deviceId());
+                if (by == QLatin1String("the other device") || by == QLatin1String("both"))
+                    B->svc->removeDevice(H->deviceId());
+                waitFor([] { return false; }, 300);
+                Dev &window = hostDials ? *B : *H, &dials = hostDials ? *H : *B;
+                const bool again = pair(window, dials);
+                window.svc->closePairing();
+                const QList<net::PeerRecord> atH = H->svc->peers()->peers(), atB = B->svc->peers()->peers();
+                check(again && atH.size() == 1 && atB.size() == 1 && atH.first().pin == B->id->pin() && atB.first().pin == H->id->pin(), what);
+                check(again && atH.first().discoveryKey != oldKey && atH.first().discoveryKey == atB.first().myKey && atH.first().myKey == atB.first().discoveryKey,
+                      QStringLiteral("... with new keys, the same on both"));
+                if (shared) {
+                    if (H->svc->peers()->contains(B->id->pin()))
+                        H->svc->setAccess(uuid, B->deviceId(), Role::Editor); // (removing it on the host took its access away)
+                    check(waitFor(together, 20000), QStringLiteral("... and the shared project is connected again"));
+                }
+                H->svc->stop();
+                B->svc->stop();
+            }
+    // the window is what lets a device in: without it, a device that is still known gets no pairing either
+    {
+        auto H = makeDev(tmp + "/shut", "Hosty"), B = makeDev(tmp + "/shut", "Bee");
+        const bool first = pair(*H, *B);
+        H->svc->closePairing();
+        B->svc->removeDevice(H->deviceId());
+        bool ended = false, ok = true;
+        QObject::connect(B->svc.get(), &Service::pairingFinished, B->svc.get(), [&](bool good, const QString &) { ended = true; ok = good; });
+        B->svc->pairWith("127.0.0.1", H->svc->port());
+        check(first && waitFor([&] { return ended; }, 12000) && !ok && B->svc->peers()->peers().isEmpty(),
+              QStringLiteral("with the window closed a device that is still known gets no new pairing"));
+    }
+}
+
+// 0.111.0: a window that connects in the moment in which the service begins to listen gets its answer. (On Windows QLocalServer::listen takes
+// such a connection in and tells of it itself; the service heard that only when it had returned, and the window waited in vain.)
+static void testAtStart(const QString &tmp)
+{
+    std::printf("== a window that connects while the service starts\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
+        return;
+    auto answered = [](const QString &name, const std::function<void()> &begin) {
+        std::atomic<bool> connected{false}, answer{false}, up{false};
+        std::unique_ptr<QThread> window(QThread::create([&, name] {
+            QLocalSocket s;
+            QElapsedTimer t;
+            t.start();
+            up = true;
+            while (t.elapsed() < 15000 && s.state() != QLocalSocket::ConnectedState) { // (without a pause: the first moment is the one that counts)
+                s.connectToServer(name);
+                if (s.state() != QLocalSocket::ConnectedState)
+                    s.waitForConnected(1);
+            }
+            connected = s.state() == QLocalSocket::ConnectedState;
+            s.write(net::encodeFrame(net::Frame::json(local::msg(local::ATTACH, {{"id", "at-start"}, {"folder", "/no/such/project"}}))));
+            s.flush();
+            net::FrameReader reader;
+            t.restart();
+            while (connected && !answer && t.elapsed() < 5000 && s.state() == QLocalSocket::ConnectedState) {
+                s.waitForReadyRead(50);
+                for (const net::Frame &f : reader.feed(s.readAll()))
+                    if (f.object().value(QStringLiteral("re")).toString() == QLatin1String("at-start"))
+                        answer = true;
+            }
+        }));
+        window->start();
+        waitFor([&] { return bool(up); }, 5000);
+        begin();
+        waitFor([&] { return window->isFinished(); }, 25000);
+        window->wait();
+        return QStringLiteral("%1%2").arg(connected ? QString() : QStringLiteral("not connected ")).arg(answer ? QStringLiteral("answered") : QStringLiteral("no answer"));
+    };
+    QStringList got;
+    for (int i = 0; i < 10; ++i) {
+        const QString name = QStringLiteral("Start%1").arg(i);
+        std::unique_ptr<Dev> d;
+        got << answered("qb-ls10-" + name + "-" + QString::number(QCoreApplication::applicationPid()), [&] { d = makeDev(tmp + "/start", name, true); });
+    }
+    check(got.count(QStringLiteral("answered")) == 10, QStringLiteral("a window that connects in that moment is answered (10 starts)"), got.join(", "));
 }
 
 int main(int argc, char **argv)
@@ -1283,7 +1441,7 @@ int main(int argc, char **argv)
     QGuiApplication app(argc, argv);
     QTemporaryDir tmpDir;
     const QString tmp = tmpDir.path();
-    const QString program = QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder");
+    const QString program = qbtest::program();
     const QStringList only = qEnvironmentVariable("QB_LS10_PART").split(QLatin1Char(','), Qt::SkipEmptyParts); // (one part or several)
     auto want = [&](const char *n) { return only.isEmpty() || only.contains(QLatin1String(n)); };
     if (want("mesh"))
@@ -1294,6 +1452,10 @@ int main(int argc, char **argv)
         testLocks(tmp);
     if (want("revoke"))
         testRevoke(tmp);
+    if (want("pairagain"))
+        testPairAgain(tmp);
+    if (want("atstart"))
+        testAtStart(tmp);
     if (want("joinpath"))
         testJoinPath(tmp);
     if (want("stopshare"))

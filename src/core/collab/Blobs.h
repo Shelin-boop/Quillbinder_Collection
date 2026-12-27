@@ -10,6 +10,7 @@
 #include <QByteArray>
 #include <QHash>
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <QTimer>
 #include <functional>
@@ -42,15 +43,23 @@ public:
     void dropPartial(const QString &hash);
     // LIVESYNC-1: partial files that nothing wrote to since `olderThanMs` (ms since 1970); in a sealed folder every one (plain leftovers)
     void dropStalePartials(qint64 olderThanMs);
+    // (0.111.0) one transfer at a time writes the partial file of a content; a second one (two devices send the same content at the same
+    // time) gets a file of its own. Before, each broke the other's, and both devices sent it again and again.
+    bool reserve(const QString &hash, const net::Link *who);
+    void release(const QString &hash, const net::Link *who);
 
 private:
     QString m_dir;
+    QHash<QString, QPointer<const net::Link>> m_reserved;
 };
 
 class BlobHub : public QObject {
     Q_OBJECT
 public:
     BlobHub(net::Link *link, BlobStore *store, QObject *parent = nullptr);
+    ~BlobHub() override;
+    // from now on the contents go into this store (nothing may be on its way)
+    void setStore(BlobStore *store) { m_store = store; }
     // the free bytes of the drive that holds the store (a test replaces it)
     void setFreeSpaceProbe(std::function<qint64()> probe) { m_free = std::move(probe); }
 
@@ -63,6 +72,11 @@ public:
     // answers ("" for an unprompted upload). `sourcePath`: a file whose raw bytes are the blob (a stored project file);
     // empty: the store's blob. Returns false (nothing sent) when the blob is not there.
     bool send(const QString &hash, const QString &re, const QString &sourcePath = QString(), qint64 offset = 0);
+    // ... from memory (0.111.0; not empty)
+    bool sendBytes(const QString &hash, const QString &re, const QByteArray &bytes, qint64 offset = 0);
+    // several of them for one request: idle() comes when all are on their way (0.111.0: before, after the first small one, and the host
+    // had to answer that a content was missing)
+    void sendAll(const QStringList &hashes);
     // BLOB_GET for `hash`, from the end of its partial file; returns the request's message id
     QString request(const QString &hash);
     // a BLOB_MISSING or other error answered a request: reports failed(hash, code)
@@ -82,16 +96,21 @@ private:
         QString hash;
         qint64 size = 0;
         qint64 have = 0;
+        QString part;     // the file it goes into
+        bool own = false; // ... which no other transfer goes on with
     };
     struct Out {
-        QString transfer, hash, sourcePath;
+        QString transfer, hash, sourcePath, re;
         QByteArray bytes; // the whole blob when it comes from a sealed store
         bool fromMemory = false;
         qint64 size = 0, offset = 0;
+        bool begun = false; // the other side was told of it
     };
+    bool m_hold = false;
     void pump();
     void finishIn(const QString &transfer, const In &in);
     void failIn(const QString &transfer, const QString &code);
+    void leave(const In &in, bool keepPart);
     net::Link *m_link;
     BlobStore *m_store;
     QHash<QString, In> m_in;           // transfer id -> state

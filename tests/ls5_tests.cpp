@@ -6,6 +6,7 @@
 //
 //   xvfb-run -a ./qb_ls5_tests /tmp/shots
 // Exit code = number of failed checks.
+#include "test_program.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -22,6 +23,7 @@
 #include "core/collab/Manifest.h"
 #include "core/collab/Registry.h"
 #include "core/collab/Service.h"
+#include "core/collab/Questions.h"
 #include "core/collab/ServiceClient.h"
 #include "core/collab/ServiceProtocol.h"
 #include "core/collab/StatusModel.h"
@@ -412,7 +414,7 @@ static void testFakeStatus()
     m.askToEdit("u1", "doc:a");
     m.stopSharing("u1");
     check(m.calls() == QStringList({"ask:u1:doc:a", "stopsharing:u1"}), QStringLiteral("the actions are noted"));
-    check(shareStateText(ShareState::NotConnected) == "Not connected (draft kept)" && shareStateText(ShareState::Sending) == "Sending changes...",
+    check(shareStateText(ShareState::NotConnected) == "Not connected" && shareStateText(ShareState::Sending) == "Sending changes...",
           QStringLiteral("the five states have their words"));
     m.removeProject("u1");
     check(m.projects().size() == 1, QStringLiteral("a project is removed"));
@@ -948,9 +950,8 @@ static void testHosting(const QString &tmp)
         check(hw.open(*A->svc, m.folder) && hw.lock(m.ch1), QStringLiteral("a window of the first host edits"), hw.error);
         hw.setText(m.ch1, QStringLiteral("Before the hand-over there were exactly seven words."));
         check(waitFor([&] { return B->svc->clientSession(uuid)->seq() >= 1 && treeHash(replica) == treeHash(m.folder); }, 10000), QStringLiteral("and the replica follows"));
-        CommitLedger ledger(m.folder + "/livesync-local/ledger.json");
-        ledger.load();
-        check(ledger.size() >= 1, QStringLiteral("the commit the device wrote was entered in its ledger"), QString::number(ledger.size()));
+        // (0.111.0: before, a ledger said which commits a device wrote; now every file and entry says which device changed it last)
+        check(B->svc->clientSession(uuid)->isVersioned(), QStringLiteral("the replica knows who changed what last (versions)"));
         hw.project.reset();
         hw.client.reset();
     }
@@ -1108,7 +1109,9 @@ static void testWindow(const QString &tmp)
               QStringLiteral("the remote commit shows in the open document of the window"));
         check(ed->toPlainText().contains("Z"), QStringLiteral("the text typed here is untouched by the remote commit"));
         check(waitFor([&] { return p->item(m.ch2)->wordCount == 5; }, 5000), QStringLiteral("the derived data (the word count) came with it"), QString::number(p->item(m.ch2)->wordCount));
-        // unsaved text here is never overwritten by a remote commit (what was typed in chapter one is saved first)
+        // unsaved text here is never lost by a remote commit (what was typed in chapter one is saved first): it becomes a question (0.111.0;
+        // before, a recovery draft), and the document shows what the others have (before 0.111.0 it stayed, and the next save undid the
+        // other device's text)
         QString saveErr;
         p->save(&saveErr);
         waitFor([&] { return readAll(m.folder + "/content/" + m.ch1 + "/text.md").contains("Z"); }, 8000);
@@ -1116,9 +1119,18 @@ static void testWindow(const QString &tmp)
         check(cw.lock(m.ch3), QStringLiteral("the other device locks chapter three (nobody holds it)"));
         cw.setText(m.ch3, QStringLiteral("Remote text for chapter three."));
         check(waitFor([&] { return readAll(m.folder + "/content/" + m.ch3 + "/text.md").contains("Remote text"); }, 10000), QStringLiteral("its text reaches the host"));
-        waitFor([&] { return false; }, 700);
-        check(p->docs()->text(m.ch3)->toPlainText() == "Unsaved local text of chapter three.", QStringLiteral("the open document with unsaved text was not overwritten"),
-              p->docs()->text(m.ch3)->toPlainText());
+        const auto kept = [&] {
+            QByteArray other;
+            for (const Conflict &q : questionsIn(m.folder))
+                if (q.doc == m.ch3 && readOther(m.folder, q, &other) && other.contains("Unsaved local text of chapter three."))
+                    return true;
+            return false;
+        };
+        cw.client->unlock({"doc:" + m.ch3}); // (while the other device writes in it, the question waits, for a minute at most)
+        check(waitFor(kept, 10000), QStringLiteral("the text that was not saved yet is kept as a question to the writer"));
+        check(p->docs()->text(m.ch3)->toPlainText() == "Remote text for chapter three." && !p->docs()->hasDirty(m.ch3),
+              QStringLiteral("the open document shows the other device's text"), p->docs()->text(m.ch3)->toPlainText());
+        check(readAll(m.folder + "/content/" + m.ch3 + "/text.md").contains("Remote text"), QStringLiteral("... and the next save does not undo it"));
         p->docs()->text(m.ch3)->setPlainText(QStringLiteral("The remote text.")); // (what the other device wrote)
         p->docs()->reload(m.ch3);
         // (the lock of chapter one is held here: the other device cannot lock it)
@@ -1248,7 +1260,7 @@ static void testSwitchOff(const QString &tmp, const QString &app)
     const QString xdg = tmp + "/off-xdg";
     const QString lsdir = xdg + "/Quillbinder/livesync";
     QDir().mkpath(lsdir);
-    qputenv("XDG_DATA_HOME", xdg.toUtf8());
+    qbtest::setDataHome(xdg);
     qunsetenv("QB_LS_SWITCH_ON"); // (the suite's switch stands in for "Live Sync is on": here it is off, as the settings say)
     Made m = makeProject(tmp + "/offproj", "OffShared");
     Made hosted = makeProject(tmp + "/offhosted", "OffHosted");
@@ -1277,7 +1289,7 @@ static void testSwitchOff(const QString &tmp, const QString &app)
     QProcess proc;
     proc.setProcessChannelMode(QProcess::ForwardedChannels);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert("XDG_DATA_HOME", xdg);
+    qbtest::setDataHome(env, xdg);
     env.insert("QB_TEST_KEYSTORE", "file:" + tmp + "/off-keys.json");
     env.insert("QT_QPA_PLATFORM", "offscreen");
     env.insert("QB_LS_PORT", "0");
@@ -1392,7 +1404,7 @@ static int serviceProcess(const QString &tmp, const QString &app)
     QDir().mkpath(xdg);
     const QString lsdir = xdg + "/Quillbinder/livesync";
     QDir().mkpath(lsdir);
-    qputenv("XDG_DATA_HOME", xdg.toUtf8());
+    qbtest::setDataHome(xdg);
     Made m = makeProject(tmp + "/procproj", "ProcShared");
     // the registry says this folder is hosted (as if it had been shared earlier)
     {
@@ -1408,7 +1420,7 @@ static int serviceProcess(const QString &tmp, const QString &app)
     QProcess proc;
     proc.setProcessChannelMode(QProcess::ForwardedChannels);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert("XDG_DATA_HOME", xdg);
+    qbtest::setDataHome(env, xdg);
     env.insert("QB_TEST_KEYSTORE", "file:" + tmp + "/proc-keys.json");
     env.insert("QT_QPA_PLATFORM", "offscreen");
     env.insert("QB_LS_PORT", "0");
@@ -1450,6 +1462,58 @@ static int serviceProcess(const QString &tmp, const QString &app)
 }
 
 // ---------------------------------------------------------------- 8. the real screens, two programs
+
+// 0.111.0 (reported on 2026-12-27): a project that was made in the window a moment ago is shared from there, with the real service: without
+// closing it and opening it again first
+static void testNewProjectIsShared(const QString &tmp)
+{
+    std::printf("== a project that was just made is shared\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available()) {
+        check(true, QStringLiteral("(this build has no Botan TLS: the check of a new project is skipped)"));
+        return;
+    }
+    auto H = makeDev(tmp, "NewHost");
+    auto C = makeDev(tmp, "NewClient");
+    check(pair(*H, *C), QStringLiteral("(the devices of a new project pair)"));
+    livesync::ServiceControl ctl(H->svc.get());
+    livesync::setLiveSyncControl(&ctl);
+    ui::setInProcessLiveSyncService(H->svc.get());
+    {
+        AppSettings::instance().welcomeFolder = tmp + "/newproj";
+        QDir().mkpath(tmp + "/newproj");
+        MainWindow w;
+        w.resize(1200, 800);
+        w.show();
+        waitFor([&] { return w.findChild<livesync::LiveSyncUi *>() != nullptr; }, 2000);
+        auto *ui = w.findChild<livesync::LiveSyncUi *>();
+        QAction *share = nullptr;
+        if (ui && ui->menu())
+            for (QAction *a : ui->menu()->actions())
+                if (a->objectName() == QLatin1String("lsShareProject"))
+                    share = a;
+        if (auto *welcome = w.findChild<QAction *>("welcome"))
+            welcome->trigger();
+        const QString folder = w.project() ? w.project()->folderPath() : QString();
+        check(!folder.isEmpty() && !w.project()->isFollower() && share && share->isEnabled(),
+              QStringLiteral("the welcome project was just made, and Share This Project can be used"), folder);
+        if (!folder.isEmpty() && share)
+            share->trigger();
+        check(waitFor([&] { return w.project() && w.project()->isFollower(); }, 15000),
+              QStringLiteral("it is shared, and its window opened it again as a window of the service"));
+        const QString uuid = H->svc->projectUuids().value(0);
+        check(H->svc->isHosting(uuid) && w.project() && w.project()->folderPath() == folder, QStringLiteral("this device hosts it, in the same folder"));
+        H->svc->setAccess(uuid, C->deviceId(), Role::Editor);
+        QString err;
+        const QString replica = C->svc->joinProject(H->deviceId(), uuid, "Welcome", "127.0.0.1", H->svc->port(), &err);
+        check(waitFor([&] { return C->svc->clientSession(uuid) && C->svc->clientSession(uuid)->state() == ClientSession::State::Ready
+                                   && treeHash(replica) == treeHash(folder); }, 40000),
+              QStringLiteral("the other device joins, and its copy is the same"), err + treeDiff(replica, folder));
+        livesync::showHostedProjectsDialog(&w, uuid)->close();
+        w.closeProject();
+    }
+    ui::setInProcessLiveSyncService(nullptr);
+    livesync::setLiveSyncControl(nullptr);
+}
 
 // the screens of Live Sync of two programs (two devices, two main windows, two services in this process; the control the screens
 // talk to is switched to the device whose window is being used)
@@ -1687,6 +1751,7 @@ static void testScreens(const QString &tmp)
     advance(15000);
     const qint64 leftBefore = B->svc->statusModel()->lockInfo(uuid, "doc:" + m.ch1).askWaitMs;
     useA();
+    uiA->refresh(); // (as above)
     if (auto *dec2 = barsA->findChild<QPushButton *>("barAsked:Decline"))
         dec2->click();
     useB();
@@ -1709,14 +1774,18 @@ static void testScreens(const QString &tmp)
     check(waitFor([&] { return B->svc->clientSession(uuid) && B->svc->clientSession(uuid)->heldLocks().contains("doc:" + m.ch1); }, 10000),
           QStringLiteral("taking over gives the second program the lock of the document"));
     check(waitFor([&] { return !A->svc->clientSession(uuid)->heldLocks().contains("doc:" + m.ch1); }, 8000), QStringLiteral("and the first program lost it"));
-    // the protective snapshot of the committed text came first, and the first program's unsent text became a draft on its device
+    // the protective snapshot of the committed text came first, and the first program's unsent text stays on its device
     check(waitFor([&] {
               for (const Snapshot &sn : snapshots::list(wa.project(), m.ch1))
                   if (sn.title.startsWith(QLatin1String("Before takeover by")))
                       return true;
               return false;
           }, 8000), QStringLiteral("a protective snapshot \"Before takeover by ...\" of the document was made first"));
-    check(waitFor([&] { return A->svc->clientSession(uuid)->outbox().drafts().size() >= 1; }, 10000), QStringLiteral("the text the first program had not sent is kept as a recovery draft on its device"),
+    // (0.111.0: it waits while the other device has the document, and is brought together with what that device writes; before, a draft)
+    check(waitFor([&] {
+              const QList<OutboxEntry> waiting = A->svc->clientSession(uuid)->outbox().pending();
+              return std::any_of(waiting.begin(), waiting.end(), [](const OutboxEntry &e) { return e.aside; });
+          }, 10000), QStringLiteral("the text the first program had not sent is kept on its device"),
           QStringLiteral("drafts=%1 pending=%2").arg(A->svc->clientSession(uuid)->outbox().drafts().size()).arg(A->svc->clientSession(uuid)->outbox().pending().size()));
     wb.grab().save(QDir::tempPath() + "/ls5-screen-b.png");
 
@@ -1777,7 +1846,7 @@ void startProc(ProcDev &d, const QString &app, int idleMs, const QString &peers)
     d.proc = std::make_unique<QProcess>();
     d.proc->setProcessChannelMode(QProcess::ForwardedChannels);
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert("XDG_DATA_HOME", d.xdg);
+    qbtest::setDataHome(env, d.xdg);
     env.insert("QB_TEST_KEYSTORE", "file:" + d.keys);
     env.insert("QT_QPA_PLATFORM", "offscreen");
     env.insert("QB_LS_PORT", QString::number(d.port));
@@ -1941,7 +2010,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     QTemporaryDir tmpDir;
     const QString tmp = tmpDir.path();
-    QString program = QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder");
+    QString program = qbtest::program();
 
     // (a suite's own switch: QB_LS5_PART=screens runs one part only, while a part is being worked on)
     const QString only = qEnvironmentVariable("QB_LS5_PART");
@@ -1963,6 +2032,8 @@ int main(int argc, char **argv)
         testHosting(tmp);
     if (want("window"))
         testWindow(tmp);
+    if (want("newproject"))
+        testNewProjectIsShared(tmp);
     if (want("screens"))
         testScreens(tmp);
     if (want("encrypted"))

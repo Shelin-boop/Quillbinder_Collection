@@ -18,9 +18,11 @@
 #include "compile/CompileFormat.h"
 #include "core/PathSafety.h"
 #include "core/Project.h"
+#include "core/SafeSave.h"
 #include "core/SaveBatch.h"
 #include "core/Uninstall.h"
 #include "core/ProjectTypes.h"
+#include "core/collab/Registry.h"
 #include "text/DisplayFormat.h"
 #include "ui/AppSettings.h"
 #include "ui/CompileDialog.h"
@@ -32,9 +34,11 @@
 #include <QAction>
 #include <QApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QJsonObject>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLineEdit>
@@ -235,6 +239,9 @@ static void ctrlAltKeys()
     win.show();
     field->setFocus();
     settle(200);
+    // (Windows 0.111.0) once more: a window that gets the keyboard gets the machine's own layout with it
+    ActivateKeyboardLayout(de, 0);
+    check((quintptr(GetKeyboardLayout(0)) & 0xffff) == 0x0407, QStringLiteral("(the German layout is on)"), QString::number(quintptr(GetKeyboardLayout(0)), 16));
     auto press = [&](int key, UINT vk) {
         const quint32 scan = MapVirtualKeyExW(vk, MAPVK_VK_TO_VSC, GetKeyboardLayout(0));
         // as Windows' Qt delivers a key: first the ShortcutOverride with the key's native codes (QWindowSystemInterface), then the
@@ -429,6 +436,55 @@ static void replaceWhileRead(const QString &tmp)
           QStringLiteral("S-F02: a save puts a file in place that a reader held open for a moment"), err + QLatin1Char(' ') + QString::fromUtf8(ta));
 }
 
+// (Windows 0.111.0) the same for a file that is written alone: Live Sync's side files, a question, the registry
+static void writeWhileRead(const QString &tmp)
+{
+    const auto holdOpen = [](const QString &file) {
+        return std::thread([file] {
+            QFile reader(file);
+            reader.open(QIODevice::ReadOnly);
+            std::this_thread::sleep_for(std::chrono::milliseconds(400));
+        });
+    };
+    const auto textOf = [](const QString &file) {
+        QFile f(file);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    };
+    const QString file = tmp + QStringLiteral("/alone.json");
+    QString err;
+    check(safesave::writeFile(file, "old", &err), QStringLiteral("(a file is written)"), err);
+    std::thread reader = holdOpen(file);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    const bool done = safesave::writeFile(file, "new", &err);
+    reader.join();
+    check(done && textOf(file) == "new", QStringLiteral("a file that a reader holds open for a moment is written all the same"), err);
+    QFile always(file);
+    always.open(QIODevice::ReadOnly);
+    QElapsedTimer t;
+    t.start();
+    err.clear();
+    const bool refused = !safesave::writeFile(file, "never", &err);
+    check(refused && !err.isEmpty() && t.elapsed() < 5000 && textOf(file) == "new", QStringLiteral("... and one that stays open is told as not written, soon"),
+          QStringLiteral("%1 ms %2").arg(t.elapsed()).arg(err));
+    always.close();
+    // Live Sync's numbers outside the project folder: a number that is lost there would be given out twice
+    const QString uuid = QStringLiteral("11111111-2222-3333-4444-555555555555"), dir = tmp + QStringLiteral("/registry");
+    QDir().mkpath(dir);
+    collab::Registry registry(dir);
+    registry.noteCount(uuid, 1, 5, QJsonObject());
+    const QStringList count = QDir(dir).entryList({QStringLiteral("count-*.json")}, QDir::Files);
+    std::thread scanner([f = dir + QLatin1Char('/') + count.value(0)] {
+        QFile r(f);
+        r.open(QIODevice::ReadOnly);
+        std::this_thread::sleep_for(std::chrono::milliseconds(120));
+    });
+    std::this_thread::sleep_for(std::chrono::milliseconds(40));
+    registry.noteCount(uuid, 1, 6, QJsonObject());
+    scanner.join();
+    qint64 epoch = 0, seq = 0;
+    check(count.size() == 1 && registry.lastCount(uuid, &epoch, &seq) && seq == 6, QStringLiteral("... and so are Live Sync's commit numbers"), QString::number(seq));
+}
+
 static void longPathSave(const QString &tmp)
 {
     QString folder = tmp + QStringLiteral("/c34-deep");
@@ -478,6 +534,7 @@ int main(int argc, char **argv)
     linkFolder(tmp.path());
     uninstallLinks(tmp.path());
     replaceWhileRead(tmp.path());
+    writeWhileRead(tmp.path());
     longPathSave(tmp.path());
     std::printf("\n%d failure(s)\n", failures);
     return failures;

@@ -94,6 +94,9 @@ QString Manifest::stateHash() const
 {
     QCryptographicHash h(QCryptographicHash::Sha256);
     for (const ManifestEntry &e : entries) { // sorted
+        // 0.111.0: a font is nothing that was written: the state by which a new host is chosen is the same with and without it
+        if (classify(e.path).kind == PathKind::Font)
+            continue;
         h.addData(e.path.toUtf8());
         h.addData(QByteArray(1, '\0'));
         h.addData(QByteArray::number(e.size));
@@ -121,7 +124,8 @@ QString hashFile(const QString &path, qint64 *size)
     }
     if (f.error() != QFileDevice::NoError)
         return QString();
-    *size = n;
+    if (size)
+        *size = n;
     return QString::fromLatin1(h.result().toHex());
 }
 } // namespace
@@ -139,6 +143,8 @@ bool Manifest::scan(const QString &folder, const QString &cacheFile, const QHash
     QJsonObject cache;
     if (!cacheFile.isEmpty())
         cache = QJsonDocument::fromJson(vault::readOrEmpty(cacheFile)).object();
+    constexpr qint64 kSureAfterMs = 3000;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
     QJsonObject fresh;
     bool changed = false;
     Manifest m;
@@ -171,7 +177,10 @@ bool Manifest::scan(const QString &folder, const QString &cacheFile, const QHash
             changed = true;
         }
         e.rev = info.resource.isEmpty() ? 0 : revs.value(info.resource);
-        fresh.insert(rel, QJsonObject{{QStringLiteral("size"), double(e.size)}, {QStringLiteral("mtime"), double(mtime)}, {QStringLiteral("sha"), e.sha256}});
+        // (0.111.0: a file written just now can be written again without another date or size, more so on a drive that counts in whole
+        // seconds: its hash is not kept, or every device would be sent a content that is not the one it was promised)
+        if (qAbs(now - mtime) > kSureAfterMs)
+            fresh.insert(rel, QJsonObject{{QStringLiteral("size"), double(e.size)}, {QStringLiteral("mtime"), double(mtime)}, {QStringLiteral("sha"), e.sha256}});
         m.entries << e;
     }
     std::sort(m.entries.begin(), m.entries.end(), [](const ManifestEntry &a, const ManifestEntry &b) { return a.path < b.path; });

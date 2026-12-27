@@ -324,6 +324,7 @@ void caseSF05();
 void caseSF06();
 void caseSF07();
 void caseSF08();
+void caseSF16();
 void caseSF09(); // 0.105.0 (item 250, Co-Op)
 void caseSF10();
 // rc8 (cs_livesync.cpp, item 278): the Quillbinder PIN, the whole way, in the real program

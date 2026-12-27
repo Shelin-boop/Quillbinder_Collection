@@ -23,6 +23,8 @@ struct PeerRecord {
     qint64 pairedAt = 0; // seconds since 1970
     // paired by 0.99.x (no discovery key): not trusted any more, kept in the list only so that the writer sees it and pairs again
     bool legacy = false;
+    // 0.111.0: the device said (when it was paired, or with its list of projects) that it is a Quillbinder server
+    bool server = false;
     QString deviceId() const { return QString::fromLatin1(pin.left(16).toHex()); }
     // the id this peer announces now (or up to 12 hours before or after: the clocks of two devices differ) is `id`; a legacy peer never
     bool announces(const QString &id, qint64 hour) const;

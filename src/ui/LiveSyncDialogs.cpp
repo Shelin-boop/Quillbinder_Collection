@@ -79,7 +79,7 @@ bool stopSharingFlow(QWidget *parent, const QString &uuid)
                    .arg(p.title);
     else
         text = QCoreApplication::translate("LiveSync", "Leave \"%1\"? The copy on this device stays as a project of its own that no longer "
-                                                        "follows the host. Changes not sent yet are kept as recovery drafts.")
+                                                        "follows the host. Changes that are not sent yet stay on this device.")
                    .arg(p.title);
     if (online > 0)
         text += QLatin1Char(' ') + QCoreApplication::translate("LiveSync", "%n other device(s) (is|are) connected now.", nullptr, online);
@@ -151,6 +151,29 @@ QString roleText(AccessEntry::Role r)
 }
 
 } // namespace
+
+QString lastActiveText(const collab::ProjectStatus &p)
+{
+    if (!p.lastActiveAt.isValid() || p.lastActiveName.isEmpty()
+        || std::any_of(p.participants.cbegin(), p.participants.cend(), [](const collab::ParticipantStatus &x) { return x.online && !x.thisDevice; }))
+        return QString();
+    return QCoreApplication::translate("LiveSync", "Last active device: %1, seen on %2 at %3.")
+        .arg(p.lastActiveName, QLocale().toString(p.lastActiveAt.date(), QLocale::ShortFormat), QLocale().toString(p.lastActiveAt.time(), QLocale::ShortFormat));
+}
+
+QString offlineText(const collab::ProjectStatus &p)
+{
+    QString t = !p.onlyReadsAway
+                    ? QCoreApplication::translate("LiveSync", "Not connected. You can go on writing: your changes stay on this device and are brought "
+                                                              "together with the others when the devices meet again.")
+                : p.role == collab::ShareRole::Reader
+                    ? QCoreApplication::translate("LiveSync", "Not connected. You see the project as it was when this device was connected last.")
+                    : QCoreApplication::translate("LiveSync", "Not connected. The project can only be read on this device until it has reached the others "
+                                                              "once.");
+    if (const QString last = lastActiveText(p); !last.isEmpty())
+        t += QLatin1Char(' ') + last;
+    return t;
+}
 
 QString backupText(const collab::BackupStatus &b)
 {
@@ -1000,17 +1023,15 @@ DraftsDialog::DraftsDialog(QWidget *parent) : QDialog(parent)
     v->addLayout(row);
 
     LiveSyncControl &c = liveSyncControl();
-    connect(m_tree, &QTreeWidget::currentItemChanged, this, [this] {
-        const bool on = !currentId().isEmpty();
-        for (QPushButton *b : {m_compare, m_keep, m_take, m_delete})
-            b->setEnabled(on);
-    });
+    connect(m_tree, &QTreeWidget::currentItemChanged, this, &DraftsDialog::updateButtons);
     connect(m_compare, &QPushButton::clicked, this, [this] { liveSyncControl().compareDraft(currentId()); });
     connect(m_keep, &QPushButton::clicked, this, [this] { liveSyncControl().keepDraftAsCopy(currentId()); });
     connect(m_take, &QPushButton::clicked, this, [this] {
+        const bool text = m_tree->currentItem() && m_tree->currentItem()->data(1, Qt::UserRole).toInt() == DraftInfo::Text;
         if (confirmAction(this, tr("Take Over"),
-                          tr("Take over this draft? The document is locked for you, a snapshot of its present text is made first, and "
-                             "the draft's text replaces it."),
+                          text ? tr("Take over this draft? The document is locked for you, a snapshot of its present text is made first, and "
+                                    "the draft's text replaces it.")
+                               : tr("Take over this draft? What it holds replaces what the project has now."),
                           tr("Take Over")))
             liveSyncControl().takeOverDraft(currentId());
     });
@@ -1043,12 +1064,22 @@ void DraftsDialog::refresh()
     for (const DraftInfo &d : liveSyncControl().drafts(m_uuid)) {
         auto *it = new QTreeWidgetItem(m_tree, {QLocale().toString(d.when, QLocale::ShortFormat), d.docTitle, d.reason});
         it->setData(0, Qt::UserRole, d.id);
+        it->setData(1, Qt::UserRole, int(d.what));
         if (d.id == keep)
             m_tree->setCurrentItem(it);
     }
     m_empty->setVisible(m_tree->topLevelItemCount() == 0);
-    for (QPushButton *b : {m_compare, m_keep, m_take, m_delete})
-        b->setEnabled(!currentId().isEmpty());
+    updateButtons();
+}
+
+void DraftsDialog::updateButtons()
+{
+    const QTreeWidgetItem *it = m_tree->currentItem();
+    const int what = it ? it->data(1, Qt::UserRole).toInt() : -1;
+    m_compare->setEnabled(what == DraftInfo::Text);
+    m_keep->setEnabled(what == DraftInfo::Text || what == DraftInfo::Snapshots);
+    m_take->setEnabled(what == DraftInfo::Text || what == DraftInfo::Other);
+    m_delete->setEnabled(what >= 0);
 }
 
 // ================================================================== opening

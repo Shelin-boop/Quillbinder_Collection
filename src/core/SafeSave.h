@@ -10,6 +10,7 @@
 #include <QSaveFile>
 #include <QString>
 #include <QStringList>
+#include <QThread>
 
 #include "core/TestSwitches.h"
 // 0.99.0: the program's own code writes through the vault (core/crypto/Vault.h: an encrypted project's files are
@@ -127,8 +128,16 @@ inline bool writeFile(const QString &path, const QByteArray &data, QString *erro
         return false;
     }
 #endif
-    QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly) || writeRaw(f, sealed) != sealed.size() || !commit(f)) {
+    // (Windows 0.111.0) A file that another program reads at that moment (the virus scanner, a backup) cannot be replaced: written again,
+    // for up to 1 s, as savebatch::replace() does for the files of a save. Live Sync writes its side files with every commit.
+    for (int tries = 0;; ++tries) {
+        QSaveFile f(path);
+        if (f.open(QIODevice::WriteOnly) && writeRaw(f, sealed) == sealed.size() && commit(f))
+            return true;
+        if (f.error() == QFileDevice::RenameError && tries < 20) {
+            QThread::msleep(50);
+            continue;
+        }
         if (error)
             *error = QStringLiteral("%1: %2").arg(path,
                                                  f.errorString().isEmpty() || f.errorString() == QLatin1String("Unknown error")
@@ -136,7 +145,6 @@ inline bool writeFile(const QString &path, const QByteArray &data, QString *erro
                                                      : f.errorString());
         return false;
     }
-    return true;
 }
 
 // A copy that is either the old target or the whole new file, never neither (0.65.0, audit F05/F11/F25):
