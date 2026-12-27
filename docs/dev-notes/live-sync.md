@@ -6,6 +6,15 @@ why; the details of each part are in the header of its files and in `live-sync-a
 (`test-suites.md`).
 
 
+## 0.111.0: paired again after Remove on one device only (2026-12-27)
+- **Remove** takes the pairing away on one side; the other device is not told. When the one that forgot the other dials for a new pairing, the side that dials is still in the list
+  there (`Trust::Paired`) or in the signed list of a shared project (`Trust::Member`). So it got a connection as that device, no `PAIR_COMMIT` came, and the listener closed the
+  silent link after 10 s ("LINK": "the connection broke"). Dialed the other way round it worked, but not when the joined device had removed the host (the host is a member of the project there).
+- `Service::memberTrust` sets `pairsAgain` now, which the translation server has had since 0.110.0, and `TlsLink` lets it count for `Member` too. A pairing is only asked for with
+  `asksPairing`, and only while the pairing window is open; the six digits are compared as always, and `PeerStore::add` puts the new keys in the place of the old ones.
+- Checks: `ls10`, part `pairagain` (removed by either side, by both or by nobody, dialed from either side, with and without a shared project: 16 cases, 10 of them seen to fail without the
+  repair; the closed window), and `v0111n` (the device removed the NAS server, the server still lists the device).
+
 ## 0.111.0: a drive that was put back as a whole (2026-12-27)
 - When a device's whole drive is put back (a system image), its count goes back with it, and the other side notices it: it knows a higher count of that device than
   the device has itself (`Meeting::begin`, `HostSession::inDoubt`). Versions say nothing then, so everything that differs was made a question. But the

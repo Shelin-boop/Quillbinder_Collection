@@ -617,7 +617,7 @@ after 60 s (not before, not without sync, not while busy). Seven of the checks w
 (majority, the stored RETIRED, the stored vote, the member test, 60 s, the drafts, 30 s, the hash test).
 ## ls10 (0.99.0: Live Sync, the networking behind the failover rules)
 
-`qb_ls10_tests` (under xvfb; about 4.5 minutes; needs the Botan TLS pack and the program `build/quillbinder`; `QB_LS10_PART=<mesh|names|locks|revoke|joinpath|stopshare|failover|partition|handover|crash>[,...]`
+`qb_ls10_tests` (under xvfb; about 4.5 minutes; needs the Botan TLS pack and the program `build/quillbinder`; `QB_LS10_PART=<mesh|names|locks|revoke|pairagain|joinpath|stopshare|failover|partition|handover|crash>[,...]`
 runs one part, `QB_LS10_TRACE=1` traces the service processes). In one process: direct links between two clients that paired only with
 the host, a non-member refused, a member of one project refused for another (link and join), no project list for a member, a forged
 presence message ignored; names that reach existing sessions (peers, locks, the signed list, the host's name) without control

@@ -69,7 +69,7 @@ struct TrustPolicy {
     // a server: may a pairing be asked for now
     std::function<bool()> pairingOpen;
     // a server (0.110.0): a paired device that asks for pairing while that is open gets it, instead of a connection as the paired device
-    // it was: it forgot this side and has nothing to do with such a connection
+    // it was: it forgot this side and has nothing to do with such a connection (0.111.0: the same for a member of a shared project)
     bool pairsAgain = false;
     // 1.0 (card N4): a client: the one-time secret of a join code (with asksPairing); a server: the secrets of its open
     // invitations (a pairing knock made with one of them is admitted as Pairing, the window closed or not)

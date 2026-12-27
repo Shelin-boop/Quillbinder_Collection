@@ -129,6 +129,8 @@ Manual in the program) describes every function.
   put the document into the Trash. This happened with recovery drafts, too.
 - **Live Sync: a crash is gone.** The program could crash when another device took over the hosting while this one was waiting for a
   snapshot.
+- **Live Sync: two devices can be paired again when only one of them removed the other.** The pairing failed after ten seconds with a
+  message about the network, depending on the device it was started from, and with a shared project from both.
 - **Live Sync is tested harder.** A new test lets two to five devices write, move, delete, lose their connection, sleep, crash and
   run out of disk space in random order, and then checks that no word is lost and that all devices hold the same project.
 

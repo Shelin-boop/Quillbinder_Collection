@@ -719,6 +719,21 @@ static void testServer(const QString &tmp)
     check(waitFor([&] { return b.live().contains(QLatin1String("This server hosts it")); }, 3000) && page.contains(QLatin1String("Harbor &amp; Sea")) && !page.contains(QLatin1String("lighthouse")) && !page.contains(QLatin1String("Chapter One")),
           QStringLiteral("the page lists the project with its state, and nothing of its text"), page);
 
+    std::printf("== the device took the server off its list, and the server still knows it\n");
+    {
+        const QString id = laptop.serverId();
+        auto together = [&] {
+            const ClientSession *c = laptop.svc->clientSession(uuid);
+            return c && c->state() == ClientSession::State::Ready && c->replicaReady() && laptop.svc->authority(uuid)->host() == id;
+        };
+        check(waitFor(together, 20000), QStringLiteral("(the device works on the server's project)"));
+        laptop.svc->removeDevice(id);
+        check(laptop.svc->peers()->peers().isEmpty() && b.live().count(QLatin1String("<h3>Laptop</h3>")) == 1, QStringLiteral("(removed on the device only)"));
+        check(letIn(b, s, laptop, &problem) && laptop.serverId() == id && b.live().count(QLatin1String("<h3>Laptop</h3>")) == 1,
+              QStringLiteral("the page's button lets it in again, and it is listed once"), problem);
+        check(waitFor(together, 30000), QStringLiteral("... and its project is connected to the server again"));
+    }
+
     std::printf("== edits, a second device\n");
     Win w;
     check(w.open(*laptop.svc, m.folder), QStringLiteral("the writer's window goes on with the project"), w.error);

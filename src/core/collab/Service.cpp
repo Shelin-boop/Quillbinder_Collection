@@ -2817,6 +2817,9 @@ net::TrustPolicy Service::memberTrust()
         return false;
     };
     t.pairingOpen = [this] { return m_pairWindow.isOpen(); };
+    // 0.111.0: a device that removed this one asks for a pairing: it gets it, although it is still in the list here or in the signed list of
+    // a shared project (before, it was taken for the device it had been, no digits came, and after ten seconds the pairing had failed)
+    t.pairsAgain = true;
     return t;
 }
 
