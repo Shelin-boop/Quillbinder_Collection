@@ -603,7 +603,7 @@ static QString hostOfFolder(const QString &folder)
 }
 
 static bool writeHostState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs, const QJsonArray &setBacks,
-                           const QJsonObject &versions)
+                           const QJsonObject &versions, bool alone)
 {
     qb::pathsafety::removeTree(folder + QStringLiteral("/livesync/log"));
     QFile::remove(folder + QStringLiteral("/livesync/hashes.json"));
@@ -611,11 +611,14 @@ static bool writeHostState(const QString &folder, const QString &uuid, qint64 ep
     QJsonObject r;
     for (auto it = revs.constBegin(); it != revs.constEnd(); ++it)
         r.insert(it.key(), double(it.value()));
-    const QByteArray b = QJsonDocument(QJsonObject{{QStringLiteral("v"), 1}, {QStringLiteral("p"), uuid}, {QStringLiteral("epoch"), double(epoch)},
-                                                   {QStringLiteral("seq"), double(seq)}, {QStringLiteral("genReserve"), 0}, {QStringLiteral("setBacks"), setBacks},
-                                                   {QStringLiteral("versions"), versions}, {QStringLiteral("revs"), r}})
-                             .toJson(QJsonDocument::Compact);
-    return safesave::writeFile(folder + QStringLiteral("/livesync/state.json"), b, nullptr);
+    QJsonObject o{{QStringLiteral("v"), 1}, {QStringLiteral("p"), uuid}, {QStringLiteral("epoch"), double(epoch)},
+                  {QStringLiteral("seq"), double(seq)}, {QStringLiteral("genReserve"), 0}, {QStringLiteral("setBacks"), setBacks},
+                  {QStringLiteral("versions"), versions}, {QStringLiteral("revs"), r}};
+    // (0.111.0, found by the random test: it was written with the first change only. A device that was ended before that did not know after
+    // its next start which state of the host's it goes on from: it refused a hand-over signed for it, and nobody hosted for good)
+    if (alone)
+        o.insert(QStringLiteral("solo"), true);
+    return safesave::writeFile(folder + QStringLiteral("/livesync/state.json"), QJsonDocument(o).toJson(QJsonDocument::Compact), nullptr);
 }
 
 static bool writeReplicaState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs, bool ready,
@@ -1315,7 +1318,7 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
     // a replica that becomes the host: its state is the host's state from now on
     if (p->client && !p->client->isLoopback()) {
         if (!writeHostState(entry.folder, entry.uuid, epoch, p->client->seq(), p->client->revs(), p->client->setBacks(),
-                            p->client->isVersioned() ? p->client->versions().state() : QJsonObject())) {
+                            p->client->isVersioned() ? p->client->versions().state() : QJsonObject(), alone)) {
             m_registry->releaseHost(entry.uuid);
             return fail(QStringLiteral("the state of Live Sync cannot be written"));
         }
@@ -1356,7 +1359,7 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
         QJsonArray setBacks;
         QJsonObject versions;
         if (readReplicaState(entry.folder, entry.uuid, &seq, &revs, &setBacks, &versions)) {
-            if (!writeHostState(entry.folder, entry.uuid, epoch, seq, revs, setBacks, versions)) {
+            if (!writeHostState(entry.folder, entry.uuid, epoch, seq, revs, setBacks, versions, alone)) {
                 m_registry->releaseHost(entry.uuid);
                 return fail(QStringLiteral("the state of Live Sync cannot be written"));
             }

@@ -333,7 +333,7 @@ bool ClientSession::sideHere(const QList<OutboxEntry> &aside, ReconcileInput *in
             }
             v.v.set(e.tick.site, e.tick.n);
             if (!sure && !in->host.versions.vector(key).holds(v.v))
-                in->changedHere.insert(key);
+                in->changedHere.insert(key, VersionSite()); // (one plan only: it stays so)
             here.versions.set(key, v);
             from.insert(key, QJsonObject{{QStringLiteral("v"), v.v.toJson()}, {QStringLiteral("was"), from.value(key).value(QStringLiteral("was"))}});
         }
@@ -437,6 +437,7 @@ bool ClientSession::settleAside()
         }
     }
     m_asideWaits = plan.waiting.isEmpty() ? QHash<QString, qint64>() : waiting;
+    m_asideFor = plan.requests.isEmpty() ? plan.waiting.value(0) : QString();
     if (plan.requests.isEmpty()) {
         if (!plan.waiting.isEmpty()) {
             m_asideLookAt = now + 1000;

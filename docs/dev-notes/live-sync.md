@@ -13,6 +13,50 @@ why; the details of each part are in the header of its files and in `live-sync-a
   pump interrupts it again at its end. **Whoever calls `processEvents()` below an unknown loop has to do the same**; a nested `QEventLoop`
   does it by itself.
 
+## 0.111.0: a drive that was put back as a whole (2026-12-27)
+- When a device's whole drive is put back (a system image), its count goes back with it, and the other side notices it: it knows a higher count of that device than
+  the device has itself (`Meeting::begin`, `HostSession::inDoubt`). Versions say nothing then, so everything that differs was made a question. But the
+  device stayed in doubt after that, took each answer of the host as different again and sent the same questions anew, without end (`lsr`, seed 10057: 628 requests in 30 s,
+  each with four new questions).
+- Now each doubt has a beginning: `ReconcileInput::doubtSince` and `changedHere` hold this device's count when it was found. A key whose version on the host has a
+  higher one was put together since then, and its versions count again (`Work::putTogetherSince`, `changed`, `doubted`). `state.json` keeps `"doubtSince"` beside
+  `"doubt"`.
+- With it: a **host** that was put back and written in afterwards. The other device's version was `Newer` by its numbers and replaced the new text without a question;
+  the later clock makes it `Apart` now (`Work::way`). And a deletion whose version would have stayed the same made the host refuse the whole request.
+- A brake for faults of this kind that nobody has found yet: after `Meeting.cpp`'s `kMostRounds` (10) plans in a row that send something while nothing changes here,
+  the next one waits a minute. With the repair switched off the same run made about 150 questions, not thousands.
+- **Known limit:** a device is only noticed as put back while it counts less than the one it meets knows of it. One that has saved as many changes again as it had lost, before
+  it meets a device that knows more, looks like one that was never put back: the same numbers then stand for two contents, and one of them can go without a question. `v0111r`
+  leaves such changes out on purpose (`known()`; 10,000 runs with drives that are put back without a failure). The manual says that such a computer should meet another device before much is written on it. The cure would be a
+  mark on the drive that an image cannot bring back, and there is none.
+- Checks: `v0111r` ("a drive is put back", "the drive of the host is put back", and the random part "many, with drives that are put back"; by hand `--runs N --images`), `lsr`.
+
+## 0.111.0: a lock that waits for another document (2026-12-27)
+- A change that is set aside (`ClientSettle.cpp`) can hold several documents. When another device writes in one of them, all of it waits up to `kYieldMs` (60 s), and a lock
+  for one of the others got neither yes nor no; the editor lets the typed keys go after 12 s. The answer is no at once now, with the name of the device that writes
+  (`ClientSession::m_asideFor`). Found by `lsr`, seed 10198, right after a host's drive had room again.
+- The same after an answer to a question (seed 11043): the text cannot be typed in before the answer is with the host, and the network had fallen silent just then. A
+  lock that waits here counts like one that was asked for now, so the silence is noticed after 7 s, not 15 (`ClientSession::tick`).
+
+## 0.111.0: two devices that wait for each other (2026-12-27)
+- Two devices came back at the same time. Each had a document open (it holds the lock during the meeting) and had renamed the document that was open on the other one. A
+  title needed the document's lock (`resourcesOfOp`), so the host refused both requests with LOCK_HELD for ever, and both devices worked by themselves
+  from then on (`lsr`, seed 11042: 378 refusals each in 20 minutes; in the builds of 0.111 only).
+- The host takes the fields of an item without its lock now when the request brings versions (`HostSession::onCommit`, `onlyFields`): they were compared, and
+  the text is not touched. A document that gives way (`ReconcileInput::yield`) makes a question of its texts only; its title and its place have versions of
+  their own (`Work::way`).
+- What stays: when somebody has a document open there for more than a minute, a text that was changed only here becomes a question as well, because what is typed
+  there goes on from the older text.
+
+## 0.111.0: nobody hosts for good, 3 (2026-12-26)
+- A copy that goes on by itself writes `livesync/state.json` as it begins (`writeHostState`), but `"solo"` came into it only with its first change. When the
+  device was ended before that, it did not know after its next start which state of the host's it goes on from (`Proj::based`, `baseSeq` 0). Needed once: the host had
+  signed a hand-over to this device and the connection broke before it arrived. The device refused the proof with BEHIND, the old host may not host
+  any more, and every device worked by itself from then on. `writeHostState` writes `"solo"` at once now.
+- Found by one of 40 random runs with five devices and 100 steps (`lsr`, seed 9029, in `kKnown`); `v1101l`, part `missed`, reads the file.
+- With it: the locks held before a break are asked for again in requests of at most `proto::kMaxLocksPerRequest` (64) each. They were in one request, which a host
+  that had lost its list (a new start within a few seconds) refused when there were more (`ls4`, 197 locks).
+
 ## 0.111.0: a device that missed much (2026-12-26)
 - `FrameReader` closed a link after 200 control messages in one second (`RATE_LIMIT`). A device that comes back asks for every change it missed
   (`RESYNC`), and the host sends them at once: with 450 missed changes the link was closed three times on the way, with 2500 the device did not come to the

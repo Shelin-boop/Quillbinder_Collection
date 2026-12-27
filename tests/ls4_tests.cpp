@@ -1375,6 +1375,25 @@ static void testRestartAndReacquire()
     w.host->setRole(a->device, Role::Editor);
     w.link(*a);
     check(waitCommitted(*a, 2) && hostText(w, "docA") == "written while the host was away", QStringLiteral("after a host restart the outbox goes through by itself (re-acquire rule)"));
+    // (0.111.0) more locks than one request may name: all of them come back (they were asked for in one, and the host refused it)
+    QStringList many;
+    for (int i = 0; i < 3 * proto::kMaxLocksPerRequest + 5; ++i)
+        many << QStringLiteral("doc:many%1").arg(i);
+    for (const QString &r : std::as_const(many))
+        a->s->lock({r});
+    const auto held = [&] { return std::count_if(many.begin(), many.end(), [&](const QString &r) { return a->s->holds(r); }); };
+    const bool all = waitFor([&] { return held() == many.size(); });
+    w.cut(*a);
+    w.host->stop();
+    w.host.reset();
+    w.startHost();
+    w.host->setRole(a->device, Role::Editor);
+    w.link(*a);
+    const bool allAgain = waitFor([&] { return a->s->state() == ClientSession::State::Ready && held() == many.size(); });
+    check(all && allAgain && w.host->locks().all().size() >= many.size(), QStringLiteral("%1 locks are asked for again after a host restart, and the client gets them").arg(many.size()),
+          QStringLiteral("%1, the host has %2").arg(held()).arg(w.host->locks().all().size()));
+    a->s->unlock(many);
+    waitFor([&] { return w.host->locks().all().size() <= 1; });
     // someone else changed the document meanwhile: the old lock is not given back
     auto b = w.client("devB");
     w.join(*b);

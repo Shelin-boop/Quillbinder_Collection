@@ -207,6 +207,7 @@ public:
     // the copy has become the host's state)
     bool inDoubt() const { return m_inDoubt; }
     void setInDoubt(bool on);
+    VersionSite doubtSince() const; // this device's count when the doubt began (ReconcileInput)
     // earlier states of an item's fields or of a section, the newest first, as far as the log says
     QList<std::pair<VersionVector, QString>> earlier(const QString &key);
     // the documents that this device's windows hold
@@ -354,6 +355,7 @@ private:
     VersionStore m_versions;
     VersionSite m_usedSite;
     bool m_solo = false, m_inDoubt = false;
+    VersionSite m_doubtSince;
     int m_replayMost = kReplayMost;
     QHash<QString, QList<std::pair<VersionVector, QString>>> m_earlier;
     bool m_earlierRead = false;

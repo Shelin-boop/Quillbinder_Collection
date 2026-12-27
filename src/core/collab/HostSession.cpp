@@ -112,8 +112,10 @@ QByteArray HostSession::stateJson(qint64 seq, const QHash<QString, qint64> &revs
                             {QStringLiteral("revs"), toObject(revs)}});
     if (m_solo)
         o.insert(QStringLiteral("solo"), true);
-    if (m_inDoubt)
+    if (m_inDoubt) {
         o.insert(QStringLiteral("doubt"), true);
+        o.insert(QStringLiteral("doubtSince"), m_doubtSince.toJson());
+    }
     return QJsonDocument(o).toJson(QJsonDocument::Compact);
 }
 
@@ -235,8 +237,15 @@ void HostSession::goAlone(const QString &deviceId)
 void HostSession::setInDoubt(bool on)
 {
     m_inDoubt = on;
+    m_doubtSince = m_versions.site();
     if (m_started) // (should it not be written now, the next commit writes it)
         safesave::writeFile(m_folder + QStringLiteral("/livesync/state.json"), stateJson(m_seq, m_revs, m_genReserve), nullptr);
+}
+
+VersionSite HostSession::doubtSince() const
+{
+    const VersionSite now = m_versions.site();
+    return m_doubtSince.run == now.run ? m_doubtSince : VersionSite{now.device, now.run, 0}; // (a count that began anew is all from after it)
 }
 
 void HostSession::noteEarlier(const QJsonObject &was)
@@ -316,6 +325,7 @@ bool HostSession::start(QString *error)
         m_setBacks = o.value(QStringLiteral("setBacks")).toArray();
         m_versions.load(o.value(QStringLiteral("versions")).toObject(), m_usedSite);
         m_inDoubt = o.value(QStringLiteral("doubt")).toBool();
+        m_doubtSince = o.contains(QStringLiteral("doubtSince")) ? VersionSite::fromJson(o.value(QStringLiteral("doubtSince")), m_deviceId) : m_versions.site();
         if (m_usedSeq > m_seq && m_usedEpoch >= m_epoch) {
             goOnAfterSetBack();
             if (!safesave::writeFile(statePath, stateJson(m_seq, m_revs, m_genReserve), error))
@@ -1635,7 +1645,7 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
         }
     }
     for (const Unit &u : units) {
-        QSet<QString> mine, mineImplied;
+        QSet<QString> mine, mineImplied, onlyFields;
         auto bad = [&](const QString &code, const QString &holder = QString(), const QString &detail = QString()) {
             rejects << Reject{u.name, code, holder, detail};
         };
@@ -1647,7 +1657,7 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
             bad(QStringLiteral("BASE_MISMATCH"), QString(), u.name.mid(7)); // (another device was quicker)
         for (const Op &op : u.ops) {
             for (const QString &r : resourcesOfOp(op))
-                mine.insert(r);
+                (apart && op.kind == Op::ItemFields ? onlyFields : mine).insert(r);
             if (op.kind == Op::ItemTrash || op.kind == Op::ItemDelete)
                 for (const QString &d : partsNow().below(op.id))
                     if (d != op.id)
@@ -1721,6 +1731,10 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
                     files.removeAt(i);
             files << f;
         }
+        // (0.111.0) The title and the fields of a document in which somebody writes: a device that was apart has compared their version, so they need not
+        // wait for the text. Two devices that met again, each with a document open that the other one had renamed, waited for each other without end
+        // (found by the random test)
+        onlyFields.subtract(mine);
         // revisions and locks, resource by resource
         QStringList sorted = mine.values();
         sorted.sort();
@@ -1773,6 +1787,7 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
         }
         if (rejects.size() == before) {
             direct.unite(mine);
+            direct.unite(onlyFields);
             implied.unite(mineImplied);
         }
     }

@@ -106,10 +106,12 @@ private:
     bool m_requestSent = false;
     qint64 m_ownSeq = 0;        // the host's number of this device's last commit there: the list is right from there on
     int m_refusals = 0;
+    int m_rounds = 0;           // plans with something to send, one after the other, while nothing was changed here ...
+    qint64 m_roundsAt = -1;     // ... since this number of the own session
     qint64 m_retryAt = 0;
     QHash<QString, qint64> m_writing; // a document that another device writes in -> since when (0: not any more)
     QSet<QString> m_yield;
-    QSet<QString> m_unlike;     // the same version and another content: nobody can say why, so the writer is asked
+    QHash<QString, VersionSite> m_unlike; // the same version and another content: nobody can say why, so the writer is asked (once: this device's count then)
 };
 
 } // namespace collab
