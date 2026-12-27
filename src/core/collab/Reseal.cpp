@@ -9,6 +9,7 @@
 #include "core/crypto/Veil.h"
 
 #include <QBuffer>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -17,6 +18,8 @@
 #include <QSet>
 #include <QThread>
 #include <QWaitCondition>
+
+#include <cstring>
 
 namespace qb {
 namespace collab {
@@ -49,11 +52,66 @@ bool fits(const QString &path, const QSet<QString> &ids)
     return QSet<QString>(has.begin(), has.end()) == ids;
 }
 
-QByteArray headOf(const QString &path)
+// (Windows) A file that is put in place at that very moment, or that another program holds for itself (the virus scanner), cannot be opened:
+// tried again for up to 1 s. This is the work's own thread, so nobody waits for it.
+bool openPatiently(QFile &f)
 {
-    QFile f(path);
-    return f.open(QIODevice::ReadOnly) ? f.read(64) : QByteArray();
+    for (int tries = 0; !f.open(QIODevice::ReadOnly); ++tries) {
+        if (tries >= 20 || !f.exists())
+            return false;
+        QThread::msleep(50);
+    }
+    return true;
 }
+
+// what tells one state of a file from another
+using Stamp = QPair<qint64, QDateTime>;
+Stamp stampOf(const QString &path)
+{
+    const QFileInfo fi(path);
+    return {fi.size(), fi.lastModified()};
+}
+
+// (Windows) A large file, read in pieces, and closed between them: a file that is being read can be neither replaced nor removed there, and
+// the writer goes on meanwhile (as HostBackup does it for its early copies). One that has become another file in between cannot be read on.
+class InPieces : public QIODevice
+{
+public:
+    explicit InPieces(const QString &path) : m_file(path), m_stamp(stampOf(path)) {}
+    bool isSequential() const override { return true; }
+
+protected:
+    qint64 readData(char *data, qint64 maxSize) override
+    {
+        qint64 done = 0;
+        while (done < maxSize) {
+            if (m_at >= m_piece.size()) {
+                const bool same = openPatiently(m_file) && stampOf(m_file.fileName()) == m_stamp && m_file.seek(m_read);
+                m_piece = same ? m_file.read(4 << 20) : QByteArray();
+                const bool failed = !same || m_file.error() != QFileDevice::NoError;
+                m_file.close();
+                if (failed)
+                    return -1;
+                m_read += m_piece.size();
+                m_at = 0;
+                if (m_piece.isEmpty())
+                    break;
+            }
+            const qint64 n = qMin<qint64>(maxSize - done, m_piece.size() - m_at);
+            std::memcpy(data + done, m_piece.constData() + m_at, size_t(n));
+            m_at += n;
+            done += n;
+        }
+        return done;
+    }
+    qint64 writeData(const char *, qint64) override { return -1; }
+
+private:
+    QFile m_file;
+    const Stamp m_stamp;
+    QByteArray m_piece;
+    qint64 m_at = 0, m_read = 0;
+};
 } // namespace
 
 struct Reseal::Run {
@@ -87,14 +145,19 @@ bool Reseal::Run::make(const File &f, const crypto::KeyRing &to, const QString &
         *why = QStringLiteral("%1: %2").arg(f.path, crypto::errorText(e));
         return false;
     };
-    const bool sealed = vault::isSealedData(headOf(from)); // (a file that another program wrote may be plain)
+    QFile in(from);
+    if (!openPatiently(in))
+        return fail(crypto::Error::Io);
+    // (a file that another program wrote may be plain; asked of the bytes that are read, never of a second look at the file: one that could
+    // not be read for a moment would be taken for a plain one, and be encrypted twice)
     if (f.size <= kInMemory) {
-        QFile in(from);
-        if (!in.open(QIODevice::ReadOnly))
-            return fail(crypto::Error::Io);
         QByteArray data = in.readAll();
+        const bool whole = in.error() == QFileDevice::NoError;
+        in.close();
+        if (!whole)
+            return fail(crypto::Error::Io);
         crypto::Error e = crypto::Error::None;
-        if (sealed) {
+        if (vault::isSealedData(data.left(64))) {
             std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
             data = crypto::KeyRing::device().decrypt(data, &e);
         }
@@ -107,8 +170,14 @@ bool Reseal::Run::make(const File &f, const crypto::KeyRing &to, const QString &
         crypto::wipe(data);
         return e == crypto::Error::None || fail(e);
     }
-    if (!sealed) {
-        const crypto::Error e = to.encryptFile(from, out, recipients);
+    const QByteArray head = in.read(64);
+    in.close();
+    if (head.isEmpty())
+        return fail(crypto::Error::Io);
+    InPieces source(from);
+    source.open(QIODevice::ReadOnly | QIODevice::Unbuffered);
+    if (!vault::isSealedData(head)) {
+        const crypto::Error e = to.encryptFrom(source, out, recipients);
         return e == crypto::Error::None || fail(e);
     }
     const QString between = out + QStringLiteral(".part");
@@ -117,7 +186,7 @@ bool Reseal::Run::make(const File &f, const crypto::KeyRing &to, const QString &
     crypto::Error e = crypto::Error::Io;
     if (opened) {
         std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
-        e = crypto::KeyRing::device().decryptTo(from, plain);
+        e = crypto::KeyRing::device().decryptTo(source, plain);
     }
     plain.close();
     if (e == crypto::Error::None)
@@ -175,11 +244,12 @@ void Reseal::Run::work(Reseal *owner, const std::shared_ptr<Run> &self)
             if (stop)
                 return;
         }
-        const QString out = temp + QLatin1Char('/') + QString::number(++n);
+        const QString out = temp + QLatin1Char('/') + QString::number(++n), from = folder + QLatin1Char('/') + f.path;
+        const Stamp before = stampOf(from);
         QString why;
         if (!make(f, to, out, &why)) {
             // (written or removed by somebody just now: it is looked at again in the next run)
-            if (!QFileInfo::exists(folder + QLatin1Char('/') + f.path))
+            if (!QFileInfo::exists(from) || stampOf(from) != before)
                 continue;
             handOver(owner, self, &ready);
             QMutexLocker l(&lock);

@@ -88,7 +88,8 @@ bool File::open(OpenMode mode)
     OpenMode raw = ReadOnly;
     if (writes)
         raw = (mode & Truncate) ? OpenMode(ReadWrite | Truncate) : OpenMode(ReadWrite);
-    if (!m_file.open(raw)) {
+    // (nothing waits in Qt's buffer: a full drive is told by the write that did not fit, not by nobody when the file is closed)
+    if (!m_file.open(raw | Unbuffered)) {
         setErrorString(m_file.errorString());
         return false;
     }
