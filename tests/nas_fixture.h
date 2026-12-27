@@ -1,10 +1,13 @@
 #pragma once
 // What the suites of Quillbinder Server (nas-server/) share: the real program as a process of its own, a browser for its setup page, the
-// writer's devices as Live Sync services in this process, and windows on them. (Out of v0111n_tests.cpp, 0.112.0.)
+// writer's devices as Live Sync services in this process, and windows on them. (Out of v0111n_tests.cpp, 0.112.0.) Without QB_NAS_SERVER, the
+// path of the server's program, there are the devices and the windows alone.
+#ifdef QB_NAS_SERVER
 #include "HttpServer.h"
 #include "NasServer.h"
 #include "PagePassword.h"
 #include "SetupPage.h"
+#endif
 
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
@@ -58,7 +61,9 @@
 
 using namespace qb;
 using namespace qb::collab;
+#ifdef QB_NAS_SERVER
 using namespace qbns;
+#endif
 
 static int failures = 0, passes = 0;
 static QString outDir;
@@ -91,6 +96,7 @@ static QByteArray readAll(const QString &path)
     QFile f(path);
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 }
+#ifdef QB_NAS_SERVER
 static quint16 freePort()
 {
     QTcpServer s;
@@ -296,6 +302,7 @@ struct Server {
 };
 
 // ---------------------------------------------------------------- a device of the writer
+#endif // QB_NAS_SERVER
 
 struct Dev {
     QString name;
@@ -422,6 +429,7 @@ static QString stateOf(const QString &folder)
     return m.stateHash();
 }
 
+#ifdef QB_NAS_SERVER
 // lets a device in through the page, as the writer does it: both sides look at the digits
 static bool letIn(Browser &b, Server &s, Dev &d, QString *problem = nullptr)
 {
@@ -449,3 +457,4 @@ static bool letIn(Browser &b, Server &s, Dev &d, QString *problem = nullptr)
     d.svc->confirmPairing(true);
     return waitFor([&] { return d.answered; }) && d.paired ? true : fail(QStringLiteral("not paired"));
 }
+#endif

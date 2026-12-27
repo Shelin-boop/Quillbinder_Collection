@@ -8,11 +8,14 @@
 //   vault, gone, emergency, back   the real server and a device: locks are set up on its page and an encrypted project goes there; then
 //            the server starts again, the key file goes, the Emergency Opening and other locks, the project leaves the server
 //   windows  the questions of a server in the program, and "Put on the Server" with an encrypted project
+// Built without QB_NAS_SERVER (a program that comes without the server) it has the parts base, reseal, apart, apart0, and windows.
 //   xvfb-run -a ./qb_v0112n_tests /tmp/shots        (QB_V0112N_PART=<base|reseal|...>[,...] runs those parts)
 #include "nas_fixture.h"
 
+#ifdef QB_NAS_SERVER
 #include "KeyPlace.h"
 #include "LockBox.h"
+#endif
 
 #include "core/Backup.h"
 #include "core/SafeSave.h"
@@ -33,7 +36,9 @@
 #include <QThread>
 
 #include <atomic>
+#ifdef QB_NAS_SERVER
 #include <unistd.h>
+#endif
 
 namespace {
 const QByteArray kWriterPass = "correct horse battery staple again", kRecoveryPass = "the recovery words are kept on paper";
@@ -499,6 +504,7 @@ static void testReseal(const QString &tmp)
 
 // ================================================================ the locks as a file, and the key file
 
+#ifdef QB_NAS_SERVER
 static LockBox::Choice choiceOf(bool devices, const QByteArray &fileSecret)
 {
     const crypto::KeyRing &ring = crypto::KeyRing::device();
@@ -960,6 +966,7 @@ static void testVault(const QString &tmp, const QByteArray &part)
 }
 
 // ================================================================ the windows in the program
+#endif // QB_NAS_SERVER
 
 static void testWindows(const QString &tmp)
 {
@@ -1136,6 +1143,7 @@ int main(int argc, char **argv)
         testApart(dir("apart0"), false);
     if (net && want("reseal"))
         testReseal(dir("reseal"));
+#ifdef QB_NAS_SERVER
     if (net && want("lockbox"))
         testLockBox(dir("lockbox"));
     if (net && want("keyplace"))
@@ -1143,6 +1151,7 @@ int main(int argc, char **argv)
     for (const char *p : {"vault", "gone", "emergency", "back"})
         if (net && want(p))
             testVault(dir(p), p);
+#endif
     if (want("windows"))
         testWindows(dir("windows"));
     std::printf("%d pass\n%d failure(s)\n", passes, failures);
