@@ -137,73 +137,75 @@ struct Reseal::Run {
     QString error;
 
     void work(Reseal *owner, const std::shared_ptr<Run> &self);
-    bool make(const File &f, const crypto::KeyRing &to, HostSession::Resealed *made, QString *why);
+    crypto::Error make(const File &f, const crypto::KeyRing &to, HostSession::Resealed *made);
     bool handOver(Reseal *owner, const std::shared_ptr<Run> &self, QList<HostSession::Resealed> *ready);
 };
 
 // f, encrypted to the other keys, in made->file; and all that the host needs to know to put it in place without reading either of them again
-bool Reseal::Run::make(const File &f, const crypto::KeyRing &to, HostSession::Resealed *made, QString *why)
+crypto::Error Reseal::Run::make(const File &f, const crypto::KeyRing &to, HostSession::Resealed *made)
 {
+    using crypto::Error;
     const QString from = folder + QLatin1Char('/') + f.path, out = made->file;
-    const auto fail = [&](crypto::Error e) {
-        *why = QStringLiteral("%1: %2").arg(f.path, crypto::errorText(e));
-        return false;
-    };
     const auto done = [&](const QByteArray &before) {
         made->known.before = before;
         made->known.sha = Manifest::fileSha256(out, &made->known.size).toLatin1();
-        return (!before.isEmpty() && !made->known.sha.isEmpty()) || fail(crypto::Error::Io);
+        return before.isEmpty() || made->known.sha.isEmpty() ? Error::Io : Error::None;
     };
     QFile in(from);
     if (!openPatiently(in))
-        return fail(crypto::Error::Io);
-    // (a file that another program wrote may be plain; asked of the bytes that are read, never of a second look at the file: one that could
-    // not be read for a moment would be taken for a plain one, and be encrypted twice)
+        return Error::Io;
+    // Whether the file is encrypted is asked of the bytes that are read, never of a second look at it: one that could not be read for a moment
+    // would be taken for a plain one, and be encrypted twice. One whose first bytes are damaged is no plain one either: it stays as it is, so
+    // that the writer is told of it and not shown what is left of it as a text.
     if (made->read.size <= kInMemory) {
         QByteArray data = in.readAll();
         const bool whole = in.error() == QFileDevice::NoError && data.size() == made->read.size;
         in.close();
         if (!whole)
-            return fail(crypto::Error::Io);
+            return Error::Io;
+        if (vault::hasDamagedStart(from, data.left(64)))
+            return Error::Damaged;
         const QByteArray before = QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex();
-        crypto::Error e = crypto::Error::None;
+        Error e = Error::None;
         if (vault::isSealedData(data.left(64))) {
             std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
             data = crypto::KeyRing::device().decrypt(data, &e);
         }
-        if (e != crypto::Error::None)
-            return fail(e);
+        if (e != Error::None)
+            return e;
         QBuffer plain(&data);
         plain.open(QIODevice::ReadOnly);
         e = to.encryptFrom(plain, out, recipients);
         plain.close();
         crypto::wipe(data);
-        return e == crypto::Error::None ? done(before) : fail(e);
+        return e == Error::None ? done(before) : e;
     }
     const QByteArray head = in.read(64);
     in.close();
     if (head.isEmpty())
-        return fail(crypto::Error::Io);
+        return Error::Io;
+    if (vault::hasDamagedStart(from, head))
+        return Error::Damaged;
     InPieces source(from, made->read);
     source.open(QIODevice::ReadOnly | QIODevice::Unbuffered);
     if (!vault::isSealedData(head)) {
-        const crypto::Error e = to.encryptFrom(source, out, recipients);
-        return e == crypto::Error::None ? done(source.sha256()) : fail(e);
+        const Error e = to.encryptFrom(source, out, recipients);
+        return e == Error::None ? done(source.sha256()) : e;
     }
     const QString between = out + QStringLiteral(".part");
     veil::File plain(between);
     bool opened = plain.open(QIODevice::WriteOnly | QIODevice::Truncate);
-    crypto::Error e = crypto::Error::Io;
+    Error e = Error::Io;
     if (opened) {
         crypto::SharedRing ring; // (the window goes on saving and opening texts meanwhile)
         e = crypto::KeyRing::device().decryptTo(source, plain, [&ring] { ring.between(); });
     }
     plain.close();
-    if (e == crypto::Error::None)
-        e = plain.open(QIODevice::ReadOnly) ? to.encryptFrom(plain, out, recipients) : crypto::Error::Io;
+    if (e == Error::None)
+        e = plain.open(QIODevice::ReadOnly) ? to.encryptFrom(plain, out, recipients) : Error::Io;
     plain.close();
     veil::remove(between);
-    return e == crypto::Error::None ? done(source.sha256()) : fail(e);
+    return e == Error::None ? done(source.sha256()) : e;
 }
 
 // the files that are ready go to the window's thread, and the work waits until the host has them; false: it is to stop
@@ -248,6 +250,7 @@ void Reseal::Run::work(Reseal *owner, const std::shared_ptr<Run> &self)
     QList<HostSession::Resealed> ready;
     qint64 bytes = 0;
     int n = 0;
+    QString unreadable;
     for (const File &f : std::as_const(todo)) {
         {
             QMutexLocker l(&lock);
@@ -256,11 +259,18 @@ void Reseal::Run::work(Reseal *owner, const std::shared_ptr<Run> &self)
         }
         const QString from = folder + QLatin1Char('/') + f.path;
         HostSession::Resealed made{f.path, temp + QLatin1Char('/') + QString::number(++n), f.was, syncsafe::stampOf(from), {}};
-        QString why;
-        if (!make(f, to, &made, &why)) {
+        if (const crypto::Error e = make(f, to, &made); e != crypto::Error::None) {
+            QFile::remove(made.file);
             // (written or removed by somebody just now: it is looked at again in the next run)
             if (!made.read.exists || syncsafe::changedSince(made.read, from))
                 continue;
+            const QString why = QStringLiteral("%1: %2").arg(f.path, crypto::errorText(e));
+            // a file that nobody can read any more does not keep the others from being encrypted; the first one is told at the end
+            if (e == crypto::Error::Damaged || e == crypto::Error::Unprotected || e == crypto::Error::NoSecretKey) {
+                if (unreadable.isEmpty())
+                    unreadable = why;
+                continue;
+            }
             handOver(owner, self, &ready);
             QMutexLocker l(&lock);
             if (error.isEmpty())
@@ -276,6 +286,9 @@ void Reseal::Run::work(Reseal *owner, const std::shared_ptr<Run> &self)
         }
     }
     handOver(owner, self, &ready);
+    QMutexLocker l(&lock);
+    if (error.isEmpty())
+        error = unreadable;
 }
 
 Reseal::Reseal(HostSession *host, QObject *parent) : QObject(parent), m_host(host) {}

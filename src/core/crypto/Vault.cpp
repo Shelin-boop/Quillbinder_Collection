@@ -254,6 +254,17 @@ bool seals(const QString &path) { return placeOf(path).seals(); }
 
 bool isSealedData(const QByteArray &head) { return sessionKeyPacket(head); }
 
+bool hasDamagedStart(const QString &path, const QByteArray &head)
+{
+    if (head.isEmpty() || sessionKeyPacket(head))
+        return false;
+    const Place p = placeOf(path);
+    if (!p.seals())
+        return false;
+    const crypto::ProjectSettings cs = crypto::settingsOf(p.folder);
+    return cs.encryptedProject && cs.converting.isEmpty();
+}
+
 bool seal(const QString &path, QByteArray &data, QString *error)
 {
     // 0.99.0 (Live Sync): the gate's backstop: a write into a follower's folder that got here without being captured
@@ -393,22 +404,14 @@ bool unseal(const QString &path, QByteArray &data, QString *error, crypto::Error
     if (!active())
         return true;
     if (!sessionKeyPacket(data)) {
-        // a plain file (a conversion under way, another program's file): read as it is. 0.99.0 (encryption review L1): in
-        // a project whose marker says its files are encrypted and no conversion is under way, a file that does not start
-        // like an encrypted one is a damaged one (its first bytes), not plain text that the next save would write over
-        if (!data.isEmpty()) {
-            const Place plain = placeOf(path);
-            if (plain.seals()) {
-                const crypto::ProjectSettings cs = crypto::settingsOf(plain.folder);
-                if (cs.encryptedProject && cs.converting.isEmpty()) {
-                    if (kind)
-                        *kind = crypto::Error::Damaged;
-                    if (error)
-                        *error = crypto::errorText(crypto::Error::Damaged);
-                    data.clear();
-                    return false;
-                }
-            }
+        // a plain file (a conversion under way, another program's file): read as it is
+        if (hasDamagedStart(path, data)) {
+            if (kind)
+                *kind = crypto::Error::Damaged;
+            if (error)
+                *error = crypto::errorText(crypto::Error::Damaged);
+            data.clear();
+            return false;
         }
         return true;
     }
