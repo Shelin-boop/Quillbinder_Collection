@@ -23,6 +23,7 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSet>
+#include <QThread>
 
 #include <algorithm>
 
@@ -751,6 +752,24 @@ std::recursive_mutex &deviceRingLock()
 {
     static std::recursive_mutex m;
     return m;
+}
+
+SharedRing::SharedRing()
+{
+    deviceRingLock().lock();
+    m_held.start();
+}
+
+SharedRing::~SharedRing() { deviceRingLock().unlock(); }
+
+void SharedRing::between()
+{
+    if (m_held.elapsed() < 25)
+        return;
+    deviceRingLock().unlock();
+    QThread::msleep(1); // (one who waits is awake by then: a lock that is taken again at once would stay with this thread)
+    deviceRingLock().lock();
+    m_held.start();
 }
 
 } // namespace crypto

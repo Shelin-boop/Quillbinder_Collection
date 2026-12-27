@@ -31,6 +31,7 @@ public:
     // called once when the program starts: with Live Sync switched on in the settings it waits to be used (0.103.0, item 212: until
     // 0.102.0 the service started here, and the key store asked for its password at every start of the program)
     void startIfEnabled();
+    static constexpr int kServerWakeMs = 2000; // (0.112.0) after it, when a server with locks may ask this device
     bool waiting() const override { return m_waiting && !m_svc->isRunning(); }
     bool wake() override;
 

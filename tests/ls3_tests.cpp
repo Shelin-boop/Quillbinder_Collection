@@ -934,7 +934,7 @@ static const AuditEntry kAudit[] = {
     {"src/core/collab/LocalLink.cpp", "outside", "the service's local socket in the user's runtime folder, owner-only rights (AU-24)"},
     {"src/core/collab/ClientSession.cpp", "outside", "the only writer of a joined copy: a document's folder that is empty after its last file went (its files go through savebatch and safesave)"},
     {"src/core/collab/Registry.cpp", "outside", "how far this device has counted as a project's host, beside registry.json in the program's data folder"},
-    {"src/core/collab/Reseal.cpp", "outside", "0.112.0: the files made anew for other keys lie in the service's private folder until the host has put them in their place (HostSession::replaceSealed, through savebatch)"},
+    {"src/core/collab/Reseal.cpp", "outside", "0.112.0: the files made anew for other keys lie in livesync/reseal, encrypted, until the host has put them in their place (HostSession::replaceSealed, through savebatch)"},
     {"src/core/collab/Service.cpp", "outside", "the service writes only Live Sync's own files (authority, state, log, replica state) and removes them when sharing stops; every project file goes through the host session and the backend"},
     {"src/core/collab/net/DeviceIdentity.cpp", "outside", "the device key and certificate in the program's data folder"},
     {"src/core/collab/net/PeerStore.cpp", "outside", "the paired devices in the program's data folder"},

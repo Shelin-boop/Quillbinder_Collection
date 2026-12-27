@@ -400,6 +400,14 @@ void ServiceControl::startIfEnabled()
             setPrefTryAgain(false);
         m_waiting = true;
         emit enabledChanged();
+        // 0.112.0: a server with locks for encrypted projects was set up by the writer to be opened by this device, and it can ask at any time: it
+        // is not made to wait for a shared project here. (A little later: the program's window comes first.)
+        const QList<collab::net::PeerRecord> peers = collab::net::PeerStore(m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir()).peers();
+        if (std::any_of(peers.begin(), peers.end(), [](const collab::net::PeerRecord &r) { return !r.vaultOf.isEmpty(); }))
+            QTimer::singleShot(kServerWakeMs, this, [this] {
+                if (waiting())
+                    wake();
+            });
     }
 }
 

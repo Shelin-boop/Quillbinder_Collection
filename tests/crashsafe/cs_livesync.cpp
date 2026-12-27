@@ -2449,7 +2449,7 @@ void caseAL01()
 // The server is a stand-in: a Live Sync service in this process that calls itself a Quillbinder server and asks as the real one does (its
 // locks are a random secret, encrypted to the writer's key). It calls the tablet every two seconds; the real one does every twenty. The
 // tablet is reached at its own address in the network, so that its interfaces decide whether that is "at home".
-//   1  in front, an encrypted project open: the tablet gives its share by itself, and no window asks
+//   1  in front, an encrypted project open that is not shared: the tablet gives its share by itself, and no window asks
 //   2  the screen off, and an Emergency Opening is asked for: nothing is given; the window comes when the program is in front again
 //   3  the window is open when the screen goes off: it is there once at the return; Don't Allow gives nothing
 //   4  the addresses of a VPN are not "at home"
@@ -2498,6 +2498,17 @@ void caseAL02()
         check(known.find(id->pin(), &r), QStringLiteral("(the tablet was paired with the server)"));
         r.server = true;
         known.add(r);
+        // its other name, that of its encrypted projects: the tablet has met it with open locks before. So Live Sync starts there by itself, although
+        // no shared project is open (item 212 of 0.103.0: otherwise it waits; until this case found it, such a tablet never heard the server)
+        const std::unique_ptr<col::net::DeviceIdentity> other = col::net::DeviceIdentity::createEphemeral(QStringLiteral("NAS"));
+        col::net::PeerRecord v = r;
+        v.pin = other->pin();
+        v.publicKey = other->publicKeyDer();
+        v.vaultOf = nasId;
+        v.vaultFingerprint = writer.mine;
+        v.vaultKey = qc::KeyRing::device().exportPublicKey(writer.mine);
+        v.vaultProof = "signed";
+        known.add(v);
     }
     col::Service::Config c;
     c.dir = nasDir;
@@ -2567,12 +2578,6 @@ void caseAL02()
     check(qc::encryptFolder(m.folder, qc::Recipients{writer.mine, writer.recovery}, {}, &why), QStringLiteral("(an encrypted project)"), why);
     if (!start(f, b, m.file))
         return;
-    // (Live Sync starts when a shared project is opened or shared, not with the program: item 212 of 0.103.0)
-    check(trigger(b, QStringLiteral("lsShareProject")), QStringLiteral("(Share This Project... is offered on the tablet)"));
-    {
-        const bool up = waitFor([&] { return upToDate(buttonText(b)); }, 30000);
-        check(up, QStringLiteral("(the tablet shares the project: Live Sync runs there)"), buttonText(b));
-    }
     const auto asks = [&] { // how many windows of the question the tablet shows
         int n = 0;
         for (const QJsonValue &v : op(b, "windows").value(QStringLiteral("windows")).toArray())

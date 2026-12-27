@@ -20,6 +20,7 @@
 #include "core/crypto/OpenPgp.h"
 
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QList>
 #include <QString>
@@ -166,6 +167,21 @@ const ImportKeysHandler &importKeysHandler();
 // KeyRing::device() is one RNP context that is not thread-safe: code that uses it on another thread than the window's
 // (the backup's check through decryption) holds this lock, and so do the vault's calls
 std::recursive_mutex &deviceRingLock();
+
+// 0.112.0: the same for the decryption of a large file, which can take many seconds: the window saves and opens texts meanwhile, and each of
+// them waits for the ring. between(), given to KeyRing::decryptTo or decryptFileSha256, lets the others have it for a moment every now and then.
+// (Taken by nobody who has the ring already: the lock would not be free in between.)
+class SharedRing {
+public:
+    SharedRing();
+    ~SharedRing();
+    SharedRing(const SharedRing &) = delete;
+    SharedRing &operator=(const SharedRing &) = delete;
+    void between();
+
+private:
+    QElapsedTimer m_held;
+};
 
 } // namespace crypto
 } // namespace qb

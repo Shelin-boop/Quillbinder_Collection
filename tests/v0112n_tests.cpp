@@ -8,7 +8,7 @@
 //   keyplace the key file on another device: addresses, a web server, a real Samba server
 //   vault, gone, emergency, back   the real server and a device: locks are set up on its page and an encrypted project goes there; then
 //            the server starts again, the key file goes, the Emergency Opening and other locks, the project leaves the server
-//   windows  the questions of a server in the program, and "Put on the Server" with an encrypted project
+//   windows  the questions of a server in the program, and "Put on the Server" with an encrypted project; when Live Sync starts by itself
 // Built without QB_NAS_SERVER (a program that comes without the server) it has the parts base, reseal, apart, apart0, home, and windows.
 //   xvfb-run -a ./qb_v0112n_tests /tmp/shots        (QB_V0112N_PART=<base|reseal|...>[,...] runs those parts)
 #include "nas_fixture.h"
@@ -19,20 +19,25 @@
 #endif
 
 #include "core/Backup.h"
+#include "core/PathSafety.h"
+#include "core/Platform.h"
 #include "core/SafeSave.h"
 #include "core/Zip.h"
 #include "core/collab/Blobs.h"
+#include "core/collab/Gate.h"
 #include "core/collab/Reseal.h"
 #include "core/collab/ServerKeys.h"
 #include "core/collab/ServerLocks.h"
 #include "core/crypto/Vault.h"
 #include "core/crypto/Veil.h"
+#include "ui/LiveSyncServiceControl.h"
 
+#include <QCryptographicHash>
 #include <QJsonDocument>
+#include <QNetworkInterface>
 #include <QRandomGenerator>
 #include <QSet>
 #include <QLineEdit>
-#include <QNetworkInterface>
 #include <QStandardPaths>
 #include <QTest>
 #include <QThread>
@@ -74,6 +79,13 @@ const Keys &keys()
     return k;
 }
 } // namespace
+
+// the first bytes of a file that the program is at work with
+static QByteArray startOf(const QString &path, qsizetype most)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.read(most) : QByteArray();
+}
 
 // every file below a folder whose bytes hold one of the words
 static QStringList filesWith(const QString &folder, const QList<QByteArray> &words)
@@ -147,6 +159,13 @@ static void testBase(const QString &tmp)
     }
     check(readAll(f).left(4096) != before.left(4096), QStringLiteral("a new file has a new key"));
     check(veil::remove(f) && !QFileInfo::exists(f) && veil::sizeOf(f) == 0, QStringLiteral("it goes with its key"));
+    {
+        veil::File few(f);
+        const bool ok = few.open(QIODevice::WriteOnly | QIODevice::Truncate) && few.write("few") == 3;
+        check(ok && readAll(f).size() == 3, QStringLiteral("a few letters are on the drive at once: a full drive is told by the write that did not fit"), QString::number(readAll(f).size()));
+        few.close();
+        veil::remove(f);
+    }
     {
         QFile strange(f);
         strange.open(QIODevice::WriteOnly);
@@ -235,10 +254,7 @@ static void testBase(const QString &tmp)
         std::unique_ptr<QThread> watcher(QThread::create([&] {
             while (!stop) {
                 for (const QString &n : QDir(dir).entryList(QDir::Files | QDir::Hidden)) {
-                    QFile f(dir + QLatin1Char('/') + n); // (the start is enough: a ZIP file begins with its sign and the first name)
-                    if (!f.open(QIODevice::ReadOnly))
-                        continue;
-                    const QByteArray start = f.read(20000);
+                    const QByteArray start = startOf(dir + QLatin1Char('/') + n, 20000); // (enough: a ZIP file begins with its sign and the first name)
                     looked += start.isEmpty() ? 0 : 1;
                     if (start.contains(sign) || start.contains("PK\x03\x04") || start.contains("content/"))
                         plain << n;
@@ -311,9 +327,77 @@ static void testBase(const QString &tmp)
         const bool came = waitFor([&] { return whole; });
         check(came && got < content.size() && here.read(hash, &back) && back == content && filesWith(m.folder, {sign, "harbor"}).isEmpty(),
               QStringLiteral("... the rest follows, and the whole is encrypted"), QStringLiteral("%1 came").arg(got));
+        check(!QFileInfo::exists(here.partialPath(hash)), QStringLiteral("... and of the parts nothing is left"));
+        // one whose bytes are not what was promised
+        QString wrong;
+        QObject::connect(in.get(), &BlobHub::failed, in.get(), [&](const QString &, const QString &code) { wrong = code; });
+        const QByteArray other = longText(300000, sign);
+        const QString bad = there.put(other);
+        {
+            QFile f(there.path(bad));
+            f.open(QIODevice::ReadWrite);
+            f.write("x");
+        }
+        in->request(bad);
+        check(waitFor([&] { return !wrong.isEmpty(); }) && wrong == QLatin1String("HASH_MISMATCH") && !here.has(bad) && !QFileInfo::exists(here.partialPath(bad)),
+              QStringLiteral("one that is not what was promised is thrown away as a whole"), wrong);
         in.reset();
         out.reset();
     }
+}
+
+// A large file is decrypted on another thread, and the window saves and opens texts meanwhile
+static void testRing(const QString &tmp)
+{
+    std::printf("== the key ring while a large file is decrypted\n");
+    if (!crypto::available()) {
+        check(true, QStringLiteral("(this build has no encryption)"));
+        return;
+    }
+    const QStringList to = keys().pair().owners();
+    const QString plain = tmp + QStringLiteral("/plain"), sealed = tmp + QStringLiteral("/sealed");
+    QFile f(plain);
+    f.open(QIODevice::WriteOnly);
+    const QByteArray piece = longText(8000000, "BIGFILE");
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    for (int i = 0; i < 16; ++i) {
+        f.write(piece);
+        hash.addData(piece);
+    }
+    f.close();
+    crypto::KeyRing &ring = crypto::KeyRing::device();
+    const crypto::Error made = ring.encryptFile(plain, sealed, to);
+    check(made == crypto::Error::None, QStringLiteral("a file of 128 MB is encrypted"), crypto::errorText(made));
+    std::atomic<bool> has{false}, done{false};
+    crypto::Error e = crypto::Error::None;
+    QByteArray got;
+    const std::unique_ptr<QThread> work(QThread::create([&] {
+        crypto::SharedRing shared;
+        has = true;
+        got = ring.decryptFileSha256(sealed, &e, [&] { shared.between(); });
+        done = true;
+    }));
+    work->start();
+    waitFor([&] { return has.load(); });
+    int right = 0, all = 0;
+    qint64 worst = 0;
+    while (!done) {
+        const QByteArray text = "Text " + QByteArray::number(++all);
+        QElapsedTimer took;
+        took.start();
+        {
+            std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+            if (done)
+                break;
+            right += ring.decrypt(ring.encrypt(text, to)) == text;
+        }
+        worst = qMax(worst, took.elapsed());
+        QThread::msleep(5);
+    }
+    work->wait();
+    std::printf("INFO  %d texts meanwhile, the longest took %lld ms\n", right, static_cast<long long>(worst));
+    check(right >= 2 && right >= all - 1, QStringLiteral("texts are saved and opened while it is decrypted"), QStringLiteral("%1 of %2").arg(right).arg(all));
+    check(e == crypto::Error::None && got == hash.result(), QStringLiteral("... and its content is right"), crypto::errorText(e));
 }
 
 // ================================================================ encrypted once more
@@ -359,10 +443,18 @@ static void testApart(const QString &tmp, bool encrypted)
     QString err;
     const Made m = makeProject(tmp + QStringLiteral("/mine"), QStringLiteral("Apart"));
     check(!encrypted || crypto::encryptFolder(m.folder, keys().pair(), {}, &err), QStringLiteral("a project is made"), err);
+    const auto titleIn = [](Dev &d, const QString &uuid) {
+        RegistryEntry e;
+        d.svc->registry()->find(uuid, &e);
+        return e.title;
+    };
+    if (encrypted) // (as the program does it: the file does not tell the title, the folder does)
+        check(QFile::rename(QDir(m.folder).entryInfoList({QStringLiteral("*.qbx")}).value(0).absoluteFilePath(), m.folder + QStringLiteral("/project.qbx")), QStringLiteral("(its file is called \"project.qbx\")"));
     Dev a(tmp, QStringLiteral("Desk")), b(tmp, QStringLiteral("Tablet"));
     know(a, b);
     const QString uuid = a.svc->shareProject(m.folder, &err);
     a.svc->setAccess(uuid, b.id->deviceId(), Role::Editor);
+    check(titleIn(a, uuid) == QLatin1String("Apart") && a.svc->statusModel()->project(uuid).title == QLatin1String("Apart"), QStringLiteral("the other devices see it under its name"), titleIn(a, uuid));
     const QString copy = b.svc->joinProject(a.id->deviceId(), uuid, QStringLiteral("Apart"), QStringLiteral("127.0.0.1"), a.svc->port(), &err);
     check(waitFor([&] { return !copy.isEmpty() && stateOf(copy) == stateOf(m.folder); }, 20000), QStringLiteral("a second device has a copy"), err);
     a.svc->stop();
@@ -378,7 +470,14 @@ static void testApart(const QString &tmp, bool encrypted)
         p->docs()->text(m.ch1)->setPlainText(QStringLiteral("Written at the desk."));
         check(p->save(&err), QStringLiteral("the first one was written, too"), err);
     }
+    if (encrypted) { // (an encrypted project that was shared before 0.112.0)
+        RegistryEntry e;
+        check(a.svc->registry()->find(uuid, &e), QStringLiteral("(it is in the list of the shared projects)"));
+        e.title = QStringLiteral("project");
+        a.svc->registry()->upsert(e);
+    }
     check(a.svc->start(&err), QStringLiteral("they reach each other again"), err);
+    check(titleIn(a, uuid) == QLatin1String("Apart"), QStringLiteral("(under its name)"), titleIn(a, uuid));
     a.svc->setPeerAddress(b.id->deviceId(), QStringLiteral("127.0.0.1"), b.svc->port());
     b.svc->setPeerAddress(a.id->deviceId(), QStringLiteral("127.0.0.1"), a.svc->port());
     check(waitFor([&] { return stateOf(copy) == stateOf(m.folder); }, 40000), QStringLiteral("both have the same again"));
@@ -387,6 +486,41 @@ static void testApart(const QString &tmp, bool encrypted)
         check(p && p->docs()->text(m.ch1)->toPlainText() == QLatin1String("Written at the desk.") && p->docs()->text(m.ch2)->toPlainText() == QLatin1String("Written on the train."),
               f == copy ? QStringLiteral("... with both texts, on the second device") : QStringLiteral("... with both texts, on the first"), err);
     }
+}
+
+// A project of which one file lost its first bytes goes to a server
+static void testDamaged(const QString &tmp)
+{
+    std::printf("== one of its files is damaged\n");
+    QString err;
+    const Made m = makeProject(tmp + QStringLiteral("/damaged"), QStringLiteral("Damaged"));
+    check(crypto::encryptFolder(m.folder, keys().pair(), {}, &err), QStringLiteral("(a project is encrypted)"), err);
+    const QString name = QStringLiteral("content/") + m.ch1 + QStringLiteral("/text.md"), file = m.folder + QLatin1Char('/') + name;
+    QByteArray bytes = readAll(file);
+    {
+        const vault::Scope scope(m.folder);
+        check(vault::isSealedData(bytes.left(64)) && !vault::hasDamagedStart(file, bytes.left(64)), QStringLiteral("(its file is encrypted)"));
+        bytes[0] = char(bytes.at(0) ^ 0x40);
+        check(vault::hasDamagedStart(file, bytes.left(64)) && !vault::hasDamagedStart(file, QByteArray()) && !vault::hasDamagedStart(tmp + QStringLiteral("/text.md"), bytes.left(64)),
+              QStringLiteral("a file whose first bytes are damaged is told from an empty one, and from one that lies elsewhere"));
+    }
+    QFile f(file);
+    f.open(QIODevice::WriteOnly);
+    f.write(bytes);
+    f.close();
+    Dev a(tmp, QStringLiteral("Laptop"));
+    const std::unique_ptr<net::DeviceIdentity> nas(net::DeviceIdentity::createEphemeral(QStringLiteral("NAS")));
+    net::PeerRecord r, other;
+    r.pin = nas->pin(), r.publicKey = nas->publicKeyDer(), r.name = QStringLiteral("NAS");
+    net::PeerRecord::makeKeys(r, other);
+    a.svc->peers()->add(r);
+    const QString uuid = a.svc->shareProject(m.folder, &err);
+    check(a.svc->setServerKey(uuid, serverkeys::make(*nas, QStringLiteral("NAS"), keys().server, serverPublic()), &err) && waitFor([&] { return !a.svc->sealing(uuid).problem.isEmpty(); }, 20000)
+              && !a.svc->sealing(uuid).complete && a.svc->sealing(uuid).problem.contains(name),
+          QStringLiteral("the writer is told which one it is"), [&] { return err + a.svc->sealing(uuid).problem; });
+    check(readAll(file) == bytes, QStringLiteral("it stays as it is, and no encryption is put around it"));
+    check(recipientCounts(m.folder) == QSet<int>({0, 3}) && crypto::messageKeyIds(m.folder + QStringLiteral("/content/") + m.ch2 + QStringLiteral("/text.md")).size() == 3,
+          QStringLiteral("all the others are encrypted to the server's key"));
 }
 
 static void testReseal(const QString &tmp)
@@ -462,6 +596,43 @@ static void testReseal(const QString &tmp)
         check(counted.isEmpty(), QStringLiteral("nothing counts as changed but what was written"), counted.join(QLatin1Char(' ')));
     }
     check(QDir(m.folder + QStringLiteral("/livesync/reseal")).entryList(QDir::Files).isEmpty() && filesWith(m.folder, {"BIGFILE", "begins here"}).isEmpty(), QStringLiteral("nothing is left over, nothing lies there as plain text"));
+    {
+        HostSession *host = a.svc->hostSession(uuid);
+        QStringList wrong;
+        for (const ManifestEntry &e : host->manifest().entries) {
+            qint64 size = 0;
+            if (Manifest::fileSha256(m.folder + QLatin1Char('/') + e.path, &size) != e.sha256 || size != e.size)
+                wrong << e.path;
+        }
+        check(wrong.isEmpty(), QStringLiteral("the host knows every file as it is now"), wrong.join(QLatin1Char(' ')));
+        // another program (a folder sync, for example) writes a file after it was read, and before the new one is put in its place
+        QString path, was;
+        for (const ManifestEntry &e : host->manifest().entries)
+            if (e.path.contains(more.at(7)))
+                path = e.path, was = e.sha256;
+        const QString file = m.folder + QLatin1Char('/') + path, made = m.folder + QStringLiteral("/livesync/made");
+        const QByteArray content = readAll(file);
+        const syncsafe::Stamp seen = syncsafe::stampOf(file);
+        const QDateTime time = QFileInfo(file).lastModified();
+        const auto write = [](const QString &to, const QByteArray &bytes) {
+            QFile f(to);
+            return f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
+        };
+        QByteArray text;
+        crypto::Error e = crypto::Error::None;
+        check(vault::readFile(file, &text), QStringLiteral("(a text is read)"));
+        const QByteArray anew = crypto::KeyRing::device().encrypt(text, crypto::settingsOf(m.folder).recipients.list(), &e);
+        HostSession::Resealed r{path, made, was, seen, {QCryptographicHash::hash(anew, QCryptographicHash::Sha256).toHex(), was.toLatin1(), anew.size()}};
+        int replaced = -1;
+        ServiceScope scope; // (as Reseal does it: the writes are the service's)
+        check(!path.isEmpty() && write(made, anew) && write(file, content + "more") && host->replaceSealed({r}, &replaced, &err) && replaced == 0 && readAll(file) == content + "more",
+              QStringLiteral("a file that another program wrote meanwhile is left as it is"), err);
+        write(file, content);
+        QFile back(file);
+        check(back.open(QIODevice::ReadWrite) && back.setFileTime(time, QFileDevice::FileModificationTime), QStringLiteral("(it is as it was)"));
+        check(e == crypto::Error::None && host->replaceSealed({r}, &replaced, &err) && replaced == 1 && readAll(file) == anew && !QFileInfo::exists(made), QStringLiteral("... and one that nobody wrote is replaced"),
+              [&] { return QStringLiteral("%1 replaced; ").arg(replaced) + crypto::errorText(e) + err; });
+    }
     wa.client->unlock({"doc:" + m.ch1});
     check(wb.write(m.ch1, QStringLiteral("Written later.")) && waitFor([&] { return textIn(m.folder, m.ch1).contains("Written later.") && stateOf(copy) == stateOf(m.folder); }) && recipientCounts(m.folder) == QSet<int>{3},
           QStringLiteral("what is written later is encrypted to all three"));
@@ -503,6 +674,33 @@ static void testReseal(const QString &tmp)
     auto p = Project::open(copy, &err);
     check(p && p->docs()->text(m.ch1)->toPlainText() == QLatin1String("Written later.") && p->docs()->text(more.at(33))->toPlainText() == QLatin1String("Scene number 33 begins here."),
           QStringLiteral("all texts are there"), err);
+}
+
+// ================================================================ at home
+
+// Whether a server that asks is in the same home network goes by the interfaces of this device, which each system describes in its own way.
+static void testHome()
+{
+    std::printf("== at home, or somewhere else\n");
+    using serverlocks::isAtHome;
+    static const QRegularExpression made(QStringLiteral("^(tun|tap|wg|ppp|veth|docker|br-|rmnet|ccmni|wwan|wwp)"));
+    int cards = 0;
+    for (const QNetworkInterface &i : QNetworkInterface::allInterfaces())
+        for (const QNetworkAddressEntry &e : i.addressEntries()) {
+            std::printf("      %s: type %d, flags %d, %s/%d\n", qPrintable(i.name()), int(i.type()), int(i.flags()), qPrintable(e.ip().toString()), e.prefixLength());
+            if (e.ip().protocol() != QAbstractSocket::IPv4Protocol || e.ip().isLoopback() || !(i.flags() & QNetworkInterface::IsUp) || e.prefixLength() > 30 || made.match(i.name()).hasMatch())
+                continue;
+            ++cards;
+            const quint32 ip = e.ip().toIPv4Address(), mask = ~quint32(0) << (32 - e.prefixLength());
+            const QHostAddress neighbor((ip & mask) | (((ip & ~mask) ^ 1) & ~mask)), outside(ip ^ (quint32(1) << (32 - e.prefixLength())));
+            check(isAtHome(e.ip(), neighbor) && isAtHome(QHostAddress(QStringLiteral("::ffff:") + e.ip().toString()), neighbor), QStringLiteral("%1: a device in the same network is at home").arg(i.name()),
+                  neighbor.toString());
+            check(!isAtHome(e.ip(), outside), QStringLiteral("... and one behind a router is not"), outside.toString());
+        }
+    check(cards > 0, QStringLiteral("this device has a network card or Wi-Fi"));
+    const QHostAddress self(QHostAddress::LocalHost), strange(QStringLiteral("10.250.3.4"));
+    check(isAtHome(self, self), QStringLiteral("a server on this very device is"));
+    check(!isAtHome(self, strange) && !isAtHome(strange, strange) && !isAtHome(QHostAddress(), strange) && !isAtHome(strange, QHostAddress()), QStringLiteral("an address that no interface here has is not"));
 }
 
 // ================================================================ the locks as a file, and the key file
@@ -804,6 +1002,8 @@ static void testVault(const QString &tmp, const QByteArray &part)
     QString err;
     const Made m = makeProject(tmp + QStringLiteral("/mine"), QStringLiteral("Night Ferry"));
     check(crypto::encryptFolder(m.folder, keys().pair(), {}, &err), QStringLiteral("an encrypted project"), [&] { return err; });
+    // (as the program does it: the file does not tell the title, the folder does)
+    check(QFile::rename(QDir(m.folder).entryInfoList({QStringLiteral("*.qbx")}).value(0).absoluteFilePath(), m.folder + QStringLiteral("/project.qbx")), QStringLiteral("(its file is called \"project.qbx\")"));
     Server s(tmp + QStringLiteral("/nas"));
     const quint16 vaultPort = freePort();
     s.env = {{QStringLiteral("QUILLBINDER_PASSWORD"), QStringLiteral("page password")}, {QStringLiteral("QB_TEST_NAS_VAULT_PORT"), QString::number(vaultPort)},
@@ -971,29 +1171,46 @@ static void testVault(const QString &tmp, const QByteArray &part)
 // ================================================================ the windows in the program
 #endif // QB_NAS_SERVER
 
-// Whether a server that asks is in the same home network goes by the interfaces of this device, which each system describes in its own way.
-static void testHome()
+// Live Sync waits until it is used, but not on a device that a server with locks may ask
+static void testStart(const QString &tmp)
 {
-    std::printf("== at home, or somewhere else\n");
-    using serverlocks::isAtHome;
-    static const QRegularExpression made(QStringLiteral("^(tun|tap|wg|ppp|veth|docker|br-|rmnet|ccmni|wwan|wwp)"));
-    int cards = 0;
-    for (const QNetworkInterface &i : QNetworkInterface::allInterfaces())
-        for (const QNetworkAddressEntry &e : i.addressEntries()) {
-            std::printf("      %s: type %d, flags %d, %s/%d\n", qPrintable(i.name()), int(i.type()), int(i.flags()), qPrintable(e.ip().toString()), e.prefixLength());
-            if (e.ip().protocol() != QAbstractSocket::IPv4Protocol || e.ip().isLoopback() || !(i.flags() & QNetworkInterface::IsUp) || e.prefixLength() > 30 || made.match(i.name()).hasMatch())
-                continue;
-            ++cards;
-            const quint32 ip = e.ip().toIPv4Address(), mask = ~quint32(0) << (32 - e.prefixLength());
-            const QHostAddress neighbor((ip & mask) | (((ip & ~mask) ^ 1) & ~mask)), outside(ip ^ (quint32(1) << (32 - e.prefixLength())));
-            check(isAtHome(e.ip(), neighbor) && isAtHome(QHostAddress(QStringLiteral("::ffff:") + e.ip().toString()), neighbor), QStringLiteral("%1: a device in the same network is at home").arg(i.name()),
-                  neighbor.toString());
-            check(!isAtHome(e.ip(), outside), QStringLiteral("... and one behind a router is not"), outside.toString());
+    std::printf("== the program starts, and a server may need this device\n");
+    using namespace qb::livesync;
+    const bool was = prefEnabled();
+    setPrefEnabled(true);
+    for (const bool locks : {false, true}) {
+        Service::Config c;
+        c.dir = tmp + (locks ? QStringLiteral("/with") : QStringLiteral("/without"));
+        c.discovery = false;
+        c.address = QHostAddress(QHostAddress::LocalHost);
+        c.port = 0;
+        QDir().mkpath(c.dir);
+        {
+            const std::unique_ptr<net::DeviceIdentity> nas(net::DeviceIdentity::createEphemeral(QStringLiteral("NAS"))), second(net::DeviceIdentity::createEphemeral(QStringLiteral("NAS")));
+            net::PeerStore store(c.dir);
+            for (const net::DeviceIdentity *id : {nas.get(), second.get()}) {
+                net::PeerRecord r, other;
+                r.pin = id->pin(), r.publicKey = id->publicKeyDer(), r.name = QStringLiteral("NAS"), r.server = true;
+                net::PeerRecord::makeKeys(r, other);
+                if (id == second.get()) {
+                    r.vaultOf = nas->deviceId();
+                    r.vaultFingerprint = keys().server;
+                    r.vaultKey = serverPublic();
+                    r.vaultProof = "signed";
+                }
+                if (id == nas.get() || locks)
+                    store.add(r);
+            }
         }
-    check(cards > 0, QStringLiteral("this device has a network card or Wi-Fi"));
-    const QHostAddress self(QHostAddress::LocalHost), strange(QStringLiteral("10.250.3.4"));
-    check(isAtHome(self, self), QStringLiteral("a server on this very device is"));
-    check(!isAtHome(self, strange) && !isAtHome(strange, strange) && !isAtHome(QHostAddress(), strange) && !isAtHome(strange, QHostAddress()), QStringLiteral("an address that no interface here has is not"));
+        Service svc(c);
+        ServiceControl ctl(&svc);
+        ctl.startIfEnabled();
+        check(ctl.waiting() && !svc.isRunning(), locks ? QStringLiteral("nothing starts together with the program") : QStringLiteral("(Live Sync is on and waits)"));
+        const bool runs = waitFor([&] { return svc.isRunning(); }, ServiceControl::kServerWakeMs + (locks ? 8000 : 1000));
+        check(runs == locks && ctl.waiting() != locks, locks ? QStringLiteral("... but with a server that has locks it does a moment later") : QStringLiteral("without a server that has locks it goes on waiting"), ctl.unavailableReason());
+        svc.stop();
+    }
+    setPrefEnabled(was);
 }
 
 static void testWindows(const QString &tmp)
@@ -1193,12 +1410,16 @@ int main(int argc, char **argv)
         check(true, QStringLiteral("(this build has no Botan TLS: the checks with connections are skipped)"));
     if (net && want("base"))
         testBase(dir("base"));
+    if (want("base"))
+        testRing(dir("ring"));
     if (net && want("apart"))
         testApart(dir("apart"), true);
     if (net && want("apart0"))
         testApart(dir("apart0"), false);
     if (net && want("reseal"))
         testReseal(dir("reseal"));
+    if (net && crypto::available() && want("reseal"))
+        testDamaged(dir("reseal"));
 #ifdef QB_NAS_SERVER
     if (net && want("lockbox"))
         testLockBox(dir("lockbox"));
@@ -1210,6 +1431,8 @@ int main(int argc, char **argv)
 #endif
     if (want("home"))
         testHome();
+    if (net && crypto::available() && want("windows"))
+        testStart(dir("start"));
     if (want("windows"))
         testWindows(dir("windows"));
     std::printf("%d pass\n%d failure(s)\n", passes, failures);
