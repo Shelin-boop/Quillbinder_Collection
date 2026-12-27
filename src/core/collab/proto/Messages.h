@@ -19,6 +19,7 @@ namespace proto {
 // 0.111.0: 3 (every change carries its versions). A device of another version is refused with PROTOCOL_VERSION at the link's HELLO (TlsLink.h);
 // there is no negotiation and no fallback.
 constexpr int kProtocol = 3;
+constexpr int kMaxLocksPerRequest = 64; // resources in one LOCK_REQUEST
 
 // the message types as they are written on the wire
 namespace T {

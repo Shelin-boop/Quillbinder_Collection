@@ -99,7 +99,8 @@ Manual in the program) describes every function.
     not saved, and saving is tried again every few seconds. Live Sync goes on by itself when there is room again; before, it stayed
     stopped, or two devices went on hosting the same project.
   - The project's folder was set back to an older copy, by a backup or a sync program: the newer text went on all devices. Now it
-    comes back from the other devices, and a note says what happened.
+    comes back from the other devices, and a note says what happened. When the whole computer was set back, for example from a system
+    image, you are asked once for each document that differs.
   - The host was switched off or crashed in the middle of a save, or the hosting changed more than once while a device was away: a text
     could be missing without a recovery draft.
 - **Recovery drafts hold everything.** Drafts are rare now, because what could not be sent goes into the project or becomes a question. Where one is
@@ -108,7 +109,8 @@ Manual in the program) describes every function.
 - **Live Sync: devices find each other again.** A device stayed on "being brought up to date" for ever when two devices had saved at the
   same moment. A device whose clock was set back took no connection any more. When the host changed, devices that were paired only with
   the old host did not find the new one; and without announcements in the network, two hosts did not find each other after a new start.
-  All of this works now.
+  When the connection broke just as one device handed the hosting to another, it could happen that no device hosted the project any more. All of
+  this works now.
 - **Live Sync: a device can join on a later day, too.** The first time a shared project was opened on a new day, the host changed its
   project file without telling anyone. A device that joined then waited for a file that never came, until somebody wrote something.
 - **Live Sync: a device that missed much catches up at once.** When a device came back after hundreds of changes (a long day of writing on another one),

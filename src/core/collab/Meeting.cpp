@@ -18,6 +18,7 @@ using namespace proto;
 namespace {
 constexpr int kFetchAtOnce = 4;
 constexpr int kMaxTries = 20;        // refusals in a row before the host's whole list is asked for again
+constexpr int kMostRounds = 10;      // plans in a row that send something; after that one a minute
 constexpr qint64 kYieldMs = 60000;   // a document that is being written in elsewhere is waited for this long
 
 } // namespace
@@ -38,6 +39,7 @@ void Meeting::begin(const Manifest &there, const VersionMap &versions, const Ver
     m_queue.clear();
     m_ownSeq = 0;
     m_refusals = 0;
+    m_rounds = 0;
     m_retryAt = 0;
     m_done = false;
     m_begun = true;
@@ -227,6 +229,7 @@ ReconcileInput Meeting::input()
     in.earlier = [own](const QString &key) { return own->earlier(key); };
     in.changedHere = m_unlike;
     in.inDoubt = own->inDoubt();
+    in.doubtSince = own->doubtSince();
     return in;
 }
 
@@ -288,8 +291,18 @@ void Meeting::step()
             m_queue.clear();
             if (!plan())
                 break;
-            if (!m_queue.isEmpty())
-                continue;
+            if (!m_queue.isEmpty()) {
+                // (0.111.0) One plan is enough where nothing changes, a few where the others go on writing. A fault that lets a device send the same again and
+                // again must not fill the project: it goes on once a minute then
+                m_rounds = m_roundsAt == m_cfg.own->seq() ? m_rounds + 1 : 1;
+                m_roundsAt = m_cfg.own->seq();
+                if (m_rounds <= kMostRounds)
+                    continue;
+                m_rounds = kMostRounds - 1;
+                m_queue.clear();
+                later(kYieldMs);
+                break;
+            }
             if (m_waits)
                 break;
             m_difference = compare(m_there, m_cfg.own->manifest());
@@ -305,11 +318,12 @@ void Meeting::step()
                     continue;
                 QByteArray here, there;
                 if (!vault::readFile(m_cfg.own->folder() + QLatin1Char('/') + path, &here) || !reads(path, &there) || here != there)
-                    m_unlike.insert(key);
+                    m_unlike.insert(key, m_cfg.own->versions().site());
             }
             if (m_unlike.size() != known)
                 continue;
             finishedNow = m_done = true;
+            m_rounds = 0;
             break;
         }
     }
@@ -375,6 +389,7 @@ void Meeting::sendRequest()
 void Meeting::again()
 {
     m_queue.clear();
+    m_rounds = qMax(0, m_rounds - 1); // (nothing came of it)
     if (++m_refusals > kMaxTries) {
         m_refusals = 0;
         m_begun = false; // (begin() is called again with the host's list)
