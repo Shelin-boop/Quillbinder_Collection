@@ -5,7 +5,9 @@
 
 services:
   quillbinder-server:
-    image: ghcr.io/shelin-boop/quillbinder-server:latest
+    # Your NAS fetches the server by itself from this place at GitHub when you press Deploy. The number at the end is the version, the same first
+    # two numbers as Quillbinder on your devices: after an update to 0.112, for example, write 0.112 here and deploy again.
+    image: ghcr.io/shelin-boop/quillbinder-server:0.111
     container_name: quillbinder-server
 
     # The server uses the network of the NAS directly. Leave it like this: your devices find the server by themselves only this way.

@@ -10,13 +10,13 @@
 # The build folder is a release build with QB_BUILD_NAS_SERVER (on by itself): build-appimage/ of packaging/linux/build-appimage.sh will do.
 # The result:
 #   context/                                          what docker gets: the server, its parts of Qt, the licenses (root/), the Dockerfile
-#   quillbinder-server-<version>-docker-image.tar.gz  the image as a file, for the Docker app of a NAS (Image > Import) or "docker load"
-#   compose.yaml, compose-de.yaml                     the text for the Docker app
-# Nothing is published. QB_DOCKER_BUILD_ARGS: more arguments for "docker build" (a proxy, a network).
+#   quillbinder-server-<version>-docker-image.tar.gz  the image as a file, for a NAS without internet (Image > Import) or "docker load"
+#   compose.yaml, compose-de.yaml                     the text for the Docker app; it names the image in GitHub's registry
+# Nothing is published here (publish-image.sh does that, after a release). QB_DOCKER_BUILD_ARGS: more arguments for "docker build" (a proxy, a network).
 # A build with the test switches is refused unless QB_IMAGE_FOR_TESTS=1 is set.
 set -euo pipefail
 
-usage() { sed -n '3,21s/^# \{0,1\}//p' "$0" >&2; exit 64; }
+usage() { sed -n '3,16s/^# \{0,1\}//p' "$0" >&2; exit 64; }
 top=$(cd "$(dirname "$0")/../.." && pwd)
 version=$(sed -n 's/^set(APP_VERSION *"\(.*\)")/\1/p' "$top/CMakeLists.txt")
 qt_version=$(sed -n 's/^set(QB_QT_VERSION *"\(.*\)")/\1/p' "$top/CMakeLists.txt")
@@ -26,9 +26,9 @@ image=${QB_IMAGE:-ghcr.io/shelin-boop/quillbinder-server}
 # ---------------------------------------------------------------- the image, from what was collected in $out/context
 make_image() {
     # shellcheck disable=SC2086
-    docker build --platform linux/amd64 --provenance=false --sbom=false --label "org.opencontainers.image.version=$version" ${QB_DOCKER_BUILD_ARGS:-} -t "$image:$version" -t "$image:latest" "$out/context"
+    docker build --platform linux/amd64 --provenance=false --sbom=false --label "org.opencontainers.image.version=$version" ${QB_DOCKER_BUILD_ARGS:-} -t "$image:$version" -t "$image:${version%.*}" -t "$image:latest" "$out/context"
     local file=$out/quillbinder-server-$version-docker-image.tar.gz
-    docker save "$image:$version" "$image:latest" | gzip -n -9 > "$file.part"
+    docker save "$image:$version" "$image:${version%.*}" "$image:latest" | gzip -n -9 > "$file.part"
     mv "$file.part" "$file"
     echo "$file"
 }
@@ -79,6 +79,10 @@ mkdir -p "$app/licenses"
 cp "$top/LICENSE" "$top/NOTICE" "$top/THIRD-PARTY.md" "$app/licenses/"
 cp -r "$top/resources/licenses/." "$app/licenses/"
 cp "$top/nas-server/Dockerfile" "$out/context/Dockerfile"
-cp "$top/nas-server/compose.yaml" "$top/nas-server/compose-de.yaml" "$out/"
+# (the texts name the image by the first two numbers of the version, whatever stood there before)
+for text in compose.yaml compose-de.yaml; do
+    sed "s|^\( *image: .*/quillbinder-server\):.*|\1:${version%.*}|" "$top/nas-server/$text" > "$out/$text"
+    grep -q "^ *image: .*/quillbinder-server:${version%.*}\$" "$out/$text" || { echo "nas-server/$text has no line with the image" >&2; exit 1; }
+done
 echo "collected in $out/context"
 [ "$mode" = --collect-only ] || make_image

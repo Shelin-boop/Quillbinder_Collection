@@ -298,13 +298,14 @@ def main(dist, test=False):
         out.append("## A server for your NAS (not needed to use the program)")
         out.append("")
         out.append("The NAS keeps your shared projects, is there when your other devices are off, and makes backups (the manual, section 21, "
-                   "*A server on your NAS*). It needs an Intel or AMD processor (x86-64) and Docker.")
+                   "*A server on your NAS*). It needs an Intel or AMD processor (x86-64) and Docker. Paste the text into the NAS's Docker app; the NAS "
+                   "fetches the server by itself.")
         out.append("")
         out.append("| File | What it is |")
         out.append("|------|------------|")
         for f in sorted(nas, reverse=True):
             out.append("| %s | %s |" % (f, {"compose.yaml": "The text for the NAS's Docker app, in English",
-                                            "compose-de.yaml": "The same text in German"}.get(f, "Quillbinder Server, a container image for the NAS's Docker app")))
+                                            "compose-de.yaml": "The same text in German"}.get(f, "Quillbinder Server as a file, only for a NAS without internet access")))
         out.append("")
 
     checks = [f for f in files if f in ("SHA256SUMS.txt", "SHA256SUMS.txt.sig", "THIRD-PARTY-SOURCES.txt")

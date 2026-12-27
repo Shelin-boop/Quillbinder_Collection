@@ -137,7 +137,7 @@ v0100l 27
 wan1 32
 wan2 60
 wan3 83
-syncserver 45
+syncserver 56
 sticky 90
 v0102a 48
 v0103a 57

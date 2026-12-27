@@ -5,7 +5,9 @@
 
 services:
   quillbinder-server:
-    image: ghcr.io/shelin-boop/quillbinder-server:latest
+    # Ihr NAS holt sich den Server beim Bereitstellen selbst von diesem Ort bei GitHub. Die Zahl am Ende ist die Version, dieselben ersten beiden
+    # Zahlen wie bei Quillbinder auf Ihren Geräten: Nach einem Update auf 0.112 zum Beispiel schreiben Sie hier 0.112 und stellen erneut bereit.
+    image: ghcr.io/shelin-boop/quillbinder-server:0.111
     container_name: quillbinder-server
 
     # Der Server benutzt das Netz des NAS direkt. Lassen Sie es so: Nur dann finden Ihre Geräte den Server von selbst.

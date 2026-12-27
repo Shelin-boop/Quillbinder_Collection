@@ -167,6 +167,12 @@ why; the details of each part are in the header of its files and in `live-sync-a
   start script takes the user from PUID and PGID or, when they are empty, from the owner of the data folder; it changes owners only in empty
   folders and in the server's own. `QUILLBINDER_CONTAINER=1`: without the two folders mounted the server does not start, because everything
   would be gone with the next update of the container.
+- **How the image reaches the NAS**: the compose texts name `ghcr.io/shelin-boop/quillbinder-server:<first two numbers of the version>` (`build-image.sh` writes
+  the number), and Docker fetches it when the project is deployed. `release.yml`'s job `nas-registry` puts it there after the release is published
+  (`publish-image.sh`: the names `0.111.0`, `0.111`, and `latest`), with the workflow's own token. The first two numbers, so that a server gets corrections but never a version its
+  devices do not have. **Once, after the first release with it**: GitHub makes a new package private, and only its owner can make it public (profile > Packages >
+  quillbinder-server > Package settings > Change visibility); the job warns as long as it is not (GitHub's documentation, read on 2026-12-27). The image is on the
+  release as a file, too, with the same names inside: imported by hand it is found by the same compose text.
 - **Leaving**: a host that took the server's access away answers NO_ACCESS. After 10 s of that the server leaves the project (`stopSharing`; the copy
   stays). It must not wait longer: without a word from a host for 30 s (`kFailoverMs`) the server, first in its old list, begins an election.
 - **The limit on new connections** (`TlsServer::take`; check: `v0111n`, the part `many`): ten a minute from one address, and refused ones counted.

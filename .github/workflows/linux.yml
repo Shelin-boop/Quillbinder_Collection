@@ -305,7 +305,8 @@ jobs:
           QB_RELAY_GITHUB_TOKEN: ${{ github.token }}
         run: sudo -E bash tests/server/relay-run.sh ${{ matrix.system }} /tmp/unpacked/quillbinder-sync-server-0.0.0 /tmp/venv/bin/python3
 
-  # 0.111.0: the container image of Quillbinder Server, made and started as on a NAS (as in release.yml; nothing is kept)
+  # 0.111.0: the container image of Quillbinder Server, made and started as on a NAS (as in release.yml; nothing is kept), once from the
+  # file and once fetched from a registry (one of the job's own)
   nas-image:
     needs: [plan, tests]
     if: ${{ !cancelled() && github.ref != 'refs/heads/main' && needs.tests.result != 'skipped' && (needs.plan.outputs.suites == 'all' || contains(needs.plan.outputs.suites, 'v0111n')) }}
@@ -328,7 +329,7 @@ jobs:
           nas-server/packaging/build-image.sh --image-only build-nas-image
 
       - name: Check the image
-        run: nas-server/packaging/check-image.sh build-nas-image/quillbinder-server-*-docker-image.tar.gz
+        run: nas-server/packaging/check-image.sh --registry build-nas-image/quillbinder-server-*-docker-image.tar.gz
 
   # 2026-12-23: the run's record on the branch ci/linux-suites, which the job "plan" above and release.yml read, and what is still
   # open for this source (its suites that failed or were corrected and have not passed since)

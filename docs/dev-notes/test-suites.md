@@ -33,7 +33,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `QB_V0111N_IMAGE=quillbinder-server-test:latest QB_V0111N_PART=server`. Needs a running Docker and the machine's own network. The suite on
   GitHub does not do this. A release makes the image in its job `nas-image` and tries the finished file with `nas-server/packaging/check-image.sh`
   (loads it, starts it with each compose text, asks its health and its page, stops it); so does the job of the same name in `linux.yml`, with the
-  test build, in every complete run and when `v0111n` runs.
+  test build, in every complete run and when `v0111n` runs. There `--registry` goes the NAS's way as well: `publish-image.sh` into a registry on the same
+  machine, every copy of the image removed, and the compose text fetches it.
 - `QB_V0111N_HOLD=<seconds>` keeps the page open in the part `full`, to look at it with a browser.
 ## v0111f (0.111.0: the fonts of a project)
 
