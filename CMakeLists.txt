@@ -394,3 +394,7 @@ if(QB_BUILD_TOOLS)
     target_link_libraries(qb_roundtrip PRIVATE qbcore)
   endif()
 endif()
+
+# (measuring only: probe/backup_probe.cpp)
+add_executable(qb_backup_probe probe/backup_probe.cpp)
+target_link_libraries(qb_backup_probe PRIVATE qbcore ZLIB::ZLIB)
