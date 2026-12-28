@@ -2911,6 +2911,8 @@ void Service::connectClient(Proj *p)
         if (!q || q->link != link)
             return;
         if (st == Link::State::Ready) { // (q->tries starts again only when the project is up to date: startClientPart)
+            q->addressTurn = 0; // (0.112.0) after a break the address that worked last is called first, not the next one: from here it may
+                                // lead nowhere, and such a call ends only after seconds
             if (!isWanAddress(target.first)) { // (the host's endpoint over the internet is kept as hostWan)
                 q->entry.lastAddress = target.first;
                 q->entry.lastPort = target.second;
