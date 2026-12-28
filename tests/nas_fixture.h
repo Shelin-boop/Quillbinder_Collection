@@ -409,6 +409,7 @@ struct Win {
 };
 
 // the text of a document as the files of a project folder have it
+// (a temporary file of a save that is going on does not count: it is taken away again when the save fails)
 static bool folderHas(const QString &folder, const QString &text)
 {
     if (folder.isEmpty())
@@ -416,7 +417,7 @@ static bool folderHas(const QString &folder, const QString &text)
     QDirIterator it(folder, QDir::Files, QDirIterator::Subdirectories);
     while (it.hasNext()) {
         const QString f = it.next();
-        if (f.contains(QLatin1String("/livesync")))
+        if (f.contains(QLatin1String("/livesync")) || f.endsWith(QLatin1String(".qbstage")))
             continue;
         if (readAll(f).contains(text.toUtf8()))
             return true;
