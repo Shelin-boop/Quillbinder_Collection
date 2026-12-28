@@ -23,6 +23,14 @@ Manual in the program) describes every function.
   was checked.
 - **Encrypted projects keep their names.** Each of them was called "project" on your other devices, in the lists of Live Sync, and on every device among the
   recent projects and under **File > Open Recent**, so two of them could not be told apart. There, a project that was encrypted later also stood twice.
+- **Compiled Word files open in Word without a message.** Word said that it had found "unreadable content" and offered to repair the file
+  (reported by the writer on 2026-12-28). The definition of the numbered lists, which stands in every Word file, also in one without a list, had
+  values in it that Word cannot read; LibreOffice passed over them. For the same reason numbered lists showed 720 and 1440 in place of 1 and a.
+  Every level now has its own number and its own indent.
+- **Word files: web links and pictures in footnotes.** They led nowhere in the file, which breaks the rules of the format in the same way. They
+  are in the footnote now.
+- **Word files: comments with a footnote in the middle.** Such a comment was put into the file twice under one number; it is one comment now, and
+  a comment that really stands at two places is there at both.
 - **PDF: no empty space below a picture.** When a compile format has a line spacing of more than one line, the space was taken of the picture's height, too: at
   1.25 lines a quarter of it stayed empty below the picture. Now the picture's line gets the same space as a line of text, as in the Word file.
 - **A device that knows a server with locks starts Live Sync by itself,** a moment after Quillbinder. Otherwise it still waits until you use it.
@@ -45,16 +53,6 @@ Manual in the program) describes every function.
 - **Compile: the table of contents of a Word file has a page of its own.** It stood on the first page of the first chapter.
 - **Compile: placeholders in the left and right footer are filled in.** `<$author>` or `<$projecttitle>` stood there as typed.
 - **The window of a compile format** has no empty strip beside its list any more, so its pages have more room.
-
-## 0.111.1 beta
-
-- **Compiled Word files open in Word without a message.** Word said that it had found "unreadable content" and offered to repair the file
-  (reported by the writer on 2026-12-28). The definition of the numbered lists, which stands in every Word file, also in one without a list, had
-  values in it that Word cannot read; LibreOffice passed over them. For the same reason numbered lists showed 720 and 1440 in place of 1 and a.
-  Every level now has its own number and its own indent.
-- **Word files: two more faults of the same kind.** A web link or a picture in a footnote led nowhere in the file, which Word does not read
-  either. A comment whose words have a footnote in the middle was put into the file twice under one number; it is one comment now, and a
-  comment that really stands at two places is there at both.
 
 ## 0.111.0 beta
 

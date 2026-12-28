@@ -14,7 +14,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - With the writers of 0.111.0: 34 failures.
 - A Word file has two sections now, and the first ends inside the last paragraph before the text: a test that writes something at the end of the text
   looks for the last `<w:sectPr`, not the first (`v018` put its new chapter into the middle of a paragraph's settings, run 52199634944).
-## qb_tests, Word files (0.111.1: what Word calls unreadable)
+
+## qb_tests, Word files (0.112.0: what Word calls unreadable)
 
 - LibreOffice opens files that Word refuses, so "soffice reads it" says nothing about Word. `wordProblems()` in `tests/compile_checks.cpp` looks for
   what Word stops at: undeclared prefixes, placeholders left in a value, numbers that are none, an `r:id` without its relationship *in the same
@@ -25,6 +26,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - Not run here: Word itself. The files were also checked once by hand against the published schema of the format (ISO/IEC 29500), which is not in the
   repository.
 - Without the fix: 8 failures.
+
 ## v0111i (0.111.0: the models of add-ons in "All AI Models")
 
 - `qb_v0111i_tests` (xvfb; about 5 s): the window and the line above **All Models...** with the Translation Helper's own sources as the tool. Parts, each
