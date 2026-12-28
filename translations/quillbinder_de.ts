@@ -7717,18 +7717,6 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Papier:</translation>
     </message>
     <message>
-        <source>The paper of the project (File &gt; Paper Size and Margins) or that of the compile format. The margins always come from the format. E-books and web pages have no paper.</source>
-        <translation>Das Papier des Projekts (Datei &gt; Papierformat und Ränder) oder das des Kompilierformats. Die Ränder kommen immer vom Format. E-Books und Webseiten haben kein Papier.</translation>
-    </message>
-    <message>
-        <source>Change…</source>
-        <translation>Ändern…</translation>
-    </message>
-    <message>
-        <source>File &gt; Paper Size and Margins: the paper of the project and what uses it</source>
-        <translation>Datei &gt; Papierformat und Ränder: das Papier des Projekts und was es verwendet</translation>
-    </message>
-    <message>
         <source>Section type</source>
         <translation>Abschnittstyp</translation>
     </message>
@@ -7973,14 +7961,6 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Meine Formate</translation>
     </message>
     <message>
-        <source>The project&apos;s: %1</source>
-        <translation>Projekt: %1</translation>
-    </message>
-    <message>
-        <source>The format&apos;s: %1</source>
-        <translation>Format: %1</translation>
-    </message>
-    <message>
         <source>The Storm</source>
         <translation>Der Sturm</translation>
     </message>
@@ -8066,6 +8046,18 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
     <message>
         <source>Compiling...</source>
         <translation>Kompiliere...</translation>
+    </message>
+    <message>
+        <source>The size of the finished book or file: that of the compile format, or another one. The margins always come from the format. E-books and web pages have no paper.</source>
+        <translation>Die Größe des fertigen Buchs oder der fertigen Datei: die des Kompilierformats oder eine andere. Die Ränder kommen immer vom Format. E-Books und Webseiten haben kein Papier.</translation>
+    </message>
+    <message>
+        <source>All Papers…</source>
+        <translation>Alle Papierformate…</translation>
+    </message>
+    <message>
+        <source>File &gt; Paper Size and Margins: the papers of Page View, compiled files, and the printer in one window</source>
+        <translation>Datei &gt; Papierformat und Ränder: die Papierformate von Seitenansicht, kompilierten Dateien und Drucker in einem Fenster</translation>
     </message>
     <message numerus="yes">
         <source>%Ln object sheet(s)</source>
@@ -9999,6 +9991,10 @@ Seiten (250 Wörter): %5</translation>
         <translation>Gespiegelt: für ein beidseitig gedrucktes Buch. Die Seitenzahl in „Fußzeile außen“ steht auf einer rechten Seite rechts und auf einer linken Seite links.</translation>
     </message>
     <message>
+        <source>A project can choose another size: &quot;Paper&quot; in the compile window. The margins always come from here.</source>
+        <translation>Ein Projekt kann eine andere Größe wählen: „Papier“ im Kompilierfenster. Die Ränder kommen immer von hier.</translation>
+    </message>
+    <message>
         <source>Header and footer:</source>
         <translation>Kopf- und Fußzeile:</translation>
     </message>
@@ -10065,10 +10061,6 @@ Seiten (250 Wörter): %5</translation>
     <message>
         <source>Height:</source>
         <translation>Höhe:</translation>
-    </message>
-    <message>
-        <source>A project can use its own paper instead: &quot;Paper&quot; in the compile window. The margins always come from here.</source>
-        <translation>Ein Projekt kann stattdessen sein eigenes Papier verwenden: „Papier“ im Kompilierfenster. Die Ränder kommen immer von hier.</translation>
     </message>
     <message>
         <source>Top margin:</source>
@@ -12283,6 +12275,10 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
     <message>
         <source>Show the text on pages</source>
         <translation>Den Text auf Seiten anzeigen</translation>
+    </message>
+    <message>
+        <source>The papers of this project: for the pages on the screen, compiled files, and the printer</source>
+        <translation>Die Papierformate dieses Projekts: für die Seiten auf dem Bildschirm, kompilierte Dateien und den Drucker</translation>
     </message>
     <message>
         <source>&amp;Typewriter Scrolling</source>
@@ -19315,6 +19311,10 @@ Fortfahren?</translation>
         <translation>Neue Projekte</translation>
     </message>
     <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width, the border beside the text, and the paper in Page View, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>Jedes Projekt behält sein eigenes Aussehen: das Design, die Farben und Schriften von Binder, Editor, Pinnwand, Gliederung, Inspektor und Fokusmodus, die Breite der Textspalte, den Rand neben dem Text und das Papier in der Seitenansicht, was auch immer oben bei „Einstellungen für“ steht. Menüs und Bereiche (Allgemein) und die Oberflächenschrift sind in jedem Projekt gleich.</translation>
+    </message>
+    <message>
         <source>Theme:</source>
         <translation>Design:</translation>
     </message>
@@ -19413,6 +19413,26 @@ Fortfahren?</translation>
     <message>
         <source>Typewriter scrolling in the main editor</source>
         <translation>Schreibmaschinen-Scrollen im Haupteditor</translation>
+    </message>
+    <message>
+        <source>Paper in Page View:</source>
+        <translation>Papier in der Seitenansicht:</translation>
+    </message>
+    <message>
+        <source>View &gt; Text Editing &gt; Page View shows the text on pages. Compiled files and the printer have papers of their own.</source>
+        <translation>Ansicht &gt; Textbearbeitung &gt; Seitenansicht zeigt den Text auf Seiten. Kompilierte Dateien und der Drucker haben jeweils ein eigenes Papierformat.</translation>
+    </message>
+    <message>
+        <source>Margins…</source>
+        <translation>Ränder…</translation>
+    </message>
+    <message>
+        <source>The size and the margins</source>
+        <translation>Die Größe und die Ränder</translation>
+    </message>
+    <message>
+        <source>All three papers together: File &gt; Paper Size and Margins</source>
+        <translation>Alle drei Papierformate zusammen: Datei &gt; Papierformat und Ränder</translation>
     </message>
     <message>
         <source>Show document titles in Combined Text</source>
@@ -19631,16 +19651,8 @@ Fortfahren?</translation>
         <translation>Fokusmodus</translation>
     </message>
     <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Jedes Projekt behält sein eigenes Aussehen: das Design, die Farben und Schriften von Binder, Editor, Pinnwand, Gliederung, Inspektor und Fokusmodus, die Breite der Textspalte und den Rand neben dem Text, was auch immer oben bei „Einstellungen für“ steht. Menüs und Bereiche (Allgemein) und die Oberflächenschrift sind in jedem Projekt gleich.</translation>
-    </message>
-    <message>
         <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
         <translation>Papierbreite, Zoom und Ausblenden des Hintergrunds werden in der Leiste unten im Fokusmodus eingestellt; ein Hintergrundbild unter Projekt &gt; Projekteinstellungen.</translation>
-    </message>
-    <message>
-        <source>View &gt; Text Editing &gt; Page View shows the text on pages; their size and margins are set under File &gt; Paper Size and Margins.</source>
-        <translation>Ansicht &gt; Textbearbeitung &gt; Seitenansicht zeigt den Text auf Seiten; ihre Größe und Ränder werden unter Datei &gt; Papierformat und Ränder festgelegt.</translation>
     </message>
     <message>
         <source>The dictionaries for English and German come from your system (for German, install the package hunspell-de-de).</source>
@@ -20255,12 +20267,8 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
 <context>
     <name>qb::PageSetupDialog</name>
     <message>
-        <source>Paper Size and Margins</source>
-        <translation>Papierformat und Ränder</translation>
-    </message>
-    <message>
-        <source>One paper for the whole project, with its margins.</source>
-        <translation>Ein Papier für das ganze Projekt, mit seinen Rändern.</translation>
+        <source>Size and Margins</source>
+        <translation>Größe und Ränder</translation>
     </message>
     <message>
         <source>Paper</source>
@@ -20323,52 +20331,110 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>&amp;Rechts:</translation>
     </message>
     <message>
-        <source>Use this paper for</source>
-        <translation>Dieses Papier verwenden für</translation>
-    </message>
-    <message>
-        <source>The text on the screen, shown on pa&amp;ges (Page View)</source>
-        <translation>Den Text auf dem Bildschirm, auf &amp;Seiten gezeigt (Seitenansicht)</translation>
-    </message>
-    <message>
-        <source>The same as View &gt; Text Editing &gt; Page View</source>
-        <translation>Dasselbe wie Ansicht &gt; Textbearbeitung &gt; Seitenansicht</translation>
-    </message>
-    <message>
-        <source>Without pages, the text is one column. Its width is set under File &gt; Options &gt; Appearance &gt; Main Editor.</source>
-        <translation>Ohne Seiten ist der Text eine Spalte. Ihre Breite wird unter Datei &gt; Einstellungen &gt; Erscheinungsbild &gt; Haupteditor festgelegt.</translation>
-    </message>
-    <message>
-        <source>Pr&amp;inting</source>
-        <translation>Das &amp;Drucken</translation>
-    </message>
-    <message>
-        <source>File &gt; Print Current Document</source>
-        <translation>Datei &gt; Aktuelles Dokument drucken</translation>
-    </message>
-    <message>
-        <source>&amp;Compiled files (the size; their margins come from the compile format)</source>
-        <translation>&amp;Kompilierte Dateien (die Größe; ihre Ränder kommen vom Kompilierformat)</translation>
-    </message>
-    <message>
-        <source>File &gt; Compile</source>
-        <translation>Datei &gt; Kompilieren</translation>
-    </message>
-    <message>
-        <source>Suggest this paper for &amp;new projects</source>
-        <translation>Dieses Papier für &amp;neue Projekte vorschlagen</translation>
-    </message>
-    <message>
-        <source>Now: %1, set under File &gt; Print Settings</source>
-        <translation>Jetzt: %1, festgelegt unter Datei &gt; Druckeinstellungen</translation>
-    </message>
-    <message>
-        <source>Now: %1, from the compile format &quot;%2&quot;</source>
-        <translation>Jetzt: %1, vom Kompilierformat „%2“</translation>
+        <source>Paper Size</source>
+        <translation>Papiergröße</translation>
     </message>
     <message>
         <source>Text area: %1</source>
         <translation>Textbereich: %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::PaperCombo</name>
+    <message>
+        <source>The format&apos;s: %1</source>
+        <translation>Format: %1</translation>
+    </message>
+    <message>
+        <source>The compile format&apos;s: %1</source>
+        <translation>Wie im Kompilierformat: %1</translation>
+    </message>
+    <message>
+        <source>Other Size…</source>
+        <translation>Andere Größe…</translation>
+    </message>
+</context>
+<context>
+    <name>qb::PapersDialog</name>
+    <message>
+        <source>Paper Size and Margins</source>
+        <translation>Papierformat und Ränder</translation>
+    </message>
+    <message>
+        <source>A project has three papers, because they can differ: a book in A5, for example, and a printer with A4. Each one can also be changed in its own place; it is the same setting there and here.</source>
+        <translation>Ein Projekt hat drei Papierformate, weil sie verschieden sein können: zum Beispiel ein Buch in A5 und ein Drucker mit A4. Jedes lässt sich auch an seiner eigenen Stelle ändern; es ist dort und hier dieselbe Einstellung.</translation>
+    </message>
+    <message>
+        <source>&amp;Same paper for all three:</source>
+        <translation>&amp;Dasselbe Papier für alle drei:</translation>
+    </message>
+    <message>
+        <source>Sets the size of all three at once. Their margins stay as they are.</source>
+        <translation>Setzt die Größe aller drei auf einmal. Ihre Ränder bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>Margins…</source>
+        <translation>Ränder…</translation>
+    </message>
+    <message>
+        <source>The size and the margins</source>
+        <translation>Die Größe und die Ränder</translation>
+    </message>
+    <message>
+        <source>Page View</source>
+        <translation>Seitenansicht</translation>
+    </message>
+    <message>
+        <source>How the pages look on the screen while you write.</source>
+        <translation>So sehen die Seiten auf dem Bildschirm aus, während Sie schreiben.</translation>
+    </message>
+    <message>
+        <source>Also under File &gt; Options &gt; Appearance &gt; Main Editor.</source>
+        <translation>Auch unter Datei &gt; Einstellungen &gt; Erscheinungsbild &gt; Haupteditor.</translation>
+    </message>
+    <message>
+        <source>Show the text on pa&amp;ges</source>
+        <translation>Den Text auf &amp;Seiten zeigen</translation>
+    </message>
+    <message>
+        <source>The same as View &gt; Text Editing &gt; Page View. Without pages, the text is one column; its width is set under File &gt; Options &gt; Appearance &gt; Main Editor.</source>
+        <translation>Dasselbe wie Ansicht &gt; Textbearbeitung &gt; Seitenansicht. Ohne Seiten ist der Text eine Spalte; ihre Breite wird unter Datei &gt; Einstellungen &gt; Erscheinungsbild &gt; Haupteditor festgelegt.</translation>
+    </message>
+    <message>
+        <source>Compile</source>
+        <translation>Kompilieren</translation>
+    </message>
+    <message>
+        <source>The finished book or file. Its margins come from the compile format &quot;%1&quot;.</source>
+        <translation>Das fertige Buch oder die fertige Datei. Die Ränder kommen vom Kompilierformat „%1“.</translation>
+    </message>
+    <message>
+        <source>Also under File &gt; Compile.</source>
+        <translation>Auch unter Datei &gt; Kompilieren.</translation>
+    </message>
+    <message>
+        <source>Printer</source>
+        <translation>Drucker</translation>
+    </message>
+    <message>
+        <source>The paper in your printer, for File &gt; Print Current Document.</source>
+        <translation>Das Papier in Ihrem Drucker, für Datei &gt; Aktuelles Dokument drucken.</translation>
+    </message>
+    <message>
+        <source>Also under File &gt; Print Settings.</source>
+        <translation>Auch unter Datei &gt; Druckeinstellungen.</translation>
+    </message>
+    <message>
+        <source>Suggest these papers for &amp;new projects</source>
+        <translation>Diese Papierformate für &amp;neue Projekte vorschlagen</translation>
+    </message>
+    <message>
+        <source>Different papers</source>
+        <translation>Verschiedene Papierformate</translation>
+    </message>
+    <message>
+        <source>%1: Size and Margins</source>
+        <translation>%1: Größe und Ränder</translation>
     </message>
 </context>
 <context>
@@ -20568,16 +20634,8 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation> pt</translation>
     </message>
     <message>
-        <source>The paper of File &gt; Paper Size and Margins, which the pages on the screen and compiled files can use as well. Without this tick, printing has a paper of its own.</source>
-        <translation>Das Papier von Datei &gt; Papierformat und Ränder, das auch die Seiten auf dem Bildschirm und kompilierte Dateien verwenden können. Ohne diesen Haken hat das Drucken ein eigenes Papier.</translation>
-    </message>
-    <message>
-        <source>&amp;Change…</source>
-        <translation>Ä&amp;ndern…</translation>
-    </message>
-    <message>
-        <source>File &gt; Paper Size and Margins: the paper of the project and what uses it</source>
-        <translation>Datei &gt; Papierformat und Ränder: das Papier des Projekts und was es verwendet</translation>
+        <source>The paper in your printer. The pages on the screen (Page View) and compiled files have papers of their own.</source>
+        <translation>Das Papier in Ihrem Drucker. Die Seiten auf dem Bildschirm (Seitenansicht) und kompilierte Dateien haben jeweils ein eigenes Papierformat.</translation>
     </message>
     <message>
         <source>Paper</source>
@@ -20610,6 +20668,14 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
     <message>
         <source>Orientation:</source>
         <translation>Ausrichtung:</translation>
+    </message>
+    <message>
+        <source>&amp;All Papers…</source>
+        <translation>&amp;Alle Papierformate…</translation>
+    </message>
+    <message>
+        <source>File &gt; Paper Size and Margins: the papers of Page View, compiled files, and the printer in one window</source>
+        <translation>Datei &gt; Papierformat und Ränder: die Papierformate von Seitenansicht, kompilierten Dateien und Drucker in einem Fenster</translation>
     </message>
     <message>
         <source>Margins</source>
@@ -20854,10 +20920,6 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
     <message>
         <source>Pre&amp;view…</source>
         <translation>&amp;Vorschau…</translation>
-    </message>
-    <message>
-        <source>The paper of the pro&amp;ject: %1</source>
-        <translation>Das Papier des Pro&amp;jekts: %1</translation>
     </message>
     <message>
         <source>Each card is a sheet of its own: choose index card paper in the print window if the printer asks.</source>
@@ -22808,8 +22870,16 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
         <translation>Papier:</translation>
     </message>
     <message>
-        <source>For the pages on the screen, printing, and compiled files. Change it later under File &gt; Paper Size and Margins.</source>
-        <translation>Für die Seiten auf dem Bildschirm, das Drucken und kompilierte Dateien. Später zu ändern unter Datei &gt; Papierformat und Ränder.</translation>
+        <source>Page View %1, Compile %2, Printer %3</source>
+        <translation>Seitenansicht %1, Kompilieren %2, Drucker %3</translation>
+    </message>
+    <message>
+        <source>as in the format</source>
+        <translation>wie im Format</translation>
+    </message>
+    <message>
+        <source>For the pages on the screen, compiled files, and the printer. Each of them can be changed later under File &gt; Paper Size and Margins.</source>
+        <translation>Für die Seiten auf dem Bildschirm, kompilierte Dateien und den Drucker. Jedes davon lässt sich später unter Datei &gt; Papierformat und Ränder ändern.</translation>
     </message>
     <message>
         <source>Open Other…</source>

@@ -20,11 +20,23 @@
 #include <QStandardPaths>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 namespace qb {
 
 static const char *kRecent = "__recent";
 constexpr int kIsRecent = Qt::UserRole + 1;
 constexpr int kMissing = Qt::UserRole + 2; // a recent project that is not there right now (item 190)
+const QString kSuggested = QStringLiteral("*"); // the papers suggested for new projects, where they are not one plain paper
+
+static bool isPreset(const QString &paper)
+{
+    const QList<PageSetup::Paper> papers = PageSetup::papers();
+    return std::any_of(papers.cbegin(), papers.cend(), [&](const PageSetup::Paper &p) { return p.name == paper; });
+}
+
+// "A5", or the numbers of a size without a name
+static QString paperName(const PageSetup &s) { return s.landscape || !isPreset(s.paper) ? paperText(s) : s.paper; }
 
 // Whether a recent project can be opened right now (its drive is there, nobody moved it).
 static bool recentThere(const QString &p)
@@ -111,23 +123,26 @@ StartDialog::StartDialog(QWidget *parent, bool showRecentFirst) : QDialog(parent
     m_format->setToolTip(tr("Scrivener format: the project can be opened in Scrivener 3 as well (File > Save As)"));
     form->addWidget(m_format);
     lay->addLayout(form);
-    // 0.112.0: one paper for everything the project puts on pages
+    // 0.112.0: the paper of the pages on the screen, compiled files, and the printer
     auto *paperRow = new QHBoxLayout;
     paperRow->addWidget(new QLabel(tr("Paper:"), this));
     m_paper = new QComboBox(this);
     m_paper->setObjectName(QStringLiteral("projectPaper"));
-    const PageSetup standard = PageSetup::standard();
-    bool known = false;
-    for (const PageSetup::Paper &p : PageSetup::papers()) {
-        const bool same = p.name == standard.paper;
-        known = known || same;
-        m_paper->addItem(paperText(same ? standard : standard.onPaper(p.name)), p.name);
-    }
-    if (!known)
-        m_paper->insertItem(0, paperText(standard), standard.paper); // a size of the writer's own
-    m_paper->setCurrentIndex(qMax(0, m_paper->findData(standard.paper)));
+    const ProjectPapers standard = ProjectPapers::standard();
+    if (!standard.same() || standard.formatSize)
+        m_paper->addItem(tr("Page View %1, Compile %2, Printer %3")
+                             .arg(paperName(standard.pages), standard.formatSize ? tr("as in the format") : paperName(standard.compiled),
+                                  paperName(standard.printed)),
+                         kSuggested);
+    else if (standard.pages.landscape || !isPreset(standard.pages.paper))
+        m_paper->addItem(paperText(standard.pages), kSuggested); // a size of the writer's own
+    for (const PageSetup::Paper &p : PageSetup::papers())
+        m_paper->addItem(paperText(PageSetup().onPaper(p.name)), p.name);
+    selectSuggestedPaper();
     paperRow->addWidget(m_paper);
-    auto *paperHint = new QLabel(tr("For the pages on the screen, printing, and compiled files. Change it later under File > Paper Size and Margins."), this);
+    auto *paperHint = new QLabel(tr("For the pages on the screen, compiled files, and the printer. Each of them can be changed later under "
+                                    "File > Paper Size and Margins."),
+                                 this);
     hintlabel::style(paperHint);
     paperRow->addWidget(paperHint, 1);
     lay->addLayout(paperRow);
@@ -292,17 +307,25 @@ void StartDialog::updatePaper()
         const bool wasShown = m_paper->currentIndex() == at;
         m_paper->removeItem(at);
         if (wasShown)
-            m_paper->setCurrentIndex(qMax(0, m_paper->findData(PageSetup::standard().paper)));
+            selectSuggestedPaper();
     }
 }
 
-std::optional<PageSetup> StartDialog::paper() const
+void StartDialog::selectSuggestedPaper()
+{
+    const int at = m_paper->findData(kSuggested);
+    m_paper->setCurrentIndex(qMax(0, at >= 0 ? at : m_paper->findData(PageSetup::standard().paper)));
+}
+
+std::optional<ProjectPapers> StartDialog::papers() const
 {
     const QString name = m_paper->currentData().toString();
     if (name.isEmpty())
         return std::nullopt;
-    const PageSetup standard = PageSetup::standard();
-    return name == standard.paper ? standard : standard.onPaper(name);
+    ProjectPapers out = ProjectPapers::standard();
+    if (name != kSuggested)
+        out.setAll(out.pages.onPaper(name));
+    return out;
 }
 
 // Create and Open are on only when they can act, and the line above says what is missing (item 192).

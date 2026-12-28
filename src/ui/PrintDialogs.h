@@ -6,6 +6,7 @@
 
 #include <QDialog>
 #include <functional>
+#include <optional>
 
 class QCheckBox;
 class QComboBox;
@@ -24,33 +25,31 @@ class PrintSettingsDialog : public QDialog
     Q_OBJECT
 public:
     enum Page { PageTab = 0, TextTab, CardsTab, OutlinerTab };
-    PrintSettingsDialog(const PrintSettings &current, const PageSetup &projectPaper, QWidget *parent = nullptr);
+    explicit PrintSettingsDialog(const PrintSettings &current, QWidget *parent = nullptr);
     PrintSettings settings() const;
     void setSettings(const PrintSettings &s);
     bool useForNewProjects() const;
     void showTab(int tab);
     // the Preview button: shows the printout with the settings of the window
     void setPreviewFunction(const std::function<void(const PrintSettings &)> &f);
-    // the Change... button beside the project's paper: opens File > Paper Size and Margins (ownPaper: as this window has it
-    // now) and calls setProjectPaper with the outcome (0.112.0)
-    void setPaperFunction(const std::function<void(bool ownPaper)> &f);
-    void setProjectPaper(const PageSetup &paper, bool ownPaper);
+    // the All Papers... button: opens File > Paper Size and Margins with the paper of this window and gives back the one
+    // chosen there (nothing: canceled) (0.112.0)
+    void setPapersFunction(const std::function<std::optional<PageSetup>(const PageSetup &printed)> &f);
 
 private:
     void paperChosen();
     void showPage(const PageSetup &page);
-    void updatePaper();
+    PageSetup pageFromFields() const;
+    PageSetup pageFromWindow() const;
     void cardSizeChosen();
     void updateEnabled();
     double toUnit(double mm) const;
     double fromUnit(double v) const;
 
     bool m_metric;
-    PageSetup m_projectPaper;
+    PageSetup m_given, m_givenFields; // the paper the window was given, and how its fields show it (they round)
     QTabWidget *m_tabs;
     // page
-    QCheckBox *m_useProjectPaper;
-    QPushButton *m_changePaper;
     QComboBox *m_paper;
     QDoubleSpinBox *m_width, *m_height, *m_left, *m_right, *m_top, *m_bottom;
     QRadioButton *m_portrait, *m_landscape;
@@ -79,7 +78,8 @@ private:
 
     QCheckBox *m_newProjects;
     std::function<void(const PrintSettings &)> m_preview;
-    std::function<void(bool)> m_editPaper;
+    std::function<std::optional<PageSetup>(const PageSetup &)> m_editPapers;
+    QPushButton *m_allPapers = nullptr;
     QPushButton *m_previewButton = nullptr;
 };
 

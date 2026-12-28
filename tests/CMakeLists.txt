@@ -779,7 +779,7 @@ target_compile_definitions(qb_v0112h_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_C
 add_executable(qb_v0111b_tests v0111b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0111b_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0111b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-# 0.112.0: one paper for the whole project (xvfb-run -a ./qb_v0112p_tests /tmp/shots)
+# 0.112.0: the three papers of a project (xvfb-run -a ./qb_v0112p_tests /tmp/shots)
 add_executable(qb_v0112p_tests v0112p_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0112p_tests PRIVATE qbui Qt6::Test Qt6::GuiPrivate)   # (QSystemLocale, as in m6)
 # 0.112.0 (faster backups: files read and packed side by side) (./qb_v0112b_tests /tmp/shots)

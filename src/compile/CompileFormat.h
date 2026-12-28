@@ -137,16 +137,16 @@ struct PaperSize {
 };
 QList<PaperSize> paperSizes();
 
-// 0.112.0: the paper of a compiled file (CompileProjectSettings::paper). A format on A4 or US Letter is one for any paper; a format
-// with another size (a paperback) was made for that size.
+// 0.112.0: the size of a compiled file (CompileProjectSettings::paper and sheet). A format on A4 or US Letter is one for any
+// paper; a format with another size (a paperback) was made for that size.
 PageSetup paperOf(const Format &f);
 bool hasSizeOfItsOwn(const Format &f);
-bool takesProjectPaper(const Format &f, CompilePaper mode);
-// The setting that gives this format the project's paper, or its own; "now" where it does so already
-CompilePaper choosePaper(const Format &f, CompilePaper now, bool projectPaper);
-// The page of the compiled file: the format's, on the project's paper where it takes that. The margins stay the format's (a
-// small sheet makes them smaller, so that at least 30 mm of text are left).
-PageSettings pageFor(const Format &f, CompilePaper mode, const PageSetup &projectPaper);
+bool takesOwnPaper(const Format &f, CompilePaper mode); // the size chosen for compiled files, not the format's
+// The setting that gives files of this format the chosen size (own), or the format's; "now" where it does so already
+CompilePaper choosePaper(const Format &f, CompilePaper now, bool own);
+// The page of the compiled file: the format's, in the chosen size where it takes that. The margins stay the format's (a small
+// sheet makes them smaller, so that at least 30 mm of text are left).
+PageSettings pageFor(const Format &f, CompilePaper mode, const PageSetup &sheet);
 
 } // namespace compile
 } // namespace qb

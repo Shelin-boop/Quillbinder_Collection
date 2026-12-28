@@ -18,7 +18,7 @@
 #include "core/DocumentStore.h"
 #include "core/FontFile.h"
 #include "core/PrintSettings.h"
-#include "core/ProjectPaper.h"
+#include "core/ProjectPapers.h"
 #include "core/collab/Reconcile.h"
 #include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
@@ -30,6 +30,7 @@
 #include "ui/LiveSyncTab.h"
 #include "ui/LiveSyncUi.h"
 #include "ui/MainWindow.h"
+#include "ui/OptionsDialog.h"
 #include "ui/Outliner.h"
 #include "ui/PageDialogs.h"
 #include "ui/PrintDialogs.h"
@@ -2951,8 +2952,8 @@ void caseAW09()
     dropWindow(w);
 }
 
-// ================================================================ A-W10 the project's paper, set by hand
-// (Android 0.112.0) The four windows that show or choose a project's paper, on the screen of a Lenovo Idea Tab Pro: with a finger, wide, in
+// ================================================================ A-W10 the papers of a project, set by hand
+// (Android 0.112.0) The windows that show or choose the papers of a project, on the screen of a Lenovo Idea Tab Pro: with a finger, wide, in
 // English, and with a pen, upright, in German (the longer texts). Everything of them is in sight, the ticks and the lists take a tap,
 // and the project has what was chosen.
 namespace {
@@ -3028,41 +3029,76 @@ void caseAW10()
             auto *box = d->findChild<QComboBox *>(QStringLiteral("projectPaper"));
             hand.begin(tag + QStringLiteral(" new"));
             const QString bad = chooseByHand(hand, box, box->findData(QStringLiteral("A5")));
-            check(bad.isEmpty() && d->paper() && d->paper()->paper == QLatin1String("A5"), who + QStringLiteral("... its list of papers takes A5"), bad + QStringLiteral("; ") + hand.way());
+            const std::optional<ProjectPapers> got = d->papers();
+            check(bad.isEmpty() && got && got->same() && got->pages.paper == QLatin1String("A5"), who + QStringLiteral("... its list of papers takes A5"), bad + QStringLiteral("; ") + hand.way());
             delete d;
         }
         settle(500);
 
-        // the window at its fullest: printing and compiled files have papers of their own, and a line names each
+        // the common window with three different papers, one of them the compile format's
+        const auto named = [](const char *paper) { return PageSetup::standard().onPaper(QString::fromLatin1(paper)); };
+        const auto three = [p] {
+            const ProjectPapers q = ProjectPapers::ofProject(p);
+            return QStringLiteral("%1 | %2 | %3").arg(q.pages.paper, q.formatSize ? QStringLiteral("format") : q.compiled.paper, q.printed.paper);
+        };
+        const auto line = [](const char *paper) { return QStringLiteral("preset:") + QLatin1String(paper); };
+        // a button that opens a window over its own (closed here by the program: the hand's tap waits below it)
+        const auto over = [&](auto *kind, QPushButton *b, const QString &what) {
+            using Window = std::remove_pointer_t<decltype(kind)>;
+            bool there = false;
+            QStringList bad;
+            ScopedWaiter waiter(Window::staticMetaObject.className());
+            withModal<Window>(900, [&](Window *d) {
+                // (Android gives a new window its place a moment later: on a slow tablet that took longer than the 0.9 s, run 52199211727)
+                waitFor([&] { bad = notWhole(d); return bad.isEmpty(); }, 8000);
+                d->reject();
+                there = true;
+            }, 40, waiter.alive);
+            hand.begin(tag + QLatin1Char(' ') + b->objectName());
+            hand.tap(b, b->rect());
+            waitFor([&] { return there; }, 15000);
+            check(there && bad.isEmpty(), who + what + QStringLiteral(" opens its window, wholly on the screen"), bad.mid(0, 6).join(QLatin1String("; ")) + QStringLiteral("; ") + hand.way());
+            settle(500);
+        };
+        const auto takes = [&](QWidget *d, const char *name, const char *paper) {
+            auto *box = d->findChild<PaperCombo *>(QLatin1String(name));
+            hand.begin(tag + QLatin1Char(' ') + QLatin1String(name));
+            const QString bad = chooseByHand(hand, box, box->findData(line(paper)));
+            check(bad.isEmpty() && box->currentData().toString() == line(paper), who + QStringLiteral("the list %1 takes %2").arg(QLatin1String(name), QLatin1String(paper)),
+                  bad + QStringLiteral("; ") + hand.way());
+            settle(300);
+        };
+
         step(who + QStringLiteral("File > Paper Size and Margins"));
-        ProjectPaper paper = ProjectPaper::ofProject(p);
-        paper.page = PageSetup::standard().onPaper(QStringLiteral("US Letter"));
-        paper.printing = true;
-        paper.store(p);
-        paper.printing = paper.compiling = false;
-        paper.store(p);
+        p->compile.paper = CompilePaper::Format;
+        ProjectPapers papers = ProjectPapers::ofProject(p);
+        papers.pages = named("US Letter");
+        papers.printed = named("US Legal");
+        papers.store(p);
         p->docs()->setPageView(false);
         settle(500);
+        check(three() == QLatin1String("US Letter | format | US Legal"), who + QStringLiteral("(the project has three papers)"), three());
         {
             bool opened = false;
-            ScopedWaiter waiter(PageSetupDialog::staticMetaObject.className());
-            withModal<PageSetupDialog>(300, [&](PageSetupDialog *d) {
+            ScopedWaiter waiter(PapersDialog::staticMetaObject.className());
+            withModal<PapersDialog>(300, [&](PapersDialog *d) {
                 opened = true;
                 settle(1200);
-                const PageSetupDialog::Uses u = d->uses();
-                check(!u.pages && !u.printing && !u.compiling && d->findChild<QLabel *>(QStringLiteral("pagePrintingNow"))->isVisible()
-                          && d->findChild<QLabel *>(QStringLiteral("pageCompilingNow"))->isVisible(),
-                      who + QStringLiteral("(its three ticks are off, and two lines name the other papers)"));
                 whole(d, QStringLiteral("the window"));
                 picture("paper");
-                for (const char *name : {"pageUsePages", "pageUsePrinting", "pageUseCompiling"}) {
-                    hand.begin(tag + QLatin1Char(' ') + QLatin1String(name));
-                    check(tickByHand(hand, d->findChild<QCheckBox *>(QLatin1String(name))), who + QStringLiteral("the tick %1 takes a tap").arg(QLatin1String(name)), hand.way());
-                }
-                auto *box = d->findChild<QComboBox *>(QStringLiteral("pagePaper"));
-                hand.begin(tag + QStringLiteral(" size"));
-                const QString bad = chooseByHand(hand, box, box->findData(QStringLiteral("A5")));
-                check(bad.isEmpty() && d->setup().paper == QLatin1String("A5"), who + QStringLiteral("the list of sizes takes A5"), bad + QStringLiteral("; ") + hand.way());
+                takes(d, "paperPages", "A4");
+                takes(d, "paperCompiled", "A6");
+                takes(d, "paperPrinted", "US Letter");
+                const ProjectPapers q = d->papers();
+                check(q.pages.paper == QLatin1String("A4") && q.compiled.paper == QLatin1String("A6") && !q.formatSize && q.printed.paper == QLatin1String("US Letter")
+                          && d->findChild<PaperCombo *>(QStringLiteral("paperAll"))->currentData().toString() == QLatin1String("none"),
+                      who + QStringLiteral("each row has changed its own paper alone"), q.pages.paper + QLatin1Char(' ') + q.compiled.paper + QLatin1Char(' ') + q.printed.paper);
+                over(static_cast<PageSetupDialog *>(nullptr), d->findChild<QPushButton *>(QStringLiteral("paperPagesMargins")), QStringLiteral("Margins... of Page View"));
+                over(static_cast<PageSetupDialog *>(nullptr), d->findChild<QPushButton *>(QStringLiteral("paperPrintedMargins")), QStringLiteral("Margins... of the printer"));
+                takes(d, "paperAll", "A5");
+                check(d->papers().same() && d->papers().printed.paper == QLatin1String("A5"), who + QStringLiteral("\"Same paper for all three\" sets all three"));
+                hand.begin(tag + QStringLiteral(" pages"));
+                check(tickByHand(hand, d->findChild<QCheckBox *>(QStringLiteral("paperPageView"))) && d->pageView(), who + QStringLiteral("the tick for the pages takes a tap"), hand.way());
                 settle(400);
                 whole(d, QStringLiteral("the window after it"));
                 picture("paper-chosen");
@@ -3078,29 +3114,39 @@ void caseAW10()
             check(opened, who + QStringLiteral("the command opens its window"));
         }
         settle(1500);
-        const ProjectPaper now = ProjectPaper::ofProject(p);
-        check(now.page.paper == QLatin1String("A5") && PrintSettings::ofProject(p).page.paper == QLatin1String("A5") && now.printing && now.compiling && p->docs()->pageView(),
-              who + QStringLiteral("the project has one paper for the pages, printing and compiled files"),
-              QStringLiteral("%1, printing %2 (%3), compiling %4, pages %5").arg(now.page.paper).arg(now.printing).arg(PrintSettings::ofProject(p).page.paper).arg(now.compiling).arg(p->docs()->pageView()));
+        check(three() == QLatin1String("A5 | A5 | A5") && p->docs()->pageView(), who + QStringLiteral("the project has this paper three times and shows its pages"),
+              three() + (p->docs()->pageView() ? QString() : QStringLiteral(", no pages")));
         picture("pages");
 
-        // "Change..." in the two windows opens the same window over them (closed here by the program: the hand's tap waits below it)
-        const auto change = [&](QPushButton *b, const QString &what) {
-            bool there = false;
-            QStringList bad;
-            ScopedWaiter waiter(PageSetupDialog::staticMetaObject.className());
-            withModal<PageSetupDialog>(900, [&](PageSetupDialog *over) {
-                // (Android gives a new window its place a moment later: on a slow tablet that took longer than the 0.9 s, run 52199211727)
-                waitFor([&] { bad = notWhole(over); return bad.isEmpty(); }, 8000);
-                over->reject();
-                there = true;
-            }, 40, waiter.alive);
-            hand.begin(tag + QLatin1Char(' ') + b->objectName());
-            hand.tap(b, b->rect());
-            waitFor([&] { return there; }, 15000);
-            check(there && bad.isEmpty(), who + what + QStringLiteral(": Change... opens the paper's window, wholly on the screen"), bad.mid(0, 6).join(QLatin1String("; ")) + QStringLiteral("; ") + hand.way());
+        step(who + QStringLiteral("File > Options > Appearance > Main Editor"));
+        {
+            const QPointer<OptionsDialog> d = new OptionsDialog(w);
+            d->show();
+            d->showSection(OptionsDialog::SAppearance, QStringLiteral("Main Editor"));
+            d->setLookScope(OptionsDialog::ScopeProject);
+            settle(1500);
+            auto *box = d->findChild<PaperCombo *>(QStringLiteral("optPagePaper"));
+            auto *button = d->findChild<QPushButton *>(QStringLiteral("optPageMargins"));
+            for (QWidget *up = box->parentWidget(); up; up = up->parentWidget())
+                if (auto *area = qobject_cast<QScrollArea *>(up)) {
+                    area->ensureWidgetVisible(button, 20, 60);
+                    area->ensureWidgetVisible(box, 20, 60);
+                }
+            settle(400);
+            picture("options");
+            check(box->isVisible() && box->visibleRegion().boundingRect() == box->rect() && button->visibleRegion().boundingRect() == button->rect()
+                      && button->width() + 1 >= button->sizeHint().width() && d->screen()->availableGeometry().contains(d->frameGeometry()),
+                  who + QStringLiteral("the options show the paper of Page View in full"),
+                  QStringLiteral("list %1x%2, button %3x%4, window %5x%6").arg(box->width()).arg(box->height()).arg(button->width()).arg(button->height()).arg(d->width()).arg(d->height()));
+            takes(d, "optPagePaper", "A4");
+            over(static_cast<PageSetupDialog *>(nullptr), button, QStringLiteral("Margins... in the options"));
+            d->apply();
             settle(500);
-        };
+            check(three() == QLatin1String("A4 | A5 | A5"), who + QStringLiteral("... and change that one alone"), three());
+            delete d;
+        }
+        settle(500);
+
         step(who + QStringLiteral("File > Print Settings"));
         {
             bool opened = false;
@@ -3111,12 +3157,7 @@ void caseAW10()
                 settle(1200);
                 whole(d, QStringLiteral("the print settings"));
                 picture("print");
-                auto *same = d->findChild<QCheckBox *>(QStringLiteral("print_projectPaper"));
-                auto *own = d->findChild<QGroupBox *>(QStringLiteral("print_paperBox"));
-                hand.begin(tag + QStringLiteral(" project's paper"));
-                check(same->isChecked() && !own->isEnabled() && tickByHand(hand, same) && own->isEnabled(), who + QStringLiteral("without the tick for the project's paper, printing has one of its own"), hand.way());
-                check(tickByHand(hand, same) && !own->isEnabled(), who + QStringLiteral("... and with it no longer"), hand.way());
-                change(d->findChild<QPushButton *>(QStringLiteral("print_changePaper")), QStringLiteral("the print settings"));
+                over(static_cast<PapersDialog *>(nullptr), d->findChild<QPushButton *>(QStringLiteral("print_allPapers")), QStringLiteral("All Papers... in the print settings"));
                 d->reject();
             }, 100, waiter.alive);
             action(w, QStringLiteral("printSettings"))->trigger();
@@ -3131,7 +3172,7 @@ void caseAW10()
             settle(1500);
             picture("compile");
             auto *box = d->findChild<QComboBox *>(QStringLiteral("compilePaper"));
-            auto *button = d->findChild<QPushButton *>(QStringLiteral("compileChangePaper"));
+            auto *button = d->findChild<QPushButton *>(QStringLiteral("compileAllPapers"));
             QStringList bad;
             for (QWidget *c : {static_cast<QWidget *>(box), static_cast<QWidget *>(button)})
                 if (const QRect r(c->mapTo(d.data(), QPoint(0, 0)), c->size()); !c->isVisible() || !d->rect().contains(r) || c->visibleRegion().boundingRect() != c->rect())
@@ -3139,11 +3180,8 @@ void caseAW10()
             if (button->width() < button->sizeHint().width() - 1)
                 bad << QStringLiteral("the button is cut off");
             check(bad.isEmpty(), who + QStringLiteral("the compile window shows its paper in full"), bad.join(QLatin1String("; ")));
-            const int other = box->currentIndex() ? 0 : 1;
-            hand.begin(tag + QStringLiteral(" compile"));
-            const QString chosen = chooseByHand(hand, box, other);
-            check(chosen.isEmpty() && box->currentIndex() == other, who + QStringLiteral("... and takes the other one"), chosen + QStringLiteral("; ") + hand.way());
-            change(button, QStringLiteral("the compile window"));
+            takes(d, "compilePaper", "US Letter");
+            over(static_cast<PapersDialog *>(nullptr), button, QStringLiteral("All Papers... in the compile window"));
             delete d;
         }
         settle(500);

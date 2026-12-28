@@ -1,7 +1,6 @@
 #pragma once
-// A paper with its margins: the project's own (File > Paper Size and Margins,
-// core/ProjectPaper.h), which the page view shows (View > Text Editing > Page
-// View), and that of the print settings.
+// A paper with its margins: that of the page view (View > Text Editing > Page
+// View), of compiled files, and of the printer (core/ProjectPapers.h).
 
 #include <QList>
 #include <QSizeF>
@@ -21,8 +20,9 @@ struct PageSetup {
     PageSetup normalized() const;
     bool operator==(const PageSetup &o) const;
     bool operator!=(const PageSetup &o) const { return !(*this == o); }
-    // The same sheet with the same margins, whatever its name; what the fields of the windows round away (up to
-    // 0.005 in) counts as the same.
+    // The same sheet, whatever its name, and (looksLike) the same margins; what the fields of the windows round away (up
+    // to 0.005 in) counts as the same.
+    bool sameSize(const PageSetup &o) const;
     bool looksLike(const PageSetup &o) const;
 
     QVariantMap toVariant() const;
@@ -35,11 +35,12 @@ struct PageSetup {
     static QList<Paper> papers();
     // A4 with 25 mm margins, or US Letter with 1 inch where that is the usual paper.
     static PageSetup forLocale();
-    // The page of new projects ("Suggest this paper for new projects").
+    // The page of new projects (File > Paper Size and Margins).
     static PageSetup standard();
     static void setStandard(const PageSetup &s);
-    // This page on another paper: a name of papers(); portrait. The margins stay.
+    // This page on another paper: a name of papers(), portrait; or the paper of s. The margins stay.
     PageSetup onPaper(const QString &name) const;
+    PageSetup withSizeOf(const PageSetup &s) const;
 };
 
 // How many pixels Qt counts to an inch: 96 on a PC, 72 on Android (its plugin's logicalDotsPerInch; the screen's own scale is not in it).

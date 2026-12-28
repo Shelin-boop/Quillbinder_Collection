@@ -47,14 +47,14 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   of them.
 - With the writers of 0.111.0: 34 failures (counted on Linux).
 
-## v0112p (0.112.0: one paper for the project)
+## v0112p (0.112.0: the three papers of a project)
 
-- `qb_v0112p_tests` (xvfb; about 15 s): the project's paper and who uses it, projects and settings files of earlier versions, the window for new
-  projects, File > Paper Size and Margins, the print settings, the compile window; the size of the paper is read from the Word file and the PDF.
-  The four windows once more in German, where no text may be cut off (`fits`, useful for other windows as well).
-- **A-W10** (`cs_hands.cpp`, about 4 min, a Lenovo Idea Tab Pro's screen; Android 0.112.0): the same four windows and the format editor's Page page by hand, with a finger on the tablet held
+- `qb_v0112p_tests` (xvfb; about 25 s): that none of the three papers follows another one, the project file and settings files, projects of 0.111 and of the test versions
+  of 0.112, the window for new projects, File > Paper Size and Margins, the paper in the options (Main Editor), the print settings, and the compile window; the
+  size of the paper is read from the Word file and the PDF. The windows once more in German, where no text may be cut off (`fits`, `listFits`, useful for other windows as well).
+- **A-W10** (`cs_hands.cpp`, about 4 min, a Lenovo Idea Tab Pro's screen; Android 0.112.0): the same windows and the format editor's Page page by hand, with a finger on the tablet held
   wide, with a pen on the tablet held upright and in German (two translators installed for that round alone). File > Paper Size and Margins is looked at
-  at its fullest, all ticks off. A window that a tap opens with `exec()` holds that tap (`Hand::tap` waits below it): only the program may close it.
+  with three different papers, one of them the compile format's. A window that a tap opens with `exec()` holds that tap (`Hand::tap` waits below it): only the program may close it.
 
 ## v0112n and A-L02: encrypted projects on a server, on a tablet (Android 0.112.0)
 
