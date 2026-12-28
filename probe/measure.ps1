@@ -15,23 +15,43 @@ Say ("computer: {0}, {1} threads, {2}" -f $cpu.Name, $cpu.NumberOfLogicalProcess
 State
 function Make($dir, $docs) { & $probe make $dir $docs 1500 2 2>&1 | ForEach-Object { Say "$_" } }
 function Run($file, $dir, $label) { & $probe run $file "$dir\backups" $label 2>&1 | ForEach-Object { Say "$_" } }
-function Many($title) {
+function Once($n, $way) {
+  $ms = ''
+  if ($way -eq 'net') {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $z = "C:\qbprobe\net-$([guid]::NewGuid()).zip"
+    $m = Measure-Command { [IO.Compression.ZipFile]::CreateFromDirectory("C:\qbprobe\p$n\Probe.scriv", $z) }
+    return [int]$m.TotalMilliseconds
+  }
+  & $probe once "C:\qbprobe\p$n\Probe.scriv" "C:\qbprobe\p$n\backups" $way 2>&1 | ForEach-Object { if ("$_" -match "^  $way (\d+) ms") { $ms = [int]$Matches[1] }; if ("$_" -match 'SLOW|FAILED') { Say "$_ [$way p$n]" } }
+  return $ms
+}
+function Row($title, $list) {
   Say "######## $title"
-  foreach ($k in @(@('native', "C:\qbprobe\a\Probe.quillbinder\Probe.qbx"), @('scriv', "C:\qbprobe\a\Probe.scriv"))) {
-    $all = @{ now = @(); trial = @() }
-    foreach ($n in 1..12) { foreach ($way in 'now', 'trial') {
-      & $probe once $k[1] "C:\qbprobe\a\backups" $way 2>&1 | ForEach-Object { if ("$_" -match "^  $way (\d+) ms") { $all[$way] += [int]$Matches[1] }; if ("$_" -match 'SLOW|FAILED') { Say "$_ [$($k[0]) $way $n]" } }
-    } }
-    foreach ($way in 'now', 'trial') { Say ("  {0} {1}: {2} ms" -f $k[0], $way, ($all[$way] -join ' ')) }
+  foreach ($n in $list) {
+    $way = @('net', 'now', 'trial')[$n % 3]   # 1 now, 2 trial, 3 net ...
+    $a = Once $n $way; $b = Once $n $way; $c = Once $n $way
+    Say ("  copy {0}, {1}: first {2}, then {3} and {4} ms" -f $n, $way, $a, $b, $c)
   }
 }
-Make 'C:\qbprobe\a' 100
-Many 'scanner off'
-Set-MpPreference -DisableRealtimeMonitoring $false -DisableArchiveScanning $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -DisableScriptScanning $false -DisableBlockAtFirstSeen $false 2>&1 | ForEach-Object { Say "$_" }
+foreach ($n in 1..9) { Make "C:\qbprobe\p$n" 100 }
+foreach ($n in 1..9) { [void](Once $n 'now') }
+function ScannerOn {
+  Set-MpPreference -DisableRealtimeMonitoring $false -DisableArchiveScanning $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -DisableScriptScanning $false -DisableBlockAtFirstSeen $false 2>&1 | ForEach-Object { Say "$_" }
+  Start-Sleep 8
+}
 $ex = (Get-MpPreference).ExclusionPath
 if ($ex) { Remove-MpPreference -ExclusionPath $ex 2>&1 | ForEach-Object { Say "$_" } }
-Start-Sleep 8
+ScannerOn
 State
-Many 'scanner on'
+Row 'files the scanner has not seen' (1..9)
+Set-MpPreference -DisableRealtimeMonitoring $true
+Start-Sleep 3
+ScannerOn
+Row 'after the scanner was switched off and on' (1..3)
+Update-MpSignature 2>&1 | ForEach-Object { Say "$_" }
+Start-Sleep 5
+State
+Row 'after an update of its definitions' (1..3)
 State
 exit 0
