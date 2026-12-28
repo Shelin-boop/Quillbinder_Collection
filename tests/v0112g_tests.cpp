@@ -4,6 +4,7 @@
 //   - every button and menu it names is there under this name, in the program and on the server's page, in both languages
 //   - the files it hands out are those of the server; the ports it names are the server's
 //   - in the program, in each language: it opens from the menu, lists its chapters, can be searched; its buttons copy and save the files
+#include "qbtest_child.h"
 #include "AppInfo.h"
 #include "ui/AppSettings.h"
 #include "ui/Language.h"
@@ -382,9 +383,10 @@ int main(int argc, char **argv)
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
         env.insert(QStringLiteral("QB_LANGUAGE"), code);
         p.setProcessEnvironment(env);
-        p.setProcessChannelMode(QProcess::ForwardedChannels);
-        p.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--child"), code, outDir});
+        p.setProcessChannelMode(QProcess::MergedChannels);
+        p.start(qbtest::selfProgram(), qbtest::selfArgs({QStringLiteral("--child"), code, outDir}));
         const bool ended = p.waitForFinished(180000);
+        std::printf("%s", p.readAll().constData());
         check(ended && p.exitStatus() == QProcess::NormalExit, QStringLiteral("(the program with the language %1 came to its end)").arg(code), p.errorString());
         failures += ended && p.exitStatus() == QProcess::NormalExit ? p.exitCode() : 0;
     }
