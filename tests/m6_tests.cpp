@@ -38,6 +38,7 @@
 #include <QDropEvent>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFontInfo>
 #include <QIcon>
 #include <QImage>
 #include <QGraphicsItem>
@@ -63,6 +64,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <memory>
 
 using namespace qb;
 
@@ -433,6 +435,37 @@ int main(int argc, char **argv)
         check(ed->document()->availableUndoSteps() == undoSteps && docs->hasDirty() == dirtyBefore,
               QStringLiteral("switching the page view on is no editing step and does not mark the text as changed"),
               QStringLiteral("%1/%2 dirty %3/%4").arg(ed->document()->availableUndoSteps()).arg(undoSteps).arg(docs->hasDirty()).arg(dirtyBefore));
+
+        // ---- the letters have their size on the paper (Android 0.112.0: the sheet has 96 pixels to an inch, the letters had 72 there, so that
+        // a page of a tablet held more text than the same page on a PC)
+        {
+            const double pt = proj->formatting.fontSize;
+            auto em = [](const QTextDocument *d) { return QFontInfo(d->defaultFont()).pixelSize(); };
+            auto linesOfFirstSheet = [&pm](QTextDocument *d) {
+                int n = 0;
+                for (QTextBlock b = d->begin(); b.isValid(); b = b.next()) {
+                    const double top = d->documentLayout()->blockBoundingRect(b).top();
+                    for (int i = 0; i < b.layout()->lineCount(); ++i)
+                        n += top + b.layout()->lineAt(i).y() < pm.step();
+                }
+                return n;
+            };
+            // the same text as a PC lays it out: a point is 96/72 pixels there
+            std::unique_ptr<QTextDocument> pc(ed->document()->clone());
+            QFont f = ed->document()->defaultFont();
+            f.setPixelSize(qRound(pt * 96.0 / 72.0));
+            pc->setDefaultFont(f);
+            pagelayout::clear(pc.get(), 600);
+            pagelayout::apply(pc.get(), pm);
+            const QString seen = QStringLiteral("letters of %1 points have %2 pixels (on a PC %3); a page has %4 lines (on a PC %5), the text %6 pages (on a PC %7); %8 pixels to an inch")
+                                     .arg(pt).arg(em(ed->document())).arg(em(pc.get())).arg(linesOfFirstSheet(ed->document())).arg(linesOfFirstSheet(pc.get()))
+                                     .arg(pages).arg(pagelayout::pageCount(pc.get())).arg(w.screen()->logicalDotsPerInchY());
+            std::printf("      %s\n", qPrintable(seen));
+            check(em(ed->document()) == em(pc.get()) && qAbs(em(ed->document()) / double(pm.paperH) - pt / (docs->pageSetup().sizeMm().height() / 25.4 * 72.0)) < 0.0005,
+                  QStringLiteral("page view: the letters have their size on the paper"), seen);
+            check(linesOfFirstSheet(ed->document()) == linesOfFirstSheet(pc.get()) && pages == pagelayout::pageCount(pc.get()),
+                  QStringLiteral("... so a page holds as much as on every other system"), seen);
+        }
 
         // ---- the sheets are painted: paper, gap, edge
         {
