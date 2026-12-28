@@ -317,7 +317,9 @@ struct Dev {
         c.dir = tmp + QLatin1Char('/') + n;
         c.identity = id.get();
         c.deviceName = n;
-        c.address = QHostAddress::LocalHost;
+        // (it answers at every address of this computer, as the program does: the server tells the others where it sees a device, and that can be
+        // the address of a network card. At 127.0.0.1 alone, a second device then never reached the first one: v0111n, 2026-12-28)
+        c.address = QHostAddress::AnyIPv4;
         c.port = 0;
         c.discovery = false;
         c.localSocket = false;
