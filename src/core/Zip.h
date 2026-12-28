@@ -18,13 +18,16 @@ class ZipWriter
 {
 public:
     explicit ZipWriter(const QString &path);
+    // 0.112.0: into another kind of file (a veiled one: crypto/Veil.h), which is opened here
+    explicit ZipWriter(std::unique_ptr<QIODevice> file);
     ~ZipWriter();
-    bool isOpen() const { return m_file.isOpen(); }
+    bool isOpen() const { return m_file->isOpen(); }
     bool addFile(const QString &name, const QByteArray &data, bool compress = true,
                  const QDateTime &time = QDateTime::currentDateTime());
     // A file from disk, read and compressed in pieces (any size; Zip64 above 4 GiB).
     bool addFileFromDisk(const QString &name, const QString &path, bool compress = true);
-    bool addDirectory(const QString &diskDir, const QString &prefix); // recursive
+    // recursive. 0.112.0: small files are read and packed by several threads side by side and written in their order by the caller's
+    bool addDirectory(const QString &diskDir, const QString &prefix);
     // 0.70.0 (audit A U-06): bytes read so far are added to *bytes; addDirectory stops when *cancel turns true
     // (both may be read and set from another thread)
     void setProgress(std::atomic<qint64> *bytes, const std::atomic<bool> *cancel) { m_bytes = bytes; m_cancel = cancel; }
@@ -36,6 +39,7 @@ public:
     // Reads the end of a written ZIP file and its directory (not the data): the
     // number of entries, or -1 with error when the file is not a complete ZIP file.
     static qint64 verify(const QString &path, QString *error = nullptr);
+    static qint64 verify(QIODevice &file, QString *error = nullptr); // (open for reading)
 
 private:
     struct Entry {
@@ -47,7 +51,16 @@ private:
         quint16 time, date;
         quint64 offset;
     };
-    QFile m_file;
+    struct Source {
+        QString name, path; // in the ZIP file, on the disk
+        bool pack = true;   // (a picture, a recording ...: its bytes do not pack)
+    };
+    bool addSources(const QList<Source> &files);
+    bool writeWhole(const Entry &entry, const QByteArray &payload);
+    bool put(const char *data, qint64 size);
+    bool put(const QByteArray &data) { return put(data.constData(), data.size()); }
+    QByteArray m_in, m_out; // addFileFromDisk's, kept from file to file (0.112.0)
+    std::unique_ptr<QIODevice> m_file;
     QList<Entry> m_entries;
     QString m_error;
     QStringList m_skipped;

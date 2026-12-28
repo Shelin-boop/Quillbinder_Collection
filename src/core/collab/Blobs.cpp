@@ -3,6 +3,7 @@
 #include "core/SafeSave.h"
 #include "core/collab/proto/Messages.h"
 #include "core/crypto/Vault.h"
+#include "core/crypto/Veil.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -31,6 +32,7 @@ QString BlobStore::partialPath(const QString &hash) const
 {
     // LIVESYNC-1: in a folder whose files are sealed, the bytes of a transfer that is not whole yet must not lie as plain text in the
     // project's folder (a sync program carries it): they go to the program's private folder (owner only, removed at the program's end)
+    // (0.112.0: and not as plain text there either, the folder can be on a disk: crypto/Veil.h)
     if (isHashHex(hash) && vault::seals(path(hash))) {
         const QString priv = vault::privateFolder();
         if (!priv.isEmpty())
@@ -53,8 +55,12 @@ bool BlobStore::has(const QString &hash) const { return isHashHex(hash) && QFile
 qint64 BlobStore::size(const QString &hash) const { return has(hash) ? QFileInfo(path(hash)).size() : -1; }
 qint64 BlobStore::partialSize(const QString &hash) const
 {
+    if (!isHashHex(hash))
+        return 0;
+    if (vault::seals(path(hash)))
+        return veil::sizeOf(partialPath(hash));
     const QFileInfo fi(partialPath(hash));
-    return isHashHex(hash) && fi.isFile() ? fi.size() : 0;
+    return fi.isFile() ? fi.size() : 0;
 }
 bool BlobStore::reserve(const QString &hash, const net::Link *who)
 {
@@ -69,7 +75,7 @@ void BlobStore::release(const QString &hash, const net::Link *who)
     if (const auto it = m_reserved.constFind(hash); it != m_reserved.constEnd() && (!it.value() || it.value() == who))
         m_reserved.erase(it);
 }
-void BlobStore::dropPartial(const QString &hash) { safesave::removeFile(partialPath(hash)); }
+void BlobStore::dropPartial(const QString &hash) { veil::remove(partialPath(hash)); }
 
 QString BlobStore::put(const QByteArray &bytes, QString *error)
 {
@@ -90,6 +96,15 @@ bool BlobStore::read(const QString &hash, QByteArray *bytes, QString *error) con
         return false;
     }
     return vault::readFile(path(hash), bytes, error);
+}
+
+bool BlobStore::readHostsFile(const QString &hash, QByteArray *content) const
+{
+    QByteArray d;
+    if (!read(hash, &d) || (vault::isSealedData(d.left(64)) && !vault::unseal(path(hash), d)))
+        return false;
+    *content = d;
+    return true;
 }
 
 bool BlobStore::remove(const QString &hash) { return isHashHex(hash) && safesave::removeFile(path(hash)); }
@@ -121,7 +136,15 @@ BlobHub::~BlobHub()
 {
     for (const In &in : std::as_const(m_in))
         if (in.own)
-            safesave::removeFile(in.part);
+            veil::remove(in.part);
+}
+
+// the file of a transfer that is not whole yet: one that nobody else can read when the store is that of an encrypted project
+static std::unique_ptr<QIODevice> partFile(bool veiled, const QString &part)
+{
+    if (veiled)
+        return std::make_unique<veil::File>(part);
+    return std::make_unique<QFile>(part);
 }
 
 // a transfer has ended: its file is kept to go on with later, or goes
@@ -130,7 +153,7 @@ void BlobHub::leave(const In &in, bool keepPart)
     if (in.part.isEmpty())
         return;
     if (in.own)
-        safesave::removeFile(in.part);
+        veil::remove(in.part);
     else if (!keepPart)
         m_store->dropPartial(in.hash);
     if (!in.own)
@@ -164,10 +187,10 @@ bool BlobHub::handleMessage(const QJsonObject &m)
         if (m_in.size() >= 64)
             return refuse("HOST_BUSY");
         if (m_store->has(hash)) { // already here: take the data frames and drop them, finish at BLOB_DONE
-            m_in.insert(transfer, In{hash, size, size, QString(), false});
+            m_in.insert(transfer, In{hash, size, size, QString(), false, false});
             return true;
         }
-        In in{hash, size, offset, m_store->partialPath(hash), isReceiving(hash) || !m_store->reserve(hash, m_link)};
+        In in{hash, size, offset, m_store->partialPath(hash), isReceiving(hash) || !m_store->reserve(hash, m_link), vault::seals(m_store->path(hash))};
         if (in.own)
             in.part.insert(in.part.size() - 5, QLatin1Char('-') + QString::fromLatin1(transferBytes(transfer).toHex()));
         const qint64 have = in.own ? 0 : m_store->partialSize(hash);
@@ -216,10 +239,12 @@ bool BlobHub::handleData(const net::Frame &frame)
         failIn(transfer, QStringLiteral("BAD_FRAME"));
         return true;
     }
-    QFile f(it->part);
-    // (0.111.0: flushed here. A full disk or a quota shows when the bytes leave Qt's buffer; before, a small piece looked written, the file
-    // was not whole at the end, and the device set the change aside as a recovery draft and did not send it again.)
-    if (!f.open(QIODevice::Append) || f.write(bytes) != bytes.size() || !f.flush()) {
+    // (0.111.0: nothing is left in Qt's buffer. A full disk or a quota shows when the bytes leave it; before, a small piece looked written,
+    // the file was not whole at the end, and the device set the change aside as a recovery draft and did not send it again.)
+    const std::unique_ptr<QIODevice> f = partFile(it->veiled, it->part);
+    const bool written = f->open(QIODevice::Append | QIODevice::Unbuffered) && f->write(bytes) == bytes.size();
+    f->close();
+    if (!written) {
         failIn(transfer, QStringLiteral("STORAGE_FAILED"));
         return true;
     }
@@ -250,17 +275,17 @@ void BlobHub::finishIn(const QString &, const In &in)
         return;
     }
     // the hash over the whole file, in pieces
-    QFile f(part);
+    const std::unique_ptr<QIODevice> f = partFile(in.veiled, part);
     QCryptographicHash h(QCryptographicHash::Sha256);
     if (in.size > 0) {
-        if (!f.open(QIODevice::ReadOnly)) {
+        if (!f->open(QIODevice::ReadOnly)) {
             leave(in, true);
             emit failed(in.hash, QStringLiteral("STORAGE_FAILED"));
             return;
         }
-        while (!f.atEnd())
-            h.addData(f.read(1 << 20));
-        f.close();
+        while (!f->atEnd())
+            h.addData(f->read(1 << 20));
+        f->close(); // (Windows deletes no file that is open)
     }
     if (QString::fromLatin1(h.result().toHex()) != in.hash) {
         leave(in, false);
@@ -273,12 +298,13 @@ void BlobHub::finishIn(const QString &, const In &in)
         ok = !m_store->put(QByteArray()).isEmpty();
     } else if (!vault::seals(m_store->path(in.hash))) {
         QDir().mkpath(m_store->dir());
-        ok = QFile::rename(part, m_store->path(in.hash));
+        ok = !in.veiled && QFile::rename(part, m_store->path(in.hash)); // (veiled: the project is not encrypted any more since; it is sent again)
     } else {
         // LIVESYNC-8: an encrypted store gets the file encrypted in pieces, from the partial file into the blob's place
         QDir().mkpath(m_store->dir());
         bool handled = false;
-        ok = vault::sealFile(part, m_store->path(in.hash), m_store->path(in.hash), nullptr, &handled) && handled;
+        ok = f->open(QIODevice::ReadOnly) && vault::sealFile(*f, m_store->path(in.hash), m_store->path(in.hash), nullptr, &handled) && handled;
+        f->close();
     }
     leave(in, !ok);
     if (!ok) {

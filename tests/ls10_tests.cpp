@@ -9,7 +9,7 @@
 // and after it stored the new epoch; QB_LS_KILL_AT=<step> ends a test build's service process there).
 //
 //   QB_SAMPLE=0 QB_SUITES=ls10 tools/run-all-tests.sh build/test-results-x11 x11       (or ./qb_ls10_tests /tmp/shots)
-//   QB_LS10_PART=<mesh|names|locks|revoke|pairagain|joinpath|stopshare|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
+//   QB_LS10_PART=<mesh|names|locks|revoke|pairagain|atstart|joinpath|stopshare|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -23,6 +23,7 @@
 #include "core/collab/Registry.h"
 #include "core/collab/Service.h"
 #include "core/collab/ServiceClient.h"
+#include "core/collab/ServiceProtocol.h"
 #include "core/collab/StatusModel.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/MemLink.h"
@@ -43,7 +44,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QHostAddress>
 #include <QJsonDocument>
+#include <QLocalSocket>
+#include <QNetworkInterface>
 #include <QProcess>
 #include <QSslCertificate>
 #include <QSslKey>
@@ -52,7 +56,9 @@
 #include <QTimer>
 #include <QThread>
 
+#include <atomic>
 #include <cstdio>
+#include <functional>
 #include <memory>
 
 using namespace qb;
@@ -699,6 +705,57 @@ static void testRevoke(const QString &tmp)
     }
 }
 
+// ---------------------------------------------------------------- the first call after a break (0.112.0)
+
+// A device knows several addresses of another one (its network, a VPN, a container's network), and from where it is, most of them can lead
+// nowhere. A call there ends only after seconds: after a break the address that worked last comes first, not one of the others.
+static void testFirstCall(const QString &tmp)
+{
+    std::printf("== after a break the host is called at the address that worked last\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
+        return;
+    Trio t;
+    if (!makeTrio(tmp + "/firstcall", t)) {
+        check(false, QStringLiteral("three devices share a project (first call)"));
+        return;
+    }
+    t.H->svc->closePairing();
+    const QString H = t.H->deviceId(), C = t.C->deviceId();
+    QTcpServer silent; // (takes a call and never answers)
+    silent.listen(QHostAddress::LocalHost, 0);
+    t.C->svc->stop();
+    RegistryEntry e;
+    {
+        Registry reg(t.C->dir);
+        check(reg.find(t.uuid, &e), QStringLiteral("(C knows the project)"));
+        e.addresses.insert(H, QJsonArray{QStringLiteral("127.0.0.1"), int(silent.serverPort())});
+        reg.upsert(e);
+    }
+    QString err;
+    t.C->svc->start(&err);
+    auto joinedAs = [&](Role want, int ms) {
+        return waitFor([&] {
+            Role r = Role::None;
+            ClientSession *c = t.C->svc->clientSession(t.uuid);
+            return joinedAt(*t.H, t.uuid, C, &r) && r == want && c && c->state() == ClientSession::State::Ready;
+        }, ms);
+    };
+    check(joinedAs(Role::Editor, 30000), QStringLiteral("(C is joined again after its restart)"), err);
+    bool known = false;
+    for (const auto &a : t.C->svc->addressesOf(H))
+        known = known || a.second == silent.serverPort();
+    check(known, QStringLiteral("(C knows an address of the host where nobody answers)"));
+    for (const Role r : {Role::Reader, Role::Editor}) { // (a new role: the host closes the connection, and the device joins again)
+        QElapsedTimer took;
+        took.start();
+        t.H->svc->setAccess(t.uuid, C, r);
+        check(joinedAs(r, 8000), r == Role::Reader ? QStringLiteral("after a break C is back at once, not after a call to where nobody answers")
+                                                   : QStringLiteral("... and after the next break, too"),
+              QStringLiteral("%1 ms").arg(took.elapsed()));
+        std::printf("      back after %lld ms\n", static_cast<long long>(took.elapsed()));
+    }
+}
+
 // ---------------------------------------------------------------- a project id from another device is no path (second audit, AU-14)
 
 static void testJoinPath(const QString &tmp)
@@ -968,14 +1025,24 @@ static void stopCluster(Cluster &c)
 struct Win10 {
     LocalLink *link = nullptr;
     std::unique_ptr<ServiceClient> c;
+    QString how; // how the opening went (for a check that failed)
     bool open(ProcDev &d, const QString &folder, ServiceClient::Attached *at = nullptr)
     {
+        QElapsedTimer t;
+        t.start();
+        QString closed;
         link = LocalLink::connectTo(nameOf(d));
+        const auto told = QObject::connect(link, &net::Link::closed, link, [&closed](const QString &code) { closed = QStringLiteral("closed %1").arg(code); });
+        const int first = int(link->state());
         waitFor([&] { return link->state() == net::Link::State::Ready; }, 3000);
+        const qint64 ready = t.elapsed();
+        const int then = int(link->state());
         c = std::make_unique<ServiceClient>(link);
         const ServiceClient::Attached a = c->attach(folder, false);
+        QObject::disconnect(told);
         if (at)
             *at = a;
+        how = QStringLiteral("state at once %1, after %2 ms %3; attached %4 '%5' '%6' after %7 ms %8").arg(first).arg(ready).arg(then).arg(a.ok).arg(a.code, a.text).arg(t.elapsed()).arg(closed);
         return a.ok;
     }
 };
@@ -1057,8 +1124,10 @@ static void testFailover(const QString &tmp, const QString &app)
         Registry rc(C.lsdir);
         RegistryEntry e;
         rc.find(c.uuid, &e);
-        check(e.lastAddress == "127.0.0.1" && e.lastPort == B.port, QStringLiteral("it found the new host by the address in the signed presence message (no discovery, no address given)"),
-              e.lastAddress + ":" + QString::number(e.lastPort));
+        // (every address of this computer is in B's message; which of them answers first is chance)
+        const bool here = QHostAddress(e.lastAddress).isLoopback() || QNetworkInterface::allAddresses().contains(QHostAddress(e.lastAddress));
+        check(here && e.lastPort == B.port, QStringLiteral("it found the new host by the address in the signed presence message (no discovery, no address given)"),
+              QStringLiteral("%1:%2, B has %3").arg(e.lastAddress).arg(e.lastPort).arg(B.port));
     }
     check(waitFor([&] { return wc.c->holds("doc:" + c.m.ch1) && wc.c->heldEpoch("doc:" + c.m.ch1) == 2; }, 40000), QStringLiteral("C asked the new host for its lock again and holds it in epoch 2"));
     check(wc.c->heldLease("doc:" + c.m.ch1) != lease0, QStringLiteral("(a new lock: the table of a failover starts empty)"));
@@ -1277,7 +1346,7 @@ static void testReunionCrash(const QString &tmp, const QString &app)
     const bool opened2 = wa2.open(A, c.m.folder);
     check(opened2 && waitFor([&] { return !wa2.c->isHost() && wa2.c->epoch() == 2 && wa2.c->hostDeviceId() == B.id; }, 30000),
           QStringLiteral("restarted again, it follows the new host and never hosts epoch 1 again"),
-          QStringLiteral("A host=%1 epoch=%2").arg(wa2.c->isHost()).arg(wa2.c->epoch()));
+          QStringLiteral("A host=%1 epoch=%2").arg(wa2.c->isHost()).arg(wa2.c->epoch()) + " " + wa2.how);
     check(waitFor([&] { return wa2.c->replicaReady() && treeHash(c.m.folder) == treeHash(c.replicaB); }, 60000), QStringLiteral("both folders are equal"),
           "A-B " + treeDiff(c.m.folder, c.replicaB));
     check(waitFor([&] { return readAll(c.replicaB + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split")
@@ -1359,6 +1428,53 @@ static void testPairAgain(const QString &tmp)
     }
 }
 
+// 0.112.0: a window that connects in the moment in which the service begins to listen gets its answer: the service hears of windows before it
+// listens (another line of the program lost such a window in 0.111; no fault of it is known here).
+static void testAtStart(const QString &tmp)
+{
+    std::printf("== a window that connects while the service starts\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
+        return;
+    auto answered = [](const QString &name, const std::function<void()> &begin) {
+        std::atomic<bool> connected{false}, answer{false}, up{false};
+        std::unique_ptr<QThread> window(QThread::create([&, name] {
+            QLocalSocket s;
+            QElapsedTimer t;
+            t.start();
+            up = true;
+            while (t.elapsed() < 15000 && s.state() != QLocalSocket::ConnectedState) { // (without a pause: the first moment is the one that counts)
+                s.connectToServer(name);
+                if (s.state() != QLocalSocket::ConnectedState)
+                    s.waitForConnected(1);
+            }
+            connected = s.state() == QLocalSocket::ConnectedState;
+            s.write(net::encodeFrame(net::Frame::json(local::msg(local::ATTACH, {{"id", "at-start"}, {"folder", "/no/such/project"}}))));
+            s.flush();
+            net::FrameReader reader;
+            t.restart();
+            while (connected && !answer && t.elapsed() < 5000 && s.state() == QLocalSocket::ConnectedState) {
+                s.waitForReadyRead(50);
+                for (const net::Frame &f : reader.feed(s.readAll()))
+                    if (f.object().value(QStringLiteral("re")).toString() == QLatin1String("at-start"))
+                        answer = true;
+            }
+        }));
+        window->start();
+        waitFor([&] { return bool(up); }, 5000);
+        begin();
+        waitFor([&] { return window->isFinished(); }, 25000);
+        window->wait();
+        return QStringLiteral("%1%2").arg(connected ? QString() : QStringLiteral("not connected ")).arg(answer ? QStringLiteral("answered") : QStringLiteral("no answer"));
+    };
+    QStringList got;
+    for (int i = 0; i < 10; ++i) {
+        const QString name = QStringLiteral("Start%1").arg(i);
+        std::unique_ptr<Dev> d;
+        got << answered("qb-ls10-" + name + "-" + QString::number(QCoreApplication::applicationPid()), [&] { d = makeDev(tmp + "/start", name, true); });
+    }
+    check(got.count(QStringLiteral("answered")) == 10, QStringLiteral("a window that connects in that moment is answered (10 starts)"), got.join(", "));
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -1386,8 +1502,12 @@ int main(int argc, char **argv)
         testLocks(tmp);
     if (want("revoke"))
         testRevoke(tmp);
+    if (want("firstcall"))
+        testFirstCall(tmp);
     if (want("pairagain"))
         testPairAgain(tmp);
+    if (want("atstart"))
+        testAtStart(tmp);
     if (want("joinpath"))
         testJoinPath(tmp);
     if (want("stopshare"))

@@ -23,8 +23,10 @@ A click on a title opens the page. A click on a folder in the binder shows its p
 **In and Out**
 - [Compare and Transfer](qb-title:Compare and Transfer): a manuscript back from Word
 - [Scrivener Projects](qb-title:Scrivener Projects): import them, or work in them
+- [Paper and Compile](qb-title:Paper and Compile): a Word file, a PDF, or an e-book
 **Devices and Safety**
 - [Live Sync](qb-title:Live Sync): one project on several devices
+- [A Server on Your NAS](qb-title:A Server on Your NAS): your projects, always there
 - [Encryption](qb-title:Encryption): only your key opens it
 - [Safety Nets](qb-title:Safety Nets): what protects your text
 - [Updates and Add-ons](qb-title:Updates and Add-ons): how they come

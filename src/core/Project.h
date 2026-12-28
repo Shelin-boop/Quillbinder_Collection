@@ -49,6 +49,9 @@ public:
     // and the writes of the window are captured, not written
     static std::unique_ptr<Project> open(const QString &path, QString *error = nullptr, collab::Follower *follower = nullptr);
     static QString resolveProjectFile(const QString &path);
+    // 0.112.0: what a project is called where only its file is known (the recent projects, the other devices of Live Sync): as its file is. The
+    // file of an encrypted project is "project.qbx" (0.109.0), and its folder has the name that the writer gave it.
+    static QString nameOf(const QString &projectFile);
 
     bool save(QString *error = nullptr);
     // F1 (item 155, the Scrivener format): the same save, its files written by a thread of their own while this thread waits

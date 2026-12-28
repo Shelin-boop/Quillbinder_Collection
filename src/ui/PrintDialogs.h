@@ -6,6 +6,7 @@
 
 #include <QDialog>
 #include <functional>
+#include <optional>
 
 class QCheckBox;
 class QComboBox;
@@ -24,23 +25,29 @@ class PrintSettingsDialog : public QDialog
     Q_OBJECT
 public:
     enum Page { PageTab = 0, TextTab, CardsTab, OutlinerTab };
-    PrintSettingsDialog(const PrintSettings &current, const PageSetup &pageView, QWidget *parent = nullptr);
+    explicit PrintSettingsDialog(const PrintSettings &current, QWidget *parent = nullptr);
     PrintSettings settings() const;
     void setSettings(const PrintSettings &s);
     bool useForNewProjects() const;
     void showTab(int tab);
     // the Preview button: shows the printout with the settings of the window
     void setPreviewFunction(const std::function<void(const PrintSettings &)> &f);
+    // the All Papers... button: opens File > Paper Size and Margins with the paper of this window and gives back the one
+    // chosen there (nothing: canceled) (0.112.0)
+    void setPapersFunction(const std::function<std::optional<PageSetup>(const PageSetup &printed)> &f);
 
 private:
     void paperChosen();
+    void showPage(const PageSetup &page);
+    PageSetup pageFromFields() const;
+    PageSetup pageFromWindow() const;
     void cardSizeChosen();
     void updateEnabled();
     double toUnit(double mm) const;
     double fromUnit(double v) const;
 
     bool m_metric;
-    PageSetup m_pageView;
+    PageSetup m_given, m_givenFields; // the paper the window was given, and how its fields show it (they round)
     QTabWidget *m_tabs;
     // page
     QComboBox *m_paper;
@@ -71,6 +78,8 @@ private:
 
     QCheckBox *m_newProjects;
     std::function<void(const PrintSettings &)> m_preview;
+    std::function<std::optional<PageSetup>(const PageSetup &)> m_editPapers;
+    QPushButton *m_allPapers = nullptr;
     QPushButton *m_previewButton = nullptr;
 };
 

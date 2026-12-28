@@ -2,6 +2,46 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0112g (0.112.0: the guide for the NAS server and encryption)
+
+- `qb_v0112g_tests` (xvfb; a few seconds): both texts have the same chapters, every button of the program that they name is in the program in that
+  language, the compose text and the ports are those of `nas-server/`, no foreign placeholder is left; then the window in each language, in a
+  process of its own: Help opens it, every link of its contents leads somewhere, the buttons copy and save the compose text and the sketch.
+- The welcome project's new pages and links: `v040`.
+
+## ls9, part `switch` (0.112.0: the encryption of a shared project)
+
+- Two devices, a window on each: encrypting is refused while the project is shared, also by the switch in the options; after Leave or Stop Sharing it works.
+  Without the fix: 6 failures. What happened without it (a trial of 2026-12-28, not kept): on the hosting device the files were encrypted, the service said that
+  it hosted as before, and a text written after that was in no copy, though saving reported no error. On the joined device the host's next change went
+  into the folder unencrypted, and the project file could not be opened any more ("damaged or was changed after it was encrypted").
+- Changing between Markdown and RTF while the project is shared worked in the same trial, on both sides (one small project, both devices connected).
+
+## v0112h (0.112.0: page numbers, headers and footers of Compile)
+
+- `qb_v0112h_tests` (xvfb; about 10 s with LibreOffice, 4 s without): the footers of every page of compiled files, read with `pdftotext -bbox`: a title
+  page, a dedication and the contents not counted, numbered i, ii, iii, or counted; facing pages; pages before the text that are kept in the draft; formats of
+  0.111.0. The margins: the distance of header and footer for every margin and size, and the text's place with and without them. Mirrored texts by
+  their place on the page. The Page page of the format editor in both languages.
+- When `soffice` is installed, the Word files are laid out and read the same way; otherwise those checks are left out with a line, and the parts of the
+  .docx alone are checked. `cloud-setup.sh` does not install it: `apt-get install --no-install-recommends libreoffice-writer`. Word itself has not laid out any of them.
+- `QB_TEST_KEEP=<dir>` keeps the files (`w-*.docx` the Word files, `*-word.pdf` how LibreOffice lays them out).
+- With the writers of 0.111.0: 34 failures.
+- A Word file has two sections now, and the first ends inside the last paragraph before the text: a test that writes something at the end of the text
+  looks for the last `<w:sectPr`, not the first (`v018` put its new chapter into the middle of a paragraph's settings, run 52199634944).
+
+## qb_tests, Word files (0.112.0: what Word calls unreadable)
+
+- LibreOffice opens files that Word refuses, so "soffice reads it" says nothing about Word. `wordProblems()` in `tests/compile_checks.cpp` looks for
+  what Word stops at: undeclared prefixes, placeholders left in a value, numbers that are none, an `r:id` without its relationship *in the same
+  part*, lists, styles, notes and comments that are not there, a comment's number used twice. A new part or element of `DocxWriter.cpp`
+  belongs into a manuscript that these checks read.
+- The cause of 2026-12-28: `"... w:lvlText w:val=\"%%3.\" ... w:left=\"%4\""` filled in with one `.arg()` after the other. A value that has a "%1" in
+  it is filled in by the next `.arg()`. Texts of the writer and values with a percent sign go in with one `.arg(a, b, c)`.
+- Not run here: Word itself. The files were also checked once by hand against the published schema of the format (ISO/IEC 29500), which is not in the
+  repository.
+- Without the fix: 8 failures.
+
 ## v0111i (0.111.0: the models of add-ons in "All AI Models")
 
 - `qb_v0111i_tests` (xvfb; about 5 s): the window and the line above **All Models...** with the Translation Helper's own sources as the tool. Parts, each
@@ -19,6 +59,52 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   one inside the other; nearly full drives by a stand-in (`setSpaceProbe`) for one drive, two drives, a stick, Back Up To..., and
   how often the writer is told; the host by itself with an interval of 0.4 s (no change, change, restart, 0.110.0's state, failure, full drive,
   moved here, no hard links with changes while it copies); two services with a hand-over; the window, both tooltips, German.
+## v0112p (0.112.0: the three papers of a project)
+
+- `qb_v0112p_tests` (xvfb; about 25 s): that none of the three papers follows another one, the project file and settings files, projects of 0.111 and of the test versions
+  of 0.112, the window for new projects, File > Paper Size and Margins, the paper in the options (Main Editor), the print settings, and the compile window; the
+  size of the paper is read from the Word file and the PDF. The windows once more in German, where no text may be cut off (`fits`, `listFits`, useful for other windows as well).
+
+## v0112n (0.112.0: encrypted projects on a server)
+
+- `qb_v0112n_tests` (xvfb; about 9 min for all, `QB_V0112N_PART=base,apart,apart0,reseal,home,lockbox,keyplace,vault,gone,emergency,back,found,windows`; the parts run side by side
+  without disturbing each other). `base`: the third key, `Veil`, the marker, older programs. `apart`, `apart0`: two devices that both wrote while they were apart. `reseal`: the files of a shared
+  project get the third key while somebody writes. `home`: which connections are "at home", by the network cards that
+  this device has (it prints them). `lockbox`: every combination of the locks, damaged files. `keyplace`: addresses, a web server, and a **real Samba server** that the suite starts (`samba`,
+  `smbclient`, as root; skipped with a line when they are missing). `vault`: the real server program: the page, the setup, Put on the Server, a restart, a missing key file. `gone`, `emergency`, `back`: the key file goes
+  while it runs; a lost lock; taken off the server (in `back` the part of the server that opens with the locks cannot start at the first try). `windows`: the program's windows, English and German.
+- A check that changes a host's folder while its Live Sync is off has to call `HostSession::recordOfflineBase` first, as the window does. Without that list the host does not notice the change, and the
+  others never get it (seen on 2026-12-27 in a trial; no fault of the program).
+- `tests/nas_fixture.h` holds what `v0111n` and `v0112n` share: the server as a process, a browser over a socket, devices, windows. `check()` takes a function for the
+  details as well, so that they are those of the moment after the wait.
+- The server's test build knows `QB_TEST_NAS_VAULT_PORT`, `QB_TEST_NAS_LOOK_MS` (the key file's minute), `QB_TEST_NAS_GONE_MS` (its ten minutes), `QB_TEST_NAS_SMB_PORT`,
+  `QB_TEST_NAS_VAULT_FAILS`, and the address `test:<path>`.
+- **Docker in the cloud machine** (2026-12-27): `dockerd` can be started by hand there. `check-image.sh` stops at "error setting rlimit type 8", because that machine may not raise the limit that `ulimits:
+  memlock` asks for; take the lines out of a copy of the compose text to go on. On GitHub's machines and on a NAS Docker may do it.
+## v0112t (0.112.0: the token, an ESP32 board as a lock)
+
+- `qb_v0112t_tests` (xvfb; about 3 min, `QB_V0112T_PART=wire,box,setup,board,locks`). `wire`: the packets and the arithmetic, with the numbers of RFC 7748. `box`: the lock file with every combination of the three locks, spare
+  tokens. `setup`: its own Wi-Fi and the page on it. `board`: the token's program by itself. `locks`: the real server program with a token: its page, pairing, a short and a long absence, a restart, a spare one, all three locks.
+- **`tests/token_board/`** builds the board's own sketch, unchanged, as a program for this computer (`qb_token_board`): small headers stand in place of the board package, and lines on its standard input press the
+  button or take the Wi-Fi away. So a change of the sketch is tested with every run. The setup page is on the board's address, at the TCP port with the number of its UDP port; the file `air` in its folder names
+  the Wi-Fis around it.
+- **The real chip program, by hand** (2026-12-28, not on GitHub): the board maker's emulator (QEMU, github.com/espressif/qemu) runs what the board package builds, with the real libsodium and flash memory. It has no
+  Wi-Fi: a header sends the packets over the second serial port to a small bridge, which takes the place of `qb_token_board` (`QB_TOKEN_BOARD_BY_HAND=<bridge.py>`). `setup`, `board`, and `locks` were clean with the packages
+  3.3.13 and 4.0.0; the setup page comes from the package's real `WebServer` there. The radio itself (its own Wi-Fi, two at once) can be tried on a real board only (the writer's, 2026-12-28: works). The flash mode has to be DIO there. One answer takes about 17 ms on the chip (counted in the emulator, not measured on a board). The tools are kept in the project's files, not here.
+- The server's test build knows `QB_TEST_NAS_TOKEN_PORT` as well. `tests/nas_locks_fixture.h` holds what `v0112n` and `v0112t` share.
+## v0112b (0.112.0: faster backups)
+
+- `qb_v0112b_tests` (xvfb; about 25 s), parts with `QB_V0112B_PART=content|aside|memory|cancel|unread|full|restore`. `content`: the ZIP file is byte for byte the one of files
+  packed one after the other (written with `addFile`), and a file that grows meanwhile. `aside`: how often a file is opened (inotify), and 41 files whose reading waits 50 ms each. `memory`: the highest
+  memory use with a slow drive (`VmHWM`). `full`: a device without room, and a file size limit of the system (`RLIMIT_FSIZE`), which works without root. `restore`: every file compared, both project formats, an
+  encrypted project (skipped without the encryption library).
+- With the `Zip.cpp` of before (and only the read switch in it), 11 of its checks fail (2026-12-28).
+
+## v0112r (0.112.0: small repairs without a suite of their own)
+
+- `qb_v0112r_tests` (xvfb; a few seconds): the name of an encrypted project among the recent projects (`Project::nameOf`, `AppSettings::addRecent`), and a picture in a PDF with
+  more than one line of spacing, measured with `pdftotext -bbox` (skipped where that is missing).
+
 ## v0111n (0.111.0: Quillbinder Server)
 
 - `qb_v0111n_tests` (xvfb; about 8 min) starts the real `build/nas-server/quillbinder-server` with folders of its own and talks to it as a browser
@@ -27,6 +113,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   pairing, Put on the Server, edits, a second device, kill -9, a backup, SIGTERM, the way back, Transfer Hosting, off the server and on it
   again); a full disk for half a minute; 14 projects and two devices, with a kill -9 (more connections than the limit of ten a minute); an encrypted project; the command and its window in both languages. Then the German texts and the
   two compose files (the same but for their notes).
+- 2026-12-28: "the server does not take the change, and its copy stays whole" failed once on GitHub. The test was wrong: `folderHas()` had found the text in a temporary file (`.qbstage`) of a
+  save that was going on, and the disk became "full" before the file was in its place. The save was taken back, the device kept the change. `folderHas()` passes these files over now, and the part
+  `full` looks for that moment on purpose.
 - The full disk is `tests/faultshim.cpp` in the server (writes below the data folder fail while a file exists). Without the two fixes in
   `Blobs.cpp` and `ClientSession.cpp` the change ends as a recovery draft and two checks fail.
 - **With the container**: `nas-server/packaging/build-image.sh` with `QB_IMAGE_FOR_TESTS=1 QB_IMAGE=quillbinder-server-test` on the test build, then
@@ -618,14 +707,15 @@ after 60 s (not before, not without sync, not while busy). Seven of the checks w
 (majority, the stored RETIRED, the stored vote, the member test, 60 s, the drafts, 30 s, the hash test).
 ## ls10 (0.99.0: Live Sync, the networking behind the failover rules)
 
-`qb_ls10_tests` (under xvfb; about 4.5 minutes; needs the Botan TLS pack and the program `build/quillbinder`; `QB_LS10_PART=<mesh|names|locks|revoke|pairagain|joinpath|stopshare|failover|partition|handover|crash>[,...]`
+`qb_ls10_tests` (under xvfb; about 4.5 minutes; needs the Botan TLS pack and the program `build/quillbinder`; `QB_LS10_PART=<mesh|names|locks|revoke|firstcall|pairagain|joinpath|stopshare|failover|partition|handover|crash>[,...]`
 runs one part, `QB_LS10_TRACE=1` traces the service processes). In one process: direct links between two clients that paired only with
 the host, a non-member refused, a member of one project refused for another (link and join), no project list for a member, a forged
 presence message ignored; names that reach existing sessions (peers, locks, the signed list, the host's name) without control
 characters; a hand-over that keeps every lock (same lease, new epoch), the grace (a request waits, a returning editor first, the waiting
 one then refused; after a failover only what clashes with the locks held before waits), the grace after a host's restart; Remove and access None at once (part `revoke`, second audit AU-11: the signed list and membership.json
 without the device, its connection and lock gone, no new join, pairing again, Reader loses its locks and joins again as a reader; seen to
-fail without the fix); a project id from a paired device that is a path (part `joinpath`, AU-14: not listed, not joined, not kept in the
+fail without the fix); after a break the host is called first at the address that worked last, not at another one where nobody answers
+(part `firstcall`, 0.112.0; seen to fail without the fix); a project id from a paired device that is a path (part `joinpath`, AU-14: not listed, not joined, not kept in the
 registry, a copy's folder that holds something not reused; seen to fail without the fix); Stop Sharing on the host (part `stopshare`,
 AU-17: both others stop at once, keep their copies, say so, none hosts; seen to fail without the fix). With three service processes on localhost: a failover of three devices (votes over
 the direct links, the third follows by the signed address, re-locks in the new epoch), a 2:1 partition with the old host alone (it keeps

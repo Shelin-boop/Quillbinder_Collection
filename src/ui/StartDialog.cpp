@@ -1,6 +1,8 @@
 #include "ui/StartDialog.h"
 #include "core/ItemIcons.h"
 #include "core/Project.h"
+#include "ui/HintLabel.h"
+#include "ui/PageDialogs.h"
 #include "import/ScrivenerFormat.h"
 #include "ui/AppSettings.h"
 
@@ -18,11 +20,23 @@
 #include <QStandardPaths>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 namespace qb {
 
 static const char *kRecent = "__recent";
 constexpr int kIsRecent = Qt::UserRole + 1;
 constexpr int kMissing = Qt::UserRole + 2; // a recent project that is not there right now (item 190)
+const QString kSuggested = QStringLiteral("*"); // the papers suggested for new projects, where they are not one plain paper
+
+static bool isPreset(const QString &paper)
+{
+    const QList<PageSetup::Paper> papers = PageSetup::papers();
+    return std::any_of(papers.cbegin(), papers.cend(), [&](const PageSetup::Paper &p) { return p.name == paper; });
+}
+
+// "A5", or the numbers of a size without a name
+static QString paperName(const PageSetup &s) { return s.landscape || !isPreset(s.paper) ? paperText(s) : s.paper; }
 
 // Whether a recent project can be opened right now (its drive is there, nobody moved it).
 static bool recentThere(const QString &p)
@@ -109,6 +123,30 @@ StartDialog::StartDialog(QWidget *parent, bool showRecentFirst) : QDialog(parent
     m_format->setToolTip(tr("Scrivener format: the project can be opened in Scrivener 3 as well (File > Save As)"));
     form->addWidget(m_format);
     lay->addLayout(form);
+    // 0.112.0: the paper of the pages on the screen, compiled files, and the printer
+    auto *paperRow = new QHBoxLayout;
+    paperRow->addWidget(new QLabel(tr("Paper:"), this));
+    m_paper = new QComboBox(this);
+    m_paper->setObjectName(QStringLiteral("projectPaper"));
+    const ProjectPapers standard = ProjectPapers::standard();
+    if (!standard.same() || standard.formatSize)
+        m_paper->addItem(tr("Page View %1, Compile %2, Printer %3")
+                             .arg(paperName(standard.pages), standard.formatSize ? tr("as in the format") : paperName(standard.compiled),
+                                  paperName(standard.printed)),
+                         kSuggested);
+    else if (standard.pages.landscape || !isPreset(standard.pages.paper))
+        m_paper->addItem(paperText(standard.pages), kSuggested); // a size of the writer's own
+    for (const PageSetup::Paper &p : PageSetup::papers())
+        m_paper->addItem(paperText(PageSetup().onPaper(p.name)), p.name);
+    selectSuggestedPaper();
+    paperRow->addWidget(m_paper);
+    auto *paperHint = new QLabel(tr("For the pages on the screen, compiled files, and the printer. Each of them can be changed later under "
+                                    "File > Paper Size and Margins."),
+                                 this);
+    hintlabel::style(paperHint);
+    paperRow->addWidget(paperHint, 1);
+    lay->addLayout(paperRow);
+    connect(m_paper, qOverload<int>(&QComboBox::activated), this, [this] { m_paperChosen = true; });
     // item 192: why Create cannot act
     m_hint = new QLabel(this);
     m_hint->setObjectName(QStringLiteral("startHint"));
@@ -205,7 +243,7 @@ void StartDialog::fillTemplates(const QString &category)
         for (const QString &p : AppSettings::instance().recentProjects) {
             // item 190: a project that is not there (its drive is unplugged) stays in the list and says so
             const bool there = recentThere(p);
-            const QString name = QFileInfo(p).completeBaseName();
+            const QString name = Project::nameOf(p);
             auto *li = new QListWidgetItem(icons::get(QStringLiteral("view-pim-journal")), there ? name : tr("%1 (not available)").arg(name));
             li->setData(Qt::UserRole, p);
             li->setData(kIsRecent, true);
@@ -237,6 +275,7 @@ void StartDialog::updateDescription()
     const bool missing = li && li->data(kMissing).toBool();
     m_missingRow->setVisible(missing);
     updateCreate();
+    updatePaper();
     if (!li) {
         m_description->setText(QString());
         return;
@@ -251,6 +290,42 @@ void StartDialog::updateDescription()
     for (const templates::Info &t : m_all)
         if (t.id == li->data(Qt::UserRole).toString())
             m_description->setText(QStringLiteral("<b>%1</b><br>%2").arg(t.name.toHtmlEscaped(), t.description.toHtmlEscaped()));
+}
+
+// A template of the writer's own has its paper already: that one is suggested. The program's templates have none.
+void StartDialog::updatePaper()
+{
+    if (!m_paper)
+        return;
+    const bool own = !selectedTemplate().zipPath.isEmpty();
+    const int at = m_paper->findData(QString());
+    if (own && at < 0) {
+        m_paper->insertItem(0, tr("As in the template"), QString());
+        if (!m_paperChosen)
+            m_paper->setCurrentIndex(0);
+    } else if (!own && at >= 0) {
+        const bool wasShown = m_paper->currentIndex() == at;
+        m_paper->removeItem(at);
+        if (wasShown)
+            selectSuggestedPaper();
+    }
+}
+
+void StartDialog::selectSuggestedPaper()
+{
+    const int at = m_paper->findData(kSuggested);
+    m_paper->setCurrentIndex(qMax(0, at >= 0 ? at : m_paper->findData(PageSetup::standard().paper)));
+}
+
+std::optional<ProjectPapers> StartDialog::papers() const
+{
+    const QString name = m_paper->currentData().toString();
+    if (name.isEmpty())
+        return std::nullopt;
+    ProjectPapers out = ProjectPapers::standard();
+    if (name != kSuggested)
+        out.setAll(out.pages.onPaper(name));
+    return out;
 }
 
 // Create and Open are on only when they can act, and the line above says what is missing (item 192).
@@ -285,7 +360,7 @@ void StartDialog::locateRecent()
     if (!li || !li->data(kIsRecent).toBool())
         return;
     const QString old = li->data(Qt::UserRole).toString();
-    const QString f = QFileDialog::getOpenFileName(this, tr("Where is \"%1\" now?").arg(QFileInfo(old).completeBaseName()), m_location->text(),
+    const QString f = QFileDialog::getOpenFileName(this, tr("Where is \"%1\" now?").arg(Project::nameOf(old)), m_location->text(),
                                                    tr("All projects (*%1 *.scrivx);;%2 projects (*%1);;Scrivener projects (*.scrivx)")
                                                        .arg(QLatin1String(QB_PROJECT_FILE_SUFFIX), QLatin1String(QB_APP_NAME)));
     if (f.isEmpty())

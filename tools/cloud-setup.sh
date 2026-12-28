@@ -54,6 +54,8 @@ apt_install \
 apt_install gnupg gnome-keyring
 # 0.100.0 (the system test S-F06 reads the sockets of the programs; it needs `ss`)
 apt_install iproute2
+# 0.112.0 (suite v0112n): a Samba server and its client, for the key file on another device of the network
+apt_install samba smbclient
 # 0.108.0: gdb, for the stack of a suite that crashes (tools/run-all-tests.sh)
 apt_install gdb
 # optional, large: epubcheck (EPUB check) and LibreOffice (Word files) for the compile checks

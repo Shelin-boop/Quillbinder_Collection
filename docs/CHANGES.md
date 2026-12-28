@@ -3,6 +3,87 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.112.0 beta
+
+- **Encrypted projects can go on your NAS.** The server hosts them and backs them up like the others, and they stay encrypted there. It can read them
+  only while its **locks** are open, and what opens them is not on the NAS: **your own devices** (one of them, once after each start of the
+  server; at home it happens by itself), a **key file** on another device of your home network (a router with a USB stick, for example), a **token**,
+  or any of them together. A stolen NAS then shows nobody your texts. You set it up on the server's page, under **Encrypted Projects**; after that, **Put on the
+  Server...** works for encrypted projects as well. When a lock is lost, an **Emergency Opening** asks one of your devices.
+- **The token** is a small ESP32-C3 board on a USB charger in your home network. While it answers, its lock is open; pull it out, and ten minutes later the
+  encrypted projects on the server are locked. Its program is one text for the Arduino IDE. At its first start the token opens a Wi-Fi of its own with a page on
+  which you choose yours; after that the page is switched off. The manual tells how to make one (section 21).
+- **While the locks are closed,** nothing stops: your devices go on with the project among themselves, and the server catches up when it opens. When the
+  key file or the token is gone for ten minutes, the server closes the encrypted projects by itself.
+- **Every device that uses an encrypted project on a server needs 0.112.0.** A device with 0.111 is told so and keeps what it has. For all other
+  projects 0.111 and 0.112 work together. For the container on the NAS, take the new compose text (two new lines keep the server's keys out of the swap file).
+- **Shared encrypted projects: two devices that were apart come together again.** In 0.111.0 a device that had been away from the host could not read
+  the host's project file when an encrypted project had been changed meanwhile. The two did not come together, and each went on for itself, with a message. No text was
+  lost by it. Projects that are not encrypted never had this fault. Update all devices, and they come together by themselves.
+- **What Live Sync and the encrypted backups need for a moment on the disk is never plain text there.** A transfer that is not whole yet, and the ZIP file an
+  encrypted backup is made of, are encrypted with a key that only the running program knows.
+- **Live Sync: back sooner after a break.** A device that has several addresses (its own network, a VPN, a container's network) could be called at one
+  that leads nowhere, although another one had worked a moment before. Then the others stood without a connection for ten seconds or more. Now the address
+  that worked last is called first. No text was lost by it.
+- **A large backup no longer holds up your writing.** In an encrypted project the window could stand still for some seconds while a large encrypted backup
+  was checked.
+- **Backups are faster** (the writer's question of 2026-12-28: why does a backup of 3 MB take five seconds on Windows?). A project is made of hundreds of small files.
+  They were read one after the other, each was opened twice, and a virus scanner makes a program wait at every file it has not looked into yet. Now
+  several files are read and packed at the same time, and each is opened once: about half the time on a Windows test computer. Everything that keeps a backup safe is as before: your text is saved first, the finished
+  backup is read back and checked in full, it gets into the backup folder in one step, and older backups go last.
+- **A file that cannot be read no longer keeps the whole backup from being made.** When a file could be opened but not read to its end (a synced folder's file that is not
+  on this computer, for example), there was no backup at all, only a message. Now the rest is saved, the backup is named "(incomplete)", the message names the
+  file, and older backups stay, as it already was for a file that cannot be opened. A file that another program writes on while the backup is made no longer
+  stops it either. When a drive gets full in the middle, the message says so; it said "Unknown error".
+- **Encrypted projects keep their names.** Each of them was called "project" on your other devices, in the lists of Live Sync, and on every device among the
+  recent projects and under **File > Open Recent**, so two of them could not be told apart. There, a project that was encrypted later also stood twice.
+- **Compiled Word files open in Word without a message.** Word said that it had found "unreadable content" and offered to repair the file
+  (reported by the writer on 2026-12-28). The definition of the numbered lists, which stands in every Word file, also in one without a list, had
+  values in it that Word cannot read; LibreOffice passed over them. For the same reason numbered lists showed 720 and 1440 in place of 1 and a.
+  Every level now has its own number and its own indent.
+- **Word files: web links and pictures in footnotes.** They led nowhere in the file, which breaks the rules of the format in the same way. They
+  are in the footnote now.
+- **Word files: comments with a footnote in the middle.** Such a comment was put into the file twice under one number; it is one comment now, and
+  a comment that really stands at two places is there at both.
+- **PDF: no empty space below a picture.** When a compile format has a line spacing of more than one line, the space was taken of the picture's height, too: at
+  1.25 lines a quarter of it stayed empty below the picture. Now the picture's line gets the same space as a line of text, as in the Word file.
+- **A device that knows a server with locks starts Live Sync by itself,** a moment after Quillbinder. Otherwise it still waits until you use it.
+- **The server finds a device again whose address has changed** while the encrypted projects were closed. It could go on calling at the old address, so that it did
+  not get the lead of a project back; the device went on leading it, and nothing was lost.
+- **Letting a device in on the server** is described the way it looks: the list on the device shows the server by its address, not by its name, until
+  the device is let in. The server's page now says so and names the address.
+- **The papers of a project, together in one window** (the writer's report of 2026-12-28). The pages on the screen, compiled files, and the printer each
+  have a paper of their own, because they can differ: a book in A5, for example, and a printer that can only do A4. Nothing said so, and one of
+  the three was hard to find. **File > Paper Size and Margins...** now shows all three in rows that say what each paper is for. **Same paper for
+  all three** sets them in one step. Each paper is still set in its own place, and it is the same setting there: the pages on the screen under
+  **File > Options > Appearance > Main Editor** (before: **View > Text Editing > Page Size and Margins**), compiled files in the **Compile** window
+  under **Paper** (new), the printer under **Print Settings**. The window for a new project asks for the **Paper** and sets all three. The margins of
+  compiled files come from the compile format as before, and a format with a size of its own, such as the paperback, keeps it until you choose another one.
+  **Projects you already have** look, print, and compile exactly as before until you change something.
+- **Compile: page 1 is the first page of the text.** The title page, the front matter, and the table of contents are no longer counted and have no
+  header and footer. If you like, they are numbered i, ii, iii, or counted as before (**Pages before the text** on the Page page of a compile format). This
+  holds for the PDF and the Word file, and for the formats you have. A format with another first page number than 1 keeps counting as it did.
+- **Compile: headers and footers can be mirrored, like the margins.** The new list **Header and footer** has **Mirrored: inside and outside**: with
+  `<$p>` in **Footer outside**, the page number stands on the right of right-hand pages and on the left of left-hand pages.
+- **Compile: headers and footers of the Word file stay in the margins.** With small margins (less than about 17 mm) they pushed the text down or up.
+  Now they stand in the middle of the margin, as in the PDF, and have the size that the format says.
+- **Compile: the table of contents of a Word file has a page of its own.** It stood on the first page of the first chapter.
+- **Compile: placeholders in the left and right footer are filled in.** `<$author>` or `<$projecttitle>` stood there as typed.
+- **The window of a compile format** has no empty strip beside its list any more, so its pages have more room.
+- **The Translation Helper has a new symbol** (version 2.3 of the add-on): two speech bubbles with an A and a Chinese character, in the inspector,
+  in **Edit > Writing Tools**, on the toolbar button, and in the options. The old one, a check mark in a speech bubble, stood for
+  proofreading. When the add-on is switched off, its place in the menu shows the same symbol; it had a blackboard there.
+- **A guide for the NAS server and for encryption, in the program: Help > NAS Server and Encryption Guide** (the writer's wish of 2026-12-28). It goes step
+  by step, for people who have never used Docker or a small board: the image and the folders on the NAS, the compose text, the server's page, letting your
+  devices in, updating a server of 0.111, making the keys and keeping the recovery key, encrypting a project, the three locks, the token with the
+  Arduino IDE and what its light says, and what to do when something is lost or does not work. Buttons in the text copy or save the compose text and the
+  token's program. The last chapter says what was tried on real devices and what was not.
+- **The welcome project is up to date.** Two new pages, *A Server on Your NAS* and *Paper and Compile*, and corrections on six others. It
+  points to the new guide.
+- **A shared project can no longer be encrypted or decrypted by mistake.** The manual always said to stop sharing first, but the program did it all the same. Tried
+  with two devices: text written afterwards on the device that hosts the project was lost, and the copy on the other device could not be opened any
+  more. Now the switch is refused, and the message says what to do.
+
 ## 0.111.0 beta
 
 - **Live Sync without a constant connection.** Every device that may write can always write now, also when it reaches no other device: a tablet

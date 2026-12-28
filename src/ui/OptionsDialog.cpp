@@ -34,6 +34,7 @@
 #include "ui/KeyboardPage.h"
 #include "ui/MediaPlayback.h"
 #include "ui/MindMapDoc.h"
+#include "ui/PageDialogs.h"
 #include "ui/SpellChecker.h"
 #include "ui/ThemeDialogs.h"
 #include "ui/ToolHost.h"
@@ -1713,6 +1714,9 @@ QWidget *OptionsDialog::appearanceSection()
     m_hasProject = look::project() != nullptr;
     m_scopeLooks[ScopeNew] = look::forNewProjects();
     m_scopeLooks[ScopeProject] = m_hasProject ? look::active() : look::forNewProjects();
+    m_scopePapers[ScopeNew] = PageSetup::standard();
+    m_scopePapers[ScopeProject] = ProjectPapers::ofPages(look::project());
+    std::copy(std::begin(m_scopePapers), std::end(m_scopePapers), std::begin(m_scopePapersWere));
     m_scope = m_hasProject ? ScopeProject : ScopeNew;
     auto *w = new QWidget;
     auto *v = new QVBoxLayout(w);
@@ -1741,8 +1745,8 @@ QWidget *OptionsDialog::appearanceSection()
                 if (QWidget *x = scopeRow->itemAt(i)->widget())
                     x->hide();
         auto *scopeHint = hint(tr("Every project keeps its own look: the theme, colors and fonts of the binder, editor, "
-                                  "corkboard, outliner, inspector and focus mode, the text column width and the border "
-                                  "beside the text, whatever \"Settings for\" says at the top. Menus and panels (General) "
+                                  "corkboard, outliner, inspector and focus mode, the text column width, the border "
+                                  "beside the text, and the paper in Page View, whatever \"Settings for\" says at the top. Menus and panels (General) "
                                   "and the interface font are the same in every project."),
                                w);
         scopeHint->setObjectName(QStringLiteral("optLookScopeHint"));
@@ -1848,6 +1852,7 @@ QWidget *OptionsDialog::appearanceSection()
             m_scopeLooks[ScopeNew] = look::forNewProjects();
             if (m_hasProject)
                 m_scopeLooks[ScopeProject] = look::active();
+            m_scopePapers[m_scope] = m_pagePaper->paper();
             loadScope();
             return;
         }
@@ -1932,9 +1937,28 @@ QWidget *OptionsDialog::appearancePage(int which)
         m_textBorder->setToolTip(tr("Paper left and right of the text, in the paper's color (at 100 % zoom)"));
         check(m_typewriter, tr("Typewriter scrolling in the main editor"), s.typewriterScrolling);
         // the color around the pages is among this page's colors since 0.90.2 (it had a page of its own)
-        options->addWidget(hint(tr("View > Text Editing > Page View shows the text on pages; their size and margins are set "
-                                   "under View > Text Editing > Page Size and Margins."),
-                                page));
+        // 0.112.0: the paper of Page View, the same setting as in File > Paper Size and Margins
+        {
+            auto *row = new QHBoxLayout;
+            row->addWidget(new QLabel(tr("Paper in Page View:"), page));
+            m_pagePaper = new PaperCombo(page);
+            m_pagePaper->setObjectName(QStringLiteral("optPagePaper"));
+            m_pagePaper->setToolTip(tr("View > Text Editing > Page View shows the text on pages. Compiled files and the printer have papers of "
+                                       "their own."));
+            row->addWidget(m_pagePaper);
+            auto *margins = new QPushButton(tr("Margins…"), page);
+            margins->setObjectName(QStringLiteral("optPageMargins"));
+            margins->setToolTip(tr("The size and the margins"));
+            connect(margins, &QPushButton::clicked, this, [this] {
+                PageSetupDialog dlg(m_pagePaper->paper(), this);
+                if (dlg.exec() == QDialog::Accepted)
+                    m_pagePaper->setPaper(dlg.setup());
+            });
+            row->addWidget(margins);
+            row->addStretch(1);
+            options->addLayout(row);
+            options->addWidget(hint(tr("All three papers together: File > Paper Size and Margins"), page));
+        }
         break;
     case LCombined:
         check(m_titles, tr("Show document titles in Combined Text"), s.showTitlesInCombined);
@@ -2074,6 +2098,8 @@ void OptionsDialog::storeScope()
         lv.editorWidth = m_editorWidth->value();
     if (m_textBorder)
         lv.border = m_textBorder->value();
+    if (m_pagePaper)
+        m_scopePapers[m_scope] = m_pagePaper->paper();
 }
 
 void OptionsDialog::loadScope()
@@ -2091,6 +2117,8 @@ void OptionsDialog::loadScope()
         m_editorWidth->setValue(lv.editorWidth);
     if (m_textBorder)
         m_textBorder->setValue(lv.border);
+    if (m_pagePaper)
+        m_pagePaper->setPaper(m_scopePapers[m_scope]);
     if (m_lookScope && m_lookScope->currentIndex() != m_scope) {
         const QSignalBlocker block(m_lookScope);
         m_lookScope->setCurrentIndex(m_scope);
@@ -3406,6 +3434,17 @@ void OptionsDialog::apply()
     s.keepReports = m_keepReports->value();
     m_keyboard->apply();
     s.notifyChanged();
+    // the paper of Page View (0.112.0; only a change made here)
+    if (m_scopePapers[ScopeNew] != m_scopePapersWere[ScopeNew]) {
+        ProjectPapers papers = ProjectPapers::standard();
+        papers.pages = m_scopePapersWere[ScopeNew] = m_scopePapers[ScopeNew];
+        storePapersForNewProjects(papers);
+    }
+    if (m_hasProject && look::project() && m_scopePapers[ScopeProject] != m_scopePapersWere[ScopeProject]) {
+        ProjectPapers papers = ProjectPapers::ofProject(look::project());
+        papers.pages = m_scopePapersWere[ScopeProject] = m_scopePapers[ScopeProject];
+        papers.store(look::project());
+    }
     if (m_hasProject && look::project() && m_scopeLooks[ScopeProject] != look::active()) {
         QString err;
         if (!look::change(m_scopeLooks[ScopeProject], &err))

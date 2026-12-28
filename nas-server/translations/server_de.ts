@@ -15,6 +15,10 @@
         <source>&quot;%1&quot; was taken off the server by the device that hosts it. Its last copy and its backups stay on the NAS.</source>
         <translation>„%1“ wurde von dem Gerät, das es hostet, vom Server genommen. Die letzte Kopie und die Sicherungen bleiben auf dem NAS.</translation>
     </message>
+    <message>
+        <source>The encrypted projects were opened by an Emergency Opening. The locks count again when the server starts the next time.</source>
+        <translation>Die verschlüsselten Projekte wurden durch eine Notöffnung geöffnet. Die Schlösser gelten wieder, wenn der Server das nächste Mal startet.</translation>
+    </message>
 </context>
 <context>
     <name>qbns::SetupPage</name>
@@ -123,8 +127,16 @@
         <translation>Ein eingelassenes Gerät kann jedes Projekt öffnen und ändern, das dieser Server hostet, und es kann Projekte auf den Server legen. Lassen Sie nur Ihre eigenen Geräte ein.</translation>
     </message>
     <message>
-        <source>Now, within two minutes, open Quillbinder on the device: File &gt; Options &gt; Live Sync &gt; Pair a Device... Pick &quot;%1&quot; in the list there and press Pair With Selected Device.</source>
-        <translation>Öffnen Sie jetzt, innerhalb von zwei Minuten, Quillbinder auf dem Gerät: Datei &gt; Einstellungen &gt; Live Sync &gt; Gerät koppeln... Wählen Sie dort „%1“ in der Liste, und drücken Sie auf „Mit ausgewähltem Gerät koppeln“.</translation>
+        <source>Now, within two minutes, open Quillbinder on the device: File &gt; Options &gt; Live Sync &gt; Pair a Device... The list there shows this server by the address of this NAS, not by its name, until the device is let in. Pick it and press Pair With Selected Device.</source>
+        <translation>Öffnen Sie jetzt, innerhalb von zwei Minuten, Quillbinder auf dem Gerät: Datei &gt; Einstellungen &gt; Live Sync &gt; Gerät koppeln... Die Liste dort zeigt diesen Server mit der Adresse dieses NAS an und nicht mit seinem Namen, solange das Gerät nicht eingelassen ist. Wählen Sie ihn aus, und drücken Sie auf „Mit ausgewähltem Gerät koppeln“.</translation>
+    </message>
+    <message>
+        <source>Now, within two minutes, open Quillbinder on the device: File &gt; Options &gt; Live Sync &gt; Pair a Device... The list there shows this server by its address, %1, not by its name, until the device is let in. Pick it and press Pair With Selected Device.</source>
+        <translation>Öffnen Sie jetzt, innerhalb von zwei Minuten, Quillbinder auf dem Gerät: Datei &gt; Einstellungen &gt; Live Sync &gt; Gerät koppeln... Die Liste dort zeigt diesen Server mit seiner Adresse %1 an und nicht mit seinem Namen, solange das Gerät nicht eingelassen ist. Wählen Sie ihn aus, und drücken Sie auf „Mit ausgewähltem Gerät koppeln“.</translation>
+    </message>
+    <message>
+        <source>If it is not in the list, press Connect by Address... there and type %1.</source>
+        <translation>Wenn er nicht in der Liste steht, drücken Sie dort auf „Per Adresse verbinden...“ und geben Sie %1 ein.</translation>
     </message>
     <message>
         <source>If this server is not in the list, press Connect by Address... there and type the address of this NAS, the one in the address line of this browser (without http:// and without the number after the colon).</source>
@@ -189,6 +201,10 @@
     <message>
         <source>There is no project here yet. Open one in Quillbinder on a device that was let in, and choose Put on the Server... in the menu of the Live Sync button under the binder.</source>
         <translation>Hier ist noch kein Projekt. Öffnen Sie eines in Quillbinder auf einem eingelassenen Gerät, und wählen Sie „Auf den Server legen...“ im Menü der Live-Sync-Schaltfläche unter dem Binder.</translation>
+    </message>
+    <message>
+        <source>The encrypted projects are listed here when their locks are open.</source>
+        <translation>Die verschlüsselten Projekte stehen hier, wenn ihre Schlösser offen sind.</translation>
     </message>
     <message>
         <source>There is a problem. See the messages below.</source>
@@ -263,10 +279,6 @@
         <translation>Hosting übertragen...</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; on &quot;%2&quot; is encrypted. It stays there: a server has no key, so it cannot host an encrypted project.</source>
-        <translation>„%1“ auf „%2“ ist verschlüsselt. Es bleibt dort: Ein Server hat keinen Schlüssel und kann ein verschlüsseltes Projekt deshalb nicht hosten.</translation>
-    </message>
-    <message>
         <source>Space on the NAS</source>
         <translation>Platz auf dem NAS</translation>
     </message>
@@ -289,6 +301,390 @@
     <message>
         <source>Messages</source>
         <translation>Meldungen</translation>
+    </message>
+    <message>
+        <source>The server is looking for the key file.</source>
+        <translation>Der Server sucht die Schlüsseldatei.</translation>
+    </message>
+    <message>
+        <source>The key file is there.</source>
+        <translation>Die Schlüsseldatei ist da.</translation>
+    </message>
+    <message>
+        <source>There is a file, but it is not the key file of these locks.</source>
+        <translation>Dort liegt eine Datei, aber es ist nicht die Schlüsseldatei dieser Schlösser.</translation>
+    </message>
+    <message>
+        <source>This is not an address of a file. Examples: \\192.168.1.1\folder\quillbinder-key.txt or http://192.168.1.1/quillbinder-key.txt</source>
+        <translation>Das ist keine Adresse einer Datei. Beispiele: \\192.168.1.1\Ordner\quillbinder-key.txt oder http://192.168.1.1/quillbinder-key.txt</translation>
+    </message>
+    <message>
+        <source>This address is not in the home network. The key file has to lie on a device of the home network.</source>
+        <translation>Diese Adresse liegt nicht im Heimnetz. Die Schlüsseldatei muss auf einem Gerät im Heimnetz liegen.</translation>
+    </message>
+    <message>
+        <source>The device with the key file does not answer. It may be switched off.</source>
+        <translation>Das Gerät mit der Schlüsseldatei antwortet nicht. Vielleicht ist es ausgeschaltet.</translation>
+    </message>
+    <message>
+        <source>The device with the key file does not accept the user name and the password.</source>
+        <translation>Das Gerät mit der Schlüsseldatei nimmt den Benutzernamen und das Passwort nicht an.</translation>
+    </message>
+    <message>
+        <source>The device answers, but the key file is not there.</source>
+        <translation>Das Gerät antwortet, aber die Schlüsseldatei ist nicht da.</translation>
+    </message>
+    <message>
+        <source>The key file could not be read.</source>
+        <translation>Die Schlüsseldatei konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>The server is looking for the token.</source>
+        <translation>Der Server sucht das Token.</translation>
+    </message>
+    <message>
+        <source>The token is there.</source>
+        <translation>Das Token ist da.</translation>
+    </message>
+    <message>
+        <source>The token answers, but it does not fit these locks any more. It may have been reset.</source>
+        <translation>Das Token antwortet, passt aber nicht mehr zu diesen Schlössern. Vielleicht wurde es zurückgesetzt.</translation>
+    </message>
+    <message>
+        <source>The token does not answer. It may have no power or no Wi-Fi.</source>
+        <translation>Das Token antwortet nicht. Vielleicht hat es keinen Strom oder kein WLAN.</translation>
+    </message>
+    <message>
+        <source>asks you, on its screen</source>
+        <translation>fragt Sie auf seinem Bildschirm</translation>
+    </message>
+    <message>
+        <source>was told not to open the locks</source>
+        <translation>soll die Schlösser nicht öffnen (so wurde es dort gewählt)</translation>
+    </message>
+    <message>
+        <source>needs the passphrase of your key first</source>
+        <translation>braucht zuerst die Passphrase Ihres Schlüssels</translation>
+    </message>
+    <message>
+        <source>does not have your key</source>
+        <translation>hat Ihren Schlüssel nicht</translation>
+    </message>
+    <message>
+        <source>answered</source>
+        <translation>hat geantwortet</translation>
+    </message>
+    <message>
+        <source>Encrypted Projects</source>
+        <translation>Verschlüsselte Projekte</translation>
+    </message>
+    <message>
+        <source>This server can host encrypted projects as well. They need locks first: things outside of this NAS that have to be there before the server can read these projects. A stolen NAS then shows nothing of their texts.</source>
+        <translation>Dieser Server kann auch verschlüsselte Projekte hosten. Dafür braucht er zuerst Schlösser: Dinge außerhalb dieses NAS, die da sein müssen, bevor der Server diese Projekte lesen kann. Ein gestohlenes NAS verrät dann nichts von ihren Texten.</translation>
+    </message>
+    <message>
+        <source>Set Up Locks...</source>
+        <translation>Schlösser einrichten...</translation>
+    </message>
+    <message>
+        <source>The file with the locks is gone or damaged, so the server cannot open the encrypted projects. They lie in the data folder as they were. Your devices have their own copies, and you can go on writing there.</source>
+        <translation>Die Datei mit den Schlössern fehlt oder ist beschädigt, deshalb kann der Server die verschlüsselten Projekte nicht öffnen. Sie liegen unverändert im Datenordner. Ihre Geräte haben eigene Kopien, und Sie können dort weiterschreiben.</translation>
+    </message>
+    <message>
+        <source>If you have a copy of the data folder, stop the container, put the file encrypted/locks.json back, and start it again. If not, set up new locks: the folder is then kept under another name. After that, remove this server on each device, pair it again, and put the encrypted projects on the server once more.</source>
+        <translation>Wenn Sie eine Kopie des Datenordners haben, halten Sie den Container an, legen Sie die Datei encrypted/locks.json zurück, und starten Sie ihn wieder. Wenn nicht, richten Sie neue Schlösser ein: Der Ordner bleibt dann unter einem anderen Namen erhalten. Entfernen Sie danach diesen Server auf jedem Gerät, koppeln Sie ihn neu, und legen Sie die verschlüsselten Projekte noch einmal auf den Server.</translation>
+    </message>
+    <message>
+        <source>Set Up New Locks...</source>
+        <translation>Neue Schlösser einrichten...</translation>
+    </message>
+    <message>
+        <source>They are being closed: the server hands the projects over to your devices and saves.</source>
+        <translation>Sie werden gerade geschlossen: Der Server übergibt die Projekte an Ihre Geräte und speichert.</translation>
+    </message>
+    <message>
+        <source>Closed. The server cannot read them until every lock is open. On your devices you can go on writing.</source>
+        <translation>Geschlossen. Der Server kann sie erst lesen, wenn jedes Schloss offen ist. Auf Ihren Geräten können Sie weiterschreiben.</translation>
+    </message>
+    <message>
+        <source>Token (ESP32)</source>
+        <translation>Token (ESP32)</translation>
+    </message>
+    <message>
+        <source>The server asks it once a minute.</source>
+        <translation>Der Server fragt es jede Minute.</translation>
+    </message>
+    <message>
+        <source>Your own devices</source>
+        <translation>Ihre eigenen Geräte</translation>
+    </message>
+    <message>
+        <source>For the case that a lock is lost: the token is broken, or the key file is gone for good. One of your devices with your key is asked once, and the server then opens the encrypted projects without the locks, until it starts again. Set up new locks in that time.</source>
+        <translation>Für den Fall, dass ein Schloss verloren ist: Das Token ist kaputt, oder die Schlüsseldatei ist endgültig weg. Eines Ihrer Geräte mit Ihrem Schlüssel wird einmal gefragt, und der Server öffnet die verschlüsselten Projekte dann ohne die Schlösser, bis er wieder startet. Richten Sie in dieser Zeit neue Schlösser ein.</translation>
+    </message>
+    <message>
+        <source>The server asks the token...</source>
+        <translation>Der Server fragt das Token...</translation>
+    </message>
+    <message>
+        <source>The server is looking for the locks...</source>
+        <translation>Der Server sucht die Schlösser...</translation>
+    </message>
+    <message>
+        <source>An encrypted project is readable for this server only while its locks are open. Choose what has to be there. If you choose more than one, all of them have to be there. The locks count for all encrypted projects on this server; projects that are not encrypted go on without them.</source>
+        <translation>Ein verschlüsseltes Projekt ist für diesen Server nur lesbar, während seine Schlösser offen sind. Wählen Sie, was da sein muss. Wenn Sie mehrere wählen, müssen alle da sein. Die Schlösser gelten für alle verschlüsselten Projekte auf diesem Server; Projekte ohne Verschlüsselung laufen ohne sie weiter.</translation>
+    </message>
+    <message>
+        <source>A token (ESP32)</source>
+        <translation>Ein Token (ESP32)</translation>
+    </message>
+    <message>
+        <source>A small board with a chip, on a USB charger anywhere in your home network. While it answers, this lock is open. When it is gone for ten minutes, the server closes the encrypted projects; when it is back, it opens them by itself. Do not leave it beside this NAS. With more than one token, one of them is enough: the others are spare ones.</source>
+        <translation>Eine kleine Platine mit einem Chip, an einem USB-Ladegerät irgendwo in Ihrem Heimnetz. Während sie antwortet, ist dieses Schloss offen. Ist sie zehn Minuten weg, schließt der Server die verschlüsselten Projekte; ist sie wieder da, öffnet er sie von selbst. Lassen Sie sie nicht neben diesem NAS liegen. Bei mehreren Token genügt eines: Die anderen sind Ersatz.</translation>
+    </message>
+    <message>
+        <source>Address of the token (only if it is not found by itself)</source>
+        <translation>Adresse des Tokens (nur, wenn es nicht von selbst gefunden wird)</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Offen</translation>
+    </message>
+    <message>
+        <source>The server waits for one of your devices that has your key. Start Quillbinder there, with Live Sync switched on. If nothing happens within a minute, press Start Now there on the page File &gt; Options &gt; Live Sync.</source>
+        <translation>Der Server wartet auf eines Ihrer Geräte, das Ihren Schlüssel hat. Starten Sie dort Quillbinder, mit eingeschaltetem Live Sync. Geschieht binnen einer Minute nichts, dann drücken Sie dort auf der Seite Datei &gt; Einstellungen &gt; Live Sync auf „Jetzt starten“.</translation>
+    </message>
+    <message>
+        <source>Key file</source>
+        <translation>Schlüsseldatei</translation>
+    </message>
+    <message>
+        <source>The server looks for it once a minute: %1</source>
+        <translation>Der Server sucht sie jede Minute: %1</translation>
+    </message>
+    <message>
+        <source>Emergency Opening: go to one of your devices that has your key (or the recovery key), and press Allow there. Quillbinder has to run on it, with Live Sync switched on. If it asks nothing within a minute, press Start Now there on the page File &gt; Options &gt; Live Sync.</source>
+        <translation>Notöffnung: Gehen Sie an eines Ihrer Geräte, das Ihren Schlüssel (oder den Wiederherstellungsschlüssel) hat, und drücken Sie dort auf „Erlauben“. Quillbinder muss dort laufen, mit eingeschaltetem Live Sync. Fragt es binnen einer Minute nichts, dann drücken Sie dort auf der Seite Datei &gt; Einstellungen &gt; Live Sync auf „Jetzt starten“.</translation>
+    </message>
+    <message>
+        <source>Emergency Opening...</source>
+        <translation>Notöffnung...</translation>
+    </message>
+    <message>
+        <source>Ask My Devices</source>
+        <translation>Meine Geräte fragen</translation>
+    </message>
+    <message>
+        <source>Open, by an Emergency Opening. The locks count again when the server starts the next time. If one of them is lost, set up new locks now.</source>
+        <translation>Offen, durch eine Notöffnung. Die Schlösser gelten wieder, wenn der Server das nächste Mal startet. Wenn eines davon verloren ist, richten Sie jetzt neue Schlösser ein.</translation>
+    </message>
+    <message>
+        <source>Open. The server can read and host your encrypted projects.</source>
+        <translation>Offen. Der Server kann Ihre verschlüsselten Projekte lesen und hosten.</translation>
+    </message>
+    <message>
+        <source>the token</source>
+        <translation>das Token</translation>
+    </message>
+    <message>
+        <source>your own devices</source>
+        <translation>Ihre eigenen Geräte</translation>
+    </message>
+    <message>
+        <source>the key file</source>
+        <translation>die Schlüsseldatei</translation>
+    </message>
+    <message>
+        <source>Locks: %1</source>
+        <translation>Schlösser: %1</translation>
+    </message>
+    <message>
+        <source>Last seen: %1. When it is gone for ten minutes, the server closes the encrypted projects.</source>
+        <translation>Zuletzt gesehen: %1. Wenn sie zehn Minuten lang fehlt, schließt der Server die verschlüsselten Projekte.</translation>
+    </message>
+    <message>
+        <source>A note on safety: the NAS may write parts of the server&apos;s memory to its drive (swap). To rule that out, add the lines &quot;ulimits&quot; of the current compose text to yours.</source>
+        <translation>Ein Hinweis zur Sicherheit: Das NAS kann Teile des Arbeitsspeichers des Servers auf sein Laufwerk auslagern (Swap). Um das auszuschließen, übernehmen Sie die Zeilen „ulimits“ aus dem aktuellen Compose-Text in Ihren.</translation>
+    </message>
+    <message>
+        <source>Change the Locks...</source>
+        <translation>Schlösser ändern...</translation>
+    </message>
+    <message>
+        <source>The locks are set up, and they are open. In Quillbinder, choose Put on the Server... for each encrypted project that this server should host.</source>
+        <translation>Die Schlösser sind eingerichtet und offen. Wählen Sie in Quillbinder für jedes verschlüsselte Projekt, das dieser Server hosten soll, „Auf den Server legen...“.</translation>
+    </message>
+    <message>
+        <source>Choose at least one lock.</source>
+        <translation>Wählen Sie mindestens ein Schloss.</translation>
+    </message>
+    <message>
+        <source>Choose your key. If none is listed, see the words below.</source>
+        <translation>Wählen Sie Ihren Schlüssel. Wenn keiner aufgeführt ist, lesen Sie den Hinweis unten.</translation>
+    </message>
+    <message>
+        <source>No token is paired yet. Press Look for a Token above.</source>
+        <translation>Es ist noch kein Token gekoppelt. Drücken Sie oben „Token suchen“.</translation>
+    </message>
+    <message>
+        <source>The token does not answer. Nothing was changed. Is it plugged in, and is its light off?</source>
+        <translation>Das Token antwortet nicht. Es wurde nichts geändert. Ist es eingesteckt, und ist sein Licht aus?</translation>
+    </message>
+    <message>
+        <source>There is a file at this address, but it is not a key file of Quillbinder. Download one here, and put it there unchanged.</source>
+        <translation>Unter dieser Adresse liegt eine Datei, aber sie ist keine Schlüsseldatei von Quillbinder. Laden Sie hier eine herunter, und legen Sie sie unverändert dorthin.</translation>
+    </message>
+    <message>
+        <source>The locks can be changed only while they are open.</source>
+        <translation>Die Schlösser lassen sich nur ändern, während sie offen sind.</translation>
+    </message>
+    <message>
+        <source>That did not work. The container&apos;s log says why.</source>
+        <translation>Das hat nicht geklappt. Das Protokoll des Containers sagt, warum.</translation>
+    </message>
+    <message>
+        <source>Your key</source>
+        <translation>Ihr Schlüssel</translation>
+    </message>
+    <message>
+        <source>The server asks your devices for the public part of your key. None has answered yet. Start Quillbinder on a device that was let in and has your keys (File &gt; Options &gt; Encryption), and look at the page File &gt; Options &gt; Live Sync there: if it has the button Start Now, press it. The device appears here by itself.</source>
+        <translation>Der Server fragt Ihre Geräte nach dem öffentlichen Teil Ihres Schlüssels. Noch hat keines geantwortet. Starten Sie Quillbinder auf einem Gerät, das eingelassen wurde und Ihre Schlüssel hat (Datei &gt; Einstellungen &gt; Verschlüsselung), und sehen Sie dort auf die Seite Datei &gt; Einstellungen &gt; Live Sync: Steht dort die Schaltfläche „Jetzt starten“, dann drücken Sie sie. Das Gerät erscheint hier von selbst.</translation>
+    </message>
+    <message>
+        <source>The key that opens the locks</source>
+        <translation>Der Schlüssel, der die Schlösser öffnet</translation>
+    </message>
+    <message>
+        <source>Only the public part of the key is on the server. Your recovery key opens the locks in an emergency, too.</source>
+        <translation>Auf dem Server liegt nur der öffentliche Teil des Schlüssels. Im Notfall öffnet auch Ihr Wiederherstellungsschlüssel die Schlösser.</translation>
+    </message>
+    <message>
+        <source>The server has not asked it yet.</source>
+        <translation>Der Server hat es noch nicht gefragt.</translation>
+    </message>
+    <message>
+        <source>Comes off the list.</source>
+        <translation>Kommt von der Liste.</translation>
+    </message>
+    <message>
+        <source>It is there.</source>
+        <translation>Es ist da.</translation>
+    </message>
+    <message>
+        <source>It does not answer. Last seen: %1</source>
+        <translation>Es antwortet nicht. Zuletzt gesehen: %1</translation>
+    </message>
+    <message>
+        <source>It does not answer.</source>
+        <translation>Es antwortet nicht.</translation>
+    </message>
+    <message>
+        <source>It answers, but it does not fit these locks any more. Take it off the list, or pair it again.</source>
+        <translation>Es antwortet, passt aber nicht mehr zu diesen Schlössern. Nehmen Sie es von der Liste, oder koppeln Sie es neu.</translation>
+    </message>
+    <message>
+        <source>Token %1</source>
+        <translation>Token %1</translation>
+    </message>
+    <message>
+        <source>Keep It</source>
+        <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>Take Off the List</source>
+        <translation>Von der Liste nehmen</translation>
+    </message>
+    <message>
+        <source>This counts as soon as you press Change the Locks at the end of the page.</source>
+        <translation>Das gilt, sobald Sie am Ende der Seite „Schlösser ändern“ drücken.</translation>
+    </message>
+    <message>
+        <source>Now press the button BOOT on the token, briefly. Its light then blinks quickly, and the server finds it within a few seconds.</source>
+        <translation>Drücken Sie jetzt kurz die Taste BOOT am Token. Sein Licht blinkt dann schnell, und der Server findet es in wenigen Sekunden.</translation>
+    </message>
+    <message>
+        <source>The token %1 is paired. Its light stays on for five seconds.</source>
+        <translation>Das Token %1 ist gekoppelt. Sein Licht leuchtet fünf Sekunden lang.</translation>
+    </message>
+    <message>
+        <source>More than one token answered, so none was taken. Look once more, and press the button on one token only. If you did that, somebody else is answering in your network: do not go on then.</source>
+        <translation>Mehr als ein Token hat geantwortet, deshalb wurde keines genommen. Suchen Sie noch einmal, und drücken Sie die Taste nur an einem Token. Wenn Sie das getan haben, antwortet jemand anderes in Ihrem Netz: Machen Sie dann nicht weiter.</translation>
+    </message>
+    <message>
+        <source>No token answered within two minutes. Is its light off or blinking slowly? If it flashes twice a second, it has no Wi-Fi: look at the name and the password in its program. A guest Wi-Fi does not work, because the token cannot be reached from the NAS there.</source>
+        <translation>In zwei Minuten hat kein Token geantwortet. Ist sein Licht aus, oder blinkt es langsam? Blitzt es zweimal in der Sekunde, hat es kein WLAN: Prüfen Sie den Namen und das Passwort in seinem Programm. Ein Gast-WLAN geht nicht, weil das NAS das Token dort nicht erreicht.</translation>
+    </message>
+    <message>
+        <source>The server cannot send anything into the network at the moment.</source>
+        <translation>Der Server kann gerade nichts ins Netz senden.</translation>
+    </message>
+    <message>
+        <source>Look for a Token</source>
+        <translation>Token suchen</translation>
+    </message>
+    <message>
+        <source>Look for a Spare Token</source>
+        <translation>Ersatz-Token suchen</translation>
+    </message>
+    <message>
+        <source>Locks for Encrypted Projects</source>
+        <translation>Schlösser für verschlüsselte Projekte</translation>
+    </message>
+    <message>
+        <source>After every start of the server, one of your devices with your key opens this lock. In your home network it does so by itself; from elsewhere it asks you first. One device once is enough: it may be switched off afterward.</source>
+        <translation>Nach jedem Start des Servers öffnet eines Ihrer Geräte mit Ihrem Schlüssel dieses Schloss. In Ihrem Heimnetz tut es das von selbst; von anderswo fragt es Sie zuerst. Ein Gerät genügt, einmal: Danach darf es ausgeschaltet sein.</translation>
+    </message>
+    <message>
+        <source>A key file on another device</source>
+        <translation>Eine Schlüsseldatei auf einem anderen Gerät</translation>
+    </message>
+    <message>
+        <source>A small file in a folder of another device in your home network: a router with a USB stick, a second NAS, a PC that is always on. While the server can read it, this lock is open. When it is gone for ten minutes, the server closes the encrypted projects; when it is back, it opens them by itself. Do not put it on this NAS.</source>
+        <translation>Eine kleine Datei in einem Ordner eines anderen Geräts in Ihrem Heimnetz: ein Router mit USB-Stick, ein zweites NAS, ein PC, der immer läuft. Solange der Server sie lesen kann, ist dieses Schloss offen. Fehlt sie zehn Minuten lang, schließt der Server die verschlüsselten Projekte; ist sie wieder da, öffnet er sie von selbst. Legen Sie sie nicht auf dieses NAS.</translation>
+    </message>
+    <message>
+        <source>Address of the file</source>
+        <translation>Adresse der Datei</translation>
+    </message>
+    <message>
+        <source>User name (if the folder needs one)</source>
+        <translation>Benutzername (falls der Ordner einen verlangt)</translation>
+    </message>
+    <message>
+        <source>The name and the password lie readable in the server&apos;s data folder. Best make a user of its own for this folder on the other device, with the right to read only.</source>
+        <translation>Der Name und das Passwort liegen lesbar im Datenordner des Servers. Legen Sie auf dem anderen Gerät am besten einen eigenen Benutzer für diesen Ordner an, der nur lesen darf.</translation>
+    </message>
+    <message>
+        <source>Download a New Key File</source>
+        <translation>Neue Schlüsseldatei herunterladen</translation>
+    </message>
+    <message>
+        <source>Download it first, and put it into the folder on the other device. Keep a second copy in a safe place, away from the NAS.</source>
+        <translation>Laden Sie sie zuerst herunter, und legen Sie sie in den Ordner auf dem anderen Gerät. Bewahren Sie eine zweite Kopie an einem sicheren Ort auf, nicht beim NAS.</translation>
+    </message>
+    <message>
+        <source>Change the Locks</source>
+        <translation>Schlösser ändern</translation>
+    </message>
+    <message>
+        <source>Set Up the Locks</source>
+        <translation>Schlösser einrichten</translation>
+    </message>
+    <message>
+        <source>The locks protect a NAS that is switched off, stolen, or copied. They do not protect against somebody who gets into the running NAS while the locks are open.</source>
+        <translation>Die Schlösser schützen ein NAS, das ausgeschaltet ist, gestohlen oder kopiert wurde. Sie schützen nicht vor jemandem, der in das laufende NAS eindringt, während die Schlösser offen sind.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; on &quot;%2&quot; is encrypted. It stays there until you set up the locks for encrypted projects (below).</source>
+        <translation>„%1“ auf „%2“ ist verschlüsselt. Es bleibt dort, bis Sie die Schlösser für verschlüsselte Projekte einrichten (unten).</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; on &quot;%2&quot; is encrypted. It stays there while the locks of this server are closed.</source>
+        <translation>„%1“ auf „%2“ ist verschlüsselt. Es bleibt dort, solange die Schlösser dieses Servers geschlossen sind.</translation>
+    </message>
+    <message>
+        <source>Encrypted</source>
+        <translation>Verschlüsselt</translation>
     </message>
 </context>
 </TS>

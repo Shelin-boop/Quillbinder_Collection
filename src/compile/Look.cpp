@@ -130,6 +130,71 @@ double headerSize(const Manuscript &m)
     return m.page.headerFontSize > 0 ? m.page.headerFontSize : qMax(7.0, m.fontSize - 2);
 }
 
+double headerDistanceMm(double marginMm, double lineMm)
+{
+    const double middle = qMax(4.0, (marginMm - lineMm) / 2);
+    return middle + lineMm > marginMm ? qMax(0.0, marginMm - lineMm) : middle;
+}
+
+int sectionStart(const Manuscript &m, int i)
+{
+    while (i > 0 && !m.paragraphs[i].pageBreakBefore) {
+        const Paragraph &prev = m.paragraphs[i - 1];
+        bool empty = prev.table < 0 && prev.plainText().trimmed().isEmpty();
+        for (const Run &r : prev.runs)
+            empty = empty && r.kind != Run::Image;
+        if (!empty)
+            break;
+        --i;
+    }
+    return i;
+}
+
+int contentsAt(const Manuscript &m)
+{
+    if (!m.options.toc)
+        return -1;
+    int other = -1;
+    for (int i = 0; i < m.paragraphs.size(); ++i) {
+        const Paragraph &p = m.paragraphs.at(i);
+        if (p.table >= 0)
+            continue;
+        if (p.outlineLevel == 1)
+            return sectionStart(m, i);
+        if (other < 0 && p.outlineLevel > 0 && p.outlineLevel <= m.options.tocLevels
+            && !(p.tocText.isEmpty() ? p.plainText() : p.tocText).trimmed().isEmpty())
+            other = i;
+    }
+    return other;
+}
+
+int textStart(const Manuscript &m, int tocAt)
+{
+    if (m.page.frontPages == PageSettings::Counted)
+        return -1;
+    int at = -1;
+    for (int i = 0; i < m.paragraphs.size() && at < 0; ++i)
+        if (m.paragraphs.at(i).textStart)
+            at = i;
+    if (at < 0)
+        return -1; // (a printout, or front matter alone)
+    if (tocAt >= at) {
+        // the contents stand before the text, and so do a few short pages before them (a title page or a dedication kept in the
+        // draft itself). More words than that are text: a book whose first heading comes late has its contents inside the text
+        int words = 0;
+        for (int i = at; i < tocAt && words <= 600; ++i)
+            words += int(m.paragraphs.at(i).plainText().split(QLatin1Char(' '), Qt::SkipEmptyParts).size());
+        if (words <= 600)
+            return tocAt;
+    }
+    return at > 0 ? at : -1;
+}
+
+bool facingPages(const PageSettings &p)
+{
+    return p.mirrorMargins || p.mirrorHeaders || p.mirrorSides || p.chaptersOnRightPage;
+}
+
 QString pageNumberText(int n, int style)
 {
     if (style == 1)

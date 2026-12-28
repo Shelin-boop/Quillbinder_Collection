@@ -12,11 +12,12 @@ LABEL org.opencontainers.image.title="Quillbinder Server" \
       org.opencontainers.image.licenses="GPL-3.0-or-later"
 
 # The libraries that Qt's libraries ask for, and the time zones. The packages of OpenGL's start library are unpacked without what they
-# depend on: the server draws nothing, and the graphics drivers would make the image more than twice as large.
+# depend on: the server draws nothing, and the graphics drivers would make the image more than twice as large. smbclient (0.112.0) reads the
+# key file of the encrypted projects from a shared folder of another device (src/KeyPlace.h).
 RUN apt-get update \
  && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends tzdata libssl3t64 libglib2.0-0t64 libdbus-1-3 libfontconfig1 libfreetype6 \
-        libgssapi-krb5-2 libbrotli1 libx11-6 libxkbcommon0 \
+        libgssapi-krb5-2 libbrotli1 libx11-6 libxkbcommon0 smbclient \
  && mkdir /tmp/gl && cd /tmp/gl && apt-get download libglvnd0 libglx0 libgl1 libegl1 \
  && for p in *.deb; do dpkg -x "$p" /; done \
  && mkdir -p /usr/share/doc/quillbinder-server \
@@ -28,14 +29,14 @@ COPY root/ /
 
 # Everything is there that the server needs (a missing library stops the build here, not on the NAS)
 RUN ! ldd /opt/quillbinder-server/bin/quillbinder-server /opt/quillbinder-server/plugins/*/*.so | grep "not found" \
- && /opt/quillbinder-server/bin/quillbinder-server --version
+ && /opt/quillbinder-server/bin/quillbinder-server --version && smbclient --version
 
 # QUILLBINDER_CONTAINER: the server does not start when /data or /backups is no folder of the NAS
 ENV QUILLBINDER_CONTAINER=1 LANG=C.UTF-8
 
-# Live Sync between the devices, finding one another at home, and the setup page (with the network of the NAS itself, "host", these lines
+# Live Sync between the devices, finding one another at home, the setup page, and Live Sync of encrypted projects (with the network of the NAS itself, "host", these lines
 # only tell which ports are used)
-EXPOSE 50573/tcp 5353/udp 50575/tcp
+EXPOSE 50573/tcp 5353/udp 50575/tcp 50577/tcp 50578/udp
 
 HEALTHCHECK --interval=60s --timeout=10s --start-period=60s --retries=3 CMD ["/opt/quillbinder-server/bin/quillbinder-server", "--health"]
 STOPSIGNAL SIGTERM

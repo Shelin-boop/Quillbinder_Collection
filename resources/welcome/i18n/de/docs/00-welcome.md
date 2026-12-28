@@ -23,8 +23,10 @@ Ein Klick auf einen Titel öffnet die Seite. Ein Klick auf einen Ordner im Binde
 **Hinein und hinaus**
 - [Vergleichen und übertragen](qb-title:Vergleichen und übertragen): ein Manuskript, das aus Word zurückkommt
 - [Scrivener-Projekte](qb-title:Scrivener-Projekte): importieren oder direkt darin arbeiten
+- [Papier und Kompilieren](qb-title:Papier und Kompilieren): eine Word-Datei, ein PDF oder ein E-Book
 **Geräte und Sicherheit**
 - [Live Sync](qb-title:Live Sync): ein Projekt auf mehreren Geräten
+- [Ein Server auf Ihrem NAS](qb-title:Ein Server auf Ihrem NAS): Ihre Projekte, immer erreichbar
 - [Verschlüsselung](qb-title:Verschlüsselung): nur Ihr Schlüssel öffnet es
 - [Sicherheitsnetze](qb-title:Sicherheitsnetze): was Ihren Text schützt
 - [Updates und Erweiterungen](qb-title:Updates und Erweiterungen): wie sie zu Ihnen kommen

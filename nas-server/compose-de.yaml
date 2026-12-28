@@ -6,8 +6,8 @@
 services:
   quillbinder-server:
     # Ihr NAS holt sich den Server beim Bereitstellen selbst von diesem Ort bei GitHub. Die Zahl am Ende ist die Version, dieselben ersten beiden
-    # Zahlen wie bei Quillbinder auf Ihren Geräten: Nach einem Update auf 0.112 zum Beispiel schreiben Sie hier 0.112 und stellen erneut bereit.
-    image: ghcr.io/shelin-boop/quillbinder-server:0.111
+    # Zahlen wie bei Quillbinder auf Ihren Geräten: Nach einem Update auf 0.113 zum Beispiel schreiben Sie hier 0.113 und stellen erneut bereit.
+    image: ghcr.io/shelin-boop/quillbinder-server:0.112
     container_name: quillbinder-server
 
     # Der Server benutzt das Netz des NAS direkt. Lassen Sie es so: Nur dann finden Ihre Geräte den Server von selbst.
@@ -18,6 +18,10 @@ services:
 
     # So lange darf der Server brauchen, um beim Anhalten alles zu speichern und seine Projekte zu übergeben.
     stop_grace_period: 30s
+
+    # Verschlüsselte Projekte: Ihre Schlüssel bleiben im Arbeitsspeicher des NAS und werden nie auf ein Laufwerk ausgelagert (Swap), wenn er knapp wird.
+    ulimits:
+      memlock: -1
 
     volumes:
       # (1) Zwei Ordner Ihres NAS. Ändern Sie nur den Teil vor dem Doppelpunkt. Legen Sie beide Ordner vorher mit der Datei-App des NAS an.

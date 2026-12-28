@@ -187,6 +187,17 @@ void ProjectHostBackend::saveByItself()
     }
 }
 
+void ProjectHostBackend::sameContentWritten(const QStringList &paths)
+{
+    if (!m_project)
+        return;
+    for (const QString &p : paths)
+        if (classify(p).kind == PathKind::Index) {
+            ServiceScope scope;
+            m_project->acknowledgeIndexOnDisk(); // (nothing is held back in memory just now: HostSession::replaceSealed)
+        }
+}
+
 QStringList ProjectHostBackend::derivedPaths() const { return {QStringLiteral("contents-by-title.txt")}; }
 
 bool ProjectHostBackend::afterCommit(const OpList &ops, const QStringList &putPaths, const QStringList &removedPaths, QString *error)

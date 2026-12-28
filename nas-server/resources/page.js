@@ -1,9 +1,8 @@
-// Quillbinder Server's setup page: asks every two seconds for the part of the page that changes. Without scripts the page works too; it
+// Quillbinder Server's pages: ask every two seconds for the part of the page that changes. Without scripts the page works too; it
 // is then loaded again by hand.
 "use strict";
 (function () {
-  const box = document.getElementById("live");
-  if (!box) return;
+  function watch(box) {
   let last = null;
 
   // what the reader has open or chosen stays so
@@ -26,7 +25,7 @@
 
   async function look() {
     try {
-      const answer = await fetch("/live", { credentials: "same-origin", cache: "no-store" });
+      const answer = await fetch(box.dataset.from || "/live", { credentials: "same-origin", cache: "no-store" });
       if (answer.status === 403) {
         location.reload(); // logged out: the page shows the login
         return;
@@ -43,4 +42,6 @@
     setTimeout(look, 2000);
   }
   look();
+  }
+  for (const box of document.querySelectorAll("#live, .live")) watch(box);
 })();

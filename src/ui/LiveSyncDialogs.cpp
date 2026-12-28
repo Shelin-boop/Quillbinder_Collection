@@ -2,6 +2,7 @@
 
 #include "ui/Ask.h"
 #include "ui/HintLabel.h"
+#include "ui/ProjectCryptoUi.h"
 #include "tools/QbWan.h"
 #include "ui/QrCode.h"
 #include "ui/AppSettings.h"
@@ -1346,6 +1347,78 @@ void AccessAskDialog::done(int r)
     QDialog::done(r);
 }
 
+VaultAskDialog::VaultAskDialog(const LiveSyncControl::VaultQuestion &q, Answer answer, Unlock unlock, QWidget *parent) : QDialog(parent), m_answer(std::move(answer))
+{
+    setObjectName(QStringLiteral("vaultAskDialog"));
+    const bool emergency = q.kind == QLatin1String("emergency"), locked = !q.needsKey.isEmpty();
+    setWindowTitle(emergency ? tr("Emergency Opening") : tr("Open the Server's Locks"));
+    nonModal(this);
+    auto *v = new QVBoxLayout(this);
+    auto *text = new QLabel(emergency ? tr("An Emergency Opening was asked for on the page of the server \"%1\". The server would open your encrypted projects without their locks, until "
+                                           "it starts again. Allow it?").arg(q.name)
+                                      : tr("The server \"%1\" has started. It asks this device to open its lock, so that the server can host your encrypted projects. Allow it?").arg(q.name),
+                            this);
+    text->setObjectName(QStringLiteral("vaultAskText"));
+    text->setTextFormat(Qt::PlainText); // (the name comes from the other device)
+    text->setWordWrap(true);
+    v->addWidget(text);
+    auto *why = new QLabel(emergency ? tr("Allow it only if you have just pressed the button on that page yourself.")
+                           : locked  ? tr("Your key is locked on this device: its passphrase is needed.")
+                                     : tr("This device is not in the server's home network now, so you are asked first. If you do not know why the server starts now, choose Don't Allow."),
+                           this);
+    why->setObjectName(QStringLiteral("vaultAskWhy"));
+    why->setWordWrap(true);
+    hintlabel::style(why);
+    v->addWidget(why);
+    if (emergency && locked) {
+        auto *key = new QLabel(tr("Your key is locked on this device: its passphrase is needed."), this);
+        key->setObjectName(QStringLiteral("vaultAskKey"));
+        key->setWordWrap(true);
+        hintlabel::style(key);
+        v->addWidget(key);
+    }
+    auto *row = new QHBoxLayout;
+    auto *allow = new QPushButton(locked ? tr("Unlock Key and Allow...") : tr("Allow"), this);
+    allow->setObjectName(QStringLiteral("vaultAskAllow"));
+    auto *refuse = new QPushButton(tr("Don't Allow"), this);
+    refuse->setObjectName(QStringLiteral("vaultAskRefuse"));
+    for (QPushButton *b : {allow, refuse})
+        b->setAutoDefault(false); // (a key pressed by chance opens nothing)
+    row->addStretch(1);
+    row->addWidget(allow);
+    row->addWidget(refuse);
+    v->addLayout(row);
+    connect(allow, &QPushButton::clicked, this, [this, unlock = std::move(unlock), key = q.needsKey] {
+        const QPointer<VaultAskDialog> alive(this);
+        if (!key.isEmpty() && (!unlock(this, key) || !alive)) // (the passphrase window was closed, or the question is over meanwhile)
+            return;
+        if (const Answer a = std::exchange(m_answer, Answer()))
+            a(true);
+        done(QDialog::Accepted);
+    });
+    connect(refuse, &QPushButton::clicked, this, [this] { done(QDialog::Rejected); });
+    setMinimumWidth(460);
+    refuse->setFocus();
+}
+
+bool VaultAskDialog::askPassphrase(QWidget *parent, const QString &fingerprint)
+{
+    return ui::unlockKey(parent, fingerprint, tr("Unlock Your Key"), tr("The server's locks are opened with your key."));
+}
+
+void VaultAskDialog::over()
+{
+    m_answer = Answer();
+    done(QDialog::Rejected);
+}
+
+void VaultAskDialog::done(int r)
+{
+    if (const Answer a = std::exchange(m_answer, Answer())) // (closed without a choice)
+        a(false);
+    QDialog::done(r);
+}
+
 namespace {
 template <class D> D *openOne(QPointer<D> &slot, QWidget *parent)
 {
@@ -1439,6 +1512,24 @@ AccessAskDialog *showAccessAsk(QWidget *parent, const QString &deviceId, const Q
     open.insert(deviceId, d);
     QObject::connect(&c, &LiveSyncControl::accessAskEnded, d, [d, deviceId](const QString &id, bool) {
         if (id == deviceId)
+            d->over();
+    });
+    FrontKeeper::keep(d, parent);
+    d->show();
+    d->raise();
+    d->activateWindow();
+    return d;
+}
+VaultAskDialog *showVaultAsk(QWidget *parent, const LiveSyncControl::VaultQuestion &q)
+{
+    static QHash<QString, QPointer<VaultAskDialog>> open;
+    const QString which = q.server + QLatin1Char('|') + q.kind;
+    if (VaultAskDialog *old = open.value(which); old && old->isVisible()) // (it is asked in every window of the program: the last one shows it)
+        old->over();
+    auto *d = new VaultAskDialog(q, [server = q.server, kind = q.kind](bool allow) { liveSyncControl().answerVault(server, kind, allow); }, &VaultAskDialog::askPassphrase, parent);
+    open.insert(which, d);
+    QObject::connect(&liveSyncControl(), &LiveSyncControl::vaultAskEnded, d, [d, which](const QString &server, const QString &kind) {
+        if (server + QLatin1Char('|') + kind == which)
             d->over();
     });
     FrontKeeper::keep(d, parent);

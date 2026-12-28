@@ -8,6 +8,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCoreApplication>
+#include <QDesktopServices>
 #include <QEvent>
 #include <QFile>
 #include <QHBoxLayout>
@@ -26,6 +27,7 @@
 #include <QTextDocument>
 #include <QToolButton>
 #include <QTreeWidget>
+#include <QUrl>
 #include <QVBoxLayout>
 
 namespace qb {
@@ -149,6 +151,12 @@ ManualWindow::ManualWindow(const QString &markdown, const QString &title, const 
     split->setStretchFactor(1, 1);
     split->setSizes({230, size.width() - 260});
     lay->addWidget(split, 1);
+    m_note = new QLabel(this);
+    m_note->setObjectName(QStringLiteral("manualNote"));
+    m_note->setWordWrap(true);
+    m_note->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_note->hide();
+    lay->addWidget(m_note);
 
     buildContents();
     connect(m_contents, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *it) {
@@ -169,6 +177,62 @@ ManualWindow::ManualWindow(const QString &markdown, const QString &title, const 
     // F3 and Shift+F3 as in other programs
     connect(new QShortcut(QKeySequence::FindNext, this), &QShortcut::activated, this, [this] { nextHit(true); });
     connect(new QShortcut(QKeySequence::FindPrevious, this), &QShortcut::activated, this, [this] { nextHit(false); });
+}
+
+void ManualWindow::setLinkHandler(std::function<bool(const QUrl &)> handler)
+{
+    m_text->setOpenLinks(false);
+    connect(m_text, &QTextBrowser::anchorClicked, this, [handler = std::move(handler)](const QUrl &url) {
+        if (!handler(url))
+            QDesktopServices::openUrl(url);
+    });
+    // what is done here, and not in a browser, looks like a button
+    QTextCharFormat button;
+    button.setBackground(palette().color(QPalette::Highlight));
+    button.setForeground(palette().color(QPalette::HighlightedText));
+    button.setFontUnderline(false);
+    QList<QTextCursor> links;
+    for (QTextBlock b = m_text->document()->begin(); b.isValid(); b = b.next())
+        for (auto it = b.begin(); !it.atEnd(); ++it)
+            if (const QTextFragment f = it.fragment(); f.charFormat().anchorHref().startsWith(QLatin1String("qb-"))) {
+                QTextCursor c(m_text->document());
+                c.setPosition(f.position());
+                c.setPosition(f.position() + f.length(), QTextCursor::KeepAnchor);
+                links << c;
+            }
+    for (QTextCursor &c : links) {
+        const QTextCharFormat link = c.charFormat();
+        c.mergeCharFormat(button);
+        // (a space that does not break on both sides, which belongs to the button)
+        QTextCharFormat edge = link;
+        edge.merge(button);
+        const int from = c.selectionStart(), to = c.selectionEnd();
+        QTextCursor e(m_text->document());
+        e.setPosition(to);
+        e.insertText(QString(QChar::Nbsp), edge);
+        e.setPosition(from);
+        e.insertText(QString(QChar::Nbsp), edge);
+    }
+    m_text->document()->clearUndoRedoStacks();
+    if (!links.isEmpty())
+        buildContents(); // (the headings have moved by the spaces)
+}
+
+void ManualWindow::showNote(const QString &text)
+{
+    m_note->setText(text);
+    m_note->show();
+    // (a later note starts its own time)
+    QTimer::singleShot(15000, m_note, [this, text] {
+        if (m_note->text() == text)
+            m_note->hide();
+    });
+}
+
+void ManualWindow::setSearchHint(const QString &text)
+{
+    m_find->setPlaceholderText(text);
+    m_find->setAccessibleName(text);
 }
 
 void ManualWindow::buildContents()
@@ -472,7 +536,8 @@ QString sectionForWindow(const QWidget *window)
         {QStringLiteral("qb::DefaultFormattingDialog"), QStringLiteral("Default formatting")},
         {QStringLiteral("qb::TableDialog"), QStringLiteral("Tables")},
         {QStringLiteral("qb::PictureDialog"), QStringLiteral("Pictures beside the text, captions, and descriptions")},
-        {QStringLiteral("qb::PageSetupDialog"), QStringLiteral("Printing")},
+        {QStringLiteral("qb::PageSetupDialog"), QStringLiteral("Paper size and margins")},
+        {QStringLiteral("qb::PapersDialog"), QStringLiteral("Paper size and margins")},
         {QStringLiteral("qb::PrintSettingsDialog"), QStringLiteral("Printing")},
         {QStringLiteral("qb::ImportSplitDialog"), QStringLiteral("Importing files")},
         {QStringLiteral("qb::ExportFilesDialog"), QStringLiteral("Exporting documents")},

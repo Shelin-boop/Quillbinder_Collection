@@ -43,13 +43,13 @@ and in the program under **Help > Third-Party Licenses** (also a button of **Hel
 | Name lists of the Name Generator | the add-on "Name Generator", made from the Python package Faker by `tools/make-name-lists.py` | MIT (`names/LICENSE-Faker.txt` in the add-on) |
 | linuxdeploy, linuxdeploy-plugin-qt, appimagetool | used to build the AppImage, not part of the program | MIT |
 
-**The container image of Quillbinder Server** (`nas-server/`, 0.111.0) holds:
+**The container image of Quillbinder Server** (`nas-server/`, since 0.111.0) holds:
 
 | Part | Where in the image | License |
 |------|-------|---------|
 | Quillbinder Server, with the parts compiled into it (RNP, Botan, json-c, bzip2, Monocypher, QtKeychain, ZXing-C++, the EFF's word list; see above) | `/opt/quillbinder-server/bin` | GPL-3.0-or-later; the parts under their own licenses |
 | Qt 6.12.1 (Core, Gui, Network, Xml, DBus, the "offscreen" platform part and the TLS part for OpenSSL; The Qt Company's own build) and its ICU 73.2 | `/opt/quillbinder-server/lib` and `plugins` | LGPL-3.0; ICU Unicode-3.0 |
-| Ubuntu 24.04: Canonical's base image with the packages the server needs (glibc, the GCC runtime, OpenSSL 3, GLib, D-Bus, fontconfig, FreeType, the DejaVu fonts, Kerberos, Brotli, X11 and XCB libraries, libxkbcommon, GLVND, tzdata and what they depend on) | the rest of the image | their own licenses (GPL, LGPL, MIT, BSD, Apache-2.0 and others) |
+| Ubuntu 24.04: Canonical's base image with the packages the server needs (glibc, the GCC runtime, OpenSSL 3, GLib, D-Bus, fontconfig, FreeType, the DejaVu fonts, Kerberos, Brotli, X11 and XCB libraries, libxkbcommon, GLVND, tzdata, since 0.112.0 `smbclient` of Samba, which reads the key file of encrypted projects as a program of its own, and what they depend on) | the rest of the image | their own licenses (GPL, LGPL, MIT, BSD, Apache-2.0 and others) |
 
 The license texts are in the image: those of the server and of Qt in `/opt/quillbinder-server/licenses`, that of each Ubuntu package in
 `/usr/share/doc/<package>/copyright`. `/usr/share/doc/quillbinder-server/ubuntu-packages.txt` names each Ubuntu source package with its version;

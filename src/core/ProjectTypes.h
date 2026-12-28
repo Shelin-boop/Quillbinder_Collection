@@ -1,6 +1,8 @@
 #pragma once
 // Plain data structures shared by the project model, the UI and compile.
 
+#include "core/PageSetup.h"
+
 #include <QColor>
 #include <QDate>
 #include <QDateTime>
@@ -223,6 +225,10 @@ struct CompileReplacement {
     bool enabled = true;
 };
 
+// The size of a compiled file (0.112.0): the compile format's (projects made before 0.112), the one chosen in the project
+// except in a format that has a size of its own such as a paperback, or always the chosen one
+enum class CompilePaper { Format, Own, OwnAlways };
+
 // Per-project compile choices (formats themselves live in compile/)
 struct CompileProjectSettings {
     QString formatName = QStringLiteral("Manuscript (Times)");
@@ -241,6 +247,8 @@ struct CompileProjectSettings {
     QString identifier;              // e-book id (made once, kept for later versions of the book)
     // 0.21, the compile window after Scrivener's Compile Overview:
     QString fontOverride;            // one font for the whole manuscript; empty = "Determined by Section Layout"
+    CompilePaper paper = CompilePaper::Format; // (0.112.0)
+    PageSetup sheet;                 // ... the chosen size; its margins are not used
     bool objectSheets = false;       // the sheets of the Objects (characters, locations ...) after the back matter
     QStringList objectCategories;    // ... of these categories (ids); empty = every category
     QList<CompileReplacement> replacements; // the project's own replacements

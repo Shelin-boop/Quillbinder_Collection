@@ -17,6 +17,7 @@
 #include "ui/MindMapUi.h"
 #include "ui/MindMapView.h"
 #include "ui/Outliner.h"
+#include "ui/PageDialogs.h"
 #include "ui/TextEditor.h"
 #include "ui/TextColumnView.h"
 
@@ -34,6 +35,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QPlainTextEdit>
+#include <QPushButton>
 #include <QSlider>
 #include <QTest>
 #include <QTextCursor>
@@ -719,17 +721,27 @@ void caseSV11()
     };
     for (const Page &pg : {Page{QStringLiteral("A4"), 210, 297, 25}, Page{QStringLiteral("US Letter"), 215.9, 279.4, 25}, Page{QStringLiteral("A5"), 148, 210, 15},
                            Page{QStringLiteral("100 x 150 mm"), 100, 150, 0}, Page{QStringLiteral("margins 50 mm"), 210, 297, 50}}) {
-        withModal<QDialog>(300, [pg](QDialog *d) {
-            const QList<QDoubleSpinBox *> spins = d->findChildren<QDoubleSpinBox *>();
-            if (spins.size() >= 2) {
-                spins.at(0)->setValue(pg.wmm);
-                spins.at(1)->setValue(pg.hmm);
-                for (int i = 2; i < spins.size(); ++i)
-                    spins.at(i)->setValue(pg.margin);
-            }
+        // (0.112.0: the row of Page View in the window with all three papers; its button opens the size and the margins)
+        withModal<PapersDialog>(300, [pg](PapersDialog *d) {
+            withModal<PageSetupDialog>(300, [pg](PageSetupDialog *size) {
+                auto set = [size](const char *field, double mm) {
+                    if (auto *spin = size->findChild<QDoubleSpinBox *>(QLatin1String(field)))
+                        spin->setValue(spin->suffix().contains(QLatin1String("cm")) ? mm / 10 : mm / 25.4);
+                };
+                set("pageWidth", pg.wmm);
+                set("pageHeight", pg.hmm);
+                for (const char *side : {"pageLeft", "pageRight", "pageTop", "pageBottom"})
+                    set(side, pg.margin);
+                size->accept();
+            });
+            if (auto *margins = d->findChild<QPushButton *>(QStringLiteral("paperPagesMargins")))
+                margins->click();
             d->accept();
         });
         chooseByMenu(w, QStringLiteral("pageSetup"));
+        const PageSetup now = p->docs()->pageSetup();
+        check(qAbs(now.width - pg.wmm) < 0.2 && qAbs(now.height - pg.hmm) < 0.2 && qAbs(now.left - pg.margin) < 0.2,
+              QStringLiteral("the page view has the page ") + pg.name, QStringLiteral("%1 x %2, %3").arg(now.width).arg(now.height).arg(now.left));
         settle(400);
         if (e)
             typeAtEnd(e, QLatin1Char('\n') + atParagraphs(3500, 300).join(QLatin1Char('\n')));

@@ -6,6 +6,64 @@ why; the details of each part are in the header of its files and in `live-sync-a
 (`test-suites.md`).
 
 
+## 0.112.0: no change of the encryption while a project is shared
+- `ui::changeProjectEncryption` and the switch of File > Options > Encryption ask `MainWindow::liveSyncShared` (the registry, so also with Live Sync turned
+  off). The service keeps its own list of the files' states and knows nothing of a conversion. The guard is in the window's layer, not in
+  `crypto::encryptFolder`: nothing else in the program calls that on a shared folder. Check: `ls9`, part `switch`.
+
+## 0.112.0: encrypted projects on a server (2026-12-27)
+- **The idea.** A host has to read a project's files. The server has an OpenPGP key of its own, a third recipient beside the writer's key and the recovery key
+  (`Recipients::servers`, `encryption.json`, "servers"). The two secrets the server needs (the passphrase of that key, and the device key of its second name, below) are in
+  `encrypted/locks.json` (`nas-server/src/LockBox`), sealed with a random key K; K is sealed with a key made from one share of every lock (a logical "and"). No share is on
+  the NAS: that of "devices" is an OpenPGP message to the writer's key, which a device opens and gives back; that of "file" is sealed with the content of the key file. K is there as an
+  OpenPGP message to the writer's key and the recovery key, too: the Emergency Opening. Other locks mean a new K and new shares around the same two secrets, so no project is encrypted anew. A
+  third kind, the token, is described below.
+- **Two names.** The server's ordinary name and key lie in `data/keys` as a plain file: whoever copies the disk can pass for it. So the encrypted projects are hosted by a
+  second `NasServer` with an identity of its own, a port of its own (50577), and folders of its own (`encrypted/`). It exists only while
+  the locks are open. Devices trust it because the ordinary name told them of it over a pairing that exists (`VaultPeer`; `PeerRecord::vaultOf`), and lists show the two as one device
+  except where the access to an encrypted project is given.
+- **The way of the question** (`core/collab/ServerLocks`, `ServiceVault.cpp`): the server asks in PROJECT_LIST, beside the question which projects a device has for it, and the device answers beside its list;
+  versions of before 0.112.0 pass over both. A device gives the share of "open" by itself only when the link runs over a network card or Wi-Fi of its own into that card's network (`isAtHome`: no VPN) and
+  its key needs no passphrase; otherwise `LiveSyncUi` shows a window. An Emergency Opening is always asked. The message names the server that may have the share, so another server's question gets nothing.
+- **The device has to be there.** Live Sync starts only when it is used (0.103.0, item 212), so a program with any other project open never heard the server (found by the Android line, its case A-L02).
+  `ServiceControl::startIfEnabled` wakes by itself after 2 s when `peers.json` has a server's other name (`PeerRecord::vaultOf`). A device that has not met the server with open locks yet has none: the server's page says "press Start Now".
+- **Where a server is.** `PeerRecord::address`, `port` (peers.json): where a server answered last, never an address of the internet connection. `Service::start()` learns it from there, so that a
+  device that was started again calls its server in a network that does not carry discovery, too (another VLAN, some routers). An encrypted project's registry entry names the server's second
+  identity alone (from the Windows line; v0112n, part `found`).
+- **Names.** An encrypted project's file is "project.qbx" (0.109.0), so every one was called "project" on the other devices; `Service::shareProject` and `openProject` take the folder's name then (`titleOf`).
+- **Putting it there** (`PutOnServer`, step `Encrypting`): the host adds the server's key to `encryption.json` first, then `Reseal` goes through all files in pieces and adds the recipient to
+  each (`HostSession::replaceSealed`: the bytes change, the content and its version do not), then the access and the hosting go over. Files that are written meanwhile get
+  the third key anyway. A device without the capability `kCapServerKeys` is not let into such a project (it would write files that the server cannot read) and is told to update.
+- **The window does not wait for it.** Whoever decrypts a large file takes the device's key ring as a `SharedRing` (`ProjectCrypto.h`) and lets others have it every 25 ms,
+  between two pieces of the text (`KeyRing::decryptTo`, `between`): with the plain lock a save stood still for 20 s beside a file of 500 MB. `Reseal` also reads the checksums of both files in its
+  own thread and hands them over (`Resealed::known`), and the new file is moved, not copied: 10 s less in the window's thread. `Resealed::read` is what the old file looked like when it was read: one that
+  another program has written since is passed over and looked at again. Whether a file is encrypted is asked of the bytes that were read; one that cannot be read ends the run with an error,
+  and one that is damaged, also in its first bytes (`vault::hasDamagedStart`), stays as it is: the others go on, and `Sealing::problem` names it at the end.
+- **Closing** (key file gone for ten minutes, or the server stops): the hosting goes to a device that is there, the service ends, the keys are wiped. `m_server` goes on.
+- **In between.** On a NAS there is no private folder in the memory (`XDG_RUNTIME_DIR` is on the disk there). `crypto/Veil` encrypts what must lie on a disk for a while with a key that exists in the
+  process alone: the parts of a transfer (`Blobs`) and the ZIP file an encrypted backup is made of. The compose text's `ulimits: memlock` lets the server lock its memory
+  (`Locks::keepMemory`: from the start when there are locks, before the first secret when they are set up; the log says whether it may; `packaging/check-image.sh` looks at `VmLck`).
+- **The token** (`nas-server/src/Token`, the board's program `nas-server/token/quillbinder-token/quillbinder-token.ino`; since 2026-12-28). An ESP32-C3 with a secret number s on Curve25519 and S = s·G.
+  Making a lock: a random c; the server keeps C = c·G and forgets c; the share is sealed with K = c·S. Asking: a random r, X = r·C goes to the token, Y = s·X comes back, K = r⁻¹·Y (`crypto_x25519_inverse`). So the
+  token never sees K, and what goes over the network is new every time. Pairing (the button BOOT, two minutes, the first server counts; two tokens that answer: none is taken) gives both a common key; every packet is signed with it
+  (HMAC-SHA256), and the token says nothing at all to anybody else. UDP, no TLS: the token listens on 50579, the server's answers come to 50578; the last address first, then a broadcast on every network card, and an
+  address can be typed. Asked every minute, gone for ten: as with the key file. Several tokens: the share is sealed once for each. The common key lies in `locks.json`, so a copy of the NAS **in** the home
+  network could ask the token; that is in the manual. **Boards:** every second try for the Wi-Fi is made with 8.5 dBm, because many "Super Mini" boards cannot connect with full power (their antenna). The program
+  needs only what the board package brings (libsodium is in it: 3.3.13 and 4.0.0 seen).
+- **The token's setup page** (in the same sketch). Without a stored Wi-Fi it looks which ones there are, then opens its own (`WIFI_AUTH_WPA2_WPA3_PSK`, so that a phone that can do WPA3 cannot be read along by
+  somebody who knows the password, which stands in the source) on the channel of the strongest one, because the chip has one radio: when the home Wi-Fi has another channel, the token's own moves there and the phone
+  can lose it for a moment; the page and the light say so. The new Wi-Fi is stored only after it has worked; until then the memory keeps the old one. Then 30 s for the page, and a restart without web server, name
+  server, or access point: nothing is open in daily use. The button for 5 s sets the flag `setup` and restarts (ten minutes without use: back to the old Wi-Fi). The loop's watchdog (5 s) runs only in daily use,
+  since the board's `WebServer` waits up to 5 s for a browser. Names of Wi-Fis are foreign text: they go through `shown()`.
+- **The key file** (`nas-server/src/KeyPlace`): `smbclient` as a process with the password in its environment, or plain HTTP; only addresses of the home network, 4 KiB at most.
+- **Found with it, in 0.111.0 as released:** `BlobStore::readHostsFile`. A device that had been away compares the host's project file with its own; the file comes sealed from the host and was parsed
+  as it was. So in an encrypted project two devices that had both been changed never came together ("the project file of the host cannot be read"). Check: `v0112n`, part `apart` (fails
+  without it), and `apart0` with a project that is not encrypted.
+- **Where a device is now.** The encrypted projects' part of the server has no discovery of its own; `NasServer::takeDevicesOf` tells it (`setPeerAddress`). `Service::connectClient` passed over that when an
+  address of before was in the registry, and knocked there for ever (a device with a new address or port, found by `v0112t`: four of twelve runs). Now it is one of the addresses, and each is there once.
+- A server that is stopped a moment after it was given a project hands it back: presence goes out as soon as a link is ready, not only with the next tick.
+- Checks: `v0112n`, `v0112t` (see `test-suites.md`). **Not checked:** a router's own SMB server, a real NAS, a home network with several subnets, a real ESP32 board and its Wi-Fi.
+
 ## 0.111.0: every way a project comes into a window (2026-12-27)
 - `LiveSyncUi::setProject()` was reached only from `MainWindow::openProject()` (and once from `liveSyncInstallUi()`, for a project that is there before the window's Live Sync parts).
   File > New Project, the welcome project, File > Import > Scrivener Project and Save As call `adoptProject()` alone, so the menu knew no project: Share This Project... and Put on
