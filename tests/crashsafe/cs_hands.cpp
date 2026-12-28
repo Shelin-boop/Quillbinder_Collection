@@ -474,6 +474,8 @@ public:
     {
         m_lines.clear();
         m_longest = 0;
+        m_moves.clear();
+        m_since.start();
     }
     qint64 longest() const { return m_longest; } // the longest press since then, in ms, as the program had it
     QString text() const { return m_lines.isEmpty() ? QStringLiteral("nothing") : m_lines.join(QLatin1String(", ")); }
@@ -487,6 +489,13 @@ protected:
             return false;
         const auto *w = static_cast<QWidget *>(o);
         QString what;
+        // (where the pointer went over menus, and when: a submenu that closes by itself, A-X07 of 2026-12-28)
+        if (e->type() == QEvent::MouseMove && qobject_cast<const QMenu *>(w)) {
+            const QPointF g = static_cast<QMouseEvent *>(e)->globalPosition();
+            m_moves << QStringLiteral("%1,%2 at %3 ms").arg(g.x(), 0, 'f', 0).arg(g.y(), 0, 'f', 0).arg(m_since.isValid() ? m_since.elapsed() : 0);
+            if (m_moves.size() > 6)
+                m_moves.removeFirst();
+        }
         switch (e->type()) {
         case QEvent::MouseButtonPress: what = QStringLiteral("press"); break;
         case QEvent::MouseButtonDblClick: what = QStringLiteral("double press"); break;
@@ -527,6 +536,11 @@ protected:
             m_longest = qMax(m_longest, m_down.elapsed());
             what += QStringLiteral(" after %1 ms").arg(m_down.elapsed());
         }
+        if (menu && m_since.isValid()) {
+            what += QStringLiteral(" [%1 ms]").arg(m_since.elapsed());
+            if (e->type() == QEvent::Hide && !m_moves.isEmpty())
+                what += QStringLiteral(" (the pointer before: %1)").arg(m_moves.join(QLatin1String("; ")));
+        }
         add(what);
         return false;
     }
@@ -539,8 +553,8 @@ private:
             m_lines.removeFirst();
     }
     static QString lastWord(const QStringList &l) { return l.isEmpty() ? QStringLiteral("-") : l.last().section(QLatin1Char(' '), 0, 0) + QLatin1Char(' '); }
-    QStringList m_lines;
-    QElapsedTimer m_clock, m_down;
+    QStringList m_lines, m_moves;
+    QElapsedTimer m_clock, m_down, m_since;
     qint64 m_longest = 0;
 };
 

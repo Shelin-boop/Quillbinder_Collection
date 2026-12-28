@@ -14,6 +14,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **The server's page in the tablet's own browser**: Quillbinder is behind it then and answers nothing. The server's service calls every device each 20 s; the keys for the setup are asked for only up to a
   minute after the page was last looked at (`kKeysWantedMs`), an Emergency Opening for ten. The manual says how to go to and fro.
 - **A-L02**: the stand-in for the server is a `Service` with `Config::server` in the case's process.
+- **Open, seen once** (A-X07 of run 52326220600, seed 473586): under the mouse the submenu "To Do" of the binder's menu (Change Icon > To Do > Fail)
+  closed by itself between the click that opened it and the click in it, so that one went to "Duplicate" below. The way was the right one (level into the
+  submenu, then down; compare A-X06 under 0.110.0). The program's part (`MobileTouch.cpp`, `MobileCare.cpp`) is that of 0.111.0. Not repeated with plain Qt
+  6.12.1 menus of the same places on Linux, 157 times, with and without pauses of the program; the cause is not known. A fault's line "the program was
+  given" now has the times and the pointer's last places before a menu went.
 
 ## Android 0.111.0 beta: Linux 0.111.0 taken over, and what is Android's own (2026-12-26)
 
