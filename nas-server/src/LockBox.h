@@ -7,11 +7,13 @@
 // the NAS:
 //   devices   the share is in the file as an OpenPGP message to the writer's key. A device of the writer opens it and gives it back.
 //   file      the share is in the file, sealed with the secret that stands in the key file. The key file lies on another device.
-// (room is left for a third one, the token: a kind is a name and a share)
+//   token     the share is in the file once for each token, sealed with a key that nobody can compute without this token (Token.h).
 // K is besides in the file as an OpenPGP message to the writer's key and the recovery key: the Emergency Opening.
 //
 // So a NAS that is switched off, or a copy of its folders, says nothing about the texts. Whenever the locks are changed there is a new K
 // and new shares; the two secrets stay, so the projects need not be encrypted again.
+#include "Token.h"
+
 #include <QByteArray>
 #include <QHash>
 #include <QJsonObject>
@@ -24,7 +26,7 @@ namespace qbns {
 class LockBox
 {
 public:
-    static constexpr const char *kDevices = "devices", *kFile = "file";
+    static constexpr const char *kDevices = "devices", *kFile = "file", *kToken = "token";
 
     // where the key file lies
     struct Place {
@@ -47,6 +49,7 @@ public:
         bool devices = false, file = false;
         Place place;
         QByteArray fileSecret; // what the key file holds
+        QList<Token> tokens;   // one of them is enough: the others are spare ones
         QString server;        // the id of the server that the devices know: they give the share to this one alone
         Owner writer, recovery;
         QString addition;      // to the server's name, for the name under which it hosts encrypted projects ("(encrypted)")
@@ -66,6 +69,7 @@ public:
     QStringList kinds() const; // in a fixed order
     bool has(const char *kind) const { return m_o.value(QStringLiteral("locks")).toObject().contains(QLatin1String(kind)); }
     Place place() const;
+    QList<TokenLink::Ask> tokens() const; // with what each of them is asked
     Owner writer() const, recovery() const;
     QString addition() const { return m_o.value(QStringLiteral("addition")).toString(); }
     QByteArray messageForDevices() const;   // OpenPGP, armored
@@ -75,6 +79,8 @@ public:
     bool fits(const char *kind, const QByteArray &share) const;
     // the share of the lock "file", from what the key file holds; empty when it is another key file
     QByteArray shareOfFile(const QByteArray &fileSecret) const;
+    // the share of the lock "token", from what came of a token's answer; empty when it is not the right one
+    QByteArray shareOfToken(const QByteArray &tokenId, const QByteArray &shared) const;
     // every lock's share: the secrets, or nothing
     std::optional<Secrets> open(const QHash<QString, QByteArray> &shares) const;
     // K itself (the Emergency Opening)

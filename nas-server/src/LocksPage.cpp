@@ -38,6 +38,17 @@ QString SetupPage::fileText(Locks::FileState s) const
     return t(QT_TR_NOOP("The key file could not be read."));
 }
 
+QString SetupPage::tokenText() const
+{
+    switch (m_locks->tokenState()) {
+    case Locks::TokenState::NotLooked: return t(QT_TR_NOOP("The server is looking for the token."));
+    case Locks::TokenState::There: return t(QT_TR_NOOP("The token is there."));
+    case Locks::TokenState::Other: return t(QT_TR_NOOP("The token answers, but it does not fit these locks any more. It may have been reset."));
+    case Locks::TokenState::NotThere: break;
+    }
+    return t(QT_TR_NOOP("The token does not answer. It may have no power or no Wi-Fi."));
+}
+
 QString SetupPage::deviceText(const QString &state) const
 {
     if (state == QLatin1String("asking"))
@@ -58,7 +69,7 @@ QString SetupPage::locks(const Session &s) const
         return QStringLiteral("<a class=\"button%1\" href=\"/locks\">%2</a>").arg(main ? QStringLiteral(" main") : QString(), e(text));
     };
     const LockBox &box = m_locks->box();
-    const bool devices = box.has(LockBox::kDevices), file = box.has(LockBox::kFile);
+    const bool token = box.has(LockBox::kToken), devices = box.has(LockBox::kDevices), file = box.has(LockBox::kFile);
     const auto told = [&](bool emergency) {
         QString l;
         for (const auto &[name, state] : m_locks->deviceStates(emergency))
@@ -87,6 +98,14 @@ QString SetupPage::locks(const Session &s) const
     case Locks::State::Closed: {
         h += QStringLiteral("<p class=\"bad\" id=\"closed\">%1</p>\n").arg(e(t(QT_TR_NOOP("Closed. The server cannot read them until every lock is open. On your devices you can go on writing."))));
         h += QStringLiteral("<ul>\n");
+        if (token) {
+            h += QStringLiteral("<li><h3>%1</h3>").arg(e(t(QT_TR_NOOP("Token (ESP32)"))));
+            if (m_locks->isThere(LockBox::kToken))
+                h += para(t(QT_TR_NOOP("Open")), "good");
+            else
+                h += para(tokenText(), "soft") + para(t(QT_TR_NOOP("The server asks it once a minute.")), "soft");
+            h += QStringLiteral("</li>\n");
+        }
         if (devices) {
             h += QStringLiteral("<li><h3>%1</h3>").arg(e(t(QT_TR_NOOP("Your own devices"))));
             if (m_locks->isThere(LockBox::kDevices))
@@ -114,7 +133,7 @@ QString SetupPage::locks(const Session &s) const
         } else {
             h += QStringLiteral("<div class=\"row\"><details id=\"emergency-details\"><summary>%1</summary>%2%3</details></div>\n")
                      .arg(e(t(QT_TR_NOOP("Emergency Opening..."))),
-                          para(t(QT_TR_NOOP("For the case that a lock is lost: the key file is gone for good, or its device is broken. One of your devices with your key is asked once, and "
+                          para(t(QT_TR_NOOP("For the case that a lock is lost: the token is broken, or the key file is gone for good. One of your devices with your key is asked once, and "
                                             "the server then opens the encrypted projects without the locks, until it starts again. Set up new locks in that time."))),
                           button(s, "/locks/emergency", t(QT_TR_NOOP("Ask My Devices"))));
         }
@@ -126,11 +145,17 @@ QString SetupPage::locks(const Session &s) const
         } else {
             h += QStringLiteral("<p class=\"good\" id=\"open\">%1</p>\n").arg(e(t(QT_TR_NOOP("Open. The server hosts your encrypted projects."))));
             QStringList l;
+            if (token)
+                l << t(QT_TR_NOOP("the token"));
             if (devices)
                 l << t(QT_TR_NOOP("your own devices"));
             if (file)
                 l << t(QT_TR_NOOP("the key file"));
             h += para(t(QT_TR_NOOP("Locks: %1")).arg(l.join(QStringLiteral(" + "))), "soft");
+            if (token && m_locks->tokenState() != Locks::TokenState::There && m_locks->tokenState() != Locks::TokenState::NotLooked)
+                h += para(tokenText() + QLatin1Char(' ')
+                              + t(QT_TR_NOOP("Last seen: %1. When it is gone for ten minutes, the server closes the encrypted projects.")).arg(when(m_locks->tokenSeen())),
+                          "bad");
             if (file && m_locks->fileState() != Locks::FileState::There)
                 h += para(fileText(m_locks->fileState()) + QLatin1Char(' ')
                               + t(QT_TR_NOOP("Last seen: %1. When it is gone for ten minutes, the server closes the encrypted projects.")).arg(when(m_locks->fileSeen())),
@@ -158,7 +183,7 @@ QString SetupPage::locksLive(const Session &s) const
         case Locks::SetUpResult::None:
             break;
         case Locks::SetUpResult::Running:
-            h += para(t(QT_TR_NOOP("The server is looking for the key file...")), "soft");
+            h += para(s.typed.value(QStringLiteral("file")).isEmpty() ? t(QT_TR_NOOP("The server asks the token...")) : t(QT_TR_NOOP("The server is looking for the locks...")), "soft");
             break;
         case Locks::SetUpResult::Done:
             return QStringLiteral("<p class=\"good\" id=\"done\">%1</p>\n<div class=\"row\"><a class=\"button\" href=\"/\">%2</a></div>\n")
@@ -169,6 +194,12 @@ QString SetupPage::locksLive(const Session &s) const
             break;
         case Locks::SetUpResult::NoKeys:
             h += para(t(QT_TR_NOOP("Choose your key. If none is listed, see the words below.")), "bad");
+            break;
+        case Locks::SetUpResult::NoToken:
+            h += para(t(QT_TR_NOOP("No token is paired yet. Press Look for a Token above.")), "bad");
+            break;
+        case Locks::SetUpResult::TokenNotThere:
+            h += para(t(QT_TR_NOOP("The token does not answer. Nothing was changed. Is it plugged in, and is its light off?")), "bad");
             break;
         case Locks::SetUpResult::FileNotRead:
             h += para(fileText(m_locks->setUpFile()), "bad");
@@ -205,6 +236,66 @@ QString SetupPage::locksLive(const Session &s) const
     return h + QStringLiteral("</select>\n") + para(t(QT_TR_NOOP("Only the public part of the key is on the server. Your recovery key opens the locks in an emergency, too.")), "soft");
 }
 
+// The tokens: a part of the page of its own that is asked for again, like the keys. Its buttons send the whole form, so that nothing typed is lost.
+QString SetupPage::tokensLive(const Session &) const
+{
+    const auto press = [&](const char *path, const char *id, const QString &text, const QString &value = QString()) {
+        return QStringLiteral("<button type=\"submit\" form=\"set\" formaction=\"%1\" id=\"%2\" name=\"which\" value=\"%3\">%4</button>")
+            .arg(QLatin1String(path), QLatin1String(id) + value, e(value), e(text));
+    };
+    QString h, l;
+    bool news = false;
+    for (const Locks::TokenView &v : m_locks->tokens()) {
+        const QString name = v.token.name();
+        news = news || v.isNew || v.off;
+        QString state = t(QT_TR_NOOP("The server has not asked it yet."));
+        if (v.off)
+            state = t(QT_TR_NOOP("Comes off the list."));
+        else if (v.state == Locks::TokenState::There)
+            state = t(QT_TR_NOOP("It is there."));
+        else if (v.state == Locks::TokenState::NotThere)
+            state = v.seen.isValid() ? t(QT_TR_NOOP("It does not answer. Last seen: %1")).arg(when(v.seen)) : t(QT_TR_NOOP("It does not answer."));
+        else if (v.state == Locks::TokenState::Other)
+            state = t(QT_TR_NOOP("It answers, but it does not fit these locks any more. Take it off the list, or pair it again."));
+        l += QStringLiteral("<li><h3>%1</h3><p class=\"%2\">%3</p><div class=\"row\">%4</div></li>\n")
+                 .arg(e(t(QT_TR_NOOP("Token %1")).arg(name)), v.state == Locks::TokenState::There && !v.off ? QStringLiteral("good") : QStringLiteral("soft"), e(state),
+                      v.off ? press("/locks/token/keep", "keep", t(QT_TR_NOOP("Keep It")), name) : press("/locks/token/off", "off", t(QT_TR_NOOP("Take Off the List")), name));
+    }
+    if (!l.isEmpty())
+        h += QStringLiteral("<ul id=\"tokens\">\n%1</ul>\n").arg(l);
+    if (news && m_locks->state() == Locks::State::Open)
+        h += para(t(QT_TR_NOOP("This counts as soon as you press Change the Locks at the end of the page.")), "bad");
+    switch (m_locks->pairing()) {
+    case TokenLink::Pairing::Looking:
+        return h
+            + QStringLiteral("<p id=\"looking\"><strong>%1</strong></p>\n<div class=\"row\">%2</div>\n")
+                  .arg(e(t(QT_TR_NOOP("Now press the button BOOT on the token, briefly. Its light then blinks quickly, and the server finds it within a few seconds."))),
+                       press("/locks/token/stop", "stop", t(QT_TR_NOOP("Stop"))));
+    case TokenLink::Pairing::Done:
+        if (!m_locks->pairedNow().isEmpty())
+            h += QStringLiteral("<p class=\"good\" id=\"paired\">%1</p>\n").arg(e(t(QT_TR_NOOP("The token %1 is paired. Its light stays on for five seconds.")).arg(m_locks->pairedNow())));
+        break;
+    case TokenLink::Pairing::Several:
+        h += para(t(QT_TR_NOOP("More than one token answered, so none was taken. Look once more, and press the button on one token only. If you did that, somebody else is answering in your "
+                               "network: do not go on then.")),
+                  "bad");
+        break;
+    case TokenLink::Pairing::NotFound:
+        h += para(t(QT_TR_NOOP("No token answered within two minutes. Is its light off or blinking slowly? If it flashes twice a second, it has no Wi-Fi: look at the name and the "
+                               "password in its program. A guest Wi-Fi does not work, because the token cannot be reached from the NAS there.")),
+                  "bad");
+        break;
+    case TokenLink::Pairing::NoNetwork:
+        h += para(t(QT_TR_NOOP("The server cannot send anything into the network at the moment.")), "bad");
+        break;
+    case TokenLink::Pairing::None:
+        break;
+    }
+    return h
+        + QStringLiteral("<div class=\"row\">%1</div>\n")
+              .arg(press("/locks/token/look", "look", l.isEmpty() ? t(QT_TR_NOOP("Look for a Token")) : t(QT_TR_NOOP("Look for a Spare Token"))));
+}
+
 QString SetupPage::locksForm(const Session &s) const
 {
     const LockBox &box = m_locks->box();
@@ -217,9 +308,19 @@ QString SetupPage::locksForm(const Session &s) const
     if (m_locks->state() == Locks::State::Closed || m_locks->state() == Locks::State::Closing)
         return h + QStringLiteral("<section>\n%1</section>\n").arg(para(t(QT_TR_NOOP("The locks can be changed only while they are open."))));
     h += QStringLiteral("<section>\n");
-    h += para(t(QT_TR_NOOP("An encrypted project is readable for this server only while its locks are open. Choose what has to be there. If you choose both, both have to be there. "
+    h += para(t(QT_TR_NOOP("An encrypted project is readable for this server only while its locks are open. Choose what has to be there. If you choose more than one, all of them have to be there. "
                            "The locks count for all encrypted projects on this server; projects that are not encrypted go on without them.")));
     h += QStringLiteral("<form id=\"set\" method=\"post\" action=\"/locks/set\"><input type=\"hidden\" name=\"token\" value=\"%1\">\n").arg(QString::fromLatin1(s.token));
+    const bool token = typed("board", open && box.has(LockBox::kToken) ? on : QString()) == on;
+    h += QStringLiteral("<label class=\"choice\"><input type=\"checkbox\" name=\"board\" value=\"1\"%1><span><strong>%2</strong><br>%3</span></label>\n")
+             .arg(token ? QStringLiteral(" checked") : QString(), e(t(QT_TR_NOOP("A token (ESP32)"))),
+                  e(t(QT_TR_NOOP("A small board with a chip, on a USB charger anywhere in your home network. While it answers, this lock is open. When it is gone for ten minutes, the server "
+                                 "closes the encrypted projects; when it is back, it opens them by itself. Do not leave it beside this NAS. With more than one token, one of them is "
+                                 "enough: the others are spare ones."))));
+    h += QStringLiteral("<div class=\"under\">\n<div class=\"live\" id=\"live-tokens\" data-from=\"/locks/tokens\">\n%1</div>\n").arg(tokensLive(s));
+    h += QStringLiteral("<label for=\"tokenaddress\">%1</label><input type=\"text\" id=\"tokenaddress\" name=\"tokenaddress\" value=\"%2\" autocomplete=\"off\" "
+                        "spellcheck=\"false\" placeholder=\"192.168.1.50\">\n</div>\n")
+             .arg(e(t(QT_TR_NOOP("Address of the token (only if it is not found by itself)"))), e(typed("tokenaddress", QString())));
     h += QStringLiteral("<label class=\"choice\"><input type=\"checkbox\" name=\"devices\" value=\"1\"%1><span><strong>%2</strong><br>%3</span></label>\n")
              .arg(devices ? QStringLiteral(" checked") : QString(), e(t(QT_TR_NOOP("Your own devices"))),
                   e(t(QT_TR_NOOP("After every start of the server, one of your devices with your key opens this lock. In your home network it does so by itself; from elsewhere it asks you "
@@ -267,16 +368,30 @@ HttpAnswer SetupPage::locksAction(const HttpRequest &r, Session &s)
         m_locks->stopEmergency();
         return go("/");
     }
-    if (r.path != "/locks/set")
+    const bool tokens = r.path.startsWith("/locks/token/");
+    if (r.path != "/locks/set" && !tokens)
         return refused(404, QT_TR_NOOP("There is no such page."));
     s.typed.clear();
-    for (const char *name : {"devices", "file", "address", "user", "writer"})
+    for (const char *name : {"board", "tokenaddress", "devices", "file", "address", "user", "writer"})
         s.typed.insert(QLatin1String(name), field(name).trimmed());
+    if (tokens) {
+        if (r.path == "/locks/token/look") {
+            s.typed.insert(QStringLiteral("board"), QStringLiteral("1"));
+            m_locks->pairToken(field("tokenaddress").trimmed());
+        } else if (r.path == "/locks/token/stop") {
+            m_locks->stopPairing();
+        } else if (r.path == "/locks/token/off" || r.path == "/locks/token/keep") {
+            m_locks->takeOff(field("which"), r.path == "/locks/token/off");
+        } else {
+            return refused(404, QT_TR_NOOP("There is no such page."));
+        }
+        return go("/locks");
+    }
     LockBox::Place place{field("address").trimmed(), field("user").trimmed(), field("filepassword")};
     // (the password is not shown again: when nothing but it is missing, the one that is kept counts)
     if (const LockBox::Place kept = m_locks->box().place(); place.password.isEmpty() && place.user == kept.user && place.address == kept.address)
         place.password = kept.password;
-    m_locks->setUp(field("devices") == QLatin1String("1"), field("file") == QLatin1String("1"), place, field("writer"),
+    m_locks->setUp(field("board") == QLatin1String("1"), field("devices") == QLatin1String("1"), field("file") == QLatin1String("1"), place, field("writer"),
                    m_language == QLatin1String("de") ? QStringLiteral("(verschlüsselt)") : QStringLiteral("(encrypted)"));
     return go("/locks");
 }

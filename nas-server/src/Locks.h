@@ -5,9 +5,9 @@
 // projects of a server whose locks are closed are files that nobody opens, repairs, or leads.
 //
 //   not set up   nothing chosen yet: encrypted projects are not taken
-//   closed       a lock is missing: the devices are asked for their share, the key file is looked for, once a minute
-//   open         the second server runs. The key file is looked for once a minute; when it is gone for ten minutes the server hands the
-//                projects over, closes, and forgets the keys. It opens by itself when the file is there again.
+//   closed       a lock is missing: the devices are asked for their share, the key file and the token are looked for, once a minute
+//   open         the second server runs. The key file and the token are looked for once a minute; when one of them is gone for ten minutes the
+//                server hands the projects over, closes, and forgets the keys. It opens by itself when it is there again.
 // The devices are needed only once after a start: their share stays in memory.
 //
 // The Emergency Opening opens without the locks: a device with the writer's key (or the recovery key) is asked, the writer allows it there.
@@ -35,9 +35,10 @@ public:
     static constexpr quint16 kPreferredPort = 50577;
     struct Config {
         quint16 port = kPreferredPort;
-        int lookMs = 60000;       // how often the key file is looked for
+        int lookMs = 60000;       // how often the key file and the token are looked for
         int goneMs = 10 * 60000;  // gone for that long: the projects are closed
         int askMs = 10 * 60000;   // how long an Emergency Opening is asked for
+        TokenLink::Config token;
     };
     explicit Locks(NasServer *server, const Config &config, QObject *parent = nullptr);
     ~Locks() override;
@@ -66,6 +67,25 @@ public:
     enum class FileState { NotLooked, There, OtherFile, NoAddress, NotAtHome, NotReached, NotLetIn, NoFile, Failed };
     FileState fileState() const { return m_fileState; }
     QDateTime fileSeen() const { return m_fileSeenAt; }
+    // the tokens: those of the locks, and those that were paired since. They count when the locks are set up or changed.
+    enum class TokenState { NotLooked, There, NotThere, Other }; // Other: it answers, and is not (or no more) one of these locks
+    struct TokenView {
+        Token token;
+        TokenState state = TokenState::NotLooked;
+        QDateTime seen;
+        bool isLock = false; // it is one of the locks there are
+        bool isNew = false;  // it was paired since
+        bool off = false;    // it is a lock, and is to be none when the locks are changed
+    };
+    QList<TokenView> tokens() const { return m_tokens; }
+    TokenState tokenState() const; // of the lock: one token is enough
+    QDateTime tokenSeen() const;
+    TokenLink::Pairing pairing() const { return m_tokenLink.pairing(); }
+    QString pairedNow() const { return m_pairedNow; } // the name of the token that was paired last
+    void pairToken(const QString &address);
+    void stopPairing() { m_tokenLink.stopPairing(); }
+    void takeOff(const QString &tokenName, bool off);
+
     // what the devices said last to the question for their share, or to the Emergency Opening: name and state ("asking", "refused", ...)
     QList<QPair<QString, QString>> deviceStates(bool emergency) const;
     bool isEmergencyAsked() const { return !m_emergency.isEmpty(); }
@@ -82,11 +102,12 @@ public:
     void askForKeys();
     QList<Keys> keysThere() const; // every pair of keys once
 
-    enum class SetUpResult { None, Running, Done, NoLock, NoKeys, FileNotRead, OtherFile, StillOpenOnly, Failed };
+    enum class SetUpResult { None, Running, Done, NoLock, NoKeys, NoToken, TokenNotThere, FileNotRead, OtherFile, StillOpenOnly, Failed };
     // chooses the locks: the first time, or others in place of those there are (only while it is open), or anew when the lock box is lost
     // (the folder with the projects that nobody can open any more is set aside, never deleted). `writer`: the fingerprint of the
-    // writer's key, one of keysThere(). The key file is read first; the result comes with changed().
-    void setUp(bool devices, bool file, const LockBox::Place &place, const QString &writer, const QString &addition);
+    // writer's key, one of keysThere(). `token`: all of tokens(). One of them has to answer, and the key file is read, before anything is
+    // changed; the result comes with changed().
+    void setUp(bool token, bool devices, bool file, const LockBox::Place &place, const QString &writer, const QString &addition);
     SetUpResult setUpResult() const { return m_setUp; }
     QString setUpProblem() const { return m_setUpProblem; } // Failed: a sentence for the log
     FileState setUpFile() const { return m_setUpFile; }     // FileNotRead: why
@@ -101,7 +122,13 @@ private:
     void keepMemory();
     QJsonObject askOf(const QString &device);
     void onAnswer(const QString &device, const QJsonObject &answer);
+    void look();
     void lookForFile();
+    void lookForToken();
+    void onToken(int tag, const QByteArray &id, const QByteArray &shared, const QString &address);
+    void onTokensAsked(int tag);
+    void takeTokensOfBox();
+    void readFileForSetUp();
     void onFile(KeyPlace::Result r, const QByteArray &content);
     void tryToOpen();
     bool open(const LockBox::Secrets &secrets, QString *why);
@@ -129,7 +156,12 @@ private:
     QHash<QString, QString> m_said, m_saidEmergency; // device id -> state
 
     KeyPlace m_place, m_setUpPlace;
-    QTimer m_look, m_gone, m_emergencyEnd, m_again;
+    TokenLink m_tokenLink;
+    QList<TokenView> m_tokens;
+    QString m_pairedNow;
+    QHash<QByteArray, QByteArray> m_setUpExpects; // token id -> what its answer has to bring, while the locks are set up
+    bool m_tokenAnswered = false;                 // in this round
+    QTimer m_look, m_gone, m_tokenGone, m_emergencyEnd, m_again;
     FileState m_fileState = FileState::NotLooked, m_setUpFile = FileState::NotLooked;
     QDateTime m_fileSeenAt;
 

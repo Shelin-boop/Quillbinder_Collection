@@ -237,6 +237,15 @@ int main(int argc, char *argv[])
         lc.lookMs = QB_TEST_ENV("QB_TEST_NAS_LOOK_MS").toInt();
     if (QB_TEST_ENV_SET("QB_TEST_NAS_GONE_MS"))
         lc.goneMs = QB_TEST_ENV("QB_TEST_NAS_GONE_MS").toInt();
+    if (QB_TEST_ENV_SET("QB_TEST_NAS_TOKEN_PORT")) { // (a token on this computer: tests/token_board)
+        lc.token.onlyLoopback = true;
+        lc.token.tokenPort = quint16(QB_TEST_ENV("QB_TEST_NAS_TOKEN_PORT").toUInt());
+        lc.token.ownPort = 0;
+        lc.token.againMs = 150;
+        lc.token.askMs = 1200;
+        lc.token.othersMs = 500;
+        lc.token.pairMs = 6000;
+    }
 #endif
     Locks locks(&server, lc); // (the server for the encrypted projects)
     QObject::connect(&locks, &Locks::logged, &app, say);

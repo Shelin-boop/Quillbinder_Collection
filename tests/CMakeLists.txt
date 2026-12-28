@@ -768,6 +768,16 @@ if(TARGET qbnascore)
   target_link_libraries(qb_v0112n_tests PRIVATE qbnascore qbui Qt6::Test)
   target_compile_definitions(qb_v0112n_tests PRIVATE QB_NAS_SERVER="$<TARGET_FILE:quillbinder-server>" QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   add_dependencies(qb_v0112n_tests quillbinder-server)
+  # 0.112.0: the token, the lock on an ESP32 board: its own program (the Arduino sketch) on this computer, and the server that asks it
+  # (xvfb-run -a ./qb_v0112t_tests /tmp/shots)
+  add_executable(qb_token_board token_board/token_board.cpp)
+  target_include_directories(qb_token_board PRIVATE token_board)
+  target_link_libraries(qb_token_board PRIVATE qbcore Qt6::Core)
+  add_executable(qb_v0112t_tests v0112t_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+  target_link_libraries(qb_v0112t_tests PRIVATE qbnascore qbui)
+  target_compile_definitions(qb_v0112t_tests PRIVATE QB_NAS_SERVER="$<TARGET_FILE:quillbinder-server>" QB_TOKEN_BOARD="$<TARGET_FILE:qb_token_board>"
+    QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+  add_dependencies(qb_v0112t_tests quillbinder-server qb_token_board)
 endif()
 # 0.108.0 (items 360, 361): the Story Arc Analyzer, its analysis and its window on a real project; installs
 # <build>/addons-dist/tool-story-arc.qbpkg (xvfb-run -a ./qb_storyarc_tests /tmp/shots)
