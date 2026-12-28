@@ -64,6 +64,8 @@ public:
     QByteArray documentRels();
     QByteArray core();
     QByteArray contentTypes();
+    QByteArray footnotesRels() const;
+    bool notesHaveRels() const { return !m_noteRels.images.isEmpty() || !m_noteRels.links.isEmpty(); }
     QList<QPair<QString, QByteArray>> media() const { return m_media; }
     bool hasHeader() const
     {
@@ -81,18 +83,28 @@ public:
 private:
     const Manuscript &m;
     QList<QPair<QString, QByteArray>> m_media;  // name, data
-    QList<QPair<QString, QString>> m_imageRels; // rId, target
-    QList<QPair<QString, QString>> m_linkRels;  // rId, url
+    // the pictures and web links of one part of the file. The text and the footnotes are two parts, and a part finds only
+    // what is listed beside itself (up to 0.111.0 all stood with the text: Word could not read a link in a footnote)
+    struct Rels {
+        QList<QPair<QString, QString>> images; // rId, target
+        QList<QPair<QString, QString>> links;  // rId, url
+    };
+    Rels m_textRels, m_noteRels;
     QMap<int, int> m_listNum;                   // listId -> numId
     QList<QPair<int, bool>> m_nums;             // numId -> numbered
-    int m_openComment = -1;
+    int m_openComment = -1;                     // the comment (Manuscript::comments) whose words are being written
+    int m_openCommentId = -1;                   // its number in the file
+    QSet<int> m_writtenComments;
+    QList<int> m_repeatedComments;              // comments at a further place: numbers from m.comments.size() on
     int m_drawingId = 1;
 
     QString runProps(const Run &r) const;
     QString paragraph(const Paragraph &p, bool inFootnote);
     QString runs(const QList<Run> &runs, bool inFootnote);
     QString textRun(const Run &r, const QString &text);
-    QString imageRun(const Run &r);
+    QString imageRun(const Run &r, Rels &rels);
+    static QString relsXml(const Rels &rels);
+    QString endOfComment();
     // 0.62: a table of the text, and a picture with its caption beside the text (a floating
     // table of one cell, so the caption stays with the picture and the text flows around both)
     QString table(int index, const QList<const Paragraph *> &paras);
@@ -149,15 +161,15 @@ bool Builder::hasOwnStyle(const QString &name, bool character) const
 // The table of contents as a Word field (Word fills it in when the file is opened)
 QString Builder::tocField() const
 {
+    // (all values in one .arg(): the writer's title may have a "%2" in it)
     return QStringLiteral("<w:p><w:pPr><w:pStyle w:val=\"TOCHeading\"/></w:pPr><w:r><w:t xml:space=\"preserve\">%1</w:t></w:r></w:p>"
                           "<w:p><w:r><w:fldChar w:fldCharType=\"begin\" w:dirty=\"true\"/></w:r>"
                           "<w:r><w:instrText xml:space=\"preserve\"> TOC \\o \"1-%2\" \\h \\z \\u </w:instrText></w:r>"
                           "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>"
                           "<w:r><w:t xml:space=\"preserve\">%3</w:t></w:r>"
                           "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>")
-        .arg(xmlEscape(m.options.tocTitle))
-        .arg(qBound(1, m.options.tocLevels, 6))
-        .arg(xmlEscape(QObject::tr("The table of contents is filled in by Word (or: right-click, Update Field).")));
+        .arg(xmlEscape(m.options.tocTitle), QString::number(qBound(1, m.options.tocLevels, 6)),
+             xmlEscape(QObject::tr("The table of contents is filled in by Word (or: right-click, Update Field).")));
 }
 
 QString Builder::runProps(const Run &r) const
@@ -209,7 +221,7 @@ QString Builder::textRun(const Run &r, const QString &text)
            + QLatin1String("</w:t></w:r>");
 }
 
-QString Builder::imageRun(const Run &r)
+QString Builder::imageRun(const Run &r, Rels &rels)
 {
     QByteArray png;
     QBuffer buf(&png);
@@ -219,7 +231,7 @@ QString Builder::imageRun(const Run &r)
     const QString name = QStringLiteral("image%1.png").arg(n);
     m_media.append({name, png});
     const QString rid = QStringLiteral("rIdImg%1").arg(n);
-    m_imageRels.append({rid, QStringLiteral("media/") + name});
+    rels.images.append({rid, QStringLiteral("media/") + name});
     // limit to the text area width
     double w = r.imageSize.width() > 0 ? r.imageSize.width() : r.image.width() * 0.75;
     double h = r.imageSize.height() > 0 ? r.imageSize.height() : r.image.height() * 0.75;
@@ -252,22 +264,36 @@ QString Builder::imageRun(const Run &r)
         .arg(name, rid, descr);
 }
 
+QString Builder::endOfComment()
+{
+    const QString out = QStringLiteral("<w:commentRangeEnd w:id=\"%1\"/><w:r><w:rPr><w:rStyle w:val=\"CommentReference\"/></w:rPr>"
+                                       "<w:commentReference w:id=\"%1\"/></w:r>")
+                            .arg(m_openCommentId);
+    m_openComment = m_openCommentId = -1;
+    return out;
+}
+
 QString Builder::runs(const QList<Run> &list, bool inFootnote)
 {
+    Rels &rels = inFootnote ? m_noteRels : m_textRels;
     QString out;
     int i = 0;
     while (i < list.size()) {
         const Run &r = list[i];
-        // comment ranges (not inside footnotes)
-        if (!inFootnote && r.comment != m_openComment) {
-            if (m_openComment >= 0) {
-                out += QStringLiteral("<w:commentRangeEnd w:id=\"%1\"/><w:r><w:rPr><w:rStyle w:val=\"CommentReference\"/></w:rPr>"
-                                      "<w:commentReference w:id=\"%1\"/></w:r>")
-                           .arg(m_openComment);
+        // comment ranges (not inside footnotes). A comment's number stands for one place in the file: the mark of a footnote
+        // between commented words does not end the comment, and a comment that comes again elsewhere gets a further number
+        if (!inFootnote && r.comment != m_openComment && r.kind != Run::FootnoteRef) {
+            if (m_openComment >= 0)
+                out += endOfComment();
+            if (r.comment >= 0) {
+                m_openComment = m_openCommentId = r.comment;
+                if (m_writtenComments.contains(r.comment)) {
+                    m_repeatedComments.append(r.comment);
+                    m_openCommentId = int(m.comments.size() + m_repeatedComments.size()) - 1;
+                }
+                m_writtenComments.insert(r.comment);
+                out += QStringLiteral("<w:commentRangeStart w:id=\"%1\"/>").arg(m_openCommentId);
             }
-            if (r.comment >= 0)
-                out += QStringLiteral("<w:commentRangeStart w:id=\"%1\"/>").arg(r.comment);
-            m_openComment = r.comment;
         }
         // hyperlink groups
         if (!r.link.isEmpty() && r.kind == Run::Text) {
@@ -278,8 +304,8 @@ QString Builder::runs(const QList<Run> &list, bool inFootnote)
                 inner += textRun(list[j], list[j].text);
                 ++j;
             }
-            const QString rid = QStringLiteral("rIdLink%1").arg(m_linkRels.size() + 1);
-            m_linkRels.append({rid, r.link});
+            const QString rid = QStringLiteral("rIdLink%1").arg(rels.links.size() + 1);
+            rels.links.append({rid, r.link});
             out += QStringLiteral("<w:hyperlink r:id=\"%1\">").arg(rid) + inner + QLatin1String("</w:hyperlink>");
             i = j;
             continue;
@@ -303,7 +329,7 @@ QString Builder::runs(const QList<Run> &list, bool inFootnote)
             break;
         case Run::Image:
             if (!r.image.isNull())
-                out += imageRun(r);
+                out += imageRun(r, rels);
             break;
         }
         ++i;
@@ -619,12 +645,8 @@ QByteArray Builder::document()
     }
     if (!tocDone)
         body += tocField();
-    if (m_openComment >= 0) {
-        body += QStringLiteral("<w:p><w:commentRangeEnd w:id=\"%1\"/><w:r><w:rPr><w:rStyle w:val=\"CommentReference\"/></w:rPr>"
-                               "<w:commentReference w:id=\"%1\"/></w:r></w:p>")
-                    .arg(m_openComment);
-        m_openComment = -1;
-    }
+    if (m_openComment >= 0)
+        body += QLatin1String("<w:p>") + endOfComment() + QLatin1String("</w:p>");
     QString sect = QLatin1String("<w:sectPr>");
     if (hasHeader()) {
         sect += QLatin1String("<w:headerReference w:type=\"default\" r:id=\"rIdHeader\"/>");
@@ -817,7 +839,8 @@ QByteArray Builder::settings()
 QByteArray Builder::footnotes()
 {
     QString x = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
-                               "<w:footnotes xmlns:w=\"%1\" xmlns:r=\"%2\">"
+                               "<w:footnotes xmlns:w=\"%1\" xmlns:r=\"%2\" "
+                               "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\">"
                                "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"0\"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote>"
                                "<w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"0\"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>")
                     .arg(QLatin1String(kW), QLatin1String(kR));
@@ -849,8 +872,8 @@ QByteArray Builder::comments()
 {
     QString x = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:comments xmlns:w=\"%1\">").arg(QLatin1String(kW));
     const QString date = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
-    for (int i = 0; i < m.comments.size(); ++i) {
-        const Comment &c = m.comments[i];
+    for (int i = 0; i < m.comments.size() + m_repeatedComments.size(); ++i) {
+        const Comment &c = m.comments[i < m.comments.size() ? i : m_repeatedComments[i - m.comments.size()]];
         QString initials;
         for (const QString &part : c.author.split(QLatin1Char(' '), Qt::SkipEmptyParts))
             initials += part.left(1);
@@ -884,13 +907,14 @@ QByteArray Builder::numbering()
     x += QLatin1String("</w:abstractNum>");
     x += QLatin1String("<w:abstractNum w:abstractNumId=\"1\"><w:multiLevelType w:val=\"hybridMultilevel\"/>");
     static const char *fmts[] = {"decimal", "lowerLetter", "lowerRoman"};
+    // What a level shows is itself a text with a percent sign ("%1." is the number of the first level). All values go in with one
+    // .arg(): with one after the other, the "%1" that the third had just written was filled in by the fourth, and w:left kept its
+    // "%4", which Word refuses ("unreadable content", in every file; up to 0.111.0)
     for (int l = 0; l < 9; ++l)
-        x += QStringLiteral("<w:lvl w:ilvl=\"%1\"><w:start w:val=\"1\"/><w:numFmt w:val=\"%2\"/><w:lvlText w:val=\"%%3.\"/>"
+        x += QStringLiteral("<w:lvl w:ilvl=\"%1\"><w:start w:val=\"1\"/><w:numFmt w:val=\"%2\"/><w:lvlText w:val=\"%3\"/>"
                             "<w:lvlJc w:val=\"left\"/><w:pPr><w:ind w:left=\"%4\" w:hanging=\"360\"/></w:pPr></w:lvl>")
-                 .arg(l)
-                 .arg(QLatin1String(fmts[l % 3]))
-                 .arg(l + 1)
-                 .arg(720 * (l + 1));
+                 .arg(QString::number(l), QString::fromLatin1(fmts[l % 3]), QLatin1Char('%') + QString::number(l + 1) + QLatin1Char('.'),
+                      QString::number(720 * (l + 1)));
     x += QLatin1String("</w:abstractNum>");
     for (const auto &n : m_nums) {
         x += QStringLiteral("<w:num w:numId=\"%1\"><w:abstractNumId w:val=\"%2\"/>").arg(n.first).arg(n.second ? 1 : 0);
@@ -953,13 +977,28 @@ QByteArray Builder::documentRels()
         rel(QStringLiteral("rIdHeaderEven"), QStringLiteral("header"), QStringLiteral("header2.xml"));
     if (hasFooter() && facing())
         rel(QStringLiteral("rIdFooterEven"), QStringLiteral("footer"), QStringLiteral("footer2.xml"));
-    for (const auto &r : m_imageRels)
-        rel(r.first, QStringLiteral("image"), r.second);
-    for (const auto &r : m_linkRels)
+    x += relsXml(m_textRels) + QLatin1String("</Relationships>");
+    return x.toUtf8();
+}
+
+QString Builder::relsXml(const Rels &rels)
+{
+    const QString base = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+    QString x;
+    for (const auto &r : rels.images)
+        x += QStringLiteral("<Relationship Id=\"%1\" Type=\"%2image\" Target=\"%3\"/>").arg(r.first, base, xmlEscape(r.second));
+    for (const auto &r : rels.links)
         x += QStringLiteral("<Relationship Id=\"%1\" Type=\"%2hyperlink\" Target=\"%3\" TargetMode=\"External\"/>")
                  .arg(r.first, base, xmlEscape(r.second));
-    x += QLatin1String("</Relationships>");
-    return x.toUtf8();
+    return x;
+}
+
+QByteArray Builder::footnotesRels() const
+{
+    return (QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+                           "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">")
+            + relsXml(m_noteRels) + QLatin1String("</Relationships>"))
+        .toUtf8();
 }
 
 QByteArray Builder::core()
@@ -1020,7 +1059,7 @@ QByteArray Builder::contentTypes()
 bool DocxExporter::exportManuscript(const Manuscript &m, const QString &path, QString *error)
 {
     Builder b(m);
-    // document first: it registers images, links and lists
+    // document first: it registers images, links, lists and the comments' places
     const QByteArray doc = b.document();
     const QByteArray fn = b.footnotes();
     const QString tmpPath = path + QStringLiteral(".part");
@@ -1070,6 +1109,8 @@ bool DocxExporter::exportManuscript(const Manuscript &m, const QString &path, QS
         for (const auto &md : b.media())
             zw.addFile(QStringLiteral("word/media/") + md.first, md.second, false);
         zw.addFile(QStringLiteral("word/_rels/document.xml.rels"), b.documentRels());
+        if (b.notesHaveRels())
+            zw.addFile(QStringLiteral("word/_rels/footnotes.xml.rels"), b.footnotesRels());
         if (!zw.close()) {
             if (error)
                 *error = tr("Cannot write %1").arg(path);
