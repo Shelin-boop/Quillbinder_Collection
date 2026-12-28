@@ -2,6 +2,14 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0112b (0.112.0: faster backups)
+
+- `qb_v0112b_tests` (xvfb; about 25 s), parts with `QB_V0112B_PART=content|aside|memory|cancel|unread|full|restore`. `content`: the ZIP file is byte for byte the one of files
+  packed one after the other (written with `addFile`), and a file that grows meanwhile. `aside`: how often a file is opened (inotify), and 41 files whose reading waits 50 ms each. `memory`: the highest
+  memory use with a slow drive (`VmHWM`). `full`: a device without room, and a file size limit of the system (`RLIMIT_FSIZE`), which works without root. `restore`: every file compared, both project formats, an
+  encrypted project (skipped without the encryption library).
+- With the `Zip.cpp` of before (and only the read switch in it), 11 of its checks fail (2026-12-28).
+
 ## qb_tests, Word files (0.112.0; Linux 06632f91: what Word calls unreadable)
 
 - LibreOffice opens files that Word refuses, so "soffice reads it" says nothing about Word. `wordProblems()` in `tests/compile_checks.cpp` looks for

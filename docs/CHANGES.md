@@ -22,6 +22,14 @@ Manual in the program) describes every function.
   encrypted backup is made of, are encrypted with a key that only the running program knows.
 - **A large backup no longer holds up your writing.** In an encrypted project the window could stand still for some seconds while a large encrypted backup
   was checked.
+- **Backups are faster** (the writer's question of 2026-12-28: why does a backup of 3 MB take five seconds on Windows?). A project is made of hundreds of small files.
+  They were read one after the other, each was opened twice, and a virus scanner makes a program wait at every file it has not looked into yet. Now
+  several files are read and packed at the same time, and each is opened once: about half the time on a Windows test computer. Everything that keeps a backup safe is as before: your text is saved first, the finished
+  backup is read back and checked in full, it gets into the backup folder in one step, and older backups go last.
+- **A file that cannot be read no longer keeps the whole backup from being made.** When a file could be opened but not read to its end (a synced folder's file that is not
+  on this computer, for example), there was no backup at all, only a message. Now the rest is saved, the backup is named "(incomplete)", the message names the
+  file, and older backups stay, as it already was for a file that cannot be opened. A file that another program writes on while the backup is made no longer
+  stops it either. When a drive gets full in the middle, the message says so; it said "Unknown error".
 - **Encrypted projects keep their names.** Each of them was called "project" on your other devices, in the lists of Live Sync, and on every device among the
   recent projects and under **File > Open Recent**, so two of them could not be told apart. There, a project that was encrypted later also stood twice.
 - **PDF: no empty space below a picture.** When a compile format has a line spacing of more than one line, the space was taken of the picture's height, too: at

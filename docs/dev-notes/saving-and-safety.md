@@ -2,6 +2,32 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.112.0: backups read and packed side by side (suite `v0112b`)
+
+- **Why.** A backup of 3 MB took 5 s on the writer's Windows PC. Measured on GitHub's Windows Server 2025 with the scanner on (912 files, 3.2 MB, saving
+  included): 5.35 s for files the scanner had not seen, 1.4 s after that. The files were read one after the other, so each wait for the scanner added
+  up; each file was opened twice (a look for sealed data, then the packing); and `addFileFromDisk` made two new buffers of 1 MB for each file, which costs
+  0.18 to 0.35 ms a file on Windows and nothing to speak of on Linux.
+- **How.** `ZipWriter::addDirectory` walks and filters as before and hands a list to `addSources`: up to four threads (two at least; one processor stays
+  free) read and pack files of up to 2 MB (`kSmall`), the calling thread writes them in the order of the list. At most 16 packed files wait (`kAhead`), so
+  a slow drive cannot make them pile up: 32 MB and what the threads hold. Larger files go through `addFileFromDisk` in pieces, one at a time, in their turn. The ZIP
+  file is byte for byte the one of files packed one after the other with `addFile`; keep it so (`v0112b`, part `content`). The only difference to before: a small file
+  that does not get smaller by packing is stored as it is.
+- **Nothing of the safety changed**: save first, `ZipWriter::verify` reads the whole file back, flush, one step into the backup folder, older backups last. The first
+  write that fails ends the packing; Cancel is looked at for every file; the threads have ended when `addSources` returns, however it returns (`End`).
+- **A small file whose reading fails** counts as unreadable now, like one that cannot be opened: left out, "(incomplete)", older backups stay. Before, it was the end of the
+  whole backup, though the manual promised otherwise. `cutOff()`: fewer bytes than the file had at its opening and still has at the end = not read whole (once more, then
+  unreadable). A file that grows or gets shorter by itself meanwhile is whole; `addFileFromDisk` wrote the size it had at its opening, so the full check refused the backup. A **large** file that breaks off still ends the backup with a message: a part of it is in the
+  ZIP file by then.
+- `put()` writes until everything is written or the drive says why not: a drive that gets full takes a part of a write without an error, and the message was "Unknown error".
+  `close()` tells the reason when only the last flush fails (a full drive shows there first when the ZIP file is small).
+- The threads are `QThread`s and not `std::thread`s: Qt's objects in a foreign thread cost something on Windows at every use.
+- Switches of test builds: `QB_TEST_READ_ENDS="<part of the path>|<bytes>[|error]"`, `QB_TEST_READ_DELAY=<ms>` (a scanner that takes its time).
+- `backupProject` for the host of a shared project (a frozen view), for encrypted projects and for the server goes the same way.
+- **Measured after it** (2026-12-28, the same Windows Server with the scanner on, old and new code in one run, three copies each): the first backup 5.7 to 5.9 s before, 3.1 s
+  now; the next ones 1.35 s before, 0.76 s now (three threads there, as it has four processors). .NET's plain ZIP of the `.scriv` alone, without the working copy and any check: 3.6 s and 0.24 s.
+- Not measured: a hard disk with platters, a network drive that holds the project, a tablet.
+
 ## 0.111.0: which backups stay, the device's code, a nearly full drive (suite `v0111b`)
 
 - **The rule** is one pure function, `backup::namesToDelete(names, keep, today)`: the newest `keep` complete backups stay, and the last one of
