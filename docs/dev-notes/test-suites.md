@@ -90,7 +90,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   the Wi-Fis around it.
 - **The real chip program, by hand** (2026-12-28, not on GitHub): the board maker's emulator (QEMU, github.com/espressif/qemu) runs what the board package builds, with the real libsodium and flash memory. It has no
   Wi-Fi: a header sends the packets over the second serial port to a small bridge, which takes the place of `qb_token_board` (`QB_TOKEN_BOARD_BY_HAND=<bridge.py>`). `setup`, `board`, and `locks` were clean with the packages
-  3.3.13 and 4.0.0; the setup page comes from the package's real `WebServer` there. The radio itself (its own Wi-Fi, two at once) is tried on a real board only. The flash mode has to be DIO there. One answer takes about 17 ms on the chip (counted in the emulator, not measured on a board). The tools are kept in the project's files, not here.
+  3.3.13 and 4.0.0; the setup page comes from the package's real `WebServer` there. The radio itself (its own Wi-Fi, two at once) can be tried on a real board only (the writer's, 2026-12-28: works). The flash mode has to be DIO there. One answer takes about 17 ms on the chip (counted in the emulator, not measured on a board). The tools are kept in the project's files, not here.
 - The server's test build knows `QB_TEST_NAS_TOKEN_PORT` as well. `tests/nas_locks_fixture.h` holds what `v0112n` and `v0112t` share.
 ## v0112b (0.112.0: faster backups)
 
