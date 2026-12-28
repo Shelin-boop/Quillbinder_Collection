@@ -2161,14 +2161,29 @@ Läuft der Server schon, dann halten Sie ihn zuerst an, kopieren Sie den Inhalt 
 6. Prüfen Sie unter **Ihr Schlüssel**, ob es Ihr Schlüssel ist, und drücken Sie auf **Schlösser einrichten**. Der Server liest die Schlüsseldatei und fragt das Token einmal, bevor er meldet, dass die Schlösser eingerichtet sind.
 7. Öffnen Sie das verschlüsselte Projekt und wählen Sie **Auf den Server legen...**, wie bei jedem Projekt. {{APP}} verschlüsselt dann zuerst jede Datei auch für den Schlüssel des Servers; mit vielen Bildern, Tonaufnahmen oder Videos dauert das eine Weile, und Sie können weiterschreiben. Das Projekt bleibt auf jedem Gerät und auf dem Server verschlüsselt. In den Gerätelisten erscheint der Server dann ein zweites Mal, mit „(verschlüsselt)“ oder „(encrypted)“ hinter seinem Namen.
 
-**Ein Token machen.** Sie brauchen eine Platine mit dem Chip ESP32-C3 und ein USB-Kabel, das Daten überträgt (erprobt ist bisher nur das Programm der Platine; Licht und Taste sind für die kleinen Platinen namens „ESP32-C3 Super Mini“ eingestellt). Die Platine kennt nur WLAN mit 2,4 GHz.
+**Ein Token machen.** Sie brauchen eine Platine mit dem Chip ESP32-C3 und ein USB-Kabel, das Daten überträgt (Licht und Taste sind für die kleinen Platinen namens „ESP32-C3 Super Mini“ eingestellt; bei anderen kann sich das Licht anders verhalten). Die Platine kennt nur WLAN mit 2,4 GHz.
 
 1. Installieren Sie die Arduino IDE (arduino.cc) auf einem Computer. Suchen Sie in ihrer **Board-Verwaltung** nach *esp32* und installieren Sie **esp32 von Espressif Systems**, Version 3.3 oder neuer. Es ist groß. Steht in der Liste nur eine ältere, dann tragen Sie zuerst in den Einstellungen der Arduino IDE unter **Zusätzliche Boardverwalter-URLs** diese Adresse ein: `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
-2. Öffnen Sie einen neuen Sketch, löschen Sie, was darin steht, und fügen Sie den ganzen Text der Datei `quillbinder-token.ino` ein ([im Quelltext von {{APP}}](https://github.com/Shelin-boop/Quillbinder_Collection/blob/main/nas-server/token/quillbinder-token/quillbinder-token.ino)). Schreiben Sie ganz oben den Namen und das Passwort Ihres WLANs zwischen die Klammern.
+2. Öffnen Sie einen neuen Sketch, löschen Sie, was darin steht, und fügen Sie den ganzen Text der Datei `quillbinder-token.ino` ein ([im Quelltext von {{APP}}](https://github.com/Shelin-boop/Quillbinder_Collection/blob/main/nas-server/token/quillbinder-token/quillbinder-token.ino)).
 3. Verbinden Sie die Platine und wählen Sie unter **Werkzeuge**: das Board **ESP32C3 Dev Module**, den Port der Platine und **USB CDC On Boot: Enabled**. Drücken Sie dann auf **Hochladen**. Beginnt das Hochladen nicht, halten Sie die Taste **BOOT** gedrückt, während Sie das Kabel einstecken.
-4. Stecken Sie die Platine an ein USB-Ladegerät, nicht beim NAS. Ihr Licht geht langsam an und aus: Sie ist im WLAN und wartet auf ihren Server. Zwei kurze Blitze in jeder Sekunde bedeuten, dass sie kein WLAN hat.
+4. Die Platine öffnet jetzt ein eigenes WLAN, es heißt *Quillbinder Token* mit ihrem kurzen Namen dahinter, und ihr Licht ist an, mit einer kurzen Lücke in jeder Sekunde. Verbinden Sie Ihr Telefon oder Ihren Computer mit diesem WLAN; das Passwort ist `quillbinder`. Es öffnet sich eine Seite; wenn nicht, öffnen Sie `http://192.168.4.1` im Browser (auf einem Telefon schalten Sie für diesen Moment die mobilen Daten aus).
+5. Wählen Sie auf der Seite das WLAN Ihres Heimnetzes, geben Sie sein Passwort ein und drücken Sie auf **Verbinden**. Innerhalb einer halben Minute sagt die Seite, dass das Token im WLAN ist. Verschwindet die Seite dabei, sehen Sie auf das Licht: Langsam an und aus heißt, dass es geklappt hat. Das eigene WLAN des Tokens wird dann abgeschaltet, und niemand kann die Seite mehr öffnen.
+6. Stecken Sie die Platine an ein USB-Ladegerät, nicht beim NAS. Ihr Licht geht langsam an und aus: Sie wartet auf ihren Server. Weiter geht es mit Schritt 5 der Liste oben.
 
-Das Licht ist aus, wenn alles in Ordnung ist; es blitzt nur auf, wenn der Server fragt. Das Passwort Ihres WLANs liegt in der Platine, lesbar für jemanden, der die Platine und das Werkzeug dafür hat. Um ein Token neu zu machen, halten Sie **BOOT** zehn Sekunden lang: Es vergisst seinen Server und seine Zahl, und danach kann kein Server mehr sein Schloss damit öffnen.
+| Das Licht des Tokens | Was es heißt |
+| --- | --- |
+| an, mit einer kurzen Lücke in jeder Sekunde | sein eigenes WLAN ist offen: Wählen Sie auf seiner Seite Ihr WLAN |
+| zwei kurze Blitze in jeder Sekunde | es sucht Ihr WLAN |
+| langsam an und aus | es ist im WLAN und noch mit keinem Server gekoppelt |
+| blinkt schnell | **BOOT** wurde gedrückt; zwei Minuten lang kann ein Server sich mit ihm koppeln |
+| fünf Sekunden lang an | es wurde gerade gekoppelt |
+| aus, einmal in der Minute ein Blitz | alles ist in Ordnung; der Server fragt |
+
+**Ein anderes WLAN oder ein neues Passwort dafür:** Halten Sie **BOOT** fünf Sekunden lang, bis das Licht angeht, und lassen Sie los. Das Token öffnet sein eigenes WLAN wieder für zehn Minuten. Es bleibt gekoppelt und behält das alte WLAN, bis es mit einem anderen geklappt hat.
+
+**Alles neu:** Halten Sie **BOOT** zehn Sekunden lang, bis das Licht wieder ausgeht. Das Token vergisst das WLAN, seinen Server und seine Zahl, und danach kann kein Server mehr sein Schloss damit öffnen.
+
+Das Passwort Ihres WLANs liegt in der Platine, lesbar für jemanden, der die Platine und das Werkzeug dafür hat. Das Passwort des eigenen WLANs ist bei jedem Token dasselbe und gilt nur in den Minuten, in denen Sie es einrichten. Wenn Sie ein anderes möchten, ändern Sie es oben im Text, bevor Sie ihn hochladen.
 
 **Solange die Schlösser zu sind**, tut der Server mit Ihren verschlüsselten Projekten nichts. Ihre Geräte machen untereinander weiter, wie wenn der Server aus ist, und der Server holt alles nach, wenn er öffnet. Die Seite sagt, welches Schloss fehlt. Unverschlüsselte Projekte sind davon nicht betroffen. Die Sicherungen eines verschlüsselten Projekts sind verschlüsselte ZIP-Dateien; Ihr Schlüssel oder Ihr Wiederherstellungsschlüssel öffnet sie.
 

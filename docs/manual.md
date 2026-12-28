@@ -2162,14 +2162,29 @@ If the server runs already, stop it first, copy what is in the old folder into t
 6. Under **Your key**, check that it is your key, and press **Set Up the Locks**. The server reads the key file and asks the token once before it says that the locks are set up.
 7. Open the encrypted project and choose **Put on the Server...**, as for any project. {{APP}} first encrypts every file for the server's key as well; with many pictures, sounds, or videos that takes a while, and you can go on writing. The project stays encrypted on every device and on the server. In the lists of devices the server appears a second time then, with "(encrypted)" behind its name.
 
-**Making a token.** You need a board with the chip ESP32-C3 and a USB cable that carries data (tried so far with the program of the board alone; the light and the button are set for the small boards called "ESP32-C3 Super Mini"). The board only knows Wi-Fi with 2.4 GHz.
+**Making a token.** You need a board with the chip ESP32-C3 and a USB cable that carries data (the light and the button are set for the small boards called "ESP32-C3 Super Mini"; on others the light can work differently). The board only knows Wi-Fi with 2.4 GHz.
 
 1. Install the Arduino IDE (arduino.cc) on a computer. In its **Boards Manager**, search for *esp32* and install **esp32 by Espressif Systems**, version 3.3 or newer. It is large. If the list has only an older one, first put this address into **Additional Boards Manager URLs** in the preferences of the Arduino IDE: `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
-2. Open a new sketch, delete what is in it, and paste the whole text of the file `quillbinder-token.ino` ([in the source code of {{APP}}](https://github.com/Shelin-boop/Quillbinder_Collection/blob/main/nas-server/token/quillbinder-token/quillbinder-token.ino)). At the top, write the name and the password of your Wi-Fi between the brackets.
+2. Open a new sketch, delete what is in it, and paste the whole text of the file `quillbinder-token.ino` ([in the source code of {{APP}}](https://github.com/Shelin-boop/Quillbinder_Collection/blob/main/nas-server/token/quillbinder-token/quillbinder-token.ino)).
 3. Connect the board, and choose under **Tools**: the board **ESP32C3 Dev Module**, the board's port, and **USB CDC On Boot: Enabled**. Then press **Upload**. If the upload does not begin, hold the button **BOOT** while you plug the cable in.
-4. Put the board on a USB charger, away from the NAS. Its light goes on and off slowly: it is in the Wi-Fi and waits for its server. Two short flashes every second mean that it has no Wi-Fi.
+4. The board now opens a Wi-Fi of its own, called *Quillbinder Token* with its short name behind it, and its light is on with a short gap every second. Join this Wi-Fi with your phone or computer; its password is `quillbinder`. A page opens by itself; if none does, open `http://192.168.4.1` in the browser (on a phone, switch mobile data off for that moment).
+5. Choose the Wi-Fi of your home network on the page, type its password, and press **Connect**. Within half a minute the page says that the token is in the Wi-Fi. Should the page go away meanwhile, look at the light: slowly on and off means that it has worked. The token's own Wi-Fi is then switched off, and nobody can open the page any more.
+6. Put the board on a USB charger, away from the NAS. Its light goes on and off slowly: it waits for its server. Go on with step 5 of the list above.
 
-The light is off when all is well; it only flashes when the server asks. The password of your Wi-Fi lies in the board, readable for somebody who has the board and the tools for it. To make a token new, hold **BOOT** for ten seconds: it forgets its server and its number, and no server can open its lock with it after that.
+| The token's light | What it means |
+| --- | --- |
+| on, with a short gap every second | its own Wi-Fi is open: choose your Wi-Fi on its page |
+| two short flashes every second | it looks for your Wi-Fi |
+| slowly on and off | it is in the Wi-Fi and not paired with a server yet |
+| blinks quickly | **BOOT** was pressed; a server can pair with it for two minutes |
+| on for five seconds | it has just been paired |
+| off, a flash once a minute | all is well; the server asks |
+
+**Another Wi-Fi, or a new password for it:** hold **BOOT** for five seconds, until the light goes on, and let go. The token opens its own Wi-Fi again for ten minutes. It stays paired, and it keeps the old Wi-Fi until another one has worked.
+
+**All new:** hold **BOOT** for ten seconds, until the light goes out again. The token forgets the Wi-Fi, its server, and its number, and no server can open its lock with it after that.
+
+The password of your Wi-Fi lies in the board, readable for somebody who has the board and the tools for it. The password of the token's own Wi-Fi is the same for every token, and it counts only for the minutes in which you set it up. If you want another one, change it at the top of the text before you upload it.
 
 **While the locks are closed** the server does nothing with your encrypted projects. Your devices go on with them among themselves, as when the server is off, and the server catches up when it opens. The page says which lock is missing. Projects that are not encrypted are not touched by this. The backups of an encrypted project are encrypted ZIP files; your key or your recovery key opens them.
 
