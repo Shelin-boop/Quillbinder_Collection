@@ -160,6 +160,19 @@ static void texts()
            "Emergency Opening", "Ask My Devices", "Remove"},
           server, QStringLiteral("on the server's page"));
 
+    // the token's own page, its Wi-Fi, and its light: the words of the sketch
+    const QString sketch = QString::fromUtf8(readAll(kSource + QStringLiteral("/nas-server/token/quillbinder-token/quillbinder-token.ino")));
+    QStringList other;
+    for (const auto &[e, d] : {std::pair<QString, QString>{QStringLiteral("Connect"), QStringLiteral("Verbinden")}, {QStringLiteral("Look Again"), QStringLiteral("Noch einmal suchen")}})
+        if (!sketch.contains(QStringLiteral("t(\"%1\", \"%2\")").arg(e, d)) || !named(en, e) || !named(de, d))
+            other << e;
+    for (const QString &w : {QStringLiteral("Quillbinder Token 3F-A2"), QStringLiteral("quillbinder"), QStringLiteral("http://192.168.4.1")})
+        if (!sketch.contains(w) || !en.contains(w) || !de.contains(w))
+            other << w;
+    if (!sketch.contains(QStringLiteral("SETUP_PASSWORD = \"quillbinder\"")) || !sketch.contains(QStringLiteral("SETUP_MS = 10 * 60 * 1000")) || !sketch.contains(QStringLiteral("PAIRING_MS = 2 * 60 * 1000")))
+        other << QStringLiteral("password, ten minutes, two minutes");
+    check(other.isEmpty(), QStringLiteral("the token's own Wi-Fi and page are called what the sketch calls them"), other.join(QStringLiteral("; ")));
+
     // what it says about the compose text and the ports
     const QString compose = QString::fromUtf8(readAll(kSource + QStringLiteral("/nas-server/compose.yaml"))), composeDe = QString::fromUtf8(readAll(kSource + QStringLiteral("/nas-server/compose-de.yaml")));
     for (const QString &line : {QStringLiteral("- /volume1/docker/quillbinder/data:/data"), QStringLiteral("- /volume1/docker/quillbinder/backups:/backups"), QStringLiteral("QUILLBINDER_PASSWORD: \""),

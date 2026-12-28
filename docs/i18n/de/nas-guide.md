@@ -258,10 +258,10 @@ Das tun Sie einmal für jede Platine, an einem Computer. Im Programm muss nichts
 Solange die Platine kein WLAN von Ihnen kennt, öffnet sie ein kleines eigenes, mit einer Seite, auf der Sie Ihres auswählen. Ihr Licht ist dann an, mit einer kurzen Lücke in jeder Sekunde.
 
 1. Öffnen Sie auf Ihrem Telefon oder Ihrem Computer die Liste der WLANs, und wählen Sie **Quillbinder Token** mit dem Namen der Platine dahinter, zum Beispiel *Quillbinder Token 3F-A2*. Das Passwort ist `quillbinder`.
-2. Nach ein paar Sekunden öffnet sich von selbst eine Seite. Tut sie das nicht, dann öffnen Sie `http://192.168.4.1` in einem Browser. Ihr Telefon sagt vielleicht, dass dieses WLAN kein Internet hat; bleiben Sie darin.
-3. Wählen Sie in der Liste Ihr WLAN zu Hause, geben Sie sein Passwort ein und drücken Sie auf **Verbinden**.
-4. Die Seite sagt, ob die Platine hineingekommen ist. Ist sie es nicht, prüfen Sie das Passwort und versuchen Sie es noch einmal.
-5. Das eigene WLAN der Platine geht nach einer halben Minute aus, und Ihr Telefon geht in Ihres zurück. Das Licht geht jetzt langsam an und aus: Die Platine ist in Ihrem WLAN und wartet auf ihren Server.
+2. Nach ein paar Sekunden öffnet sich von selbst eine Seite. Tut sie das nicht, dann öffnen Sie `http://192.168.4.1` in einem Browser. Ihr Telefon sagt vielleicht, dass dieses WLAN kein Internet hat; bleiben Sie darin, und schalten Sie für diesen Moment die mobilen Daten aus, wenn die Seite nicht kommt.
+3. Wählen Sie das WLAN des Heimnetzes, in dem auch Ihr NAS ist, geben Sie sein Passwort ein und drücken Sie auf **Verbinden**. Steht es nicht in der Liste, dann bringen Sie die Platine näher an den Router und drücken Sie auf **Noch einmal suchen**, oder geben Sie seinen Namen ein.
+4. Innerhalb einer halben Minute sagt die Seite, ob die Platine hineingekommen ist. Ist sie es nicht, prüfen Sie das Passwort und versuchen Sie es noch einmal. Verschwindet die Seite dabei, sehen Sie auf das Licht: Langsam an und aus heißt, dass es geklappt hat.
+5. Das eigene WLAN der Platine wird eine halbe Minute später abgeschaltet, niemand kann die Seite mehr öffnen, und Ihr Telefon geht in Ihr WLAN zurück. Das Licht geht jetzt langsam an und aus: Die Platine wartet auf ihren Server.
 
 Stecken Sie die Platine jetzt an ein USB-Ladegerät, an einem Ort, an dem niemand sie sucht, und **nicht neben das NAS:** Ein Dieb, der beides mitnimmt, hat beides.
 
@@ -293,10 +293,10 @@ Wird das Token nicht gefunden, dann geben Sie seine Adresse in das Feld darunter
 | Drücken | Was geschieht |
 |:---|:---|
 | kurz | Es kann zwei Minuten lang gekoppelt werden. |
-| fünf Sekunden, bis das Licht angeht; dann loslassen | Die Seite für das WLAN öffnet sich wieder (7.3), zum Beispiel, wenn Sie einen neuen Router haben. Das Token bleibt gekoppelt. |
+| fünf Sekunden, bis das Licht angeht; dann loslassen | Das eigene WLAN der Platine öffnet sich wieder für zehn Minuten (7.3), zum Beispiel, wenn Sie einen neuen Router haben. Das Token bleibt gekoppelt und behält das alte WLAN, bis es mit einem anderen geklappt hat. |
 | zehn Sekunden, bis das Licht wieder ausgeht | Das Token wird neu. Es vergisst das WLAN, seinen Server und seine geheime Zahl. Danach kann kein Server mehr sein Schloss damit öffnen. |
 
-Das Passwort Ihres WLANs ist auf der Platine gespeichert. Wer die Platine und das richtige Werkzeug hat, kann es lesen. Halten Sie **BOOT** zehn Sekunden lang gedrückt, bevor Sie eine Platine weggeben.
+Das Passwort Ihres WLANs ist auf der Platine gespeichert. Wer die Platine und das richtige Werkzeug hat, kann es lesen. Halten Sie **BOOT** zehn Sekunden lang gedrückt, bevor Sie eine Platine weggeben. Das Passwort `quillbinder` ist bei jedem Token dasselbe und gilt nur in den Minuten, in denen Sie eines einrichten.
 
 ## 8. Ausprobieren, bevor Sie sich darauf verlassen
 

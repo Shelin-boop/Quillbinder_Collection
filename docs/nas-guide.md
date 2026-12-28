@@ -258,10 +258,10 @@ You do this once for each board, on a computer with Windows or Linux. Nothing ha
 Without a Wi-Fi of its owner, the board opens a small Wi-Fi of its own, with a page on which you choose yours. Its light is on then, with a short gap every second.
 
 1. On your phone or your computer, open the list of Wi-Fi networks and choose **Quillbinder Token** followed by the name of the board, for example *Quillbinder Token 3F-A2*. The password is `quillbinder`.
-2. A page opens by itself after a few seconds. If it does not, open `http://192.168.4.1` in a browser. Your phone may say that this Wi-Fi has no internet; stay in it.
-3. Choose your home Wi-Fi in the list, type its password, and press **Connect**.
-4. The page says whether the board got in. If it did not, check the password and try again.
-5. The board's own Wi-Fi goes off after half a minute, and your phone goes back to yours. The light now goes slowly on and off: the board is in your Wi-Fi and waits for its server.
+2. A page opens by itself after a few seconds. If it does not, open `http://192.168.4.1` in a browser. Your phone may say that this Wi-Fi has no internet; stay in it, and switch mobile data off for that moment if the page does not come.
+3. Choose the Wi-Fi of the home network that your NAS is in, type its password, and press **Connect**. If it is not in the list, move the board closer to the router and press **Look Again**, or type its name.
+4. Within half a minute the page says whether the board got in. If it did not, check the password and try again. If the page goes away meanwhile, look at the light: slowly on and off means that it has worked.
+5. The board's own Wi-Fi is switched off half a minute later, nobody can open the page any more, and your phone goes back to your Wi-Fi. The light now goes slowly on and off: the board waits for its server.
 
 Now put the board on a USB charger, at a place where nobody looks for it, and **not beside the NAS:** a thief who takes both has both.
 
@@ -293,10 +293,10 @@ If the token is not found, type its address into the field below; your router sh
 | Press | What happens |
 |:---|:---|
 | briefly | It can be paired for two minutes. |
-| five seconds, until the light goes on; then let go | The page for the Wi-Fi opens again (7.3), for example after you bought a new router. The token stays paired. |
+| five seconds, until the light goes on; then let go | The board's own Wi-Fi opens again for ten minutes (7.3), for example after you bought a new router. The token stays paired, and it keeps the old Wi-Fi until another one has worked. |
 | ten seconds, until the light goes out again | The token becomes new. It forgets the Wi-Fi, its server, and its secret number. No server can open its lock with it after that. |
 
-Your Wi-Fi's password is stored on the board. Somebody who has the board and the right tools can read it. Hold **BOOT** for ten seconds before you give a board away.
+Your Wi-Fi's password is stored on the board. Somebody who has the board and the right tools can read it. Hold **BOOT** for ten seconds before you give a board away. The password `quillbinder` is the same for every token, and it counts only in the minutes in which you set one up.
 
 ## 8. Try it before you rely on it
 
