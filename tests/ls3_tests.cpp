@@ -997,6 +997,7 @@ static const AuditEntry kAudit[] = {
     {"src/ui/MediaView.cpp", "outside", "temporary folders of the viewer"},
     {"src/ui/MindMapController.cpp", "gated", "the board is saved by MindMap's Board::save (gated); its exports write through safesave to files the writer chooses"},
     {"src/ui/OptionsDialog.cpp", "outside", "program options"},
+    {"src/ui/NasGuide.cpp", "outside", "0.112.0: the compose text and the token's program, saved to a file the writer chooses"},
     {"src/ui/Profiles.cpp", "outside", "profiles in the data folder"},
     {"src/ui/ProjectLook.cpp", "gated", "settings/look.json: safesave::write and safesave::commit ask the gate (a shared settings file: SETTINGS)"},
     {"src/ui/Theme.cpp", "outside", "theme files in the data folder"},
