@@ -50,6 +50,7 @@
 #include <QStyleFactory>
 #include <QStyleOptionComboBox>
 #include <QTabWidget>
+#include <QtCore/private/qlocale_p.h>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextDocument>
@@ -747,6 +748,15 @@ static void german(const QString &tmp)
     }
 }
 
+// The system's locale as one of Germany (every answer from its data): the program takes the region of the system, and GitHub's Windows
+// machine is set to the United States (US Letter and inches), as in m6_tests.cpp
+class MetricSystemLocale : public QSystemLocale
+{
+public:
+    QVariant query(QueryType, QVariant &&) const override { return QVariant(); }
+    QLocale fallbackLocale() const override { return QLocale(QLocale::English, QLocale::Germany); }
+};
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -757,6 +767,7 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderPaperTest"));
     QLocale::setDefault(QLocale(QLocale::English, QLocale::Germany)); // A4 and centimeters
     QApplication app(argc, argv);
+    static MetricSystemLocale metric;
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
