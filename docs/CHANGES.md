@@ -22,6 +22,9 @@ Manual in the program) describes every function.
   lost by it. Projects that are not encrypted never had this fault. Update all devices, and they come together by themselves.
 - **What Live Sync and the encrypted backups need for a moment on the disk is never plain text there.** A transfer that is not whole yet, and the ZIP file an
   encrypted backup is made of, are encrypted with a key that only the running program knows.
+- **Live Sync: back sooner after a break.** A device that has several addresses (its own network, a VPN, a container's network) could be called at one
+  that leads nowhere, although another one had worked a moment before. Then the others stood without a connection for ten seconds or more. Now the address
+  that worked last is called first. No text was lost by it.
 - **A large backup no longer holds up your writing.** In an encrypted project the window could stand still for some seconds while a large encrypted backup
   was checked.
 - **Backups are faster** (the writer's question of 2026-12-28: why does a backup of 3 MB take five seconds on Windows?). A project is made of hundreds of small files.

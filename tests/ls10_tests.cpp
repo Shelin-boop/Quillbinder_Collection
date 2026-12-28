@@ -705,6 +705,57 @@ static void testRevoke(const QString &tmp)
     }
 }
 
+// ---------------------------------------------------------------- the first call after a break (0.112.0)
+
+// A device knows several addresses of another one (its network, a VPN, a container's network), and from where it is, most of them can lead
+// nowhere. A call there ends only after seconds: after a break the address that worked last comes first, not one of the others.
+static void testFirstCall(const QString &tmp)
+{
+    std::printf("== after a break the host is called at the address that worked last\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
+        return;
+    Trio t;
+    if (!makeTrio(tmp + "/firstcall", t)) {
+        check(false, QStringLiteral("three devices share a project (first call)"));
+        return;
+    }
+    t.H->svc->closePairing();
+    const QString H = t.H->deviceId(), C = t.C->deviceId();
+    QTcpServer silent; // (takes a call and never answers)
+    silent.listen(QHostAddress::LocalHost, 0);
+    t.C->svc->stop();
+    RegistryEntry e;
+    {
+        Registry reg(t.C->dir);
+        check(reg.find(t.uuid, &e), QStringLiteral("(C knows the project)"));
+        e.addresses.insert(H, QJsonArray{QStringLiteral("127.0.0.1"), int(silent.serverPort())});
+        reg.upsert(e);
+    }
+    QString err;
+    t.C->svc->start(&err);
+    auto joinedAs = [&](Role want, int ms) {
+        return waitFor([&] {
+            Role r = Role::None;
+            ClientSession *c = t.C->svc->clientSession(t.uuid);
+            return joinedAt(*t.H, t.uuid, C, &r) && r == want && c && c->state() == ClientSession::State::Ready;
+        }, ms);
+    };
+    check(joinedAs(Role::Editor, 30000), QStringLiteral("(C is joined again after its restart)"), err);
+    bool known = false;
+    for (const auto &a : t.C->svc->addressesOf(H))
+        known = known || a.second == silent.serverPort();
+    check(known, QStringLiteral("(C knows an address of the host where nobody answers)"));
+    for (const Role r : {Role::Reader, Role::Editor}) { // (a new role: the host closes the connection, and the device joins again)
+        QElapsedTimer took;
+        took.start();
+        t.H->svc->setAccess(t.uuid, C, r);
+        check(joinedAs(r, 8000), r == Role::Reader ? QStringLiteral("after a break C is back at once, not after a call to where nobody answers")
+                                                   : QStringLiteral("... and after the next break, too"),
+              QStringLiteral("%1 ms").arg(took.elapsed()));
+        std::printf("      back after %lld ms\n", static_cast<long long>(took.elapsed()));
+    }
+}
+
 // ---------------------------------------------------------------- a project id from another device is no path (second audit, AU-14)
 
 static void testJoinPath(const QString &tmp)
@@ -1451,6 +1502,8 @@ int main(int argc, char **argv)
         testLocks(tmp);
     if (want("revoke"))
         testRevoke(tmp);
+    if (want("firstcall"))
+        testFirstCall(tmp);
     if (want("pairagain"))
         testPairAgain(tmp);
     if (want("atstart"))
