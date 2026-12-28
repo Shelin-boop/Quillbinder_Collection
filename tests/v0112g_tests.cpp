@@ -318,8 +318,11 @@ static int child(const QString &code)
 
     QTemporaryDir dir;
     const auto save = [&](const QString &what, const QString &to2, QString *offered) {
-        QTimer::singleShot(400, win, [&] {
-            if (auto *d = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+        // (looked for again and again: on a busy machine the window comes later than a single look, and then nobody answered it)
+        QTimer look;
+        QObject::connect(&look, &QTimer::timeout, win, [&] {
+            if (auto *d = qobject_cast<QFileDialog *>(QApplication::activeModalWidget()); d && d->isVisible()) {
+                look.stop();
                 *offered = QFileInfo(d->selectedFiles().value(0)).fileName();
                 if (to2.isEmpty()) {
                     d->reject();
@@ -329,6 +332,7 @@ static int child(const QString &code)
                 QMetaObject::invokeMethod(d, "accept");
             }
         });
+        look.start(400);
         return clickLink(tb, QStringLiteral("qb-save:") + what);
     };
     QString offered;

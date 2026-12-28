@@ -305,6 +305,21 @@ jobs:
           QB_RELAY_GITHUB_TOKEN: ${{ github.token }}
         run: sudo -E bash tests/server/relay-run.sh ${{ matrix.system }} /tmp/unpacked/quillbinder-sync-server-0.0.0 /tmp/venv/bin/python3
 
+  # 0.112.0: the second look at the saving, backup and update code (cppcheck), as release.yml's job "code-check": a finding shows here
+  # and not only when the version is already on main and being released
+  code-check:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: cppcheck
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends cppcheck
+          tools/code-check.sh
+
   # 0.111.0: the container image of Quillbinder Server, made and started as on a NAS (as in release.yml; nothing is kept), once from the
   # file and once fetched from a registry (one of the job's own)
   nas-image:
@@ -399,7 +414,7 @@ jobs:
           echo "why=$(echo "${why#*title=Not tested::}" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
 
   status:
-    needs: [plan, tests, server, nas-image, record]
+    needs: [plan, tests, server, nas-image, code-check, record]
     if: always() && github.ref != 'refs/heads/main' && github.repository == 'Shelin-boop/Quillbinder_Collection'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -417,6 +432,7 @@ jobs:
           AGAIN: ${{ needs.tests.outputs.again }}
           SERVER: ${{ needs.server.result }}
           NAS: ${{ needs.nas-image.result }}
+          CODE: ${{ needs.code-check.result }}
           STATE: ${{ needs.record.outputs.state }}
           WHY: ${{ needs.record.outputs.why }}
         run: |
@@ -445,6 +461,11 @@ jobs:
             success | skipped) ;;
             cancelled) [ "$state" != success ] || { state=error; text="cancelled (a newer push or by hand)"; } ;;
             *) state=failure; text="image of the server for a NAS: $NAS; $text" ;;
+          esac
+          case "$CODE" in
+            success) ;;
+            cancelled) [ "$state" != success ] || { state=error; text="cancelled (a newer push or by hand)"; } ;;
+            *) state=failure; text="code check: $CODE; $text" ;;
           esac
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$state" -f context="linux/full" \
             -f description="$(echo "$text" | cut -c1-138)" \
