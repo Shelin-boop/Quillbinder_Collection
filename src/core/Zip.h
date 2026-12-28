@@ -44,12 +44,12 @@ public:
 private:
     struct Entry {
         QByteArray name;
-        quint32 crc;
-        quint64 compSize;
-        quint64 size;
-        quint16 method;
-        quint16 time, date;
-        quint64 offset;
+        quint32 crc = 0;
+        quint64 compSize = 0;
+        quint64 size = 0;
+        quint16 method = 0;
+        quint16 time = 0, date = 0;
+        quint64 offset = 0;
     };
     struct Source {
         QString name, path; // in the ZIP file, on the disk

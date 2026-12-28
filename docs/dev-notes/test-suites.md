@@ -2,6 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## The code check runs with the complete test (0.112.0)
+
+- `tools/code-check.sh` (cppcheck over saving, backups, and updates) ran in `release.yml` alone, so its finding of 2026-12-28 (`Zip.h`: an entry was copied before
+  its offset was set; without effect, the offset was set on the next line) came only when 0.112.0 was on main and being released (run 52377651842), and cost a second complete
+  test. `linux.yml` has the same job now, and it counts for the status `linux/full`. By hand: `apt-get install cppcheck; tools/code-check.sh`.
+
 ## v0112g (0.112.0: the guide for the NAS server and encryption)
 
 - `qb_v0112g_tests` (xvfb; a few seconds): both texts have the same chapters, every button of the program that they name is in the program in that
