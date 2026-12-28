@@ -448,6 +448,36 @@ static void testFullDisk(const QString &tmp)
     check(waitFor([&] { return folderHas(copy, kept); }, 60000), QStringLiteral("when there is space again the change arrives by itself"), b.live() + s.log);
     check(waitFor([&] { return stateOf(copy) == stateOf(m.folder); }, 15000), QStringLiteral("... and both sides have the same files"));
     check(waitFor([&] { return b.live().contains(QStringLiteral("Der Server nimmt Änderungen an „Full“ wieder an.")); }, 5000), QStringLiteral("... and the page says that it takes changes again"), b.live());
+    // The disk gets full in the middle of a save: the new text lies in a temporary file and is not in its place yet.
+    const auto staged = [&](const QString &text) {
+        QDirIterator it(copy, {QStringLiteral("*.qbstage")}, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+        while (it.hasNext())
+            if (readAll(it.next()).contains(text.toUtf8()))
+                return true;
+        return false;
+    };
+    QString half;
+    bool caught = false;
+    for (int n = 0; n < 40 && !caught; ++n) { // (the moment is short: a change that was quicker is followed by the next one)
+        half = QStringLiteral("Half saved, number %1.").arg(n);
+        w.write(m.ch1, half);
+        QElapsedTimer t;
+        t.start();
+        while (!caught && t.elapsed() < 8000 && !folderHas(copy, half)) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 1);
+            caught = staged(half) && QFile(arm).open(QIODevice::WriteOnly);
+        }
+    }
+    pause(5000);
+    if (caught && !folderHas(copy, half)) {
+        const ProjectStatus now = d.svc->statusModel()->project(uuid);
+        check(!staged(half) && folderHas(copy, kept) && !now.everythingSent && now.draftCount == 0, QStringLiteral("full in the middle of a save: the server's copy is as before, and the device keeps the change"),
+              QStringLiteral("pending %1, drafts %2, state %3").arg(now.pendingChanges).arg(now.draftCount).arg(int(now.state)));
+    } else {
+        check(true, QStringLiteral("(the moment in the middle of a save was not met)"));
+    }
+    QFile::remove(arm);
+    check(waitFor([&] { return folderHas(copy, half); }, 60000) && waitFor([&] { return stateOf(copy) == stateOf(m.folder); }, 15000), QStringLiteral("... and it arrives when there is space again"), s.log);
     s.stop();
 }
 
