@@ -242,8 +242,9 @@ static void menus(MainWindow &w)
               && tt.contains(QStringLiteral("Crash Reports")) && tt.contains(QStringLiteral("This Computer")) && tt.contains(QStringLiteral("System Information")),
           QStringLiteral("Help > Troubleshooting and Development holds the five commands"), tt.join(QStringLiteral(" | ")));
     const int helpEntries = texts(help).size();
-    // 0.104.0 (item 235): Uninstall... at the end on Linux and Windows
-    const int helpMost = 14;
+    // 0.104.0 (item 235): Uninstall... at the end on Linux and Windows; 0.112.0: the NAS Server and Encryption Guide, which the writer
+    // asked for in Help
+    const int helpMost = 15;
     check(helpEntries <= helpMost, QStringLiteral("Help has %1 entries (18 before)").arg(helpEntries));
     for (const char *k : {"installPackage", "docLink", "objectLink", "hyperlink", "addonManager", "updateCheckAuto", "updateCheckNow", "pluginFolder",
                           "developerGuide", "crashReports", "thisComputer", "systemInfo", "installFonts", "fontFolder", "noSplit", "integrate"})
