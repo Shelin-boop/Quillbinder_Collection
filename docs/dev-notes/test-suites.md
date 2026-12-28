@@ -66,6 +66,16 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `QB_TEST_NAS_VAULT_FAILS`, and the address `test:<path>`.
 - **Docker in the cloud machine** (2026-12-27): `dockerd` can be started by hand there. `check-image.sh` stops at "error setting rlimit type 8", because that machine may not raise the limit that `ulimits:
   memlock` asks for; take the lines out of a copy of the compose text to go on. On GitHub's machines and on a NAS Docker may do it.
+## v0112t (0.112.0: the token, an ESP32 board as a lock)
+
+- `qb_v0112t_tests` (xvfb; about 3 min, `QB_V0112T_PART=wire,box,board,locks`). `wire`: the packets and the arithmetic, with the numbers of RFC 7748. `box`: the lock file with every combination of the three locks, spare
+  tokens. `board`: the token's program by itself. `locks`: the real server program with a token: its page, pairing, a short and a long absence, a restart, a spare one, all three locks.
+- **`tests/token_board/`** builds the board's own sketch, unchanged, as a program for this computer (`qb_token_board`): small headers stand in place of the board package, and lines on its standard input press the
+  button or take the Wi-Fi away. So a change of the sketch is tested with every run.
+- **The real chip program, by hand** (2026-12-28, not on GitHub): the board maker's emulator (QEMU, github.com/espressif/qemu) runs what the board package builds, with the real libsodium and flash memory. It has no
+  Wi-Fi: a header sends the packets over the second serial port to a small bridge, which takes the place of `qb_token_board` (`QB_TOKEN_BOARD_BY_HAND=<bridge.py>`). `board` and `locks` were clean with the packages
+  3.3.13 and 4.0.0. The flash mode has to be DIO there. One answer takes about 17 ms on the chip (counted in the emulator, not measured on a board). The tools are kept in the project's files, not here.
+- The server's test build knows `QB_TEST_NAS_TOKEN_PORT` as well. `tests/nas_locks_fixture.h` holds what `v0112n` and `v0112t` share.
 ## v0112r (0.112.0: small repairs without a suite of their own)
 
 - `qb_v0112r_tests` (xvfb; a few seconds): the name of an encrypted project among the recent projects (`Project::nameOf`, `AppSettings::addRecent`), and a picture in a PDF with

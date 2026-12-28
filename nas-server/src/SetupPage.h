@@ -76,6 +76,8 @@ private:
     QString locksLive(const Session &s) const;        // ... and what changes on it
     HttpAnswer locksAction(const HttpRequest &r, Session &s);
     QString fileText(Locks::FileState s) const;
+    QString tokenText() const;                        // of the lock "token", while it is not open
+    QString tokensLive(const Session &s) const;       // the tokens on the page /locks
     QString deviceText(const QString &state) const;
     QString space() const;
     QString messages() const;

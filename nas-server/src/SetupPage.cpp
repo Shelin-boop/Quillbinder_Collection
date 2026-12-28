@@ -208,7 +208,7 @@ HttpAnswer SetupPage::handle(const HttpRequest &r)
     if (!s) {
         if (r.path == "/")
             return loginPage(QString(), 200);
-        if (r.path == "/live" || r.path == "/locks/live")
+        if (r.path == "/live" || r.path == "/locks/live" || r.path == "/locks/tokens")
             return refused(403, QT_TR_NOOP("Log in first."));
         return post ? go("/") : refused(404, QT_TR_NOOP("There is no such page."));
     }
@@ -226,6 +226,11 @@ HttpAnswer SetupPage::handle(const HttpRequest &r)
     if (r.path == "/locks/live") {
         HttpAnswer a;
         a.body = locksLive(*s).toUtf8();
+        return a;
+    }
+    if (r.path == "/locks/tokens") {
+        HttpAnswer a;
+        a.body = tokensLive(*s).toUtf8();
         return a;
     }
     if (r.path == "/locks") {

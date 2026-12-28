@@ -13,6 +13,7 @@ add_library(qbnascore STATIC
   src/NasServer.cpp src/NasServer.h
   src/PagePassword.cpp src/PagePassword.h
   src/LocksPage.cpp
+  src/Token.cpp src/Token.h
   src/SetupPage.cpp src/SetupPage.h)
 target_include_directories(qbnascore PUBLIC src)
 target_link_libraries(qbnascore PUBLIC qbcore Qt6::Core Qt6::Gui Qt6::Network)

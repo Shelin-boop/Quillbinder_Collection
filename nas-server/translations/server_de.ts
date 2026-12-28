@@ -339,6 +339,22 @@
         <translation>Die Schlüsseldatei konnte nicht gelesen werden.</translation>
     </message>
     <message>
+        <source>The server is looking for the token.</source>
+        <translation>Der Server sucht das Token.</translation>
+    </message>
+    <message>
+        <source>The token is there.</source>
+        <translation>Das Token ist da.</translation>
+    </message>
+    <message>
+        <source>The token answers, but it does not fit these locks any more. It may have been reset.</source>
+        <translation>Das Token antwortet, passt aber nicht mehr zu diesen Schlössern. Vielleicht wurde es zurückgesetzt.</translation>
+    </message>
+    <message>
+        <source>The token does not answer. It may have no power or no Wi-Fi.</source>
+        <translation>Das Token antwortet nicht. Vielleicht hat es keinen Strom oder kein WLAN.</translation>
+    </message>
+    <message>
         <source>asks you, on its screen</source>
         <translation>fragt Sie auf seinem Bildschirm</translation>
     </message>
@@ -391,8 +407,44 @@
         <translation>Geschlossen. Der Server kann sie erst lesen, wenn jedes Schloss offen ist. Auf Ihren Geräten können Sie weiterschreiben.</translation>
     </message>
     <message>
+        <source>Token (ESP32)</source>
+        <translation>Token (ESP32)</translation>
+    </message>
+    <message>
+        <source>The server asks it once a minute.</source>
+        <translation>Der Server fragt es jede Minute.</translation>
+    </message>
+    <message>
         <source>Your own devices</source>
         <translation>Ihre eigenen Geräte</translation>
+    </message>
+    <message>
+        <source>For the case that a lock is lost: the token is broken, or the key file is gone for good. One of your devices with your key is asked once, and the server then opens the encrypted projects without the locks, until it starts again. Set up new locks in that time.</source>
+        <translation>Für den Fall, dass ein Schloss verloren ist: Das Token ist kaputt, oder die Schlüsseldatei ist endgültig weg. Eines Ihrer Geräte mit Ihrem Schlüssel wird einmal gefragt, und der Server öffnet die verschlüsselten Projekte dann ohne die Schlösser, bis er wieder startet. Richten Sie in dieser Zeit neue Schlösser ein.</translation>
+    </message>
+    <message>
+        <source>The server asks the token...</source>
+        <translation>Der Server fragt das Token...</translation>
+    </message>
+    <message>
+        <source>The server is looking for the locks...</source>
+        <translation>Der Server sucht die Schlösser...</translation>
+    </message>
+    <message>
+        <source>An encrypted project is readable for this server only while its locks are open. Choose what has to be there. If you choose more than one, all of them have to be there. The locks count for all encrypted projects on this server; projects that are not encrypted go on without them.</source>
+        <translation>Ein verschlüsseltes Projekt ist für diesen Server nur lesbar, während seine Schlösser offen sind. Wählen Sie, was da sein muss. Wenn Sie mehrere wählen, müssen alle da sein. Die Schlösser gelten für alle verschlüsselten Projekte auf diesem Server; Projekte ohne Verschlüsselung laufen ohne sie weiter.</translation>
+    </message>
+    <message>
+        <source>A token (ESP32)</source>
+        <translation>Ein Token (ESP32)</translation>
+    </message>
+    <message>
+        <source>A small board with a chip, on a USB charger anywhere in your home network. While it answers, this lock is open. When it is gone for ten minutes, the server closes the encrypted projects; when it is back, it opens them by itself. Do not leave it beside this NAS. With more than one token, one of them is enough: the others are spare ones.</source>
+        <translation>Eine kleine Platine mit einem Chip, an einem USB-Ladegerät irgendwo in Ihrem Heimnetz. Während sie antwortet, ist dieses Schloss offen. Ist sie zehn Minuten weg, schließt der Server die verschlüsselten Projekte; ist sie wieder da, öffnet er sie von selbst. Lassen Sie sie nicht neben diesem NAS liegen. Bei mehreren Token genügt eines: Die anderen sind Ersatz.</translation>
+    </message>
+    <message>
+        <source>Address of the token (only if it is not found by itself)</source>
+        <translation>Adresse des Tokens (nur, wenn es nicht von selbst gefunden wird)</translation>
     </message>
     <message>
         <source>Open</source>
@@ -419,10 +471,6 @@
         <translation>Notöffnung...</translation>
     </message>
     <message>
-        <source>For the case that a lock is lost: the key file is gone for good, or its device is broken. One of your devices with your key is asked once, and the server then opens the encrypted projects without the locks, until it starts again. Set up new locks in that time.</source>
-        <translation>Für den Fall, dass ein Schloss verloren ist: Die Schlüsseldatei ist endgültig weg, oder ihr Gerät ist kaputt. Eines Ihrer Geräte mit Ihrem Schlüssel wird einmal gefragt, und der Server öffnet die verschlüsselten Projekte dann ohne die Schlösser, bis er neu startet. Richten Sie in dieser Zeit neue Schlösser ein.</translation>
-    </message>
-    <message>
         <source>Ask My Devices</source>
         <translation>Meine Geräte fragen</translation>
     </message>
@@ -433,6 +481,10 @@
     <message>
         <source>Open. The server hosts your encrypted projects.</source>
         <translation>Offen. Der Server hostet Ihre verschlüsselten Projekte.</translation>
+    </message>
+    <message>
+        <source>the token</source>
+        <translation>das Token</translation>
     </message>
     <message>
         <source>your own devices</source>
@@ -459,10 +511,6 @@
         <translation>Schlösser ändern...</translation>
     </message>
     <message>
-        <source>The server is looking for the key file...</source>
-        <translation>Der Server sucht die Schlüsseldatei...</translation>
-    </message>
-    <message>
         <source>The locks are set up, and they are open. In Quillbinder, choose Put on the Server... for each encrypted project that this server should host.</source>
         <translation>Die Schlösser sind eingerichtet und offen. Wählen Sie in Quillbinder für jedes verschlüsselte Projekt, das dieser Server hosten soll, „Auf den Server legen...“.</translation>
     </message>
@@ -473,6 +521,14 @@
     <message>
         <source>Choose your key. If none is listed, see the words below.</source>
         <translation>Wählen Sie Ihren Schlüssel. Wenn keiner aufgeführt ist, lesen Sie den Hinweis unten.</translation>
+    </message>
+    <message>
+        <source>No token is paired yet. Press Look for a Token above.</source>
+        <translation>Es ist noch kein Token gekoppelt. Drücken Sie oben „Token suchen“.</translation>
+    </message>
+    <message>
+        <source>The token does not answer. Nothing was changed. Is it plugged in, and is its light off?</source>
+        <translation>Das Token antwortet nicht. Es wurde nichts geändert. Ist es eingesteckt, und ist sein Licht aus?</translation>
     </message>
     <message>
         <source>There is a file at this address, but it is not a key file of Quillbinder. Download one here, and put it there unchanged.</source>
@@ -503,12 +559,76 @@
         <translation>Auf dem Server liegt nur der öffentliche Teil des Schlüssels. Im Notfall öffnet auch Ihr Wiederherstellungsschlüssel die Schlösser.</translation>
     </message>
     <message>
-        <source>Locks for Encrypted Projects</source>
-        <translation>Schlösser für verschlüsselte Projekte</translation>
+        <source>The server has not asked it yet.</source>
+        <translation>Der Server hat es noch nicht gefragt.</translation>
     </message>
     <message>
-        <source>An encrypted project is readable for this server only while its locks are open. Choose what has to be there. If you choose both, both have to be there. The locks count for all encrypted projects on this server; projects that are not encrypted go on without them.</source>
-        <translation>Ein verschlüsseltes Projekt ist für diesen Server nur lesbar, solange seine Schlösser offen sind. Wählen Sie, was dafür da sein muss. Wenn Sie beides wählen, muss beides da sein. Die Schlösser gelten für alle verschlüsselten Projekte auf diesem Server; unverschlüsselte Projekte laufen ohne sie weiter.</translation>
+        <source>Comes off the list.</source>
+        <translation>Kommt von der Liste.</translation>
+    </message>
+    <message>
+        <source>It is there.</source>
+        <translation>Es ist da.</translation>
+    </message>
+    <message>
+        <source>It does not answer. Last seen: %1</source>
+        <translation>Es antwortet nicht. Zuletzt gesehen: %1</translation>
+    </message>
+    <message>
+        <source>It does not answer.</source>
+        <translation>Es antwortet nicht.</translation>
+    </message>
+    <message>
+        <source>It answers, but it does not fit these locks any more. Take it off the list, or pair it again.</source>
+        <translation>Es antwortet, passt aber nicht mehr zu diesen Schlössern. Nehmen Sie es von der Liste, oder koppeln Sie es neu.</translation>
+    </message>
+    <message>
+        <source>Token %1</source>
+        <translation>Token %1</translation>
+    </message>
+    <message>
+        <source>Keep It</source>
+        <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>Take Off the List</source>
+        <translation>Von der Liste nehmen</translation>
+    </message>
+    <message>
+        <source>This counts as soon as you press Change the Locks at the end of the page.</source>
+        <translation>Das gilt, sobald Sie am Ende der Seite „Schlösser ändern“ drücken.</translation>
+    </message>
+    <message>
+        <source>Now press the button BOOT on the token, briefly. Its light then blinks quickly, and the server finds it within a few seconds.</source>
+        <translation>Drücken Sie jetzt kurz die Taste BOOT am Token. Sein Licht blinkt dann schnell, und der Server findet es in wenigen Sekunden.</translation>
+    </message>
+    <message>
+        <source>The token %1 is paired. Its light stays on for five seconds.</source>
+        <translation>Das Token %1 ist gekoppelt. Sein Licht leuchtet fünf Sekunden lang.</translation>
+    </message>
+    <message>
+        <source>More than one token answered, so none was taken. Look once more, and press the button on one token only. If you did that, somebody else is answering in your network: do not go on then.</source>
+        <translation>Mehr als ein Token hat geantwortet, deshalb wurde keines genommen. Suchen Sie noch einmal, und drücken Sie die Taste nur an einem Token. Wenn Sie das getan haben, antwortet jemand anderes in Ihrem Netz: Machen Sie dann nicht weiter.</translation>
+    </message>
+    <message>
+        <source>No token answered within two minutes. Is its light off or blinking slowly? If it flashes twice a second, it has no Wi-Fi: look at the name and the password in its program. A guest Wi-Fi does not work, because the token cannot be reached from the NAS there.</source>
+        <translation>In zwei Minuten hat kein Token geantwortet. Ist sein Licht aus, oder blinkt es langsam? Blitzt es zweimal in der Sekunde, hat es kein WLAN: Prüfen Sie den Namen und das Passwort in seinem Programm. Ein Gast-WLAN geht nicht, weil das NAS das Token dort nicht erreicht.</translation>
+    </message>
+    <message>
+        <source>The server cannot send anything into the network at the moment.</source>
+        <translation>Der Server kann gerade nichts ins Netz senden.</translation>
+    </message>
+    <message>
+        <source>Look for a Token</source>
+        <translation>Token suchen</translation>
+    </message>
+    <message>
+        <source>Look for a Spare Token</source>
+        <translation>Ersatz-Token suchen</translation>
+    </message>
+    <message>
+        <source>Locks for Encrypted Projects</source>
+        <translation>Schlösser für verschlüsselte Projekte</translation>
     </message>
     <message>
         <source>After every start of the server, one of your devices with your key opens this lock. In your home network it does so by itself; from elsewhere it asks you first. One device once is enough: it may be switched off afterward.</source>

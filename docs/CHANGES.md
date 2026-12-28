@@ -7,11 +7,13 @@ Manual in the program) describes every function.
 
 - **Encrypted projects can go on your NAS.** The server hosts them and backs them up like the others, and they stay encrypted there. It can read them
   only while its **locks** are open, and what opens them is not on the NAS: **your own devices** (one of them, once after each start of the
-  server; at home it happens by itself), a **key file** on another device of your home network (a router with a USB stick, for example), or both. A
-  stolen NAS then shows nobody your texts. You set it up on the server's page, under **Encrypted Projects**; after that, **Put on the
+  server; at home it happens by itself), a **key file** on another device of your home network (a router with a USB stick, for example), a **token**,
+  or any of them together. A stolen NAS then shows nobody your texts. You set it up on the server's page, under **Encrypted Projects**; after that, **Put on the
   Server...** works for encrypted projects as well. When a lock is lost, an **Emergency Opening** asks one of your devices.
+- **The token** is a small ESP32-C3 board on a USB charger in your home network. While it answers, its lock is open; pull it out, and ten minutes later the
+  encrypted projects on the server are locked. Its program is one text for the Arduino IDE; the manual tells how to make one (section 21).
 - **While the locks are closed,** nothing stops: your devices go on with the project among themselves, and the server catches up when it opens. When the
-  key file is gone for ten minutes, the server closes the encrypted projects by itself.
+  key file or the token is gone for ten minutes, the server closes the encrypted projects by itself.
 - **Every device that uses an encrypted project on a server needs 0.112.0.** A device with 0.111 is told so and keeps what it has. For all other
   projects 0.111 and 0.112 work together. For the container on the NAS, take the new compose text (two new lines keep the server's keys out of the swap file).
 - **Shared encrypted projects: two devices that were apart come together again.** In 0.111.0 a device that had been away from the host could not read
@@ -34,6 +36,8 @@ Manual in the program) describes every function.
 - **PDF: no empty space below a picture.** When a compile format has a line spacing of more than one line, the space was taken of the picture's height, too: at
   1.25 lines a quarter of it stayed empty below the picture. Now the picture's line gets the same space as a line of text, as in the Word file.
 - **A device that knows a server with locks starts Live Sync by itself,** a moment after Quillbinder. Otherwise it still waits until you use it.
+- **The server finds a device again whose address has changed** while the encrypted projects were closed. It could go on calling at the old address, so that it did
+  not get the lead of a project back; the device went on leading it, and nothing was lost.
 - **Letting a device in on the server** is described the way it looks: the list on the device shows the server by its address, not by its name, until
   the device is let in. The server's page now says so and names the address.
 - **One paper for the whole project** (the writer's report of 2026-12-28). Until now the pages on the screen, printing and compiling each had a paper of
