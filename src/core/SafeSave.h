@@ -232,7 +232,7 @@ inline bool removeFile(const QString &path)
         if (v == collab::Verdict::Refused)
             return false;
     }
-    return QFile::remove(path);
+    return platform::removeFile(path); // (Windows 0.112.0: also one that is being read at that moment)
 }
 #endif
 

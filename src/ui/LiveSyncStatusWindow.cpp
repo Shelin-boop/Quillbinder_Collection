@@ -166,6 +166,19 @@ int runLiveSyncService(int argc, char **argv)
         if (livesync::AccessAskDialog *d = asks.value(device))
             d->over();
     });
+    // 0.112.0: a server asks this device to open the locks of its encrypted projects
+    QHash<QString, QPointer<livesync::VaultAskDialog>> vaultAsks;
+    QObject::connect(&service, &collab::Service::vaultAsked, &window, [&](const QString &server, const QString &name, const QString &kind, const QString &needsKey) {
+        auto *d = new livesync::VaultAskDialog({server, name, kind, needsKey}, [&service, server, kind](bool allow) { service.answerVault(server, kind, allow); },
+                                               &livesync::VaultAskDialog::askPassphrase);
+        vaultAsks.insert(server + QLatin1Char('|') + kind, d);
+        d->show();
+        d->raise();
+    });
+    QObject::connect(&service, &collab::Service::vaultAskEnded, &window, [&](const QString &server, const QString &kind) {
+        if (livesync::VaultAskDialog *d = vaultAsks.value(server + QLatin1Char('|') + kind))
+            d->over();
+    });
     // the window shows only while the service keeps hosting with no window of the program open
     QTimer show;
     show.setInterval(1000);

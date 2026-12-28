@@ -35,6 +35,7 @@ public:
     // called once when the program starts: with Live Sync switched on in the settings it waits to be used (0.103.0, item 212: until
     // 0.102.0 the service started here, and the key store asked for its password at every start of the program)
     void startIfEnabled();
+    static constexpr int kServerWakeMs = 2000; // (0.112.0) after it, when a server with locks may ask this device
     bool waiting() const override { return m_waiting && !m_svc->isRunning(); }
     bool wake() override;
 
@@ -88,6 +89,9 @@ public:
     QString putOnServerRefusal(const QString &folder, const QString &deviceId) const override;
     bool putOnServer(const QString &folder, const QString &deviceId, QString *error) override;
     QString puttingOnServer(int *step = nullptr) const override;
+    QPair<int, int> puttingFiles() const override;
+    QList<VaultQuestion> vaultQuestions() const override;
+    void answerVault(const QString &server, const QString &kind, bool allow) override;
 
     QList<DraftInfo> drafts(const QString &uuid) const override;
     // "Keep hosting when the last window is closed": the program is about to end with projects hosted for other devices, so the

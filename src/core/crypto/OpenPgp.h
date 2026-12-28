@@ -20,6 +20,7 @@
 #include <QPair>
 #include <QString>
 #include <QStringList>
+#include <functional>
 #include <memory>
 
 namespace qb {
@@ -127,6 +128,8 @@ public:
                        bool armored = false) const;
     // the same from file to file; the target is written safely (whole or not at all)
     Error encryptFile(const QString &source, const QString &target, const QStringList &recipients) const;
+    // 0.112.0: ... from an open device that holds the plain text (a veiled file: Veil.h)
+    Error encryptFrom(QIODevice &plain, const QString &target, const QStringList &recipients) const;
     // decrypts with an unlocked secret key of this ring; nothing comes back unless the whole message was read and its
     // integrity check passed. limit: the most bytes the text may have (a compressed message from elsewhere could
     // otherwise grow without end). recipients: the key ids (16 hex digits) the message names, when asked for.
@@ -134,9 +137,14 @@ public:
                        QStringList *recipients = nullptr) const;
     // the same from file to file (no limit but the disk); the target is written only when all went well
     Error decryptFile(const QString &source, const QString &target) const;
+    // 0.112.0: ... into an open device. When it fails, what was written is a part of the text, unchecked: the caller throws it away
+    Error decryptTo(const QString &source, QIODevice &plain) const;
+    // (both open. between: called after each piece of the text, where the work holds nothing of this ring: another thread may use the ring
+    // then, SharedRing in ProjectCrypto.h)
+    Error decryptTo(QIODevice &source, QIODevice &plain, const std::function<void()> &between = {}) const;
     // 0.99.0 (part 2): decrypts a file without writing its text anywhere and gives the SHA-256 of the text (the check of
     // an encrypted backup against the backup it was made of); empty on failure
-    QByteArray decryptFileSha256(const QString &source, Error *error = nullptr) const;
+    QByteArray decryptFileSha256(const QString &source, Error *error = nullptr, const std::function<void()> &between = {}) const;
 
     // the library's own words about the last failure of this ring (for logs, not for the writer)
     QString errorDetail() const;

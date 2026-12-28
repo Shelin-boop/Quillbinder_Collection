@@ -4,9 +4,9 @@
 #include "core/FontFile.h"
 #include "core/PathSafety.h"
 #include "core/SafeSave.h"
-#include "core/SaveBatch.h"
 #include "core/collab/OpApply.h"
 #include "core/collab/PathClass.h"
+#include "core/crypto/ProjectCrypto.h"
 #include "core/crypto/Vault.h"
 
 #include <QCoreApplication>
@@ -396,6 +396,7 @@ bool HostSession::start(QString *error)
             if (const QString r = classify(e.path).resource; !r.isEmpty())
                 e.rev = m_revs.value(r);
     }
+    readMarker();
     m_started = true;
     return true;
 }
@@ -637,10 +638,19 @@ bool HostSession::publishProjectFile(const QString &knownSha, qint64 knownSize, 
             const QString hash = Manifest::fileSha256(m_folder + QLatin1Char('/') + d, &bytes);
             take(d, hash, bytes);
         }
-    if (written.isEmpty())
-        return true;
+    return written.isEmpty() || commitOfJob(written, {}, false, error);
+}
+
+// A commit of the host's own that changes nothing which is counted: files that are what they were, written anew.
+bool HostSession::commitOfJob(const QList<ManifestEntry> &written, const std::function<bool(savebatch::Batch &, QString *)> &stage, bool same, QString *error)
+{
+    auto fail = [&](const QString &w) {
+        if (error)
+            *error = w;
+        return false;
+    };
     QJsonArray logFiles, eventFiles;
-    for (const ManifestEntry &e : std::as_const(written)) {
+    for (const ManifestEntry &e : written) {
         logFiles.append(QJsonObject{{QStringLiteral("path"), e.path}, {QStringLiteral("kind"), QStringLiteral("put")}});
         eventFiles.append(QJsonObject{{QStringLiteral("path"), e.path}, {QStringLiteral("kind"), QStringLiteral("put")}, {QStringLiteral("hash"), e.sha256},
                                       {QStringLiteral("size"), double(e.size)}, {QStringLiteral("rev"), 0}});
@@ -648,17 +658,21 @@ bool HostSession::publishProjectFile(const QString &knownSha, qint64 knownSize, 
     const qint64 newSeq = m_seq + 1;
     const qint64 at = m_clock->wallMs();
     const QString opId = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    const QJsonObject logEntry{{QStringLiteral("seq"), double(newSeq)},
-                               {QStringLiteral("opId"), opId},
-                               {QStringLiteral("actor"), QStringLiteral("host")},
-                               {QStringLiteral("at"), double(at)},
-                               {QStringLiteral("ops"), QJsonArray()},
-                               {QStringLiteral("files"), logFiles},
-                               {QStringLiteral("revs"), QJsonObject()},
-                               {QStringLiteral("job"), true}};
+    QJsonObject logEntry{{QStringLiteral("seq"), double(newSeq)},
+                         {QStringLiteral("opId"), opId},
+                         {QStringLiteral("actor"), QStringLiteral("host")},
+                         {QStringLiteral("at"), double(at)},
+                         {QStringLiteral("ops"), QJsonArray()},
+                         {QStringLiteral("files"), logFiles},
+                         {QStringLiteral("revs"), QJsonObject()},
+                         {QStringLiteral("job"), true}};
+    if (same)
+        logEntry.insert(QStringLiteral("same"), true);
     QString err;
     savebatch::Batch batch(m_folder, m_folder + QStringLiteral("/settings/journal.json"));
-    bool staged = batch.stage(m_folder + QStringLiteral("/livesync/state.json"), stateJson(newSeq, m_revs, m_genReserve), QStringLiteral("state"), QStringLiteral("Live Sync"), &err);
+    bool staged = !stage || stage(batch, &err);
+    if (staged)
+        staged = batch.stage(m_folder + QStringLiteral("/livesync/state.json"), stateJson(newSeq, m_revs, m_genReserve), QStringLiteral("state"), QStringLiteral("Live Sync"), &err);
     if (staged)
         staged = batch.stage(logPath(newSeq), QJsonDocument(logEntry).toJson(QJsonDocument::Compact), QStringLiteral("log"), QStringLiteral("Live Sync"), &err);
     if (!staged || !batch.commit(&err)) {
@@ -669,7 +683,7 @@ bool HostSession::publishProjectFile(const QString &knownSha, qint64 knownSize, 
         return fail(err);
     }
     m_seq = newSeq;
-    for (const ManifestEntry &e : std::as_const(written)) {
+    for (const ManifestEntry &e : written) {
         auto it = std::lower_bound(m_manifest.entries.begin(), m_manifest.entries.end(), e.path, [](const ManifestEntry &x, const QString &s) { return x.path < s; });
         if (it != m_manifest.entries.end() && it->path == e.path)
             *it = e;
@@ -692,10 +706,114 @@ bool HostSession::publishProjectFile(const QString &knownSha, qint64 knownSize, 
     ev.insert(QStringLiteral("files"), eventFiles);
     ev.insert(QStringLiteral("revs"), QJsonObject());
     ev.insert(QStringLiteral("derived"), QJsonObject());
+    if (same)
+        ev.insert(QStringLiteral("same"), true);
     for (Peer *q : m_peers)
         sendEvent(q, ev);
     emit committed(newSeq, opId, QStringLiteral("host"));
     return true;
+}
+
+bool HostSession::replaceSealed(const QList<Resealed> &files, int *replaced, QString *error)
+{
+    if (replaced)
+        *replaced = 0;
+    auto fail = [&](const QString &w) {
+        if (error)
+            *error = w;
+        return false;
+    };
+    if (m_broken && !tryRecoverStorage())
+        return fail(QStringLiteral("the host's storage is not in order"));
+    if (!m_acceptCommits)
+        return fail(QStringLiteral("the host takes no commits just now"));
+    // (what the backend holds back of the project file is written first; its file is another one then, and not replaced here)
+    if (m_backend && std::any_of(files.begin(), files.end(), [](const Resealed &r) { return classify(r.path).kind == PathKind::Index; })
+        && !m_backend->flushPending(true, error))
+        return false;
+    QList<ManifestEntry> written;
+    QList<const Resealed *> taken;
+    QStringList paths;
+    for (const Resealed &r : files) {
+        const ManifestEntry *now = m_manifest.find(r.path);
+        // (written by somebody meanwhile: what is written now is encrypted to the right keys anyway)
+        if (!now || now->sha256 != r.was || paths.contains(r.path) || syncsafe::changedSince(r.read, m_folder + QLatin1Char('/') + r.path))
+            continue;
+        ManifestEntry e = *now;
+        e.sha256 = QString::fromLatin1(r.known.sha);
+        e.size = r.known.size;
+        written << e;
+        taken << &r;
+        paths << r.path;
+    }
+    if (written.isEmpty())
+        return true;
+    const auto stage = [&](savebatch::Batch &batch, QString *err) {
+        for (qsizetype i = 0; i < paths.size(); ++i)
+            if (!batch.stageSealed(m_folder + QLatin1Char('/') + paths.at(i), taken.at(i)->file, paths.at(i), QStringLiteral("Live Sync"), err, &taken.at(i)->known))
+                return false;
+        return true;
+    };
+    if (!commitOfJob(written, stage, true, error))
+        return false;
+    if (m_backend)
+        m_backend->sameContentWritten(paths);
+    if (replaced)
+        *replaced = int(written.size());
+    return true;
+}
+
+bool HostSession::changeMarker(const QByteArray &content, QString *error)
+{
+    if (m_broken && !tryRecoverStorage()) {
+        if (error)
+            *error = QStringLiteral("the host's storage is not in order");
+        return false;
+    }
+    if (!m_acceptCommits) {
+        if (error)
+            *error = QStringLiteral("the host takes no commits just now");
+        return false;
+    }
+    ManifestEntry e;
+    e.path = crypto::markerName();
+    e.size = content.size();
+    e.sha256 = QString::fromLatin1(QCryptographicHash::hash(content, QCryptographicHash::Sha256).toHex());
+    if (const ManifestEntry *now = m_manifest.find(e.path); now && now->sha256 == e.sha256)
+        return true;
+    const auto stage = [&](savebatch::Batch &batch, QString *err) {
+        return batch.stage(m_folder + QLatin1Char('/') + e.path, content, e.path, QStringLiteral("Live Sync"), err);
+    };
+    if (!commitOfJob({e}, stage, false, error))
+        return false;
+    readMarker();
+    return true;
+}
+
+void HostSession::readMarker()
+{
+    m_hasServers = !crypto::settingsOf(m_folder).recipients.servers.isEmpty();
+    if (!m_hasServers)
+        return;
+    for (Peer *p : QList<Peer *>(m_peers)) // (a device that does not know of this would write files that the server cannot read)
+        if (p->joined && !p->caps.contains(QLatin1String(kCapServerKeys))) {
+            sendError(p, QStringLiteral("UNSUPPORTED_VERSION"), QString(), tooOldForServerKeys());
+            p->link->close(QStringLiteral("UNSUPPORTED_VERSION"));
+        }
+}
+
+QString HostSession::tooOldForServerKeys()
+{
+    return QCoreApplication::translate("qb::collab", "This encrypted project is on a server. That needs Quillbinder 0.112 or newer on every device.");
+}
+
+QStringList HostSession::tooOldFor(const QString &cap) const
+{
+    QStringList names;
+    for (const Peer *p : m_peers)
+        if (p->joined && !p->caps.contains(cap) && !names.contains(p->name))
+            names << p->name;
+    return names;
 }
 
 void HostSession::stop()
@@ -1244,6 +1362,10 @@ void HostSession::onJoin(Peer *p, const QJsonObject &m)
         sendError(p, QStringLiteral("NO_ACCESS"), re);
         return;
     }
+    if (m_hasServers && !p->caps.contains(QLatin1String(kCapServerKeys))) { // 0.112.0
+        sendError(p, QStringLiteral("UNSUPPORTED_VERSION"), re, tooOldForServerKeys());
+        return;
+    }
     p->joined = true;
     // 0.111.0: this host's own counter as it stands, and how far this host has seen the device count: each of them learns by it that its
     // drive was put back as a whole. This host then goes on under a new name.
@@ -1397,6 +1519,8 @@ void HostSession::onResync(Peer *p, const QJsonObject &m)
         ev.insert(QStringLiteral("versions"), m_versions.all().toJson(e.value(QStringLiteral("versions")).toObject().keys())); // (as they are now, too)
         if (e.value(QStringLiteral("job")).toBool())
             ev.insert(QStringLiteral("job"), true);
+        if (e.value(QStringLiteral("same")).toBool())
+            ev.insert(QStringLiteral("same"), true);
         ev.insert(QStringLiteral("replayed"), true);
         ev.insert(QStringLiteral("to"), double(m_seq)); // (the last one of them: a copy takes them in together)
         events << ev;

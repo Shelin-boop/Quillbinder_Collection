@@ -301,8 +301,21 @@ bool Batch::stageFile(const QString &target, const QString &source, const QStrin
     return stageImpl(target, QByteArray(), source, title, place, error, true);
 }
 
+bool Batch::stageSealed(const QString &target, const QString &source, const QString &title, const QString &place, QString *error, const Known *known)
+{
+    QFile f(source);
+    const bool gated = collab::gate().active() && collab::gate().decide(target).verdict != collab::Verdict::Pass;
+    if (gated || !f.open(QIODevice::ReadOnly) || !vault::isSealedData(f.read(64))) {
+        if (error)
+            *error = QObject::tr("%1 could not be encrypted.").arg(QDir::toNativeSeparators(target));
+        return false;
+    }
+    f.close();
+    return stageImpl(target, QByteArray(), source, title, place, error, true, false, known);
+}
+
 bool Batch::stageImpl(const QString &target, const QByteArray &data, const QString &source, const QString &title, const QString &place,
-                      QString *error, bool asStored, bool sealFromFile)
+                      QString *error, bool asStored, bool sealFromFile, const Known *known)
 {
     // 0.99.0 (Live Sync): a file of a follower's folder is kept as it is (plain), before any encryption, and handed to the
     // follower's capture by the commit; nothing waits on disk for it
@@ -342,10 +355,10 @@ bool Batch::stageImpl(const QString &target, const QByteArray &data, const QStri
     item.title = title;
     item.place = place;
     // (a file encrypted from `source` is hashed after it was written: the waiting file holds the encrypted bytes)
-    item.sha = source.isEmpty() ? shaOf(onDisk) : sealFromFile ? QByteArray() : shaOfFile(source);
-    item.size = source.isEmpty() ? onDisk.size() : sealFromFile ? 0 : QFileInfo(source).size();
-    bool exists = false;
-    item.before = shaOfFile(target, &exists);
+    item.sha = known ? known->sha : source.isEmpty() ? shaOf(onDisk) : sealFromFile ? QByteArray() : shaOfFile(source);
+    item.size = known ? known->size : source.isEmpty() ? onDisk.size() : sealFromFile ? 0 : QFileInfo(source).size();
+    bool exists = known && QFileInfo::exists(target);
+    item.before = known ? known->before : shaOfFile(target, &exists);
     QDir().mkpath(QFileInfo(target).absolutePath());
     // 0.93.0: a temporary file that is not this save's own (left by a journal that could not be set aside) is moved aside,
     // never written over or deleted
@@ -385,7 +398,7 @@ bool Batch::stageImpl(const QString &target, const QByteArray &data, const QStri
         item.existed = exists;
         if (exists)
             item.perms = QFile::permissions(target);
-    } else if (!writeSyncedImpl(item.staged, onDisk, source, error)) {
+    } else if (!(known && replace(source, item.staged)) && !writeSyncedImpl(item.staged, onDisk, source, error)) {
         return false;
     }
     if (exists && !item.pending)

@@ -1,7 +1,9 @@
 #include "ui/PrintDialogs.h"
+#include "core/ProjectPapers.h"
 #include "text/TextUtil.h"
 #include "ui/AppSettings.h"
 #include "ui/FontBox.h"
+#include "ui/HintLabel.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -33,8 +35,8 @@ QCheckBox *box(QWidget *parent, const char *name, const QString &text, QLayout *
 }
 } // namespace
 
-PrintSettingsDialog::PrintSettingsDialog(const PrintSettings &current, const PageSetup &pageView, QWidget *parent)
-    : QDialog(parent), m_metric(units::metric()), m_pageView(pageView)
+PrintSettingsDialog::PrintSettingsDialog(const PrintSettings &current, QWidget *parent)
+    : QDialog(parent), m_metric(units::metric())
 {
     setWindowTitle(tr("Print Settings"));
     auto *lay = new QVBoxLayout(this);
@@ -69,6 +71,10 @@ PrintSettingsDialog::PrintSettingsDialog(const PrintSettings &current, const Pag
     // ---- page
     auto *page = new QWidget(m_tabs);
     auto *pl = new QVBoxLayout(page);
+    // 0.112.0: beside the other papers of the project (before: a button that took over the paper of the page view)
+    auto *paperHint = new QLabel(tr("The paper in your printer. The pages on the screen (Page View) and compiled files have papers of their own."), page);
+    hintlabel::style(paperHint);
+    pl->addWidget(paperHint);
     auto *row = new QHBoxLayout;
     auto *paperBox = new QGroupBox(tr("Paper"), page);
     auto *pf = new QFormLayout(paperBox);
@@ -90,17 +96,18 @@ PrintSettingsDialog::PrintSettingsDialog(const PrintSettings &current, const Pag
     orient->addWidget(m_landscape);
     orient->addStretch(1);
     pf->addRow(tr("Orientation:"), orient);
-    auto *sameAsView = new QPushButton(tr("Paper of the Page &View"), paperBox);
-    sameAsView->setObjectName(QStringLiteral("print_pageViewPaper"));
-    sameAsView->setToolTip(tr("The paper and margins of View > Text Editing > Page Size and Margins"));
-    pf->addRow(QString(), sameAsView);
+    m_allPapers = new QPushButton(tr("&All Papers…"), paperBox);
+    m_allPapers->setObjectName(QStringLiteral("print_allPapers"));
+    m_allPapers->setToolTip(tr("File > Paper Size and Margins: the papers of Page View, compiled files, and the printer in one window"));
+    m_allPapers->setEnabled(false);
+    pf->addRow(QString(), m_allPapers);
     row->addWidget(paperBox);
     auto *marginBox = new QGroupBox(tr("Margins"), page);
     auto *mf = new QFormLayout(marginBox);
-    m_top = spin(marginBox, "print_top", m_metric ? 10 : 4);
-    m_bottom = spin(marginBox, "print_bottom", m_metric ? 10 : 4);
-    m_left = spin(marginBox, "print_left", m_metric ? 10 : 4);
-    m_right = spin(marginBox, "print_right", m_metric ? 10 : 4);
+    m_top = spin(marginBox, "print_top", m_metric ? 50 : 20); // (as wide as those of Page View)
+    m_bottom = spin(marginBox, "print_bottom", m_metric ? 50 : 20);
+    m_left = spin(marginBox, "print_left", m_metric ? 50 : 20);
+    m_right = spin(marginBox, "print_right", m_metric ? 50 : 20);
     mf->addRow(tr("&Top:"), m_top);
     mf->addRow(tr("&Bottom:"), m_bottom);
     mf->addRow(tr("L&eft:"), m_left);
@@ -294,17 +301,18 @@ PrintSettingsDialog::PrintSettingsDialog(const PrintSettings &current, const Pag
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(bb->button(QDialogButtonBox::RestoreDefaults), &QPushButton::clicked, this, [this] {
         PrintSettings d;
-        d.page = m_pageView;
+        d.page = ProjectPapers::standard().printed;
         setSettings(d);
     });
     connect(m_previewButton, &QPushButton::clicked, this, [this] {
         if (m_preview)
             m_preview(settings());
     });
-    connect(sameAsView, &QPushButton::clicked, this, [this] {
-        PrintSettings s = settings();
-        s.page = m_pageView;
-        setSettings(s);
+    connect(m_allPapers, &QPushButton::clicked, this, [this] {
+        if (!m_editPapers)
+            return;
+        if (const std::optional<PageSetup> page = m_editPapers(pageFromWindow()))
+            showPage(*page);
     });
     connect(m_paper, qOverload<int>(&QComboBox::activated), this, [this] { paperChosen(); });
     for (QDoubleSpinBox *s : {m_width, m_height})
@@ -339,20 +347,17 @@ void PrintSettingsDialog::setPreviewFunction(const std::function<void(const Prin
     m_previewButton->setEnabled(bool(f));
 }
 
-void PrintSettingsDialog::showTab(int tab) { m_tabs->setCurrentIndex(qBound(0, tab, m_tabs->count() - 1)); }
-
-bool PrintSettingsDialog::useForNewProjects() const { return m_newProjects->isChecked(); }
-
-void PrintSettingsDialog::setSettings(const PrintSettings &in)
+void PrintSettingsDialog::setPapersFunction(const std::function<std::optional<PageSetup>(const PageSetup &)> &f)
 {
-    const PrintSettings s = PrintSettings::fromVariant(in.toVariant(), in);
-    const PageSetup pg = s.page.normalized();
-    QList<QWidget *> blocked;
-    for (QWidget *w : findChildren<QWidget *>())
-        if (!w->signalsBlocked()) {
-            w->blockSignals(true);
-            blocked << w;
-        }
+    m_editPapers = f;
+    m_allPapers->setEnabled(bool(f));
+}
+
+void PrintSettingsDialog::showPage(const PageSetup &page)
+{
+    const PageSetup pg = page.normalized();
+    QSignalBlocker b1(m_paper), b2(m_width), b3(m_height), b4(m_left), b5(m_right), b6(m_top), b7(m_bottom), b8(m_landscape),
+        b9(m_portrait);
     int idx = m_paper->findData(pg.paper);
     if (idx < 0)
         idx = m_paper->findData(QStringLiteral("Custom"));
@@ -365,6 +370,50 @@ void PrintSettingsDialog::setSettings(const PrintSettings &in)
     m_right->setValue(toUnit(pg.right));
     m_top->setValue(toUnit(pg.top));
     m_bottom->setValue(toUnit(pg.bottom));
+    m_given = pg;
+    m_givenFields = pageFromFields();
+}
+
+PageSetup PrintSettingsDialog::pageFromFields() const
+{
+    PageSetup s;
+    s.paper = m_paper->currentData().toString();
+    s.width = fromUnit(m_width->value());
+    s.height = fromUnit(m_height->value());
+    for (const PageSetup::Paper &p : PageSetup::papers())
+        if (p.name == s.paper) {
+            s.width = p.w;
+            s.height = p.h;
+        }
+    s.landscape = m_landscape->isChecked();
+    s.left = fromUnit(m_left->value());
+    s.right = fromUnit(m_right->value());
+    s.top = fromUnit(m_top->value());
+    s.bottom = fromUnit(m_bottom->value());
+    return s.normalized();
+}
+
+// Fields nobody touched give back what they were given, not what they round it to (25 mm shown as 0.98 in).
+PageSetup PrintSettingsDialog::pageFromWindow() const
+{
+    const PageSetup s = pageFromFields();
+    return s == m_givenFields ? m_given : s;
+}
+
+void PrintSettingsDialog::showTab(int tab) { m_tabs->setCurrentIndex(qBound(0, tab, m_tabs->count() - 1)); }
+
+bool PrintSettingsDialog::useForNewProjects() const { return m_newProjects->isChecked(); }
+
+void PrintSettingsDialog::setSettings(const PrintSettings &in)
+{
+    const PrintSettings s = PrintSettings::fromVariant(in.toVariant(), in);
+    QList<QWidget *> blocked;
+    for (QWidget *w : findChildren<QWidget *>())
+        if (!w->signalsBlocked()) {
+            w->blockSignals(true);
+            blocked << w;
+        }
+    showPage(s.page);
     m_hl->setText(s.headerLeft);
     m_hc->setText(s.headerCenter);
     m_hr->setText(s.headerRight);
@@ -418,20 +467,7 @@ void PrintSettingsDialog::setSettings(const PrintSettings &in)
 PrintSettings PrintSettingsDialog::settings() const
 {
     PrintSettings s;
-    s.page.paper = m_paper->currentData().toString();
-    s.page.width = fromUnit(m_width->value());
-    s.page.height = fromUnit(m_height->value());
-    for (const PageSetup::Paper &p : PageSetup::papers())
-        if (p.name == s.page.paper) {
-            s.page.width = p.w;
-            s.page.height = p.h;
-        }
-    s.page.landscape = m_landscape->isChecked();
-    s.page.left = fromUnit(m_left->value());
-    s.page.right = fromUnit(m_right->value());
-    s.page.top = fromUnit(m_top->value());
-    s.page.bottom = fromUnit(m_bottom->value());
-    s.page = s.page.normalized();
+    s.page = pageFromWindow();
     s.headerLeft = m_hl->text();
     s.headerCenter = m_hc->text();
     s.headerRight = m_hr->text();

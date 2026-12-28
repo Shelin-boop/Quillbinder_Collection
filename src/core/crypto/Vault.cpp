@@ -157,6 +157,15 @@ void add(const QString &folderIn, const QStringList &recipients, const QStringLi
     g_count.store(int(g_folders.size()));
 }
 
+void setRecipients(const QString &folderIn, const QStringList &recipients)
+{
+    const QString folder = clean(folderIn);
+    QMutexLocker l(&g_lock);
+    for (Entry &e : g_folders)
+        if (e.folder == folder)
+            e.recipients = recipients;
+}
+
 static QStringList g_lockWhenIdle; // keys to lock when the last encrypted project closes (guarded by g_lock)
 
 static void lockKeyNow(const QString &fingerprint)
@@ -244,6 +253,17 @@ Place placeOf(const QString &path)
 bool seals(const QString &path) { return placeOf(path).seals(); }
 
 bool isSealedData(const QByteArray &head) { return sessionKeyPacket(head); }
+
+bool hasDamagedStart(const QString &path, const QByteArray &head)
+{
+    if (head.isEmpty() || sessionKeyPacket(head))
+        return false;
+    const Place p = placeOf(path);
+    if (!p.seals())
+        return false;
+    const crypto::ProjectSettings cs = crypto::settingsOf(p.folder);
+    return cs.encryptedProject && cs.converting.isEmpty();
+}
 
 bool seal(const QString &path, QByteArray &data, QString *error)
 {
@@ -340,6 +360,13 @@ bool sealWith(const SealPlan &plan, QByteArray &data, QString *error)
 
 bool sealFile(const QString &plainSource, const QString &decidesPath, const QString &outPath, QString *error, bool *handled)
 {
+    QFile f(plainSource);
+    f.open(QIODevice::ReadOnly); // (one that cannot be read is told when it is needed)
+    return sealFile(f, decidesPath, outPath, error, handled);
+}
+
+bool sealFile(QIODevice &plain, const QString &decidesPath, const QString &outPath, QString *error, bool *handled)
+{
     *handled = false;
     if (collab::gate().active() && !collab::gate().sealAllowed(decidesPath, error)) {
         *handled = true;
@@ -357,10 +384,10 @@ bool sealFile(const QString &plainSource, const QString &decidesPath, const QStr
             *error = say(QT_TRANSLATE_NOOP("qb::vault", "%1: the encryption failed (a test's switch)")).arg(QDir::toNativeSeparators(decidesPath));
         return false;
     }
-    crypto::Error e = crypto::Error::None;
-    {
+    crypto::Error e = plain.isOpen() ? crypto::Error::None : crypto::Error::Io;
+    if (plain.isOpen()) {
         std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
-        e = crypto::KeyRing::device().encryptFile(plainSource, outPath, p.recipients);
+        e = crypto::KeyRing::device().encryptFrom(plain, outPath, p.recipients);
     }
     if (e != crypto::Error::None) {
         if (error)
@@ -377,22 +404,14 @@ bool unseal(const QString &path, QByteArray &data, QString *error, crypto::Error
     if (!active())
         return true;
     if (!sessionKeyPacket(data)) {
-        // a plain file (a conversion under way, another program's file): read as it is. 0.99.0 (encryption review L1): in
-        // a project whose marker says its files are encrypted and no conversion is under way, a file that does not start
-        // like an encrypted one is a damaged one (its first bytes), not plain text that the next save would write over
-        if (!data.isEmpty()) {
-            const Place plain = placeOf(path);
-            if (plain.seals()) {
-                const crypto::ProjectSettings cs = crypto::settingsOf(plain.folder);
-                if (cs.encryptedProject && cs.converting.isEmpty()) {
-                    if (kind)
-                        *kind = crypto::Error::Damaged;
-                    if (error)
-                        *error = crypto::errorText(crypto::Error::Damaged);
-                    data.clear();
-                    return false;
-                }
-            }
+        // a plain file (a conversion under way, another program's file): read as it is
+        if (hasDamagedStart(path, data)) {
+            if (kind)
+                *kind = crypto::Error::Damaged;
+            if (error)
+                *error = crypto::errorText(crypto::Error::Damaged);
+            data.clear();
+            return false;
         }
         return true;
     }

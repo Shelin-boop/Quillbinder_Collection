@@ -139,7 +139,7 @@ bool removeTree(const QString &dir)
         } else if (e.isDir()) {
             done = removeTree(p);
         } else {
-            done = QFile::remove(p);
+            done = platform::removeFile(p); // (Windows 0.112.0: also one that is being read at that moment)
             if (!done && !e.isWritable()) { // a read-only file (Windows refuses to delete it), as QDir::removeRecursively does
                 QFile::setPermissions(p, e.permissions() | QFileDevice::WriteOwner | QFileDevice::WriteUser);
                 done = QFile::remove(p);

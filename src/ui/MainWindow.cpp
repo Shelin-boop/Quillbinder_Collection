@@ -52,6 +52,7 @@
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/ItemIcons.h"
+#include "core/ProjectPapers.h"
 #include "core/ProjectTemplates.h"
 #include "core/Search.h"
 #include "ui/SearchTools.h"
@@ -1750,8 +1751,9 @@ void MainWindow::createActions()
             m_project->docs()->setPageView(on);
         updateViewButtons();
     });
-    connect(act(QStringLiteral("pageSetup"), tr("Page &Size and Margins…"), QStringLiteral("page-simple")), &QAction::triggered,
+    connect(act(QStringLiteral("pageSetup"), tr("Paper Si&ze and Margins…"), QStringLiteral("page-simple")), &QAction::triggered,
             this, [this] { showPageSetup(); });
+    a[QStringLiteral("pageSetup")]->setToolTip(tr("The papers of this project: for the pages on the screen, compiled files, and the printer"));
     QAction *tw = act(QStringLiteral("typewriter"), tr("&Typewriter Scrolling"), QString(),
                       QKeySequence(Qt::META | Qt::CTRL | Qt::Key_T));
     tw->setCheckable(true);
@@ -3395,7 +3397,7 @@ void MainWindow::rebuildRecentMenu()
 {
     m_recentMenu->clear();
     for (const QString &p : AppSettings::instance().recentProjects) {
-        QAction *a = m_recentMenu->addAction(QFileInfo(p).completeBaseName(), this, [this, p] { openProject(p); });
+        QAction *a = m_recentMenu->addAction(Project::nameOf(p), this, [this, p] { openProject(p); });
         a->setToolTip(p);
         a->setProperty("qbSensitive", true); // the crash report's recent actions never write the name of a project (REST-6)
     }
@@ -4402,6 +4404,9 @@ void MainWindow::showStartDialog(bool recentFirst)
                 nf = styles::withSheet(nf, saved);
             p->formatting = nf;
             p->docs()->applyFormatting();
+            // 0.112.0: the papers chosen in the window: the pages on the screen, compiled files, the printer
+            if (const std::optional<ProjectPapers> papers = dlg.papers())
+                papers->store(p.get());
             p->save();
         }
         if (dlg.scrivenerFormat()) {
@@ -5353,17 +5358,8 @@ void MainWindow::showPageSetup()
 {
     if (!m_project)
         return;
-    PageSetupDialog dlg(m_project->docs()->pageSetup(), this);
-    if (dlg.exec() != QDialog::Accepted)
-        return;
-    const PageSetup s = dlg.setup();
-    m_project->docs()->setPageSetup(s);
-    if (dlg.useForNewProjects()) {
-        AppSettings::instance().newPageSetup =
-            QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(s.toVariant())).toJson(QJsonDocument::Compact));
-        AppSettings::instance().save();
-        PageSetup::setStandard(s);
-    }
+    if (PapersDialog::edit(m_project.get(), this))
+        updateViewButtons();
 }
 
 void MainWindow::enterComposition()
@@ -5847,7 +5843,15 @@ void MainWindow::showPrintSettings()
         current.fontFamily = display::resolvedFontFamily(m_project->formatting);
         current.fontSize = m_project->formatting.fontSize;
     }
-    PrintSettingsDialog dlg(current, m_project->docs()->pageSetup(), this);
+    PrintSettingsDialog dlg(current, this);
+    dlg.setPapersFunction([this, &dlg](const PageSetup &printed) -> std::optional<PageSetup> {
+        UnsavedPapers unsaved;
+        unsaved.printed = printed;
+        if (!PapersDialog::edit(m_project.get(), &dlg, unsaved))
+            return std::nullopt;
+        updateViewButtons();
+        return PrintSettings::ofProject(m_project.get()).page;
+    });
     // open at the kind of printout the editor shows
     switch (m_active ? m_active->mode() : ViewMode::Empty) {
     case ViewMode::Single:
@@ -5863,10 +5867,16 @@ void MainWindow::showPrintSettings()
     const PrintSettings s = dlg.settings();
     PrintSettings::storeInProject(m_project.get(), s);
     if (dlg.useForNewProjects()) {
-        AppSettings::instance().newPrintSettings =
-            QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(s.toVariant())).toJson(QJsonDocument::Compact));
-        AppSettings::instance().save();
+        AppSettings &as = AppSettings::instance();
+        as.newPrintSettings = QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(s.toVariant())).toJson(QJsonDocument::Compact));
         PrintSettings::setStandardMap(s.toVariant());
+        // the printer's paper suggested for new projects is now this one (0.112.0)
+        QVariantMap others = ProjectPapers::standardOthers();
+        if (others.remove(QStringLiteral("printed"))) {
+            as.newPapers = QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(others)).toJson(QJsonDocument::Compact));
+            ProjectPapers::setStandardOthers(others);
+        }
+        as.save();
     }
 }
 

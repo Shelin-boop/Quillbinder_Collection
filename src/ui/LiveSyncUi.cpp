@@ -288,6 +288,12 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     connect(&c, &LiveSyncControl::accessAsked, this, [this](const QString &device, const QString &name, const QString &uuid) {
         showAccessAsk(m_window, device, name, uuid);
     });
+    // 0.112.0: a server asks this device to open the locks of its encrypted projects (also one that asked before there was a window)
+    connect(&c, &LiveSyncControl::vaultAsked, this, [this](const LiveSyncControl::VaultQuestion &q) { showVaultAsk(m_window, q); });
+    QTimer::singleShot(0, this, [this] {
+        for (const LiveSyncControl::VaultQuestion &q : liveSyncControl().vaultQuestions())
+            showVaultAsk(m_window, q);
+    });
     connect(&c, &LiveSyncControl::foundUnknownHostRefused, this, [this](const QString &title) {
         auto *box = new QMessageBox(QMessageBox::Warning, tr("Live Sync"),
                                     tr("An unknown device tried to take over hosting of \"%1\". It was refused.").arg(title), QMessageBox::Ok,

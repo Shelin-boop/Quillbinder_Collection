@@ -6168,13 +6168,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     </message>
 </context>
 <context>
-    <name>collab</name>
-    <message>
-        <source>Live Sync is not running.</source>
-        <translation>Live Sync läuft nicht.</translation>
-    </message>
-</context>
-<context>
     <name>main</name>
     <message>
         <source>Quillbinder keeps its settings, add-ons and updates in its own folder, and it cannot work there because %1.
@@ -7652,6 +7645,10 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Vom Abschnittslayout bestimmt</translation>
     </message>
     <message>
+        <source>Paper:</source>
+        <translation>Papier:</translation>
+    </message>
+    <message>
         <source>Section type</source>
         <translation>Abschnittstyp</translation>
     </message>
@@ -7981,6 +7978,18 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
     <message>
         <source>Compiling...</source>
         <translation>Kompiliere...</translation>
+    </message>
+    <message>
+        <source>The size of the finished book or file: that of the compile format, or another one. The margins always come from the format. E-books and web pages have no paper.</source>
+        <translation>Die Größe des fertigen Buchs oder der fertigen Datei: die des Kompilierformats oder eine andere. Die Ränder kommen immer vom Format. E-Books und Webseiten haben kein Papier.</translation>
+    </message>
+    <message>
+        <source>All Papers…</source>
+        <translation>Alle Papierformate…</translation>
+    </message>
+    <message>
+        <source>File &gt; Paper Size and Margins: the papers of Page View, compiled files, and the printer in one window</source>
+        <translation>Datei &gt; Papierformat und Ränder: die Papierformate von Seitenansicht, kompilierten Dateien und Drucker in einem Fenster</translation>
     </message>
     <message numerus="yes">
         <source>%Ln object sheet(s)</source>
@@ -9164,6 +9173,10 @@ Seiten (250 Wörter): %5</translation>
         <source>The system&apos;s key store would not remove the passphrase: %1</source>
         <translation>Der Schlüsselspeicher des Systems wollte die Passphrase nicht entfernen: %1</translation>
     </message>
+    <message>
+        <source>Key of a server</source>
+        <translation>Schlüssel eines Servers</translation>
+    </message>
 </context>
 <context>
     <name>qb::ExportFilesDialog</name>
@@ -9944,8 +9957,64 @@ In die Ordner von Windows und in die Registrierung wird nichts geschrieben, auß
         <translation>Spiegelränder (Bücher: innen und außen)</translation>
     </message>
     <message>
-        <source>Facing pages: left texts on left-hand pages, right texts on right-hand pages</source>
-        <translation>Gegenüberliegende Seiten: linke Texte auf linken Seiten, rechte Texte auf rechten Seiten</translation>
+        <source>The same on every page</source>
+        <translation>Auf jeder Seite gleich</translation>
+    </message>
+    <message>
+        <source>Mirrored: inside and outside</source>
+        <translation>Gespiegelt: innen und außen</translation>
+    </message>
+    <message>
+        <source>Left texts on left-hand pages, right texts on right-hand pages</source>
+        <translation>Linke Texte auf linken Seiten, rechte Texte auf rechten Seiten</translation>
+    </message>
+    <message>
+        <source>Mirrored: for a book printed on both sides. The page number in &quot;Footer outside&quot; stands on the right of a right-hand page and on the left of a left-hand page.</source>
+        <translation>Gespiegelt: für ein beidseitig gedrucktes Buch. Die Seitenzahl in „Fußzeile außen“ steht auf einer rechten Seite rechts und auf einer linken Seite links.</translation>
+    </message>
+    <message>
+        <source>A project can choose another size: &quot;Paper&quot; in the compile window. The margins always come from here.</source>
+        <translation>Ein Projekt kann eine andere Größe wählen: „Papier“ im Kompilierfenster. Die Ränder kommen immer von hier.</translation>
+    </message>
+    <message>
+        <source>Header and footer:</source>
+        <translation>Kopf- und Fußzeile:</translation>
+    </message>
+    <message>
+        <source>Header inside:</source>
+        <translation>Kopfzeile innen:</translation>
+    </message>
+    <message>
+        <source>Header outside:</source>
+        <translation>Kopfzeile außen:</translation>
+    </message>
+    <message>
+        <source>Footer inside:</source>
+        <translation>Fußzeile innen:</translation>
+    </message>
+    <message>
+        <source>Footer outside:</source>
+        <translation>Fußzeile außen:</translation>
+    </message>
+    <message>
+        <source>Pages before the text:</source>
+        <translation>Seiten vor dem Text:</translation>
+    </message>
+    <message>
+        <source>Not counted, without header and footer</source>
+        <translation>Nicht gezählt, ohne Kopf- und Fußzeile</translation>
+    </message>
+    <message>
+        <source>Numbered i, ii, iii</source>
+        <translation>Nummeriert mit i, ii, iii</translation>
+    </message>
+    <message>
+        <source>Counted like the text</source>
+        <translation>Wie der Text gezählt</translation>
+    </message>
+    <message>
+        <source>Front matter, title page and table of contents. Unless they are counted like the text, the first page of the text has the first page number.</source>
+        <translation>Vorspann, Titelseite und Inhaltsverzeichnis. Wenn sie nicht wie der Text gezählt werden, trägt die erste Seite des Textes die erste Seitenzahl.</translation>
     </message>
     <message>
         <source>Header and footer on the first page</source>
@@ -12190,8 +12259,8 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
         <translation>Den Text auf Seiten anzeigen</translation>
     </message>
     <message>
-        <source>Page &amp;Size and Margins…</source>
-        <translation>Seiten&amp;größe und Ränder…</translation>
+        <source>The papers of this project: for the pages on the screen, compiled files, and the printer</source>
+        <translation>Die Papierformate dieses Projekts: für die Seiten auf dem Bildschirm, kompilierte Dateien und den Drucker</translation>
     </message>
     <message>
         <source>&amp;Typewriter Scrolling</source>
@@ -13393,6 +13462,10 @@ Halten Sie es geöffnet und versuchen Sie es erneut, nachdem die Ursache behoben
         <translation>In das Element darüber</translation>
     </message>
     <message>
+        <source>Paper Si&amp;ze and Margins…</source>
+        <translation>Papier&amp;format und Ränder…</translation>
+    </message>
+    <message>
         <source>&amp;Load Project Settings From File…</source>
         <translation>Projekteinstellungen aus Datei &amp;laden…</translation>
     </message>
@@ -14256,6 +14329,14 @@ Sie können dies später mit Hilfe &gt; Zum Anwendungsmenü hinzufügen nachhole
     <message>
         <source>&amp;Mind Map Help</source>
         <translation>&amp;Mindmap-Hilfe</translation>
+    </message>
+    <message>
+        <source>NAS &amp;Server and Encryption Guide</source>
+        <translation>Anleitung für NAS-&amp;Server und Verschlüsselung</translation>
+    </message>
+    <message>
+        <source>Step by step: a server for your projects on your NAS, encryption with its keys, the locks of the server, and the token (ESP32)</source>
+        <translation>Schritt für Schritt: ein Server für Ihre Projekte auf Ihrem NAS, die Verschlüsselung mit ihren Schlüsseln, die Schlösser des Servers und das Token (ESP32)</translation>
     </message>
     <message>
         <source>Check for Updates at Startup</source>
@@ -15906,10 +15987,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Schließen</translation>
     </message>
     <message>
-        <source>The document of this draft is not in the project any more.</source>
-        <translation>Das Dokument dieses Entwurfs ist nicht mehr im Projekt.</translation>
-    </message>
-    <message>
         <source>%1 (draft)</source>
         <translation>%1 (Entwurf)</translation>
     </message>
@@ -15924,14 +16001,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>The draft is kept as the new document &quot;%1&quot;.</source>
         <translation>Der Entwurf wurde als neues Dokument „%1“ behalten.</translation>
-    </message>
-    <message>
-        <source>The draft cannot be shown: no temporary file.</source>
-        <translation>Der Entwurf kann nicht angezeigt werden: keine temporäre Datei.</translation>
-    </message>
-    <message>
-        <source>The draft cannot be shown: %1</source>
-        <translation>Der Entwurf kann nicht angezeigt werden: %1</translation>
     </message>
     <message>
         <source>Recovery draft of &quot;%1&quot;</source>
@@ -19376,6 +19445,10 @@ Fortfahren?</translation>
         <translation>Neue Projekte</translation>
     </message>
     <message>
+        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width, the border beside the text, and the paper in Page View, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
+        <translation>Jedes Projekt behält sein eigenes Aussehen: das Design, die Farben und Schriften von Binder, Editor, Pinnwand, Gliederung, Inspektor und Fokusmodus, die Breite der Textspalte, den Rand neben dem Text und das Papier in der Seitenansicht, was auch immer oben bei „Einstellungen für“ steht. Menüs und Bereiche (Allgemein) und die Oberflächenschrift sind in jedem Projekt gleich.</translation>
+    </message>
+    <message>
         <source>Theme:</source>
         <translation>Design:</translation>
     </message>
@@ -19476,8 +19549,24 @@ Fortfahren?</translation>
         <translation>Schreibmaschinen-Scrollen im Haupteditor</translation>
     </message>
     <message>
-        <source>View &gt; Text Editing &gt; Page View shows the text on pages; their size and margins are set under View &gt; Text Editing &gt; Page Size and Margins.</source>
-        <translation>Ansicht &gt; Textbearbeitung &gt; Seitenansicht zeigt den Text auf Seiten; ihre Größe und Ränder werden unter Ansicht &gt; Textbearbeitung &gt; Seitengröße und Ränder festgelegt.</translation>
+        <source>Paper in Page View:</source>
+        <translation>Papier in der Seitenansicht:</translation>
+    </message>
+    <message>
+        <source>View &gt; Text Editing &gt; Page View shows the text on pages. Compiled files and the printer have papers of their own.</source>
+        <translation>Ansicht &gt; Textbearbeitung &gt; Seitenansicht zeigt den Text auf Seiten. Kompilierte Dateien und der Drucker haben jeweils ein eigenes Papierformat.</translation>
+    </message>
+    <message>
+        <source>Margins…</source>
+        <translation>Ränder…</translation>
+    </message>
+    <message>
+        <source>The size and the margins</source>
+        <translation>Die Größe und die Ränder</translation>
+    </message>
+    <message>
+        <source>All three papers together: File &gt; Paper Size and Margins</source>
+        <translation>Alle drei Papierformate zusammen: Datei &gt; Papierformat und Ränder</translation>
     </message>
     <message>
         <source>Show document titles in Combined Text</source>
@@ -19690,10 +19779,6 @@ Fortfahren?</translation>
     <message>
         <source>Focus Mode</source>
         <translation>Fokusmodus</translation>
-    </message>
-    <message>
-        <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and focus mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Jedes Projekt behält sein eigenes Aussehen: das Design, die Farben und Schriften von Binder, Editor, Pinnwand, Gliederung, Inspektor und Fokusmodus, die Breite der Textspalte und den Rand neben dem Text, was auch immer oben bei „Einstellungen für“ steht. Menüs und Bereiche (Allgemein) und die Oberflächenschrift sind in jedem Projekt gleich.</translation>
     </message>
     <message>
         <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
@@ -20316,12 +20401,8 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
 <context>
     <name>qb::PageSetupDialog</name>
     <message>
-        <source>Page Size and Margins</source>
-        <translation>Seitengröße und Ränder</translation>
-    </message>
-    <message>
-        <source>The paper of the page view. Compiled files take their page from the compile format.</source>
-        <translation>Das Papier der Seitenansicht. Kompilierte Dateien übernehmen ihre Seite vom Kompilierformat.</translation>
+        <source>Size and Margins</source>
+        <translation>Größe und Ränder</translation>
     </message>
     <message>
         <source>Paper</source>
@@ -20384,12 +20465,110 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>&amp;Rechts:</translation>
     </message>
     <message>
-        <source>Use this page for &amp;new projects as well</source>
-        <translation>Diese Seite auch für &amp;neue Projekte verwenden</translation>
+        <source>Paper Size</source>
+        <translation>Papiergröße</translation>
     </message>
     <message>
         <source>Text area: %1</source>
         <translation>Textbereich: %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::PaperCombo</name>
+    <message>
+        <source>The format&apos;s: %1</source>
+        <translation>Format: %1</translation>
+    </message>
+    <message>
+        <source>The compile format&apos;s: %1</source>
+        <translation>Wie im Kompilierformat: %1</translation>
+    </message>
+    <message>
+        <source>Other Size…</source>
+        <translation>Andere Größe…</translation>
+    </message>
+</context>
+<context>
+    <name>qb::PapersDialog</name>
+    <message>
+        <source>Paper Size and Margins</source>
+        <translation>Papierformat und Ränder</translation>
+    </message>
+    <message>
+        <source>A project has three papers, because they can differ: a book in A5, for example, and a printer with A4. Each one can also be changed in its own place; it is the same setting there and here.</source>
+        <translation>Ein Projekt hat drei Papierformate, weil sie verschieden sein können: zum Beispiel ein Buch in A5 und ein Drucker mit A4. Jedes lässt sich auch an seiner eigenen Stelle ändern; es ist dort und hier dieselbe Einstellung.</translation>
+    </message>
+    <message>
+        <source>&amp;Same paper for all three:</source>
+        <translation>&amp;Dasselbe Papier für alle drei:</translation>
+    </message>
+    <message>
+        <source>Sets the size of all three at once. Their margins stay as they are.</source>
+        <translation>Setzt die Größe aller drei auf einmal. Ihre Ränder bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>Margins…</source>
+        <translation>Ränder…</translation>
+    </message>
+    <message>
+        <source>The size and the margins</source>
+        <translation>Die Größe und die Ränder</translation>
+    </message>
+    <message>
+        <source>Page View</source>
+        <translation>Seitenansicht</translation>
+    </message>
+    <message>
+        <source>How the pages look on the screen while you write.</source>
+        <translation>So sehen die Seiten auf dem Bildschirm aus, während Sie schreiben.</translation>
+    </message>
+    <message>
+        <source>Also under File &gt; Options &gt; Appearance &gt; Main Editor.</source>
+        <translation>Auch unter Datei &gt; Einstellungen &gt; Erscheinungsbild &gt; Haupteditor.</translation>
+    </message>
+    <message>
+        <source>Show the text on pa&amp;ges</source>
+        <translation>Den Text auf &amp;Seiten zeigen</translation>
+    </message>
+    <message>
+        <source>The same as View &gt; Text Editing &gt; Page View. Without pages, the text is one column; its width is set under File &gt; Options &gt; Appearance &gt; Main Editor.</source>
+        <translation>Dasselbe wie Ansicht &gt; Textbearbeitung &gt; Seitenansicht. Ohne Seiten ist der Text eine Spalte; ihre Breite wird unter Datei &gt; Einstellungen &gt; Erscheinungsbild &gt; Haupteditor festgelegt.</translation>
+    </message>
+    <message>
+        <source>Compile</source>
+        <translation>Kompilieren</translation>
+    </message>
+    <message>
+        <source>The finished book or file. Its margins come from the compile format &quot;%1&quot;.</source>
+        <translation>Das fertige Buch oder die fertige Datei. Die Ränder kommen vom Kompilierformat „%1“.</translation>
+    </message>
+    <message>
+        <source>Also under File &gt; Compile.</source>
+        <translation>Auch unter Datei &gt; Kompilieren.</translation>
+    </message>
+    <message>
+        <source>Printer</source>
+        <translation>Drucker</translation>
+    </message>
+    <message>
+        <source>The paper in your printer, for File &gt; Print Current Document.</source>
+        <translation>Das Papier in Ihrem Drucker, für Datei &gt; Aktuelles Dokument drucken.</translation>
+    </message>
+    <message>
+        <source>Also under File &gt; Print Settings.</source>
+        <translation>Auch unter Datei &gt; Druckeinstellungen.</translation>
+    </message>
+    <message>
+        <source>Suggest these papers for &amp;new projects</source>
+        <translation>Diese Papierformate für &amp;neue Projekte vorschlagen</translation>
+    </message>
+    <message>
+        <source>Different papers</source>
+        <translation>Verschiedene Papierformate</translation>
+    </message>
+    <message>
+        <source>%1: Size and Margins</source>
+        <translation>%1: Größe und Ränder</translation>
     </message>
 </context>
 <context>
@@ -20676,6 +20855,10 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation> pt</translation>
     </message>
     <message>
+        <source>The paper in your printer. The pages on the screen (Page View) and compiled files have papers of their own.</source>
+        <translation>Das Papier in Ihrem Drucker. Die Seiten auf dem Bildschirm (Seitenansicht) und kompilierte Dateien haben jeweils ein eigenes Papierformat.</translation>
+    </message>
+    <message>
         <source>Paper</source>
         <translation>Papier</translation>
     </message>
@@ -20708,12 +20891,12 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Ausrichtung:</translation>
     </message>
     <message>
-        <source>Paper of the Page &amp;View</source>
-        <translation>Papier der &amp;Seitenansicht</translation>
+        <source>&amp;All Papers…</source>
+        <translation>&amp;Alle Papierformate…</translation>
     </message>
     <message>
-        <source>The paper and margins of View &gt; Text Editing &gt; Page Size and Margins</source>
-        <translation>Das Papier und die Ränder unter Ansicht &gt; Textbearbeitung &gt; Seitengröße und Ränder</translation>
+        <source>File &gt; Paper Size and Margins: the papers of Page View, compiled files, and the printer in one window</source>
+        <translation>Datei &gt; Papierformat und Ränder: die Papierformate von Seitenansicht, kompilierten Dateien und Drucker in einem Fenster</translation>
     </message>
     <message>
         <source>Margins</source>
@@ -22904,6 +23087,22 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
         <translation>Scrivener-Format: Das Projekt kann auch in Scrivener 3 geöffnet werden (Datei &gt; Speichern unter)</translation>
     </message>
     <message>
+        <source>Paper:</source>
+        <translation>Papier:</translation>
+    </message>
+    <message>
+        <source>Page View %1, Compile %2, Printer %3</source>
+        <translation>Seitenansicht %1, Kompilieren %2, Drucker %3</translation>
+    </message>
+    <message>
+        <source>as in the format</source>
+        <translation>wie im Format</translation>
+    </message>
+    <message>
+        <source>For the pages on the screen, compiled files, and the printer. Each of them can be changed later under File &gt; Paper Size and Margins.</source>
+        <translation>Für die Seiten auf dem Bildschirm, kompilierte Dateien und den Drucker. Jedes davon lässt sich später unter Datei &gt; Papierformat und Ränder ändern.</translation>
+    </message>
+    <message>
         <source>Open Other…</source>
         <translation>Anderes öffnen…</translation>
     </message>
@@ -22942,6 +23141,10 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
     <message>
         <source>This project is not there right now. If it is on a drive that is not connected, connect the drive and open this window again.</source>
         <translation>Dieses Projekt ist gerade nicht vorhanden. Wenn es sich auf einem nicht verbundenen Laufwerk befindet, verbinden Sie das Laufwerk und öffnen Sie dieses Fenster erneut.</translation>
+    </message>
+    <message>
+        <source>As in the template</source>
+        <translation>Wie in der Vorlage</translation>
     </message>
     <message>
         <source>Choose a template for the new project.</source>
@@ -25029,6 +25232,10 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
         <source>the other version cannot be read</source>
         <translation>die andere Version kann nicht gelesen werden</translation>
     </message>
+    <message>
+        <source>This encrypted project is on a server. That needs Quillbinder 0.112 or newer on every device.</source>
+        <translation>Dieses verschlüsselte Projekt liegt auf einem Server. Dafür braucht jedes Gerät Quillbinder 0.112 oder neuer.</translation>
+    </message>
 </context>
 <context>
     <name>qb::collab::Follower</name>
@@ -25138,10 +25345,6 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
         <translation>Nur Projekte im eigenen Format von Quillbinder können auf einen Server gelegt werden.</translation>
     </message>
     <message>
-        <source>This project is encrypted, so it cannot be put on a server: the device that hosts a project has to read it, and a server has no key. The project stays as it is. You can share it between your devices, or remove its encryption and then put it on the server.</source>
-        <translation>Dieses Projekt ist verschlüsselt und kann deshalb nicht auf einen Server gelegt werden: Das Gerät, das ein Projekt hostet, muss es lesen können, und ein Server hat keinen Schlüssel. Das Projekt bleibt, wie es ist. Sie können es zwischen Ihren Geräten teilen oder seine Verschlüsselung entfernen und es dann auf den Server legen.</translation>
-    </message>
-    <message>
         <source>Another device hosts this project. Choose the command on that device, or have it hand the hosting over to this one first.</source>
         <translation>Ein anderes Gerät hostet dieses Projekt. Wählen Sie den Befehl auf jenem Gerät, oder lassen Sie es das Hosting zuerst auf dieses Gerät übertragen.</translation>
     </message>
@@ -25156,6 +25359,14 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
     <message>
         <source>The server could not be entered in the list of this project&apos;s devices. Pair it with this device again.</source>
         <translation>Der Server konnte nicht in die Liste der Geräte dieses Projekts eingetragen werden. Koppeln Sie ihn noch einmal mit diesem Gerät.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted, and the server has no locks for encrypted projects yet, or has not told this device. Open the server&apos;s page in a browser, and choose Set Up Locks... under Encrypted Projects (Quillbinder Server 0.112 or later).</source>
+        <translation>Dieses Projekt ist verschlüsselt, und der Server hat noch keine Schlösser für verschlüsselte Projekte, oder dieses Gerät weiß noch nichts davon. Öffnen Sie die Seite des Servers in einem Browser, und wählen Sie dort unter „Verschlüsselte Projekte“ „Schlösser einrichten...“ (Quillbinder Server 0.112 oder neuer).</translation>
+    </message>
+    <message>
+        <source>This project is encrypted, and the server&apos;s locks for encrypted projects are closed. The server&apos;s page says which lock is missing. Try again when they are open.</source>
+        <translation>Dieses Projekt ist verschlüsselt, und die Schlösser des Servers für verschlüsselte Projekte sind zu. Die Seite des Servers sagt, welches Schloss fehlt. Versuchen Sie es noch einmal, wenn sie offen sind.</translation>
     </message>
 </context>
 <context>
@@ -25423,6 +25634,30 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
     <message>
         <source>%1 is writing there now. Answer again when it is done.</source>
         <translation>Dort schreibt gerade %1. Antworten Sie noch einmal, wenn das Gerät fertig ist.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; names a server whose key this device does not know (%2). What is written here is not encrypted to that key.</source>
+        <translation>„%1“ nennt einen Server, dessen Schlüssel dieses Gerät nicht kennt (%2). Was hier geschrieben wird, wird nicht für diesen Schlüssel verschlüsselt.</translation>
+    </message>
+    <message>
+        <source>This device does not host the project just now.</source>
+        <translation>Dieses Gerät hostet das Projekt gerade nicht.</translation>
+    </message>
+    <message>
+        <source>The project is not encrypted.</source>
+        <translation>Das Projekt ist nicht verschlüsselt.</translation>
+    </message>
+    <message>
+        <source>The server&apos;s key is not signed by the server.</source>
+        <translation>Der Schlüssel des Servers ist nicht vom Server unterschrieben.</translation>
+    </message>
+    <message>
+        <source>%1 does not know servers for encrypted projects yet. Update Quillbinder there first.</source>
+        <translation>%1 kennt noch keine Server für verschlüsselte Projekte. Aktualisieren Sie Quillbinder dort zuerst.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; has another key for encrypted projects now, and this device does not use it. If you have set up its locks anew, remove &quot;%1&quot; from the devices of Live Sync and pair it again.</source>
+        <translation>„%1“ hat jetzt einen anderen Schlüssel für verschlüsselte Projekte, und dieses Gerät verwendet ihn nicht. Wenn Sie seine Schlösser neu eingerichtet haben, entfernen Sie „%1“ aus den Geräten von Live Sync, und koppeln Sie den Server neu.</translation>
     </message>
 </context>
 <context>
@@ -25827,6 +26062,10 @@ Importieren Sie Ihren Schlüssel auf diesem Gerät, um das Projekt hier zu öffn
     <message>
         <source>This project is encrypted to two keys, and the public part of %1 is not on this device, so nothing could be saved in it here. Import it (the file recovery-key-public.asc or my-key-public.asc of your keys folder) to open the project here. Nothing in the project was changed.</source>
         <translation>Dieses Projekt ist für zwei Schlüssel verschlüsselt, und der öffentliche Teil von %1 ist nicht auf diesem Gerät, daher konnte hier nichts darin gespeichert werden. Importieren Sie ihn (die Datei recovery-key-public.asc oder my-key-public.asc Ihres Schlüsselordners), um das Projekt hier zu öffnen. Im Projekt wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>This project is on a server. Take it off the server first: on the server&apos;s page choose Transfer Hosting... and this device, then set the server to None in Hosted Projects... (in the menu of the Live Sync button).</source>
+        <translation>Dieses Projekt liegt auf einem Server. Nehmen Sie es zuerst vom Server: Wählen Sie auf der Seite des Servers „Hosting übertragen...“ und dieses Gerät, und setzen Sie den Server danach unter „Gehostete Projekte...“ (im Menü der Schaltfläche „Live Sync“) auf „Kein Zugriff“.</translation>
     </message>
 </context>
 <context>
@@ -27813,6 +28052,14 @@ Zustand: %3</translation>
         <source>You can close this window and go on writing. It goes on by itself while Quillbinder runs.</source>
         <translation>Sie können dieses Fenster schließen und weiterschreiben. Es geht von selbst weiter, solange Quillbinder läuft.</translation>
     </message>
+    <message>
+        <source>The project stays encrypted on the server, which can read it only while its locks are open. Every device that was let in on the server&apos;s page and has your key can open and change the project.</source>
+        <translation>Das Projekt bleibt auf dem Server verschlüsselt; lesen kann er es nur, solange seine Schlösser offen sind. Jedes Gerät, das auf der Seite des Servers eingelassen wurde und Ihren Schlüssel hat, kann das Projekt öffnen und ändern.</translation>
+    </message>
+    <message>
+        <source>The project is being encrypted for the server&apos;s key, too...</source>
+        <translation>Das Projekt wird auch für den Schlüssel des Servers verschlüsselt...</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::ServiceControl</name>
@@ -27979,6 +28226,14 @@ Zustand: %3</translation>
     <message>
         <source>newer than the host&apos;s state</source>
         <translation>neuer als der Stand des Hosts</translation>
+    </message>
+    <message>
+        <source>The project cannot be given to &quot;%1&quot;: %2</source>
+        <translation>Das Projekt kann „%1“ nicht gegeben werden: %2</translation>
+    </message>
+    <message>
+        <source>The server&apos;s locks for encrypted projects were closed meanwhile, so it did not take the project yet. It does so by itself when they are open again and Quillbinder runs on this device.</source>
+        <translation>Die Schlösser des Servers für verschlüsselte Projekte wurden inzwischen geschlossen, daher hat er das Projekt noch nicht übernommen. Er tut es von selbst, wenn sie wieder offen sind und Quillbinder auf diesem Gerät läuft.</translation>
     </message>
 </context>
 <context>
@@ -29254,6 +29509,14 @@ Zustand: %3</translation>
 </context>
 <context>
     <name>qb::ui::ProjectCrypto</name>
+    <message>
+        <source>This project is shared with Live Sync. Choose Stop Sharing in the menu of the Live Sync button first. Then change the encryption, and share the project again.</source>
+        <translation>Dieses Projekt wird mit Live Sync geteilt. Wählen Sie zuerst „Teilen beenden“ im Menü der Schaltfläche „Live Sync“. Ändern Sie dann die Verschlüsselung, und teilen Sie das Projekt danach wieder.</translation>
+    </message>
+    <message>
+        <source>This is a shared project that another device hosts. Its encryption is changed on that device, after Stop Sharing there. To make this copy a project of its own, choose Leave in the menu of the Live Sync button.</source>
+        <translation>Dieses Projekt wird geteilt, und ein anderes Gerät hostet es. Seine Verschlüsselung wird dort geändert, nachdem dort „Teilen beenden“ gewählt wurde. Um aus dieser Kopie ein eigenes Projekt zu machen, wählen Sie „Verlassen“ im Menü der Schaltfläche „Live Sync“.</translation>
+    </message>
     <message>
         <source>Import Keys...</source>
         <translation>Schlüssel importieren...</translation>
@@ -30652,6 +30915,88 @@ Zustand: %3</translation>
     <message>
         <source>The project cannot be changed here now: %1.</source>
         <translation>Das Projekt kann hier jetzt nicht geändert werden: %1.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::VaultAskDialog</name>
+    <message>
+        <source>Emergency Opening</source>
+        <translation>Notöffnung</translation>
+    </message>
+    <message>
+        <source>Open the Server&apos;s Locks</source>
+        <translation>Schlösser des Servers öffnen</translation>
+    </message>
+    <message>
+        <source>An Emergency Opening was asked for on the page of the server &quot;%1&quot;. The server would open your encrypted projects without their locks, until it starts again. Allow it?</source>
+        <translation>Auf der Seite des Servers „%1“ wurde eine Notöffnung verlangt. Der Server würde Ihre verschlüsselten Projekte ohne ihre Schlösser öffnen, bis er neu startet. Erlauben?</translation>
+    </message>
+    <message>
+        <source>The server &quot;%1&quot; has started. It asks this device to open its lock, so that the server can host your encrypted projects. Allow it?</source>
+        <translation>Der Server „%1“ wurde gestartet. Er bittet dieses Gerät, sein Schloss zu öffnen, damit er Ihre verschlüsselten Projekte hosten kann. Erlauben?</translation>
+    </message>
+    <message>
+        <source>Allow it only if you have just pressed the button on that page yourself.</source>
+        <translation>Erlauben Sie es nur, wenn Sie gerade selbst auf dieser Seite auf die Schaltfläche geklickt haben.</translation>
+    </message>
+    <message>
+        <source>Your key is locked on this device: its passphrase is needed.</source>
+        <translation>Ihr Schlüssel ist auf diesem Gerät gesperrt: Dafür wird seine Passphrase gebraucht.</translation>
+    </message>
+    <message>
+        <source>This device is not in the server&apos;s home network now, so you are asked first. If you do not know why the server starts now, choose Don&apos;t Allow.</source>
+        <translation>Dieses Gerät ist gerade nicht im Heimnetz des Servers, deshalb werden Sie vorher gefragt. Wenn Sie nicht wissen, warum der Server jetzt startet, wählen Sie „Nicht erlauben“.</translation>
+    </message>
+    <message>
+        <source>Unlock Key and Allow...</source>
+        <translation>Schlüssel entsperren und erlauben...</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Erlauben</translation>
+    </message>
+    <message>
+        <source>Don&apos;t Allow</source>
+        <translation>Nicht erlauben</translation>
+    </message>
+    <message>
+        <source>Unlock Your Key</source>
+        <translation>Schlüssel entsperren</translation>
+    </message>
+    <message>
+        <source>The server&apos;s locks are opened with your key.</source>
+        <translation>Die Schlösser des Servers werden mit Ihrem Schlüssel geöffnet.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::nasguide</name>
+    <message>
+        <source>The token&apos;s program is on the clipboard. Paste it into an empty sketch in the Arduino IDE.</source>
+        <translation>Das Programm des Tokens ist in der Zwischenablage. Fügen Sie es in der Arduino IDE in einen leeren Sketch ein.</translation>
+    </message>
+    <message>
+        <source>The compose text is on the clipboard. Paste it into a text editor, or into the Docker app of the NAS.</source>
+        <translation>Der Compose-Text ist in der Zwischenablage. Fügen Sie ihn in einen Texteditor oder in die Docker-App des NAS ein.</translation>
+    </message>
+    <message>
+        <source>Save File</source>
+        <translation>Datei speichern</translation>
+    </message>
+    <message>
+        <source>Saved: %1</source>
+        <translation>Gespeichert: %1</translation>
+    </message>
+    <message>
+        <source>The file could not be saved: %1</source>
+        <translation>Die Datei konnte nicht gespeichert werden: %1</translation>
+    </message>
+    <message>
+        <source>NAS Server and Encryption Guide</source>
+        <translation>Anleitung für NAS-Server und Verschlüsselung</translation>
+    </message>
+    <message>
+        <source>Search this guide (Ctrl+F)</source>
+        <translation>In dieser Anleitung suchen (Strg+F)</translation>
     </message>
 </context>
 </TS>

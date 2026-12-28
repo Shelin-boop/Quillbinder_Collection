@@ -526,15 +526,18 @@ QByteArray exportKey(rnp_key_handle_t h, uint32_t flags)
     return r;
 }
 
-// the output of a decryption or an encryption: into a buffer (with a limit) or into a QSaveFile
+// the output of a decryption or an encryption: into a buffer (with a limit) or into a file
 struct Sink {
     QByteArray *buffer = nullptr;
-    QSaveFile *file = nullptr;
+    QIODevice *file = nullptr;
     QCryptographicHash *hash = nullptr; // (0.99.0: the text is only hashed)
     qint64 limit = -1;
     qint64 written = 0;
     bool tooLarge = false;
     bool failed = false;
+    // (a decryption: RNP has found the session key before the first piece of the text comes, and holds no key of the ring while it hands
+    // over a piece; read in its stream-parse.cpp, 0.18.1)
+    std::function<void()> between;
 };
 
 bool sinkWrite(void *ctx, const void *buf, size_t len)
@@ -555,13 +558,15 @@ bool sinkWrite(void *ctx, const void *buf, size_t len)
         }
     }
     s->written += qint64(len);
+    if (s->between)
+        s->between();
     return true;
 }
 
 void sinkClose(void *, bool) {}
 
 struct Source {
-    QFile *file = nullptr;
+    QIODevice *file = nullptr;
     bool failed = false;
 };
 
@@ -725,7 +730,7 @@ struct KeyRing::Private {
             result = Error::Io;
         } else if (r != RNP_SUCCESS) {
             note("decrypt", r);
-            if (asked.asked && !openKey)
+            if (asked.asked && !openKey && sink.written == 0) // (with text there was a key; another decryption may have asked since)
                 result = Error::Locked;
             else if (r == RNP_ERROR_NO_SUITABLE_KEY || r == RNP_ERROR_KEY_NOT_FOUND)
                 result = Error::NoSecretKey;
@@ -1271,16 +1276,21 @@ QByteArray KeyRing::encrypt(const QByteArray &plain, const QStringList &recipien
 
 Error KeyRing::encryptFile(const QString &source, const QString &target, const QStringList &recipients) const
 {
+    QFile from(source);
+    if (d->ffi && !from.open(QIODevice::ReadOnly))
+        return Error::Io;
+    return encryptFrom(from, target, recipients);
+}
+
+Error KeyRing::encryptFrom(QIODevice &plain, const QString &target, const QStringList &recipients) const
+{
     if (!d->ffi)
         return Error::Unavailable;
-    QFile from(source);
-    if (!from.open(QIODevice::ReadOnly))
-        return Error::Io;
     QSaveFile to(target);
     if (!to.open(QIODevice::WriteOnly))
         return Error::Io;
     Source src;
-    src.file = &from;
+    src.file = &plain;
     Sink sink;
     sink.file = &to;
     rnp_input_t in = nullptr;
@@ -1329,25 +1339,10 @@ Error KeyRing::decryptFile(const QString &source, const QString &target) const
 {
     if (!d->ffi)
         return Error::Unavailable;
-    QFile from(source);
-    if (!from.open(QIODevice::ReadOnly))
-        return Error::Io;
     QSaveFile to(target);
-    if (!to.open(QIODevice::WriteOnly))
+    if (!QFileInfo(source).isReadable() || !to.open(QIODevice::WriteOnly))
         return Error::Io;
-    Source src;
-    src.file = &from;
-    Sink sink;
-    sink.file = &to;
-    rnp_input_t in = nullptr;
-    rnp_output_t out = nullptr;
-    rnp_input_from_callback(&in, sourceRead, sourceClose, &src);
-    rnp_output_to_callback(&out, sinkWrite, sinkClose, &sink);
-    Error e = d->runDecrypt(in, out, sink, nullptr);
-    rnp_output_destroy(out);
-    rnp_input_destroy(in);
-    if (e == Error::None && src.failed)
-        e = Error::Io;
+    const Error e = decryptTo(source, to);
     if (e != Error::None) {
         to.cancelWriting();
         return e;
@@ -1355,7 +1350,34 @@ Error KeyRing::decryptFile(const QString &source, const QString &target) const
     return safesave::commit(to) ? Error::None : Error::Io;
 }
 
-QByteArray KeyRing::decryptFileSha256(const QString &source, Error *error) const
+Error KeyRing::decryptTo(const QString &source, QIODevice &plain) const
+{
+    QFile from(source);
+    if (d->ffi && !from.open(QIODevice::ReadOnly))
+        return Error::Io;
+    return decryptTo(from, plain);
+}
+
+Error KeyRing::decryptTo(QIODevice &source, QIODevice &plain, const std::function<void()> &between) const
+{
+    if (!d->ffi)
+        return Error::Unavailable;
+    Source src;
+    src.file = &source;
+    Sink sink;
+    sink.file = &plain;
+    sink.between = between;
+    rnp_input_t in = nullptr;
+    rnp_output_t out = nullptr;
+    rnp_input_from_callback(&in, sourceRead, sourceClose, &src);
+    rnp_output_to_callback(&out, sinkWrite, sinkClose, &sink);
+    const Error e = d->runDecrypt(in, out, sink, nullptr);
+    rnp_output_destroy(out);
+    rnp_input_destroy(in);
+    return e == Error::None && src.failed ? Error::Io : e;
+}
+
+QByteArray KeyRing::decryptFileSha256(const QString &source, Error *error, const std::function<void()> &between) const
 {
     auto fail = [error](Error e) {
         if (error)
@@ -1372,6 +1394,7 @@ QByteArray KeyRing::decryptFileSha256(const QString &source, Error *error) const
     QCryptographicHash h(QCryptographicHash::Sha256);
     Sink sink;
     sink.hash = &h;
+    sink.between = between;
     rnp_input_t in = nullptr;
     rnp_output_t out = nullptr;
     rnp_input_from_callback(&in, sourceRead, sourceClose, &src);
@@ -1458,7 +1481,10 @@ QByteArray KeyRing::decrypt(const QByteArray &, Error *error, qint64, QStringLis
     return QByteArray();
 }
 Error KeyRing::decryptFile(const QString &, const QString &) const { return Error::Unavailable; }
-QByteArray KeyRing::decryptFileSha256(const QString &, Error *error) const
+Error KeyRing::encryptFrom(QIODevice &, const QString &, const QStringList &) const { return Error::Unavailable; }
+Error KeyRing::decryptTo(const QString &, QIODevice &) const { return Error::Unavailable; }
+Error KeyRing::decryptTo(QIODevice &, QIODevice &, const std::function<void()> &) const { return Error::Unavailable; }
+QByteArray KeyRing::decryptFileSha256(const QString &, Error *error, const std::function<void()> &) const
 {
     if (error)
         *error = Error::Unavailable;

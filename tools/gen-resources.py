@@ -18,11 +18,17 @@ for theme in ("qbicons", "qbicons-dark"):
             rel = os.path.relpath(full, RES)
             entries.append(("icons/" + os.path.relpath(full, os.path.join(RES, "icons")), rel))
 entries.append(("app/quillbinder.svg", "app/quillbinder.svg"))
+# 0.112.0: the Translation Helper's own icon, for its places while the add-on is not there (one file, so that the two never differ)
+entries.append(("icons/translation-helper.svg", "../addons/translation-proofreading/source/resources/icons/translation-proofreading.svg"))
 entries.append(("ai/models.json", "ai/models.json"))   # 0.99.0: the catalog of the AI models (src/core/AiCatalog.h)
 entries.append(("docs/manual.md", "../docs/manual.md"))
 entries.append(("docs/developer-guide.md", "../docs/developer-guide.md"))
 entries.append(("docs/mindmap-help.md", "../docs/mindmap-help.md"))
 entries.append(("docs/quick-start.md", "../docs/quick-start.md"))
+# 0.112.0: the guide to the server on a NAS and to encryption, and the files it hands out (src/ui/NasGuide.h): always those of the server
+entries.append(("docs/nas-guide.md", "../docs/nas-guide.md"))
+for f in ("compose.yaml", "compose-de.yaml", "token/quillbinder-token/quillbinder-token.ino"):
+    entries.append(("nas/" + os.path.basename(f), "../nas-server/" + f))
 # 0.95.0 (item 102): the manual and the quick start guide of each language (docs/i18n/<code>/), found by themselves
 i18n = os.path.join(ROOT, "docs", "i18n")
 for dirpath, _, files in sorted(os.walk(i18n)):
