@@ -90,7 +90,7 @@ Plugins are Qt plugins (`QPluginLoader`) found in `plugins/` folders: of the APK
 
 | Interface | Header | IID | Examples |
 |-----------|--------|-----|----------|
-| compile output | `src/compile/ExporterApi.h` | `org.quillbinder.ExporterInterface/1.4` | Markdown exporter (part of the app) |
+| compile output | `src/compile/ExporterApi.h` | `org.quillbinder.ExporterInterface/1.5` | Markdown exporter (part of the app) |
 | writing tools | `src/tools/ToolApi.h` | `org.quillbinder.ToolInterface/1.0`, since 0.61 also `org.quillbinder.ToolExtension/1.1` | Name Generator, Scratch Pad, Text Statistics; Speech Transcription (1.1) |
 | importers | `src/import/ImporterApi.h` | `org.quillbinder.ImporterInterface/1.0` | Word 97–2003, Web Page |
 | audio and video | `src/media/MediaApi.h` | `org.quillbinder.MediaEngine/1.0` | Media Playback |

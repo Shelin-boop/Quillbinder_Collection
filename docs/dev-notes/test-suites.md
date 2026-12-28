@@ -14,6 +14,17 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   repository.
 - Without the fix: 8 failures.
 
+## v0112h (0.112.0: page numbers, headers and footers of Compile)
+
+- `qb_v0112h_tests` (xvfb; about 15 s on a PC): the footers of every page of compiled files: a title page, a dedication and the contents not counted,
+  numbered i, ii, iii, or counted; facing pages; pages before the text that are kept in the draft; formats of 0.111.0. The margins: the distance of header
+  and footer for every margin and size. Mirrored texts by their place on the page. The Page page of the format editor in both languages.
+- Qt PDF reads the PDFs (Linux's form asks `pdftotext -bbox`, which a tablet does not have). Every question for a place reads the page anew, so a
+  line is measured once and only the words of short lines one by one; word by word the suite took 3 minutes on a PC.
+- The Word files are laid out where `soffice` is installed; a tablet checks the parts of the .docx alone (64 checks of 74). Word itself has not laid out any
+  of them.
+- With the writers of 0.111.0: 34 failures (counted on Linux).
+
 ## v0112p (0.112.0: one paper for the project)
 
 - `qb_v0112p_tests` (xvfb; about 15 s): the project's paper and who uses it, projects and settings files of earlier versions, the window for new

@@ -526,6 +526,8 @@ QJsonObject Format::toJson() const
     pg[QStringLiteral("firstNumber")] = page.firstPageNumber;
     pg[QStringLiteral("numberStyle")] = page.pageNumberStyle;
     pg[QStringLiteral("headerSize")] = page.headerFontSize;
+    pg[QStringLiteral("mirrorSides")] = page.mirrorSides; // 0.112.0
+    pg[QStringLiteral("frontPages")] = page.frontPages;
     o[QStringLiteral("page")] = pg;
     QJsonArray so;
     for (const StyleOverride &x : styleOverrides) {
@@ -653,6 +655,11 @@ Format Format::fromJson(const QJsonObject &o)
     f.page.firstPageNumber = pg.value(QStringLiteral("firstNumber")).toInt(1);
     f.page.pageNumberStyle = pg.value(QStringLiteral("numberStyle")).toInt(0);
     f.page.headerFontSize = pg.value(QStringLiteral("headerSize")).toDouble(0);
+    // 0.112.0: a format made before has no word on the pages before the text. They are not counted (page 1 is the first page
+    // of the text), except where the writer chose another first number: that was chosen with these pages counted
+    f.page.mirrorSides = pg.value(QStringLiteral("mirrorSides")).toBool() && !f.page.mirrorHeaders;
+    f.page.frontPages = qBound(0, pg.value(QStringLiteral("frontPages")).toInt(f.page.firstPageNumber == 1 ? PageSettings::NotCounted
+                                                                                                         : PageSettings::Counted), 2);
     for (const QJsonValue &v : o.value(QStringLiteral("styleOverrides")).toArray()) {
         const QJsonObject e = v.toObject();
         StyleOverride x;
