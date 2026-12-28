@@ -685,7 +685,7 @@ FormatEditorDialog::FormatEditorDialog(const Format &f, Project *p, QWidget *par
     pf->addRow(tr("Width:"), pwid);
     pf->addRow(tr("Height:"), phei);
     // 0.112.0
-    auto *paperHint = new QLabel(tr("A project can use its own paper instead: \"Paper\" in the compile window. The margins always come from here."), pw);
+    auto *paperHint = new QLabel(tr("A project can choose another size: \"Paper\" in the compile window. The margins always come from here."), pw);
     paperHint->setObjectName(QStringLiteral("fmt_paperHint"));
     hintlabel::style(paperHint);
     pf->addRow(QString(), paperHint);

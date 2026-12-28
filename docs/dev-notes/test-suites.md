@@ -59,11 +59,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   one inside the other; nearly full drives by a stand-in (`setSpaceProbe`) for one drive, two drives, a stick, Back Up To..., and
   how often the writer is told; the host by itself with an interval of 0.4 s (no change, change, restart, 0.110.0's state, failure, full drive,
   moved here, no hard links with changes while it copies); two services with a hand-over; the window, both tooltips, German.
-## v0112p (0.112.0: one paper for the project)
+## v0112p (0.112.0: the three papers of a project)
 
-- `qb_v0112p_tests` (xvfb; about 15 s): the project's paper and who uses it, projects and settings files of earlier versions, the window for new
-  projects, File > Paper Size and Margins, the print settings, the compile window; the size of the paper is read from the Word file and the PDF.
-  The four windows once more in German, where no text may be cut off (`fits`, useful for other windows as well).
+- `qb_v0112p_tests` (xvfb; about 25 s): that none of the three papers follows another one, the project file and settings files, projects of 0.111 and of the test versions
+  of 0.112, the window for new projects, File > Paper Size and Margins, the paper in the options (Main Editor), the print settings, and the compile window; the
+  size of the paper is read from the Word file and the PDF. The windows once more in German, where no text may be cut off (`fits`, `listFits`, useful for other windows as well).
 
 ## v0112n (0.112.0: encrypted projects on a server)
 

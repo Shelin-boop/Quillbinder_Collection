@@ -53,6 +53,7 @@ class QTableWidget;
 namespace qb {
 
 class FontBox;
+class PaperCombo;
 
 class ThemePreview;
 class KeyboardPage;
@@ -243,6 +244,7 @@ private:
 
     // Appearance
     QComboBox *m_theme;
+    PaperCombo *m_pagePaper = nullptr;    // 0.112.0: the paper of Page View (m_scopePapers)
     QCheckBox *m_fixedWidth, *m_titles, *m_typewriter, *m_stamps, *m_tint, *m_labelBinder;
     QCheckBox *m_labelIcons = nullptr, *m_fullPath = nullptr, *m_progressLines = nullptr;
     QSpinBox *m_binderIndent = nullptr, *m_editorWidth = nullptr, *m_cardWidth = nullptr;
@@ -269,6 +271,7 @@ private:
     void refreshStorage();
     void showProjectValues();
     look::Values m_scopeLooks[2];
+    PageSetup m_scopePapers[2], m_scopePapersWere[2]; // 0.112.0: the paper of Page View, as it is here and as it was
     bool m_hasProject = false;
     QComboBox *m_toolbarIcons = nullptr;
     QListWidget *m_areas = nullptr;

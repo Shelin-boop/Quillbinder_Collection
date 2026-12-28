@@ -1,5 +1,5 @@
 #include "core/Project.h"
-#include "core/ProjectPaper.h"
+#include "core/ProjectPapers.h"
 #include <QSet>
 #include <QDirIterator>
 #include <limits>
@@ -395,6 +395,7 @@ std::unique_ptr<Project> Project::open(const QString &path, QString *error, coll
     if (vault::readFile(uiFile, &uiBytes))
         p->uiState = QJsonDocument::fromJson(uiBytes).toVariant().toMap();
     p->m_docs = new DocumentStore(p.get());
+    ProjectPapers::completeCompileSheet(p.get());
     // snapshots flags
     for (BinderItem *it : p->allItems()) {
         QDir sd(p->snapshotsDir(it->id));
@@ -2173,8 +2174,14 @@ QByteArray Project::indexBytes()
     // 0.21: written only when used, so a project looks as before to older versions (which skip them)
     if (!compile.fontOverride.isEmpty())
         cp.setAttribute(QStringLiteral("fontOverride"), compile.fontOverride);
-    if (compile.paper != CompilePaper::Format) // 0.112.0; an older version compiles on the paper of the format, as before
-        cp.setAttribute(QStringLiteral("paper"), ProjectPaper::compileKey(compile.paper));
+    if (compile.paper != CompilePaper::Format) { // 0.112.0; an older version compiles on the paper of the format, as before
+        cp.setAttribute(QStringLiteral("paper"), ProjectPapers::compileKey(compile.paper));
+        cp.setAttribute(QStringLiteral("sheet"), compile.sheet.paper);
+        cp.setAttribute(QStringLiteral("sheetWidth"), compile.sheet.width);
+        cp.setAttribute(QStringLiteral("sheetHeight"), compile.sheet.height);
+        if (compile.sheet.landscape)
+            cp.setAttribute(QStringLiteral("sheetLandscape"), 1);
+    }
     if (compile.objectSheets)
         cp.setAttribute(QStringLiteral("objectSheets"), 1);
     if (!compile.objectCategories.isEmpty())
@@ -2863,7 +2870,16 @@ void Project::readSections(const QDomElement &rootEl)
         for (QDomElement a = cp.firstChildElement(QStringLiteral("Include")); !a.isNull(); a = a.nextSiblingElement(QStringLiteral("Include")))
             compile.includeOverrides.insert(a.attribute(QStringLiteral("id")), a.attribute(QStringLiteral("value")) == QLatin1String("1"));
         compile.fontOverride = cp.attribute(QStringLiteral("fontOverride"));
-        compile.paper = ProjectPaper::compilePaper(cp.attribute(QStringLiteral("paper")));
+        compile.paper = ProjectPapers::compilePaper(cp.attribute(QStringLiteral("paper")));
+        compile.sheet = PageSetup();
+        if (cp.hasAttribute(QStringLiteral("sheet")))
+            compile.sheet = PageSetup::fromVariant({{QStringLiteral("paper"), cp.attribute(QStringLiteral("sheet"))},
+                                                    {QStringLiteral("width"), cp.attribute(QStringLiteral("sheetWidth"))},
+                                                    {QStringLiteral("height"), cp.attribute(QStringLiteral("sheetHeight"))},
+                                                    {QStringLiteral("landscape"), cp.attribute(QStringLiteral("sheetLandscape")) == QLatin1String("1")}},
+                                                   PageSetup());
+        else if (compile.paper != CompilePaper::Format)
+            compile.sheet.width = 0; // (completeCompileSheet)
         compile.objectSheets = cp.attribute(QStringLiteral("objectSheets")) == QLatin1String("1");
         compile.objectCategories = cp.attribute(QStringLiteral("objectCategories")).split(QLatin1Char(','), Qt::SkipEmptyParts);
         compile.replacements.clear();
@@ -2904,6 +2920,7 @@ bool Project::applySectionsFromIndex(const QByteArray &indexXml, QString *error)
         return false;
     }
     readSections(dom.documentElement());
+    ProjectPapers::completeCompileSheet(this);
     emit settingsChanged();
     return true;
 }

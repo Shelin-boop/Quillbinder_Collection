@@ -51,12 +51,29 @@ bool PageSetup::operator==(const PageSetup &o) const
            && same(left, o.left) && same(right, o.right) && same(top, o.top) && same(bottom, o.bottom);
 }
 
+namespace {
+bool nearly(double a, double b) { return qAbs(a - b) < 0.13; } // (0.005 in)
+} // namespace
+
+bool PageSetup::sameSize(const PageSetup &o) const
+{
+    const QSizeF a = sizeMm(), b = o.sizeMm();
+    return nearly(a.width(), b.width()) && nearly(a.height(), b.height());
+}
+
 bool PageSetup::looksLike(const PageSetup &o) const
 {
-    auto same = [](double a, double b) { return qAbs(a - b) < 0.13; }; // (0.005 in)
-    const QSizeF a = sizeMm(), b = o.sizeMm();
-    return same(a.width(), b.width()) && same(a.height(), b.height()) && same(left, o.left) && same(right, o.right)
-           && same(top, o.top) && same(bottom, o.bottom);
+    return sameSize(o) && nearly(left, o.left) && nearly(right, o.right) && nearly(top, o.top) && nearly(bottom, o.bottom);
+}
+
+PageSetup PageSetup::withSizeOf(const PageSetup &o) const
+{
+    PageSetup s = *this;
+    s.paper = o.paper;
+    s.width = o.width;
+    s.height = o.height;
+    s.landscape = o.landscape;
+    return s.normalized();
 }
 
 PageSetup PageSetup::onPaper(const QString &name) const

@@ -69,26 +69,26 @@ bool hasSizeOfItsOwn(const Format &f)
     return true;
 }
 
-bool takesProjectPaper(const Format &f, CompilePaper mode)
+bool takesOwnPaper(const Format &f, CompilePaper mode)
 {
-    return mode == CompilePaper::ProjectAlways || (mode == CompilePaper::Project && !hasSizeOfItsOwn(f));
+    return mode == CompilePaper::OwnAlways || (mode == CompilePaper::Own && !hasSizeOfItsOwn(f));
 }
 
-CompilePaper choosePaper(const Format &f, CompilePaper now, bool projectPaper)
+CompilePaper choosePaper(const Format &f, CompilePaper now, bool own)
 {
-    if (takesProjectPaper(f, now) == projectPaper)
+    if (takesOwnPaper(f, now) == own)
         return now;
-    if (projectPaper)
-        return hasSizeOfItsOwn(f) ? CompilePaper::ProjectAlways : CompilePaper::Project;
-    return hasSizeOfItsOwn(f) ? CompilePaper::Project : CompilePaper::Format;
+    if (own)
+        return hasSizeOfItsOwn(f) ? CompilePaper::OwnAlways : CompilePaper::Own;
+    return hasSizeOfItsOwn(f) ? CompilePaper::Own : CompilePaper::Format;
 }
 
-PageSettings pageFor(const Format &f, CompilePaper mode, const PageSetup &projectPaper)
+PageSettings pageFor(const Format &f, CompilePaper mode, const PageSetup &sheet)
 {
     PageSettings page = f.page;
-    if (!takesProjectPaper(f, mode))
+    if (!takesOwnPaper(f, mode))
         return page;
-    PageSetup s = projectPaper;
+    PageSetup s = sheet;
     s.left = page.marginLeftMm;
     s.right = page.marginRightMm;
     s.top = page.marginTopMm;

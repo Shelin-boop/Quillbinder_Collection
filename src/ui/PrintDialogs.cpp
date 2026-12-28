@@ -1,8 +1,9 @@
 #include "ui/PrintDialogs.h"
+#include "core/ProjectPapers.h"
 #include "text/TextUtil.h"
 #include "ui/AppSettings.h"
 #include "ui/FontBox.h"
-#include "ui/PageDialogs.h"
+#include "ui/HintLabel.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -34,8 +35,8 @@ QCheckBox *box(QWidget *parent, const char *name, const QString &text, QLayout *
 }
 } // namespace
 
-PrintSettingsDialog::PrintSettingsDialog(const PrintSettings &current, const PageSetup &projectPaper, QWidget *parent)
-    : QDialog(parent), m_metric(units::metric()), m_projectPaper(projectPaper)
+PrintSettingsDialog::PrintSettingsDialog(const PrintSettings &current, QWidget *parent)
+    : QDialog(parent), m_metric(units::metric())
 {
     setWindowTitle(tr("Print Settings"));
     auto *lay = new QVBoxLayout(this);
@@ -70,23 +71,12 @@ PrintSettingsDialog::PrintSettingsDialog(const PrintSettings &current, const Pag
     // ---- page
     auto *page = new QWidget(m_tabs);
     auto *pl = new QVBoxLayout(page);
-    // 0.112.0: the project's paper, or one of its own (before: a button that took over the paper of the page view)
-    auto *projectRow = new QHBoxLayout;
-    m_useProjectPaper = new QCheckBox(page);
-    m_useProjectPaper->setObjectName(QStringLiteral("print_projectPaper"));
-    m_useProjectPaper->setToolTip(tr("The paper of File > Paper Size and Margins, which the pages on the screen and compiled files can use as well. "
-                                     "Without this tick, printing has a paper of its own."));
-    m_changePaper = new QPushButton(tr("&Change…"), page);
-    m_changePaper->setObjectName(QStringLiteral("print_changePaper"));
-    m_changePaper->setToolTip(tr("File > Paper Size and Margins: the paper of the project and what uses it"));
-    m_changePaper->setEnabled(false);
-    projectRow->addWidget(m_useProjectPaper);
-    projectRow->addWidget(m_changePaper);
-    projectRow->addStretch(1);
-    pl->addLayout(projectRow);
+    // 0.112.0: beside the other papers of the project (before: a button that took over the paper of the page view)
+    auto *paperHint = new QLabel(tr("The paper in your printer. The pages on the screen (Page View) and compiled files have papers of their own."), page);
+    hintlabel::style(paperHint);
+    pl->addWidget(paperHint);
     auto *row = new QHBoxLayout;
     auto *paperBox = new QGroupBox(tr("Paper"), page);
-    paperBox->setObjectName(QStringLiteral("print_paperBox"));
     auto *pf = new QFormLayout(paperBox);
     m_paper = new QComboBox(paperBox);
     m_paper->setObjectName(QStringLiteral("print_paper"));
@@ -106,11 +96,15 @@ PrintSettingsDialog::PrintSettingsDialog(const PrintSettings &current, const Pag
     orient->addWidget(m_landscape);
     orient->addStretch(1);
     pf->addRow(tr("Orientation:"), orient);
+    m_allPapers = new QPushButton(tr("&All Papers…"), paperBox);
+    m_allPapers->setObjectName(QStringLiteral("print_allPapers"));
+    m_allPapers->setToolTip(tr("File > Paper Size and Margins: the papers of Page View, compiled files, and the printer in one window"));
+    m_allPapers->setEnabled(false);
+    pf->addRow(QString(), m_allPapers);
     row->addWidget(paperBox);
     auto *marginBox = new QGroupBox(tr("Margins"), page);
-    marginBox->setObjectName(QStringLiteral("print_marginBox"));
     auto *mf = new QFormLayout(marginBox);
-    m_top = spin(marginBox, "print_top", m_metric ? 50 : 20); // (as wide as the project's paper allows)
+    m_top = spin(marginBox, "print_top", m_metric ? 50 : 20); // (as wide as those of Page View)
     m_bottom = spin(marginBox, "print_bottom", m_metric ? 50 : 20);
     m_left = spin(marginBox, "print_left", m_metric ? 50 : 20);
     m_right = spin(marginBox, "print_right", m_metric ? 50 : 20);
@@ -307,22 +301,18 @@ PrintSettingsDialog::PrintSettingsDialog(const PrintSettings &current, const Pag
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(bb->button(QDialogButtonBox::RestoreDefaults), &QPushButton::clicked, this, [this] {
         PrintSettings d;
-        d.page = m_projectPaper;
+        d.page = ProjectPapers::standard().printed;
         setSettings(d);
     });
     connect(m_previewButton, &QPushButton::clicked, this, [this] {
         if (m_preview)
             m_preview(settings());
     });
-    connect(m_changePaper, &QPushButton::clicked, this, [this] {
-        if (m_editPaper)
-            m_editPaper(!m_useProjectPaper->isChecked());
-    });
-    connect(m_useProjectPaper, &QCheckBox::toggled, this, [this](bool on) {
-        if (on)
-            showPage(m_projectPaper);
-        updatePaper();
-        updateEnabled();
+    connect(m_allPapers, &QPushButton::clicked, this, [this] {
+        if (!m_editPapers)
+            return;
+        if (const std::optional<PageSetup> page = m_editPapers(pageFromWindow()))
+            showPage(*page);
     });
     connect(m_paper, qOverload<int>(&QComboBox::activated), this, [this] { paperChosen(); });
     for (QDoubleSpinBox *s : {m_width, m_height})
@@ -357,32 +347,10 @@ void PrintSettingsDialog::setPreviewFunction(const std::function<void(const Prin
     m_previewButton->setEnabled(bool(f));
 }
 
-void PrintSettingsDialog::setPaperFunction(const std::function<void(bool)> &f)
+void PrintSettingsDialog::setPapersFunction(const std::function<std::optional<PageSetup>(const PageSetup &)> &f)
 {
-    m_editPaper = f;
-    m_changePaper->setEnabled(bool(f));
-}
-
-void PrintSettingsDialog::setProjectPaper(const PageSetup &paper, bool ownPaper)
-{
-    m_projectPaper = paper;
-    {
-        QSignalBlocker b(m_useProjectPaper);
-        m_useProjectPaper->setChecked(!ownPaper);
-    }
-    if (!ownPaper)
-        showPage(paper);
-    updatePaper();
-    updateEnabled();
-}
-
-// The fields show the project's paper while printing uses it; only a paper of its own can be changed in them.
-void PrintSettingsDialog::updatePaper()
-{
-    m_useProjectPaper->setText(tr("The paper of the pro&ject: %1").arg(paperText(m_projectPaper)));
-    for (const char *name : {"print_paperBox", "print_marginBox"})
-        if (auto *b = findChild<QGroupBox *>(QLatin1String(name)))
-            b->setEnabled(!m_useProjectPaper->isChecked());
+    m_editPapers = f;
+    m_allPapers->setEnabled(bool(f));
 }
 
 void PrintSettingsDialog::showPage(const PageSetup &page)
@@ -402,6 +370,34 @@ void PrintSettingsDialog::showPage(const PageSetup &page)
     m_right->setValue(toUnit(pg.right));
     m_top->setValue(toUnit(pg.top));
     m_bottom->setValue(toUnit(pg.bottom));
+    m_given = pg;
+    m_givenFields = pageFromFields();
+}
+
+PageSetup PrintSettingsDialog::pageFromFields() const
+{
+    PageSetup s;
+    s.paper = m_paper->currentData().toString();
+    s.width = fromUnit(m_width->value());
+    s.height = fromUnit(m_height->value());
+    for (const PageSetup::Paper &p : PageSetup::papers())
+        if (p.name == s.paper) {
+            s.width = p.w;
+            s.height = p.h;
+        }
+    s.landscape = m_landscape->isChecked();
+    s.left = fromUnit(m_left->value());
+    s.right = fromUnit(m_right->value());
+    s.top = fromUnit(m_top->value());
+    s.bottom = fromUnit(m_bottom->value());
+    return s.normalized();
+}
+
+// Fields nobody touched give back what they were given, not what they round it to (25 mm shown as 0.98 in).
+PageSetup PrintSettingsDialog::pageFromWindow() const
+{
+    const PageSetup s = pageFromFields();
+    return s == m_givenFields ? m_given : s;
 }
 
 void PrintSettingsDialog::showTab(int tab) { m_tabs->setCurrentIndex(qBound(0, tab, m_tabs->count() - 1)); }
@@ -417,8 +413,7 @@ void PrintSettingsDialog::setSettings(const PrintSettings &in)
             w->blockSignals(true);
             blocked << w;
         }
-    m_useProjectPaper->setChecked(!s.ownPaper);
-    showPage(s.ownPaper ? s.page : m_projectPaper);
+    showPage(s.page);
     m_hl->setText(s.headerLeft);
     m_hc->setText(s.headerCenter);
     m_hr->setText(s.headerRight);
@@ -466,28 +461,13 @@ void PrintSettingsDialog::setSettings(const PrintSettings &in)
     m_outFontSize->setValue(s.outlinerFontSize);
     for (QWidget *w : std::as_const(blocked))
         w->blockSignals(false);
-    updatePaper();
     updateEnabled();
 }
 
 PrintSettings PrintSettingsDialog::settings() const
 {
     PrintSettings s;
-    s.ownPaper = !m_useProjectPaper->isChecked();
-    s.page.paper = m_paper->currentData().toString();
-    s.page.width = fromUnit(m_width->value());
-    s.page.height = fromUnit(m_height->value());
-    for (const PageSetup::Paper &p : PageSetup::papers())
-        if (p.name == s.page.paper) {
-            s.page.width = p.w;
-            s.page.height = p.h;
-        }
-    s.page.landscape = m_landscape->isChecked();
-    s.page.left = fromUnit(m_left->value());
-    s.page.right = fromUnit(m_right->value());
-    s.page.top = fromUnit(m_top->value());
-    s.page.bottom = fromUnit(m_bottom->value());
-    s.page = s.ownPaper ? s.page.normalized() : m_projectPaper;
+    s.page = pageFromWindow();
     s.headerLeft = m_hl->text();
     s.headerCenter = m_hc->text();
     s.headerRight = m_hr->text();

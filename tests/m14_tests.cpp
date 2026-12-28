@@ -823,30 +823,27 @@ int main(int argc, char **argv)
         auto np = templates::createProject(blank, other.path(), QStringLiteral("Second"), &err);
         check(np && !PrintSettings::ofProject(np.get()).titles && PrintSettings::ofProject(np.get()).comments,
               QStringLiteral("... \"Use these settings for new projects as well\": a new project starts with them"));
-        // the paper of the project (0.112.0; before, a button took over the paper of the page view)
+        // the printer's paper is its own (0.112.0; before, a button took over the paper of the page view)
         PageSetup view = p->docs()->pageSetup();
         view.paper = QStringLiteral("A5");
         view.width = 148;
         view.height = 210;
         view.left = 15;
         p->docs()->setPageSetup(view);
-        bool tookPaper = false;
-        withModal<PrintSettingsDialog>(500, [&tookPaper](PrintSettingsDialog *d) {
-            d->findChild<QCheckBox *>(QStringLiteral("print_projectPaper"))->setChecked(false);
-            d->findChild<QCheckBox *>(QStringLiteral("print_projectPaper"))->setChecked(true);
-            tookPaper = d->settings().page.paper == QLatin1String("A5") && qAbs(d->settings().page.left - 15) < 0.1;
+        bool ownPaper = false;
+        withModal<PrintSettingsDialog>(500, [&ownPaper](PrintSettingsDialog *d) {
+            ownPaper = d->settings().page.paper == QLatin1String("A4") && d->findChild<QComboBox *>(QStringLiteral("print_paper"))->isEnabled();
             d->reject();
         });
         byKey(&w, QStringLiteral("printSettings"))->trigger();
         settle(300);
-        check(tookPaper, QStringLiteral("... \"The paper of the project\" has its size and margins"));
+        check(ownPaper, QStringLiteral("... the page view on A5 leaves the printer's paper as it is (A4)"));
     }
 
     // ============================================================ File > Print Preview
     {
         show({longDoc});
         PrintSettings s = base;
-        s.ownPaper = true; // (A4; the project's paper is A5 by now)
         PrintSettings::storeInProject(p, s);
         int previewPages = 0;
         withModal<QPrintPreviewDialog>(800, [&previewPages](QPrintPreviewDialog *d) {
