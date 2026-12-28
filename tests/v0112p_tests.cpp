@@ -57,6 +57,7 @@
 #include <cstdio>
 #include <functional>
 #include <memory>
+#include <QtCore/private/qlocale_p.h>
 
 using namespace qb;
 
@@ -747,6 +748,15 @@ static void german(const QString &tmp)
     }
 }
 
+// (Android) the system's locale as an English one in Germany: the program takes units and paper from the system at every load and save of
+// the settings (language::applyNumbers), and the emulated tablet's is en_US (US Letter, inches). As in m6.
+class MetricSystemLocale : public QSystemLocale
+{
+public:
+    QVariant query(QueryType, QVariant &&) const override { return QVariant(); }
+    QLocale fallbackLocale() const override { return QLocale(QLocale::English, QLocale::Germany); }
+};
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -757,6 +767,8 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderPaperTest"));
     QLocale::setDefault(QLocale(QLocale::English, QLocale::Germany)); // A4 and centimeters
     QApplication app(argc, argv);
+    static MetricSystemLocale metric;
+    QLocale::setDefault(QLocale(QLocale::English, QLocale::Germany)); // (Android: Qt sets the system's when the application starts)
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
