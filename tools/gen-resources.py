@@ -18,6 +18,8 @@ for theme in ("qbicons", "qbicons-dark"):
             rel = os.path.relpath(full, RES)
             entries.append(("icons/" + os.path.relpath(full, os.path.join(RES, "icons")), rel))
 entries.append(("app/quillbinder.svg", "app/quillbinder.svg"))
+# 0.112.0: the Translation Helper's own icon, for its places while the add-on is not there (one file, so that the two never differ)
+entries.append(("icons/translation-helper.svg", "../addons/translation-proofreading/source/resources/icons/translation-proofreading.svg"))
 entries.append(("ai/models.json", "ai/models.json"))   # 0.99.0: the catalog of the AI models (src/core/AiCatalog.h)
 entries.append(("docs/manual.md", "../docs/manual.md"))
 entries.append(("docs/developer-guide.md", "../docs/developer-guide.md"))

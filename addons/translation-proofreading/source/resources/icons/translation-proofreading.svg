@@ -1,7 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-  <!-- The add-on's icon: a speech bubble with a check mark (drawn for this add-on, Apache License 2.0). -->
-  <path d="M5.5 3.5h13a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7.5l-4.5 4v-4h-1a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z"
-        fill="#3b82c4" fill-opacity="0.16" stroke="#3b82c4" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M7.5 10.2l3 2.9 6-6.1" fill="none" stroke="#2f9e5a" stroke-width="2.2" stroke-linecap="round"
+  <!-- The add-on's icon: two speech bubbles, a Latin A and the Chinese character for writing (drawn for this add-on as plain paths and
+       strokes, not taken from any font or icon set, Apache License 2.0). Quillbinder shows the same file while the add-on is not there. -->
+  <path d="M10.5 8.5h10a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-.5v2.8l-3.3-2.8h-6.2a2.5 2.5 0 0 1-2.5-2.5v-7a2.5 2.5 0 0 1 2.5-2.5z"
+        fill="#e3a93c"/>
+  <path d="M17.9 10.1v1.5M14 12.3h7.8M20.2 12.6c-.8 3-2.8 5-5.6 6M15.7 12.6c.8 3 2.8 5 5.6 6" fill="none" stroke="#4d3300"
+        stroke-width="1.35" stroke-linecap="round"/>
+  <path d="M3 1h8a2.5 2.5 0 0 1 2.5 2.5v7.5a2.5 2.5 0 0 1-2.5 2.5h-3.8l-3.4 3v-3h-.8a2.5 2.5 0 0 1-2.5-2.5v-7.5a2.5 2.5 0 0 1 2.5-2.5z"
+        fill="#3b82c4"/>
+  <path d="M3.9 10.9l3.1-7.6 3.1 7.6M5 8.4h4" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"
         stroke-linejoin="round"/>
 </svg>
