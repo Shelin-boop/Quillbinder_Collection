@@ -12,6 +12,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   .docx alone are checked. `cloud-setup.sh` does not install it: `apt-get install --no-install-recommends libreoffice-writer`. Word itself has not laid out any of them.
 - `QB_TEST_KEEP=<dir>` keeps the files (`w-*.docx` the Word files, `*-word.pdf` how LibreOffice lays them out).
 - With the writers of 0.111.0: 34 failures.
+- A Word file has two sections now, and the first ends inside the last paragraph before the text: a test that writes something at the end of the text
+  looks for the last `<w:sectPr`, not the first (`v018` put its new chapter into the middle of a paragraph's settings, run 52199634944).
 ## qb_tests, Word files (0.111.1: what Word calls unreadable)
 
 - LibreOffice opens files that Word refuses, so "soffice reads it" says nothing about Word. `wordProblems()` in `tests/compile_checks.cpp` looks for
