@@ -50,6 +50,11 @@ why; the details of each part are in the header of its files and in `live-sync-a
   address can be typed. Asked every minute, gone for ten: as with the key file. Several tokens: the share is sealed once for each. The common key lies in `locks.json`, so a copy of the NAS **in** the home
   network could ask the token; that is in the manual. **Boards:** every second try for the Wi-Fi is made with 8.5 dBm, because many "Super Mini" boards cannot connect with full power (their antenna). The program
   needs only what the board package brings (libsodium is in it: 3.3.13 and 4.0.0 seen).
+- **The token's setup page** (in the same sketch). Without a stored Wi-Fi it looks which ones there are, then opens its own (`WIFI_AUTH_WPA2_WPA3_PSK`, so that a phone that can do WPA3 cannot be read along by
+  somebody who knows the password, which stands in the source) on the channel of the strongest one, because the chip has one radio: when the home Wi-Fi has another channel, the token's own moves there and the phone
+  can lose it for a moment; the page and the light say so. The new Wi-Fi is stored only after it has worked; until then the memory keeps the old one. Then 30 s for the page, and a restart without web server, name
+  server, or access point: nothing is open in daily use. The button for 5 s sets the flag `setup` and restarts (ten minutes without use: back to the old Wi-Fi). The loop's watchdog (5 s) runs only in daily use,
+  since the board's `WebServer` waits up to 5 s for a browser. Names of Wi-Fis are foreign text: they go through `shown()`.
 - **The key file** (`nas-server/src/KeyPlace`): `smbclient` as a process with the password in its environment, or plain HTTP; only addresses of the home network, 4 KiB at most.
 - **Found with it, in 0.111.0 as released:** `BlobStore::readHostsFile`. A device that had been away compares the host's project file with its own; the file comes sealed from the host and was parsed
   as it was. So in an encrypted project two devices that had both been changed never came together ("the project file of the host cannot be read"). Check: `v0112n`, part `apart` (fails
