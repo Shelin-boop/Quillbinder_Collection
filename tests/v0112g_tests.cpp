@@ -341,7 +341,8 @@ static int child(const QString &code)
           QStringLiteral("... the token's program as quillbinder-token.ino"), offered);
     const QString before = note->text();
     check(save(QStringLiteral("sketch"), QString(), &offered) && note->text() == before && QDir(dir.path()).entryList(QDir::Files).size() == 2, QStringLiteral("... and Cancel writes nothing"));
-    check(save(QStringLiteral("sketch"), QStringLiteral("/proc/nothing.ino"), &offered) && note->text() != before && !note->text().contains(QLatin1String("b.ino")),
+    // (in a folder that is not there: a path of Linux such as /proc/nothing.ino is no whole path on Windows, and Qt's window then stays open)
+    check(save(QStringLiteral("sketch"), dir.filePath(QStringLiteral("not there/c.ino")), &offered) && note->text() != before && !note->text().contains(QLatin1String("b.ino")),
           QStringLiteral("a place that cannot be written is told, not passed over"), note->text());
 
     // the same window comes back, and the manual stays another one
