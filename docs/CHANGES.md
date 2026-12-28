@@ -26,6 +26,13 @@ Manual in the program) describes every function.
 - **A device that knows a server with locks starts Live Sync by itself,** a moment after Quillbinder. Otherwise it still waits until you use it.
 - **Letting a device in on the server** is described the way it looks: the list on the device shows the server by its address, not by its name, until
   the device is let in. The server's page now says so and names the address.
+- **One paper for the whole project** (the writer's report of 2026-12-28). Until now the pages on the screen, printing and compiling each had a paper of
+  their own, set in three places, and nothing said how they belong together. The window for a new project now asks for the **Paper**, and all three use it.
+  **File > Paper Size and Margins...** changes it later: three ticks say what uses it, and next to a missing tick stands the paper that is used
+  instead. The command was under **View > Text Editing > Page Size and Margins** before. **Print Settings** and the **Compile** window name the project's
+  paper, can go another way, and lead to the same window with **Change...**. Compiled files take the size only; their margins come from the compile
+  format as before. A format with a size of its own, such as the paperback, keeps it until you choose the project's paper for it. **Projects you
+  already have** print and compile exactly as before until you change something there.
 - **Compile: page 1 is the first page of the text.** The title page, the front matter, and the table of contents are no longer counted and have no
   header and footer. If you like, they are numbered i, ii, iii, or counted as before (**Pages before the text** on the Page page of a compile format). This
   holds for the PDF and the Word file, and for the formats you have. A format with another first page number than 1 keeps counting as it did.

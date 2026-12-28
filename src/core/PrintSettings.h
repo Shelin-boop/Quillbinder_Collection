@@ -17,7 +17,9 @@ class Project;
 struct PrintSettings {
     // ---- page: paper, margins, header and footer (placeholders <$title>,
     // <$projecttitle>, <$author>, <$date>, <$p> page, <$pages> pages)
+    // 0.112.0: the page is the project's paper (core/ProjectPaper.h) unless printing has a paper of its own
     PageSetup page;
+    bool ownPaper = false;
     QString headerLeft = QStringLiteral("<$title>");
     QString headerCenter;
     QString headerRight = QStringLiteral("<$projecttitle>");
@@ -74,11 +76,11 @@ struct PrintSettings {
     };
     static QList<CardSize> cardSizes();
 
-    // The settings of new projects (empty map = the program's defaults with the page of the page view).
+    // The settings of new projects (empty map = the program's defaults). Without a "page" they print on the project's paper.
     static QVariantMap standardMap();
     static void setStandardMap(const QVariantMap &m);
-    // The settings of a project: its own, else those of new projects; the paper of a
-    // project without print settings is the page of its page view.
+    // The settings of a project: its own, else those of new projects. The page is always the one that is printed on. Settings
+    // of an earlier version do not say whether it is the project's: when the two differ, it is one of its own and stays so.
     static PrintSettings ofProject(const Project *p);
     static void storeInProject(Project *p, const PrintSettings &s);
 };

@@ -8,6 +8,7 @@
 #include "core/BinderItem.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
+#include "core/ProjectPaper.h"
 #include "core/Objects.h"
 #include "text/DirectFormat.h"
 #include "text/DisplayFormat.h"
@@ -916,7 +917,7 @@ Manuscript Compiler::build()
     }
     m.headingScale = m_format.headingScale;
     m.headingBold = m_format.headingBold;
-    m.page = m_format.page;
+    m.page = pageFor(m_format, m_settings.paper, ProjectPaper::of(m_project)); // (0.112.0: on the paper of the project)
 
     const QList<CompileEntry> list = entries();
     // word count of what is compiled (for <$wc>)

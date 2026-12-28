@@ -51,6 +51,27 @@ bool PageSetup::operator==(const PageSetup &o) const
            && same(left, o.left) && same(right, o.right) && same(top, o.top) && same(bottom, o.bottom);
 }
 
+bool PageSetup::looksLike(const PageSetup &o) const
+{
+    auto same = [](double a, double b) { return qAbs(a - b) < 0.13; }; // (0.005 in)
+    const QSizeF a = sizeMm(), b = o.sizeMm();
+    return same(a.width(), b.width()) && same(a.height(), b.height()) && same(left, o.left) && same(right, o.right)
+           && same(top, o.top) && same(bottom, o.bottom);
+}
+
+PageSetup PageSetup::onPaper(const QString &name) const
+{
+    PageSetup s = *this;
+    for (const Paper &p : papers())
+        if (p.name == name) {
+            s.paper = p.name;
+            s.width = p.w;
+            s.height = p.h;
+            s.landscape = false;
+        }
+    return s.normalized();
+}
+
 QVariantMap PageSetup::toVariant() const
 {
     return {{QStringLiteral("paper"), paper},   {QStringLiteral("width"), width},   {QStringLiteral("height"), height},
