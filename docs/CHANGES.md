@@ -7,11 +7,14 @@ Manual in the program) describes every function.
 
 - **Encrypted projects can go on your NAS.** The server hosts them and backs them up like the others, and they stay encrypted there. It can read them
   only while its **locks** are open, and what opens them is not on the NAS: **your own devices** (one of them, once after each start of the
-  server; at home it happens by itself), a **key file** on another device of your home network (a router with a USB stick, for example), or both. A
-  stolen NAS then shows nobody your texts. You set it up on the server's page, under **Encrypted Projects**; after that, **Put on the
+  server; at home it happens by itself), a **key file** on another device of your home network (a router with a USB stick, for example), a **token**,
+  or any of them together. A stolen NAS then shows nobody your texts. You set it up on the server's page, under **Encrypted Projects**; after that, **Put on the
   Server...** works for encrypted projects as well. When a lock is lost, an **Emergency Opening** asks one of your devices.
+- **The token** is a small ESP32-C3 board on a USB charger in your home network. While it answers, its lock is open; pull it out, and ten minutes later the
+  encrypted projects on the server are locked. Its program is one text for the Arduino IDE. At its first start the token opens a Wi-Fi of its own with a page on
+  which you choose yours; after that the page is switched off. The manual tells how to make one (section 21).
 - **While the locks are closed,** nothing stops: your devices go on with the project among themselves, and the server catches up when it opens. When the
-  key file is gone for ten minutes, the server closes the encrypted projects by itself.
+  key file or the token is gone for ten minutes, the server closes the encrypted projects by itself.
 - **On a tablet** the server's questions come when Quillbinder is in front: Android stops an app that is put away. A question that came meanwhile is asked at the return.
 - **Every device that uses an encrypted project on a server needs 0.112.0.** A device with 0.111 is told so and keeps what it has. For all other
   projects 0.111 and 0.112 work together. For the container on the NAS, take the new compose text (two new lines keep the server's keys out of the swap file).
