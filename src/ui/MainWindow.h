@@ -93,6 +93,9 @@ public:
     MainWindow();
     ~MainWindow() override;
 
+    // Live Sync shares the project, also while Live Sync is turned off (0.103.1, item 222: whether this device hosts it, and the name
+    // of the device that does)
+    bool liveSyncShared(const QString &projectFile, bool *hostedHere = nullptr, QString *hostName = nullptr) const;
     bool openProject(const QString &path);
     // a .scriv folder or its .scrivx (MainWindowFormat.cpp)
     bool openScrivenerProject(const QString &path);
@@ -654,8 +657,6 @@ private:
     // 0.111.0: the kept version of a text that was changed on two devices, beside the present one: change by change
     void mergeQuestion(const QString &question);
     void compareWithText(BinderItem *item, QTextDocument *other, const QString &name); // the compare window for a document and another version of it
-    // (0.103.1, item 222: whether this device hosts it, and the name of the device that does)
-    bool liveSyncShared(const QString &projectFile, bool *hostedHere = nullptr, QString *hostName = nullptr) const;
     bool liveSyncBegin(const QString &projectFile);
     // (AU-15) the switch is off (0.103.0: or it could not start): a copy of another device's project opens read-only, nothing is started
     // (0.103.1, item 222: the note names the device that hosts it; a project this device hosts opens as any project)

@@ -2,6 +2,21 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0112g (0.112.0: the guide for the NAS server and encryption)
+
+- `qb_v0112g_tests` (xvfb; a few seconds): both texts have the same chapters, every button of the program that they name is in the program in that
+  language, the compose text and the ports are those of `nas-server/`, no foreign placeholder is left; then the window in each language, in a
+  process of its own: Help opens it, every link of its contents leads somewhere, the buttons copy and save the compose text and the sketch.
+- The welcome project's new pages and links: `v040`.
+
+## ls9, part `switch` (0.112.0: the encryption of a shared project)
+
+- Two devices, a window on each: encrypting is refused while the project is shared, also by the switch in the options; after Leave or Stop Sharing it works.
+  Without the fix: 6 failures. What happened without it (a trial of 2026-12-28, not kept): on the hosting device the files were encrypted, the service said that
+  it hosted as before, and a text written after that was in no copy, though saving reported no error. On the joined device the host's next change went
+  into the folder unencrypted, and the project file could not be opened any more ("damaged or was changed after it was encrypted").
+- Changing between Markdown and RTF while the project is shared worked in the same trial, on both sides (one small project, both devices connected).
+
 ## v0112h (0.112.0: page numbers, headers and footers of Compile)
 
 - `qb_v0112h_tests` (xvfb; about 10 s with LibreOffice, 4 s without): the footers of every page of compiled files, read with `pdftotext -bbox`: a title
@@ -68,13 +83,14 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   memlock` asks for; take the lines out of a copy of the compose text to go on. On GitHub's machines and on a NAS Docker may do it.
 ## v0112t (0.112.0: the token, an ESP32 board as a lock)
 
-- `qb_v0112t_tests` (xvfb; about 3 min, `QB_V0112T_PART=wire,box,board,locks`). `wire`: the packets and the arithmetic, with the numbers of RFC 7748. `box`: the lock file with every combination of the three locks, spare
-  tokens. `board`: the token's program by itself. `locks`: the real server program with a token: its page, pairing, a short and a long absence, a restart, a spare one, all three locks.
+- `qb_v0112t_tests` (xvfb; about 3 min, `QB_V0112T_PART=wire,box,setup,board,locks`). `wire`: the packets and the arithmetic, with the numbers of RFC 7748. `box`: the lock file with every combination of the three locks, spare
+  tokens. `setup`: its own Wi-Fi and the page on it. `board`: the token's program by itself. `locks`: the real server program with a token: its page, pairing, a short and a long absence, a restart, a spare one, all three locks.
 - **`tests/token_board/`** builds the board's own sketch, unchanged, as a program for this computer (`qb_token_board`): small headers stand in place of the board package, and lines on its standard input press the
-  button or take the Wi-Fi away. So a change of the sketch is tested with every run.
+  button or take the Wi-Fi away. So a change of the sketch is tested with every run. The setup page is on the board's address, at the TCP port with the number of its UDP port; the file `air` in its folder names
+  the Wi-Fis around it.
 - **The real chip program, by hand** (2026-12-28, not on GitHub): the board maker's emulator (QEMU, github.com/espressif/qemu) runs what the board package builds, with the real libsodium and flash memory. It has no
-  Wi-Fi: a header sends the packets over the second serial port to a small bridge, which takes the place of `qb_token_board` (`QB_TOKEN_BOARD_BY_HAND=<bridge.py>`). `board` and `locks` were clean with the packages
-  3.3.13 and 4.0.0. The flash mode has to be DIO there. One answer takes about 17 ms on the chip (counted in the emulator, not measured on a board). The tools are kept in the project's files, not here.
+  Wi-Fi: a header sends the packets over the second serial port to a small bridge, which takes the place of `qb_token_board` (`QB_TOKEN_BOARD_BY_HAND=<bridge.py>`). `setup`, `board`, and `locks` were clean with the packages
+  3.3.13 and 4.0.0; the setup page comes from the package's real `WebServer` there. The radio itself (its own Wi-Fi, two at once) is tried on a real board only. The flash mode has to be DIO there. One answer takes about 17 ms on the chip (counted in the emulator, not measured on a board). The tools are kept in the project's files, not here.
 - The server's test build knows `QB_TEST_NAS_TOKEN_PORT` as well. `tests/nas_locks_fixture.h` holds what `v0112n` and `v0112t` share.
 ## v0112b (0.112.0: faster backups)
 

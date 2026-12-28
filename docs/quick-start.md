@@ -78,9 +78,10 @@
 - **Fonts**: **Format > Font > Install Font Files…** adds fonts without leaving the program.
 - **Safety**: autosave also while you type on, backups, a spare copy of the project file, crash and freeze reports (**Help > Troubleshooting and Development > Crash Reports…**), and **Help > Troubleshooting and Development > System Information**.
 - **Sticky notes**: notes at the edge of the editor, for one document, the project, every project, or a place in the text (**Insert > Sticky Note…**, **Window > Sticky Notes…**).
-- **Four helpers with AI models**, which run only on your computer and are off until you set them up: **Read Aloud** reads your text to you (**File > Options > Read Aloud**), **Speech Transcription** writes down what you say, **Handwriting** turns pen strokes into text, and **Translation Helper** suggests translations and finds mistakes (**Edit > Writing Tools**).
-- **Encryption**: a project and its backups that only your key opens (**File > Options > Encryption**, **Create Keys…**).
-- **Live Sync** (off until you turn it on in **File > Options > Live Sync**): keeps one project the same on your devices, at home or over the internet. Pair the devices once (**Pair a Device...**: compare the six digits on both), then choose **Share This Project...** in the menu of the **Live Sync** button at the bottom of the binder and **Join a Project...** on the other device. One device edits a document at a time; the others can ask. The files of a project that is not encrypted, and its ZIP backups, are not encrypted by Live Sync: use your devices' own encryption (section 21 of the manual).
+- **Four helpers with AI models**, which run on your computer and are off until you set them up: **Read Aloud** reads your text to you (**File > Options > Read Aloud**), **Speech Transcription** writes down what you say, **Handwriting** turns pen strokes into text, and **Translation Helper** suggests translations and finds mistakes (**Edit > Writing Tools**).
+- **Encryption**: a project and its backups that only your key opens (**File > Options > Encryption**, **Create Keys...**). **Help > NAS Server and Encryption Guide** goes through it step by step.
+- **Live Sync** (off until you turn it on in **File > Options > Live Sync**): keeps one project the same on your devices, at home or over the internet. Pair the devices once (**Pair a Device...**: compare the six digits on both), then choose **Share This Project...** in the menu of the **Live Sync** button at the bottom of the binder and **Join a Project...** on the other device. You can write on every device at any time, also without a connection; they bring everything together when they meet again. The files of a project that is not encrypted, and its ZIP backups, are not encrypted by Live Sync: use your devices' own encryption (section 21 of the manual).
+- **{{APP}} Server** for a NAS: it keeps your shared projects and makes their backups while your other devices are off, encrypted projects as well, with locks that are not on the NAS. **Help > NAS Server and Encryption Guide** shows every step and copies the texts you need.
 
 ### Updates and add-ons
 
@@ -93,6 +94,7 @@
 - **Help > User Manual** (**F1**): every function, with the menu paths; F1 opens the part that fits what you are looking at, and **Ctrl+F** in its window searches the text.
 - **Help > Welcome Project**: a short project that shows the features listed under "Beyond the usual" and lets you try them.
 - **Help > Mind Map Help**: notes, lines, arrows, and shapes, with pictures and a practice board.
+- **Help > NAS Server and Encryption Guide**: a server for your projects on your NAS, your keys, the locks, and the token (ESP32), step by step.
 - **Help > List of All Placeholders** and **Help > Keyboard Shortcuts…**
 - **Help > Third-Party Licenses**: the licenses of the parts of other projects that {{APP}} uses.
 - **Help > About {{APP}}**: the version and the license. {{APP}} is free software under the GNU General Public License (GPL), version 3 or later.

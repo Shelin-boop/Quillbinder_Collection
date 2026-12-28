@@ -306,7 +306,7 @@ for name in os.listdir(os.path.join(ROOT, "handover")):
 check("the suites the entries name are suites of tools/run-all-tests.sh", named <= suites, sorted(named - suites))
 check("this suite is run by tools/run-all-tests.sh as \"handover\"", "handover" in suites
       and "run handover python3 -I tests/release_handover_tests.py" in read("tools/run-all-tests.sh"))
-qrc_docs = set(re.findall(r">\.\./(docs/[^<]+)<", read("resources/resources.qrc")))
+qrc_docs = set(re.findall(r">\.\./((?:docs|nas-server)/[^<]+)<", read("resources/resources.qrc")))
 check("the documents the program carries count as its files", qrc_docs and all(rh.program_file(d) for d in qrc_docs),
       sorted(d for d in qrc_docs if not rh.program_file(d)))
 wfs = {f: read(".github/workflows/" + f) for f in os.listdir(os.path.join(ROOT, ".github", "workflows")) if f.endswith(".yml")}
