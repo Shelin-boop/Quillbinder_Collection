@@ -11,7 +11,8 @@ Manual in the program) describes every function.
   or any of them together. A stolen NAS then shows nobody your texts. You set it up on the server's page, under **Encrypted Projects**; after that, **Put on the
   Server...** works for encrypted projects as well. When a lock is lost, an **Emergency Opening** asks one of your devices.
 - **The token** is a small ESP32-C3 board on a USB charger in your home network. While it answers, its lock is open; pull it out, and ten minutes later the
-  encrypted projects on the server are locked. Its program is one text for the Arduino IDE; the manual tells how to make one (section 21).
+  encrypted projects on the server are locked. Its program is one text for the Arduino IDE. At its first start the token opens a Wi-Fi of its own with a page on
+  which you choose yours; after that the page is switched off. The manual tells how to make one (section 21).
 - **While the locks are closed,** nothing stops: your devices go on with the project among themselves, and the server catches up when it opens. When the
   key file or the token is gone for ten minutes, the server closes the encrypted projects by itself.
 - **Every device that uses an encrypted project on a server needs 0.112.0.** A device with 0.111 is told so and keeps what it has. For all other
@@ -54,6 +55,16 @@ Manual in the program) describes every function.
 - **The Translation Helper has a new symbol** (version 2.3 of the add-on): two speech bubbles with an A and a Chinese character, in the inspector,
   in **Edit > Writing Tools**, on the toolbar button, and in the options. The old one, a check mark in a speech bubble, stood for
   proofreading. When the add-on is switched off, its place in the menu shows the same symbol; it had a blackboard there.
+- **A guide for the NAS server and for encryption, in the program: Help > NAS Server and Encryption Guide** (the writer's wish of 2026-12-28). It goes step
+  by step, for people who have never used Docker or a small board: the image and the folders on the NAS, the compose text, the server's page, letting your
+  devices in, updating a server of 0.111, making the keys and keeping the recovery key, encrypting a project, the three locks, the token with the
+  Arduino IDE and what its light says, and what to do when something is lost or does not work. Buttons in the text copy or save the compose text and the
+  token's program. The last chapter says what was tried on real devices and what was not.
+- **The welcome project is up to date.** Two new pages, *A Server on Your NAS* and *Paper and Compile*, and corrections on six others. It
+  points to the new guide.
+- **A shared project can no longer be encrypted or decrypted by mistake.** The manual always said to stop sharing first, but the program did it all the same. Tried
+  with two devices: text written afterwards on the device that hosts the project was lost, and the copy on the other device could not be opened any
+  more. Now the switch is refused, and the message says what to do.
 
 ## Windows 0.111.0 beta
 

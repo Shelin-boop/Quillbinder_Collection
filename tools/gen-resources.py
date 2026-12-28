@@ -25,6 +25,10 @@ entries.append(("docs/manual.md", "../docs/manual.md"))
 entries.append(("docs/developer-guide.md", "../docs/developer-guide.md"))
 entries.append(("docs/mindmap-help.md", "../docs/mindmap-help.md"))
 entries.append(("docs/quick-start.md", "../docs/quick-start.md"))
+# 0.112.0: the guide to the server on a NAS and to encryption, and the files it hands out (src/ui/NasGuide.h): always those of the server
+entries.append(("docs/nas-guide.md", "../docs/nas-guide.md"))
+for f in ("compose.yaml", "compose-de.yaml", "token/quillbinder-token/quillbinder-token.ino"):
+    entries.append(("nas/" + os.path.basename(f), "../nas-server/" + f))
 # 0.95.0 (item 102): the manual and the quick start guide of each language (docs/i18n/<code>/), found by themselves
 i18n = os.path.join(ROOT, "docs", "i18n")
 for dirpath, _, files in sorted(os.walk(i18n)):

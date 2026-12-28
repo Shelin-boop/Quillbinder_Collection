@@ -289,7 +289,7 @@
   {
    "title": "Helpers on Your Computer",
    "type": "folder",
-   "synopsis": "Four functions that work with AI models. They run only on your computer and are off until you set them up.",
+   "synopsis": "Four functions that work with AI models. They run on your computer and are off until you set them up.",
    "children": [
     {
      "title": "Read Aloud",
@@ -320,7 +320,7 @@
   {
    "title": "In and Out",
    "type": "folder",
-   "synopsis": "Manuscripts from Word and LibreOffice, and projects from Scrivener.",
+   "synopsis": "Manuscripts from Word and LibreOffice, projects from Scrivener, and the finished file.",
    "children": [
     {
      "title": "Compare and Transfer",
@@ -333,19 +333,31 @@
      "icon": "qb-sync-folder",
      "textFile": "docs/07-scrivener.md",
      "synopsis": "Import a Scrivener project, or work in it directly and go on in Scrivener later."
+    },
+    {
+     "title": "Paper and Compile",
+     "icon": "qb-front-matter",
+     "textFile": "docs/21-paper-compile.md",
+     "synopsis": "One file of your project for Word, print, or e-books; its paper, page numbers, headers and footers."
     }
    ]
   },
   {
    "title": "Devices and Safety",
    "type": "folder",
-   "synopsis": "Several devices, locked projects, backups, and updates.",
+   "synopsis": "Several devices, a server on your NAS, locked projects, backups, and updates.",
    "children": [
     {
      "title": "Live Sync",
      "icon": "qb-tv-blue",
      "textFile": "docs/18-live-sync.md",
      "synopsis": "One project on several devices, or two people in one project."
+    },
+    {
+     "title": "A Server on Your NAS",
+     "icon": "qb-tv-green",
+     "textFile": "docs/20-nas-server.md",
+     "synopsis": "Your projects and their backups on your NAS, encrypted ones as well. The guide under Help shows every step."
     },
     {
      "title": "Encryption",
