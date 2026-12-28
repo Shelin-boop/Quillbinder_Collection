@@ -2997,6 +2997,7 @@ void caseAW10()
         return;
     settle(800);
     Project *p = w->project();
+    showDoc(w, textItems(p).value(6)); // (a text, so that the picture "pages" shows its pages)
     const quint32 seed = seedOfRun();
     note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
     for (const auto &[tool, way] : {std::pair(Tool::Finger, 0), std::pair(Tool::Pen, 1)}) {
