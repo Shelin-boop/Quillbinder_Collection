@@ -17,7 +17,24 @@
 #include <QSet>
 #include <zlib.h>
 
+#include <QElapsedTimer>
+#include <cstdio>
 namespace qb {
+
+// (measuring only: which single step stands still)
+namespace {
+struct Slow {
+    const char *what;
+    QString file;
+    QElapsedTimer t;
+    Slow(const char *w, const QString &f) : what(w), file(f) { t.start(); }
+    ~Slow()
+    {
+        if (t.elapsed() >= 40)
+            std::printf("    SLOW %s %lld ms  %s\n", what, static_cast<long long>(t.elapsed()), qPrintable(file.section(QLatin1Char('/'), -3)));
+    }
+};
+}
 
 static void put16(QByteArray &b, quint16 v)
 {
@@ -174,7 +191,12 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
     if (!m_file.isOpen())
         return false;
     QFile in(path);
-    if (!in.open(QIODevice::ReadOnly)) {
+    bool opened;
+    {
+        Slow sl("open to read", path);
+        opened = in.open(QIODevice::ReadOnly);
+    }
+    if (!opened) {
         m_error = QStringLiteral("%1: %2").arg(path, in.errorString());
         return false;
     }
@@ -225,7 +247,11 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
     uLong crc = crc32(0L, Z_NULL, 0);
     bool ok = true;
     for (;;) {
-        const qint64 n = in.read(buf.data(), buf.size());
+        qint64 n;
+        {
+            Slow sl("read", path);
+            n = in.read(buf.data(), buf.size());
+        }
         if (n < 0) {
             m_error = QStringLiteral("%1: %2").arg(path, in.errorString());
             ok = false;
@@ -258,6 +284,7 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
                 zs.avail_out = uInt(out.size());
                 r = deflate(&zs, last ? Z_FINISH : Z_NO_FLUSH);
                 const qint64 produced = out.size() - qint64(zs.avail_out);
+                Slow sl("write the packed text", path);
                 if (produced > 0 && m_file.write(out.constData(), produced) != produced) {
                     m_error = m_file.errorString();
                     ok = false;
@@ -281,6 +308,7 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
         return false;
     }
     // the crc and the sizes into the local header
+    Slow sl("write the header again", path);
     const qint64 endPos = m_file.pos();
     QByteArray patch;
     put32(patch, e.crc);
@@ -375,6 +403,7 @@ bool ZipWriter::addDirectory(const QString &diskDir, const QString &prefix)
         bool sealed = false; // 0.99.0: an encrypted file does not pack (its bytes look random): stored as it is
         {
             QFile probe(path);
+            Slow sl("the look (first open)", path);
             bool unreadable = !probe.open(QIODevice::ReadOnly);
             if (!unreadable)
                 sealed = vault::isSealedData(probe.read(64));
@@ -472,7 +501,11 @@ bool ZipWriter::close()
     bool ok = m_file.write(cd) == cd.size() && m_file.write(end) == end.size();
     if (!ok)
         m_error = m_file.errorString();
-    ok = m_file.flush() && ok;
+    {
+        Slow sl("last write", m_file.fileName());
+        ok = m_file.flush() && ok;
+    }
+    Slow sl("flush to the disk and close", m_file.fileName());
     if (ok && !platform::commitFile(m_file.handle()))
         ok = false;
     m_file.close();
@@ -487,7 +520,12 @@ qint64 ZipWriter::verify(const QString &path, QString *error)
         return -1;
     };
     QFile f(path);
-    if (!f.open(QIODevice::ReadOnly))
+    bool there;
+    {
+        Slow sl("open the new ZIP file for the check", path);
+        there = f.open(QIODevice::ReadOnly);
+    }
+    if (!there)
         return fail(f.errorString());
     const qint64 n = f.size();
     if (n < 22)

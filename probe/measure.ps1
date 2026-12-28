@@ -15,20 +15,23 @@ Say ("computer: {0}, {1} threads, {2}" -f $cpu.Name, $cpu.NumberOfLogicalProcess
 State
 function Make($dir, $docs) { & $probe make $dir $docs 1500 2 2>&1 | ForEach-Object { Say "$_" } }
 function Run($file, $dir, $label) { & $probe run $file "$dir\backups" $label 2>&1 | ForEach-Object { Say "$_" } }
-Say "######## files made while the scanner is off"
-Make 'C:\qbprobe\cold' 200
-Make 'C:\qbprobe\cold3' 100
-Say "######## the scanner switched on, as on an ordinary Windows computer"
+function Many($title) {
+  Say "######## $title"
+  foreach ($k in @(@('native', "C:\qbprobe\a\Probe.quillbinder\Probe.qbx"), @('scriv', "C:\qbprobe\a\Probe.scriv"))) {
+    $all = @{ now = @(); trial = @() }
+    foreach ($n in 1..12) { foreach ($way in 'now', 'trial') {
+      & $probe once $k[1] "C:\qbprobe\a\backups" $way 2>&1 | ForEach-Object { if ("$_" -match "^  $way (\d+) ms") { $all[$way] += [int]$Matches[1] }; if ("$_" -match 'SLOW|FAILED') { Say "$_ [$($k[0]) $way $n]" } }
+    } }
+    foreach ($way in 'now', 'trial') { Say ("  {0} {1}: {2} ms" -f $k[0], $way, ($all[$way] -join ' ')) }
+  }
+}
+Make 'C:\qbprobe\a' 100
+Many 'scanner off'
 Set-MpPreference -DisableRealtimeMonitoring $false -DisableArchiveScanning $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -DisableScriptScanning $false -DisableBlockAtFirstSeen $false 2>&1 | ForEach-Object { Say "$_" }
 $ex = (Get-MpPreference).ExclusionPath
 if ($ex) { Remove-MpPreference -ExclusionPath $ex 2>&1 | ForEach-Object { Say "$_" } }
 Start-Sleep 8
 State
-Say "######## 1. files the scanner has not seen yet"
-Run 'C:\qbprobe\cold\Probe.quillbinder\Probe.qbx' 'C:\qbprobe\cold' 'cold-200-qbx'
-Run 'C:\qbprobe\cold3\Probe.scriv' 'C:\qbprobe\cold3' 'cold-100-scriv'
-Say "######## 2. files it knows, today's way and the trial"
-Run 'C:\qbprobe\cold\Probe.quillbinder\Probe.qbx' 'C:\qbprobe\cold' 'known-200-qbx'
-Run 'C:\qbprobe\cold3\Probe.scriv' 'C:\qbprobe\cold3' 'known-100-scriv'
+Many 'scanner on'
 State
 exit 0

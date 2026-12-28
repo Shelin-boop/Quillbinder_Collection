@@ -441,6 +441,44 @@ static int run(const QString &what, const QString &backups, const QString &label
     return 0;
 }
 
+// one backup in a program that was just started, after one document was changed: today's way or the trial
+static int once(const QString &what, const QString &backups, const QString &way)
+{
+    QString err;
+    auto p = scrivener::isScrivenerPath(what) ? std::move(scrivener::open(what, &err).project) : Project::open(what, &err);
+    if (!p)
+        return 1;
+    for (BinderItem *it : p->allItems())
+        if (it->type == ItemType::Text) {
+            QTextCursor c(p->docs()->text(it->id));
+            c.insertText(QStringLiteral("One more word. "));
+            break;
+        }
+    p->save(&err);
+    QElapsedTimer t;
+    t.start();
+    bool ok = false;
+    if (way == QLatin1String("now")) {
+        QString made;
+        ok = backup::backupProject(p.get(), backups + QStringLiteral("/real"), 5, &made, &err);
+    } else {
+        const QString display = p->displayFolder(), working = p->scrivenerPath.isEmpty() ? QString() : p->folderPath();
+        const QString part = backups + QStringLiteral("/work/once.zip.part"), staged = part.chopped(5);
+        QDir().mkpath(backups + QStringLiteral("/work"));
+        QDir().mkpath(backups + QStringLiteral("/in"));
+        QList<QPair<QString, QString>> roots{{display, QStringLiteral("p")}};
+        if (!working.isEmpty())
+            roots.append({working, QStringLiteral("w")});
+        p->save(&err);
+        int count = 0;
+        const QByteArray bad = packTrial(roots, part, 4, &count);
+        ok = bad.isEmpty() && ZipWriter::verify(part, &err) == count && savebatch::replace(part, staged)
+             && savebatch::replace(staged, backups + QStringLiteral("/in/once.zip"));
+    }
+    out(QStringLiteral("  %1 %2 ms%3").arg(way).arg(ms(t), 0, 'f', 0).arg(ok ? QString() : QStringLiteral(" FAILED ") + err));
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -450,5 +488,7 @@ int main(int argc, char **argv)
         return make(a.at(2), a.at(3).toInt(), a.at(4).toInt(), a.at(5).toInt());
     if (a.size() == 5 && a.at(1) == QLatin1String("run"))
         return run(a.at(2), a.at(3), a.at(4));
+    if (a.size() == 5 && a.at(1) == QLatin1String("once"))
+        return once(a.at(2), a.at(3), a.at(4));
     return 2;
 }
