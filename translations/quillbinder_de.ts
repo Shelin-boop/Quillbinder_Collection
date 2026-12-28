@@ -9965,8 +9965,60 @@ In die Ordner von Windows und in die Registrierung wird nichts geschrieben, auß
         <translation>Spiegelränder (Bücher: innen und außen)</translation>
     </message>
     <message>
-        <source>Facing pages: left texts on left-hand pages, right texts on right-hand pages</source>
-        <translation>Gegenüberliegende Seiten: linke Texte auf linken Seiten, rechte Texte auf rechten Seiten</translation>
+        <source>The same on every page</source>
+        <translation>Auf jeder Seite gleich</translation>
+    </message>
+    <message>
+        <source>Mirrored: inside and outside</source>
+        <translation>Gespiegelt: innen und außen</translation>
+    </message>
+    <message>
+        <source>Left texts on left-hand pages, right texts on right-hand pages</source>
+        <translation>Linke Texte auf linken Seiten, rechte Texte auf rechten Seiten</translation>
+    </message>
+    <message>
+        <source>Mirrored: for a book printed on both sides. The page number in &quot;Footer outside&quot; stands on the right of a right-hand page and on the left of a left-hand page.</source>
+        <translation>Gespiegelt: für ein beidseitig gedrucktes Buch. Die Seitenzahl in „Fußzeile außen“ steht auf einer rechten Seite rechts und auf einer linken Seite links.</translation>
+    </message>
+    <message>
+        <source>Header and footer:</source>
+        <translation>Kopf- und Fußzeile:</translation>
+    </message>
+    <message>
+        <source>Header inside:</source>
+        <translation>Kopfzeile innen:</translation>
+    </message>
+    <message>
+        <source>Header outside:</source>
+        <translation>Kopfzeile außen:</translation>
+    </message>
+    <message>
+        <source>Footer inside:</source>
+        <translation>Fußzeile innen:</translation>
+    </message>
+    <message>
+        <source>Footer outside:</source>
+        <translation>Fußzeile außen:</translation>
+    </message>
+    <message>
+        <source>Pages before the text:</source>
+        <translation>Seiten vor dem Text:</translation>
+    </message>
+    <message>
+        <source>Not counted, without header and footer</source>
+        <translation>Nicht gezählt, ohne Kopf- und Fußzeile</translation>
+    </message>
+    <message>
+        <source>Numbered i, ii, iii</source>
+        <translation>Nummeriert mit i, ii, iii</translation>
+    </message>
+    <message>
+        <source>Counted like the text</source>
+        <translation>Wie der Text gezählt</translation>
+    </message>
+    <message>
+        <source>Front matter, title page and table of contents. Unless they are counted like the text, the first page of the text has the first page number.</source>
+        <translation>Vorspann, Titelseite und Inhaltsverzeichnis. Wenn sie nicht wie der Text gezählt werden, trägt die erste Seite des Textes die erste Seitenzahl.</translation>
     </message>
     <message>
         <source>Header and footer on the first page</source>

@@ -932,10 +932,13 @@ Manuscript Compiler::build()
     m.page.headerCenter = m_ph.apply(m.page.headerCenter);
     m.page.headerRight = m_ph.apply(m.page.headerRight);
     m.page.footerCenter = m_ph.apply(m.page.footerCenter);
+    m.page.footerLeft = m_ph.apply(m.page.footerLeft); // (0.112.0: these two kept their placeholders as typed)
+    m.page.footerRight = m_ph.apply(m.page.footerRight);
 
     bool lastWasText = false;
     bool pendingBreak = false;
     bool first = true;
+    bool inText = false; // 0.112.0: the text has begun (after the front matter and the title page)
     CompileEntry::Part lastPart = CompileEntry::Front;
     int docsTotal = 0;
     for (const CompileEntry &e : list)
@@ -1050,6 +1053,10 @@ Manuscript Compiler::build()
             pendingBreak = true;
         if (m.paragraphs.size() > before)
             first = false;
+        if (!inText && m.paragraphs.size() > before && e.part != CompileEntry::Front && layout->name != QLatin1String("Title Page")) {
+            inText = true;
+            m.paragraphs[before].textStart = true;
+        }
         lastWasText = hadText;
         if (layout->name == QLatin1String("Title Page"))
             pendingBreak = true;

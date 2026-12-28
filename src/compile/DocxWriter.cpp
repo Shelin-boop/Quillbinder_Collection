@@ -1,4 +1,5 @@
 #include "compile/DocxWriter.h"
+#include "compile/Look.h"
 #include "core/SafeSave.h"
 #include "compile/Progress.h"
 #include "core/Zip.h"
@@ -9,6 +10,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QFile>
+#include <QFontMetricsF>
 #include <QHash>
 #include <QSaveFile>
 #include "core/SaveBatch.h"
@@ -76,11 +78,12 @@ public:
         return !m.page.footerCenter.isEmpty() || !m.page.footerLeft.isEmpty() || !m.page.footerRight.isEmpty();
     }
     // facing pages: the even (left-hand) pages have header and footer of their own
-    bool facing() const { return m.page.mirrorHeaders; }
+    bool facing() const { return m.page.mirrorHeaders || m.page.mirrorSides; }
     QByteArray header(bool even);
     QByteArray footer(bool even);
 
 private:
+    void sides(QString &left, QString &right, bool even) const;
     const Manuscript &m;
     QList<QPair<QString, QByteArray>> m_media;  // name, data
     // the pictures and web links of one part of the file. The text and the footnotes are two parts, and a part finds only
@@ -97,6 +100,7 @@ private:
     QSet<int> m_writtenComments;
     QList<int> m_repeatedComments;              // comments at a further place: numbers from m.comments.size() on
     int m_drawingId = 1;
+    int m_textAt = -1; // 0.112.0: the paragraph with which the text begins, after a section of its own for the pages before it
 
     QString runProps(const Run &r) const;
     QString paragraph(const Paragraph &p, bool inFootnote);
@@ -116,8 +120,10 @@ private:
     QString styleId(Paragraph::Style s) const;
     QString ownStyleId(const QString &name) const;
     bool hasOwnStyle(const QString &name, bool character) const;
-    QString tocField() const;
-    QString headerFooterParagraph(const QString &left, const QString &center, const QString &right);
+    QString tocField(bool newPage) const;
+    QString section(bool front) const;
+    int headerDistanceTwips(double marginMm) const;
+    QString headerFooterParagraph(const char *style, const QString &left, const QString &center, const QString &right);
     QString textWithPageField(const QString &t, const QString &rpr);
 };
 
@@ -159,17 +165,75 @@ bool Builder::hasOwnStyle(const QString &name, bool character) const
 }
 
 // The table of contents as a Word field (Word fills it in when the file is opened)
-QString Builder::tocField() const
+QString Builder::tocField(bool newPage) const
 {
     // (all values in one .arg(): the writer's title may have a "%2" in it)
-    return QStringLiteral("<w:p><w:pPr><w:pStyle w:val=\"TOCHeading\"/></w:pPr><w:r><w:t xml:space=\"preserve\">%1</w:t></w:r></w:p>"
+    return QStringLiteral("<w:p><w:pPr><w:pStyle w:val=\"TOCHeading\"/>%4</w:pPr><w:r><w:t xml:space=\"preserve\">%1</w:t></w:r></w:p>"
                           "<w:p><w:r><w:fldChar w:fldCharType=\"begin\" w:dirty=\"true\"/></w:r>"
                           "<w:r><w:instrText xml:space=\"preserve\"> TOC \\o \"1-%2\" \\h \\z \\u </w:instrText></w:r>"
                           "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>"
                           "<w:r><w:t xml:space=\"preserve\">%3</w:t></w:r>"
                           "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>")
         .arg(xmlEscape(m.options.tocTitle), QString::number(qBound(1, m.options.tocLevels, 6)),
-             xmlEscape(QObject::tr("The table of contents is filled in by Word (or: right-click, Update Field).")));
+             xmlEscape(QObject::tr("The table of contents is filled in by Word (or: right-click, Update Field).")),
+             newPage ? QStringLiteral("<w:pageBreakBefore/>") : QString());
+}
+
+// 0.112.0: how far the header stands from the upper edge and the footer from the lower edge. It was always 12.7 mm: with a
+// margin of less than about 17 mm the word processor made the margin larger, and the text began lower or ended higher than the
+// page settings say
+int Builder::headerDistanceTwips(double marginMm) const
+{
+    QFont f(m.fontFamily);
+    f.setPixelSize(1000);
+    const double line = QFontMetricsF(f).lineSpacing() / 1000.0 * look::headerSize(m) / 72.0 * 25.4;
+    // word processors measure a font's lines a little differently: some room towards the text
+    return twipsFromMm(qMin(look::headerDistanceMm(marginMm, line), qMax(0.0, marginMm - line * 1.2)));
+}
+
+// The page settings of the text, or of the pages before it (front matter, title page, contents: a section of their own, so that
+// the text begins with its own page number).
+QString Builder::section(bool front) const
+{
+    QString s = QLatin1String("<w:sectPr>");
+    const bool texts = !front || m.page.frontPages == PageSettings::Roman;
+    if (hasHeader() && texts) {
+        s += QLatin1String("<w:headerReference w:type=\"default\" r:id=\"rIdHeader\"/>");
+        if (facing())
+            s += QLatin1String("<w:headerReference w:type=\"even\" r:id=\"rIdHeaderEven\"/>");
+    }
+    if (hasFooter() && texts) {
+        s += QLatin1String("<w:footerReference w:type=\"default\" r:id=\"rIdFooter\"/>");
+        if (facing())
+            s += QLatin1String("<w:footerReference w:type=\"even\" r:id=\"rIdFooterEven\"/>");
+    }
+    if (!front && m_textAt >= 0) {
+        // facing pages: page 1 is a right-hand page (the word processor leaves the page before it empty when it must)
+        s += QStringLiteral("<w:type w:val=\"%1\"/>")
+                 .arg(!look::facingPages(m.page)           ? QStringLiteral("nextPage")
+                      : m.page.firstPageNumber % 2 == 0 ? QStringLiteral("evenPage")
+                                                        : QStringLiteral("oddPage"));
+    }
+    s += QStringLiteral("<w:pgSz w:w=\"%1\" w:h=\"%2\"/>").arg(twipsFromMm(m.page.widthMm)).arg(twipsFromMm(m.page.heightMm));
+    s += QStringLiteral("<w:pgMar w:top=\"%1\" w:right=\"%2\" w:bottom=\"%3\" w:left=\"%4\" w:header=\"%5\" w:footer=\"%6\" w:gutter=\"0\"/>")
+             .arg(twipsFromMm(m.page.marginTopMm))
+             .arg(twipsFromMm(m.page.marginRightMm))
+             .arg(twipsFromMm(m.page.marginBottomMm))
+             .arg(twipsFromMm(m.page.marginLeftMm))
+             .arg(headerDistanceTwips(m.page.marginTopMm))
+             .arg(headerDistanceTwips(m.page.marginBottomMm));
+    if (front) // (also when these pages show no number: the contents name a preface as page iii then, not as a second page 3)
+        s += QLatin1String("<w:pgNumType w:fmt=\"lowerRoman\" w:start=\"1\"/>");
+    else if (m_textAt >= 0 || m.page.pageNumberStyle != 0 || m.page.firstPageNumber != 1)
+        s += QStringLiteral("<w:pgNumType%1 w:start=\"%2\"/>")
+                 .arg(m.page.pageNumberStyle == 1   ? QStringLiteral(" w:fmt=\"lowerRoman\"")
+                      : m.page.pageNumberStyle == 2 ? QStringLiteral(" w:fmt=\"upperRoman\"")
+                                                    : QString())
+                 .arg(m.page.firstPageNumber);
+    // the first page of the file
+    if ((hasHeader() || hasFooter()) && texts && !m.page.headerOnFirstPage && (front || m_textAt < 0))
+        s += QLatin1String("<w:titlePg/>");
+    return s + QLatin1String("</w:sectPr>");
 }
 
 QString Builder::runProps(const Run &r) const
@@ -442,15 +506,16 @@ QString Builder::textWithPageField(const QString &t, const QString &rpr)
     return out;
 }
 
-QString Builder::headerFooterParagraph(const QString &left, const QString &center, const QString &right)
+QString Builder::headerFooterParagraph(const char *style, const QString &left, const QString &center, const QString &right)
 {
     // one paragraph with a centre and a right tab stop
     const int textWidth = twipsFromMm(m.page.widthMm - m.page.marginLeftMm - m.page.marginRightMm);
-    QString out = QStringLiteral("<w:p><w:pPr><w:pStyle w:val=\"Header\"/><w:tabs>"
+    QString out = QStringLiteral("<w:p><w:pPr><w:pStyle w:val=\"%3\"/><w:tabs>"
                                  "<w:tab w:val=\"center\" w:pos=\"%1\"/><w:tab w:val=\"right\" w:pos=\"%2\"/>"
                                  "</w:tabs></w:pPr>")
                       .arg(textWidth / 2)
-                      .arg(textWidth);
+                      .arg(textWidth)
+                      .arg(QLatin1String(style));
     out += textWithPageField(left, QString());
     if (!center.isEmpty() || !right.isEmpty())
         out += QLatin1String("<w:r><w:tab/></w:r>") + textWithPageField(center, QString());
@@ -604,10 +669,34 @@ QByteArray Builder::document()
 {
     QString body;
     body.reserve(m.paragraphs.size() * 200);
-    bool tocDone = !m.options.toc;
+    const int tocAt = look::contentsAt(m);
+    m_textAt = look::textStart(m, tocAt);
+    int lastPara = -1; // where the last paragraph of the body begins (-1 while a table or the contents stand at the end)
     for (int i = 0; i < m.paragraphs.size(); ++i) {
         progress::tick(i, int(m.paragraphs.size()));
-        const Paragraph &p = m.paragraphs.at(i);
+        Paragraph p = m.paragraphs.at(i);
+        if (i == tocAt) {
+            // the contents have a page of their own, as in the PDF
+            body += tocField(!body.isEmpty());
+            lastPara = -1;
+            p.pageBreakBefore = true;
+        }
+        if (i == m_textAt) {
+            // the section of the pages before the text ends in the last paragraph of these pages, or in a tiny one after a table
+            // or the contents
+            const QString front = section(true);
+            const QLatin1String open("<w:p>"), props("<w:pPr>"), close("</w:pPr>");
+            if (lastPara < 0) {
+                body += QLatin1String("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"20\" w:lineRule=\"exact\"/>") + front
+                        + QLatin1String("</w:pPr></w:p>");
+            } else if (QStringView(body).mid(lastPara + open.size()).startsWith(props)) {
+                body.insert(body.indexOf(close, lastPara), front);
+            } else {
+                body.insert(lastPara + open.size(), props + front + close);
+            }
+            p.pageBreakBefore = false; // (the section begins on a new page)
+        }
+        lastPara = -1;
         if (p.table >= 0 && p.table < m.tables.size()) {
             // the paragraphs of one table follow each other (0.62)
             QList<const Paragraph *> cells;
@@ -627,10 +716,7 @@ QByteArray Builder::document()
             i = j - 1;
             continue;
         }
-        if (!tocDone && p.outlineLevel == 1) {
-            body += tocField();
-            tocDone = true;
-        }
+        lastPara = int(body.size());
         if (p.figure == 3 || p.figureCaption) {
             // a centered picture and its caption: on their own lines, kept together
             Paragraph q = p;
@@ -643,36 +729,10 @@ QByteArray Builder::document()
         }
         body += paragraph(p, false);
     }
-    if (!tocDone)
-        body += tocField();
+    if (m.options.toc && tocAt < 0)
+        body += tocField(false);
     if (m_openComment >= 0)
         body += QLatin1String("<w:p>") + endOfComment() + QLatin1String("</w:p>");
-    QString sect = QLatin1String("<w:sectPr>");
-    if (hasHeader()) {
-        sect += QLatin1String("<w:headerReference w:type=\"default\" r:id=\"rIdHeader\"/>");
-        if (facing())
-            sect += QLatin1String("<w:headerReference w:type=\"even\" r:id=\"rIdHeaderEven\"/>");
-    }
-    if (hasFooter()) {
-        sect += QLatin1String("<w:footerReference w:type=\"default\" r:id=\"rIdFooter\"/>");
-        if (facing())
-            sect += QLatin1String("<w:footerReference w:type=\"even\" r:id=\"rIdFooterEven\"/>");
-    }
-    sect += QStringLiteral("<w:pgSz w:w=\"%1\" w:h=\"%2\"/>").arg(twipsFromMm(m.page.widthMm)).arg(twipsFromMm(m.page.heightMm));
-    sect += QStringLiteral("<w:pgMar w:top=\"%1\" w:right=\"%2\" w:bottom=\"%3\" w:left=\"%4\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>")
-                .arg(twipsFromMm(m.page.marginTopMm))
-                .arg(twipsFromMm(m.page.marginRightMm))
-                .arg(twipsFromMm(m.page.marginBottomMm))
-                .arg(twipsFromMm(m.page.marginLeftMm));
-    if (m.page.pageNumberStyle != 0 || m.page.firstPageNumber != 1)
-        sect += QStringLiteral("<w:pgNumType%1 w:start=\"%2\"/>")
-                    .arg(m.page.pageNumberStyle == 1   ? QStringLiteral(" w:fmt=\"lowerRoman\"")
-                         : m.page.pageNumberStyle == 2 ? QStringLiteral(" w:fmt=\"upperRoman\"")
-                                                       : QString())
-                    .arg(m.page.firstPageNumber);
-    if ((hasHeader() || hasFooter()) && !m.page.headerOnFirstPage)
-        sect += QLatin1String("<w:titlePg/>");
-    sect += QLatin1String("</w:sectPr>");
 
     const QString xml = QStringLiteral(
                             "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
@@ -682,7 +742,7 @@ QByteArray Builder::document()
                             "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">"
                             "<w:body>")
                             .arg(QLatin1String(kW), QLatin1String(kR))
-                        + body + sect + QLatin1String("</w:body></w:document>");
+                        + body + section(false) + QLatin1String("</w:body></w:document>");
     return xml.toUtf8();
 }
 
@@ -755,8 +815,12 @@ QByteArray Builder::styles()
                         "<w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"0\"/></w:pPr>"
                         "<w:rPr><w:sz w:val=\"%1\"/></w:rPr></w:style>")
              .arg(qMax(16, sz - 4));
-    x += QLatin1String("<w:style w:type=\"paragraph\" w:styleId=\"Header\"><w:name w:val=\"header\"/><w:basedOn w:val=\"Normal\"/>"
-                       "<w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"0\"/></w:pPr></w:style>");
+    for (const char *name : {"Header", "Footer"})
+        x += QStringLiteral("<w:style w:type=\"paragraph\" w:styleId=\"%1\"><w:name w:val=\"%2\"/><w:basedOn w:val=\"Normal\"/>"
+                            "<w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"0\"/></w:pPr>"
+                            "<w:rPr><w:sz w:val=\"%3\"/><w:szCs w:val=\"%3\"/></w:rPr></w:style>")
+                 .arg(QLatin1String(name), QString::fromLatin1(name).toLower())
+                 .arg(qRound(look::headerSize(m) * 2));
     x += QLatin1String("<w:style w:type=\"character\" w:styleId=\"FootnoteReference\"><w:name w:val=\"footnote reference\"/>"
                        "<w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr></w:style>");
     x += QLatin1String("<w:style w:type=\"character\" w:styleId=\"CommentReference\"><w:name w:val=\"annotation reference\"/>"
@@ -929,14 +993,22 @@ QByteArray Builder::numbering()
 QByteArray Builder::header() { return header(false); }
 QByteArray Builder::footer() { return footer(false); }
 
+// facing pages: left texts only on even pages and right texts only on odd pages, or inside and outside (typed as on an odd page)
+void Builder::sides(QString &left, QString &right, bool even) const
+{
+    if (m.page.mirrorHeaders)
+        (even ? right : left).clear();
+    else if (m.page.mirrorSides && even)
+        qSwap(left, right);
+}
+
 QByteArray Builder::header(bool even)
 {
     QString x = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:hdr xmlns:w=\"%1\" xmlns:r=\"%2\">")
                     .arg(QLatin1String(kW), QLatin1String(kR));
-    // facing pages: left texts on even pages, right texts on odd pages
-    const QString l = facing() && !even ? QString() : m.page.headerLeft;
-    const QString r = facing() && even ? QString() : m.page.headerRight;
-    x += headerFooterParagraph(l, m.page.headerCenter, r);
+    QString l = m.page.headerLeft, r = m.page.headerRight;
+    sides(l, r, even);
+    x += headerFooterParagraph("Header", l, m.page.headerCenter, r);
     x += QLatin1String("</w:hdr>");
     return x.toUtf8();
 }
@@ -945,13 +1017,13 @@ QByteArray Builder::footer(bool even)
 {
     QString x = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:ftr xmlns:w=\"%1\" xmlns:r=\"%2\">")
                     .arg(QLatin1String(kW), QLatin1String(kR));
-    const QString l = facing() && !even ? QString() : m.page.footerLeft;
-    const QString r = facing() && even ? QString() : m.page.footerRight;
+    QString l = m.page.footerLeft, r = m.page.footerRight;
+    sides(l, r, even);
     if (l.isEmpty() && r.isEmpty())
-        x += QLatin1String("<w:p><w:pPr><w:pStyle w:val=\"Header\"/><w:jc w:val=\"center\"/></w:pPr>")
+        x += QLatin1String("<w:p><w:pPr><w:pStyle w:val=\"Footer\"/><w:jc w:val=\"center\"/></w:pPr>")
              + textWithPageField(m.page.footerCenter, QString()) + QLatin1String("</w:p>");
     else
-        x += headerFooterParagraph(l, m.page.footerCenter, r);
+        x += headerFooterParagraph("Footer", l, m.page.footerCenter, r);
     x += QLatin1String("</w:ftr>");
     return x.toUtf8();
 }

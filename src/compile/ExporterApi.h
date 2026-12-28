@@ -115,6 +115,9 @@ struct Paragraph {
     // follow have figureCaption
     int figure = 0;
     bool figureCaption = false;
+    // interface 1.5: the text begins with this paragraph; what stands before it (front matter, title page) is not part of
+    // the text and is numbered as PageSettings::frontPages says
+    bool textStart = false;
 
     QString plainText() const
     {
@@ -175,6 +178,12 @@ struct PageSettings {
     int firstPageNumber = 1;
     int pageNumberStyle = 0;         // 0 = 1 2 3, 1 = i ii iii, 2 = I II III
     double headerFontSize = 0;       // 0 = text size minus 2 pt
+    // interface 1.5
+    bool mirrorSides = false;        // facing pages: the left texts stand on the inside, the right texts on the outside (as
+                                     // typed on right-hand pages, the other way round on left-hand pages); not with mirrorHeaders
+    enum FrontPages { NotCounted = 0, Roman = 1, Counted = 2 };
+    int frontPages = NotCounted;     // the pages before the text (front matter, title page, contents): no header and footer and
+                                     // not counted; numbered i, ii, iii of their own; counted like the text
 };
 
 // interface 1.3: settings of the output that are not text
@@ -259,5 +268,7 @@ public:
 // more page settings. Plugins built for 1.2 must be rebuilt.
 // 1.4 (program version 0.62.0): tables (Manuscript::tables, Paragraph::table and cell), figures
 // (Paragraph::figure, figureCaption), Run::imageDescription. Plugins built for 1.3 must be rebuilt.
-#define QB_EXPORTER_IID "org.quillbinder.ExporterInterface/1.4"
+// 1.5 (program version 0.112.0): Paragraph::textStart, PageSettings::mirrorSides and frontPages. Plugins built for 1.4 must be
+// rebuilt.
+#define QB_EXPORTER_IID "org.quillbinder.ExporterInterface/1.5"
 Q_DECLARE_INTERFACE(qb::ExporterInterface, QB_EXPORTER_IID)
