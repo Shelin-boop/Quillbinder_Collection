@@ -1,5 +1,6 @@
 - **Hilfe > Schnellstartanleitung**: wo die wichtigen Einstellungen sind, und eine Übersicht darüber, was {{APP}} alles kann.
 - **Hilfe > Benutzerhandbuch** (**F1**): jede Funktion, mit den Menüpfaden, einem Inhaltsverzeichnis und einer Suche.
+- **Hilfe > Anleitung für NAS-Server und Verschlüsselung**: Ihre Projekte auf Ihrem NAS, Ihre Schlüssel und die Schlösser, Schritt für Schritt.
 - **Hilfe > Befehl suchen...**: Geben Sie einen Teil des Namens ein und finden Sie den Befehl in den Menüs.
 - **Ansicht > Kleine Oberfläche** (**Ctrl+Alt+S**) gibt dem Text das ganze Fenster, mit ein paar runden Schaltflächen am Rand.
 - **Ansicht > Layout** verschiebt Binder, Editor und Inspektor, und jede Werkzeugleiste kann an ihrem Griff gezogen werden.

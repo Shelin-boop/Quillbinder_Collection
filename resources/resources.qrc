@@ -1726,7 +1726,12 @@
     <file alias="docs/developer-guide.md">../docs/developer-guide.md</file>
     <file alias="docs/mindmap-help.md">../docs/mindmap-help.md</file>
     <file alias="docs/quick-start.md">../docs/quick-start.md</file>
+    <file alias="docs/nas-guide.md">../docs/nas-guide.md</file>
+    <file alias="nas/compose.yaml">../nas-server/compose.yaml</file>
+    <file alias="nas/compose-de.yaml">../nas-server/compose-de.yaml</file>
+    <file alias="nas/quillbinder-token.ino">../nas-server/token/quillbinder-token/quillbinder-token.ino</file>
     <file alias="docs/i18n/de/manual.md">../docs/i18n/de/manual.md</file>
+    <file alias="docs/i18n/de/nas-guide.md">../docs/i18n/de/nas-guide.md</file>
     <file alias="docs/i18n/de/quick-start.md">../docs/i18n/de/quick-start.md</file>
     <file alias="licenses/index.json">licenses/index.json</file>
     <file alias="licenses/texts/appimage-type2-runtime.txt">licenses/texts/appimage-type2-runtime.txt</file>
@@ -1880,6 +1885,8 @@
     <file alias="welcome/docs/17-translation-helper.md">welcome/docs/17-translation-helper.md</file>
     <file alias="welcome/docs/18-live-sync.md">welcome/docs/18-live-sync.md</file>
     <file alias="welcome/docs/19-encryption.md">welcome/docs/19-encryption.md</file>
+    <file alias="welcome/docs/20-nas-server.md">welcome/docs/20-nas-server.md</file>
+    <file alias="welcome/docs/21-paper-compile.md">welcome/docs/21-paper-compile.md</file>
     <file alias="welcome/i18n/de/outline.json">welcome/i18n/de/outline.json</file>
     <file alias="welcome/i18n/de/docs/00-welcome.md">welcome/i18n/de/docs/00-welcome.md</file>
     <file alias="welcome/i18n/de/docs/01-icon-bar.md">welcome/i18n/de/docs/01-icon-bar.md</file>
@@ -1906,6 +1913,8 @@
     <file alias="welcome/i18n/de/docs/17-translation-helper.md">welcome/i18n/de/docs/17-translation-helper.md</file>
     <file alias="welcome/i18n/de/docs/18-live-sync.md">welcome/i18n/de/docs/18-live-sync.md</file>
     <file alias="welcome/i18n/de/docs/19-encryption.md">welcome/i18n/de/docs/19-encryption.md</file>
+    <file alias="welcome/i18n/de/docs/20-nas-server.md">welcome/i18n/de/docs/20-nas-server.md</file>
+    <file alias="welcome/i18n/de/docs/21-paper-compile.md">welcome/i18n/de/docs/21-paper-compile.md</file>
     <file alias="welcome/i18n/de/pictures/toolbars.jpg">welcome/i18n/de/pictures/toolbars.jpg</file>
     <file alias="welcome/pictures/toolbars.jpg">welcome/pictures/toolbars.jpg</file>
     <file alias="legal/connecting-server-notice.de.md">legal/connecting-server-notice.de.md</file>

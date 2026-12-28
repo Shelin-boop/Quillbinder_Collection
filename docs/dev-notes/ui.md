@@ -2,6 +2,16 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.112.0: the guide for the NAS server and encryption (`ui/NasGuide`, suite `v0112g`)
+- Text: `docs/nas-guide.md` and `docs/i18n/de/nas-guide.md`, the same headings in both. It says what to press, so it names buttons of the program, of the
+  server's page, and of the token's page: **a change of one of those texts, of the compose text, of the ports, or of the sketch's lights belongs into the
+  guide, too** (`v0112g` compares the names of buttons with the two `.ts` files, and the ports with `nas-server/Dockerfile`).
+- The compose text and the sketch are not copied into it. `tools/gen-resources.py` puts `nas-server/compose.yaml`, `compose-de.yaml` and the `.ino` under `:/nas/`, and the
+  links `qb-copy:compose`, `qb-save:compose`, `qb-copy:sketch`, `qb-save:sketch` hand them out. So the program always has the sketch that belongs to its server.
+- `ManualWindow` got `setLinkHandler` (links of a window's own; those that start with `qb-` look like buttons), `showNote` (a line below the text for
+  15 s) and `setSearchHint`.
+- Its last chapter says what was tried on real devices, with the date. Correct it when something more was tried.
+
 ## 0.112.0: the three papers of a project (`core/ProjectPapers`, suite `v0112p`)
 - **Three settings, none follows another one** (the writer, 2026-12-28 08:34 CET, after a first form with one paper and ticks for what uses it: "we still need
   these three places ... printer settings to printer settings, editor settings to editor settings, compiler settings to compiler settings"). Each is set in its own

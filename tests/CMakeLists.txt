@@ -783,6 +783,10 @@ endif()
 # 0.112.0: the three papers of a project (xvfb-run -a ./qb_v0112p_tests /tmp/shots)
 add_executable(qb_v0112p_tests v0112p_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0112p_tests PRIVATE qbui Qt6::Test)
+# 0.112.0: Help > NAS Server and Encryption Guide (xvfb-run -a ./qb_v0112g_tests /tmp/shots)
+add_executable(qb_v0112g_tests v0112g_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0112g_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0112g_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 # 0.108.0 (items 360, 361): the Story Arc Analyzer, its analysis and its window on a real project; installs
 # <build>/addons-dist/tool-story-arc.qbpkg (xvfb-run -a ./qb_storyarc_tests /tmp/shots)
 add_executable(qb_storyarc_tests storyarc_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc

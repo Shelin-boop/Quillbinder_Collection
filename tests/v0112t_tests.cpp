@@ -2,10 +2,11 @@
 // for this computer (token_board/). Checks:
 //   wire    what the two say to each other: the token learns nothing, and nobody else gets anything out of it
 //   box     the lock in the file: each token opens it alone, another one does not
+//   setup   the token's own Wi-Fi and its page: which Wi-Fis there are, a wrong password, another name, switched off after it; set up again; all new
 //   board   the token's program: the button, pairing, another address, a power cut, strangers, two boards, made new, no Wi-Fi
 //   locks   the real server and a device: a token is paired and set up on the page; it goes and comes back; the server starts again; a
 //           spare token; all three locks; an old token is taken off
-//   xvfb-run -a ./qb_v0112t_tests /tmp/shots        (QB_V0112T_PART=<wire|box|board|locks>[,...] runs those parts)
+//   xvfb-run -a ./qb_v0112t_tests /tmp/shots        (QB_V0112T_PART=<wire|box|setup|board|locks>[,...] runs those parts)
 #include "nas_locks_fixture.h"
 #include "Token.h"
 
@@ -21,6 +22,12 @@
 #include <QUdpSocket>
 
 namespace {
+void writeAll(const QString &path, const QByteArray &bytes)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size())
+        std::printf("FAIL cannot write %s\n", qPrintable(path)), ++failures;
+}
 const uint8_t *u(const QByteArray &b) { return reinterpret_cast<const uint8_t *>(b.constData()); }
 uint8_t *u(QByteArray &b) { return reinterpret_cast<uint8_t *>(b.data()); }
 
@@ -37,16 +44,27 @@ struct Board {
     quint16 port;
     double speed;
     std::unique_ptr<QProcess> proc;
-    Board(const QString &folder, quint16 p, const QString &at, double s = 1) : dir(folder), address(at), port(p), speed(s) { on(); }
+    // it knows its Wi-Fi already; fresh: it does not, and opens its own
+    Board(const QString &folder, quint16 p, const QString &at, double s = 1, bool fresh = false) : dir(folder), address(at), port(p), speed(s)
+    {
+        if (!fresh && !QFileInfo::exists(wifiFile())) {
+            QByteArray wifi(33 + 65, '\0');
+            wifi.replace(0, 4, "Home").replace(33, 13, "home password");
+            QDir().mkpath(dir + QStringLiteral("/qbtoken"));
+            writeAll(wifiFile(), wifi);
+        }
+        on(fresh ? "Its own Wi-Fi is open" : "It is in the Wi-Fi. Its address:");
+    }
     ~Board() { off(); }
-    void on()
+    QString wifiFile() const { return dir + QStringLiteral("/qbtoken/wifi"); }
+    void on(const char *until = "It is in the Wi-Fi. Its address:")
     {
         proc = std::make_unique<QProcess>();
         proc->setProcessChannelMode(QProcess::MergedChannels);
         // (QB_TOKEN_BOARD_BY_HAND: another program with the same arguments, the bridge to the board maker's emulator: docs/dev-notes/test-suites.md)
         proc->start(qEnvironmentVariable("QB_TOKEN_BOARD_BY_HAND", QStringLiteral(QB_TOKEN_BOARD)), {dir, address, QString::number(port), QString::number(speed)});
         const qsizetype before = log.size(); // (it was on before: what it said then does not count)
-        waitFor([&] { return read(), log.indexOf(QLatin1String("It is in the Wi-Fi"), before) >= 0; });
+        waitFor([&] { return read(), log.indexOf(QLatin1String(until), before) >= 0; });
     }
     void off()
     {
@@ -265,6 +283,120 @@ static void testBox(const QString &tmp)
     check(again.open(shares) && !again.open(two), QStringLiteral("without the token the two others do not open it"));
 }
 
+// The page of the token's own Wi-Fi, as a phone opens it
+struct TokenPage {
+    const Board &b;
+    QByteArray language = "en-US,en;q=0.9";
+    WebAnswer send(const QByteArray &first, const QByteArray &body = QByteArray()) const
+    {
+        QTcpSocket s;
+        s.connectToHost(QHostAddress(b.address), b.port);
+        WebAnswer a;
+        if (!waitFor([&] { return s.state() == QAbstractSocket::ConnectedState; }, 1000))
+            return a;
+        s.write(first + " HTTP/1.1\r\nHost: 192.168.4.1\r\nAccept-Language: " + language + "\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
+        waitFor([&] { return s.state() == QAbstractSocket::UnconnectedState; }, 5000);
+        const QByteArray all = s.readAll();
+        const qsizetype end = all.indexOf("\r\n\r\n");
+        a.head = all.left(end);
+        a.body = all.mid(end + 4);
+        a.status = a.head.split(' ').value(1).toInt();
+        return a;
+    }
+    QString text() const { return send("GET /").text(); }
+    int choose(const QString &name, const QString &password, const QString &other = QString()) const
+    {
+        const auto coded = [](const QString &t) { return QUrl::toPercentEncoding(t); };
+        return send("POST /", "name=" + coded(name) + "&other=" + coded(other) + "&password=" + coded(password)).status;
+    }
+};
+
+static void testSetup(const QString &tmp)
+{
+    std::printf("== the token's own Wi-Fi and its page\n");
+    const quint16 port = freeUdpPort();
+    const QString dir = tmp + QStringLiteral("/fresh"), odd = QStringLiteral("<script>\"Caf\u00e9\" & 'Bar'"), hidden = QStringLiteral("Hidden & Co.");
+    QDir().mkpath(dir);
+    // (the strongest first; one name twice, one that wants to be a part of the page, one without a name)
+    writeAll(dir + QStringLiteral("/air"), QStringLiteral("Next Door\tnot for you\t11\nHome\thome password\t6\nHome\thome password\t1\n%1\todd password\t3\nOpen House\t\t6\n\t\t1\n").arg(odd).toUtf8());
+    Board b(dir, port, QStringLiteral("127.0.0.2"), 10, true);
+    TokenPage page{b};
+    check(b.log.contains(QStringLiteral("[own Wi-Fi: Quillbinder Token %1, channel 11, WPA2 and WPA3]").arg(b.name())) && b.says("[every name (*) is 192.168.4.1]"), QStringLiteral("it knows no Wi-Fi: it opens its own, with its name"), b.log);
+    b.light();
+    pause(1000);
+    const auto light = b.light();
+    check(light.second >= 12 && light.second <= 28, QStringLiteral("... and its light is on, with a short gap each second"), QString::number(light.second));
+    WebAnswer a = page.send("GET /");
+    const QString first = a.text();
+    check(a.status == 200 && a.header("Cache-Control") == "no-store" && a.header("Content-Type") == "text/html; charset=utf-8" && first.contains(QLatin1String("Which Wi-Fi is the token to use?")) && first.contains(b.name()), QStringLiteral("the page asks for the Wi-Fi"), first);
+    check(first.count(QLatin1String("value=\"Home\"")) == 1 && first.count(QLatin1String("type=\"radio\"")) == 5 && first.contains(QLatin1String("value=\"Next Door\" checked")) && first.count(QLatin1String(" checked>")) == 1,
+          QStringLiteral("each Wi-Fi stands there once, the strongest one is chosen"), first);
+    check(!first.contains(QLatin1String("<script")) && first.contains(QStringLiteral("value=\"&lt;script>&quot;Caf\u00e9&quot; &amp; 'Bar'\"")), QStringLiteral("a name out of the air stays a name"), first);
+    a = page.send("GET /generate_204");
+    check(a.status == 302 && a.header("Location") == "http://192.168.4.1/", QStringLiteral("whatever else the phone asks for leads to the page"), QString::fromLatin1(a.head));
+    page.language = "de-DE,de;q=0.9";
+    const QString german = page.text();
+    check(german.contains(QLatin1String("Welches WLAN soll das Token benutzen?")) && german.contains(QLatin1String("Verbinden")) && !german.contains(QLatin1String("Which")) && !german.contains(QLatin1String("Connect")), QStringLiteral("the page is German for a German phone"), german);
+    page.language = "en";
+    check(sendRaw(tokenwire::Hello::make("some other server").packet(), b).isEmpty(), QStringLiteral("no server can pair with it yet"));
+
+    check(page.choose(QStringLiteral("Home"), QStringLiteral("short")) == 303 && page.text().contains(QLatin1String("8 characters or more")), QStringLiteral("a password that is too short is not tried"));
+    check(page.choose(QString(), QStringLiteral("home password")) == 303 && page.text().contains(QLatin1String("Please choose a Wi-Fi")) && !b.says("It tries the Wi-Fi"), QStringLiteral("... nor a Wi-Fi without a name"));
+    check(page.choose(QStringLiteral("Home"), QStringLiteral("wrong password")) == 303, QStringLiteral("a wrong password"));
+    const QString trying = page.text();
+    check(trying.contains(QLatin1String("The token tries the Wi-Fi \"Home\"")) && trying.contains(QLatin1String("http-equiv=\"refresh\"")) && !trying.contains(QLatin1String("wrong password")), QStringLiteral("the page says that it tries"), trying);
+    check(page.send("POST /", "name=Open+House&password=").status == 303 && page.text().contains(QLatin1String("\"Home\"")), QStringLiteral("... and takes no other one meanwhile"));
+    pause(2200);
+    check(!b.says("It did not get into the Wi-Fi"), QStringLiteral("it gives the Wi-Fi half a minute"), b.log);
+    check(waitFor([&] { return b.says("It did not get into the Wi-Fi"); }, 8000) && page.text().contains(QLatin1String("The token did not get into this Wi-Fi")) && page.text().contains(QLatin1String("value=\"Home\" checked")) && !QFileInfo::exists(b.wifiFile()),
+          QStringLiteral("it says that this did not work, keeps the choice, and remembers nothing"), page.text());
+    b.log.clear();
+    check(page.send("POST /look").status == 303 && page.text().contains(QLatin1String("looks which Wi-Fis there are")) && waitFor([&] { return page.text().contains(QLatin1String("Which Wi-Fi")); }), QStringLiteral("it can look again"));
+    check(page.choose(QStringLiteral("Home"), QStringLiteral("home password")) == 303 && waitFor([&] { return b.says("and keeps it"); }, 5000), QStringLiteral("the right password"), b.log);
+    const QString done = page.text();
+    check(done.contains(QLatin1String("The token is in the Wi-Fi \"Home\"")) && done.contains(QLatin1String("Look for a Token")) && !done.contains(QLatin1String("home password")), QStringLiteral("the page says so, and what comes next"), done);
+    const QByteArray kept = readAll(b.wifiFile());
+    check(kept.size() == 98 && kept.startsWith(QByteArray("Home\0", 5)) && kept.mid(33).startsWith(QByteArray("home password\0", 14)), QStringLiteral("it is kept"));
+    check(waitFor([&] { return b.says("It is in the Wi-Fi. Its address:"); }, 8000) && page.send("GET /").status == 0, QStringLiteral("half a minute later its own Wi-Fi and the page are gone"), b.log);
+
+    // set up again: the button for five seconds
+    Asker s(linkTo(port));
+    b.press();
+    check(s.pair() == TokenLink::Pairing::Done && s.paired.size() == 1, QStringLiteral("it is paired"), b.log);
+    if (s.paired.isEmpty())
+        return;
+    const Token t = s.paired.at(0);
+    const tokenwire::Lock lock = tokenwire::newLock(t);
+    const auto works = [&] { return s.ask({{t, lock.point}}).value(t.id()) == lock.shared; };
+    check(works(), QStringLiteral("... and asked"));
+    const QByteArray secret = b.secret();
+    const auto openAgain = [&] {
+        b.log.clear();
+        b.tell("hold 6000");
+        return waitFor([&] { return b.says("Its own Wi-Fi is open"); }, 5000);
+    };
+    check(openAgain() && b.says("It is paired with a server") && !works(), QStringLiteral("the button for five seconds: its own Wi-Fi opens again"), b.log);
+    check(page.text().contains(QLatin1String("value=\"Home\" checked")) && !page.text().contains(QLatin1String("home password")), QStringLiteral("the page shows the Wi-Fi that it knows, and not the password"), page.text());
+    b.log.clear();
+    b.tell("power");
+    check(waitFor([&] { return b.says("It is in the Wi-Fi. Its address:"); }, 5000) && works(), QStringLiteral("a power cut: it is back in the Wi-Fi it knows"), b.log);
+    check(openAgain() && page.choose(QString(), QStringLiteral("hidden password"), hidden) == 303 && waitFor([&] { return b.says("It did not get into the Wi-Fi"); }, 8000), QStringLiteral("another name is typed, of a Wi-Fi that is not there"), b.log);
+    check(page.text().contains(QLatin1String("id=\"other\" checked")) && page.text().contains(QLatin1String("value=\"Hidden &amp; Co.\"")) && readAll(b.wifiFile()) == kept, QStringLiteral("... the name stays in the page, and the old Wi-Fi in its memory"), page.text());
+    check(waitFor([&] { return b.says("Nobody has set it up"); }, 70000) && waitFor([&] { return b.says("It is in the Wi-Fi. Its address:"); }, 5000) && works(), QStringLiteral("after ten minutes it goes back to that by itself"), b.log);
+    check(openAgain() && page.choose(QStringLiteral("Open House"), QString()) == 303 && waitFor([&] { return b.says("and keeps it"); }, 5000), QStringLiteral("another Wi-Fi, one without a password"), b.log);
+    check(page.text().contains(QLatin1String("paired with its server as before")) && waitFor([&] { return b.says("It is in the Wi-Fi. Its address:"); }, 8000) && b.secret() == secret && works(), QStringLiteral("... and it is still paired, with the same number"), b.log);
+
+    // all new, out of its setup page as well
+    check(openAgain(), QStringLiteral("once more"));
+    b.log.clear();
+    b.tell("hold");
+    check(waitFor([&] { return b.says("It is made new"); }, 5000), QStringLiteral("ten seconds: all is forgotten"), b.log);
+    b.tell("free");
+    check(waitFor([&] { return b.says("Its own Wi-Fi is open"); }, 5000) && b.says("It is not paired with a server yet") && b.secret() != secret && !QFileInfo::exists(b.wifiFile()) && page.text().contains(QLatin1String("value=\"Next Door\" checked")),
+          QStringLiteral("... the Wi-Fi, the server, and the number"), b.log);
+    check(!b.log.contains(QLatin1String("password")), QStringLiteral("no password goes over the serial port"), b.log);
+}
+
 static void testBoard(const QString &tmp)
 {
     std::printf("== the token's program\n");
@@ -350,7 +482,7 @@ static void testBoard(const QString &tmp)
     d.tell("hold");
     check(waitFor([&] { return d.says("It is made new"); }, 5000), QStringLiteral("the button is held for ten seconds: the token is made new"), d.log);
     d.tell("free");
-    check(waitFor([&] { return d.says("It is not paired with a server yet") && d.says("It is in the Wi-Fi"); }, 5000) && d.secret().size() == 32 && d.secret() != before && d.name() != name, QStringLiteral("... with another number and another name"), d.log);
+    check(waitFor([&] { return d.says("It is not paired with a server yet") && d.says("Its own Wi-Fi is open"); }, 5000) && d.secret().size() == 32 && d.secret() != before && d.name() != name, QStringLiteral("... with another number and another name, and asks for the Wi-Fi again"), d.log);
     const QString all = b.log + c.log + d.log;
     check(!all.contains(QString::fromLatin1(b.secret().toHex()), Qt::CaseInsensitive), QStringLiteral("no token writes its number on the serial port"));
     check(TokenLink::isAddress(QStringLiteral("192.168.178.40")) && TokenLink::isAddress(QStringLiteral("10.0.0.7")) && !TokenLink::isAddress(QStringLiteral("8.8.8.8")) && !TokenLink::isAddress(QStringLiteral("router"))
@@ -501,6 +633,8 @@ int main(int argc, char **argv)
         testWire();
     if (want("box"))
         testBox(dir("box"));
+    if (want("setup"))
+        testSetup(dir("setup"));
     if (want("board"))
         testBoard(dir("board"));
     if (net::DeviceIdentity::available() && net::TlsLink::available()) {
