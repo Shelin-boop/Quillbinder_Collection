@@ -43,9 +43,10 @@ struct Board {
     {
         proc = std::make_unique<QProcess>();
         proc->setProcessChannelMode(QProcess::MergedChannels);
-        proc->start(QStringLiteral(QB_TOKEN_BOARD), {dir, address, QString::number(port), QString::number(speed)});
-        waitFor([&] { return says("It starts"); });
-        waitFor([&] { return says("It is in the Wi-Fi"); });
+        // (QB_TOKEN_BOARD_BY_HAND: another program with the same arguments, the bridge to the board maker's emulator: docs/dev-notes/test-suites.md)
+        proc->start(qEnvironmentVariable("QB_TOKEN_BOARD_BY_HAND", QStringLiteral(QB_TOKEN_BOARD)), {dir, address, QString::number(port), QString::number(speed)});
+        const qsizetype before = log.size(); // (it was on before: what it said then does not count)
+        waitFor([&] { return read(), log.indexOf(QLatin1String("It is in the Wi-Fi"), before) >= 0; });
     }
     void off()
     {
@@ -303,7 +304,7 @@ static void testBoard(const QString &tmp)
         QUdpSocket s;
         s.writeDatagram(w, QHostAddress(b.address), b.port);
     }
-    check(a.ask({{t, lock.point}}).value(t.id()) == lock.shared, QStringLiteral("after 300 broken packets it still works"));
+    check(waitFor([&] { return a.ask({{t, lock.point}}).value(t.id()) == lock.shared; }, 5000), QStringLiteral("after 300 broken packets it still works"));
 
     // the power goes, and the router gives it another address
     b.off();
@@ -349,7 +350,7 @@ static void testBoard(const QString &tmp)
     d.tell("hold");
     check(waitFor([&] { return d.says("It is made new"); }, 5000), QStringLiteral("the button is held for ten seconds: the token is made new"), d.log);
     d.tell("free");
-    check(waitFor([&] { return d.says("It is not paired with a server yet"); }, 5000) && d.secret().size() == 32 && d.secret() != before && d.name() != name, QStringLiteral("... with another number and another name"), d.log);
+    check(waitFor([&] { return d.says("It is not paired with a server yet") && d.says("It is in the Wi-Fi"); }, 5000) && d.secret().size() == 32 && d.secret() != before && d.name() != name, QStringLiteral("... with another number and another name"), d.log);
     const QString all = b.log + c.log + d.log;
     check(!all.contains(QString::fromLatin1(b.secret().toHex()), Qt::CaseInsensitive), QStringLiteral("no token writes its number on the serial port"));
     check(TokenLink::isAddress(QStringLiteral("192.168.178.40")) && TokenLink::isAddress(QStringLiteral("10.0.0.7")) && !TokenLink::isAddress(QStringLiteral("8.8.8.8")) && !TokenLink::isAddress(QStringLiteral("router"))

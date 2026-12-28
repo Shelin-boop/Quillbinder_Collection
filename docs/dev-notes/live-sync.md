@@ -12,7 +12,7 @@ why; the details of each part are in the header of its files and in `live-sync-a
   `encrypted/locks.json` (`nas-server/src/LockBox`), sealed with a random key K; K is sealed with a key made from one share of every lock (a logical "and"). No share is on
   the NAS: that of "devices" is an OpenPGP message to the writer's key, which a device opens and gives back; that of "file" is sealed with the content of the key file. K is there as an
   OpenPGP message to the writer's key and the recovery key, too: the Emergency Opening. Other locks mean a new K and new shares around the same two secrets, so no project is encrypted anew. A
-  third kind (a token) has its place there.
+  third kind, the token, is described below.
 - **Two names.** The server's ordinary name and key lie in `data/keys` as a plain file: whoever copies the disk can pass for it. So the encrypted projects are hosted by a
   second `NasServer` with an identity of its own, a port of its own (50577), and folders of its own (`encrypted/`). It exists only while
   the locks are open. Devices trust it because the ordinary name told them of it over a pairing that exists (`VaultPeer`; `PeerRecord::vaultOf`), and lists show the two as one device
@@ -38,12 +38,21 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - **In between.** On a NAS there is no private folder in the memory (`XDG_RUNTIME_DIR` is on the disk there). `crypto/Veil` encrypts what must lie on a disk for a while with a key that exists in the
   process alone: the parts of a transfer (`Blobs`) and the ZIP file an encrypted backup is made of. The compose text's `ulimits: memlock` lets the server lock its memory
   (`Locks::keepMemory`: from the start when there are locks, before the first secret when they are set up; the log says whether it may; `packaging/check-image.sh` looks at `VmLck`).
+- **The token** (`nas-server/src/Token`, the board's program `nas-server/token/quillbinder-token/quillbinder-token.ino`; since 2026-12-28). An ESP32-C3 with a secret number s on Curve25519 and S = s·G.
+  Making a lock: a random c; the server keeps C = c·G and forgets c; the share is sealed with K = c·S. Asking: a random r, X = r·C goes to the token, Y = s·X comes back, K = r⁻¹·Y (`crypto_x25519_inverse`). So the
+  token never sees K, and what goes over the network is new every time. Pairing (the button BOOT, two minutes, the first server counts; two tokens that answer: none is taken) gives both a common key; every packet is signed with it
+  (HMAC-SHA256), and the token says nothing at all to anybody else. UDP, no TLS: the token listens on 50579, the server's answers come to 50578; the last address first, then a broadcast on every network card, and an
+  address can be typed. Asked every minute, gone for ten: as with the key file. Several tokens: the share is sealed once for each. The common key lies in `locks.json`, so a copy of the NAS **in** the home
+  network could ask the token; that is in the manual. **Boards:** every second try for the Wi-Fi is made with 8.5 dBm, because many "Super Mini" boards cannot connect with full power (their antenna). The program
+  needs only what the board package brings (libsodium is in it: 3.3.13 and 4.0.0 seen).
 - **The key file** (`nas-server/src/KeyPlace`): `smbclient` as a process with the password in its environment, or plain HTTP; only addresses of the home network, 4 KiB at most.
 - **Found with it, in 0.111.0 as released:** `BlobStore::readHostsFile`. A device that had been away compares the host's project file with its own; the file comes sealed from the host and was parsed
   as it was. So in an encrypted project two devices that had both been changed never came together ("the project file of the host cannot be read"). Check: `v0112n`, part `apart` (fails
   without it), and `apart0` with a project that is not encrypted.
+- **Where a device is now.** The encrypted projects' part of the server has no discovery of its own; `NasServer::takeDevicesOf` tells it (`setPeerAddress`). `Service::connectClient` passed over that when an
+  address of before was in the registry, and knocked there for ever (a device with a new address or port, found by `v0112t`: four of twelve runs). Now it is one of the addresses, and each is there once.
 - A server that is stopped a moment after it was given a project hands it back: presence goes out as soon as a link is ready, not only with the next tick.
-- Checks: `v0112n` (see `test-suites.md`). **Not checked:** a router's own SMB server, a real NAS, a home network with several subnets.
+- Checks: `v0112n`, `v0112t` (see `test-suites.md`). **Not checked:** a router's own SMB server, a real NAS, a home network with several subnets, a real ESP32 board and its Wi-Fi.
 
 ## 0.111.0: every way a project comes into a window (2026-12-27)
 - `LiveSyncUi::setProject()` was reached only from `MainWindow::openProject()` (and once from `liveSyncInstallUi()`, for a project that is there before the window's Live Sync parts).
