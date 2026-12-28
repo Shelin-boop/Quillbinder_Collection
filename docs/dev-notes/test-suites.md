@@ -76,6 +76,14 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   Wi-Fi: a header sends the packets over the second serial port to a small bridge, which takes the place of `qb_token_board` (`QB_TOKEN_BOARD_BY_HAND=<bridge.py>`). `board` and `locks` were clean with the packages
   3.3.13 and 4.0.0. The flash mode has to be DIO there. One answer takes about 17 ms on the chip (counted in the emulator, not measured on a board). The tools are kept in the project's files, not here.
 - The server's test build knows `QB_TEST_NAS_TOKEN_PORT` as well. `tests/nas_locks_fixture.h` holds what `v0112n` and `v0112t` share.
+## v0112b (0.112.0: faster backups)
+
+- `qb_v0112b_tests` (xvfb; about 25 s), parts with `QB_V0112B_PART=content|aside|memory|cancel|unread|full|restore`. `content`: the ZIP file is byte for byte the one of files
+  packed one after the other (written with `addFile`), and a file that grows meanwhile. `aside`: how often a file is opened (inotify), and 41 files whose reading waits 50 ms each. `memory`: the highest
+  memory use with a slow drive (`VmHWM`). `full`: a device without room, and a file size limit of the system (`RLIMIT_FSIZE`), which works without root. `restore`: every file compared, both project formats, an
+  encrypted project (skipped without the encryption library).
+- With the `Zip.cpp` of before (and only the read switch in it), 11 of its checks fail (2026-12-28).
+
 ## v0112r (0.112.0: small repairs without a suite of their own)
 
 - `qb_v0112r_tests` (xvfb; a few seconds): the name of an encrypted project among the recent projects (`Project::nameOf`, `AppSettings::addRecent`), and a picture in a PDF with

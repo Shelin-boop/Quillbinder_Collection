@@ -920,6 +920,11 @@ target_link_libraries(qb_v0111q_tests PRIVATE qbui Qt6::Test)
 add_executable(qb_v0112r_tests v0112r_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0112r_tests PRIVATE qbui Qt6::Test)
 
+# 0.112.0 (faster backups: files read and packed side by side) (xvfb-run -a ./qb_v0112b_tests /tmp/shots)
+add_executable(qb_v0112b_tests v0112b_tests.cpp)
+target_link_libraries(qb_v0112b_tests PRIVATE qbcore Qt6::Test)
+target_compile_definitions(qb_v0112b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
 # 0.111.0 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
 add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1101l_tests PRIVATE qbui Qt6::Test Qt6::Network)
