@@ -1,5 +1,5 @@
 #pragma once
-#include "core/PageSetup.h"
+#include "core/ProjectPapers.h"
 #include "core/ProjectTemplates.h"
 
 #include <QDialog>
@@ -28,15 +28,16 @@ public:
     QString openPath() const { return m_openPath; }
     // "Format: Scrivener 3 project (.scriv)"
     bool scrivenerFormat() const;
-    // 0.112.0: the paper of the new project, for the pages on the screen, printing and compiled files; empty: what the
-    // template brings along (only a template of the writer's own does)
-    std::optional<PageSetup> paper() const;
+    // 0.112.0: the papers of the new project (the one chosen for all three, or those suggested where they differ); empty:
+    // what the template brings along (only a template of the writer's own does)
+    std::optional<ProjectPapers> papers() const;
 
 private:
     void fillTemplates(const QString &category);
     void updateDescription();
     void updateCreate();
     void updatePaper();
+    void selectSuggestedPaper();
     void locateRecent();
 
     QListWidget *m_categories;

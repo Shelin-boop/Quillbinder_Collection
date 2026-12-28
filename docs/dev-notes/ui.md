@@ -2,19 +2,23 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
-## 0.112.0: one paper for the project (`core/ProjectPaper`, suite `v0112p`)
-- The project's paper is what the page view had alone before: `uiState["pageSetup"]`, `DocumentStore::pageSetup()`. `ProjectPaper::ofProject` says who uses
-  it, `store` writes it down with the ticks. A new place that needs a paper asks `ProjectPaper::of`, and gets no paper of its own.
-- **Printing:** `PrintSettings::ownPaper`. `ofProject()` always returns the paper that is printed on, so nothing else has to ask. Settings of
-  earlier versions have no such key: a paper that `looksLike` the project's is the project's, another one is its own. With the key, the key decides. `looksLike` allows 0.13 mm,
-  because the fields round to 0.01 in.
-- **Compiling:** `CompileProjectSettings::paper` (`<Compile paper="project|always">`, no attribute = the format's, as before 0.112; an earlier version
-  ignores it and compiles on the format's paper). `project` leaves a format with a size of its own (neither A4 nor US Letter) alone, `always` does not;
-  `compile::choosePaper` picks between them from a yes or no. Only `Compiler::build` uses it, by `compile::pageFor`; what
-  File > Print Current Document prints has the page of the print settings.
+## 0.112.0: the three papers of a project (`core/ProjectPapers`, suite `v0112p`)
+- **Three settings, none follows another one** (the writer, 2026-12-28 08:34 CET, after a first form with one paper and ticks for what uses it: "we still need
+  these three places ... printer settings to printer settings, editor settings to editor settings, compiler settings to compiler settings"). Each is set in its own
+  place, and `PapersDialog` (File > Paper Size and Margins) shows them together. Both read and write by `ProjectPapers::ofProject` and `store`.
+- **Page View:** `uiState["pageSetup"]`, `DocumentStore::pageSetup()`, as before. In the options it goes with "Show and change the look of" (`m_scopePapers`).
+- **Printer:** `PrintSettings::page`. A project that never had print settings prints on the paper of Page View, as in 0.111; `store` writes the
+  printer's paper down (`PrintSettings::storePage`, only the key `page`) before a change of Page View would change it.
+- **Compile:** `CompileProjectSettings::paper` and `sheet` (`<Compile paper="own|always" sheet="A5" sheetWidth="148" ...>`, no attribute = the format's size, as before
+  0.112; an earlier version ignores them). `own` leaves a format with a size of its own (neither A4 nor US Letter) alone, `always` does not; `compile::choosePaper`
+  picks between them from a yes or no. Only `Compiler::build` uses it, by `compile::pageFor`; what File > Print Current Document prints has the page of the print settings.
+- **New projects:** Page View's paper is `PageSetup::standard()`, the other two are in `AppSettings::newPapers` (`ProjectPapers::standard`), not in
+  `PrintSettings::standardMap()`: projects without print settings of their own follow that map, and a paper for new projects must not change how they print.
+- **Projects of the test versions of 0.112.0** (one paper): `paper="project"` without a `sheet` gets the size of Page View when the project is opened
+  (`completeCompileSheet`), `ownPaper: false` in the print settings means Page View's paper until the page is stored once.
 - `CompileDialog::compileTo` works with the project's settings, not with those in the window: a check presses **Save Settings** first.
-- **Fields of a window that round** (`PageSetupDialog`): what the writer did not touch goes back exactly as it came (`m_given`, `m_givenFields`).
-  Without that, opening the window and pressing OK changed a margin in inches a little, and the paper of printing was another one after that.
+- **Fields of a window that round** (`PageSetupDialog`, `PrintSettingsDialog`): what the writer did not touch goes back exactly as it came (`m_given`, `m_givenFields`).
+  Without that, opening the window and pressing OK changed a margin in inches a little.
 
 ## 0.112.0: the Translation Helper's symbol
 
