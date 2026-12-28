@@ -3145,6 +3145,41 @@ void caseAW10()
             change(button, QStringLiteral("the compile window"));
             delete d;
         }
+        settle(500);
+
+        // (0.112.0) the lists of the format's Page page: mirrored headers and footers, the pages before the text
+        step(who + QStringLiteral("the compile format's page"));
+        {
+            const QPointer<FormatEditorDialog> d = new FormatEditorDialog(compile::formatByName(QStringLiteral("Manuscript (Times)")), p, w);
+            auto *sides = d->findChild<QComboBox *>(QStringLiteral("fmt_headerSides")), *front = d->findChild<QComboBox *>(QStringLiteral("fmt_frontPages"));
+            d->show();
+            for (int i = 0; i < d->sectionCount() && !sides->isVisible(); ++i)
+                d->showSection(i);
+            settle(1500);
+            QScrollArea *area = nullptr;
+            for (QWidget *up = sides->parentWidget(); up && !area; up = up->parentWidget())
+                area = qobject_cast<QScrollArea *>(up);
+            QStringList bad;
+            if (!d->screen()->availableGeometry().contains(d->frameGeometry()))
+                bad << QStringLiteral("the window is beyond the screen");
+            if (area && area->horizontalScrollBar()->maximum() > 0)
+                bad << QStringLiteral("the page is %1 wider than its window").arg(area->horizontalScrollBar()->maximum());
+            for (QComboBox *c : {sides, front})
+                if (c->width() + 1 < c->sizeHint().width())
+                    bad << QStringLiteral("%1 is cut off").arg(c->objectName());
+            check(area && bad.isEmpty(), who + QStringLiteral("the page is on the screen in its full width"), bad.join(QLatin1String("; ")));
+            for (QComboBox *c : {sides, front}) {
+                if (area)
+                    area->ensureWidgetVisible(c, 20, 60);
+                settle(400);
+                hand.begin(tag + QLatin1Char(' ') + c->objectName());
+                const QString chosen = chooseByHand(hand, c, 1);
+                check(chosen.isEmpty() && c->currentIndex() == 1, who + QStringLiteral("%1 takes a line").arg(c->objectName()), chosen + QStringLiteral("; ") + hand.way());
+                settle(300);
+                picture(c == sides ? "format-sides" : "format-front");
+            }
+            delete d;
+        }
         hand.leave();
         QCoreApplication::removeTranslator(&german);
         QCoreApplication::removeTranslator(&ofQt);

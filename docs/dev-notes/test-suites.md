@@ -30,7 +30,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - `qb_v0112p_tests` (xvfb; about 15 s): the project's paper and who uses it, projects and settings files of earlier versions, the window for new
   projects, File > Paper Size and Margins, the print settings, the compile window; the size of the paper is read from the Word file and the PDF.
   The four windows once more in German, where no text may be cut off (`fits`, useful for other windows as well).
-- **A-W10** (`cs_hands.cpp`, about 4 min, a Lenovo Idea Tab Pro's screen; Android 0.112.0): the same four windows by hand, with a finger on the tablet held
+- **A-W10** (`cs_hands.cpp`, about 4 min, a Lenovo Idea Tab Pro's screen; Android 0.112.0): the same four windows and the format editor's Page page by hand, with a finger on the tablet held
   wide, with a pen on the tablet held upright and in German (two translators installed for that round alone). File > Paper Size and Margins is looked at
   at its fullest, all ticks off. A window that a tap opens with `exec()` holds that tap (`Hand::tap` waits below it): only the program may close it.
 
