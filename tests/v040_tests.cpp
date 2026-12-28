@@ -533,7 +533,7 @@ int main(int argc, char **argv)
 
     // ============================================================ what the welcome project holds
     if (p) {
-        // 0.103.1 (item 216): five folders and Where Next; 20 pages (0.106.0, item 255: 21, The Toolbars)
+        // 0.103.1 (item 216): five folders and Where Next; 20 pages (0.106.0, item 255: 21, The Toolbars; 0.112.0: 23, A Server on Your NAS, Paper and Compile)
         const QList<QPair<QString, QStringList>> folders = {
             {QStringLiteral("The Window"), {QStringLiteral("The Icon Bar"), QStringLiteral("The Toolbars"), QStringLiteral("Zoom Where You Point"), QStringLiteral("Themes, Colors, and Fonts"),
                                             QStringLiteral("Themes and Profiles")}},
@@ -541,8 +541,8 @@ int main(int argc, char **argv)
                                             QStringLiteral("Object Sheets"), QStringLiteral("Comments of a Whole Folder"), QStringLiteral("A Chapter with Comments")}},
             {QStringLiteral("Helpers on Your Computer"), {QStringLiteral("Read Aloud"), QStringLiteral("Speech Transcription"), QStringLiteral("Handwriting"),
                                                           QStringLiteral("Translation Helper")}},
-            {QStringLiteral("In and Out"), {QStringLiteral("Compare and Transfer"), QStringLiteral("Scrivener Projects")}},
-            {QStringLiteral("Devices and Safety"), {QStringLiteral("Live Sync"), QStringLiteral("Encryption"), QStringLiteral("Safety Nets"),
+            {QStringLiteral("In and Out"), {QStringLiteral("Compare and Transfer"), QStringLiteral("Scrivener Projects"), QStringLiteral("Paper and Compile")}},
+            {QStringLiteral("Devices and Safety"), {QStringLiteral("Live Sync"), QStringLiteral("A Server on Your NAS"), QStringLiteral("Encryption"), QStringLiteral("Safety Nets"),
                                                     QStringLiteral("Updates and Add-ons")}}};
         QStringList tour, titles, wrong;
         for (BinderItem *it : p->draft()->children)
@@ -578,13 +578,13 @@ int main(int argc, char **argv)
             if (n < 30 || t.contains(QLatin1String("{{")) || t.contains(QLatin1String("qb-title:")) || t.contains(QLatin1String("qbobj-name:"))
                 || t.contains(QLatin1String("Scrivenings")))
                 emptyOrRaw << it->title;
-            if (n > 260)
+            if (n > (it->title == QLatin1String("Welcome") ? 300 : 260)) // (the page that lists all the others, 22 since 0.112.0)
                 longOnes << QStringLiteral("%1 (%2)").arg(it->title).arg(n);
         }
         check(emptyOrRaw.isEmpty(), QStringLiteral("every text is filled in (program name, links), none says \"Scrivenings\""),
               emptyOrRaw.join(QLatin1String(", ")));
-        // (0.106.0: 4,200 words before the page The Toolbars)
-        check(longOnes.isEmpty() && words < 4450, QStringLiteral("... and short: %1 words in all, no text over 260 words").arg(words),
+        // (0.106.0: 4,200 words before the page The Toolbars; 0.112.0: 4,450 before A Server on Your NAS and Paper and Compile)
+        check(longOnes.isEmpty() && words < 5000, QStringLiteral("... and short: %1 words in all, no text over 260 words").arg(words),
               longOnes.join(QLatin1String(", ")));
         // the Welcome document links to every stop of the tour
         BinderItem *welcome = find(p, QStringLiteral("Welcome"));
@@ -596,7 +596,7 @@ int main(int argc, char **argv)
         for (const QString &t : tour)
             if (t != QLatin1String("A Chapter with Comments") && !linked.contains(t))
                 notLinked << t;
-        check(notLinked.isEmpty() && linked.size() == 21, QStringLiteral("\"Welcome\" links to every stop of the tour (%1 links)").arg(linked.size()),
+        check(notLinked.isEmpty() && linked.size() == 23, QStringLiteral("\"Welcome\" links to every stop of the tour (%1 links)").arg(linked.size()),
               notLinked.join(QLatin1String(", ")));
         // 0.103.1 (item 216): the page Sticky Notes has its sample note, as the tool keeps notes in a project
         {

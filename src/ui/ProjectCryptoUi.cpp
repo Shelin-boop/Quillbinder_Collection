@@ -222,13 +222,30 @@ bool finishConversion(QWidget *parent, const QString &projectFolder, QString *er
     return ok;
 }
 
+// 0.112.0: not while Live Sync shares the project, also with Live Sync turned off. The switch rewrites every file and closes the
+// project for it, while the service goes on with the files it knows: text written on the hosting device afterwards was lost, and
+// a joined device's copy could not be opened any more (tried 2026-12-28).
+static bool canSwitchEncryption(const MainWindow *window, const Project *p, QString *reason)
+{
+    if (!crypto::canChangeProjectEncryption(p, reason))
+        return false;
+    bool hostedHere = false;
+    if (!window->liveSyncShared(p->indexPath(), &hostedHere))
+        return true;
+    *reason = hostedHere ? say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "This project is shared with Live Sync. Choose Stop Sharing in the menu of the Live Sync button "
+                               "first. Then change the encryption, and share the project again."))
+                         : say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "This is a shared project that another device hosts. Its encryption is changed on that device, after "
+                               "Stop Sharing there. To make this copy a project of its own, choose Leave in the menu of the Live Sync button."));
+    return false;
+}
+
 bool changeProjectEncryption(MainWindow *window, bool on, const crypto::Recipients &recipients, QString *error)
 {
     Project *p = window ? window->project() : nullptr;
     if (!p)
         return false;
     QString reason;
-    if (!crypto::canChangeProjectEncryption(p, &reason)) {
+    if (!canSwitchEncryption(window, p, &reason)) {
         if (error)
             *error = reason;
         return false;
@@ -484,7 +501,7 @@ void connectWindow(MainWindow *window)
         if (!p)
             return false;
         QString reason;
-        if (!crypto::canChangeProjectEncryption(p, &reason)) {
+        if (!canSwitchEncryption(win, p, &reason)) {
             if (error)
                 *error = reason;
             return false;

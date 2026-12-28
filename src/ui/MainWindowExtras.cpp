@@ -4,6 +4,7 @@
 #include "ui/ManualWindow.h"
 #include "ui/GripBar.h"
 #include "ui/MenuClear.h"
+#include "ui/NasGuide.h"
 #include "ui/ObjectsUi.h"
 #include "AppInfo.h"
 #include "core/IconCatalog.h"
@@ -123,6 +124,10 @@ void MainWindow::createExtraActions()
     });
     connect(act(QStringLiteral("mindMapHelp"), tr("&Mind Map Help"), QStringLiteral("qb-mindmap")), &QAction::triggered, this,
             [this] { mindmaphelp::showHelp(this); });
+    // 0.112.0: the server on a NAS, encryption, and the locks, step by step
+    connect(act(QStringLiteral("nasGuide"), tr("NAS &Server and Encryption Guide"), QStringLiteral("lock")), &QAction::triggered, this, [this] { nasguide::show(this); });
+    a[QStringLiteral("nasGuide")]->setToolTip(tr("Step by step: a server for your projects on your NAS, encryption with its keys, the locks of the server, and the "
+                                                 "token (ESP32)"));
     // 0.92.0: the check for updates. Switched off, the program contacts nothing.
     {
         m_updates = new UpdateChecker(this);

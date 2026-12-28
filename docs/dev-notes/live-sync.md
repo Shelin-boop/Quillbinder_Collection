@@ -13,6 +13,11 @@ why; the details of each part are in the header of its files and in `live-sync-a
   pump interrupts it again at its end. **Whoever calls `processEvents()` below an unknown loop has to do the same**; a nested `QEventLoop`
   does it by itself.
 
+## 0.112.0: no change of the encryption while a project is shared
+- `ui::changeProjectEncryption` and the switch of File > Options > Encryption ask `MainWindow::liveSyncShared` (the registry, so also with Live Sync turned
+  off). The service keeps its own list of the files' states and knows nothing of a conversion. The guard is in the window's layer, not in
+  `crypto::encryptFolder`: nothing else in the program calls that on a shared folder. Check: `ls9`, part `switch`.
+
 ## 0.112.0: encrypted projects on a server (2026-12-27)
 - **The idea.** A host has to read a project's files. The server has an OpenPGP key of its own, a third recipient beside the writer's key and the recovery key
   (`Recipients::servers`, `encryption.json`, "servers"). The two secrets the server needs (the passphrase of that key, and the device key of its second name, below) are in

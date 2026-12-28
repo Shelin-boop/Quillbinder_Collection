@@ -14315,6 +14315,14 @@ Halten Sie es geöffnet und versuchen Sie es erneut, nachdem die Ursache behoben
         <translation>&amp;Mindmap-Hilfe</translation>
     </message>
     <message>
+        <source>NAS &amp;Server and Encryption Guide</source>
+        <translation>Anleitung für NAS-&amp;Server und Verschlüsselung</translation>
+    </message>
+    <message>
+        <source>Step by step: a server for your projects on your NAS, encryption with its keys, the locks of the server, and the token (ESP32)</source>
+        <translation>Schritt für Schritt: ein Server für Ihre Projekte auf Ihrem NAS, die Verschlüsselung mit ihren Schlüsseln, die Schlösser des Servers und das Token (ESP32)</translation>
+    </message>
+    <message>
         <source>Check for Updates at Startup</source>
         <translation>Beim Start nach Updates suchen</translation>
     </message>
@@ -29116,6 +29124,14 @@ Zustand: %3</translation>
 <context>
     <name>qb::ui::ProjectCrypto</name>
     <message>
+        <source>This project is shared with Live Sync. Choose Stop Sharing in the menu of the Live Sync button first. Then change the encryption, and share the project again.</source>
+        <translation>Dieses Projekt wird mit Live Sync geteilt. Wählen Sie zuerst „Teilen beenden“ im Menü der Schaltfläche „Live Sync“. Ändern Sie dann die Verschlüsselung, und teilen Sie das Projekt danach wieder.</translation>
+    </message>
+    <message>
+        <source>This is a shared project that another device hosts. Its encryption is changed on that device, after Stop Sharing there. To make this copy a project of its own, choose Leave in the menu of the Live Sync button.</source>
+        <translation>Dieses Projekt wird geteilt, und ein anderes Gerät hostet es. Seine Verschlüsselung wird dort geändert, nachdem dort „Teilen beenden“ gewählt wurde. Um aus dieser Kopie ein eigenes Projekt zu machen, wählen Sie „Verlassen“ im Menü der Schaltfläche „Live Sync“.</translation>
+    </message>
+    <message>
         <source>Import Keys...</source>
         <translation>Schlüssel importieren...</translation>
     </message>
@@ -30556,6 +30572,37 @@ Zustand: %3</translation>
     <message>
         <source>The server&apos;s locks are opened with your key.</source>
         <translation>Die Schlösser des Servers werden mit Ihrem Schlüssel geöffnet.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::nasguide</name>
+    <message>
+        <source>The token&apos;s program is on the clipboard. Paste it into an empty sketch in the Arduino IDE.</source>
+        <translation>Das Programm des Tokens ist in der Zwischenablage. Fügen Sie es in der Arduino IDE in einen leeren Sketch ein.</translation>
+    </message>
+    <message>
+        <source>The compose text is on the clipboard. Paste it into a text editor, or into the Docker app of the NAS.</source>
+        <translation>Der Compose-Text ist in der Zwischenablage. Fügen Sie ihn in einen Texteditor oder in die Docker-App des NAS ein.</translation>
+    </message>
+    <message>
+        <source>Save File</source>
+        <translation>Datei speichern</translation>
+    </message>
+    <message>
+        <source>Saved: %1</source>
+        <translation>Gespeichert: %1</translation>
+    </message>
+    <message>
+        <source>The file could not be saved: %1</source>
+        <translation>Die Datei konnte nicht gespeichert werden: %1</translation>
+    </message>
+    <message>
+        <source>NAS Server and Encryption Guide</source>
+        <translation>Anleitung für NAS-Server und Verschlüsselung</translation>
+    </message>
+    <message>
+        <source>Search this guide (Ctrl+F)</source>
+        <translation>In dieser Anleitung suchen (Strg+F)</translation>
     </message>
 </context>
 </TS>

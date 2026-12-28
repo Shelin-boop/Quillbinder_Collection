@@ -2,6 +2,21 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0112g (0.112.0: the guide for the NAS server and encryption)
+
+- `qb_v0112g_tests` (xvfb; a few seconds): both texts have the same chapters, every button of the program that they name is in the program in that
+  language, the compose text and the ports are those of `nas-server/`, no foreign placeholder is left; then the window in each language, in a
+  process of its own: Help opens it, every link of its contents leads somewhere, the buttons copy and save the compose text and the sketch.
+- The welcome project's new pages and links: `v040`.
+
+## ls9, part `switch` (0.112.0: the encryption of a shared project)
+
+- Two devices, a window on each: encrypting is refused while the project is shared, also by the switch in the options; after Leave or Stop Sharing it works.
+  Without the fix: 6 failures. What happened without it (a trial of 2026-12-28, not kept): on the hosting device the files were encrypted, the service said that
+  it hosted as before, and a text written after that was in no copy, though saving reported no error. On the joined device the host's next change went
+  into the folder unencrypted, and the project file could not be opened any more ("damaged or was changed after it was encrypted").
+- Changing between Markdown and RTF while the project is shared worked in the same trial, on both sides (one small project, both devices connected).
+
 ## v0112b (0.112.0: faster backups)
 
 - `qb_v0112b_tests` (xvfb; about 25 s), parts with `QB_V0112B_PART=content|aside|memory|cancel|unread|full|restore`. `content`: the ZIP file is byte for byte the one of files

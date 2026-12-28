@@ -74,6 +74,16 @@ Manual in the program) describes every function.
 - **The Translation Helper has a new symbol** (version 2.3 of the add-on): two speech bubbles with an A and a Chinese character, in the inspector,
   in **Edit > Writing Tools**, on the toolbar button, and in the options. The old one, a check mark in a speech bubble, stood for
   proofreading. When the add-on is switched off, its place in the menu shows the same symbol; it had a blackboard there.
+- **A guide for the NAS server and for encryption, in the program: Help > NAS Server and Encryption Guide** (the writer's wish of 2026-12-28). It goes step
+  by step, for people who have never used Docker or a small board: the image and the folders on the NAS, the compose text, the server's page, letting your
+  devices in, updating a server of 0.111, making the keys and keeping the recovery key, encrypting a project, the three locks, the token with the
+  Arduino IDE and what its light says, and what to do when something is lost or does not work. Buttons in the text copy or save the compose text and the
+  token's program. The last chapter says what was tried on real devices and what was not.
+- **The welcome project is up to date.** Two new pages, *A Server on Your NAS* and *Paper and Compile*, and corrections on six others. It
+  points to the new guide.
+- **A shared project can no longer be encrypted or decrypted by mistake.** The manual always said to stop sharing first, but the program did it all the same. Tried
+  with two devices: text written afterwards on the device that hosts the project was lost, and the copy on the other device could not be opened any
+  more. Now the switch is refused, and the message says what to do.
 
 ## 0.111.0 beta (Android)
 
