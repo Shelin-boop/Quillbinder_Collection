@@ -204,7 +204,7 @@ say() { echo "$*" | tee -a "$SUM"; }
 say "commit: ${GITHUB_SHA:-local}; shard $SHARD of $SHARDS; suites named: ${ONLY:-none}"
 # (2026-12-23) the whole run's suites by name: when a tablet is lost, only those that no tablet came to run again (android-test-join.py)
 say "list=$(echo ${ONLY:-$SUITES} | tr ' ' ',')"
-[ -f "$APKIN" ] || { say "result: no APK ($APKIN)"; exit 0; }
+[ -f "$APKIN" ] || { say "result: no APK ($APKIN)"; exit 1; }
 cp "$APKIN" /tmp/qb-suites.apk
 if [ -n "${GITHUB_ACTIONS:-}" ]; then
   for d in "$SDK"/ndk/*; do sudo rm -rf "$d"; done
@@ -213,14 +213,24 @@ fi
 # ---- the emulator (as android-system-test.sh)
 SDKM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)
 AVDM=$(dirname "${SDKM:-/none/x}")/avdmanager
-[ -x "$SDKM" ] || { say "result: no sdkmanager in $SDK/cmdline-tools"; exit 0; }
+[ -x "$SDKM" ] || { say "result: no sdkmanager in $SDK/cmdline-tools"; exit 1; }
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
 sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-yes 2>/dev/null | "$SDKM" --install "emulator" "platform-tools" "$IMAGE" > "$OUT/st-sdk.log" 2>&1
+# (Android 0.112.0) up to three times, as android-system-test.sh: a download that broke off left tablet 4 of the run 52349505139 without
+# Android; none of its 26 suites ran, and its job was green. A tablet that runs nothing ends with 1 now
+: > "$OUT/st-sdk.log"
+for try in 1 2 3; do
+  yes 2>/dev/null | "$SDKM" --install "emulator" "platform-tools" "$IMAGE" >> "$OUT/st-sdk.log" 2>&1
+  say "system image: rc=$?, $IMAGE ($(mins))"
+  [ -n "$(ls "$SDK/${IMAGE//;//}"/*.img 2>/dev/null)" ] && [ -x "$SDK/emulator/emulator" ] && break
+  say "  (not whole after try $try)"
+  rm -rf "$SDK/${IMAGE//;//}" "$SDK/.temp"
+  sleep 20
+done
 export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$AVDM" create avd --force -n qbtablet -k "$IMAGE" >> "$OUT/st-sdk.log" 2>&1
 CFG="$ANDROID_AVD_HOME/qbtablet.avd/config.ini"
-[ -f "$CFG" ] || { say "result: the virtual device could not be made"; exit 0; }
+[ -f "$CFG" ] || { say "result: the virtual device could not be made"; exit 1; }
 sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboard|hw\.ramSize|disk\.dataPartition\.size|hw\.gpu\.(enabled|mode)|showDeviceFrame)[ ]*=/d' "$CFG"
 { echo "hw.lcd.width=$W"; echo "hw.lcd.height=$H"; echo "hw.lcd.density=$DPI"; echo "hw.initialOrientation=landscape"
   echo "hw.keyboard=yes"; echo "hw.ramSize=6144"; echo "disk.dataPartition.size=8G"; echo "hw.gpu.enabled=yes"
@@ -238,7 +248,7 @@ for _ in $(seq 1 150); do
   sleep 4
 done
 say "emulator: booted=$booted ($(mins))"
-[ $booted -eq 1 ] || { tail -30 "$OUT/st-emulator.log" >> "$SUM"; say "result: the emulator did not start"; exit 0; }
+[ $booted -eq 1 ] || { tail -30 "$OUT/st-emulator.log" >> "$SUM"; say "result: the emulator did not start"; exit 1; }
 sleep 10
 "$ADB" shell input keyevent 82 > /dev/null 2>&1
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$ADB" shell settings put global $s 0 > /dev/null 2>&1; done

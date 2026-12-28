@@ -14,6 +14,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **The server's page in the tablet's own browser**: Quillbinder is behind it then and answers nothing. The server's service calls every device each 20 s; the keys for the setup are asked for only up to a
   minute after the page was last looked at (`kKeysWantedMs`), an Emergency Opening for ten. The manual says how to go to and fro.
 - **A-L02**: the stand-in for the server is a `Service` with `Config::server` in the case's process.
+- **A tablet without Android** (tablet 4 of the suites' run 52349505139): Google's system image did not come through ("Package path is not valid"), so 26 suites never ran, and the job
+  was green; only the run's FULL record (`ended=134`) and the release gate said so. `android-tests.sh` now fetches three times, as `android-system-test.sh` does since 0.109.2, and a tablet
+  that runs nothing ends with 1 in both. After a complete run look at `ended=`, not only at the jobs.
 - **Open** (A-X07 of runs 52326220600 and 52345978789, seeds 473586 and 479753; clean alone in 52352455209): under the mouse the submenu "To Do" of
   the binder's menu (Change Icon > To Do > Fail) closed by itself between the click that opened it and the click in it, so that one went to "Duplicate"
   below. The way was the right one (level into the submenu, then down; compare A-X06 under 0.110.0). It opens to the left; it closed at the pointer's
