@@ -1,6 +1,6 @@
 # Checks per suite on X11, written by tools/run-all-tests.sh after a full X11 run.
 # 2026-12-18, APP_VERSION 0.109.0 (the suites changed by 0.109.0; the others as of 0.103.1 or earlier)
-qb_tests 392
+qb_tests 399
 ui 180
 m6 53
 m7 56
