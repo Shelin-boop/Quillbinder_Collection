@@ -237,6 +237,13 @@ struct Builder {
                 imf.setWidth(w * kScreenDpi / kDpi);
                 imf.setHeight(h * kScreenDpi / kDpi);
                 c.insertImage(imf);
+                // 0.112.0: a multiple of the line height counts for the text alone, as in the Word file. Qt takes it of the whole line: below a picture
+                // stayed empty space, at 1.25 lines a quarter of the picture's height. The same space between the lines, said as a distance:
+                if (QTextBlockFormat bf = c.blockFormat(); bf.lineHeightType() == QTextBlockFormat::ProportionalHeight) {
+                    const double line = QFontMetricsF(look::runFont(pl, Run()), dev).height() * kScreenDpi / kDpi;
+                    bf.setLineHeight(line * (bf.lineHeight() / 100.0 - 1.0), QTextBlockFormat::LineDistanceHeight);
+                    c.setBlockFormat(bf);
+                }
                 break;
             }
             }
