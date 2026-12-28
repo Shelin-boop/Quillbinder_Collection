@@ -3,6 +3,16 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.111.1 beta
+
+- **Compiled Word files open in Word without a message.** Word said that it had found "unreadable content" and offered to repair the file
+  (reported by the writer on 2026-12-28). The definition of the numbered lists, which stands in every Word file, also in one without a list, had
+  values in it that Word cannot read; LibreOffice passed over them. For the same reason numbered lists showed 720 and 1440 in place of 1 and a.
+  Every level now has its own number and its own indent.
+- **Word files: two more faults of the same kind.** A web link or a picture in a footnote led nowhere in the file, which Word does not read
+  either. A comment whose words have a footnote in the middle was put into the file twice under one number; it is one comment now, and a
+  comment that really stands at two places is there at both.
+
 ## 0.111.0 beta
 
 - **Live Sync without a constant connection.** Every device that may write can always write now, also when it reaches no other device: a tablet
