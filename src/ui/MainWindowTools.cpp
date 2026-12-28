@@ -84,7 +84,7 @@ void MainWindow::createToolActions()
     };
     QList<Missing> missing;
     missing << Missing{QStringLiteral("translation-proofreading"), QStringLiteral("missingTranslator"), tr("&Translation Helper…"),
-                       QStringLiteral("applications-education-language"),
+                       QStringLiteral(":/icons/translation-helper.svg"),
                        tr("Suggestions for translating between eleven languages and for English spelling (the add-on is not installed)")};
     missing << Missing{QStringLiteral("speech-transcription"), QStringLiteral("missingSpeech"), tr("&Speech Transcription…"),
                        QStringLiteral("audio-input-microphone"), tr("Turn speech into text (the add-on is not installed)")};
@@ -101,7 +101,7 @@ void MainWindow::createToolActions()
         plain.remove(QLatin1Char('&'));
         plain.remove(QChar(0x2026));
         ac->setIconText(plain);
-        ac->setIcon(icons::action(m.icon));
+        ac->setIcon(toolIcon(m.icon));
         ac->setToolTip(m.tip);
         ac->setProperty("qbToolPlace", QStringLiteral("edit/writing-tools"));
         const QString id = m.id;

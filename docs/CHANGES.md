@@ -49,6 +49,9 @@ Manual in the program) describes every function.
   1.25 lines a quarter of it stayed empty below the picture. Now the picture's line gets the same space as a line of text, as in the Word file.
 - **Encrypted projects keep their names.** Each of them was called "project" on your other devices, in the lists of Live Sync, and on every device among the
   recent projects and under **File > Open Recent**, so two of them could not be told apart. There, a project that was encrypted later also stood twice.
+- **The Translation Helper has a new symbol** (version 2.3 of the add-on): two speech bubbles with an A and a Chinese character, in the inspector,
+  in **Edit > Writing Tools**, on the toolbar button, and in the options. The old one, a check mark in a speech bubble, stood for
+  proofreading. When the add-on is switched off, its place in the menu shows the same symbol; it had a blackboard there.
 
 ## Windows 0.111.0 beta
 
