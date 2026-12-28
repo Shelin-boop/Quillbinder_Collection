@@ -12,3 +12,4 @@ sha=075fd0d0ed3da8d968bbbc9eb30878e22ad6bdd0 status=done kind=suites all=no fail
 sha=075fd0d0ed3da8d968bbbc9eb30878e22ad6bdd0 status=done kind=suites all=no failed=0 failedcases= cases=v0100k,server run=52204606624 branch=claude/project-thread-7w1t16
 sha=229feb5aa2e90bcf6bf942033942d3c8750e9169 status=done kind=suites all=no failed=0 failedcases= cases=v0100k,v0211,v050,v060,v0903,v0930e,server run=52207599501 branch=claude/project-thread-tl6uh3
 sha=89611f85399308e9a1dcbe36172e6403c481da4c status=done kind=suites all=no failed=0 failedcases= cases=v0100k,v0111n,v0112p,server run=52209776111 branch=claude/project-thread-nzk2tp
+sha=a0c8c33caf2a20c00074aee0fe06d9f4b9a37134 status=done kind=suites all=no failed=0 failedcases= cases=v0112n,v0112t,server run=52277177192 branch=claude/project-thread-7w1t16
