@@ -35,7 +35,9 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextList>
+#include <QXmlStreamReader>
 #include <cstdio>
+#include <functional>
 
 using namespace qb;
 using namespace qb::compile;
@@ -245,6 +247,94 @@ QString allText(const Manuscript &m)
     for (const Paragraph &p : m.paragraphs)
         out << p.plainText();
     return out.join(QLatin1Char('\n'));
+}
+
+// Word is stricter than LibreOffice: a single value it cannot read, or a reference that leads nowhere, and it says that it
+// found "unreadable content" (2026-12-28: the definition of the numbered lists had w:left="%4"). Returns what it would refuse:
+// parts that are not XML with declared prefixes, placeholders left in a value, numbers that are none, references without their
+// relationship, list, style, note or comment, and marks of comments that occur twice.
+QStringList wordProblems(const QString &docx)
+{
+    ZipReader z(docx);
+    QStringList bad;
+    using Visit = std::function<void(const QString &, const QXmlStreamAttributes &)>;
+    auto read = [&](const QString &part, const Visit &visit) {
+        QXmlStreamReader x(z.fileData(part));
+        while (!x.atEnd())
+            if (x.readNext() == QXmlStreamReader::StartElement)
+                visit(x.name().toString(), x.attributes());
+        if (x.hasError())
+            bad << QStringLiteral("%1: %2").arg(part, x.errorString());
+    };
+    auto val = [](const QXmlStreamAttributes &a, const QString &name) { return a.value(name).toString(); };
+
+    QSet<QString> lists, styleIds, noteIds, commentIds;
+    if (z.fileNames().contains(QStringLiteral("word/numbering.xml")))
+        read(QStringLiteral("word/numbering.xml"), [&](const QString &e, const QXmlStreamAttributes &a) {
+            if (e == QLatin1String("num"))
+                lists << val(a, QStringLiteral("w:numId"));
+        });
+    read(QStringLiteral("word/styles.xml"), [&](const QString &e, const QXmlStreamAttributes &a) {
+        if (e == QLatin1String("style"))
+            styleIds << val(a, QStringLiteral("w:styleId"));
+    });
+    read(QStringLiteral("word/footnotes.xml"), [&](const QString &e, const QXmlStreamAttributes &a) {
+        if (e == QLatin1String("footnote"))
+            noteIds << val(a, QStringLiteral("w:id"));
+    });
+    read(QStringLiteral("word/comments.xml"), [&](const QString &e, const QXmlStreamAttributes &a) {
+        if (e == QLatin1String("comment"))
+            commentIds << val(a, QStringLiteral("w:id"));
+    });
+
+    static const QStringList numbers = {QStringLiteral("left"), QStringLiteral("right"), QStringLiteral("firstLine"), QStringLiteral("hanging"),
+                                        QStringLiteral("before"), QStringLiteral("after"), QStringLiteral("line"), QStringLiteral("pos"),
+                                        QStringLiteral("w"), QStringLiteral("h"), QStringLiteral("top"), QStringLiteral("bottom"),
+                                        QStringLiteral("header"), QStringLiteral("footer"), QStringLiteral("gutter"), QStringLiteral("start"),
+                                        QStringLiteral("ilvl"), QStringLiteral("numId"), QStringLiteral("abstractNumId"), QStringLiteral("id")};
+    static const QRegularExpression placeholder(QStringLiteral("%\\d"));
+    for (const QString &part : z.fileNames()) {
+        if (!part.startsWith(QLatin1String("word/")) || !part.endsWith(QLatin1String(".xml")))
+            continue;
+        QSet<QString> rels;
+        const QString relPart = QStringLiteral("word/_rels/") + part.mid(5) + QStringLiteral(".rels");
+        if (z.fileNames().contains(relPart))
+            read(relPart, [&](const QString &e, const QXmlStreamAttributes &a) {
+                if (e == QLatin1String("Relationship"))
+                    rels << val(a, QStringLiteral("Id"));
+            });
+        QHash<QString, int> seen;
+        read(part, [&](const QString &e, const QXmlStreamAttributes &attrs) {
+            for (const QXmlStreamAttribute &a : attrs) {
+                const QString name = a.name().toString(), v = a.value().toString();
+                const QString where = QStringLiteral("%1: <%2 %3=\"%4\">").arg(part, e, a.qualifiedName().toString(), v);
+                if (e != QLatin1String("lvlText") && a.prefix() == QLatin1String("w") && placeholder.match(v).hasMatch())
+                    bad << where + QStringLiteral(" (a placeholder)");
+                if (a.prefix() == QLatin1String("w") && numbers.contains(name)) {
+                    bool ok = false;
+                    v.toInt(&ok);
+                    if (!ok)
+                        bad << where + QStringLiteral(" (not a number)");
+                }
+                if (a.prefix() == QLatin1String("r") && !rels.contains(v))
+                    bad << where + QStringLiteral(" (no such relationship)");
+            }
+            const QString v = val(attrs, QStringLiteral("w:val")), id = val(attrs, QStringLiteral("w:id"));
+            if (e == QLatin1String("numId") && !lists.contains(v))
+                bad << QStringLiteral("%1: list %2 is not defined").arg(part, v);
+            if ((e == QLatin1String("pStyle") || e == QLatin1String("rStyle")) && !styleIds.contains(v))
+                bad << QStringLiteral("%1: style %2 is not defined").arg(part, v);
+            if (e == QLatin1String("footnoteReference") && !noteIds.contains(id))
+                bad << QStringLiteral("%1: note %2 is not there").arg(part, id);
+            if (e.startsWith(QLatin1String("comment")) && !id.isEmpty()) {
+                if (!commentIds.contains(id))
+                    bad << QStringLiteral("%1: comment %2 is not there").arg(part, id);
+                if (++seen[e + id] == 2)
+                    bad << QStringLiteral("%1: %2 %3 occurs twice").arg(part, e, id);
+            }
+        });
+    }
+    return bad;
 }
 
 const Paragraph *findPara(const Manuscript &m, const QString &start)
@@ -703,6 +793,8 @@ int compileChecks()
             }
         }
         check(wellFormed, QStringLiteral("Word: every part is well-formed XML"), bad.join(QLatin1String(", ")));
+        const QStringList refused = wordProblems(docx);
+        check(refused.isEmpty(), QStringLiteral("Word: nothing in the file that Word would call unreadable"), refused.join(QLatin1String("\n      ")));
         const QString doc = QString::fromUtf8(z.fileData(QStringLiteral("word/document.xml")));
         const QString sty = QString::fromUtf8(z.fileData(QStringLiteral("word/styles.xml")));
         check(sty.contains(QLatin1String("w:styleId=\"OwnVerse\"")) && sty.contains(QLatin1String("<w:name w:val=\"Ship Name\"/>"))
@@ -727,6 +819,144 @@ int compileChecks()
             const QString txt = t.open(QIODevice::ReadOnly) ? QString::fromUtf8(t.readAll()) : QString();
             check(txt.contains(QLatin1String("Chapter One")) && txt.contains(QLatin1String("Out of the dark the bell")),
                   QStringLiteral("Word: LibreOffice opens the file and reads its text"), txt.left(300));
+        } else {
+            skip(QStringLiteral("soffice"));
+        }
+    }
+
+    // ---------------------------------------------------------------- Word: lists, notes with links and pictures, comments
+    {
+        // what the writer has in the text: numbered and bulleted lists on several levels, a footnote with a web link and a
+        // picture, a comment whose words have a footnote in the middle, the same comment at a second place
+        Manuscript m;
+        m.title = QStringLiteral("Lists 100%1");
+        m.author = QStringLiteral("Ann %2 Keeper");
+        m.options.toc = true;
+        m.options.tocTitle = QStringLiteral("Contents %2 and %3");
+        auto text = [](const QString &t, int comment = -1) {
+            Run r;
+            r.text = t;
+            r.comment = comment;
+            return r;
+        };
+        auto item = [&](Paragraph::Style style, int list, int level, const QString &t) {
+            Paragraph p;
+            p.style = style;
+            p.listId = list;
+            p.listLevel = level;
+            p.runs << text(t);
+            m.paragraphs << p;
+        };
+        for (int l = 0; l < 9; ++l)
+            item(Paragraph::ListNumber, 1, l, QStringLiteral("Step on level %1").arg(l + 1));
+        item(Paragraph::ListNumber, 1, 0, QStringLiteral("The second step"));
+        for (int l = 0; l < 3; ++l)
+            item(Paragraph::ListBullet, 2, l, QStringLiteral("Point on level %1").arg(l + 1));
+        item(Paragraph::ListNumber, 3, 0, QStringLiteral("Another list starts again"));
+
+        Run link = text(QStringLiteral("the harbour pages"));
+        link.link = QStringLiteral("https://example.org/harbour?a=1&b=2");
+        Run picture;
+        picture.kind = Run::Image;
+        picture.image = QImage(40, 20, QImage::Format_RGB32);
+        picture.image.fill(QColor(30, 90, 160));
+        picture.imageSize = QSizeF(30, 15);
+        Footnote note;
+        note.paragraphs << Paragraph();
+        note.paragraphs.last().runs << text(QStringLiteral("See ")) << link << text(QStringLiteral(" and ")) << picture;
+        m.footnotes << note << note;
+        m.comments << Comment{QStringLiteral("Ann Keeper"), QStringLiteral("Is that so?")}
+                   << Comment{QStringLiteral("Ann Keeper"), QStringLiteral("And this?")};
+        Run mark;
+        mark.kind = Run::FootnoteRef;
+        mark.footnote = 0;
+        Run mark2 = mark;
+        mark2.footnote = 1;
+        Paragraph p;
+        p.runs << text(QStringLiteral("The lamp ")) << text(QStringLiteral("burned"), 0) << mark << text(QStringLiteral(" all night"), 0)
+               << text(QStringLiteral(", and ")) << text(QStringLiteral("nobody"), 1) << text(QStringLiteral(" saw it; ")) << link << picture << mark2;
+        m.paragraphs << p;
+        Paragraph again;
+        again.runs << text(QStringLiteral("At the end it ")) << text(QStringLiteral("burned"), 0) << text(QStringLiteral(" still."));
+        m.paragraphs << again;
+
+        const QString docx = tmp.filePath(QStringLiteral("lists.docx"));
+        DocxExporter dx;
+        QString err;
+        check(dx.exportManuscript(m, docx, &err), QStringLiteral("Word: a text with lists, notes, and comments is written"), err);
+        keepFile(docx);
+        const QStringList refused = wordProblems(docx);
+        check(refused.isEmpty(), QStringLiteral("Word: nothing in it that Word would call unreadable"), refused.join(QLatin1String("\n      ")));
+
+        // the same from a project: a web link inside an inline footnote, and two numbered lists
+        {
+            auto small = Project::create(tmp.filePath(QStringLiteral("notes")), QStringLiteral("Notes"), &err);
+            BinderItem *sc = small->model()->createItem(small->draft(), -1, ItemType::Text, QStringLiteral("Scene"));
+            QTextCursor cur(small->docs()->text(sc->id));
+            cur.insertText(QStringLiteral("The lamp burned"), QTextCharFormat());
+            const QTextCharFormat inNote = text::noteFormat(NoteKind::InlineFootnote, QStringLiteral("n1"));
+            cur.insertText(QStringLiteral("See "), inNote);
+            QTextCharFormat linkInNote = inNote;
+            linkInNote.merge(text::linkFormat(QStringLiteral("https://example.org/lamp")));
+            cur.insertText(QStringLiteral("the lamp's page"), linkInNote);
+            for (const QString &t : {QStringLiteral("Fill the oil"), QStringLiteral("Trim the wick")}) {
+                addPara(cur, t);
+                QTextListFormat lf;
+                lf.setStyle(QTextListFormat::ListDecimal);
+                cur.createList(lf);
+            }
+            const Manuscript sm = build(small.get(), book);
+            const QString file = tmp.filePath(QStringLiteral("notes.docx"));
+            const bool written = dx.exportManuscript(sm, file, &err);
+            const QStringList wrong = wordProblems(file);
+            check(written && sm.footnotes.size() == 1 && ZipReader(file).fileData(QStringLiteral("word/_rels/footnotes.xml.rels")).contains("https://example.org/lamp")
+                      && wrong.isEmpty(),
+                  QStringLiteral("Word: a web link in a footnote of a project leads to its page"), wrong.join(QLatin1String("\n      ")));
+        }
+
+        // each level of a numbered list shows its own number, and stands half an inch further in
+        ZipReader z(docx);
+        QStringList levels, wanted;
+        QXmlStreamReader x(z.fileData(QStringLiteral("word/numbering.xml")));
+        bool numbered = false;
+        QString shows;
+        while (!x.atEnd()) {
+            if (x.readNext() != QXmlStreamReader::StartElement)
+                continue;
+            const auto value = x.attributes().value(QStringLiteral("w:val"));
+            if (x.name() == QLatin1String("numFmt"))
+                numbered = value != QLatin1String("bullet");
+            else if (x.name() == QLatin1String("lvlText"))
+                shows = value.toString();
+            else if (x.name() == QLatin1String("ind") && numbered)
+                levels << shows + QLatin1Char(' ') + x.attributes().value(QStringLiteral("w:left")).toString();
+        }
+        for (int l = 1; l <= 9; ++l)
+            wanted << QLatin1Char('%') + QString::number(l) + QStringLiteral(". ") + QString::number(720 * l);
+        check(levels == wanted, QStringLiteral("Word: every level of a numbered list has its number and its indent"), levels.join(QLatin1String(", ")));
+
+        const QString doc = QString::fromUtf8(z.fileData(QStringLiteral("word/document.xml")));
+        const QString comments = QString::fromUtf8(z.fileData(QStringLiteral("word/comments.xml")));
+        const qsizetype start = doc.indexOf(QLatin1String("<w:commentRangeStart w:id=\"0\"/>")), end = doc.indexOf(QLatin1String("<w:commentRangeEnd w:id=\"0\"/>"));
+        const QString inside = doc.mid(start, end - start);
+        check(start > 0 && inside.contains(QLatin1String("burned")) && inside.contains(QLatin1String("all night")) && !inside.contains(QLatin1String("nobody")),
+              QStringLiteral("Word: a footnote in the middle of commented words does not end the comment"), inside.left(600));
+        check(comments.count(QLatin1String("<w:comment ")) == 3 && comments.count(QLatin1String("Is that so?")) == 2,
+              QStringLiteral("Word: a comment at two places is there at both"), comments.right(800));
+        check(doc.contains(QLatin1String("Contents %2 and %3</w:t>")), QStringLiteral("Word: a percent sign in the title of the contents stays as written"));
+
+        if (have(QStringLiteral("soffice"))) {
+            QTemporaryDir lo;
+            int rc = 0;
+            run(QStringLiteral("soffice"), {QStringLiteral("-env:UserInstallation=file://") + lo.filePath(QStringLiteral("profile")),
+                                            QStringLiteral("--headless"), QStringLiteral("--convert-to"), QStringLiteral("txt:Text"),
+                                            QStringLiteral("--outdir"), lo.path(), docx},
+                &rc, 240000);
+            QFile t(lo.filePath(QStringLiteral("lists.txt")));
+            const QString txt = t.open(QIODevice::ReadOnly) ? QString::fromUtf8(t.readAll()) : QString();
+            check(txt.contains(QLatin1String("1. Step on level 1")) && txt.contains(QLatin1String("2. The second step"))
+                      && txt.contains(QLatin1String("1. Another list starts again")),
+                  QStringLiteral("Word: LibreOffice shows the numbers 1, 2, and 1 again"), txt.left(600));
         } else {
             skip(QStringLiteral("soffice"));
         }
