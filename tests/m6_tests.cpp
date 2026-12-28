@@ -376,13 +376,13 @@ int main(int argc, char **argv)
     {
         // ---- menus
         QAction *inMenu = menuPath(&w, {QStringLiteral("View"), QStringLiteral("Text Editing"), QStringLiteral("Page View")});
-        QAction *sizeEntry = menuPath(&w, {QStringLiteral("View"), QStringLiteral("Text Editing"), QStringLiteral("Page Size and Margins…")});
+        QAction *sizeEntry = menuPath(&w, {QStringLiteral("File"), QStringLiteral("Paper Size and Margins…")});
         bool inViewButton = false;
         if (auto *vb = w.findChild<QToolButton *>(QStringLiteral("viewButton")))
             if (vb->menu())
                 inViewButton = vb->menu()->actions().contains(pageView);
         check(inMenu == pageView && pageView && pageView->isCheckable() && !pageView->isChecked() && sizeEntry && inViewButton,
-              QStringLiteral("View > Text Editing > Page View and the View button offer the page view"),
+              QStringLiteral("View > Text Editing > Page View and the View button offer the page view, File > Paper Size and Margins its paper"),
               QStringLiteral("%1 %2 %3").arg(inMenu != nullptr).arg(sizeEntry != nullptr).arg(inViewButton));
 
         binder->select({longDoc}, true);
@@ -571,7 +571,7 @@ int main(int argc, char **argv)
             const bool landscape = dlg.setup().landscape && dlg.setup().sizeMm() == QSizeF(210, 148);
             dlg.close();
             check(startsA4 && a5.paper == QLatin1String("A5") && qAbs(a5.width - 148) < 0.01 && qAbs(a5.left - 15) < 0.01 && custom && landscape,
-                  QStringLiteral("Page Size and Margins: paper presets, margins in cm, custom size, landscape"),
+                  QStringLiteral("Paper Size and Margins: paper presets, margins in cm, custom size, landscape"),
                   QStringLiteral("%1 %2 %3 %4").arg(startsA4).arg(a5.paper).arg(custom).arg(landscape));
 
             const int pagesA4 = ed->pageCount();
