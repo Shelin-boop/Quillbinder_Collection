@@ -900,6 +900,11 @@ target_link_libraries(qb_v0111r_tests PRIVATE qbcore)
 add_executable(qb_v0111q_tests v0111q_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0111q_tests PRIVATE qbui Qt6::Test)
 
+# 0.112.0 (the name of an encrypted project in the lists; a picture in a PDF with more than one line of spacing)
+# (xvfb-run -a ./qb_v0112r_tests /tmp/shots)
+add_executable(qb_v0112r_tests v0112r_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0112r_tests PRIVATE qbui Qt6::Test)
+
 # 0.111.0 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
 add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1101l_tests PRIVATE qbui Qt6::Test Qt6::Network)

@@ -27,7 +27,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## v0112n (0.112.0: encrypted projects on a server)
 
-- `qb_v0112n_tests` (xvfb; about 9 min for all, `QB_V0112N_PART=base,apart,apart0,reseal,home,lockbox,keyplace,vault,gone,emergency,back,windows`; the parts run side by side
+- `qb_v0112n_tests` (xvfb; about 9 min for all, `QB_V0112N_PART=base,apart,apart0,reseal,home,lockbox,keyplace,vault,gone,emergency,back,found,windows`; the parts run side by side
   without disturbing each other). `base`: the third key, `Veil`, the marker, older programs. `apart`, `apart0`: two devices that both wrote while they were apart. `reseal`: the files of a shared
   project get the third key while somebody writes. `home`: which connections are "at home", by the network cards that
   this device has (it prints them). `lockbox`: every combination of the locks, damaged files. `keyplace`: addresses, a web server, and a **real Samba server** that the suite starts (`samba`,
@@ -41,6 +41,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `QB_TEST_NAS_VAULT_FAILS`, and the address `test:<path>`.
 - **Docker in the cloud machine** (2026-12-27): `dockerd` can be started by hand there. `check-image.sh` stops at "error setting rlimit type 8", because that machine may not raise the limit that `ulimits:
   memlock` asks for; take the lines out of a copy of the compose text to go on. On GitHub's machines and on a NAS Docker may do it.
+## v0112r (0.112.0: small repairs without a suite of their own)
+
+- `qb_v0112r_tests` (xvfb; a few seconds): the name of an encrypted project among the recent projects (`Project::nameOf`, `AppSettings::addRecent`), and a picture in a PDF with
+  more than one line of spacing, measured with `pdftotext -bbox` (skipped where that is missing).
+
 ## v0111n (0.111.0: Quillbinder Server)
 
 - `qb_v0111n_tests` (xvfb; about 8 min) starts the real `build/nas-server/quillbinder-server` with folders of its own and talks to it as a browser
