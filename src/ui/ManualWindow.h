@@ -10,6 +10,7 @@
 #include <QList>
 #include <QPointer>
 #include <QTextCursor>
+#include <functional>
 
 class QAction;
 class QLabel;
@@ -18,6 +19,7 @@ class QTextBrowser;
 class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
+class QUrl;
 
 namespace qb {
 
@@ -54,6 +56,13 @@ public:
     void nextHit(bool forward = true);
     // the text of the heading the window shows at its top (for the checks)
     QString topHeading() const;
+    // 0.112.0, for the guides with links of their own (ui/NasGuide.h): a click on a link goes to the handler first; when it says false, the
+    // link opens in the browser as always. Links with a scheme of the program's own ("qb-...") look like buttons.
+    void setLinkHandler(std::function<bool(const QUrl &)> handler);
+    // a line below the text for a while: what a click has just done
+    void showNote(const QString &text);
+    // the words in the empty search field (standard: those for the manual)
+    void setSearchHint(const QString &text);
 
 protected:
     bool eventFilter(QObject *o, QEvent *e) override;
@@ -68,6 +77,7 @@ private:
     QTreeWidget *m_contents = nullptr;
     QLineEdit *m_find = nullptr;
     QLabel *m_count = nullptr;
+    QLabel *m_note = nullptr;
     QToolButton *m_prev = nullptr, *m_next = nullptr;
     struct Heading {
         QString text;
