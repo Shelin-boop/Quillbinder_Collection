@@ -205,7 +205,8 @@ static void pictureInPdf()
     compile::Run tab;
     tab.kind = compile::Run::Tab;
     compile::Paragraph fixed, tabbed;
-    fixed.runs = {text("Upper"), wrap, text("Lower"), wrap, text("Last")};
+    // (words without a letter that goes below the line: Qt PDF gives the box of the letters themselves)
+    fixed.runs = {text("Fixed"), wrap, text("Lower"), wrap, text("Last")};
     fixed.direct = compile::Paragraph::DLine;
     fixed.lineHeightPt = 60;
     tabbed.runs = {text("Tab"), tab, text("Stop")};
@@ -216,8 +217,8 @@ static void pictureInPdf()
     const QString pdf = outDir + QStringLiteral("/measures.pdf");
     QString err;
     check(compile::writePdf(m, pdf, &err), QStringLiteral("(a PDF with a fixed line height and a tab stop)"), err);
-    const QHash<QString, QPointF> at = places(pdf, {QStringLiteral("Upper"), QStringLiteral("Lower"), QStringLiteral("Last"), QStringLiteral("Tab"), QStringLiteral("Stop")});
-    const double line1 = at[QStringLiteral("Lower")].y() - at[QStringLiteral("Upper")].y(), stop = (at[QStringLiteral("Stop")].x() - at[QStringLiteral("Tab")].x()) * 25.4 / 72;
+    const QHash<QString, QPointF> at = places(pdf, {QStringLiteral("Fixed"), QStringLiteral("Lower"), QStringLiteral("Last"), QStringLiteral("Tab"), QStringLiteral("Stop")});
+    const double line1 = at[QStringLiteral("Lower")].y() - at[QStringLiteral("Fixed")].y(), stop = (at[QStringLiteral("Stop")].x() - at[QStringLiteral("Tab")].x()) * 25.4 / 72;
     check(at.size() == 5 && qAbs(line1 - 60) < 1.6, QStringLiteral("a line height of 60 points is one"), QStringLiteral("%1 pt").arg(line1));
     check(at.size() == 5 && qAbs(stop - 90) < 1.5, QStringLiteral("a tab stop at 90 mm stands there"), QStringLiteral("%1 mm").arg(stop));
 }
