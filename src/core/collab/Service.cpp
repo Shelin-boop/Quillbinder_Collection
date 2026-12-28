@@ -2886,8 +2886,13 @@ void Service::connectClient(Proj *p)
                     where << std::make_pair(a.toString(), pi.port);
     for (const auto &a : m_addrs.value(rec.deviceId())) // (what the signed presence messages of the host named)
         where << std::make_pair(a.first, a.second);
-    if (m_peerAddr.contains(rec.deviceId()) && p->entry.lastAddress.isEmpty())
+    // (0.112.0) what this device was told last (setPeerAddress, learnAddress), also beside an address of before: the server's part for
+    // encrypted projects hears from the server where a device is now, and knocked for ever where it had been when it was closed
+    if (m_peerAddr.contains(rec.deviceId()))
         where << std::make_pair(m_peerAddr.value(rec.deviceId()).first, m_peerAddr.value(rec.deviceId()).second);
+    for (qsizetype i = where.size() - 1; i > 0; --i) // (each once: a turn at an address that is there twice is a lost one)
+        if (where.indexOf(where.at(i)) < i)
+            where.removeAt(i);
     addWanTarget(p, rec.deviceId(), where); // 1.0 (card N3): over the internet, last
     if (where.isEmpty()) {
         scheduleReconnect(p);
