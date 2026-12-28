@@ -2,6 +2,18 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## qb_tests, Word files (0.112.0: what Word calls unreadable)
+
+- LibreOffice opens files that Word refuses, so "soffice reads it" says nothing about Word. `wordProblems()` in `tests/compile_checks.cpp` looks for
+  what Word stops at: undeclared prefixes, placeholders left in a value, numbers that are none, an `r:id` without its relationship *in the same
+  part*, lists, styles, notes and comments that are not there, a comment's number used twice. A new part or element of `DocxWriter.cpp`
+  belongs into a manuscript that these checks read.
+- The cause of 2026-12-28: `"... w:lvlText w:val=\"%%3.\" ... w:left=\"%4\""` filled in with one `.arg()` after the other. A value that has a "%1" in
+  it is filled in by the next `.arg()`. Texts of the writer and values with a percent sign go in with one `.arg(a, b, c)`.
+- Not run here: Word itself. The files were also checked once by hand against the published schema of the format (ISO/IEC 29500), which is not in the
+  repository.
+- Without the fix: 8 failures.
+
 ## v0111i (0.111.0: the models of add-ons in "All AI Models")
 
 - `qb_v0111i_tests` (xvfb; about 5 s): the window and the line above **All Models...** with the Translation Helper's own sources as the tool. Parts, each

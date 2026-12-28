@@ -6,6 +6,7 @@
 #include "core/third_party/monocypher/monocypher.h"
 
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QRandomGenerator>
 
@@ -67,6 +68,8 @@ QByteArray keyOf(const QString &id, const QHash<QString, QByteArray> &shares)
 QByteArray checkOf(const QString &id, const QString &kind, const QByteArray &share) { return hash("Quillbinder lock check 1\n" + id.toUtf8() + '\n' + kind.toUtf8() + '\n' + share); }
 
 QByteArray keyOfFile(const QString &id, const QByteArray &secret) { return hash("Quillbinder lock file 1\n" + id.toUtf8() + '\n' + secret); }
+
+QByteArray keyOfToken(const QString &id, const QByteArray &shared) { return hash("Quillbinder lock token 1\n" + id.toUtf8() + '\n' + shared); }
 
 QJsonObject toJson(const LockBox::Owner &o)
 {
@@ -133,7 +136,7 @@ LockBox::State LockBox::load()
 
 bool LockBox::make(const Choice &c, const Secrets &s, QHash<QString, QByteArray> *made, QString *error)
 {
-    if ((!c.devices && !c.file) || s.isEmpty() || s.deviceKey.isEmpty() || (c.file && c.fileSecret.size() != 32)) {
+    if ((!c.devices && !c.file && c.tokens.isEmpty()) || s.isEmpty() || s.deviceKey.isEmpty() || (c.file && c.fileSecret.size() != 32)) {
         *error = QStringLiteral("no lock was chosen, or a part of it is missing");
         return false;
     }
@@ -156,6 +159,22 @@ bool LockBox::make(const Choice &c, const Secrets &s, QHash<QString, QByteArray>
                      QJsonObject{{QStringLiteral("address"), c.place.address}, {QStringLiteral("user"), c.place.user}, {QStringLiteral("password"), c.place.password},
                                  {QStringLiteral("sealed"), b64(seal(keyOfFile(id, c.fileSecret), "file\n" + id.toUtf8(), share))},
                                  {QStringLiteral("check"), b64(checkOf(id, QLatin1String(kFile), share))}});
+    }
+    if (!c.tokens.isEmpty()) {
+        const QByteArray share = randomBytes(32);
+        shares.insert(QLatin1String(kToken), share);
+        QJsonArray list;
+        for (const Token &t : c.tokens) {
+            tokenwire::Lock l = tokenwire::newLock(t);
+            if (!t.isValid() || l.shared.isEmpty()) {
+                *error = QStringLiteral("a token cannot be used");
+                return false;
+            }
+            list.append(QJsonObject{{QStringLiteral("publicKey"), b64(t.publicKey)}, {QStringLiteral("auth"), b64(t.auth)}, {QStringLiteral("address"), t.address},
+                                    {QStringLiteral("point"), b64(l.point)}, {QStringLiteral("sealed"), b64(seal(keyOfToken(id, l.shared), "token\n" + id.toUtf8(), share))}});
+            crypto::wipe(l.shared);
+        }
+        locks.insert(QLatin1String(kToken), QJsonObject{{QStringLiteral("tokens"), list}, {QStringLiteral("check"), b64(checkOf(id, QLatin1String(kToken), share))}});
     }
     const QByteArray emergency = encryptTo({c.writer, c.recovery}, sl::toText(sl::Purpose::Emergency, id, c.server, k), error);
     if (emergency.isEmpty())
@@ -194,7 +213,7 @@ bool LockBox::make(const Choice &c, const Secrets &s, QHash<QString, QByteArray>
 QStringList LockBox::kinds() const
 {
     QStringList l;
-    for (const char *k : {kDevices, kFile})
+    for (const char *k : {kToken, kDevices, kFile})
         if (has(k))
             l << QLatin1String(k);
     // (one that a later version made: it is never open here)
@@ -212,6 +231,18 @@ LockBox::Place LockBox::place() const
     return {f.value(QStringLiteral("address")).toString(), f.value(QStringLiteral("user")).toString(), f.value(QStringLiteral("password")).toString()};
 }
 
+QList<TokenLink::Ask> LockBox::tokens() const
+{
+    QList<TokenLink::Ask> l;
+    for (const QJsonValue &v : lockOf(m_o, kToken).value(QStringLiteral("tokens")).toArray()) {
+        const QJsonObject t = v.toObject();
+        const TokenLink::Ask a{{unb64(t.value(QStringLiteral("publicKey"))), unb64(t.value(QStringLiteral("auth"))), t.value(QStringLiteral("address")).toString()}, unb64(t.value(QStringLiteral("point")))};
+        if (a.token.isValid() && a.point.size() == 32)
+            l.append(a);
+    }
+    return l;
+}
+
 LockBox::Owner LockBox::writer() const { return ownerOf(m_o.value(QStringLiteral("writer")).toObject()); }
 LockBox::Owner LockBox::recovery() const { return ownerOf(m_o.value(QStringLiteral("recovery")).toObject()); }
 QByteArray LockBox::messageForDevices() const { return lockOf(m_o, kDevices).value(QStringLiteral("message")).toString().toLatin1(); }
@@ -226,6 +257,21 @@ QByteArray LockBox::shareOfFile(const QByteArray &secret) const
 {
     const std::optional<QByteArray> share = secret.size() == 32 ? unseal(keyOfFile(id(), secret), "file\n" + id().toUtf8(), unb64(lockOf(m_o, kFile).value(QStringLiteral("sealed")))) : std::nullopt;
     return share && fits(kFile, *share) ? *share : QByteArray();
+}
+
+QByteArray LockBox::shareOfToken(const QByteArray &tokenId, const QByteArray &shared) const
+{
+    if (shared.size() != 32)
+        return QByteArray();
+    for (const QJsonValue &v : lockOf(m_o, kToken).value(QStringLiteral("tokens")).toArray()) {
+        const QJsonObject t = v.toObject();
+        if (Token{unb64(t.value(QStringLiteral("publicKey"))), {}, {}}.id() != tokenId)
+            continue;
+        const std::optional<QByteArray> share = unseal(keyOfToken(id(), shared), "token\n" + id().toUtf8(), unb64(t.value(QStringLiteral("sealed"))));
+        if (share && fits(kToken, *share))
+            return *share;
+    }
+    return QByteArray();
 }
 
 std::optional<LockBox::Secrets> LockBox::open(const QHash<QString, QByteArray> &shares) const

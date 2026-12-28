@@ -2,8 +2,7 @@
 // is then loaded again by hand.
 "use strict";
 (function () {
-  const box = document.getElementById("live");
-  if (!box) return;
+  function watch(box) {
   let last = null;
 
   // what the reader has open or chosen stays so
@@ -43,4 +42,6 @@
     setTimeout(look, 2000);
   }
   look();
+  }
+  for (const box of document.querySelectorAll("#live, .live")) watch(box);
 })();

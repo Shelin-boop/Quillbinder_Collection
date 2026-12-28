@@ -13,6 +13,7 @@
 #include <QJsonArray>
 #include <QMetaEnum>
 
+#include <algorithm>
 #include <utility>
 
 #include <sys/mman.h>
@@ -56,10 +57,34 @@ LockBox::Owner ownerOf(const QJsonObject &o)
 } // namespace
 
 Locks::Locks(NasServer *server, const Config &config, QObject *parent)
-    : QObject(parent), m_server(server), m_cfg(config), m_folder(server->config().data + QStringLiteral("/encrypted")), m_box(m_folder + QStringLiteral("/locks.json"))
+    : QObject(parent), m_server(server), m_cfg(config), m_folder(server->config().data + QStringLiteral("/encrypted")), m_box(m_folder + QStringLiteral("/locks.json")),
+      m_tokenLink(config.token)
 {
     m_look.setInterval(m_cfg.lookMs);
-    connect(&m_look, &QTimer::timeout, this, &Locks::lookForFile);
+    connect(&m_look, &QTimer::timeout, this, &Locks::look);
+    connect(&m_tokenLink, &TokenLink::answered, this, &Locks::onToken);
+    connect(&m_tokenLink, &TokenLink::asked, this, &Locks::onTokensAsked);
+    connect(&m_tokenLink, &TokenLink::pairingChanged, this, &Locks::changed);
+    connect(&m_tokenLink, &TokenLink::paired, this, [this](const Token &t) {
+        const auto same = [&](const TokenView &v) { return v.token.publicKey == t.publicKey; };
+        const auto it = std::find_if(m_tokens.begin(), m_tokens.end(), same);
+        TokenView &v = it != m_tokens.end() ? *it : m_tokens.emplaceBack();
+        v.token = t; // (with a new common key when it was paired before)
+        v.isNew = true;
+        v.off = false;
+        if (!v.isLock)
+            v.state = TokenState::There;
+        v.seen = QDateTime::currentDateTime();
+        m_pairedNow = t.name();
+        emit logged(QStringLiteral("The token %1 at %2 was paired.").arg(t.name(), t.address));
+        emit changed();
+    });
+    m_tokenGone.setSingleShot(true);
+    m_tokenGone.setInterval(m_cfg.goneMs);
+    connect(&m_tokenGone, &QTimer::timeout, this, [this] {
+        if (m_state == State::Open && !m_byEmergency)
+            close(QStringLiteral("the token is gone"));
+    });
     connect(&m_place, &KeyPlace::done, this, &Locks::onFile);
     m_gone.setSingleShot(true);
     m_gone.setInterval(m_cfg.goneMs);
@@ -142,9 +167,10 @@ void Locks::start()
         m_nonce = QString::fromLatin1(randomBytes(16).toHex());
         setState(State::Closed);
         emit logged(QStringLiteral("The locks of the encrypted projects are closed. The server looks for: %1.").arg(m_box.kinds().join(QStringLiteral(", "))));
-        if (m_box.has(LockBox::kFile)) {
+        takeTokensOfBox();
+        if (m_box.has(LockBox::kFile) || m_box.has(LockBox::kToken)) {
             m_look.start();
-            lookForFile();
+            look();
         }
         break;
     }
@@ -320,6 +346,12 @@ Locks::FileState Locks::stateOf(KeyPlace::Result r)
     return FileState::Failed;
 }
 
+void Locks::look()
+{
+    lookForFile();
+    lookForToken();
+}
+
 void Locks::lookForFile()
 {
     if (!m_ending && (m_state == State::Closed || m_state == State::Open) && m_box.has(LockBox::kFile) && !m_place.isReading())
@@ -357,6 +389,144 @@ void Locks::onFile(KeyPlace::Result r, const QByteArray &content)
     }
     if (before != m_fileState)
         emit changed();
+}
+
+// ---------------------------------------------------------------- the token
+
+namespace {
+enum Round { Looks = 1, SetsUp = 2 };
+}
+
+void Locks::takeTokensOfBox()
+{
+    m_tokens.clear();
+    for (const TokenLink::Ask &a : m_box.tokens())
+        m_tokens.append({a.token, TokenState::NotLooked, QDateTime(), true, false, false});
+}
+
+void Locks::lookForToken()
+{
+    if (m_ending || (m_state != State::Closed && m_state != State::Open) || !m_box.has(LockBox::kToken) || m_tokenLink.isAsking())
+        return;
+    QList<TokenLink::Ask> l = m_box.tokens();
+    for (TokenLink::Ask &a : l)
+        for (const TokenView &v : std::as_const(m_tokens))
+            if (v.token.publicKey == a.token.publicKey)
+                a.token = v.token; // (with the address where it was the last time, and the key of the last pairing)
+    m_tokenAnswered = false;
+    m_tokenLink.ask(Looks, l);
+}
+
+void Locks::onToken(int tag, const QByteArray &id, const QByteArray &shared, const QString &address)
+{
+    if (m_ending)
+        return;
+    const auto it = std::find_if(m_tokens.begin(), m_tokens.end(), [&](const TokenView &v) { return v.token.id() == id; });
+    if (tag == SetsUp) {
+        if (m_setUp == SetUpResult::Running && it != m_tokens.end() && m_setUpExpects.value(id) == shared) {
+            m_tokenAnswered = true;
+            it->token.address = address;
+            for (Token &t : m_choice.tokens)
+                if (t.id() == id)
+                    t.address = address;
+        }
+        return;
+    }
+    const TokenState before = tokenState();
+    const QByteArray share = m_box.shareOfToken(id, shared);
+    if (it != m_tokens.end()) {
+        it->state = share.isEmpty() ? TokenState::Other : TokenState::There;
+        if (!share.isEmpty()) {
+            it->token.address = address;
+            it->seen = QDateTime::currentDateTime();
+        }
+    }
+    if (!share.isEmpty()) {
+        m_tokenAnswered = true;
+        m_tokenGone.stop();
+        m_shares.insert(QLatin1String(LockBox::kToken), share);
+        if (before != TokenState::There)
+            emit logged(QStringLiteral("The lock \"token\" is open."));
+        tryToOpen();
+    }
+    if (before != tokenState())
+        emit changed();
+}
+
+void Locks::onTokensAsked(int tag)
+{
+    if (m_ending)
+        return;
+    if (tag == SetsUp) {
+        for (QByteArray &s : m_setUpExpects)
+            crypto::wipe(s);
+        m_setUpExpects.clear();
+        if (m_setUp == SetUpResult::Running)
+            m_tokenAnswered ? readFileForSetUp() : endSetUp(SetUpResult::TokenNotThere);
+        return;
+    }
+    const TokenState before = tokenState();
+    const QDateTime now = QDateTime::currentDateTime();
+    for (TokenView &v : m_tokens)
+        if (v.isLock && v.state != TokenState::Other && (!v.seen.isValid() || v.seen.msecsTo(now) > m_cfg.token.askMs + 1000))
+            v.state = TokenState::NotThere;
+    if (!m_tokenAnswered) {
+        if (m_state != State::Open)
+            m_shares.remove(QLatin1String(LockBox::kToken));
+        else if (!m_tokenGone.isActive())
+            m_tokenGone.start();
+        if (before != tokenState())
+            emit logged(QStringLiteral("No token answers."));
+    }
+    if (before != tokenState())
+        emit changed();
+}
+
+Locks::TokenState Locks::tokenState() const
+{
+    TokenState s = TokenState::NotLooked;
+    for (const TokenView &v : m_tokens) {
+        if (!v.isLock)
+            continue;
+        if (v.state == TokenState::There)
+            return v.state;
+        if (s != TokenState::Other)
+            s = v.state;
+    }
+    return s;
+}
+
+QDateTime Locks::tokenSeen() const
+{
+    QDateTime at;
+    for (const TokenView &v : m_tokens)
+        if (v.isLock && v.seen.isValid() && (!at.isValid() || v.seen > at))
+            at = v.seen;
+    return at;
+}
+
+void Locks::pairToken(const QString &address)
+{
+    if (m_ending || m_state == State::Closed || m_state == State::Closing)
+        return;
+    m_pairedNow.clear();
+    if (m_setUp != SetUpResult::Running) // (what the last try brought is not said any more)
+        m_setUp = SetUpResult::None;
+    // (by this the token knows its server again; nothing hangs on it)
+    m_tokenLink.pair(QByteArray::fromHex(m_server->service()->identity()->deviceId().toLatin1()), address);
+}
+
+void Locks::takeOff(const QString &tokenName, bool off)
+{
+    m_tokens.removeIf([&](const TokenView &v) { return off && !v.isLock && v.token.name() == tokenName; });
+    for (TokenView &v : m_tokens)
+        if (v.token.name() == tokenName)
+            v.off = off;
+    m_pairedNow.clear();
+    if (m_setUp != SetUpResult::Running)
+        m_setUp = SetUpResult::None;
+    m_tokenLink.stopPairing();
+    emit changed();
 }
 
 // ---------------------------------------------------------------- opening and closing
@@ -415,6 +585,7 @@ bool Locks::open(const LockBox::Secrets &secrets, QString *why)
     m_vault->takeDevicesOf(*m_server);
     m_said.clear();
     m_gone.stop();
+    m_tokenGone.stop();
     setState(State::Open);
     emit logged(QStringLiteral("The encrypted projects are open (port %1).").arg(m_vault->service()->port()));
     askNow(); // (so that the devices learn of it now)
@@ -427,6 +598,7 @@ void Locks::close(const QString &why)
         return;
     emit logged(QStringLiteral("The encrypted projects are being closed: %1.").arg(why));
     m_gone.stop();
+    m_tokenGone.stop();
     setState(State::Closing);
     m_vault->shutDown();
 }
@@ -438,7 +610,8 @@ void Locks::onVaultEnded()
     m_vault.reset();
     forget();
     m_byEmergency = false;
-    m_shares.remove(QLatin1String(LockBox::kFile)); // (that of the devices stays: they are asked once after a start)
+    for (const char *kind : {LockBox::kFile, LockBox::kToken}) // (that of the devices stays: they are asked once after a start)
+        m_shares.remove(QLatin1String(kind));
     m_nonce = QString::fromLatin1(randomBytes(16).toHex());
     emit logged(QStringLiteral("The encrypted projects are closed."));
     setState(State::Closed);
@@ -471,6 +644,8 @@ void Locks::shutDown()
     m_ending = true;
     m_look.stop();
     m_gone.stop();
+    m_tokenGone.stop();
+    m_tokenLink.stop();
     m_again.stop();
     m_emergencyEnd.stop();
     m_place.stop();
@@ -483,19 +658,23 @@ void Locks::shutDown()
 
 // ---------------------------------------------------------------- setting the locks up
 
-void Locks::setUp(bool devices, bool file, const LockBox::Place &place, const QString &writer, const QString &addition)
+void Locks::setUp(bool token, bool devices, bool file, const LockBox::Place &place, const QString &writer, const QString &addition)
 {
     if (m_setUp == SetUpResult::Running || m_ending)
         return;
     m_setUpProblem.clear();
     m_setUpAt = place;
-    if (!devices && !file)
+    if (!token && !devices && !file)
         return endSetUp(SetUpResult::NoLock);
     if (m_state != State::Open && m_state != State::NotSetUp && m_state != State::Lost)
         return endSetUp(SetUpResult::StillOpenOnly);
     m_choice = LockBox::Choice();
     m_choice.devices = devices;
     m_choice.file = file;
+    if (token)
+        for (const TokenView &v : std::as_const(m_tokens))
+            if (!v.off)
+                m_choice.tokens.append(v.token);
     m_choice.place = place;
     m_choice.server = m_server->service()->identity()->deviceId();
     m_choice.addition = m_state == State::Open ? m_box.addition() : addition;
@@ -510,17 +689,33 @@ void Locks::setUp(bool devices, bool file, const LockBox::Place &place, const QS
     }
     if (m_choice.writer.fingerprint.isEmpty())
         return endSetUp(SetUpResult::NoKeys);
+    if (token && m_choice.tokens.isEmpty())
+        return endSetUp(SetUpResult::NoToken);
+    m_tokenLink.stopPairing();
     keepMemory();
     m_setUp = SetUpResult::Running;
     emit changed();
-    if (file) {
-        const KeyPlace::Parts p = KeyPlace::parse(place.address);
-        if (p.kind != KeyPlace::Parts::None)
-            m_choice.place.address = p.address;
-        m_setUpPlace.read(m_choice.place);
-    } else {
-        finishSetUp(QByteArray());
+    if (!token)
+        return readFileForSetUp();
+    // (a trial with a lock of its own: does the token bring what it has to bring?)
+    QList<TokenLink::Ask> l;
+    for (const Token &t : std::as_const(m_choice.tokens)) {
+        const tokenwire::Lock trial = tokenwire::newLock(t);
+        m_setUpExpects.insert(t.id(), trial.shared);
+        l.append({t, trial.point});
     }
+    m_tokenAnswered = false;
+    m_tokenLink.ask(SetsUp, l);
+}
+
+void Locks::readFileForSetUp()
+{
+    if (!m_choice.file)
+        return finishSetUp(QByteArray());
+    const KeyPlace::Parts p = KeyPlace::parse(m_choice.place.address);
+    if (p.kind != KeyPlace::Parts::None)
+        m_choice.place.address = p.address;
+    m_setUpPlace.read(m_choice.place);
 }
 
 void Locks::endSetUp(SetUpResult r, const QString &problem)
@@ -574,14 +769,25 @@ void Locks::finishSetUp(const QByteArray &fileSecret)
         return endSetUp(SetUpResult::Failed, why);
     m_shares = shares;
     m_byEmergency = false;
+    m_gone.stop();
+    m_tokenGone.stop();
     m_fileState = m_choice.file ? FileState::There : FileState::NotLooked;
-    if (m_choice.file) {
+    if (m_choice.file)
         m_fileSeenAt = QDateTime::currentDateTime();
+    const QHash<QByteArray, QDateTime> seen = [&] {
+        QHash<QByteArray, QDateTime> h;
+        for (const TokenView &v : std::as_const(m_tokens))
+            h.insert(v.token.publicKey, v.seen);
+        return h;
+    }();
+    takeTokensOfBox();
+    for (TokenView &v : m_tokens)
+        v.seen = seen.value(v.token.publicKey);
+    m_pairedNow.clear();
+    if (m_choice.file || !m_choice.tokens.isEmpty())
         m_look.start();
-    } else {
+    else
         m_look.stop();
-        m_gone.stop();
-    }
     emit logged(QStringLiteral("The locks of the encrypted projects were set up: %1.").arg(m_box.kinds().join(QStringLiteral(", "))));
     if (first) {
         m_nonce = QString::fromLatin1(randomBytes(16).toHex());
@@ -592,6 +798,7 @@ void Locks::finishSetUp(const QByteArray &fileSecret)
         }
     }
     endSetUp(SetUpResult::Done);
+    lookForToken(); // (which of them are there)
 }
 
 } // namespace qbns
