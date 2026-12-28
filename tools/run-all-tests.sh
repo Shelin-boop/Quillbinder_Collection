@@ -346,6 +346,7 @@ runx v0111q $B/tests/qb_v0111q_tests $B/tests/qb_v0111q_tests "$OUT/shots-v0111q
 runx v0111n $B/tests/qb_v0111n_tests $B/tests/qb_v0111n_tests "$OUT/shots-v0111n"
 runx v0112n $B/tests/qb_v0112n_tests $B/tests/qb_v0112n_tests "$OUT/shots-v0112n"
 runx v0112p $B/tests/qb_v0112p_tests $B/tests/qb_v0112p_tests "$OUT/shots-v0112p"
+runx v0112r $B/tests/qb_v0112r_tests $B/tests/qb_v0112r_tests "$OUT/shots-v0112r"
 runx storyarc $B/tests/qb_storyarc_tests $B/tests/qb_storyarc_tests "$OUT/shots-storyarc"
 runx translator $B/tests/qb_translator_tests $B/tests/qb_translator_tests "$OUT/shots-translator"
 runx v1100z $B/tests/qb_v1100z_tests $B/tests/qb_v1100z_tests "$OUT/shots-v1100z"
