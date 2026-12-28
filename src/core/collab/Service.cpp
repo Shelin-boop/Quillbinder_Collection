@@ -757,23 +757,14 @@ namespace {
 QString plainAddress(const QString &a);
 }
 
-// 0.112.0: what a project is called on the other devices: as its file is. The file of an encrypted project is "project.qbx" since 0.109.0, and its
-// folder has the name that the writer gave it (before, every encrypted project was called "project" there, and on the server).
-static QString titleOf(const QString &folder, const QString &title)
-{
-    if (title != QLatin1String("project"))
-        return title;
-    const QString name = QFileInfo(folder).completeBaseName();
-    return name.isEmpty() ? title : name;
-}
-
 Service::Proj *Service::openProject(const RegistryEntry &entry)
 {
     if (m_projects.contains(entry.uuid))
         return nullptr;
     auto *p = new Proj;
     p->entry = entry;
-    if (const QString title = titleOf(entry.folder, entry.title); title != entry.title) { // (shared before 0.112.0)
+    // 0.112.0: (shared before it: every encrypted project was called "project" on the other devices, and on the server)
+    if (const QString title = Project::nameOf(entry.folder + QLatin1String("/project.qbx")); entry.title == QLatin1String("project") && title != entry.title) {
         p->entry.title = title;
         m_registry->upsert(p->entry);
     }
@@ -2107,7 +2098,7 @@ QString Service::shareProject(const QString &folder, QString *error)
     e.uuid = Registry::newUuid();
     e.host = true;
     e.folder = dir;
-    e.title = titleOf(dir, QFileInfo(file).completeBaseName());
+    e.title = Project::nameOf(file);
     e.hostDeviceId = m_id->deviceId();
     e.hostName = m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName;
     e.epoch = 1;

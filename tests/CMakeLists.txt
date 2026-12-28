@@ -394,6 +394,7 @@ target_compile_definitions(qb_v0940c_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_S
 # (xvfb-run -a ./qb_v0940e_tests /tmp/shots)
 add_executable(qb_v0940e_tests v0940e_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0940e_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0940e_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_definitions(qb_v0900_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 # 0.95.0: user profiles, the built-in theme and profile of the writer's look, the standard colors and the set of the keyboard
 # layout (items 95, 96, 98, 103, 104; no window) (xvfb-run -a ./qb_v0950c_tests /tmp/shots)
@@ -781,6 +782,9 @@ target_compile_definitions(qb_v0111b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_C
 # 0.112.0: one paper for the whole project (xvfb-run -a ./qb_v0112p_tests /tmp/shots)
 add_executable(qb_v0112p_tests v0112p_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0112p_tests PRIVATE qbui Qt6::Test Qt6::GuiPrivate)   # (QSystemLocale, as in m6)
+# 0.112.0: the name of an encrypted project in the lists; a picture in a PDF with more than one line of spacing (./qb_v0112r_tests /tmp/shots)
+add_executable(qb_v0112r_tests v0112r_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0112r_tests PRIVATE qbui Qt6::Test Qt6::Pdf)
 # 0.112.0: encrypted projects on a server: what the app does for it; the server itself is built and tested on Linux (./qb_v0112n_tests /tmp/shots)
 add_executable(qb_v0112n_tests v0112n_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0112n_tests PRIVATE qbui Qt6::Test Qt6::GuiPrivate)   # (the app put away and back)

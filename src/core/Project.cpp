@@ -188,6 +188,21 @@ Project::~Project()
     }
 }
 
+QString Project::nameOf(const QString &projectFile)
+{
+    const QFileInfo fi(projectFile);
+    const QString name = fi.completeBaseName();
+    if (name != QLatin1String("project"))
+        return name;
+    QString folder = fi.absoluteDir().dirName(); // (a period in the name is no ending: "Dr. Smith")
+    for (const QLatin1String ending : {QLatin1String(QB_PROJECT_SUFFIX), QLatin1String(".scriv")})
+        if (folder.size() > ending.size() && folder.endsWith(ending, Qt::CaseInsensitive)) {
+            folder.chop(ending.size());
+            break;
+        }
+    return folder.isEmpty() ? name : folder;
+}
+
 QString Project::resolveProjectFile(const QString &path)
 {
     QFileInfo fi(path);

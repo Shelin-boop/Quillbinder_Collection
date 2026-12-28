@@ -22,8 +22,10 @@ Manual in the program) describes every function.
   encrypted backup is made of, are encrypted with a key that only the running program knows.
 - **A large backup no longer holds up your writing.** In an encrypted project the window could stand still for some seconds while a large encrypted backup
   was checked.
-- **Encrypted projects keep their names on your other devices.** Each of them was called "project" there, in the lists of Live Sync, so two of them could
-  not be told apart.
+- **Encrypted projects keep their names.** Each of them was called "project" on your other devices, in the lists of Live Sync, and on every device among the
+  recent projects and under **File > Open Recent**, so two of them could not be told apart. There, a project that was encrypted later also stood twice.
+- **PDF: no empty space below a picture.** When a compile format has a line spacing of more than one line, the space was taken of the picture's height, too: at
+  1.25 lines a quarter of it stayed empty below the picture. Now the picture's line gets the same space as a line of text, as in the Word file.
 - **A device that knows a server with locks starts Live Sync by itself,** a moment after Quillbinder. Otherwise it still waits until you use it.
 - **Letting a device in on the server** is described the way it looks: the list on the device shows the server by its address, not by its name, until
   the device is let in. The server's page now says so and names the address.
@@ -51,6 +53,9 @@ Manual in the program) describes every function.
 - **Compile: the table of contents of a Word file has a page of its own.** It stood on the first page of the first chapter.
 - **Compile: placeholders in the left and right footer are filled in.** `<$author>` or `<$projecttitle>` stood there as typed.
 - **The window of a compile format** has no empty strip beside its list any more, so its pages fit a tablet that is held upright, in German as well.
+- **The Translation Helper has a new symbol** (version 2.3 of the add-on): two speech bubbles with an A and a Chinese character, in the inspector,
+  in **Edit > Writing Tools**, on the toolbar button, and in the options. The old one, a check mark in a speech bubble, stood for
+  proofreading. When the add-on is switched off, its place in the menu shows the same symbol; it had a blackboard there.
 
 ## 0.111.0 beta (Android)
 

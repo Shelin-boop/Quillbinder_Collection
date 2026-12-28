@@ -14,6 +14,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   repository.
 - Without the fix: 8 failures.
 
+## v0112r (0.112.0: small repairs without a suite of their own)
+
+- `qb_v0112r_tests` (a few seconds): the name of an encrypted project among the recent projects (`Project::nameOf`, `AppSettings::addRecent`), and a picture in a PDF with
+  more than one line of spacing, measured with Qt PDF (Linux's form asks `pdftotext -bbox`).
+
 ## v0112h (0.112.0: page numbers, headers and footers of Compile)
 
 - `qb_v0112h_tests` (xvfb; about 15 s on a PC): the footers of every page of compiled files: a title page, a dedication and the contents not counted,
