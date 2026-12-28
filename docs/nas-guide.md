@@ -356,4 +356,4 @@ Press **Allow** for an Emergency Opening only if you have just asked for it your
 
 ## 11. What was tried, and what was not
 
-By 2026-12-28, this was tried on a real UGREEN NAS with a real board: starting the server, pairing the token, putting an encrypted project on the server, its closing ten minutes after the token was pulled out, and its opening after the token was plugged in again. Not tried on real devices yet: the token's own page for the Wi-Fi (7.3), spare tokens, and a restart of the server while the token is there; they were tried in a test setup only. Other makes of NAS and other boards were not tried at all.
+By 2026-12-28, this was tried on a real UGREEN NAS with a real board: starting the server, the token's own page for the Wi-Fi (7.3), pairing the token, putting an encrypted project on the server, its closing ten minutes after the token was pulled out, and its opening after the token was plugged in again. Not tried on real devices yet: spare tokens, and a restart of the server while the token is there; they were tried in a test setup only. Other makes of NAS and other boards were not tried at all.
