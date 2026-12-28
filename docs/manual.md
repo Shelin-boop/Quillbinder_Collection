@@ -2179,7 +2179,7 @@ The light is off when all is well; it only flashes when the server asks. The pas
 
 **Updating it.** In the compose text the name of the image ends with the first two numbers of the version, for example `0.112`. Keep them the same as those of {{APP}} on your devices. When your devices get a new second number, write it there as well (in the Docker app under **Project**) and deploy again; the NAS then fetches the new server. Within the same two numbers only corrections come (0.112.1, for example): the Docker app of a UGREEN NAS notices them and offers the update under **Project**. The projects, the paired devices and the backups are in your two folders and stay.
 
-**A NAS without internet access.** Download the file `quillbinder-server-<version>-docker-image.tar.gz` from {{APP}}'s download page as well, and import it in the Docker app as a local image (under **Image**) before you press **Deploy**. For an update, import the new file first and deploy again.
+**A NAS without internet access.** Download the file `quillbinder-server-<version>-docker-image.tar.gz` from {{APP}}'s download page as well, copy it into a folder on the NAS (the Docker app can only choose files that lie there), and import it in the Docker app as a local image (under **Image**) before you press **Deploy**. For an update, import the new file first and deploy again. After the import, the copy on the NAS may be deleted.
 
 **Moving it to another NAS.** Stop the server, copy both folders, and start it there with the same compose text. Never let two servers run from copies of the same `data` folder: your devices could not tell them apart.
 
