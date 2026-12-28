@@ -1,0 +1,5 @@
+suites: v0111n v0112n 
+(sound server: qbnull)
+v0111n rc=0 pass=150 fail=0 time=288s 0 failure(s)
+v0112n rc=0 pass=302 fail=0 time=179s 0 failure(s)
+all suites passed
