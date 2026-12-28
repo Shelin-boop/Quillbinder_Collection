@@ -586,6 +586,7 @@ The **Insert** menu also offers the current date and time, special characters (e
 The pages are a way of looking at your text, nothing more. They show the paper of the project, but not what a compiled or printed manuscript will look like: you write in pieces, and titles, fonts, and margins are decided when you compile (section 13). Nothing about the pages is stored in your documents.
 
 - The size of the sheets and their margins are those of **File > Paper Size and Margins…** (below). They show only while Page View is on. Without it, the text is one column, and its width is set under **File > Options > Appearance > Main Editor**.
+- The letters have the size on the sheet that they have on paper, so a page holds the same text on a tablet as on a PC. On a tablet the letters are therefore larger with Page View than without it.
 - Zoom enlarges sheets, margins, and letters together. A sheet that is wider than the editor can be scrolled sideways. As in the column view, indents and tab stops keep their real length, so line breaks can differ a little between zoom levels.
 - In the combined text, every document starts on a sheet of its own, and its last sheet ends just below the text, so short documents do not fill the screen with empty paper.
 - Page view applies to everything that shows your texts in the main window and in quick reference windows: both editors and the copyholders. Notes keep their plain look, and focus mode has its own paper.

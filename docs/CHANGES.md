@@ -55,6 +55,9 @@ Manual in the program) describes every function.
 - **PDFs and prints made on a tablet have the right measures.** Pictures were a third too large in them, and so were fixed line heights, tab stops, and the
   lines and spaces of tables: Android counts 72 pixels to an inch, a PC 96, and Quillbinder took the PC's number. Text, margins, and indents were right,
   and so were Word files and E-books.
+- **Page View on a tablet shows the same pages as on a PC.** The letters were a quarter too small for the sheet there, for the same reason, so a page held
+  more text and the page numbers were others. Now a text of 12 points on a sheet of A4 looks as it does on paper and on your PC, and is larger on the tablet's
+  screen than before; the zoom makes sheet and letters smaller or larger together. Without Page View nothing changes, and no text is changed by it.
 - **The window of a compile format** has no empty strip beside its list any more, so its pages fit a tablet that is held upright, in German as well.
 - **The Translation Helper has a new symbol** (version 2.3 of the add-on): two speech bubbles with an A and a Chinese character, in the inspector,
   in **Edit > Writing Tools**, on the toolbar button, and in the options. The old one, a check mark in a speech bubble, stood for

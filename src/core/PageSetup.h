@@ -42,6 +42,11 @@ struct PageSetup {
     PageSetup onPaper(const QString &name) const;
 };
 
+// How many pixels Qt counts to an inch: 96 on a PC, 72 on Android (its plugin's logicalDotsPerInch; the screen's own scale is not in it).
+// The letters of a text get their size by it, and all that a QTextDocument scales to a page by itself (pictures, fixed line heights, tab
+// stops, the lines of tables). The program's own measures (sheets, indents, pictures in a text) have 96 pixels to an inch everywhere.
+double screenDpi();
+
 // A page in pixels at a zoom factor. Pages follow one another in the text
 // layout every step() pixels; gap is the space between two sheets.
 struct PageMetrics {

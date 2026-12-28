@@ -1524,14 +1524,20 @@ void DocumentStore::setZoom(double z)
         return;
     m_zoom = z;
     m_project->uiState[QStringLiteral("zoom")] = z;
-    const QFont f = display::baseFont(m_project->formatting, m_zoom);
+    showTextZoom();
+    emit zoomChanged(z);
+}
+
+void DocumentStore::showTextZoom()
+{
+    const double z = textZoom();
+    const QFont f = display::baseFont(m_project->formatting, z);
     for (Entry &e : m_entries) {
         if (e.isNotes)
             continue; // notes follow the inspector's zoom (setNotesZoom)
         e.doc->setDefaultFont(f);
-        e.doc->setProperty("qbZoom", m_zoom);
+        e.doc->setProperty("qbZoom", z);
     }
-    emit zoomChanged(z);
 }
 
 void DocumentStore::setNotesZoom(double z)
@@ -1554,19 +1560,31 @@ void DocumentStore::setPageView(bool on)
 {
     if (m_pageView == on)
         return;
+    const double was = textZoom();
     m_pageView = on;
     m_project->uiState[QStringLiteral("pageView")] = on;
     m_project->markIndexDirty();
-    if (m_pageViewSuspended == 0)
+    if (m_pageViewSuspended == 0) {
+        if (!qFuzzyCompare(was, textZoom())) { // (Android: the letters are larger on the sheets)
+            showTextZoom();
+            emit zoomChanged(m_zoom);
+        }
         emit pageViewChanged();
+    }
 }
 
 void DocumentStore::suspendPageView(bool on)
 {
     const bool before = pageView();
+    const double was = textZoom();
     m_pageViewSuspended = qMax(0, m_pageViewSuspended + (on ? 1 : -1));
-    if (before != pageView())
-        emit pageViewChanged();
+    if (before == pageView())
+        return;
+    if (!qFuzzyCompare(was, textZoom())) {
+        showTextZoom();
+        emit zoomChanged(m_zoom);
+    }
+    emit pageViewChanged();
 }
 
 void DocumentStore::setPageSetup(const PageSetup &s)

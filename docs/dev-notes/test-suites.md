@@ -14,12 +14,18 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   repository.
 - Without the fix: 8 failures.
 
+## m6, page view: the letters on the paper (Android 0.112.0)
+
+- The check lays the same text out once more as a PC does (12 points = 16 pixels) and compares the size of the letters, the lines of the first sheet and the number of pages.
+  Its line "letters of ... points have ... pixels" says what was seen; before the change it failed on the emulated tablet. On a PC it can only pass.
+- Two more: the letters have their former size without page view, and in focus mode the size of its own zoom.
+
 ## v0112r (0.112.0: small repairs without a suite of their own)
 
 - `qb_v0112r_tests` (a few seconds): the name of an encrypted project among the recent projects (`Project::nameOf`, `AppSettings::addRecent`), and a picture in a PDF with
   more than one line of spacing, measured with Qt PDF (Linux's form asks `pdftotext -bbox`; Qt PDF gives whole points, so the text is 30 points large).
 - **Pixels to an inch** (Android 0.112.0): what a QTextDocument scales to its paint device itself (pictures, fixed line heights, tab stops, the lines and spaces of tables) is in
-  pixels of the primary screen, and Qt's plugin for Android gives that 72 to an inch, not 96. `screenDpi()` in `PdfExporter.cpp` asks; three checks of this suite
+  pixels of the primary screen, and Qt's plugin for Android gives that 72 to an inch, not 96. `screenDpi()` in `core/PageSetup.cpp` asks; three checks of this suite
   (picture, line height, tab stop) fail without it. On a PC the same can be tried with `QT_QPA_PLATFORM=offscreen:configfile=<file>` and a screen of `"logicalBaseDpi": 72`.
 
 ## v0112h (0.112.0: page numbers, headers and footers of Compile)

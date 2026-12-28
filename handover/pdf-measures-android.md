@@ -1,6 +1,6 @@
 kind: fixed
 areas: behavior
-files: src/compile/PdfExporter.cpp
+files: src/compile/PdfExporter.cpp, src/core/PageSetup.cpp, src/core/PageSetup.h
 suites: v0112r, v0112h, m14
 state: finished
 

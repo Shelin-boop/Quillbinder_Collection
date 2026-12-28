@@ -2,6 +2,14 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.112.0: the letters on the sheets of the page view (`DocumentStore::textZoom`, suite `m6`)
+- Qt's plugin for Android counts 72 pixels to an inch (`screenDpi()`, `core/PageSetup.h`), a PC 96. A sheet (`PageMetrics`), an indent and a picture have 96 in the program
+  everywhere, so in page view the letters of a tablet were 72/96 of their size on the paper. With page view on, the texts get the font of `m_zoom * 96 / screenDpi()`
+  (`textZoom()`, also as "qbZoom", which scales sizes set by hand); `zoom()`, the sheets and the zoom box keep `m_zoom`. On a PC the factor is 1.
+- Outside of page view (column, focus mode, notes) the letters stay as they are: there is no sheet to compare them with, and the writer has chosen the zoom.
+- `setPageView` and `suspendPageView` send `zoomChanged` before `pageViewChanged` when the size changes, so that the editors take the font first.
+- Tried on a PC with `QT_QPA_PLATFORM=offscreen:configfile=<file>` and a screen of `"logicalBaseDpi": 72` (dev-notes/test-suites.md, v0112r).
+
 ## 0.112.0: one paper for the project (`core/ProjectPaper`, suite `v0112p`)
 - The project's paper is what the page view had alone before: `uiState["pageSetup"]`, `DocumentStore::pageSetup()`. `ProjectPaper::ofProject` says who uses
   it, `store` writes it down with the ticks. A new place that needs a paper asks `ProjectPaper::of`, and gets no paper of its own.

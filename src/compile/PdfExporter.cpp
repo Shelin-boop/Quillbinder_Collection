@@ -4,21 +4,19 @@
 #include "compile/Progress.h"
 
 #include "AppInfo.h"
+#include "core/PageSetup.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QBuffer>
-#include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFontMetricsF>
-#include <QGuiApplication>
 #include <QHash>
 #include <QMap>
 #include <QPageSize>
 #include <QPainter>
 #include <QPdfWriter>
 #include <QRegularExpression>
-#include <QScreen>
 #include <QSet>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -57,15 +55,8 @@ void noteStep(PdfReport *r, const char *what)
 // sizes of pictures and the lines and spaces of tables are scaled as well.
 // Android 0.112.0: how many of these pixels an inch has, Qt takes from the
 // screen: 96 on a PC, but 72 on Android. With 96 taken for granted, all of
-// them were a third too large in the PDFs that a tablet made.
-double screenDpi()
-{
-    if (QCoreApplication::testAttribute(Qt::AA_Use96Dpi))
-        return 96.0;
-    const QScreen *s = QGuiApplication::primaryScreen();
-    const int dpi = s ? qRound(s->logicalDotsPerInchY()) : 0;
-    return dpi > 0 ? dpi : 96.0;
-}
+// them were a third too large in the PDFs that a tablet made (screenDpi(),
+// core/PageSetup.h).
 inline double mmScreen(double mm) { return mm / 25.4 * screenDpi(); }
 inline double ptScreen(double pt) { return pt / 72.0 * screenDpi(); }
 

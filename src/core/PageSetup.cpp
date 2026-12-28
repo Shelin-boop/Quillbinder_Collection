@@ -1,7 +1,10 @@
 #include "core/PageSetup.h"
 #include "compile/CompileFormat.h"
 
+#include <QCoreApplication>
+#include <QGuiApplication>
 #include <QLocale>
+#include <QScreen>
 #include <QtMath>
 
 namespace qb {
@@ -120,6 +123,15 @@ void PageSetup::setStandard(const PageSetup &s)
     if (!g_standard)
         g_standard = new PageSetup;
     *g_standard = s.normalized();
+}
+
+double screenDpi()
+{
+    if (QCoreApplication::testAttribute(Qt::AA_Use96Dpi))
+        return 96.0;
+    const QScreen *s = QGuiApplication::primaryScreen();
+    const int dpi = s ? qRound(s->logicalDotsPerInchY()) : 0;
+    return dpi > 0 ? dpi : 96.0;
 }
 
 PageMetrics PageMetrics::from(const PageSetup &setup, double zoom)
