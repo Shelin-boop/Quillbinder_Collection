@@ -36,6 +36,9 @@ Manual in the program) describes every function.
 - **A device that knows a server with locks starts Live Sync by itself,** a moment after Quillbinder. Otherwise it still waits until you use it.
 - **Letting a device in on the server** is described the way it looks: the list on the device shows the server by its address, not by its name, until
   the device is let in. The server's page now says so and names the address.
+- **The Translation Helper has a new symbol** (version 2.3 of the add-on): two speech bubbles with an A and a Chinese character, in the inspector,
+  in **Edit > Writing Tools**, on the toolbar button, and in the options. The old one, a check mark in a speech bubble, stood for
+  proofreading. When the add-on is switched off, its place in the menu shows the same symbol; it had a blackboard there.
 
 ## 0.111.0 beta
 

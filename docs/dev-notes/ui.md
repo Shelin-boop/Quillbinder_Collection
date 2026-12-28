@@ -2,6 +2,14 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.112.0: the Translation Helper's symbol
+
+- One file: `addons/translation-proofreading/source/resources/icons/translation-proofreading.svg` (paths and strokes only, no `<text>`: a
+  font may be missing). The add-on brings it in its folder `icons/`; the program has the same file as `:/icons/translation-helper.svg`
+  (`tools/gen-resources.py`) for "Translation Helper..." while the add-on is not there (`MainWindowTools.cpp`, `toolIcon`). A change of
+  the picture needs a new version of the add-on and both manifests. The suite v0940e compares the two and looks at the colors.
+- It has colors that stand on light and dark bars alike, so there is no second file for the dark look.
+
 ## 0.111.0: the window's state before its geometry (2026-12-26, found while Windows was made)
 - `QMainWindow::restoreState` on a hidden window that is to be maximized and does not fit keeps a copy of the state (`restoredState`) and applies it in
   the next `setGeometry`. `BarDock::load` takes every toolbar out and puts it in anew meanwhile; the copy then holds freed layout items, and the
