@@ -540,8 +540,8 @@ int compileChecks()
                     fnOk = t.contains(QLatin1String("Kept since 1887 in a tin box"));
             }
             check(fnOk, QStringLiteral("PDF: the footnote is on the page of its number"));
-            // page numbers in the footer
-            check(pdfPageText(pdf, 4).contains(QRegularExpression(QStringLiteral("\\n\\s+4\\s*\\n"))),
+            // page numbers in the footer (0.112.0: the contents and the empty page after them are not counted: the fourth page is page 2)
+            check(pdfPageText(pdf, 4).contains(QRegularExpression(QStringLiteral("\\n\\s+2\\s*\\n"))),
                   QStringLiteral("PDF: page number in the footer"));
             // the heading inside a text is not the last line of a page
             bool keep = true;

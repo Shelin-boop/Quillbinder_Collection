@@ -2,6 +2,16 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0112h (0.112.0: page numbers, headers and footers of Compile)
+
+- `qb_v0112h_tests` (xvfb; about 10 s with LibreOffice, 4 s without): the footers of every page of compiled files, read with `pdftotext -bbox`: a title
+  page, a dedication and the contents not counted, numbered i, ii, iii, or counted; facing pages; pages before the text that are kept in the draft; formats of
+  0.111.0. The margins: the distance of header and footer for every margin and size, and the text's place with and without them. Mirrored texts by
+  their place on the page. The Page page of the format editor in both languages.
+- When `soffice` is installed, the Word files are laid out and read the same way; otherwise those checks are left out with a line, and the parts of the
+  .docx alone are checked. `cloud-setup.sh` does not install it: `apt-get install --no-install-recommends libreoffice-writer`. Word itself has not laid out any of them.
+- `QB_TEST_KEEP=<dir>` keeps the files (`w-*.docx` the Word files, `*-word.pdf` how LibreOffice lays them out).
+- With the writers of 0.111.0: 34 failures.
 ## v0111i (0.111.0: the models of add-ons in "All AI Models")
 
 - `qb_v0111i_tests` (xvfb; about 5 s): the window and the line above **All Models...** with the Translation Helper's own sources as the tool. Parts, each

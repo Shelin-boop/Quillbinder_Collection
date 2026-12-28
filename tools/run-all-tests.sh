@@ -350,6 +350,7 @@ runx translator $B/tests/qb_translator_tests $B/tests/qb_translator_tests "$OUT/
 runx v1100z $B/tests/qb_v1100z_tests $B/tests/qb_v1100z_tests "$OUT/shots-v1100z"
 runx v0111i $B/tests/qb_v0111i_tests $B/tests/qb_v0111i_tests "$OUT/shots-v0111i"
 runx v0111b $B/tests/qb_v0111b_tests $B/tests/qb_v0111b_tests "$OUT/shots-v0111b"
+runx v0112h $B/tests/qb_v0112h_tests $B/tests/qb_v0112h_tests "$OUT/shots-v0112h"
 runx v0111f $B/tests/qb_v0111f_tests $B/tests/qb_v0111f_tests "$OUT/shots-v0111f"
 runx v0106b $B/tests/qb_v0106b_tests $B/tests/qb_v0106b_tests "$OUT/shots-v0106b"
 runx v0106w $B/tests/qb_v0106w_tests $B/tests/qb_v0106w_tests "$OUT/shots-v0106w"
