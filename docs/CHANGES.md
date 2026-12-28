@@ -9,9 +9,10 @@ Manual in the program) describes every function.
   (reported by the writer on 2026-12-28). The definition of the numbered lists, which stands in every Word file, also in one without a list, had
   values in it that Word cannot read; LibreOffice passed over them. For the same reason numbered lists showed 720 and 1440 in place of 1 and a.
   Every level now has its own number and its own indent.
-- **Word files: two more faults of the same kind.** A web link or a picture in a footnote led nowhere in the file, which Word does not read
-  either. A comment whose words have a footnote in the middle was put into the file twice under one number; it is one comment now, and a
-  comment that really stands at two places is there at both.
+- **Word files: web links and pictures in footnotes.** They led nowhere in the file, which breaks the rules of the format in the same way. They
+  are in the footnote now.
+- **Word files: comments with a footnote in the middle.** Such a comment was put into the file twice under one number; it is one comment now, and
+  a comment that really stands at two places is there at both.
 
 ## 0.111.0 beta
 
