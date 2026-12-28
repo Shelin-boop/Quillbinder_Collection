@@ -10,7 +10,7 @@
 //            the server starts again, the key file goes, the Emergency Opening and other locks, the project leaves the server
 //   windows  the questions of a server in the program, and "Put on the Server" with an encrypted project; when Live Sync starts by itself
 //   held     (Windows) files that another program or another thread has open: encrypted once more all the same, once only, and removed
-// Built without QB_NAS_SERVER (a program that comes without the server) it has the parts base, reseal, apart, apart0, home, windows, and held.
+// Built without QB_NAS_SERVER (a program that comes without the server) it has the parts base, ring, reseal, apart, apart0, home, found, windows, and held.
 //   xvfb-run -a ./qb_v0112n_tests /tmp/shots        (QB_V0112N_PART=<base|reseal|...>[,...] runs those parts)
 #include "nas_fixture.h"
 
@@ -1346,6 +1346,35 @@ static void testVault(const QString &tmp, const QByteArray &part)
 // ================================================================ the windows in the program
 #endif // QB_NAS_SERVER
 
+// A device that was started again finds its server where it was, also in a network that does not carry the calls by which devices find each
+// other: a server that waits for this device to open its locks waits for good otherwise
+static void testFound(const QString &tmp)
+{
+    std::printf("== a server is found where it was\n");
+    Dev desk(tmp, QStringLiteral("Desk")), nas(tmp, QStringLiteral("NAS"));
+    know(desk, nas);
+    net::PeerRecord r;
+    desk.svc->peers()->find(nas.id->pin(), &r);
+    r.server = true;
+    desk.svc->peers()->add(r);
+    int called = 0;
+    QObject::connect(nas.svc.get(), &Service::projectListAsked, nas.svc.get(), [&] { ++called; });
+    check(waitFor([&] { return called > 0 && !desk.svc->remoteHosts().isEmpty(); }, 20000), QStringLiteral("(a device calls its server)"));
+    desk.svc.reset();
+    called = 0;
+    Service::Config c;
+    c.dir = tmp + QStringLiteral("/Desk");
+    c.identity = desk.id.get();
+    c.deviceName = desk.name;
+    c.address = QHostAddress::LocalHost;
+    c.port = 0;
+    c.discovery = false;
+    c.localSocket = false;
+    desk.svc = std::make_unique<Service>(c);
+    QString err;
+    check(desk.svc->start(&err) && waitFor([&] { return called > 0; }, 20000), QStringLiteral("started again, it calls it where it was last"), [&] { return err; });
+}
+
 // Live Sync waits until it is used, but not on a device that a server with locks may ask
 static void testStart(const QString &tmp)
 {
@@ -1578,6 +1607,8 @@ int main(int argc, char **argv)
 #endif
     if (want("home"))
         testHome();
+    if (net && want("found"))
+        testFound(dir("found"));
     if (net && crypto::available() && want("windows"))
         testStart(dir("start"));
     if (want("windows"))
