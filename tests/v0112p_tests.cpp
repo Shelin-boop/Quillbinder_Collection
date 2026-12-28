@@ -44,7 +44,6 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
-#include <QProcess>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRegularExpression>
@@ -622,11 +621,9 @@ static void compileWindow(MainWindow &w, const QString &tmp)
         part<QPushButton>(&dlg, "compileSave")->click();
         const QString file = tmp + QStringLiteral("/project.pdf");
         const auto r = dlg.compileTo(file, &err);
-        QProcess info;
-        info.start(QStringLiteral("pdfinfo"), {file});
-        info.waitForFinished(20000);
-        const QString out = QString::fromUtf8(info.readAllStandardOutput());
-        const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("Page size:\\s+([\\d.]+) x ([\\d.]+)")).match(out);
+        QFile pdf(file); // (read from the file itself: a tablet has no pdfinfo)
+        const QString in = pdf.open(QIODevice::ReadOnly) ? QString::fromLatin1(pdf.readAll()) : QString();
+        const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("/MediaBox\\s*\\[\\s*0 0 ([\\d.]+) ([\\d.]+)")).match(in);
         check(r == CompileDialog::Compiled && qAbs(m.captured(1).toDouble() - 148 / 25.4 * 72) < 1.5 && qAbs(m.captured(2).toDouble() - 210 / 25.4 * 72) < 1.5,
               QStringLiteral("the PDF is A5, too"), m.captured(0) + err);
     }

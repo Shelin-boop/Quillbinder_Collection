@@ -22,8 +22,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 ## v0112p (0.112.0: one paper for the project)
 
 - `qb_v0112p_tests` (xvfb; about 15 s): the project's paper and who uses it, projects and settings files of earlier versions, the window for new
-  projects, File > Paper Size and Margins, the print settings, the compile window; the size of the paper is read from the Word file and the PDF
-  (`pdfinfo`). The four windows once more in German, where no text may be cut off (`fits`, useful for other windows as well).
+  projects, File > Paper Size and Margins, the print settings, the compile window; the size of the paper is read from the Word file and the PDF.
+  The four windows once more in German, where no text may be cut off (`fits`, useful for other windows as well).
 
 ## v0112n (0.112.0: encrypted projects on a server)
 
