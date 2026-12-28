@@ -9,6 +9,7 @@
 #include "ui/AlignButtons.h"
 #include "ui/KeyboardPage.h"
 #include "ui/OptionStorage.h"
+#include "ui/PageDialogs.h"
 #include "ui/ProjectLook.h"
 #include "ui/Theme.h"
 
@@ -172,6 +173,7 @@ void OptionsDialog::markStorage()
     optstore::mark(m_theme, QStringLiteral("look"));
     optstore::mark(m_textBorder, QStringLiteral("look"));
     optstore::mark(m_editorWidth, QStringLiteral("look"));
+    optstore::mark(m_pagePaper, QStringLiteral("look")); // (0.112.0: kept with the project or for new ones, by the same choice as the look)
     // the writing tools' sections: their keys are under tools/<id>/
     for (int i = 0; i < m_toolSectionIds.size(); ++i)
         if (auto *sec = findChild<QScrollArea *>(QStringLiteral("toolSection:") + m_toolSectionIds.at(i)); sec && sec->widget())
