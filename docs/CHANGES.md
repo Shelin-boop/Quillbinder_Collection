@@ -57,6 +57,9 @@ Manual in the program) describes every function.
 - **Compile: the table of contents of a Word file has a page of its own.** It stood on the first page of the first chapter.
 - **Compile: placeholders in the left and right footer are filled in.** `<$author>` or `<$projecttitle>` stood there as typed.
 - **The window of a compile format** has no empty strip beside its list any more, so its pages have more room.
+- **The Translation Helper has a new symbol** (version 2.3 of the add-on): two speech bubbles with an A and a Chinese character, in the inspector,
+  in **Edit > Writing Tools**, on the toolbar button, and in the options. The old one, a check mark in a speech bubble, stood for
+  proofreading. When the add-on is switched off, its place in the menu shows the same symbol; it had a blackboard there.
 
 ## 0.111.0 beta
 

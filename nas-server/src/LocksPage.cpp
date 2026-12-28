@@ -143,7 +143,7 @@ QString SetupPage::locks(const Session &s) const
         if (m_locks->byEmergency()) {
             h += para(t(QT_TR_NOOP("Open, by an Emergency Opening. The locks count again when the server starts the next time. If one of them is lost, set up new locks now.")), "bad");
         } else {
-            h += QStringLiteral("<p class=\"good\" id=\"open\">%1</p>\n").arg(e(t(QT_TR_NOOP("Open. The server hosts your encrypted projects."))));
+            h += QStringLiteral("<p class=\"good\" id=\"open\">%1</p>\n").arg(e(t(QT_TR_NOOP("Open. The server can read and host your encrypted projects."))));
             QStringList l;
             if (token)
                 l << t(QT_TR_NOOP("the token"));

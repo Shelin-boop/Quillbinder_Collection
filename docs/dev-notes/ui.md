@@ -16,6 +16,14 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Fields of a window that round** (`PageSetupDialog`): what the writer did not touch goes back exactly as it came (`m_given`, `m_givenFields`).
   Without that, opening the window and pressing OK changed a margin in inches a little, and the paper of printing was another one after that.
 
+## 0.112.0: the Translation Helper's symbol
+
+- One file: `addons/translation-proofreading/source/resources/icons/translation-proofreading.svg` (paths and strokes only, no `<text>`: a
+  font may be missing). The add-on brings it in its folder `icons/`; the program has the same file as `:/icons/translation-helper.svg`
+  (`tools/gen-resources.py`) for "Translation Helper..." while the add-on is not there (`MainWindowTools.cpp`, `toolIcon`). A change of
+  the picture needs a new version of the add-on and both manifests. The suite v0940e compares the two and looks at the colors.
+- It has colors that stand on light and dark bars alike, so there is no second file for the dark look.
+
 ## 0.111.0: the window's state before its geometry (2026-12-26, found while Windows was made)
 - `QMainWindow::restoreState` on a hidden window that is to be maximized and does not fit keeps a copy of the state (`restoredState`) and applies it in
   the next `setGeometry`. `BarDock::load` takes every toolbar out and puts it in anew meanwhile; the copy then holds freed layout items, and the
