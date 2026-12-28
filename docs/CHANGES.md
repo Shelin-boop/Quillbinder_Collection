@@ -42,6 +42,7 @@ Manual in the program) describes every function.
   Now they stand in the middle of the margin, as in the PDF, and have the size that the format says.
 - **Compile: the table of contents of a Word file has a page of its own.** It stood on the first page of the first chapter.
 - **Compile: placeholders in the left and right footer are filled in.** `<$author>` or `<$projecttitle>` stood there as typed.
+- **The window of a compile format** has no empty strip beside its list any more, so its pages have more room.
 
 ## 0.111.1 beta
 

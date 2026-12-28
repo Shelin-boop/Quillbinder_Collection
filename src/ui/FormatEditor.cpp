@@ -104,6 +104,7 @@ FormatEditorDialog::FormatEditorDialog(const Format &f, Project *p, QWidget *par
     split->addWidget(m_sections);
     split->addWidget(m_pages);
     split->setStretchFactor(1, 1);
+    split->setSizes({220, 760}); // (0.112.0: the splitter gives a list the room it asks for, 256, also beyond its maximum: an empty strip)
     lay->addWidget(split, 1);
     auto addPage = [this](const QString &title, QWidget *w) {
         m_sections->addItem(title);

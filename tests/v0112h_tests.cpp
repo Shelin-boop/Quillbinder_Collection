@@ -30,9 +30,11 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSpinBox>
+#include <QStackedWidget>
 #include <QStandardPaths>
 #include <QStyleFactory>
 #include <QTemporaryDir>
@@ -685,6 +687,10 @@ static void windowChecks(Project *p, const QString &shots, bool german)
     QTest::qWait(100);
     check(name(fr) == (german ? QStringLiteral("Fußzeile außen:") : QStringLiteral("Footer outside:")) && name(hl) == (german ? QStringLiteral("Kopfzeile innen:") : QStringLiteral("Header inside:")),
           lang + QStringLiteral(": mirrored: the fields are called inside and outside"), name(fr) + name(hl));
+    auto *list = d.findChild<QListWidget *>(QStringLiteral("formatSections"));
+    auto *pages = d.findChild<QStackedWidget *>();
+    const int gap = list && pages ? pages->x() - list->geometry().right() : -1;
+    check(gap > 0 && gap < 20, lang + QStringLiteral(": no empty strip between the list of pages and the page"), QString::number(gap));
     QStringList cut;
     for (int i = 0; i < form->rowCount(); ++i)
         if (auto *it = form->itemAt(i, QFormLayout::LabelRole))
