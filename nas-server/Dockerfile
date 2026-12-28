@@ -36,7 +36,7 @@ ENV QUILLBINDER_CONTAINER=1 LANG=C.UTF-8
 
 # Live Sync between the devices, finding one another at home, the setup page, and Live Sync of encrypted projects (with the network of the NAS itself, "host", these lines
 # only tell which ports are used)
-EXPOSE 50573/tcp 5353/udp 50575/tcp 50577/tcp
+EXPOSE 50573/tcp 5353/udp 50575/tcp 50577/tcp 50578/udp
 
 HEALTHCHECK --interval=60s --timeout=10s --start-period=60s --retries=3 CMD ["/opt/quillbinder-server/bin/quillbinder-server", "--health"]
 STOPSIGNAL SIGTERM
