@@ -228,7 +228,7 @@ void StartDialog::fillTemplates(const QString &category)
         for (const QString &p : AppSettings::instance().recentProjects) {
             // item 190: a project that is not there (its drive is unplugged) stays in the list and says so
             const bool there = recentThere(p);
-            const QString name = QFileInfo(p).completeBaseName();
+            const QString name = Project::nameOf(p);
             auto *li = new QListWidgetItem(icons::get(QStringLiteral("view-pim-journal")), there ? name : tr("%1 (not available)").arg(name));
             li->setData(Qt::UserRole, p);
             li->setData(kIsRecent, true);
@@ -337,7 +337,7 @@ void StartDialog::locateRecent()
     if (!li || !li->data(kIsRecent).toBool())
         return;
     const QString old = li->data(Qt::UserRole).toString();
-    const QString f = QFileDialog::getOpenFileName(this, tr("Where is \"%1\" now?").arg(QFileInfo(old).completeBaseName()), m_location->text(),
+    const QString f = QFileDialog::getOpenFileName(this, tr("Where is \"%1\" now?").arg(Project::nameOf(old)), m_location->text(),
                                                    tr("All projects (*%1 *.scrivx);;%2 projects (*%1);;Scrivener projects (*.scrivx)")
                                                        .arg(QLatin1String(QB_PROJECT_FILE_SUFFIX), QLatin1String(QB_APP_NAME)));
     if (f.isEmpty())

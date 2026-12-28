@@ -45,6 +45,10 @@ Manual in the program) describes every function.
 - **Compile: the table of contents of a Word file has a page of its own.** It stood on the first page of the first chapter.
 - **Compile: placeholders in the left and right footer are filled in.** `<$author>` or `<$projecttitle>` stood there as typed.
 - **The window of a compile format** has no empty strip beside its list any more, so its pages have more room.
+- **PDF: no empty space below a picture.** When a compile format has a line spacing of more than one line, the space was taken of the picture's height, too: at
+  1.25 lines a quarter of it stayed empty below the picture. Now the picture's line gets the same space as a line of text, as in the Word file.
+- **Encrypted projects keep their names.** Each of them was called "project" on your other devices, in the lists of Live Sync, and on every device among the
+  recent projects and under **File > Open Recent**, so two of them could not be told apart. There, a project that was encrypted later also stood twice.
 
 ## Windows 0.111.0 beta
 

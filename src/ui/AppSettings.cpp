@@ -800,6 +800,9 @@ void AppSettings::addRecent(const QString &path)
 {
     const QString abs = QFileInfo(path).absoluteFilePath();
     recentProjects.removeAll(abs);
+    // (0.112.0: a project whose file has another name now, "project.qbx" since it is encrypted, does not stand there twice)
+    const QString folder = QFileInfo(abs).absolutePath();
+    recentProjects.removeIf([&folder](const QString &p) { return QFileInfo(p).absolutePath() == folder && !QFileInfo::exists(p); });
     recentProjects.prepend(abs);
     while (recentProjects.size() > qMax(3, recentCount))
         recentProjects.removeLast();
