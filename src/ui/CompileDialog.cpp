@@ -2,7 +2,9 @@
 #include "core/crypto/ProjectCrypto.h"
 #include "ui/CompileDialog.h"
 #include "core/TestSwitches.h"
+#include "core/ProjectPaper.h"
 #include "ui/HintLabel.h"
+#include "ui/PageDialogs.h"
 #include "ui/Ask.h"
 #include "compile/Compiler.h"
 #include "compile/PluginManager.h"
@@ -203,6 +205,31 @@ CompileDialog::CompileDialog(Project *p, QWidget *parent) : QDialog(parent), m_p
     m_font->setMaxVisibleItems(20);
     fontRow->addWidget(m_font, 1);
     al->addLayout(fontRow);
+    auto *paperRow = new QHBoxLayout;
+    paperRow->addWidget(new QLabel(tr("Paper:"), aw));
+    m_paper = new QComboBox(aw);
+    m_paper->setObjectName(QStringLiteral("compilePaper"));
+    m_paper->setToolTip(tr("The paper of the project (File > Paper Size and Margins) or that of the compile format. The margins always come from the "
+                           "format. E-books and web pages have no paper."));
+    m_paper->addItem(QString(), true);
+    m_paper->addItem(QString(), false);
+    m_paper->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_paper->setMinimumContentsLength(18);
+    paperRow->addWidget(m_paper, 1);
+    auto *changePaper = new QPushButton(tr("Change…"), aw);
+    changePaper->setObjectName(QStringLiteral("compileChangePaper"));
+    changePaper->setToolTip(tr("File > Paper Size and Margins: the paper of the project and what uses it"));
+    paperRow->addWidget(changePaper);
+    al->addLayout(paperRow);
+    connect(m_paper, qOverload<int>(&QComboBox::activated), this, [this] {
+        m_settings.paper = compile::choosePaper(currentFormat(), m_settings.paper, m_paper->currentData().toBool());
+    });
+    connect(changePaper, &QPushButton::clicked, this, [this] {
+        if (PageSetupDialog::edit(m_project, this, std::nullopt, &m_settings)) {
+            m_settings.paper = m_project->compile.paper;
+            refreshPaper();
+        }
+    });
     m_assign = new QTableWidget(0, 2, aw);
     m_assign->setObjectName(QStringLiteral("compileAssignments"));
     m_assign->setHorizontalHeaderLabels({tr("Section type"), tr("Layout")});
@@ -722,8 +749,19 @@ Format CompileDialog::currentFormat() const
     return (i >= 0 && i < m_formatList.size()) ? m_formatList[i] : builtinFormats().first();
 }
 
+void CompileDialog::refreshPaper()
+{
+    const Format f = currentFormat();
+    // the name says enough where the paper has one ("A4"); the column is narrow
+    auto brief = [](const PageSetup &s) { return s.landscape || s.paper == QLatin1String("Custom") ? paperText(s) : s.paper; };
+    m_paper->setItemText(0, tr("The project's: %1").arg(brief(ProjectPaper::of(m_project))));
+    m_paper->setItemText(1, tr("The format's: %1").arg(brief(compile::paperOf(f))));
+    m_paper->setCurrentIndex(compile::takesProjectPaper(f, m_settings.paper) ? 0 : 1);
+}
+
 void CompileDialog::refreshAssignments()
 {
+    refreshPaper();
     const Format f = currentFormat();
     const int keep = qMax(0, m_assign->currentRow());
     m_assign->setRowCount(0);

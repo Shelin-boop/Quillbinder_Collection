@@ -1,7 +1,7 @@
 #pragma once
-// Paper and margins of the page view (View > Text Editing > Page View).
-// The pages are a way of looking at the text; what a compiled file looks
-// like is decided by the compile format.
+// A paper with its margins: the project's own (File > Paper Size and Margins,
+// core/ProjectPaper.h), which the page view shows (View > Text Editing > Page
+// View), and that of the print settings.
 
 #include <QList>
 #include <QSizeF>
@@ -21,6 +21,9 @@ struct PageSetup {
     PageSetup normalized() const;
     bool operator==(const PageSetup &o) const;
     bool operator!=(const PageSetup &o) const { return !(*this == o); }
+    // The same sheet with the same margins, whatever its name; what the fields of the windows round away (up to
+    // 0.005 in) counts as the same.
+    bool looksLike(const PageSetup &o) const;
 
     QVariantMap toVariant() const;
     static PageSetup fromVariant(const QVariantMap &m, const PageSetup &fallback);
@@ -32,9 +35,11 @@ struct PageSetup {
     static QList<Paper> papers();
     // A4 with 25 mm margins, or US Letter with 1 inch where that is the usual paper.
     static PageSetup forLocale();
-    // The page of new projects (File > Options or "Use for New Projects").
+    // The page of new projects ("Suggest this paper for new projects").
     static PageSetup standard();
     static void setStandard(const PageSetup &s);
+    // This page on another paper: a name of papers(); portrait. The margins stay.
+    PageSetup onPaper(const QString &name) const;
 };
 
 // A page in pixels at a zoom factor. Pages follow one another in the text

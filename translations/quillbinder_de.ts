@@ -6240,13 +6240,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     </message>
 </context>
 <context>
-    <name>collab</name>
-    <message>
-        <source>Live Sync is not running.</source>
-        <translation>Live Sync läuft nicht.</translation>
-    </message>
-</context>
-<context>
     <name>main</name>
     <message>
         <source>Not every part of the program could be installed:
@@ -7720,6 +7713,22 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Vom Abschnittslayout bestimmt</translation>
     </message>
     <message>
+        <source>Paper:</source>
+        <translation>Papier:</translation>
+    </message>
+    <message>
+        <source>The paper of the project (File &gt; Paper Size and Margins) or that of the compile format. The margins always come from the format. E-books and web pages have no paper.</source>
+        <translation>Das Papier des Projekts (Datei &gt; Papierformat und Ränder) oder das des Kompilierformats. Die Ränder kommen immer vom Format. E-Books und Webseiten haben kein Papier.</translation>
+    </message>
+    <message>
+        <source>Change…</source>
+        <translation>Ändern…</translation>
+    </message>
+    <message>
+        <source>File &gt; Paper Size and Margins: the paper of the project and what uses it</source>
+        <translation>Datei &gt; Papierformat und Ränder: das Papier des Projekts und was es verwendet</translation>
+    </message>
+    <message>
         <source>Section type</source>
         <translation>Abschnittstyp</translation>
     </message>
@@ -7962,6 +7971,14 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
     <message>
         <source>My Formats</source>
         <translation>Meine Formate</translation>
+    </message>
+    <message>
+        <source>The project&apos;s: %1</source>
+        <translation>Projekt: %1</translation>
+    </message>
+    <message>
+        <source>The format&apos;s: %1</source>
+        <translation>Format: %1</translation>
     </message>
     <message>
         <source>The Storm</source>
@@ -9996,6 +10013,10 @@ Seiten (250 Wörter): %5</translation>
     <message>
         <source>Height:</source>
         <translation>Höhe:</translation>
+    </message>
+    <message>
+        <source>A project can use its own paper instead: &quot;Paper&quot; in the compile window. The margins always come from here.</source>
+        <translation>Ein Projekt kann stattdessen sein eigenes Papier verwenden: „Papier“ im Kompilierfenster. Die Ränder kommen immer von hier.</translation>
     </message>
     <message>
         <source>Top margin:</source>
@@ -12212,10 +12233,6 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
         <translation>Den Text auf Seiten anzeigen</translation>
     </message>
     <message>
-        <source>Page &amp;Size and Margins…</source>
-        <translation>Seiten&amp;größe und Ränder…</translation>
-    </message>
-    <message>
         <source>&amp;Typewriter Scrolling</source>
         <translation>S&amp;chreibmaschinen-Scrollen</translation>
     </message>
@@ -13117,6 +13134,14 @@ Der Inhalt wird so gut wie möglich gelesen angezeigt und kann nicht bearbeitet 
     <message>
         <source>Backup</source>
         <translation>Sicherung</translation>
+    </message>
+    <message>
+        <source>Paper Si&amp;ze and Margins…</source>
+        <translation>Papier&amp;format und Ränder…</translation>
+    </message>
+    <message>
+        <source>The paper of this project, for the pages on the screen, printing, and compiled files</source>
+        <translation>Das Papier dieses Projekts, für die Seiten auf dem Bildschirm, das Drucken und kompilierte Dateien</translation>
     </message>
     <message>
         <source>Close Project</source>
@@ -15808,10 +15833,6 @@ Wenn Sie hier daran arbeiten, können beim Speichern Teile davon verloren gehen.
         <translation>Schließen</translation>
     </message>
     <message>
-        <source>The document of this draft is not in the project any more.</source>
-        <translation>Das Dokument dieses Entwurfs ist nicht mehr im Projekt.</translation>
-    </message>
-    <message>
         <source>%1 (draft)</source>
         <translation>%1 (Entwurf)</translation>
     </message>
@@ -15826,14 +15847,6 @@ Wenn Sie hier daran arbeiten, können beim Speichern Teile davon verloren gehen.
     <message>
         <source>The draft is kept as the new document &quot;%1&quot;.</source>
         <translation>Der Entwurf wurde als neues Dokument „%1“ behalten.</translation>
-    </message>
-    <message>
-        <source>The draft cannot be shown: no temporary file.</source>
-        <translation>Der Entwurf kann nicht angezeigt werden: keine temporäre Datei.</translation>
-    </message>
-    <message>
-        <source>The draft cannot be shown: %1</source>
-        <translation>Der Entwurf kann nicht angezeigt werden: %1</translation>
     </message>
     <message>
         <source>Recovery draft of &quot;%1&quot;</source>
@@ -19350,10 +19363,6 @@ Fortfahren?</translation>
         <translation>Schreibmaschinen-Scrollen im Haupteditor</translation>
     </message>
     <message>
-        <source>View &gt; Text Editing &gt; Page View shows the text on pages; their size and margins are set under View &gt; Text Editing &gt; Page Size and Margins.</source>
-        <translation>Ansicht &gt; Textbearbeitung &gt; Seitenansicht zeigt den Text auf Seiten; ihre Größe und Ränder werden unter Ansicht &gt; Textbearbeitung &gt; Seitengröße und Ränder festgelegt.</translation>
-    </message>
-    <message>
         <source>Show document titles in Combined Text</source>
         <translation>Dokumenttitel im Gesamttext anzeigen</translation>
     </message>
@@ -19576,6 +19585,10 @@ Fortfahren?</translation>
     <message>
         <source>Paper width, zoom and background fade are set in the bar at the bottom of focus mode; a background picture under Project &gt; Project Settings.</source>
         <translation>Papierbreite, Zoom und Ausblenden des Hintergrunds werden in der Leiste unten im Fokusmodus eingestellt; ein Hintergrundbild unter Projekt &gt; Projekteinstellungen.</translation>
+    </message>
+    <message>
+        <source>View &gt; Text Editing &gt; Page View shows the text on pages; their size and margins are set under File &gt; Paper Size and Margins.</source>
+        <translation>Ansicht &gt; Textbearbeitung &gt; Seitenansicht zeigt den Text auf Seiten; ihre Größe und Ränder werden unter Datei &gt; Papierformat und Ränder festgelegt.</translation>
     </message>
     <message>
         <source>The dictionaries for English and German come from your system (for German, install the package hunspell-de-de).</source>
@@ -20190,12 +20203,12 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
 <context>
     <name>qb::PageSetupDialog</name>
     <message>
-        <source>Page Size and Margins</source>
-        <translation>Seitengröße und Ränder</translation>
+        <source>Paper Size and Margins</source>
+        <translation>Papierformat und Ränder</translation>
     </message>
     <message>
-        <source>The paper of the page view. Compiled files take their page from the compile format.</source>
-        <translation>Das Papier der Seitenansicht. Kompilierte Dateien übernehmen ihre Seite vom Kompilierformat.</translation>
+        <source>One paper for the whole project, with its margins.</source>
+        <translation>Ein Papier für das ganze Projekt, mit seinen Rändern.</translation>
     </message>
     <message>
         <source>Paper</source>
@@ -20258,8 +20271,48 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>&amp;Rechts:</translation>
     </message>
     <message>
-        <source>Use this page for &amp;new projects as well</source>
-        <translation>Diese Seite auch für &amp;neue Projekte verwenden</translation>
+        <source>Use this paper for</source>
+        <translation>Dieses Papier verwenden für</translation>
+    </message>
+    <message>
+        <source>The text on the screen, shown on pa&amp;ges (Page View)</source>
+        <translation>Den Text auf dem Bildschirm, auf &amp;Seiten gezeigt (Seitenansicht)</translation>
+    </message>
+    <message>
+        <source>The same as View &gt; Text Editing &gt; Page View</source>
+        <translation>Dasselbe wie Ansicht &gt; Textbearbeitung &gt; Seitenansicht</translation>
+    </message>
+    <message>
+        <source>Without pages, the text is one column. Its width is set under File &gt; Options &gt; Appearance &gt; Main Editor.</source>
+        <translation>Ohne Seiten ist der Text eine Spalte. Ihre Breite wird unter Datei &gt; Einstellungen &gt; Erscheinungsbild &gt; Haupteditor festgelegt.</translation>
+    </message>
+    <message>
+        <source>Pr&amp;inting</source>
+        <translation>Das &amp;Drucken</translation>
+    </message>
+    <message>
+        <source>File &gt; Print Current Document</source>
+        <translation>Datei &gt; Aktuelles Dokument drucken</translation>
+    </message>
+    <message>
+        <source>&amp;Compiled files (the size; their margins come from the compile format)</source>
+        <translation>&amp;Kompilierte Dateien (die Größe; ihre Ränder kommen vom Kompilierformat)</translation>
+    </message>
+    <message>
+        <source>File &gt; Compile</source>
+        <translation>Datei &gt; Kompilieren</translation>
+    </message>
+    <message>
+        <source>Suggest this paper for &amp;new projects</source>
+        <translation>Dieses Papier für &amp;neue Projekte vorschlagen</translation>
+    </message>
+    <message>
+        <source>Now: %1, set under File &gt; Print Settings</source>
+        <translation>Jetzt: %1, festgelegt unter Datei &gt; Druckeinstellungen</translation>
+    </message>
+    <message>
+        <source>Now: %1, from the compile format &quot;%2&quot;</source>
+        <translation>Jetzt: %1, vom Kompilierformat „%2“</translation>
     </message>
     <message>
         <source>Text area: %1</source>
@@ -20463,6 +20516,18 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation> pt</translation>
     </message>
     <message>
+        <source>The paper of File &gt; Paper Size and Margins, which the pages on the screen and compiled files can use as well. Without this tick, printing has a paper of its own.</source>
+        <translation>Das Papier von Datei &gt; Papierformat und Ränder, das auch die Seiten auf dem Bildschirm und kompilierte Dateien verwenden können. Ohne diesen Haken hat das Drucken ein eigenes Papier.</translation>
+    </message>
+    <message>
+        <source>&amp;Change…</source>
+        <translation>Ä&amp;ndern…</translation>
+    </message>
+    <message>
+        <source>File &gt; Paper Size and Margins: the paper of the project and what uses it</source>
+        <translation>Datei &gt; Papierformat und Ränder: das Papier des Projekts und was es verwendet</translation>
+    </message>
+    <message>
         <source>Paper</source>
         <translation>Papier</translation>
     </message>
@@ -20493,14 +20558,6 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
     <message>
         <source>Orientation:</source>
         <translation>Ausrichtung:</translation>
-    </message>
-    <message>
-        <source>Paper of the Page &amp;View</source>
-        <translation>Papier der &amp;Seitenansicht</translation>
-    </message>
-    <message>
-        <source>The paper and margins of View &gt; Text Editing &gt; Page Size and Margins</source>
-        <translation>Das Papier und die Ränder unter Ansicht &gt; Textbearbeitung &gt; Seitengröße und Ränder</translation>
     </message>
     <message>
         <source>Margins</source>
@@ -20745,6 +20802,10 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
     <message>
         <source>Pre&amp;view…</source>
         <translation>&amp;Vorschau…</translation>
+    </message>
+    <message>
+        <source>The paper of the pro&amp;ject: %1</source>
+        <translation>Das Papier des Pro&amp;jekts: %1</translation>
     </message>
     <message>
         <source>Each card is a sheet of its own: choose index card paper in the print window if the printer asks.</source>
@@ -22691,6 +22752,14 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
         <translation>Scrivener-Format: Das Projekt kann auch in Scrivener 3 geöffnet werden (Datei &gt; Speichern unter)</translation>
     </message>
     <message>
+        <source>Paper:</source>
+        <translation>Papier:</translation>
+    </message>
+    <message>
+        <source>For the pages on the screen, printing, and compiled files. Change it later under File &gt; Paper Size and Margins.</source>
+        <translation>Für die Seiten auf dem Bildschirm, das Drucken und kompilierte Dateien. Später zu ändern unter Datei &gt; Papierformat und Ränder.</translation>
+    </message>
+    <message>
         <source>Open Other…</source>
         <translation>Anderes öffnen…</translation>
     </message>
@@ -22729,6 +22798,10 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
     <message>
         <source>This project is not there right now. If it is on a drive that is not connected, connect the drive and open this window again.</source>
         <translation>Dieses Projekt ist gerade nicht vorhanden. Wenn es sich auf einem nicht verbundenen Laufwerk befindet, verbinden Sie das Laufwerk und öffnen Sie dieses Fenster erneut.</translation>
+    </message>
+    <message>
+        <source>As in the template</source>
+        <translation>Wie in der Vorlage</translation>
     </message>
     <message>
         <source>Choose a template for the new project.</source>

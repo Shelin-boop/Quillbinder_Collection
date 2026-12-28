@@ -2,6 +2,20 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.112.0: one paper for the project (`core/ProjectPaper`, suite `v0112p`)
+- The project's paper is what the page view had alone before: `uiState["pageSetup"]`, `DocumentStore::pageSetup()`. `ProjectPaper::ofProject` says who uses
+  it, `store` writes it down with the ticks. A new place that needs a paper asks `ProjectPaper::of`, and gets no paper of its own.
+- **Printing:** `PrintSettings::ownPaper`. `ofProject()` always returns the paper that is printed on, so nothing else has to ask. Settings of
+  earlier versions have no such key: a paper that `looksLike` the project's is the project's, another one is its own. With the key, the key decides. `looksLike` allows 0.13 mm,
+  because the fields round to 0.01 in.
+- **Compiling:** `CompileProjectSettings::paper` (`<Compile paper="project|always">`, no attribute = the format's, as before 0.112; an earlier version
+  ignores it and compiles on the format's paper). `project` leaves a format with a size of its own (neither A4 nor US Letter) alone, `always` does not;
+  `compile::choosePaper` picks between them from a yes or no. Only `Compiler::build` uses it, by `compile::pageFor`; what
+  File > Print Current Document prints has the page of the print settings.
+- `CompileDialog::compileTo` works with the project's settings, not with those in the window: a check presses **Save Settings** first.
+- **Fields of a window that round** (`PageSetupDialog`): what the writer did not touch goes back exactly as it came (`m_given`, `m_givenFields`).
+  Without that, opening the window and pressing OK changed a margin in inches a little, and the paper of printing was another one after that.
+
 ## 0.111.0: the window's state before its geometry (2026-12-26, found while Windows was made)
 - `QMainWindow::restoreState` on a hidden window that is to be maximized and does not fit keeps a copy of the state (`restoredState`) and applies it in
   the next `setGeometry`. `BarDock::load` takes every toolbar out and puts it in anew meanwhile; the copy then holds freed layout items, and the

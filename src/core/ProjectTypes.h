@@ -223,6 +223,10 @@ struct CompileReplacement {
     bool enabled = true;
 };
 
+// Whose paper a compiled file gets (0.112.0): the compile format's (projects made before 0.112), the project's
+// (File > Paper Size and Margins) except in a format that has a size of its own such as a paperback, or always the project's
+enum class CompilePaper { Format, Project, ProjectAlways };
+
 // Per-project compile choices (formats themselves live in compile/)
 struct CompileProjectSettings {
     QString formatName = QStringLiteral("Manuscript (Times)");
@@ -241,6 +245,7 @@ struct CompileProjectSettings {
     QString identifier;              // e-book id (made once, kept for later versions of the book)
     // 0.21, the compile window after Scrivener's Compile Overview:
     QString fontOverride;            // one font for the whole manuscript; empty = "Determined by Section Layout"
+    CompilePaper paper = CompilePaper::Format; // (0.112.0)
     bool objectSheets = false;       // the sheets of the Objects (characters, locations ...) after the back matter
     QStringList objectCategories;    // ... of these categories (ids); empty = every category
     QList<CompileReplacement> replacements; // the project's own replacements

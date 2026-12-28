@@ -44,6 +44,65 @@ QList<PaperSize> paperSizes()
             {QStringLiteral("5 x 8 in"), 127, 203.2}};
 }
 
+PageSetup paperOf(const Format &f)
+{
+    PageSetup s;
+    s.paper = QStringLiteral("Custom");
+    s.width = f.page.widthMm;
+    s.height = f.page.heightMm;
+    s.left = f.page.marginLeftMm;
+    s.right = f.page.marginRightMm;
+    s.top = f.page.marginTopMm;
+    s.bottom = f.page.marginBottomMm;
+    for (const PageSetup::Paper &p : PageSetup::papers())
+        if (qAbs(p.w - s.width) < 0.3 && qAbs(p.h - s.height) < 0.3)
+            s.paper = p.name;
+    return s;
+}
+
+bool hasSizeOfItsOwn(const Format &f)
+{
+    for (const PaperSize &p : paperSizes())
+        if ((p.name == QLatin1String("A4") || p.name == QLatin1String("US Letter")) && qAbs(p.w - f.page.widthMm) < 0.5
+            && qAbs(p.h - f.page.heightMm) < 0.5)
+            return false;
+    return true;
+}
+
+bool takesProjectPaper(const Format &f, CompilePaper mode)
+{
+    return mode == CompilePaper::ProjectAlways || (mode == CompilePaper::Project && !hasSizeOfItsOwn(f));
+}
+
+CompilePaper choosePaper(const Format &f, CompilePaper now, bool projectPaper)
+{
+    if (takesProjectPaper(f, now) == projectPaper)
+        return now;
+    if (projectPaper)
+        return hasSizeOfItsOwn(f) ? CompilePaper::ProjectAlways : CompilePaper::Project;
+    return hasSizeOfItsOwn(f) ? CompilePaper::Project : CompilePaper::Format;
+}
+
+PageSettings pageFor(const Format &f, CompilePaper mode, const PageSetup &projectPaper)
+{
+    PageSettings page = f.page;
+    if (!takesProjectPaper(f, mode))
+        return page;
+    PageSetup s = projectPaper;
+    s.left = page.marginLeftMm;
+    s.right = page.marginRightMm;
+    s.top = page.marginTopMm;
+    s.bottom = page.marginBottomMm;
+    s = s.normalized();
+    page.widthMm = s.sizeMm().width();
+    page.heightMm = s.sizeMm().height();
+    page.marginLeftMm = s.left;
+    page.marginRightMm = s.right;
+    page.marginTopMm = s.top;
+    page.marginBottomMm = s.bottom;
+    return page;
+}
+
 static SectionLayout lay(const QString &name)
 {
     SectionLayout l;

@@ -9,6 +9,7 @@
 #include "core/Objects.h"
 #include "core/PageSetup.h"
 #include "core/Project.h"
+#include "core/ProjectPaper.h"
 #include "core/ProjectTypes.h"
 #include "text/Script.h"
 #include "text/Styles.h"
@@ -227,15 +228,14 @@ QJsonObject capture(Project *p)
                                            {QStringLiteral("description"), c.description},
                                            {QStringLiteral("language"), c.language},
                                            {QStringLiteral("fontOverride"), c.fontOverride},
+                                           {QStringLiteral("paper"), ProjectPaper::compileKey(c.paper)},
                                            {QStringLiteral("objectSheets"), c.objectSheets},
                                            {QStringLiteral("objectCategories"), QJsonArray::fromStringList(c.objectCategories)},
                                            {QStringLiteral("assignments"), assign},
                                            {QStringLiteral("replacements"), repl}});
     }
     {
-        const qb::PageSetup ps = p->docs() ? p->docs()->pageSetup()
-                                           : qb::PageSetup::fromVariant(p->uiState.value(QStringLiteral("pageSetup")).toMap(),
-                                                                        qb::PageSetup::standard());
+        const qb::PageSetup ps = ProjectPaper::of(p);
         s.insert(key(PageSetup), QJsonObject{{QStringLiteral("pageView"), p->uiState.value(QStringLiteral("pageView"), false).toBool()},
                                              {QStringLiteral("page"), QJsonObject::fromVariantMap(ps.toVariant())}});
     }
@@ -704,6 +704,7 @@ static void applyCompile(Project *p, const QJsonObject &o, QStringList *notes)
     c.description = o.value(QStringLiteral("description")).toString();
     c.language = o.value(QStringLiteral("language")).toString();
     c.fontOverride = o.value(QStringLiteral("fontOverride")).toString();
+    c.paper = ProjectPaper::compilePaper(o.value(QStringLiteral("paper")).toString());
     c.objectSheets = o.value(QStringLiteral("objectSheets")).toBool();
     c.objectCategories.clear();
     for (const QJsonValue &v : o.value(QStringLiteral("objectCategories")).toArray())
@@ -778,13 +779,13 @@ void applyData(Project *p, Section s, const QJsonValue &value, QStringList *note
     case PageSetup: {
         const QJsonObject o = value.toObject();
         const qb::PageSetup ps = qb::PageSetup::fromVariant(o.value(QStringLiteral("page")).toObject().toVariantMap(), qb::PageSetup::standard());
-        if (p->docs()) {
-            p->docs()->setPageSetup(ps);
+        ProjectPaper paper = ProjectPaper::ofProject(p); // (0.112.0: printing goes on using the project's paper if it does)
+        paper.page = ps;
+        paper.store(p);
+        if (p->docs())
             p->docs()->setPageView(o.value(QStringLiteral("pageView")).toBool());
-        } else {
-            p->uiState[QStringLiteral("pageSetup")] = ps.toVariant();
+        else
             p->uiState[QStringLiteral("pageView")] = o.value(QStringLiteral("pageView")).toBool();
-        }
         break;
     }
     case Printing:

@@ -2,6 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0112p (0.112.0: one paper for the project)
+
+- `qb_v0112p_tests` (xvfb; about 15 s): the project's paper and who uses it, projects and settings files of earlier versions, the window for new
+  projects, File > Paper Size and Margins, the print settings, the compile window; the size of the paper is read from the Word file and the PDF.
+  The four windows once more in German, where no text may be cut off (`fits`, useful for other windows as well).
+
 ## v0112n and A-L02: encrypted projects on a server, on a tablet (Android 0.112.0)
 
 - `v0112n` on a tablet has the parts `base`, `apart`, `apart0`, `reseal`, `home`, `found`, and `windows` (Linux's suite has the real server as well). `home`: the interfaces of the tablet and what counts as the home
