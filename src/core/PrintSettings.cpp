@@ -1,7 +1,7 @@
 #include "core/PrintSettings.h"
 
-#include "core/DocumentStore.h"
 #include "core/Project.h"
+#include "core/ProjectPaper.h"
 
 namespace qb {
 
@@ -23,6 +23,7 @@ QVariantMap PrintSettings::toVariant() const
 {
     QVariantMap m;
     m[QStringLiteral("page")] = page.toVariant();
+    m[QStringLiteral("ownPaper")] = ownPaper;
     m[QStringLiteral("headerLeft")] = headerLeft;
     m[QStringLiteral("headerCenter")] = headerCenter;
     m[QStringLiteral("headerRight")] = headerRight;
@@ -86,6 +87,7 @@ PrintSettings PrintSettings::fromVariant(const QVariantMap &m, const PrintSettin
             v = qBound(lo, it.value().toDouble(), hi);
     };
     s.page = PageSetup::fromVariant(m.value(QStringLiteral("page")).toMap(), fallback.page);
+    flag("ownPaper", s.ownPaper);
     str("headerLeft", s.headerLeft);
     str("headerCenter", s.headerCenter);
     str("headerRight", s.headerRight);
@@ -147,12 +149,17 @@ void PrintSettings::setStandardMap(const QVariantMap &m)
 PrintSettings PrintSettings::ofProject(const Project *p)
 {
     PrintSettings base;
-    if (p && p->docs())
-        base.page = p->docs()->pageSetup();
-    base = fromVariant(standardMap(), base);
     if (!p)
-        return base;
-    return fromVariant(p->uiState.value(kKey).toMap(), base);
+        return fromVariant(standardMap(), base);
+    const PageSetup paper = ProjectPaper::of(p);
+    base.page = paper;
+    const QVariantMap own = p->uiState.value(kKey).toMap();
+    PrintSettings s = fromVariant(own, fromVariant(standardMap(), base));
+    if (!(own.isEmpty() ? standardMap() : own).contains(QStringLiteral("ownPaper")))
+        s.ownPaper = !s.page.looksLike(paper); // written by an earlier version
+    if (!s.ownPaper)
+        s.page = paper;
+    return s;
 }
 
 void PrintSettings::storeInProject(Project *p, const PrintSettings &s)

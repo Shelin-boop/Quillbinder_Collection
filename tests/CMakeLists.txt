@@ -769,6 +769,9 @@ if(TARGET qbnascore)
   target_compile_definitions(qb_v0112n_tests PRIVATE QB_NAS_SERVER="$<TARGET_FILE:quillbinder-server>" QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   add_dependencies(qb_v0112n_tests quillbinder-server)
 endif()
+# 0.112.0: one paper for the whole project (xvfb-run -a ./qb_v0112p_tests /tmp/shots)
+add_executable(qb_v0112p_tests v0112p_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0112p_tests PRIVATE qbui Qt6::Test)
 # 0.108.0 (items 360, 361): the Story Arc Analyzer, its analysis and its window on a real project; installs
 # <build>/addons-dist/tool-story-arc.qbpkg (xvfb-run -a ./qb_storyarc_tests /tmp/shots)
 add_executable(qb_storyarc_tests storyarc_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc

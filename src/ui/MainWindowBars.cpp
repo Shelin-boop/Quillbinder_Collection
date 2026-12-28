@@ -262,7 +262,8 @@ void MainWindow::createMenus()
     QMenu *cmp = file->addMenu(tr("Compare an&d Transfer"));
     cmp->setObjectName(QStringLiteral("compareMenu"));
     add(cmp, {"compareFile", "", "compareByChapter", "compareStepByStep"});
-    add(file, {"compile", "", "printSettings", "printPreview", "print", "", "showProjectFolder", "convertFile", "",
+    // 0.112.0: the paper stands beside what uses it (before: View > Text Editing)
+    add(file, {"compile", "", "pageSetup", "printSettings", "printPreview", "print", "", "showProjectFolder", "convertFile", "",
                "options", "", "quit"});
 
     // ---- Edit
@@ -382,7 +383,7 @@ void MainWindow::createMenus()
     connect(profilesMenu, &QMenu::aboutToShow, this, [this, profilesMenu] { fillProfilesMenu(profilesMenu); });
     fillProfilesMenu(profilesMenu);
     QMenu *te = view->addMenu(tr("Te&xt Editing"));
-    add(te, {"pageView", "pageSetup", "", "showRuler", "showFormatBar", "showInvisibles", "typewriter", "scrivTitles", "fixedWidth"});
+    add(te, {"pageView", "", "showRuler", "showFormatBar", "showInvisibles", "typewriter", "scrivTitles", "fixedWidth"});
     QMenu *cork = view->addMenu(tr("Cor&kboard Options"));
     add(cork, {"stamps", "", "corkFreeform", "corkLabels", "corkCommit", "", "selectionAffectsOther", "selectionAffectsCopyholder"});
     QMenu *outl = view->addMenu(tr("Out&liner Options"));

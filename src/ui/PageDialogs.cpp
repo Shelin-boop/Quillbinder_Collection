@@ -1,5 +1,11 @@
 #include "ui/PageDialogs.h"
+#include "compile/CompileFormat.h"
+#include "core/DocumentStore.h"
+#include "core/PrintSettings.h"
+#include "core/Project.h"
+#include "core/ProjectPaper.h"
 #include "ui/AppSettings.h"
+#include "ui/HintLabel.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -8,6 +14,8 @@
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLocale>
 #include <QPainter>
@@ -18,11 +26,28 @@
 
 namespace qb {
 
+QString paperText(const PageSetup &s)
+{
+    const bool metric = units::metric();
+    const QSizeF size = s.sizeMm();
+    const QLocale loc;
+    auto number = [&](double mm) { // 21, 29.7, 8.27
+        QString n = loc.toString(metric ? mm / 10.0 : mm / 25.4, 'f', 2);
+        while (n.endsWith(loc.zeroDigit()))
+            n.chop(1);
+        if (n.endsWith(loc.decimalPoint()))
+            n.chop(loc.decimalPoint().size());
+        return n;
+    };
+    const QString numbers = (metric ? QStringLiteral("%1 × %2 cm") : QStringLiteral("%1 × %2 in")).arg(number(size.width()), number(size.height()));
+    return s.paper == QLatin1String("Custom") ? numbers : s.paper + QStringLiteral(", ") + numbers;
+}
+
 PageSetupDialog::PageSetupDialog(const PageSetup &current, QWidget *parent) : QDialog(parent), m_metric(units::metric())
 {
-    setWindowTitle(tr("Page Size and Margins"));
+    setWindowTitle(tr("Paper Size and Margins"));
     auto *lay = new QVBoxLayout(this);
-    auto *intro = new QLabel(tr("The paper of the page view. Compiled files take their page from the compile format."), this);
+    auto *intro = new QLabel(tr("One paper for the whole project, with its margins."), this);
     intro->setWordWrap(true);
     lay->addWidget(intro);
 
@@ -86,7 +111,39 @@ PageSetupDialog::PageSetupDialog(const PageSetup &current, QWidget *parent) : QD
     row->addLayout(right);
     lay->addLayout(row);
 
-    m_newProjects = new QCheckBox(tr("Use this page for &new projects as well"), this);
+    // 0.112.0: the three that need a paper, in one place
+    m_usesBox = new QGroupBox(tr("Use this paper for"), this);
+    m_usesBox->setObjectName(QStringLiteral("pageUses"));
+    auto *ul = new QVBoxLayout(m_usesBox);
+    auto use = [&](const char *name, const QString &text, const QString &tip) {
+        auto *c = new QCheckBox(text, m_usesBox);
+        c->setObjectName(QLatin1String(name));
+        c->setToolTip(tip);
+        ul->addWidget(c);
+        return c;
+    };
+    auto now = [&](const char *name, QCheckBox *of) { // the paper it has while its tick is off
+        auto *l = new QLabel(m_usesBox);
+        l->setObjectName(QLatin1String(name));
+        l->setIndent(24);
+        hintlabel::style(l);
+        ul->addWidget(l);
+        connect(of, &QCheckBox::toggled, l, [l](bool on) { l->setVisible(!on && !l->text().isEmpty()); });
+        return l;
+    };
+    m_pages = use("pageUsePages", tr("The text on the screen, shown on pa&ges (Page View)"), tr("The same as View > Text Editing > Page View"));
+    auto *column = new QLabel(tr("Without pages, the text is one column. Its width is set under File > Options > Appearance > Main Editor."), m_usesBox);
+    column->setIndent(24);
+    hintlabel::style(column);
+    ul->addWidget(column);
+    m_printing = use("pageUsePrinting", tr("Pr&inting"), tr("File > Print Current Document"));
+    m_printingNow = now("pagePrintingNow", m_printing);
+    m_compiling = use("pageUseCompiling", tr("&Compiled files (the size; their margins come from the compile format)"), tr("File > Compile"));
+    m_compilingNow = now("pageCompilingNow", m_compiling);
+    m_usesBox->hide();
+    lay->addWidget(m_usesBox);
+
+    m_newProjects = new QCheckBox(tr("Suggest this paper for &new projects"), this);
     m_newProjects->setObjectName(QStringLiteral("pageNewProjects"));
     lay->addWidget(m_newProjects);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::RestoreDefaults, this);
@@ -133,10 +190,19 @@ void PageSetupDialog::setSetup(const PageSetup &in)
     m_bottom->setValue(toUnit(s.bottom));
     m_landscape->setChecked(s.landscape);
     m_portrait->setChecked(!s.landscape);
+    m_given = s;
+    m_givenFields = fromFields();
     updatePreview();
 }
 
+// Fields nobody touched give back what they were given, not what they round it to (25 mm shown as 0.98 in).
 PageSetup PageSetupDialog::setup() const
+{
+    const PageSetup s = fromFields();
+    return s == m_givenFields ? m_given : s;
+}
+
+PageSetup PageSetupDialog::fromFields() const
 {
     PageSetup s;
     s.paper = m_paper->currentData().toString();
@@ -156,6 +222,65 @@ PageSetup PageSetupDialog::setup() const
 }
 
 bool PageSetupDialog::useForNewProjects() const { return m_newProjects->isChecked(); }
+
+void PageSetupDialog::setUses(const Uses &u)
+{
+    m_printingNow->setText(u.printingNow);
+    m_compilingNow->setText(u.compilingNow);
+    m_pages->setChecked(u.pages);
+    m_printing->setChecked(u.printing);
+    m_compiling->setChecked(u.compiling);
+    m_printingNow->setVisible(!u.printing && !u.printingNow.isEmpty());
+    m_compilingNow->setVisible(!u.compiling && !u.compilingNow.isEmpty());
+    m_usesBox->show();
+}
+
+PageSetupDialog::Uses PageSetupDialog::uses() const
+{
+    Uses u;
+    u.pages = m_pages->isChecked();
+    u.printing = m_printing->isChecked();
+    u.compiling = m_compiling->isChecked();
+    u.printingNow = m_printingNow->text();
+    u.compilingNow = m_compilingNow->text();
+    return u;
+}
+
+bool PageSetupDialog::edit(Project *p, QWidget *parent, std::optional<bool> printing, const CompileProjectSettings *compile)
+{
+    if (!p || !p->docs())
+        return false;
+    ProjectPaper paper = ProjectPaper::ofProject(p, compile);
+    const PrintSettings print = PrintSettings::ofProject(p);
+    const compile::Format format = compile::formatByName(compile ? compile->formatName : p->compile.formatName);
+
+    PageSetupDialog dlg(paper.page, parent);
+    Uses u;
+    u.pages = p->docs()->pageViewSetting();
+    u.printing = printing.value_or(paper.printing);
+    u.compiling = paper.compiling;
+    if (print.ownPaper)
+        u.printingNow = tr("Now: %1, set under File > Print Settings").arg(paperText(print.page));
+    u.compilingNow = tr("Now: %1, from the compile format \"%2\"").arg(paperText(compile::paperOf(format)), compile::shownName(format));
+    dlg.setUses(u);
+    if (dlg.exec() != QDialog::Accepted)
+        return false;
+    const Uses chosen = dlg.uses();
+    paper.page = dlg.setup();
+    paper.printing = chosen.printing;
+    paper.compiling = chosen.compiling;
+    paper.store(p, compile);
+    if (chosen.pages != u.pages)
+        p->docs()->setPageView(chosen.pages);
+    if (dlg.useForNewProjects()) {
+        const PageSetup s = ProjectPaper::of(p);
+        AppSettings::instance().newPageSetup =
+            QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(s.toVariant())).toJson(QJsonDocument::Compact));
+        AppSettings::instance().save();
+        PageSetup::setStandard(s);
+    }
+    return true;
+}
 
 void PageSetupDialog::paperChosen()
 {

@@ -1933,7 +1933,7 @@ QWidget *OptionsDialog::appearancePage(int which)
         check(m_typewriter, tr("Typewriter scrolling in the main editor"), s.typewriterScrolling);
         // the color around the pages is among this page's colors since 0.90.2 (it had a page of its own)
         options->addWidget(hint(tr("View > Text Editing > Page View shows the text on pages; their size and margins are set "
-                                   "under View > Text Editing > Page Size and Margins."),
+                                   "under File > Paper Size and Margins."),
                                 page));
         break;
     case LCombined:
