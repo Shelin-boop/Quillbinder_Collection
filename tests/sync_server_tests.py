@@ -278,7 +278,11 @@ lt = read(".github/workflows/linux.yml")
 check("linux.yml: the job server runs the script's test from the unpacked archive on Ubuntu and Debian",
       "system: [ubuntu, debian]" in lt and "tools/sync-server-archive.sh 0.0.0 /tmp/archive" in lt
       and "tests/server/relay-run.sh ${{ matrix.system }} /tmp/unpacked/quillbinder-sync-server-0.0.0" in lt)
-check("... and its result is part of the status linux/full", "needs: [plan, tests, server, nas-image, record]" in lt and "SERVER: ${{ needs.server.result }}" in lt)
+status = lt[lt.index("\n  status:"):]
+needs = re.search(r"^    needs: \[([^\]]*)\]$", status, re.M)
+check("... and its result is part of the status linux/full",
+      needs is not None and {"plan", "tests", "server", "nas-image", "code-check", "record"} <= set(needs.group(1).split(", "))
+      and "SERVER: ${{ needs.server.result }}" in status and "CODE: ${{ needs.code-check.result }}" in status, needs and needs.group(1))
 check("linux.yml: the image of the server for a NAS is made and started from the test build, with the release's scripts, and counts too",
       0 < lt.find("build-image.sh --collect-only build build-nas-image") < lt.find("build-image.sh --image-only build-nas-image") < lt.find("check-image.sh --registry")
       and "NAS: ${{ needs.nas-image.result }}" in lt and 'case "$NAS" in' in lt)
