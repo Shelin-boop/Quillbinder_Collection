@@ -2149,7 +2149,7 @@ If the server runs already, stop it first, copy what is in the old folder into t
 
 **Making a token.** You need a board with the chip ESP32-C3 and a USB cable that carries data (tried so far with the program of the board alone; the light and the button are set for the small boards called "ESP32-C3 Super Mini"). The board only knows Wi-Fi with 2.4 GHz.
 
-1. Install the Arduino IDE (arduino.cc) on a computer. In its **Boards Manager**, search for *esp32* and install the package by Espressif Systems. It is large.
+1. Install the Arduino IDE (arduino.cc) on a computer. In its **Boards Manager**, search for *esp32* and install **esp32 by Espressif Systems**, version 3.3 or newer. It is large. If the list has only an older one, first put this address into **Additional Boards Manager URLs** in the preferences of the Arduino IDE: `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
 2. Open a new sketch, delete what is in it, and paste the whole text of the file `quillbinder-token.ino` ([in the source code of {{APP}}](https://github.com/Shelin-boop/Quillbinder_Collection/blob/main/nas-server/token/quillbinder-token/quillbinder-token.ino)). At the top, write the name and the password of your Wi-Fi between the brackets.
 3. Connect the board, and choose under **Tools**: the board **ESP32C3 Dev Module**, the board's port, and **USB CDC On Boot: Enabled**. Then press **Upload**. If the upload does not begin, hold the button **BOOT** while you plug the cable in.
 4. Put the board on a USB charger, away from the NAS. Its light goes on and off slowly: it is in the Wi-Fi and waits for its server. Two short flashes every second mean that it has no Wi-Fi.
