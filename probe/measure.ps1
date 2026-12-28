@@ -13,29 +13,22 @@ function State {
 $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
 Say ("computer: {0}, {1} threads, {2}" -f $cpu.Name, $cpu.NumberOfLogicalProcessors, (Get-CimInstance Win32_OperatingSystem).Caption)
 State
-function Round($label) {
-  foreach ($size in @(@('s', 40, 1500, 1), @('m', 200, 1500, 2))) {
-    $dir = "C:\qbprobe\$label-$($size[0])"
-    & $probe make $dir $size[1] $size[2] $size[3] 2>&1 | ForEach-Object { Say "$_" }
-    & $probe run "$dir\Probe.quillbinder\Probe.qbx" "$dir\backups" "$label-$($size[0])-qbx" 2>&1 | ForEach-Object { Say "$_" }
-    & $probe run "$dir\Probe.scriv" "$dir\backups" "$label-$($size[0])-scriv" 2>&1 | ForEach-Object { Say "$_" }
-    # a plain ZIP of the .scriv folder by Windows' own .NET, for comparison (one pass, no check, no flush)
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    foreach ($n in 1, 2) {
-      $z = "$dir\backups\net$n.zip"
-      $m = Measure-Command { [IO.Compression.ZipFile]::CreateFromDirectory("$dir\Probe.scriv", $z) }
-      Say ("  .NET's plain ZIP of the .scriv alone, {0}: {1:N0} ms, {2:N2} MB" -f $n, $m.TotalMilliseconds, ((Get-Item $z).Length / 1e6))
-    }
-  }
-}
-Say "######## as GitHub delivers it"
-Round 'off'
+function Make($dir, $docs) { & $probe make $dir $docs 1500 2 2>&1 | ForEach-Object { Say "$_" } }
+function Run($file, $dir, $label) { & $probe run $file "$dir\backups" $label 2>&1 | ForEach-Object { Say "$_" } }
+Say "######## files made while the scanner is off"
+Make 'C:\qbprobe\cold' 200
+Make 'C:\qbprobe\cold3' 100
 Say "######## the scanner switched on, as on an ordinary Windows computer"
 Set-MpPreference -DisableRealtimeMonitoring $false -DisableArchiveScanning $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -DisableScriptScanning $false -DisableBlockAtFirstSeen $false 2>&1 | ForEach-Object { Say "$_" }
 $ex = (Get-MpPreference).ExclusionPath
 if ($ex) { Remove-MpPreference -ExclusionPath $ex 2>&1 | ForEach-Object { Say "$_" } }
 Start-Sleep 8
 State
-Round 'on'
+Say "######## 1. files the scanner has not seen yet"
+Run 'C:\qbprobe\cold\Probe.quillbinder\Probe.qbx' 'C:\qbprobe\cold' 'cold-200-qbx'
+Run 'C:\qbprobe\cold3\Probe.scriv' 'C:\qbprobe\cold3' 'cold-100-scriv'
+Say "######## 2. files it knows, today's way and the trial"
+Run 'C:\qbprobe\cold\Probe.quillbinder\Probe.qbx' 'C:\qbprobe\cold' 'known-200-qbx'
+Run 'C:\qbprobe\cold3\Probe.scriv' 'C:\qbprobe\cold3' 'known-100-scriv'
 State
 exit 0

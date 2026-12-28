@@ -31,6 +31,14 @@
 
 using namespace qb;
 
+#ifdef _WIN32
+#include "core/Platform.h"
+static bool flushed(int fd) { return platform::commitFile(fd); }
+#else
+#include <unistd.h>
+static bool flushed(int fd) { return ::fsync(fd) == 0; }
+#endif
+
 static double ms(const QElapsedTimer &t) { return t.nsecsElapsed() / 1e6; }
 static void out(const QString &s)
 {
@@ -204,6 +212,141 @@ static void ways(const QStringList &files, const QString &backups, const QString
     }
 }
 
+// A trial of a faster packing: `threads` read and pack the files side by side, each file opened once and with buffers of the thread's own;
+// one writes them in order, header and content in one go. Large files would go the old way (none here). The ZIP file is flushed, then
+// checked by the program's own full check, as today.
+static void le(QByteArray &b, quint64 v, int n) { for (int i = 0; i < n; ++i) b.append(char((v >> (8 * i)) & 0xff)); }
+static QByteArray packTrial(const QList<QPair<QString, QString>> &roots, const QString &part, int threads, int *count)
+{
+    struct Job { QString path; QByteArray name; bool store = false; QByteArray data; quint32 crc = 0; quint64 size = 0; quint16 method = 0, time = 0, date = 0; bool ok = false; };
+    std::vector<Job> jobs;
+    for (const auto &r : roots) {
+        const QDir base(r.first);
+        for (const QString &f : tally(r.first).files) {
+            const QString rel = base.relativeFilePath(f), suffix = QFileInfo(f).suffix().toLower();
+            if (rel == QLatin1String("settings/lock") || rel.endsWith(QLatin1String("quillbinder.lock")))
+                continue;
+            Job j;
+            j.path = f;
+            j.name = (r.second + QLatin1Char('/') + rel).toUtf8();
+            j.store = suffix == QLatin1String("png") || suffix == QLatin1String("jpg") || suffix == QLatin1String("zip");
+            jobs.push_back(j);
+        }
+    }
+    std::atomic<size_t> next{0};
+    auto worker = [&] {
+        QByteArray outBuf;
+        z_stream zs{};
+        deflateInit2(&zs, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -MAX_WBITS, 8, Z_DEFAULT_STRATEGY);
+        for (size_t i = next++; i < jobs.size(); i = next++) {
+            Job &j = jobs[i];
+            QFile f(j.path);
+            if (!f.open(QIODevice::ReadOnly | QIODevice::Unbuffered))
+                continue;
+            const qint64 told = f.size();
+            QByteArray in = f.readAll();
+            j.ok = f.error() == QFileDevice::NoError && in.size() == told;
+            const QDateTime when = f.fileTime(QFileDevice::FileModificationTime);
+            const QTime t = when.time();
+            const QDate d = when.date();
+            j.time = quint16((t.hour() << 11) | (t.minute() << 5) | (t.second() / 2));
+            j.date = quint16(((qMax(1980, d.year()) - 1980) << 9) | (d.month() << 5) | d.day());
+            j.crc = quint32(crc32(crc32(0L, Z_NULL, 0), reinterpret_cast<const Bytef *>(in.constData()), uInt(in.size())));
+            j.size = quint64(in.size());
+            if (!j.store && in.size() > 64) {
+                deflateReset(&zs);
+                const qsizetype bound = qsizetype(deflateBound(&zs, uLong(in.size())));
+                if (outBuf.size() < bound)
+                    outBuf.resize(bound);
+                zs.next_in = reinterpret_cast<Bytef *>(in.data());
+                zs.avail_in = uInt(in.size());
+                zs.next_out = reinterpret_cast<Bytef *>(outBuf.data());
+                zs.avail_out = uInt(outBuf.size());
+                if (deflate(&zs, Z_FINISH) == Z_STREAM_END) {
+                    j.method = 8;
+                    j.data = QByteArray(outBuf.constData(), qsizetype(zs.total_out));
+                }
+            }
+            if (j.method == 0)
+                j.data = in;
+        }
+        deflateEnd(&zs);
+    };
+    std::vector<std::thread> pool;
+    for (int k = 0; k < threads; ++k)
+        pool.emplace_back(worker);
+    for (std::thread &t : pool)
+        t.join();
+    QFile z(part);
+    if (!z.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return "not opened";
+    QByteArray cd;
+    qint64 at = 0;
+    for (const Job &j : jobs) {
+        if (!j.ok)
+            return "a file could not be read";
+        QByteArray common;
+        le(common, 0x0800, 2); le(common, j.method, 2); le(common, j.time, 2); le(common, j.date, 2); le(common, j.crc, 4);
+        le(common, quint64(j.data.size()), 4); le(common, j.size, 4); le(common, quint64(j.name.size()), 2); le(common, 0, 2);
+        QByteArray h;
+        le(h, 0x04034b50, 4); le(h, 20, 2);
+        h += common + j.name;
+        le(cd, 0x02014b50, 4); le(cd, 20, 2); le(cd, 20, 2);
+        cd += common;
+        le(cd, 0, 2); le(cd, 0, 2); le(cd, 0, 2); le(cd, 0, 4); le(cd, quint64(at), 4);
+        cd += j.name;
+        if (z.write(h) != h.size() || z.write(j.data) != j.data.size())
+            return "not written";
+        at += h.size() + j.data.size();
+    }
+    QByteArray end;
+    le(end, 0x06054b50, 4); le(end, 0, 4); le(end, jobs.size(), 2); le(end, jobs.size(), 2); le(end, quint64(cd.size()), 4); le(end, quint64(at), 4); le(end, 0, 2);
+    if (z.write(cd) != cd.size() || z.write(end) != end.size() || !z.flush() || !flushed(z.handle()))
+        return "not written";
+    *count = int(jobs.size());
+    return QByteArray();
+}
+
+static void trial(const QString &display, const QString &working, const QString &backups, const QString &label)
+{
+    QList<QPair<QString, QString>> roots{{display, QStringLiteral("p")}};
+    if (!working.isEmpty())
+        roots.append({working, QStringLiteral("w")});
+    for (int threads : {1, 2, 4}) {
+        for (int round = 1; round <= 2; ++round) {
+            QElapsedTimer t;
+            const QString part = backups + QStringLiteral("/work/trial.zip.part"), staged = part.chopped(5);
+            const QString target = backups + QStringLiteral("/in/trial %1 %2 %3.zip").arg(label).arg(threads).arg(round);
+            int count = 0;
+            t.start();
+            const QByteArray bad = packTrial(roots, part, threads, &count);
+            const double tPack = ms(t);
+            QString err;
+            const qint64 entries = bad.isEmpty() ? ZipWriter::verify(part, &err) : -1;
+            const double tVerify = ms(t) - tPack;
+            const bool moved = entries >= 0 && savebatch::replace(part, staged) && savebatch::replace(staged, target);
+            const double all = ms(t);
+            // (not timed) every file of the project against what came back out of the ZIP file
+            int differ = 0;
+            {
+                ZipReader zr(target);
+                for (const auto &r : roots)
+                    for (const QString &f : tally(r.first).files) {
+                        const QString rel = QDir(r.first).relativeFilePath(f);
+                        if (rel == QLatin1String("settings/lock") || rel.endsWith(QLatin1String("quillbinder.lock")))
+                            continue;
+                        QFile in(f);
+                        if (!in.open(QIODevice::ReadOnly) || in.readAll() != zr.fileData(r.second + QLatin1Char('/') + rel))
+                            ++differ;
+                    }
+            }
+            out(QStringLiteral("  TRIAL %1 thread(s), round %2: pack and flush %3, full check %4, all %5 ms; %6 entries, %7 MB, %8 file(s) differ %9%10")
+                    .arg(threads).arg(round).arg(tPack, 0, 'f', 0).arg(tVerify, 0, 'f', 0).arg(all, 0, 'f', 0).arg(entries).arg(QFileInfo(target).size() / 1e6, 0, 'f', 2)
+                    .arg(differ).arg(QString::fromLatin1(bad), moved ? QString() : QStringLiteral(" NOT MOVED")));
+        }
+    }
+}
+
 static int run(const QString &what, const QString &backups, const QString &label)
 {
     QElapsedTimer t;
@@ -221,6 +364,15 @@ static int run(const QString &what, const QString &backups, const QString &label
     out(QStringLiteral("== %1: opened in %2 ms").arg(label).arg(ms(t), 0, 'f', 0));
     const QString display = p->displayFolder();
     const QString working = p->scrivenerPath.isEmpty() ? QString() : p->folderPath();
+    if (label.startsWith(QLatin1String("cold"))) { // files the scanner has not seen: the first backup, then the next ones; nothing else first
+        for (int n = 1; n <= 3; ++n) {
+            QString made, e;
+            t.start();
+            const bool ok = backup::backupProject(p.get(), backups + QStringLiteral("/real"), 5, &made, &e);
+            out(QStringLiteral("  the program's whole backup, number %1: %2 ms %3").arg(n).arg(ms(t), 0, 'f', 0).arg(ok ? QString() : e));
+        }
+        return 0;
+    }
     Tally a = tally(display), b = working.isEmpty() ? Tally() : tally(working);
     out(QStringLiteral("  project: %1 files, %2 folders, %3 MB; working copy: %4 files, %5 folders, %6 MB")
             .arg(a.files.size()).arg(a.folders).arg(a.bytes / 1e6, 0, 'f', 1).arg(b.files.size()).arg(b.folders).arg(b.bytes / 1e6, 0, 'f', 1));
@@ -285,6 +437,7 @@ static int run(const QString &what, const QString &backups, const QString &label
     }
     parts(a.files + b.files, label);
     ways(a.files + b.files, backups, label);
+    trial(display, working, backups, label);
     return 0;
 }
 
