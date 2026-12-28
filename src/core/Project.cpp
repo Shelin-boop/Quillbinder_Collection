@@ -1,4 +1,5 @@
 #include "core/Project.h"
+#include "core/ProjectPaper.h"
 #include <QSet>
 #include <QDirIterator>
 #include <limits>
@@ -2172,6 +2173,8 @@ QByteArray Project::indexBytes()
     // 0.21: written only when used, so a project looks as before to older versions (which skip them)
     if (!compile.fontOverride.isEmpty())
         cp.setAttribute(QStringLiteral("fontOverride"), compile.fontOverride);
+    if (compile.paper != CompilePaper::Format) // 0.112.0; an older version compiles on the paper of the format, as before
+        cp.setAttribute(QStringLiteral("paper"), ProjectPaper::compileKey(compile.paper));
     if (compile.objectSheets)
         cp.setAttribute(QStringLiteral("objectSheets"), 1);
     if (!compile.objectCategories.isEmpty())
@@ -2860,6 +2863,7 @@ void Project::readSections(const QDomElement &rootEl)
         for (QDomElement a = cp.firstChildElement(QStringLiteral("Include")); !a.isNull(); a = a.nextSiblingElement(QStringLiteral("Include")))
             compile.includeOverrides.insert(a.attribute(QStringLiteral("id")), a.attribute(QStringLiteral("value")) == QLatin1String("1"));
         compile.fontOverride = cp.attribute(QStringLiteral("fontOverride"));
+        compile.paper = ProjectPaper::compilePaper(cp.attribute(QStringLiteral("paper")));
         compile.objectSheets = cp.attribute(QStringLiteral("objectSheets")) == QLatin1String("1");
         compile.objectCategories = cp.attribute(QStringLiteral("objectCategories")).split(QLatin1Char(','), Qt::SkipEmptyParts);
         compile.replacements.clear();

@@ -1,6 +1,8 @@
 #include "ui/StartDialog.h"
 #include "core/ItemIcons.h"
 #include "core/Project.h"
+#include "ui/HintLabel.h"
+#include "ui/PageDialogs.h"
 #include "import/ScrivenerFormat.h"
 #include "ui/AppSettings.h"
 
@@ -109,6 +111,27 @@ StartDialog::StartDialog(QWidget *parent, bool showRecentFirst) : QDialog(parent
     m_format->setToolTip(tr("Scrivener format: the project can be opened in Scrivener 3 as well (File > Save As)"));
     form->addWidget(m_format);
     lay->addLayout(form);
+    // 0.112.0: one paper for everything the project puts on pages
+    auto *paperRow = new QHBoxLayout;
+    paperRow->addWidget(new QLabel(tr("Paper:"), this));
+    m_paper = new QComboBox(this);
+    m_paper->setObjectName(QStringLiteral("projectPaper"));
+    const PageSetup standard = PageSetup::standard();
+    bool known = false;
+    for (const PageSetup::Paper &p : PageSetup::papers()) {
+        const bool same = p.name == standard.paper;
+        known = known || same;
+        m_paper->addItem(paperText(same ? standard : standard.onPaper(p.name)), p.name);
+    }
+    if (!known)
+        m_paper->insertItem(0, paperText(standard), standard.paper); // a size of the writer's own
+    m_paper->setCurrentIndex(qMax(0, m_paper->findData(standard.paper)));
+    paperRow->addWidget(m_paper);
+    auto *paperHint = new QLabel(tr("For the pages on the screen, printing, and compiled files. Change it later under File > Paper Size and Margins."), this);
+    hintlabel::style(paperHint);
+    paperRow->addWidget(paperHint, 1);
+    lay->addLayout(paperRow);
+    connect(m_paper, qOverload<int>(&QComboBox::activated), this, [this] { m_paperChosen = true; });
     // item 192: why Create cannot act
     m_hint = new QLabel(this);
     m_hint->setObjectName(QStringLiteral("startHint"));
@@ -237,6 +260,7 @@ void StartDialog::updateDescription()
     const bool missing = li && li->data(kMissing).toBool();
     m_missingRow->setVisible(missing);
     updateCreate();
+    updatePaper();
     if (!li) {
         m_description->setText(QString());
         return;
@@ -251,6 +275,34 @@ void StartDialog::updateDescription()
     for (const templates::Info &t : m_all)
         if (t.id == li->data(Qt::UserRole).toString())
             m_description->setText(QStringLiteral("<b>%1</b><br>%2").arg(t.name.toHtmlEscaped(), t.description.toHtmlEscaped()));
+}
+
+// A template of the writer's own has its paper already: that one is suggested. The program's templates have none.
+void StartDialog::updatePaper()
+{
+    if (!m_paper)
+        return;
+    const bool own = !selectedTemplate().zipPath.isEmpty();
+    const int at = m_paper->findData(QString());
+    if (own && at < 0) {
+        m_paper->insertItem(0, tr("As in the template"), QString());
+        if (!m_paperChosen)
+            m_paper->setCurrentIndex(0);
+    } else if (!own && at >= 0) {
+        const bool wasShown = m_paper->currentIndex() == at;
+        m_paper->removeItem(at);
+        if (wasShown)
+            m_paper->setCurrentIndex(qMax(0, m_paper->findData(PageSetup::standard().paper)));
+    }
+}
+
+std::optional<PageSetup> StartDialog::paper() const
+{
+    const QString name = m_paper->currentData().toString();
+    if (name.isEmpty())
+        return std::nullopt;
+    const PageSetup standard = PageSetup::standard();
+    return name == standard.paper ? standard : standard.onPaper(name);
 }
 
 // Create and Open are on only when they can act, and the line above says what is missing (item 192).

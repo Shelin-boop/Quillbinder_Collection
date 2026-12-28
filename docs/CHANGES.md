@@ -40,6 +40,23 @@ Manual in the program) describes every function.
   not get the lead of a project back; the device went on leading it, and nothing was lost.
 - **Letting a device in on the server** is described the way it looks: the list on the device shows the server by its address, not by its name, until
   the device is let in. The server's page now says so and names the address.
+- **One paper for the whole project** (the writer's report of 2026-12-28). Until now the pages on the screen, printing and compiling each had a paper of
+  their own, set in three places, and nothing said how they belong together. The window for a new project now asks for the **Paper**, and all three use it.
+  **File > Paper Size and Margins...** changes it later: three ticks say what uses it, and next to a missing tick stands the paper that is used
+  instead. The command was under **View > Text Editing > Page Size and Margins** before. **Print Settings** and the **Compile** window name the project's
+  paper, can go another way, and lead to the same window with **Change...**. Compiled files take the size only; their margins come from the compile
+  format as before. A format with a size of its own, such as the paperback, keeps it until you choose the project's paper for it. **Projects you
+  already have** print and compile exactly as before until you change something there.
+- **Compile: page 1 is the first page of the text.** The title page, the front matter, and the table of contents are no longer counted and have no
+  header and footer. If you like, they are numbered i, ii, iii, or counted as before (**Pages before the text** on the Page page of a compile format). This
+  holds for the PDF and the Word file, and for the formats you have. A format with another first page number than 1 keeps counting as it did.
+- **Compile: headers and footers can be mirrored, like the margins.** The new list **Header and footer** has **Mirrored: inside and outside**: with
+  `<$p>` in **Footer outside**, the page number stands on the right of right-hand pages and on the left of left-hand pages.
+- **Compile: headers and footers of the Word file stay in the margins.** With small margins (less than about 17 mm) they pushed the text down or up.
+  Now they stand in the middle of the margin, as in the PDF, and have the size that the format says.
+- **Compile: the table of contents of a Word file has a page of its own.** It stood on the first page of the first chapter.
+- **Compile: placeholders in the left and right footer are filled in.** `<$author>` or `<$projecttitle>` stood there as typed.
+- **The window of a compile format** has no empty strip beside its list any more, so its pages have more room.
 
 ## 0.111.0 beta
 

@@ -8,6 +8,7 @@
 #include "core/BinderItem.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
+#include "core/ProjectPaper.h"
 #include "core/Objects.h"
 #include "text/DirectFormat.h"
 #include "text/DisplayFormat.h"
@@ -916,7 +917,7 @@ Manuscript Compiler::build()
     }
     m.headingScale = m_format.headingScale;
     m.headingBold = m_format.headingBold;
-    m.page = m_format.page;
+    m.page = pageFor(m_format, m_settings.paper, ProjectPaper::of(m_project)); // (0.112.0: on the paper of the project)
 
     const QList<CompileEntry> list = entries();
     // word count of what is compiled (for <$wc>)
@@ -931,10 +932,13 @@ Manuscript Compiler::build()
     m.page.headerCenter = m_ph.apply(m.page.headerCenter);
     m.page.headerRight = m_ph.apply(m.page.headerRight);
     m.page.footerCenter = m_ph.apply(m.page.footerCenter);
+    m.page.footerLeft = m_ph.apply(m.page.footerLeft); // (0.112.0: these two kept their placeholders as typed)
+    m.page.footerRight = m_ph.apply(m.page.footerRight);
 
     bool lastWasText = false;
     bool pendingBreak = false;
     bool first = true;
+    bool inText = false; // 0.112.0: the text has begun (after the front matter and the title page)
     CompileEntry::Part lastPart = CompileEntry::Front;
     int docsTotal = 0;
     for (const CompileEntry &e : list)
@@ -1049,6 +1053,10 @@ Manuscript Compiler::build()
             pendingBreak = true;
         if (m.paragraphs.size() > before)
             first = false;
+        if (!inText && m.paragraphs.size() > before && e.part != CompileEntry::Front && layout->name != QLatin1String("Title Page")) {
+            inText = true;
+            m.paragraphs[before].textStart = true;
+        }
         lastWasText = hadText;
         if (layout->name == QLatin1String("Title Page"))
             pendingBreak = true;

@@ -104,6 +104,7 @@ FormatEditorDialog::FormatEditorDialog(const Format &f, Project *p, QWidget *par
     split->addWidget(m_sections);
     split->addWidget(m_pages);
     split->setStretchFactor(1, 1);
+    split->setSizes({220, 760}); // (0.112.0: the splitter gives a list the room it asks for, 256, also beyond its maximum: an empty strip)
     lay->addWidget(split, 1);
     auto addPage = [this](const QString &title, QWidget *w) {
         m_sections->addItem(title);
@@ -644,9 +645,15 @@ FormatEditorDialog::FormatEditorDialog(const Format &f, Project *p, QWidget *par
     fc->setObjectName(QStringLiteral("fmt_footerCenter"));
     auto *fr = new QLineEdit(f.page.footerRight, pw);
     fr->setObjectName(QStringLiteral("fmt_footerRight"));
-    auto *facing = new QCheckBox(tr("Facing pages: left texts on left-hand pages, right texts on right-hand pages"), pw);
-    facing->setObjectName(QStringLiteral("fmt_facingHeaders"));
-    facing->setChecked(f.page.mirrorHeaders);
+    // 0.112.0: headers and footers can be mirrored like the margins (before: only the left texts on left-hand pages and the
+    // right texts on right-hand pages, as a check box)
+    auto *facing = new QComboBox(pw);
+    facing->setObjectName(QStringLiteral("fmt_headerSides"));
+    facing->addItems({tr("The same on every page"), tr("Mirrored: inside and outside"),
+                      tr("Left texts on left-hand pages, right texts on right-hand pages")});
+    facing->setCurrentIndex(f.page.mirrorHeaders ? 2 : f.page.mirrorSides ? 1 : 0);
+    facing->setToolTip(tr("Mirrored: for a book printed on both sides. The page number in \"Footer outside\" stands on the right of a "
+                          "right-hand page and on the left of a left-hand page."));
     auto *hfirst = new QCheckBox(tr("Header and footer on the first page"), pw);
     hfirst->setObjectName(QStringLiteral("fmt_headerFirst"));
     hfirst->setChecked(f.page.headerOnFirstPage);
@@ -656,6 +663,13 @@ FormatEditorDialog::FormatEditorDialog(const Format &f, Project *p, QWidget *par
     auto *recto = new QCheckBox(tr("Chapters start on a right-hand page (PDF)"), pw);
     recto->setObjectName(QStringLiteral("fmt_rightPage"));
     recto->setChecked(f.page.chaptersOnRightPage);
+    // 0.112.0: page 1 is the first page of the text
+    auto *pfront = new QComboBox(pw);
+    pfront->setObjectName(QStringLiteral("fmt_frontPages"));
+    pfront->addItems({tr("Not counted, without header and footer"), tr("Numbered i, ii, iii"), tr("Counted like the text")});
+    pfront->setCurrentIndex(qBound(0, f.page.frontPages, 2));
+    pfront->setToolTip(tr("Front matter, title page and table of contents. Unless they are counted like the text, the first page of the "
+                          "text has the first page number."));
     auto *pstart = new QSpinBox(pw);
     pstart->setObjectName(QStringLiteral("fmt_firstPageNumber"));
     pstart->setRange(0, 9999);
@@ -670,21 +684,38 @@ FormatEditorDialog::FormatEditorDialog(const Format &f, Project *p, QWidget *par
     pf->addRow(tr("Paper:"), paper);
     pf->addRow(tr("Width:"), pwid);
     pf->addRow(tr("Height:"), phei);
+    // 0.112.0
+    auto *paperHint = new QLabel(tr("A project can use its own paper instead: \"Paper\" in the compile window. The margins always come from here."), pw);
+    paperHint->setObjectName(QStringLiteral("fmt_paperHint"));
+    hintlabel::style(paperHint);
+    pf->addRow(QString(), paperHint);
     pf->addRow(tr("Top margin:"), mt);
     pf->addRow(tr("Bottom margin:"), mb);
     pf->addRow(tr("Left / inside margin:"), ml);
     pf->addRow(tr("Right / outside margin:"), mr);
     pf->addRow(QString(), mirror);
-    pf->addRow(tr("Header left:"), hl);
-    pf->addRow(tr("Header center:"), hc);
-    pf->addRow(tr("Header right:"), hr);
-    pf->addRow(tr("Footer left:"), fl);
-    pf->addRow(tr("Footer center:"), fc);
-    pf->addRow(tr("Footer right:"), fr);
-    pf->addRow(QString(), facing);
+    pf->addRow(tr("Header and footer:"), facing);
+    for (QLineEdit *e : {hl, hc, hr, fl, fc, fr})
+        pf->addRow(QStringLiteral(" "), e);
+    auto sideNames = [=] {
+        const bool m = facing->currentIndex() == 1;
+        auto name = [pf](QWidget *field, const QString &text) {
+            if (auto *l = qobject_cast<QLabel *>(pf->labelForField(field)))
+                l->setText(text);
+        };
+        name(hl, m ? tr("Header inside:") : tr("Header left:"));
+        name(hc, tr("Header center:"));
+        name(hr, m ? tr("Header outside:") : tr("Header right:"));
+        name(fl, m ? tr("Footer inside:") : tr("Footer left:"));
+        name(fc, tr("Footer center:"));
+        name(fr, m ? tr("Footer outside:") : tr("Footer right:"));
+    };
+    sideNames();
+    connect(facing, qOverload<int>(&QComboBox::currentIndexChanged), pw, sideNames);
     pf->addRow(QString(), hfirst);
     pf->addRow(QString(), hchap);
     pf->addRow(QString(), recto);
+    pf->addRow(tr("Pages before the text:"), pfront);
     pf->addRow(tr("First page number:"), pstart);
     pf->addRow(tr("Page numbers:"), pstyle);
     pf->addRow(tr("Header and footer size:"), hsize);
@@ -890,7 +921,9 @@ FormatEditorDialog::FormatEditorDialog(const Format &f, Project *p, QWidget *par
         m_format.page.footerLeft = fl->text();
         m_format.page.footerCenter = fc->text();
         m_format.page.footerRight = fr->text();
-        m_format.page.mirrorHeaders = facing->isChecked();
+        m_format.page.mirrorHeaders = facing->currentIndex() == 2;
+        m_format.page.mirrorSides = facing->currentIndex() == 1;
+        m_format.page.frontPages = pfront->currentIndex();
         m_format.page.headerOnFirstPage = hfirst->isChecked();
         m_format.page.headerOnChapterPages = hchap->isChecked();
         m_format.page.chaptersOnRightPage = recto->isChecked();

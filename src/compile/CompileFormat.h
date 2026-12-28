@@ -1,5 +1,7 @@
 #pragma once
 #include "compile/ExporterApi.h"
+#include "core/PageSetup.h"
+#include "core/ProjectTypes.h"
 
 #include <QColor>
 #include <QJsonObject>
@@ -134,6 +136,17 @@ struct PaperSize {
     double w, h;
 };
 QList<PaperSize> paperSizes();
+
+// 0.112.0: the paper of a compiled file (CompileProjectSettings::paper). A format on A4 or US Letter is one for any paper; a format
+// with another size (a paperback) was made for that size.
+PageSetup paperOf(const Format &f);
+bool hasSizeOfItsOwn(const Format &f);
+bool takesProjectPaper(const Format &f, CompilePaper mode);
+// The setting that gives this format the project's paper, or its own; "now" where it does so already
+CompilePaper choosePaper(const Format &f, CompilePaper now, bool projectPaper);
+// The page of the compiled file: the format's, on the project's paper where it takes that. The margins stay the format's (a
+// small sheet makes them smaller, so that at least 30 mm of text are left).
+PageSettings pageFor(const Format &f, CompilePaper mode, const PageSetup &projectPaper);
 
 } // namespace compile
 } // namespace qb

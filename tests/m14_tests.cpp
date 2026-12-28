@@ -823,7 +823,7 @@ int main(int argc, char **argv)
         auto np = templates::createProject(blank, other.path(), QStringLiteral("Second"), &err);
         check(np && !PrintSettings::ofProject(np.get()).titles && PrintSettings::ofProject(np.get()).comments,
               QStringLiteral("... \"Use these settings for new projects as well\": a new project starts with them"));
-        // the paper of the page view
+        // the paper of the project (0.112.0; before, a button took over the paper of the page view)
         PageSetup view = p->docs()->pageSetup();
         view.paper = QStringLiteral("A5");
         view.width = 148;
@@ -832,19 +832,21 @@ int main(int argc, char **argv)
         p->docs()->setPageSetup(view);
         bool tookPaper = false;
         withModal<PrintSettingsDialog>(500, [&tookPaper](PrintSettingsDialog *d) {
-            d->findChild<QPushButton *>(QStringLiteral("print_pageViewPaper"))->click();
+            d->findChild<QCheckBox *>(QStringLiteral("print_projectPaper"))->setChecked(false);
+            d->findChild<QCheckBox *>(QStringLiteral("print_projectPaper"))->setChecked(true);
             tookPaper = d->settings().page.paper == QLatin1String("A5") && qAbs(d->settings().page.left - 15) < 0.1;
             d->reject();
         });
         byKey(&w, QStringLiteral("printSettings"))->trigger();
         settle(300);
-        check(tookPaper, QStringLiteral("... \"Paper of the Page View\" takes the paper and margins of the page view"));
+        check(tookPaper, QStringLiteral("... \"The paper of the project\" has its size and margins"));
     }
 
     // ============================================================ File > Print Preview
     {
         show({longDoc});
         PrintSettings s = base;
+        s.ownPaper = true; // (A4; the project's paper is A5 by now)
         PrintSettings::storeInProject(p, s);
         int previewPages = 0;
         withModal<QPrintPreviewDialog>(800, [&previewPages](QPrintPreviewDialog *d) {

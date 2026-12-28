@@ -524,7 +524,8 @@ int main(int argc, char **argv)
                                              "lamp turns without a keeper, the island belongs to the birds again, and the box with "
                                              "the logbook stands in the museum on the mainland, where children press their noses "
                                              "against the glass to read the wind readings and the names.");
-    x.insert(x.indexOf(QLatin1String("<w:sectPr")),
+    // (0.112.0: the last section is the end of the text; an earlier one ends the pages before the text)
+    x.insert(x.lastIndexOf(QLatin1String("<w:sectPr")),
              wordPara(QStringLiteral("Epilogue"), true) + wordPara(epilogue1) + wordPara(epilogue2));
     check(done == 7 && rewriteEntry(compiledDocx, edited, QStringLiteral("word/document.xml"), x.toUtf8()),
           QStringLiteral("(the edited Word file made: 7 edits)"), QString::number(done));
