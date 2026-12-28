@@ -43,6 +43,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   pairing, Put on the Server, edits, a second device, kill -9, a backup, SIGTERM, the way back, Transfer Hosting, off the server and on it
   again); a full disk for half a minute; 14 projects and two devices, with a kill -9 (more connections than the limit of ten a minute); an encrypted project; the command and its window in both languages. Then the German texts and the
   two compose files (the same but for their notes).
+- 2026-12-28: "the server does not take the change, and its copy stays whole" failed once on GitHub. The test was wrong: `folderHas()` had found the text in a temporary file (`.qbstage`) of a
+  save that was going on, and the disk became "full" before the file was in its place. The save was taken back, the device kept the change. `folderHas()` passes these files over now, and the part
+  `full` looks for that moment on purpose.
 - The full disk is `tests/faultshim.cpp` in the server (writes below the data folder fail while a file exists). Without the two fixes in
   `Blobs.cpp` and `ClientSession.cpp` the change ends as a recovery draft and two checks fail.
 - **With the container**: `nas-server/packaging/build-image.sh` with `QB_IMAGE_FOR_TESTS=1 QB_IMAGE=quillbinder-server-test` on the test build, then
