@@ -263,18 +263,21 @@ static void testBase(const QString &tmp)
         check(p->save(&err), QStringLiteral("... with a long text"), err);
         const QString dir = tmp + QStringLiteral("/backups");
         QDir().mkpath(dir);
-        // the ZIP part is there for a moment only: another thread looks all the time
+        // the ZIP file is there for a moment only, in the backups' work folder: another thread looks there and in the backup folder all the
+        // time (until 2026-12-28 it looked in the backup folder alone, where only the finished file ever is)
         QStringList plain;
         int looked = 0;
         std::atomic<bool> stop{false};
-        std::unique_ptr<QThread> watcher(QThread::create([&] {
+        std::unique_ptr<QThread> watcher(QThread::create([&, works = backup::workDirectory()] {
             while (!stop) {
-                for (const QString &n : QDir(dir).entryList(QDir::Files | QDir::Hidden)) {
-                    const QByteArray start = startOf(dir + QLatin1Char('/') + n, 20000); // (enough: a ZIP file begins with its sign and the first name)
-                    looked += start.isEmpty() ? 0 : 1;
-                    if (start.contains(sign) || start.contains("PK\x03\x04") || start.contains("content/"))
-                        plain << n;
-                }
+                for (const QString &folder : {works, dir})
+                    for (QDirIterator it(folder, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories); it.hasNext();) {
+                        const QString f = it.next();
+                        const QByteArray start = startOf(f, 20000); // (enough: a ZIP file begins with its sign and the first name)
+                        looked += folder == works && f.endsWith(QLatin1String(".part")) && !start.isEmpty() ? 1 : 0;
+                        if (start.contains(sign) || start.contains("PK\x03\x04") || start.contains("content/"))
+                            plain << f;
+                    }
                 QThread::usleep(200);
             }
         }));
@@ -284,7 +287,7 @@ static void testBase(const QString &tmp)
         stop = true;
         watcher->wait();
         check(ok && made.endsWith(QLatin1String(".zip.gpg")) && crypto::isWholeMessage(made), QStringLiteral("a backup is made"), err);
-        check(looked > 1 && plain.isEmpty(), QStringLiteral("... and at no moment lay in its folder as a plain ZIP file (%1 looks)").arg(looked), plain.join(QLatin1Char('\n')));
+        check(looked > 1 && plain.isEmpty(), QStringLiteral("... and at no moment lay on the disk as a plain ZIP file (%1 looks at what it is made of)").arg(looked), plain.join(QLatin1Char('\n')));
         const QString zip = tmp + QStringLiteral("/back.zip");
         check(crypto::KeyRing::device().decryptFile(made, zip) == crypto::Error::None && ZipReader(zip).isValid(), QStringLiteral("... that opens"));
     }
