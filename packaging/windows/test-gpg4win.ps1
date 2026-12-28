@@ -3,8 +3,9 @@ $ErrorActionPreference = 'Stop'
 $installer = Join-Path $env:RUNNER_TEMP 'gpg4win-5.1.2.exe'
 # GnuPG.Gpg4win 5.1.2, SHA-256 from the corresponding WinGet installer manifest.
 $expected = '6BD36865F951C299E559ECB891F22E19B6FA0F4DFEDC596F73D259F8365408EB'
+# (a connection that is cut off is tried again: it ended a whole run in its fourth minute)
 Write-Output 'Downloading Gpg4win'
-curl.exe --fail --silent --show-error --location --max-time 150 --retry 1 --proto '=https' --proto-redir '=https' --output $installer https://files.gpg4win.org/gpg4win-5.1.2.exe
+curl.exe --fail --silent --show-error --location --max-time 150 --retry 4 --retry-delay 10 --retry-all-errors --proto '=https' --proto-redir '=https' --output $installer https://files.gpg4win.org/gpg4win-5.1.2.exe
 if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
 if ((Get-FileHash $installer -Algorithm SHA256).Hash -ne $expected) { throw 'Gpg4win hash mismatch' }
 Write-Output 'Checking installer signature'
