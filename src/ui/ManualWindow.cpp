@@ -537,6 +537,7 @@ QString sectionForWindow(const QWidget *window)
         {QStringLiteral("qb::TableDialog"), QStringLiteral("Tables")},
         {QStringLiteral("qb::PictureDialog"), QStringLiteral("Pictures beside the text, captions, and descriptions")},
         {QStringLiteral("qb::PageSetupDialog"), QStringLiteral("Paper size and margins")},
+        {QStringLiteral("qb::PapersDialog"), QStringLiteral("Paper size and margins")},
         {QStringLiteral("qb::PrintSettingsDialog"), QStringLiteral("Printing")},
         {QStringLiteral("qb::ImportSplitDialog"), QStringLiteral("Importing files")},
         {QStringLiteral("qb::ExportFilesDialog"), QStringLiteral("Exporting documents")},

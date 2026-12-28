@@ -96,6 +96,7 @@ public:
     Qt::Alignment newAlign = Qt::AlignLeft; // 0.40.3; before: newJustify (still written for older versions)
     QString newStylesXml;         // styles of new projects (Format > Style); empty = built-in
     QString newPageSetup;         // page of new projects (page view), JSON; empty = by region
+    QString newPapers;            // the paper of compiled files and the printer's of new projects, JSON; empty = as page view
     QString newPrintSettings;     // File > Print Settings of new projects, JSON; empty = the defaults
     QString welcomeFolder;        // where the welcome project was made last ("" = Documents; 0.40)
     bool welcomeShown = false;    // the welcome project was opened once (at the first start of 0.40 or later)

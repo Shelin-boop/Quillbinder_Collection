@@ -2,7 +2,6 @@
 #include "core/crypto/ProjectCrypto.h"
 #include "ui/CompileDialog.h"
 #include "core/TestSwitches.h"
-#include "core/ProjectPaper.h"
 #include "ui/HintLabel.h"
 #include "ui/PageDialogs.h"
 #include "ui/Ask.h"
@@ -207,26 +206,31 @@ CompileDialog::CompileDialog(Project *p, QWidget *parent) : QDialog(parent), m_p
     al->addLayout(fontRow);
     auto *paperRow = new QHBoxLayout;
     paperRow->addWidget(new QLabel(tr("Paper:"), aw));
-    m_paper = new QComboBox(aw);
+    m_paper = new PaperCombo(aw);
     m_paper->setObjectName(QStringLiteral("compilePaper"));
-    m_paper->setToolTip(tr("The paper of the project (File > Paper Size and Margins) or that of the compile format. The margins always come from the "
+    m_paper->setToolTip(tr("The size of the finished book or file: that of the compile format, or another one. The margins always come from the "
                            "format. E-books and web pages have no paper."));
-    m_paper->addItem(QString(), true);
-    m_paper->addItem(QString(), false);
+    m_paper->setBrief(true);
     m_paper->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_paper->setMinimumContentsLength(18);
     paperRow->addWidget(m_paper, 1);
-    auto *changePaper = new QPushButton(tr("Change…"), aw);
-    changePaper->setObjectName(QStringLiteral("compileChangePaper"));
-    changePaper->setToolTip(tr("File > Paper Size and Margins: the paper of the project and what uses it"));
-    paperRow->addWidget(changePaper);
+    auto *allPapers = new QPushButton(tr("All Papers…"), aw);
+    allPapers->setObjectName(QStringLiteral("compileAllPapers"));
+    allPapers->setToolTip(tr("File > Paper Size and Margins: the papers of Page View, compiled files, and the printer in one window"));
+    paperRow->addWidget(allPapers);
     al->addLayout(paperRow);
-    connect(m_paper, qOverload<int>(&QComboBox::activated), this, [this] {
-        m_settings.paper = compile::choosePaper(currentFormat(), m_settings.paper, m_paper->currentData().toBool());
+    connect(m_paper, &PaperCombo::chosen, this, [this] {
+        m_settings.paper = compile::choosePaper(currentFormat(), m_settings.paper, !m_paper->formatChosen());
+        if (!m_paper->formatChosen())
+            m_settings.sheet = m_paper->paper();
+        refreshPaper();
     });
-    connect(changePaper, &QPushButton::clicked, this, [this] {
-        if (PageSetupDialog::edit(m_project, this, std::nullopt, &m_settings)) {
+    connect(allPapers, &QPushButton::clicked, this, [this] {
+        UnsavedPapers unsaved;
+        unsaved.compile = &m_settings;
+        if (PapersDialog::edit(m_project, this, unsaved)) {
             m_settings.paper = m_project->compile.paper;
+            m_settings.sheet = m_project->compile.sheet;
             refreshPaper();
         }
     });
@@ -752,11 +756,9 @@ Format CompileDialog::currentFormat() const
 void CompileDialog::refreshPaper()
 {
     const Format f = currentFormat();
-    // the name says enough where the paper has one ("A4"); the column is narrow
-    auto brief = [](const PageSetup &s) { return s.landscape || s.paper == QLatin1String("Custom") ? paperText(s) : s.paper; };
-    m_paper->setItemText(0, tr("The project's: %1").arg(brief(ProjectPaper::of(m_project))));
-    m_paper->setItemText(1, tr("The format's: %1").arg(brief(compile::paperOf(f))));
-    m_paper->setCurrentIndex(compile::takesProjectPaper(f, m_settings.paper) ? 0 : 1);
+    const bool own = compile::takesOwnPaper(f, m_settings.paper);
+    m_paper->setPaper(own ? m_settings.sheet : compile::paperOf(f));
+    m_paper->setFormatPaper(compile::paperOf(f), !own);
 }
 
 void CompileDialog::refreshAssignments()

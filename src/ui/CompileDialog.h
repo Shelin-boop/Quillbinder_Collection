@@ -32,6 +32,8 @@ namespace qb {
 //    project's own Replacements.
 // Preview, Save Settings, Compile and Cancel at the bottom. Everything chosen
 // here is kept with the project (CompileProjectSettings in ProjectTypes.h).
+class PaperCombo;
+
 class CompileDialog : public QDialog
 {
     Q_OBJECT
@@ -56,7 +58,7 @@ private:
     void refreshAssignments();
     void refreshContents();
     void refreshLayoutPreview();
-    void refreshPaper();           // 0.112.0: the project's paper or the format's
+    void refreshPaper();           // 0.112.0: the size of the compiled file
     void saveSettings();
     void compileNow();
     void assignLayouts();          // "Assign Section Layouts..." (a window with pictures of the layouts)
@@ -83,7 +85,7 @@ private:
     QListWidget *m_formats;
     QTableWidget *m_assign;
     QComboBox *m_font = nullptr;
-    QComboBox *m_paper = nullptr;
+    PaperCombo *m_paper = nullptr;
     QTextBrowser *m_layoutPreview = nullptr;
     QComboBox *m_group, *m_front, *m_back;
     QCheckBox *m_frontOn = nullptr, *m_backOn = nullptr, *m_objectSheets = nullptr;

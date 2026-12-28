@@ -1,10 +1,12 @@
-// One paper for the whole project, 0.112.0 (xvfb-run -a ./qb_v0112p_tests /tmp/shots; exit code = number of failed checks). The writer's
-// report of 2026-12-28: page view, printing and compiling each had a paper of their own, and nothing said how they belong together.
-//   - core: the project's paper (core/ProjectPaper.h), who uses it, projects of earlier versions, the project file, settings files
-//   - the window for new projects asks for the paper; pages, printing and compiled files have it (a Word file and a PDF are measured)
-//   - File > Paper Size and Margins: the three ticks, what each has instead, Cancel
-//   - File > Print Settings and the compile window: the same paper, a paper of their own, the Change button
-//   - the four windows in German: nothing is cut off
+// The papers of a project, 0.112.0 (xvfb-run -a ./qb_v0112p_tests /tmp/shots; exit code = number of failed checks). The writer's
+// report of 2026-12-28: three places for a paper, and nothing says why. The three stay apart (Page View, compiled files, the
+// printer), each can be set in its own place, and File > Paper Size and Margins shows them together.
+//   - core (core/ProjectPapers.h): none follows another one; the project file, settings files; projects of 0.111 and of the test
+//     versions of 0.112, which knew one paper with ticks
+//   - the window for new projects sets all three (a Word file and a PDF are measured)
+//   - File > Paper Size and Margins: three rows, "Same paper for all three", Cancel, the papers of new projects
+//   - the three places of their own: File > Options > Appearance > Main Editor, the compile window, File > Print Settings
+//   - the windows in German: nothing is cut off
 #include "compile/CompileFormat.h"
 #include "compile/Compiler.h"
 #include "compile/PluginManager.h"
@@ -13,7 +15,7 @@
 #include "core/PageSetup.h"
 #include "core/PrintSettings.h"
 #include "core/Project.h"
-#include "core/ProjectPaper.h"
+#include "core/ProjectPapers.h"
 #include "core/ProjectTemplates.h"
 #include "core/SettingsFile.h"
 #include "core/Zip.h"
@@ -21,6 +23,7 @@
 #include "ui/CompileDialog.h"
 #include "ui/Language.h"
 #include "ui/MainWindow.h"
+#include "ui/OptionsDialog.h"
 #include "ui/PageDialogs.h"
 #include "ui/PrintDialogs.h"
 #include "ui/StartDialog.h"
@@ -123,6 +126,22 @@ static void choose(QComboBox *box, int index)
     box->setCurrentIndex(index);
     emit box->activated(index);
 }
+// a paper chosen by hand in one of the lists of papers ("A5"; "format" = the compile format's)
+static bool choosePaperIn(QWidget *in, const char *list, const char *paper)
+{
+    auto *box = in->findChild<QComboBox *>(QLatin1String(list));
+    const int i = !box ? -1 : box->findData(qstrcmp(paper, "format") == 0 ? QStringLiteral("format") : QStringLiteral("preset:") + QLatin1String(paper));
+    if (i < 0)
+        return false;
+    choose(box, i);
+    settle(50);
+    return true;
+}
+static QString shown(QWidget *in, const char *list)
+{
+    auto *box = in->findChild<QComboBox *>(QLatin1String(list));
+    return box ? box->currentText() : QStringLiteral("(no list)");
+}
 template<typename T>
 static T *part(QWidget *in, const char *name) { return in->findChild<T *>(QLatin1String(name)); }
 
@@ -135,6 +154,14 @@ static PageSetup named(const char *paper, double margin = 25)
 static QString size(const PageSetup &s) { return QStringLiteral("%1 %2x%3").arg(s.paper).arg(s.sizeMm().width()).arg(s.sizeMm().height()); }
 static bool is(const compile::PageSettings &p, double w, double h) { return qAbs(p.widthMm - w) < 0.3 && qAbs(p.heightMm - h) < 0.3; }
 static QString size(const compile::PageSettings &p) { return QStringLiteral("%1x%2").arg(p.widthMm).arg(p.heightMm); }
+
+// the sizes of the three: "A5 | A4 | A4" = Page View, compiled files, printer
+static QString three(Project *p)
+{
+    const ProjectPapers a = ProjectPapers::ofProject(p);
+    return a.pages.paper + QLatin1String(" | ") + a.compiled.paper + (a.formatSize ? QLatin1String(" (format)") : QLatin1String("")) + QLatin1String(" | ")
+           + a.printed.paper;
+}
 
 // the page of the manuscript as it would be compiled with the project's own settings
 static compile::PageSettings compiled(Project *p)
@@ -172,7 +199,7 @@ static std::unique_ptr<Project> project(const QString &dir, const QString &name)
 // ------------------------------------------------------------------ core
 static void core(const QString &tmp)
 {
-    std::printf("== the project's paper and who uses it\n");
+    std::printf("== three papers, none follows another one\n");
     QString err;
     auto p = project(tmp, QStringLiteral("Core"));
     if (!p)
@@ -183,26 +210,48 @@ static void core(const QString &tmp)
         return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
     };
 
-    // a project as earlier versions made them
+    // a project as 0.111 made them
     p->docs()->setPageSetup(named("A5"));
-    ProjectPaper now = ProjectPaper::ofProject(p.get());
-    check(now.printing && !now.compiling && size(PrintSettings::ofProject(p.get()).page) == size(named("A5")) && is(compiled(p.get()), 210, 297),
-          QStringLiteral("a project of an earlier version: printing follows the paper, compiled files keep the size of the format (A4)"),
-          QStringLiteral("%1 %2 %3").arg(now.printing).arg(now.compiling).arg(size(compiled(p.get()))));
+    check(three(p.get()) == QLatin1String("A5 | A4 (format) | A5") && is(compiled(p.get()), 210, 297),
+          QStringLiteral("a project of 0.111: compiled files have the size of the format (A4), a printer's paper nobody set is that of Page View"), three(p.get()));
     p->save(&err);
     check(!fileText().contains(QLatin1String(" paper=\"")), QStringLiteral("... and nothing new is written into its Compile settings"));
 
-    // one paper for all three
-    now.page = named("A5", 15);
-    now.compiling = true;
+    // Page View changed: the printer keeps what it printed on
+    ProjectPapers now = ProjectPapers::ofProject(p.get());
+    now.pages = named("A6");
+    now.store(p.get());
+    const QVariantMap stored = p->uiState.value(QStringLiteral("printSettings")).toMap();
+    check(three(p.get()) == QLatin1String("A6 | A4 (format) | A5") && stored.size() == 1 && stored.contains(QStringLiteral("page")),
+          QStringLiteral("the paper of Page View changed: printing and compiled files stay as they were, and the other print settings are not touched"), three(p.get()));
+
+    // the writer's example: the book in A5, a printer that can only do A4
+    now.pages = named("A5", 15);
+    now.compiled = named("A5");
+    now.formatSize = false;
+    now.printed = named("A4", 20);
     now.store(p.get());
     const compile::PageSettings a5 = compiled(p.get());
     const PrintSettings printed = PrintSettings::ofProject(p.get());
-    check(size(p->docs()->pageSetup()) == size(named("A5")) && printed.page == p->docs()->pageSetup() && !printed.ownPaper && is(a5, 148, 210),
-          QStringLiteral("one paper for all three: the pages on the screen, printing and compiled files are A5"), size(printed.page) + QLatin1Char(' ') + size(a5));
-    check(qAbs(printed.page.left - 15) < 0.01 && qAbs(a5.marginLeftMm - 25.4) < 0.01 && qAbs(a5.marginTopMm - 25.4) < 0.01,
-          QStringLiteral("... printing has its margins (15 mm), compiled files those of the compile format (25.4 mm)"),
-          QStringLiteral("%1 %2").arg(printed.page.left).arg(a5.marginLeftMm));
+    check(three(p.get()) == QLatin1String("A5 | A5 | A4") && size(p->docs()->pageSetup()) == size(named("A5")) && size(printed.page) == size(named("A4")) && is(a5, 148, 210),
+          QStringLiteral("a book in A5 and a printer with A4: the pages on the screen and the compiled file are A5, printing is A4"), three(p.get()));
+    check(qAbs(p->docs()->pageSetup().left - 15) < 0.01 && qAbs(printed.page.left - 20) < 0.01 && qAbs(a5.marginLeftMm - 25.4) < 0.01,
+          QStringLiteral("... each with margins of its own: 15 mm, 20 mm, and the 25.4 mm of the compile format"),
+          QStringLiteral("%1 %2 %3").arg(p->docs()->pageSetup().left).arg(printed.page.left).arg(a5.marginLeftMm));
+    auto change = [&](const std::function<void(ProjectPapers &)> &fn) {
+        ProjectPapers q = ProjectPapers::ofProject(p.get());
+        fn(q);
+        q.store(p.get());
+        return three(p.get());
+    };
+    const QString one = change([](ProjectPapers &q) { q.pages = named("US Letter"); }), two = change([](ProjectPapers &q) { q.compiled = named("A6"); }),
+                  last = change([](ProjectPapers &q) { q.printed = named("US Legal"); });
+    check(one == QLatin1String("US Letter | A5 | A4") && two == QLatin1String("US Letter | A6 | A4") && last == QLatin1String("US Letter | A6 | US Legal"),
+          QStringLiteral("each one changed alone changes nothing else"), one + QLatin1String("; ") + two + QLatin1String("; ") + last);
+    const QString all = change([](ProjectPapers &q) { q.setAll(named("A5", 3)); });
+    check(all == QLatin1String("A5 | A5 | A5") && ProjectPapers::ofProject(p.get()).same() && qAbs(PrintSettings::ofProject(p.get()).page.left - 25) < 0.01,
+          QStringLiteral("the same paper for all three sets their size and leaves their margins"), all);
+    change([](ProjectPapers &q) { q.printed = named("A4", 20); });
 
     // the project file and a settings file
     p->save(&err);
@@ -210,95 +259,109 @@ static void core(const QString &tmp)
     const QJsonObject captured = settingsfile::capture(p.get());
     p.reset();
     p = Project::open(folder, &err);
-    check(p && p->compile.paper == CompilePaper::Project && is(compiled(p.get()), 148, 210) && !PrintSettings::ofProject(p.get()).ownPaper,
-          QStringLiteral("saved and opened again: the same"), err);
+    check(p && three(p.get()) == QLatin1String("A5 | A5 | A4") && is(compiled(p.get()), 148, 210), QStringLiteral("saved and opened again: the same"),
+          p ? three(p.get()) : err);
     if (!p)
         return;
+    {
+        PageSetup odd = named("A5");
+        odd.paper = QStringLiteral("Custom");
+        odd.width = 123.4;
+        odd.height = 198.7;
+        odd.landscape = true;
+        change([&](ProjectPapers &q) { q.compiled = odd; });
+        p->save(&err);
+        p.reset();
+        p = Project::open(folder, &err);
+        check(p && is(compiled(p.get()), 198.7, 123.4), QStringLiteral("... a size of the writer's own in landscape as well"), p ? size(compiled(p.get())) : err);
+        if (!p)
+            return;
+        change([&](ProjectPapers &q) { q.compiled = named("A5"); });
+    }
     auto other = project(tmp, QStringLiteral("Other"));
     if (other) {
         PrintSettings s = PrintSettings::ofProject(other.get());
         s.comments = true;
-        PrintSettings::storeInProject(other.get(), s); // (print settings of its own, on the project's paper: A4)
+        PrintSettings::storeInProject(other.get(), s);
         settingsfile::applyData(other.get(), settingsfile::PageSetup, captured.value(settingsfile::key(settingsfile::PageSetup)), nullptr);
-        const PrintSettings after = PrintSettings::ofProject(other.get());
-        check(size(other->docs()->pageSetup()) == size(named("A5")) && !after.ownPaper && after.comments && size(after.page) == size(named("A5"))
-                  && is(compiled(other.get()), 210, 297),
-              QStringLiteral("the paper from a settings file: printing goes on using the project's paper, compiling stays as it was"), size(after.page));
+        check(three(other.get()) == QLatin1String("A5 | A4 (format) | A4") && PrintSettings::ofProject(other.get()).comments,
+              QStringLiteral("the page view from a settings file changes the paper of Page View alone"), three(other.get()));
         QStringList notes;
         settingsfile::applyData(other.get(), settingsfile::Compile, captured.value(settingsfile::key(settingsfile::Compile)), &notes);
-        check(is(compiled(other.get()), 148, 210), QStringLiteral("... and the compile settings from it bring the tick for compiled files"),
-              size(compiled(other.get())));
+        check(three(other.get()) == QLatin1String("A5 | A5 | A4") && is(compiled(other.get()), 148, 210), QStringLiteral("... and the compile settings from it bring their size"),
+              three(other.get()));
     }
 
-    // printing with a paper of its own
-    now = ProjectPaper::ofProject(p.get());
-    now.printing = false;
-    now.store(p.get());
-    now.page = named("US Letter");
-    now.store(p.get());
-    check(PrintSettings::ofProject(p.get()).ownPaper && size(PrintSettings::ofProject(p.get()).page) == size(named("A5"))
-              && size(p->docs()->pageSetup()) == size(named("US Letter")) && is(compiled(p.get()), 215.9, 279.4),
-          QStringLiteral("without the tick for printing, printing keeps its paper (A5) when the project's becomes US Letter"),
-          size(PrintSettings::ofProject(p.get()).page));
-    now.printing = true;
-    now.store(p.get());
-    check(!PrintSettings::ofProject(p.get()).ownPaper && size(PrintSettings::ofProject(p.get()).page) == size(named("US Letter")),
-          QStringLiteral("... with the tick again, it is US Letter as well"));
-    // equal papers, but kept apart by the writer
-    now.printing = false;
-    now.store(p.get());
-    check(PrintSettings::ofProject(p.get()).ownPaper, QStringLiteral("a paper of its own that is the same size stays one of its own"));
-    now.printing = true;
-    now.store(p.get());
-    // the paper changed without the print settings (an earlier version on another device does so): printing follows it
-    p->docs()->setPageSetup(named("A6"));
-    check(!PrintSettings::ofProject(p.get()).ownPaper && size(PrintSettings::ofProject(p.get()).page) == size(named("A6")),
-          QStringLiteral("the project's paper changed by an earlier version: printing follows it"), size(PrintSettings::ofProject(p.get()).page));
-
-    // a project of an earlier version whose two papers differ, or differ only by what the fields rounded in inches
+    std::printf("== projects of the test versions of 0.112 (one paper, with ticks)\n");
     {
-        auto old = project(tmp, QStringLiteral("Old"));
+        auto old = project(tmp, QStringLiteral("Tested"));
         if (old) {
+            const QString where = old->folderPath(), oldFile = Project::resolveProjectFile(where);
+            old->docs()->setPageSetup(named("A5"));
+            old->compile.paper = CompilePaper::Own;
+            old->compile.sheet = named("US Letter");
             QVariantMap m = PrintSettings().toVariant();
-            m.remove(QStringLiteral("ownPaper"));
-            m[QStringLiteral("page")] = named("A5").toVariant();
-            old->docs()->setPageSetup(named("A4"));
+            m[QStringLiteral("ownPaper")] = false; // "the paper of the project"; the page beside it is an older one
+            m[QStringLiteral("page")] = named("A4").toVariant();
+            m[QStringLiteral("comments")] = true;
             old->uiState[QStringLiteral("printSettings")] = m;
-            const PrintSettings s = PrintSettings::ofProject(old.get());
-            check(s.ownPaper && size(s.page) == size(named("A5")), QStringLiteral("an older project whose two papers differ prints on the paper it printed on"),
-                  size(s.page));
-            m[QStringLiteral("page")] = named("A4", 24.892).toVariant(); // 0.98 in, the field's 25 mm
-            old->uiState[QStringLiteral("printSettings")] = m;
-            const bool rounded = PrintSettings::ofProject(old.get()).ownPaper;
-            m[QStringLiteral("page")] = named("A4", 25.2).toVariant();
-            old->uiState[QStringLiteral("printSettings")] = m;
-            check(!rounded && PrintSettings::ofProject(old.get()).ownPaper,
-                  QStringLiteral("... what the fields round away is no other paper, 0.2 mm more margin is one"));
+            old->markIndexDirty();
+            old->save(&err);
+            old.reset();
+            QFile f(oldFile);
+            QString text = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+            f.close();
+            const bool was = text.contains(QLatin1String("paper=\"own\"")) && text.contains(QLatin1String("sheetWidth"));
+            text.replace(QLatin1String("paper=\"own\""), QLatin1String("paper=\"project\""));
+            text.remove(QRegularExpression(QStringLiteral(" sheet(Width|Height)?=\"[^\"]*\"")));
+            if (f.open(QIODevice::WriteOnly))
+                f.write(text.toUtf8());
+            f.close();
+            old = Project::open(where, &err);
+            check(was && !text.contains(QLatin1String("sheet")) && old && three(old.get()) == QLatin1String("A5 | A5 | A5") && is(compiled(old.get()), 148, 210)
+                      && PrintSettings::ofProject(old.get()).comments,
+                  QStringLiteral("all ticks on: the one paper (A5) is the paper of all three"), old ? three(old.get()) : err);
+            if (old) {
+                ProjectPapers q = ProjectPapers::ofProject(old.get());
+                q.pages = named("A6");
+                q.store(old.get());
+                old->save(&err);
+                old.reset();
+                old = Project::open(where, &err);
+                check(old && three(old.get()) == QLatin1String("A6 | A5 | A5") && !old->uiState.value(QStringLiteral("printSettings")).toMap().contains(QStringLiteral("ownPaper"))
+                          && PrintSettings::ofProject(old.get()).comments,
+                      QStringLiteral("... and from now on each one is changed alone, also after saving and opening"), old ? three(old.get()) : err);
+            }
+            if (old) {
+                m[QStringLiteral("ownPaper")] = true;
+                old->uiState[QStringLiteral("printSettings")] = m;
+                check(three(old.get()) == QLatin1String("A6 | A5 | A4"), QStringLiteral("the tick for printing off: printing keeps the paper it had of its own"), three(old.get()));
+            }
         }
     }
 
-    std::printf("== the compile format's paper or the project's\n");
+    std::printf("== the size of the compile format or another one\n");
     const compile::Format times = compile::formatByName(QStringLiteral("Manuscript (Times)")), book = compile::formatByName(QStringLiteral("Paperback (6 x 9 in)"));
     using compile::pageFor;
     using compile::choosePaper;
-    check(!compile::hasSizeOfItsOwn(times) && compile::hasSizeOfItsOwn(book) && is(pageFor(times, CompilePaper::Project, named("A5")), 148, 210)
-              && is(pageFor(book, CompilePaper::Project, named("A5")), 152.4, 228.6) && is(pageFor(book, CompilePaper::ProjectAlways, named("A5")), 148, 210)
+    check(!compile::hasSizeOfItsOwn(times) && compile::hasSizeOfItsOwn(book) && is(pageFor(times, CompilePaper::Own, named("A5")), 148, 210)
+              && is(pageFor(book, CompilePaper::Own, named("A5")), 152.4, 228.6) && is(pageFor(book, CompilePaper::OwnAlways, named("A5")), 148, 210)
               && is(pageFor(times, CompilePaper::Format, named("A5")), 210, 297),
-          QStringLiteral("a manuscript format takes the project's paper; a paperback keeps its size unless the writer says otherwise"));
-    check(choosePaper(times, CompilePaper::Format, true) == CompilePaper::Project && choosePaper(book, CompilePaper::Project, true) == CompilePaper::ProjectAlways
-              && choosePaper(book, CompilePaper::ProjectAlways, false) == CompilePaper::Project && choosePaper(times, CompilePaper::Project, false) == CompilePaper::Format
-              && choosePaper(book, CompilePaper::Project, false) == CompilePaper::Project && choosePaper(times, CompilePaper::ProjectAlways, true) == CompilePaper::ProjectAlways,
+          QStringLiteral("a manuscript format takes the chosen size; a paperback keeps its own unless the writer says otherwise"));
+    check(choosePaper(times, CompilePaper::Format, true) == CompilePaper::Own && choosePaper(book, CompilePaper::Own, true) == CompilePaper::OwnAlways
+              && choosePaper(book, CompilePaper::OwnAlways, false) == CompilePaper::Own && choosePaper(times, CompilePaper::Own, false) == CompilePaper::Format
+              && choosePaper(book, CompilePaper::Own, false) == CompilePaper::Own && choosePaper(times, CompilePaper::OwnAlways, true) == CompilePaper::OwnAlways,
           QStringLiteral("choosing one or the other changes no more than needed"));
     PageSetup tiny = named("A6");
     tiny.paper = QStringLiteral("Custom");
     tiny.width = 60;
     tiny.height = 90;
-    const compile::PageSettings t = pageFor(times, CompilePaper::Project, tiny);
+    const compile::PageSettings t = pageFor(times, CompilePaper::Own, tiny);
     check(is(t, 60, 90) && t.widthMm - t.marginLeftMm - t.marginRightMm > 29.9 && t.heightMm - t.marginTopMm - t.marginBottomMm > 29.9,
           QStringLiteral("a very small sheet leaves room for text: its margins shrink"), QStringLiteral("%1 %2").arg(t.marginLeftMm).arg(t.marginTopMm));
     PageSetup wide = named("A5");
     wide.landscape = true;
-    check(is(pageFor(times, CompilePaper::Project, wide), 210, 148), QStringLiteral("landscape is taken over"));
+    check(is(pageFor(times, CompilePaper::Own, wide), 210, 148), QStringLiteral("landscape is taken over"));
 }
 
 // ------------------------------------------------------------------ the window for new projects
@@ -306,8 +369,8 @@ static void newProjects(MainWindow &w, const QString &tmp)
 {
     std::printf("== a new project asks for the paper\n");
     bool opened = false;
-    auto make = [&](const QString &name, const char *paper, bool scriv, const QString &templateName, QString *shown) {
-        withModal<StartDialog>(&opened, [&, name, paper, scriv, templateName, shown](StartDialog *d) {
+    auto make = [&](const QString &name, const char *paper, bool scriv, const QString &templateName, QString *suggested) {
+        withModal<StartDialog>(&opened, [&, name, paper, scriv, templateName, suggested](StartDialog *d) {
             if (!templateName.isEmpty()) {
                 auto lists = d->findChildren<QListWidget *>();
                 for (QListWidget *categories : lists)
@@ -324,8 +387,8 @@ static void newProjects(MainWindow &w, const QString &tmp)
             part<QLineEdit>(d, "projectLocation")->setText(tmp);
             part<QComboBox>(d, "projectFormat")->setCurrentIndex(scriv ? 1 : 0);
             auto *box = part<QComboBox>(d, "projectPaper");
-            if (shown)
-                *shown = box->currentText();
+            if (suggested)
+                *suggested = box->currentText();
             if (paper)
                 choose(box, box->findData(QLatin1String(paper)));
             shot(d, QStringLiteral("new-project-") + QString(name).toLower());
@@ -335,39 +398,56 @@ static void newProjects(MainWindow &w, const QString &tmp)
         settle(600);
         return opened ? w.project() : nullptr;
     };
-    QString shown;
-    Project *p = make(QStringLiteral("Harbour"), "A5", false, QString(), &shown);
-    check(p && shown.startsWith(QLatin1String("A4, 21")) && shown.contains(QLatin1String("29")), QStringLiteral("the window suggests A4 where that is the usual paper"), shown);
-    auto allA5 = [](Project *q) {
-        return q && size(q->docs()->pageSetup()) == size(named("A5")) && size(PrintSettings::ofProject(q).page) == size(named("A5"))
-               && !PrintSettings::ofProject(q).ownPaper && is(compiled(q), 148, 210);
-    };
-    check(allA5(p), QStringLiteral("A5 chosen: the pages on the screen, printing and compiled files are A5"), p ? size(compiled(p)) : QString());
+    QString suggested;
+    Project *p = make(QStringLiteral("Harbour"), "A5", false, QString(), &suggested);
+    check(p && suggested.startsWith(QLatin1String("A4, 21")) && suggested.contains(QLatin1String("29")), QStringLiteral("the window suggests A4 where that is the usual paper"), suggested);
+    auto allA5 = [](Project *q) { return q && three(q) == QLatin1String("A5 | A5 | A5") && is(compiled(q), 148, 210); };
+    check(allA5(p), QStringLiteral("A5 chosen: the pages on the screen, compiled files and the printer have A5"), p ? three(p) : QString());
     p = make(QStringLiteral("Lantern"), "A5", true, QString(), nullptr);
-    check(allA5(p) && !p->scrivenerPath.isEmpty(), QStringLiteral("... also of a new project in Scrivener format"), p ? size(compiled(p)) : QString());
+    check(allA5(p) && !p->scrivenerPath.isEmpty(), QStringLiteral("... also in a new project in Scrivener format"), p ? three(p) : QString());
     p = make(QStringLiteral("Beacon"), nullptr, false, QString(), nullptr);
-    check(p && size(p->docs()->pageSetup()) == size(named("A4")) && p->uiState.contains(QStringLiteral("pageSetup")) && p->compile.paper == CompilePaper::Project,
-          QStringLiteral("nothing chosen: A4 for all three, written down in the project"));
+    check(p && three(p) == QLatin1String("A4 | A4 | A4") && p->uiState.contains(QStringLiteral("pageSetup")) && p->compile.paper == CompilePaper::Own,
+          QStringLiteral("nothing chosen: A4 for all three, written down in the project"), p ? three(p) : QString());
 
-    // a template of the writer's own brings its paper
+    // a template of the writer's own brings its papers
     if (p) {
-        ProjectPaper mine = ProjectPaper::ofProject(p);
-        mine.page = named("US Letter", 20);
-        mine.compiling = false;
+        ProjectPapers mine = ProjectPapers::ofProject(p);
+        mine.pages = named("US Letter", 20);
+        mine.formatSize = true;
         mine.store(p);
         QString err;
         check(templates::saveAsTemplate(p, QStringLiteral("My Letter"), QStringLiteral("My Templates"), QString(), &err), QStringLiteral("(a template is made)"), err);
     }
-    p = make(QStringLiteral("Tern"), nullptr, false, QStringLiteral("My Letter"), &shown);
-    check(p && shown == QLatin1String("As in the template") && size(p->docs()->pageSetup()) == size(named("US Letter")) && qAbs(p->docs()->pageSetup().left - 20) < 0.01
-              && p->compile.paper == CompilePaper::Format,
-          QStringLiteral("a template of the writer's own: its paper stays as it is"), shown + QLatin1Char(' ') + (p ? size(p->docs()->pageSetup()) : QString()));
+    p = make(QStringLiteral("Tern"), nullptr, false, QStringLiteral("My Letter"), &suggested);
+    check(p && suggested == QLatin1String("As in the template") && three(p).startsWith(QLatin1String("US Letter | A4 (format)")) && qAbs(p->docs()->pageSetup().left - 20) < 0.01,
+          QStringLiteral("a template of the writer's own: its papers stay as they are"), suggested + QLatin1Char(' ') + (p ? three(p) : QString()));
     p = make(QStringLiteral("Gull"), "A5", false, QStringLiteral("My Letter"), nullptr);
-    check(allA5(p), QStringLiteral("... unless another paper is chosen"), p ? size(compiled(p)) : QString());
+    check(allA5(p), QStringLiteral("... unless another paper is chosen"), p ? three(p) : QString());
+
+    // three different papers suggested (File > Paper Size and Margins: "Suggest these papers for new projects")
+    const ProjectPapers before = ProjectPapers::standard();
+    ProjectPapers example;
+    example.pages = example.compiled = named("A5", 15);
+    example.printed = named("A4", 20);
+    storePapersForNewProjects(example);
+    p = make(QStringLiteral("Skua"), nullptr, false, QString(), &suggested);
+    check(p && suggested == QLatin1String("Page View A5, Compile A5, Printer A4") && three(p) == QLatin1String("A5 | A5 | A4")
+              && qAbs(PrintSettings::ofProject(p).page.left - 20) < 0.01 && qAbs(p->docs()->pageSetup().left - 15) < 0.01,
+          QStringLiteral("different papers suggested for new projects: the window names them, and the project gets them"), suggested + QLatin1Char(' ') + (p ? three(p) : QString()));
+    p = make(QStringLiteral("Petrel"), "US Letter", false, QString(), nullptr);
+    check(p && three(p) == QLatin1String("US Letter | US Letter | US Letter"), QStringLiteral("... one paper chosen instead is the paper of all three"), p ? three(p) : QString());
+    {
+        // a project of 0.111 without print settings of its own does not take over the printer's paper of new projects
+        auto old = project(tmp, QStringLiteral("Dunlin"));
+        if (old)
+            old->docs()->setPageSetup(named("US Letter"));
+        check(old && three(old.get()).endsWith(QLatin1String("| US Letter")), QStringLiteral("... and older projects go on printing on their paper"), old ? three(old.get()) : QString());
+    }
+    storePapersForNewProjects(before);
 }
 
 // ------------------------------------------------------------------ File > Paper Size and Margins
-static void paperWindow(MainWindow &w, const QString &tmp)
+static void papersWindow(MainWindow &w, const QString &tmp)
 {
     std::printf("== File > Paper Size and Margins\n");
     w.adoptProject(project(tmp, QStringLiteral("Window")), true);
@@ -391,83 +471,181 @@ static void paperWindow(MainWindow &w, const QString &tmp)
     check(act && act->isEnabled() && inMenu(QStringLiteral("File"), QString()) && !inMenu(QStringLiteral("View"), QStringLiteral("Text Editing")),
           QStringLiteral("the command stands in the File menu beside the print settings, no longer under View > Text Editing"));
 
-    bool opened = false;
-    QString compilingNow;
-    bool first = false;
-    withModal<PageSetupDialog>(&opened, [&](PageSetupDialog *d) {
-        const PageSetupDialog::Uses u = d->uses();
-        compilingNow = part<QLabel>(d, "pageCompilingNow")->text();
-        first = part<QGroupBox>(d, "pageUses")->isVisible() && !u.pages && u.printing && !u.compiling && part<QLabel>(d, "pageCompilingNow")->isVisible()
-                && !part<QLabel>(d, "pagePrintingNow")->isVisible();
-        shot(d, QStringLiteral("paper-window"));
-        choose(part<QComboBox>(d, "pagePaper"), part<QComboBox>(d, "pagePaper")->findData(QStringLiteral("A5")));
-        part<QCheckBox>(d, "pageUseCompiling")->setChecked(true);
-        part<QCheckBox>(d, "pageUsePages")->setChecked(true);
+    auto window = [&](const std::function<void(PapersDialog *)> &fn) {
+        bool opened = false;
+        withModal<PapersDialog>(&opened, fn);
+        act->trigger();
+        settle(400);
+        return opened;
+    };
+    QString rows, texts;
+    bool ok = window([&](PapersDialog *d) {
+        rows = shown(d, "paperAll") + QLatin1String(" | ") + shown(d, "paperPages") + QLatin1String(" | ") + shown(d, "paperCompiled") + QLatin1String(" | ") + shown(d, "paperPrinted");
+        for (QLabel *l : d->findChildren<QLabel *>())
+            texts += l->text() + QLatin1Char('\n');
+        shot(d, QStringLiteral("papers-older-project"));
+        choosePaperIn(d, "paperAll", "A5");
+        part<QCheckBox>(d, "paperPageView")->setChecked(true);
         press(d, QDialogButtonBox::Cancel);
     });
-    act->trigger();
-    settle(200);
-    check(opened && first && compilingNow.contains(QLatin1String("A4")) && compilingNow.contains(QLatin1String("Manuscript (Times)")),
-          QStringLiteral("a project of an earlier version: ticks for printing only; a line names the paper of the compiled files"), compilingNow);
-    check(size(p->docs()->pageSetup()) == size(named("A4")) && !p->docs()->pageView() && p->compile.paper == CompilePaper::Format, QStringLiteral("Cancel changes nothing"));
+    const QString a4 = paperText(named("A4"));
+    check(ok && rows == a4 + QLatin1String(" | ") + a4 + QLatin1String(" | The compile format's: ") + a4 + QLatin1String(" | ") + a4,
+          QStringLiteral("a project of 0.111: three rows with A4; the compiled file has the size of its format"), rows);
+    check(texts.contains(QLatin1String("Manuscript (Times)")) && texts.contains(QLatin1String("while you write")) && texts.contains(QLatin1String("in your printer"))
+              && texts.contains(QLatin1String("Options > Appearance > Main Editor")) && texts.contains(QLatin1String("File > Compile")) && texts.contains(QLatin1String("File > Print Settings")),
+          QStringLiteral("... each row says what its paper is for and where else it can be set"), texts);
+    check(three(p) == QLatin1String("A4 | A4 (format) | A4") && !p->docs()->pageView() && p->compile.paper == CompilePaper::Format, QStringLiteral("Cancel changes nothing"), three(p));
 
-    withModal<PageSetupDialog>(&opened, [&](PageSetupDialog *d) {
-        choose(part<QComboBox>(d, "pagePaper"), part<QComboBox>(d, "pagePaper")->findData(QStringLiteral("A5")));
-        part<QDoubleSpinBox>(d, "pageLeft")->setValue(units::metric() ? 1.8 : 0.71);
-        part<QCheckBox>(d, "pageUseCompiling")->setChecked(true);
-        part<QCheckBox>(d, "pageUsePages")->setChecked(true);
-        shot(d, QStringLiteral("paper-window-all-three"));
+    // the same paper for all three
+    ok = window([&](PapersDialog *d) {
+        choosePaperIn(d, "paperAll", "A5");
+        rows = shown(d, "paperPages") + shown(d, "paperCompiled") + shown(d, "paperPrinted");
+        part<QCheckBox>(d, "paperPageView")->setChecked(true);
+        shot(d, QStringLiteral("papers-same-for-all"));
         press(d, QDialogButtonBox::Ok);
     });
-    act->trigger();
-    settle(500);
-    check(opened && size(p->docs()->pageSetup()) == size(named("A5")) && size(PrintSettings::ofProject(p).page) == size(named("A5")) && is(compiled(p), 148, 210),
-          QStringLiteral("OK with all three ticks: one paper for the pages, printing and compiled files"), size(compiled(p)));
+    const QString five = paperText(named("A5"));
+    check(ok && rows == five + five + five && three(p) == QLatin1String("A5 | A5 | A5") && is(compiled(p), 148, 210),
+          QStringLiteral("\"Same paper for all three\": one step, and all rows have A5"), rows + QLatin1Char(' ') + three(p));
     check(p->docs()->pageView() && byKey(&w, QStringLiteral("pageView"))->isChecked(), QStringLiteral("... the text is shown on pages, and View > Text Editing > Page View has its tick"));
     shot(&w, QStringLiteral("window-on-pages"));
 
-    withModal<PageSetupDialog>(&opened, [&](PageSetupDialog *d) {
-        const PageSetupDialog::Uses u = d->uses();
-        first = u.pages && u.printing && u.compiling;
-        choose(part<QComboBox>(d, "pagePaper"), part<QComboBox>(d, "pagePaper")->findData(QStringLiteral("US Letter")));
-        part<QCheckBox>(d, "pageUsePrinting")->setChecked(false);
-        part<QCheckBox>(d, "pageUsePages")->setChecked(false);
+    // the printer can only do A4
+    ok = window([&](PapersDialog *d) {
+        rows = shown(d, "paperAll");
+        choosePaperIn(d, "paperPrinted", "A4");
+        rows += QLatin1String(" | ") + shown(d, "paperAll") + QLatin1String(" | ") + shown(d, "paperPages") + QLatin1String(" | ") + shown(d, "paperCompiled");
+        shot(d, QStringLiteral("papers-printer-a4"));
         press(d, QDialogButtonBox::Ok);
     });
-    act->trigger();
-    settle(300);
-    check(opened && first && !p->docs()->pageView() && size(PrintSettings::ofProject(p).page) == size(named("A5")) && PrintSettings::ofProject(p).ownPaper
-              && is(compiled(p), 215.9, 279.4),
-          QStringLiteral("without the tick for printing: printing stays on A5, compiled files become US Letter, the text is a column again"),
-          size(PrintSettings::ofProject(p).page));
-    QString printingNow;
-    withModal<PageSetupDialog>(&opened, [&](PageSetupDialog *d) {
-        printingNow = part<QLabel>(d, "pagePrintingNow")->isVisible() ? part<QLabel>(d, "pagePrintingNow")->text() : QString();
-        shot(d, QStringLiteral("paper-window-own-print-paper"));
-        press(d, QDialogButtonBox::Cancel);
-    });
-    act->trigger();
-    settle(200);
-    check(printingNow.contains(QLatin1String("A5")) && printingNow.contains(QLatin1String("Print Settings")), QStringLiteral("... and the window says so"), printingNow);
+    check(ok && rows == five + QLatin1String(" | Different papers | ") + five + QLatin1String(" | ") + five && three(p) == QLatin1String("A5 | A5 | A4"),
+          QStringLiteral("the printer's row set to A4: the other two stay A5, the line above says that the papers differ"), rows + QLatin1Char(' ') + three(p));
 
-    // the paper of new projects
-    const QString before = AppSettings::instance().newPageSetup;
-    const PageSetup standard = PageSetup::standard();
-    withModal<PageSetupDialog>(&opened, [&](PageSetupDialog *d) {
-        part<QCheckBox>(d, "pageNewProjects")->setChecked(true);
+    // the other rows, margins, a size of the writer's own
+    bool margins = false, other = false;
+    ok = window([&](PapersDialog *d) {
+        bool details = false;
+        withModal<PageSetupDialog>(&details, [&](PageSetupDialog *pd) {
+            margins = pd->windowTitle().startsWith(QLatin1String("Page View")) && part<QDoubleSpinBox>(pd, "pageLeft")->isVisible();
+            part<QDoubleSpinBox>(pd, "pageLeft")->setValue(units::metric() ? 1.8 : 0.71);
+            shot(pd, QStringLiteral("papers-margins"));
+            press(pd, QDialogButtonBox::Ok);
+        });
+        part<QPushButton>(d, "paperPagesMargins")->click();
+        margins = margins && details;
+        withModal<PageSetupDialog>(&details, [&](PageSetupDialog *pd) {
+            other = !part<QDoubleSpinBox>(pd, "pageLeft")->isVisible();
+            part<QDoubleSpinBox>(pd, "pageWidth")->setValue(units::metric() ? 12 : 4.72);
+            part<QDoubleSpinBox>(pd, "pageHeight")->setValue(units::metric() ? 19 : 7.48);
+            shot(pd, QStringLiteral("papers-other-size"));
+            press(pd, QDialogButtonBox::Ok);
+        });
+        auto *box = part<QComboBox>(d, "paperCompiled");
+        choose(box, box->findData(QStringLiteral("other")));
+        other = other && details;
+        rows = shown(d, "paperCompiled");
         press(d, QDialogButtonBox::Ok);
     });
-    act->trigger();
-    settle(200);
+    check(ok && margins && qAbs(p->docs()->pageSetup().left - 18) < 0.1 && qAbs(PrintSettings::ofProject(p).page.left - 25) < 0.01,
+          QStringLiteral("Margins... in the row of Page View: its margins alone change"), QString::number(p->docs()->pageSetup().left));
+    check(other && rows == QStringLiteral("12 × 19 cm") && is(compiled(p), 120, 190), QStringLiteral("Other Size... for compiled files: 12 × 19 cm, without margins, which are the format's"),
+          rows + QLatin1Char(' ') + size(compiled(p)));
+    ok = window([&](PapersDialog *d) {
+        auto *box = part<QComboBox>(d, "paperCompiled");
+        bool details = false;
+        withModal<PageSetupDialog>(&details, [&](PageSetupDialog *pd) { press(pd, QDialogButtonBox::Cancel); });
+        choose(box, box->findData(QStringLiteral("other")));
+        rows = shown(d, "paperCompiled");
+        choosePaperIn(d, "paperCompiled", "format");
+        rows += QLatin1String(" | ") + shown(d, "paperCompiled");
+        press(d, QDialogButtonBox::Ok);
+    });
+    check(ok && rows == QStringLiteral("12 × 19 cm | The compile format's: ") + a4 && three(p) == QLatin1String("A5 | A4 (format) | A4"),
+          QStringLiteral("Other Size... canceled changes nothing; the compile format's size can be chosen again"), rows + QLatin1Char(' ') + three(p));
+
+    // the papers of new projects
+    const ProjectPapers before = ProjectPapers::standard();
+    window([&](PapersDialog *d) {
+        choosePaperIn(d, "paperCompiled", "A5");
+        part<QCheckBox>(d, "paperNewProjects")->setChecked(true);
+        press(d, QDialogButtonBox::Ok);
+    });
     {
+        AppSettings::instance().load(); // (as the program reads them at its next start)
         StartDialog sd(&w);
-        const std::optional<PageSetup> paper = sd.paper();
-        check(size(PageSetup::standard()) == size(named("US Letter")) && paper && *paper == PageSetup::standard(),
-              QStringLiteral("\"Suggest this paper for new projects\": the window for new projects has it chosen, with its margins"), paper ? size(*paper) : QString());
+        const std::optional<ProjectPapers> papers = sd.papers();
+        check(papers && papers->pages.paper == QLatin1String("A5") && papers->compiled.paper == QLatin1String("A5") && papers->printed.paper == QLatin1String("A4")
+                  && qAbs(papers->pages.left - 18) < 0.1 && !AppSettings::instance().newPapers.isEmpty(),
+              QStringLiteral("\"Suggest these papers for new projects\": the window for new projects has all three, with their margins"),
+              papers ? papers->pages.paper + papers->compiled.paper + papers->printed.paper : QString());
     }
-    AppSettings::instance().newPageSetup = before;
-    AppSettings::instance().save();
-    PageSetup::setStandard(standard);
+    storePapersForNewProjects(before);
+}
+
+// ------------------------------------------------------------------ File > Options > Appearance > Main Editor
+static void editorOptions(MainWindow &w, const QString &tmp)
+{
+    std::printf("== the paper of Page View in the editor settings\n");
+    w.adoptProject(project(tmp, QStringLiteral("Options")), true);
+    settle(500);
+    Project *p = w.project();
+    if (!p)
+        return;
+    ProjectPapers q = ProjectPapers::ofProject(p);
+    q.setAll(named("A5"));
+    q.store(p);
+    const PageSetup standard = PageSetup::standard();
+    {
+        OptionsDialog dlg(&w);
+        dlg.show();
+        dlg.showSection(OptionsDialog::SAppearance, QStringLiteral("Main Editor"));
+        settle(300);
+        auto *box = part<QComboBox>(&dlg, "optPagePaper");
+        check(box && box->isVisible() && dlg.lookScope() == OptionsDialog::ScopeProject && box->currentText() == paperText(named("A5")),
+              QStringLiteral("Options > Appearance > Main Editor shows the paper of Page View of this project"), shown(&dlg, "optPagePaper"));
+        if (!box)
+            return;
+        choosePaperIn(&dlg, "optPagePaper", "US Letter");
+        shot(&dlg, QStringLiteral("options-main-editor"));
+        dlg.setLookScope(OptionsDialog::ScopeNew);
+        settle(100);
+        const QString fresh = box->currentText();
+        dlg.setLookScope(OptionsDialog::ScopeProject);
+        settle(100);
+        check(fresh == paperText(standard) && box->currentText().startsWith(QLatin1String("US Letter")),
+              QStringLiteral("... \"New projects\" at the top shows the paper suggested for new projects"), fresh + QLatin1String(" / ") + box->currentText());
+        dlg.apply();
+        settle(200);
+        check(three(p) == QLatin1String("US Letter | A5 | A5") && PageSetup::standard() == standard, QStringLiteral("Apply: Page View has US Letter; compiled files and the printer stay A5"),
+              three(p));
+    }
+    // the same setting in the common window, and back
+    bool opened = false;
+    QString row;
+    withModal<PapersDialog>(&opened, [&](PapersDialog *d) {
+        row = shown(d, "paperPages");
+        choosePaperIn(d, "paperPages", "A6");
+        press(d, QDialogButtonBox::Ok);
+    });
+    byKey(&w, QStringLiteral("pageSetup"))->trigger();
+    settle(300);
+    {
+        OptionsDialog dlg(&w);
+        check(opened && row.startsWith(QLatin1String("US Letter")) && shown(&dlg, "optPagePaper").startsWith(QLatin1String("A6")),
+              QStringLiteral("a change here shows in File > Paper Size and Margins, and a change there shows here"), row + QLatin1String(" / ") + shown(&dlg, "optPagePaper"));
+        dlg.apply();
+        check(three(p) == QLatin1String("A6 | A5 | A5"), QStringLiteral("the options stored without a change leave the papers alone"), three(p));
+        // for new projects: only Page View's
+        dlg.setLookScope(OptionsDialog::ScopeNew);
+        choosePaperIn(&dlg, "optPagePaper", "A5");
+        dlg.apply();
+        const ProjectPapers now = ProjectPapers::standard();
+        check(now.pages.paper == QLatin1String("A5") && now.compiled.paper == standard.paper && now.printed.paper == standard.paper && three(p) == QLatin1String("A6 | A5 | A5"),
+              QStringLiteral("... for new projects it is suggested for Page View alone, and this project keeps its papers"), now.pages.paper + now.compiled.paper + now.printed.paper);
+    }
+    ProjectPapers back;
+    back.setAll(standard);
+    storePapersForNewProjects(back);
 }
 
 // ------------------------------------------------------------------ File > Print Settings
@@ -480,94 +658,63 @@ static void printWindow(MainWindow &w, const QString &tmp)
     if (!p)
         return;
     QAction *act = byKey(&w, QStringLiteral("printSettings"));
-    bool opened = false, changed = false, first = false, after = false;
-    QString text;
+    bool opened = false, nested = false, first = false;
+    QString inWindow, after;
     withModal<PrintSettingsDialog>(&opened, [&](PrintSettingsDialog *d) {
         d->showTab(PrintSettingsDialog::PageTab);
         settle(100);
-        auto *use = part<QCheckBox>(d, "print_projectPaper");
-        first = use->isChecked() && !part<QComboBox>(d, "print_paper")->isEnabled() && !part<QDoubleSpinBox>(d, "print_left")->isEnabled()
-                && part<QPushButton>(d, "print_changePaper")->isEnabled() && use->text().contains(QLatin1String("A4"));
+        first = part<QComboBox>(d, "print_paper")->isEnabled() && part<QDoubleSpinBox>(d, "print_left")->isEnabled() && part<QPushButton>(d, "print_allPapers")->isEnabled();
         shot(d, QStringLiteral("print-settings"));
-        // Change...: the project's paper, from here
-        withModal<PageSetupDialog>(&changed, [&](PageSetupDialog *pd) {
-            choose(part<QComboBox>(pd, "pagePaper"), part<QComboBox>(pd, "pagePaper")->findData(QStringLiteral("A5")));
-            press(pd, QDialogButtonBox::Ok);
-        });
-        part<QPushButton>(d, "print_changePaper")->click();
-        settle(200);
-        text = use->text();
-        after = use->isChecked() && part<QComboBox>(d, "print_paper")->currentData().toString() == QLatin1String("A5") && d->settings().page == p->docs()->pageSetup();
+        choose(part<QComboBox>(d, "print_paper"), part<QComboBox>(d, "print_paper")->findData(QStringLiteral("US Letter")));
         press(d, QDialogButtonBox::Ok);
     });
     act->trigger();
     settle(300);
-    check(opened && first, QStringLiteral("printing uses the project's paper: the tick names it, the fields only show it"));
-    check(changed && after && text.contains(QLatin1String("A5")) && size(p->docs()->pageSetup()) == size(named("A5")) && size(PrintSettings::ofProject(p).page) == size(named("A5")),
-          QStringLiteral("Change... opens File > Paper Size and Margins: the paper of the project is changed right there"), text);
+    check(opened && first && three(p) == QLatin1String("A4 | A4 (format) | US Letter"), QStringLiteral("the printer's paper is set right here, and it changes nothing else"), three(p));
+    withModal<PrintSettingsDialog>(&opened, [&](PrintSettingsDialog *d) {
+        choose(part<QComboBox>(d, "print_paper"), part<QComboBox>(d, "print_paper")->findData(QStringLiteral("A6"))); // (not stored yet)
+        withModal<PapersDialog>(&nested, [&](PapersDialog *pd) {
+            inWindow = shown(pd, "paperPrinted");
+            choosePaperIn(pd, "paperPages", "A5");
+            choosePaperIn(pd, "paperPrinted", "US Legal");
+            press(pd, QDialogButtonBox::Ok);
+        });
+        part<QPushButton>(d, "print_allPapers")->click();
+        settle(200);
+        after = part<QComboBox>(d, "print_paper")->currentText();
+        press(d, QDialogButtonBox::Ok);
+    });
+    act->trigger();
+    settle(300);
+    check(nested && inWindow.startsWith(QLatin1String("A6")) && after == QLatin1String("US Legal") && three(p) == QLatin1String("A5 | A4 (format) | US Legal"),
+          QStringLiteral("All Papers... opens the window for all three with the paper as it stands here, and brings back what was chosen there"),
+          inWindow + QLatin1String(" / ") + after + QLatin1String(" / ") + three(p));
     {
         PageSetup wide = named("A4");
         wide.landscape = true;
         wide.left = 120; // (more than the fields for printing took before)
         PrintSettings s;
-        PrintSettingsDialog d(s, wide, &w);
-        const bool same = d.settings().page == wide && !d.settings().ownPaper;
-        part<QCheckBox>(&d, "print_projectPaper")->setChecked(false);
-        check(same && d.settings().ownPaper && d.settings().page.looksLike(wide) && !part<QPushButton>(&d, "print_changePaper")->isEnabled(),
-              QStringLiteral("a margin of 12 cm is taken over whole, also into a paper of its own"), QString::number(d.settings().page.left));
+        s.page = wide;
+        PrintSettingsDialog d(s, &w);
+        check(d.settings().page == wide, QStringLiteral("a margin of 12 cm is taken over whole"), QString::number(d.settings().page.left));
     }
 
-    // a paper of its own
-    bool enabled = false;
+    // new projects
+    const QString before = AppSettings::instance().newPrintSettings, others = AppSettings::instance().newPapers;
     withModal<PrintSettingsDialog>(&opened, [&](PrintSettingsDialog *d) {
-        d->showTab(PrintSettingsDialog::PageTab);
-        part<QCheckBox>(d, "print_projectPaper")->setChecked(false);
-        enabled = part<QComboBox>(d, "print_paper")->isEnabled() && part<QDoubleSpinBox>(d, "print_left")->isEnabled()
-                  && part<QComboBox>(d, "print_paper")->currentData().toString() == QLatin1String("A5");
-        choose(part<QComboBox>(d, "print_paper"), part<QComboBox>(d, "print_paper")->findData(QStringLiteral("US Letter")));
-        settle(100);
-        shot(d, QStringLiteral("print-settings-own-paper"));
-        press(d, QDialogButtonBox::Ok);
-    });
-    act->trigger();
-    settle(300);
-    check(enabled && PrintSettings::ofProject(p).ownPaper && size(PrintSettings::ofProject(p).page) == size(named("US Letter")) && size(p->docs()->pageSetup()) == size(named("A5")),
-          QStringLiteral("without the tick, printing has a paper of its own; the project's stays A5"), size(PrintSettings::ofProject(p).page));
-
-    // the tick in the nested window counts for this one
-    bool ticked = false;
-    withModal<PrintSettingsDialog>(&opened, [&](PrintSettingsDialog *d) {
-        withModal<PageSetupDialog>(&changed, [&](PageSetupDialog *pd) {
-            ticked = !pd->uses().printing;
-            part<QCheckBox>(pd, "pageUsePrinting")->setChecked(true);
-            press(pd, QDialogButtonBox::Ok);
-        });
-        part<QPushButton>(d, "print_changePaper")->click();
-        settle(200);
-        ticked = ticked && part<QCheckBox>(d, "print_projectPaper")->isChecked() && size(d->settings().page) == size(named("A5"));
-        press(d, QDialogButtonBox::Ok);
-    });
-    act->trigger();
-    settle(300);
-    check(ticked && !PrintSettings::ofProject(p).ownPaper && size(PrintSettings::ofProject(p).page) == size(named("A5")),
-          QStringLiteral("the tick for printing in the paper window counts in the print settings, too"), size(PrintSettings::ofProject(p).page));
-
-    // new projects print on their own paper, whatever this one has
-    const QString before = AppSettings::instance().newPrintSettings;
-    const QVariantMap standard = PrintSettings::standardMap();
-    withModal<PrintSettingsDialog>(&opened, [&](PrintSettingsDialog *d) {
-        part<QCheckBox>(d, "print_newProjects")->setChecked(true);
         part<QCheckBox>(d, "print_notes")->setChecked(true);
+        part<QCheckBox>(d, "print_newProjects")->setChecked(true);
         press(d, QDialogButtonBox::Ok);
     });
     act->trigger();
     settle(300);
-    auto fresh = project(tmp, QStringLiteral("Fresh"));
-    check(fresh && PrintSettings::ofProject(fresh.get()).notes && size(PrintSettings::ofProject(fresh.get()).page) == size(named("A4")) && !PrintSettings::ofProject(fresh.get()).ownPaper,
-          QStringLiteral("\"Use these settings for new projects as well\" takes the settings along, not the paper of this project"));
+    const ProjectPapers now = ProjectPapers::standard();
+    check(PrintSettings::fromVariant(PrintSettings::standardMap(), PrintSettings()).notes && now.printed.paper == QLatin1String("US Legal") && now.pages.paper == QLatin1String("A4"),
+          QStringLiteral("\"Use these settings for new projects as well\" takes the printer's paper along, and only that one"), now.pages.paper + now.compiled.paper + now.printed.paper);
     AppSettings::instance().newPrintSettings = before;
+    AppSettings::instance().newPapers = others;
     AppSettings::instance().save();
-    PrintSettings::setStandardMap(standard);
+    AppSettings::instance().load();
 }
 
 // ------------------------------------------------------------------ File > Compile
@@ -579,7 +726,6 @@ static void compileWindow(MainWindow &w, const QString &tmp)
     Project *p = w.project();
     if (!p)
         return;
-    p->docs()->setPageSetup(named("A5"));
     CompileDialog dlg(p, &w);
     dlg.show();
     settle(400);
@@ -600,20 +746,22 @@ static void compileWindow(MainWindow &w, const QString &tmp)
         dlg.compileTo(file, &err);
         return err.isEmpty() ? docxSheet(file) : err;
     };
-    check(box && box->count() == 2 && box->currentIndex() == 1 && box->itemText(0).contains(QLatin1String("A5")) && box->itemText(1).contains(QLatin1String("A4")),
-          QStringLiteral("the window names both papers; a project of an earlier version has the format's"), box ? box->currentText() : QString());
+    check(box && box->currentText() == QLatin1String("The format's: A4") && box->findText(QStringLiteral("A5")) > 0,
+          QStringLiteral("the size of the format, as in 0.111, or any other paper, chosen right here"), shown(&dlg, "compilePaper"));
     if (!box)
         return;
     shot(&dlg, QStringLiteral("compile-window"));
-    check(twips(sheet(QStringLiteral("format")), 210, 297), QStringLiteral("... and its Word file is A4 as before"));
-    choose(box, 0);
+    check(twips(sheet(QStringLiteral("format")), 210, 297), QStringLiteral("... the Word file is A4 as before"));
+    choosePaperIn(&dlg, "compilePaper", "A5");
     const QString chosen = sheet(QStringLiteral("project"));
-    check(twips(chosen, 148, 210), QStringLiteral("the project's paper chosen: the Word file is A5"), chosen);
+    check(twips(chosen, 148, 210) && box->currentText() == QLatin1String("A5") && three(p) == QLatin1String("A4 | A5 | A4"),
+          QStringLiteral("A5 chosen: the Word file is A5; Page View and the printer stay A4"), chosen + QLatin1Char(' ') + three(p));
+    shot(&dlg, QStringLiteral("compile-window-a5"));
     pick(QStringLiteral("Paperback (6 x 9 in)"));
-    check(box->currentIndex() == 1 && box->currentText().contains(QLatin1String("6 x 9")) && twips(sheet(QStringLiteral("paperback")), 152.4, 228.6),
+    check(box->currentText() == QLatin1String("The format's: US Trade 6 x 9 in") && twips(sheet(QStringLiteral("paperback")), 152.4, 228.6),
           QStringLiteral("the paperback format keeps its size, and the window shows it"), box->currentText());
     pick(QStringLiteral("Modern"));
-    check(box->currentIndex() == 0, QStringLiteral("... another format has the project's paper again"), box->currentText());
+    check(box->currentText() == QLatin1String("A5"), QStringLiteral("... another format has A5 again"), box->currentText());
     // a PDF has it as well
     {
         QString err;
@@ -628,42 +776,39 @@ static void compileWindow(MainWindow &w, const QString &tmp)
         check(r == CompileDialog::Compiled && qAbs(m.captured(1).toDouble() - 148 / 25.4 * 72) < 1.5 && qAbs(m.captured(2).toDouble() - 210 / 25.4 * 72) < 1.5,
               QStringLiteral("the PDF is A5, too"), m.captured(0) + err);
     }
-    // Change...: from here, with the format chosen here
+    // All Papers...: from here, with the format chosen here
     pick(QStringLiteral("Paperback (6 x 9 in)"));
-    bool opened = false, unticked = false;
-    withModal<PageSetupDialog>(&opened, [&](PageSetupDialog *d) {
-        unticked = !d->uses().compiling && part<QLabel>(d, "pageCompilingNow")->text().contains(QLatin1String("Paperback"));
-        choose(part<QComboBox>(d, "pagePaper"), part<QComboBox>(d, "pagePaper")->findData(QStringLiteral("US Letter")));
-        part<QCheckBox>(d, "pageUseCompiling")->setChecked(true);
+    bool opened = false;
+    QString row;
+    withModal<PapersDialog>(&opened, [&](PapersDialog *d) {
+        row = shown(d, "paperCompiled");
+        choosePaperIn(d, "paperCompiled", "US Letter");
         press(d, QDialogButtonBox::Ok);
     });
-    part<QPushButton>(&dlg, "compileChangePaper")->click();
+    part<QPushButton>(&dlg, "compileAllPapers")->click();
     settle(200);
-    check(opened && unticked && box->currentIndex() == 0 && box->currentText().contains(QLatin1String("US Letter")) && twips(sheet(QStringLiteral("letter")), 215.9, 279.4),
-          QStringLiteral("Change... opens the paper window for the format chosen here; the tick puts even the paperback on the project's paper"), box->currentText());
+    const QString letter = sheet(QStringLiteral("letter"));
+    check(opened && row.contains(QLatin1String("6 x 9")) && box->currentText() == QLatin1String("US Letter") && twips(letter, 215.9, 279.4),
+          QStringLiteral("All Papers... opens the window for all three with the format chosen here; a paper chosen there goes even for the paperback"),
+          row + QLatin1String(" / ") + box->currentText() + QLatin1String(" / ") + letter);
     part<QPushButton>(&dlg, "compileSave")->click();
     settle(100);
-    check(p->compile.paper == CompilePaper::ProjectAlways && p->compile.formatName == QLatin1String("Paperback (6 x 9 in)") && is(compiled(p), 215.9, 279.4),
+    check(p->compile.paper == CompilePaper::OwnAlways && p->compile.formatName == QLatin1String("Paperback (6 x 9 in)") && is(compiled(p), 215.9, 279.4),
           QStringLiteral("Save Settings keeps it with the project"));
 }
 
 // ------------------------------------------------------------------ the same windows in German (their texts are longer)
 static void german(const QString &tmp)
 {
-    std::printf("== the four windows in German\n");
+    std::printf("== the windows in German\n");
     qputenv("QB_LANGUAGE", "de");
     language::install();
     auto p = project(tmp, QStringLiteral("German"));
     if (!p)
         return;
-    ProjectPaper paper = ProjectPaper::ofProject(p.get());
-    paper.printing = false;
-    paper.store(p.get());
-    paper.page = named("US Letter");
-    paper.store(p.get());
     // no text is cut off, and the window fits a small screen
-    auto fits = [](QWidget *d, QString *what) {
-        if (d->width() > 1200 || d->height() > 700)
+    auto fits = [](QWidget *d, QString *what, int highest = 700) {
+        if (d->width() > 1200 || d->height() > highest)
             *what += QStringLiteral("window %1x%2; ").arg(d->width()).arg(d->height());
         for (QWidget *w : d->findChildren<QWidget *>()) {
             auto *label = qobject_cast<QLabel *>(w);
@@ -676,39 +821,61 @@ static void german(const QString &tmp)
         }
         return what->isEmpty();
     };
+    // ... nor what a list of papers can show
+    auto listFits = [](QComboBox *box, QString *what) {
+        QStyleOptionComboBox o;
+        o.initFrom(box);
+        const int room = box->style()->subControlRect(QStyle::CC_ComboBox, &o, QStyle::SC_ComboBoxEditField, box).width();
+        for (int i = 0; i < box->count(); ++i)
+            if (box->fontMetrics().horizontalAdvance(box->itemText(i)) > room)
+                *what += box->itemText(i) + QLatin1String("; ");
+        return what->isEmpty();
+    };
     QString cut;
     {
-        CompileProjectSettings book = p->compile; // (all three ticks off: the window at its fullest)
+        CompileProjectSettings book = p->compile; // (the longest name of a size)
         book.formatName = QStringLiteral("Paperback (6 x 9 in)");
-        bool opened = false, named = false, whole = false;
-        withModal<PageSetupDialog>(&opened, [&](PageSetupDialog *d) {
-            const PageSetupDialog::Uses u = d->uses();
-            named = d->windowTitle() == QStringLiteral("Papierformat und Ränder") && !u.pages && !u.printing && !u.compiling;
-            whole = fits(d, &cut);
-            shot(d, QStringLiteral("de-paper-window"));
+        UnsavedPapers unsaved;
+        unsaved.compile = &book;
+        unsaved.printed = named("US Letter");
+        bool opened = false, translated = false;
+        withModal<PapersDialog>(&opened, [&](PapersDialog *d) {
+            translated = d->windowTitle() == QStringLiteral("Papierformat und Ränder") && shown(d, "paperAll") == QStringLiteral("Verschiedene Papierformate");
+            fits(d, &cut);
+            for (const char *name : {"paperAll", "paperPages", "paperCompiled", "paperPrinted"})
+                listFits(part<QComboBox>(d, name), &cut);
+            shot(d, QStringLiteral("de-papers"));
             press(d, QDialogButtonBox::Cancel);
         });
-        PageSetupDialog::edit(p.get(), nullptr, std::nullopt, &book);
-        check(opened && named && whole, QStringLiteral("File > Paper Size and Margins: translated, nothing is cut off"), cut);
+        PapersDialog::edit(p.get(), nullptr, unsaved);
+        check(opened && translated && cut.isEmpty(), QStringLiteral("File > Paper Size and Margins: translated, nothing is cut off"), cut);
     }
     cut.clear();
     {
-        PrintSettingsDialog d(PrintSettings::ofProject(p.get()), ProjectPaper::of(p.get()));
+        PrintSettingsDialog d(PrintSettings::ofProject(p.get()));
         d.showTab(PrintSettingsDialog::PageTab);
         d.show();
         settle(300);
         const bool whole = fits(&d, &cut);
         shot(&d, QStringLiteral("de-print-settings"));
-        check(whole && part<QCheckBox>(&d, "print_projectPaper")->text().contains(QLatin1String("Papier")), QStringLiteral("File > Print Settings: the same"), cut);
+        check(whole && part<QPushButton>(&d, "print_allPapers")->text().contains(QLatin1String("Papierformate")), QStringLiteral("File > Print Settings: the same"), cut);
     }
     cut.clear();
     {
+        ProjectPapers different;
+        different.pages = named("A5");
+        different.formatSize = true;
+        different.printed = named("US Letter");
+        const ProjectPapers before = ProjectPapers::standard();
+        storePapersForNewProjects(different);
         StartDialog d;
         d.show();
         settle(300);
         const bool whole = fits(&d, &cut);
         shot(&d, QStringLiteral("de-new-project"));
-        check(whole, QStringLiteral("the window for new projects: the same"), cut);
+        const QString suggested = shown(&d, "projectPaper");
+        check(whole && suggested == QStringLiteral("Seitenansicht A5, Kompilieren wie im Format, Drucker US Letter"), QStringLiteral("the window for new projects: the same"), cut + suggested);
+        storePapersForNewProjects(before);
     }
     cut.clear();
     {
@@ -717,21 +884,26 @@ static void german(const QString &tmp)
         settle(400);
         bool whole = fits(&d, &cut);
         shot(&d, QStringLiteral("de-compile-window"));
-        // the drop-down list as well, for the project's paper (US Letter) and that of a paperback
         auto *box = part<QComboBox>(&d, "compilePaper");
         auto *formats = part<QListWidget>(&d, "compileFormats");
-        QStyleOptionComboBox o;
-        o.initFrom(box);
-        const int room = box->style()->subControlRect(QStyle::CC_ComboBox, &o, QStyle::SC_ComboBoxEditField, box).width();
         for (int f = 0; f < formats->count(); ++f) {
             formats->setCurrentRow(f);
-            for (int i = 0; i < 2; ++i)
-                if (box->fontMetrics().horizontalAdvance(box->itemText(i)) > room) {
-                    whole = false;
-                    cut += box->itemText(i) + QLatin1String("; ");
-                }
+            whole = listFits(box, &cut) && whole;
         }
-        check(whole && box->itemText(0).contains(QLatin1String("Projekt")), QStringLiteral("the compile window: the same"), cut);
+        check(whole && box->currentText().startsWith(QLatin1String("Format")), QStringLiteral("the compile window: the same"), cut + box->currentText());
+    }
+    cut.clear();
+    {
+        OptionsDialog d;
+        d.show();
+        d.showSection(OptionsDialog::SAppearance, d.pageNames(OptionsDialog::SAppearance).value(6)); // (its name: read once, before the language changed here)
+        settle(300);
+        auto *box = part<QComboBox>(&d, "optPagePaper");
+        const bool there = box && box->isVisible();
+        if (there)
+            listFits(box, &cut);
+        shot(&d, QStringLiteral("de-options"));
+        check(there && cut.isEmpty(), QStringLiteral("File > Options > Appearance > Main Editor: the same"), cut + d.pageNames(OptionsDialog::SAppearance).join(QLatin1Char('|')));
     }
     {
         FormatEditorDialog d(compile::formatByName(QStringLiteral("Manuscript (Times)")), p.get());
@@ -744,7 +916,7 @@ static void german(const QString &tmp)
         settle(300);
         shot(&d, QStringLiteral("de-format-editor"));
         check(hint && hint->isVisible() && hint->height() >= hint->heightForWidth(hint->width()) && hint->text().contains(QLatin1String("Projekt")),
-              QStringLiteral("the format editor says beside its paper that a project can use its own"), hint ? hint->text() : QString());
+              QStringLiteral("the format editor says beside its paper that a project can choose another size"), hint ? hint->text() : QString());
     }
 }
 
@@ -794,7 +966,8 @@ int main(int argc, char **argv)
         w.show();
         settle(400);
         newProjects(w, tmp.path());
-        paperWindow(w, tmp.path());
+        papersWindow(w, tmp.path());
+        editorOptions(w, tmp.path());
         printWindow(w, tmp.path());
         compileWindow(w, tmp.path());
         w.closeProject();

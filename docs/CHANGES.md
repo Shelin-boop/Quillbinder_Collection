@@ -27,13 +27,14 @@ Manual in the program) describes every function.
   that worked last is called first. No text was lost by it.
 - **A large backup no longer holds up your writing.** In an encrypted project the window could stand still for some seconds while a large encrypted backup
   was checked.
-- **One paper for the whole project** (the writer's report of 2026-12-28). Until now the pages on the screen, printing and compiling each had a paper of
-  their own, set in three places, and nothing said how they belong together. The window for a new project now asks for the **Paper**, and all three use it.
-  **File > Paper Size and Margins...** changes it later: three ticks say what uses it, and next to a missing tick stands the paper that is used
-  instead. The command was under **View > Text Editing > Page Size and Margins** before. **Print Settings** and the **Compile** window name the project's
-  paper, can go another way, and lead to the same window with **Change...**. Compiled files take the size only; their margins come from the compile
-  format as before. A format with a size of its own, such as the paperback, keeps it until you choose the project's paper for it. **Projects you
-  already have** print and compile exactly as before until you change something there.
+- **The papers of a project, together in one window** (the writer's report of 2026-12-28). The pages on the screen, compiled files, and the printer each
+  have a paper of their own, because they can differ: a book in A5, for example, and a printer that can only do A4. Nothing said so, and one of
+  the three was hard to find. **File > Paper Size and Margins...** now shows all three in rows that say what each paper is for. **Same paper for
+  all three** sets them in one step. Each paper is still set in its own place, and it is the same setting there: the pages on the screen under
+  **File > Options > Appearance > Main Editor** (before: **View > Text Editing > Page Size and Margins**), compiled files in the **Compile** window
+  under **Paper** (new), the printer under **Print Settings**. The window for a new project asks for the **Paper** and sets all three. The margins of
+  compiled files come from the compile format as before, and a format with a size of its own, such as the paperback, keeps it until you choose another one.
+  **Projects you already have** look, print, and compile exactly as before until you change something.
 - **Compiled Word files open in Word without a message.** Word said that it had found "unreadable content" and offered to repair the file
   (reported by the writer on 2026-12-28). The definition of the numbered lists, which stands in every Word file, also in one without a list, had
   values in it that Word cannot read; LibreOffice passed over them. For the same reason numbered lists showed 720 and 1440 in place of 1 and a.
