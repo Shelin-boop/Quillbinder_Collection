@@ -490,11 +490,24 @@ protected:
         const auto *w = static_cast<QWidget *>(o);
         QString what;
         // (where the pointer went over menus, and when: a submenu that closes by itself, A-X07 of 2026-12-28)
-        if (e->type() == QEvent::MouseMove && qobject_cast<const QMenu *>(w)) {
-            const QPointF g = static_cast<QMouseEvent *>(e)->globalPosition();
-            m_moves << QStringLiteral("%1,%2 at %3 ms").arg(g.x(), 0, 'f', 0).arg(g.y(), 0, 'f', 0).arg(m_since.isValid() ? m_since.elapsed() : 0);
-            if (m_moves.size() > 6)
-                m_moves.removeFirst();
+        // (and what else it was told: Qt closes a submenu from its timers, and stops them when the pointer enters or leaves a menu)
+        if (const auto *m = qobject_cast<const QMenu *>(w)) {
+            QString told;
+            if (e->type() == QEvent::MouseMove) {
+                const QPointF g = static_cast<QMouseEvent *>(e)->globalPosition();
+                told = QStringLiteral("moves to %1,%2").arg(g.x(), 0, 'f', 0).arg(g.y(), 0, 'f', 0);
+            } else if (e->type() == QEvent::Timer)
+                told = QStringLiteral("timer %1").arg(static_cast<QTimerEvent *>(e)->timerId());
+            else if (e->type() == QEvent::Enter)
+                told = QStringLiteral("entered");
+            else if (e->type() == QEvent::Leave)
+                told = QStringLiteral("left");
+            if (!told.isEmpty()) {
+                m_moves << QStringLiteral("%1 %2 at %3 ms, its entry %4").arg(plain(m->title()).isEmpty() ? m->objectName() : plain(m->title()), told)
+                               .arg(m_since.isValid() ? m_since.elapsed() : 0).arg(m->activeAction() ? plain(m->activeAction()->text()) : QStringLiteral("none"));
+                if (m_moves.size() > 24)
+                    m_moves.removeFirst();
+            }
         }
         switch (e->type()) {
         case QEvent::MouseButtonPress: what = QStringLiteral("press"); break;
@@ -539,7 +552,7 @@ protected:
         if (menu && m_since.isValid()) {
             what += QStringLiteral(" [%1 ms]").arg(m_since.elapsed());
             if (e->type() == QEvent::Hide && !m_moves.isEmpty())
-                what += QStringLiteral(" (the pointer before: %1)").arg(m_moves.join(QLatin1String("; ")));
+                what += QStringLiteral(" (before it: %1)").arg(m_moves.join(QLatin1String("; ")));
         }
         add(what);
         return false;
