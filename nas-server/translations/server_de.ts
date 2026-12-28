@@ -479,8 +479,8 @@
         <translation>Offen, durch eine Notöffnung. Die Schlösser gelten wieder, wenn der Server das nächste Mal startet. Wenn eines davon verloren ist, richten Sie jetzt neue Schlösser ein.</translation>
     </message>
     <message>
-        <source>Open. The server hosts your encrypted projects.</source>
-        <translation>Offen. Der Server hostet Ihre verschlüsselten Projekte.</translation>
+        <source>Open. The server can read and host your encrypted projects.</source>
+        <translation>Offen. Der Server kann Ihre verschlüsselten Projekte lesen und hosten.</translation>
     </message>
     <message>
         <source>the token</source>
