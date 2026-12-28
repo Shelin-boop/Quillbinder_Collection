@@ -841,15 +841,21 @@ int main(int argc, char **argv)
         view.width = 148;
         view.height = 210;
         view.left = 15;
+        // (A4 or US Letter: a new project's paper follows the system's units, and an emulated tablet is set to US English)
+        const QString printerPaper = PrintSettings::ofProject(p).page.paper;
         p->docs()->setPageSetup(view);
         bool ownPaper = false;
-        withModal<PrintSettingsDialog>(500, [&ownPaper](PrintSettingsDialog *d) {
-            ownPaper = d->settings().page.paper == QLatin1String("A4") && d->findChild<QComboBox *>(QStringLiteral("print_paper"))->isEnabled();
+        QString shownPaper;
+        withModal<PrintSettingsDialog>(500, [&](PrintSettingsDialog *d) {
+            shownPaper = d->settings().page.paper;
+            ownPaper = !printerPaper.isEmpty() && printerPaper != QLatin1String("A5") && shownPaper == printerPaper
+                       && d->findChild<QComboBox *>(QStringLiteral("print_paper"))->isEnabled();
             d->reject();
         });
         byKey(&w, QStringLiteral("printSettings"))->trigger();
         settle(300);
-        check(ownPaper, QStringLiteral("... the page view on A5 leaves the printer's paper as it is (A4)"));
+        check(ownPaper, QStringLiteral("... the page view on A5 leaves the printer's paper as it is"),
+              QStringLiteral("before: %1, shown: %2").arg(printerPaper, shownPaper));
     }
 
     // ============================================================ File > Print Preview
