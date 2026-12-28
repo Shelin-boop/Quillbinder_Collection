@@ -52,6 +52,9 @@ Manual in the program) describes every function.
   Now they stand in the middle of the margin, as in the PDF, and have the size that the format says.
 - **Compile: the table of contents of a Word file has a page of its own.** It stood on the first page of the first chapter.
 - **Compile: placeholders in the left and right footer are filled in.** `<$author>` or `<$projecttitle>` stood there as typed.
+- **PDFs and prints made on a tablet have the right measures.** Pictures were a third too large in them, and so were fixed line heights, tab stops, and the
+  lines and spaces of tables: Android counts 72 pixels to an inch, a PC 96, and Quillbinder took the PC's number. Text, margins, and indents were right,
+  and so were Word files and E-books.
 - **The window of a compile format** has no empty strip beside its list any more, so its pages fit a tablet that is held upright, in German as well.
 - **The Translation Helper has a new symbol** (version 2.3 of the add-on): two speech bubbles with an A and a Chinese character, in the inspector,
   in **Edit > Writing Tools**, on the toolbar button, and in the options. The old one, a check mark in a speech bubble, stood for

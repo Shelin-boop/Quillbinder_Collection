@@ -2,6 +2,7 @@
 // Small repairs of 0.112.0 that have no suite of their own (xvfb-run -a ./qb_v0112r_tests /tmp/shots; exit code = number of failed checks):
 //   - an encrypted project ("project.qbx" since 0.109.0) has the name of its folder in the lists of recent projects, and stands there once
 //   - a picture in a compiled PDF: a line spacing of more than one line leaves no empty space below it
+//   - Android: a PDF has the measures of the manuscript, also on a screen that Qt counts with 72 pixels to an inch
 #include "compile/ExporterApi.h"
 #include "compile/PdfExporter.h"
 #include "core/Project.h"
@@ -18,6 +19,7 @@
 #include <QMenu>
 #include <QPdfDocument>
 #include <QPdfSelection>
+#include <QScreen>
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTest>
@@ -100,29 +102,54 @@ static void names()
     check(l.contains(QLatin1String("Harbor Lights")) && l.contains(QLatin1String("Dr. Smith")) && !l.contains(QLatin1String("project")), QStringLiteral("File > Open Recent, too"), l.join(QLatin1Char('|')));
 }
 
+// Where words stand on the pages of a PDF, in points: the left end and the lower end of each, the pages one below the other. (Qt PDF reads the
+// file, as in v0112h: Linux's form of this suite asks poppler's pdftotext -bbox, which a tablet does not have. Qt PDF gives whole points.)
+static QHash<QString, QPointF> places(const QString &pdf, const QStringList &words)
+{
+    QPdfDocument d;
+    QHash<QString, QPointF> out;
+    if (d.load(pdf) != QPdfDocument::Error::None)
+        return out;
+    double before = 0;
+    for (int i = 0; i < d.pageCount(); ++i) {
+        const QString text = d.getAllText(i).text();
+        for (const QString &word : words)
+            if (const qsizetype at = text.indexOf(word); at >= 0 && !out.contains(word)) {
+                const QRectF r = d.getSelectionAtIndex(i, int(at), int(word.size())).boundingRectangle();
+                out.insert(word, QPointF(r.left(), before + r.bottom()));
+            }
+        before += d.pagePointSize(i).height();
+    }
+    return out;
+}
+
 // The distance in points between the two words around a picture of 200 x 200 pt, and between two lines of one paragraph without one
 struct Distances {
     double picture = 0, lines = 0;
 };
-// (Qt PDF reads the file, as in v0112h: Linux's form of this suite asks poppler's pdftotext -bbox, which a tablet does not have)
 static Distances distances(const QString &pdf)
+{
+    const QHash<QString, QPointF> p = places(pdf, {QStringLiteral("First"), QStringLiteral("Second"), QStringLiteral("Above"), QStringLiteral("Below")});
+    if (p.size() != 4)
+        return {};
+    return {p[QStringLiteral("Below")].y() - p[QStringLiteral("Above")].y(), p[QStringLiteral("Second")].y() - p[QStringLiteral("First")].y()};
+}
+
+// The size in points of the blue picture on the first page
+static QSizeF pictureSize(const QString &pdf)
 {
     QPdfDocument d;
     if (d.load(pdf) != QPdfDocument::Error::None)
         return {};
-    // (the four words may stand on two pages: the places are counted over all pages)
-    double before = 0;
-    QHash<QString, double> top;
-    for (int i = 0; i < d.pageCount(); ++i) {
-        const QString text = d.getAllText(i).text();
-        for (const char *word : {"First", "Second", "Above", "Below"})
-            if (const qsizetype at = text.indexOf(QLatin1String(word)); at >= 0)
-                top.insert(QLatin1String(word), before + d.getSelectionAtIndex(i, int(at), int(qstrlen(word))).boundingRectangle().bottom());
-        before += d.pagePointSize(i).height();
-    }
-    if (top.size() != 4)
-        return {};
-    return {top.value(QStringLiteral("Below")) - top.value(QStringLiteral("Above")), top.value(QStringLiteral("Second")) - top.value(QStringLiteral("First"))};
+    const QImage page = d.render(0, (d.pagePointSize(0) * 2).toSize()).convertToFormat(QImage::Format_ARGB32);
+    QRect r;
+    for (int y = 0; y < page.height(); ++y)
+        for (int x = 0; x < page.width(); ++x) {
+            const QColor c = page.pixelColor(x, y);
+            if (c.alpha() > 200 && qAbs(c.red() - 0x40) < 24 && qAbs(c.green() - 0x70) < 24 && qAbs(c.blue() - 0xA0) < 24)
+                r |= QRect(x, y, 1, 1);
+        }
+    return QSizeF(r.size()) / 2.0;
 }
 
 static void pictureInPdf()
@@ -130,7 +157,7 @@ static void pictureInPdf()
     std::printf("== a picture in a PDF, with more than one line of spacing\n");
     compile::Manuscript m;
     m.fontFamily = QStringLiteral("Noto Serif");
-    m.fontSize = 12;
+    m.fontSize = 30; // (Qt PDF gives whole points, so the lines are far apart)
     m.firstLineIndentMm = 0;
     const auto text = [](const char *s) {
         compile::Run r;
@@ -160,14 +187,39 @@ static void pictureInPdf()
     const Distances single = measured(1.0, "picture-1.00.pdf"), more = measured(1.25, "picture-1.25.pdf"), twice = measured(2.0, "picture-2.00.pdf");
     const QString seen = QStringLiteral("words around the picture %1, %2, %3 pt; lines %4, %5, %6 pt").arg(single.picture).arg(more.picture).arg(twice.picture).arg(single.lines).arg(more.lines).arg(twice.lines);
     std::printf("      %s\n", qPrintable(seen));
-    check(single.lines > 10 && qAbs(more.lines / single.lines - 1.25) < 0.03 && qAbs(twice.lines / single.lines - 2.0) < 0.03, QStringLiteral("the lines of the text have their spacing"), seen);
+    check(single.lines > 30 && qAbs(more.lines - single.lines * 1.25) < 2.0 && qAbs(twice.lines - single.lines * 2.0) < 2.5, QStringLiteral("the lines of the text have their spacing"), seen);
     // (two lines more than with single spacing: that of the word above, and that of the picture)
-    check(single.picture > 205 && qAbs((more.picture - single.picture) - 2 * (more.lines - single.lines)) < 1.5 && qAbs((twice.picture - single.picture) - 2 * (twice.lines - single.lines)) < 1.5,
+    check(single.picture > 205 && qAbs((more.picture - single.picture) - 2 * (more.lines - single.lines)) < 3.1 && qAbs((twice.picture - single.picture) - 2 * (twice.lines - single.lines)) < 3.1,
           QStringLiteral("the picture's line gets the same space as a line of text, not a part of the picture's height"), seen);
     // text and a picture in one paragraph: the lines without the picture keep their distance
     lines.runs = {text("First"), wrap, text("Second"), wrap, picture};
     const Distances mixed = measured(1.25, "picture-in-text.pdf");
-    check(qAbs(mixed.lines - more.lines) < 0.5, QStringLiteral("a paragraph with text and a picture: the text keeps its spacing"), QStringLiteral("%1 and %2 pt").arg(mixed.lines).arg(more.lines));
+    check(mixed.lines > 30 && qAbs(mixed.lines - more.lines) < 1.6, QStringLiteral("a paragraph with text and a picture: the text keeps its spacing"), QStringLiteral("%1 and %2 pt").arg(mixed.lines).arg(more.lines));
+
+    // Android 0.112.0: what Qt scales to the page itself (pictures, fixed line heights, tab stops) was a third too large in a tablet's PDFs
+    const QSizeF size = pictureSize(outDir + QStringLiteral("/picture-1.00.pdf"));
+    const QScreen *screen = QGuiApplication::primaryScreen();
+    const QString dpi = QStringLiteral("(a screen of %1 pixels to an inch)").arg(screen ? screen->logicalDotsPerInchY() : 0);
+    check(qAbs(size.width() - 200) < 2 && qAbs(size.height() - 200) < 2, QStringLiteral("a picture of 200 x 200 points has this size in the PDF ") + dpi,
+          QStringLiteral("%1 x %2 pt").arg(size.width()).arg(size.height()));
+    compile::Run tab;
+    tab.kind = compile::Run::Tab;
+    compile::Paragraph fixed, tabbed;
+    fixed.runs = {text("Upper"), wrap, text("Lower"), wrap, text("Last")};
+    fixed.direct = compile::Paragraph::DLine;
+    fixed.lineHeightPt = 60;
+    tabbed.runs = {text("Tab"), tab, text("Stop")};
+    tabbed.direct = compile::Paragraph::DTabs;
+    tabbed.tabs = {{90, compile::TabStop::Left}};
+    m.lineSpacing = 1.0;
+    m.paragraphs = {fixed, tabbed};
+    const QString pdf = outDir + QStringLiteral("/measures.pdf");
+    QString err;
+    check(compile::writePdf(m, pdf, &err), QStringLiteral("(a PDF with a fixed line height and a tab stop)"), err);
+    const QHash<QString, QPointF> at = places(pdf, {QStringLiteral("Upper"), QStringLiteral("Lower"), QStringLiteral("Last"), QStringLiteral("Tab"), QStringLiteral("Stop")});
+    const double line1 = at[QStringLiteral("Lower")].y() - at[QStringLiteral("Upper")].y(), stop = (at[QStringLiteral("Stop")].x() - at[QStringLiteral("Tab")].x()) * 25.4 / 72;
+    check(at.size() == 5 && qAbs(line1 - 60) < 1.6, QStringLiteral("a line height of 60 points is one"), QStringLiteral("%1 pt").arg(line1));
+    check(at.size() == 5 && qAbs(stop - 90) < 1.5, QStringLiteral("a tab stop at 90 mm stands there"), QStringLiteral("%1 mm").arg(stop));
 }
 
 int main(int argc, char **argv)

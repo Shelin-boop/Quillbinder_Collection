@@ -7,15 +7,18 @@
 
 #include <QAbstractTextDocumentLayout>
 #include <QBuffer>
+#include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFontMetricsF>
+#include <QGuiApplication>
 #include <QHash>
 #include <QMap>
 #include <QPageSize>
 #include <QPainter>
 #include <QPdfWriter>
 #include <QRegularExpression>
+#include <QScreen>
 #include <QSet>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -34,7 +37,6 @@ namespace compile {
 namespace {
 
 constexpr double kDpi = 1200.0;
-constexpr double kScreenDpi = 96.0;
 inline double mmPx(double mm) { return mm / 25.4 * kDpi; }
 inline double ptPx(double pt) { return pt / 72.0 * kDpi; }
 inline double pxPt(double px) { return px * 72.0 / kDpi; }
@@ -50,10 +52,22 @@ void noteStep(PdfReport *r, const char *what)
         r->steps.append({QString::fromLatin1(what), pdfClock().elapsed()});
 }
 // Qt scales tab stops and fixed line heights to the paint device itself:
-// they are given in pixels of a 96 dpi screen (left/right margins and the
-// first line indent are not scaled and are given in device pixels).
-inline double mmScreen(double mm) { return mm / 25.4 * kScreenDpi; }
-inline double ptScreen(double pt) { return pt / 72.0 * kScreenDpi; }
+// they are given in pixels of the screen (left/right margins and the
+// first line indent are not scaled and are given in device pixels). The
+// sizes of pictures and the lines and spaces of tables are scaled as well.
+// Android 0.112.0: how many of these pixels an inch has, Qt takes from the
+// screen: 96 on a PC, but 72 on Android. With 96 taken for granted, all of
+// them were a third too large in the PDFs that a tablet made.
+double screenDpi()
+{
+    if (QCoreApplication::testAttribute(Qt::AA_Use96Dpi))
+        return 96.0;
+    const QScreen *s = QGuiApplication::primaryScreen();
+    const int dpi = s ? qRound(s->logicalDotsPerInchY()) : 0;
+    return dpi > 0 ? dpi : 96.0;
+}
+inline double mmScreen(double mm) { return mm / 25.4 * screenDpi(); }
+inline double ptScreen(double pt) { return pt / 72.0 * screenDpi(); }
 
 const int kFootnoteProp = QTextFormat::UserProperty + 300;
 
@@ -235,13 +249,13 @@ struct Builder {
                 QTextImageFormat imf;
                 imf.setName(url.toString());
                 // image sizes are scaled by Qt like tab stops (screen pixels)
-                imf.setWidth(w * kScreenDpi / kDpi);
-                imf.setHeight(h * kScreenDpi / kDpi);
+                imf.setWidth(w * screenDpi() / kDpi);
+                imf.setHeight(h * screenDpi() / kDpi);
                 c.insertImage(imf);
                 // 0.112.0: a multiple of the line height counts for the text alone, as in the Word file. Qt takes it of the whole line: below a picture
                 // stayed empty space, at 1.25 lines a quarter of the picture's height. The same space between the lines, said as a distance:
                 if (QTextBlockFormat bf = c.blockFormat(); bf.lineHeightType() == QTextBlockFormat::ProportionalHeight) {
-                    const double line = QFontMetricsF(look::runFont(pl, Run()), dev).height() * kScreenDpi / kDpi;
+                    const double line = QFontMetricsF(look::runFont(pl, Run()), dev).height() * screenDpi() / kDpi;
                     bf.setLineHeight(line * (bf.lineHeight() / 100.0 - 1.0), QTextBlockFormat::LineDistanceHeight);
                     c.setBlockFormat(bf);
                 }
@@ -540,7 +554,7 @@ struct Builder {
                 ff.setBottomMargin(ptScreen(6));
                 if (p.figure == 1 || p.figure == 2) {
                     ff.setPosition(p.figure == 1 ? QTextFrameFormat::FloatLeft : QTextFrameFormat::FloatRight);
-                    ff.setWidth(QTextLength(QTextLength::FixedLength, qMin(textW * 0.6, w + ptPx(6)) * kScreenDpi / kDpi));
+                    ff.setWidth(QTextLength(QTextLength::FixedLength, qMin(textW * 0.6, w + ptPx(6)) * screenDpi() / kDpi));
                     if (p.figure == 1)
                         ff.setRightMargin(ptScreen(12));
                     else
@@ -617,7 +631,7 @@ double lineAdvance(const QTextBlock &b, int i)
     const QTextLine line = tl->lineAt(i);
     if (i + 1 < tl->lineCount())
         return tl->lineAt(i + 1).y() - line.y();
-    return b.blockFormat().lineHeight(line.height(), kDpi / kScreenDpi);
+    return b.blockFormat().lineHeight(line.height(), kDpi / screenDpi());
 }
 
 double blockHeight(const QTextBlock &b)
@@ -982,7 +996,7 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
         int headerBands = 0;
         if (auto *t = qobject_cast<QTextTable *>(fr); t && !floating && t->rows() > 1) {
             QList<double> tops(t->rows() + 1, bottom);
-            const double pad = (t->format().cellPadding() + t->format().border()) * kDpi / kScreenDpi; // screen px in the format
+            const double pad = (t->format().cellPadding() + t->format().border()) * kDpi / screenDpi(); // screen px in the format
             for (int r = 0; r < t->rows(); ++r) {
                 double y = box.bottom();
                 for (int c = 0; c < t->columns(); ++c) {
