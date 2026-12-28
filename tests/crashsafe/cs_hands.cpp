@@ -3090,13 +3090,14 @@ void caseAW10()
             QStringList bad;
             ScopedWaiter waiter(PageSetupDialog::staticMetaObject.className());
             withModal<PageSetupDialog>(900, [&](PageSetupDialog *over) {
-                there = true;
-                bad = notWhole(over);
+                // (Android gives a new window its place a moment later: on a slow tablet that took longer than the 0.9 s, run 52199211727)
+                waitFor([&] { bad = notWhole(over); return bad.isEmpty(); }, 8000);
                 over->reject();
+                there = true;
             }, 40, waiter.alive);
             hand.begin(tag + QLatin1Char(' ') + b->objectName());
             hand.tap(b, b->rect());
-            waitFor([&] { return there; }, 5000);
+            waitFor([&] { return there; }, 15000);
             check(there && bad.isEmpty(), who + what + QStringLiteral(": Change... opens the paper's window, wholly on the screen"), bad.mid(0, 6).join(QLatin1String("; ")) + QStringLiteral("; ") + hand.way());
             settle(500);
         };
