@@ -57,7 +57,7 @@ EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$")
 # the files the released program is built from or carries (the documents: those resources/resources.qrc puts in)
 PROGRAM = ("CMakeLists.txt", "cmake/", "src/", "plugins/", "addons/", "engines/", "resources/", "translations/",
-           "packaging/", "docs/manual.md", "docs/quick-start.md", "docs/developer-guide.md", "docs/mindmap-help.md",
+           "packaging/", "docs/manual.md", "docs/quick-start.md", "docs/developer-guide.md", "docs/mindmap-help.md", "docs/nas-guide.md", "nas-server/",
            "docs/i18n/", "LICENSE", "NOTICE", "THIRD-PARTY.md")
 OTHER_SEGMENTS = {"windows", "android", "win", "win32", "win64", "msvc", "mingw", "wix", "nsis", "gradle"}
 OTHER_SUFFIXES = (".ps1", ".bat", ".cmd", ".nsi", ".iss", ".rc", ".ico", ".manifest", ".java", ".kt", ".kts", ".gradle",
