@@ -21,7 +21,8 @@ Manual in the program) describes every function.
 - **A backup from anywhere can be opened, with nothing but its sheet.** **File > Back Up > Restore From Backup...** has the button **Another Backup File...** for a backup that is not in its list, and it also works when no project is open. The program
   asks for the six words when the device has no access to the project.
 - **Help > Encryption of Projects explains it all on one page, and it can decrypt a project for you.** **Decrypt a Project...** makes a copy of an encrypted project or backup that everybody can read. You choose the project's folder, or a backup,
-  and where the copy goes; the program finds the files by itself. On a device without access, the six words open it, and for a project from before 0.113 its key file and passphrase. The project itself stays as it is. The page and the README in every
+  and where the copy goes; the program finds the files by itself. On a device without access, the six words open it, and for a project from before 0.113 its key file and passphrase. The project itself stays as it is. When Android ends {{APP}} in the
+  middle of it, the next start takes the unfinished copy away. The page and the README in every
   encrypted backup also have the commands that decrypt a whole project on a computer, without {{APP}}.
 - **Every device that uses such a project needs 0.113.** A project that you have not changed over works with 0.112 as before.
 - **A window that you write in stands above the on-screen keyboard.** The keyboard covers about half of a tablet's screen, and in small windows (the six words, a passphrase, a name) the buttons were behind it. Such a window now goes up

@@ -145,6 +145,8 @@ static QStringList ringKeys()
 }
 
 static QStringList folders(const QString &dir) { return QDir(dir).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot, QDir::Name); }
+// the notes about copies that are being made
+static QStringList notes() { return QDir(backup::workDirectory()).entryList({QS("decrypting-*")}, QDir::Files | QDir::Hidden, QDir::Name); }
 
 struct Old {
     Recipients keys;
@@ -206,6 +208,7 @@ static void here(const QString &W)
     int calls = 0;
     const dc::Result stopped = dc::make(book, nullptr, out, [&](int, int) { return ++calls < 4; });
     check(!stopped.ok && stopped.stopped && stopped.folder.isEmpty() && folders(out) == seen, QS("stopped in the middle: there is no copy, and nothing is left behind"), folders(out).join(QLatin1Char(' ')));
+    check(notes().isEmpty(), QS("... and no note about a copy that is being made"), notes().join(QLatin1Char(' ')));
     const QString readable = QFileInfo(makeBook(W + QS("/Plain"), QS("Open Book"))).absolutePath();
     why.clear();
     check(dc::find(readable, &why).isEmpty() && why.contains(QLatin1String("not encrypted")), QS("a project that is not encrypted: it says so"), why);
@@ -456,7 +459,7 @@ static Told prepare(const QString &W)
     return t;
 }
 
-static int child(const QStringList &args, const QMap<QString, QString> &with)
+static int child(const QStringList &args, const QMap<QString, QString> &with, bool cut = false)
 {
     QProcess p;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
@@ -469,9 +472,70 @@ static int child(const QStringList &args, const QMap<QString, QString> &with)
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::ForwardedChannels);
     p.start(qbtest::selfProgram(), qbtest::selfArgs(args));
-    const bool ended = p.waitForFinished(240000) && p.exitStatus() == QProcess::NormalExit;
+    // (cut: it ends itself in the middle. On a tablet such a process leaves no exit code, and its launcher ends as one that was killed)
+    const bool came = p.waitForFinished(240000), ended = came && (cut || p.exitStatus() == QProcess::NormalExit);
     check(ended, QS("(the other program came to its end)"), p.errorString());
-    return ended ? p.exitCode() : 1;
+    return !ended ? 1 : p.exitStatus() == QProcess::NormalExit ? p.exitCode() : 0;
+}
+
+// the program is ended in the middle of it, with nothing said to it before (the power; Android, when it needs the memory)
+static int cutMain(const QString &W, const QJsonObject &told)
+{
+    const auto arg = [&](const char *n) { return told.value(QLatin1String(n)).toString(); };
+    const QString out = W + QS("/Cut");
+    QDir().mkpath(out);
+    QString err;
+    crypto::KeyRing ring;
+    const QList<dc::Source> l = dc::find(arg("zip"));
+    if (l.size() != 1 || !dc::openWithWords(ring, l.first(), arg("words"), &err))
+        return 3;
+    dc::make(l.first(), &ring, out, [](int done, int total) {
+        if (total > 0 && done == total - 1)
+            std::_Exit(0);
+        return true;
+    });
+    return 4; // (it came to its end)
+}
+
+static bool readableIn(const QString &folder)
+{
+    const QMap<QString, QByteArray> files = tree(folder);
+    return std::any_of(files.begin(), files.end(), [](const QByteArray &f) { return f.contains("The heron waited"); });
+}
+
+static void ended(const QString &W, const Told &t)
+{
+    std::printf("== the program is ended in the middle of it\n");
+    const QString out = W + QS("/Cut");
+    failures += child({QS("--cut"), outDir, W, QString::fromUtf8(QJsonDocument(t.o).toJson(QJsonDocument::Compact))}, {{QS("QB_V0113D_HOME"), qEnvironmentVariable("HOME")}}, true);
+    const QStringList left = folders(out);
+    check(left.size() == 1 && left.first().endsWith(QLatin1String(".part")) && readableIn(out + QLatin1Char('/') + left.value(0)) && notes().filter(QS(".txt")).size() >= 1, QS("(readable texts are left in the chosen place, and the note about them)"),
+          left.join(QLatin1Char(' ')) + QLatin1Char('/') + notes().join(QLatin1Char(' ')));
+    // the stick is somewhere else at the next start
+    QDir().rename(out, W + QS("/Away"));
+    dc::sweepLeftovers();
+    check(notes().filter(QRegularExpression(QS("txt$"))).size() == 1, QS("its drive is not there at the next start: the note stays"), notes().join(QLatin1Char(' ')));
+    QDir().rename(W + QS("/Away"), out);
+    // folders of the writer's: one that only has such a name, and one in the place of a copy that somebody removed
+    put(out + QS("/Mine (decrypted).part/letter.txt"), "mine");
+    put(backup::workDirectory() + QS("/decrypting-0123.txt"), (out + QS("/Mine (decrypted).part")).toUtf8());
+    put(out + QS("/Other.part/letter.txt"), "mine");
+    dc::sweepLeftovers();
+    check(folders(out) == QStringList({QS("Mine (decrypted).part"), QS("Other.part")}) && tree(out).size() == 2, QS("the next start takes it away, and nothing else"), folders(out).join(QLatin1Char(' ')));
+    check(notes().isEmpty(), QS("... and the note goes"), notes().join(QLatin1Char(' ')));
+    // another window starts while a copy is made
+    QString err;
+    crypto::KeyRing ring;
+    const QList<dc::Source> l = dc::find(t.o.value(QS("zip")).toString());
+    const bool open = l.size() == 1 && dc::openWithWords(ring, l.first(), t.o.value(QS("words")).toString(), &err);
+    int noted = 0;
+    const dc::Result r = open ? dc::make(l.first(), &ring, out, [&](int, int) {
+        dc::sweepLeftovers();
+        noted = qMax(noted, int(notes().size()));
+        return true;
+    }) : dc::Result();
+    check(r.ok && r.failed.isEmpty() && noted == 2 && texts(r.projectFile, QS("The Weir")) == 5, QS("a program that starts meanwhile leaves a copy alone that is being made"), r.error + err + QString::number(noted));
+    check(notes().isEmpty(), QS("... after it, no note is left"), notes().join(QLatin1Char(' ')));
 }
 
 static void elsewhere(const QString &W)
@@ -482,6 +546,7 @@ static void elsewhere(const QString &W)
     check(tree(t.o.value(QS("folder")).toString()) == before && tree(t.o.value(QS("old")).toString()) == oldBefore, QS("the two projects: not one byte is another one"));
     check(differences(t.plain, W + QS("/OutElsewhere/The Weir (decrypted).quillbinder")).isEmpty() && differences(t.oldPlain, W + QS("/OutElsewhere/Old Harbor (decrypted).quillbinder")).isEmpty(),
           QS("the copies have the bytes from before the encryption"), differences(t.plain, W + QS("/OutElsewhere/The Weir (decrypted).quillbinder")).join(QLatin1Char(' ')));
+    ended(W, t);
 }
 
 // ================================================================== without the program
@@ -720,7 +785,8 @@ static void guide(const QString &)
 int main(int argc, char **argv)
 {
     QTemporaryDir own;
-    const QString home = own.path(), mode = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString();
+    const QString home = qEnvironmentVariableIsSet("QB_V0113D_HOME") ? qEnvironmentVariable("QB_V0113D_HOME") : own.path(); // (the one that is ended in the middle: its note is read afterward)
+    const QString mode = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString();
     qputenv("HOME", home.toUtf8());
     qputenv("XDG_CONFIG_HOME", (home + QS("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (home + QS("/data")).toUtf8());
@@ -753,6 +819,8 @@ int main(int argc, char **argv)
         pk::setOwnCard(QS("dev-elsewhere"), QS("Another PC"), {});
         return elsewhereMain(QString::fromLocal8Bit(argv[3]), QJsonDocument::fromJson(QByteArray(argv[4])).object());
     }
+    if (mode == QLatin1String("--cut"))
+        return cutMain(QString::fromLocal8Bit(argv[3]), QJsonDocument::fromJson(QByteArray(argv[4])).object());
     if (mode == QLatin1String("--guide"))
         return guideMain(QByteArray(argv[3]) == "de");
     pk::setOwnCard(QS("dev-pc"), QS("Workstation"), {});

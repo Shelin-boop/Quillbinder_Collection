@@ -260,6 +260,8 @@ void caseSZ08();
 void caseAF01();
 void caseAA01();
 void caseAK01();
+void caseAK02();
+void verifyDecryptCut(const QString &caseDir); // the check after A-K02, in the app's next start
 void caseAH01();
 // (Android 0.106.0, item 346) steps done from outside by the script (cs_android2.cpp's outside()): true when the script answered
 bool outsideSteps(const QStringList &steps, int waitMs);

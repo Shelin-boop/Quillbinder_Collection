@@ -240,6 +240,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-F01"), QStringLiteral("The tablet's folders for projects, backups and add-ons"), 90, 90, QString(), caseAF01, true},
         {QStringLiteral("A-A01"), QStringLiteral("Add-ons on Android: the translation add-on installed, loaded, translating"), 240, 360, QStringLiteral("T"), caseAA01, false},
         {QStringLiteral("A-K01"), QStringLiteral("Killed while typing"), 90, 120, QStringLiteral("K"), caseAK01, true},
+        {QStringLiteral("A-K02"), QStringLiteral("Ended by Android in the middle of Decrypt a Project..., and what the next start does with the unfinished copy"), 180, 180, QStringLiteral("K"), caseAK02, false},
         {QStringLiteral("A-H01"), QStringLiteral("Put away while typing, then ended by Android"), 90, 120, QStringLiteral("H"), caseAH01, true},
         // F1 (item 159, cs_android2.cpp)
         {QStringLiteral("A-U01"), QStringLiteral("The small interface: Full, Small, Automatic, kept at a new start"), 60, 60, QString(), caseAU01, false},
