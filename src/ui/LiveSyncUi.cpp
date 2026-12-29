@@ -444,7 +444,7 @@ void LiveSyncUi::refreshButton()
         else if (const QString last = lastActiveText(p); !last.isEmpty())
             tip += QLatin1Char('\n') + last;
         if (!p.problemText.isEmpty())
-            tip += QLatin1Char('\n') + p.problemText;
+            tip += QLatin1Char('\n') + problemSentence(p.problemText);
         tip += QLatin1Char('\n') + backupText(p.backup);
     } else if (c.waiting()) {
         tip += QLatin1Char('\n') + tr("It starts when you open a shared project or use it.");
