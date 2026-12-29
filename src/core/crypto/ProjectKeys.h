@@ -160,6 +160,11 @@ Opened openWithWords(const QString &projectFolder, const QString &words, const Q
 // For a backup: the words unlock the recovery key itself, in this ring (which is not the device's)
 bool unlockRecovery(KeyRing &ring, const QByteArray &lockedKey, const QString &words, QString *fingerprint, QString *error = nullptr);
 
+// For a readable copy of the project (core/DecryptCopy.h): the locked recovery key of a file keys/project.json (empty: it is none), and all keys that the project has
+// and had, into the ring in which that recovery key was unlocked
+QByteArray lockedKeyIn(const QByteArray &projectFile);
+bool addProjectKeys(KeyRing &ring, const QByteArray &projectFile);
+
 // ---- letting in and taking away (this device needs the right to, and the project open)
 Files letIn(const QString &projectFolder, const ServerKey &card, Right right, QString *error = nullptr);
 Files setRight(const QString &projectFolder, const QString &fingerprint, Right right, QString *error = nullptr);
@@ -233,6 +238,9 @@ void forget(const QString &set);
 // ---- for a backup: the recovery key as a file of its own (armored, locked by the words), and the text that says how to open the backup
 QByteArray lockedRecoveryKey(const QString &projectFolder);
 QString backupReadme(const QString &id, const QString &sheet, const QString &lockedBackupName);
+// The commands with which GnuPG alone decrypts every file of a project's folder into another one, for the shell of "windows" or "linux" (PowerShell, a terminal). They
+// take the recovery key out of the folder, and ask for its words. In the README of every backup and in Help > Encryption of Projects
+QString gpgCommands(const QString &system);
 inline QString recoveryKeyName() { return QStringLiteral("recovery-key-locked.asc"); }
 inline QString lockedBackupName() { return QStringLiteral("backup.zip.gpg"); }
 

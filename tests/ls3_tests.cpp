@@ -958,6 +958,7 @@ static const AuditEntry kAudit[] = {
     {"src/core/Objects.cpp", "gated", "objects are saved through savebatch::put; the removal of an object's file and of replaced pictures through safesave::removeFile; a damaged schema is kept aside with safesave::copyFile"},
     {"src/core/OutlineProject.cpp", "outside", "makes a new project (the welcome project, templates): never a follower's"},
     {"src/core/PathSafety.cpp", "gated", "removeTreeInside asks the gate"},
+    {"src/core/DecryptCopy.cpp", "outside", "0.113.0, Decrypt a Project...: a readable copy in a new folder that the writer chooses, never inside a project; the project itself is only read"},
     {"src/core/OldVersion.cpp", "outside", "0.113.0, Change Over...: the copy of a project's whole folder beside it, and its removal when the writer deletes it; nothing in the project itself is written"},
     {"src/core/Project.cpp", "skipped", "the spare copy, the recovery of a cut-off save and the leftovers: a follower skips them; the window state is device-local (settings/ui-*.json); restore of the spare copy runs before a project opens"},
     {"src/core/ProjectTemplates.cpp", "outside", "templates and new projects"},

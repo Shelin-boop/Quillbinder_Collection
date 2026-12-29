@@ -9,7 +9,8 @@
 // (Android 0.113.0) A window with a small field (the six words of a recovery sheet, a passphrase, a name) stands in the middle of the screen, and the
 // keyboard of a tablet has about half of it: Qt keeps the field in sight, but the buttons below it, and the line that says which word is
 // mistyped, were behind the keyboard. Such a window goes up as a whole. It stays there when the keyboard closes: the tap on its button is what closes
-// it, and a button that moves away under the finger is not pressed.
+// it, and a button that moves away under the finger is not pressed. A window that is taller than the room and says of itself that its page scrolls (the
+// property "qbShrinks": Decrypt a Project...) gets the room's height, and its own again a moment after the keyboard has closed.
 #include "android/Mobile.h"
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
@@ -24,6 +25,7 @@
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QScreen>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QTimer>
 #include <QtMath>
@@ -58,6 +60,9 @@ public:
     {
         m_soon.setSingleShot(true);
         m_soon.setInterval(20);
+        m_later.setSingleShot(true);
+        m_later.setInterval(700); // (longer than the tap that closed the keyboard)
+        connect(&m_later, &QTimer::timeout, this, [this] { growBack(); });
         connect(&m_soon, &QTimer::timeout, this, [this] { look(); });
         const QInputMethod *im = QGuiApplication::inputMethod();
         connect(im, &QInputMethod::visibleChanged, this, [this] { m_soon.start(); });
@@ -96,6 +101,10 @@ private:
         QWidget *field = QApplication::focusWidget();
         const int top = field ? keyboardTop(field) : kNoKeyboard;
         lift(field, top);
+        if (top != kNoKeyboard)
+            m_later.stop();
+        else if (m_shrunk)
+            m_later.start();
         QAbstractScrollArea *view = top == kNoKeyboard ? nullptr : viewOf(field, top);
         if (!m_view || m_view != view) {
             if (m_view) {
@@ -144,7 +153,9 @@ private:
             window->installEventFilter(this);
         }
         const QRect frame = window->frameGeometry(), all = window->screen()->availableGeometry();
-        if (frame.bottom() < top || frame.height() + kAround > top - all.top())
+        const int decoration = frame.height() - window->height(), room = top - all.top() - kAround;
+        const bool shrinks = frame.height() > room && window->property("qbShrinks").toBool() && window->minimumSizeHint().height() + decoration <= room;
+        if (frame.bottom() < top || (frame.height() > room && !shrinks))
             return;
         // (a finger is on something in the window: first its tap, then the move. Not for ever: a tap whose end gets lost holds nothing up)
         if (QGuiApplication::mouseButtons() != Qt::NoButton && ++m_waited <= 10) {
@@ -152,11 +163,47 @@ private:
             return;
         }
         m_waited = 0;
+        if (shrinks) {
+            if (m_shrunk != window) {
+                m_shrunk = window;
+                m_full = window->size();
+            }
+            qCInfo(lcRoom, "keyboard: the window %s, %d high, gets the room above the keyboard, %d", qPrintable(window->objectName()), frame.height(), room);
+            window->resize(window->width(), room - decoration);
+            window->move(window->x(), window->y() + all.top() - window->frameGeometry().top());
+            for (QWidget *w = field->parentWidget(); w && w != window; w = w->parentWidget())
+                if (auto *page = qobject_cast<QScrollArea *>(w)) {
+                    QTimer::singleShot(0, page, [page, f = QPointer<QWidget>(field)] {
+                        if (f)
+                            page->ensureWidgetVisible(f, 0, 12);
+                    });
+                    break;
+                }
+            if (!s_top && QGuiApplication::inputMethod()->isVisible())
+                QGuiApplication::inputMethod()->show();
+            return;
+        }
         qCInfo(lcRoom, "keyboard: the window %s goes up by %d, above the keyboard", qPrintable(window->objectName()), frame.bottom() + 1 + kAround - top);
         window->move(window->x(), window->y() - (frame.bottom() + 1 + kAround - top));
         // (Qt may have moved all of the program's windows up for the field where it was before)
         if (!s_top && QGuiApplication::inputMethod()->isVisible())
             QGuiApplication::inputMethod()->show();
+    }
+
+    // the keyboard has closed: the window that got smaller for it is as tall as before, in the middle of the screen
+    void growBack()
+    {
+        const QPointer<QDialog> window = m_shrunk;
+        QWidget *field = QApplication::focusWidget();
+        if (!window || (field && keyboardTop(field) != kNoKeyboard))
+            return;
+        if (QGuiApplication::mouseButtons() != Qt::NoButton && ++m_waited <= 10)
+            return m_later.start();
+        m_waited = 0;
+        m_shrunk = nullptr;
+        const QRect all = window->screen()->availableGeometry();
+        window->resize(m_full.boundedTo(all.size()));
+        window->move(window->x(), qMax(all.top(), all.center().y() - window->frameGeometry().height() / 2));
     }
 
     static void showLine(QWidget *field, QAbstractScrollArea *view)
@@ -177,9 +224,11 @@ private:
             bar->setValue(bar->value() + above - kAround);
     }
 
-    QTimer m_soon;
+    QTimer m_soon, m_later;
     QPointer<QAbstractScrollArea> m_view;
     QPointer<QDialog> m_lifted; // the window that was looked at for the keyboard that is open
+    QPointer<QDialog> m_shrunk; // the window that is less tall for as long as the keyboard is open
+    QSize m_full;               // ... and its size without the keyboard
     int m_waited = 0; // for the end of a tap
     int m_room = 0; // how much of the view's lower end the keyboard has
 };

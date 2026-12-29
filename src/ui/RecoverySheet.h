@@ -31,6 +31,9 @@ bool confirm(QWidget *parent, const Sheet &sheet);
 bool askWords(QWidget *parent, const QString &title, const QString &text, const QString &number, const QString &go,
               const std::function<QString(const QString &words)> &attempt);
 
+// What to say while the words are being typed: "" or a sentence that names those that are in no sheet of Quillbinder's
+QString unknownWords(const QString &typed);
+
 // what the suites put in place of the two windows
 struct Hooks {
     std::function<bool(const Sheet &)> confirm;

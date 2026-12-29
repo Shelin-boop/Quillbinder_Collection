@@ -2,10 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
-## v0113k, v0113u, v0113c, v0113s, and A-W11: a key for every project, on a tablet (Android 0.113.0)
+## v0113k, v0113u, v0113c, v0113d, v0113s, and A-W11: a key for every project, on a tablet (Android 0.113.0)
 
 - `v0113k` (the keys and files, 26 s on a PC), `v0113u` (the windows of the sheet, the words, the devices, copies), `v0113c` (Change Over...), and `v0113s` (up to five devices that let each other in, change a project over and take a device
   away; each device but the first is a process of its own). `v0113n` needs the server's program and stays with Linux.
+- `v0113d` (`QB_V0113D_PART=here|elsewhere|gnupg|guide`; about 40 s on a PC): **Help > Encryption of Projects** and **Decrypt a Project...** (`core/DecryptCopy.h`): the copy has the bytes from before the encryption, and the project stays the same to
+  the byte; "elsewhere" is a second process without access. "gnupg" runs the guide's commands with `gpg`, which a tablet does not have: there it says so and goes on. It compares the English and the German guide, so a sentence for the tablet goes into both.
 - **A second process that is spoken to**: `v0113s` tells its devices what to do through their standard input, which an app's process does not have. `QB_CHILD_STDIN=1` (`tests/android/childlauncher.cpp`, `childrun.cpp`): what the
   suite writes goes through a FIFO in the child's folder, its end, too. An app has five second processes, one of them for A-L01, so a suite can have four at a time.
 - **Its arguments** go through a file with one line for each. An empty argument was left out and one with a line break became two, so `v0113k` failed on a tablet alone (words typed over several lines, "new words" without a sheet, 2026-12-29);
@@ -15,9 +17,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `childrun.cpp`, `end`), and the launcher starts one again that ended before anything was said to it, three times at most. A failed suite's `<suite>-logcat.txt` lists the starts and ends of all second processes at its end.
 - A device that is to answer has to be in front (`Far` calls `ChildActivity.toFront` for the suite's own app after each start), because questions come only there. `otherAppInFront(true)` plays another app in front of the suite.
 - Waits in `nas_fixture.h` go by `QB_ST_TIME_FACTOR`; `v0113s` has twice the time limit, `v0113k` three times (515 s on one emulated tablet, 1002 s on the next). While `v0113s` is on a tablet's list, Android's freezer of cached apps is off.
-- **A-W11** (`cs_hands.cpp`, limit 8 min, a Lenovo Idea Tab Pro's screen): the sheet with two of its words typed, **Test the Words...** with all six, **Devices...**, a sheet that takes the place of another one, **Change Over...**; with a finger on the
+- **A-W11** (`cs_hands.cpp`, limit 11 min, a Lenovo Idea Tab Pro's screen): the sheet with two of its words typed, **Test the Words...** with all six, **Devices...**, a sheet that takes the place of another one, **Change Over...**; with a finger on the
   tablet held wide, with a pen on the tablet held upright and in German. The on-screen keyboard is open while the words are typed, a few letters are tapped on the keyboard itself (`keyFor`, known for the
   tablet held wide; once more when a finger that rested too long on a busy tablet gave a letter with an accent), and the whole window has to stand above it (`MobileRoom.cpp`; `v0109c` has the same with a stand-in keyboard). At the end a backup is chosen out of the tablet's Download folder (**Another Backup File...**), by hand in the file window, and restored.
+  Then the same project is taken from the device (`pk::forget`, `KeyRing::removeKey`), and **Decrypt a Project...** in the guide under Help makes a readable copy of its backup: the backup and the place by hand in the file windows, the six words, the button above the
+  keyboard, **Open the Copy**.
 - Seen on Windows in the complete suites (2026-12-29), never in a part alone: every part of `v0113c` and `v0113s` needs its own backup folder and its own USB stick (`useBackups`, `writersKeys`), because the parts run in one process. `v0113s`, part `meanwhile`: another device opens its copy again and again while the project is changed over. Part `restarted`: after the change-over the devices start again, with nobody to unlock the old key.
 
 ## v0112g (0.112.0: the guide for the NAS server and encryption)

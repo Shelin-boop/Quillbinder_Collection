@@ -682,7 +682,7 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     settle(30);
     check(bars->barText(QStringLiteral("barProblem")).contains(QLatin1String("folder is full")), QStringLiteral("bars: a problem"));
     // (0.113.0) what the copy's session gives as "CODE: what" is said in a sentence: a device whose access was taken away read "NO_ACCESS:"
-    for (const QString &code : {QStringLiteral("NO_ACCESS: "), QStringLiteral("UNKNOWN_PROJECT: "), QStringLiteral("UNSUPPORTED_VERSION: "), QStringLiteral("STORAGE_FAILED: the disk is full"),
+    for (const QString &code : {QStringLiteral("NO_ACCESS: "), QStringLiteral("UNKNOWN_PROJECT: "), QStringLiteral("UNSUPPORTED_VERSION: "), QStringLiteral("STORAGE_FAILED: the disk is full"), QStringLiteral("NO_SPACE: "),
                                 QStringLiteral("BAD_OP: a hash is missing"), QStringLiteral("BAD_FRAME:")}) {
         fake.status.setState(uuid, col::ShareState::Problem, code);
         settle(30);

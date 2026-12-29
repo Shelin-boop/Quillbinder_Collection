@@ -226,6 +226,19 @@ bool confirm(QWidget *parent, const Sheet &sheet)
     return dlg.exec() == QDialog::Accepted;
 }
 
+QString unknownWords(const QString &typed)
+{
+    QStringList unknown;
+    const auto count = crypto::projectkeys::normalWords(typed, &unknown).split(QLatin1Char(' '), Qt::SkipEmptyParts).size();
+    // (the word that is being typed is not finished yet)
+    if (!typed.isEmpty() && !typed.back().isSpace() && count < 6 && !unknown.isEmpty())
+        unknown.removeLast();
+    unknown.removeDuplicates();
+    return unknown.isEmpty()      ? QString()
+           : unknown.size() == 1 ? say(QT_TRANSLATE_NOOP("RecoverySheet", "\"%1\" is not one of the words that Quillbinder uses. Look at the sheet again.")).arg(unknown.first())
+                                 : say(QT_TRANSLATE_NOOP("RecoverySheet", "These are not among the words that Quillbinder uses: %1. Look at the sheet again.")).arg(unknown.join(QStringLiteral(", ")));
+}
+
 bool askWords(QWidget *parent, const QString &title, const QString &text, const QString &number, const QString &go,
               const std::function<QString(const QString &)> &attempt)
 {
@@ -262,16 +275,7 @@ bool askWords(QWidget *parent, const QString &title, const QString &text, const 
     v->addWidget(buttons);
     const auto count = [edit] { return crypto::projectkeys::normalWords(edit->toPlainText()).split(QLatin1Char(' '), Qt::SkipEmptyParts).size(); };
     QObject::connect(edit, &QPlainTextEdit::textChanged, &dlg, [&, edit, ok, said] {
-        QStringList unknown;
-        const QString typed = edit->toPlainText();
-        crypto::projectkeys::normalWords(typed, &unknown);
-        // (the word that is being typed is not finished yet)
-        if (!typed.isEmpty() && !typed.back().isSpace() && count() < 6 && !unknown.isEmpty())
-            unknown.removeLast();
-        unknown.removeDuplicates();
-        said->setText(unknown.isEmpty()      ? QString()
-                      : unknown.size() == 1 ? say(QT_TRANSLATE_NOOP("RecoverySheet", "\"%1\" is not one of the words that Quillbinder uses. Look at the sheet again.")).arg(unknown.first())
-                                            : say(QT_TRANSLATE_NOOP("RecoverySheet", "These are not among the words that Quillbinder uses: %1. Look at the sheet again.")).arg(unknown.join(QStringLiteral(", "))));
+        said->setText(unknownWords(edit->toPlainText()));
         ok->setEnabled(count() == 6);
     });
     ok->setEnabled(false);

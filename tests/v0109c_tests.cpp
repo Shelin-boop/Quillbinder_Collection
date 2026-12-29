@@ -36,11 +36,13 @@
 #include <QGraphicsView>
 #include <QIcon>
 #include <QInputMethodEvent>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRandomGenerator>
 #include <QScreen>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QStyleFactory>
 #include <QTemporaryDir>
@@ -674,6 +676,57 @@ int main(int argc, char **argv)
                   QStringLiteral("%1 clicks, at %2, before %3").arg(clicks).arg(dlg.y()).arg(up.y()));
         }
         mobile::setKeyboardTopForTest({});
+        dlg.close();
+        settle(200);
+    }
+
+    // ================================================================ (Android 0.113.0) ... and one that is taller, but whose page scrolls, gets less tall for it
+    {
+        const QString in = QStringLiteral("a tall window with a page that scrolls: ");
+        QDialog dlg;
+        dlg.setObjectName(QStringLiteral("scrollingWindow"));
+        dlg.setProperty("qbShrinks", true);
+        auto *rows = new QVBoxLayout(&dlg);
+        auto *scroll = new QScrollArea(&dlg);
+        auto *page = new QWidget(scroll);
+        auto *inside = new QVBoxLayout(page);
+        const QRect all = dlg.screen()->availableGeometry();
+        const int top = all.top() + all.height() / 2;
+        auto *much = new QLabel(QStringLiteral("a page"), page);
+        much->setMinimumHeight(all.height() * 5 / 8);
+        auto *field = new QLineEdit(page);
+        inside->addWidget(much);
+        inside->addWidget(field);
+        scroll->setWidgetResizable(true);
+        scroll->setWidget(page);
+        auto *button = new QPushButton(QStringLiteral("Test"), &dlg);
+        rows->addWidget(scroll);
+        rows->addWidget(button);
+        dlg.resize(400, all.height() * 3 / 4);
+        dlg.show();
+        settle(300);
+        dlg.move(all.center() - QPoint(dlg.width(), dlg.height()) / 2);
+        dlg.activateWindow();
+        field->setFocus();
+        settle(300);
+        const QSize full = dlg.size();
+        const auto bottomOf = [](QWidget *w) { return w->mapToGlobal(QPoint(0, w->height())).y(); };
+        const bool behind = bottomOf(button) > top;
+        mobile::setKeyboardTopForTest([top] { return top; });
+        settle(400);
+        const QString where = QStringLiteral("keyboard at %1, the window from %2 to %3, the field ends at %4").arg(top).arg(dlg.frameGeometry().top()).arg(dlg.frameGeometry().bottom()).arg(bottomOf(field));
+        check(behind && dlg.frameGeometry().bottom() < top && dlg.frameGeometry().top() >= all.top(), in + QStringLiteral("it stands above the keyboard with its button"), where);
+        check(field->visibleRegion().boundingRect().height() == field->height() && bottomOf(field) <= top, in + QStringLiteral("... and its field is in sight"), where);
+        QTest::mousePress(button, Qt::LeftButton);
+        button->setFocus();
+        mobile::setKeyboardTopForTest({});
+        const QPoint at = button->mapToGlobal(QPoint());
+        settle(300);
+        check(button->mapToGlobal(QPoint()) == at, in + QStringLiteral("a tap on the button closes the keyboard, and the button stays under the finger"));
+        QTest::mouseRelease(button, Qt::LeftButton);
+        for (int i = 0; i < 30 && dlg.size() != full; ++i)
+            settle(100);
+        check(dlg.size() == full && all.contains(dlg.frameGeometry()), in + QStringLiteral("a moment later it is as tall as before"), QStringLiteral("%1, before %2").arg(dlg.height()).arg(full.height()));
         dlg.close();
         settle(200);
     }

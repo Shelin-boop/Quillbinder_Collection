@@ -722,7 +722,7 @@ void MainWindow::createMenus()
     QMenu *help = mb->addMenu(tr("&Help"));
     // 0.94.0: one place per topic: the add-ons and the check for updates, the program's own files and the developer's
     // help in submenus; Find Command searches all menus
-    add(help, {"findCommand", "", "manual", "quickStart", "welcome", "placeholders", "keyboardShortcuts", "", "mindMapHelp", "nasGuide", ""});
+    add(help, {"findCommand", "", "manual", "quickStart", "welcome", "placeholders", "keyboardShortcuts", "", "mindMapHelp", "nasGuide", "encryptionGuide", ""});
     QMenu *addons = help->addMenu(icons::action(QStringLiteral("preferences-plugin")), tr("Add-&ons and Updates"));
     addons->setObjectName(QStringLiteral("addonsMenu"));
     add(addons, {"addonManager", "installPackage", "", "updateCheckNow", "updateCheckAuto"});

@@ -20,15 +20,19 @@ Manual in the program) describes every function.
   file anew, and compares every file with the old version. The old version stays until you delete it yourself. Keep your USB stick and your paper for the old backups.
 - **A backup from anywhere can be opened, with nothing but its sheet.** **File > Back Up > Restore From Backup...** has the button **Another Backup File...** for a backup that is not in its list, and it also works when no project is open. The program
   asks for the six words when the device has no access to the project.
+- **Help > Encryption of Projects explains it all on one page, and it can decrypt a project for you.** **Decrypt a Project...** makes a copy of an encrypted project or backup that everybody can read. You choose the project's folder, or a backup,
+  and where the copy goes; the program finds the files by itself. On a device without access, the six words open it, and for a project from before 0.113 its key file and passphrase. The project itself stays as it is. The page and the README in every
+  encrypted backup also have the commands that decrypt a whole project on a computer, without {{APP}}.
 - **Every device that uses such a project needs 0.113.** A project that you have not changed over works with 0.112 as before.
 - **A window that you write in stands above the on-screen keyboard.** The keyboard covers about half of a tablet's screen, and in small windows (the six words, a passphrase, a name) the buttons were behind it. Such a window now goes up
-  as a whole, with its buttons, when there is room for it.
+  as a whole, with its buttons, when there is room for it. A taller window with a page that scrolls gets lower while the keyboard is open.
 - **The line that you write in is no longer behind the on-screen keyboard.** {{APP}} took the keyboard to begin lower on the screen than it does, by the height of the tablet's status bar. So the last line above the keyboard, often the one
   that you were writing, and the last words of a list of suggestions could be hidden.
 - **A question about a project's access comes only while {{APP}} is in front.** One that comes while you use another app is asked when you come back. After **Later** it waits in the menu of the Live Sync button.
 - **A project goes back to the server by itself, also when you wrote just before it stopped.** When the server stopped within two seconds after a change in an encrypted project, your device went on as the host, and the project did not go
   back to the server until you wrote something. No text was lost by it.
 - **A device whose access was taken away reads why it cannot write any more.** It showed only the word NO_ACCESS above the text. The other reasons for which a shared project stops are sentences now, too. A device that still has 0.112 reads that a project with a key of its own needs 0.113.
+- **A device can join a shared project also when the system does not tell the free space of its drive.** Such a drive was taken for a full one. When there really is too little room, the line above the text says so now.
 - **A letter typed in the moment in which a device meets a new host stays.** The host refused the document then, because it did not know the device yet.
 - **A connection that ends at the wrong moment no longer ends the program.** That could happen while {{APP}} waited for the tablet's key store at the first need of its key. No text was lost by it.
 - **A hand-over of hosting that did not come about no longer stops the next ones.** When a device was switched off just as it was to host a project, every later hand-over was refused: **Transfer Hosting...** did
