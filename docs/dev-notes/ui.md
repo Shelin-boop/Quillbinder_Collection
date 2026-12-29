@@ -874,7 +874,8 @@ as an experimental test build).
   update and the audio and video add-ons (`media-all-formats.qbpkg`; Windows: names with "windows"); only files the
   release has. Since 2026-12-25 the sync server and the translation server (Windows, Linux) are on one card of their own, "Servers"
   (`servers_card()`); keep the id `sync-server` in it, released programs link to it (`LiveSyncPage::serverGuideUrl`). Windows'
-  releases take this tool from `main`; `android/main` has a copy of its own: change both.
+  releases take this tool from `main`; `android/main` has a copy of its own: change both. The NAS server's Docker image has a button there,
+  too (2026-12-29: nobody found the link in the folded steps); the setup guide sends people to it (`docs/nas-guide.md`, 2.5).
 
 ## Memory and the usability review (0.90.1 beta, 2026-11-13)
 
