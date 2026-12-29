@@ -397,6 +397,8 @@ struct Win {
                                  takeIn(project.get(), client.get(), own, ops, paths);
                          });
         QObject::connect(client.get(), &ServiceClient::replicaReplaced, client.get(), [this] { stale = true; });
+        QObject::connect(client.get(), &ServiceClient::lockDenied, client.get(),
+                         [this](const QString &r, const QString &holder, const QString &why) { error = r + QStringLiteral(" is not given: ") + holder + QLatin1Char(' ') + why; });
         return true;
     }
     bool write(const QString &docId, const QString &text)
@@ -404,8 +406,11 @@ struct Win {
         if (stale && !open(*service, folder))
             return false;
         client->lock({"doc:" + docId});
-        if (!waitFor([&] { return client->holds("doc:" + docId); }))
+        if (!waitFor([&] { return client->holds("doc:" + docId); })) {
+            if (error.isEmpty())
+                error = QStringLiteral("no lock, and no answer why");
             return false;
+        }
         project->docs()->text(docId)->setPlainText(text);
         QString err;
         return project->save(&err);

@@ -6,9 +6,14 @@
 //   off        a project is taken off the server: a new key, and what the server still has does not open what is written afterwards
 //   mixed      projects of before 0.113 beside them: for the ticked devices alone; a tick that comes and goes changes nothing for the others
 //   emergency  the Emergency Opening with a device's own key
+//   over       a project of before 0.113 that is on the server is changed over in the window of the PC (Change Over...): the server puts the old version
+//              aside first, takes the new keys, and encrypts everything once more; the ticked tablet goes on; the page deletes the old version
 //   ./qb_v0113n_tests /tmp/shots        (QB_V0113N_PART=<puton|off|...>[,...] runs those parts)
-#include "keys_fixture.h"
+static const char *kSuite = "v0113n";
+#include "keys_here_fixture.h"
 #include "nas_locks_fixture.h"
+
+#include "ui/AppSettings.h"
 
 static bool letInAt(Browser &b, Server &s, Far &d)
 {
@@ -319,6 +324,79 @@ static void testEmergency(const QString &tmp)
           QS("... and takes what is written"));
 }
 
+// ================================================================== over
+
+static void testOver(const QString &tmp)
+{
+    std::printf("== a project of before 0.113 on the server is changed over\n");
+    Nas n(tmp);
+    Here desk(tmp, QS("Desk"));
+    AppSettings::instance().backupDir = tmp + QS("/backups");
+    Far tablet(tmp, QS("Tablet")), phone(tmp, QS("Phone"));
+    QString err;
+    check(n.start() && letIn(n.b, n.s, desk.dev, &err) && letInAt(n.b, n.s, tablet) && letInAt(n.b, n.s, phone), QS("the server, this program, a tablet, and a phone"), [&] { return err + n.says(); });
+    const QString deskId = desk.dev.id->deviceId();
+    check(n.lock({deskId, tablet.id}) && n.isOpen() && waitFor([&] { return desk.dev.svc->vaultOf(desk.dev.serverId()).open && is(tablet.run("server"), "open"); }), QS("the PC and the tablet are ticked, the phone is not"), [&] { return n.says(); });
+    const crypto::Recipients old = writersKeys(tmp + QS("/usb-stick.asc"));
+    const Made m = makeProject(tmp + QS("/mine"), QS("My Novel"));
+    check(crypto::encryptFolder(m.folder, old, {}, &err) && putOn(desk.dev, m.folder, &err) && n.hosts(QS("My Novel")), QS("the project is on the server, and the server hosts it"), [&] { return err + n.says(); });
+    RegistryEntry e;
+    desk.dev.svc->registry()->findByFolder(m.folder, &e);
+    const QString uuid = e.uuid;
+    check(offered(tablet, uuid, 40000), QS("the tablet is offered it, for its tick"), [&] { return dump(tablet.run("server")) + n.says(); });
+    const QString copy = take(tablet, uuid);
+    check(isIn(tablet, uuid, 30000) && reads(tablet, copy, m.ch1, QS("lighthouse")), QS("... and reads it, without the writer's key"), [&] { return dump(tablet.state(uuid)); });
+    write(tablet, copy, m.ch2, QS("Written before the change."));
+    tablet.run("close");
+    check(desk.w->openProject(m.folder + QS("/My Novel.qbx")) && desk.w->project()->isFollower() && waitFor([&] { return desk.w->project()->docs()->text(m.ch2)->toPlainText().contains(QS("Written before the change.")); }), QS("it is open in the window"));
+
+    bool listed = false;
+    const Changed c = changeOver(desk.w, [&](QDialog *d) {
+        listed = waitFor([&] {
+            auto *t = in<QTreeWidget>(d, "changeOverDevices");
+            int ready = 0, servers = 0;
+            for (int i = 0; t && i < t->topLevelItemCount(); ++i) {
+                ready += t->topLevelItem(i)->text(2) == QLatin1String("ready");
+                servers += t->topLevelItem(i)->text(1) == QLatin1String("server");
+            }
+            return ready == 2 && servers == 1 && t->topLevelItemCount() == 2;
+        }, 20000);
+    });
+    check(listed, QS("the window lists the tablet and the server, and both are ready"));
+    check(c.done && c.steps == QStringList({QS("copy"), QS("backup"), QS("server"), QS("sheet"), QS("keys")}), QS("the project is changed over; the server put its copy aside before"), [&] { return c.result + QLatin1Char('\n') + c.steps.join(QLatin1Char(' ')) + n.says(); });
+    check(c.result.contains(QLatin1String("deleted on the server's page")), QS("... and the window says where that one is deleted"), c.result);
+    const crypto::ProjectSettings now = crypto::settingsOf(m.folder);
+    const pk::Info i = pk::read(m.folder);
+    check(!now.keySet.isEmpty() && pk::hasAccess(now.keySet) && i.devices.size() == 3 && i.byDevice(tablet.id) && i.byDevice(tablet.id)->right == pk::Right::Own && !i.byDevice(phone.id)
+              && std::count_if(i.devices.begin(), i.devices.end(), [](const pk::Device &d) { return d.right == pk::Right::Server; }) == 1,
+          QS("access: the PC, the tablet, and the server as a server"));
+    check(waitFor([&] { const QString f = n.copy(uuid); return crypto::settingsOf(f).recipients == now.recipients && sealedOtherwise(f).isEmpty(); }, 60000), QS("the server encrypts everything with the new key, by itself"), [&] { return sealedOtherwise(n.copy(uuid)).join(QLatin1Char(' ')) + n.says(); });
+    check(waitFor([&] { return sealedOtherwise(m.folder).isEmpty(); }, 30000), QS("... the PC as well"), [&] { return sealedOtherwise(m.folder).join(QLatin1Char(' ')); });
+    check(isIn(tablet, uuid, 30000), QS("the tablet goes on without a question"), [&] { return dump(tablet.state(uuid, copy)); });
+    write(tablet, copy, m.ch2, QS("The tablet goes on."));
+    check(waitFor([&] { return desk.w->project()->docs()->text(m.ch2)->toPlainText().contains(QS("The tablet goes on.")); }), QS("... and what it writes gets to the PC"));
+    check(waitFor([&] { return sealedOtherwise(copy).isEmpty(); }, 30000), QS("... its copy has the new key, too"), [&] { return sealedOtherwise(copy).join(QLatin1Char(' ')); });
+
+    std::printf("== the locks are for the server alone now\n");
+    check(offered(phone, uuid), QS("the phone, without a tick, sees the title now"), [&] { return dump(phone.run("server")) + n.says(); });
+    take(phone, uuid);
+    check(waitFor([&] { return asksHere(desk, uuid).contains(phone.id); }, 30000) && is(phone.state(uuid), "needs"), QS("... and has to ask"), [&] { return dump(phone.state(uuid)) + n.says(); });
+    tablet.run("close");
+    check(n.again() && n.isOpen(60000), QS("the server starts again, and the PC or the tablet opens the lock"), [&] { return pageSays(n.b) + QLatin1Char('\n') + n.says().right(3000); });
+    check(n.hosts(QS("My Novel"), 120000), QS("... it hosts the project again"), [&] { return pageSays(n.b) + QLatin1Char('\n') + n.says().right(3000); });
+    write(tablet, copy, m.ch1, QS("After the start of the server."));
+    check(waitFor([&] { return desk.w->project() && desk.w->project()->docs()->text(m.ch1)->toPlainText().contains(QS("After the start of the server.")); }, 60000), QS("... and everybody goes on"), [&] { return dump(tablet.state(uuid)) + n.says(); });
+
+    std::printf("== the old version on the NAS\n");
+    const QString before = n.s.data + QS("/encrypted/before/") + uuid;
+    QDirIterator it(before, {QS("*.quillbinder")}, QDir::Dirs);
+    const QString kept = it.hasNext() ? it.next() : QString();
+    check(!kept.isEmpty() && crypto::settingsOf(kept).recipients.writer == old.writer && contentOf(kept).size() == contentOf(m.folder).size() && !contentOf(kept).isEmpty(), QS("it is there, whole, with the old key"), kept);
+    check(waitFor([&] { return n.b.live().contains(QLatin1String("from before it got keys of its own, is still on the NAS")); }), QS("the page says so"), [&] { return n.b.live(); });
+    check(n.b.press("/project/old/delete", {{QS("project"), uuid}}).status == 303 && waitFor([&] { return !QFileInfo::exists(before); }) && waitFor([&] { return !n.b.live().contains(QLatin1String("is still on the NAS")); }), QS("Delete the Old Version: it is gone"), [&] { return n.says(); });
+    check(!n.copy(uuid).isEmpty() && QDir(pk::keptOf(now.keySet).oldFolder).exists(), QS("... the project is not, nor the old version on the PC"));
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -327,7 +405,7 @@ int main(int argc, char **argv)
         qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
         qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
         qputenv("HOME", home.path().toUtf8());
-        qputenv("QB_TEST_KEYSTORE", "memory");
+        qputenv("QB_TEST_KEYSTORE", (QLatin1String("file:") + home.path() + QLatin1String("/store")).toUtf8());
     }
     qputenv("QB_NO_UPDATE_CHECK", "1");
     qputenv("QB_NO_DIALOGS", "1");
@@ -336,6 +414,9 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     if (far)
         return keyDeviceMain();
+    QApplication::setStyle(QStyleFactory::create(QS("Fusion")));
+    AppSettings::instance().load();
+    AppSettings::instance().backupOnClose = AppSettings::instance().backupOnOpen = AppSettings::instance().backupOnManualSave = false;
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
     if (!crypto::available() || !net::DeviceIdentity::available() || !net::TlsLink::available()) {
@@ -343,7 +424,7 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList parts = qEnvironmentVariable("QB_V0113N_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("puton"), testPutOn}, {QS("off"), testOff}, {QS("mixed"), testMixed}, {QS("emergency"), testEmergency}};
+    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("puton"), testPutOn}, {QS("off"), testOff}, {QS("mixed"), testMixed}, {QS("emergency"), testEmergency}, {QS("over"), testOver}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;

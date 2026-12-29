@@ -169,6 +169,9 @@ enum class Access {
 Access accessFor(const QString &projectFolder, QString *fingerprint = nullptr, QString *why = nullptr);
 // 0.112.0: the same for one key: its secret part is unlocked now (it was already, or the passphrase kept on this device opened it)
 bool unlockWithKept(const QString &fingerprint);
+// 0.113.0: the key can sign as well now (opening files needs only its other part): with the passphrase in the key store
+bool canSign(const QString &fingerprint);
+bool unlockToSignWithKept(const QString &fingerprint);
 // The writer typed the passphrase: unlocks the key and, when that worked, keeps the passphrase in the key store of this
 // device (the writer's decision: remembered per device). The KeyStore's status in *kept (Ok, NoBackend ...).
 Error unlockAndRemember(const QString &fingerprint, const QByteArray &passphrase, bool *kept = nullptr);

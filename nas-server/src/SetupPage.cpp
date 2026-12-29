@@ -341,6 +341,13 @@ HttpAnswer SetupPage::action(const HttpRequest &r, Session &s)
     } else if (r.path == "/project/backup") {
         if (Service *with = hostOf(field("project"))->service(); with->isHosting(field("project")))
             with->statusActions()->requestBackup(field("project"));
+    } else if (r.path == "/project/old/delete") {
+        QString why;
+        NasServer *vault = m_locks ? m_locks->vault() : nullptr;
+        if (vault && vault->deleteOldVersion(field("project"), &why))
+            s.note = t(QT_TR_NOOP("The old version was deleted."));
+        else
+            s.note = t(QT_TR_NOOP("The old version could not be deleted. %1")).arg(why);
     } else if (r.path == "/project/host") {
         QString why;
         if (hostOf(field("project"))->giveLead(field("project"), field("device"), &why))
@@ -520,6 +527,7 @@ void SetupPage::projectsOf(const Session &s, NasServer *server, QString *list) c
         return;
     QString &h = *list;
     const QList<ProjectStatus> all = service->statusModel()->projects();
+    const QList<NasServer::OldVersion> old = server->config().vault ? server->oldVersions() : QList<NasServer::OldVersion>();
     for (const ProjectStatus &p : all) {
         h += QStringLiteral("<li><h3>%1</h3>").arg(e(p.title));
         if (server->config().vault)
@@ -603,6 +611,15 @@ void SetupPage::projectsOf(const Session &s, NasServer *server, QString *list) c
                      .arg(button(s, "/project/backup", t(QT_TR_NOOP("Back Up Now")), {{QStringLiteral("project"), p.uuid}}),
                           e(idOf(QStringLiteral("host"), p.uuid)), e(t(QT_TR_NOOP("Transfer Hosting..."))), give);
         }
+        // the copy of before the project got keys of its own (0.113.0)
+        for (const NasServer::OldVersion &o : old)
+            if (o.uuid == p.uuid)
+                h += QStringLiteral("<p>%1</p><div class=\"row\"><details id=\"%2\"><summary>%3</summary><p>%4</p>%5</details></div>")
+                         .arg(e(t(QT_TR_NOOP("The old version of this project, from before it got keys of its own, is still on the NAS (%1).")).arg(when(o.at))),
+                              e(idOf(QStringLiteral("old"), p.uuid)), e(t(QT_TR_NOOP("Delete the Old Version..."))),
+                              e(t(QT_TR_NOOP("Do this when you have opened the project in Quillbinder and everything is there. The old version cannot be brought back. The "
+                                             "project itself and its backups stay."))),
+                              button(s, "/project/old/delete", t(QT_TR_NOOP("Delete the Old Version")), {{QStringLiteral("project"), p.uuid}}));
         h += QStringLiteral("</li>\n");
     }
 }

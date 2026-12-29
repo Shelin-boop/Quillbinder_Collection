@@ -582,6 +582,14 @@ QString claimId(Project *p)
     QSettings st;
     const QString key = QStringLiteral("backupIds/") + id;
     const QString owner = st.value(key).toString();
+    // (0.113.0: the old version that Change Over... put aside is a copy that the program made; its backups are kept apart without a word)
+    if (owner != here)
+        for (const crypto::projectkeys::Kept &k : crypto::projectkeys::kept())
+            if (!k.oldFolder.isEmpty() && QFileInfo(k.oldFolder).canonicalFilePath() == here) {
+                if (giveNewId(p->folderPath()))
+                    st.setValue(QStringLiteral("backupIds/") + projectId(p), here);
+                return QString();
+            }
     if (owner.isEmpty() || owner == here) {
         st.setValue(key, here);
         return QString();

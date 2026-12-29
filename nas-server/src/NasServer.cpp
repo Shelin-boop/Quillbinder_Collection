@@ -1,5 +1,7 @@
 #include "NasServer.h"
 
+#include "core/OldVersion.h"
+#include "core/PathSafety.h"
 #include "core/SafeSave.h"
 #include "core/collab/KeyAccess.h"
 #include "core/crypto/ProjectCrypto.h"
@@ -18,6 +20,8 @@
 #include <sys/file.h>
 
 using namespace qb::collab;
+namespace oldversion = qb::oldversion;
+namespace pathsafety = qb::pathsafety;
 
 namespace qbns {
 
@@ -199,6 +203,8 @@ bool NasServer::start(QString *error)
     // (later, when the service is done with what it does now)
     connect(s, &Service::projectsChanged, this, &NasServer::letIntoProjects, Qt::QueuedConnection);
     connect(s, &Service::projectChanged, this, &NasServer::letIntoProjects, Qt::QueuedConnection);
+    if (m_cfg.vault)
+        s->keyAccess()->setKeeper([this](const QString &uuid, const std::function<void(const QString &)> &done) { keepOldVersion(uuid, done); });
     if (m_cfg.vault) // (a project has been encrypted for a device that was allowed: now it may come in)
         connect(s, &Service::sealingChanged, this, [this](const QString &uuid) {
             if (!m_service->sealing(uuid).running)
@@ -699,10 +705,83 @@ void NasServer::shutDown()
     m_end.start(50);
 }
 
+namespace {
+QString oldPlace(const QString &data, const QString &uuid = QString()) { return data + QStringLiteral("/before") + (uuid.isEmpty() ? QString() : QLatin1Char('/') + uuid); }
+}
+
+void NasServer::keepOldVersion(const QString &uuid, const std::function<void(const QString &)> &done)
+{
+    RegistryEntry e;
+    if (m_ending || !m_service || !pathsafety::isSafeId(uuid) || !m_service->registry()->find(uuid, &e) || !QFileInfo(e.folder).isDir())
+        return done(tr("The project is not on this server."));
+    if (m_keeping.contains(uuid))
+        return done(tr("The server is still making a copy of the old version."));
+    // (one is enough: an earlier one is of a change that was not finished, because the project has its old key still)
+    const QString place = oldPlace(m_cfg.data, uuid), folder = e.folder, name = QFileInfo(folder).fileName(), title = e.title;
+    auto why = std::make_shared<QString>();
+    QThread *t = QThread::create([place, folder, name, why] {
+        const QString next = place + QStringLiteral("/new/") + name;
+        if (QFileInfo::exists(place + QStringLiteral("/new")))
+            pathsafety::removeTree(place + QStringLiteral("/new"));
+        QString problem;
+        if (!oldversion::putAside(folder, next, {}, &problem)) {
+            *why = problem.isEmpty() ? QStringLiteral("?") : problem;
+            return;
+        }
+        for (const QFileInfo &f : QDir(place).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
+            if (f.fileName() != QLatin1String("new"))
+                pathsafety::removeTree(f.absoluteFilePath());
+        if (!QDir().rename(next, place + QLatin1Char('/') + name))
+            *why = name;
+        QDir().rmdir(place + QStringLiteral("/new"));
+    });
+    m_keeping.insert(uuid, t);
+    connect(t, &QThread::finished, this, [this, uuid, t, why, done, title] {
+        m_keeping.remove(uuid);
+        t->deleteLater();
+        emit logged(why->isEmpty() ? QStringLiteral("A copy of the project \"%1\" was put aside, before its keys are changed.").arg(title)
+                                   : QStringLiteral("A copy of the project \"%1\" could not be put aside: %2").arg(title, *why));
+        done(*why);
+    });
+    t->start(QThread::LowPriority);
+}
+
+QList<NasServer::OldVersion> NasServer::oldVersions() const
+{
+    QList<OldVersion> out;
+    for (const QFileInfo &d : QDir(oldPlace(m_cfg.data)).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
+        for (const QFileInfo &f : QDir(d.absoluteFilePath()).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
+            if (f.fileName() != QLatin1String("new"))
+                out << OldVersion{d.fileName(), f.completeBaseName(), f.absoluteFilePath(), f.lastModified()};
+    return out;
+}
+
+bool NasServer::deleteOldVersion(const QString &uuid, QString *why)
+{
+    if (m_keeping.contains(uuid)) {
+        if (why)
+            *why = tr("The server is still making a copy of the old version.");
+        return false;
+    }
+    for (const OldVersion &o : oldVersions())
+        if (o.uuid == uuid) {
+            if (!oldversion::remove(o.folder, why))
+                return false;
+            QDir().rmdir(oldPlace(m_cfg.data, uuid));
+            emit logged(QStringLiteral("The old version of \"%1\" was deleted on the setup page.").arg(o.title));
+            return true;
+        }
+    return false;
+}
+
 void NasServer::finishShutDown()
 {
     if (m_isEnded)
         return;
+    if (!m_keeping.isEmpty() && !(m_endClock.isValid() && m_endClock.elapsed() >= m_cfg.handOverMs)) // (a copy that is being made is finished first)
+        return;
+    for (QThread *t : std::as_const(m_keeping))
+        t->wait(30000);
     if (m_service && m_service->isRunning()) {
         const bool late = !m_endClock.isValid() || m_endClock.elapsed() >= m_cfg.handOverMs;
         for (const QString &uuid : m_service->projectUuids())

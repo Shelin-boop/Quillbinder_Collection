@@ -773,6 +773,28 @@ bool changeKeys(const QString &folder, const Recipients &recipients, const QMap<
 
 // The passphrase kept on this device. (A wrong one, or a store that refused, is not tried again in this session; a passphrase typed later
 // and kept is: unlockAndRemember.)
+bool canSign(const QString &fingerprint)
+{
+    std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+    return !KeyRing::device().sign("Quillbinder", fingerprint).isEmpty();
+}
+
+bool unlockToSignWithKept(const QString &fingerprint)
+{
+    if (canSign(fingerprint))
+        return true;
+    QByteArray pass;
+    if (KeyStore::system().read(KeyStore::passphraseEntry(fingerprint), &pass) != KeyStore::Status::Ok)
+        return false;
+    Error e;
+    {
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        e = KeyRing::device().unlockToSign(fingerprint, pass);
+    }
+    wipe(pass);
+    return e == Error::None;
+}
+
 bool unlockWithKept(const QString &fingerprint)
 {
     KeyRing &ring = KeyRing::device();

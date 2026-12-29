@@ -285,8 +285,20 @@ QByteArray successorText(const QString &set, const Successor &s)
     return lines({QStringLiteral("Quillbinder new recovery key 1"), set, s.from, s.to, s.made});
 }
 
+// The project was encrypted before 0.113 with the key that its writer had for everything, and that key signed the first recovery key of its own
+struct ChangedOver {
+    QString writer, recovery;
+    QByteArray recoveryPublic, signature;
+};
+
+QByteArray changedOverText(const QString &set, const ChangedOver &c)
+{
+    return lines({QStringLiteral("Quillbinder keys of a project from before 0.113 1"), set, c.writer, c.recovery});
+}
+
 struct ProjectFile {
     QString set, id, recovery, made, device, current, sealedBy;
+    ChangedOver from;
     QByteArray recoveryPublic, recoverySecret, message, signature;
     QList<Removed> removed;
     int number = 0; // it grows with each change
@@ -324,7 +336,7 @@ QByteArray toBytes(const ProjectFile &f)
                                    {QStringLiteral("toPublic"), QString::fromLatin1(s.toPublic)},
                                    {QStringLiteral("grants"), toJson(s.grants)},
                                    {QStringLiteral("signature"), QString::fromLatin1(s.signature.toBase64())}});
-    return QJsonDocument(QJsonObject{{QStringLiteral("format"), QLatin1String(kProjectFormat)},
+    QJsonObject o{{QStringLiteral("format"), QLatin1String(kProjectFormat)},
                                      {QStringLiteral("version"), 1},
                                      {QStringLiteral("set"), f.set},
                                      {QStringLiteral("project"), f.id},
@@ -341,8 +353,13 @@ QByteArray toBytes(const ProjectFile &f)
                                      {QStringLiteral("sealedBy"), f.sealedBy},
                                      {QStringLiteral("sealer"), toJson(f.sealer)},
                                      {QStringLiteral("message"), QString::fromLatin1(f.message.toBase64())},
-                                     {QStringLiteral("signature"), QString::fromLatin1(f.signature.toBase64())}})
-        .toJson();
+                                     {QStringLiteral("signature"), QString::fromLatin1(f.signature.toBase64())}};
+    if (!f.from.writer.isEmpty())
+        o.insert(QStringLiteral("changedOver"), QJsonObject{{QStringLiteral("writer"), f.from.writer},
+                                                            {QStringLiteral("recoveryKey"), f.from.recovery},
+                                                            {QStringLiteral("recoveryPublic"), QString::fromLatin1(f.from.recoveryPublic)},
+                                                            {QStringLiteral("signature"), QString::fromLatin1(f.from.signature.toBase64())}});
+    return QJsonDocument(o).toJson();
 }
 
 ProjectFile projectFileFrom(const QByteArray &bytes)
@@ -359,6 +376,9 @@ ProjectFile projectFileFrom(const QByteArray &bytes)
     f.recoveryPublic = o.value(QStringLiteral("recoveryPublic")).toString().toLatin1();
     f.recoverySecret = o.value(QStringLiteral("recoveryLocked")).toString().toLatin1();
     f.current = o.value(QStringLiteral("current")).toString();
+    if (const QJsonObject c = o.value(QStringLiteral("changedOver")).toObject(); !c.isEmpty())
+        f.from = {c.value(QStringLiteral("writer")).toString(), c.value(QStringLiteral("recoveryKey")).toString(), c.value(QStringLiteral("recoveryPublic")).toString().toLatin1(),
+                  QByteArray::fromBase64(c.value(QStringLiteral("signature")).toString().toLatin1())};
     for (const QJsonValue &v : o.value(QStringLiteral("removed")).toArray())
         f.removed << Removed{v.toObject().value(QStringLiteral("fingerprint")).toString(), v.toObject().value(QStringLiteral("name")).toString(),
                              v.toObject().value(QStringLiteral("device")).toString(), v.toObject().value(QStringLiteral("at")).toInt()};
@@ -397,6 +417,21 @@ bool leadsTo(const ProjectFile &f, const Root &from, const Trust &trust)
         at = {it->to, it->toPublic};
     }
     return false;
+}
+
+// the project was changed over by somebody who had the writer's key `writer`, and these are its keys still
+bool comesFrom(const ProjectFile &f, const QString &writer)
+{
+    if (writer.isEmpty() || f.from.writer != writer)
+        return false;
+    QByteArray key;
+    {
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        key = KeyRing::device().exportPublicKey(writer);
+    }
+    Trust trust;
+    trust.add(f.removed);
+    return !key.isEmpty() && signedBy(changedOverText(f.set, f.from), f.from.signature, writer, key) && leadsTo(f, {f.from.recovery, f.from.recoveryPublic}, trust);
 }
 
 // ---- the secret part
@@ -557,6 +592,8 @@ Record recordOf(const QString &set)
     r.k.folder = text("folder");
     r.k.confirmed = text("confirmed");
     r.k.tested = text("tested");
+    r.k.oldFolder = text("oldFolder");
+    r.k.oldMade = text("oldMade");
     r.k.right = rightOf(text("right"));
     r.k.projectFile = text("projectFile").toUtf8();
     r.deviceFile = text("deviceFile").toUtf8();
@@ -587,6 +624,8 @@ bool keep(const Record &r, QString *error = nullptr)
                         {QStringLiteral("folder"), r.k.folder},
                         {QStringLiteral("confirmed"), r.k.confirmed},
                         {QStringLiteral("tested"), r.k.tested},
+                        {QStringLiteral("oldFolder"), r.k.oldFolder},
+                        {QStringLiteral("oldMade"), r.k.oldMade},
                         {QStringLiteral("right"), rightWord(r.k.right)},
                         {QStringLiteral("made"), r.k.sheetMade},
                         {QStringLiteral("device"), r.k.sheetDevice},
@@ -1178,7 +1217,9 @@ Info read(const QString &folder)
 
 // ------------------------------------------------------------------------------------------ a new key
 
-Created create(const QString &id, const QString &title)
+Created create(const QString &id, const QString &title) { return createFrom(QString(), id, title); }
+
+Created createFrom(const QString &writer, const QString &id, const QString &title, const QList<QPair<ServerKey, Right>> &others)
 {
     Created c;
     if (!readyDeviceKey(&c.error))
@@ -1206,8 +1247,36 @@ Created create(const QString &id, const QString &title)
     p.recoverySecret = rec.locked;
     p.made = now();
     p.device = oneLine(me.name);
+    if (!writer.isEmpty()) {
+        p.from = {writer, p.recovery, p.recoveryPublic, {}};
+        std::lock_guard<std::recursive_mutex> l(deviceRingLock());
+        Error e = Error::None;
+        p.from.signature = KeyRing::device().sign(changedOverText(p.set, p.from), writer, &e);
+        if (p.from.signature.isEmpty()) {
+            c.error = errorText(e);
+            return c;
+        }
+    }
     if (!seal(w.own, ks, p.recovery, me.fingerprint, &c.error) || !seal(p, ks, me.fingerprint, w.own.grants, &c.error))
         return c;
+    for (const auto &[card, right] : others) { // (let in by the project's recovery key, as this device itself)
+        KeyRing look;
+        if (card.fingerprint == me.fingerprint || look.importKeys(card.publicKey).imported != QStringList{card.fingerprint}) {
+            c.error = errorText(Error::NotAKey);
+            return c;
+        }
+        DeviceFile f;
+        Grant o = grantFor(card, right, ProjectFile());
+        if (!sign(o, ks.set, rec.ring, rec.fingerprint, &c.error))
+            return c;
+        f.grants = {o};
+        f.since = ks.current;
+        f.proof = card.proof;
+        f.sealer = w.own.grants; // (this device is not in the other one's line)
+        if (!seal(f, ks, p.recovery, me.fingerprint, &c.error))
+            return c;
+        put(c.files, deviceFileName(card.fingerprint), toBytes(f));
+    }
     if (!takeKeys(ks, p.root(), &w.record.keyIds, &c.error))
         return c;
     w.right = Right::Own;
@@ -1941,6 +2010,47 @@ Put mayPut(const QString &folder, const Files &files, const Recipients *marker, 
 
 Kept keptOf(const QString &set) { return recordOf(set).k; }
 
+bool mayChangeOver(const QString &folder, const Files &files, const Recipients &marker, const QString &set, const QString &sender)
+{
+    const ProjectSettings s = settingsOf(folder);
+    if (!s.encryptedProject || !s.keySet.isEmpty() || !s.converting.isEmpty() || s.unreadable)
+        return false;
+    const ProjectFile p = projectFileFrom(files.value(projectFileName()));
+    if (!isWhole(p) || p.set != set || p.sealedBy != sender || p.sealer.size() != 1 || p.number != 1 || !p.removed.isEmpty() || !p.history.isEmpty()
+        || marker.writer != p.current || marker.recovery != p.recovery || !marker.servers.isEmpty() || !comesFrom(p, s.recipients.writer))
+        return false;
+    bool his = false;
+    for (auto it = files.begin(); it != files.end(); ++it) {
+        if (!isKeyFile(it.key()))
+            return false;
+        const bool copy = it.key().startsWith(QLatin1String("keys/copy/"));
+        const auto twin = files.constFind(copy ? QStringLiteral("keys/") + it.key().mid(10) : copyOf(it.key()));
+        if (twin == files.constEnd() || twin.value() != it.value() || it.value().isEmpty())
+            return false;
+        if (copy || it.key() == projectFileName())
+            continue;
+        const DeviceFile f = deviceFileOf(it.value());
+        if (!f.isValid() || deviceFileName(f.device().fingerprint) != it.key() || f.grants.size() != 1 || f.current != p.current || f.sealedBy != sender
+            || rightIn(f, p.set, p.root()) == Right::None)
+            return false;
+        his = his || f.device().fingerprint == sender;
+    }
+    return his;
+}
+
+bool acceptChangeOver(const QString &writer, const QByteArray &deviceFile, const QByteArray &projectFile, const QString &title, QString *error)
+{
+    const ProjectFile p = projectFileFrom(projectFile);
+    if (hasAccess(p.set))
+        return true;
+    if (!isWhole(p) || !comesFrom(p, writer)) {
+        if (error)
+            *error = say(QT_TRANSLATE_NOOP("qb::crypto", "The answer is not the access for this device."));
+        return false;
+    }
+    return accept(deviceFile, projectFile, sealerOf(deviceFile), title, error);
+}
+
 QList<Kept> kept()
 {
     QList<Kept> l;
@@ -1953,6 +2063,14 @@ QList<Kept> kept()
 
 void setConfirmed(const QString &set) { edit(set, [](Record &r) { r.k.confirmed = now(); }); }
 void setTested(const QString &set) { edit(set, [](Record &r) { r.k.tested = now(); }); }
+void setOldVersion(const QString &set, const QString &folder)
+{
+    edit(set, [&](Record &r) {
+        r.k.oldFolder = folder;
+        r.k.oldMade = folder.isEmpty() ? QString() : now();
+    });
+}
+
 void setPlace(const QString &set, const QString &title, const QString &folder)
 {
     const Kept k = keptOf(set);

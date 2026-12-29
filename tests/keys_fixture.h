@@ -84,7 +84,7 @@ static int keyDeviceMain()
                 crypto::KeyRing &ring = crypto::KeyRing::device();
                 crypto::Recipients n{ring.createKey(QS("Quillbinder key"), "the writer's passphrase"), ring.createKey(QS("Quillbinder recovery key"), "the recovery words"), {}};
                 ring.removeKey(n.recovery, true);
-                ring.unlock(n.writer, "the writer's passphrase");
+                ring.unlockToSign(n.writer, "the writer's passphrase");
                 ring.save(crypto::KeyRing::deviceDir());
                 crypto::keyfolder::setRoles(crypto::keyfolder::Roles{n.writer, n.recovery});
                 return n;
@@ -92,6 +92,21 @@ static int keyDeviceMain()
             const Made m = makeProject(home + QS("/mine"), arg("name"));
             const bool ok = crypto::encryptFolder(m.folder, r, {}, &err);
             return {{QS("ok"), ok}, {QS("folder"), m.folder}, {QS("doc"), m.ch1}, {QS("doc2"), m.ch2}, {QS("error"), err}};
+        }
+        if (what == QLatin1String("usb")) { // the writer's keys of before 0.113, brought here on a USB stick
+            QFile f(arg("file"));
+            f.open(QIODevice::ReadOnly);
+            crypto::KeyRing &ring = crypto::KeyRing::device();
+            const crypto::ImportReport r = ring.importKeys(f.readAll());
+            for (const QString &x : r.imported)
+                if (ring.hasSecret(x)) {
+                    const QByteArray pass = arg("passphrase").toUtf8();
+                    const bool ok = ring.unlock(x, pass) == crypto::Error::None && crypto::KeyStore::system().write(crypto::KeyStore::passphraseEntry(x), pass) == crypto::KeyStore::Status::Ok;
+                    ring.save(crypto::KeyRing::deviceDir());
+                    crypto::keyfolder::setRoles(crypto::keyfolder::Roles{x, QString()});
+                    return said(ok);
+                }
+            return said(false);
         }
         // ---- a Quillbinder server
         if (what == QLatin1String("fetch"))
@@ -187,7 +202,14 @@ static int keyDeviceMain()
                     return said(false);
                 }
             }
-            const bool ok = w->write(doc, arg("text"));
+            // (a hosting that moves to another device just then gives no document out for a moment: the writer types on, and the program asks again)
+            bool ok = false;
+            for (int i = 0; i < 4 && !ok; ++i) {
+                w->error.clear();
+                ok = w->write(doc, arg("text"));
+                if (!w->error.contains(QLatin1String("HOST_BUSY")))
+                    break;
+            }
             err = w->error;
             return said(ok);
         }

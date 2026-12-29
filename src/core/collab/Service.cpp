@@ -2257,6 +2257,22 @@ QByteArray Service::publicKeyOf(const Proj *p, const QString &device) const
 
 void Service::noteReseal(const QString &folder) { safesave::writeFile(resealMark(folder), "{}", nullptr); }
 
+namespace {
+QString beforeFile(const QString &folder) { return folder + QStringLiteral("/livesync-local/key-before.json"); }
+}
+
+QString Service::keyBefore(const QString &folder) const
+{
+    if (folder.isEmpty())
+        return QString();
+    if (const crypto::ProjectSettings now = crypto::settingsOf(folder); now.encryptedProject && now.keySet.isEmpty())
+        return now.recipients.writer;
+    QByteArray b;
+    if (!QFileInfo::exists(beforeFile(folder)) || !vault::readFile(beforeFile(folder), &b))
+        return QString();
+    return QJsonDocument::fromJson(b).object().value(QStringLiteral("writer")).toString();
+}
+
 // The marker says which keys the project is encrypted to. Called when the project is opened, when this device begins to host it, and
 // whenever a marker came: what is written from here on is encrypted to them, and the host brings the files that are there in line.
 void Service::refreshKeys(Proj *p)
@@ -2278,8 +2294,18 @@ void Service::refreshKeys(Proj *p)
     if (!settings.encryptedProject)
         return;
     const bool ownKeys = !settings.keySet.isEmpty(); // 0.113.0
-    if (ownKeys) {
-        crypto::projectkeys::open(folder); // (the key may be a new one, and this device's access with it)
+    if (!ownKeys) { // (it may get keys of its own while this device is away, or in the middle of taking them in)
+        if (QByteArray b; !QFileInfo::exists(beforeFile(folder)) || !vault::readFile(beforeFile(folder), &b)
+            || QJsonDocument::fromJson(b).object().value(QStringLiteral("writer")).toString() != settings.recipients.writer)
+            safesave::writeFile(beforeFile(folder), QJsonDocument(QJsonObject{{QStringLiteral("writer"), settings.recipients.writer}}).toJson(QJsonDocument::Compact), nullptr);
+    } else {
+        namespace pk = crypto::projectkeys;
+        if (!pk::hasAccess(settings.keySet)) // the project was changed over on another device just now
+            if (const QString old = keyBefore(folder); !old.isEmpty() && pk::acceptChangeOver(old, pk::accessFile(folder, pk::deviceKey().fingerprint), pk::projectFileOf(folder), p->entry.title))
+                pk::setPlace(settings.keySet, p->entry.title, folder);
+        if (pk::hasAccess(settings.keySet))
+            QFile::remove(beforeFile(folder));
+        pk::open(folder); // (the key may be a new one, and this device's access with it)
         QMetaObject::invokeMethod(m_keys.get(), [k = m_keys.get(), uuid] { k->ready(uuid); }, Qt::QueuedConnection);
     }
     vault::setRecipients(folder, settings.recipients.list());

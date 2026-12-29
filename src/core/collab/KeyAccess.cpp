@@ -409,9 +409,12 @@ bool KeyAccess::onHostMessage(const QString &uuid, const QString &device, net::L
         const QJsonObject keys = m.value(QStringLiteral("marker")).toObject();
         marker.writer = keys.value(QStringLiteral("writer")).toString();
         marker.recovery = keys.value(QStringLiteral("recovery")).toString();
+        const QString over = m.value(QStringLiteral("over")).toString();
+        if (const ServerKey card = cardOf(m.value(QStringLiteral("card"))); !over.isEmpty() && card.device == device && serverkeys::isProven(card, s->identityOf(uuid, device)))
+            m_cards[uuid].insert(device, card);
         QString why;
         const bool ok = filesOf(m.value(QStringLiteral("files")), &files)
-            && hostPut(uuid, files, keys.isEmpty() ? nullptr : &marker, m_cards.value(uuid).value(device).fingerprint, &why);
+            && hostPut(uuid, files, keys.isEmpty() ? nullptr : &marker, m_cards.value(uuid).value(device).fingerprint, &why, over);
         reply({{QStringLiteral("what"), QStringLiteral("done")}, {QStringLiteral("ok"), ok}, {QStringLiteral("why"), why}});
         return true;
     }
@@ -426,9 +429,16 @@ bool KeyAccess::onHostMessage(const QString &uuid, const QString &device, net::L
         const pk::Info info = pk::read(folder);
         const auto mayAnswer = [&](const QString &d) { return answers(d == s->m_id->deviceId() ? info.here : rightOf(info, m_cards.value(uuid).value(d))); };
         const auto &asked = m_questions[uuid];
+        const QJsonObject body = m.value(QStringLiteral("body")).toObject();
+        if (body.contains(QStringLiteral("over"))) { // (between any two devices of a project that is changed over)
+            if (to == s->m_id->deviceId())
+                onOver(uuid, device, body);
+            else if (h->roleOf(to) != Role::None)
+                passOn(uuid, device, to, body);
+            return true;
+        }
         if (!(asked.contains(device) && mayAnswer(to)) && !(asked.contains(to) && mayAnswer(device)))
             return true;
-        QJsonObject body = m.value(QStringLiteral("body")).toObject();
         if (to == s->m_id->deviceId())
             onTalk(uuid, device, body);
         else
@@ -462,7 +472,7 @@ void KeyAccess::hostRefuse(const QString &uuid, const QString &device)
 }
 
 // What a device decided about the keys goes into the project: looked at, and one commit.
-bool KeyAccess::hostPut(const QString &uuid, const pk::Files &files, const crypto::Recipients *marker, const QString &sender, QString *why)
+bool KeyAccess::hostPut(const QString &uuid, const pk::Files &files, const crypto::Recipients *marker, const QString &sender, QString *why, const QString &over)
 {
     const auto fail = [&](const QString &w) {
         if (why)
@@ -474,12 +484,24 @@ bool KeyAccess::hostPut(const QString &uuid, const pk::Files &files, const crypt
     if (!h)
         return fail(tr("This device does not host the project just now."));
     const pk::Info before = pk::read(folder);
-    if (pk::mayPut(folder, files, marker, sender) == pk::Put::No)
+    if (!over.isEmpty()) {
+        const QString old = crypto::settingsOf(folder).recipients.writer;
+        if (!marker || !pk::mayChangeOver(folder, files, *marker, over, sender))
+            return fail(tr("The keys of the project have been changed meanwhile, or this device may not change them. Try again."));
+        // (this device goes on hosting it: it has to have access as well)
+        RegistryEntry e;
+        s->m_registry->find(uuid, &e);
+        if (QString problem; !pk::acceptChangeOver(old, files.value(pk::deviceFileName(pk::deviceKey().fingerprint)), files.value(QStringLiteral("keys/project.json")), e.title, &problem))
+            return fail(problem);
+    } else if (pk::mayPut(folder, files, marker, sender) == pk::Put::No) {
         return fail(tr("The keys of the project have been changed meanwhile, or this device may not change them. Try again."));
+    }
     QMap<QString, QByteArray> all = files;
     if (marker) {
         crypto::ProjectSettings settings = crypto::settingsOf(folder);
         settings.recipients = *marker;
+        if (!over.isEmpty())
+            settings.keySet = over;
         all.insert(crypto::markerName(), crypto::markerContent(settings));
     }
     {
@@ -743,6 +765,117 @@ bool KeyAccess::letServerIn(const QString &uuid, const ServerKey &key, QString *
     return hostPut(uuid, files, nullptr, pk::deviceKey().fingerprint, why);
 }
 
+// ================================================================== a project from before 0.113 is changed over
+
+namespace {
+constexpr qint64 kSaidMs = 12000; // what a device said of itself counts this long
+}
+
+QList<KeyAccess::Member> KeyAccess::members(const QString &uuid)
+{
+    QList<Member> out;
+    const QString self = s->m_id->deviceId();
+    const qint64 now = s->m_clock ? s->m_clock->now() : 0;
+    for (const ParticipantStatus &d : s->statusModel()->project(uuid).participants) {
+        if (d.deviceId.isEmpty() || d.deviceId == self)
+            continue;
+        sendTo(uuid, d.deviceId, {{QStringLiteral("over"), QStringLiteral("who")}});
+        Member m;
+        m.device = d.deviceId;
+        m.name = d.name;
+        m.there = d.online;
+        m.reader = d.reader;
+        m.host = d.isHost;
+        if (const Said said = m_said.value(uuid).value(d.deviceId); said.at && now - said.at <= kSaidMs) {
+            m.there = true;
+            m.answers = true;
+            m.unsent = said.body.value(QStringLiteral("unsent")).toBool();
+            m.server = said.body.value(QStringLiteral("server")).toBool();
+            m.card = cardOf(said.body.value(QStringLiteral("card")));
+        }
+        out << m;
+    }
+    return out;
+}
+
+bool KeyAccess::isSent(const QString &uuid) const
+{
+    if (s->servingHost(uuid))
+        return true;
+    const ClientSession *c = s->remoteSession(uuid);
+    return c && c->state() == ClientSession::State::Ready && !c->hasPending();
+}
+
+bool KeyAccess::keepOldVersion(const QString &uuid, const QString &server, QString *why)
+{
+    if (!canChange(uuid, why))
+        return false;
+    sendTo(uuid, server, {{QStringLiteral("over"), QStringLiteral("keep")}});
+    return true;
+}
+
+// Between the device on which a project is changed over and the others: "who" asks for the card, "here" is the answer; "keep" asks a server for a copy of
+// the old version, "kept" says how it went.
+void KeyAccess::onOver(const QString &uuid, const QString &from, const QJsonObject &body)
+{
+    const QString kind = body.value(QStringLiteral("over")).toString(), folder = folderOf(uuid);
+    const crypto::ProjectSettings settings = crypto::settingsOf(folder);
+    if (from.isEmpty() || folder.isEmpty())
+        return;
+    if (kind == QLatin1String("who")) {
+        if (!s->m_cfg.keys || !settings.encryptedProject || !settings.keySet.isEmpty() || !pk::readyDeviceKey())
+            return;
+        const ClientSession *c = s->remoteSession(uuid);
+        sendTo(uuid, from, {{QStringLiteral("over"), QStringLiteral("here")}, {QStringLiteral("card"), toJson(pk::ownCard())}, {QStringLiteral("server"), s->m_cfg.server},
+                            {QStringLiteral("unsent"), c && c->hasPending()}});
+    } else if (kind == QLatin1String("here")) {
+        const ServerKey card = cardOf(body.value(QStringLiteral("card")));
+        if (card.device != from || !serverkeys::isProven(card, s->identityOf(uuid, from)))
+            return;
+        const Said had = m_said.value(uuid).value(from);
+        m_said[uuid].insert(from, {body, s->m_clock ? s->m_clock->now() : 0});
+        if (had.body != body)
+            emit membersChanged(uuid);
+    } else if (kind == QLatin1String("keep")) {
+        if (!m_keeper || !settings.encryptedProject || !settings.keySet.isEmpty()) {
+            sendTo(uuid, from, {{QStringLiteral("over"), QStringLiteral("kept")}, {QStringLiteral("why"), tr("This device keeps no old version.")}});
+            return;
+        }
+        m_keeper(uuid, [this, self = QPointer<KeyAccess>(this), uuid, from](const QString &why) {
+            if (self)
+                sendTo(uuid, from, {{QStringLiteral("over"), QStringLiteral("kept")}, {QStringLiteral("why"), why}});
+        });
+    } else if (kind == QLatin1String("kept")) {
+        const QString why = body.value(QStringLiteral("why")).toString().left(500);
+        emit oldVersionKept(uuid, from, why.isEmpty(), why);
+    }
+}
+
+bool KeyAccess::changeOver(const QString &uuid, const pk::Created &keys, QString *why)
+{
+    if (!canChange(uuid, why))
+        return false;
+    if (s->servingHost(uuid)) {
+        QString problem;
+        const bool ok = hostPut(uuid, keys.files, &keys.recipients, pk::deviceKey().fingerprint, &problem, keys.set);
+        if (!ok && why)
+            *why = problem;
+        if (ok)
+            QMetaObject::invokeMethod(this, [this, uuid] { emit changed(uuid, true, QString()); }, Qt::QueuedConnection);
+        return ok;
+    }
+    const QString id = proto::newId();
+    m_sent.insert(id, {uuid, QString()});
+    if (sendToHost(uuid, {{QStringLiteral("what"), QStringLiteral("put")}, {QStringLiteral("files"), toJson(keys.files)}, {QStringLiteral("over"), keys.set},
+                          {QStringLiteral("card"), toJson(pk::ownCard())},
+                          {QStringLiteral("marker"), QJsonObject{{QStringLiteral("writer"), keys.recipients.writer}, {QStringLiteral("recovery"), keys.recipients.recovery}}}}, id))
+        return true;
+    m_sent.remove(id);
+    if (why)
+        canChange(uuid, why);
+    return false;
+}
+
 // This device hosts the project, or is connected to the host, and the files with the keys may have changed
 void KeyAccess::ready(const QString &uuid)
 {
@@ -775,13 +908,17 @@ QJsonObject KeyAccess::keysHere(const QString &uuid) const
     if (folder.isEmpty() || !crypto::available())
         return {};
     QString set;
-    if (QFileInfo::exists(crypto::markerPath(folder))) {
+    const bool marked = QFileInfo::exists(crypto::markerPath(folder));
+    if (marked)
         set = crypto::settingsOf(folder).keySet;
-    } else if (!QFileInfo::exists(folder + QStringLiteral("/project.qbx"))) { // (a new copy: nothing of the project is there yet)
+    // (a new copy: nothing of the project is there yet; or it was changed over meanwhile, and this device has got its access just now)
+    const QString before = set.isEmpty() ? s->keyBefore(folder) : QString();
+    if (marked ? !before.isEmpty() : !QFileInfo::exists(folder + QStringLiteral("/project.qbx")))
         for (const pk::Kept &k : pk::kept())
             if (!k.folder.isEmpty() && QDir::cleanPath(k.folder) == QDir::cleanPath(folder))
                 set = k.set;
-    }
+    if (set.isEmpty() && !before.isEmpty() && s->m_cfg.keys && pk::readyDeviceKey())
+        return {{QStringLiteral("card"), toJson(pk::ownCard())}}; // (a project from before 0.113: it may have been changed over meanwhile, and this device let in with it)
     if (set.isEmpty() || !pk::hasAccess(set))
         return {};
     return {{QStringLiteral("set"), set}, {QStringLiteral("card"), toJson(pk::ownCard())}};
@@ -799,6 +936,11 @@ bool KeyAccess::take(const QString &uuid, const QJsonObject &keys, QString *stra
     if (pk::hasAccess(set)) {
         if (!pk::accept(access, project, QString(), e.title, why))
             return false;
+        pk::setPlace(set, e.title, e.folder);
+        return true;
+    }
+    // changed over since this copy met the host last, by somebody who had the key that it is encrypted with
+    if (const QString old = s->keyBefore(e.folder); !old.isEmpty() && pk::acceptChangeOver(old, access, project, e.title)) {
         pk::setPlace(set, e.title, e.folder);
         return true;
     }
@@ -963,7 +1105,9 @@ bool KeyAccess::onClientMessage(const QString &uuid, const QJsonObject &m)
             if (ClientSession *c = s->remoteSession(uuid))
                 c->joinAgain();
     } else if (what == QLatin1String("to")) {
-        onTalk(uuid, m.value(QStringLiteral("from")).toString(), m.value(QStringLiteral("body")).toObject());
+        const QString from = m.value(QStringLiteral("from")).toString();
+        const QJsonObject body = m.value(QStringLiteral("body")).toObject();
+        body.contains(QStringLiteral("over")) ? onOver(uuid, from, body) : onTalk(uuid, from, body);
     }
     return true;
 }

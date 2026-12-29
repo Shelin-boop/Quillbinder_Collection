@@ -128,6 +128,10 @@ struct Created {
 // `id`: the project's short number, `title`: for this device's own list. The keys are in this device's ring when it returns, and nothing is written
 // into the project yet.
 Created create(const QString &id, const QString &title);
+// A project from before 0.113 is changed over: keys as create() makes them, for these devices as well, and with the signature of the writer's key that
+// the project had until now (`writer`: its secret part is unlocked here). Every other device that knew the project with that key goes by it: nobody has to
+// be let in again, and nothing is compared.
+Created createFrom(const QString &writer, const QString &id, const QString &title, const QList<QPair<ServerKey, Right>> &others = {});
 
 // ---- opening
 // This device's access to the project: its keys are taken into the ring and unlocked. NoSecretKey: it has none (the words, or another device);
@@ -192,6 +196,12 @@ bool hasAccess(const QString &set);
 //   Keys     everybody's files anew, by the device that sends them, one of the writer's own (`sender`: the key of that device); `marker`: the keys that the
 //            project's files are to be encrypted to from now on (nullptr: as they are)
 enum class Put { No, Access, Keys };
+// ... and these may be the first keys of its own of a project from before 0.113: createFrom() made them on a device with the project's present key
+// (`sender`: the key of that device; `marker`, `set`: what the project's marker says from then on)
+bool mayChangeOver(const QString &projectFolder, const Files &files, const Recipients &marker, const QString &set, const QString &sender);
+// This device knew the project with the key `writer`, and it was changed over: its access is among `files`, or in the project's folder. (True as well when
+// it has the access already.)
+bool acceptChangeOver(const QString &writer, const QByteArray &deviceFile, const QByteArray &projectFile, const QString &title, QString *error = nullptr);
 Put mayPut(const QString &projectFolder, const Files &files, const Recipients *marker, const QString &sender, QString *fingerprint = nullptr, Right *right = nullptr);
 
 // ---- what this device keeps
@@ -202,12 +212,15 @@ struct Kept {
     QString tested;    // when all of them were typed last
     Right right = Right::None;
     QByteArray projectFile; // the locked recovery key with it
+    // the project was changed over from the key it had before 0.113: the folder with the old version, for as long as the writer keeps it, and the day
+    QString oldFolder, oldMade;
 };
 QList<Kept> kept();
 Kept keptOf(const QString &set);
 void setConfirmed(const QString &set);
 void setTested(const QString &set);
 void setPlace(const QString &set, const QString &title, const QString &folder);
+void setOldVersion(const QString &set, const QString &folder); // ("": it was deleted)
 void forget(const QString &set);
 
 // ---- for a backup: the recovery key as a file of its own (armored, locked by the words), and the text that says how to open the backup

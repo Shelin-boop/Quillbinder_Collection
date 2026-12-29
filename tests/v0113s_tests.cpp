@@ -6,13 +6,15 @@
 //   road     the host may not decide (as on a NAS): it passes the question on, both devices show the same six digits, once; a host that puts a key of its
 //            own in between makes them differ; the rights of somebody else's device
 //   words    the six words of the sheet let a new device in, wrong ones do not; a device that was away gets the new key when it comes back
+//   over     a shared project from before 0.113 is changed over: every device gets the new key at once, one that was switched off meanwhile when it
+//            comes back, with what was written on it; one that was taken off the list has to ask; overhosted: the same while another device hosts it
 //   askwindow, waitwindow, digits      the same in the program's windows: this process is one of the devices, with its main window
 //   ./qb_v0113s_tests /tmp/shots        (QB_V0113S_PART=<letin|away|...>[,...] runs those parts)
-#include "keys_fixture.h"
+static const char *kSuite = "v0113s";
+#include "keys_here_fixture.h"
 
+#include "core/collab/Questions.h"
 #include "ui/AccessAsk.h"
-#include "ui/MainWindow.h"
-#include "ui/MainWindowLiveSync.h"
 #include "ui/ProjectAccess.h"
 #include "ui/ProjectCryptoUi.h"
 #include "ui/RecoverySheet.h"
@@ -275,71 +277,6 @@ static void testWords(const QString &tmp)
 
 // ================================================================== the windows
 
-template <class T> static T *top(const char *name)
-{
-    for (QWidget *w : QApplication::topLevelWidgets())
-        if (w->isVisible() && w->objectName() == QLatin1String(name))
-            return qobject_cast<T *>(w);
-    for (QWidget *w : QApplication::allWidgets()) // (a child of the main window is a window of its own as well)
-        if (w->isWindow() && w->isVisible() && w->objectName() == QLatin1String(name))
-            return qobject_cast<T *>(w);
-    return nullptr;
-}
-template <class T> static T *in(QWidget *w, const char *name) { return w ? w->findChild<T *>(QLatin1String(name)) : nullptr; }
-static void click(QWidget *w, const char *name)
-{
-    if (auto *b = in<QAbstractButton>(w, name); b && b->isVisible() && b->isEnabled())
-        b->click();
-    else
-        check(false, QS("(the button %1 can be pressed)").arg(QLatin1String(name)));
-}
-static bool shows(QWidget *w, const char *name) { auto *x = in<QWidget>(w, name); return x && x->isVisible(); }
-static QString says(QWidget *w, const char *name) { auto *l = in<QLabel>(w, name); return l ? l->text() : QString(); }
-static void shot(QWidget *w, const QString &name)
-{
-    if (w)
-        w->grab().save(outDir + QS("/v0113s-") + name + QS(".png"));
-}
-// this program as a device with a window
-struct Here {
-    Dev dev;
-    livesync::ServiceControl ctl;
-    MainWindow *w;
-    KeyAccess *keys;
-    Here(const QString &tmp, const QString &name) : dev(tmp, name), ctl(dev.svc.get()), keys(dev.svc->keyAccess())
-    {
-        livesync::setLiveSyncControl(&ctl);
-        ui::setInProcessLiveSyncService(dev.svc.get());
-        w = new MainWindow;
-        w->resize(1100, 700);
-        w->show();
-        waitFor([&] { return w->findChild<livesync::LiveSyncUi *>() != nullptr; }, 2000);
-    }
-    ~Here()
-    {
-        w->closeProject();
-        delete w;
-        ui::setInProcessLiveSyncService(nullptr);
-        livesync::setLiveSyncControl(nullptr);
-    }
-    bool pair(Far &far)
-    {
-        QString err;
-        dev.svc->openPairing(&err);
-        dev.code.clear();
-        dev.answered = dev.paired = false;
-        if (!is(far.run("pair", {{QS("port"), int(dev.svc->port())}}), "ok") || !waitFor([&] { return !dev.code.isEmpty(); }))
-            return false;
-        const bool same = text(far.run("code"), "code") == dev.code;
-        dev.svc->confirmPairing(true);
-        const bool ok = is(far.run("confirm"), "ok") && waitFor([&] { return dev.answered; }) && dev.paired;
-        dev.svc->setPeerAddress(far.id, QS("127.0.0.1"), quint16(far.port));
-        far.run("at", {{QS("device"), dev.id->deviceId()}, {QS("port"), int(dev.svc->port())}});
-        return same && ok;
-    }
-    QAction *menu(const char *name) { return w->findChild<QAction *>(QLatin1String(name)); }
-};
-
 // the one who lets in: the question, the list of devices, new words
 static void testAskWindow(const QString &tmp)
 {
@@ -573,6 +510,151 @@ static void testDigitsWindow(const QString &tmp)
     check(isIn(tablet, uuid) && waitFor([&] { return !d || !d->isVisible(); }), QS("both: the tablet is in, the window is gone"), [&] { return dump(tablet.state(uuid)); });
 }
 
+// ================================================================== over
+
+static void testOver(const QString &tmp)
+{
+    std::printf("== a shared project from before 0.113 is changed over\n");
+    Here desk(tmp, QS("Desk"));
+    AppSettings::instance().backupDir = tmp + QS("/backups");
+    Far tablet(tmp, QS("Tablet")), friendly(tmp, QS("Friend")), laptop(tmp, QS("Laptop"));
+    const QString usb = tmp + QS("/usb-stick.asc");
+    const crypto::Recipients old = writersKeys(usb);
+    check(desk.pair(tablet) && desk.pair(friendly) && desk.pair(laptop) && hasKeys(tablet, usb) && hasKeys(friendly, usb) && hasKeys(laptop, usb), QS("this program and three devices, all with the writer's old key"));
+    const Made m = makeProject(tmp + QS("/mine"), QS("My Novel"));
+    QString err;
+    check(crypto::encryptFolder(m.folder, old, {}, &err), QS("(a project of before 0.113)"), err);
+    const QString uuid = desk.dev.svc->shareProject(m.folder, &err), deskId = desk.dev.id->deviceId();
+    check(!uuid.isEmpty(), QS("it is shared"), err);
+    QMap<QString, QString> copies;
+    for (Far *d : {&tablet, &friendly, &laptop}) {
+        desk.dev.svc->setAccess(uuid, d->id, Role::Editor);
+        copies[d->name] = text(d->run("join", {{QS("device"), deskId}, {QS("uuid"), uuid}, {QS("title"), QS("My Novel")}, {QS("port"), int(desk.dev.svc->port())}}), "folder");
+        check(isIn(*d, uuid) && reads(*d, copies[d->name], m.ch1, QS("lighthouse")), d->name + QS(" reads it with the old key"), [&] { return dump(d->state(uuid)); });
+    }
+    write(tablet, copies[QS("Tablet")], m.ch2, QS("Written on the tablet before."));
+    check(reads(laptop, copies[QS("Laptop")], m.ch2, QS("Written on the tablet before.")), QS("(everybody has it)"));
+    // the laptop goes on a journey, and is written on there: the two do not find each other (both have another port now)
+    laptop.run("stop");
+    desk.dev.svc->stop();
+    laptop.run("start");
+    check(desk.dev.svc->start(&err), QS("(the PC starts again)"), err);
+    for (Far *d : {&tablet, &friendly}) {
+        d->run("at", {{QS("device"), deskId}, {QS("port"), int(desk.dev.svc->port())}});
+        check(isIn(*d, uuid, 40000), d->name + QS(" is there again"), [&] { return dump(d->state(uuid)); });
+    }
+    check(!is(laptop.state(uuid), "ready"), QS("... the laptop is not"));
+    check(desk.w->openProject(m.folder + QS("/My Novel.qbx")) && desk.w->project()->isFollower(), QS("it is open in the window"));
+    check(waitFor([&] { return desk.w->project()->docs()->text(m.ch2)->toPlainText().contains(QS("Written on the tablet before.")); }), QS("(what the tablet wrote is in the window)"));
+    bool saw = false;
+    const Changed c = changeOver(desk.w, [&](QDialog *d) {
+        waitFor([&] { return overRow(d, QS("Tablet")) && overRow(d, QS("Tablet"))->text(2) == QLatin1String("ready") && overRow(d, QS("Friend"))->text(2) == QLatin1String("ready"); });
+        QTreeWidgetItem *it = overRow(d, QS("Laptop"));
+        saw = it && it->text(2).startsWith(QLatin1String("not there")) && !in<QPushButton>(d, "changeOverGo")->isEnabled() && says(d, "changeOverNote").contains(QLatin1String("One device"));
+        shot(d, QS("over-waiting"));
+        if (it)
+            it->setCheckState(0, Qt::Unchecked);
+        in<QComboBox>(d, ("whose-" + friendly.id).toLatin1().constData())->setCurrentIndex(1);
+    }, [&](const QString &step) {
+        if (step == QLatin1String("sheet")) // the tablet is switched off in the middle of it
+            tablet.run("stop");
+    });
+    check(saw, QS("the window names the device that is not there, and waits for it"));
+    check(c.done && !c.sheet.words.isEmpty(), QS("without it the project is changed over"), c.result);
+    check(c.steps == QStringList({QS("copy"), QS("backup"), QS("sheet"), QS("keys")}), QS("old version, backup, sheet, keys"), c.steps.join(QLatin1Char(' ')));
+    check(c.result.contains(QLatin1String("Now: 2 documents with text")), QS("the counts are shown"), c.result);
+    const crypto::ProjectSettings now = crypto::settingsOf(m.folder);
+    const pk::Info i = pk::read(m.folder);
+    check(!now.keySet.isEmpty() && now.recipients.writer != old.writer && i.ok && i.here == pk::Right::Own && pk::hasAccess(now.keySet), QS("the project has keys of its own, and this device has access"));
+    check(i.devices.size() == 3 && i.byDevice(tablet.id) && i.byDevice(tablet.id)->right == pk::Right::Own && i.byDevice(friendly.id) && i.byDevice(friendly.id)->right == pk::Right::Reader && !i.byDevice(laptop.id), QS("... the tablet as well, the friend's device without the right to let in others, and the laptop not"));
+    check(desk.w->project() && desk.w->project()->docs()->text(m.ch1)->toPlainText().contains(QS("lighthouse")), QS("the project is open in the window all the time"));
+    write(friendly, copies[QS("Friend")], m.ch1, QS("Written by the friend after it."));
+    check(waitFor([&] { return desk.w->project()->docs()->text(m.ch1)->toPlainText().contains(QS("Written by the friend after it.")); }), QS("the friend's device goes on by itself"), [&] { return dump(friendly.state(uuid, copies[QS("Friend")])); });
+    friendly.run("close");
+    const auto sealed = [&] { const auto se = desk.dev.svc->sealing(uuid); return se.complete && !se.running; };
+    check(waitFor(sealed, 30000) && sealedOtherwise(m.folder).isEmpty() && sealedOtherwise(copies[QS("Friend")]).isEmpty(), QS("every file is encrypted to the new key, here and there"),
+          [&] { return (sealedOtherwise(m.folder) + sealedOtherwise(copies[QS("Friend")])).join(QLatin1Char(' ')); });
+    check(asksHere(desk, uuid).isEmpty(), QS("nobody had to ask"));
+
+    std::printf("== the tablet, which was switched off meanwhile\n");
+    tablet.run("start");
+    tablet.port = tablet.run("hello").value(QS("port")).toInt();
+    tablet.run("at", {{QS("device"), deskId}, {QS("port"), int(desk.dev.svc->port())}});
+    check(isIn(tablet, uuid, 40000) && reads(tablet, copies[QS("Tablet")], m.ch1, QS("Written by the friend after it.")), QS("it comes back and has the new key, without a question"), [&] { return dump(tablet.state(uuid, copies[QS("Tablet")])); });
+    check(asksHere(desk, uuid).isEmpty(), QS("... nobody was asked"));
+    write(tablet, copies[QS("Tablet")], m.ch1, QS("The tablet goes on."));
+    check(waitFor([&] { return desk.w->project()->docs()->text(m.ch1)->toPlainText().contains(QS("The tablet goes on.")); }), QS("... and writes with it"));
+    check(waitFor([&] { return sealedOtherwise(copies[QS("Tablet")]).isEmpty(); }, 30000), QS("... its copy is encrypted to the new key as well"), [&] { return sealedOtherwise(copies[QS("Tablet")]).join(QLatin1Char(' ')); });
+
+    std::printf("== the laptop, which was taken off the list\n");
+    tablet.run("close"); // (a document in which another device writes just now waits until that one is done)
+    write(laptop, copies[QS("Laptop")], m.ch2, QS("Written on the train."));
+    write(laptop, copies[QS("Laptop")], m.ch1, QS("The laptop's own first chapter.")); // (the others wrote in it as well)
+    laptop.run("close");
+    laptop.run("at", {{QS("device"), deskId}, {QS("port"), int(desk.dev.svc->port())}});
+    check(waitFor([&] { return asksHere(desk, uuid).contains(laptop.id); }, 40000), QS("it comes back and asks"), [&] { return dump(laptop.state(uuid, copies[QS("Laptop")])); });
+    pause(700);
+    check(!laptop.text(copies[QS("Laptop")], m.ch2).contains(QS("The tablet goes on.")) && laptop.text(copies[QS("Laptop")], m.ch2).contains(QS("Written on the train.")), QS("... until then it has its own copy as it was, and gets nothing new"));
+    check(desk.keys->letIn(uuid, laptop.id, pk::Right::Own, &err) && isIn(laptop, uuid, 30000), QS("Allow: it is in"), [&] { return err + dump(laptop.state(uuid)); });
+    check(waitFor([&] { return desk.w->project()->docs()->text(m.ch2)->toPlainText().contains(QS("Written on the train.")); }, 30000), QS("what was written on it meanwhile is not lost"),
+          [&] { return desk.w->project()->docs()->text(m.ch2)->toPlainText() + dump(laptop.state(uuid)); });
+    check(reads(laptop, copies[QS("Laptop")], m.ch1, QS("The tablet goes on.")) && waitFor([&] { return sealedOtherwise(copies[QS("Laptop")]).isEmpty(); }, 30000), QS("... it reads the rest, and its copy is encrypted to the new key"),
+          [&] { return dump(laptop.state(uuid, copies[QS("Laptop")])) + sealedOtherwise(copies[QS("Laptop")]).join(QLatin1Char(' ')) + QS(" old key %1; text: ").arg(old.writer) + laptop.text(copies[QS("Laptop")], m.ch1) + QLatin1Char(' ') + filesOf(copies[QS("Laptop")]).join(QLatin1Char(' ')); });
+    if (qEnvironmentVariableIsSet("QB_TEST_KEEP"))
+        QProcess::execute(QS("cp"), {QS("-r"), tmp, qEnvironmentVariable("QB_TEST_KEEP")});
+    QByteArray other;
+    check(waitFor([&] {
+        const QList<Conflict> l = questionsIn(m.folder);
+        return desk.w->project()->docs()->text(m.ch1)->toPlainText().contains(QS("The tablet goes on.")) && l.size() == 1 && readOther(m.folder, l.first(), &other) && other.contains("The laptop's own first chapter.");
+    }), QS("... and where somebody else wrote in the same document, both are there, and the writer is asked"), [&] { return QS("%1 questions, ").arg(questionsIn(m.folder).size()) + QString::fromUtf8(other); });
+
+    std::printf("== the old version\n");
+    const pk::Kept k = pk::keptOf(now.keySet);
+    check(!k.oldFolder.isEmpty() && QDir(k.oldFolder).exists() && crypto::settingsOf(k.oldFolder).recipients.writer == old.writer, QS("it lies beside the project, with its old key"));
+    {
+        const crypto::Access a = crypto::accessFor(k.oldFolder);
+        const auto p = Project::open(k.oldFolder, &err);
+        check(p && p->docs()->text(m.ch2)->toPlainText().contains(QS("Written on the tablet before.")), QS("... opens, and has everything that was written before"), err + QString::number(int(a)));
+    }
+}
+
+// ... while another device hosts it: that one looks at the keys that come
+static void testOverHosted(const QString &tmp)
+{
+    std::printf("== the project is changed over from a device that does not host it\n");
+    Here desk(tmp, QS("Desk"));
+    AppSettings::instance().backupDir = tmp + QS("/backups");
+    Far tablet(tmp, QS("Tablet"));
+    const QString usb = tmp + QS("/usb-stick.asc");
+    const crypto::Recipients old = writersKeys(usb);
+    check(desk.pair(tablet) && hasKeys(tablet, usb), QS("two devices with the writer's old key"));
+    const Made m = makeProject(tmp + QS("/mine"), QS("My Novel"));
+    QString err;
+    check(crypto::encryptFolder(m.folder, old, {}, &err), QS("(a project of before 0.113)"), err);
+    const QString uuid = desk.dev.svc->shareProject(m.folder, &err), deskId = desk.dev.id->deviceId();
+    check(!uuid.isEmpty() && desk.w->openProject(m.folder + QS("/My Novel.qbx")), QS("it is shared, and open in the window"), err);
+    desk.dev.svc->setAccess(uuid, tablet.id, Role::Editor);
+    const QString copy = text(tablet.run("join", {{QS("device"), deskId}, {QS("uuid"), uuid}, {QS("title"), QS("My Novel")}, {QS("port"), int(desk.dev.svc->port())}}), "folder");
+    check(isIn(tablet, uuid) && desk.dev.svc->transferHosting(uuid, tablet.id, &err) && waitFor([&] { return is(tablet.state(uuid), "hosting") && desk.keys->isSent(uuid); }, 30000), QS("the tablet hosts it"), [&] { return err + dump(tablet.state(uuid)); });
+    bool cannot = false;
+    const Changed c = changeOver(desk.w, [&](QDialog *d) {
+        waitFor([&] { return overRow(d, QS("Tablet")) && overRow(d, QS("Tablet"))->text(2) == QLatin1String("ready"); });
+        if (QTreeWidgetItem *it = overRow(d, QS("Tablet"))) {
+            it->setCheckState(0, Qt::Unchecked);
+            cannot = !in<QPushButton>(d, "changeOverGo")->isEnabled();
+            it->setCheckState(0, Qt::Checked);
+        }
+    });
+    check(cannot, QS("the device that hosts the project cannot be left out"));
+    check(c.done, QS("the project is changed over"), c.result);
+    const crypto::ProjectSettings now = crypto::settingsOf(m.folder);
+    check(!now.keySet.isEmpty() && pk::hasAccess(now.keySet) && waitFor([&] { const QJsonObject t = tablet.state(uuid, copy); return is(t, "sealed") && text(t, "here") == pk::rightWord(pk::Right::Own); }, 30000), QS("both have access, and the tablet encrypts everything to the new key"),
+          [&] { return dump(tablet.state(uuid, copy)); });
+    check(waitFor([&] { return sealedOtherwise(copy).isEmpty() && sealedOtherwise(m.folder).isEmpty(); }, 30000), QS("... on both devices"), [&] { return (sealedOtherwise(copy) + sealedOtherwise(m.folder)).join(QLatin1Char(' ')); });
+    write(tablet, copy, m.ch1, QS("The tablet goes on."));
+    check(waitFor([&] { return desk.w->project() && desk.w->project()->docs()->text(m.ch1)->toPlainText().contains(QS("The tablet goes on.")); }), QS("both go on"));
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -599,7 +681,7 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList parts = qEnvironmentVariable("QB_V0113S_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("again"), testAgain}, {QS("road"), testRoad}, {QS("words"), testWords}, {QS("askwindow"), testAskWindow}, {QS("waitwindow"), testWaitWindow}, {QS("digits"), testDigitsWindow}};
+    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("again"), testAgain}, {QS("road"), testRoad}, {QS("words"), testWords}, {QS("askwindow"), testAskWindow}, {QS("waitwindow"), testWaitWindow}, {QS("digits"), testDigitsWindow}, {QS("over"), testOver}, {QS("overhosted"), testOverHosted}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;

@@ -1247,8 +1247,11 @@ QByteArray KeyRing::sign(const QByteArray &data, const QString &fingerprint, Err
         r = rnp_op_sign_detached_create(&op, d->ffi, in, out);
     if (r == RNP_SUCCESS)
         r = rnp_op_sign_set_hash(op, "SHA256");
-    if (r == RNP_SUCCESS) // (never from the future for a device whose clock is behind: createProgramKey)
-        r = rnp_op_sign_set_creation_time(op, uint32_t(kKeyTime));
+    uint32_t made = 0; // (never from the future for a device whose clock is behind: createProgramKey; a writer's key of before 0.113 is younger than that)
+    if (r == RNP_SUCCESS)
+        r = rnp_key_get_creation(k.h, &made);
+    if (r == RNP_SUCCESS)
+        r = rnp_op_sign_set_creation_time(op, qMax(made, uint32_t(kKeyTime)));
     if (r == RNP_SUCCESS)
         r = rnp_op_sign_add_signature(op, k.h, nullptr);
     if (r == RNP_SUCCESS)

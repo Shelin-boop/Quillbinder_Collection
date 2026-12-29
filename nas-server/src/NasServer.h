@@ -26,6 +26,7 @@
 #include <QFile>
 #include <QObject>
 #include <QSet>
+#include <QThread>
 #include <QTimer>
 #include <functional>
 #include <memory>
@@ -100,6 +101,15 @@ public:
     bool waitsForReaders(const QString &uuid) const;
     // (vault, 0.113.0) the project is encrypted with keys of its own: its files say which devices have access
     bool hasOwnKeys(const QString &uuid) const;
+    // (vault, 0.113.0) A project of before 0.113 is changed over on a device to keys of its own: the server puts a copy of its folder aside first, in
+    // <data>/before/<project>/, and keeps it until it is deleted on the page. `done` with an empty reason when the copy is there.
+    void keepOldVersion(const QString &uuid, const std::function<void(const QString &why)> &done);
+    struct OldVersion {
+        QString uuid, title, folder;
+        QDateTime at;
+    };
+    QList<OldVersion> oldVersions() const;
+    bool deleteOldVersion(const QString &uuid, QString *why = nullptr);
     // the devices that could lead the project now: connected, with a complete copy, in the project's order
     QStringList readyToLead(const QString &uuid) const;
     // the projects that were offered and not taken because they are encrypted: title and device
@@ -175,6 +185,7 @@ private:
     QSet<QString> m_refused; // projects whose copy could not be begun: told once
     QList<Notice> m_notices;
     QSet<QString> m_full; // projects whose changes the server could not write lately
+    QHash<QString, QThread *> m_keeping; // copies of old versions that are being made
     QHash<QString, QElapsedTimer> m_out; // projects whose host says that the server has no access, since when
 };
 

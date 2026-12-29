@@ -430,6 +430,9 @@ private:
     QByteArray identityOf(const QString &uuid, const QString &device) const;
     void keysChanged(const QString &uuid);
     void noteReseal(const QString &folder);
+    // 0.113.0: the key that the writer had for everything, when the project was encrypted with it the last time that this device looked: whoever has it may
+    // give the project keys of its own ("": it always had some, or is not encrypted)
+    QString keyBefore(const QString &folder) const;
     // 0.112.0
     void refreshKeys(Proj *p);
     QByteArray publicKeyOf(const Proj *p, const QString &device) const;

@@ -1,6 +1,7 @@
 #include "ui/EncryptionPage.h"
 
 #include "core/Backup.h"
+#include "core/OldVersion.h"
 #include "core/crypto/KeyStore.h"
 #include "core/crypto/Passphrase.h"
 #include "core/crypto/Wallet.h"
@@ -605,6 +606,20 @@ EncryptionPage::EncryptionPage(QWidget *parent) : QWidget(parent)
     sv->addWidget(m_project);
     sv->addWidget(m_backups);
     sv->addWidget(m_reason);
+    // 0.113.0: a project from before gets a key of its own, when the writer wants it
+    m_fromBefore = new QWidget(sw);
+    auto *fromBefore = new QHBoxLayout(m_fromBefore);
+    fromBefore->setContentsMargins(0, 0, 0, 0);
+    auto *still = new QLabel(tr("It still uses the one key that you have for everything, and opens as before. Change it over to give it a key and a recovery sheet of its own."), m_fromBefore);
+    still->setWordWrap(true);
+    fromBefore->addWidget(still, 1);
+    button(fromBefore, m_changeOver, tr("Change Over..."), "encChangeOver", [this] {
+        if (qc::projectSwitches().changeOver) {
+            qc::projectSwitches().changeOver();
+            emit leaveWanted();
+        }
+    });
+    sv->addWidget(m_fromBefore);
     v->addWidget(sw);
 
     // 0.113.0: every encrypted project of this device, with its recovery sheet
@@ -637,6 +652,7 @@ EncryptionPage::EncryptionPage(QWidget *parent) : QWidget(parent)
             emit leaveWanted();
         }
     });
+    button(ownRow, m_deleteOld, tr("Delete the Old Version..."), "encDeleteOld", [this] { deleteOldVersion(); });
     ownRow->addStretch(1);
     ov->addLayout(ownRow);
     connect(m_projects, &QTreeWidget::itemSelectionChanged, this, [this] { followSelection(); });
@@ -741,6 +757,7 @@ void EncryptionPage::refresh()
     m_project->setEnabled(ready && !scriv);
     m_reason->setText(reasons.join(QLatin1Char(' ')));
     m_reason->setVisible(!reasons.isEmpty());
+    m_fromBefore->setVisible(ready && ps.fromBefore && ps.fromBefore() && ps.changeOver);
     refreshProjects();
 }
 
@@ -811,6 +828,36 @@ void EncryptionPage::followSelection()
     m_newWords->setToolTip(openFirst);
     m_devices->setEnabled(!set.isEmpty() && isOpen && qc::projectSwitches().showAccess);
     m_devices->setToolTip(openFirst);
+    // the folder of before a project was changed over, for as long as it is there
+    const QString old = set.isEmpty() ? QString() : pk::keptOf(set).oldFolder;
+    m_deleteOld->setVisible(!old.isEmpty() && QFileInfo(old).isDir());
+    m_deleteOld->setToolTip(QDir::toNativeSeparators(old));
+}
+
+void EncryptionPage::deleteOldVersion()
+{
+    const QTreeWidgetItem *it = m_projects->selectedItems().value(0);
+    const pk::Kept k = it ? pk::keptOf(it->data(0, Qt::UserRole).toString()) : pk::Kept();
+    const QString title = tr("Delete the Old Version");
+    if (k.set.isEmpty() || k.oldFolder.isEmpty())
+        return;
+    // the new version has to be there, whole, and open with its new key
+    QString why;
+    const qc::ProjectSettings now = qc::settingsOf(k.folder);
+    if (now.keySet != k.set || !now.converting.isEmpty() || QDir(k.folder).entryList({QStringLiteral("*.qbx")}, QDir::Files).isEmpty() || pk::open(k.folder, &why) != qc::Access::Ready) {
+        say(title, tr("The old version was not deleted, because the project itself does not open here just now: %1").arg(why.isEmpty() ? QDir::toNativeSeparators(k.folder) : why), true);
+        return;
+    }
+    if (!encui::confirmBox(this, title,
+                     tr("Delete the old version of “%1” for good?\n\n%2\n\nDo this when you have opened the project and everything is there. The project itself and its backups stay.")
+                         .arg(k.title, QDir::toNativeSeparators(k.oldFolder))))
+        return;
+    if (!qb::oldversion::remove(k.oldFolder, &why)) {
+        say(title, why, true);
+        return;
+    }
+    pk::setOldVersion(k.set, QString());
+    refreshProjects();
 }
 
 // Test the Words...: whether the words of a sheet are the right ones. Nothing is changed.

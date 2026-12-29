@@ -23,7 +23,8 @@ namespace ui {
 // dialogs' title ("Open Project", "Restore From Backup").
 bool unlockForFolder(QWidget *parent, const QString &projectFolder, const QString &what);
 // The same for a fingerprint (a backup's recipients): true when that key is unlocked now
-bool unlockKey(QWidget *parent, const QString &fingerprint, const QString &what, const QString &why);
+// toSign (0.113.0): the key has to sign something, too, and that needs the passphrase once more when it was not kept
+bool unlockKey(QWidget *parent, const QString &fingerprint, const QString &what, const QString &why, bool toSign = false);
 // For an encrypted file (a backup "<name>.zip.gpg"): a key it is encrypted to is unlocked here now (asked as above), or
 // the message that none of its keys is on this device (with Import Keys). True for a file that is not encrypted.
 // 0.113.0: *words: the six words of the recovery sheet, when the writer had to type them (for backup::restore)
@@ -42,7 +43,12 @@ bool changeProjectEncryption(MainWindow *window, bool on, const crypto::Recipien
 
 // 0.113.0: keys for a project, with its recovery sheet: made, shown, and two of the words typed back. Nothing is written into the project. False
 // with *error when the writer turned away or the keys could not be made. id: the project's short number (backup::projectId).
-bool makeKeys(QWidget *parent, const QString &title, const QString &id, crypto::projectkeys::Created *out, QString *error);
+// make: how the keys are made (Change Over...: with the signature of the old key); not given: projectkeys::create
+bool makeKeys(QWidget *parent, const QString &title, const QString &id, crypto::projectkeys::Created *out, QString *error,
+              const std::function<crypto::projectkeys::Created()> &make = {});
+// The window's project is saved and closed, `work` does something with its folder (with a progress window), and it is opened again: what work() said.
+// *file: what is opened then.
+bool withClosedProject(MainWindow *window, const QString &text, const std::function<bool(const crypto::Progress &, QString *file)> &work, QString *error);
 // A copy of a project with keys of its own (Save As, a project from a template) gets keys and a recovery sheet of its own: whoever has access to one
 // of the two has none to the other. False with *error when the writer turned away from the sheet, or when it failed: the copy is gone then.
 bool ownKeysForCopy(QWidget *parent, std::unique_ptr<Project> &copy, QString *error);

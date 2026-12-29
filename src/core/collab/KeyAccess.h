@@ -14,9 +14,12 @@
 //   - A device on which the six words of the recovery sheet are typed needs nobody: it makes its own access and sends it to the host.
 //   - Taking access away: a new project key, the files for all who stay, and the marker, in one commit ("put" with "marker"); the host
 //     encrypts the project's files once more in the background (Reseal.h).
+//   - A shared project from before 0.113 is changed over (ui/ChangeOver.h): one of the devices with its key asks every other one for its card, makes keys
+//     that all of them have access to, and sends them as "put" with "over". The signature of the project's old key says that this is right: the host
+//     looks at it, and so does every device before it goes by the new keys. A Quillbinder server puts a copy of its folder aside first.
 //
 // The messages, all of the type KEYS, with "what":
-//   to the host:    ask {card}   put {files, marker?}   no {device}   to {device, ...}
+//   to the host:    ask {card}   put {files, marker?, over?}   no {device}   to {device, ...}
 //   from the host:  given {access, project}   refused   done {ok, why}   asks {list}   to {from, ...}
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/Link.h"
@@ -125,6 +128,28 @@ public:
     bool letServerIn(const QString &uuid, const crypto::ServerKey &key, QString *why = nullptr);
     // files and marker that were made with crypto::projectkeys (new recovery words)
     bool put(const QString &uuid, const crypto::projectkeys::Files &files, const crypto::Recipients *marker, QString *why = nullptr);
+
+    // ---- a shared project from before 0.113 is changed over
+    struct Member {
+        QString device, name;
+        bool there = false;     // it is connected
+        bool answers = false;   // ... with 0.113 or later: this is what it said just now
+        bool unsent = false;    // it has text that is not with the host yet
+        bool server = false;    // a Quillbinder server: it keeps a copy of the old version as well
+        bool reader = false;
+        bool host = false;
+        crypto::ServerKey card; // the key that it gets access with
+    };
+    // The project's other devices, as they are now. Each call asks all of them again; what they say changes the next answer (membersChanged).
+    QList<Member> members(const QString &uuid);
+    // The server puts a copy of its folder aside, with everything that is in it now: oldVersionKept() says how it went
+    bool keepOldVersion(const QString &uuid, const QString &server, QString *why = nullptr);
+    // (for a server) how it does that: `done` with an empty reason when the copy is there
+    using Keeper = std::function<void(const QString &uuid, const std::function<void(const QString &why)> &done)>;
+    void setKeeper(const Keeper &keeper) { m_keeper = keeper; }
+    bool isSent(const QString &uuid) const; // everything of this device is with the host
+    // The keys of createFrom() take the place of the old one, for every device of the project at once. changed() says how it went.
+    bool changeOver(const QString &uuid, const crypto::projectkeys::Created &keys, QString *why = nullptr);
     // whether a change can be made from here now (this device hosts the project, or is connected to the host)
     bool canChange(const QString &uuid, QString *why = nullptr) const;
 
@@ -152,6 +177,8 @@ signals:
     // the answer to a question is in the project (ok), or not (why)
     void decided(const QString &uuid, const QString &device, bool ok, const QString &why);
     void changed(const QString &uuid, bool ok, const QString &why);
+    void membersChanged(const QString &uuid);
+    void oldVersionKept(const QString &uuid, const QString &server, bool ok, const QString &why);
 
 private:
     struct Question { // on the host
@@ -185,7 +212,9 @@ private:
     void tellAsks(const QString &uuid, const QString &onlyTo = QString());
     QJsonArray asksJson(const QString &uuid, bool own) const;
     void setAsks(const QString &uuid, const QJsonArray &list);
-    bool hostPut(const QString &uuid, const crypto::projectkeys::Files &files, const crypto::Recipients *marker, const QString &sender, QString *why);
+    // over: the id of the first keys of its own that a project gets ("": it has some)
+    bool hostPut(const QString &uuid, const crypto::projectkeys::Files &files, const crypto::Recipients *marker, const QString &sender, QString *why, const QString &over = QString());
+    void onOver(const QString &uuid, const QString &from, const QJsonObject &body);
     bool giveNow(const QString &uuid, const crypto::ServerKey &card, Right right, QString *why);
     void hostRefuse(const QString &uuid, const QString &device);
     void sendTo(const QString &uuid, const QString &device, const QJsonObject &body);
@@ -209,6 +238,12 @@ private:
     std::map<Key, Talk> m_talks;
     QHash<QString, int> m_tries;                          // an access that was taken and did not help
     QHash<QString, Sent> m_sent;                          // by message id
+    struct Said { // what another device said of itself, for the change-over
+        QJsonObject body;
+        qint64 at = 0;
+    };
+    QHash<QString, QHash<QString, Said>> m_said;
+    Keeper m_keeper;
     bool m_busy = false;
 };
 

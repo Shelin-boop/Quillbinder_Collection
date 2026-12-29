@@ -1,5 +1,6 @@
 // The window's part of the encrypted project (0.99.0, item 113, part 2): see ProjectCryptoUi.h.
 #include "ui/ProjectCryptoUi.h"
+
 #include "core/TestSwitches.h"
 
 #include "core/Backup.h"
@@ -13,6 +14,7 @@
 #include "core/crypto/OpenPgp.h"
 #include "core/crypto/ProjectKeys.h"
 #include "core/crypto/ProjectSwitches.h"
+#include "ui/ChangeOver.h"
 #include "ui/LiveSyncControl.h"
 #include "ui/MainWindow.h"
 #include "ui/OptionsDialog.h"
@@ -129,13 +131,16 @@ QStringList keysFor(const QStringList &keyIds, bool *anyUnlocked)
 }
 } // namespace
 
-bool unlockKey(QWidget *parent, const QString &fingerprint, const QString &what, const QString &why)
+bool unlockKey(QWidget *parent, const QString &fingerprint, const QString &what, const QString &why, bool toSign)
 {
+    if (toSign && crypto::unlockToSignWithKept(fingerprint))
+        return true;
+
     crypto::KeyInfo info;
     {
         std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
         info = crypto::KeyRing::device().key(fingerprint);
-        if (info.unlocked)
+        if (info.unlocked && !toSign)
             return true;
     }
     QDialog dlg(parent);
@@ -172,7 +177,11 @@ bool unlockKey(QWidget *parent, const QString &fingerprint, const QString &what,
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, [&] {
         QByteArray p = pass->text().toUtf8();
         // REST-5: the key is unlocked here; keeping the passphrase goes on in the background (the dialog does not wait for the store)
-        const crypto::Error e = crypto::unlockAndRememberAsync(fingerprint, p, QCoreApplication::instance());
+        crypto::Error e = crypto::unlockAndRememberAsync(fingerprint, p, QCoreApplication::instance());
+        if (e == crypto::Error::None && toSign) {
+            std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+            e = crypto::KeyRing::device().unlockToSign(fingerprint, p);
+        }
         crypto::wipe(p);
         pass->clear();
         if (e == crypto::Error::None) {
@@ -293,6 +302,14 @@ bool finishConversion(QWidget *parent, const QString &projectFolder, QString *er
     const bool mine = s.convertingDevice == syncsafe::machineKey();
     if (!s.converting.isEmpty() && !mine && since.isValid() && since.secsTo(QDateTime::currentDateTimeUtc()) < savebatch::kOtherSaveWait)
         return true; // another computer is at it (its files may still be arriving): it finishes it
+    // a change-over from the key of before 0.113 that was cut off: what is not done yet opens with that key alone
+    if (s.converting == QLatin1String("renew") && crypto::KeyRing::device().hasSecret(s.before.writer) && !crypto::unlockedHere(s.before) && !crypto::unlockWithKept(s.before.writer)
+        && !unlockKey(parent, s.before.writer, say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Change Over")),
+                      say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "This project was being changed over to a key of its own when that was cut off. Some of its files still need your old key: enter its passphrase, and Quillbinder finishes the change.")))) {
+        if (error)
+            *error = crypto::errorText(crypto::Error::Locked);
+        return false;
+    }
     QProgressDialog dlg(s.converting != QLatin1String("decrypt") ? say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypting the project's files..."))
                                                                   : say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Decrypting the project's files...")),
                         say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Stop")), 0, 100, parent);
@@ -329,7 +346,7 @@ static bool canSwitchEncryption(const MainWindow *window, const Project *p, QStr
     return false;
 }
 
-bool makeKeys(QWidget *parent, const QString &title, const QString &id, pk::Created *out, QString *error)
+bool makeKeys(QWidget *parent, const QString &title, const QString &id, pk::Created *out, QString *error, const std::function<pk::Created()> &make)
 {
     const auto fail = [&](const QString &why) {
         if (error)
@@ -340,7 +357,7 @@ bool makeKeys(QWidget *parent, const QString &title, const QString &id, pk::Crea
     if (!secretplace::ask(parent))
         return fail(say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Nothing was encrypted, because no place was chosen for this device's key.")));
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    *out = pk::create(id, title);
+    *out = make ? make() : pk::create(id, title);
     QApplication::restoreOverrideCursor();
     if (!out->ok)
         return fail(out->error);
@@ -362,7 +379,6 @@ bool makeKeys(QWidget *parent, const QString &title, const QString &id, pk::Crea
     return true;
 }
 
-namespace {
 // saves and closes the window's project, does something with its folder behind a progress window, and opens it again (also when it failed: it
 // opens in whatever state it is in, and the next opening finishes what is left)
 bool withClosedProject(MainWindow *window, const QString &text, const std::function<bool(const crypto::Progress &, QString *file)> &work, QString *error)
@@ -395,7 +411,6 @@ bool withClosedProject(MainWindow *window, const QString &text, const std::funct
     window->openProject(file);
     return ok;
 }
-} // namespace
 
 bool ownKeysForCopy(QWidget *parent, std::unique_ptr<Project> &copy, QString *error)
 {
@@ -857,6 +872,13 @@ void connectWindow(MainWindow *window)
             QString err;
             if (win->project() && !newRecoveryWords(win, &err) && !err.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS"))
                 QMessageBox::information(win, say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "New Recovery Words")), err);
+        });
+    };
+    s.fromBefore = [project] { return changeover::isWanted(project()); };
+    s.changeOver = [win] {
+        whenFree(win, [win] {
+            if (win->project())
+                changeover::run(win);
         });
     };
     s.showAccess = [win] {
