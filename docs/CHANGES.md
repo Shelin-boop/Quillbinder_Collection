@@ -83,6 +83,8 @@ Manual in the program) describes every function.
 - **A shared project can no longer be encrypted or decrypted by mistake.** The manual always said to stop sharing first, but the program did it all the same. Tried
   with two devices: text written afterwards on the device that hosts the project was lost, and the copy on the other device could not be opened any
   more. Now the switch is refused, and the message says what to do.
+- **The Docker image on the download page.** The image of the server for a NAS has a button of its own under **Servers**, right above the sync
+  server (since 2026-12-29; it was a link at the end of the folded steps), and the page tells how to import it.
 
 ## 0.111.0 beta
 
