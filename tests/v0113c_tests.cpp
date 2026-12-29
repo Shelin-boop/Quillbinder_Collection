@@ -225,7 +225,8 @@ static void stopped(const QString &W)
     changeover::hooks().finished = [&](const QString &t) { result = t; };
     sheetui::hooks().confirm = [](const sheetui::Sheet &) { return true; };
     const auto same = [&] { return bytesOf(folder) == bytes && settingsOf(folder).keySet.isEmpty() && oldVersions(W).isEmpty() && pk::kept().isEmpty() && w.project() && allTexts(w.project()); };
-    // (Cancel in the window itself. Which windows are there is said when it goes wrong: once, on a tablet, 2026-12-29, "sheet" was not stopped)
+    // (Cancel can be pressed only when the window is in front. On a slow tablet, 2026-12-29, the window that says "Decrypting" still stood before it at "sheet":
+    // which windows are there is said when it goes wrong)
     QString windows;
     const auto theWindow = [&]() -> QDialog * {
         const QWidget *front = QApplication::activeModalWidget();
@@ -244,10 +245,7 @@ static void stopped(const QString &W)
         changeover::hooks().step = [&, at](const QString &s) {
             if (s != QLatin1String(at))
                 return;
-            QDialog *d = theWindow();
-            if (d != QApplication::activeModalWidget())
-                std::printf("      %s:%s\n", at, qPrintable(windows));
-            if (d)
+            if (QDialog *d = theWindow(); d && d == QApplication::activeModalWidget())
                 d->reject();
         };
         result.clear();
