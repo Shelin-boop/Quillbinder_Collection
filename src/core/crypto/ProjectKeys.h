@@ -205,6 +205,10 @@ bool mayChangeOver(const QString &projectFolder, const Files &files, const Recip
 // This device knew the project with the key `writer`, and it was changed over: its access is among `files`, or in the project's folder. (True as well when
 // it has the access already.)
 bool acceptChangeOver(const QString &writer, const QByteArray &deviceFile, const QByteArray &projectFile, const QString &title, QString *error = nullptr);
+// A shared project from before 0.113 on a device that does not host it: the key it is encrypted with, by its marker or, once the new marker has come, by the
+// file that Live Sync keeps for it. With it open() takes this device's access from the folder by itself: the copy opens at every moment of the change.
+QString keyBeforeFile(const QString &projectFolder);
+QString keyBefore(const QString &projectFolder);
 Put mayPut(const QString &projectFolder, const Files &files, const Recipients *marker, const QString &sender, QString *fingerprint = nullptr, Right *right = nullptr);
 
 // ---- what this device keeps

@@ -8,6 +8,7 @@
 //   words    the six words of the sheet let a new device in, wrong ones do not; a device that was away gets the new key when it comes back
 //   over     a shared project from before 0.113 is changed over: every device gets the new key at once, one that was switched off meanwhile when it
 //            comes back, with what was written on it; one that was taken off the list has to ask; overhosted: the same while another device hosts it
+//   meanwhile, late      a copy opens at every moment of the change, also before Live Sync has taken the device's access
 //   askwindow, waitwindow, digits      the same in the program's windows: this process is one of the devices, with its main window
 //   ./qb_v0113s_tests /tmp/shots        (QB_V0113S_PART=<letin|away|...>[,...] runs those parts)
 static const char *kSuite = "v0113s";
@@ -783,9 +784,10 @@ static void testOverRestarted(const QString &tmp)
 }
 
 // ... and another device opens its copy again and again meanwhile: at every moment it opens, with the text in it
-static void testOverMeanwhile(const QString &tmp)
+// `late`: opened before Live Sync has taken this device's access (on a slow tablet that took seconds)
+static void overMeanwhile(const QString &tmp, bool late)
 {
-    std::printf("== a copy is opened in the middle of the change\n");
+    std::printf(late ? "== a copy is opened before Live Sync has taken the access\n" : "== a copy is opened in the middle of the change\n");
     Here desk(tmp, QS("Desk"));
     AppSettings::instance().backupDir = tmp + QS("/backups");
     Far tablet(tmp, QS("Tablet"));
@@ -806,14 +808,18 @@ static void testOverMeanwhile(const QString &tmp)
     desk.dev.svc->setAccess(uuid, tablet.id, Role::Editor);
     const QString copy = text(tablet.run("join", {{QS("device"), deskId}, {QS("uuid"), uuid}, {QS("title"), QS("My Novel")}, {QS("port"), int(desk.dev.svc->port())}}), "folder");
     check(isIn(tablet, uuid) && reads(tablet, copy, m.ch1, QS("lighthouse"), 40000), QS("the tablet has it"), [&] { return dump(tablet.state(uuid, copy)); });
+    const QStringList idsBefore = crypto::messageKeyIds(copy + QS("/My Novel.qbx"));
+    if (late)
+        tablet.run("late", {{QS("on"), true}});
     const Changed c = changeOver(desk.w, [&](QDialog *d) { waitFor([&] { return overRow(d, QS("Tablet")) && overRow(d, QS("Tablet"))->text(2) == QLatin1String("ready"); }); });
     check(c.done, QS("the project is changed over"), c.result);
     int times = 0, between = 0;
     QStringList refused;
-    const auto sealed = [&] { return sealedOtherwise(copy).isEmpty() && crypto::settingsOf(copy).recipients.writer != old.writer; };
+    // (all of them, the project's own file too: with the new marker alone they are all alike as well)
+    const auto sealed = [&] { return crypto::settingsOf(copy).recipients.writer != old.writer && crypto::messageKeyIds(copy + QS("/My Novel.qbx")) != idsBefore && sealedOtherwise(copy).isEmpty(); };
     QElapsedTimer t;
     t.start();
-    for (int after = 0; after < 20 && t.elapsed() < 60000;) { // (and some times when it is over)
+    for (int after = 0; after < 20 && t.elapsed() < 120000;) { // (and some times when it is over)
         const bool done = sealed();
         after += done ? 1 : 0;
         const QJsonObject o = tablet.run("read", {{QS("folder"), copy}, {QS("doc"), m.ch1}});
@@ -831,6 +837,15 @@ static void testOverMeanwhile(const QString &tmp)
     const bool later = refused.isEmpty() || waitFor([&] { return text(tablet.run("read", {{QS("folder"), copy}, {QS("doc"), m.ch1}}), "text").contains(QS("lighthouse")); }, 60000);
     check(refused.isEmpty(), QS("the copy opens at every moment"),
           QS("%1 of %2 times it did not, in %3 ms (%4 after %5 ms): %6 ").arg(refused.size()).arg(times).arg(until).arg(later ? QS("it did") : QS("not even")).arg(t.elapsed()).arg(refused.value(0)) + dump(tablet.state(uuid, copy)));
+    if (late) {
+        tablet.run("late", {{QS("on"), false}});
+        check(waitFor([&] { return !QFileInfo::exists(pk::keyBeforeFile(copy)); }, 10000) && isIn(tablet, uuid), QS("Live Sync takes it a little later"), [&] { return dump(tablet.state(uuid, copy)); });
+        write(tablet, copy, m.ch2, QS("From the tablet, afterward."));
+        check(waitFor([&] { return desk.w->project()->docs()->text(m.ch2)->toPlainText().contains(QS("afterward")); }), QS("... and the tablet goes on"), [&] { return dump(tablet.state(uuid, copy)); });
+    }
+}
+static void testOverMeanwhile(const QString &tmp) { overMeanwhile(tmp, false); }
+static void testOverLate(const QString &tmp) { overMeanwhile(tmp, true);
 }
 
 int main(int argc, char **argv)
@@ -858,7 +873,7 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList parts = qEnvironmentVariable("QB_V0113S_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("again"), testAgain}, {QS("road"), testRoad}, {QS("words"), testWords}, {QS("askwindow"), testAskWindow}, {QS("waitwindow"), testWaitWindow}, {QS("digits"), testDigitsWindow}, {QS("over"), testOver}, {QS("overhosted"), testOverHosted}, {QS("meanwhile"), testOverMeanwhile}, {QS("restarted"), testOverRestarted}};
+    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("again"), testAgain}, {QS("road"), testRoad}, {QS("words"), testWords}, {QS("askwindow"), testAskWindow}, {QS("waitwindow"), testWaitWindow}, {QS("digits"), testDigitsWindow}, {QS("over"), testOver}, {QS("overhosted"), testOverHosted}, {QS("meanwhile"), testOverMeanwhile}, {QS("late"), testOverLate}, {QS("restarted"), testOverRestarted}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;

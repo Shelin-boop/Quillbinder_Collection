@@ -392,7 +392,8 @@ for s in $list; do
     # 517 s in the run of 4e24a5b; the run of a48b1ce stopped it at 600 s in its last section)
     limit=$LIMIT
     # (0.113.0) v0113k starts a second process for each step of a device, v0113s has up to four devices at a time
-    case "$s" in v0641|v0113k|v0113s) limit=$((LIMIT * 2)) ;; esac
+    # (v0113k: 515 s on one emulated tablet and 1002 s on the next, both 2026-12-29, the same checks)
+    case "$s" in v0641|v0113s) limit=$((LIMIT * 2)) ;; v0113k) limit=$((LIMIT * 3)) ;; esac
     while [ $t -lt "$limit" ]; do
       [ "$("$ADB" shell "test -f $DEV/results/$lib.rc && echo y" 2>/dev/null | tr -d '\r')" = y ] && break
       # (N2) the app counts as ended only after two empty answers of pidof in a row: once adb answered nothing while v0211 still

@@ -7,6 +7,8 @@
 #include "core/collab/HostSession.h"
 #include "core/collab/Meeting.h"
 #include "core/collab/PathClass.h"
+#include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
 
 #include <QDir>
@@ -865,7 +867,16 @@ bool ClientSession::placeFiles(const QJsonArray &files, QString *error)
     }
     savebatch::Batch batch(m_cfg.folder, m_cfg.folder + QStringLiteral("/settings/journal.json"));
     QStringList removes, trees;
-    for (const QJsonValue &v : files) {
+    // 0.113.0: the files with the keys first, then the marker that names them, then what may be encrypted to them: the copy opens at every moment
+    QList<QJsonValue> inOrder(files.begin(), files.end());
+    std::stable_sort(inOrder.begin(), inOrder.end(), [](const QJsonValue &a, const QJsonValue &b) {
+        const auto rank = [](const QJsonValue &v) {
+            const QString path = v.toObject().value(QStringLiteral("path")).toString();
+            return crypto::projectkeys::isKeyFile(path) ? 0 : path == crypto::markerName() ? 1 : 2;
+        };
+        return rank(a) < rank(b);
+    });
+    for (const QJsonValue &v : std::as_const(inOrder)) {
         const QJsonObject f = v.toObject();
         const QString path = f.value(QStringLiteral("path")).toString();
         const QString kind = f.value(QStringLiteral("kind")).toString();
