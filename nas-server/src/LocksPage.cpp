@@ -7,6 +7,7 @@
 namespace qbns {
 
 namespace {
+const QString kDevice = QStringLiteral("device-"); // the names of the ticks: this and the device's id
 QString e(const QString &s) { return s.toHtmlEscaped(); }
 QString para(const QString &text, const char *kind = "") // (text: escaped here)
 {
@@ -56,9 +57,9 @@ QString SetupPage::deviceText(const QString &state) const
     if (state == QLatin1String("refused"))
         return t(QT_TR_NOOP("was told not to open the locks"));
     if (state == QLatin1String("locked"))
-        return t(QT_TR_NOOP("needs the passphrase of your key first"));
+        return t(QT_TR_NOOP("needs the passphrase of its key first"));
     if (state == QLatin1String("nokey"))
-        return t(QT_TR_NOOP("does not have your key"));
+        return t(QT_TR_NOOP("does not have the key that these locks know"));
     return t(QT_TR_NOOP("answered"));
 }
 
@@ -70,6 +71,12 @@ QString SetupPage::locks(const Session &s) const
     };
     const LockBox &box = m_locks->box();
     const bool token = box.has(LockBox::kToken), devices = box.has(LockBox::kDevices), file = box.has(LockBox::kFile);
+    QStringList names; // of the allowed devices
+    for (const LockBox::Allowed &a : box.allowed())
+        if (const QStringList l = m_locks->namesOf(a); !l.isEmpty())
+            names << l;
+        else if (box.namesDevices())
+            names << t(QT_TR_NOOP("a device with the key %1")).arg(shortPrint(a.writer.fingerprint));
     const auto told = [&](bool emergency) {
         QString l;
         for (const auto &[name, state] : m_locks->deviceStates(emergency))
@@ -111,8 +118,11 @@ QString SetupPage::locks(const Session &s) const
             if (m_locks->isThere(LockBox::kDevices))
                 h += para(t(QT_TR_NOOP("Open")), "good");
             else
-                h += para(t(QT_TR_NOOP("The server waits for one of your devices that has your key. Start Quillbinder there, with Live Sync switched on. If nothing happens within a minute, press Start Now "
-                                    "there on the page File > Options > Live Sync.")), "soft") + told(false);
+                h += para(names.isEmpty() ? t(QT_TR_NOOP("The server waits for one of your devices that has your key.")) : t(QT_TR_NOOP("The server waits for one of these devices: %1.")).arg(names.join(QStringLiteral(", "))), "soft")
+                    + para(t(QT_TR_NOOP("Any one of them is enough, and only this once: it may be switched off afterward. Start Quillbinder there, with Live Sync switched on. If nothing "
+                                        "happens within a minute, press Start Now there on the page File > Options > Live Sync.")),
+                           "soft")
+                    + told(false);
             h += QStringLiteral("</li>\n");
         }
         if (file) {
@@ -126,14 +136,14 @@ QString SetupPage::locks(const Session &s) const
         h += QStringLiteral("</ul>\n");
         if (m_locks->isEmergencyAsked()) {
             h += QStringLiteral("<p id=\"emergency\"><strong>%1</strong></p>\n")
-                     .arg(e(t(QT_TR_NOOP("Emergency Opening: go to one of your devices that has your key (or the recovery key), and press Allow there. Quillbinder has to run on it, with Live "
-                                             "Sync switched on. If it asks nothing within a minute, press Start Now there on the page File > Options > Live Sync."))));
+                     .arg(e(t(QT_TR_NOOP("Emergency Opening: go to one of the devices that you allowed (or to one that has the recovery key), and press Allow there. Quillbinder has to run on "
+                                             "it, with Live Sync switched on. If it asks nothing within a minute, press Start Now there on the page File > Options > Live Sync."))));
             h += told(true);
             h += QStringLiteral("<div class=\"row\">%1</div>\n").arg(button(s, "/locks/emergency/stop", t(QT_TR_NOOP("Stop"))));
         } else {
             h += QStringLiteral("<div class=\"row\"><details id=\"emergency-details\"><summary>%1</summary>%2%3</details></div>\n")
                      .arg(e(t(QT_TR_NOOP("Emergency Opening..."))),
-                          para(t(QT_TR_NOOP("For the case that a lock is lost: the token is broken, or the key file is gone for good. One of your devices with your key is asked once, and "
+                          para(t(QT_TR_NOOP("For the case that a lock is lost: the token is broken, or the key file is gone for good. One of the devices that you allowed is asked once, and "
                                             "the server then opens the encrypted projects without the locks, until it starts again. Set up new locks in that time."))),
                           button(s, "/locks/emergency", t(QT_TR_NOOP("Ask My Devices"))));
         }
@@ -152,6 +162,13 @@ QString SetupPage::locks(const Session &s) const
             if (file)
                 l << t(QT_TR_NOOP("the key file"));
             h += para(t(QT_TR_NOOP("Locks: %1")).arg(l.join(QStringLiteral(" + "))), "soft");
+            if (!box.namesDevices())
+                h += para(t(QT_TR_NOOP("New: you can allow each of your devices with its own key, for example a tablet beside your PC. Press Change the Locks..., and tick the devices.")));
+            else if (!names.isEmpty())
+                h += para(t(QT_TR_NOOP("Allowed devices: %1. None of them has to stay on.")).arg(names.join(QStringLiteral(", "))), "soft");
+            if (const QStringList gone = m_locks->removedButAllowed(); !gone.isEmpty())
+                h += para(t(QT_TR_NOOP("Removed from this server, but the locks still know its key: %1. Press Change the Locks..., and then Change the Locks at the end of that page.")).arg(gone.join(QStringLiteral(", "))),
+                          "bad");
             if (token && m_locks->tokenState() != Locks::TokenState::There && m_locks->tokenState() != Locks::TokenState::NotLooked)
                 h += para(tokenText() + QLatin1Char(' ')
                               + t(QT_TR_NOOP("Last seen: %1. When it is gone for ten minutes, the server closes the encrypted projects.")).arg(when(m_locks->tokenSeen())),
@@ -193,7 +210,7 @@ QString SetupPage::locksLive(const Session &s) const
             h += para(t(QT_TR_NOOP("Choose at least one lock.")), "bad");
             break;
         case Locks::SetUpResult::NoKeys:
-            h += para(t(QT_TR_NOOP("Choose your key. If none is listed, see the words below.")), "bad");
+            h += para(t(QT_TR_NOOP("Tick at least one of your devices. If none can be ticked, see the words below.")), "bad");
             break;
         case Locks::SetUpResult::NoToken:
             h += para(t(QT_TR_NOOP("No token is paired yet. Press Look for a Token above.")), "bad");
@@ -215,25 +232,33 @@ QString SetupPage::locksLive(const Session &s) const
             break;
         }
     }
-    QList<Locks::Keys> keys = m_locks->keysThere();
-    const LockBox &box = m_locks->box();
-    if (m_locks->state() == Locks::State::Open
-        && std::none_of(keys.begin(), keys.end(), [&](const Locks::Keys &k) { return k.writer.fingerprint == box.writer().fingerprint; }))
-        keys.prepend({QString(), box.writer(), box.recovery()});
-    h += QStringLiteral("<h2>%1</h2>\n").arg(e(t(QT_TR_NOOP("Your key"))));
-    if (keys.isEmpty())
-        return h
-            + para(t(QT_TR_NOOP("The server asks your devices for the public part of your key. None has answered yet. Start Quillbinder on a device that was let in and has your keys "
-                                "(File > Options > Encryption), and look at the page File > Options > Live Sync there: if it has the button Start Now, press it. The device appears here "
-                                "by itself.")),
-                   "soft");
-    h += QStringLiteral("<label for=\"writer\">%1</label><select class=\"long\" id=\"writer\" name=\"writer\" form=\"set\">").arg(e(t(QT_TR_NOOP("The key that opens the locks"))));
-    const QString chosen = s.typed.value(QStringLiteral("writer"));
-    for (const Locks::Keys &k : std::as_const(keys))
-        h += QStringLiteral("<option value=\"%1\"%2>%3</option>")
-                 .arg(e(k.writer.fingerprint), k.writer.fingerprint == chosen ? QStringLiteral(" selected") : QString(),
-                      e(QStringLiteral("%1, %2%3").arg(k.writer.name, shortPrint(k.writer.fingerprint), k.device.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(k.device))));
-    return h + QStringLiteral("</select>\n") + para(t(QT_TR_NOOP("Only the public part of the key is on the server. Your recovery key opens the locks in an emergency, too.")), "soft");
+    h += QStringLiteral("<h2>%1</h2>\n").arg(e(t(QT_TR_NOOP("Your devices"))));
+    const QList<Locks::Device> all = m_locks->devices();
+    if (all.isEmpty())
+        return h + para(t(QT_TR_NOOP("No device was let in yet. Go back to the page, and press Let a Device In.")), "soft");
+    h += para(t(QT_TR_NOOP("Tick every device on which you want to write your encrypted projects. Each one uses its own key: to read these projects, and to open the lock \"Your own devices\"."))
+              + QLatin1Char(' ')
+              + t(QT_TR_NOOP("None of them has to stay on. If you chose that lock, any one of them is needed once after a start of the server, and that can be the tablet in your hand.")));
+    h += QStringLiteral("<div id=\"allowed\">\n");
+    for (const Locks::Device &d : all) {
+        const QString key = t(QT_TR_NOOP("Its key: %1")).arg(shortPrint(d.writer.fingerprint));
+        QString text = d.name.isEmpty() ? t(QT_TR_NOOP("The locks know this key already, but its device has not answered yet. To see which one it is, start Quillbinder there. Without this tick, "
+                                                       "that device gets none of these projects any more."))
+            : d.newKey               ? key + QStringLiteral(". ") + t(QT_TR_NOOP("This is a new key. It counts as soon as you press Change the Locks."))
+            : d.canBeAllowed()       ? key
+            : d.keyless              ? t(QT_TR_NOOP("It has no keys yet, so it cannot be ticked. Make them there: File > Options > Encryption > Create Keys..."))
+                                     : t(QT_TR_NOOP("It has not told its key yet, so it cannot be ticked. Start Quillbinder there, and look at the page File > Options > Live Sync: if it has "
+                                                    "the button Start Now, press it."));
+        const QString name = d.name.isEmpty() ? QStringLiteral("%1, %2").arg(d.writer.name, shortPrint(d.writer.fingerprint)) : d.name;
+        const bool on = s.typed.isEmpty() ? d.allowed : s.typed.value(kDevice + d.id) == QLatin1String("1");
+        h += QStringLiteral("<label class=\"choice%1\"><input type=\"checkbox\" form=\"set\" id=\"%2\" name=\"%2\" value=\"1\"%3><span><strong>%4</strong><br>%5</span></label>\n")
+                 .arg(d.canBeAllowed() ? QString() : QStringLiteral(" soft"), e(kDevice + d.id), !d.canBeAllowed() ? QStringLiteral(" disabled") : on ? QStringLiteral(" checked") : QString(),
+                      e(name), e(text));
+    }
+    return h + QStringLiteral("</div>\n")
+        + para(t(QT_TR_NOOP("A device without a tick opens nothing here and gets none of the encrypted projects; the copies that it has stay on it. Only the public parts of the keys are on the "
+                            "server. The recovery keys of the ticked devices open the locks in an emergency, too.")),
+               "soft");
 }
 
 // The tokens: a part of the page of its own that is asked for again, like the keys. Its buttons send the whole form, so that nothing typed is lost.
@@ -323,8 +348,8 @@ QString SetupPage::locksForm(const Session &s) const
              .arg(e(t(QT_TR_NOOP("Address of the token (only if it is not found by itself)"))), e(typed("tokenaddress", QString())));
     h += QStringLiteral("<label class=\"choice\"><input type=\"checkbox\" name=\"devices\" value=\"1\"%1><span><strong>%2</strong><br>%3</span></label>\n")
              .arg(devices ? QStringLiteral(" checked") : QString(), e(t(QT_TR_NOOP("Your own devices"))),
-                  e(t(QT_TR_NOOP("After every start of the server, one of your devices with your key opens this lock. In your home network it does so by itself; from elsewhere it asks you "
-                                 "first. One device once is enough: it may be switched off afterward."))));
+                  e(t(QT_TR_NOOP("After every start of the server, any one of the devices that you tick below opens this lock. In your home network it does so by itself; from elsewhere it asks "
+                                 "you first. One device once is enough: it may be switched off afterward."))));
     h += QStringLiteral("<label class=\"choice\"><input type=\"checkbox\" name=\"file\" value=\"1\"%1><span><strong>%2</strong><br>%3</span></label>\n")
              .arg(file ? QStringLiteral(" checked") : QString(), e(t(QT_TR_NOOP("A key file on another device"))),
                   e(t(QT_TR_NOOP("A small file in a folder of another device in your home network: a router with a USB stick, a second NAS, a PC that is always on. While the server can read "
@@ -372,8 +397,14 @@ HttpAnswer SetupPage::locksAction(const HttpRequest &r, Session &s)
     if (r.path != "/locks/set" && !tokens)
         return refused(404, QT_TR_NOOP("There is no such page."));
     s.typed.clear();
-    for (const char *name : {"board", "tokenaddress", "devices", "file", "address", "user", "writer"})
+    for (const char *name : {"board", "tokenaddress", "devices", "file", "address", "user"})
         s.typed.insert(QLatin1String(name), field(name).trimmed());
+    QStringList allowed;
+    for (auto it = r.form.constBegin(); it != r.form.constEnd(); ++it)
+        if (it.key().startsWith(kDevice) && it.value() == QLatin1String("1")) {
+            s.typed.insert(it.key(), it.value());
+            allowed << it.key().mid(kDevice.size());
+        }
     if (tokens) {
         if (r.path == "/locks/token/look") {
             s.typed.insert(QStringLiteral("board"), QStringLiteral("1"));
@@ -391,7 +422,7 @@ HttpAnswer SetupPage::locksAction(const HttpRequest &r, Session &s)
     // (the password is not shown again: when nothing but it is missing, the one that is kept counts)
     if (const LockBox::Place kept = m_locks->box().place(); place.password.isEmpty() && place.user == kept.user && place.address == kept.address)
         place.password = kept.password;
-    m_locks->setUp(field("board") == QLatin1String("1"), field("devices") == QLatin1String("1"), field("file") == QLatin1String("1"), place, field("writer"),
+    m_locks->setUp(field("board") == QLatin1String("1"), field("devices") == QLatin1String("1"), field("file") == QLatin1String("1"), place, allowed,
                    m_language == QLatin1String("de") ? QStringLiteral("(verschlüsselt)") : QStringLiteral("(encrypted)"));
     return go("/locks");
 }

@@ -4,14 +4,16 @@
 // (PROJECT_LIST); beside that question it can say:
 //   "vault": { "open": bool,
 //              "peer": the other name under which it hosts encrypted projects (while they are open), see VaultPeer
-//              "asks": [ { "kind": "open" | "emergency" | "keys", "id": the locks, "nonce": this closing, "message": OpenPGP } ] }
+//              "asks": [ { "kind": "open" | "emergency" | "keys", "id": the locks, "nonce": this closing, "message": OpenPGP,
+//                          "writer": the key this device should open it with, "recovery": the other one (emergency) } ] }
 // and the device answers beside its list of projects:
 //   "vault": { "knows": the pin of that other name, as it is known here,
 //              "answers": [ { "kind", "nonce", "state": given | asking | refused | locked | nokey, "secret", "keys" } ] }
 // Versions of before 0.112.0 pass over both.
 //
-// "open": the share of the lock "own devices". It is in the message, encrypted to the writer's key, together with the id of the server that
-// may have it. In the same home network the device gives it by itself; from elsewhere it asks the writer.
+// "open": the share of the lock "own devices". It is in the message, encrypted to the key of every device that the writer has allowed (0.112.1;
+// before: to one key of the writer), together with the id of the server that may have it. In the same home network the device gives it by
+// itself; from elsewhere it asks the writer.
 // "emergency": the key that opens all locks at once: the writer is always asked.
 // "keys": the public keys of the writer and the recovery key, which the server needs when the locks are made.
 #include "core/collab/net/PeerStore.h"

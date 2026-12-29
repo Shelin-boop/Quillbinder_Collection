@@ -8,6 +8,8 @@
 //   keyplace the key file on another device: addresses, a web server, a real Samba server
 //   vault, gone, emergency, back   the real server and a device: locks are set up on its page and an encrypted project goes there; then
 //            the server starts again, the key file goes, the Emergency Opening and other locks, the project leaves the server
+//   road, ownkeys, tabletsown, from0112   (0.112.1) every ticked device opens the lock and reads the projects with its own key: the PC is off and
+//            the tablet writes; devices with and without a tick, one that is removed; a project made on the tablet; locks that 0.112.0 has set up
 //   windows  the questions of a server in the program, and "Put on the Server" with an encrypted project; when Live Sync starts by itself
 // Built without QB_NAS_SERVER (a program that comes without the server) it has the parts base, reseal, apart, apart0, home, and windows.
 //   xvfb-run -a ./qb_v0112n_tests /tmp/shots        (QB_V0112N_PART=<base|reseal|...>[,...] runs those parts)
@@ -703,6 +705,57 @@ static void testLockBox(const QString &tmp)
     const auto emergency = again.openWithKey(sl::fromText(sl::Purpose::Emergency, opened(again.messageForEmergency()), again.id(), QStringLiteral("server-1")));
     check(emergency && emergency->passphrase == secrets.passphrase && !again.openWithKey(QByteArray(32, 'x')), QStringLiteral("the writer's key opens in an emergency"));
 
+    // (0.112.1) two devices, each with keys of its own
+    {
+        crypto::KeyRing tablet;
+        const QString w2 = tablet.createKey(QStringLiteral("Tablet Writer"), "the tablet's passphrase"), r2 = tablet.createKey(QStringLiteral("Tablet Recovery"), "the tablet's recovery words");
+        LockBox::Choice c = choiceOf(true, {});
+        c.allowed.append({QStringLiteral("tablet-1"), QStringLiteral("Tablet"), {w2, tablet.exportPublicKey(w2), QStringLiteral("Tablet Writer")}, {r2, tablet.exportPublicKey(r2), QStringLiteral("Tablet Recovery")}});
+        const QString at = tmp + QStringLiteral("/two.json");
+        LockBox two(at);
+        check(two.make(c, secrets, &shares, &err) && two.load() == LockBox::State::Ok && two.namesDevices() && two.allows(QStringLiteral("tablet-1")) && !two.allows(QStringLiteral("phone-1")) && !two.allows(QString())
+                  && two.writers() == QStringList({keys().writer, w2}),
+              QStringLiteral("two devices are allowed, each with its own key"), err);
+        const auto withTablet = [&](const QString &key, const char *pass, const QByteArray &message) {
+            crypto::Error e = crypto::Error::None;
+            tablet.unlock(key, pass);
+            const QByteArray t = tablet.decrypt(message, &e, 65536);
+            tablet.lock(key);
+            return t;
+        };
+        const auto shareOf = [&](const QByteArray &text) { return sl::fromText(sl::Purpose::Share, text, two.id(), QStringLiteral("server-1")); };
+        const QByteArray one = shareOf(opened(two.messageForDevices())), another = shareOf(withTablet(w2, "the tablet's passphrase", two.messageForDevices()));
+        check(!one.isEmpty() && one == another && two.open({{QStringLiteral("devices"), another}}), QStringLiteral("either of them opens the lock"));
+        check(withTablet(r2, "the tablet's recovery words", two.messageForDevices()).isEmpty(), QStringLiteral("... its recovery key does not"));
+        const auto inNeed = [&](const QByteArray &text) { return bool(two.openWithKey(sl::fromText(sl::Purpose::Emergency, text, two.id(), QStringLiteral("server-1")))); };
+        check(inNeed(opened(two.messageForEmergency())) && inNeed(withTablet(w2, "the tablet's passphrase", two.messageForEmergency())) && inNeed(withTablet(r2, "the tablet's recovery words", two.messageForEmergency())),
+              QStringLiteral("in an emergency each of these keys opens"));
+        // somebody who gets at the file adds a key of their own, or puts it in the place of another one
+        crypto::KeyRing stranger;
+        const QString w3 = stranger.createKey(QStringLiteral("Stranger"), "strange");
+        const QJsonObject before = QJsonDocument::fromJson(readAll(at)).object();
+        const auto withList = [&](const QJsonArray &l) {
+            QJsonObject o = before;
+            o.insert(QStringLiteral("allowed"), l);
+            QFile f(at);
+            f.open(QIODevice::WriteOnly);
+            f.write(QJsonDocument(o).toJson());
+            f.close();
+            LockBox b(at);
+            const bool opens = b.load() == LockBox::State::Ok && b.open({{QStringLiteral("devices"), one}});
+            return qMakePair(opens, b.isListChanged());
+        };
+        const QJsonArray list = before.value(QStringLiteral("allowed")).toArray();
+        const QJsonObject key{{QStringLiteral("fingerprint"), w3}, {QStringLiteral("publicKey"), QString::fromLatin1(stranger.exportPublicKey(w3))}, {QStringLiteral("name"), QStringLiteral("Tablet Writer")}};
+        QJsonObject theirs = list.at(1).toObject();
+        theirs.insert(QStringLiteral("writer"), key);
+        QJsonArray more = list, put = list;
+        more.append(theirs);
+        put.replace(1, theirs);
+        check(withList(more) == qMakePair(false, true) && withList(put) == qMakePair(false, true) && withList(QJsonArray()) == qMakePair(false, true), QStringLiteral("a list that somebody has changed in the file opens nothing"));
+        check(withList(list) == qMakePair(true, false), QStringLiteral("(the list as it was does)"));
+    }
+
     // changing them: the same secrets, and what opened the old locks opens nothing any more
     const QByteArray old = readAll(path);
     check(again.make(choiceOf(true, {}), secrets, &shares, &err) && shares.size() == 1 && !again.has(LockBox::kFile), QStringLiteral("the locks are changed to one"), err);
@@ -895,7 +948,7 @@ static void testVault(const QString &tmp, const QByteArray &part)
     check(PutOnServer::refusal(*desk.svc, m.folder, server) == PutOnServer::Refusal::NoLocks, QStringLiteral("without locks the server takes no encrypted project, and the program says what to do"));
     check(b.live().contains(QLatin1String("href=\"/locks\"")) && pageSays(b).isEmpty(), QStringLiteral("the page leads to the locks"), [&] { return b.live(); });
     LocksForm f{b};
-    check(b.get("/locks").status == 200 && waitFor([&] { return f.writer() == keys().writer; }), QStringLiteral("the device tells the public part of the writer's key by itself"), [&] { return f.live(); });
+    check(b.get("/locks").status == 200 && waitFor([&] { return f.knows(keys().writer); }), QStringLiteral("the device tells the public part of the writer's key by itself"), [&] { return f.live(); });
     check((s.readLog(), !s.log.contains(QLatin1String("server's memory"))), QStringLiteral("without locks the server's memory is left alone"), s.log);
     // the key file
     const WebAnswer made = f.post("/locks/keyfile");
@@ -1012,7 +1065,7 @@ static void testVault(const QString &tmp, const QByteArray &part)
         s.stop();
         check(s.start() && (b.cookie.clear(), b.login(QStringLiteral("page password"))), QStringLiteral("the server starts, and no device is there"), s.log);
         pause(2000);
-        check(pageSays(b) == QLatin1String("closed") && b.live().contains(QLatin1String("waits for one of your devices")), QStringLiteral("the key file alone does not open it after a start"), [&] { return b.live(); });
+        check(pageSays(b) == QLatin1String("closed") && b.live().contains(QLatin1String("waits for one of these devices: Desk.")), QStringLiteral("the key file alone does not open it after a start"), [&] { return b.live(); });
 
     }
 
@@ -1061,6 +1114,402 @@ static void testVault(const QString &tmp, const QByteArray &part)
               QStringLiteral("all that was written is there"),
               [&] { return err + (p ? p->docs()->text(m.ch1)->toPlainText() + QLatin1Char('|') + p->docs()->text(m.ch2)->toPlainText() : QString()); });
     }
+}
+
+// ================================================================ one device is off, the other one is on the road
+
+// The first device put the project on the server and is switched off; the second one alone opens the locks after a start of the server, at home
+// and from elsewhere, and goes on writing.
+static void testRoad(const QString &tmp)
+{
+    std::printf("== the tablet and the server alone\n");
+    if (!crypto::available()) {
+        check(true, QStringLiteral("(this build has no encryption)"));
+        return;
+    }
+    QString err;
+    const Made m = makeProject(tmp + QStringLiteral("/mine"), QStringLiteral("Night Ferry"));
+    check(crypto::encryptFolder(m.folder, keys().pair(), {}, &err), QStringLiteral("an encrypted project"), [&] { return err; });
+    Server s(tmp + QStringLiteral("/nas"));
+    s.env = {{QStringLiteral("QUILLBINDER_PASSWORD"), QStringLiteral("page password")}, {QStringLiteral("QB_TEST_NAS_VAULT_PORT"), QString::number(freePort())},
+             {QStringLiteral("QB_TEST_NAS_LOOK_MS"), QStringLiteral("300")}, {QStringLiteral("QB_TEST_NAS_GONE_MS"), QStringLiteral("2500")}};
+    check(s.start(), QStringLiteral("the server runs"), s.log);
+    Browser b{s.page};
+    Dev desk(tmp, QStringLiteral("Desk")), tablet(tmp, QStringLiteral("Tablet"));
+    check(b.login(QStringLiteral("page password")) && letIn(b, s, desk, &err) && letIn(b, s, tablet, &err), QStringLiteral("two devices are let in"), [&] { return err; });
+    const QString server = desk.serverId();
+    LocksForm f{b};
+    check(b.get("/locks").status == 200 && waitFor([&] { return f.knows(keys().writer); }) && f.set(true, QString()) && waitFor([&] { return f.live().contains(QLatin1String("id=\"done\"")); }), QStringLiteral("the lock is \"your own devices\""), [&] { return f.live(); });
+    check(waitFor([&] { return desk.svc->vaultOf(server).open && tablet.svc->vaultOf(server).open; }) && putOn(desk, m.folder, &err), QStringLiteral("the project goes to the server"), [&] { return err; });
+    RegistryEntry e;
+    desk.svc->registry()->findByFolder(m.folder, &e);
+    const QString uuid = e.uuid;
+    QString copy;
+    tablet.svc->fetchRemoteProjects();
+    check(waitFor([&] {
+        for (const Service::RemoteProject &r : tablet.svc->remoteProjects())
+            if (r.uuid == uuid && copy.isEmpty())
+                copy = tablet.svc->joinProject(r.hostDeviceId, r.uuid, r.title, r.address, r.port, &err);
+        return !copy.isEmpty() && stateOf(copy) == stateOf(m.folder);
+    }, 30000), QStringLiteral("the tablet has it, too"), [&] { return err; });
+    const auto onServer = [&] {
+        QDirIterator it(s.data + QStringLiteral("/encrypted/projects/") + uuid, {QStringLiteral("*.quillbinder")}, QDir::Dirs);
+        return it.hasNext() ? it.next() : QString();
+    };
+    // (the server's copy is no project of this process: its files are read with the writer's key)
+    const auto textThere = [&](const QString &doc) { return opened(readAll(onServer() + QStringLiteral("/content/") + doc + QStringLiteral("/text.md"))); };
+    desk.svc->stop(); // (the PC is switched off, and stays off)
+    for (const bool away : {false, true}) {
+        s.stop();
+        away ? qputenv("QB_TEST_AWAY", "1") : qunsetenv("QB_TEST_AWAY");
+        QStringList asked;
+        const auto c = QObject::connect(tablet.svc.get(), &Service::vaultAsked, tablet.svc.get(), [&](const QString &, const QString &, const QString &kind, const QString &) {
+            asked << kind;
+            tablet.svc->answerVault(server, kind, true);
+        });
+        check(s.start() && (b.cookie.clear(), b.login(QStringLiteral("page password"))), QStringLiteral("the server starts again"), [&] { return s.log; });
+        check(waitFor([&] { return pageSays(b) == QLatin1String("open"); }, 60000), away ? QStringLiteral("from elsewhere the tablet opens it after a tap on Allow") : QStringLiteral("at home the tablet opens it by itself, with the PC off"), [&] { return b.live() + s.log; });
+        check(asked == (away ? QStringList{QStringLiteral("open")} : QStringList()), away ? QStringLiteral("... it asked once") : QStringLiteral("... without a question"), [&] { return asked.join(QLatin1Char(' ')); });
+        Win w;
+        const QString text = away ? QStringLiteral("Written on the road.") : QStringLiteral("Written on the sofa.");
+        check(w.open(*tablet.svc, copy) && w.write(m.ch1, text), QStringLiteral("... and the writer goes on there"), [&] { return w.error; });
+        check(waitFor([&] { return textThere(m.ch1).contains(text.toUtf8()); }, 60000), QStringLiteral("... what is written there arrives on the server"),
+              [&] { return onServer() + QLatin1Char('\n') + QString::fromUtf8(textThere(m.ch1)) + b.live() + s.log; });
+        QObject::disconnect(c);
+    }
+    qunsetenv("QB_TEST_AWAY");
+}
+
+// ================================================================ every device with a key of its own (0.112.1)
+
+// A server with an encrypted project that "Desk" (the keys of this process) put there, and "Tablet", a process with keys of its own
+struct Home {
+    Server s;
+    Browser b;
+    LocksForm f;
+    Dev desk;
+    FarDev tablet;
+    Made m;
+    QString server, uuid, err;
+    explicit Home(const QString &tmp) : s(tmp + QStringLiteral("/nas")), f{b}, desk(tmp, QStringLiteral("Desk")), tablet(tmp, QStringLiteral("Tablet"))
+    {
+        s.env = {{QStringLiteral("QUILLBINDER_PASSWORD"), QStringLiteral("page password")}, {QStringLiteral("QB_TEST_NAS_VAULT_PORT"), QString::number(freePort())},
+                 {QStringLiteral("QB_TEST_NAS_LOOK_MS"), QStringLiteral("300")}, {QStringLiteral("QB_TEST_NAS_GONE_MS"), QStringLiteral("2500")}};
+        b.port = s.page;
+        m = makeProject(tmp + QStringLiteral("/mine"), QStringLiteral("Night Ferry"));
+        check(crypto::encryptFolder(m.folder, keys().pair(), {}, &err), QStringLiteral("(an encrypted project)"), [&] { return err; });
+        check(start() && letIn(b, s, desk, &err) && tablet.letIn(b, s), QStringLiteral("two devices are let in"), [&] { return err + s.log; });
+        check(tablet.writer.size() == 40 && tablet.writer != keys().writer, QStringLiteral("... each with a key of its own"));
+        server = desk.serverId();
+    }
+    bool start() { return s.start() && (b.cookie.clear(), b.login(QStringLiteral("page password"))); }
+    bool again() { return s.stop() >= 0 && start(); }
+    QString copy() const
+    {
+        QDirIterator it(s.data + QStringLiteral("/encrypted/projects/") + uuid, {QStringLiteral("*.quillbinder")}, QDir::Dirs);
+        return it.hasNext() ? it.next() : QString();
+    }
+    // (the server's copy is no project of this process: its files are read with the writer's key)
+    QByteArray textThere(const QString &doc) const { return opened(readAll(copy() + QStringLiteral("/content/") + doc + QStringLiteral("/text.md"))); }
+    // what the PC and the server say of the project (for a check that failed)
+    QString says()
+    {
+        const ClientSession *c = desk.svc->clientSession(uuid);
+        const Authority *au = desk.svc->authority(uuid);
+        RegistryEntry e;
+        desk.svc->registry()->find(uuid, &e);
+        QString at;
+        for (const auto &[address, port] : desk.svc->addressesOf(desk.svc->vaultOf(server).peer))
+            at += QStringLiteral(" %1:%2").arg(address).arg(port);
+        s.readLog();
+        return QStringLiteral("the PC: host %1, session %2 %3, problem \"%4\", the server at%5, last %6:%7\n")
+                   .arg(au ? au->host() : QString()).arg(c ? int(c->state()) : -1).arg(c ? c->failure() : QString(), desk.svc->statusModel()->project(uuid).problemText, at, e.lastAddress).arg(e.lastPort)
+               + b.live() + QLatin1Char('\n') + QString::fromUtf8(QJsonDocument(tablet.state(uuid)).toJson(QJsonDocument::Compact)) + QLatin1Char('\n') + s.log;
+    }
+    bool put()
+    {
+        const bool ok = waitFor([&] { return desk.svc->vaultOf(server).open; }) && putOn(desk, m.folder, &err);
+        RegistryEntry e;
+        desk.svc->registry()->findByFolder(m.folder, &e);
+        uuid = e.uuid;
+        return ok;
+    }
+    bool done() { return waitFor([&] { return f.live().contains(QLatin1String("id=\"done\"")); }); }
+    bool sees(FarDev &d, int ms) // the device is offered the project
+    {
+        return waitFor([&] {
+            d.run("fetch");
+            pause(200);
+            return d.state().value(QStringLiteral("remote")).toArray().contains(uuid);
+        }, ms);
+    }
+};
+
+static void testOwnKeys(const QString &tmp)
+{
+    std::printf("== each device opens the locks with its own key\n");
+    Home h(tmp);
+    FarDev phone(tmp, QStringLiteral("Phone"));
+    check(phone.letIn(h.b, h.s), QStringLiteral("a third device is let in"));
+    const QString desk = h.desk.id->deviceId();
+    LocksForm &f = h.f;
+    h.b.get("/locks");
+    check(waitFor([&] { return f.boxes().size() == 3; }) && f.knows(keys().writer) && f.knows(h.tablet.writer) && f.knows(phone.writer), QStringLiteral("the page lists every device with its key"), [&] { return f.live(); });
+    check(f.live().contains(QLatin1String("None of them has to stay on")), QStringLiteral("... and says that none of them has to stay on"));
+    const auto ticked = [&] {
+        QStringList l;
+        for (const auto &[name, on] : f.boxes())
+            if (on)
+                l << name.mid(7);
+        return l;
+    };
+    check(ticked().isEmpty(), QStringLiteral("no device is ticked before the writer does it"), [&] { return f.live(); });
+    check(f.set(true, QString(), false, {}) && f.live().contains(QLatin1String("Tick at least one of your devices")) && !QFileInfo::exists(h.s.data + QStringLiteral("/encrypted/locks.json")), QStringLiteral("without a tick nothing is set up"), [&] { return f.live(); });
+    check(f.set(true, QString(), false, {desk}) && h.done() && h.put(), QStringLiteral("the desk alone is ticked, and its project goes to the server"), [&] { return f.live() + h.err; });
+    check(recipientCounts(h.copy()) == QSet<int>{3}, QStringLiteral("... encrypted to three keys, as before"));
+    check(!h.sees(h.tablet, 4000), QStringLiteral("a device without a tick gets nothing of it"));
+    check(waitFor([&] { return h.b.live().count(QLatin1String("It gets no encrypted projects")) == 2; }) && h.b.live().contains(QLatin1String("Allowed devices: Desk. None of them has to stay on.")), QStringLiteral("... and the page says so"), [&] { return h.b.live(); });
+
+    std::printf("== the tablet is ticked, too\n");
+    h.b.get("/");
+    h.b.get("/locks");
+    check(waitFor([&] { return f.boxes().size() == 3; }) && ticked() == QStringList{desk}, QStringLiteral("the page shows who is allowed now"), [&] { return f.live(); });
+    check(f.set(true, QString(), false, {desk, h.tablet.id}) && h.done(), QStringLiteral("the locks are changed"), [&] { return f.live(); });
+    check(waitFor([&] { return recipientCounts(h.copy()) == QSet<int>{4}; }, 30000), QStringLiteral("the server encrypts the project to the tablet's key as well, by itself"), [&] { return h.s.log; });
+    const QString folder = h.sees(h.tablet, 30000) ? h.tablet.join(h.uuid) : QString();
+    check(waitFor([&] { return h.tablet.text(folder, h.m.ch1) == QLatin1String("The lighthouse keeper counted the ships."); }, 30000), QStringLiteral("the tablet reads it with its own key"),
+          [&] { return QString::fromUtf8(QJsonDocument(h.tablet.run("access", {{QStringLiteral("folder"), folder}})).toJson() + QJsonDocument(h.tablet.state(h.uuid)).toJson()) + h.s.log; });
+    check(h.tablet.write(folder, h.m.ch1, QStringLiteral("Written on the tablet.")) && waitFor([&] { return textIn(h.m.folder, h.m.ch1).contains("Written on the tablet."); }, 20000), QStringLiteral("what is written there arrives on the desk"));
+    h.tablet.run("close");
+    {
+        Win w;
+        check(w.open(*h.desk.svc, h.m.folder) && w.write(h.m.ch2, QStringLiteral("Written at the desk.")) && waitFor([&] { return h.tablet.text(folder, h.m.ch2) == QLatin1String("Written at the desk."); }, 20000),
+              QStringLiteral("... and the other way round"), [&] { return w.error; });
+    }
+    check(recipientCounts(h.copy()) == QSet<int>{4} && recipientCounts(h.m.folder) == QSet<int>{4}, QStringLiteral("everything is encrypted to all of them"));
+    check(!h.sees(phone, 3000), QStringLiteral("the third device still gets nothing"));
+    h.b.press("/project/backup", {{QStringLiteral("project"), h.uuid}});
+    QString zip;
+    check(waitFor([&] {
+        QDirIterator it(h.s.backups, {QStringLiteral("*.gpg")}, QDir::Files, QDirIterator::Subdirectories);
+        zip = it.hasNext() ? it.next() : QString();
+        return !zip.isEmpty();
+    }, 30000) && waitFor([&] { return h.b.live().contains(QLatin1String("Last backup: 2")); }) && crypto::messageKeyIds(zip).size() == 4, QStringLiteral("... also the server's backup"), [&] { return zip; });
+
+    std::printf("== the PC is off, for good\n");
+    h.desk.svc->stop();
+    // (found by many starts in a row: the server began to host before it knew the list of the allowed devices, took their keys out of the project and put them
+    // in again, and a tablet that connected in between could not open its copy. The server ends without a stop here, so that no device takes the project over)
+    const auto written = [](const QString &root) {
+        QMap<QString, QDateTime> m;
+        QDirIterator it(root, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+        while (it.hasNext())
+            if (const QString f = it.next(); f.startsWith(root + QStringLiteral("/content/")) || QFileInfo(f).path() == root)
+                m.insert(f.mid(root.size()), QFileInfo(f).lastModified());
+        return m;
+    };
+    pause(1500);
+    const QMap<QString, QDateTime> there = written(h.copy()), here = written(folder);
+    h.s.killIt();
+    pause(300);
+    check(h.start() && waitFor([&] { return pageSays(h.b) == QLatin1String("open") && h.b.live().contains(QLatin1String("This server hosts it. Connected devices: 1")); }, 60000), QStringLiteral("the server is back after a power failure, and hosts the project"),
+          [&] { return h.b.live() + h.s.log; });
+    pause(3000);
+    const auto changed = [](const QMap<QString, QDateTime> &then, const QMap<QString, QDateTime> &now) {
+        QStringList l;
+        for (auto it = now.begin(); it != now.end(); ++it)
+            if (then.value(it.key()) != it.value())
+                l << it.key();
+        return l.join(QLatin1Char(' '));
+    };
+    check(there.contains(QLatin1Char('/') + crypto::markerName()) && changed(there, written(h.copy())).isEmpty(), QStringLiteral("... without encrypting anything anew, or changing who may read it"), [&] { return changed(there, written(h.copy())); });
+    check(here.contains(QLatin1Char('/') + crypto::markerName()) && changed(here, written(folder)).isEmpty(), QStringLiteral("... nor does the tablet's copy change"), [&] { return changed(here, written(folder)); });
+    check(h.again() && waitFor([&] { return pageSays(h.b) == QLatin1String("open"); }, 60000) && h.tablet.state().value(QStringLiteral("asked")).toArray().isEmpty(), QStringLiteral("after a start of the server the tablet opens the locks with its own key"),
+          [&] { return h.b.live() + h.s.log; });
+    check(h.tablet.write(folder, h.m.ch1, QStringLiteral("Written on the sofa.")) && waitFor([&] { return h.textThere(h.m.ch1).contains("Written on the sofa."); }, 60000), QStringLiteral("... and works with the server"), [&] { return h.b.live(); });
+    h.tablet.run("away", {{QStringLiteral("on"), true}});
+    check(h.again() && waitFor([&] { return h.tablet.state().value(QStringLiteral("asked")).toArray().contains(QStringLiteral("open")); }, 60000) && pageSays(h.b) == QLatin1String("closed"), QStringLiteral("from elsewhere it asks first"), [&] { return h.b.live(); });
+    check(waitFor([&] { return h.b.live().contains(QLatin1String("one of these devices: Desk, Tablet.")); }), QStringLiteral("... and the page names the devices that it waits for"), [&] { return h.b.live(); });
+    h.tablet.run("answer", {{QStringLiteral("kind"), QStringLiteral("open")}, {QStringLiteral("allow"), true}});
+    check(waitFor([&] { return pageSays(h.b) == QLatin1String("open"); }), QStringLiteral("Allow: it is open"), [&] { return h.b.live(); });
+    h.tablet.run("away", {{QStringLiteral("on"), false}});
+    check(h.tablet.write(folder, h.m.ch1, QStringLiteral("Written on the road.")) && waitFor([&] { return h.textThere(h.m.ch1).contains("Written on the road."); }, 60000), QStringLiteral("... and the writer goes on"), [&] { return h.b.live(); });
+    check(phone.state().value(QStringLiteral("asked")).toArray().isEmpty(), QStringLiteral("the third device was never asked"));
+    // (the tablet may still host the project, which it got at the last stop of the server. The two never met, and this test has no search in the network, so
+    // the PC reaches the project when the server has it back: a minute after its start, Authority::kHandbackMs. 60 s of waiting were too short for that)
+    check(h.desk.svc->start(&h.err) && waitFor([&] { return textIn(h.m.folder, h.m.ch1).contains("Written on the road."); }, 150000), QStringLiteral("switched on again, the PC gets all of it"), [&] { return h.err + h.says(); });
+
+    // (while the server is off, a device hosts the project, and the server gets it back a minute after its start: the tick goes in that minute)
+    std::printf("== the tablet's tick is taken away, while the tablet hosts the project\n");
+    h.desk.svc->stop();
+    QElapsedTimer off;
+    off.start();
+    check(h.s.stop() >= 0 && waitFor([&] { return h.tablet.state(h.uuid).value(QStringLiteral("hosting")).toBool(); }, 90000), QStringLiteral("the server is off, and the tablet hosts the project"),
+          [&] { return QString::fromUtf8(QJsonDocument(h.tablet.state(h.uuid)).toJson()); });
+    std::printf("      after %lld ms\n", static_cast<long long>(off.elapsed()));
+    check(h.start() && waitFor([&] { return h.b.live().contains(QLatin1String("hosts it. The copy here is up to date")); }, 60000) && h.b.live().contains(QLatin1String("&quot;Tablet&quot; hosts it")),
+          QStringLiteral("after the start of the server the tablet still hosts the project"), [&] { return h.b.live(); });
+    check(!h.b.live().contains(QLatin1String("does not count for this project yet")), QStringLiteral("... and there is nothing to wait for"), [&] { return h.b.live(); });
+    check(h.desk.svc->start(&h.err), QStringLiteral("(the PC is on)"), [&] { return h.err; });
+    h.b.get("/");
+    h.b.get("/locks");
+    check(waitFor([&] { return f.boxes().size() == 3; }) && f.set(true, QString(), false, {desk}) && h.done(), QStringLiteral("the locks are changed"), [&] { return f.live(); });
+    check(h.b.live().contains(QLatin1String("&quot;Tablet&quot; hosts it")) && h.b.live().contains(QLatin1String("does not count for this project yet")), QStringLiteral("the page says that the server has to get the project back first"), [&] { return h.b.live(); });
+    check(waitFor([&] { return recipientCounts(h.copy()) == QSet<int>{3}; }, 120000) && waitFor([&] { return recipientCounts(h.m.folder) == QSet<int>{3}; }, 30000), QStringLiteral("nothing is encrypted to the tablet's key any more"),
+          [&] { return h.says(); });
+    {
+        Win w;
+        check(w.open(*h.desk.svc, h.m.folder) && w.write(h.m.ch2, QStringLiteral("Not for the tablet.")) && waitFor([&] { return h.textThere(h.m.ch2).contains("Not for the tablet."); }, 20000), QStringLiteral("(the PC goes on writing)"), [&] { return w.error; });
+    }
+    pause(2000);
+    check(h.b.live().contains(QLatin1String("This server hosts it")) && !h.b.live().contains(QLatin1String("does not count for this project yet")), QStringLiteral("... the server hosts it, and the page says no more of it"), [&] { return h.b.live(); });
+    check(h.tablet.text(folder, h.m.ch1) == QLatin1String("Written on the road.") && !h.tablet.text(folder, h.m.ch2).contains(QLatin1String("Not for")), QStringLiteral("the copy on the tablet stays as it was, and gets nothing new"),
+          [&] { return h.tablet.text(folder, h.m.ch1) + QLatin1Char('|') + h.tablet.text(folder, h.m.ch2); });
+    h.desk.svc->stop();
+    check(h.again() && !waitFor([&] { return pageSays(h.b) == QLatin1String("open"); }, 6000), QStringLiteral("after a start of the server the tablet opens nothing any more"), [&] { return h.b.live(); });
+    check(h.desk.svc->start(&h.err) && waitFor([&] { return pageSays(h.b) == QLatin1String("open"); }, 60000), QStringLiteral("... and the PC does"), [&] { return h.b.live(); });
+
+    std::printf("== the tablet is ticked once more\n");
+    h.b.get("/");
+    h.b.get("/locks");
+    check(waitFor([&] { return f.boxes().size() == 3 && f.knows(h.tablet.writer); }) && f.set(true, QString(), false, {desk, h.tablet.id}) && h.done(), QStringLiteral("(the locks are changed)"), [&] { return f.live(); });
+    check(waitFor([&] { return h.tablet.text(folder, h.m.ch2) == QLatin1String("Not for the tablet."); }, 90000), QStringLiteral("its copy gets everything that was written meanwhile"), [&] { return QString::fromUtf8(QJsonDocument(h.tablet.state(h.uuid)).toJson()) + h.s.log; });
+
+    std::printf("== an Emergency Opening on a device that was not ticked, but has one of the keys\n");
+    h.b.get("/");
+    h.b.get("/locks");
+    // (the keys of the third device come first in the locks: the laptop, which has those of the desk, is asked for them first)
+    check(waitFor([&] { return f.boxes().size() == 3 && f.knows(phone.writer); }), QStringLiteral("the server still knows where the third device is, after three starts"), [&] { return f.live() + h.s.log; });
+    check(f.set(true, QString(), false, {desk, phone.id}) && h.done(), QStringLiteral("(the third device is ticked)"), [&] { return f.live(); });
+    Dev laptop(tmp, QStringLiteral("Laptop"));
+    check(letIn(h.b, h.s, laptop, &h.err), QStringLiteral("a laptop with the PC's keys is let in"), [&] { return h.err; });
+    h.desk.svc->stop();
+    phone.run("stop");
+    QStringList asked;
+    QObject::connect(laptop.svc.get(), &Service::vaultAsked, laptop.svc.get(), [&](const QString &, const QString &, const QString &kind, const QString &) { asked << kind; });
+    check(h.again() && !waitFor([&] { return pageSays(h.b) == QLatin1String("open"); }, 6000) && asked.isEmpty(), QStringLiteral("it has no tick, so it opens nothing by itself"), [&] { return h.b.live(); });
+    h.b.press("/locks/emergency");
+    check(waitFor([&] { return asked.contains(QLatin1String("emergency")); }, 60000), QStringLiteral("in an emergency it is asked"), [&] { return h.b.live(); });
+    laptop.svc->answerVault(laptop.serverId(), QStringLiteral("emergency"), true);
+    check(waitFor([&] { return h.b.live().contains(QLatin1String("Open, by an Emergency Opening")); }), QStringLiteral("... and opens it"), [&] { return h.b.live(); });
+}
+
+// A project that was encrypted on the tablet, with the tablet's keys: the PC reads it only because it is ticked. What becomes of the PC's copy when the
+// server is no longer in between?
+static void testTabletsProject(const QString &tmp)
+{
+    std::printf("== a project of the tablet\n");
+    Home h(tmp);
+    LocksForm &f = h.f;
+    const QString desk = h.desk.id->deviceId();
+    h.b.get("/locks");
+    check(waitFor([&] { return f.knows(keys().writer) && f.knows(h.tablet.writer); }) && f.set(true, QString(), false, {desk, h.tablet.id}) && h.done() && waitFor([&] { return h.tablet.state().value(QStringLiteral("open")).toBool(); }),
+          QStringLiteral("(both are ticked)"), [&] { return f.live(); });
+    const QJsonObject made = h.tablet.run("make", {{QStringLiteral("name"), QStringLiteral("Salt Road")}});
+    const QString mine = made.value(QStringLiteral("folder")).toString(), doc = made.value(QStringLiteral("doc")).toString();
+    check(crypto::accessFor(mine) == crypto::Access::NoSecretKey, QStringLiteral("a project that the PC cannot open"));
+    const QJsonObject put = h.tablet.run("put", {{QStringLiteral("folder"), mine}});
+    h.uuid = put.value(QStringLiteral("uuid")).toString();
+    QString copy;
+    check(put.value(QStringLiteral("ok")).toBool() && waitFor([&] { return recipientCounts(h.copy()) == QSet<int>{4}; }, 30000), QStringLiteral("the tablet puts it on the server, and the server encrypts it to the PC's key as well"), [&] { return put.value(QStringLiteral("error")).toString() + h.s.log; });
+    h.desk.svc->fetchRemoteProjects();
+    check(waitFor([&] {
+        for (const Service::RemoteProject &r : h.desk.svc->remoteProjects())
+            if (r.uuid == h.uuid && copy.isEmpty())
+                copy = h.desk.svc->joinProject(r.hostDeviceId, r.uuid, r.title, r.address, r.port, &h.err);
+        return !copy.isEmpty() && crypto::accessFor(copy) == crypto::Access::Ready && !textIn(copy, doc).isEmpty();
+    }, 30000), QStringLiteral("the PC reads it with its own key"), [&] { return h.err + h.s.log; });
+    {
+        Win w;
+        check(w.open(*h.desk.svc, copy) && w.write(doc, QStringLiteral("Written on the PC.")) && waitFor([&] { return h.tablet.text(mine, doc) == QLatin1String("Written on the PC."); }, 20000), QStringLiteral("what the PC writes arrives on the tablet"), [&] { return w.error; });
+    }
+
+    std::printf("== the server is off, and the PC takes the project from it\n");
+    h.tablet.run("stop");
+    h.s.stop();
+    check(waitFor([&] { return h.desk.svc->isHosting(h.uuid); }, 30000), QStringLiteral("(the PC leads)"));
+    h.desk.svc->setAccess(h.uuid, h.desk.svc->vaultOf(h.server).peer, Role::None);
+    check(waitFor([&] { return h.desk.svc->sealing(h.uuid).complete && recipientCounts(copy) == QSet<int>{3}; }, 30000), QStringLiteral("the server's key goes from its files, that of the PC stays"));
+    check(crypto::settingsOf(copy).recipients.list().contains(keys().writer) && !textIn(copy, doc).isEmpty(), QStringLiteral("... so the PC still reads it"));
+    {
+        Win w;
+        check(w.open(*h.desk.svc, copy) && w.write(doc, QStringLiteral("Written without the server.")) && waitFor([&] { return textIn(copy, doc).contains("Written without the server."); }), QStringLiteral("(it writes)"), [&] { return w.error; });
+    }
+    check(h.desk.svc->stopSharing(h.uuid, &h.err) && crypto::accessFor(copy) == crypto::Access::Ready, QStringLiteral("sharing ends"), [&] { return h.err; });
+    {
+        auto p = Project::open(copy, &h.err);
+        const bool ok = p && p->docs()->text(doc)->toPlainText() == QLatin1String("Written without the server.");
+        check(ok, QStringLiteral("... and the copy is a project of its own that the PC opens"), [&] { return h.err + (p ? p->docs()->text(doc)->toPlainText() : QString()); });
+        if (p) {
+            p->docs()->text(doc)->setPlainText(QStringLiteral("Later. Written without the server."));
+            check(p->save(&h.err), QStringLiteral("(it is saved)"), [&] { return h.err; });
+        }
+    }
+    const QString file = copy + QStringLiteral("/content/") + doc + QStringLiteral("/text.md");
+    check(opened(readAll(file)).contains("Later. ") && crypto::messageKeyIds(file).size() == 3, QStringLiteral("... writes, and reads again"));
+
+    std::printf("== the tablet ends its copy\n");
+    check(h.tablet.run("start").value(QStringLiteral("ok")).toBool() && h.tablet.run("leave", {{QStringLiteral("uuid"), h.uuid}}).value(QStringLiteral("ok")).toBool(), QStringLiteral("(sharing ends there)"));
+    check(crypto::settingsOf(mine).recipients.servers.isEmpty() && h.tablet.text(mine, doc) == QLatin1String("Written on the PC."), QStringLiteral("the tablet's project is encrypted to its own two keys alone, and it reads it"),
+          [&] { return crypto::settingsOf(mine).recipients.list().join(QLatin1Char(' ')); });
+}
+
+// Locks that a server of 0.112.0 has made: they know one key and no devices
+static void testFrom0112(const QString &tmp)
+{
+    std::printf("== the locks of 0.112.0\n");
+    Home h(tmp);
+    LocksForm &f = h.f;
+    const QString keyFile = tmp + QStringLiteral("/quillbinder-key.txt"), address = QStringLiteral("test:") + keyFile, desk = h.desk.id->deviceId(), box = h.s.data + QStringLiteral("/encrypted/locks.json");
+    {
+        QFile k(keyFile);
+        k.open(QIODevice::WriteOnly);
+        k.write(LockBox::newKeyFile());
+    }
+    h.b.get("/locks");
+    check(waitFor([&] { return f.boxes().size() == 2; }) && f.set(false, address, false, {desk}) && h.done() && h.put(), QStringLiteral("(a key file is the only lock, and a project is on the server)"), [&] { return f.live() + h.err; });
+    h.s.stop();
+    QJsonObject o = QJsonDocument::fromJson(readAll(box)).object();
+    check(o.contains(QStringLiteral("allowed")) && !o.value(QStringLiteral("writer")).toObject().isEmpty(), QStringLiteral("(the file has the list of devices)"));
+    o.remove(QStringLiteral("allowed")); // (what 0.112.0 wrote is the same without it)
+    {
+        QFile k(box);
+        k.open(QIODevice::WriteOnly);
+        k.write(QJsonDocument(o).toJson());
+    }
+    check(h.start() && waitFor([&] { return pageSays(h.b) == QLatin1String("open"); }), QStringLiteral("they open as before"), [&] { return h.b.live() + h.s.log; });
+    check(h.b.live().contains(QLatin1String("New: you can allow each of your devices with its own key")) && !h.b.live().contains(QLatin1String("It gets no encrypted projects")), QStringLiteral("... and the page says what is new"), [&] { return h.b.live(); });
+    // (the PC went on with the project while the server was not there: the server hosts it again after a while, and only then lets the tablet in)
+    check(waitFor([&] { return h.b.live().contains(QLatin1String("This server hosts it")); }, 120000), QStringLiteral("(the server hosts the project again)"), [&] { return h.b.live(); });
+    QString folder = h.sees(h.tablet, 30000) ? h.tablet.join(h.uuid) : QString();
+    check(waitFor([&] { return QFileInfo::exists(folder + QStringLiteral("/content/") + h.m.ch1 + QStringLiteral("/text.md")); }, 30000), QStringLiteral("a tablet with another key has a copy"),
+          [&] { return folder + QString::fromUtf8(QJsonDocument(h.tablet.state(h.uuid)).toJson()) + h.b.live() + h.s.log; });
+    check(h.tablet.run("access", {{QStringLiteral("folder"), folder}}).value(QStringLiteral("access")).toInt() == int(crypto::Access::NoSecretKey), QStringLiteral("... that it cannot open"));
+    check(recipientCounts(h.copy()) == QSet<int>{3}, QStringLiteral("nothing is encrypted to more keys before the writer says so"));
+
+    std::printf("== the writer ticks the tablet, with the PC off\n");
+    h.desk.svc->stop();
+    check(h.again() && waitFor([&] { return pageSays(h.b) == QLatin1String("open"); }), QStringLiteral("(the server is started anew: it has not heard of the PC's key)"), [&] { return h.b.live(); });
+    h.b.get("/locks");
+    check(waitFor([&] { return f.knows(h.tablet.writer); }) && f.boxes().contains({QStringLiteral("device-key-") + keys().writer, true}) && f.boxes().contains({QStringLiteral("device-") + h.tablet.id, false}),
+          QStringLiteral("the page has the key of the locks, ticked, and the tablet without a tick"), [&] { return f.live(); });
+    check(f.set(false, address) && h.done(), QStringLiteral("both are ticked"), [&] { return f.live(); });
+    check(h.b.live().contains(QLatin1String("Allowed devices: Tablet, a device with the key ")), QStringLiteral("the page names the key, as long as no device has told it"), [&] { return h.b.live(); });
+    // (its copy knows neither the public parts of the PC's keys nor a way to them, so it cannot be brought up to date)
+    check(h.sees(h.tablet, 90000), QStringLiteral("the server ends the tablet's copy that could not be read, and offers the project anew"), [&] { return h.s.log; });
+    check(h.tablet.state().value(QStringLiteral("notices")).toArray().last().toString().contains(QLatin1String("no longer shared with this device")), QStringLiteral("... the tablet says so"));
+    const QString before = folder;
+    folder = h.tablet.join(h.uuid);
+    check(folder != before && waitFor([&] { return h.tablet.text(folder, h.m.ch1) == QLatin1String("The lighthouse keeper counted the ships."); }, 60000), QStringLiteral("... and reads it"),
+          [&] { return QString::fromUtf8(QJsonDocument(h.tablet.run("access", {{QStringLiteral("folder"), folder}})).toJson() + QJsonDocument(h.tablet.state(h.uuid)).toJson()) + h.s.log; });
+    check(h.tablet.write(folder, h.m.ch1, QStringLiteral("Written on the tablet.")) && waitFor([&] { return h.textThere(h.m.ch1).contains("Written on the tablet."); }, 60000), QStringLiteral("... and writes in it"), [&] { return h.b.live(); });
+    check(h.desk.svc->start(&h.err) && waitFor([&] { return textIn(h.m.folder, h.m.ch1).contains("Written on the tablet."); }, 60000), QStringLiteral("the PC is let in by its key, and gets it"), [&] { return h.b.live() + h.s.log; });
+    check(waitFor([&] { return h.b.live().contains(QLatin1String("Allowed devices: Tablet, Desk.")); }), QStringLiteral("... and the page has its name"), [&] { return h.b.live(); });
+    h.b.get("/");
+    h.b.get("/locks");
+    check(waitFor([&] { return f.boxes().size() == 2 && f.boxes().contains({QStringLiteral("device-") + desk, true}); }), QStringLiteral("... and the page shows it under its name"), [&] { return f.live(); });
+    check(h.b.press("/device/remove", {{QStringLiteral("device"), h.tablet.id}}).status == 303 && waitFor([&] { return h.b.live().contains(QLatin1String("the locks still know its key: Tablet.")); }),
+          QStringLiteral("a device that is removed: the page says that its key still counts"), [&] { return h.b.live(); });
 }
 
 // ================================================================ the windows in the program
@@ -1293,6 +1742,10 @@ int main(int argc, char **argv)
     as.save();
     theme::apply();
 
+#ifdef QB_NAS_SERVER
+    if (!qEnvironmentVariableIsEmpty("QB_TEST_DEVICE"))
+        return deviceMain();
+#endif
     const QStringList parts = qEnvironmentVariable("QB_V0112N_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
     const auto want = [&](const char *p) { return parts.isEmpty() || parts.contains(QLatin1String(p)); };
     QTemporaryDir work;
@@ -1324,6 +1777,14 @@ int main(int argc, char **argv)
     for (const char *p : {"vault", "gone", "emergency", "back"})
         if (net && want(p))
             testVault(dir(p), p);
+    if (net && want("road"))
+        testRoad(dir("road"));
+    if (net && crypto::available() && want("ownkeys"))
+        testOwnKeys(dir("ownkeys"));
+    if (net && crypto::available() && want("tabletsown"))
+        testTabletsProject(dir("tabletsown"));
+    if (net && crypto::available() && want("from0112"))
+        testFrom0112(dir("from0112"));
 #endif
     if (want("home"))
         testHome();

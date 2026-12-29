@@ -99,7 +99,7 @@ Tun Sie das einmal für jeden Computer und jedes Tablet.
 4. Erscheint er nicht, dann drücken Sie auf **Per Adresse verbinden...** und geben Sie die Adresse ein, die auf der Seite des Servers steht.
 5. Die Seite und das Gerät zeigen beide sechs Ziffern. Sind sie gleich, drücken Sie auf der Seite auf **Sie stimmen überein** und auf dem Gerät auf **Codes stimmen überein**. Unterscheiden sie sich, drücken Sie auf **Sie stimmen nicht überein** und versuchen Sie es noch einmal.
 
-Ein eingelassenes Gerät kann jedes Projekt auf dem Server öffnen und ändern. Lassen Sie nur Ihre eigenen Geräte ein.
+Ein eingelassenes Gerät kann jedes Projekt auf dem Server öffnen und ändern, das nicht verschlüsselt ist. Für die verschlüsselten braucht es außerdem einen eigenen Haken (6.3). Lassen Sie nur Ihre eigenen Geräte ein.
 
 ### 3.2 Ein Projekt auf den Server legen
 
@@ -167,6 +167,8 @@ Drücken Sie dort **nicht** auf „Schlüssel erstellen“: Das gäbe andere Sch
 3. Geben Sie einmal Ihre Passphrase ein.
 4. Ziehen Sie den Stick wieder ab, und legen Sie ihn an seinen Platz zurück.
 
+**Ein Gerät, das schon eigene Schlüssel hat,** kann sie für die Projekte auf dem Server behalten: Sie setzen auf der Seite des Servers den Haken bei diesem Gerät, und es öffnet diese Projekte mit seinem eigenen Schlüssel (6.3). Alle anderen verschlüsselten Projekte und die, die Sie wieder vom Server nehmen, öffnen sich nur mit dem Schlüssel, mit dem sie verschlüsselt wurden. Ein Schlüssel auf allen Ihren Geräten ist deshalb der einfachere Weg.
+
 ### 5.4 Ein Projekt verschlüsseln
 
 1. Öffnen Sie das Projekt und sehen Sie auf die Schaltfläche **Live Sync**: Das Projekt darf in diesem Moment nicht geteilt sein, sonst lehnt {{APP}} den nächsten Schritt ab. Liegt es schon auf dem Server, dann lesen Sie zuerst 5.5.
@@ -184,7 +186,7 @@ Es muss zuerst vom Server herunter, denn die Kopien dort und auf Ihren anderen G
 4. Wählen Sie im Menü derselben Schaltfläche **Teilen beenden**. Ihre anderen Geräte behalten ihre Kopien als eigene Projekte. (Ein Gerät, das in diesem Moment nicht verbunden war, weiß davon nichts: Wählen Sie dort **Verlassen**.)
 5. Verschlüsseln Sie das Projekt wie in 5.4.
 6. Richten Sie die Schlösser des Servers ein (Kapitel 6), und legen Sie das Projekt wieder auf den Server (6.4).
-7. Bringen Sie auf Ihre anderen Geräte Ihren Schlüssel (5.3), und treten Sie dem Projekt dort noch einmal bei (3.3).
+7. Treten Sie dem Projekt auf Ihren anderen Geräten noch einmal bei (3.3). Dafür müssen sie auf der Seite des Servers einen Haken haben (6.3).
 
 **Die alten Kopien sind nicht verschlüsselt, und nichts löscht sie für Sie.** Wenn Sie sehen, dass das neue, verschlüsselte Projekt auf jedem Gerät vollständig ist, löschen Sie die alten von Hand: das alte Projekt auf jedem Ihrer anderen Geräte und auf dem NAS die alten Sicherungen dieses Projekts im Ordner `backups` und seine alte Kopie in `data/projects`. Halten Sie für die letzte den Container an. Die Ordner dort haben lange Nummern als Namen; das Projekt mit seinem Titel liegt darin.
 
@@ -196,7 +198,7 @@ Der Server muss ein Projekt lesen, um es zu hosten; er braucht also einen Schlü
 
 | Schloss | Was da sein muss | Gut zu wissen |
 |:---|:---|:---|
-| **Ihre eigenen Geräte** | Eines Ihrer Geräte mit Ihrem Schlüssel, einmal nach jedem Start des Servers | Sie müssen nichts kaufen. Nach einem Stromausfall wartet der Server, bis Sie irgendwo in Ihrem Heimnetz {{APP}} starten. |
+| **Ihre eigenen Geräte** | Irgendeines der Geräte, bei denen Sie auf der Seite des Servers den Haken setzen, einmal nach jedem Start des Servers | Sie müssen nichts kaufen, und keines Ihrer Geräte muss eingeschaltet bleiben. Nach einem Stromausfall wartet der Server, bis Sie auf einem von ihnen {{APP}} starten, und das kann das Tablet sein. |
 | **Eine Schlüsseldatei auf einem anderen Gerät** | Eine kleine Datei in einem Ordner eines anderen Geräts: ein Router mit USB-Stick, ein zweites NAS, ein PC, der immer läuft | Der Server sieht einmal in der Minute nach. Fehlt die Datei zehn Minuten lang, werden die verschlüsselten Projekte geschlossen. |
 | **Ein Token (ESP32)** | Eine kleine Platine an einem USB-Ladegerät, irgendwo in Ihrem Heimnetz | Wie die Schlüsseldatei, und niemand muss wissen, dass es das Token gibt. Sie machen es selbst (Kapitel 7). |
 
@@ -215,22 +217,39 @@ Die Schlösser schützen ein NAS, das ausgeschaltet ist, gestohlen oder kopiert 
 
 ### 6.3 Die Schlösser einrichten
 
-1. Starten Sie {{APP}} auf einem Gerät, das eingelassen ist (3.1) und Ihren Schlüssel hat (Kapitel 5).
+1. Starten Sie {{APP}} auf jedem Gerät, das mit Ihren verschlüsselten Projekten arbeiten soll. Es muss eingelassen sein (3.1) und braucht einen Schlüssel: Ihren (5.3) oder einen eigenen.
 2. Drücken Sie auf der Seite des Servers unter **Verschlüsselte Projekte** auf **Schlösser einrichten...**.
 3. Setzen Sie die Haken bei den Schlössern, die Sie möchten. Bei **Ihre eigenen Geräte** ist er am Anfang schon gesetzt; nehmen Sie ihn weg, wenn Sie dieses Schloss nicht möchten.
 4. Für die Schlüsseldatei siehe 6.2. Für das Token siehe Kapitel 7: Es muss auf dieser Seite gekoppelt werden, mit **Token suchen**.
-5. Unter **Ihr Schlüssel** sollte Ihr Schlüssel stehen. Tut er das nicht, dann sehen Sie auf Ihrem Gerät auf die Seite **Datei > Einstellungen > Live Sync**, und drücken Sie dort auf **Jetzt starten**, wenn Sie diese Schaltfläche sehen.
+5. Setzen Sie unter **Ihre Geräte** den Haken bei **jedem Gerät**, auf dem Sie Ihre verschlüsselten Projekte schreiben möchten: beim PC, beim Laptop und beim Tablet. Jedes nimmt seinen eigenen Schlüssel, um die Projekte zu lesen und um das Schloss **Ihre eigenen Geräte** zu öffnen. Lässt sich der Haken bei einem Gerät noch nicht setzen, dann sagt die Seite, warum; meistens hilft es, auf diesem Gerät auf die Seite **Datei > Einstellungen > Live Sync** zu sehen und dort auf **Jetzt starten** zu drücken, wenn Sie diese Schaltfläche sehen.
 6. Drücken Sie auf **Schlösser einrichten**. Der Server sieht nach der Schlüsseldatei und fragt das Token einmal; dann meldet er, dass die Schlösser eingerichtet und offen sind.
+
+**Ein Gerät ohne Haken** bekommt keines Ihrer verschlüsselten Projekte, auch wenn Sie es eingelassen haben. Mit **Schlösser ändern...** können Sie die Haken jederzeit ändern: Der Server verschlüsselt seine Projekte dann noch einmal, für die Geräte, die jetzt einen Haken haben.
 
 ### 6.4 Ein verschlüsseltes Projekt auf den Server legen
 
 Das geht wie in 3.2: Öffnen Sie das Projekt, drücken Sie auf die Schaltfläche **Live Sync** und wählen Sie **Auf den Server legen...**. {{APP}} verschlüsselt zuerst jede Datei auch für den Schlüssel des Servers; mit vielen Bildern, Tonaufnahmen oder Videos dauert das eine Weile. Das Projekt bleibt auf Ihren Geräten und auf dem NAS verschlüsselt.
 
-Bringen Sie auf die anderen Geräte zuerst Ihren Schlüssel (5.3), und wählen Sie dann **Einem Projekt beitreten...**. In den Gerätelisten erscheint der Server jetzt ein zweites Mal, mit „(verschlüsselt)“ oder „(encrypted)“ hinter seinem Namen. Das ist richtig so.
+Wählen Sie auf den anderen Geräten, bei denen Sie den Haken gesetzt haben, **Einem Projekt beitreten...**. In den Gerätelisten erscheint der Server jetzt ein zweites Mal, mit „(verschlüsselt)“ oder „(encrypted)“ hinter seinem Namen. Das ist richtig so.
 
 ### 6.5 Was geschieht, solange die Schlösser zu sind
 
 Der Server kann die verschlüsselten Projekte dann nicht lesen und lässt sie in Ruhe. Sie können auf Ihren Geräten weiterschreiben, und die Geräte halten sich gegenseitig auf dem neuesten Stand. Sind die Schlösser wieder offen, holt der Server alles von selbst nach. Seine Seite sagt, welches Schloss fehlt. Unverschlüsselte Projekte sind von all dem nicht betroffen.
+
+### 6.6 Unterwegs, und der PC ist aus
+
+Keines Ihrer Geräte muss für die anderen eingeschaltet bleiben. Sie können den PC ausschalten, das Tablet mitnehmen und dort schreiben:
+
+- **Mit einem VPN nach Hause** (viele Router bieten eines an, die meisten NAS-Systeme auch) erreicht das Tablet den Server, als wäre es zu Hause. Sind die Schlösser inzwischen zugegangen, zum Beispiel nach einem Stromausfall, dann fragt das Tablet Sie, und Sie tippen auf **Erlauben**.
+- **Ohne VPN** schreibt das Tablet in seine eigene Kopie. Was Sie geschrieben haben, geht zum Server, sobald Sie wieder zu Hause sind.
+
+Geben Sie die Ports des Servers in Ihrem Router niemals frei. Der Weg von außen ist ein VPN.
+
+### 6.7 Wenn Sie die Schlösser mit 0.112.0 eingerichtet haben
+
+Diese Schlösser kennen nur einen Schlüssel. Nach der Aktualisierung gehen sie wie bisher. Damit Ihre anderen Geräte ihre eigenen Schlüssel nehmen können, drücken Sie einmal auf **Schlösser ändern...**, setzen Sie die Haken bei den Geräten, und drücken Sie auf **Schlösser ändern**.
+
+War eines von ihnen vorher schon einem verschlüsselten Projekt beigetreten und konnte es nicht öffnen, dann sagt es bald, dass das Projekt nicht mehr mit ihm geteilt wird. Das ist richtig so: Wählen Sie dort noch einmal **Einem Projekt beitreten...**, und die neue Kopie öffnet sich.
 
 ## 7. Das Token: eine kleine Platine als Schloss
 
@@ -305,7 +324,7 @@ Nehmen Sie ein Projekt, das Sie dafür angelegt haben, nicht Ihren Roman.
 1. **Ist es auf dem Server?** Schreiben Sie auf einem Gerät einen Satz, und sehen Sie auf dem anderen nach.
 2. **Schließt das Schloss?** Ziehen Sie das Token heraus, oder nehmen Sie die Schlüsseldatei weg. Nach zehn bis elf Minuten sagt die Seite des Servers, dass die verschlüsselten Projekte geschlossen sind. Auf Ihrem Gerät können Sie weiterschreiben.
 3. **Öffnet es sich wieder?** Stecken Sie das Token wieder ein, oder legen Sie die Datei zurück. Nach ein, zwei Minuten sagt die Seite, dass sie offen sind.
-4. **Was geschieht nach einem Stromausfall?** Starten Sie den Container in der Docker-App neu (**Container**, `quillbinder-server`, neu starten). Mit dem Token oder der Schlüsseldatei öffnet der Server von selbst; mit **Ihre eigenen Geräte** muss auf einem Ihrer Geräte einen Moment lang {{APP}} laufen.
+4. **Was geschieht nach einem Stromausfall?** Starten Sie den Container in der Docker-App neu (**Container**, `quillbinder-server`, neu starten). Mit dem Token oder der Schlüsseldatei öffnet der Server von selbst; mit **Ihre eigenen Geräte** muss auf einem der Geräte mit Haken einen Moment lang {{APP}} laufen. Probieren Sie es mit dem Tablet allein, bei ausgeschaltetem PC.
 5. **Bekommen Sie Ihren Text zurück?** Kopieren Sie eine Sicherung vom NAS auf Ihren Computer, stellen Sie sie wieder her, und öffnen Sie sie. Bei einer verschlüsselten fragt {{APP}} vielleicht nach Ihrer Passphrase.
 6. **Stimmt das Papier?** Nehmen Sie an einem Tag mit Zeit den USB-Stick und das Papier, importieren Sie die Datei *recovery-key-secret.asc* mit **Schlüsseldatei importieren...**, und geben Sie die sechs Wörter ein. Einen Fehler findet man besser jetzt.
 
@@ -314,11 +333,11 @@ Nehmen Sie ein Projekt, das Sie dafür angelegt haben, nicht Ihren Roman.
 | Was weg ist | Was Sie tun |
 |:---|:---|
 | Das Token ist kaputt, und Sie haben Ersatz | Stecken Sie das Ersatz-Token ein. Kaufen Sie dann einen neuen Ersatz. |
-| Das einzige Token oder die Schlüsseldatei, endgültig | Drücken Sie auf der Seite des Servers auf **Notöffnung...** und dann auf **Meine Geräte fragen**. Drücken Sie auf einem Ihrer Geräte mit Ihrem Schlüssel auf **Erlauben**. Der Server ist offen, bis er das nächste Mal startet. Richten Sie in dieser Zeit mit **Schlösser ändern...** neue Schlösser ein. |
+| Das einzige Token oder die Schlüsseldatei, endgültig | Drücken Sie auf der Seite des Servers auf **Notöffnung...** und dann auf **Meine Geräte fragen**. Drücken Sie auf einem der Geräte, bei denen Sie den Haken gesetzt haben, auf **Erlauben**. Der Server ist offen, bis er das nächste Mal startet. Richten Sie in dieser Zeit mit **Schlösser ändern...** neue Schlösser ein. |
 | Das Token wurde gestohlen | Öffnen Sie auf der Seite des Servers **Schlösser ändern...**, drücken Sie bei ihm auf **Von der Liste nehmen** und dann auf **Schlösser ändern**. Ändern Sie auch das Passwort Ihres WLANs. |
 | Das NAS wurde gestohlen | Löschen Sie die Schlüsseldatei, halten Sie an jedem Token **BOOT** zehn Sekunden lang gedrückt, und entfernen Sie den Server auf jedem Gerät (**Datei > Einstellungen > Live Sync**, auswählen, **Entfernen**). Ihre Geräte haben vollständige Kopien, und Sie können weiterschreiben. Projekte, die **nicht** verschlüsselt waren, kann der Dieb lesen. |
 | Das NAS ist kaputt | Von Ihrem Text ist nichts verloren: Ihre Geräte haben vollständige Kopien und machen ohne den Server weiter. Lassen sich die beiden Ordner noch lesen, dann kopieren Sie sie auf das neue NAS und starten Sie den Server dort mit demselben Compose-Text. Wenn nicht, richten Sie einen neuen Server ein (Kapitel 2), entfernen Sie den alten auf jedem Gerät, lassen Sie die Geräte ein, und legen Sie die Projekte noch einmal auf den Server. |
-| Eines Ihrer Geräte wurde gestohlen | Drücken Sie auf der Seite des Servers bei diesem Gerät auf **Entfernen...**. Entfernen Sie es auf Ihren anderen Geräten unter **Datei > Einstellungen > Live Sync**. |
+| Eines Ihrer Geräte wurde gestohlen | Drücken Sie auf der Seite des Servers bei diesem Gerät auf **Entfernen...**. Öffnen Sie dann **Schlösser ändern...**, und drücken Sie am Ende jener Seite auf **Schlösser ändern**: Sein Schlüssel öffnet dort nichts mehr. Entfernen Sie es auf Ihren anderen Geräten unter **Datei > Einstellungen > Live Sync**. |
 | Ihre Passphrase oder Ihr Schlüssel | Nehmen Sie den USB-Stick und das Papier: Der Wiederherstellungsschlüssel öffnet alles (**Schlüsseldatei importieren...**, *recovery-key-secret.asc*). |
 | Beide Schlüssel oder beide Passphrasen | Den verschlüsselten Text kann niemand mehr öffnen. Deshalb sind der Stick, das Papier und die zweite Kopie so wichtig. |
 
@@ -346,7 +365,9 @@ Drücken Sie bei einer Notöffnung nur dann auf **Erlauben**, wenn Sie sie gerad
 
 **„Auf den Server legen...“ ist grau.** Live Sync muss eingeschaltet sein, ein Server muss mit diesem Gerät gekoppelt sein, und das Projekt darf nicht von einem anderen Gerät gehostet werden.
 
-**Die verschlüsselten Projekte bleiben zu.** Die Seite sagt unter **Verschlüsselte Projekte**, welches Schloss fehlt. Bei **Ihre eigenen Geräte**: Starten Sie {{APP}} auf einem Gerät mit Ihrem Schlüssel, in Ihrem Heimnetz, und drücken Sie auf der Seite **Datei > Einstellungen > Live Sync** auf **Jetzt starten**, wenn Sie diese Schaltfläche sehen. Ist Ihr Schlüssel gesperrt, fragt {{APP}} nach der Passphrase.
+**Die verschlüsselten Projekte bleiben zu.** Die Seite sagt unter **Verschlüsselte Projekte**, welches Schloss fehlt. Bei **Ihre eigenen Geräte** nennt sie die Geräte: Starten Sie {{APP}} auf irgendeinem von ihnen, in Ihrem Heimnetz, und drücken Sie auf der Seite **Datei > Einstellungen > Live Sync** auf **Jetzt starten**, wenn Sie diese Schaltfläche sehen. Ist der Schlüssel dort gesperrt, fragt {{APP}} nach der Passphrase.
+
+**Ein Gerät zeigt die verschlüsselten Projekte nicht an.** Es hat noch keinen Haken: Drücken Sie auf der Seite des Servers auf **Schlösser ändern...**, und setzen Sie ihn (6.3).
 
 **Die Schlüsseldatei wird nicht gefunden.** Öffnen Sie dieselbe Adresse an einem Computer, mit demselben Benutzernamen. Sehen Sie die Datei dort, dann lesen Sie die Meldung auf der Seite des Servers: Sie sagt, ob das Gerät nicht antwortet, das Passwort falsch ist oder die Datei nicht da ist.
 
@@ -356,4 +377,4 @@ Drücken Sie bei einer Notöffnung nur dann auf **Erlauben**, wenn Sie sie gerad
 
 ## 11. Was ausprobiert wurde, und was nicht
 
-Bis zum 2026-12-28 wurde an einem echten NAS von UGREEN mit einer echten Platine ausprobiert: den Server starten, die eigene Seite des Tokens für das WLAN (7.3), das Token koppeln, ein verschlüsseltes Projekt auf den Server legen, das Schließen zehn Minuten nach dem Herausziehen des Tokens und das Öffnen nach dem Wiedereinstecken. An echten Geräten noch nicht ausprobiert: Ersatz-Token und ein Neustart des Servers, während das Token da ist; das wurde nur in einem Testaufbau ausprobiert. Andere NAS und andere Platinen wurden gar nicht ausprobiert.
+Bis zum 2026-12-29 wurde an einem echten NAS von UGREEN mit einer echten Platine ausprobiert: den Server starten, die eigene Seite des Tokens für das WLAN (7.3), das Token koppeln, ein verschlüsseltes Projekt auf den Server legen, das Schließen zehn Minuten nach dem Herausziehen des Tokens und das Öffnen nach dem Wiedereinstecken. An echten Geräten noch nicht ausprobiert: Ersatz-Token und ein Neustart des Servers, während das Token da ist; das wurde nur in einem Testaufbau ausprobiert. Dasselbe gilt für mehrere Geräte mit je einem eigenen Schlüssel (6.3) und für das Tablet allein mit dem Server (6.6). Andere NAS und andere Platinen wurden gar nicht ausprobiert.

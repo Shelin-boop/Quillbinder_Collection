@@ -123,10 +123,6 @@
         <translation>Das wurde in kurzer Zeit zu oft versucht. Warten Sie zehn Minuten, und versuchen Sie es dann wieder.</translation>
     </message>
     <message>
-        <source>A device that is let in can open and change every project that this server hosts, and it can put projects on the server. Let in only your own devices.</source>
-        <translation>Ein eingelassenes Gerät kann jedes Projekt öffnen und ändern, das dieser Server hostet, und es kann Projekte auf den Server legen. Lassen Sie nur Ihre eigenen Geräte ein.</translation>
-    </message>
-    <message>
         <source>Now, within two minutes, open Quillbinder on the device: File &gt; Options &gt; Live Sync &gt; Pair a Device... The list there shows this server by the address of this NAS, not by its name, until the device is let in. Pick it and press Pair With Selected Device.</source>
         <translation>Öffnen Sie jetzt, innerhalb von zwei Minuten, Quillbinder auf dem Gerät: Datei &gt; Einstellungen &gt; Live Sync &gt; Gerät koppeln... Die Liste dort zeigt diesen Server mit der Adresse dieses NAS an und nicht mit seinem Namen, solange das Gerät nicht eingelassen ist. Wählen Sie ihn aus, und drücken Sie auf „Mit ausgewähltem Gerät koppeln“.</translation>
     </message>
@@ -141,6 +137,10 @@
     <message>
         <source>If this server is not in the list, press Connect by Address... there and type the address of this NAS, the one in the address line of this browser (without http:// and without the number after the colon).</source>
         <translation>Wenn dieser Server nicht in der Liste steht, drücken Sie dort auf „Per Adresse verbinden...“ und geben Sie die Adresse dieses NAS ein, die in der Adresszeile dieses Browsers steht (ohne http:// und ohne die Zahl nach dem Doppelpunkt).</translation>
+    </message>
+    <message>
+        <source>A device that is let in can open and change every project on this server that is not encrypted, and it can put projects on the server. Let in only your own devices. For encrypted projects it needs a tick in the locks as well.</source>
+        <translation>Ein eingelassenes Gerät kann jedes Projekt auf diesem Server öffnen und ändern, das nicht verschlüsselt ist, und es kann Projekte auf den Server legen. Lassen Sie nur Ihre eigenen Geräte ein. Für verschlüsselte Projekte braucht es außerdem einen Haken bei den Schlössern.</translation>
     </message>
     <message>
         <source>Add :%1 to that address, because this server uses another port than usual.</source>
@@ -181,6 +181,14 @@
     <message>
         <source>Not connected now</source>
         <translation>Gerade nicht verbunden</translation>
+    </message>
+    <message>
+        <source>It gets no encrypted projects. If it should, press Change the Locks... below, and tick it.</source>
+        <translation>Es bekommt keine verschlüsselten Projekte. Wenn es sie bekommen soll, drücken Sie unten auf „Schlösser ändern...“, und setzen Sie bei ihm den Haken.</translation>
+    </message>
+    <message>
+        <source>It is being removed. It hosts a project just now, and gives it back to this server first. That takes a minute or two.</source>
+        <translation>Es wird gerade entfernt. Im Moment hostet es ein Projekt, und das gibt es diesem Server zuerst zurück. Das dauert ein bis zwei Minuten.</translation>
     </message>
     <message>
         <source>Remove...</source>
@@ -237,6 +245,14 @@
     <message>
         <source>&quot;%1&quot; hosts it. The copy here is up to date.</source>
         <translation>„%1“ hostet es. Die Kopie hier ist auf dem neuesten Stand.</translation>
+    </message>
+    <message>
+        <source>What you ticked does not count for this project yet, because &quot;%1&quot; hosts it just now. After a start of the server, the server gets it back within a minute or two. If that does not happen, choose Transfer Hosting... on &quot;%1&quot;.</source>
+        <translation>Ihre Haken gelten für dieses Projekt noch nicht, denn im Moment hostet es „%1“. Nach einem Start des Servers bekommt der Server es in ein bis zwei Minuten zurück. Geschieht das nicht, wählen Sie auf „%1“ den Befehl „Hosting übertragen...“.</translation>
+    </message>
+    <message>
+        <source>It is being encrypted once more for the devices that you ticked: %1 of %2 files</source>
+        <translation>Es wird noch einmal verschlüsselt, für die Geräte mit Haken: %1 von %2 Dateien</translation>
     </message>
     <message>
         <source>Last backup: %1</source>
@@ -363,14 +379,6 @@
         <translation>soll die Schlösser nicht öffnen (so wurde es dort gewählt)</translation>
     </message>
     <message>
-        <source>needs the passphrase of your key first</source>
-        <translation>braucht zuerst die Passphrase Ihres Schlüssels</translation>
-    </message>
-    <message>
-        <source>does not have your key</source>
-        <translation>hat Ihren Schlüssel nicht</translation>
-    </message>
-    <message>
         <source>answered</source>
         <translation>hat geantwortet</translation>
     </message>
@@ -419,10 +427,6 @@
         <translation>Ihre eigenen Geräte</translation>
     </message>
     <message>
-        <source>For the case that a lock is lost: the token is broken, or the key file is gone for good. One of your devices with your key is asked once, and the server then opens the encrypted projects without the locks, until it starts again. Set up new locks in that time.</source>
-        <translation>Für den Fall, dass ein Schloss verloren ist: Das Token ist kaputt, oder die Schlüsseldatei ist endgültig weg. Eines Ihrer Geräte mit Ihrem Schlüssel wird einmal gefragt, und der Server öffnet die verschlüsselten Projekte dann ohne die Schlösser, bis er wieder startet. Richten Sie in dieser Zeit neue Schlösser ein.</translation>
-    </message>
-    <message>
         <source>The server asks the token...</source>
         <translation>Der Server fragt das Token...</translation>
     </message>
@@ -451,20 +455,12 @@
         <translation>Offen</translation>
     </message>
     <message>
-        <source>The server waits for one of your devices that has your key. Start Quillbinder there, with Live Sync switched on. If nothing happens within a minute, press Start Now there on the page File &gt; Options &gt; Live Sync.</source>
-        <translation>Der Server wartet auf eines Ihrer Geräte, das Ihren Schlüssel hat. Starten Sie dort Quillbinder, mit eingeschaltetem Live Sync. Geschieht binnen einer Minute nichts, dann drücken Sie dort auf der Seite Datei &gt; Einstellungen &gt; Live Sync auf „Jetzt starten“.</translation>
-    </message>
-    <message>
         <source>Key file</source>
         <translation>Schlüsseldatei</translation>
     </message>
     <message>
         <source>The server looks for it once a minute: %1</source>
         <translation>Der Server sucht sie jede Minute: %1</translation>
-    </message>
-    <message>
-        <source>Emergency Opening: go to one of your devices that has your key (or the recovery key), and press Allow there. Quillbinder has to run on it, with Live Sync switched on. If it asks nothing within a minute, press Start Now there on the page File &gt; Options &gt; Live Sync.</source>
-        <translation>Notöffnung: Gehen Sie an eines Ihrer Geräte, das Ihren Schlüssel (oder den Wiederherstellungsschlüssel) hat, und drücken Sie dort auf „Erlauben“. Quillbinder muss dort laufen, mit eingeschaltetem Live Sync. Fragt es binnen einer Minute nichts, dann drücken Sie dort auf der Seite Datei &gt; Einstellungen &gt; Live Sync auf „Jetzt starten“.</translation>
     </message>
     <message>
         <source>Emergency Opening...</source>
@@ -519,10 +515,6 @@
         <translation>Wählen Sie mindestens ein Schloss.</translation>
     </message>
     <message>
-        <source>Choose your key. If none is listed, see the words below.</source>
-        <translation>Wählen Sie Ihren Schlüssel. Wenn keiner aufgeführt ist, lesen Sie den Hinweis unten.</translation>
-    </message>
-    <message>
         <source>No token is paired yet. Press Look for a Token above.</source>
         <translation>Es ist noch kein Token gekoppelt. Drücken Sie oben „Token suchen“.</translation>
     </message>
@@ -543,20 +535,92 @@
         <translation>Das hat nicht geklappt. Das Protokoll des Containers sagt, warum.</translation>
     </message>
     <message>
-        <source>Your key</source>
-        <translation>Ihr Schlüssel</translation>
+        <source>needs the passphrase of its key first</source>
+        <translation>braucht zuerst die Passphrase seines Schlüssels</translation>
     </message>
     <message>
-        <source>The server asks your devices for the public part of your key. None has answered yet. Start Quillbinder on a device that was let in and has your keys (File &gt; Options &gt; Encryption), and look at the page File &gt; Options &gt; Live Sync there: if it has the button Start Now, press it. The device appears here by itself.</source>
-        <translation>Der Server fragt Ihre Geräte nach dem öffentlichen Teil Ihres Schlüssels. Noch hat keines geantwortet. Starten Sie Quillbinder auf einem Gerät, das eingelassen wurde und Ihre Schlüssel hat (Datei &gt; Einstellungen &gt; Verschlüsselung), und sehen Sie dort auf die Seite Datei &gt; Einstellungen &gt; Live Sync: Steht dort die Schaltfläche „Jetzt starten“, dann drücken Sie sie. Das Gerät erscheint hier von selbst.</translation>
+        <source>does not have the key that these locks know</source>
+        <translation>hat den Schlüssel nicht, den diese Schlösser kennen</translation>
     </message>
     <message>
-        <source>The key that opens the locks</source>
-        <translation>Der Schlüssel, der die Schlösser öffnet</translation>
+        <source>a device with the key %1</source>
+        <translation>ein Gerät mit dem Schlüssel %1</translation>
     </message>
     <message>
-        <source>Only the public part of the key is on the server. Your recovery key opens the locks in an emergency, too.</source>
-        <translation>Auf dem Server liegt nur der öffentliche Teil des Schlüssels. Im Notfall öffnet auch Ihr Wiederherstellungsschlüssel die Schlösser.</translation>
+        <source>The server waits for one of your devices that has your key.</source>
+        <translation>Der Server wartet auf eines Ihrer Geräte, das Ihren Schlüssel hat.</translation>
+    </message>
+    <message>
+        <source>The server waits for one of these devices: %1.</source>
+        <translation>Der Server wartet auf eines dieser Geräte: %1.</translation>
+    </message>
+    <message>
+        <source>Any one of them is enough, and only this once: it may be switched off afterward. Start Quillbinder there, with Live Sync switched on. If nothing happens within a minute, press Start Now there on the page File &gt; Options &gt; Live Sync.</source>
+        <translation>Irgendeines davon genügt, und nur dieses eine Mal: Danach darf es ausgeschaltet sein. Starten Sie dort Quillbinder, mit eingeschaltetem Live Sync. Geschieht binnen einer Minute nichts, dann drücken Sie dort auf der Seite Datei &gt; Einstellungen &gt; Live Sync auf „Jetzt starten“.</translation>
+    </message>
+    <message>
+        <source>Emergency Opening: go to one of the devices that you allowed (or to one that has the recovery key), and press Allow there. Quillbinder has to run on it, with Live Sync switched on. If it asks nothing within a minute, press Start Now there on the page File &gt; Options &gt; Live Sync.</source>
+        <translation>Notöffnung: Gehen Sie an eines der Geräte, die Sie erlaubt haben (oder an eines, das den Wiederherstellungsschlüssel hat), und drücken Sie dort auf „Erlauben“. Quillbinder muss dort laufen, mit eingeschaltetem Live Sync. Fragt es binnen einer Minute nichts, dann drücken Sie dort auf der Seite Datei &gt; Einstellungen &gt; Live Sync auf „Jetzt starten“.</translation>
+    </message>
+    <message>
+        <source>For the case that a lock is lost: the token is broken, or the key file is gone for good. One of the devices that you allowed is asked once, and the server then opens the encrypted projects without the locks, until it starts again. Set up new locks in that time.</source>
+        <translation>Für den Fall, dass ein Schloss verloren ist: Das Token ist kaputt, oder die Schlüsseldatei ist endgültig weg. Eines der Geräte, die Sie erlaubt haben, wird einmal gefragt, und der Server öffnet die verschlüsselten Projekte dann ohne die Schlösser, bis er wieder startet. Richten Sie in dieser Zeit neue Schlösser ein.</translation>
+    </message>
+    <message>
+        <source>New: you can allow each of your devices with its own key, for example a tablet beside your PC. Press Change the Locks..., and tick the devices.</source>
+        <translation>Neu: Sie können jedes Ihrer Geräte mit seinem eigenen Schlüssel erlauben, zum Beispiel ein Tablet neben Ihrem PC. Drücken Sie auf „Schlösser ändern...“, und setzen Sie bei den Geräten den Haken.</translation>
+    </message>
+    <message>
+        <source>Allowed devices: %1. None of them has to stay on.</source>
+        <translation>Erlaubte Geräte: %1. Keines davon muss eingeschaltet bleiben.</translation>
+    </message>
+    <message>
+        <source>Removed from this server, but the locks still know its key: %1. Press Change the Locks..., and then Change the Locks at the end of that page.</source>
+        <translation>Von diesem Server entfernt, aber die Schlösser kennen den Schlüssel noch: %1. Drücken Sie auf „Schlösser ändern...“ und dann am Ende jener Seite auf „Schlösser ändern“.</translation>
+    </message>
+    <message>
+        <source>Tick at least one of your devices. If none can be ticked, see the words below.</source>
+        <translation>Setzen Sie bei mindestens einem Ihrer Geräte den Haken. Wenn das bei keinem geht, lesen Sie den Hinweis unten.</translation>
+    </message>
+    <message>
+        <source>Your devices</source>
+        <translation>Ihre Geräte</translation>
+    </message>
+    <message>
+        <source>No device was let in yet. Go back to the page, and press Let a Device In.</source>
+        <translation>Es wurde noch kein Gerät eingelassen. Gehen Sie zurück zur Seite, und drücken Sie auf „Gerät einlassen“.</translation>
+    </message>
+    <message>
+        <source>Tick every device on which you want to write your encrypted projects. Each one uses its own key: to read these projects, and to open the lock &quot;Your own devices&quot;.</source>
+        <translation>Setzen Sie den Haken bei jedem Gerät, auf dem Sie Ihre verschlüsselten Projekte schreiben möchten. Jedes benutzt seinen eigenen Schlüssel: um diese Projekte zu lesen und um das Schloss „Ihre eigenen Geräte“ zu öffnen.</translation>
+    </message>
+    <message>
+        <source>None of them has to stay on. If you chose that lock, any one of them is needed once after a start of the server, and that can be the tablet in your hand.</source>
+        <translation>Keines davon muss eingeschaltet bleiben. Wenn Sie dieses Schloss gewählt haben, wird nach einem Start des Servers einmal irgendeines davon gebraucht, und das kann das Tablet in Ihrer Hand sein.</translation>
+    </message>
+    <message>
+        <source>Its key: %1</source>
+        <translation>Sein Schlüssel: %1</translation>
+    </message>
+    <message>
+        <source>The locks know this key already, but its device has not answered yet. To see which one it is, start Quillbinder there. Without this tick, that device gets none of these projects any more.</source>
+        <translation>Die Schlösser kennen diesen Schlüssel schon, aber sein Gerät hat noch nicht geantwortet. Um zu sehen, welches es ist, starten Sie dort Quillbinder. Ohne diesen Haken bekommt jenes Gerät keines dieser Projekte mehr.</translation>
+    </message>
+    <message>
+        <source>This is a new key. It counts as soon as you press Change the Locks.</source>
+        <translation>Das ist ein neuer Schlüssel. Er gilt, sobald Sie auf „Schlösser ändern“ drücken.</translation>
+    </message>
+    <message>
+        <source>It has no keys yet, so it cannot be ticked. Make them there: File &gt; Options &gt; Encryption &gt; Create Keys...</source>
+        <translation>Es hat noch keine Schlüssel, deshalb geht der Haken nicht. Erstellen Sie sie dort: Datei &gt; Einstellungen &gt; Verschlüsselung &gt; Schlüssel erstellen...</translation>
+    </message>
+    <message>
+        <source>It has not told its key yet, so it cannot be ticked. Start Quillbinder there, and look at the page File &gt; Options &gt; Live Sync: if it has the button Start Now, press it.</source>
+        <translation>Es hat seinen Schlüssel noch nicht genannt, deshalb geht der Haken nicht. Starten Sie dort Quillbinder, und sehen Sie auf die Seite Datei &gt; Einstellungen &gt; Live Sync: Steht dort die Schaltfläche „Jetzt starten“, dann drücken Sie sie.</translation>
+    </message>
+    <message>
+        <source>A device without a tick opens nothing here and gets none of the encrypted projects; the copies that it has stay on it. Only the public parts of the keys are on the server. The recovery keys of the ticked devices open the locks in an emergency, too.</source>
+        <translation>Ein Gerät ohne Haken öffnet hier nichts und bekommt keines der verschlüsselten Projekte; die Kopien, die es hat, bleiben auf ihm. Auf dem Server liegen nur die öffentlichen Teile der Schlüssel. Im Notfall öffnen auch die Wiederherstellungsschlüssel der Geräte mit Haken die Schlösser.</translation>
     </message>
     <message>
         <source>The server has not asked it yet.</source>
@@ -631,8 +695,8 @@
         <translation>Schlösser für verschlüsselte Projekte</translation>
     </message>
     <message>
-        <source>After every start of the server, one of your devices with your key opens this lock. In your home network it does so by itself; from elsewhere it asks you first. One device once is enough: it may be switched off afterward.</source>
-        <translation>Nach jedem Start des Servers öffnet eines Ihrer Geräte mit Ihrem Schlüssel dieses Schloss. In Ihrem Heimnetz tut es das von selbst; von anderswo fragt es Sie zuerst. Ein Gerät genügt, einmal: Danach darf es ausgeschaltet sein.</translation>
+        <source>After every start of the server, any one of the devices that you tick below opens this lock. In your home network it does so by itself; from elsewhere it asks you first. One device once is enough: it may be switched off afterward.</source>
+        <translation>Nach jedem Start des Servers öffnet irgendeines der Geräte, bei denen Sie unten den Haken setzen, dieses Schloss. In Ihrem Heimnetz tut es das von selbst; von anderswo fragt es Sie zuerst. Ein Gerät genügt, einmal: Danach darf es ausgeschaltet sein.</translation>
     </message>
     <message>
         <source>A key file on another device</source>

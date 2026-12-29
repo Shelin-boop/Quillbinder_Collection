@@ -9,6 +9,8 @@
   function put(text) {
     const open = Array.from(box.querySelectorAll("details[open]"), d => d.id);
     const chosen = Array.from(box.querySelectorAll("select"), s => [s.id, s.value]);
+    // (only what the reader has changed: a device that tells its key later comes with the tick that the locks give it)
+    const ticked = Array.from(box.querySelectorAll("input[type=checkbox]")).filter(c => c.checked !== c.defaultChecked).map(c => [c.id, c.checked]);
     const at = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id : "";
     box.innerHTML = text;
     for (const id of open) {
@@ -18,6 +20,10 @@
     for (const [id, value] of chosen) {
       const s = document.getElementById(id);
       if (s && Array.from(s.options).some(o => o.value === value)) s.value = value;
+    }
+    for (const [id, on] of ticked) {
+      const c = document.getElementById(id);
+      if (c && !c.disabled) c.checked = on;
     }
     const again = at && document.getElementById(at);
     if (again) again.focus();

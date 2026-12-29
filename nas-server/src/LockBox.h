@@ -5,10 +5,11 @@
 // and the passphrase of its OpenPGP key. Both are in this file, sealed with a random key K. K itself is in the file as well, sealed with a
 // key that is made from one share of every lock the writer has chosen. All of them have to be there (a logical AND), and no share is on
 // the NAS:
-//   devices   the share is in the file as an OpenPGP message to the writer's key. A device of the writer opens it and gives it back.
+//   devices   the share is in the file as an OpenPGP message to the keys of the devices that the writer has allowed (0.112.1; before: to one key).
+//             Any one of them opens it and gives it back.
 //   file      the share is in the file, sealed with the secret that stands in the key file. The key file lies on another device.
 //   token     the share is in the file once for each token, sealed with a key that nobody can compute without this token (Token.h).
-// K is besides in the file as an OpenPGP message to the writer's key and the recovery key: the Emergency Opening.
+// K is besides in the file as an OpenPGP message to the same keys and their recovery keys: the Emergency Opening.
 //
 // So a NAS that is switched off, or a copy of its folders, says nothing about the texts. Whenever the locks are changed there is a new K
 // and new shares; the two secrets stay, so the projects need not be encrypted again.
@@ -39,6 +40,12 @@ public:
         QByteArray publicKey; // armored
         QString name;         // the key's user id, for the page
     };
+    // 0.112.1: a device that may open the encrypted projects, each with its own key. Without an id: any device that has this key (from the
+    // locks of 0.112.0, which knew one key and no devices)
+    struct Allowed {
+        QString device, name;
+        Owner writer, recovery;
+    };
     struct Secrets {
         QByteArray deviceKey, passphrase;
         QString fingerprint; // of the server's OpenPGP key (no secret; here so that nobody can put another one in its place)
@@ -51,7 +58,7 @@ public:
         QByteArray fileSecret; // what the key file holds
         QList<Token> tokens;   // one of them is enough: the others are spare ones
         QString server;        // the id of the server that the devices know: they give the share to this one alone
-        Owner writer, recovery;
+        QList<Allowed> allowed; // the devices, and their keys: at least one
         QString addition;      // to the server's name, for the name under which it hosts encrypted projects ("(encrypted)")
     };
 
@@ -70,7 +77,10 @@ public:
     bool has(const char *kind) const { return m_o.value(QStringLiteral("locks")).toObject().contains(QLatin1String(kind)); }
     Place place() const;
     QList<TokenLink::Ask> tokens() const; // with what each of them is asked
-    Owner writer() const, recovery() const;
+    QList<Allowed> allowed() const;
+    bool namesDevices() const; // false: locks of 0.112.0, which every device with the one key may open
+    bool allows(const QString &device) const; // it is on the list
+    QStringList writers() const; // the fingerprints of their keys, each once
     QString addition() const { return m_o.value(QStringLiteral("addition")).toString(); }
     QByteArray messageForDevices() const;   // OpenPGP, armored
     QByteArray messageForEmergency() const;
@@ -85,6 +95,8 @@ public:
     std::optional<Secrets> open(const QHash<QString, QByteArray> &shares) const;
     // K itself (the Emergency Opening)
     std::optional<Secrets> openWithKey(const QByteArray &key) const;
+    // the locks fit, but somebody has changed the list of the allowed devices in the file: nothing is opened
+    bool isListChanged() const { return m_listChanged; }
 
     // the key file: a few lines of text
     static QByteArray newKeyFile();
@@ -94,6 +106,7 @@ private:
     QString m_path;
     State m_state = State::Missing;
     QJsonObject m_o;
+    mutable bool m_listChanged = false;
 };
 
 QByteArray randomBytes(int n);

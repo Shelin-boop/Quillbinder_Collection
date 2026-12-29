@@ -11,6 +11,7 @@
 #include <QRandomGenerator>
 
 #include <algorithm>
+#include <utility>
 
 using namespace qb;
 namespace sl = qb::collab::serverlocks;
@@ -80,12 +81,27 @@ LockBox::Owner ownerOf(const QJsonObject &o)
     return {o.value(QStringLiteral("fingerprint")).toString(), o.value(QStringLiteral("publicKey")).toString().toLatin1(), o.value(QStringLiteral("name")).toString()};
 }
 
-// a message to the writer and, for the emergency, the recovery key
-QByteArray encryptTo(const QList<LockBox::Owner> &to, const QByteArray &text, QString *error)
+QJsonObject toJson(const LockBox::Allowed &a)
+{
+    return {{QStringLiteral("device"), a.device}, {QStringLiteral("name"), a.name}, {QStringLiteral("writer"), toJson(a.writer)}, {QStringLiteral("recovery"), toJson(a.recovery)}};
+}
+
+QByteArray hashOf(const QJsonArray &allowed) { return hash(QJsonDocument(allowed).toJson(QJsonDocument::Compact)); }
+
+// a message to the keys of the allowed devices and, for the emergency, their recovery keys
+QByteArray encryptTo(const QList<LockBox::Allowed> &allowed, bool recovery, const QByteArray &text, QString *error)
 {
     crypto::KeyRing ring;
     QStringList names;
-    for (const LockBox::Owner &o : to) {
+    QList<LockBox::Owner> to;
+    for (const LockBox::Allowed &a : allowed) {
+        to << a.writer;
+        if (recovery)
+            to << a.recovery;
+    }
+    for (const LockBox::Owner &o : std::as_const(to)) {
+        if (names.contains(o.fingerprint))
+            continue;
         const crypto::ImportReport r = ring.importKeys(o.publicKey);
         if (!r.imported.contains(o.fingerprint)) {
             *error = QStringLiteral("the public key %1 cannot be used").arg(o.fingerprint);
@@ -136,7 +152,7 @@ LockBox::State LockBox::load()
 
 bool LockBox::make(const Choice &c, const Secrets &s, QHash<QString, QByteArray> *made, QString *error)
 {
-    if ((!c.devices && !c.file && c.tokens.isEmpty()) || s.isEmpty() || s.deviceKey.isEmpty() || (c.file && c.fileSecret.size() != 32)) {
+    if ((!c.devices && !c.file && c.tokens.isEmpty()) || c.allowed.isEmpty() || s.isEmpty() || s.deviceKey.isEmpty() || (c.file && c.fileSecret.size() != 32)) {
         *error = QStringLiteral("no lock was chosen, or a part of it is missing");
         return false;
     }
@@ -147,7 +163,7 @@ bool LockBox::make(const Choice &c, const Secrets &s, QHash<QString, QByteArray>
     if (c.devices) {
         const QByteArray share = randomBytes(32);
         shares.insert(QLatin1String(kDevices), share);
-        const QByteArray message = encryptTo({c.writer}, sl::toText(sl::Purpose::Share, id, c.server, share), error);
+        const QByteArray message = encryptTo(c.allowed, false, sl::toText(sl::Purpose::Share, id, c.server, share), error);
         if (message.isEmpty())
             return false;
         locks.insert(QLatin1String(kDevices), QJsonObject{{QStringLiteral("message"), QString::fromLatin1(message)}, {QStringLiteral("check"), b64(checkOf(id, QLatin1String(kDevices), share))}});
@@ -176,10 +192,16 @@ bool LockBox::make(const Choice &c, const Secrets &s, QHash<QString, QByteArray>
         }
         locks.insert(QLatin1String(kToken), QJsonObject{{QStringLiteral("tokens"), list}, {QStringLiteral("check"), b64(checkOf(id, QLatin1String(kToken), share))}});
     }
-    const QByteArray emergency = encryptTo({c.writer, c.recovery}, sl::toText(sl::Purpose::Emergency, id, c.server, k), error);
+    const QByteArray emergency = encryptTo(c.allowed, true, sl::toText(sl::Purpose::Emergency, id, c.server, k), error);
     if (emergency.isEmpty())
         return false;
-    QByteArray secrets = QJsonDocument(QJsonObject{{QStringLiteral("deviceKey"), b64(s.deviceKey)}, {QStringLiteral("passphrase"), b64(s.passphrase)}, {QStringLiteral("fingerprint"), s.fingerprint}})
+    QJsonArray allowed;
+    for (const Allowed &a : c.allowed)
+        allowed.append(toJson(a));
+    // (the projects are encrypted to the keys of this list, and it lies in the file as it is: its hash is among the secrets, so that nobody who
+    // gets at the file can add a key of their own)
+    QByteArray secrets = QJsonDocument(QJsonObject{{QStringLiteral("deviceKey"), b64(s.deviceKey)}, {QStringLiteral("passphrase"), b64(s.passphrase)}, {QStringLiteral("fingerprint"), s.fingerprint},
+                                                   {QStringLiteral("allowed"), b64(hashOf(allowed))}})
                              .toJson(QJsonDocument::Compact);
     const QJsonObject o{{QStringLiteral("format"), QStringLiteral("quillbinder-server-locks")},
                         {QStringLiteral("v"), 1},
@@ -188,8 +210,10 @@ bool LockBox::make(const Choice &c, const Secrets &s, QHash<QString, QByteArray>
                         {QStringLiteral("wrapped"), b64(seal(keyOf(id, shares), "key\n" + id.toUtf8(), k))},
                         {QStringLiteral("secrets"), b64(seal(k, "secrets\n" + id.toUtf8(), secrets))},
                         {QStringLiteral("emergency"), QString::fromLatin1(emergency)},
-                        {QStringLiteral("writer"), toJson(c.writer)},
-                        {QStringLiteral("recovery"), toJson(c.recovery)},
+                        {QStringLiteral("allowed"), allowed},
+                        // (what a server of 0.112.0 looks for, should one be put back)
+                        {QStringLiteral("writer"), toJson(c.allowed.first().writer)},
+                        {QStringLiteral("recovery"), toJson(c.allowed.first().recovery)},
                         {QStringLiteral("addition"), c.addition}};
     crypto::wipe(secrets);
     crypto::wipe(k);
@@ -243,8 +267,36 @@ QList<TokenLink::Ask> LockBox::tokens() const
     return l;
 }
 
-LockBox::Owner LockBox::writer() const { return ownerOf(m_o.value(QStringLiteral("writer")).toObject()); }
-LockBox::Owner LockBox::recovery() const { return ownerOf(m_o.value(QStringLiteral("recovery")).toObject()); }
+bool LockBox::namesDevices() const { return m_o.contains(QStringLiteral("allowed")); }
+
+QList<LockBox::Allowed> LockBox::allowed() const
+{
+    QList<Allowed> l;
+    for (const QJsonValue &v : m_o.value(QStringLiteral("allowed")).toArray()) {
+        const QJsonObject o = v.toObject();
+        l.append({o.value(QStringLiteral("device")).toString(), o.value(QStringLiteral("name")).toString(), ownerOf(o.value(QStringLiteral("writer")).toObject()),
+                  ownerOf(o.value(QStringLiteral("recovery")).toObject())});
+    }
+    if (l.isEmpty() && m_state == State::Ok)
+        l.append({QString(), QString(), ownerOf(m_o.value(QStringLiteral("writer")).toObject()), ownerOf(m_o.value(QStringLiteral("recovery")).toObject())});
+    return l;
+}
+
+bool LockBox::allows(const QString &device) const
+{
+    const QList<Allowed> l = allowed();
+    return !device.isEmpty() && std::any_of(l.begin(), l.end(), [&](const Allowed &a) { return a.device == device; });
+}
+
+QStringList LockBox::writers() const
+{
+    QStringList l;
+    for (const Allowed &a : allowed())
+        if (!l.contains(a.writer.fingerprint))
+            l << a.writer.fingerprint;
+    return l;
+}
+
 QByteArray LockBox::messageForDevices() const { return lockOf(m_o, kDevices).value(QStringLiteral("message")).toString().toLatin1(); }
 QByteArray LockBox::messageForEmergency() const { return m_o.value(QStringLiteral("emergency")).toString().toLatin1(); }
 
@@ -302,6 +354,9 @@ std::optional<LockBox::Secrets> LockBox::openWithKey(const QByteArray &key) cons
     s.passphrase = unb64(o.value(QStringLiteral("passphrase")));
     s.fingerprint = o.value(QStringLiteral("fingerprint")).toString();
     if (s.deviceKey.isEmpty() || s.passphrase.isEmpty())
+        return std::nullopt;
+    m_listChanged = namesDevices() && unb64(o.value(QStringLiteral("allowed"))) != hashOf(m_o.value(QStringLiteral("allowed")).toArray());
+    if (m_listChanged)
         return std::nullopt;
     return s;
 }

@@ -365,7 +365,7 @@ static void testServer(const QString &tmp)
     check(waitFor([&] { return b.live().contains(QLatin1String("This server hosts it. Connected devices: 2")); }, 100000), QStringLiteral("... and hosts again a while later"), b.live());
 
     std::printf("== the last buttons of the page\n");
-    const QString before = b.token();
+    QString before = b.token();
     check(waitFor([&] { return b.live().contains(QStringLiteral("<option value=\"%1\">Laptop</option>").arg(laptop.id->deviceId())); }), QStringLiteral("the page offers the devices with a complete copy as hosts"), b.live());
     b.press("/project/host", {{QStringLiteral("project"), uuid}, {QStringLiteral("device"), laptop.id->deviceId()}});
     check(waitFor([&] { return laptop.svc->isHosting(uuid); }, 20000) && laptop.svc->authority(uuid)->membership().priorityIndex(laptop.id->deviceId()) == 0,
@@ -393,8 +393,20 @@ static void testServer(const QString &tmp)
     check(since.elapsed() < 30000, QStringLiteral("... as fast as the first time"), way.join(QStringLiteral("; ")));
     std::printf("      %s; over after %lld ms\n", qPrintable(way.join(QStringLiteral("; "))), static_cast<long long>(since.elapsed()));
     check(waitFor([&] { return folderHas(s.data + QStringLiteral("/projects/") + uuid, QStringLiteral("At home again.")); }, 20000), QStringLiteral("... with what was written meanwhile"));
+    // 0.112.1: a device is removed in the minute after a start in which it still hosts the project (it was cut off, and went on as the host for the others)
+    check(s.stop() >= 0 && waitFor([&] { return laptop.svc->isHosting(uuid); }, 10000) && s.start(), QStringLiteral("(the server was stopped, and starts: a device hosts the project)"), s.log);
+    b.cookie.clear();
+    b.login(password);
+    before = b.token();
+    check(waitFor([&] { return b.live().contains(QLatin1String("&quot;Laptop&quot; hosts it")); }, 30000), QStringLiteral("(the page says so)"), b.live());
+    b.press("/device/remove", {{QStringLiteral("device"), laptop.id->deviceId()}});
+    check(b.live().contains(QLatin1String("<h3>Laptop</h3>")) && b.live().contains(QLatin1String("It is being removed")) && !b.live().contains(QLatin1String("was removed.")),
+          QStringLiteral("a device that hosts the project is not cut off at once, and the page says why"), b.live());
+    check(waitFor([&] { return b.live().contains(QLatin1String("This server hosts it. Connected devices: 1")) && !b.live().contains(QLatin1String("<h3>Laptop</h3>")); }, 120000),
+          QStringLiteral("... the server gets the project back, and then the device is gone"), b.live() + s.log);
+    check(!laptop.svc->isHosting(uuid) && waitFor([&] { return desk.svc->authority(uuid) && desk.svc->authority(uuid)->host() == laptop.serverId(); }, 10000), QStringLiteral("... for the other devices, too"));
     b.press("/device/remove", {{QStringLiteral("device"), desk.id->deviceId()}});
-    check(!b.live().contains(QLatin1String("<h3>Desk</h3>")) && b.live().contains(QLatin1String("<h3>Laptop</h3>")), QStringLiteral("a removed device is gone from the list"));
+    check(!b.live().contains(QLatin1String("<h3>Desk</h3>")), QStringLiteral("a removed device is gone from the list"));
     b.press("/logout");
     check(b.get("/live").status == 403 && b.post("/pair", {{QStringLiteral("token"), before}}).status == 303 && b.get("/").text().contains(QLatin1String("type=\"password\"")), QStringLiteral("after \"Log Out\" the old cookie opens nothing"));
     check(s.stop() >= 0, QStringLiteral("(the server ends)"));

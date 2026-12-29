@@ -2230,9 +2230,9 @@ void Service::refreshKeys(Proj *p)
     if (!settings.encryptedProject)
         return;
     vault::setRecipients(folder, settings.recipients.list());
-    // (a server cannot read files that are not encrypted to its key, and a device that does not trust a key in the marker would take
-    // the files away from that server; one that works by itself leaves the files alone until it has met the host)
-    if (m_cfg.server || !missing.isEmpty() || !p->serving() || (!servers && !QFileInfo::exists(resealMark(folder)))) {
+    // (a device that does not trust a key in the marker would take the files away from that server; one that works by itself leaves the files
+    // alone until it has met the host. A server does this work only for the readers that it entered itself: 0.112.1)
+    if (!missing.isEmpty() || !p->serving() || (!(servers && !m_cfg.server) && !QFileInfo::exists(resealMark(folder)))) {
         delete p->reseal;
         return;
     }
@@ -2244,7 +2244,7 @@ void Service::refreshKeys(Proj *p)
             if (!q || !q->reseal)
                 return;
             q->resealProblem = why;
-            if (complete && !servers)
+            if (complete && (!servers || m_cfg.server))
                 QFile::remove(resealMark(folder));
             if (!complete) { // (the key is locked, the drive is full: looked at again later)
                 std::fprintf(stderr, "Live Sync: files of \"%s\" could not be encrypted again yet: %s\n", qPrintable(q->entry.title), qPrintable(why));
@@ -2267,7 +2267,7 @@ Service::Sealing Service::sealing(const QString &uuid) const
         return s;
     s.encrypted = true;
     for (const crypto::ServerKey &k : crypto::settingsOf(p->entry.folder).recipients.servers)
-        if (!p->unproven.contains(k.name))
+        if (!p->unproven.contains(k.name) && !k.reader && !s.servers.contains(k.device))
             s.servers << k.device;
     if (!p->reseal)
         return s;
@@ -2322,8 +2322,10 @@ bool Service::removeServerKey(const QString &uuid, const QString &device, QStrin
     if (!p || !p->serving() || !p->scope || !p->scope->encrypted())
         return true;
     crypto::ProjectSettings s = crypto::settingsOf(p->entry.folder);
+    const QList<crypto::ServerKey> before = s.recipients.servers;
     if (s.recipients.servers.removeIf([&](const crypto::ServerKey &k) { return k.device == device; }) == 0)
         return true;
+    keepOwnKey(&s, before);
     ServiceScope scope;
     // (noted first: when the program ends before all files are encrypted again, it goes on at the next start)
     safesave::writeFile(resealMark(p->entry.folder), "{}", nullptr);
@@ -2341,10 +2343,133 @@ void Service::dropServerKeys(const QString &folder)
     crypto::ProjectSettings s = crypto::settingsOf(folder);
     if (m_cfg.server || !s.encryptedProject || s.recipients.servers.isEmpty())
         return;
+    const QList<crypto::ServerKey> before = s.recipients.servers;
     s.recipients.servers.clear();
+    keepOwnKey(&s, before);
     ServiceScope scope;
     if (safesave::writeFile(folder + QLatin1Char('/') + crypto::markerName(), crypto::markerContent(s), nullptr))
         vault::setRecipients(folder, s.recipients.list());
+}
+
+// 0.112.1: a device that reads the project with a key of its own only because a server vouched for that key. Without the server it would write files
+// that it cannot read itself. So its key stays, and the device signs for it.
+void Service::keepOwnKey(crypto::ProjectSettings *s, const QList<crypto::ServerKey> &before) const
+{
+    if (m_cfg.server || !crypto::available())
+        return;
+    std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+    const crypto::KeyRing &ring = crypto::KeyRing::device();
+    if (ring.hasSecret(s->recipients.writer) || ring.hasSecret(s->recipients.recovery))
+        return;
+    for (const crypto::ServerKey &k : before)
+        if (ring.hasSecret(k.fingerprint) && !s->recipients.servers.contains(k)) {
+            crypto::ServerKey own = serverkeys::make(*m_id, m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName, k.fingerprint, k.publicKey);
+            own.reader = true;
+            s->recipients.servers << own;
+            return;
+        }
+}
+
+void Service::letGo(const QString &uuid, const QString &device)
+{
+    Proj *p = m_projects.value(uuid);
+    if (!p || !p->auth || !p->auth->isHost())
+        return;
+    {
+        ServiceScope scope;
+        p->auth->takeOut(device);
+    }
+    setAccess(uuid, device, Role::None);
+}
+
+// the readers' keys that a project has now, as this server entered them. Whose key counts is chosen on the server's page: so also a key that a device
+// kept for itself is one of them, and one whose mark a device of an earlier version has taken away.
+static QSet<QString> readersIn(const crypto::ProjectSettings &s, const QString &server)
+{
+    std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+    QSet<QString> l;
+    for (const crypto::ServerKey &k : s.recipients.servers)
+        if (k.reader || (k.device == server && !crypto::KeyRing::device().hasSecret(k.fingerprint)))
+            l.insert(k.fingerprint);
+    return l;
+}
+
+// ... and those that it should have: a device that has none of the project's own two keys needs their public parts as well, or nothing that it writes
+// could be encrypted, so the server vouches for them in the same way
+static QList<Service::Reader> readersFor(const crypto::ProjectSettings &s, const QList<Service::Reader> &readers)
+{
+    QList<Service::Reader> l;
+    const QStringList owners = s.recipients.owners();
+    for (const Service::Reader &r : readers)
+        if (!owners.contains(r.fingerprint) && std::none_of(l.begin(), l.end(), [&](const Service::Reader &x) { return x.fingerprint == r.fingerprint; }))
+            l << r;
+    if (l.isEmpty())
+        return l;
+    std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+    const crypto::KeyRing &ring = crypto::KeyRing::device();
+    for (const QString &f : owners)
+        if (const QByteArray key = ring.exportPublicKey(f); !key.isEmpty())
+            l.append({ring.key(f).userId, f, key, QString()});
+    return l;
+}
+
+bool Service::hasReaders(const QString &uuid, const QList<Reader> &readers) const
+{
+    const Proj *p = m_projects.value(uuid);
+    if (!p || !m_id)
+        return false;
+    const crypto::ProjectSettings s = crypto::settingsOf(p->entry.folder);
+    QSet<QString> then;
+    const QList<Reader> want = readersFor(s, readers);
+    for (const Reader &r : want)
+        then.insert(r.fingerprint);
+    return !s.encryptedProject || readersIn(s, m_id->deviceId()) == then;
+}
+
+bool Service::setReaders(const QString &uuid, const QList<Reader> &readers, QStringList *added, QString *why)
+{
+    const auto fail = [&](const QString &w) {
+        if (why)
+            *why = w;
+        return false;
+    };
+    Proj *p = m_projects.value(uuid);
+    if (!m_cfg.server || !p || !p->serving() || !p->auth || !p->auth->isHost() || !p->scope || !p->scope->encrypted())
+        return fail(QStringLiteral("the project is not hosted here just now"));
+    crypto::ProjectSettings s = crypto::settingsOf(p->entry.folder);
+    if (!s.encryptedProject || !s.converting.isEmpty())
+        return fail(QStringLiteral("the project is not encrypted"));
+    const QSet<QString> now = readersIn(s, m_id->deviceId());
+    const QList<Reader> want = readersFor(s, readers);
+    QSet<QString> then;
+    for (const Reader &r : want)
+        then.insert(r.fingerprint);
+    if (now == then)
+        return true;
+    QList<crypto::ServerKey> keys;
+    for (const Reader &r : want) {
+        crypto::ServerKey k = serverkeys::make(*m_id, r.name, r.fingerprint, r.publicKey);
+        k.reader = true;
+        keys << k;
+    }
+    QString problem;
+    for (const crypto::ServerKey &k : std::as_const(keys))
+        if (!crypto::takePublicKey(k.fingerprint, k.publicKey, &problem))
+            return fail(problem);
+    s.recipients.servers.removeIf([&](const crypto::ServerKey &k) { return now.contains(k.fingerprint); });
+    s.recipients.servers << keys;
+    ServiceScope scope;
+    // (noted first: when the server ends before all files are encrypted again, it goes on at its next start)
+    safesave::writeFile(resealMark(p->entry.folder), "{}", nullptr);
+    if (!p->host->changeMarker(crypto::markerContent(s), &problem))
+        return fail(problem);
+    if (added)
+        for (const Reader &r : readers)
+            if (then.contains(r.fingerprint) && !now.contains(r.fingerprint))
+                *added << r.fingerprint;
+    refreshKeys(p);
+    emit sealingChanged(uuid);
+    return true;
 }
 
 void Service::removeDevice(const QString &deviceId)

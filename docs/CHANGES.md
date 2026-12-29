@@ -3,6 +3,26 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.112.1 beta
+
+This version is about the server for your NAS. Take the new server; the program works as in 0.112.0, and devices with 0.112.0 work with the new server.
+
+- **Every device that you allow can unlock your encrypted projects on the NAS.** In 0.112.0 the locks knew one key, so a device with another key, a tablet for example,
+  could neither open the lock "Your own devices" nor read the projects. Now the page **Change the Locks...** lists your devices, and you tick each one on
+  which you want to write. After a start of the server any one of them is enough, once. None of them has to stay on: the tablet alone will do, also
+  on the road, when it is connected to your home network by a VPN.
+- **Each device uses its own key for that.** The server encrypts the projects that it hosts to the keys of all ticked devices, and only the public parts of the keys are needed for it. One
+  key on all your devices still works, and is still the simplest way.
+- **No device gets an encrypted project without your tick.** A device that you let in later gets the projects that are not encrypted, as before; the encrypted ones only after you have ticked
+  it and pressed **Change the Locks**. A list of devices that somebody has changed in the server's files opens nothing.
+- **The server finds your devices again after several restarts.** It forgot the address of a device that had not called between two starts, and did not ask it for the lock then.
+- **A device that you remove while it hosts a project gives the project back first.** After a start of the server, one of your devices hosts the project for another minute. Removed in that minute (or, for an
+  encrypted project, without its tick), it went on as the host for your other devices, and the server had no part in it any more. Now the server gets the project back first, and then the device goes. The page says so.
+- **A hand-over of hosting that did not come about no longer stops the next ones.** When a device was switched off just as it was to host a project, every later hand-over was refused: **Transfer Hosting...** did
+  nothing, and a project did not go back to the server by itself. No text was lost by it. The devices with 0.112.0 get this repair with their next version.
+- **The guide has a chapter about writing on the road.** It is under **Help > NAS Server and Encryption Guide**, with another one about locks that were set up with 0.112.0: they work as before, until you
+  press **Change the Locks...** once and tick your devices.
+
 ## 0.112.0 beta
 
 - **Encrypted projects can go on your NAS.** The server hosts them and backs them up like the others, and they stay encrypted there. It can read them

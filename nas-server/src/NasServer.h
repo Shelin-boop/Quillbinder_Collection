@@ -27,6 +27,7 @@
 #include <QObject>
 #include <QSet>
 #include <QTimer>
+#include <functional>
 #include <memory>
 
 namespace qbns {
@@ -51,6 +52,8 @@ public:
         int leaveMs = 10000;             // how long a host has to refuse the server before the server counts itself out of the project
                                          // (well under the 30 s after which a host that does not answer counts as lost: the server
                                          // would then try to take over a project it has no part in any more)
+        int leavingMs = 180000;          // how long a device that was removed may go on because it hosts a project (it gives the project back
+                                         // to the server after a minute with a connection, Authority::kHandbackMs)
     };
     explicit NasServer(const Config &config, QObject *parent = nullptr);
     ~NasServer() override;
@@ -76,14 +79,21 @@ public:
     // only for the code that was shown (a page that is behind cannot answer for another device)
     bool answerCode(const QString &code, bool match);
     void stopPairing();
-    // its pairing and its access to every project of the server are gone at once; the copies it has stay with it
+    // its pairing and its access to every project of the server are gone; the copies it has stay with it. At once, but for a device that
+    // hosts a project just now (after a start of the server, for example): the server lets it go when it hosts the project again (isLeaving)
     void removeDevice(const QString &deviceId);
+    bool isLeaving(const QString &deviceId) const { return m_leaving.contains(deviceId); }
 
     // ---- the projects
     // the device leads the project from now on, also when the server is there: it becomes the first in the order. False with *why.
     bool giveLead(const QString &uuid, const QString &deviceId, QString *why = nullptr);
-    // (vault) the devices are those of this server: new ones are let in, those it let go are let go, and they are where it knows them to be
-    void takeDevicesOf(const NasServer &server);
+    // (vault) the devices are those of this server that may come in: new ones are let in, the others are let go, and they are where it knows them
+    void takeDevicesOf(const NasServer &server, const std::function<bool(const QString &device)> &may);
+    // (vault, 0.112.1) the keys that may read the projects which are hosted here, beside each project's own two: every project is encrypted to them
+    // as well, and no more to those that are not among them any longer
+    void setReaders(const QList<qb::collab::Service::Reader> &readers);
+    // ... but another device hosts it just now, so the keys are still those of before
+    bool waitsForReaders(const QString &uuid) const;
     // the devices that could lead the project now: connected, with a complete copy, in the project's order
     QStringList readyToLead(const QString &uuid) const;
     // the projects that were offered and not taken because they are encrypted: title and device
@@ -120,12 +130,20 @@ private:
     void finishShutDown();
     void watchHosts();
     void onRefused(const QString &device, const QString &code);
+    void onJoined(const QString &device);
+    void onHas(const QString &device);
+    QString unreadFile() const;
+    void keepUnread();
     void onCommitted();
     QString projectOf(const QObject *hostSession) const;
     void note(const QString &text);
     QString placesFile() const;
     void keepPlaces();
     void leaveWhereNotWanted();
+    bool hostsHere(const QString &deviceId) const;
+    void letLeavingGo();
+    QString leavingFile() const;
+    void keepLeaving();
 
     Config m_cfg;
     QFile m_lock;
@@ -138,6 +156,11 @@ private:
     bool m_answered = false;
     PairResult m_pairResult = PairResult::None;
     QString m_pairCode, m_pairDevice;
+    QList<qb::collab::Service::Reader> m_readers;
+    bool m_readersTold = false; // (before that the server for the encrypted projects changes nothing: an empty list would take everybody out)
+    // (vault, 0.112.1) the copies that a device got before its key was allowed: project -> device -> how often it came since and could not go on
+    QHash<QString, QHash<QString, int>> m_unread;
+    QHash<QString, QElapsedTimer> m_leaving; // devices that were removed while they hosted a project, since when
     QSet<QString> m_known; // the paired devices, to see which one is new
     QList<QPair<QString, QString>> m_encrypted;
     QSet<QString> m_refused; // projects whose copy could not be begun: told once
