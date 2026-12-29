@@ -2,18 +2,21 @@
 // The locks of a Quillbinder server's encrypted projects, as the server and the writer's devices talk about them (0.112.0; the locks
 // themselves: nas-server/src/LockBox.h). The server asks its paired devices again and again which projects they have for it
 // (PROJECT_LIST); beside that question it can say:
-//   "vault": { "open": bool,
+//   "vault": { "open": bool, "ticked": bool (0.113.0: this device is one of those that may open the locks),
 //              "peer": the other name under which it hosts encrypted projects (while they are open), see VaultPeer
-//              "asks": [ { "kind": "open" | "emergency" | "keys", "id": the locks, "nonce": this closing, "message": OpenPGP } ] }
+//              "asks": [ { "kind": "open" | "emergency" | "keys", "id": the locks, "nonce": this closing, "message": OpenPGP,
+//                          "writer": the key this device should open it with, "recovery": the other one (emergency) } ] }
 // and the device answers beside its list of projects:
-//   "vault": { "knows": the pin of that other name, as it is known here,
+//   "vault": { "knows": the pin of that other name, as it is known here, "deviceKey": which key is this device's own (0.113.0),
 //              "answers": [ { "kind", "nonce", "state": given | asking | refused | locked | nokey, "secret", "keys" } ] }
 // Versions of before 0.112.0 pass over both.
 //
-// "open": the share of the lock "own devices". It is in the message, encrypted to the writer's key, together with the id of the server that
-// may have it. In the same home network the device gives it by itself; from elsewhere it asks the writer.
+// "open": the share of the lock "own devices". It is in the message, encrypted to the key of every device that the writer has allowed (0.112.1;
+// before: to one key of the writer), together with the id of the server that may have it. In the same home network the device gives it by
+// itself; from elsewhere it asks the writer.
 // "emergency": the key that opens all locks at once: the writer is always asked.
-// "keys": the public keys of the writer and the recovery key, which the server needs when the locks are made.
+// "keys": the public keys that the server needs when the locks are made: of the device itself ("device", 0.113.0: it opens the locks), and of the writer and
+// the recovery key, when it has them (projects without keys of their own are encrypted to the writer's).
 #include "core/collab/net/PeerStore.h"
 #include "core/crypto/ProjectCrypto.h"
 

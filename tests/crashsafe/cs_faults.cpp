@@ -1112,7 +1112,7 @@ void caseX13()
                 const QString f = di.next();
                 QFile file(f);
                 const QString rel = QDir(QFileInfo(path).absolutePath()).relativeFilePath(f);
-                if (file.open(QIODevice::ReadOnly) && !qb::vault::projectPlainNames().contains(rel) && !qb::vault::isSealedData(file.read(64)) && !rel.contains(QLatin1String("qbstage")) &&
+                if (file.open(QIODevice::ReadOnly) && !qb::vault::isPlainName(rel) && !qb::vault::isSealedData(file.read(64)) && !rel.contains(QLatin1String("qbstage")) &&
                     !rel.contains(QLatin1String("journal")))
                     ++plainLeft;
             }

@@ -24,6 +24,9 @@
 class QWidget;
 
 namespace qb {
+namespace collab {
+class KeyAccess;
+}
 namespace livesync {
 
 // A device found in the network (a paired one or one with an open pairing window).
@@ -102,6 +105,8 @@ class LiveSyncControl : public QObject
 public:
     explicit LiveSyncControl(QObject *parent = nullptr) : QObject(parent) {}
 
+    // 0.113.0: the keys of encrypted projects: who may open them, the questions about it (null: without a service)
+    virtual collab::KeyAccess *keys() { return nullptr; }
     virtual collab::StatusModel *model() = 0;
     virtual collab::StatusActions *actions() = 0;
 

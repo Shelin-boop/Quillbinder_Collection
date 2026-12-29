@@ -44,12 +44,12 @@ public:
 private:
     struct Entry {
         QByteArray name;
-        quint32 crc;
-        quint64 compSize;
-        quint64 size;
-        quint16 method;
-        quint16 time, date;
-        quint64 offset;
+        quint32 crc = 0;
+        quint64 compSize = 0;
+        quint64 size = 0;
+        quint16 method = 0;
+        quint16 time = 0, date = 0;
+        quint64 offset = 0;
     };
     struct Source {
         QString name, path; // in the ZIP file, on the disk
@@ -89,6 +89,9 @@ public:
     // One entry unpacked in pieces into the file path (written under a temporary name, checked, then put in
     // place): false with a reason, and no file at path.
     bool extractFile(const QString &name, const QString &path, QString *error = nullptr) const;
+    // 0.113.0: reads one entry to its end without writing it (its checksum); and the first bytes of an entry that is not packed
+    bool check(const QString &name, QString *error = nullptr) const;
+    QByteArray head(const QString &name, qint64 max) const;
     // Every entry into targetDir; false when one or more could not be written: their names and reasons go
     // into *failed ("<name>: <reason>"), the others are written.
     bool extractAll(const QString &targetDir, QStringList *failed = nullptr) const;

@@ -3586,7 +3586,7 @@ bool MainWindow::openProject(const QString &path)
     if (!ui::unlockForFolder(this, folder, tr("Open Project")))
         return false;
     QString conversionNote;
-    if (!ui::finishConversion(this, folder, &conversionNote) && !conversionNote.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
+    if (!ui::finishConversion(this, folder, &conversionNote, liveShared || hostedOffline) && !conversionNote.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
         QMessageBox box(QMessageBox::Warning, tr("Open Project"), conversionNote, QMessageBox::Ok, this);
         box.setObjectName(QStringLiteral("conversionNotFinished"));
         box.exec();
@@ -4423,6 +4423,10 @@ void MainWindow::showStartDialog(bool recentFirst)
             }
             adoptProject(std::move(wc), true);
             break;
+        }
+        if (!ui::ownKeysForCopy(this, p, &err)) { // 0.113.0: from a template that was made of an encrypted project
+            QMessageBox::warning(this, tr("New Project"), err);
+            return;
         }
         adoptProject(std::move(p), true);
         break;
@@ -5666,12 +5670,14 @@ bool MainWindow::restoreBackupFile(const QString &zip)
         return false;
     const QString parent = QFileInfo(m_project->displayFolder()).absolutePath();
     // 0.99.0 (item 113): an encrypted backup needs a key of it unlocked here (asked), or the message with Import Keys
-    if (!ui::unlockForFile(this, zip, tr("Restore From Backup"))) {
+    QString words; // (0.113.0: of the project's recovery sheet, on a device without access)
+    if (!ui::unlockForFile(this, zip, tr("Restore From Backup"), &words)) {
         m_lastRestoreText = tr("The backup could not be restored: %1").arg(crypto::errorText(crypto::Error::Locked));
         return false;
     }
     QString projectFile, err;
-    const QString dest = backup::restore(zip, parent, &projectFile, &err);
+    const QString dest = backup::restore(zip, parent, &projectFile, &err, nullptr, words);
+    words.clear();
     m_lastRestored = projectFile;
     if (dest.isEmpty() || projectFile.isEmpty()) {
         // form 3: not restored

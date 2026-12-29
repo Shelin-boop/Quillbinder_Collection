@@ -56,6 +56,7 @@ const QList<Rule> &rules()
         {T::EDIT_CANCEL, {{"resource", S}}, 0},
         {T::EDIT_ENDED, {{"resource", S}}, 0},
         {T::LIVE, {{"doc", S}, {"seq", I}, {"len", I}, {"sum", I}}, 256}, // 0.105.0 (item 250); the rest: coop::read
+        {T::KEYS, {{"what", S}}, 0}, // 0.113.0; the rest: KeyAccess.cpp
     };
     return r;
 }
@@ -91,7 +92,7 @@ QStringList messageTypes()
             T::LOCK_RELEASE, T::LOCK_REVOKED,  T::LOCK_TABLE,   T::EDIT_REQUEST,  T::EDIT_ASKED,   T::EDIT_ANSWER,  T::EDIT_STATUS,
             T::EDIT_FORCE,   T::EDIT_CANCEL,   T::EDIT_ENDED,   T::SNAPSHOT_OP,  T::SNAPSHOT_RESULT, T::BACKUP_REQUEST, T::BACKUP_STATUS, T::PRESENCE,
             T::MEMBERSHIP,   T::HANDOVER_PREPARE, T::HANDOVER_READY, T::HANDOVER_COMMIT, T::HANDOVER_DONE, T::HANDOVER_ABORT,
-            T::ELECTION_REQUEST, T::VOTE,      T::AUTHORITY, T::LIVE, T::HAVE};
+            T::ELECTION_REQUEST, T::VOTE,      T::AUTHORITY, T::LIVE, T::HAVE, T::KEYS};
 }
 
 bool knownType(const QString &type)
@@ -113,7 +114,7 @@ bool isSessionType(const QString &type)
                                        QLatin1String(T::BACKUP_STATUS), QLatin1String(T::PRESENCE), QLatin1String(T::MEMBERSHIP),
                                        QLatin1String(T::HANDOVER_PREPARE), QLatin1String(T::HANDOVER_READY), QLatin1String(T::HANDOVER_COMMIT),
                                        QLatin1String(T::HANDOVER_DONE), QLatin1String(T::HANDOVER_ABORT), QLatin1String(T::ELECTION_REQUEST),
-                                       QLatin1String(T::VOTE), QLatin1String(T::AUTHORITY), QLatin1String(T::LIVE)};
+                                       QLatin1String(T::VOTE), QLatin1String(T::AUTHORITY), QLatin1String(T::LIVE), QLatin1String(T::KEYS)};
     return knownType(type) && !pass.contains(type);
 }
 
@@ -123,7 +124,7 @@ QStringList errorCodes()
             "NO_ACCESS",   "READ_ONLY",   "UNKNOWN_PROJECT", "WRONG_EPOCH",      "NOT_HOST",     "LOCK_HELD",         "LOCK_STALE",
             "LOCK_NEEDED", "BASE_MISMATCH", "BAD_PATH",   "BAD_OP",              "BLOB_MISSING", "HASH_MISMATCH",     "NO_SPACE",
             "STORAGE_FAILED", "HOST_BUSY", "DUPLICATE",   "UNKNOWN_OLD",         "GAP",          "PAIRING_CLOSED",    "PAIRING_MISMATCH",
-            "HOST_ALIVE",  "ALREADY_VOTED", "BEHIND",    "VERSION_CHANGED"};
+            "HOST_ALIVE",  "ALREADY_VOTED", "BEHIND",    "VERSION_CHANGED", "NEEDS_KEY"};
 }
 
 bool knownError(const QString &code) { return errorCodes().contains(code); }

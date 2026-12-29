@@ -1,5 +1,7 @@
 #include "ui/LiveSyncDialogs.h"
 
+#include "core/collab/KeyAccess.h"
+#include "ui/AccessAsk.h"
 #include "ui/Ask.h"
 #include "ui/HintLabel.h"
 #include "ui/ProjectCryptoUi.h"
@@ -1284,8 +1286,21 @@ void InviteDialog::answer(bool allow, AccessEntry::Role role)
 
 // ================================================================== a paired device asks to join (0.103.0, item 214)
 
-AccessAskDialog::AccessAskDialog(const QString &deviceName, const QString &uuid, const Offers &offers, Answer answer, QWidget *parent)
-    : QDialog(parent), m_answer(std::move(answer))
+AccessAskKeys AccessAskKeys::of(collab::KeyAccess *access, const QString &deviceId)
+{
+    if (!access)
+        return {};
+    const QPointer<collab::KeyAccess> k(access);
+    return {[k](const QString &uuid) { return k ? k->rightHere(uuid) : crypto::projectkeys::Right::None; },
+            [k, deviceId](const QString &uuid, crypto::projectkeys::Right right) {
+                if (k)
+                    k->expect(uuid, deviceId, right);
+            },
+            access->isMine(deviceId)};
+}
+
+AccessAskDialog::AccessAskDialog(const QString &deviceName, const QString &uuid, const Offers &offers, Answer answer, QWidget *parent, AccessAskKeys keys)
+    : QDialog(parent), m_answer(std::move(answer)), m_keys(std::move(keys))
 {
     setObjectName(QStringLiteral("accessAskDialog"));
     setWindowTitle(tr("A Device Asks to Join"));
@@ -1304,6 +1319,9 @@ AccessAskDialog::AccessAskDialog(const QString &deviceName, const QString &uuid,
             m_project->addItem(o.second, o.first);
     m_project->setEnabled(m_project->count() > 1);
     v->addWidget(m_project);
+    m_whose = new accessui::WhoseBox(this);
+    m_whose->hide();
+    v->addWidget(m_whose);
     auto *row = new QHBoxLayout;
     auto *allow = new QPushButton(tr("Allow as Editor"), this);
     allow->setObjectName(QStringLiteral("accessAskEditor"));
@@ -1323,14 +1341,39 @@ AccessAskDialog::AccessAskDialog(const QString &deviceName, const QString &uuid,
     connect(allow, &QPushButton::clicked, this, [this] { give(AccessEntry::Editor); });
     connect(reader, &QPushButton::clicked, this, [this] { give(AccessEntry::Reader); });
     connect(refuse, &QPushButton::clicked, this, [this] { give(AccessEntry::None); });
+    m_allow = allow;
+    m_reader = reader;
+    connect(m_project, &QComboBox::currentIndexChanged, this, [this] { follow(); });
+    connect(m_whose, &accessui::WhoseBox::changed, this, [this] { follow(); });
     setMinimumWidth(420);
     refuse->setFocus();
+    follow();
+}
+
+void AccessAskDialog::follow()
+{
+    using crypto::projectkeys::Right;
+    const Right here = m_keys.rightHere ? m_keys.rightHere(m_project->currentData().toString()) : Right::None;
+    const bool asks = here == Right::Own || here == Right::LetsIn;
+    if (asks && m_whose->isHidden())
+        m_whose->set(here, m_keys.mine);
+    m_whose->setVisible(asks);
+    const bool ready = m_project->count() > 0 && (!asks || m_whose->right() != Right::None);
+    for (QPushButton *b : {m_allow, m_reader}) {
+        b->setEnabled(ready);
+        b->setToolTip(asks && !ready ? tr("Say whose device it is first.") : QString());
+    }
+    adjustSize();
 }
 
 void AccessAskDialog::give(AccessEntry::Role role)
 {
-    if (const Answer a = std::exchange(m_answer, Answer()))
-        a(role == AccessEntry::None ? QString() : m_project->currentData().toString(), role);
+    if (const Answer a = std::exchange(m_answer, Answer())) {
+        const QString uuid = role == AccessEntry::None ? QString() : m_project->currentData().toString();
+        if (!uuid.isEmpty() && !m_whose->isHidden() && m_keys.expect)
+            m_keys.expect(uuid, m_whose->right());
+        a(uuid, role);
+    }
     done(QDialog::Accepted);
 }
 
@@ -1351,6 +1394,11 @@ VaultAskDialog::VaultAskDialog(const LiveSyncControl::VaultQuestion &q, Answer a
 {
     setObjectName(QStringLiteral("vaultAskDialog"));
     const bool emergency = q.kind == QLatin1String("emergency"), locked = !q.needsKey.isEmpty();
+    // 0.113.0: the device's own key, whose passphrase nobody knows: the key store has it
+    const bool own = locked && q.needsKey == crypto::projectkeys::deviceKey().fingerprint;
+    const QString needs = own ? tr("This device's key cannot be used just now, because the place where the program keeps its keys (the system's key store, or your Quillbinder PIN) "
+                                   "did not answer.")
+                              : tr("Your key is locked on this device: its passphrase is needed.");
     setWindowTitle(emergency ? tr("Emergency Opening") : tr("Open the Server's Locks"));
     nonModal(this);
     auto *v = new QVBoxLayout(this);
@@ -1363,7 +1411,7 @@ VaultAskDialog::VaultAskDialog(const LiveSyncControl::VaultQuestion &q, Answer a
     text->setWordWrap(true);
     v->addWidget(text);
     auto *why = new QLabel(emergency ? tr("Allow it only if you have just pressed the button on that page yourself.")
-                           : locked  ? tr("Your key is locked on this device: its passphrase is needed.")
+                           : locked  ? needs
                                      : tr("This device is not in the server's home network now, so you are asked first. If you do not know why the server starts now, choose Don't Allow."),
                            this);
     why->setObjectName(QStringLiteral("vaultAskWhy"));
@@ -1371,7 +1419,7 @@ VaultAskDialog::VaultAskDialog(const LiveSyncControl::VaultQuestion &q, Answer a
     hintlabel::style(why);
     v->addWidget(why);
     if (emergency && locked) {
-        auto *key = new QLabel(tr("Your key is locked on this device: its passphrase is needed."), this);
+        auto *key = new QLabel(needs, this);
         key->setObjectName(QStringLiteral("vaultAskKey"));
         key->setWordWrap(true);
         hintlabel::style(key);
@@ -1403,6 +1451,15 @@ VaultAskDialog::VaultAskDialog(const LiveSyncControl::VaultQuestion &q, Answer a
 
 bool VaultAskDialog::askPassphrase(QWidget *parent, const QString &fingerprint)
 {
+    if (fingerprint == crypto::projectkeys::deviceKey().fingerprint) { // 0.113.0
+        QString why;
+        if (crypto::projectkeys::readyDeviceKey(&why))
+            return true;
+        QMessageBox box(QMessageBox::Warning, tr("Open the Server's Locks"), why, QMessageBox::Ok, parent);
+        box.setObjectName(QStringLiteral("deviceKeyUnavailable"));
+        box.exec();
+        return false;
+    }
     return ui::unlockKey(parent, fingerprint, tr("Unlock Your Key"), tr("The server's locks are opened with your key."));
 }
 
@@ -1508,12 +1565,62 @@ AccessAskDialog *showAccessAsk(QWidget *parent, const QString &deviceId, const Q
         old->over();
     LiveSyncControl &c = liveSyncControl();
     auto *d = new AccessAskDialog(deviceName, uuid, c.projectsToOffer(deviceId),
-                                  [deviceId](const QString &u, AccessEntry::Role role) { liveSyncControl().answerAccessAsk(deviceId, u, role); }, parent);
+                                  [deviceId](const QString &u, AccessEntry::Role role) { liveSyncControl().answerAccessAsk(deviceId, u, role); }, parent,
+                                  AccessAskKeys::of(c.keys(), deviceId));
     open.insert(deviceId, d);
     QObject::connect(&c, &LiveSyncControl::accessAskEnded, d, [d, deviceId](const QString &id, bool) {
         if (id == deviceId)
             d->over();
     });
+    FrontKeeper::keep(d, parent);
+    d->show();
+    d->raise();
+    d->activateWindow();
+    return d;
+}
+accessui::AskDialog *showAccessQuestion(QWidget *parent, const QString &uuid, const QString &deviceId)
+{
+    static QHash<QString, QPointer<accessui::AskDialog>> open;
+    collab::KeyAccess *k = liveSyncControl().keys();
+    if (!k)
+        return nullptr;
+    QPointer<accessui::AskDialog> &d = open[uuid + QLatin1Char('|') + deviceId];
+    if (!d || !d->isVisible()) // (several windows of the program: it is asked once)
+        d = new accessui::AskDialog(k, uuid, deviceId, parent);
+    FrontKeeper::keep(d, parent);
+    d->show();
+    d->raise();
+    d->activateWindow();
+    return d;
+}
+static QHash<QString, QPointer<accessui::WaitDialog>> &waitDialogs()
+{
+    static QHash<QString, QPointer<accessui::WaitDialog>> open;
+    return open;
+}
+static QPointer<JoinDialog> &theJoinDialog()
+{
+    static QPointer<JoinDialog> d;
+    return d;
+}
+void accessWaitOver(const QString &uuid, const QString &folder)
+{
+    accessui::WaitDialog *d = waitDialogs().value(uuid);
+    if (!d || !d->isVisible())
+        return;
+    if (theJoinDialog() && theJoinDialog()->isVisible())
+        d->close();
+    else
+        d->arrived(folder);
+}
+accessui::WaitDialog *showAccessWait(QWidget *parent, const QString &uuid)
+{
+    collab::KeyAccess *k = liveSyncControl().keys();
+    if (!k)
+        return nullptr;
+    QPointer<accessui::WaitDialog> &d = waitDialogs()[uuid];
+    if (!d || !d->isVisible())
+        d = new accessui::WaitDialog(k, uuid, parent);
     FrontKeeper::keep(d, parent);
     d->show();
     d->raise();
@@ -1538,11 +1645,7 @@ VaultAskDialog *showVaultAsk(QWidget *parent, const LiveSyncControl::VaultQuesti
     d->activateWindow();
     return d;
 }
-JoinDialog *showJoinDialog(QWidget *parent)
-{
-    static QPointer<JoinDialog> d;
-    return openOne(d, parent);
-}
+JoinDialog *showJoinDialog(QWidget *parent) { return openOne(theJoinDialog(), parent); }
 HostedProjectsDialog *showHostedProjectsDialog(QWidget *parent, const QString &uuid)
 {
     static QPointer<HostedProjectsDialog> d;

@@ -76,8 +76,8 @@ void ProjectHostBackend::armCountsTimer(bool backOff)
 
 void ProjectHostBackend::startSeal()
 {
-    if (m_job || !m_project || !m_project->hasStagedIndex())
-        return; // (a seal in flight re-arms the timer when it is done)
+    if (m_job || !m_project || !m_project->hasStagedIndex() || m_held)
+        return; // (a seal in flight re-arms the timer when it is done; hold() does when the host goes on)
     ServiceScope scope; // this runs from a timer: the gate must see the service, not the window of this device
     auto job = std::make_shared<SealJob>();
     job->state = m_project->stagedIndex();
@@ -113,7 +113,7 @@ void ProjectHostBackend::finishSeal(bool publish)
     spent.start();
     QString err;
     // (a full save since the state was staged made the file newer: placeIndex then refuses and nothing is written or told)
-    const bool placed = job->ok && m_project->placeIndex(job->state, job->sealed, job->sha, &err);
+    const bool placed = job->ok && !m_held && m_project->placeIndex(job->state, job->sealed, job->sha, &err);
     if (placed && publish && m_publisher) {
         QString pubErr;
         if (!m_publisher(job->sealedSha, job->sealed.size(), &pubErr))
@@ -121,11 +121,11 @@ void ProjectHostBackend::finishSeal(bool publish)
     }
     if (placed)
         m_derivedUs << spent.nsecsElapsed() / 1000;
-    const bool failed = !placed && (!job->ok || !err.isEmpty());
+    const bool failed = !placed && !m_held && (!job->ok || !err.isEmpty());
     if (failed)
         std::fprintf(stderr, "Live Sync: the project file's counts were not written: %s\n", qPrintable(job->ok ? err : job->error));
     crypto::wipe(job->state.bytes);
-    if (m_project->hasStagedIndex())
+    if (m_project->hasStagedIndex() && !m_held)
         armCountsTimer(failed); // (newer commits came while the seal ran, or the write is tried again later)
 }
 
@@ -137,7 +137,7 @@ bool ProjectHostBackend::flushPending(bool publish, QString *error)
     if (m_job)
         finishSeal(publish);
     m_countsTimer.stop();
-    if (!m_project || !m_project->hasStagedIndex())
+    if (!m_project || !m_project->hasStagedIndex() || m_held) // (held: only counts, and the next host has them from the texts)
         return true;
     ServiceScope scope;
     const Project::StagedIndex state = m_project->stagedIndex();
@@ -158,6 +158,30 @@ bool ProjectHostBackend::flushPending(bool publish, QString *error)
     return true;
 }
 
+bool ProjectHostBackend::settle(QString *error)
+{
+    if (!flushPending(true, error))
+        return false;
+    if (m_project && m_project->hasUnsavedChanges() && !saveByItself()) {
+        if (error)
+            *error = QStringLiteral("the project file could not be written or told");
+        return false;
+    }
+    return true;
+}
+
+void ProjectHostBackend::hold(bool on)
+{
+    const bool was = m_held;
+    HostBackend::hold(on);
+    if (!was || on || !m_project)
+        return; // (what comes due while it is held waits)
+    if (m_project->hasStagedIndex())
+        armCountsTimer();
+    if (m_project->hasUnsavedChanges())
+        m_saveAgain.start(m_idleMs);
+}
+
 bool ProjectHostBackend::open(QString *error)
 {
     ServiceScope scope;
@@ -172,10 +196,10 @@ bool ProjectHostBackend::open(QString *error)
 // (0.111.0) A change that the Project made by itself came due for saving. Before, its own timer wrote the project file and nobody was
 // told: the host went on offering the file with the hash it had before, so a device that needed it (one that joined on a day after
 // the first) was sent bytes that did not fit and could not finish its copy, until somebody wrote something.
-void ProjectHostBackend::saveByItself()
+bool ProjectHostBackend::saveByItself()
 {
-    if (!m_project)
-        return;
+    if (!m_project || m_held)
+        return !m_held;
     ServiceScope scope;
     QString err;
     bool ok = m_project->autosave(&err);
@@ -185,6 +209,7 @@ void ProjectHostBackend::saveByItself()
         std::fprintf(stderr, "Live Sync: the project file of the host could not be written or told: %s\n", qPrintable(err));
         m_saveAgain.start(m_maxMs);
     }
+    return ok;
 }
 
 void ProjectHostBackend::sameContentWritten(const QStringList &paths)

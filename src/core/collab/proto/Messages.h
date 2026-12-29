@@ -60,6 +60,9 @@ constexpr const char *PRESENCE = "PRESENCE", *MEMBERSHIP = "MEMBERSHIP", *HANDOV
 constexpr const char *LIVE = "LIVE";
 // 0.111.0: {seq} a device tells the host up to where its copy has the project ("Everything sent" on the host)
 constexpr const char *HAVE = "HAVE";
+// 0.113.0: letting a device into a project that has keys of its own, and what else changes those keys (collab/KeyAccess.h). `what` says which message
+// it is. Not a session type; a host answers it also before the JOIN.
+constexpr const char *KEYS = "KEYS";
 } // namespace T
 
 inline bool is(const QString &type, const char *name) { return type == QLatin1String(name); }

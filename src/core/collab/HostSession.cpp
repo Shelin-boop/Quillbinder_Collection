@@ -642,7 +642,8 @@ bool HostSession::publishProjectFile(const QString &knownSha, qint64 knownSize, 
 }
 
 // A commit of the host's own that changes nothing which is counted: files that are what they were, written anew.
-bool HostSession::commitOfJob(const QList<ManifestEntry> &written, const std::function<bool(savebatch::Batch &, QString *)> &stage, bool same, QString *error)
+bool HostSession::commitOfJob(const QList<ManifestEntry> &written, const std::function<bool(savebatch::Batch &, QString *)> &stage, bool same, QString *error,
+                              const QStringList &removed)
 {
     auto fail = [&](const QString &w) {
         if (error)
@@ -654,6 +655,10 @@ bool HostSession::commitOfJob(const QList<ManifestEntry> &written, const std::fu
         logFiles.append(QJsonObject{{QStringLiteral("path"), e.path}, {QStringLiteral("kind"), QStringLiteral("put")}});
         eventFiles.append(QJsonObject{{QStringLiteral("path"), e.path}, {QStringLiteral("kind"), QStringLiteral("put")}, {QStringLiteral("hash"), e.sha256},
                                       {QStringLiteral("size"), double(e.size)}, {QStringLiteral("rev"), 0}});
+    }
+    for (const QString &path : removed) {
+        logFiles.append(QJsonObject{{QStringLiteral("path"), path}, {QStringLiteral("kind"), QStringLiteral("remove")}});
+        eventFiles.append(QJsonObject{{QStringLiteral("path"), path}, {QStringLiteral("kind"), QStringLiteral("remove")}});
     }
     const qint64 newSeq = m_seq + 1;
     const qint64 at = m_clock->wallMs();
@@ -690,6 +695,10 @@ bool HostSession::commitOfJob(const QList<ManifestEntry> &written, const std::fu
         else
             m_manifest.entries.insert(it, e);
     }
+    for (const QString &path : removed) // (after the batch: cut off here, such a file names a device that the project's own file calls taken off)
+        safesave::removeFile(m_folder + QLatin1Char('/') + path);
+    if (!removed.isEmpty())
+        m_manifest.entries.removeIf([&](const ManifestEntry &e) { return removed.contains(e.path); });
     StoredResult sr;
     sr.seq = newSeq;
     sr.wallMs = at;
@@ -763,7 +772,9 @@ bool HostSession::replaceSealed(const QList<Resealed> &files, int *replaced, QSt
     return true;
 }
 
-bool HostSession::changeMarker(const QByteArray &content, QString *error)
+bool HostSession::changeMarker(const QByteArray &content, QString *error) { return changePlain({{crypto::markerName(), content}}, error); }
+
+bool HostSession::changePlain(const QMap<QString, QByteArray> &files, QString *error)
 {
     if (m_broken && !tryRecoverStorage()) {
         if (error)
@@ -775,16 +786,31 @@ bool HostSession::changeMarker(const QByteArray &content, QString *error)
             *error = QStringLiteral("the host takes no commits just now");
         return false;
     }
-    ManifestEntry e;
-    e.path = crypto::markerName();
-    e.size = content.size();
-    e.sha256 = QString::fromLatin1(QCryptographicHash::hash(content, QCryptographicHash::Sha256).toHex());
-    if (const ManifestEntry *now = m_manifest.find(e.path); now && now->sha256 == e.sha256)
+    QList<ManifestEntry> written;
+    QStringList removed;
+    for (auto it = files.begin(); it != files.end(); ++it) {
+        const ManifestEntry *now = m_manifest.find(it.key());
+        if (it.value().isNull()) {
+            if (now)
+                removed << it.key();
+            continue;
+        }
+        ManifestEntry e;
+        e.path = it.key();
+        e.size = it.value().size();
+        e.sha256 = QString::fromLatin1(QCryptographicHash::hash(it.value(), QCryptographicHash::Sha256).toHex());
+        if (!now || now->sha256 != e.sha256)
+            written << e;
+    }
+    if (written.isEmpty() && removed.isEmpty())
         return true;
     const auto stage = [&](savebatch::Batch &batch, QString *err) {
-        return batch.stage(m_folder + QLatin1Char('/') + e.path, content, e.path, QStringLiteral("Live Sync"), err);
+        for (const ManifestEntry &e : written)
+            if (!batch.stage(m_folder + QLatin1Char('/') + e.path, files.value(e.path), e.path, QStringLiteral("Live Sync"), err))
+                return false;
+        return true;
     };
-    if (!commitOfJob({e}, stage, false, error))
+    if (!commitOfJob(written, stage, false, error, removed))
         return false;
     readMarker();
     return true;
@@ -792,19 +818,37 @@ bool HostSession::changeMarker(const QByteArray &content, QString *error)
 
 void HostSession::readMarker()
 {
-    m_hasServers = !crypto::settingsOf(m_folder).recipients.servers.isEmpty();
-    if (!m_hasServers)
-        return;
-    for (Peer *p : QList<Peer *>(m_peers)) // (a device that does not know of this would write files that the server cannot read)
-        if (p->joined && !p->caps.contains(QLatin1String(kCapServerKeys))) {
-            sendError(p, QStringLiteral("UNSUPPORTED_VERSION"), QString(), tooOldForServerKeys());
-            p->link->close(QStringLiteral("UNSUPPORTED_VERSION"));
-        }
+    const crypto::ProjectSettings s = crypto::settingsOf(m_folder);
+    m_hasServers = !s.recipients.servers.isEmpty();
+    m_hasKeySet = s.encryptedProject && !s.keySet.isEmpty();
+    const auto refuse = [&](const char *cap, const QString &text) { // (a device that does not know of this would write files that others cannot read)
+        for (Peer *p : QList<Peer *>(m_peers))
+            if (m_peers.contains(p) && p->joined && !p->caps.contains(QLatin1String(cap))) {
+                sendError(p, QStringLiteral("UNSUPPORTED_VERSION"), QString(), text);
+                p->link->close(QStringLiteral("UNSUPPORTED_VERSION"));
+            }
+    };
+    if (m_hasServers)
+        refuse(kCapServerKeys, tooOldForServerKeys());
+    if (m_hasKeySet)
+        refuse(kCapProjectKeys, tooOldForProjectKeys());
+}
+
+void HostSession::endConnectionsOf(const QStringList &deviceIds)
+{
+    for (Peer *p : QList<Peer *>(m_peers))
+        if (m_peers.contains(p) && p->joined && p->link && deviceIds.contains(p->owner.device))
+            p->link->close(QStringLiteral("ROLE_CHANGED"));
 }
 
 QString HostSession::tooOldForServerKeys()
 {
     return QCoreApplication::translate("qb::collab", "This encrypted project is on a server. That needs Quillbinder 0.112 or newer on every device.");
+}
+
+QString HostSession::tooOldForProjectKeys()
+{
+    return QCoreApplication::translate("qb::collab", "This encrypted project has keys of its own. That needs Quillbinder 0.113 or newer on every device.");
 }
 
 QStringList HostSession::tooOldFor(const QString &cap) const
@@ -829,6 +873,20 @@ void HostSession::stop()
             p->link->close();
     }
     m_started = false;
+}
+
+void HostSession::setAcceptingCommits(bool on)
+{
+    m_acceptCommits = on;
+    if (m_backend)
+        m_backend->hold(!on);
+}
+
+void HostSession::settle()
+{
+    QString why;
+    if (m_backend && m_started && m_acceptCommits && !m_backend->settle(&why))
+        std::fprintf(stderr, "Live Sync: what the host still had to write was not written before the hosting goes on: %s\n", qPrintable(why));
 }
 
 void HostSession::setEpoch(qint64 e)
@@ -1366,6 +1424,17 @@ void HostSession::onJoin(Peer *p, const QJsonObject &m)
         sendError(p, QStringLiteral("UNSUPPORTED_VERSION"), re, tooOldForServerKeys());
         return;
     }
+    if (m_hasKeySet && !p->caps.contains(QLatin1String(kCapProjectKeys))) { // 0.113.0
+        sendError(p, QStringLiteral("UNSUPPORTED_VERSION"), re, tooOldForProjectKeys());
+        return;
+    }
+    if (m_keyCheck)
+        if (const QJsonObject needs = m_keyCheck(p->owner.device, m); !needs.isEmpty()) {
+            QJsonObject e = errorMessage(QStringLiteral("NEEDS_KEY"), re, QString(), m_uuid);
+            e.insert(QStringLiteral("keys"), needs);
+            send(p, e);
+            return;
+        }
     p->joined = true;
     // 0.111.0: this host's own counter as it stands, and how far this host has seen the device count: each of them learns by it that its
     // drive was put back as a whole. This host then goes on under a new name.
@@ -1396,6 +1465,7 @@ void HostSession::onJoin(Peer *p, const QJsonObject &m)
                             {QStringLiteral("yours"), yours},
                             {QStringLiteral("membership"), m_membership},
                             {QStringLiteral("proofs"), m_proofs},
+                            {QStringLiteral("keys"), m_keyGift ? m_keyGift(p->owner.device) : QJsonObject()},
                             {QStringLiteral("locks"), m_locks.toJson()}})));
     emit peerJoined(p->owner.device, p->name);
 }
