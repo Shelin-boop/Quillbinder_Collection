@@ -3426,8 +3426,23 @@ void caseAW11()
                     steps << QStringLiteral("input touchscreen swipe %1 %2 %1 %2 70").arg(p.x()).arg(p.y());
                 }
                 outsideSteps(steps, 60000 + int(steps.size()) * 2000);
+                bool came = waitFor([&] { return text().trimmed() == first; }, 4000);
+                // (2026-12-29: on a busy tablet the finger rested so long that the keyboard gave the first letter's accent instead. Then the letters
+                // are tapped once more; anything else that is wrong counts)
+                const auto plain = [](const QString &t) {
+                    QString l;
+                    for (const QChar c : t.trimmed().normalized(QString::NormalizationForm_D))
+                        if (!c.isMark())
+                            l += c;
+                    return l;
+                };
+                if (!came && plain(text()) == first) {
+                    note(who + QStringLiteral("a letter came with an accent (\"%1\"): the finger rested too long; tapped once more").arg(text()));
+                    clear();
+                    outsideSteps(steps, 60000 + int(steps.size()) * 2000);
+                    came = waitFor([&] { return text().trimmed() == first; }, 4000);
+                }
                 steps.clear();
-                const bool came = waitFor([&] { return text().trimmed() == first; }, 4000);
                 check(came, who + QStringLiteral("letters tapped on the on-screen keyboard come in as they are"), QStringLiteral("%1 letters meant, \"%2\" came for \"%3\"").arg(first.size()).arg(text(), first));
                 if (came) {
                     keys(letters);
