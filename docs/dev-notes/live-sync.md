@@ -10,8 +10,8 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - **The writer's wish:** whoever has the key to one project must not be able to look into the others; the key goes to one more device by itself when a device with access allows it; each device has a key of its own;
   no general recovery key ("single point of failure"). How the keys work: the heads of `src/core/crypto/ProjectKeys.h` and `src/core/collab/KeyAccess.h`. The files of a project keep their format: the project's key takes the
   place of the writer's in `crypto::Recipients`, the project's recovery key that of the general one.
-- **Who may let in** is a right of each device's access file: `Own` (a device of the owner), `LetsIn` (somebody else's, with permission), `Reader`, `Server`. The start is "only the owner, others with permission"; the writer has not decided it
-  for good. Only `Own` may take access away. A server never lets in anybody.
+- **Who may let in** is a right of each device's access file: `Own` (a device of the owner), `LetsIn` (somebody else's, with permission), `Reader`, `Server`. Only the owner, others with
+  permission given for each device (the writer's decision, 2026-12-29). Only `Own` may take access away. A server never lets in anybody.
 - **`Reseal` does the work** after a new project key, on every device by itself; a file that a device wrote with the earlier key while it was away is encrypted anew at the next look.
 - **Change Over...** (`ui/ChangeOver.cpp`): a copy of the folder aside, a backup that is opened again and compared, the sheet with two words typed back, new keys, every file encrypted anew and compared. The old writer's key signs the new keys
   (`projectkeys::createFrom`), and host and members look at that signature before they go by them. The list of the devices is taken when the button is pressed: what a
