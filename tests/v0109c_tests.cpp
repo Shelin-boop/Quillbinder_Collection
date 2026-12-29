@@ -9,6 +9,7 @@
 //   - a shared document is asked for before the first letter, and no letter gets lost or changes its place
 //   - a text that may not be changed stays as it is; the plain fields, the notes of a mind map, fields of one line
 //   - (Android 0.113.0) a window one writes in goes up above the keyboard with its buttons, and none of them moves away under a finger
+//   - (Android 0.113.0) a text that is lower than the room above the keyboard is a tall field for Qt, or the window would go up at each tap into it
 //   - 200 random rounds of such a keyboard against a text that is changed as Android's own fields change it
 #include "android/Mobile.h"
 #include "core/BinderItem.h"
@@ -35,6 +36,7 @@
 #include <QGraphicsScene>
 #include <QGraphicsView>
 #include <QIcon>
+#include <QInputMethod>
 #include <QInputMethodEvent>
 #include <QLabel>
 #include <QLineEdit>
@@ -613,6 +615,33 @@ int main(int argc, char **argv)
             settle(150);
             check(view->viewport()->height() == whole, in + QStringLiteral("... and the text has its whole view again when the keyboard is closed"),
                   QStringLiteral("%1, %2").arg(whole).arg(view->viewport()->height()));
+        }
+
+        // ---- (Android 0.113.0) a short text: the editor is as tall as its text, and Qt has Android move the window up for a field that is lower than the
+        // room above the keyboard, until its lower end is in sight. The view of the text ends at the keyboard already
+        {
+            mobile::installHandles(); // (tells Qt of the text's place and height, as in the program)
+            fill(QStringLiteral("One line."));
+            settle(200);
+            QAbstractScrollArea *view = nullptr;
+            for (QWidget *w = e->parentWidget(); w && !view; w = w->parentWidget())
+                view = qobject_cast<QAbstractScrollArea *>(w);
+            const int whole = view ? view->viewport()->height() : 0, all = e->screen()->geometry().height();
+            const int top = view ? view->viewport()->mapToGlobal(QPoint(0, whole * 2 / 5)).y() : 0;
+            const auto told = [] { return int(QGuiApplication::inputMethod()->inputItemRectangle().height()); };
+            e->setFocus();
+            mobile::setKeyboardTopForTest([top] { return top; });
+            settle(150);
+            for (int i = 0; i < 40 && e->height() <= view->viewport()->height() + 30; ++i)
+                QTest::keyClick(e, Qt::Key_Return);
+            settle(150);
+            const int height = e->height(), then = told();
+            check(e == QGuiApplication::focusObject() && height > view->viewport()->height() && height < all && then >= all,
+                  in + QStringLiteral("a text of a few lines is a tall field for Qt while its view ends at the keyboard: the window stays"),
+                  QStringLiteral("the text %1 high, its view %2, the screen %3; Qt was told %4").arg(height).arg(view->viewport()->height()).arg(all).arg(then));
+            mobile::setKeyboardTopForTest({});
+            settle(150);
+            check(told() == e->height(), in + QStringLiteral("... and as tall as it is when the keyboard is closed"), QStringLiteral("%1, %2").arg(told()).arg(e->height()));
         }
 
         // ---- a text that may not be changed

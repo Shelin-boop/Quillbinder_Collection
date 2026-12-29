@@ -6,6 +6,10 @@
 // Here the view of the text ends where the keyboard begins, as long as it is open: whatever goes by the view's height (the line at the
 // cursor is kept in sight, Page Down, typewriter scrolling) is right without knowing of a keyboard. The window keeps its size.
 //
+// (Android 0.113.0) The editor is as tall as its text, so with a text of about ten lines it was a "small field" for Qt: at the next tap the window
+// went up for the lower end of the text, which nobody had asked to see, and took the menus and the toolbars off the screen. While the text's view ends
+// above the keyboard, Qt is told of a tall field (fieldForQt), and the window stays.
+//
 // (Android 0.113.0) A window with a small field (the six words of a recovery sheet, a passphrase, a name) stands in the middle of the screen, and the
 // keyboard of a tablet has about half of it: Qt keeps the field in sight, but the buttons below it, and the line that says which word is
 // mistyped, were behind the keyboard. Such a window goes up as a whole. It stays there when the keyboard closes: the tap on its button is what closes
@@ -71,6 +75,8 @@ public:
     }
 
     void soon() { m_soon.start(); }
+    // the field scrolls in a view that is wholly above the keyboard: nothing has to move for it
+    bool isAbove(const QWidget *field) const { return m_above && m_view && (m_view == field || m_view->isAncestorOf(field)); }
 
 protected:
     // (the view that ends at the keyboard: the tablet was turned, a toolbar came)
@@ -113,9 +119,10 @@ private:
             }
             m_view = nullptr;
             m_room = 0;
+            m_above = false;
         }
         if (!view)
-            return;
+            return tellField(field);
         const QRect inside = view->contentsRect();
         const int bar = view->horizontalScrollBar()->isVisible() ? view->horizontalScrollBar()->height() : 0;
         const int bottom = view->mapToGlobal(QPoint(0, inside.bottom() + 1 - bar)).y();
@@ -126,6 +133,8 @@ private:
             m_view = view;
             view->installEventFilter(this);
         }
+        m_above = bottom - room <= top;
+        tellField(field);
         if (room == m_room)
             return;
         m_room = room;
@@ -136,6 +145,12 @@ private:
         // (Qt measured the field before: it may have moved the window up for it, which is not needed any more)
         if (room > 0 && !s_top && QGuiApplication::inputMethod()->isVisible())
             QGuiApplication::inputMethod()->show();
+    }
+
+    static void tellField(const QWidget *field)
+    {
+        if (field && field == QGuiApplication::focusObject())
+            QGuiApplication::inputMethod()->setInputItemRectangle(fieldForQt(field));
     }
 
     // the window of the field stands wholly above the keyboard, when there is room for it (a window that is taller stays: Qt shows its field)
@@ -231,9 +246,16 @@ private:
     QSize m_full;               // ... and its size without the keyboard
     int m_waited = 0; // for the end of a tap
     int m_room = 0; // how much of the view's lower end the keyboard has
+    bool m_above = false; // what is left of the view is above the keyboard
 };
 
 QPointer<Room> s_room;
+
+struct Seen // where the keyboard that is open began, in a window of this size
+{
+    QSize window;
+    int height = 0, top = 0;
+} s_seen;
 
 } // namespace
 
@@ -243,8 +265,10 @@ int keyboardTop(const QWidget *w)
         return s_top();
     const QScreen *screen = w ? w->screen() : nullptr;
     const QInputMethod *im = QGuiApplication::inputMethod();
-    if (!screen || !im->isVisible())
+    if (!screen || !im->isVisible()) {
+        s_seen = {};
         return kNoKeyboard;
+    }
     // (Qt gives the keyboard in pixels, its place in Qt's own coordinates, which start below the status bar. Android 0.113.0: its height taken from the
     // screen's, which counts the status bar, gave a place that much too low, about 24 units: the last line of a text, or the buttons of a window, stood
     // behind the keyboard.)
@@ -252,8 +276,26 @@ int keyboardTop(const QWidget *w)
     const qreal ratio = qMax(1.0, w->devicePixelRatioF());
     if (keys.height() <= 0)
         return kNoKeyboard;
-    const int byHeight = screen->geometry().bottom() + 1 - qRound(keys.height() / ratio);
-    return keys.top() > 0 ? qMin(byHeight, qFloor(keys.top() / ratio)) : byHeight;
+    const int height = qRound(keys.height() / ratio), byHeight = screen->geometry().bottom() + 1 - height;
+    if (keys.top() <= 0)
+        return byHeight;
+    // While Android has the window moved up for a field in the lower half of the screen (a document's notes), the keyboard begins that much lower in it, and
+    // Qt goes on saying so when the window is back in its place: then it is where it was before.
+    const Seen now{w->window()->size(), height, qFloor(keys.top() / ratio)};
+    const bool same = s_seen.height == now.height && s_seen.window == now.window;
+    if (now.top <= byHeight && (!same || now.top < s_seen.top))
+        s_seen = now;
+    else if (!same)
+        return byHeight;
+    return s_seen.top;
+}
+
+QRectF fieldForQt(const QWidget *field)
+{
+    const QRectF is(field->rect());
+    if (!s_room || !s_room->isAbove(field) || !field->screen())
+        return is;
+    return is.united(QRectF(0, 0, is.width(), field->screen()->geometry().height()));
 }
 
 void followKeyboardRoom()

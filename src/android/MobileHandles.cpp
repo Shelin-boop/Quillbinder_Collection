@@ -61,6 +61,7 @@ public:
                 m_leave.start();
         });
         connect(qApp, &QGuiApplication::focusObjectChanged, this, [this] {
+            m_place.start();
             m_marked.clear();
             allowCursorHandle(false, nullptr);
         });
@@ -128,10 +129,10 @@ protected:
             return false;
         case QEvent::Move:
         case QEvent::Resize:
-            // something the text stands in moved (the main text in its scroll area, a pane resized)
+            // something the text stands in moved (the main text in its scroll area, a pane resized), or the text has another height
             if (o->isWidgetType() && !m_place.isActive()) {
                 const QWidget *focus = QApplication::focusWidget();
-                if (focus && o != focus && static_cast<QWidget *>(o)->isAncestorOf(focus))
+                if (focus && (o == focus || static_cast<QWidget *>(o)->isAncestorOf(focus)))
                     m_place.start();
             }
             return false;
@@ -195,7 +196,7 @@ private:
     }
 
     // Where the text widget stands in its window, told to Qt as QWidgetPrivate::updateWidgetTransform() tells it
-    // when the widget itself moves.
+    // when the widget itself moves. (Android 0.113.0) How tall it is, not always as it tells it: fieldForQt().
     void tellPlace()
     {
         QWidget *focus = QApplication::focusWidget();
@@ -205,11 +206,11 @@ private:
         QTransform place;
         place.translate(at.x(), at.y());
         QInputMethod *im = QGuiApplication::inputMethod();
+        im->setInputItemRectangle(fieldForQt(focus)); // (tells nobody by itself)
         if (im->inputItemTransform() == place)
             return;
         m_telling = true;
         im->setInputItemTransform(place); // (Qt moves the handles, and asks for the hints on the way)
-        im->setInputItemRectangle(focus->rect());
         m_telling = false;
     }
 
