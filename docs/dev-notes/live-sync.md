@@ -27,6 +27,12 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - **Without a server.** `Service::keepOwnKey`: when the server's keys leave a project, a device that reads only by its tick keeps its own key in the marker, or it would lock itself out. This is code of the program; Windows and
   Android have it with their next version. Until then such a device cannot open its copy after the project has left the server; the other devices can.
 - **Found with it:** `NasServer::keepPlaces` wrote only the addresses of the devices that had called since the start, so after two starts in a row nobody asked the others.
+- **A device that is let go while it hosts** (found by a repetition, once in about 14 runs). When the server stops, it hands its projects to a device that is there, and gets them back a minute after its start (`kHandbackMs`). A device whose
+  pairing was taken away in that minute never gave them back: it stayed the host for the others, the server's `setReaders` could not run, and what the others wrote still went to it. `NasServer::removeDevice` now waits (`m_leaving`, for the
+  ordinary server kept in `livesync/leaving.json`) until the server hosts the project again, three minutes at most, and only when the server is the first in the order. `waitsForReaders` gives the page its sentence.
+- **A hand-over that was aborted refused all later ones** (in the core since 0.103.0; it hid the fault above in most runs). `Handover::start` raises `AuthorityRecord::highest` to the number that it offers, and refused to start when
+  `highest` was above the epoch. After an abort nobody has a proof for that number, so only votes count there now. The hosting that goes back by itself uses the same function: a device whose first try failed kept the project until it was
+  switched off. Check: `ls6` (six checks fail without it). **Windows and Android have the fault until their next version.**
 - Checked with the released 0.112.0 on every device (a build of its tag, `QB_TEST_DEVICE_PROGRAM`) against the new server: parts `ownkeys`, `road`, `from0112`. **Not checked:** a real tablet over a real VPN.
 
 ## 0.112.0: encrypted projects on a server (2026-12-27)

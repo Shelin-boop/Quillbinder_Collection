@@ -127,6 +127,8 @@ bool NasServer::start(QString *error)
         *error = QStringLiteral("The folder %1 is not there and cannot be made.").arg(m_cfg.data);
         return false;
     }
+    if (QB_TEST_ENV_SET("QB_TEST_NAS_LEAVING_MS"))
+        m_cfg.leavingMs = QB_TEST_ENV("QB_TEST_NAS_LEAVING_MS").toInt();
     if (!lockFolder(error))
         return false;
     const QString keys = m_cfg.data + QStringLiteral("/keys"), livesync = m_cfg.data + QStringLiteral("/livesync");
@@ -223,6 +225,10 @@ bool NasServer::start(QString *error)
     for (auto it = unread.constBegin(); it != unread.constEnd(); ++it)
         for (const QJsonValue &d : it.value().toArray())
             m_unread[it.key()].insert(d.toString(), 0);
+    if (!m_cfg.vault)
+        for (const QJsonValue &d : QJsonDocument::fromJson(readAll(leavingFile())).array())
+            if (paired.contains(d.toString()))
+                m_leaving[d.toString()].start();
     m_look.start(m_cfg.lookMs);
     m_leave.start(2000);
     s->fetchRemoteProjects();
@@ -288,6 +294,7 @@ void NasServer::watchHosts()
 void NasServer::leaveWhereNotWanted()
 {
     watchHosts();
+    letLeavingGo();
     const QStringList out = m_out.keys();
     for (const QString &uuid : out) {
         const ClientSession *c = m_service->clientSession(uuid);
@@ -432,10 +439,57 @@ void NasServer::onPairingFinished(bool ok, const QString &reason)
     m_service->fetchRemoteProjects();
 }
 
+// 0.112.1: a device can host a project of the server for a while: when the server stops, it hands its projects to a device that is there, and gets
+// them back after a minute. Cut off in that minute, the device never gave the project back: it went on as its host for the other devices, and the
+// server had no part in it any more (found with a tick that was taken away right after a start).
 void NasServer::removeDevice(const QString &deviceId)
 {
+    if (!m_service || deviceId.isEmpty())
+        return;
+    if (m_service->isRunning() && !m_ending && hostsHere(deviceId)) {
+        if (!m_leaving.contains(deviceId)) {
+            m_leaving[deviceId].start();
+            keepLeaving();
+            emit logged(QStringLiteral("A device that is to be removed hosts a project just now. It is removed when the server hosts the project again."));
+        }
+        if (m_leaving.value(deviceId).elapsed() < m_cfg.leavingMs)
+            return;
+    }
+    if (m_leaving.remove(deviceId))
+        keepLeaving();
     m_service->removeDevice(deviceId);
     m_known.remove(deviceId);
+}
+
+bool NasServer::hostsHere(const QString &deviceId) const
+{
+    for (const QString &uuid : m_service->projectUuids())
+        if (const Authority *a = m_service->authority(uuid); a && !a->isHost() && a->host() == deviceId) {
+            // (only if it gives it back: not when it was made the first in the order on the server's page or on a device)
+            const QStringList order = a->membership().hostCandidates();
+            if (!order.isEmpty() && order.first() == m_id->deviceId())
+                return true;
+        }
+    return false;
+}
+
+void NasServer::letLeavingGo()
+{
+    const QStringList l = m_leaving.keys();
+    for (const QString &d : l)
+        removeDevice(d);
+}
+
+QString NasServer::leavingFile() const { return m_cfg.data + QStringLiteral("/livesync/leaving.json"); }
+
+void NasServer::keepLeaving()
+{
+    if (m_cfg.vault) // (whom it lets in is asked anew at every start: takeDevicesOf)
+        return;
+    if (m_leaving.isEmpty())
+        QFile::remove(leavingFile());
+    else
+        qb::safesave::writeFile(leavingFile(), QJsonDocument(QJsonArray::fromStringList(m_leaving.keys())).toJson(QJsonDocument::Compact), nullptr);
 }
 
 // Every device that was let in may open and change every project the server leads. One that has a part in the project already keeps it:
@@ -446,7 +500,7 @@ void NasServer::letIntoProjects()
         return;
     QStringList devices;
     for (const net::PeerRecord &r : m_service->peers()->peers())
-        if (!r.legacy && !r.server)
+        if (!r.legacy && !r.server && !m_leaving.contains(r.deviceId()))
             devices << r.deviceId();
     for (const QString &uuid : m_service->projectUuids()) {
         const Authority *a = m_service->authority(uuid);
@@ -469,12 +523,21 @@ void NasServer::letIntoProjects()
             if (!e.access.contains(d) && !a->membership().isMember(d))
                 m_service->setAccess(uuid, d, Role::Editor);
     }
+    letLeavingGo();
 }
 
 void NasServer::setReaders(const QList<Service::Reader> &readers)
 {
     m_readers = readers;
     letIntoProjects();
+}
+
+bool NasServer::waitsForReaders(const QString &uuid) const
+{
+    if (!m_cfg.vault || !m_service || !m_service->isRunning() || m_service->isHosting(uuid))
+        return false;
+    const Authority *a = m_service->authority(uuid);
+    return (a && m_leaving.contains(a->host())) || !m_service->hasReaders(uuid, m_readers);
 }
 
 void NasServer::takeDevicesOf(const NasServer &server, const std::function<bool(const QString &)> &may)
@@ -497,6 +560,7 @@ void NasServer::takeDevicesOf(const NasServer &server, const std::function<bool(
     for (const net::PeerRecord &r : server.service()->peers()->peers()) {
         if (!known(server, r.pin, &there) || !may(r.deviceId()))
             continue;
+        m_leaving.remove(r.deviceId());
         if (!known(*this, r.pin, &here)) {
             net::PeerRecord others; // (the device's half: told to it by the other server, Locks.cpp)
             here = net::PeerRecord();
@@ -558,7 +622,7 @@ QStringList NasServer::readyToLead(const QString &uuid) const
     QStringList l;
     for (const QString &d : a->membership().hostCandidates(m_id->deviceId()))
         for (const HostSession::PeerSummary &p : h->joinedPeers())
-            if (p.deviceId == d && !l.contains(d) && m_service->copyComplete(uuid, d))
+            if (p.deviceId == d && !m_leaving.contains(d) && !l.contains(d) && m_service->copyComplete(uuid, d))
                 l << d;
     return l;
 }

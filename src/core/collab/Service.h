@@ -163,6 +163,8 @@ public:
         QString device; // the one that has this key; empty: not known
     };
     bool setReaders(const QString &uuid, const QList<Reader> &readers, QStringList *added = nullptr, QString *why = nullptr);
+    // the copy on this server has the keys of these readers and no other ones (also while another device hosts the project)
+    bool hasReaders(const QString &uuid, const QList<Reader> &readers) const;
     // A device that is connected ends its copy of a project that this device hosts, and keeps it as a project of its own. It may join anew.
     void letGo(const QString &uuid, const QString &device);
     struct Sealing {

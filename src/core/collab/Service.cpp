@@ -2382,6 +2382,50 @@ void Service::letGo(const QString &uuid, const QString &device)
     setAccess(uuid, device, Role::None);
 }
 
+// the readers' keys that a project has now, as this server entered them. Whose key counts is chosen on the server's page: so also a key that a device
+// kept for itself is one of them, and one whose mark a device of an earlier version has taken away.
+static QSet<QString> readersIn(const crypto::ProjectSettings &s, const QString &server)
+{
+    std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+    QSet<QString> l;
+    for (const crypto::ServerKey &k : s.recipients.servers)
+        if (k.reader || (k.device == server && !crypto::KeyRing::device().hasSecret(k.fingerprint)))
+            l.insert(k.fingerprint);
+    return l;
+}
+
+// ... and those that it should have: a device that has none of the project's own two keys needs their public parts as well, or nothing that it writes
+// could be encrypted, so the server vouches for them in the same way
+static QList<Service::Reader> readersFor(const crypto::ProjectSettings &s, const QList<Service::Reader> &readers)
+{
+    QList<Service::Reader> l;
+    const QStringList owners = s.recipients.owners();
+    for (const Service::Reader &r : readers)
+        if (!owners.contains(r.fingerprint) && std::none_of(l.begin(), l.end(), [&](const Service::Reader &x) { return x.fingerprint == r.fingerprint; }))
+            l << r;
+    if (l.isEmpty())
+        return l;
+    std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+    const crypto::KeyRing &ring = crypto::KeyRing::device();
+    for (const QString &f : owners)
+        if (const QByteArray key = ring.exportPublicKey(f); !key.isEmpty())
+            l.append({ring.key(f).userId, f, key, QString()});
+    return l;
+}
+
+bool Service::hasReaders(const QString &uuid, const QList<Reader> &readers) const
+{
+    const Proj *p = m_projects.value(uuid);
+    if (!p || !m_id)
+        return false;
+    const crypto::ProjectSettings s = crypto::settingsOf(p->entry.folder);
+    QSet<QString> then;
+    const QList<Reader> want = readersFor(s, readers);
+    for (const Reader &r : want)
+        then.insert(r.fingerprint);
+    return !s.encryptedProject || readersIn(s, m_id->deviceId()) == then;
+}
+
 bool Service::setReaders(const QString &uuid, const QList<Reader> &readers, QStringList *added, QString *why)
 {
     const auto fail = [&](const QString &w) {
@@ -2395,45 +2439,25 @@ bool Service::setReaders(const QString &uuid, const QList<Reader> &readers, QStr
     crypto::ProjectSettings s = crypto::settingsOf(p->entry.folder);
     if (!s.encryptedProject || !s.converting.isEmpty())
         return fail(QStringLiteral("the project is not encrypted"));
-    const auto entry = [this](const QString &name, const QString &fingerprint, const QByteArray &publicKey) {
-        crypto::ServerKey k = serverkeys::make(*m_id, name, fingerprint, publicKey);
-        k.reader = true;
-        return k;
-    };
-    QList<crypto::ServerKey> want;
-    const QStringList owners = s.recipients.owners();
-    for (const Reader &r : readers)
-        if (!owners.contains(r.fingerprint) && std::none_of(want.begin(), want.end(), [&](const crypto::ServerKey &k) { return k.fingerprint == r.fingerprint; }))
-            want << entry(r.name, r.fingerprint, r.publicKey);
-    // (whose key counts is chosen on the server's page: also a key that a device kept for itself goes, and one whose mark a device of an earlier
-    // version has taken away)
-    const auto isReader = [&](const crypto::ServerKey &k) {
-        std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
-        return k.reader || (k.device == m_id->deviceId() && !crypto::KeyRing::device().hasSecret(k.fingerprint));
-    };
-    // (a device that has none of the project's own two keys needs their public parts, or nothing that it writes could be encrypted: the server
-    // vouches for them in the same way)
-    if (!want.isEmpty())
-        for (const QString &f : owners) {
-            std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
-            const crypto::KeyRing &ring = crypto::KeyRing::device();
-            if (const QByteArray key = ring.exportPublicKey(f); !key.isEmpty())
-                want << entry(ring.key(f).userId, f, key);
-        }
-    QSet<QString> now, then;
-    for (const crypto::ServerKey &k : std::as_const(s.recipients.servers))
-        if (isReader(k))
-            now.insert(k.fingerprint);
-    for (const crypto::ServerKey &k : std::as_const(want))
-        then.insert(k.fingerprint);
+    const QSet<QString> now = readersIn(s, m_id->deviceId());
+    const QList<Reader> want = readersFor(s, readers);
+    QSet<QString> then;
+    for (const Reader &r : want)
+        then.insert(r.fingerprint);
     if (now == then)
         return true;
+    QList<crypto::ServerKey> keys;
+    for (const Reader &r : want) {
+        crypto::ServerKey k = serverkeys::make(*m_id, r.name, r.fingerprint, r.publicKey);
+        k.reader = true;
+        keys << k;
+    }
     QString problem;
-    for (const crypto::ServerKey &k : std::as_const(want))
+    for (const crypto::ServerKey &k : std::as_const(keys))
         if (!crypto::takePublicKey(k.fingerprint, k.publicKey, &problem))
             return fail(problem);
-    s.recipients.servers.removeIf(isReader);
-    s.recipients.servers << want;
+    s.recipients.servers.removeIf([&](const crypto::ServerKey &k) { return now.contains(k.fingerprint); });
+    s.recipients.servers << keys;
     ServiceScope scope;
     // (noted first: when the server ends before all files are encrypted again, it goes on at its next start)
     safesave::writeFile(resealMark(p->entry.folder), "{}", nullptr);

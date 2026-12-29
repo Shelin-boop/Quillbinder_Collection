@@ -187,6 +187,10 @@
         <translation>Es bekommt keine verschlüsselten Projekte. Wenn es sie bekommen soll, drücken Sie unten auf „Schlösser ändern...“, und setzen Sie bei ihm den Haken.</translation>
     </message>
     <message>
+        <source>It is being removed. It hosts a project just now, and gives it back to this server first. That takes a minute or two.</source>
+        <translation>Es wird gerade entfernt. Im Moment hostet es ein Projekt, und das gibt es diesem Server zuerst zurück. Das dauert ein bis zwei Minuten.</translation>
+    </message>
+    <message>
         <source>Remove...</source>
         <translation>Entfernen...</translation>
     </message>
@@ -241,6 +245,10 @@
     <message>
         <source>&quot;%1&quot; hosts it. The copy here is up to date.</source>
         <translation>„%1“ hostet es. Die Kopie hier ist auf dem neuesten Stand.</translation>
+    </message>
+    <message>
+        <source>What you ticked does not count for this project yet, because &quot;%1&quot; hosts it just now. After a start of the server, the server gets it back within a minute or two. If that does not happen, choose Transfer Hosting... on &quot;%1&quot;.</source>
+        <translation>Ihre Haken gelten für dieses Projekt noch nicht, denn im Moment hostet es „%1“. Nach einem Start des Servers bekommt der Server es in ein bis zwei Minuten zurück. Geschieht das nicht, wählen Sie auf „%1“ den Befehl „Hosting übertragen...“.</translation>
     </message>
     <message>
         <source>It is being encrypted once more for the devices that you ticked: %1 of %2 files</source>

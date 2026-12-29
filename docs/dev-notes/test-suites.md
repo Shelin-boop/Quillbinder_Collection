@@ -83,6 +83,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   device with keys of their own; without a tick nothing, with a tick everything, and the tick taken away; the Emergency Opening on a device without a tick that has one of the keys. `tabletsown`: a project that was made on the tablet, and
   that leaves the server. `from0112`: locks as 0.112.0 made them, a tablet that is stuck with a copy it cannot read, and a ticked device that is removed. The far devices are processes of their own (`FarDev` in `tests/nas_locks_fixture.h`), because the key store belongs to a process; `QB_TEST_DEVICE_PROGRAM=<path>` takes another build
   for them, for example this suite built from an older tag. In `tabletsown` 0.112.0 fails six checks, as expected (`keepOwnKey`, see `live-sync.md`).
+- The server's test build knows `QB_TEST_NAS_LEAVING_MS` (0: a device is cut off at once although it hosts a project, as before 0.112.1: two checks of `ownkeys` fail then).
 - The page's script (`nas-server/resources/page.js`) has no check of its own: look at it in a browser when it changes (ticks of the reader survive the page's refresh, others follow the server).
 - A check that changes a host's folder while its Live Sync is off has to call `HostSession::recordOfflineBase` first, as the window does. Without that list the host does not notice the change, and the
   others never get it (seen on 2026-12-27 in a trial; no fault of the program).

@@ -703,6 +703,12 @@ static void testHandoverClean()
     check(A2->auth->state() == AuthState::Active && A2->be->acceptLocks && A2->be->acceptCommits && A2->auth->isHost(), "a handover can be aborted while it drains");
     w2.net.step(5000);
     check(!B2->auth->isHost() && w2.net.liveHosts() == 1, "nothing changed on the target");
+    // 0.112.1: ... and it can be tried again (every later one was refused: "another epoch is under way"), also after a restart
+    A2->be->drainedNow = true;
+    QString no;
+    check(A2->auth->transferHosting(B2->deviceId(), &no), "after one that was aborted, another hand-over starts", no);
+    w2.net.step(8000);
+    check(B2->auth->isHost() && !A2->auth->isHost() && B2->auth->epoch() == 2 && !w2.net.violated, "... and comes about", w2.net.violation);
     // the target is not at the same state: it refuses
     World w3({QStringLiteral("A"), QStringLiteral("B")}, QStringLiteral("A"));
     Node *A3 = w3.n(QStringLiteral("A")), *B3 = w3.n(QStringLiteral("B"));
@@ -715,6 +721,10 @@ static void testHandoverClean()
     check(A3->auth->transferHosting(B3->deviceId()), "a handover to a target with another state starts");
     w3.net.step(8000);
     check(finished && !okFlag && A3->auth->isHost() && !B3->auth->isHost() && A3->be->acceptCommits, "the target compares its state hash and says no: aborted");
+    B3->be->tag = QStringLiteral("a");
+    check(A3->auth->transferHosting(B3->deviceId()), "when it has the same state, it is asked again");
+    w3.net.step(8000);
+    check(B3->auth->isHost() && B3->auth->epoch() == 2 && !w3.net.violated, "... and takes the project over", w3.net.violation);
     // the target is not ready
     World w4({QStringLiteral("A"), QStringLiteral("B")}, QStringLiteral("A"));
     w4.n(QStringLiteral("B"))->be->ready = false;
@@ -794,6 +804,12 @@ static void testHandoverKills()
         A->auth->transferHosting(B->deviceId());
         w.crashAndRestart(A);
         check(A->auth->state() == AuthState::Active && A->be->hosting && A->auth->isHost(), "a restart in DRAINING: the host again");
+        A->be->drainedNow = true;
+        w.net.step(3000);
+        QString no;
+        check(A->auth->transferHosting(B->deviceId(), &no), "... and it can hand the project over then", no);
+        w.net.step(8000);
+        check(B->auth->isHost() && !w.net.violated, "... to the other device", w.net.violation);
     }
 }
 

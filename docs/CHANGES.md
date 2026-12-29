@@ -16,6 +16,10 @@ This version is about the server for your NAS. Take the new server; the program 
 - **No device gets an encrypted project without your tick.** A device that you let in later gets the projects that are not encrypted, as before; the encrypted ones only after you have ticked
   it and pressed **Change the Locks**. A list of devices that somebody has changed in the server's files opens nothing.
 - **The server finds your devices again after several restarts.** It forgot the address of a device that had not called between two starts, and did not ask it for the lock then.
+- **A device that you remove while it hosts a project gives the project back first.** After a start of the server, one of your devices hosts the project for another minute. Removed in that minute (or, for an
+  encrypted project, without its tick), it went on as the host for your other devices, and the server had no part in it any more. Now the server gets the project back first, and then the device goes. The page says so.
+- **A hand-over of hosting that did not come about no longer stops the next ones.** When a device was switched off just as it was to host a project, every later hand-over was refused: **Transfer Hosting...** did
+  nothing, and a project did not go back to the server by itself. No text was lost by it. The devices with 0.112.0 get this repair with their next version.
 - **The guide has a chapter about writing on the road.** It is under **Help > NAS Server and Encryption Guide**, with another one about locks that were set up with 0.112.0: they work as before, until you
   press **Change the Locks...** once and tick your devices.
 

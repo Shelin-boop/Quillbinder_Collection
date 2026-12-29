@@ -331,8 +331,10 @@ HttpAnswer SetupPage::action(const HttpRequest &r, Session &s)
                 name = d.name;
         if (!name.isEmpty()) {
             m_server->removeDevice(field("device"));
-            emit logged(QStringLiteral("The device \"%1\" was removed on the setup page.").arg(name));
-            s.note = t(QT_TR_NOOP("\"%1\" was removed.")).arg(name);
+            if (!m_server->isLeaving(field("device"))) {
+                emit logged(QStringLiteral("The device \"%1\" was removed on the setup page.").arg(name));
+                s.note = t(QT_TR_NOOP("\"%1\" was removed.")).arg(name);
+            }
         }
     } else if (r.path.startsWith("/locks/")) {
         return locksAction(r, s);
@@ -460,6 +462,10 @@ QString SetupPage::devices(const Session &s) const
                                                                          e(online ? t(QT_TR_NOOP("Connected")) : t(QT_TR_NOOP("Not connected now"))));
         if (without.contains(d.deviceId))
             h += QStringLiteral("<p class=\"soft\">%1</p>").arg(e(t(QT_TR_NOOP("It gets no encrypted projects. If it should, press Change the Locks... below, and tick it."))));
+        if (m_server->isLeaving(d.deviceId)) {
+            h += QStringLiteral("<p>%1</p></li>\n").arg(e(t(QT_TR_NOOP("It is being removed. It hosts a project just now, and gives it back to this server first. That takes a minute or two."))));
+            continue;
+        }
         h += QStringLiteral("<div class=\"row\"><details id=\"%1\"><summary>%2</summary><p>%3</p>%4</details></div></li>\n")
                  .arg(e(idOf(QStringLiteral("remove"), d.deviceId)), e(t(QT_TR_NOOP("Remove..."))),
                       e(t(QT_TR_NOOP("The device then gets no more changes from this server, and the server takes none from it. The copies it has stay on it."))),
@@ -548,6 +554,9 @@ void SetupPage::projectsOf(const Session &s, NasServer *server, QString *list) c
             else
                 line(t(QT_TR_NOOP("\"%1\" hosts it. The copy here is up to date.")).arg(host), "good");
         }
+        if (!moving && server->waitsForReaders(p.uuid))
+            line(t(QT_TR_NOOP("What you ticked does not count for this project yet, because \"%1\" hosts it just now. After a start of the server, the server gets it back "
+                              "within a minute or two. If that does not happen, choose Transfer Hosting... on \"%1\".")).arg(host), "soft");
         if (const Service::Sealing x = service->sealing(p.uuid); x.running && x.total > 0) // (0.112.1: a device was ticked, or is not any more)
             line(t(QT_TR_NOOP("It is being encrypted once more for the devices that you ticked: %1 of %2 files")).arg(x.done).arg(x.total), "soft");
         // the backup: only the host makes them, in its own backup folder

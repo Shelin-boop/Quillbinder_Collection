@@ -1296,16 +1296,30 @@ static void testOwnKeys(const QString &tmp)
     check(phone.state().value(QStringLiteral("asked")).toArray().isEmpty(), QStringLiteral("the third device was never asked"));
     check(h.desk.svc->start(&h.err) && waitFor([&] { return textIn(h.m.folder, h.m.ch1).contains("Written on the road."); }, 60000), QStringLiteral("switched on again, the PC gets all of it"), [&] { return h.err; });
 
-    std::printf("== the tablet's tick is taken away\n");
+    // (while the server is off, a device hosts the project, and the server gets it back a minute after its start: the tick goes in that minute)
+    std::printf("== the tablet's tick is taken away, while the tablet hosts the project\n");
+    h.desk.svc->stop();
+    QElapsedTimer off;
+    off.start();
+    check(h.s.stop() >= 0 && waitFor([&] { return h.tablet.state(h.uuid).value(QStringLiteral("hosting")).toBool(); }, 90000), QStringLiteral("the server is off, and the tablet hosts the project"),
+          [&] { return QString::fromUtf8(QJsonDocument(h.tablet.state(h.uuid)).toJson()); });
+    std::printf("      after %lld ms\n", static_cast<long long>(off.elapsed()));
+    check(h.start() && waitFor([&] { return h.b.live().contains(QLatin1String("hosts it. The copy here is up to date")); }, 60000) && h.b.live().contains(QLatin1String("&quot;Tablet&quot; hosts it")),
+          QStringLiteral("after the start of the server the tablet still hosts the project"), [&] { return h.b.live(); });
+    check(!h.b.live().contains(QLatin1String("does not count for this project yet")), QStringLiteral("... and there is nothing to wait for"), [&] { return h.b.live(); });
+    check(h.desk.svc->start(&h.err), QStringLiteral("(the PC is on)"), [&] { return h.err; });
     h.b.get("/");
     h.b.get("/locks");
     check(waitFor([&] { return f.boxes().size() == 3; }) && f.set(true, QString(), false, {desk}) && h.done(), QStringLiteral("the locks are changed"), [&] { return f.live(); });
-    check(waitFor([&] { return recipientCounts(h.copy()) == QSet<int>{3}; }, 30000) && waitFor([&] { return recipientCounts(h.m.folder) == QSet<int>{3}; }, 30000), QStringLiteral("nothing is encrypted to the tablet's key any more"), [&] { return h.s.log; });
+    check(h.b.live().contains(QLatin1String("&quot;Tablet&quot; hosts it")) && h.b.live().contains(QLatin1String("does not count for this project yet")), QStringLiteral("the page says that the server has to get the project back first"), [&] { return h.b.live(); });
+    check(waitFor([&] { return recipientCounts(h.copy()) == QSet<int>{3}; }, 120000) && waitFor([&] { return recipientCounts(h.m.folder) == QSet<int>{3}; }, 30000), QStringLiteral("nothing is encrypted to the tablet's key any more"),
+          [&] { return h.b.live() + QLatin1Char('\n') + QString::fromUtf8(QJsonDocument(h.tablet.state()).toJson(QJsonDocument::Compact)) + QLatin1Char('\n') + h.s.log; });
     {
         Win w;
         check(w.open(*h.desk.svc, h.m.folder) && w.write(h.m.ch2, QStringLiteral("Not for the tablet.")) && waitFor([&] { return h.textThere(h.m.ch2).contains("Not for the tablet."); }, 20000), QStringLiteral("(the PC goes on writing)"), [&] { return w.error; });
     }
     pause(2000);
+    check(h.b.live().contains(QLatin1String("This server hosts it")) && !h.b.live().contains(QLatin1String("does not count for this project yet")), QStringLiteral("... the server hosts it, and the page says no more of it"), [&] { return h.b.live(); });
     check(h.tablet.text(folder, h.m.ch1) == QLatin1String("Written on the road.") && !h.tablet.text(folder, h.m.ch2).contains(QLatin1String("Not for")), QStringLiteral("the copy on the tablet stays as it was, and gets nothing new"),
           [&] { return h.tablet.text(folder, h.m.ch1) + QLatin1Char('|') + h.tablet.text(folder, h.m.ch2); });
     h.desk.svc->stop();
