@@ -15,8 +15,11 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QLockFile>
 #include <QRegularExpression>
+#include <QUuid>
 #include <algorithm>
+#include <memory>
 
 namespace qb {
 namespace decryptcopy {
@@ -158,6 +161,48 @@ QString freeName(const QString &into, const QString &name, const QString &suffix
             return p;
     }
 }
+
+// Takes away the folder in which a copy is made: what can be read first, the mark last (when something stays, the next start still knows it). True: it is gone
+bool removePart(const QString &part)
+{
+    for (const QString &in : {QStringLiteral("/work"), QStringLiteral("/copy")})
+        if (QFileInfo::exists(part + in) && !pathsafety::removeTreeInside(part + in, part))
+            return false;
+    return pathsafety::removeTreeInside(part, QFileInfo(part).absolutePath()) && !QFileInfo::exists(part);
+}
+
+// The note about a copy that is being made (sweepLeftovers()): a file with the folder's place, which is locked as long as the program works on it
+class Note {
+public:
+    explicit Note(const QString &part) : m_part(part)
+    {
+        const QString dir = backup::workDirectory();
+        QDir().mkpath(dir);
+        QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+        m_name = QStringLiteral("decrypting-%1.txt").arg(QUuid::createUuid().toString(QUuid::Id128));
+        m_path = dir + QLatin1Char('/') + m_name;
+        m_lock = std::make_unique<QLockFile>(m_path + QLatin1String(".lock"));
+        m_lock->setStaleLockTime(0); // (stale only when its process is gone)
+        write(m_lock->tryLock(0) ? m_path : QString(), part.toUtf8());
+    }
+    ~Note()
+    {
+        if (!QFileInfo::exists(m_part))
+            QFile::remove(m_path);
+    }
+    // in the new folder, before anything else is there
+    void mark() const { write(m_part + QLatin1Char('/') + m_name, "Quillbinder\n"); }
+
+private:
+    static void write(const QString &path, const QByteArray &text)
+    {
+        QFile f(path);
+        if (!path.isEmpty() && f.open(QIODevice::WriteOnly))
+            f.write(text);
+    }
+    QString m_part, m_name, m_path;
+    std::unique_ptr<QLockFile> m_lock;
+};
 
 } // namespace
 
@@ -309,7 +354,7 @@ Result make(const Source &source, const crypto::KeyRing *own, const QString &whe
     QString part;
     const auto fail = [&](const QString &why) {
         if (!part.isEmpty() && QFileInfo::exists(part))
-            pathsafety::removeTreeInside(part, into);
+            removePart(part);
         r.ok = false;
         r.folder.clear();
         r.projectFile.clear();
@@ -336,7 +381,11 @@ Result make(const Source &source, const crypto::KeyRing *own, const QString &whe
         return fail(say(QT_TRANSLATE_NOOP("qb::decryptcopy", "There is not enough space for the copy (%1 MB are needed).")).arg(bytes / 1000000 + 1));
     part = freeName(into, QFileInfo(source.path).completeBaseName(), QStringLiteral(".part"));
     const QString work = part + QStringLiteral("/work"), copy = part + QStringLiteral("/copy");
-    if (!QDir().mkpath(work) || !QDir().mkpath(copy))
+    const Note note(part);
+    const bool made = QDir().mkdir(part);
+    if (made)
+        note.mark();
+    if (!made || !QDir().mkdir(work) || !QDir().mkdir(copy))
         return fail(say(QT_TRANSLATE_NOOP("qb::decryptcopy", "Nothing can be written into this folder: %1")).arg(QDir::toNativeSeparators(into)));
 
     // a backup: its ZIP file, out of what is around it
@@ -424,7 +473,7 @@ Result make(const Source &source, const crypto::KeyRing *own, const QString &whe
     const QString folder = freeName(into, called.completeBaseName(), called.suffix().isEmpty() || tops.size() > 1 ? QString() : QLatin1Char('.') + called.suffix());
     if (!QDir().rename(copy, folder))
         return fail(say(QT_TRANSLATE_NOOP("qb::decryptcopy", "Nothing can be written into this folder: %1")).arg(QDir::toNativeSeparators(into)));
-    pathsafety::removeTreeInside(part, into);
+    removePart(part);
     r.folder = folder;
     r.projectFile = indexOf(folder);
     for (const QString &t : std::as_const(tops))
@@ -432,6 +481,29 @@ Result make(const Source &source, const crypto::KeyRing *own, const QString &whe
             r.projectFile = tops.size() == 1 ? folder : folder + QLatin1Char('/') + t;
     r.ok = true;
     return r;
+}
+
+void sweepLeftovers()
+{
+    const QFileInfoList notes = QDir(backup::workDirectory()).entryInfoList({QStringLiteral("decrypting-*.txt")}, QDir::Files);
+    for (const QFileInfo &fi : notes) {
+        QLockFile lock(fi.absoluteFilePath() + QLatin1String(".lock"));
+        lock.setStaleLockTime(0);
+        if (!lock.tryLock(0))
+            continue; // (another window is making it)
+        const QString part = QString::fromUtf8(small(fi.absoluteFilePath()));
+        if (part.endsWith(QLatin1String(".part")) && QFileInfo(part).isAbsolute()) {
+            if (!QFileInfo::exists(part) && fi.lastModified().daysTo(QDateTime::currentDateTime()) < 90)
+                continue; // (perhaps its drive is not there now)
+            if (QFileInfo::exists(part + QLatin1Char('/') + fi.fileName())) {
+                if (!removePart(part))
+                    continue; // (once more at the next start)
+            } else {
+                QDir().rmdir(part); // (ended before the mark was there: nothing is in it; a folder with something in it stays)
+            }
+        }
+        QFile::remove(fi.absoluteFilePath());
+    }
 }
 
 bool settle(const Result &r, QString *why)

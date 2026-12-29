@@ -9,6 +9,7 @@
 #include "core/Backup.h"
 #include "core/AsrCheck.h"
 #include "core/CrashGuard.h"
+#include "core/DecryptCopy.h"
 #include "core/Launcher.h"
 #include "core/Platform.h"
 #include "text/FontFaces.h"
@@ -35,6 +36,7 @@
 #include <QFontDatabase>
 #include <QTextDocument>
 #include <QThread>
+#include <QThreadPool>
 
 #include <cstdlib>
 #include <QHash>
@@ -495,6 +497,7 @@ int main(int argc, char **argv)
             QTimer::singleShot(500, &w, [] { emit qb::joinlink::Notifier::instance().linkOpened(); });
         w.showStartNotice();
         qb::backup::sweepLeftovers(); // item 193: what a crash left of a backup (an encrypted one's content is plain there)
+        QThreadPool::globalInstance()->start([] { qb::decryptcopy::sweepLeftovers(); }); // 0.113.0: ... and of Decrypt a Project... (perhaps on a slow stick)
         w.showEmergencyNotice(); // 0.65.0 (audit F07): the last end could not save
         if (!previous.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")
             && qb::showPreviousEnds(&w, previous, reopening))
