@@ -86,15 +86,20 @@ struct Here {
 static const crypto::Recipients &writersKeys(const QString &usb)
 {
     static crypto::Recipients r;
-    if (!r.writer.isEmpty())
+    static QByteArray stick;
+    const auto put = [&usb] { // (every part has a folder of its own, and so a stick of its own)
+        QFile f(usb);
+        check(f.open(QIODevice::WriteOnly) && f.write(stick) == stick.size(), QS("(the old keys are on the USB stick)"));
+    };
+    if (!r.writer.isEmpty()) {
+        put();
         return r;
+    }
     crypto::KeyRing &ring = crypto::KeyRing::device();
     r = {ring.createKey(QS("Quillbinder key"), "the writer's passphrase"), ring.createKey(QS("Quillbinder recovery key"), "the recovery words"), {}};
     ring.removeKey(r.recovery, true);
-    QFile f(usb);
-    f.open(QIODevice::WriteOnly);
-    f.write(ring.exportSecretKey(r.writer) + '\n' + ring.exportPublicKey(r.recovery));
-    f.close();
+    stick = ring.exportSecretKey(r.writer) + '\n' + ring.exportPublicKey(r.recovery);
+    put();
     ring.unlock(r.writer, "the writer's passphrase");
     crypto::KeyStore::system().write(crypto::KeyStore::passphraseEntry(r.writer), "the writer's passphrase");
     ring.save(crypto::KeyRing::deviceDir());

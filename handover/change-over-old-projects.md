@@ -1,6 +1,6 @@
 kind: added
 areas: ui, behavior, file-format, protocol
-files: src/ui/ChangeOver.cpp, src/ui/ChangeOver.h, src/core/OldVersion.cpp, src/core/OldVersion.h, src/core/collab/KeyAccess.cpp, nas-server/src/NasServer.cpp
+files: src/ui/ChangeOver.cpp, src/ui/ChangeOver.h, src/core/OldVersion.cpp, src/core/OldVersion.h, src/core/collab/KeyAccess.cpp, nas-server/src/NasServer.cpp, src/core/crypto/ProjectKeys.cpp
 suites: v0113c, v0113s, v0113n
 state: finished
 

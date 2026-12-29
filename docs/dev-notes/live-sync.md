@@ -15,6 +15,9 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - **`Reseal` does the work** after a new project key, on every device by itself; a file that a device wrote with the earlier key while it was away is encrypted anew at the next look.
 - **Change Over...** (`ui/ChangeOver.cpp`): a copy of the folder aside, a backup that is opened again and compared, the sheet with two words typed back, new keys, every file encrypted anew and compared. The old writer's key signs the new keys
   (`projectkeys::createFrom`), and host and members look at that signature before they go by them. The project keeps its backup number, the copy that was put aside gets a new one (`Backup::claimId`).
+  A copy on another device gets the marker a moment before its own project file: until that file has come with the new key, `ProjectKeys::open` lets
+  the key from before pass, for this set and this one folder (`Record::before`, written by `acceptChangeOver` in the device's own data, never read from the
+  project's folder: all old projects have the same old key). Check: v0113s, part "meanwhile", found by the Windows line.
 - **What the hosting's hand-over found** (older than 0.113, in all three programs): the counts of an encrypted project are written up to two seconds after a text. When the hosting was handed over in that time, they came into the project file
   after `Handover::enterPrepared` had named the state. The two devices had different files, `tryPrepare` said "other state" each time, and the project did not go back to the server until somebody wrote. Now the host writes and tells
   everything first (`HostSession::settle`), and from then on its backend writes nothing by itself (`HostBackend::hold`). Checks: `ls8` (held back counts), `v0113n` part `over`.
