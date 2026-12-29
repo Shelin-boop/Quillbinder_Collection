@@ -238,7 +238,7 @@ static void testRoad(const QString &tmp)
     // the permission to let in others
     o = desk.run("right", {{QS("uuid"), novel.uuid}, {QS("folder"), onDesk}, {QS("device"), other.id}, {QS("right"), pk::rightWord(pk::Right::LetsIn)}});
     check(is(o, "ok") && waitFor([&] { return other.state(novel.uuid, onOther).value(QS("here")).toString() == pk::rightWord(pk::Right::LetsIn); }), QS("the PC gives the friend the permission to let in others"), [&] { return dump(o) + dump(other.state(novel.uuid, onOther)); });
-    desk.end(); // (Android: the test app has four second processes; the PC is not needed any more)
+    tablet.end(); // (Android: the test app has four second processes; the tablet is not needed any more, the PC is)
     Far more(tmp, QS("Reader"));
     check(pairUp(nas, more) && pairUp(other, more), QS("one more device, which the friend knows"));
     const QString onMore = join(nas, more, novel);
