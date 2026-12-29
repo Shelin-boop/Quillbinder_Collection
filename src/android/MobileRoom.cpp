@@ -134,14 +134,14 @@ private:
             view->installEventFilter(this);
         }
         m_above = bottom - room <= top;
-        tellField(field);
         if (room == m_room)
-            return;
+            return tellField(field);
         m_room = room;
         Margins::set(view, room);
         qCInfo(lcRoom, "keyboard: the text ends %d above its view's end, at the keyboard", room);
         if (room > 0)
             showLine(field, view);
+        tellField(field); // (now: the editor has got another height with its view, and QWidget has told that one)
         // (Qt measured the field before: it may have moved the window up for it, which is not needed any more)
         if (room > 0 && !s_top && QGuiApplication::inputMethod()->isVisible())
             QGuiApplication::inputMethod()->show();
