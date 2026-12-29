@@ -176,7 +176,11 @@ run_case() {
     # one left on :90 and :91 made every later case fail to start)
     local n=$((90 + slot))
     free_display "$n"
-    HOME=$h XDG_RUNTIME_DIR=$h timeout -k 30 "$limit" xvfb-run -n $n -s "$SCREEN" \
+    # (2026-12-29) not in the long run: it holds each opening against the freeze watch's 10 s, and glibc wrote over a free block of 57 MB
+    # again at every growth of a text there (always in cycle 40 of the Scrivener format: 7.6 s for 3.0 s, over 10 s on GitHub)
+    local perturb=$MALLOC_PERTURB_
+    [ "$id" = S-E05 ] && perturb=0
+    MALLOC_PERTURB_=$perturb HOME=$h XDG_RUNTIME_DIR=$h timeout -k 30 "$limit" xvfb-run -n $n -s "$SCREEN" \
         sh -c 'setxkbmap de 2>/dev/null; exec "$0" "$@"' "$BIN" --case "$id" "$d" > "$d/case.log" 2>&1
     local rc=$?
     free_display "$n"
