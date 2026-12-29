@@ -143,6 +143,7 @@ struct Opened {
     bool ok = false;
     QString error;
     bool wrongWords = false;
+    bool session = false; // open, but only for this run of the program: this device's key store does not answer (`error`), so nothing can be kept
     Files files; // this device's own access, to be written into the project: it is one of the writer's own from now on
 };
 Opened openWithWords(const QString &projectFolder, const QString &words, const QString &title = QString());
@@ -167,6 +168,8 @@ Changed newWords(const QString &projectFolder, QString *error = nullptr);
 // Files, marker, and the encryption of the texts change one after the other. A change that was cut off between the first two (a crash, the power):
 // not settled, and one of the owner's devices finishes it at the next opening with what settle() returns, as after takeAway(). (Cut off after the
 // marker: crypto::finishConversion.)
+// repair(): what this device can put back of the files when they are missing or damaged (one of the two copies, or the folder "keys").
+Files repair(const QString &projectFolder);
 bool isSettled(const QString &projectFolder);
 Changed settle(const QString &projectFolder, QString *error = nullptr);
 // This device was let in by another one that it knows (collab/: the two are paired, or their owners compared the digits): `granter` is that

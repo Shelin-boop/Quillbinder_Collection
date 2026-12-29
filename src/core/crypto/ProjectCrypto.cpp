@@ -727,7 +727,10 @@ bool finishConversion(const QString &folder, const Progress &progress, QString *
         return decryptFolder(folder, progress, error);
     if (s.converting == QLatin1String("renew"))
         return renewFolder(folder, s.recipients, s.keySet, progress, error);
-    // 0.113.0: a change of the project's own keys that did not get as far as the marker
+    // 0.113.0: the files with the project's own keys are missing or damaged: this device puts back what it has of them
+    if (const QMap<QString, QByteArray> files = projectkeys::repair(folder); !files.isEmpty() && !projectkeys::writeFiles(folder, files, error))
+        return false;
+    // ... and a change of the keys that did not get as far as the marker
     if (!projectkeys::isSettled(folder) && projectkeys::read(folder).here == projectkeys::Right::Own) {
         const projectkeys::Changed c = projectkeys::settle(folder, error);
         return c.ok && changeKeys(folder, c.recipients, c.files, progress, error);
@@ -735,17 +738,29 @@ bool finishConversion(const QString &folder, const Progress &progress, QString *
     return true;
 }
 
-bool changeKeys(const QString &folder, const Recipients &recipients, const QMap<QString, QByteArray> &files, const Progress &progress, QString *error)
+bool changeKeys(const QString &folder, const Recipients &recipients, const QMap<QString, QByteArray> &files, const Progress &progress, QString *error,
+                const QString &keySet)
 {
     ProjectSettings s = settingsOf(folder);
-    if (s.keySet.isEmpty() || !publicKeysHere(recipients, error) || !projectkeys::writeFiles(folder, files, error))
+    const QString set = keySet.isEmpty() ? s.keySet : keySet;
+    if (set.isEmpty() || !publicKeysHere(recipients, error))
         return false;
-    if (s.recipients != recipients) {
+    QMap<QString, QByteArray> all = files;
+    if (set != s.keySet) // (other keys: nobody's access to the old ones stays behind)
+        for (const QString &d : {QStringLiteral("keys/"), QStringLiteral("keys/copy/")})
+            for (const QString &n : QDir(folder + QLatin1Char('/') + d).entryList(QDir::Files))
+                if (projectkeys::isKeyFile(d + n) && !all.contains(d + n))
+                    all.insert(d + n, QByteArray());
+    if (!projectkeys::writeFiles(folder, all, error))
+        return false;
+    if (s.recipients != recipients || s.keySet != set) {
         if (s.encryptedProject) {
-            if (!renewFolder(folder, recipients, s.keySet, progress, error))
+            if (!renewFolder(folder, recipients, set, progress, error))
                 return false;
         } else { // (only its backups are encrypted: nothing is there to be encrypted once more)
+            s.encryptedBackups = true;
             s.recipients = recipients;
+            s.keySet = set;
             if (!writeMarker(folder, s, error))
                 return false;
         }

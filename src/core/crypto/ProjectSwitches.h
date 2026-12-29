@@ -17,6 +17,9 @@ struct ProjectSwitches {
     std::function<bool()> projectEncrypted;
     std::function<bool(bool, QString *)> setBackupsEncrypted;   // false + the reason in *error when it failed
     std::function<bool(bool, QString *)> setProjectEncrypted;
+    // 0.113.0: for a project with keys of its own; both begin once File > Options is closed
+    std::function<void()> newWords;                      // New Recovery Words...
+    std::function<void()> showAccess;                    // Devices...
     std::function<QStringList()> projectFolders;         // the open project's folder (keys must not be written there)
 };
 

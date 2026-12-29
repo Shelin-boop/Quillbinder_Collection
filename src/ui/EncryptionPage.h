@@ -1,7 +1,7 @@
 #pragma once
-// File > Options > Encryption (0.99.0, to-do item 113, part 3): the keys of this device, the two switches of the open
-// project, Create Keys (the key wizard), Import Keys, Import a Key File, Export Keys and "Forget the passphrase on this
-// device". The files and keys are made by core/crypto/KeyFolder.*; the switches' logic is the project layer's
+// File > Options > Encryption (0.99.0, to-do item 113, part 3): the two switches of the open project; the encrypted projects of this device with
+// their recovery sheets (0.113.0: Test the Words..., New Recovery Words..., Devices...); and the writer's one key of before 0.113: Import Keys,
+// Import a Key File, Export Keys and "Forget the passphrase on this device". The files and keys are made by core/crypto/KeyFolder.*; the switches' logic is the project layer's
 // (core/crypto/ProjectSwitches.h).
 #include "core/crypto/KeyFolder.h"
 
@@ -96,8 +96,14 @@ public:
     void refresh();
     void followProject(bool on);
 
+signals:
+    // New Recovery Words... and Devices... need the project's window: File > Options is closed for them
+    void leaveWanted();
+
 private:
-    void createKeys();
+    void refreshProjects();
+    void followSelection();
+    void testWords();
     void importKeys();
     void importKeyFile();
     void exportKeys();
@@ -105,6 +111,13 @@ private:
     void say(const QString &title, const QString &text, bool warning = false);
     bool refusedHere(const QString &folder);
 
+    // 0.113.0: the encrypted projects of this device, each with its sheet
+    QTreeWidget *m_projects = nullptr;
+    QLabel *m_noProjects = nullptr;
+    QPushButton *m_test = nullptr;
+    QPushButton *m_newWords = nullptr;
+    QPushButton *m_devices = nullptr;
+    // the writer's one key of before 0.113
     QTreeWidget *m_list = nullptr;
     QLabel *m_empty = nullptr;
     QLabel *m_reason = nullptr;
@@ -112,7 +125,6 @@ private:
     bool m_following = false;
     QCheckBox *m_backups = nullptr;
     QCheckBox *m_project = nullptr;
-    QPushButton *m_create = nullptr;
     QPushButton *m_import = nullptr;
     QPushButton *m_importFile = nullptr;
     QPushButton *m_export = nullptr;

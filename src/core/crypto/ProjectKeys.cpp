@@ -1340,9 +1340,6 @@ Opened openWithWords(const QString &folder, const QString &words, const QString 
                           "from a backup; the same words open it."));
             continue;
         }
-        if (!readyDeviceKey(&o.error))
-            return o;
-        const ServerKey me = ownCard();
         Work w;
         w.record = recordOf(p.set);
         w.record.k.set = p.set;
@@ -1350,6 +1347,23 @@ Opened openWithWords(const QString &folder, const QString &words, const QString 
             w.record.k.title = title;
         w.record.k.folder = folder;
         w.project = real;
+        bool lost = false;
+        if (!readyDeviceKey(&o.error, nullptr, &lost) && (!lost || !newDeviceKey(&o.error))) {
+            // the key store does not answer: the words open the project all the same, for as long as the program runs
+            QString why;
+            if (!takeKeys(ks, real.root(), &w.record.keyIds, &why))
+                return o;
+            if (!w.record.isValid()) {
+                w.record.root = real.root();
+                w.record.k.right = Right::Own;
+                w.record.k.projectFile = toBytes(real);
+                keep(w.record);
+            }
+            o.session = true;
+            o.ok = true;
+            return o;
+        }
+        const ServerKey me = ownCard();
         Grant g = grantFor(me, Right::Own);
         if (!sign(g, p.set, ring, p.recovery, &o.error))
             return o;
@@ -1521,6 +1535,39 @@ static ProjectFile unsettled(const QString &folder)
     if (!p.isValid() || p.set != s.keySet || (p.current == s.recipients.writer && p.recovery == s.recipients.recovery))
         return {};
     return p;
+}
+
+Files repair(const QString &folder)
+{
+    Files files;
+    const ProjectSettings s = settingsOf(folder);
+    const Record r = recordOf(s.keySet);
+    if (!r.isValid() || !available())
+        return files;
+    const auto bad = [&](const QString &rel, const std::function<bool(const QByteArray &)> &good) {
+        return !good(readPlain(folder + QLatin1Char('/') + rel)) || !good(readPlain(folder + QLatin1Char('/') + copyOf(rel)));
+    };
+    // (both of the two are looked at: one that was damaged is made good again from the other one)
+    QByteArray bytes;
+    const ProjectFile there = goodProjectFile(folder, r, &bytes);
+    const ProjectFile mine = projectFileFrom(r.k.projectFile);
+    if (!there.isValid())
+        bytes = mine.isValid() && mine.recovery == s.recipients.recovery ? r.k.projectFile : QByteArray();
+    if (!bytes.isEmpty() && bad(projectFileName(), [&](const QByteArray &b) { return b == bytes; }))
+        put(files, projectFileName(), bytes);
+    const DeviceFile own = deviceFileOf(r.deviceFile);
+    const QString me = deviceKey().fingerprint;
+    if (!own.isValid() || own.device().fingerprint != me || own.current != s.recipients.writer || r.removed.contains(me)
+        || (there.isValid() && there.removedKeys().contains(me)))
+        return files;
+    const QString rel = deviceFileName(me);
+    const auto usable = [&](const QByteArray &b) {
+        const DeviceFile f = deviceFileOf(b);
+        return f.isValid() && f.set == s.keySet && f.device().fingerprint == me && f.current == s.recipients.writer;
+    };
+    if (bad(rel, usable))
+        put(files, rel, r.deviceFile);
+    return files;
 }
 
 bool isSettled(const QString &folder)
@@ -1769,7 +1816,7 @@ QString backupReadme(const QString &id, const QString &sheet, const QString &loc
     QStringList p;
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "A BACKUP OF AN ENCRYPTED QUILLBINDER PROJECT"));
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "Project: #%1\nRecovery sheet: %2")).arg(id, sheet);
-    p << say(QT_TRANSLATE_NOOP("qb::crypto", "With Quillbinder: choose File > Restore From Backup... and this ZIP file. On a device that has access to the project it opens by itself. On "
+    p << say(QT_TRANSLATE_NOOP("qb::crypto", "With Quillbinder: choose File > Back Up > Restore From Backup... and this ZIP file. On a device that has access to the project it opens by itself. On "
                                "any other device Quillbinder asks for the six words of the recovery sheet with the number above."));
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "Without Quillbinder, with GnuPG (Windows: Gpg4win and Kleopatra; Linux: the gpg command): unpack this ZIP file first."));
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "1. gpg --import %1\n   It asks for a passphrase: type the six words, in small letters, with one space between them.\n"

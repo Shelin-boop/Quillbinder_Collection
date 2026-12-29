@@ -5,11 +5,13 @@
 #include "core/crypto/Passphrase.h"
 #include "core/crypto/Wallet.h"
 #include "core/crypto/Vault.h"
+#include "core/crypto/ProjectKeys.h"
 #include "core/crypto/ProjectSwitches.h"
 #include "ui/AboutDialog.h"
 #include "ui/AppSettings.h"
 #include "ui/HintLabel.h"
 #include "ui/LiveSyncWallet.h"
+#include "ui/RecoverySheet.h"
 #include "ui/SecretPlace.h"
 
 #include <QApplication>
@@ -34,10 +36,13 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 namespace qb {
 
 namespace qc = qb::crypto;
 namespace kf = qb::crypto::keyfolder;
+namespace pk = qb::crypto::projectkeys;
 
 namespace encui {
 
@@ -567,57 +572,29 @@ EncryptionPage::EncryptionPage(QWidget *parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("encryptionPage"));
     auto *v = new QVBoxLayout(this);
-    auto *intro = new QLabel(tr("Encryption locks the files of a project and its backups with your key, in the OpenPGP format that "
-                                "Kleopatra, Gpg4win and GnuPG open without Quillbinder (see the manual's page on opening your "
-                                "files without Quillbinder)."),
+    auto *intro = new QLabel(tr("Encryption locks the files of a project and its backups. Every project has a key of its own; your devices keep it by themselves. The six "
+                                "words on its recovery sheet open the project when no device is left. The files are in the OpenPGP format, which GnuPG and Kleopatra "
+                                "open without Quillbinder (see the manual)."),
                              this);
     intro->setWordWrap(true);
     hintlabel::style(intro);
     v->addWidget(intro);
     // 0.99.0 (Live Sync): where this device keeps its keys (the system's key store or the Quillbinder wallet)
     livesync::installWalletDialogs();
-
-    auto *keys = new QGroupBox(tr("Keys on this device"), this);
-    auto *kv = new QVBoxLayout(keys);
-    m_list = new QTreeWidget(keys);
-    m_list->setObjectName(QStringLiteral("encKeyList"));
-    m_list->setRootIsDecorated(false);
-    m_list->setColumnCount(3);
-    m_list->setHeaderLabels({tr("Key"), tr("Fingerprint"), tr("Here")});
-    m_list->header()->setSectionResizeMode(1, QHeaderView::Stretch);
-    m_list->setMinimumHeight(110);
-    kv->addWidget(m_list);
-    m_empty = new QLabel(keys);
-    m_empty->setObjectName(QStringLiteral("encNoKeys"));
-    m_empty->setWordWrap(true);
-    kv->addWidget(m_empty);
-    auto *row = new QHBoxLayout;
-    auto button = [&](QPushButton *&b, const QString &text, const char *name, auto slot) {
-        b = new QPushButton(text, keys);
+    const auto button = [this](QHBoxLayout *row, QPushButton *&b, const QString &text, const char *name, auto slot) {
+        b = new QPushButton(text, this);
         b->setObjectName(QLatin1String(name));
+        b->setAutoDefault(false);
         row->addWidget(b);
         connect(b, &QPushButton::clicked, this, slot);
     };
-    button(m_create, tr("Create Keys..."), "encCreate", [this] { createKeys(); });
-    button(m_import, tr("Import Keys..."), "encImport", [this] { importKeys(); });
-    button(m_importFile, tr("Import a Key File..."), "encImportFile", [this] { importKeyFile(); });
-    button(m_export, tr("Export Keys..."), "encExport", [this] { exportKeys(); });
-    button(m_forget, tr("Forget the passphrase on this device"), "encForget", [this] { forgetPassphrase(); });
-    row->addStretch(1);
-    kv->addLayout(row);
-    v->addWidget(keys);
-
-    if (qc::Wallet::available()) { // 0.103.0 (item 212): the system's key store or a PIN
-        auto *place = new secretplace::Box(this);
-        v->addWidget(place);
-    }
 
     auto *sw = new QGroupBox(tr("The open project"), this);
     auto *sv = new QVBoxLayout(sw);
-    m_backups = new QCheckBox(tr("Encrypted backups"), sw);
-    m_backups->setObjectName(QStringLiteral("encBackups"));
     m_project = new QCheckBox(tr("Encrypted project"), sw);
     m_project->setObjectName(QStringLiteral("encProject"));
+    m_backups = new QCheckBox(tr("Encrypted backups"), sw);
+    m_backups->setObjectName(QStringLiteral("encBackups"));
     m_reason = new QLabel(sw);
     m_reason->setObjectName(QStringLiteral("encReason"));
     m_reason->setWordWrap(true);
@@ -625,10 +602,73 @@ EncryptionPage::EncryptionPage(QWidget *parent) : QWidget(parent)
     // 0.100.0 (AU-10): the backups of an encrypted project are always encrypted: ticking "Encrypted project" shows
     // "Encrypted backups" as on (and fixed) at once, not only after OK; unticking brings its own state back
     connect(m_project, &QCheckBox::toggled, this, [this](bool on) { followProject(on); });
-    sv->addWidget(m_backups);
     sv->addWidget(m_project);
+    sv->addWidget(m_backups);
     sv->addWidget(m_reason);
     v->addWidget(sw);
+
+    // 0.113.0: every encrypted project of this device, with its recovery sheet
+    auto *own = new QGroupBox(tr("Encrypted projects on this device"), this);
+    auto *ov = new QVBoxLayout(own);
+    m_projects = new QTreeWidget(own);
+    m_projects->setObjectName(QStringLiteral("encProjectList"));
+    m_projects->setRootIsDecorated(false);
+    m_projects->setHeaderLabels({tr("Project"), tr("Recovery sheet"), tr("Made"), tr("Words tested")});
+    m_projects->header()->setStretchLastSection(false);
+    m_projects->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    m_projects->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_projects->setMinimumHeight(120);
+    ov->addWidget(m_projects);
+    m_noProjects = new QLabel(tr("None yet. Tick \"Encrypted project\" above."), own);
+    m_noProjects->setObjectName(QStringLiteral("encNoProjects"));
+    m_noProjects->setWordWrap(true);
+    ov->addWidget(m_noProjects);
+    auto *ownRow = new QHBoxLayout;
+    button(ownRow, m_test, tr("Test the Words..."), "encTest", [this] { testWords(); });
+    button(ownRow, m_newWords, tr("New Recovery Words..."), "encNewWords", [this] {
+        if (qc::projectSwitches().newWords) {
+            qc::projectSwitches().newWords();
+            emit leaveWanted();
+        }
+    });
+    button(ownRow, m_devices, tr("Devices..."), "encDevices", [this] {
+        if (qc::projectSwitches().showAccess) {
+            qc::projectSwitches().showAccess();
+            emit leaveWanted();
+        }
+    });
+    ownRow->addStretch(1);
+    ov->addLayout(ownRow);
+    connect(m_projects, &QTreeWidget::itemSelectionChanged, this, [this] { followSelection(); });
+    v->addWidget(own);
+
+    if (qc::Wallet::available()) { // 0.103.0 (item 212): the system's key store or a PIN
+        auto *place = new secretplace::Box(this);
+        v->addWidget(place);
+    }
+
+    auto *keys = new QGroupBox(tr("Your key from before version 0.113"), this);
+    auto *kv = new QVBoxLayout(keys);
+    m_list = new QTreeWidget(keys);
+    m_list->setObjectName(QStringLiteral("encKeyList"));
+    m_list->setRootIsDecorated(false);
+    m_list->setColumnCount(3);
+    m_list->setHeaderLabels({tr("Key"), tr("Fingerprint"), tr("Here")});
+    m_list->header()->setSectionResizeMode(1, QHeaderView::Stretch);
+    m_list->setMinimumHeight(90);
+    kv->addWidget(m_list);
+    m_empty = new QLabel(keys);
+    m_empty->setObjectName(QStringLiteral("encNoKeys"));
+    m_empty->setWordWrap(true);
+    kv->addWidget(m_empty);
+    auto *row = new QHBoxLayout;
+    button(row, m_import, tr("Import Keys..."), "encImport", [this] { importKeys(); });
+    button(row, m_importFile, tr("Import a Key File..."), "encImportFile", [this] { importKeyFile(); });
+    button(row, m_export, tr("Export Keys..."), "encExport", [this] { exportKeys(); });
+    button(row, m_forget, tr("Forget the passphrase on this device"), "encForget", [this] { forgetPassphrase(); });
+    row->addStretch(1);
+    kv->addLayout(row);
+    v->addWidget(keys);
     v->addStretch(1);
     refresh();
 }
@@ -650,6 +690,10 @@ void EncryptionPage::refresh()
     const kf::Roles roles = kf::roles();
     m_list->clear();
     for (const qc::KeyInfo &k : ring.keys()) {
+        // (0.113.0: the projects have their own list above; the keys that the program makes for them are not the writer's to look after)
+        if (k.userId.startsWith(QLatin1String("Quillbinder project #")) || k.userId.startsWith(QLatin1String("Quillbinder recovery key #"))
+            || k.userId == QLatin1String("Quillbinder device key"))
+            continue;
         QString role = tr("Other key");
         if (k.fingerprint == roles.mine)
             role = tr("My key");
@@ -662,8 +706,9 @@ void EncryptionPage::refresh()
         it->setData(0, Qt::UserRole, k.fingerprint);
     }
     m_empty->setVisible(m_list->topLevelItemCount() == 0);
-    const QString noKeys = tr("This device has no keys yet. Create Keys makes your key and a recovery key; on another device, use Import Keys "
-                              "with the key folder.");
+    m_list->setVisible(m_list->topLevelItemCount() != 0);
+    const QString noKeys = tr("None on this device. Projects and backups that were encrypted before version 0.113 need it: Import Keys takes it from the key folder on "
+                              "your USB stick.");
     m_empty->setText(aboutdialog::oneLine(noKeys));   // (0.100.0, item 143: one short line; the whole text is the tool tip)
     m_empty->setToolTip(noKeys);
     const bool haveMine = !roles.mine.isEmpty() && ring.hasSecret(roles.mine);
@@ -672,7 +717,7 @@ void EncryptionPage::refresh()
 
     const qc::ProjectSwitches &ps = qc::projectSwitches();
     const bool open = ps.projectOpen && ps.projectOpen();
-    const bool keysReady = roles.complete() && ring.contains(roles.mine) && ring.contains(roles.recovery);
+    const bool ready = open && qc::available();
     const bool scriv = open && ps.isScrivenerProject && ps.isScrivenerProject();
     QStringList reasons;
     m_backups->blockSignals(true);
@@ -685,17 +730,106 @@ void EncryptionPage::refresh()
     m_project->blockSignals(false);
     if (!open)
         reasons << tr("No project is open: the two switches belong to the open project.");
-    else if (!keysReady)
-        reasons << tr("Create or import keys first: the switches need your key and the recovery key.");
+    else if (!qc::available())
+        reasons << qc::errorText(qc::Error::Unavailable);
     if (scriv)
         reasons << tr("A project in Scrivener's format cannot be encrypted: Scrivener could not open its files. Its backups can be "
                       "encrypted; that switch belongs to each computer, so switch it on on every computer that makes backups of "
                       "the project.");
-    m_backups->setEnabled(open && keysReady && !m_project->isChecked());
+    m_backups->setEnabled(ready && !m_project->isChecked());
     m_backups->setToolTip(m_project->isChecked() ? tr("The backups of an encrypted project are always encrypted.") : QString());
-    m_project->setEnabled(open && keysReady && !scriv);
+    m_project->setEnabled(ready && !scriv);
     m_reason->setText(reasons.join(QLatin1Char(' ')));
     m_reason->setVisible(!reasons.isEmpty());
+    refreshProjects();
+}
+
+// 0.113.0: every project that this device has or had access to, and the open one when it still uses the key of before
+void EncryptionPage::refreshProjects()
+{
+    const QTreeWidgetItem *had = m_projects->selectedItems().value(0);
+    QString select = had ? had->data(0, Qt::UserRole).toString() : QString();
+    const qc::ProjectSwitches &ps = qc::projectSwitches();
+    const QString openFolder = ps.projectOpen && ps.projectOpen() && ps.projectFolders ? ps.projectFolders().value(0) : QString();
+    const qc::ProjectSettings open = openFolder.isEmpty() ? qc::ProjectSettings() : qc::settingsOf(openFolder);
+    if (select.isEmpty())
+        select = open.keySet;
+    m_projects->clear();
+    const auto day = [](const QString &utc) {
+        const QDateTime t = QDateTime::fromString(utc, Qt::ISODate).toLocalTime();
+        return t.isValid() ? t.toString(QStringLiteral("yyyy-MM-dd")) : QString();
+    };
+    const auto add = [&](const QStringList &columns, const QString &set, bool isOpen, bool red, const QString &tip) {
+        auto *it = new QTreeWidgetItem(m_projects, columns);
+        it->setData(0, Qt::UserRole, set);
+        it->setData(0, Qt::UserRole + 1, isOpen);
+        for (int c = 0; c < columns.size(); ++c) {
+            it->setToolTip(c, tip);
+            if (red && c > 0)
+                it->setForeground(c, QColor(0xc0, 0x39, 0x2b));
+            if (isOpen) {
+                QFont f = it->font(c);
+                f.setBold(true);
+                it->setFont(c, f);
+            }
+        }
+        if (!set.isEmpty() && set == select)
+            it->setSelected(true);
+    };
+    if ((open.encryptedProject || open.encryptedBackups) && open.keySet.isEmpty())
+        add({tr("The open project"), tr("no sheet of its own"), QString(), QString()}, QString(), true, true,
+            tr("This project was encrypted before version 0.113, with your one key for everything. It opens as before."));
+    QList<pk::Kept> all = pk::kept();
+    std::sort(all.begin(), all.end(), [&](const pk::Kept &a, const pk::Kept &b) {
+        if ((a.set == open.keySet) != (b.set == open.keySet))
+            return a.set == open.keySet;
+        return a.title.localeAwareCompare(b.title) < 0;
+    });
+    for (const pk::Kept &k : std::as_const(all)) {
+        const bool owner = k.right == pk::Right::Own;
+        const QString name = QStringLiteral("%1 (#%2)").arg(k.title.isEmpty() ? tr("Project") : k.title, k.id);
+        add({name, owner ? k.sheet : tr("at the project's owner"), owner ? day(k.sheetMade) : QString(),
+             !owner ? QString() : k.tested.isEmpty() ? tr("never") : day(k.tested)},
+            k.set, k.set == open.keySet, false,
+            k.sheetDevice.isEmpty() || !owner ? QDir::toNativeSeparators(k.folder) : tr("%1\nThe sheet was made on %2.").arg(QDir::toNativeSeparators(k.folder), k.sheetDevice));
+    }
+    const bool any = m_projects->topLevelItemCount() > 0;
+    m_projects->setVisible(any);
+    m_noProjects->setVisible(!any);
+    followSelection();
+}
+
+void EncryptionPage::followSelection()
+{
+    const QTreeWidgetItem *it = m_projects->selectedItems().value(0);
+    const QString set = it ? it->data(0, Qt::UserRole).toString() : QString();
+    const bool isOpen = it && it->data(0, Qt::UserRole + 1).toBool();
+    const bool owner = !set.isEmpty() && pk::keptOf(set).right == pk::Right::Own;
+    const QString openFirst = !set.isEmpty() && !isOpen ? tr("Open the project first.") : QString();
+    m_test->setEnabled(owner);
+    m_newWords->setEnabled(owner && isOpen && qc::projectSwitches().newWords);
+    m_newWords->setToolTip(openFirst);
+    m_devices->setEnabled(!set.isEmpty() && isOpen && qc::projectSwitches().showAccess);
+    m_devices->setToolTip(openFirst);
+}
+
+// Test the Words...: whether the words of a sheet are the right ones. Nothing is changed.
+void EncryptionPage::testWords()
+{
+    const QTreeWidgetItem *it = m_projects->selectedItems().value(0);
+    const pk::Kept k = it ? pk::keptOf(it->data(0, Qt::UserRole).toString()) : pk::Kept();
+    if (k.set.isEmpty())
+        return;
+    const bool right = sheetui::askWords(this, tr("Test the Words"), tr("Type the words of the recovery sheet of \u201c%1\u201d. Quillbinder says whether they are right. Nothing is changed.").arg(k.title), k.sheet,
+                                         tr("Test"), [&](const QString &words) {
+                                             return pk::wordsOpen(k.projectFile, words) ? QString()
+                                                                                         : tr("These are not the words of sheet %1. Compare the number on your sheet, and each word.").arg(k.sheet);
+                                         });
+    if (!right)
+        return;
+    pk::setTested(k.set);
+    refreshProjects();
+    say(tr("Test the Words"), tr("The words are right: sheet %1 opens \u201c%2\u201d and its backups.").arg(k.sheet, k.title));
 }
 
 // the switch "Encrypted project" was ticked or unticked (by hand or by refresh)
@@ -706,7 +840,7 @@ void EncryptionPage::followProject(bool on)
     m_following = true;
     const qc::ProjectSwitches &ps = qc::projectSwitches();
     const bool open = ps.projectOpen && ps.projectOpen();
-    const bool keysReady = qc::KeyRing::device().contains(kf::roles().mine) && qc::KeyRing::device().contains(kf::roles().recovery);
+    const bool ready = open && qc::available();
     if (on) {
         if (m_backups->isEnabled())
             m_backupsOwn = m_backups->isChecked();
@@ -715,7 +849,7 @@ void EncryptionPage::followProject(bool on)
         m_backups->setToolTip(tr("The backups of an encrypted project are always encrypted."));
     } else {
         m_backups->setChecked(m_backupsOwn);
-        m_backups->setEnabled(open && keysReady);
+        m_backups->setEnabled(ready);
         m_backups->setToolTip(QString());
     }
     m_following = false;
@@ -735,17 +869,11 @@ bool EncryptionPage::apply(QStringList *errors)
                 *errors << (err.isEmpty() ? tr("The switch \"%1\" could not be changed.").arg(box->text()) : err);
         }
     };
-    one(m_backups, ps.backupsEncrypted, ps.setBackupsEncrypted);
+    // (0.113.0: the project first: it gets one sheet for both)
     one(m_project, ps.projectEncrypted, ps.setProjectEncrypted);
+    one(m_backups, ps.backupsEncrypted, ps.setBackupsEncrypted);
     refresh();
     return ok;
-}
-
-void EncryptionPage::createKeys()
-{
-    KeyWizard wiz(this);
-    wiz.exec();
-    refresh();
 }
 
 void EncryptionPage::importKeys()
@@ -833,7 +961,7 @@ void EncryptionPage::importKeyFile()
         }
         if (roles.recovery.isEmpty())
             text += QLatin1Char(' ') + tr("There is no recovery key yet: import its public file (recovery-key-public.asc) with Import "
-                                          "a Key File, or make a new pair with Create Keys.");
+                                          "a Key File.");
     } else if (!roles.mine.isEmpty() && roles.recovery.isEmpty()) {
         roles.recovery = r.recovery;
         text = tr("The key is on this device as the recovery key.");
@@ -864,7 +992,7 @@ void EncryptionPage::exportKeys()
         return;
     }
     say(tr("Export Keys"), tr("The keys are in the folder %1. It holds your key (locked by your passphrase), the public parts and a "
-                              "README.txt. The recovery key's secret part is only in the folder that Create Keys made.")
+                              "README.txt. The recovery key's secret part is only in the key folder that you made with them.")
                                .arg(QDir::toNativeSeparators(w.folder)));
 }
 

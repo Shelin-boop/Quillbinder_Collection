@@ -36,6 +36,7 @@
 #include "ui/EncryptionPage.h"
 #include "ui/MainWindow.h"
 #include "ui/ProjectCryptoUi.h"
+#include "ui/RecoverySheet.h"
 #include "text/TextUtil.h"
 
 #include <sys/resource.h>
@@ -1380,12 +1381,23 @@ static void window(const QString &W)
             QTest::qWait(100);
         check(w.project() && !w.project()->isEncrypted() && !settingsOf(r.folder).encryptedProject,
               QStringLiteral("... and the project is decrypted once no dialog is open (the window's own keys: the roles)"));
-        check(ps.setProjectEncrypted(true, &why), QStringLiteral("switch 2 on"), why);
+        // 0.113.0: with a key of its own from now on, whatever keys this device has from before
+        QString sheetWords;
+        sheetui::hooks().confirm = [&](const sheetui::Sheet &sheet) {
+            sheetWords = sheet.words;
+            return true;
+        };
+        check(ps.setProjectEncrypted(true, &why) && sheetWords.split(QLatin1Char(' ')).size() == 6, QStringLiteral("switch 2 on: the recovery sheet comes"), why);
+        sheetui::hooks() = {};
         t.restart();
         while (t.elapsed() < 20000 && (!w.project() || !w.project()->isEncrypted()))
             QTest::qWait(100);
-        check(w.project() && w.project()->isEncrypted() && settingsOf(r.folder).recipients == recipients() && plainFilesIn(r.folder).isEmpty(),
-              QStringLiteral("... and the project is encrypted to this device's keys"));
+        check(w.project() && w.project()->isEncrypted() && !settingsOf(r.folder).keySet.isEmpty() && settingsOf(r.folder).recipients.writer != g_writer
+                  && settingsOf(r.folder).recipients.recovery != g_recovery && plainFilesIn(r.folder).isEmpty(),
+              QStringLiteral("... and the project is encrypted to keys of its own"));
+        check(ui::changeProjectEncryption(&w, false, {}, &err) && setBackupsEncrypted(w.project(), false, {}, &err) && !QFileInfo::exists(r.folder + QStringLiteral("/keys"))
+                  && ui::changeProjectEncryption(&w, true, recipients(), &err) && settingsOf(r.folder).recipients == recipients(),
+              QStringLiteral("(encrypted as before 0.113 again, for what follows)"), err);
     }
     // a restore of an encrypted backup asks for the passphrase when the key is locked
     QString made;

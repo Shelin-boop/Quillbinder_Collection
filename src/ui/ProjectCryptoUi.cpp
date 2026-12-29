@@ -2,15 +2,21 @@
 #include "ui/ProjectCryptoUi.h"
 #include "core/TestSwitches.h"
 
+#include "core/Backup.h"
+#include "core/PathSafety.h"
 #include "core/Project.h"
 #include "core/SaveBatch.h"
 #include "core/SyncSafety.h"
 #include "core/crypto/KeyStore.h"
 #include "core/crypto/KeyFolder.h"
 #include "core/crypto/OpenPgp.h"
+#include "core/crypto/ProjectKeys.h"
 #include "core/crypto/ProjectSwitches.h"
 #include "ui/MainWindow.h"
 #include "ui/OptionsDialog.h"
+#include "ui/ProjectAccess.h"
+#include "ui/RecoverySheet.h"
+#include "ui/SecretPlace.h"
 
 #include <QApplication>
 #include <QFile>
@@ -38,8 +44,44 @@
 namespace qb {
 namespace ui {
 
+namespace pk = crypto::projectkeys;
+
 namespace {
 QString say(const char *text) { return QCoreApplication::translate("qb::ui::ProjectCrypto", text); }
+
+// 0.113.0: "" when the words opened something, else what the writer reads below them
+QString wordsAnswer(bool ok, bool wrong, const QString &error, const QString &sheet)
+{
+    if (ok)
+        return QString();
+    if (wrong || error.isEmpty())
+        return say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "These are not the words of sheet %1. Compare the number on your sheet, and each word.")).arg(sheet);
+    return error;
+}
+
+// 0.113.0: the six words of the project's recovery sheet, for a device that has no access to it: it has from now on
+bool wordsForFolder(QWidget *parent, const QString &folder, const QString &what, const QString &text)
+{
+    const QString sheet = pk::sheetNumber(crypto::settingsOf(folder).recipients.recovery);
+    pk::Opened o;
+    if (!sheetui::askWords(parent, what, text, sheet, say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Open the Project")), [&](const QString &words) {
+            o = pk::openWithWords(folder, words, QFileInfo(folder).completeBaseName());
+            return wordsAnswer(o.ok, o.wrongWords, o.error, sheet);
+        }))
+        return false;
+    QString why;
+    // (its access lies in the project, too, so that the others see it in the list; this device keeps it in any case)
+    if (o.session)
+        why = say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "The project is open until Quillbinder is closed. Then the words are asked for again, because this device cannot keep its access: %1")).arg(o.error);
+    else if (!pk::writeFiles(folder, o.files, &why))
+        why = say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "This device opens the project from now on, but its access could not be written into the project's folder: %1")).arg(why);
+    if (!why.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
+        QMessageBox box(QMessageBox::Warning, what, why, QMessageBox::Ok, parent);
+        box.setObjectName(QStringLiteral("wordsNote"));
+        box.exec();
+    }
+    return true;
+}
 
 // the message for keys that are not on this device; true when keys were imported (try again)
 bool missingKeys(QWidget *parent, const QString &what, const QString &text, const QStringList &needed)
@@ -152,7 +194,23 @@ bool unlockForFolder(QWidget *parent, const QString &projectFolder, const QStrin
             box.exec();
             return false;
         }
+        case crypto::Access::NeedsDeviceKey: { // 0.113.0: the key store does not answer: once more, or the words
+            QMessageBox box(QMessageBox::Warning, what, crypto::accessText(a, projectFolder), QMessageBox::NoButton, parent);
+            box.setObjectName(QStringLiteral("deviceKeyUnavailable"));
+            QPushButton *again = box.addButton(say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Try Again")), QMessageBox::AcceptRole);
+            QPushButton *words = box.addButton(say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Type the Words...")), QMessageBox::ActionRole);
+            box.addButton(QMessageBox::Cancel);
+            box.exec();
+            if (box.clickedButton() == words)
+                return wordsForFolder(parent, projectFolder, what, say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "The words of the project's recovery sheet open it without this device's key.")));
+            if (box.clickedButton() != again)
+                return false;
+            round = 0;
+            break;
+        }
         case crypto::Access::NoSecretKey:
+            if (!crypto::settingsOf(projectFolder).keySet.isEmpty()) // 0.113.0: no key can be imported; the words, or another device
+                return wordsForFolder(parent, projectFolder, what, crypto::accessText(a, projectFolder));
             if (!missingKeys(parent, what, crypto::accessText(a, projectFolder), crypto::settingsOf(projectFolder).recipients.list()))
                 return false;
             break; // keys came in: look again
@@ -171,8 +229,25 @@ bool unlockForFolder(QWidget *parent, const QString &projectFolder, const QStrin
     return false;
 }
 
-bool unlockForFile(QWidget *parent, const QString &file, const QString &what)
+bool unlockForFile(QWidget *parent, const QString &file, const QString &what, QString *words)
 {
+    // 0.113.0: the backup of a project with a key of its own: this device has access, or the words of the sheet open it
+    if (const backup::Locked l = backup::lockedBackup(file); l.is) {
+        if (pk::openForKeyIds(l.keyIds))
+            return true;
+        const QString text = say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "%1 is encrypted, and this device has no access to its project (#%2). The six words of the project's recovery sheet open it. "
+                                                   "The restored project then opens on this device by itself."))
+                                 .arg(QFileInfo(file).fileName(), l.id);
+        return sheetui::askWords(parent, what, text, l.sheet, say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Restore")), [&](const QString &typed) {
+            crypto::KeyRing ring;
+            QString why;
+            if (!pk::unlockRecovery(ring, l.recoveryKey, typed, nullptr, &why))
+                return wordsAnswer(false, true, why, l.sheet);
+            if (words)
+                *words = typed;
+            return QString();
+        });
+    }
     const QStringList ids = crypto::messageKeyIds(file);
     if (ids.isEmpty())
         return true; // not encrypted (or not readable: the restore says so)
@@ -197,13 +272,14 @@ bool unlockForFile(QWidget *parent, const QString &file, const QString &what)
 bool finishConversion(QWidget *parent, const QString &projectFolder, QString *error)
 {
     const crypto::ProjectSettings s = crypto::settingsOf(projectFolder);
-    if (s.converting.isEmpty())
+    // (0.113.0: a project with keys of its own is looked at each time: their files may need this device)
+    if (s.converting.isEmpty() && s.keySet.isEmpty())
         return true;
     const QDateTime since = QDateTime::fromString(s.convertingSince, Qt::ISODate);
     const bool mine = s.convertingDevice == syncsafe::machineKey();
-    if (!mine && since.isValid() && since.secsTo(QDateTime::currentDateTimeUtc()) < savebatch::kOtherSaveWait)
+    if (!s.converting.isEmpty() && !mine && since.isValid() && since.secsTo(QDateTime::currentDateTimeUtc()) < savebatch::kOtherSaveWait)
         return true; // another computer is at it (its files may still be arriving): it finishes it
-    QProgressDialog dlg(s.converting == QLatin1String("encrypt") ? say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypting the project's files..."))
+    QProgressDialog dlg(s.converting != QLatin1String("decrypt") ? say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypting the project's files..."))
                                                                   : say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Decrypting the project's files...")),
                         say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Stop")), 0, 100, parent);
     dlg.setObjectName(QStringLiteral("encryptionProgress"));
@@ -239,7 +315,171 @@ static bool canSwitchEncryption(const MainWindow *window, const Project *p, QStr
     return false;
 }
 
-bool changeProjectEncryption(MainWindow *window, bool on, const crypto::Recipients &recipients, QString *error)
+bool makeKeys(QWidget *parent, const QString &title, const QString &id, pk::Created *out, QString *error)
+{
+    const auto fail = [&](const QString &why) {
+        if (error)
+            *error = why;
+        return false;
+    };
+    // the first secret of this device: where it is kept is the writer's choice
+    if (!secretplace::ask(parent))
+        return fail(say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Nothing was encrypted, because no place was chosen for this device's key.")));
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    *out = pk::create(id, title);
+    QApplication::restoreOverrideCursor();
+    if (!out->ok)
+        return fail(out->error);
+    sheetui::Sheet s;
+    s.title = title;
+    s.id = id;
+    s.number = out->sheet;
+    s.words = out->words;
+    s.device = pk::ownCard().name;
+    s.date = QDate::currentDate().toString(Qt::ISODate);
+    const bool ok = sheetui::confirm(parent, s);
+    out->words.clear();
+    if (!ok) {
+        pk::forget(out->set);
+        *out = pk::Created();
+        return fail(say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Nothing was encrypted, because the recovery sheet was not finished.")));
+    }
+    pk::setConfirmed(out->set);
+    return true;
+}
+
+namespace {
+// saves and closes the window's project, does something with its folder behind a progress window, and opens it again (also when it failed: it
+// opens in whatever state it is in, and the next opening finishes what is left)
+bool withClosedProject(MainWindow *window, const QString &text, const std::function<bool(const crypto::Progress &, QString *file)> &work, QString *error)
+{
+    Project *p = window->project();
+    if (!p->save(error))
+        return false;
+    QString file = p->indexPath();
+    if (!window->closeProject()) {
+        if (error)
+            *error = say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "The project could not be closed, so its files were not converted."));
+        return false;
+    }
+    bool ok = false;
+    {
+        QProgressDialog dlg(text, say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Stop")), 0, 100, window);
+        dlg.setObjectName(QStringLiteral("encryptionProgress"));
+        dlg.setWindowModality(Qt::WindowModal);
+        dlg.setMinimumDuration(300);
+        ok = work(
+            [&dlg](int done, int total) {
+                dlg.setMaximum(qMax(1, total));
+                dlg.setValue(done);
+                QApplication::processEvents();
+                return !dlg.wasCanceled();
+            },
+            &file);
+        dlg.reset();
+    }
+    window->openProject(file);
+    return ok;
+}
+} // namespace
+
+bool ownKeysForCopy(QWidget *parent, std::unique_ptr<Project> &copy, QString *error)
+{
+    if (!copy || crypto::settingsOf(copy->folderPath()).keySet.isEmpty())
+        return true;
+    const QString folder = copy->folderPath(), index = copy->indexPath(), scriv = copy->scrivenerPath;
+    pk::Created keys;
+    const auto drop = [&] { // (the copy was made a moment ago, and nothing else is in it)
+        copy.reset();
+        pathsafety::removeTree(folder);
+        if (!scriv.isEmpty())
+            pathsafety::removeTree(scriv);
+        return false;
+    };
+    if (!makeKeys(parent, copy->title(), backup::projectId(copy.get()), &keys, error))
+        return drop();
+    const bool closed = crypto::projectEncrypted(copy.get());
+    if (closed)
+        copy.reset();
+    bool ok = false;
+    {
+        QProgressDialog dlg(say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypting the project's files with the new key...")), QString(), 0, 100, parent);
+        dlg.setObjectName(QStringLiteral("encryptionProgress"));
+        dlg.setWindowModality(Qt::WindowModal);
+        dlg.setMinimumDuration(300);
+        ok = crypto::changeKeys(folder, keys.recipients, keys.files,
+                                [&dlg](int done, int total) {
+                                    dlg.setMaximum(qMax(1, total));
+                                    dlg.setValue(done);
+                                    QApplication::processEvents();
+                                    return true;
+                                },
+                                error, keys.set);
+        dlg.reset();
+    }
+    if (!ok) {
+        pk::forget(keys.set);
+        return drop();
+    }
+    if (closed)
+        copy = Project::open(index, error);
+    return copy != nullptr;
+}
+
+bool changeProjectKeys(MainWindow *window, const pk::Changed &change, QString *error)
+{
+    Project *p = window ? window->project() : nullptr;
+    if (!p || !change.ok) {
+        if (error)
+            *error = change.error;
+        return false;
+    }
+    if (QString reason; window->liveSyncShared(p->indexPath()) && !canSwitchEncryption(window, p, &reason)) {
+        if (error)
+            *error = reason;
+        return false;
+    }
+    const QString folder = p->folderPath();
+    return withClosedProject(window, say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypting the project's files with the new key...")),
+                             [&](const crypto::Progress &progress, QString *) { return crypto::changeKeys(folder, change.recipients, change.files, progress, error); }, error);
+}
+
+bool newRecoveryWords(MainWindow *window, QString *error)
+{
+    Project *p = window ? window->project() : nullptr;
+    if (!p)
+        return false;
+    const QString folder = p->folderPath();
+    if (!unlockForFolder(window, folder, say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "New Recovery Words"))))
+        return false;
+    const pk::Info now = pk::read(folder);
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    pk::Changed c = pk::newWords(folder, error);
+    QApplication::restoreOverrideCursor();
+    if (!c.ok)
+        return false;
+    sheetui::Sheet s;
+    s.title = p->title();
+    s.id = now.id;
+    s.number = c.sheet;
+    s.words = c.words;
+    s.device = pk::ownCard().name;
+    s.date = QDate::currentDate().toString(Qt::ISODate);
+    s.replaces = now.sheet;
+    const bool ok = sheetui::confirm(window, s);
+    c.words.clear();
+    if (!ok) {
+        if (error)
+            *error = say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Nothing was changed: the old sheet (%1) stays the right one.")).arg(now.sheet);
+        return false;
+    }
+    if (!changeProjectKeys(window, c, error))
+        return false;
+    pk::setConfirmed(now.set);
+    return true;
+}
+
+bool changeProjectEncryption(MainWindow *window, bool on, const crypto::Recipients &recipients, QString *error, const pk::Created *keys)
 {
     Project *p = window ? window->project() : nullptr;
     if (!p)
@@ -264,39 +504,26 @@ bool changeProjectEncryption(MainWindow *window, bool on, const crypto::Recipien
         return false;
     }
     const QString folder = p->folderPath();
-    const QString file = p->indexPath();
     const bool scrivenerFormat = !p->scrivenerPath.isEmpty();
-    if (!p->save(error))
-        return false;
-    if (!window->closeProject()) {
-        if (error)
-            *error = say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "The project could not be closed, so its files were not converted."));
-        return false;
-    }
-    QProgressDialog dlg(on ? say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypting the project's files...")) : say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Decrypting the project's files...")), say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Stop")), 0,
-                        100, window);
-    dlg.setObjectName(QStringLiteral("encryptionProgress"));
-    dlg.setWindowModality(Qt::WindowModal);
-    dlg.setMinimumDuration(300);
-    auto progress = [&dlg](int done, int total) {
-        dlg.setMaximum(qMax(1, total));
-        dlg.setValue(done);
-        QApplication::processEvents();
-        return !dlg.wasCanceled();
-    };
-    const bool ok = on ? crypto::encryptFolder(folder, recipients, progress, error) : crypto::decryptFolder(folder, progress, error);
-    dlg.reset();
-    // 0.109.0 (the audit of 2026-12-18, item 397): the project file of an encrypted project does not carry its title in its name
-    // ("project.qbx"; the program finds it by its folder); the folder keeps the name the writer gave it
-    QString opened = file;
-    if (ok && on && !scrivenerFormat) {
-        const QString neutral = QDir(folder).filePath(QStringLiteral("project.qbx"));
-        if (QFileInfo(file).fileName() != QLatin1String("project.qbx") && !QFileInfo::exists(neutral) && QFile::rename(file, neutral))
-            opened = neutral;
-    }
-    // opened again in whatever state it is in (a conversion that failed is finished at the next opening)
-    window->openProject(opened);
-    return ok;
+    return withClosedProject(
+        window, on ? say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypting the project's files...")) : say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Decrypting the project's files...")),
+        [&](const crypto::Progress &progress, QString *file) {
+            if (!on)
+                return crypto::decryptFolder(folder, progress, error);
+            // 0.113.0: the project's own keys: new ones, or those that its backups have already
+            const crypto::ProjectSettings now = crypto::settingsOf(folder);
+            if (keys && !pk::writeFiles(folder, keys->files, error))
+                return false;
+            if (!crypto::encryptFolder(folder, recipients, progress, error, keys ? keys->set : recipients == now.recipients ? now.keySet : QString()))
+                return false;
+            // 0.109.0 (the audit of 2026-12-18, item 397): the project file of an encrypted project does not carry its title in its name
+            // ("project.qbx"; the program finds it by its folder); the folder keeps the name the writer gave it
+            const QString neutral = QDir(folder).filePath(QStringLiteral("project.qbx"));
+            if (!scrivenerFormat && QFileInfo(*file).fileName() != QLatin1String("project.qbx") && !QFileInfo::exists(neutral) && QFile::rename(*file, neutral))
+                *file = neutral;
+            return true;
+        },
+        error);
 }
 
 namespace {
@@ -311,10 +538,20 @@ Pending &pending()
     return p;
 }
 
-crypto::Recipients deviceRecipients()
+// runs it once no dialog is open any more (File > Options is, when the writer asks for it there)
+void whenFree(const QPointer<MainWindow> &win, const std::function<void()> &job)
 {
-    const crypto::keyfolder::Roles r = crypto::keyfolder::roles();
-    return crypto::Recipients{r.mine.toUpper(), r.recovery.toUpper()};
+    auto run = std::make_shared<std::function<void()>>();
+    *run = [win, job, run] {
+        if (!win)
+            return;
+        if (QApplication::activeModalWidget()) {
+            QTimer::singleShot(200, win, *run);
+            return;
+        }
+        job();
+    };
+    QTimer::singleShot(0, win, *run);
 }
 
 QSet<QString> secretKeysHere()
@@ -472,8 +709,17 @@ bool waitForKeyStore(const std::function<bool()> &finished)
     return stopped && !finished();
 }
 
+void rememberPlace(Project *p)
+{
+    if (!p)
+        return;
+    if (const QString set = crypto::settingsOf(p->folderPath()).keySet; !set.isEmpty())
+        pk::setPlace(set, p->title(), p->scrivenerPath.isEmpty() ? p->folderPath() : p->scrivenerPath);
+}
+
 void connectWindow(MainWindow *window)
 {
+    rememberPlace(window->project()); // 0.113.0: for the list of the encrypted projects
     crypto::KeyStore::setWaitHandler(waitForKeyStore);   // REST-5
     const QPointer<MainWindow> win(window);
     auto project = [win]() -> Project * { return win ? win->project() : nullptr; };
@@ -492,11 +738,30 @@ void connectWindow(MainWindow *window)
             return pending().on;
         return crypto::projectEncrypted(p);
     };
-    s.setBackupsEncrypted = [project](bool on, QString *error) {
-        Project *p = project();
-        return p && crypto::setBackupsEncrypted(p, on, deviceRecipients(), error);
+    // 0.113.0: the keys that the project has of its own already (its backups are encrypted, or were), and that this device opens
+    auto ownKeys = [](Project *p, crypto::Recipients *r, QString *set) {
+        const crypto::ProjectSettings now = crypto::settingsOf(p->folderPath());
+        if (now.keySet.isEmpty() || pk::open(p->folderPath()) != crypto::Access::Ready)
+            return false;
+        *r = now.recipients;
+        *set = now.keySet;
+        return true;
     };
-    s.setProjectEncrypted = [win](bool on, QString *error) {
+    s.setBackupsEncrypted = [project, ownKeys](bool on, QString *error) {
+        Project *p = project();
+        if (!p)
+            return false;
+        if (!on || crypto::projectEncrypted(p))
+            return crypto::setBackupsEncrypted(p, on, {}, error);
+        crypto::Recipients r;
+        QString set;
+        if (ownKeys(p, &r, &set))
+            return crypto::setBackupsEncrypted(p, true, r, error, set);
+        pk::Created keys;
+        return makeKeys(QApplication::activeModalWidget(), p->title(), backup::projectId(p), &keys, error) && pk::writeFiles(p->folderPath(), keys.files, error)
+               && crypto::setBackupsEncrypted(p, true, keys.recipients, error, keys.set) && (rememberPlace(p), true);
+    };
+    s.setProjectEncrypted = [win, ownKeys](bool on, QString *error) {
         Project *p = win ? win->project() : nullptr;
         if (!p)
             return false;
@@ -506,28 +771,38 @@ void connectWindow(MainWindow *window)
                 *error = reason;
             return false;
         }
-        const crypto::Recipients r = on ? deviceRecipients() : crypto::recipientsOf(p);
-        if (on && !r.isComplete()) {
-            if (error)
-                *error = say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "The project needs the writer's key and the recovery key."));
-            return false;
+        crypto::Recipients r;
+        std::shared_ptr<pk::Created> keys;
+        if (QString set; !on)
+            r = crypto::recipientsOf(p);
+        else if (!ownKeys(p, &r, &set)) {
+            keys = std::make_shared<pk::Created>();
+            QWidget *over = QApplication::activeModalWidget();
+            if (!makeKeys(over ? over : win.data(), p->title(), backup::projectId(p), keys.get(), error))
+                return false;
+            r = keys->recipients;
         }
         pending() = Pending{p->folderPath(), on};
-        auto run = std::make_shared<std::function<void()>>();
-        *run = [win, on, r, run] {
-            if (!win)
-                return;
-            if (QApplication::activeModalWidget()) { // File > Options is still open
-                QTimer::singleShot(200, win, *run);
-                return;
-            }
+        whenFree(win, [win, on, r, keys] {
             pending() = Pending();
             QString err;
-            if (!changeProjectEncryption(win, on, r, &err) && !err.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS"))
+            if (!changeProjectEncryption(win, on, r, &err, keys.get()) && !err.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS"))
                 QMessageBox::warning(win, on ? say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypt Project")) : say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Decrypt Project")), err);
-        };
-        QTimer::singleShot(0, win, *run);
+        });
         return true;
+    };
+    s.newWords = [win] {
+        whenFree(win, [win] {
+            QString err;
+            if (win->project() && !newRecoveryWords(win, &err) && !err.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS"))
+                QMessageBox::information(win, say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "New Recovery Words")), err);
+        });
+    };
+    s.showAccess = [win] {
+        whenFree(win, [win] {
+            if (win->project())
+                accessui::run(win);
+        });
     };
     s.projectFolders = [project] {
         QStringList out;

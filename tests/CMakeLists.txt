@@ -932,6 +932,9 @@ target_compile_definitions(qb_v0112b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_C
 # 0.113.0 (a key for every project and for every device: the files, the words, letting in and taking away, backups) (./qb_v0113k_tests /tmp/shots)
 add_executable(qb_v0113k_tests v0113k_tests.cpp)
 target_link_libraries(qb_v0113k_tests PRIVATE qbcore Qt6::Test)
+# ... and the window's part of it: the recovery sheet, the words, the lists in File > Options > Encryption (xvfb-run -a ./qb_v0113u_tests /tmp/shots)
+add_executable(qb_v0113u_tests v0113u_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0113u_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
 
 # 0.111.0 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
 add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})

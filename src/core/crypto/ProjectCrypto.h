@@ -142,7 +142,9 @@ bool encryptFolder(const QString &projectFolder, const Recipients &recipients, c
 bool renewFolder(const QString &projectFolder, const Recipients &recipients, const QString &keySet, const Progress &progress, QString *error);
 // 0.113.0: the project's own keys were changed (projectkeys::takeAway, newWords, settle): their files are written, then the marker and the project's
 // files as renewFolder() does it (a project that has only its backups encrypted: the marker). The project is not open.
-bool changeKeys(const QString &projectFolder, const Recipients &recipients, const QMap<QString, QByteArray> &files, const Progress &progress, QString *error);
+// keySet: other keys altogether take the place of the ones it has (a copy made with Save As; a project from before 0.113). "": its own.
+bool changeKeys(const QString &projectFolder, const Recipients &recipients, const QMap<QString, QByteArray> &files, const Progress &progress, QString *error,
+                const QString &keySet = QString());
 // needs the secret key of one of the recipients, unlocked
 bool decryptFolder(const QString &projectFolder, const Progress &progress, QString *error);
 // finishes a conversion that was cut off, or a change of the project's keys that was ("" error and true when there was none)
