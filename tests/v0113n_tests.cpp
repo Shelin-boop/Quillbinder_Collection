@@ -430,6 +430,6 @@ int main(int argc, char **argv)
             QTemporaryDir tmp;
             run(tmp.path());
         }
-    std::printf("%d checks passed, %d failure(s)\n", passes, failures);
+    std::printf("%d checks passed\n%d failure(s)\n", passes, failures); // (tools/run-all-tests.sh reads the last line)
     return failures ? 1 : 0;
 }

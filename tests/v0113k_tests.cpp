@@ -27,12 +27,15 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLockFile>
 #include <QProcess>
 #include <QRandomGenerator>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QThread>
+#include <QTimer>
 #include <cstdio>
 
 using namespace qb;
@@ -135,6 +138,32 @@ static QJsonObject command(const QStringList &a)
     } else if (cmd == QLatin1String("card")) {
         put("ok", pk::readyDeviceKey(&error));
         put("card", cardJson(pk::ownCard()));
+    } else if (cmd == QLatin1String("twice")) { // the key is needed a second time while the key store of the first call takes its time
+        qputenv("QB_TEST_KEYSTORE_TAKES_MS", "700");
+        bool second = false, busy = false;
+        QString why;
+        qint64 took = -1;
+        QTimer::singleShot(200, [&] {
+            QElapsedTimer t;
+            t.start();
+            busy = pk::deviceKeyBusy();
+            second = pk::readyDeviceKey(&why);
+            took = t.elapsed();
+        });
+        put("ok", pk::readyDeviceKey(&error));
+        put("busy", busy);
+        put("second", second);
+        put("why", why);
+        put("took", took);
+        put("after", !pk::deviceKeyBusy() && pk::readyDeviceKey());
+        put("key", pk::deviceKey().fingerprint);
+    } else if (cmd == QLatin1String("hold")) { // <ms>: this program makes the key, and takes that long
+        QDir().mkpath(KeyRing::deviceDir());
+        QLockFile turn(KeyRing::deviceDir() + QStringLiteral("/device-key.lock"));
+        put("ok", turn.tryLock(1000));
+        std::printf("holds\n");
+        std::fflush(stdout);
+        QThread::msleep(a.value(1).toULong());
     } else if (cmd == QLatin1String("encrypt")) { // <folder> <name>
         const pk::Created c = pk::create(QStringLiteral("K7T2M"), QStringLiteral("My Novel"));
         error = c.error;
@@ -241,9 +270,8 @@ static QJsonObject command(const QStringList &a)
 struct Device {
     QString name, home, program;
     QJsonObject card;
-    QJsonObject run(const QStringList &args) const
+    void begin(QProcess &p, const QStringList &args) const
     {
-        QProcess p;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
         env.insert(QStringLiteral("XDG_DATA_HOME"), home + QStringLiteral("/data"));
         env.insert(QStringLiteral("XDG_CONFIG_HOME"), home + QStringLiteral("/config"));
@@ -253,6 +281,11 @@ struct Device {
         p.setProcessEnvironment(env);
         p.setProcessChannelMode(QProcess::ForwardedErrorChannel);
         p.start(program, QStringList{QStringLiteral("--device")} + args);
+    }
+    QJsonObject run(const QStringList &args) const
+    {
+        QProcess p;
+        begin(p, args);
         p.waitForFinished(120000);
         const QByteArray out = p.readAllStandardOutput();
         const QJsonObject o = QJsonDocument::fromJson(out.mid(out.lastIndexOf("\n@@") + 3)).object();
@@ -264,7 +297,7 @@ struct Device {
     QString cardText() const { return QString::fromUtf8(QJsonDocument(card).toJson(QJsonDocument::Compact)); }
 };
 
-static Device device(const QString &under, const QString &name)
+static Device blank(const QString &under, const QString &name)
 {
     Device d;
     d.name = name;
@@ -272,6 +305,12 @@ static Device device(const QString &under, const QString &name)
     d.program = QCoreApplication::applicationFilePath();
     QDir().mkpath(d.home + QStringLiteral("/data"));
     QDir().mkpath(d.home + QStringLiteral("/config"));
+    return d;
+}
+
+static Device device(const QString &under, const QString &name)
+{
+    Device d = blank(under, name);
     d.card = d.run({QStringLiteral("card"), name}).value(QStringLiteral("card")).toObject();
     return d;
 }
@@ -791,6 +830,33 @@ static void again(const QString &w)
     check(access(o, Access::Ready) && is(o, "infoOk") && text(o, "text").contains(QStringLiteral("And more.")), QStringLiteral("the tablet, which last saw the laptop taken off, opens the project"), dump(o));
 }
 
+// The key store of a system can wait for the writer's password while the program goes on: the device's key may be needed again meanwhile, by the same
+// program (a device that was updated from 0.112.0 crashed there) or by another one
+static void waiting(const QString &w)
+{
+    std::printf("-- the key store takes its time\n");
+    const auto stored = [](const Device &d) { return QJsonDocument::fromJson(readAll(d.home + QStringLiteral("/store"))).object().size(); };
+    const Device pc = blank(w, QStringLiteral("Workstation"));
+    QJsonObject o = pc.run({QStringLiteral("twice")});
+    check(is(o, "ok") && is(o, "after"), QStringLiteral("the key is made while the key store is slow"), dump(o));
+    check(is(o, "busy") && !is(o, "second") && text(o, "why").startsWith(QLatin1String("This device's key is being made ready just now.")) && o.value(QStringLiteral("took")).toInt(-1) >= 0 && o.value(QStringLiteral("took")).toInt() < 2000,
+          QStringLiteral("... whoever asks for it meanwhile is told so at once and does not wait"), dump(o));
+    check(stored(pc) == 1 && text(o, "key") == text(pc.run({QStringLiteral("card")}).value(QStringLiteral("card")).toObject(), "fingerprint"), QStringLiteral("... and one key is made, not two"), QString::number(stored(pc)));
+
+    const Device tablet = blank(w, QStringLiteral("Tablet"));
+    QProcess other;
+    tablet.begin(other, {QStringLiteral("hold"), QStringLiteral("14000")});
+    other.waitForReadyRead(10000);
+    QElapsedTimer t;
+    t.start();
+    o = tablet.run({QStringLiteral("card")});
+    check(!is(o, "ok") && text(o, "error").startsWith(QLatin1String("This device's key is being made ready just now.")) && t.elapsed() < 12500 && stored(tablet) == 0,
+          QStringLiteral("another program is making the key: no second one is made, and the wait is short"), dump(o) + QString::number(t.elapsed()));
+    other.waitForFinished(30000);
+    o = tablet.run({QStringLiteral("card")});
+    check(is(o, "ok") && stored(tablet) == 1, QStringLiteral("... after that it can be made"), dump(o));
+}
+
 int main(int argc, char **argv)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -807,7 +873,7 @@ int main(int argc, char **argv)
         return failures;
     }
     const QString only = qEnvironmentVariable("QB_V0113K_PART");
-    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"keys", keys}, {"access", access}, {"words", words}, {"tamper", tamper}, {"backup", backups}, {"renew", renew}, {"large", large}, {"unfinished", unfinished}, {"again", again}};
+    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"keys", keys}, {"access", access}, {"words", words}, {"tamper", tamper}, {"backup", backups}, {"renew", renew}, {"large", large}, {"unfinished", unfinished}, {"again", again}, {"waiting", waiting}};
     QElapsedTimer t;
     t.start();
     for (const auto &p : parts) {

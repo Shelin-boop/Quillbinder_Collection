@@ -34,6 +34,15 @@ why; the details of each part are in the header of its files and in `live-sync-a
   changed (all compared), also with the writer's old keys imported; the old version that was put aside opens. It pairs with the 0.113.0 server, joins and writes in projects of before 0.113, and is refused a
   project with keys of its own (`UNSUPPORTED_VERSION`). When a project is changed over while it is connected, its copy stops, stays as it was, and is read-only. The host's sentence was lost: the host wrote it
   under `msg`, the client looked for `text`; now the host writes both, for 0.112, and the client reads `msg`.
+- **An event loop in the middle of a link's work** (a crash, found by hand: 0.112.0 updated in place, paired with the server, its project changed over meanwhile). `pk::readyDeviceKey()` makes the device's key at the first
+  need and waits for the system's key store, with an event loop. That ran inside `TlsLink::onReadyRead`; a second call out of the loop stood 20 s at the lock file of the first; the server's heartbeat ran out, and the
+  link was freed while it was on the stack. Now: `net::Link::Busy` marks a link at work, and its `DeferredDelete` waits until that is done (Tls, Local, Mem); a second `readyDeviceKey()` in the same thread returns at
+  once (`pk::deviceKeyBusy()`), and its callers try again 250 ms later (`KeyAccess::needNow`, `ask`; the server asks again by itself). Whoever adds a question or a wait to a handler of a link has the same case.
+  Checks: `ls1` ("a link that the other end closes in the middle of its work"), `v0113k` part `waiting`.
+- **The six digits and the place of the hosting.** The two devices compare them by way of the host. 60 s after the first device in the list was back the hosting went to it, and the conversation ended with the connections ("The connection
+  ended before the digits were confirmed"). `KeyAccess::talksThrough` holds that back as long as the digits are valid (`PairingWindow::kWindowMs`, two minutes). Check: `v0113s` part `road`, with `QB_TEST_HANDBACK_MS`.
+- **A device that waits** gets NEEDS_KEY once more when the project's keys change (`HostSession::tellNeeds`): what the six words open is another file after New Recovery Words..., and it kept the old one until it connected again.
+  Check: `v0113s` part `words`.
 
 ## 0.112.0: no change of the encryption while a project is shared
 - `ui::changeProjectEncryption` and the switch of File > Options > Encryption ask `MainWindow::liveSyncShared` (the registry, so also with Live Sync turned

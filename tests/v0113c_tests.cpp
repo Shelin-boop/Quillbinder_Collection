@@ -284,12 +284,15 @@ static void backupsOnly(const QString &W)
         return true;
     };
     check(changeover::run(&w), QS("Change Over..."), result);
+    const QStringList before = backups(); // (Change Over... has made one of its own, with the old key)
     const ProjectSettings now = settingsOf(folder);
     check(now.encryptedBackups && !now.encryptedProject && !now.keySet.isEmpty() && pk::read(folder).sheet == sheet.number, QS("the next backups get the new key"));
     check(!plainFiles(folder).isEmpty() && oldVersions(W).isEmpty() && w.project() && allTexts(w.project()), QS("the files stay as they are, and no old version is needed"));
     QString zip;
     check(backup::backupProject(w.project(), AppSettings::instance().backupDir, 0, &zip, &why) && backup::lockedBackup(zip).sheet == sheet.number, QS("a backup carries the number of the sheet"), why);
-    check(backups().filter(QS(".zip.gpg")).size() >= 1 && backups().size() == backups().filter(QS(".zip.gpg")).size() + 1, QS("... beside those of before"), backups().join(QLatin1Char(' ')));
+    const QStringList after = backups();
+    check(!before.isEmpty() && std::all_of(before.begin(), before.end(), [&](const QString &b) { return after.contains(b); }) && !before.contains(QFileInfo(zip).fileName()) && after.contains(QFileInfo(zip).fileName()),
+          QS("... beside those of before"), QS("before: ") + before.join(QS(", ")) + QS("; after: ") + after.join(QS(", ")));
 }
 
 int main(int argc, char **argv)

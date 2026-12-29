@@ -1045,6 +1045,17 @@ DeviceKey deviceKey()
     return k;
 }
 
+namespace {
+thread_local int keyWaits = 0; // this thread makes the device's key ready just now, further up on the stack
+struct KeyWait {
+    KeyWait() { ++keyWaits; }
+    ~KeyWait() { --keyWaits; }
+};
+QString notNow() { return say(QT_TRANSLATE_NOOP("qb::crypto", "This device's key is being made ready just now. Try again in a moment.")); }
+} // namespace
+
+bool deviceKeyBusy() { return keyWaits > 0; }
+
 bool newDeviceKey(QString *error)
 {
     const auto fail = [&](const QString &why) {
@@ -1052,6 +1063,7 @@ bool newDeviceKey(QString *error)
             *error = why;
         return false;
     };
+    const KeyWait wait;
     if (!available())
         return fail(errorText(Error::Unavailable));
     QByteArray pass = randomPassphrase();
@@ -1107,13 +1119,30 @@ bool readyDeviceKey(QString *error, KeyStore::Status *store, bool *lost)
             *error = errorText(Error::Locked);
         return false;
     }
+    // (Found with a device that was updated from 0.112: while the first call waited for the key store, a second one came out of the event loop. It
+    // waited 20 s for the lock file of the first, which could not go on meanwhile; the program stood still, and all its connections ended.)
+    if (deviceKeyBusy()) {
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        if (!k.fingerprint.isEmpty() && KeyRing::device().isUnlocked(k.fingerprint))
+            return true;
+        if (error)
+            *error = notNow();
+        return false;
+    }
+    const KeyWait wait;
     if (k.fingerprint.isEmpty()) {
         QDir().mkpath(KeyRing::deviceDir());
         QLockFile turn(deviceKeyFile("lock"));
-        turn.tryLock(20000); // (another window of the program is making it)
+        turn.setStaleLockTime(0); // (as long as that program runs it is making the key: its key store may wait for the writer's password)
+        const bool mine = turn.tryLock(5000); // (another program of this device is making it)
         k = deviceKey();
-        if (k.fingerprint.isEmpty())
+        if (k.fingerprint.isEmpty() && (mine || turn.error() != QLockFile::LockFailedError))
             return newDeviceKey(error);
+        if (k.fingerprint.isEmpty()) {
+            if (error)
+                *error = notNow();
+            return false;
+        }
     }
     {
         std::lock_guard<std::recursive_mutex> g(deviceRingLock());

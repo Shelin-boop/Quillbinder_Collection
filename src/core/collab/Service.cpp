@@ -766,7 +766,8 @@ public:
     }
     bool drained() const override { return !m_p->client || !m_p->client->hasPending(); }
     QJsonArray lockTable() const override { return m_p->serving() ? m_p->host->locks().toJson() : QJsonArray(); }
-    bool busy() const override { return m_p->auth && m_p->auth->handoverRunning(); }
+    // (0.113.0: nor while two devices compare the six digits by way of this host: their conversation would end with the connection)
+    bool busy() const override { return (m_p->auth && m_p->auth->handoverRunning()) || (m_s->keyAccess() && m_s->keyAccess()->talksThrough(m_p->entry.uuid)); }
     bool reconciles() const override { return knowsVersions(); }
     // (0.111.0: with the versions nothing has to be kept aside: what this device changed goes to the new host, or becomes a question)
     bool knowsVersions() const { return m_p->host || (m_p->client && m_p->client->isVersioned()) || ownStateStands(m_p->entry.folder, m_p->entry.uuid); }

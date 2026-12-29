@@ -352,6 +352,7 @@ void TlsLink::onConnected()
 {
     if (st == State::Closed || d->chan)
         return;
+    const Busy busy(this);
     info.address = sock->peerAddress();
     if (!d->timer.isActive())
         d->timer.start(handshakeMs);
@@ -380,6 +381,7 @@ void TlsLink::onReadyRead()
     // first bytes before the queued call now and then; Linux's loop runs the queued call first, so it never showed there)
     if (st != State::Closed && !d->chan)
         return;
+    const Busy busy(this); // (0.113.0: a crash when the other end closed while the work below waited for the key store)
     const QByteArray bytes = sock->readAll();
     if (st == State::Closed || !d->chan || bytes.isEmpty())
         return;
@@ -688,6 +690,7 @@ void TlsLink::failWith(const QString &c)
 {
     if (st == State::Closed)
         return;
+    const Busy busy(this);
     if (QB_TEST_ENV_SET("QB_LS_TRACE") && !c.isEmpty()) // (a test build's trace of the multi-process checks)
         std::fprintf(stderr, "[tls %s %s] closes in state %d, phase %d: %s\n", role == Role::Server ? "server" : "client",
                      sock ? qPrintable(sock->describe()) : "-", int(st), int(phase), qPrintable(c));

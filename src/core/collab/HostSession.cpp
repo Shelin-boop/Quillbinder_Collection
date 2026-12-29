@@ -39,6 +39,7 @@ struct HostSession::Peer {
     bool joined = false;
     qint64 have = -1;
     QStringList caps; // 0.105.0: what its HELLO said it can take ("live")
+    QJsonObject asked; // 0.113.0: the JOIN of a device that has no access yet
     SilenceWatch silence; // 0.111.0
     QSet<QString> seen;
     QList<QString> seenOrder;
@@ -1408,6 +1409,24 @@ void HostSession::onHello(Peer *p, const QJsonObject &m)
                             {QStringLiteral("caps"), QJsonArray{QStringLiteral("blob-resume"), QStringLiteral("live")}}})));
 }
 
+bool HostSession::sayNeeds(Peer *p, bool again)
+{
+    const QJsonObject needs = m_keyCheck ? m_keyCheck(p->owner.device, p->asked) : QJsonObject();
+    if (needs.isEmpty() || (again && needs.contains(QStringLiteral("access")))) // (it is given the access in another message)
+        return false;
+    QJsonObject e = errorMessage(QStringLiteral("NEEDS_KEY"), p->asked.value(QStringLiteral("id")).toString(), QString(), m_uuid);
+    e.insert(QStringLiteral("keys"), needs);
+    send(p, e);
+    return true;
+}
+
+void HostSession::tellNeeds()
+{
+    for (Peer *p : QList<Peer *>(m_peers))
+        if (m_peers.contains(p) && !p->joined && !p->asked.isEmpty() && p->link)
+            sayNeeds(p, true);
+}
+
 void HostSession::onJoin(Peer *p, const QJsonObject &m)
 {
     const QString re = m.value(QStringLiteral("id")).toString();
@@ -1428,13 +1447,10 @@ void HostSession::onJoin(Peer *p, const QJsonObject &m)
         sendError(p, QStringLiteral("UNSUPPORTED_VERSION"), re, tooOldForProjectKeys());
         return;
     }
-    if (m_keyCheck)
-        if (const QJsonObject needs = m_keyCheck(p->owner.device, m); !needs.isEmpty()) {
-            QJsonObject e = errorMessage(QStringLiteral("NEEDS_KEY"), re, QString(), m_uuid);
-            e.insert(QStringLiteral("keys"), needs);
-            send(p, e);
-            return;
-        }
+    p->asked = m;
+    if (sayNeeds(p))
+        return;
+    p->asked = {};
     p->joined = true;
     // 0.111.0: this host's own counter as it stands, and how far this host has seen the device count: each of them learns by it that its
     // drive was put back as a whole. This host then goes on under a new name.

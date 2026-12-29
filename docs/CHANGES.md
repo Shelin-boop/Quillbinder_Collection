@@ -25,6 +25,7 @@ Manual in the program) describes every function.
   back to the server until you wrote something. No text was lost by it.
 - **A device whose access was taken away reads why it cannot write any more.** It showed only the word NO_ACCESS above the text. The other reasons for which a shared project stops are sentences now, too. A device that still has 0.112 reads that a project with a key of its own needs 0.113.
 - **A letter typed in the moment in which a device meets a new host stays.** The host refused the document then, because it did not know the device yet.
+- **The program no longer crashes when a connection ends while it waits for the system's key store.** No text was lost by it.
 
 ## 0.112.1 beta
 
