@@ -17,7 +17,7 @@ Manual in the program) describes every function.
 - **The NAS server is one device among others.** It gets the keys only of the projects that you put on it, and only while its locks are open. **Put on the Server...** does not encrypt the files anew any more. When a project leaves the server, it gets
   a new key. A tick on the page **Change the Locks...** now only means that this device may open the locks.
 - **Projects from before 0.113 open as before.** When you want to give one a key and a sheet of its own, press **Change Over...**. {{APP}} puts a complete copy of the old version aside, makes a backup and opens it again, encrypts every
-  file anew, and compares every file with the old version. The old version stays until you delete it yourself. Keep your USB stick and your paper for the old backups.
+  file anew, and compares every file with the old version. At the end it names the folder with the backup. The old version stays until you delete it yourself. Keep your USB stick and your paper for the old backups.
 - **A backup from anywhere can be opened, with nothing but its sheet.** **File > Back Up > Restore From Backup...** has the button **Another Backup File...** for a backup that is not in its list, and it also works when no project is open. The program
   asks for the six words when the device has no access to the project.
 - **Help > Encryption of Projects explains it all on one page, and it can decrypt a project for you.** **Decrypt a Project...** makes a copy of an encrypted project or backup that everybody can read. You choose the project's folder, or a backup,

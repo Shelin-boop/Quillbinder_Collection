@@ -31622,6 +31622,12 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
         <translation>Auch der Server hat noch eine: Sie wird auf der Seite des Servers gelöscht.</translation>
     </message>
     <message>
+        <source>The backup of the old version is in this folder:
+%1</source>
+        <translation>Die Sicherung der alten Fassung liegt in diesem Ordner:
+%1</translation>
+    </message>
+    <message>
         <source>Backups from before the change open with your old keys: keep the USB stick and the paper.</source>
         <translation>Sicherungen aus der Zeit vor der Umstellung öffnen sich mit Ihren alten Schlüsseln: Behalten Sie den USB-Stick und das Papier.</translation>
     </message>

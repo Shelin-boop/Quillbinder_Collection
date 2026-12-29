@@ -587,7 +587,8 @@ void Window::go()
         if (!servers.isEmpty())
             result += QStringLiteral(" ") + tr("The server keeps one, too: it is deleted on the server's page.");
     }
-    result += QStringLiteral("\n\n") + tr("Backups from before the change open with your old keys: keep the USB stick and the paper.");
+    result += QStringLiteral("\n\n") + tr("The backup of the old version is in this folder:\n%1").arg(QDir::toNativeSeparators(QFileInfo(zip).absolutePath())) + QLatin1Char('\n')
+              + tr("Backups from before the change open with your old keys: keep the USB stick and the paper.");
     finish(result);
 }
 
