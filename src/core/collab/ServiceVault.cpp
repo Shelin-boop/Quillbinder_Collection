@@ -108,6 +108,8 @@ QJsonObject Service::vaultAnswer(TlsLink *link, const QJsonObject &vault)
 
 QJsonObject Service::vaultAnswerOne(const net::PeerRecord &server, bool atHome, const QJsonObject &ask, VaultState *s)
 {
+    if (pk::deviceKeyBusy()) // (another question waits for the key store just now: no answer yet, and the server asks again)
+        return {};
     const QString kind = ask.value(QStringLiteral("kind")).toString(), nonce = ask.value(QStringLiteral("nonce")).toString();
     QJsonObject o{{QStringLiteral("kind"), kind}, {QStringLiteral("nonce"), nonce}};
     const auto with = [&o](const char *state) {

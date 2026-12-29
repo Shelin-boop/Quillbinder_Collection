@@ -65,6 +65,9 @@ DeviceKey deviceKey();
 // store does not answer, or has the passphrase no more (*lost: then only a new key helps, newDeviceKey(), and every project has to let this
 // device in again).
 bool readyDeviceKey(QString *error = nullptr, KeyStore::Status *store = nullptr, bool *lost = nullptr);
+// The key store is waited for with an event loop, and what comes in meanwhile may want the device's key as well. It gets "not now" from the call
+// above at once, and this says so: try again a moment later.
+bool deviceKeyBusy();
 bool newDeviceKey(QString *error = nullptr);
 // A Quillbinder server has a key already, which its locks open and close (nas-server/): that one is its device key. lockProjects(): the locks close,
 // and with them the keys of all projects that this device opened.

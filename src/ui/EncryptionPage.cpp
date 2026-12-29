@@ -610,7 +610,7 @@ EncryptionPage::EncryptionPage(QWidget *parent) : QWidget(parent)
     m_fromBefore = new QWidget(sw);
     auto *fromBefore = new QHBoxLayout(m_fromBefore);
     fromBefore->setContentsMargins(0, 0, 0, 0);
-    auto *still = new QLabel(tr("It still uses the one key that you have for everything, and opens as before. Change it over to give it a key and a recovery sheet of its own."), m_fromBefore);
+    auto *still = new QLabel(tr("It still uses your one key for everything. Change it over, and it gets a key and a sheet of its own."), m_fromBefore);
     still->setWordWrap(true);
     fromBefore->addWidget(still, 1);
     button(fromBefore, m_changeOver, tr("Change Over..."), "encChangeOver", [this] {

@@ -201,6 +201,13 @@ static void testRoad(const QString &tmp)
     desk.run("letin", {{QS("uuid"), novel.uuid}, {QS("device"), tablet.id}, {QS("right"), pk::rightWord(pk::Right::Own)}});
     waitFor([&] { return !digits(desk).isEmpty() && !digits(tablet).isEmpty(); });
     check(text(digits(desk), "code") != there, QS("once more: other digits"));
+    // (comparing takes a writer a minute or two; the hosting would go back to the PC meanwhile, and the conversation would end with the connection)
+    const QString second = text(digits(desk), "code");
+    nas.run("handback", {{QS("ms"), 500}});
+    pause(4000);
+    check(is(nas.state(novel.uuid), "hosting") && !second.isEmpty() && text(digits(desk), "code") == second && text(digits(tablet), "code") == second, QS("while they are compared the hosting does not change its place"),
+          [&] { return dump(nas.state(novel.uuid)) + dump(desk.state(novel.uuid)) + dump(tablet.state(novel.uuid)); });
+    nas.run("handback", {{QS("ms"), 0}});
     desk.run("digits", {{QS("uuid"), novel.uuid}, {QS("device"), tablet.id}, {QS("same"), true}});
     pause(300);
     check(is(tablet.state(novel.uuid), "needs"), QS("a yes on the PC alone is not enough"));
@@ -238,6 +245,8 @@ static void testRoad(const QString &tmp)
     check(!is(o, "ok"), QS("the friend can make nobody one of the writer's own"), dump(o));
     o = other.run("letin", {{QS("uuid"), novel.uuid}, {QS("device"), more.id}, {QS("right"), pk::rightWord(pk::Right::Reader)}});
     check(is(o, "ok") && isIn(more, novel.uuid) && reads(more, onMore, novel.doc, QS("From the road.")), QS("... and lets it in without digits, the two are paired"), [&] { return dump(o) + dump(more.state(novel.uuid)); });
+    nas.run("handback", {{QS("ms"), 500}});
+    check(waitFor([&] { return is(desk.state(novel.uuid), "hosting"); }, 20000), QS("(when nobody compares digits, the hosting goes back to the PC as ever)"), [&] { return dump(nas.state(novel.uuid)) + dump(desk.state(novel.uuid)); });
 }
 
 // ================================================================== words
@@ -257,7 +266,12 @@ static void testWords(const QString &tmp)
     check(sheet.size() == 9, QS("it names the sheet with the words"), sheet);
     QJsonObject o = tablet.run("words", {{QS("uuid"), novel.uuid}, {QS("words"), diary.words}});
     check(!is(o, "ok") && !text(o, "error").isEmpty() && is(tablet.state(novel.uuid), "needs"), QS("the words of another project are refused"), dump(o));
-    o = tablet.run("words", {{QS("uuid"), novel.uuid}, {QS("words"), novel.words.toUpper()}});
+    const QJsonObject fresh = desk.run("newwords", {{QS("uuid"), novel.uuid}, {QS("folder"), novel.folder}});
+    check(is(fresh, "ok") && waitFor([&] { return text(tablet.state(novel.uuid).value(QS("waits")).toArray().first().toObject(), "sheet") == text(fresh, "sheet"); }), QS("new words while it waits: it names the new sheet"),
+          [&] { return dump(fresh) + dump(tablet.state(novel.uuid)); });
+    o = tablet.run("words", {{QS("uuid"), novel.uuid}, {QS("words"), novel.words}});
+    check(!is(o, "ok") && is(tablet.state(novel.uuid), "needs"), QS("... the old words are refused"), dump(o));
+    o = tablet.run("words", {{QS("uuid"), novel.uuid}, {QS("words"), text(fresh, "words").toUpper()}});
     check(is(o, "ok") && isIn(tablet, novel.uuid) && reads(tablet, copy, novel.doc, QS("lighthouse")), QS("the right ones let it in"), [&] { return dump(o) + dump(tablet.state(novel.uuid)) + dump(desk.state(novel.uuid)); });
     check(desk.state(novel.uuid, novel.folder).value(QS("devices")).toObject().value(QS("Tablet")).toString() == pk::rightWord(pk::Right::Own) && askOf(desk, novel.uuid, tablet.id).isEmpty(),
           QS("... as one of the writer's own, and the PC's question is over"), [&] { return dump(desk.state(novel.uuid, novel.folder)); });
@@ -549,11 +563,18 @@ static void testOver(const QString &tmp)
     check(!is(alone, "ready") || alone.value(QS("peers")).toInt() > 0, QS("... the laptop is not"), dump(alone));
     check(desk.w->openProject(m.folder + QS("/My Novel.qbx")) && desk.w->project()->isFollower(), QS("it is open in the window"));
     check(waitFor([&] { return desk.w->project()->docs()->text(m.ch2)->toPlainText().contains(QS("Written on the tablet before.")); }), QS("(what the tablet wrote is in the window)"));
-    bool saw = false;
+    bool saw = false, whole = false;
     const Changed c = changeOver(desk.w, [&](QDialog *d) {
         waitFor([&] { return overRow(d, QS("Tablet")) && overRow(d, QS("Tablet"))->text(2) == QLatin1String("ready") && overRow(d, QS("Friend"))->text(2) == QLatin1String("ready"); });
         QTreeWidgetItem *it = overRow(d, QS("Laptop"));
         saw = it && it->text(2).startsWith(QLatin1String("not there")) && !in<QPushButton>(d, "changeOverGo")->isEnabled() && says(d, "changeOverNote").contains(QLatin1String("One device"));
+        if (it) { // what to do is said in full, not cut off at the edge of the list
+            QTreeWidget *t = it->treeWidget();
+            const QRect r = t->visualItemRect(it);
+            const int width = t->columnWidth(2) - 10;
+            whole = t->fontMetrics().boundingRect(QRect(0, 0, width, 1000), Qt::TextWordWrap, it->text(2)).height() <= r.height() && t->columnViewportPosition(2) + t->columnWidth(2) <= t->viewport()->width()
+                && t->itemWidget(it, 1)->height() <= r.height();
+        }
         shot(d, QS("over-waiting"));
         if (it)
             it->setCheckState(0, Qt::Unchecked);
@@ -563,6 +584,7 @@ static void testOver(const QString &tmp)
             tablet.run("stop");
     });
     check(saw, QS("the window names the device that is not there, and waits for it"));
+    check(whole, QS("... and says in full what to do with it"));
     check(c.done && !c.sheet.words.isEmpty(), QS("without it the project is changed over"), c.result);
     check(c.steps == QStringList({QS("copy"), QS("backup"), QS("sheet"), QS("keys")}), QS("old version, backup, sheet, keys"), c.steps.join(QLatin1Char(' ')));
     check(c.result.contains(QLatin1String("Now: 2 documents with text")), QS("the counts are shown"), c.result);
