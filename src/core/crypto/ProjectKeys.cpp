@@ -2095,7 +2095,7 @@ QString backupReadme(const QString &id, const QString &sheet, const QString &loc
     QStringList p;
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "A BACKUP OF AN ENCRYPTED QUILLBINDER PROJECT"));
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "Project: #%1\nRecovery sheet: %2")).arg(id, sheet);
-    p << say(QT_TRANSLATE_NOOP("qb::crypto", "With Quillbinder: choose File > Back Up > Restore From Backup... and this ZIP file. On a device that has access to the project it opens by itself. On "
+    p << say(QT_TRANSLATE_NOOP("qb::crypto", "With Quillbinder: choose File > Back Up > Restore From Backup..., press Another Backup File... if a list comes up, and choose this ZIP file. On a device that has access to the project it opens by itself. On "
                                "any other device Quillbinder asks for the six words of the recovery sheet with the number above."));
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "Without Quillbinder, with GnuPG (Windows: Gpg4win and Kleopatra; Linux: the gpg command): unpack this ZIP file first."));
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "1. gpg --import %1\n   It asks for a passphrase: type the six words, in small letters, with one space between them.\n"

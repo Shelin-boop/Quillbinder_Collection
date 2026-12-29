@@ -100,7 +100,8 @@ QString backHtml(const Sheet &s)
            + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "Install Quillbinder, copy the project's folder to the device, and open it with File > Open Project... Quillbinder asks for the six "
                                         "words once. From then on the device opens the project by itself.")))
            + head(say(QT_TRANSLATE_NOOP("RecoverySheet", "Open a backup")))
-           + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "Choose File > Back Up > Restore From Backup... and the backup, a ZIP file. If the device has no access to the project, Quillbinder asks for "
+           + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "Choose File > Back Up > Restore From Backup..., press Another Backup File... if a list comes up, and choose the backup, a ZIP file. If the "
+                                        "device has no access to the project, Quillbinder asks for "
                                         "the six words.")))
            + head(say(QT_TRANSLATE_NOOP("RecoverySheet", "Open a backup without Quillbinder")))
            + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "You need GnuPG, a free program for encrypted files (on Windows: Gpg4win). Unpack the backup. It holds three files, and one of them, "
@@ -244,8 +245,8 @@ private:
         auto *form = new QFormLayout;
         const auto field = [&](QLabel *&l, const char *name) {
             auto *e = new QLineEdit(p);
+            e->setInputMethodHints(Qt::ImhSensitiveData | Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText); // (a keyboard on the screen learns no words here)
             e->setObjectName(QLatin1String(name));
-            e->setInputMethodHints(Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
             l = new QLabel(p);
             l->setObjectName(QLatin1String(name) + QStringLiteral("Label"));
             form->addRow(l, e);
@@ -378,8 +379,8 @@ bool askWords(QWidget *parent, const QString &title, const QString &text, const 
     v->addWidget(which);
     auto *edit = new QPlainTextEdit(&dlg);
     edit->setObjectName(QStringLiteral("wordsEdit"));
+    edit->setInputMethodHints(Qt::ImhSensitiveData | Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
     edit->setTabChangesFocus(true);
-    edit->setInputMethodHints(Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
     QFont f = edit->font();
     f.setPointSizeF(f.pointSizeF() * 1.2);
     edit->setFont(f);

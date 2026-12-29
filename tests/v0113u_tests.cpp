@@ -314,18 +314,60 @@ static int otherDevice(const QStringList &a)
     return failures;
 }
 
+// Qt's own window for choosing a file, once it is there: the file is named and taken
+static void takeFile(const QString &path)
+{
+    auto *t = new QTimer(qApp);
+    auto tries = std::make_shared<int>(0);
+    QObject::connect(t, &QTimer::timeout, t, [t, path, tries] {
+        auto *d = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        if (!d && ++*tries < 400)
+            return;
+        t->stop();
+        t->deleteLater();
+        check(d, QS("the window for choosing a file comes"));
+        if (!d)
+            return;
+        d->setDirectory(QFileInfo(path).absolutePath());
+        d->findChild<QLineEdit *>(QS("fileNameEdit"))->setText(QFileInfo(path).fileName());
+        QMetaObject::invokeMethod(d, "accept", Qt::DirectConnection);
+    });
+    t->start(30);
+}
+
 static int backupDevice(const QStringList &a)
 {
     Window w;
-    const QString plain = make(a.value(4), QS("Something else"), QS("x"));
-    w.openProject(plain);
     qputenv("QB_NO_DIALOGS", "1");
-    next(QS("recoveryWords"), [&](QWidget *d) {
-        shot(d, QS("other-restore"));
-        d->findChild<QPlainTextEdit *>(QS("wordsEdit"))->setPlainText(a.value(2));
-        d->findChild<QPushButton *>(QS("wordsGo"))->click();
+    const auto giveWords = [&] {
+        next(QS("recoveryWords"), [&](QWidget *d) {
+            shot(d, QS("other-restore"));
+            d->findChild<QPlainTextEdit *>(QS("wordsEdit"))->setPlainText(a.value(2));
+            d->findChild<QPushButton *>(QS("wordsGo"))->click();
+        });
+    };
+    // as on a new device: File > Back Up > Restore From Backup... with no project open, and the file from wherever it is
+    QDir().mkpath(a.value(4) + QS("/new"));
+    AppSettings::instance().lastProjectDir = a.value(4) + QS("/new");
+    auto *menu = w.findChild<QAction *>(QS("restoreBackup"));
+    check(!w.project() && menu && menu->isEnabled(), QS("a device with nothing but the backup: the command is there without a project"));
+    takeFile(a.value(1));
+    giveWords();
+    menu->trigger();
+    check(w.project() && textOf(w.project()).contains(QLatin1String("Secretword")) && w.lastRestoredProject().startsWith(a.value(4) + QS("/new/")),
+          QS("... and the words restore the file into the folder for new projects and open it"), w.lastRestoreText());
+    w.closeProject();
+    // with another project open: the list has a button for it
+    w.openProject(make(a.value(4), QS("Something else"), QS("x")));
+    next(QS("restoreBackupDialog"), [&](QWidget *d) {
+        shot(d, QS("other-restore-list"));
+        takeFile(a.value(1));
+        d->findChild<QPushButton *>(QS("restoreBackupOther"))->click();
     });
-    check(w.restoreBackupFile(a.value(1)), QS("a device with nothing but the backup: the words restore it"), w.lastRestoreText());
+    menu->trigger();
+    check(w.project() && textOf(w.project()).contains(QLatin1String("Secretword")) && w.lastRestoredProject().startsWith(a.value(4) + QLatin1Char('/')) && !w.lastRestoredProject().startsWith(a.value(4) + QS("/new/")),
+          QS("with another project open: Another Backup File... restores it beside that one, now without the words"), w.lastRestoreText() + QS(" | ") + w.lastRestoredProject());
+    w.closeProject();
     check(w.openProject(w.lastRestoredProject()) && textOf(w.project()).contains(QLatin1String("Secretword")), QS("... and the restored project opens without a question"));
     return failures;
 }

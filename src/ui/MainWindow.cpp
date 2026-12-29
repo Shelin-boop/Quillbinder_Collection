@@ -1437,8 +1437,8 @@ void MainWindow::createActions()
         QDesktopServices::openUrl(QUrl::fromLocalFile(d));
     });
     // 0.70.0 (audit A U-05): backups restored by the program
-    connect(act(QStringLiteral("restoreBackup"), tr("&Restore From Backup…")), &QAction::triggered, this,
-            withProject([this] { restoreBackup(); }));
+    // (0.113.0: also without a project: a backup from another device, with its recovery sheet)
+    connect(act(QStringLiteral("restoreBackup"), tr("&Restore From Backup…")), &QAction::triggered, this, [this] { restoreBackup(); });
     // 0.93.0: the backups of the project's own folder of 0.70.0 to 0.90.4 into the backup folder
     connect(act(QStringLiteral("moveOldBackups"), tr("Move &Old Backups Into the Backup Folder…")), &QAction::triggered, this,
             withProject([this] { moveOldBackups(); }));
@@ -2802,7 +2802,7 @@ void MainWindow::updateActions()
         for (QAction *ac : m_iconBar->actions())
             if (ac->objectName().startsWith(QLatin1String("iconBar_")))
                 ac->setEnabled(has);
-    for (const char *k : {"save", "saveTemplate", "backupNow", "backupTo", "restoreBackup", "importFiles", "importWebPage", "importSplit", "exportFiles",
+    for (const char *k : {"save", "saveTemplate", "backupNow", "backupTo", "importFiles", "importWebPage", "importSplit", "exportFiles",
                           "compile", "closeProject", "newText", "newFolder", "projectSettings", "settingsExport", "settingsImport", "targets", "keywords",
                           "statistics", "history", "emptyTrash", "deleteSnapshots", "showProjectFolder", "projectSearch", "projectReplace", "findFormat",
                           "findFormatNext", "findFormatPrev", "trash", "duplicate",
@@ -5543,8 +5543,10 @@ void MainWindow::updateBackupState()
 
 void MainWindow::restoreBackup()
 {
-    if (!m_project)
+    if (!m_project) {
+        restoreOtherBackup();
         return;
+    }
     const QString dir = AppSettings::instance().backupDir;
     const QStringList own = backup::backupsFor(m_project.get(), dir);
     // 0.93.0: backups made while the backup folder was out of reach wait in the program's work folder
@@ -5599,6 +5601,14 @@ void MainWindow::restoreBackup()
     auto *buttons = new QDialogButtonBox(&dlg);
     QPushButton *go = buttons->addButton(tr("Restore and Open"), QDialogButtonBox::AcceptRole);
     go->setObjectName(QStringLiteral("restoreBackupGo"));
+    // 0.113.0: a backup that is not in the list, for example of a project that this device has never had
+    bool elsewhere = false;
+    QPushButton *other = buttons->addButton(tr("Another Backup File..."), QDialogButtonBox::ActionRole);
+    other->setObjectName(QStringLiteral("restoreBackupOther"));
+    connect(other, &QPushButton::clicked, &dlg, [&dlg, &elsewhere] {
+        elsewhere = true;
+        dlg.reject();
+    });
     buttons->addButton(QDialogButtonBox::Cancel);
     go->setEnabled(list->topLevelItemCount() > 0);
     connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
@@ -5612,9 +5622,20 @@ void MainWindow::restoreBackup()
         none->setWordWrap(true);
         lay->insertWidget(2, none);
     }
-    if (dlg.exec() != QDialog::Accepted || !list->currentItem())
-        return;
-    restoreBackupFile(list->currentItem()->data(0, Qt::UserRole).toString());
+    const bool chosen = dlg.exec() == QDialog::Accepted;
+    if (elsewhere)
+        restoreOtherBackup();
+    else if (chosen && list->currentItem())
+        restoreBackupFile(list->currentItem()->data(0, Qt::UserRole).toString());
+}
+
+void MainWindow::restoreOtherBackup()
+{
+    const QString dir = AppSettings::instance().backupDir;
+    const QString zip = QFileDialog::getOpenFileName(this, tr("Choose a Backup"), dir.isEmpty() ? backup::defaultDirectory() : dir,
+                                                     tr("Backups (*.zip *.zip.gpg)"));
+    if (!zip.isEmpty())
+        restoreBackupFile(zip);
 }
 
 void MainWindow::moveOldBackups()
@@ -5666,9 +5687,8 @@ void MainWindow::moveOldBackups()
 
 bool MainWindow::restoreBackupFile(const QString &zip)
 {
-    if (!m_project)
-        return false;
-    const QString parent = QFileInfo(m_project->displayFolder()).absolutePath();
+    // beside the open project; without one, where the start window makes new projects (0.113.0)
+    const QString parent = m_project ? QFileInfo(m_project->displayFolder()).absolutePath() : StartDialog::newProjectFolder();
     // 0.99.0 (item 113): an encrypted backup needs a key of it unlocked here (asked), or the message with Import Keys
     QString words; // (0.113.0: of the project's recovery sheet, on a device without access)
     if (!ui::unlockForFile(this, zip, tr("Restore From Backup"), &words)) {
@@ -5718,7 +5738,7 @@ bool MainWindow::restoreBackupFile(const QString &zip)
     QMessageBox box(incomplete || !titleNote.isEmpty() ? QMessageBox::Warning : QMessageBox::Information,
                     incomplete ? tr("Restore From Backup: Restored Incompletely") : tr("Restore From Backup"),
                     text + QStringLiteral("\n\n")
-                        + tr("Open it now? The project open now is closed first (it stays as it is)."),
+                        + (m_project ? tr("Open it now? The project open now is closed first (it stays as it is).") : tr("Open it now?")),
                     QMessageBox::NoButton, this);
     box.setObjectName(QStringLiteral("restoreResult"));
     QPushButton *open = box.addButton(tr("Open Restored Project"), QMessageBox::AcceptRole);

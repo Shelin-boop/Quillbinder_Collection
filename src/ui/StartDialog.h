@@ -25,6 +25,7 @@ public:
     templates::Info selectedTemplate() const;
     QString projectName() const;
     QString location() const;
+    static QString newProjectFolder(); // what "Save in:" suggests: the folder of the last project, or the documents folder
     QString openPath() const { return m_openPath; }
     // "Format: Scrivener 3 project (.scriv)"
     bool scrivenerFormat() const;
