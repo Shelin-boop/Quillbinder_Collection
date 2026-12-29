@@ -4,7 +4,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## Android 0.113.0 beta: a key for every project, and what is Android's own (2026-12-29)
 
-- Taken over from Linux (ee7fe8c3) as one patch, with Linux's late-10 to late-12; how the parts work: `live-sync.md`, the section "0.113.0". The state is a test version: the manual and the guides still have the texts of 0.112.
+- Taken over from Linux (ee7fe8c3) as one patch, with Linux's late-10 to late-12; how the parts work: `live-sync.md`, the section "0.113.0". The manual, the guides, and the welcome project have the texts of 0.113 since Linux f0ac26f2 (not in test version 1); a tablet's say that the sheet is written by hand.
 - **The recovery sheet is written by hand.** A tablet's `QPrintDialog` knows one printer, "Print to File (PDF)": the six words would lie readable in a folder of the tablet, and in whatever copies that folder. So `RecoverySheet.cpp` has no
   Print... here, and its texts do not speak of printing. Android's own print service (`PrintManager`) reaches real printers; nothing in the program uses it yet.
 - The fields for the words have `Qt::ImhSensitiveData`, so that a keyboard app is asked not to learn them (Qt's description of the hint; not checked with a keyboard app). **Not built:** Android's list of recent apps and a screenshot can show
