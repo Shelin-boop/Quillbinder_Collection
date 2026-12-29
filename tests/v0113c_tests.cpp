@@ -14,6 +14,10 @@ static const char *kSuite = "v0113c";
 #include "core/crypto/KeyFolder.h"
 #include "ui/ChangeOver.h"
 
+#include <QFontMetrics>
+#include <QStackedWidget>
+#include <thread>
+
 static const Recipients &oldKeys()
 {
     static const Recipients r = [] {
@@ -223,7 +227,29 @@ static void stopped(const QString &W)
                     d->reject();
         };
         result.clear();
-        check(!changeover::run(&w) && result.contains(QLatin1String("not changed over")) && same(), QS("Cancel at \"%1\": everything is as it was").arg(QLatin1String(at)), result + oldVersions(W).join(QLatin1Char(' ')));
+        const bool ok = !changeover::run(&w) && result.contains(QLatin1String("not changed over")) && same(); // (before the message is put together)
+        check(ok, QS("Cancel at \"%1\": everything is as it was").arg(QLatin1String(at)), result + oldVersions(W).join(QLatin1Char(' ')));
+    }
+    {
+        // another program, such as a virus scanner, reads a file of the copy just when the copy is to go (Windows deletes no file that is open)
+        std::thread reader;
+        changeover::hooks().step = [&](const QString &s) {
+            auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (s != QLatin1String("sheet") || !d)
+                return;
+            reader = std::thread([file = W + QLatin1Char('/') + oldVersions(W).value(0) + QS("/encryption.json")] {
+                QFile f(file);
+                if (f.open(QIODevice::ReadOnly))
+                    QThread::msleep(2500);
+            });
+            QThread::msleep(200);
+            d->reject();
+        };
+        result.clear();
+        const bool ok = !changeover::run(&w) && result.contains(QLatin1String("not changed over")) && same();
+        check(ok && reader.joinable(), QS("... also while another program reads a file of the copy"), result + oldVersions(W).join(QLatin1Char(' ')));
+        if (reader.joinable())
+            reader.join();
     }
     changeover::hooks().step = nullptr;
 
@@ -281,11 +307,16 @@ static void backupsOnly(const QString &W)
     changeover::hooks().start = [] { return true; };
     // (large letters, as somebody can have them, or long names of folders: the last page has to show all of its text)
     changeover::hooks().step = [](const QString &s) {
-        if (QWidget *d = QApplication::activeModalWidget(); d && s == QLatin1String("backup")) {
-            QFont f = d->font();
-            f.setPointSizeF(f.pointSizeF() * 1.4);
-            d->setFont(f);
-        }
+        QWidget *d = QApplication::activeModalWidget();
+        const auto *pages = d ? d->findChild<QStackedWidget *>() : nullptr;
+        if (!pages || s != QLatin1String("backup"))
+            return;
+        const QString text = QS("The project has a key and a recovery sheet (0000-0000) of its own now.\n\nThe backup of the old version is in this folder:\n") + AppSettings::instance().backupDir
+                             + QS("\nBackups from before the change open with your old keys: keep the USB stick and the paper.");
+        QFont f = d->font(); // (so large that the text needs a little more than the window has, on every system)
+        while (f.pointSizeF() < 60 && QFontMetrics(f).boundingRect(QRect(0, 0, pages->width(), 9999), Qt::TextWordWrap, text).height() < pages->height() * 6 / 5)
+            f.setPointSizeF(f.pointSizeF() * 1.1);
+        d->setFont(f);
     };
     bool whole = false;
     QString size;
@@ -293,9 +324,10 @@ static void backupsOnly(const QString &W)
         result = t;
         QWidget *d = QApplication::activeModalWidget();
         if (auto *l = d ? d->findChild<QLabel *>(QS("changeOverResult")) : nullptr) {
-            QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+            QTest::qWait(200); // (the button Close has its place then, too)
             const int need = l->heightForWidth(l->width());
-            whole = l->isVisible() && l->height() >= need && d->rect().contains(QRect(l->mapTo(d, QPoint()), l->size()));
+            const auto *close = d->findChild<QPushButton *>(QS("changeOverClose"));
+            whole = l->isVisible() && l->height() >= need && close && close->isVisible() && d->rect().contains(QRect(l->mapTo(d, QPoint()), l->size()));
             size = QS("%1 of %2 pixels").arg(l->height()).arg(need);
             shot(d, QS("result-large-letters"));
         }
