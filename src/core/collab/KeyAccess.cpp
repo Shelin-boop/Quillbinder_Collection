@@ -533,7 +533,7 @@ bool KeyAccess::hostPut(const QString &uuid, const pk::Files &files, const crypt
         m_questions.remove(uuid);
     tellAsks(uuid);
     if (HostSession *now = s->servingHost(uuid)) // (what the six words open is another file now: a device that waits has the old one)
-        now->tellNeeds();
+        now->tellNeeds([&](const QString &device) { return !after.find(m_cards.value(uuid).value(device).fingerprint); });
     // ... and those that have no access any more
     QStringList out;
     for (const pk::Device &d : before.devices)

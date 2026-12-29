@@ -1420,10 +1420,10 @@ bool HostSession::sayNeeds(Peer *p, bool again)
     return true;
 }
 
-void HostSession::tellNeeds()
+void HostSession::tellNeeds(const std::function<bool(const QString &deviceId)> &waits)
 {
     for (Peer *p : QList<Peer *>(m_peers))
-        if (m_peers.contains(p) && !p->joined && !p->asked.isEmpty() && p->link)
+        if (m_peers.contains(p) && !p->joined && !p->asked.isEmpty() && p->link && waits(p->owner.device))
             sayNeeds(p, true);
 }
 

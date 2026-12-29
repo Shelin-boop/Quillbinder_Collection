@@ -43,6 +43,8 @@ why; the details of each part are in the header of its files and in `live-sync-a
   ended before the digits were confirmed"). `KeyAccess::talksThrough` holds that back as long as the digits are valid (`PairingWindow::kWindowMs`, two minutes). Check: `v0113s` part `road`, with `QB_TEST_HANDBACK_MS`.
 - **A device that waits** gets NEEDS_KEY once more when the project's keys change (`HostSession::tellNeeds`): what the six words open is another file after New Recovery Words..., and it kept the old one until it connected again.
   Check: `v0113s` part `words`.
+  It goes only to those that have no access after the change, and a NEEDS_KEY counts only as the answer to the latest JOIN (`ClientSession::m_joinRe`). Before, a device that had just been let in could get one while its new JOIN was on the way:
+  the session was ready, the mark `needsKey` stayed, and the project was read-only until the next connection (found by hand, with the six digits). Check: `ls4` ("let in while the host tells what is needed").
 - **A copy opens before Live Sync has taken the access** (found by the Android line: 21 of 22 tries were refused within 1.8 s on an emulated tablet). When the new marker came, only `Service::refreshKeys` took this device's
   access, once, and what went wrong there was not tried again. Now `pk::open()` takes it from the folder itself (`takeChangeOver`: the key from before is in `livesync-local/key-before.json`, its secret part has to be here, and
   the project's file has to be signed with it), `refreshKeys` tries again every second for half a minute, and a copy puts the files with the keys in place first, then the marker, then the rest (`ClientSession::placeFiles`).

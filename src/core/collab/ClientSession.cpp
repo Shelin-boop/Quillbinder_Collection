@@ -364,13 +364,16 @@ bool ClientSession::joinAgain()
     const QMap<QString, qint64> known = (m_cfg.own ? m_cfg.own->versions() : m_versions).all().counts();
     for (auto it = known.constBegin(); it != known.constEnd(); ++it)
         counts.insert(it.key(), double(it.value()));
-    send(make(QLatin1String(T::JOIN), m_cfg.uuid, object({{QStringLiteral("epoch"), double(m_epoch)}, {QStringLiteral("seq"), double(m_seq)}, {QStringLiteral("counts"), counts},
-                                                              {QStringLiteral("keys"), m_cfg.keysHere ? m_cfg.keysHere() : QJsonObject()}})));
+    const QJsonObject join = make(QLatin1String(T::JOIN), m_cfg.uuid, object({{QStringLiteral("epoch"), double(m_epoch)}, {QStringLiteral("seq"), double(m_seq)}, {QStringLiteral("counts"), counts},
+                                                              {QStringLiteral("keys"), m_cfg.keysHere ? m_cfg.keysHere() : QJsonObject()}}));
+    m_joinRe = join.value(QStringLiteral("id")).toString();
+    send(join);
     return true;
 }
 
 void ClientSession::onJoined(const QJsonObject &m)
 {
+    m_needsKey = false;
     m_role = m.value(QStringLiteral("role")).toString();
     if (const QJsonObject keys = m.value(QStringLiteral("keys")).toObject(); !keys.isEmpty() && m_cfg.takeKeys)
         m_cfg.takeKeys(keys);
@@ -491,7 +494,9 @@ void ClientSession::onError(const QJsonObject &m)
         return;
     }
     if (code == QLatin1String("NEEDS_KEY")) {
-        if (m_state == State::Joining) {
+        // (what the host says of an earlier JOIN is out of date: this device was let in meanwhile and has asked again. Taken for the answer, it left the
+        // copy read-only for as long as the connection lasted)
+        if (m_state == State::Joining && re == m_joinRe) {
             m_needsKey = true;
             emit keyNeeded(m.value(QStringLiteral("keys")).toObject());
         }
