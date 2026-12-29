@@ -372,6 +372,8 @@ STYLE = """<style>
   .server .folder { margin: 14px 0 0; }
   .downloads { display: flex; flex-wrap: wrap; gap: 16px 24px; }
   .downloads div { flex: 1 1 280px; }
+  .downloads .whole { flex-basis: 100%; }
+  .downloads .small { margin: 4px 0 0; }
   .others { margin: 0; padding-left: 22px; }
   .others li { margin: 4px 0; }
   .others a { color: var(--accent); font-weight: 600; }
@@ -492,24 +494,31 @@ def translation_server_part(home, servers):
 
 
 def nas_server_part(home, f, t, compose):
-    """The server for a NAS on the card "Servers" (0.111.0): the text for the Docker app in both languages, the first steps, and the image
-    as a file for a NAS without internet access (any other NAS fetches it by itself from the registry that the text names)."""
+    """The server for a NAS on the card "Servers" (0.111.0): its Docker image as a file (since 2026-12-29 with a button of its own, the
+    writer's wish; before, a link at the end of the folded steps), the text for the Docker app in both languages, and the first steps.
+    With the text, a NAS fetches the image by itself from the registry that the text names; the file is for a NAS that cannot."""
     link = lambda n: html.escape("%s/releases/download/%s/%s" % (home, t, n))
     names = {"compose.yaml": "English", "compose-de.yaml": "Deutsch"}
     texts = "\n".join('    <div><a class="button" href="%s">The text for the Docker app (%s)</a>\n    <p class="file">%s</p></div>'
                       % (link(n), names[n], n) for n in compose)
     return ("""    <div class="server" id="nas-server">
-    <h3>Server for your NAS <span>a Docker container for a NAS with an Intel or AMD processor (x86_64)</span></h3>
+    <h3>NAS server (Docker image) <span>for a NAS with an Intel or AMD processor (x86_64)</span></h3>
     <p>For Live Sync at home: the NAS keeps your shared projects, is there when your other devices are off, and makes a backup every
     hour in which something changed.</p>
     <div class="downloads">
+    <div class="whole"><a class="button" href="%(url)s">Download the Docker image</a>
+    <p class="file">%(file)s</p>
+    <p class="small">With one of the texts below, the NAS fetches the image by itself. You need this file only when it cannot.</p></div>
 %(texts)s
     </div>
     <details><summary>How to set it up</summary>
     <ol><li>Open the text in a text editor and fill in the two folders of your NAS and a password.</li>
     <li>In the Docker app of the NAS make a new project, paste the text, and deploy it. The NAS fetches the server by itself.</li>
     <li>Open the setup page, http://&lt;address of the NAS&gt;:50575, and connect your devices.</li></ol>
-    <p>For a NAS without internet access: <a href="%(url)s">%(file)s</a>, to import in the Docker app as a local image first.</p>
+    <p class="folder"><b>If the NAS cannot fetch the image by itself</b>, import the file before you deploy:</p>
+    <ol><li>Download the Docker image. Do not unpack it.</li>
+    <li>Copy the file into a folder on the NAS: the Docker app can only choose files that lie there, not files on your computer.</li>
+    <li>In the Docker app of the NAS, open <b>Image</b>, import the file as a local image, and go on with step 2 above.</li></ol>
     <p class="folder"><a href="%(manual)s">More in the manual</a> (section 21, &ldquo;A server on your NAS&rdquo;)</p>
     </details>
     </div>
