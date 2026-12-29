@@ -27,6 +27,8 @@ Manual in the program) describes every function.
 - **A project goes back to the server by itself, also when you wrote just before it stopped.** When the server stopped within two seconds after a change in an encrypted project, your device went on as the host, and the project did not go
   back to the server until you wrote something. No text was lost by it.
 - **A device whose access was taken away reads why it cannot write any more.** It showed only the word NO_ACCESS above the text. The other reasons for which a shared project stops are sentences now, too. A device that still has 0.112 reads that a project with a key of its own needs 0.113.
+- **In a shared document the cursor stays where you put it.** When another device had just written in a document and you went on writing there, your letters landed at the end of the text and not at the cursor. The cursor, the selection, and the view stay at the same words now, also
+  when the other device put something in or took something out before them. No text was lost by it.
 - **A letter typed in the moment in which a device meets a new host stays.** The host refused the document then, because it did not know the device yet.
 - **The program no longer crashes when a connection ends while it waits for the system's key store.** No text was lost by it.
 
