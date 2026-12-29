@@ -262,6 +262,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-W08"), QStringLiteral("A window that opens is on the screen: again and again, and put right when Android has it hidden or behind"), 480, 480, QStringLiteral("OD"), caseAW08, false},
         {QStringLiteral("A-W09"), QStringLiteral("What was changed on two devices, answered with a finger and a pen, wide and upright; the Fonts window, Put on the Server, a server's questions"), 270, 270, QStringLiteral("OD"), caseAW09, false},
         {QStringLiteral("A-W10"), QStringLiteral("The papers of a project with a finger and a pen, wide and upright (German): a new project, Paper Size and Margins, Options, Print Settings, Compile, a format's page"), 330, 330, QStringLiteral("OD"), caseAW10, false},
+        {QStringLiteral("A-W11"), QStringLiteral("A key for every project with a finger and a pen, wide and upright (German): the recovery sheet, the six words with the on-screen keyboard, Devices, Change Over"), 420, 420, QStringLiteral("OD"), caseAW11, false},
         {QStringLiteral("A-F02"), QStringLiteral("Focus mode with a finger, a pen and a mouse: the whole screen, its control bar, Exit"), 240, 240, QStringLiteral("OD"), focusCase, false},
         // Windows 0.106.0 (items 299, 300, 305, 306)
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},

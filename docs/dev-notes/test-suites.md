@@ -2,6 +2,18 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0113k, v0113u, v0113c, v0113s, and A-W11: a key for every project, on a tablet (Android 0.113.0)
+
+- `v0113k` (the keys and files, 26 s on a PC), `v0113u` (the windows of the sheet, the words, the devices, copies), `v0113c` (Change Over...), and `v0113s` (up to five devices that let each other in, change a project over and take a device
+  away; each device but the first is a process of its own). `v0113n` needs the server's program and stays with Linux.
+- **A second process that is spoken to**: `v0113s` tells its devices what to do through their standard input, which an app's process does not have. `QB_CHILD_STDIN=1` (`tests/android/childlauncher.cpp`, `childrun.cpp`): what the
+  suite writes goes through a FIFO in the child's folder, its end, too. An app has five second processes, one of them for A-L01, so a suite can have four at a time.
+- A device that is to answer has to be in front (`Far` calls `ChildActivity.toFront` for the suite's own app after each start), because questions come only there. `otherAppInFront(true)` plays another app in front of the suite.
+- Waits in `nas_fixture.h` go by `QB_ST_TIME_FACTOR`; `v0113k` and `v0113s` have twice the time limit. While `v0113s` is on a tablet's list, Android's freezer of cached apps is off.
+- **A-W11** (`cs_hands.cpp`, about 7 min, a Lenovo Idea Tab Pro's screen): the sheet with two of its words typed, **Test the Words...** with all six, **Devices...**, a sheet that takes the place of another one, **Change Over...**; with a finger on the
+  tablet held wide, with a pen on the tablet held upright and in German. The on-screen keyboard is open while the words are typed, a few letters are tapped on the keyboard itself (`keyFor`, known for the
+  tablet held wide), and the whole window has to stand above it (`MobileRoom.cpp`; `v0109c` has the same with a stand-in keyboard).
+
 ## v0112g (0.112.0: the guide for the NAS server and encryption)
 
 - `qb_v0112g_tests` (xvfb; a few seconds): both texts have the same chapters, every button of the program that they name is in the program in that

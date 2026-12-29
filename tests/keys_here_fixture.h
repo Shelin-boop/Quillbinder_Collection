@@ -13,6 +13,14 @@
 #include <QComboBox>
 #include <QLabel>
 #include <QTreeWidget>
+#include <qpa/qwindowsysteminterface.h>
+
+// (Android) another app comes in front of this one, or it is there again: as Android says it to Qt
+static void otherAppInFront(bool yes)
+{
+    QWindowSystemInterface::handleApplicationStateChanged<QWindowSystemInterface::SynchronousDelivery>(yes ? Qt::ApplicationInactive : Qt::ApplicationActive);
+    pause(200);
+}
 
 template <class T> static T *top(const char *name)
 {

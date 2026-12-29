@@ -78,8 +78,16 @@ static void check(bool ok, const QString &what, const QString &detail = QString(
 }
 // (what is said about a failure is looked at after the check: a check that waits for something changes it)
 static void check(bool ok, const QString &what, const std::function<QString()> &detail) { check(ok, what, ok ? QString() : detail()); }
+static void loopFor(int ms)
+{
+    QEventLoop l;
+    QTimer::singleShot(ms, &l, &QEventLoop::quit);
+    l.exec();
+}
 static bool waitFor(const std::function<bool()> &cond, int ms = 10000)
 {
+    static const int factor = qBound(1, qEnvironmentVariableIntValue("QB_ST_TIME_FACTOR"), 4); // (an emulated tablet: it waits longer for the same thing)
+    ms *= factor;
     QElapsedTimer t;
     t.start();
     while (t.elapsed() < ms) {
@@ -91,7 +99,7 @@ static bool waitFor(const std::function<bool()> &cond, int ms = 10000)
     }
     return cond();
 }
-static void pause(int ms) { waitFor([] { return false; }, ms); }
+static void pause(int ms) { loopFor(ms); }
 static QByteArray readAll(const QString &path)
 {
     QFile f(path);

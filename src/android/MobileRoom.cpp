@@ -5,12 +5,18 @@
 // the keyboard it does nothing. The text of the editor is such a field: a line in its lower half was behind the keyboard while one wrote it.
 // Here the view of the text ends where the keyboard begins, as long as it is open: whatever goes by the view's height (the line at the
 // cursor is kept in sight, Page Down, typewriter scrolling) is right without knowing of a keyboard. The window keeps its size.
+//
+// (Android 0.113.0) A window with a small field (the six words of a recovery sheet, a passphrase, a name) stands in the middle of the screen, and the
+// keyboard of a tablet has about half of it: Qt keeps the field in sight, but the buttons below it, and the line that says which word is
+// mistyped, were behind the keyboard. Such a window goes up as a whole. It stays there when the keyboard closes: the tap on its button is what closes
+// it, and a button that moves away under the finger is not pressed.
 #include "android/Mobile.h"
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
 
 #include <QAbstractScrollArea>
 #include <QApplication>
+#include <QDialog>
 #include <QGraphicsView>
 #include <QGuiApplication>
 #include <QInputMethod>
@@ -64,7 +70,7 @@ protected:
     // (the view that ends at the keyboard: the tablet was turned, a toolbar came)
     bool eventFilter(QObject *o, QEvent *e) override
     {
-        if (o == m_view && (e->type() == QEvent::Resize || e->type() == QEvent::Move))
+        if ((o == m_view && (e->type() == QEvent::Resize || e->type() == QEvent::Move)) || (o == m_lifted && e->type() == QEvent::Resize))
             m_soon.start();
         return false;
     }
@@ -88,6 +94,7 @@ private:
     {
         QWidget *field = QApplication::focusWidget();
         const int top = field ? keyboardTop(field) : kNoKeyboard;
+        lift(field, top);
         QAbstractScrollArea *view = top == kNoKeyboard ? nullptr : viewOf(field, top);
         if (!m_view || m_view != view) {
             if (m_view) {
@@ -121,6 +128,36 @@ private:
             QGuiApplication::inputMethod()->show();
     }
 
+    // the window of the field stands wholly above the keyboard, when there is room for it (a window that is taller stays: Qt shows its field)
+    void lift(QWidget *field, int top)
+    {
+        auto *window = field && top != kNoKeyboard ? qobject_cast<QDialog *>(field->window()) : nullptr;
+        if (m_lifted && m_lifted != window) {
+            m_lifted->removeEventFilter(this);
+            m_lifted = nullptr;
+        }
+        if (!window || !window->isVisible() || window->isMaximized() || window->isFullScreen())
+            return;
+        if (!m_lifted) {
+            m_lifted = window;
+            window->installEventFilter(this);
+        }
+        const QRect frame = window->frameGeometry(), all = window->screen()->availableGeometry();
+        if (frame.bottom() < top || frame.height() + kAround > top - all.top())
+            return;
+        // (a finger is on something in the window: first its tap, then the move. Not for ever: a tap whose end gets lost holds nothing up)
+        if (QGuiApplication::mouseButtons() != Qt::NoButton && ++m_waited <= 10) {
+            QTimer::singleShot(150, this, [this] { look(); });
+            return;
+        }
+        m_waited = 0;
+        qCInfo(lcRoom, "keyboard: the window %s goes up by %d, above the keyboard", qPrintable(window->objectName()), frame.bottom() + 1 + kAround - top);
+        window->move(window->x(), window->y() - (frame.bottom() + 1 + kAround - top));
+        // (Qt may have moved all of the program's windows up for the field where it was before)
+        if (!s_top && QGuiApplication::inputMethod()->isVisible())
+            QGuiApplication::inputMethod()->show();
+    }
+
     static void showLine(QWidget *field, QAbstractScrollArea *view)
     {
         if (auto *column = qobject_cast<TextColumnView *>(view))
@@ -141,6 +178,8 @@ private:
 
     QTimer m_soon;
     QPointer<QAbstractScrollArea> m_view;
+    QPointer<QDialog> m_lifted; // the window that was looked at for the keyboard that is open
+    int m_waited = 0; // for the end of a tap
     int m_room = 0; // how much of the view's lower end the keyboard has
 };
 

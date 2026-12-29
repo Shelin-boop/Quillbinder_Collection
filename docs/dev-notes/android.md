@@ -2,6 +2,18 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.113.0 beta: a key for every project, and what is Android's own (2026-12-29)
+
+- Taken over from Linux (ee7fe8c3) as one patch, with Linux's late-10 to late-12; how the parts work: `live-sync.md`, the section "0.113.0". The state is a test version: the manual and the guides still have the texts of 0.112.
+- **The recovery sheet is written by hand.** A tablet's `QPrintDialog` knows one printer, "Print to File (PDF)": the six words would lie readable in a folder of the tablet, and in whatever copies that folder. So `RecoverySheet.cpp` has no
+  Print... here, and its texts do not speak of printing. Android's own print service (`PrintManager`) reaches real printers; nothing in the program uses it yet.
+- The fields for the words have `Qt::ImhSensitiveData`, so that a keyboard app is asked not to learn them (Qt's description of the hint; not checked with a keyboard app). **Not built:** Android's list of recent apps and a screenshot can show
+  the six words while the sheet is open (`FLAG_SECURE` would prevent both).
+- **Questions about access need an app in front**, like the server's (0.112.0): `LiveSyncUi::watchAccess`. The window of the device that waits, too. A question that was put off with **Later** does not come up again at every return
+  (`m_askSeen`); it stays in the menu.
+- **A small window goes up above the on-screen keyboard** (`MobileRoom.cpp`, `lift`): the keyboard is about 450 units high (measured on an emulated tablet of 1280 x 800 units), and an Idea Tab Pro held wide has 920. Qt keeps the field in sight and nothing else, so **Test**, and the line that names a
+  mistyped word, were behind it. It does not go down again when the keyboard closes: the tap on its button closes the keyboard, and the button would leave from under the finger. A window taller than the room stays where it is.
+
 ## Android 0.112.0 beta: encrypted projects on a server, and what is Android's own (2026-12-27)
 
 - Taken over from Linux's branch (931efa5a, then 84da5198 and cf8ff67e) as patches; how the parts work: `live-sync.md`, the section "0.112.0". The server itself is Linux's.

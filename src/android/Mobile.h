@@ -78,7 +78,8 @@ void suggestionList(QWidget *list);
 // The tests' stand-ins for Qt's part for Android: "nothing is held" and "read the text again" (false: not now). Empty: the real ones.
 void setKeyboardForTest(std::function<void()> commit, std::function<bool()> reset);
 // The line one writes in stays above the on-screen keyboard (android/MobileRoom.cpp, Android 0.109.2; installCare() calls it): while the
-// keyboard lies over the view of the text, the view ends where the keyboard begins.
+// keyboard lies over the view of the text, the view ends where the keyboard begins. (Android 0.113.0) A dialog that one writes in goes up
+// above the keyboard as a whole, with its buttons, when there is room for it.
 void followKeyboardRoom();
 // Where the on-screen keyboard begins, on the screen, in the program's units; INT_MAX while none is open.
 int keyboardTop(const QWidget *near);

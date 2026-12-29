@@ -123,6 +123,7 @@ private:
     QPointer<Project> m_project;
     QString m_docId;
     bool m_marked = false;   // the binder shows our marks
+    QSet<QString> m_askSeen;        // 0.113.0, Android: "project|device" of the questions that have come up by themselves
     QHash<QString, int> m_waitSeen; // 0.113.0: what the window of a device that waits has said already
     QPointer<LiveSyncPlace> m_place; // (the window may delete it first)
     QPointer<BinderPanel> m_footerBinder;

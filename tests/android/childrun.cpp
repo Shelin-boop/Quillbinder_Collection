@@ -93,6 +93,14 @@ bool takeArguments(int slot, std::vector<std::string> &lines)
                 ::usleep(100000);
             ::kill(::getpid(), SIGKILL);
         }).detach();
+    // (0.113.0) what the test writes to it: the pipe that the launcher made (QB_CHILD_STDIN=1). Opening it waits for the launcher's end.
+    if (::access((dir + "/in").c_str(), F_OK) == 0) {
+        const int in = ::open((dir + "/in").c_str(), O_RDONLY);
+        if (in > 0) {
+            ::dup2(in, 0);
+            ::close(in);
+        }
+    }
     // what it prints: into its slot's files (standard output, error output), which the launcher passes on to its own (line by line,
     // so that nothing waits in a buffer)
     if (std::freopen((dir + "/out.log").c_str(), "a", stdout))

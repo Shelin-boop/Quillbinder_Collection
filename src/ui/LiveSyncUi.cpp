@@ -508,23 +508,37 @@ void LiveSyncUi::watchAccess()
     if (!k)
         return;
     connect(k, &collab::KeyAccess::asked, this, [this, inFront](const QString &uuid, const QString &device) {
-        if (inFront())
-            showAccessQuestion(m_window, uuid, device);
+        if (!inFront())
+            return;
+        m_askSeen.insert(uuid + QLatin1Char('|') + device);
+        showAccessQuestion(m_window, uuid, device);
     });
-    connect(k, &collab::KeyAccess::asksChanged, this, &LiveSyncUi::refreshMenu);
+    connect(k, &collab::KeyAccess::asksChanged, this, [this, k] {
+        refreshMenu();
+        QSet<QString> now;
+        for (const collab::KeyAccess::Ask &a : k->asks())
+            now.insert(a.uuid + QLatin1Char('|') + a.device);
+        m_askSeen.intersect(now);
+    });
     connect(&c, &LiveSyncControl::joinFinished, this, [](const QString &uuid, bool ok, const QString &folder) {
         if (ok)
             accessWaitOver(uuid, folder);
     });
-    // a device that waits: its window comes up by itself once for each thing that it says
-    connect(k, &collab::KeyAccess::waitChanged, this, [this, k](const QString &uuid) {
-        refreshMenu();
-        for (const collab::KeyAccess::Wait &w : k->waits())
-            if (w.uuid == uuid && m_waitSeen.value(uuid, -1) != int(w.state)) {
-                m_waitSeen.insert(uuid, int(w.state));
-                if (m_window->isVisible())
-                    showWait(uuid);
+    // a device that waits: its window comes up by itself once for each thing that it says (Android: what came while another app was in front
+    // is said at the return)
+    const auto newWaits = [this, inFront] {
+        const collab::KeyAccess *now = liveSyncControl().keys();
+        if (!now || !inFront())
+            return;
+        for (const collab::KeyAccess::Wait &w : now->waits())
+            if (m_waitSeen.value(w.uuid, -1) != int(w.state)) {
+                m_waitSeen.insert(w.uuid, int(w.state));
+                showWait(w.uuid);
             }
+    };
+    connect(k, &collab::KeyAccess::waitChanged, this, [this, k, newWaits](const QString &uuid) {
+        refreshMenu();
+        newWaits();
         if (!k->waitsFor(uuid))
             m_waitSeen.remove(uuid);
     });
@@ -538,10 +552,20 @@ void LiveSyncUi::watchAccess()
             }
     });
     // (questions from before there was a window, and, on Android, from the time in which another app was in front)
-    const auto standing = [this, inFront] {
-        if (collab::KeyAccess *now = liveSyncControl().keys(); now && inFront())
-            for (const collab::KeyAccess::Ask &a : now->asks())
+    const auto standing = [this, inFront, newWaits] {
+        collab::KeyAccess *now = liveSyncControl().keys();
+        if (!now || !inFront())
+            return;
+        // (once: a question that was answered with Later does not come up at every return, it is in the menu)
+        for (const collab::KeyAccess::Ask &a : now->asks())
+            if (const QString key = a.uuid + QLatin1Char('|') + a.device; !m_askSeen.contains(key)) {
+                m_askSeen.insert(key);
                 showAccessQuestion(m_window, a.uuid, a.device);
+            }
+        newWaits();
+        for (const collab::KeyAccess::Code &x : now->codes()) // (six digits that the other device has shown meanwhile)
+            if (!x.asked)
+                showWait(x.uuid);
     };
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, standing, Qt::QueuedConnection);
     QTimer::singleShot(0, this, standing);

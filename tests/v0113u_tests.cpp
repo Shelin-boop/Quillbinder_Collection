@@ -1,4 +1,4 @@
-// 0.113.0, the window's part of a key for every project: Encrypted project with its recovery sheet (shown, printed, two words typed back; turned
+// 0.113.0, the window's part of a key for every project: Encrypted project with its recovery sheet (shown, two words typed back; turned
 // away from: nothing happens), File > Options > Encryption with the list of the encrypted projects, Test the Words..., New Recovery Words..., the
 // list of devices (May let in others, Remove...), Save As with a key of its own, encrypted backups of a project in Scrivener format, and on another
 // device (a run of this program of its own) the words for a project and for a backup.
@@ -7,6 +7,7 @@
 // Exit code = number of failed checks.
 static const char *kSuite = "v0113u";
 #include "keys_window_fixture.h"
+#include "qbtest_child.h"
 
 static void encrypt(const QString &W)
 {
@@ -26,27 +27,24 @@ static void encrypt(const QString &W)
     shot(&od, QS("options-before"));
     // turned away from the sheet
     box->setChecked(true);
-    next(QS("recoverySheet"), [](QWidget *s) {
+    // (Android: the sheet is written down by hand; a printed one would be a PDF file in a folder of the tablet, with the words readable)
+    bool print = false;
+    next(QS("recoverySheet"), [&](QWidget *s) {
+        for (const QPushButton *b : s->findChildren<QPushButton *>())
+            print = print || b->text().contains(QLatin1String("Print"));
+        for (const QLabel *l : s->findChildren<QLabel *>())
+            print = print || l->text().contains(QLatin1String("Print them"));
         s->findChild<QPushButton *>(QS("sheetCancel"))->click();
     });
     QStringList errors;
     check(!od.findChild<EncryptionPage *>()->apply(&errors) && errors.size() == 1 && !box->isChecked(), QS("turned away from the sheet: the switch goes back, and the program says so"),
           errors.join(QLatin1Char('|')));
     std::printf("      \"%s\"\n", qPrintable(errors.value(0)));
+    check(!print, QS("a tablet offers no printing of the sheet, and does not speak of it"));
     check(!QFile::exists(folder + QS("/encryption.json")) && !QFile::exists(folder + QS("/keys")) && pk::kept().isEmpty(), QS("... nothing was written, and no key is left behind"));
     od.reject();
-    // and now all of it, printed as well
-    const QString pdf = W + QS("/sheet.pdf");
-    int printed = 0;
-    sheetui::hooks().choosePrinter = [&](QPrinter *p) {
-        ++printed;
-        p->setOutputFormat(QPrinter::PdfFormat);
-        p->setOutputFileName(pdf);
-        return true;
-    };
-    next(QS("recoverySheet"), [](QWidget *s) { s->findChild<QPushButton *>(QS("sheetPrint"))->click(); });
+    // and now all of it
     const QString words = encryptByHand(w, QS("encrypt"));
-    sheetui::hooks() = {};
     check(words.split(QLatin1Char(' ')).size() == 6, QS("six words were shown"), words);
     check(w.project() && w.project()->isEncrypted() && textOf(w.project()).contains(QLatin1String("Secretword")), QS("the project is encrypted and open again"));
     const ProjectSettings s = settingsOf(folder);
@@ -59,24 +57,11 @@ static void encrypt(const QString &W)
         QDirIterator it(dir, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
         while (it.hasNext()) {
             QFile f(it.next());
-            if (!f.fileName().endsWith(QLatin1String(".pdf")) && f.open(QIODevice::ReadOnly))
+            if (f.open(QIODevice::ReadOnly))
                 all += f.readAll();
         }
     }
     check(!all.contains(words.toUtf8()), QS("the words are in no file of the program or the project"));
-    check(printed == 1 && QFileInfo(pdf).size() > 2000, QS("the sheet was printed"));
-    if (const QString tool = QStandardPaths::findExecutable(QS("pdftoppm")); !tool.isEmpty()) {
-        QProcess::execute(tool, {QS("-r"), QS("70"), QS("-png"), pdf, outDir + QS("/v0113u-printed")});
-        QProcess p;
-        p.start(QStandardPaths::findExecutable(QS("pdftotext")), {QS("-layout"), pdf, QS("-")});
-        p.waitForFinished();
-        // (the program's font writes the line in a number with a sign of its own)
-        const QString text = QString::fromUtf8(p.readAllStandardOutput()).replace(QRegularExpression(QS("[\\x{E000}-\\x{F8FF}]")), QS("-"));
-        bool there = text.contains(i.sheet) && text.contains(QLatin1String("My Novel")) && text.contains(QLatin1Char('#') + i.id) && text.count(QLatin1Char('\f')) == 2;
-        for (const QString &x : words.split(QLatin1Char(' ')))
-            there = there && text.contains(x);
-        check(there, QS("two sides, with the title, the numbers, and the words"), text);
-    }
     // the list
     OptionsDialog od2(&w, 0);
     od2.resize(960, 760);
@@ -338,9 +323,12 @@ static int runDevice(const QString &W, const QString &name, const QStringList &a
     for (const char *d : {"data", "config"})
         QDir().mkpath(home + QLatin1Char('/') + QLatin1String(d));
     env.insert(QS("QB_V0113U_HOME"), home);
+    env.insert(QS("HOME"), home); // (Android: the second process takes its folders from these three, tests/android/childrun.h)
+    env.insert(QS("XDG_DATA_HOME"), home + QS("/data"));
+    env.insert(QS("XDG_CONFIG_HOME"), home + QS("/config"));
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::ForwardedChannels);
-    p.start(QCoreApplication::applicationFilePath(), QStringList{outDir} + args);
+    p.start(qbtest::selfProgram(), qbtest::selfArgs(QStringList{outDir} + args));
     p.waitForFinished(100000);
     return p.exitStatus() == QProcess::NormalExit ? p.exitCode() : 1;
 }

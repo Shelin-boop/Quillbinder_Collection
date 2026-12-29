@@ -30982,16 +30982,8 @@ Zustand: %3</translation>
         <translation>%1, auf %2</translation>
     </message>
     <message>
-        <source>Recovery sheet</source>
-        <translation>Wiederherstellungsblatt</translation>
-    </message>
-    <message>
         <source>Project</source>
         <translation>Projekt</translation>
-    </message>
-    <message>
-        <source>Project number</source>
-        <translation>Projektnummer</translation>
     </message>
     <message>
         <source>Sheet</source>
@@ -31006,76 +30998,8 @@ Zustand: %3</translation>
         <translation>Ersetzt Blatt</translation>
     </message>
     <message>
-        <source>The six recovery words:</source>
-        <translation>Die sechs Wiederherstellungswörter:</translation>
-    </message>
-    <message>
-        <source>These words open the project and every backup of it, on any device, also when none of your devices is left.</source>
-        <translation>Diese Wörter öffnen das Projekt und jede seiner Sicherungen, auf jedem Gerät, auch wenn keines Ihrer Geräte mehr da ist.</translation>
-    </message>
-    <message>
-        <source>Whoever has this sheet and a copy of the project can read it. Keep the sheet away from your devices, and away from the backups.</source>
-        <translation>Wer dieses Blatt und eine Kopie des Projekts hat, kann es lesen. Bewahren Sie das Blatt nicht bei Ihren Geräten und nicht bei den Sicherungen auf.</translation>
-    </message>
-    <message>
-        <source>Quillbinder keeps the words nowhere and cannot show them again. If the sheet is lost, a device that opens the project can make new words: File &gt; Options &gt; Encryption, New Recovery Words...</source>
-        <translation>Quillbinder speichert die Wörter nirgends und kann sie nicht noch einmal anzeigen. Geht das Blatt verloren, kann ein Gerät, das das Projekt öffnet, neue Wörter machen: Datei &gt; Einstellungen &gt; Verschlüsselung, „Neue Wiederherstellungswörter...“</translation>
-    </message>
-    <message>
-        <source>Keep the sheet with the number %1, too, as long as you keep backups from before this one: it opens those.</source>
-        <translation>Bewahren Sie auch das Blatt mit der Nummer %1 auf, solange Sie Sicherungen von vor diesem Blatt behalten: Es öffnet jene.</translation>
-    </message>
-    <message>
-        <source>Project #%1, sheet %2</source>
-        <translation>Projekt #%1, Blatt %2</translation>
-    </message>
-    <message>
-        <source>Open the project on a new device</source>
-        <translation>Das Projekt auf einem neuen Gerät öffnen</translation>
-    </message>
-    <message>
-        <source>Install Quillbinder, copy the project&apos;s folder to the device, and open it with File &gt; Open Project... Quillbinder asks for the six words once. From then on the device opens the project by itself.</source>
-        <translation>Installieren Sie Quillbinder, kopieren Sie den Ordner des Projekts auf das Gerät, und öffnen Sie es mit Datei &gt; Projekt öffnen... Quillbinder fragt einmal nach den sechs Wörtern. Von da an öffnet das Gerät das Projekt von selbst.</translation>
-    </message>
-    <message>
-        <source>Open a backup</source>
-        <translation>Eine Sicherung öffnen</translation>
-    </message>
-    <message>
-        <source>Choose File &gt; Back Up &gt; Restore From Backup... and the backup, a ZIP file. If the device has no access to the project, Quillbinder asks for the six words.</source>
-        <translation>Wählen Sie Datei &gt; Sichern &gt; Aus Sicherung wiederherstellen... und dann die Sicherung, eine ZIP-Datei. Hat das Gerät keinen Zugang zu dem Projekt, fragt Quillbinder nach den sechs Wörtern.</translation>
-    </message>
-    <message>
-        <source>Open a backup without Quillbinder</source>
-        <translation>Eine Sicherung ohne Quillbinder öffnen</translation>
-    </message>
-    <message>
-        <source>You need GnuPG, a free program for encrypted files (on Windows: Gpg4win). Unpack the backup. It holds three files, and one of them, README.txt, explains the steps. In short:</source>
-        <translation>Sie brauchen GnuPG, ein freies Programm für verschlüsselte Dateien (unter Windows: Gpg4win). Entpacken Sie die Sicherung. Sie enthält drei Dateien, und eine davon, README.txt, erklärt die Schritte. In Kürze:</translation>
-    </message>
-    <message>
-        <source>The passphrase it asks for is the six words, in small letters, with one space between them.</source>
-        <translation>Die Passphrase, nach der es fragt, sind die sechs Wörter, kleingeschrieben und mit je einem Leerzeichen dazwischen.</translation>
-    </message>
-    <message>
-        <source>Unpack backup.zip. If the files in it are encrypted themselves, the same command opens each of them; the texts are in the folder &quot;content&quot;. The files of the project&apos;s own folder open in the same way.</source>
-        <translation>Entpacken Sie backup.zip. Sind die Dateien darin selbst verschlüsselt, öffnet derselbe Befehl jede von ihnen; die Texte liegen im Ordner „content“. Die Dateien im Ordner des Projekts selbst öffnen sich auf dieselbe Weise.</translation>
-    </message>
-    <message>
-        <source>Try the sheet out</source>
-        <translation>Das Blatt ausprobieren</translation>
-    </message>
-    <message>
-        <source>File &gt; Options &gt; Encryption, Test the Words... tells you whether the words on this sheet are right. It changes nothing.</source>
-        <translation>Datei &gt; Einstellungen &gt; Verschlüsselung, „Wörter prüfen...“ sagt Ihnen, ob die Wörter auf diesem Blatt richtig sind. Dabei wird nichts geändert.</translation>
-    </message>
-    <message>
         <source>Recovery Sheet</source>
         <translation>Wiederherstellungsblatt</translation>
-    </message>
-    <message>
-        <source>Print...</source>
-        <translation>Drucken...</translation>
     </message>
     <message>
         <source>Back</source>
@@ -31098,10 +31022,6 @@ Zustand: %3</translation>
         <translation>Wort %1:</translation>
     </message>
     <message>
-        <source>These six words open this project and every backup of it, also when none of your devices is left. Print them, or write them down together with the number of the sheet. They are shown only now, and Quillbinder keeps them nowhere.</source>
-        <translation>Diese sechs Wörter öffnen dieses Projekt und jede seiner Sicherungen, auch wenn keines Ihrer Geräte mehr da ist. Drucken Sie sie, oder schreiben Sie sie zusammen mit der Nummer des Blatts auf. Sie werden nur jetzt angezeigt, und Quillbinder speichert sie nirgends.</translation>
-    </message>
-    <message>
         <source>Whoever has the words and a copy of the project can read it: keep the sheet away from your devices and your backups.</source>
         <translation>Wer die Wörter und eine Kopie des Projekts hat, kann es lesen: Bewahren Sie das Blatt nicht bei Ihren Geräten und nicht bei Ihren Sicherungen auf.</translation>
     </message>
@@ -31122,14 +31042,6 @@ Zustand: %3</translation>
         <translation>Die Wörter %1 und %2 sind nicht die auf dem Blatt. Gehen Sie zurück, um das Blatt noch einmal anzusehen.</translation>
     </message>
     <message>
-        <source>Print the Recovery Sheet</source>
-        <translation>Wiederherstellungsblatt drucken</translation>
-    </message>
-    <message>
-        <source>The sheet could not be printed. Write the words down instead.</source>
-        <translation>Das Blatt konnte nicht gedruckt werden. Schreiben Sie die Wörter stattdessen auf.</translation>
-    </message>
-    <message>
         <source>The six words of sheet %1, with spaces between them:</source>
         <translation>Die sechs Wörter von Blatt %1, mit Leerzeichen dazwischen:</translation>
     </message>
@@ -31140,6 +31052,10 @@ Zustand: %3</translation>
     <message>
         <source>These are not among the words that Quillbinder uses: %1. Look at the sheet again.</source>
         <translation>Diese gehören nicht zu den Wörtern, die Quillbinder verwendet: %1. Sehen Sie noch einmal auf das Blatt.</translation>
+    </message>
+    <message>
+        <source>These six words open this project and every backup of it, also when none of your devices is left. Write them down on paper together with the number of the sheet. They are shown only now, and Quillbinder keeps them nowhere.</source>
+        <translation>Diese sechs Wörter öffnen dieses Projekt und jede seiner Sicherungen, auch wenn keines Ihrer Geräte mehr da ist. Schreiben Sie sie zusammen mit der Nummer des Blatts auf Papier. Sie werden nur jetzt angezeigt, und Quillbinder speichert sie nirgends.</translation>
     </message>
 </context>
 <context>
@@ -31452,24 +31368,6 @@ Das Projekt bekommt einen neuen Schlüssel, und seine Dateien werden noch einmal
         <translation>Dieses Projekt wurde vor Version 0.113 verschlüsselt, mit dem einen Schlüssel, den Sie für alles haben. Es öffnet sich damit wie bisher, und Sie müssen es nicht umstellen. Nach der Umstellung hat es einen eigenen Schlüssel und ein eigenes Wiederherstellungsblatt: Wer es öffnen kann, kann damit kein anderes Projekt öffnen.</translation>
     </message>
     <message>
-        <source>1. The old version is put aside, as a complete copy of the project&apos;s folder (%1 MB). A backup is made of it, opened, and compared.
-2. You print the recovery sheet, or write it down, and type two of its words.
-3. Every file is encrypted with the new key, and compared with the old one.
-4. You look whether everything is there. The old version stays until you delete it yourself.</source>
-        <translation>1. Die alte Fassung wird beiseitegelegt, als vollständige Kopie des Projektordners (%1 MB). Davon wird eine Sicherung erstellt, geöffnet und verglichen.
-2. Sie drucken das Wiederherstellungsblatt oder schreiben es ab und geben zwei seiner Wörter ein.
-3. Jede Datei wird mit dem neuen Schlüssel verschlüsselt und mit der alten verglichen.
-4. Sie sehen nach, ob alles da ist. Die alte Fassung bleibt, bis Sie sie selbst löschen.</translation>
-    </message>
-    <message>
-        <source>1. A backup is made, opened, and compared.
-2. You print the recovery sheet, or write it down, and type two of its words.
-3. The next backups are encrypted with the new key. The project&apos;s files are not encrypted, and stay as they are.</source>
-        <translation>1. Eine Sicherung wird erstellt, geöffnet und verglichen.
-2. Sie drucken das Wiederherstellungsblatt oder schreiben es ab und geben zwei seiner Wörter ein.
-3. Die nächsten Sicherungen werden mit dem neuen Schlüssel verschlüsselt. Die Dateien des Projekts sind nicht verschlüsselt und bleiben, wie sie sind.</translation>
-    </message>
-    <message>
         <source>The project is shared. All of its devices get the new key at the same moment. Each of them has to be on now, with Quillbinder 0.113 or later. A device that you take off the list gets no access: it asks for it when it comes back.</source>
         <translation>Das Projekt ist geteilt. Alle seine Geräte bekommen den neuen Schlüssel im selben Moment. Jedes davon muss jetzt eingeschaltet sein, mit Quillbinder 0.113 oder neuer. Ein Gerät, das Sie von der Liste nehmen, bekommt keinen Zugang: Es fragt danach, wenn es wiederkommt.</translation>
     </message>
@@ -31674,6 +31572,24 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
     <message>
         <source>Backups from before the change open with your old keys: keep the USB stick and the paper.</source>
         <translation>Sicherungen aus der Zeit vor der Umstellung öffnen sich mit Ihren alten Schlüsseln: Behalten Sie den USB-Stick und das Papier.</translation>
+    </message>
+    <message>
+        <source>1. The old version is put aside, as a complete copy of the project&apos;s folder (%1 MB). A backup is made of it, opened, and compared.
+2. You write the recovery sheet down on paper, and type two of its words.
+3. Every file is encrypted with the new key, and compared with the old one.
+4. You look whether everything is there. The old version stays until you delete it yourself.</source>
+        <translation>1. Die alte Fassung wird beiseitegelegt, als vollständige Kopie des Projektordners (%1 MB). Davon wird eine Sicherung erstellt, geöffnet und verglichen.
+2. Sie schreiben das Wiederherstellungsblatt auf Papier ab und geben zwei seiner Wörter ein.
+3. Jede Datei wird mit dem neuen Schlüssel verschlüsselt und mit der alten verglichen.
+4. Sie sehen nach, ob alles da ist. Die alte Fassung bleibt, bis Sie sie selbst löschen.</translation>
+    </message>
+    <message>
+        <source>1. A backup is made, opened, and compared.
+2. You write the recovery sheet down on paper, and type two of its words.
+3. The next backups are encrypted with the new key. The project&apos;s files are not encrypted, and stay as they are.</source>
+        <translation>1. Eine Sicherung wird erstellt, geöffnet und verglichen.
+2. Sie schreiben das Wiederherstellungsblatt auf Papier ab und geben zwei seiner Wörter ein.
+3. Die nächsten Sicherungen werden mit dem neuen Schlüssel verschlüsselt. Die Dateien des Projekts sind nicht verschlüsselt und bleiben, wie sie sind.</translation>
     </message>
 </context>
 <context>

@@ -162,12 +162,12 @@ Window::Window(MainWindow *window) : QDialog(window), m_window(window)
                 "the change it has a key and a recovery sheet of its own: whoever can open it can open no other project with that."));
     const int mb = int(oldversion::sizeOf(m_folder) / 1000000) + 1;
     text(sv, (m_files ? tr("1. The old version is put aside, as a complete copy of the project's folder (%1 MB). A backup is made of it, opened, and compared.\n"
-                           "2. You print the recovery sheet, or write it down, and type two of its words.\n"
+                           "2. You write the recovery sheet down on paper, and type two of its words.\n"
                            "3. Every file is encrypted with the new key, and compared with the old one.\n"
                            "4. You look whether everything is there. The old version stays until you delete it yourself.")
                            .arg(QLocale().toString(mb))
                       : tr("1. A backup is made, opened, and compared.\n"
-                           "2. You print the recovery sheet, or write it down, and type two of its words.\n"
+                           "2. You write the recovery sheet down on paper, and type two of its words.\n"
                            "3. The next backups are encrypted with the new key. The project's files are not encrypted, and stay as they are.")));
     if (m_shared) {
         text(sv, tr("The project is shared. All of its devices get the new key at the same moment. Each of them has to be on now, with Quillbinder 0.113 or later. A device that you "

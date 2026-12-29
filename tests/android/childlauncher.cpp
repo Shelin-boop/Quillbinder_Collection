@@ -7,6 +7,8 @@
 // test's process to start the slot's activity (start-<n>), passes on what the child prints, sends it a request to end
 // (SIGTERM, SIGINT, SIGHUP) on, and ends when the child has ended: with its exit code, or by SIGKILL when the child left none
 // (it was killed or crashed). Written for this test only; C++ without Qt.
+// (0.113.0) QB_CHILD_STDIN=1: what the test writes to this launcher goes to the child's standard input, through a pipe in the slot's
+// folder ("in"), and its end as well (v0113s: a device that takes its commands there).
 #include <cerrno>
 #include <csignal>
 #include <cstdio>
@@ -14,6 +16,7 @@
 #include <cstring>
 #include <ctime>
 #include <fcntl.h>
+#include <poll.h>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -122,8 +125,10 @@ int main(int argc, char **argv)
     }
     const std::string dir = ctl + "/child-" + std::to_string(slot), lock = dir + ".lock";
     ::mkdir(dir.c_str(), 0700);
-    for (const char *f : {"/pid", "/rc", "/out.log", "/err.log", "/args.used", "/failed", "/args.txt"})
+    for (const char *f : {"/pid", "/rc", "/out.log", "/err.log", "/args.used", "/failed", "/args.txt", "/in"})
         ::unlink((dir + f).c_str());
+    const char *input = std::getenv("QB_CHILD_STDIN");
+    const bool feeds = input && *input == '1' && ::mkfifo((dir + "/in").c_str(), 0600) == 0;
     // the arguments: the environment first ("--env" NAME=VALUE, as the app's arguments file has it), then the program's own
     std::string args;
     // (0.111.0: whether Qt stops when Android puts the program away is the child's own: Qt sets this variable from the activity's entry in
@@ -165,10 +170,35 @@ int main(int argc, char **argv)
     for (int sig : {SIGSEGV, SIGABRT, SIGBUS, SIGFPE, SIGILL})
         ::sigaction(sig, &sa, nullptr);
     long at = 0, errAt = 0;
+    int in = -1; // (the child's end of the pipe is opened by it after it wrote its number: asked again until it is there)
+    bool ended = !feeds;
+    if (feeds)
+        std::signal(SIGPIPE, SIG_IGN);
     while (alive(child)) {
         at = relay(dir + "/out.log", at);
         errAt = relay(dir + "/err.log", errAt, 2);
-        sleepMs(20);
+        if (!ended && in < 0 && (in = ::open((dir + "/in").c_str(), O_WRONLY | O_NONBLOCK)) >= 0)
+            ::fcntl(in, F_SETFL, 0); // (a command is written whole)
+        pollfd p{0, POLLIN, 0};
+        if (ended || in < 0 || ::poll(&p, 1, 20) <= 0) {
+            if (ended || in < 0)
+                sleepMs(20);
+            continue;
+        }
+        char buf[8192];
+        const ssize_t n = ::read(0, buf, sizeof buf);
+        bool lost = false;
+        for (ssize_t off = 0; off < n && !lost;) {
+            const ssize_t w = ::write(in, buf + off, size_t(n - off));
+            if (w > 0)
+                off += w;
+            else
+                lost = errno != EINTR;
+        }
+        if (n == 0 || lost || (n < 0 && errno != EINTR)) {
+            ::close(in);
+            ended = true;
+        }
     }
     sleepMs(50);
     relay(dir + "/out.log", at);

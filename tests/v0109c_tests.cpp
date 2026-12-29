@@ -8,6 +8,7 @@
 //   - Undo while a word is marked: the keyboard reads the text again, nothing is doubled
 //   - a shared document is asked for before the first letter, and no letter gets lost or changes its place
 //   - a text that may not be changed stays as it is; the plain fields, the notes of a mind map, fields of one line
+//   - (Android 0.113.0) a window one writes in goes up above the keyboard with its buttons, and none of them moves away under a finger
 //   - 200 random rounds of such a keyboard against a text that is changed as Android's own fields change it
 #include "android/Mobile.h"
 #include "core/BinderItem.h"
@@ -27,6 +28,7 @@
 #include <QAbstractScrollArea>
 #include <QApplication>
 #include <QCompleter>
+#include <QDialog>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -36,7 +38,9 @@
 #include <QInputMethodEvent>
 #include <QLineEdit>
 #include <QPlainTextEdit>
+#include <QPushButton>
 #include <QRandomGenerator>
+#include <QScreen>
 #include <QScrollBar>
 #include <QStyleFactory>
 #include <QTemporaryDir>
@@ -44,6 +48,7 @@
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QVBoxLayout>
 
 #include <cstdio>
 #include <functional>
@@ -622,6 +627,55 @@ int main(int argc, char **argv)
             check(there && pieces(d) == noted, in + QStringLiteral("a text that may not be changed stays as it is"), pieces(d));
             e->setReadOnly(false);
         }
+    }
+
+    // ================================================================ (Android 0.113.0) a window one writes in: its buttons stay above the keyboard, too
+    for (const bool tall : {false, true}) {
+        const QString in = tall ? QStringLiteral("a window taller than the room above the keyboard: ") : QStringLiteral("a window with a small field: ");
+        QDialog dlg;
+        dlg.setObjectName(QStringLiteral("smallWindow"));
+        auto *rows = new QVBoxLayout(&dlg);
+        auto *field = new QPlainTextEdit(&dlg);
+        field->setMaximumHeight(80);
+        auto *button = new QPushButton(QStringLiteral("Test"), &dlg);
+        rows->addWidget(field);
+        rows->addWidget(button);
+        const QRect all = dlg.screen()->availableGeometry();
+        const int top = all.top() + all.height() / 2;
+        dlg.resize(400, tall ? all.height() * 3 / 4 : 200);
+        dlg.show();
+        settle(300);
+        dlg.move(all.center() - QPoint(dlg.width(), dlg.height()) / 2);
+        dlg.activateWindow();
+        field->setFocus();
+        settle(300);
+        const QPoint before = dlg.pos();
+        const bool behind = button->mapToGlobal(QPoint(0, button->height())).y() > top;
+        mobile::setKeyboardTopForTest([top] { return top; });
+        settle(300);
+        const QRect frame = dlg.frameGeometry();
+        const QString where = QStringLiteral("keyboard at %1; the window was at %2, %3 high, now %4 to %5").arg(top).arg(before.y()).arg(dlg.height()).arg(frame.top()).arg(frame.bottom());
+        if (tall) {
+            check(behind && dlg.pos() == before, in + QStringLiteral("it stays where it is"), where);
+        } else {
+            check(behind && frame.bottom() < top && frame.top() >= all.top() && dlg.x() == before.x(), in + QStringLiteral("the keyboard opens over its button: the window goes up above it"), where);
+            dlg.resize(400, 230);
+            settle(300);
+            check(dlg.frameGeometry().bottom() < top, in + QStringLiteral("... also when it grows meanwhile"), QStringLiteral("%1").arg(dlg.frameGeometry().bottom()));
+            const QPoint up = dlg.pos();
+            int clicks = 0;
+            QObject::connect(button, &QPushButton::clicked, &dlg, [&] { ++clicks; });
+            QTest::mousePress(button, Qt::LeftButton);
+            button->setFocus();
+            mobile::setKeyboardTopForTest({});
+            settle(300);
+            QTest::mouseRelease(button, Qt::LeftButton);
+            check(dlg.pos() == up && clicks == 1, in + QStringLiteral("a tap on the button closes the keyboard, and the button does not move away under the finger"),
+                  QStringLiteral("%1 clicks, at %2, before %3").arg(clicks).arg(dlg.y()).arg(up.y()));
+        }
+        mobile::setKeyboardTopForTest({});
+        dlg.close();
+        settle(200);
     }
 
     // ================================================================ other fields, and random rounds against a text of Android's own kind

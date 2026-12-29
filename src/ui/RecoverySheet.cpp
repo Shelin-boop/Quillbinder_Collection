@@ -2,7 +2,6 @@
 
 #include "core/crypto/ProjectKeys.h"
 
-#include <QAbstractTextDocumentLayout>
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDialog>
@@ -13,15 +12,10 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QMessageBox>
-#include <QPainter>
 #include <QPlainTextEdit>
-#include <QPrintDialog>
-#include <QPrinter>
 #include <QPushButton>
 #include <QRandomGenerator>
 #include <QStackedWidget>
-#include <QTextDocument>
 #include <QVBoxLayout>
 
 namespace qb {
@@ -47,73 +41,6 @@ QString madeText(const Sheet &s)
     return s.device.isEmpty() ? s.date : say(QT_TRANSLATE_NOOP("RecoverySheet", "%1, on %2")).arg(s.date, s.device);
 }
 
-// what a reader of the program's texts sees for a menu path stays as it is written in the menus
-QString esc(const QString &t) { return t.toHtmlEscaped(); }
-
-QString frontHtml(const Sheet &s)
-{
-    const QStringList w = wordsOf(s);
-    QString grid;
-    for (int row = 0; row < 3; ++row) {
-        grid += QStringLiteral("<tr>");
-        for (int col = 0; col < 2; ++col) {
-            const int i = row * 2 + col;
-            grid += QStringLiteral("<td width=\"8%\" align=\"right\" valign=\"middle\"><span style=\"font-size:16px\">%1&nbsp;&nbsp;</span></td>"
-                                   "<td width=\"42%\" valign=\"middle\"><span style=\"font-size:27px;font-weight:600\">%2</span></td>")
-                        .arg(QString::number(i + 1), esc(w.value(i)));
-        }
-        grid += QStringLiteral("</tr>");
-    }
-    const auto row = [](const QString &name, const QString &value) {
-        return QStringLiteral("<tr><td><span style=\"font-size:15px\">%1&nbsp;&nbsp;&nbsp;</span></td><td><b><span style=\"font-size:17px\">%2</span></b></td></tr>")
-            .arg(esc(name), esc(value));
-    };
-    QString html = QStringLiteral("<p style=\"font-size:30px;font-weight:600\">%1</p>").arg(esc(say(QT_TRANSLATE_NOOP("RecoverySheet", "Recovery sheet"))));
-    html += QStringLiteral("<table cellpadding=\"4\">") + row(say(QT_TRANSLATE_NOOP("RecoverySheet", "Project")), s.title)
-            + row(say(QT_TRANSLATE_NOOP("RecoverySheet", "Project number")), QLatin1Char('#') + s.id)
-            + row(say(QT_TRANSLATE_NOOP("RecoverySheet", "Sheet")), s.number) + row(say(QT_TRANSLATE_NOOP("RecoverySheet", "Made")), madeText(s));
-    if (!s.replaces.isEmpty())
-        html += row(say(QT_TRANSLATE_NOOP("RecoverySheet", "Replaces sheet")), s.replaces);
-    html += QStringLiteral("</table><p style=\"font-size:15px\">%1</p>").arg(esc(say(QT_TRANSLATE_NOOP("RecoverySheet", "The six recovery words:"))));
-    html += QStringLiteral("<table width=\"100%\" cellpadding=\"12\" border=\"1\" style=\"border-collapse:collapse;border-style:solid\">%1</table>")
-                .arg(QStringLiteral("<tr><td><table width=\"100%\" cellpadding=\"9\">%1</table></td></tr>").arg(grid));
-    const QStringList text = {
-        say(QT_TRANSLATE_NOOP("RecoverySheet", "These words open the project and every backup of it, on any device, also when none of your devices is left.")),
-        say(QT_TRANSLATE_NOOP("RecoverySheet", "Whoever has this sheet and a copy of the project can read it. Keep the sheet away from your devices, and away from the backups.")),
-        say(QT_TRANSLATE_NOOP("RecoverySheet", "Quillbinder keeps the words nowhere and cannot show them again. If the sheet is lost, a device that opens the project can make new "
-                              "words: File > Options > Encryption, New Recovery Words...")),
-        s.replaces.isEmpty() ? QString()
-                             : say(QT_TRANSLATE_NOOP("RecoverySheet", "Keep the sheet with the number %1, too, as long as you keep backups from before this one: it opens those.")).arg(s.replaces)};
-    for (const QString &t : text)
-        if (!t.isEmpty())
-            html += QStringLiteral("<p style=\"font-size:15px\">%1</p>").arg(esc(t));
-    return html;
-}
-
-QString backHtml(const Sheet &s)
-{
-    const auto head = [](const QString &t) { return QStringLiteral("<p style=\"font-size:19px;font-weight:600\">%1</p>").arg(esc(t)); };
-    const auto para = [](const QString &t) { return QStringLiteral("<p style=\"font-size:15px\">%1</p>").arg(esc(t)); };
-    const auto command = [](const QString &t) { return QStringLiteral("<p style=\"font-size:15px;font-family:monospace\">%1</p>").arg(esc(t)); };
-    return QStringLiteral("<p style=\"font-size:15px\">%1</p>").arg(esc(say(QT_TRANSLATE_NOOP("RecoverySheet", "Project #%1, sheet %2")).arg(s.id, s.number)))
-           + head(say(QT_TRANSLATE_NOOP("RecoverySheet", "Open the project on a new device")))
-           + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "Install Quillbinder, copy the project's folder to the device, and open it with File > Open Project... Quillbinder asks for the six "
-                                        "words once. From then on the device opens the project by itself.")))
-           + head(say(QT_TRANSLATE_NOOP("RecoverySheet", "Open a backup")))
-           + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "Choose File > Back Up > Restore From Backup... and the backup, a ZIP file. If the device has no access to the project, Quillbinder asks for "
-                                        "the six words.")))
-           + head(say(QT_TRANSLATE_NOOP("RecoverySheet", "Open a backup without Quillbinder")))
-           + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "You need GnuPG, a free program for encrypted files (on Windows: Gpg4win). Unpack the backup. It holds three files, and one of them, "
-                                        "README.txt, explains the steps. In short:")))
-           + command(QStringLiteral("gpg --import %1").arg(crypto::projectkeys::recoveryKeyName()))
-           + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "The passphrase it asks for is the six words, in small letters, with one space between them.")))
-           + command(QStringLiteral("gpg --output backup.zip --decrypt %1").arg(crypto::projectkeys::lockedBackupName()))
-           + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "Unpack backup.zip. If the files in it are encrypted themselves, the same command opens each of them; the texts are in the folder "
-                                        "\"content\". The files of the project's own folder open in the same way.")))
-           + head(say(QT_TRANSLATE_NOOP("RecoverySheet", "Try the sheet out")))
-           + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "File > Options > Encryption, Test the Words... tells you whether the words on this sheet are right. It changes nothing.")));
-}
-
 class Dialog : public QDialog
 {
 public:
@@ -134,14 +61,13 @@ public:
             row->addWidget(b);
             return b;
         };
-        m_print = button(say(QT_TRANSLATE_NOOP("RecoverySheet", "Print...")), "sheetPrint");
+        // (Android) no Print... here: the print window of a tablet knows no printer, only a PDF file, and the words would lie readable in one of its folders
         m_back = button(say(QT_TRANSLATE_NOOP("RecoverySheet", "Back")), "sheetBack");
         row->addStretch(1);
         auto *cancel = button(say(QT_TRANSLATE_NOOP("RecoverySheet", "Cancel")), "sheetCancel");
         m_next = button(say(QT_TRANSLATE_NOOP("RecoverySheet", "I Have the Words on Paper")), "sheetNext");
         m_done = button(say(QT_TRANSLATE_NOOP("RecoverySheet", "Finish")), "sheetDone");
         v->addLayout(row);
-        connect(m_print, &QPushButton::clicked, this, [this] { printIt(); });
         connect(m_back, &QPushButton::clicked, this, [this] { show(0); });
         connect(m_next, &QPushButton::clicked, this, [this] { show(1); });
         connect(m_done, &QPushButton::clicked, this, [this] { check(); });
@@ -163,7 +89,6 @@ private:
     void show(int page)
     {
         m_pages->setCurrentIndex(page);
-        m_print->setVisible(page == 0);
         m_back->setVisible(page == 1);
         m_next->setVisible(page == 0);
         m_done->setVisible(page == 1);
@@ -178,7 +103,7 @@ private:
         auto *p = new QWidget;
         auto *v = new QVBoxLayout(p);
         v->setContentsMargins(0, 0, 0, 0);
-        v->addWidget(lines(say(QT_TRANSLATE_NOOP("RecoverySheet", "These six words open this project and every backup of it, also when none of your devices is left. Print them, or write them down "
+        v->addWidget(lines(say(QT_TRANSLATE_NOOP("RecoverySheet", "These six words open this project and every backup of it, also when none of your devices is left. Write them down on paper "
                                                  "together with the number of the sheet. They are shown only now, and Quillbinder keeps them nowhere.")),
                            p));
         auto *paper = new QFrame(p);
@@ -245,7 +170,7 @@ private:
         const auto field = [&](QLabel *&l, const char *name) {
             auto *e = new QLineEdit(p);
             e->setObjectName(QLatin1String(name));
-            e->setInputMethodHints(Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
+            e->setInputMethodHints(Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText | Qt::ImhSensitiveData);
             l = new QLabel(p);
             l->setObjectName(QLatin1String(name) + QStringLiteral("Label"));
             form->addRow(l, e);
@@ -277,28 +202,9 @@ private:
         (wrong.first().toInt() == m_askA + 1 ? m_a : m_b)->setFocus();
     }
 
-    void printIt()
-    {
-        QPrinter printer(QPrinter::HighResolution);
-        printer.setDocName(say(QT_TRANSLATE_NOOP("RecoverySheet", "Recovery sheet")));
-        printer.setPageMargins(QMarginsF(20, 18, 20, 18), QPageLayout::Millimeter);
-        if (hooks().choosePrinter) {
-            if (!hooks().choosePrinter(&printer))
-                return;
-        } else {
-            QPrintDialog dlg(&printer, this);
-            dlg.setWindowTitle(say(QT_TRANSLATE_NOOP("RecoverySheet", "Print the Recovery Sheet")));
-            dlg.setOption(QAbstractPrintDialog::PrintPageRange, false);
-            if (dlg.exec() != QDialog::Accepted)
-                return;
-        }
-        if (!print(&printer, m_sheet))
-            QMessageBox::warning(this, windowTitle(), say(QT_TRANSLATE_NOOP("RecoverySheet", "The sheet could not be printed. Write the words down instead.")));
-    }
-
     Sheet m_sheet;
     QStackedWidget *m_pages = nullptr;
-    QPushButton *m_print = nullptr, *m_back = nullptr, *m_next = nullptr, *m_done = nullptr;
+    QPushButton *m_back = nullptr, *m_next = nullptr, *m_done = nullptr;
     QLineEdit *m_a = nullptr, *m_b = nullptr;
     QLabel *m_labelA = nullptr, *m_labelB = nullptr, *m_wrong = nullptr;
     int m_askA = 0, m_askB = 1;
@@ -310,48 +216,6 @@ Hooks &hooks()
 {
     static Hooks h;
     return h;
-}
-
-void paintPage(QPainter *painter, double width, double height, const Sheet &sheet, int page)
-{
-    QTextDocument doc;
-    QFont f = QApplication::font();
-    f.setPixelSize(15);
-    doc.setDefaultFont(f);
-    doc.setDocumentMargin(0);
-    doc.setHtml(page == 0 ? frontHtml(sheet) : backHtml(sheet));
-    doc.setTextWidth(width);
-    painter->save();
-    // (a small sheet of paper: smaller, but all of it)
-    if (const double h = doc.size().height(); h > height) {
-        const double k = height / h;
-        doc.setTextWidth(width / k);
-        painter->scale(k, k);
-    }
-    QAbstractTextDocumentLayout::PaintContext c;
-    c.palette.setColor(QPalette::Text, Qt::black);
-    doc.documentLayout()->draw(painter, c);
-    painter->restore();
-}
-
-bool print(QPrinter *printer, const Sheet &sheet)
-{
-    QPainter p;
-    if (!p.begin(printer))
-        return false;
-    const double k = printer->resolution() / 96.0;
-    const QRectF area = printer->pageRect(QPrinter::DevicePixel);
-    for (int page = 0; page < 2; ++page) {
-        if (page && !printer->newPage()) {
-            p.end();
-            return false;
-        }
-        p.save();
-        p.scale(k, k);
-        paintPage(&p, area.width() / k, area.height() / k, sheet, page);
-        p.restore();
-    }
-    return p.end() && printer->printerState() != QPrinter::Error;
 }
 
 bool confirm(QWidget *parent, const Sheet &sheet)
@@ -379,7 +243,7 @@ bool askWords(QWidget *parent, const QString &title, const QString &text, const 
     auto *edit = new QPlainTextEdit(&dlg);
     edit->setObjectName(QStringLiteral("wordsEdit"));
     edit->setTabChangesFocus(true);
-    edit->setInputMethodHints(Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
+    edit->setInputMethodHints(Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText | Qt::ImhSensitiveData);
     QFont f = edit->font();
     f.setPointSizeF(f.pointSizeF() * 1.2);
     edit->setFont(f);

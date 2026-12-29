@@ -229,6 +229,7 @@ static void testRoad(const QString &tmp)
     // the permission to let in others
     o = desk.run("right", {{QS("uuid"), novel.uuid}, {QS("folder"), onDesk}, {QS("device"), other.id}, {QS("right"), pk::rightWord(pk::Right::LetsIn)}});
     check(is(o, "ok") && waitFor([&] { return other.state(novel.uuid, onOther).value(QS("here")).toString() == pk::rightWord(pk::Right::LetsIn); }), QS("the PC gives the friend the permission to let in others"), [&] { return dump(o) + dump(other.state(novel.uuid, onOther)); });
+    desk.end(); // (Android: the test app has four second processes; the PC is not needed any more)
     Far more(tmp, QS("Reader"));
     check(pairUp(nas, more) && pairUp(other, more), QS("one more device, which the friend knows"));
     const QString onMore = join(nas, more, novel);
@@ -304,9 +305,16 @@ static void testAskWindow(const QString &tmp)
     check(waitFor([&] { return !join || !join->isVisible(); }), QS("(no)"));
 
     desk.dev.svc->setAccess(uuid, tablet.id, Role::Editor);
+    // (Android) another app is in front when the question comes
+    otherAppInFront(true);
     const QString copy = text(tablet.run("join", {{QS("device"), desk.dev.id->deviceId()}, {QS("uuid"), uuid}, {QS("title"), QS("My Novel")}, {QS("port"), int(desk.dev.svc->port())}}), "folder");
+    const bool waits = waitFor([&] { return !desk.keys->asks().isEmpty(); });
+    pause(600);
+    check(waits && !top<QDialog>("keyAsk"), QS("while another app is in front no window comes up behind it"));
+    otherAppInFront(false);
     waitFor([&] { return top<QDialog>("keyAsk") != nullptr; });
     QPointer<QDialog> d = top<QDialog>("keyAsk");
+    check(d, QS("back in this one: the question is there"));
     check(d && says(d, "keyAskText").contains(QS("\"Tablet\"")) && says(d, "keyAskText").contains(QS("\"My Novel\"")) && !d->isModal(), QS("the question comes up by itself and names the device and the project"));
     if (!d)
         return;
@@ -314,6 +322,10 @@ static void testAskWindow(const QString &tmp)
     shot(d, QS("ask"));
     click(d, "keyAskLater");
     check(waitFor([&] { return !top<QDialog>("keyAsk"); }) && desk.menu("lsAccess")->isVisible() && desk.menu("lsAccess")->isEnabled(), QS("Later: the question stays in the menu of the Live Sync button"));
+    otherAppInFront(true);
+    otherAppInFront(false);
+    pause(300);
+    check(!top<QDialog>("keyAsk"), QS("... and does not come up again at every return from another app"));
     desk.menu("lsAccess")->trigger();
     d = top<QDialog>("keyAsk");
     check(d, QS("... and comes up again from there"));
@@ -457,8 +469,13 @@ static void testWaitWindow(const QString &tmp)
     join = top<livesync::JoinDialog>("joinDialog");
     tree = in<QTreeWidget>(join, "joinTree");
     pick(diary.title);
+    otherAppInFront(true); // (Android: before the answer of the PC came)
     click(join, "joinButton");
-    check(waitFor([&] { return top<QDialog>("keyWait") != nullptr; }), QS("the second project asks, too"));
+    const bool waits = waitFor([&] { return tablet.keys->waitsFor(diary.uuid); });
+    pause(600);
+    check(waits && !top<QDialog>("keyWait"), QS("the second project asks, too; no window comes up behind another app"));
+    otherAppInFront(false);
+    check(waitFor([&] { return top<QDialog>("keyWait") != nullptr; }), QS("back in this one: its window is there"));
     join->close();
     check(asks(desk, diary.uuid, tablet.dev.id->deviceId()), QS("(the question is there)"));
     desk.run("letin", {{QS("uuid"), diary.uuid}, {QS("device"), tablet.dev.id->deviceId()}, {QS("right"), pk::rightWord(pk::Right::Reader)}});
@@ -665,8 +682,7 @@ int main(int argc, char **argv)
         qputenv("HOME", home.path().toUtf8());
         qputenv("QB_TEST_KEYSTORE", (QLatin1String("file:") + home.path() + QLatin1String("/store")).toUtf8());
     }
-    if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
-        qputenv("QT_QPA_PLATFORM", "offscreen");
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication app(argc, argv);
     if (far)
         return keyDeviceMain();

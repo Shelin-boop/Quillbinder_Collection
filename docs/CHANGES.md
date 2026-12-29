@@ -7,7 +7,7 @@ Manual in the program) describes every function.
 
 - **Every encrypted project has a key of its own.** Somebody who gets the key to one project cannot read your others. Your devices keep the keys by themselves; there is no passphrase to type and no key folder to carry on a USB stick
   any more. Tick **Encrypted project** under **File > Options > Encryption**, and that is all, except for the sheet:
-- **Every encrypted project has a recovery sheet of its own.** It is one page to print or to write by hand, with the project's name and number and six words that the program chooses. The words open the project and every backup of it, also when all your devices are gone, and
+- **Every encrypted project has a recovery sheet of its own.** It is one page that you write by hand, with the project's name and number and six words that the program chooses. (On a PC it can be printed. A tablet can print only into a PDF file, and there the words would lie readable in a folder.) The words open the project and every backup of it, also when all your devices are gone, and
   they are kept nowhere else. Before anything is encrypted, you type two of them back. There is no general recovery key any more. The list under **File > Options > Encryption** shows for every project when its sheet was made and when you last tested its words.
 - **Test the Words...** says whether a sheet is right without changing anything. **New Recovery Words...** makes a new sheet when the old one is lost or somebody has seen it.
 - **Letting in one more device needs no copying of keys.** Choose **Join a Project...** on the tablet, and the PC asks whether the tablet may open this project. Press **Allow**, and the key goes over by itself, at home or over the internet. Two devices that have never
@@ -19,6 +19,9 @@ Manual in the program) describes every function.
 - **Projects from before 0.113 open as before.** When you want to give one a key and a sheet of its own, press **Change Over...**. {{APP}} puts a complete copy of the old version aside, makes a backup and opens it again, encrypts every
   file anew, and compares every file with the old version. The old version stays until you delete it yourself. Keep your USB stick and your paper for the old backups.
 - **Every device that uses such a project needs 0.113.** A project that you have not changed over works with 0.112 as before.
+- **A window that you write in stands above the on-screen keyboard.** The keyboard covers about half of a tablet's screen, and in small windows (the six words, a passphrase, a name) the buttons were behind it. Such a window now goes up
+  as a whole, with its buttons, when there is room for it.
+- **A question about a project's access comes only while {{APP}} is in front.** One that comes while you use another app is asked when you come back. After **Later** it waits in the menu of the Live Sync button.
 - **A project goes back to the server by itself, also when you wrote just before it stopped.** When the server stopped within two seconds after a change in an encrypted project, your device went on as the host, and the project did not go
   back to the server until you wrote something. No text was lost by it.
 - **A letter typed in the moment in which a device meets a new host stays.** The host refused the document then, because it did not know the device yet.

@@ -2,6 +2,7 @@
 // What the suites of the projects with keys of their own share (0.113.0): devices as processes of their own, each with its own key ring, key store and home
 // folder, and what they do with a shared project. main() hands over to keyDeviceMain() when QB_TEST_DEVICE is set. (Out of v0113s_tests.cpp.)
 #include "nas_fixture.h"
+#include "qbtest_child.h"
 
 #include "core/collab/Authority.h"
 #include "core/collab/HostSession.h"
@@ -12,6 +13,7 @@
 #include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
 
+#include <QJniObject>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -20,6 +22,7 @@
 #include <initializer_list>
 #include <map>
 #include <unistd.h>
+#include <QtCore/qcoreapplication_platform.h>
 
 namespace pk = crypto::projectkeys;
 #define QS(x) QStringLiteral(x)
@@ -272,7 +275,22 @@ static int keyDeviceMain()
     return 0;
 }
 
-// ... as the test sees it
+// (Android) the second process that was started last has the screen: this one, when it has windows of its own, comes in front again. The others go on
+// behind it (tests/android/TestPackage.cmake; the test's script switches the freezer of cached apps off).
+static void hereInFront()
+{
+    const QWidgetList all = QApplication::topLevelWidgets();
+    if (std::none_of(all.begin(), all.end(), [](const QWidget *w) { return w->isVisible(); }))
+        return;
+    pause(300);
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/ChildActivity", "toFront", "(Landroid/app/Activity;)Z", activity.object());
+    if (!waitFor([] { return QGuiApplication::applicationState() == Qt::ApplicationActive; }))
+        std::printf("      (this program did not come in front again)\n");
+    pause(500);
+}
+
+// ... as the test sees it. (Android: a second process of the test app, behind its launcher: tests/android/childrun.h. There are four of them at a time.)
 struct Far {
     QProcess proc;
     QByteArray got;
@@ -289,10 +307,11 @@ struct Far {
         e.insert(QS("XDG_DATA_HOME"), home + QS("/data"));
         e.insert(QS("XDG_CONFIG_HOME"), home + QS("/config"));
         e.insert(QS("QB_TEST_KEYSTORE"), QS("file:") + home + QS("/store"));
-        proc.setProcessEnvironment(e);
         proc.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        proc.setProgram(QCoreApplication::applicationFilePath());
-        proc.setArguments({tmp});
+        e.insert(QS("QB_CHILD_STDIN"), QS("1"));
+        proc.setProcessEnvironment(e);
+        proc.setProgram(qbtest::selfProgram());
+        proc.setArguments(qbtest::selfArgs({tmp}));
         start();
     }
     ~Far() { end(); }
@@ -304,6 +323,7 @@ struct Far {
         const QJsonObject o = run("hello");
         id = o.value(QS("id")).toString();
         port = o.value(QS("port")).toInt();
+        hereInFront();
     }
     void again() // the program ends and is started once more: what it knows is what lies on its drive and in its key store
     {

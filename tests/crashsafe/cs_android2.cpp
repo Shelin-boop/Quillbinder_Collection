@@ -941,6 +941,8 @@ QString panesSeen(MainWindow *w)
 // the on-screen keyboard opened for the text, as a tap into it does on a tablet without a keyboard; the changes of the window noted
 void fingerAt(QWidget *w, const QPoint &local, int restMs = 90); // (below)
 
+} // namespace
+
 // The emulated tablet has a keyboard of its own (qwerty), and beside a real keyboard the program does not ask for the on-screen
 // one: here it is told what Android says on a tablet without a keyboard.
 void noKeyboardAttached(bool none)
@@ -958,6 +960,7 @@ void noKeyboardAttached(bool none)
     mobile::followKeyboard();
 }
 
+namespace {
 bool openKeyboard(MainWindow *w, TextEditor *e)
 {
     // (a tap on the page, as everybody opens it)
@@ -1132,6 +1135,7 @@ QPoint onKeyboard(MainWindow *w, double x, double y)
     const QPointF at(keys.left() + keys.width() * x, keys.top() + keys.height() * y);
     return plat::droid::onScreen(w, w->mapToGlobal((at / w->devicePixelRatioF()).toPoint()));
 }
+} // namespace
 // a letter or the space, as the emulated tablet's keyboard has them (English, the tablet lying)
 QPoint keyFor(MainWindow *w, QChar c)
 {
@@ -1141,6 +1145,7 @@ QPoint keyFor(MainWindow *w, QChar c)
             return onKeyboard(w, row.x + 0.09 * double(i), row.y);
     return onKeyboard(w, 0.5, 0.802);
 }
+namespace {
 constexpr double kEnterX = 0.9275, kEnterY = 0.402, kBackspaceX = 0.95, kBackspaceY = 0.205;
 
 void tapKeyboard(const QList<QPoint> &keys, int ms = 60)

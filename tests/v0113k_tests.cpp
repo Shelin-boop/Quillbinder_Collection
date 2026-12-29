@@ -17,6 +17,7 @@
 #include "core/crypto/ProjectCrypto.h"
 #include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
+#include "qbtest_child.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -238,6 +239,7 @@ struct Device {
     {
         QProcess p;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert(QStringLiteral("HOME"), home);
         env.insert(QStringLiteral("XDG_DATA_HOME"), home + QStringLiteral("/data"));
         env.insert(QStringLiteral("XDG_CONFIG_HOME"), home + QStringLiteral("/config"));
         env.insert(QStringLiteral("QB_TEST_KEYSTORE"), QStringLiteral("file:") + home + QStringLiteral("/store"));
@@ -245,7 +247,7 @@ struct Device {
         env.insert(QStringLiteral("LC_ALL"), QStringLiteral("C.UTF-8"));
         p.setProcessEnvironment(env);
         p.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        p.start(program, QStringList{QStringLiteral("--device")} + args);
+        p.start(program, qbtest::selfArgs(QStringList{QStringLiteral("--device")} + args));
         p.waitForFinished(120000);
         const QByteArray out = p.readAllStandardOutput();
         const QJsonObject o = QJsonDocument::fromJson(out.mid(out.lastIndexOf("\n@@") + 3)).object();
@@ -262,7 +264,7 @@ static Device device(const QString &under, const QString &name)
     Device d;
     d.name = name;
     d.home = under + QLatin1Char('/') + name;
-    d.program = QCoreApplication::applicationFilePath();
+    d.program = qbtest::selfProgram();
     QDir().mkpath(d.home + QStringLiteral("/data"));
     QDir().mkpath(d.home + QStringLiteral("/config"));
     d.card = d.run({QStringLiteral("card"), name}).value(QStringLiteral("card")).toObject();
@@ -753,7 +755,6 @@ static void again(const QString &w)
 
 int main(int argc, char **argv)
 {
-    qputenv("QT_QPA_PLATFORM", "offscreen");
     QGuiApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderTest"));
     const QStringList args = app.arguments();
