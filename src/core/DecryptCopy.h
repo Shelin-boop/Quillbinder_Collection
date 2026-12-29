@@ -56,6 +56,10 @@ struct Result {
 // Makes the copy in a new folder "<name> (decrypted)" inside `into`. own: the ring that openWith...() filled, or nullptr for this device's keys. It works beside the
 // copy's place under another name, and the copy gets its name when it is complete. May run in a thread of its own. progress(done, total): false stops it.
 Result make(const Source &source, const crypto::KeyRing *own, const QString &into, const std::function<bool(int done, int total)> &progress = {});
+// While a copy is made, its folder has another name ("... (decrypted).part") and is noted in the program's work folder. What a program left that was ended in the
+// middle (the power, a tablet that needs its memory) can be read by everybody, so it goes at the next start. Only a folder with the note's own mark in it is removed; the
+// note of a folder that is not there now (its drive is somewhere else) is kept for 90 days. May run in a thread of its own.
+void sweepLeftovers();
 // The copy is a project of its own from now on: a title that says what it is, and backups of its own. Not in another thread. False with *why (it opens all the same)
 bool settle(const Result &result, QString *why = nullptr);
 
