@@ -79,10 +79,18 @@ bool takeArguments(int slot, std::vector<std::string> &lines)
     std::ifstream file(dir + "/args.used");
     std::string line;
     while (std::getline(file, line)) {
-        while (!line.empty() && line.back() == '\r')
-            line.pop_back();
-        if (!line.empty())
-            lines.push_back(line);
+        // (0.113.0) an argument as the launcher wrote it (childlauncher.cpp, onOneLine): it may be empty ("\e") or hold line breaks
+        std::string arg;
+        for (std::size_t i = 0; i < line.size(); ++i) {
+            if (line[i] != '\\' || i + 1 == line.size()) {
+                arg += line[i];
+                continue;
+            }
+            const char c = line[++i];
+            if (c != 'e')
+                arg += c == 'n' ? '\n' : c == 'r' ? '\r' : c;
+        }
+        lines.push_back(arg);
     }
     writeFile(dir + "/pid", std::to_string(::getpid()) + "\n");
     // a launcher ended from outside (QProcess::kill): its child ends with it, as a program started by it would

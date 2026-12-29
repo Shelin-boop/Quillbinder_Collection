@@ -161,8 +161,12 @@ QJsonObject errorMessage(const QString &code, const QString &re, const QString &
     o.insert(QStringLiteral("code"), code);
     if (!re.isEmpty())
         o.insert(QStringLiteral("re"), re);
-    if (!text.isEmpty())
+    if (!text.isEmpty()) {
         o.insert(QStringLiteral("msg"), text.left(500));
+        // (0.113.0) 0.112 looks for the sentence of a refused session under this name, and never found it: a device that is too old for a project
+        // showed only "UNSUPPORTED_VERSION:"
+        o.insert(QStringLiteral("text"), text.left(500));
+    }
     return o;
 }
 

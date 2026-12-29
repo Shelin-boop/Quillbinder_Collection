@@ -16,11 +16,11 @@
 
 | System | What you need | Download |
 |---|---|---|
-| **Android** | A tablet with Android 9 or later, 64-bit ARM; best with a keyboard and a mouse | [The app](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.112.0-android-beta/Quillbinder-0.112.0-beta-android-arm64.apk) |
+| **Android** | A tablet with Android 9 or later, 64-bit ARM; best with a keyboard and a mouse | [The app](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.113.0-android-beta/Quillbinder-0.113.0-beta-android-arm64.apk) |
 
-**The app is one file**, the APK: a new version comes as a new APK, which installs over the old one and keeps your settings. The engines of the AI functions, their models and voices are downloaded in the app when you choose them. More: [all files of this version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/v0.112.0-android-beta), [what is new](docs/CHANGES.md).
+**The app is one file**, the APK: a new version comes as a new APK, which installs over the old one and keeps your settings. The engines of the AI functions, their models and voices are downloaded in the app when you choose them. More: [all files of this version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/v0.113.0-android-beta), [what is new](docs/CHANGES.md).
 
-**Sharing a project with a computer:** a tablet and a computer work on the same project when their versions have the same first two numbers (0.112 here).
+**Sharing a project with a computer:** a tablet and a computer work on the same project when their versions have the same first two numbers (0.113 here).
 
 **Quillbinder for Android is beta software**: 1.0.0 will be its first stable version. Keep backups of your projects, and a copy of your manuscripts outside the app.
 

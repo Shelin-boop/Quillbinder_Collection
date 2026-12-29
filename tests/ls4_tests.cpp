@@ -840,6 +840,12 @@ static void testJoinAndCommit(const QString &)
     waitFor([&] { return none->s->state() == ClientSession::State::Failed || w.refusals.contains("NO_ACCESS"); }, 2000);
     check(w.refusals.contains("NO_ACCESS") && none->s->state() != ClientSession::State::Ready, QStringLiteral("a device without access gets NO_ACCESS and no copy"));
     check(!QFileInfo::exists(none->folder + "/content"), QStringLiteral("nothing of the project reaches a device without access"));
+    // a refusal with a sentence: the device that is refused keeps the sentence (0.113.0; before it was lost on the way)
+    auto told = w.client("devTold", Role::Editor);
+    w.link(*told);
+    told->atHost->send(Frame::json(errorMessage(QStringLiteral("UNSUPPORTED_VERSION"), QString(), QStringLiteral("This project needs a newer version."), QString::fromLatin1(kUuid))));
+    waitFor([&] { return told->s->state() == ClientSession::State::Failed; }, 2000);
+    check(told->s->failure() == QLatin1String("UNSUPPORTED_VERSION: This project needs a newer version."), QStringLiteral("a device that is refused hears why"), told->s->failure());
     auto raw = rawPeer(w, "devRaw", Role::Editor, true, false);
     raw->send(make("JOIN", "00000000-0000-0000-0000-000000000000", QJsonObject{{"epoch", 1}, {"seq", 0}}));
     settle();

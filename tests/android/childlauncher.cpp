@@ -9,6 +9,8 @@
 // (it was killed or crashed). Written for this test only; C++ without Qt.
 // (0.113.0) QB_CHILD_STDIN=1: what the test writes to this launcher goes to the child's standard input, through a pipe in the slot's
 // folder ("in"), and its end as well (v0113s: a device that takes its commands there).
+// (0.113.0) An argument may be empty or hold a line break (v0113k): each has one line of args.txt, written by onOneLine() and read back by
+// takeArguments() (childrun.cpp). And a start that Android lost is asked for again (v0113s: "slot 1 did not start within 60 s").
 #include <cerrno>
 #include <csignal>
 #include <cstdio>
@@ -55,6 +57,17 @@ bool writeFile(const std::string &path, const std::string &text)
     std::fwrite(text.data(), 1, text.size(), f);
     std::fclose(f);
     return ::rename(tmp.c_str(), path.c_str()) == 0;
+}
+
+// an argument as one line of args.txt that is never empty (childrun.cpp, takeArguments, reads it back)
+std::string onOneLine(const std::string &arg)
+{
+    if (arg.empty())
+        return "\\e";
+    std::string line;
+    for (const char c : arg)
+        line += c == '\\' ? std::string("\\\\") : c == '\n' ? std::string("\\n") : c == '\r' ? std::string("\\r") : std::string(1, c);
+    return line;
 }
 
 bool alive(long pid) { return pid > 0 && ::kill(pid, 0) == 0; }
@@ -135,20 +148,26 @@ int main(int argc, char **argv)
     // the manifest before main(), and the test app's own, which never stops, went over it. So the fifth was not put away at all)
     for (char **e = environ; *e; ++e)
         if (!std::strchr(*e, '\n') && std::strncmp(*e, "QB_CS_LOG=", 10) != 0 && std::strncmp(*e, "QT_BLOCK_EVENT_LOOPS_WHEN_SUSPENDED=", 36) != 0)
-            args += std::string("--env\n") + *e + "\n";
+            args += std::string("--env\n") + onOneLine(*e) + "\n";
     int first = 1;
     if (argc > 1 && std::strcmp(argv[1], "--qb-harness") == 0)
         first = 2;
     else
         args += "--qb-program\n";
     for (int i = first; i < argc; ++i)
-        args += std::string(argv[i]) + "\n";
+        args += onOneLine(argv[i]) + "\n";
     writeFile(dir + "/launcher", std::to_string(::getpid()) + "\n");
     writeFile(dir + "/args.txt", args);
     writeFile(ctl + "/start-" + std::to_string(slot), "start\n");
     long child = 0;
     for (int waited = 0; waited < 60000 && child <= 0; waited += 50) {
         sleepMs(50);
+        // (0.113.0) nothing came: Android can lose a start whose process has just ended. Nobody took the arguments, so it is asked once more
+        // (a start that comes twice after all finds none and ends)
+        if ((waited == 25000 || waited == 45000) && ::access((dir + "/args.txt").c_str(), F_OK) == 0) {
+            std::fprintf(stderr, "libqbchild.so: slot %d: asked for once more after %d s\n", slot, waited / 1000);
+            writeFile(ctl + "/start-" + std::to_string(slot), "start\n");
+        }
         child = std::atol(readFile(dir + "/pid").c_str());
         if (child <= 0 && !readFile(dir + "/failed").empty())
             break;

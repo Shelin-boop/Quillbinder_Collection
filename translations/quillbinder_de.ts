@@ -31472,8 +31472,8 @@ Das Projekt bekommt einen neuen Schlüssel, und seine Dateien werden noch einmal
         <translation>verbunden, aber sein Quillbinder ist älter als 0.113 (oder es antwortet gerade erst)</translation>
     </message>
     <message>
-        <source>not there: switch it on, and start Quillbinder</source>
-        <translation>nicht da: Schalten Sie es ein, und starten Sie Quillbinder</translation>
+        <source>not there: open the project on it, or take it off the list</source>
+        <translation>nicht da: Öffnen Sie das Projekt darauf, oder nehmen Sie es von der Liste</translation>
     </message>
     <message>
         <source>Every device is ready.</source>

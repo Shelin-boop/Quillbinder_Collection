@@ -8,6 +8,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   away; each device but the first is a process of its own). `v0113n` needs the server's program and stays with Linux.
 - **A second process that is spoken to**: `v0113s` tells its devices what to do through their standard input, which an app's process does not have. `QB_CHILD_STDIN=1` (`tests/android/childlauncher.cpp`, `childrun.cpp`): what the
   suite writes goes through a FIFO in the child's folder, its end, too. An app has five second processes, one of them for A-L01, so a suite can have four at a time.
+- **Its arguments** go through a file with one line for each. An empty argument was left out and one with a line break became two, so `v0113k` failed on a tablet alone (words typed over several lines, "new words" without a sheet, 2026-12-29);
+  the launcher writes them with `\e`, `\n`, `\r`, and `\\` now. Android lost one start of a second process whose process had just ended (`v0113s`, "slot 1 did not start within 60 s", every check of the part failed after it): the launcher asks once more after 25 and 45 s.
 - A device that is to answer has to be in front (`Far` calls `ChildActivity.toFront` for the suite's own app after each start), because questions come only there. `otherAppInFront(true)` plays another app in front of the suite.
 - Waits in `nas_fixture.h` go by `QB_ST_TIME_FACTOR`; `v0113k` and `v0113s` have twice the time limit. While `v0113s` is on a tablet's list, Android's freezer of cached apps is off.
 - **A-W11** (`cs_hands.cpp`, limit 8 min, a Lenovo Idea Tab Pro's screen): the sheet with two of its words typed, **Test the Words...** with all six, **Devices...**, a sheet that takes the place of another one, **Change Over...**; with a finger on the

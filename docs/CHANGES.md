@@ -28,7 +28,7 @@ Manual in the program) describes every function.
 - **A question about a project's access comes only while {{APP}} is in front.** One that comes while you use another app is asked when you come back. After **Later** it waits in the menu of the Live Sync button.
 - **A project goes back to the server by itself, also when you wrote just before it stopped.** When the server stopped within two seconds after a change in an encrypted project, your device went on as the host, and the project did not go
   back to the server until you wrote something. No text was lost by it.
-- **A device whose access was taken away reads why it cannot write any more.** It showed only the word NO_ACCESS above the text. The other reasons for which a shared project stops are sentences now, too.
+- **A device whose access was taken away reads why it cannot write any more.** It showed only the word NO_ACCESS above the text. The other reasons for which a shared project stops are sentences now, too. A device that still has 0.112 reads that a project with a key of its own needs 0.113.
 - **A letter typed in the moment in which a device meets a new host stays.** The host refused the document then, because it did not know the device yet.
 - **A hand-over of hosting that did not come about no longer stops the next ones.** When a device was switched off just as it was to host a project, every later hand-over was refused: **Transfer Hosting...** did
   nothing, and a project did not go back to the server by itself. No text was lost by it. (Linux 0.112.1.)

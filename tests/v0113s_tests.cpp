@@ -561,14 +561,23 @@ static void testOver(const QString &tmp)
         d->run("at", {{QS("device"), deskId}, {QS("port"), int(desk.dev.svc->port())}});
         check(isIn(*d, uuid, 40000), d->name + QS(" is there again"), [&] { return dump(d->state(uuid)); });
     }
-    check(!is(laptop.state(uuid), "ready"), QS("... the laptop is not"));
+    // (alone for some seconds it goes on with its own copy, as its own host: ready as well, but not here)
+    const QJsonObject alone = laptop.state(uuid);
+    check(!is(alone, "ready") || alone.value(QS("peers")).toInt() > 0, QS("... the laptop is not"), dump(alone));
     check(desk.w->openProject(m.folder + QS("/My Novel.qbx")) && desk.w->project()->isFollower(), QS("it is open in the window"));
     check(waitFor([&] { return desk.w->project()->docs()->text(m.ch2)->toPlainText().contains(QS("Written on the tablet before.")); }), QS("(what the tablet wrote is in the window)"));
-    bool saw = false;
+    bool saw = false, whole = false;
     const Changed c = changeOver(desk.w, [&](QDialog *d) {
         waitFor([&] { return overRow(d, QS("Tablet")) && overRow(d, QS("Tablet"))->text(2) == QLatin1String("ready") && overRow(d, QS("Friend"))->text(2) == QLatin1String("ready"); });
         QTreeWidgetItem *it = overRow(d, QS("Laptop"));
         saw = it && it->text(2).startsWith(QLatin1String("not there")) && !in<QPushButton>(d, "changeOverGo")->isEnabled() && says(d, "changeOverNote").contains(QLatin1String("One device"));
+        if (it) { // what to do is said in full, not cut off at the edge of the list
+            QTreeWidget *t = it->treeWidget();
+            const QRect r = t->visualItemRect(it);
+            const int width = t->columnWidth(2) - 10;
+            whole = t->fontMetrics().boundingRect(QRect(0, 0, width, 1000), Qt::TextWordWrap, it->text(2)).height() <= r.height() && t->columnViewportPosition(2) + t->columnWidth(2) <= t->viewport()->width()
+                && t->itemWidget(it, 1)->height() <= r.height();
+        }
         shot(d, QS("over-waiting"));
         if (it)
             it->setCheckState(0, Qt::Unchecked);
@@ -578,6 +587,7 @@ static void testOver(const QString &tmp)
             tablet.run("stop");
     });
     check(saw, QS("the window names the device that is not there, and waits for it"));
+    check(whole, QS("... and says in full what to do with it"));
     check(c.done && !c.sheet.words.isEmpty(), QS("without it the project is changed over"), c.result);
     check(c.steps == QStringList({QS("copy"), QS("backup"), QS("sheet"), QS("keys")}), QS("old version, backup, sheet, keys"), c.steps.join(QLatin1Char(' ')));
     check(c.result.contains(QLatin1String("Now: 2 documents with text")), QS("the counts are shown"), c.result);

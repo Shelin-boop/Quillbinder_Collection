@@ -21,7 +21,10 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - **Limits, known and not repaired:** a device that was taken off and can still write into the folder can put a file with an access of its own beside the others; it gets no new key by it, and the list of devices shows it. A folder that is put
   back as a whole to an older state is not noticed. Files that belong to one device alone (`settings/ui-*.json`, `settings/spare-copy*.qbx`) stay encrypted with the earlier key until they are written the next time. Taking a device off on the
   server's page ends what it does there, not its access to the project. Nothing can take back what a device has read already.
-- **Not tested:** the released 0.112 programs with a project that has keys of its own. From the code: they find none of their keys in it, say so, and change nothing.
+- **The released 0.112.0 beside it** (tried by hand with its AppImage, 2026-12-29). A folder of a project with keys of its own: "encrypted to keys whose secret part is not on this device", no file is
+  changed (all compared), also with the writer's old keys imported; the old version that was put aside opens. It pairs with the 0.113.0 server, joins and writes in projects of before 0.113, and is refused a
+  project with keys of its own (`UNSUPPORTED_VERSION`). When a project is changed over while it is connected, its copy stops, stays as it was, and is read-only. The host's sentence was lost: the host wrote it
+  under `msg`, the client looked for `text`; now the host writes both, for 0.112, and the client reads `msg`.
 
 ## 0.112.1: every allowed device with its own key (2026-12-29)
 - **The writer's report:** the locks' page asked for *one* key, so a PC with that key had to be there after every start of the server, although a tablet was in the writer's hand. Wish: "any could unlock", "only an

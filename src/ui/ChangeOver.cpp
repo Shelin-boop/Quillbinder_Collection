@@ -177,6 +177,7 @@ Window::Window(MainWindow *window) : QDialog(window), m_window(window)
         m_devices->setRootIsDecorated(false);
         m_devices->setHeaderLabels({tr("Device"), tr("Whose"), tr("State")});
         m_devices->setMinimumHeight(130);
+        m_devices->setWordWrap(true); // (the state says what to do: it is never cut off)
         m_devices->setSelectionMode(QAbstractItemView::NoSelection);
         sv->addWidget(m_devices, 1);
         connect(m_devices, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem *it, int column) {
@@ -289,6 +290,7 @@ void Window::refresh()
                 whose->addItem(tr("somebody else's"), int(pk::Right::Reader));
                 whose->setCurrentIndex(m.reader ? 1 : 0);
                 m_devices->setItemWidget(it, 1, whose);
+                it->setSizeHint(1, whose->sizeHint());
             }
             it->setText(0, m.name.isEmpty() ? tr("(no name)") : m.name);
             if (m.server && m_devices->itemWidget(it, 1)) {
@@ -303,7 +305,7 @@ void Window::refresh()
                            : ok           ? tr("ready")
                            : m.answers    ? tr("still sending its changes")
                            : m.there      ? tr("connected, but its Quillbinder is older than 0.113 (or it is just answering)")
-                                          : tr("not there: switch it on, and start Quillbinder"));
+                                          : tr("not there: open the project on it, or take it off the list"));
             if (!in && m.host)
                 missing += 1;
         }
