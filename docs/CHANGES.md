@@ -24,6 +24,7 @@ Manual in the program) describes every function.
   program finds the files by itself. On a device without access, the six words open it, and for a project from before 0.113 its key file and passphrase. The project itself stays as it is. The page and the README in every encrypted backup also have the commands that decrypt a whole
   project without {{APP}}.
 - **The program goes on while it decrypts a large backup.** The window that says so was empty and stood before the others until the whole work was done. It has a moving bar now, and goes as soon as that part is finished.
+- **In a shared project, your text cursor stays where it is.** When another device had just written in the same document, the letters that you typed next went to the end of the text, and not to the cursor. No text was lost, but it stood in the wrong place. The cursor, the selection, and the view stay at the same words now.
 - **Every device that uses such a project needs 0.113.** A project that you have not changed over works with 0.112 as before.
 - **A project goes back to the server by itself, also when you wrote just before it stopped.** When the server stopped within two seconds after a change in an encrypted project, your device went on as the host, and the project did not go
   back to the server until you wrote something. No text was lost by it.

@@ -10,6 +10,8 @@
 //   - 267: numbers and dates follow the system's format whatever the program's language (in a child process with another LC_ALL)
 //   - 268: at 1280 px (and 1024) no toolbar is folded behind "»": a row that does not fit goes on in a third row
 //   - 270: the follow of a join has no time limit (ServiceControl::joinStep)
+//   - 0.113.0: a text that is read again because another device wrote in it: the cursor, the selection, and the view stay (also "keys typed
+//     while the lock is asked for" go where the cursor was)
 //   - 280: a sync server chosen while sync over the internet is on is checked at once; no answer: try again later, or a server of one's own
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
@@ -60,6 +62,7 @@
 #include <QProcess>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
 #include <QtCore/private/qlocale_p.h>   // (QSystemLocale: a private class of Qt Core, as m6 uses it)
@@ -347,6 +350,160 @@ static void heldKeys(const QString &tmp)
           QStringLiteral("the key typed in that moment comes after the waiting keys (\"Guest La\", not \"Guesta L\")"),
           before + QStringLiteral(" / ") + ed.toPlainText().right(12));
     TextEditor::setLockGate(p.get(), TextEditor::LockGate());
+}
+
+// 0.113.0: another device has written in the document, and its file is read again: the text is emptied and filled. The cursor stood at the
+// end then, and whoever took the document over typed there (found by hand with two Windows programs, 2026-12-29)
+static void placeKept(MainWindow &w, const QString &tmp)
+{
+    std::printf("== a text that is read again because another device wrote in it: the cursor stays at its word\n");
+    const auto moved = [](const QString &before, const QString &after) { // the place marked with |
+        const int from = int(before.indexOf(QLatin1Char('|')));
+        QString b = before;
+        b.remove(from, 1);
+        QString a = after;
+        a.remove(QLatin1Char('|'));
+        const int to = TextEditor::samePlace(b, a, from);
+        return a.left(to) + QLatin1Char('|') + a.mid(to);
+    };
+    const char *const pairs[][2] = {
+        {"The wind |came.", "The wind |came."},
+        {"The wind |came over the water.", "The wind |came over the dark water."},
+        {"The wind |came over the water.", "Then the cold wind |came over the water."},
+        {"Early one day the wind |came over the water.", "The wind |came over the water."},
+        {"The wind blew. The lamp |went out in the tower. She slept.", "The cold wind blew hard. The lamp |went out in the tower. She slept well."},
+        {"The wind blew. The lamp |went out in the tower. She slept.", "A wind. Then the lamp |went out in the tower. He woke."},
+        {"The lamp went out.|", "The lamp in the tower went out.|"},
+        {"|The lamp went out.", "|A lamp went out."},
+        {"The lamp |went out.", "|"},
+        {"|", "|New words."},
+    };
+    QStringList wrong;
+    for (const auto &p : pairs)
+        if (moved(QLatin1String(p[0]), QLatin1String(p[1])) != QLatin1String(p[1]))
+            wrong << QLatin1String(p[0]) + QStringLiteral(" -> ") + moved(QLatin1String(p[0]), QLatin1String(p[1]));
+    check(wrong.isEmpty(), QStringLiteral("(the rule: at the same word, whatever was put in or taken out before it or behind it)"), wrong.join(QLatin1Char('\n')));
+
+    auto p = makeProject(tmp + QStringLiteral("/place"), {QStringLiteral("Chapter One")});
+    if (!p)
+        return;
+    const QString id = p->draft()->children.first()->id;
+    QTextDocument *doc = p->docs()->text(id);
+    QStringList paragraphs;
+    for (int i = 1; i <= 60; ++i)
+        paragraphs << QStringLiteral("Paragraph %1 tells of the wind that came over the water, and of the lamp in the tower.").arg(i);
+    doc->setPlainText(paragraphs.join(QLatin1Char('\n')));
+    QString err;
+    p->save(&err);
+    const auto otherDevice = [&](const QByteArray &from, const QByteArray &to) { // it writes, and its file is read here
+        QFile f(p->docs()->textPath(id));
+        QByteArray all;
+        if (f.open(QIODevice::ReadOnly))
+            all = f.readAll();
+        f.close();
+        const bool there = all.count(from) == 1;
+        all.replace(from, to);
+        const bool written = f.open(QIODevice::WriteOnly) && f.write(all) == all.size();
+        f.close();
+        return there && written && p->docs()->reload(id) && doc->toPlainText().contains(QString::fromUtf8(to));
+    };
+    // the two halves of a split editor show the same document
+    bool held = true;
+    TextEditor::setLockGate(p.get(), [&](const QString &, bool) { return held; });
+    TextEditor one, two;
+    for (TextEditor *e : {&one, &two}) {
+        e->resize(500, 300);
+        e->setProjectDocument(p.get(), p->item(id), doc);
+        e->show();
+    }
+    settle(100);
+    one.setFocus();
+    const auto put = [&](TextEditor &e, const QString &from, const QString &to) {
+        QTextCursor c(doc);
+        c.setPosition(int(doc->toPlainText().indexOf(from)));
+        c.setPosition(int(doc->toPlainText().indexOf(to)), QTextCursor::KeepAnchor);
+        e.setTextCursor(c);
+    };
+    put(one, QStringLiteral("Paragraph 30 "), QStringLiteral("Paragraph 30 "));
+    put(two, QStringLiteral("Paragraph 42 "), QStringLiteral("Paragraph 41 ")); // (selected backward)
+    two.verticalScrollBar()->setValue(two.verticalScrollBar()->maximum() / 2);
+    const int scrolled = two.verticalScrollBar()->value();
+    const auto after = [&](const TextEditor &e) { return doc->toPlainText().mid(e.textCursor().position(), 13); };
+    check(otherDevice("Paragraph 5 tells", "Many words that another device has put in before. Paragraph 5 tells") && after(one) == QLatin1String("Paragraph 30 "),
+          QStringLiteral("another device put words in before it: the cursor stands before the same word"), after(one));
+    const QTextCursor sel = two.textCursor();
+    check(after(two) == QLatin1String("Paragraph 41 ") && sel.anchor() > sel.position() && sel.selectedText().startsWith(QLatin1String("Paragraph 41 ")) && sel.selectedText().count(QLatin1String("Paragraph")) == 1,
+          QStringLiteral("... and in the other half of a split editor the same words are selected"), sel.selectedText());
+    check(scrolled > 0 && two.verticalScrollBar()->value() == scrolled, QStringLiteral("... and the view stays"),
+          QStringLiteral("%1 -> %2").arg(scrolled).arg(two.verticalScrollBar()->value()));
+    check(otherDevice("Many words that another device has put in before. ", "") && after(one) == QLatin1String("Paragraph 30 "), QStringLiteral("it took words out before it: the same"), after(one));
+    // the document is taken over: the keys wait for the lock, the file is read before they are typed (CoOpWindow::lockGranted())
+    held = false;
+    QTest::keyClicks(&one, QStringLiteral("Here. "));
+    const bool waits = TextEditor::holdsKeys(p.get(), id);
+    const bool read = otherDevice("Paragraph 60 tells", "At last, paragraph 60 tells");
+    const QString asRead = doc->toPlainText();
+    held = true;
+    TextEditor::lockResult(p.get(), id, true);
+    settle(100);
+    check(waits && read && doc->toPlainText().contains(QLatin1String("\nHere. Paragraph 30 ")) && doc->toPlainText().count(QLatin1String("Here. ")) == 1,
+          QStringLiteral("the keys that waited for the document are typed where the cursor was"), doc->toPlainText().right(120));
+    for (int i = 0; i < 20 && doc->isUndoAvailable(); ++i)
+        one.undo();
+    check(doc->toPlainText() == asRead, QStringLiteral("Undo takes back what was typed here, and nothing of the other device's"), doc->toPlainText().right(120));
+    TextEditor::setLockGate(p.get(), TextEditor::LockGate());
+    one.hide();
+    two.hide();
+    one.setProjectDocument(nullptr, nullptr, nullptr);
+    two.setProjectDocument(nullptr, nullptr, nullptr);
+    p->docs()->text(id)->setModified(false);
+    const QString folder = p->folderPath();
+    p->save(&err);
+    p.reset();
+
+    // the program's own window: its editor grows with the text, and the area around it scrolls
+    if (!w.openProject(folder)) {
+        check(false, QStringLiteral("(the project opens)"));
+        return;
+    }
+    settle(400);
+    Project *q = w.project();
+    TextEditor *ed = TextEditor::writingEditor(q, id);
+    if (!ed)
+        for (TextEditor *t : w.findChildren<TextEditor *>())
+            if (t->item() && t->item()->id == id && !t->isNotes() && t->isVisible())
+                ed = t;
+    QScrollArea *area = nullptr;
+    for (QWidget *a = ed ? ed->parentWidget() : nullptr; a && !area; a = a->parentWidget())
+        area = qobject_cast<QScrollArea *>(a);
+    check(ed && area, QStringLiteral("(its editor)"));
+    if (!ed || !area)
+        return;
+    ed->setFocus();
+    QTextCursor c(ed->document());
+    c.setPosition(int(ed->toPlainText().indexOf(QLatin1String("Paragraph 30 "))));
+    ed->setTextCursor(c);
+    settle(200);
+    area->verticalScrollBar()->setValue(area->verticalScrollBar()->value() + 60);
+    settle(100);
+    const int at = area->verticalScrollBar()->value();
+    QFile f(q->docs()->textPath(id));
+    QByteArray all;
+    if (f.open(QIODevice::ReadOnly))
+        all = f.readAll();
+    f.close();
+    all.replace("Paragraph 60 ", "Paragraph sixty ").replace("paragraph 60 ", "paragraph sixty ");
+    if (f.open(QIODevice::WriteOnly))
+        f.write(all);
+    f.close();
+    const bool again = q->docs()->reload(id);
+    settle(300);
+    check(again && ed->toPlainText().contains(QLatin1String("sixty")) && at > 0 && area->verticalScrollBar()->value() == at
+              && ed->toPlainText().mid(ed->textCursor().position(), 13) == QLatin1String("Paragraph 30 "),
+          QStringLiteral("the program's window: the cursor and the view stay where they are"),
+          QStringLiteral("%1 -> %2, ").arg(at).arg(area->verticalScrollBar()->value()) + ed->toPlainText().mid(ed->textCursor().position(), 13));
+    shot(&w, QStringLiteral("place-kept"));
+    w.closeProject();
 }
 
 // a refused lock while the editor holds keys: asked again only while the other writer is quiet (S-F12), the keys let go at once
@@ -972,6 +1129,7 @@ int main(int argc, char **argv)
         placeMenuLine(w);
         binderScrollBar(w);
         thirdRow(w);
+        placeKept(w, tmp.path());
         w.close();
         settle(200);
     }
