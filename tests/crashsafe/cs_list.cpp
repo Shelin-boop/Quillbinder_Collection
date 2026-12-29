@@ -259,7 +259,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-W04"), QStringLiteral("The tablet turned: the menu bar and the toolbars in full, with Shelin's profile too"), 330, 330, QStringLiteral("OW"), caseAW04, false},
         {QStringLiteral("A-W05"), QStringLiteral("Every entry of the View menu with a finger, on a Lenovo Idea Tab Pro's screen: what the screen shows"), 1500, 1500, QStringLiteral("OD"), caseAW05, false},
         {QStringLiteral("A-W06"), QStringLiteral("Enter on the on-screen keyboard: a paragraph, a heading, a list"), 150, 150, QStringLiteral("OW"), caseAW06, false},
-        {QStringLiteral("A-W07"), QStringLiteral("Words on the on-screen keyboard: marked, written, undone, deleted; a script's list and the quick search"), 330, 330, QStringLiteral("OW"), caseAW07, false},
+        {QStringLiteral("A-W07"), QStringLiteral("Words on the on-screen keyboard: marked, written, undone, deleted, while another device writes; a script's list and the quick search"), 420, 420, QStringLiteral("OW"), caseAW07, false},
         {QStringLiteral("A-W08"), QStringLiteral("A window that opens is on the screen: again and again, and put right when Android has it hidden or behind"), 480, 480, QStringLiteral("OD"), caseAW08, false},
         {QStringLiteral("A-W09"), QStringLiteral("What was changed on two devices, answered with a finger and a pen, wide and upright; the Fonts window, Put on the Server, a server's questions"), 270, 270, QStringLiteral("OD"), caseAW09, false},
         {QStringLiteral("A-W10"), QStringLiteral("The papers of a project with a finger and a pen, wide and upright (German): a new project, Paper Size and Margins, Options, Print Settings, Compile, a format's page"), 330, 330, QStringLiteral("OD"), caseAW10, false},

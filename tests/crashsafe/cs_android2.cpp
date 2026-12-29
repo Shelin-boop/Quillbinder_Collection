@@ -1424,6 +1424,81 @@ void caseAW07()
     check(start() == was && lacking.isEmpty(), QStringLiteral("the bold word and the comment were never gone"), start() + QLatin1String(" | ") + lacking.join(QLatin1String(" | ")));
     QObject::disconnect(looks);
 
+    // ---- (0.113.0) a shared document: another device's words come in, and its file is read again. The cursor stood at the end of the text
+    // after that, and so did the next letters. v0106b tries the places in the text; here a finger and the real keyboard write.
+    const auto otherDevice = [&](const char *from, const char *to) { // it writes, and its file is read here
+        (void)saved();
+        d->setModified(false); // (as when the device that leads has taken it)
+        const int cursorAt = e->textCursor().position(), fromAt = int(text().indexOf(QLatin1String(from)));
+        QString then = text();
+        then.replace(QLatin1String(from), QLatin1String(to));
+        QFile f(w->project()->docs()->textPath(item->id));
+        QByteArray file = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        f.close();
+        const bool once = file.count(from) == 1;
+        file.replace(from, to);
+        const bool written = f.open(QIODevice::WriteOnly) && f.write(file) == file.size();
+        f.close();
+        const bool read = w->project()->docs()->reload(item->id);
+        check(once && written && read && text() == then, QStringLiteral("(another device's words are in the text: \"%1\")").arg(QLatin1String(to)),
+              QStringLiteral("%1 %2 %3 %4").arg(once).arg(written).arg(read).arg(text().left(200)));
+        const int now = cursorAt + (fromAt < cursorAt ? int(qstrlen(to)) - int(qstrlen(from)) : 0);
+        check(e->textCursor().position() == now, QStringLiteral("... and the cursor is where it was, in the same word"),
+              QStringLiteral("%1, not %2, of %3").arg(e->textCursor().position()).arg(now).arg(text().size()));
+        return now;
+    };
+    const auto tapIntoWord = [&](const char *word) { // (from the word beside it, so that its line is in sight)
+        const int from = int(text().indexOf(QLatin1String(word)));
+        for (int i = 0; i < 3 && !watch.marked.contains(QLatin1String(word)); ++i) {
+            select(from - 8, from - 8);
+            settle(1500);
+            tapText(from + 3);
+            waitFor([&] { return watch.marked.contains(QLatin1String(word)); }, 5000);
+        }
+        settle(500);
+        const int at = e->textCursor().position();
+        check(watch.marked.contains(QLatin1String(word)) && at > from && at < from + int(qstrlen(word)) && e->hasFocus(),
+              QStringLiteral("(a finger has put the cursor into \"%1\", and the keyboard marks it)").arg(QLatin1String(word)),
+              QStringLiteral("%1, the word at %2; %3").arg(at).arg(from).arg(watch.marked.join(QLatin1String(", "))));
+    };
+    const auto comesIn = [&](int at, const char *letters, const QString &what) {
+        QString then = text();
+        then.insert(at, QLatin1String(letters));
+        typeOnKeyboard(w, QLatin1String(letters));
+        check(same(text(), then), what, text().mid(qMax(0, at - 30), 70) + QLatin1String(" | ") + text().right(30));
+    };
+    step(QStringLiteral("another device writes in the document while the keyboard marks a word"));
+    tapIntoWord("somebody");
+    int at = otherDevice("stand at the start", "stand, as another device has it, at the start");
+    comesIn(at, "qu", QStringLiteral("... and the next letters go there"));
+
+    step(QStringLiteral("... and in the middle of a word one writes, before it and behind it"));
+    (void)otherDevice("of a paragraph", "of the second paragraph");
+    at = otherDevice("many more words", "a good many more words");
+    comesIn(at, "ick", QStringLiteral("... and the word goes on"));
+    check(text().contains(QLatin1String("quick"), Qt::CaseInsensitive), QStringLiteral("... in one piece"), text().left(200));
+
+    step(QStringLiteral("... and while the letters wait for the document that another device has"));
+    tapIntoWord("Backspace");
+    bool mine = false;
+    TextEditor::setLockGate(w->project(), [&mine](const QString &, bool) { return mine; });
+    const QString asked = text();
+    typeOnKeyboard(w, QStringLiteral("lap"));
+    check(text() == asked && TextEditor::holdsKeys(w->project(), item->id), QStringLiteral("the letters wait"), text().mid(qMax(0, e->textCursor().position() - 30), 70));
+    at = otherDevice("than a finger", "than the finger of a hand");
+    QString given = text();
+    given.insert(at, QLatin1String("lap"));
+    mine = true;
+    TextEditor::lockResult(w->project(), item->id, true);
+    settle(300);
+    check(same(text(), given), QStringLiteral("... then they go where the finger had put the cursor"), text().mid(qMax(0, at - 30), 70) + QLatin1String(" | ") + text().right(30));
+    comesIn(at + 3, "top", QStringLiteral("... and the word goes on there"));
+    TextEditor::setLockGate(w->project(), TextEditor::LockGate());
+    screenPicture(QStringLiteral("other-device"));
+    check(start() == was, QStringLiteral("the bold word and the comment are as they were"), start());
+    select(d->characterCount() - 1, d->characterCount() - 1);
+    settle(1500);
+
     // ---- a list that opens while one writes: the keyboard stays (it closed with the list), and the list stands above it
     const auto openList = [&]() -> QWidget * {
         QWidget *list = QApplication::activePopupWidget();
