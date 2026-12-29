@@ -195,6 +195,7 @@ public:
         QString folder;           // the project folder or the replica folder: `livesync/` inside it holds authority.json
         QString localRoot;        // device-local files (recovery drafts): <replica>/livesync-local
         QString keepFile;         // (0.111.0) a second place for the two files, outside the project folder ("" = none)
+        bool locked = false;      // (0.113.0) the keys of the encrypted project are not at hand: its files cannot be read now, and are not damaged
         net::DeviceIdentity *identity = nullptr;
         Clock *clock = nullptr;
         HostingBackend *backend = nullptr;

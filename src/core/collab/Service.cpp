@@ -107,6 +107,9 @@ struct Service::Proj {
     QString rawPeer;
     bool retired = false;                  // a host that handed over: commits are refused until it follows the new host
     QStringList notices;
+    QStringList toRenew;                   // 0.113.0: files of Live Sync in the folder that are encrypted to a key from before (renewLocalFiles)
+    bool renewing = false;
+    bool locked = false;                   // 0.113.0: the project's keys were not there when it was looked at first
     QJsonObject met; // (0.111.0) what the writer has to know of the last meetings and no window was told yet
     // direct links to the other members and what their signed presence messages said (package 10)
     QHash<QString, MeshPeer> mesh;
@@ -565,6 +568,28 @@ static void sealLiveSyncFiles(const QString &folder)
     }
 }
 
+// 0.113.0: what Live Sync keeps in the folder of a project beside the project's own files, as paths relative to it; the ones that it cannot go on without
+// come first. (Not what is in the middle of being written or worked on.)
+static QStringList liveSyncFiles(const QString &folder)
+{
+    QStringList first, rest;
+    for (const QString &f : {QStringLiteral("livesync-replica.json"), QStringLiteral("livesync/authority.json"), QStringLiteral("livesync/membership.json"),
+                             QStringLiteral("livesync/state.json"), QStringLiteral("livesync-local/ledger.json"), QStringLiteral("livesync-local/versions.json"),
+                             QStringLiteral("livesync-local/loopback.json")})
+        if (QFileInfo::exists(folder + QLatin1Char('/') + f))
+            first << f;
+    for (const char *sub : {"/livesync-local", "/livesync"}) {
+        QDirIterator it(folder + QLatin1String(sub), QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString f = it.next().mid(folder.size() + 1);
+            if (!first.contains(f) && !f.startsWith(QLatin1String("livesync/reseal/")) && !f.startsWith(QLatin1String("livesync/incoming/"))
+                && !f.contains(QLatin1String("/partial/")) && !f.endsWith(QLatin1String(".part")) && it.fileInfo().size() > 0)
+                rest << f;
+        }
+    }
+    return first + rest;
+}
+
 // the files Live Sync keeps in a hosted folder for one sharing of the project: its authority, its state and log, and this
 // device's own copy state. Item 183: a new sharing has a new id, and any one of these files left by the sharing before (or put
 // back by a sync program) made it impossible. Protective snapshots and recovery drafts stay.
@@ -792,12 +817,24 @@ Service::Proj *Service::openProject(const RegistryEntry &entry)
     // 0.113.0: ... and the keys are there: this can be the first time in this process that anybody looks into the project (nothing is asked)
     const crypto::Access access = crypto::accessFor(entry.folder);
     p->scope = std::make_unique<vault::Scope>(entry.folder);
+    // (the program ended before renewLocalFiles was through: the key from before is needed once more)
+    if (access == crypto::Access::Ready) {
+        const crypto::ProjectSettings s = crypto::settingsOf(entry.folder);
+        QSet<QStringList> seen;
+        if (!s.keySet.isEmpty())
+            for (const QString &f : Reseal::encryptedOtherwise(entry.folder, liveSyncFiles(entry.folder), s.recipients.list()))
+                if (const QStringList ids = crypto::messageKeyIds(entry.folder + QLatin1Char('/') + f); !seen.contains(ids)) {
+                    seen.insert(ids);
+                    crypto::unlockForKeyIds(ids);
+                }
+    }
     QDir().mkpath(entry.folder + QStringLiteral("/livesync-local"));
     p->hb = std::make_unique<ServiceHosting>(this, p);
     p->ledger = std::make_unique<CommitLedger>(entry.folder + QStringLiteral("/livesync-local/ledger.json"));
     p->ledger->load();
+    p->locked = access != crypto::Access::Ready && access != crypto::Access::Plain;
     makeAuthority(p);
-    if (!p->problem.isEmpty() && access != crypto::Access::Ready && access != crypto::Access::Plain) // (they are not damaged, they are locked)
+    if (!p->problem.isEmpty() && p->locked) // (they are not damaged, they are locked)
         p->problem = crypto::accessText(access, entry.folder);
     completeLedger(p);
     refreshKeys(p);
@@ -987,6 +1024,7 @@ void Service::makeAuthority(Proj *p)
     ac.folder = p->entry.folder;
     ac.localRoot = p->entry.folder + QStringLiteral("/livesync-local");
     ac.keepFile = m_registry->sideFile(QStringLiteral("authority-"), uuid);
+    ac.locked = p->locked;
     ac.identity = m_id;
     ac.clock = m_scopedClock.get();
     ac.backend = p->hb.get();
@@ -2247,6 +2285,8 @@ void Service::keysChanged(const QString &uuid)
 namespace {
 QString resealMark(const QString &folder) { return folder + QStringLiteral("/livesync-local/reseal.json"); }
 constexpr int kResealAgainMs = 60000;
+constexpr int kRenewSliceMs = 40, kRenewPauseMs = 20; // renewLocalFiles: at most a third of the time of the thread that everything else of Live Sync runs in ...
+constexpr qint64 kRenewAtMost = 16 * 1024 * 1024;     // ... which holds each file in memory
 }
 
 QByteArray Service::publicKeyOf(const Proj *p, const QString &device) const
@@ -2314,6 +2354,13 @@ void Service::refreshKeys(Proj *p)
         QMetaObject::invokeMethod(m_keys.get(), [k = m_keys.get(), uuid] { k->ready(uuid); }, Qt::QueuedConnection);
     }
     vault::setRecipients(folder, settings.recipients.list());
+    if (ownKeys && crypto::projectkeys::hasAccess(settings.keySet)) {
+        p->toRenew = Reseal::encryptedOtherwise(folder, liveSyncFiles(folder), settings.recipients.list());
+        if (!p->toRenew.isEmpty() && !p->renewing) {
+            p->renewing = true;
+            QMetaObject::invokeMethod(this, [this, uuid] { renewLocalFiles(uuid); }, Qt::QueuedConnection);
+        }
+    }
     // (a device that does not trust a key in the marker would take the files away from that server; one that works by itself leaves the files
     // alone until it has met the host. A server does this work only for the readers that it entered itself: 0.112.1)
     // 0.113.0: in a project with keys of its own every host looks, also one that took the project over from a host that was in the middle of it.
@@ -2345,6 +2392,39 @@ void Service::refreshKeys(Proj *p)
         });
     }
     p->reseal->start();
+}
+
+// When a project from before 0.113 gets a key of its own, nobody unlocks the old one after the next start of the program: what Live Sync keeps in the folder
+// (who hosts, the members, what waits to be sent, the drafts, the host's log) has to be encrypted to the new key as long as the old one is at hand. (Before,
+// the project did not open any more: "authority.json is damaged".) After every other change of a project's key it is done as well.
+void Service::renewLocalFiles(const QString &uuid)
+{
+    Proj *p = m_projects.value(uuid);
+    if (!p)
+        return;
+    p->renewing = false;
+    if (!p->scope || !p->scope->encrypted())
+        return;
+    const QString folder = p->entry.folder;
+    const QStringList keys = crypto::settingsOf(folder).recipients.list();
+    QElapsedTimer t;
+    t.start();
+    while (!p->toRenew.isEmpty() && t.elapsed() < kRenewSliceMs) {
+        const QString path = folder + QLatin1Char('/') + p->toRenew.takeFirst();
+        const syncsafe::Stamp was = syncsafe::stampOf(path);
+        // (written with the new key or removed meanwhile; a large one is a picture or a film that waits for its commit: the host gives it once more)
+        if (!was.exists || was.size > kRenewAtMost || Reseal::encryptedOtherwise(folder, {path.mid(folder.size() + 1)}, keys).isEmpty())
+            continue;
+        QByteArray data;
+        if (!vault::readFile(path, &data) || syncsafe::changedSince(was, path))
+            continue; // (the old key is locked: tried again at the next start)
+        ServiceScope scope;
+        safesave::writeFile(path, data, nullptr);
+    }
+    if (!p->toRenew.isEmpty()) {
+        p->renewing = true;
+        QTimer::singleShot(kRenewPauseMs, this, [this, uuid] { renewLocalFiles(uuid); });
+    }
 }
 
 Service::Sealing Service::sealing(const QString &uuid) const

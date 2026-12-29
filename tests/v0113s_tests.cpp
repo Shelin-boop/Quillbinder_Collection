@@ -656,6 +656,91 @@ static void testOverHosted(const QString &tmp)
     check(waitFor([&] { return desk.w->project() && desk.w->project()->docs()->text(m.ch1)->toPlainText().contains(QS("The tablet goes on.")); }), QS("both go on"));
 }
 
+// The programs are started again after it, and nobody unlocks the old key any more: what Live Sync itself keeps in the folder of the project is read with
+// the new key, on the device that hosts and on one that does not. (Before: "authority.json is damaged", and the project did not open.)
+static void testOverRestarted(const QString &tmp)
+{
+    std::printf("== after the change the programs are started again\n");
+    Here desk(tmp, QS("Desk"));
+    AppSettings::instance().backupDir = tmp + QS("/backups");
+    Far tablet(tmp, QS("Tablet")), laptop(tmp, QS("Laptop"));
+    const QString usb = tmp + QS("/usb-stick.asc");
+    const crypto::Recipients old = writersKeys(usb);
+    check(desk.pair(tablet) && desk.pair(laptop) && pairUp(tablet, laptop) && hasKeys(tablet, usb) && hasKeys(laptop, usb), QS("three devices with the writer's old key"));
+    const Made m = makeProject(tmp + QS("/mine"), QS("My Novel"));
+    QString err;
+    check(crypto::encryptFolder(m.folder, old, {}, &err), QS("(a project of before 0.113)"), err);
+    const QString uuid = desk.dev.svc->shareProject(m.folder, &err), deskId = desk.dev.id->deviceId();
+    check(!uuid.isEmpty() && desk.w->openProject(m.folder + QS("/My Novel.qbx")), QS("it is shared, and open in the window"), err);
+    QMap<QString, QString> copies;
+    for (Far *d : {&tablet, &laptop}) {
+        desk.dev.svc->setAccess(uuid, d->id, Role::Editor);
+        copies[d->name] = text(d->run("join", {{QS("device"), deskId}, {QS("uuid"), uuid}, {QS("title"), QS("My Novel")}, {QS("port"), int(desk.dev.svc->port())}}), "folder");
+        check(isIn(*d, uuid) && reads(*d, copies[d->name], m.ch1, QS("lighthouse")), d->name + QS(" has it"), [&] { return dump(d->state(uuid)); });
+    }
+    write(laptop, copies[QS("Laptop")], m.ch2, QS("Written on the laptop before."));
+    check(reads(tablet, copies[QS("Tablet")], m.ch2, QS("Written on the laptop before.")), QS("(everybody has it)"));
+    check(desk.dev.svc->transferHosting(uuid, tablet.id, &err) && waitFor([&] { return is(tablet.state(uuid), "hosting") && desk.keys->isSent(uuid) && isIn(laptop, uuid); }, 30000), QS("the tablet hosts it"), [&] { return err; });
+    QMap<QString, QByteArray> asBefore; // three of the laptop's files of Live Sync, with the old key
+    for (const QString &f : {QS("/livesync/authority.json"), QS("/livesync/membership.json"), QS("/livesync-local/ledger.json")}) {
+        QFile x(copies[QS("Laptop")] + f);
+        if (x.open(QIODevice::ReadOnly))
+            asBefore.insert(x.fileName(), x.readAll());
+    }
+    const Changed c = changeOver(desk.w, [&](QDialog *d) {
+        waitFor([&] { return overRow(d, QS("Tablet")) && overRow(d, QS("Tablet"))->text(2) == QLatin1String("ready") && overRow(d, QS("Laptop"))->text(2) == QLatin1String("ready"); });
+    });
+    check(c.done, QS("the project is changed over"), c.result);
+    check(waitFor([&] { return is(tablet.state(uuid), "sealed"); }, 30000), QS("... and its files are encrypted to the new key"), [&] { return dump(tablet.state(uuid)); });
+    // what Live Sync keeps beside the project's files
+    const QStringList now = crypto::settingsOf(m.folder).recipients.list();
+    const auto left = [&](const QString &folder) {
+        QStringList l;
+        for (const QString &sub : {QS("livesync"), QS("livesync-local")}) {
+            QDirIterator it(folder + QLatin1Char('/') + sub, QDir::Files, QDirIterator::Subdirectories);
+            while (it.hasNext())
+                l << QDir(folder).relativeFilePath(it.next());
+        }
+        if (QFileInfo::exists(folder + QS("/livesync-replica.json")))
+            l << QS("livesync-replica.json");
+        return Reseal::encryptedOtherwise(folder, l, now);
+    };
+    const QStringList folders{m.folder, copies[QS("Tablet")], copies[QS("Laptop")]};
+    const auto all = [&] {
+        QStringList l;
+        for (const QString &f : folders)
+            l << left(f);
+        return l;
+    };
+    check(waitFor([&] { return all().isEmpty(); }, 15000), QS("so are the files of Live Sync, on every device"), [&] { return all().join(QLatin1Char(' ')); });
+    const auto put = [](const QString &file, const QByteArray &data) {
+        QFile x(file);
+        return x.open(QIODevice::WriteOnly) && x.write(data) == data.size();
+    };
+    for (Far *d : {&laptop, &tablet}) {
+        const bool hosts = d == &tablet;
+        d->end();
+        if (hosts) { // a file that nobody can read: the device has the same once more, outside the project
+            check(put(copies[d->name] + QS("/livesync/authority.json"), "{\"chain\":["), QS("(the tablet's authority.json is damaged)"));
+        } else { // ... and the program ended before it was through with them
+            bool ok = asBefore.size() == 3;
+            for (auto it = asBefore.cbegin(); it != asBefore.cend(); ++it)
+                ok = put(it.key(), it.value()) && ok;
+            check(ok && left(copies[d->name]).size() == 3, QS("(three files on the laptop have the old key again)"), [&] { return left(copies[d->name]).join(QLatin1Char(' ')); });
+        }
+        d->start();
+        if (!hosts)
+            d->run("at", {{QS("device"), tablet.id}, {QS("port"), tablet.port}});
+        check(waitFor([&] { const QJsonObject s = d->state(uuid); return is(s, hosts ? "hosting" : "ready") && text(s, "trouble").isEmpty(); }, 40000), d->name + QS(" is started again and goes on"), [&] { return dump(d->state(uuid, copies[d->name])); });
+        check(reads(*d, copies[d->name], m.ch2, QS("Written on the laptop before.")), QS("... with everything that was written"));
+        check(waitFor([&] { return left(copies[d->name]).isEmpty(); }, 15000), QS("... and all of it has the new key"), [&] { return left(copies[d->name]).join(QLatin1Char(' ')); });
+        write(*d, copies[d->name], m.ch1, QS("%1 goes on.").arg(d->name));
+        d->run("close"); // (a document in which another device writes just now waits until that one is done)
+    }
+    desk.dev.svc->setPeerAddress(tablet.id, QS("127.0.0.1"), quint16(tablet.port));
+    check(waitFor([&] { return desk.w->project() && desk.w->project()->docs()->text(m.ch1)->toPlainText().contains(QS("Tablet goes on.")); }, 40000), QS("what is written after it arrives at the first device"));
+}
+
 // ... and another device opens its copy again and again meanwhile: at every moment it opens, with the text in it
 static void testOverMeanwhile(const QString &tmp)
 {
@@ -729,7 +814,7 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList parts = qEnvironmentVariable("QB_V0113S_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("again"), testAgain}, {QS("road"), testRoad}, {QS("words"), testWords}, {QS("askwindow"), testAskWindow}, {QS("waitwindow"), testWaitWindow}, {QS("digits"), testDigitsWindow}, {QS("over"), testOver}, {QS("overhosted"), testOverHosted}, {QS("meanwhile"), testOverMeanwhile}};
+    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("again"), testAgain}, {QS("road"), testRoad}, {QS("words"), testWords}, {QS("askwindow"), testAskWindow}, {QS("waitwindow"), testWaitWindow}, {QS("digits"), testDigitsWindow}, {QS("over"), testOver}, {QS("overhosted"), testOverHosted}, {QS("meanwhile"), testOverMeanwhile}, {QS("restarted"), testOverRestarted}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;

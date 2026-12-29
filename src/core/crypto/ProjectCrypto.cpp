@@ -881,6 +881,18 @@ Access accessFor(const QString &projectFolder, QString *fingerprint, QString *wh
     return Access::NoSecretKey;
 }
 
+bool unlockForKeyIds(const QStringList &keyIds)
+{
+    QStringList with;
+    {
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        for (const KeyInfo &k : KeyRing::device().keys())
+            if (keyIds.contains(k.encryptionFingerprint.right(16).toUpper()) && KeyRing::device().hasSecret(k.fingerprint))
+                with << k.fingerprint;
+    }
+    return std::any_of(with.begin(), with.end(), [](const QString &f) { return unlockWithKept(f); });
+}
+
 Error unlockAndRemember(const QString &fingerprint, const QByteArray &passphrase, bool *kept)
 {
     if (kept)
