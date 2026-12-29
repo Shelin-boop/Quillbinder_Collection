@@ -17,6 +17,10 @@ static const char *kSuite = "v0113c";
 #include <QFontInfo>
 #include <QFontMetrics>
 #include <QStackedWidget>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <atomic>
+#include <mutex>
 #include <thread>
 
 static const Recipients &oldKeys()
@@ -365,6 +369,33 @@ static void backupsOnly(const QString &W)
     QString zip;
     check(backup::backupProject(w.project(), AppSettings::instance().backupDir, 0, &zip, &why) && backup::lockedBackup(zip).sheet == sheet.number, QS("a backup carries the number of the sheet"), why);
     check(backups().filter(QS(".zip.gpg")).size() >= 1 && backups().size() == backups().filter(QS(".zip.gpg")).size() + 1, QS("... beside those of before"), backups().join(QLatin1Char(' ')));
+    // a large backup, or a slow device: decrypting takes longer than 0.7 s, and a window says so. It stayed in front until the whole work was done, with
+    // a Cancel that did nothing, and Change Over's own Cancel was behind it (found on a tablet, 2026-12-29)
+    for (const QString &name : backups()) {
+        const auto progressWindow = [] {
+            for (QWidget *t : QApplication::topLevelWidgets())
+                if (t->objectName() == QLatin1String("backupProgress") && t->isVisible())
+                    return true;
+            return false;
+        };
+        std::atomic<bool> held{false};
+        std::thread slow([&held] {
+            const std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+            held = true;
+            QThread::msleep(1500);
+        });
+        while (!held)
+            QThread::msleep(1);
+        bool seen = false;
+        QTimer look;
+        QObject::connect(&look, &QTimer::timeout, [&] { seen = seen || progressWindow(); });
+        look.start(20);
+        QTemporaryDir place;
+        backup::restore(AppSettings::instance().backupDir + QLatin1Char('/') + name, place.path(), nullptr, &why);
+        check(seen && !progressWindow(), QS("decrypting %1 takes long: a window says so, and it goes as soon as that is done").arg(name.endsWith(QS(".gpg")) ? QS("a backup of before") : QS("a backup")),
+              seen ? QS("the window is still there") : QS("no window was seen"));
+        slow.join();
+    }
 }
 
 int main(int argc, char **argv)
