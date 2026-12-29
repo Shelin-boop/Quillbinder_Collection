@@ -9,6 +9,7 @@
 #include "core/ItemIcons.h"
 #include "core/PageSetup.h"
 #include "core/PrintSettings.h"
+#include "core/ProjectPapers.h"
 #include "core/Project.h"
 #include "ui/ColorPalette.h"
 #include "ui/Profiles.h"
@@ -261,6 +262,8 @@ void AppSettings::load()
     newPageSetup = s.value(QStringLiteral("newPageSetup"), newPageSetup).toString();
     PageSetup::setStandard(PageSetup::fromVariant(QJsonDocument::fromJson(newPageSetup.toUtf8()).object().toVariantMap(),
                                                   PageSetup::forLocale()));
+    newPapers = s.value(QStringLiteral("newPapers"), newPapers).toString();
+    ProjectPapers::setStandardOthers(QJsonDocument::fromJson(newPapers.toUtf8()).object().toVariantMap());
     newPrintSettings = s.value(QStringLiteral("newPrintSettings"), newPrintSettings).toString();
     PrintSettings::setStandardMap(QJsonDocument::fromJson(newPrintSettings.toUtf8()).object().toVariantMap());
     newFontSize = s.value(QStringLiteral("newFontSize"), newFontSize).toDouble();
@@ -627,6 +630,7 @@ void AppSettings::save()
     s.setValue(QStringLiteral("rulerUnit"), rulerUnit);
     s.setValue(QStringLiteral("newFontFamily"), newFontFamily);
     s.setValue(QStringLiteral("newPageSetup"), newPageSetup);
+    s.setValue(QStringLiteral("newPapers"), newPapers);
     s.setValue(QStringLiteral("newPrintSettings"), newPrintSettings);
     s.setValue(QStringLiteral("newFontSize"), newFontSize);
     s.setValue(QStringLiteral("newLineSpacing"), newLineSpacing);
@@ -792,6 +796,9 @@ void AppSettings::addRecent(const QString &path)
 {
     const QString abs = QFileInfo(path).absoluteFilePath();
     recentProjects.removeAll(abs);
+    // (0.112.0: a project whose file has another name now, "project.qbx" since it is encrypted, does not stand there twice)
+    const QString folder = QFileInfo(abs).absolutePath();
+    recentProjects.removeIf([&folder](const QString &p) { return QFileInfo(p).absolutePath() == folder && !QFileInfo::exists(p); });
     recentProjects.prepend(abs);
     while (recentProjects.size() > qMax(3, recentCount))
         recentProjects.removeLast();

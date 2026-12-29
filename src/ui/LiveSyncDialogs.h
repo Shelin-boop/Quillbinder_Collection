@@ -228,6 +228,23 @@ private:
     Answer m_answer;
 };
 
+// 0.112.0: a Quillbinder server asks this device to open the locks of its encrypted projects. Closing the window says no. Like the one
+// above it asks nobody but its functions.
+class VaultAskDialog : public QDialog
+{
+    Q_OBJECT
+public:
+    using Answer = std::function<void(bool allow)>;
+    using Unlock = std::function<bool(QWidget *parent, const QString &fingerprint)>; // asks for the passphrase of the key
+    VaultAskDialog(const LiveSyncControl::VaultQuestion &question, Answer answer, Unlock unlock, QWidget *parent = nullptr);
+    void over(); // answered on another device, or taken back: closes without an answer
+    static bool askPassphrase(QWidget *parent, const QString &fingerprint); // the Unlock of the program
+
+private:
+    void done(int r) override;
+    Answer m_answer;
+};
+
 // open (or raise) the window of its kind; each is shown without blocking
 PairingDialog *showPairingDialog(QWidget *parent);
 JoinDialog *showJoinDialog(QWidget *parent);
@@ -237,6 +254,9 @@ DraftsDialog *showDraftsDialog(QWidget *parent, const QString &uuid = QString())
 PairingDialog *showNetworkInvite(QWidget *parent, const QString &uuid, AccessEntry::Role role);
 // (item 214) the question of a paired device (one window for each device)
 AccessAskDialog *showAccessAsk(QWidget *parent, const QString &deviceId, const QString &deviceName, const QString &uuid);
+// (0.112.0) the question of a server about its locks (one window for each question)
+VaultAskDialog *showVaultAsk(QWidget *parent, const LiveSyncControl::VaultQuestion &question);
+bool isVaultAskOpen(const LiveSyncControl::VaultQuestion &question); // (Android 0.112.0)
 // (card N4) the invitation window of a project (one at a time; another project's closes first)
 InviteDialog *showInviteDialog(QWidget *parent, const QString &uuid, bool makeCode = true);
 

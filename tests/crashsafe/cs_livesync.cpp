@@ -21,6 +21,8 @@
 //   S-F08  one chapter written on two devices (a takeover): the question on both, compared, and Keep Both through the window
 //   A-L01  (Android 0.111.0) a shared project on a tablet that Android puts away: ended there, the screen off, the connection gone
 //          meanwhile, the host put away
+//   A-L02  (Android 0.112.0) a Quillbinder server asks a tablet to open the locks of its encrypted projects: at home the tablet does it by
+//          itself, an Emergency Opening is asked for when the program is in front again, never while it is put away
 //   S-F16  (0.111.0) a device away from home: it writes alone, is closed and opened again there, and meets the other one again
 // Windows 0.106.0 (item 302): on Windows too. The driver is qbdriver.dll there, which a test build of the program loads when
 // QB_TEST_PRELOAD names it (core/TestPreload.h); a device's folders are its data folder (QB_DATA_DIR: settings in its folder
@@ -30,6 +32,8 @@
 
 #include "core/Addons.h"
 #include "core/Snapshots.h"
+#include "core/collab/ServerLocks.h"
+#include "core/collab/Service.h"
 #include "core/collab/LocalLink.h"
 #include "core/collab/Registry.h"
 #include "core/collab/net/DeviceIdentity.h"
@@ -2439,6 +2443,217 @@ void caseAL01()
     }
     quit(a);
     quit(b);
+}
+
+// ================================================================ A-L02 a server asks a tablet to open its locks (Android 0.112.0)
+// The server is a stand-in: a Live Sync service in this process that calls itself a Quillbinder server and asks as the real one does (its
+// locks are a random secret, encrypted to the writer's key). It calls the tablet every two seconds; the real one does every twenty. The
+// tablet is reached at its own address in the network, so that its interfaces decide whether that is "at home".
+//   1  in front, an encrypted project open that is not shared: the tablet gives its share by itself, and no window asks
+//   2  the screen off, and an Emergency Opening is asked for: nothing is given; the window comes when the program is in front again
+//   3  the window is open when the screen goes off: it is there once at the return; Don't Allow gives nothing
+//   4  the addresses of a VPN are not "at home"
+void caseAL02()
+{
+    encryptionSetUp();
+    if (!qc::available()) {
+        std::printf("SKIP  [crypto] this build has no encryption\n");
+        return;
+    }
+    const kf::Roles writer = kf::roles();
+    check(writer.complete(), QStringLiteral("(the run has the writer's two keys)"));
+    if (!writer.complete())
+        return;
+    Fleet f;
+    Dev &b = f.add(QStringLiteral("Tablet"));
+    b.putAway = true;
+    b.passphrase = kRunPass;
+    {
+        const QString base = ctx().fixtures.isEmpty() ? ctx().dir + QStringLiteral("/enc-fixture") : ctx().fixtures + QStringLiteral("/enc-keys");
+        const QStringList l = QDir(base + QStringLiteral("/keys")).entryList({QStringLiteral("Quillbinder Keys*")}, QDir::Dirs);
+        qc::KeyRing ring;
+        const kf::Imported r = kf::importFolder(ring, l.isEmpty() ? QString() : base + QStringLiteral("/keys/") + l.first(), kRunPass);
+        check(r.ok && r.mine == writer.mine && ring.save(b.data + QStringLiteral("/Quillbinder/keyring")), QStringLiteral("(the tablet has the keys)"), r.error);
+    }
+    if (!f.identities())
+        return;
+
+    // the server
+    const std::unique_ptr<col::net::DeviceIdentity> id = col::net::DeviceIdentity::createEphemeral(QStringLiteral("NAS"));
+    auto nas = std::make_unique<Dev>();
+    nas->name = QStringLiteral("NAS");
+    nas->root = Fleet::rootOf(nas->name);
+    nas->lsdir = nas->root + QStringLiteral("/livesync");
+    nas->port = freePort();
+    nas->id = id->deviceId();
+    nas->spki = id->publicKeyDer();
+    QDir().mkpath(nas->lsdir);
+    const QString nasDir = nas->lsdir, nasId = nas->id;
+    const quint16 nasPort = nas->port;
+    f.devs.push_back(std::move(nas));
+    f.pairAll();
+    {
+        col::net::PeerStore known(b.lsdir); // (what a device keeps of a server that it was paired with)
+        col::net::PeerRecord r;
+        check(known.find(id->pin(), &r), QStringLiteral("(the tablet was paired with the server)"));
+        r.server = true;
+        known.add(r);
+        // its other name, that of its encrypted projects: the tablet has met it with open locks before. So Live Sync starts there by itself, although
+        // no shared project is open (item 212 of 0.103.0: otherwise it waits; until this case found it, such a tablet never heard the server)
+        const std::unique_ptr<col::net::DeviceIdentity> other = col::net::DeviceIdentity::createEphemeral(QStringLiteral("NAS"));
+        col::net::PeerRecord v = r;
+        v.pin = other->pin();
+        v.publicKey = other->publicKeyDer();
+        v.vaultOf = nasId;
+        v.vaultFingerprint = writer.mine;
+        v.vaultKey = qc::KeyRing::device().exportPublicKey(writer.mine);
+        v.vaultProof = "signed";
+        known.add(v);
+    }
+    col::Service::Config c;
+    c.dir = nasDir;
+    c.identity = id.get();
+    c.deviceName = QStringLiteral("NAS");
+    c.port = nasPort;
+    c.discovery = false;
+    c.localSocket = false;
+    c.server = true;
+    col::Service server(c);
+    QString kind, nonce, why;
+    const QString locks = QStringLiteral("locks-of-the-case");
+    const QByteArray secret = QCryptographicHash::hash("a share", QCryptographicHash::Sha256), emergency = QCryptographicHash::hash("the key of all", QCryptographicHash::Sha256);
+    struct Said {
+        QString kind, nonce, state;
+        QByteArray secret;
+    };
+    QList<Said> said;
+    server.setVaultAsk([&](const QString &) {
+        QJsonObject o{{"open", false}};
+        if (kind.isEmpty())
+            return o;
+        const bool all = kind == QLatin1String("emergency");
+        const QByteArray text = col::serverlocks::toText(all ? col::serverlocks::Purpose::Emergency : col::serverlocks::Purpose::Share, locks, nasId, all ? emergency : secret);
+        o.insert(QStringLiteral("asks"), QJsonArray{QJsonObject{{"kind", kind}, {"id", locks}, {"nonce", nonce}, {"writer", writer.mine}, {"recovery", writer.recovery},
+                                                               {"message", QString::fromLatin1(qc::KeyRing::device().encrypt(text, {writer.mine}, nullptr, true))}}});
+        return o;
+    });
+    QObject::connect(&server, &col::Service::vaultAnswered, &server, [&](const QString &, const QJsonObject &a) {
+        for (const QJsonValue &v : a.value(QStringLiteral("answers")).toArray()) {
+            const QJsonObject o = v.toObject();
+            said << Said{o.value(QStringLiteral("kind")).toString(), o.value(QStringLiteral("nonce")).toString(), o.value(QStringLiteral("state")).toString(),
+                         QByteArray::fromBase64(o.value(QStringLiteral("secret")).toString().toLatin1())};
+        }
+    });
+    const auto last = [&](const QString &n) { // the last answer to the question `n`
+        for (auto it = said.crbegin(); it != said.crend(); ++it)
+            if (it->nonce == n)
+                return *it;
+        return Said();
+    };
+    const auto given = [&](const QString &n) {
+        return std::any_of(said.cbegin(), said.cend(), [&](const Said &s) { return s.nonce == n && (s.state == QLatin1String("given") || !s.secret.isEmpty()); });
+    };
+    const bool runs = server.start(&why);
+    check(runs, QStringLiteral("(the stand-in for the server runs)"), why);
+    if (!runs)
+        return;
+    // the tablet's address in its network
+    QHostAddress mine;
+    QStringList cards;
+    for (const QNetworkInterface &i : QNetworkInterface::allInterfaces())
+        for (const QNetworkAddressEntry &e : i.addressEntries()) {
+            cards << QStringLiteral("%1 (type %2, flags %3) %4/%5").arg(i.name()).arg(int(i.type())).arg(int(i.flags())).arg(e.ip().toString()).arg(e.prefixLength());
+            if (mine.isNull() && !e.ip().isLoopback() && e.ip().protocol() == QAbstractSocket::IPv4Protocol && (i.flags() & QNetworkInterface::IsUp))
+                mine = e.ip();
+        }
+    note(QStringLiteral("the tablet's network: ") + cards.join(QLatin1String("; ")));
+    fact(QStringLiteral("A-L02 the tablet's network"), QJsonArray::fromStringList(cards));
+    check(!mine.isNull(), QStringLiteral("(the tablet has an address in a network)"), cards.join(QLatin1String("; ")));
+    server.setPeerAddress(b.id, mine.toString(), b.port);
+    QTimer look;
+    QObject::connect(&look, &QTimer::timeout, &server, [&server] { server.fetchRemoteProjects(); });
+    look.start(2000);
+
+    const Made m = makeProject(b.root + QStringLiteral("/projects"), QStringLiteral("Sealed Novel"));
+    check(qc::encryptFolder(m.folder, qc::Recipients{writer.mine, writer.recovery}, {}, &why), QStringLiteral("(an encrypted project)"), why);
+    if (!start(f, b, m.file))
+        return;
+    const auto asks = [&] { // how many windows of the question the tablet shows
+        int n = 0;
+        for (const QJsonValue &v : op(b, "windows").value(QStringLiteral("windows")).toArray())
+            n += v.toObject().value(QStringLiteral("name")).toString() == QLatin1String("vaultAskDialog");
+        return n;
+    };
+    QElapsedTimer t;
+
+    step(QStringLiteral("at home, the program in front: the server has started and asks for the share"));
+    nonce = QStringLiteral("n1");
+    kind = QStringLiteral("open");
+    t.start();
+    {
+        const bool came = waitFor([&] { return given(QStringLiteral("n1")); }, 30000);
+        check(came && last(QStringLiteral("n1")).secret == secret, QStringLiteral("the tablet gives it by itself"), last(QStringLiteral("n1")).state);
+        fact(QStringLiteral("A-L02 the share at home"), QStringLiteral("%1 s").arg(t.elapsed() / 1000.0, 0, 'f', 1));
+        check(asks() == 0, QStringLiteral("... and no window asks"));
+    }
+
+    step(QStringLiteral("the screen off; an Emergency Opening is asked for meanwhile"));
+    kind.clear();
+    check(outsideSteps({QStringLiteral("input keyevent 223"), QStringLiteral("sleep 5")}, 60000), QStringLiteral("(the script switched the screen off)"));
+    check(standsStill(b), QStringLiteral("(the tablet's program is put away: it answers nothing)"));
+    nonce = QStringLiteral("n2");
+    kind = QStringLiteral("emergency");
+    settle(15000);
+    check(!given(QStringLiteral("n2")), QStringLiteral("nothing is given while the program is put away"), last(QStringLiteral("n2")).state);
+    check(outsideSteps({QStringLiteral("wake")}, 60000), QStringLiteral("(the script switched the screen on)"));
+    t.restart();
+    {
+        const bool came = waitFor([&] { return hasWindow(b, QStringLiteral("vaultAskDialog")); }, 40000);
+        check(came, QStringLiteral("in front again, the tablet asks"), last(QStringLiteral("n2")).state);
+        fact(QStringLiteral("A-L02 the question after the return"), QStringLiteral("%1 s").arg(t.elapsed() / 1000.0, 0, 'f', 1));
+    }
+    settle(3000);
+    outsideSteps({QStringLiteral("screen question")}, 60000);
+    check(asks() == 1 && propOf(b, QStringLiteral("vaultAskDialog"), "windowTitle") == QLatin1String("Emergency Opening") && !given(QStringLiteral("n2")),
+          QStringLiteral("... once, for the Emergency Opening, and gives nothing before the answer"),
+          QStringLiteral("%1 | %2").arg(asks()).arg(propOf(b, QStringLiteral("vaultAskDialog"), "windowTitle")));
+    check(click(b, QStringLiteral("vaultAskAllow")), QStringLiteral("(Allow)"));
+    {
+        const bool came = waitFor([&] { return given(QStringLiteral("n2")); }, 30000);
+        check(came && last(QStringLiteral("n2")).secret == emergency, QStringLiteral("allowed: the server has the key"), last(QStringLiteral("n2")).state);
+    }
+
+    step(QStringLiteral("the question is open when the screen goes off"));
+    nonce = QStringLiteral("n3");
+    {
+        const bool came = waitFor([&] { return hasWindow(b, QStringLiteral("vaultAskDialog")); }, 30000);
+        check(came, QStringLiteral("another Emergency Opening is asked for by itself"), last(QStringLiteral("n3")).state);
+    }
+    settle(1000);
+    check(outsideSteps({QStringLiteral("input keyevent 223"), QStringLiteral("sleep 12"), QStringLiteral("wake")}, 90000), QStringLiteral("(the script switched the screen off and on)"));
+    waitFor([&] { return !standsStill(b); }, 20000);
+    settle(6000);
+    outsideSteps({QStringLiteral("screen again")}, 60000);
+    check(asks() == 1, QStringLiteral("the window is there once"), QString::number(asks()));
+    check(!given(QStringLiteral("n3")) && last(QStringLiteral("n3")).state == QLatin1String("asking"), QStringLiteral("... and nothing was given"), last(QStringLiteral("n3")).state);
+    check(click(b, QStringLiteral("vaultAskRefuse")), QStringLiteral("(Don't Allow)"));
+    {
+        const bool came = waitFor([&] { return last(QStringLiteral("n3")).state == QLatin1String("refused"); }, 30000);
+        check(came && !given(QStringLiteral("n3")) && asks() == 0, QStringLiteral("Don't Allow gives nothing, and the window is gone"), last(QStringLiteral("n3")).state);
+    }
+    kind.clear();
+
+    step(QStringLiteral("a VPN"));
+    check(col::serverlocks::isAtHome(mine, mine), QStringLiteral("the tablet's own network is \"at home\""));
+    outsideSteps({QStringLiteral("vpn on")}, 60000);
+    const QHostAddress inVpn(QStringLiteral("10.77.0.2"));
+    const bool there = waitFor([&] { return QNetworkInterface::allAddresses().contains(inVpn); }, 5000);
+    check(there, QStringLiteral("(the tablet has an address in a VPN)"));
+    check(!col::serverlocks::isAtHome(inVpn, QHostAddress(QStringLiteral("10.77.0.1"))) && col::serverlocks::isAtHome(mine, mine), QStringLiteral("... and that is not"));
+    outsideSteps({QStringLiteral("vpn off")}, 60000);
+    quit(b);
+    look.stop();
+    server.stop();
 }
 
 // ================================================================ S-F09 Co-Op: live writing with one write token (0.105.0, item 250)

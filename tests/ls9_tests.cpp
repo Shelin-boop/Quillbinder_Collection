@@ -3,7 +3,8 @@
 // job never writes an older project file over a newer one, a job cut off by a restart is published); a window's answer to the
 // service's first message is never lost (the state that follows it); the holder's bar of an edit request stays after a Decline and goes
 // when the asker gives up; recovery drafts (their text, Compare, Keep as Copy, Take Over, Delete asks); "Keep hosting when the last
-// window is closed" handing the hosted projects to a service process of its own and taking them back.
+// window is closed" handing the hosted projects to a service process of its own and taking them back; the encryption of a shared
+// project is not switched (0.112.0).
 //
 //   xvfb-run -a ./qb_ls9_tests /tmp/shots
 // Exit code = number of failed checks.
@@ -27,6 +28,10 @@
 #include "core/collab/net/MemLink.h"
 #include "core/collab/net/PeerStore.h"
 #include "core/collab/net/TlsLink.h"
+#include "core/crypto/KeyFolder.h"
+#include "core/crypto/OpenPgp.h"
+#include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectSwitches.h"
 #include "core/crypto/Vault.h"
 #include "import/Compare.h"
 #include "ui/AppSettings.h"
@@ -41,6 +46,7 @@
 #include "ui/LiveSyncUi.h"
 #include "ui/MainWindow.h"
 #include "ui/MainWindowLiveSync.h"
+#include "ui/ProjectCryptoUi.h"
 #include "ui/TextEditor.h"
 
 #include <QApplication>
@@ -747,6 +753,63 @@ static void testProgramStart(const QString &tmp)
 
 // ---------------------------------------------------------------- main
 
+// ---------------------------------------------------------------- the encryption of a shared project
+
+// 0.112.0: "Encrypted project" cannot be switched while the project is shared (text written on the hosting device afterwards was
+// lost, and a joined device's copy could not be opened any more); after Stop Sharing or Leave it can
+static void testEncryptionSwitch(const QString &tmp)
+{
+    std::printf("== the encryption of a shared project\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available() || !crypto::available()) {
+        std::printf("SKIP  (this build has no Live Sync or no encryption)\n");
+        return;
+    }
+    const QString t = tmp + "/switch";
+    QDir().mkpath(t);
+    crypto::KeyRing &ring = crypto::KeyRing::device();
+    const QByteArray pass("the writer's test passphrase");
+    const crypto::Recipients keys{ring.createKey(QStringLiteral("Test Writer"), pass), ring.createKey(QStringLiteral("Test Recovery"), pass)};
+    ring.unlock(keys.writer, pass);
+    crypto::keyfolder::setRoles(crypto::keyfolder::Roles{keys.writer, keys.recovery});
+    auto H = makeDev(t, "HostSwitch"), C = makeDev(t, "ClientSwitch");
+    check(pair(*H, *C), "two devices paired");
+    Made m = makeProject(t + "/proj", "Switched");
+    QString err;
+    const QString uuid = H->svc->shareProject(m.folder, &err);
+    H->svc->setAccess(uuid, C->deviceId(), Role::Editor);
+    const QString replica = C->svc->joinProject(H->deviceId(), uuid, "Switched", "127.0.0.1", H->svc->port(), &err);
+    check(waitFor([&] {
+              return C->svc->clientSession(uuid) && C->svc->clientSession(uuid)->state() == ClientSession::State::Ready
+                  && !Project::resolveProjectFile(replica).isEmpty();
+          }, 15000), "the second device has joined", err);
+
+    struct Side {
+        Service *service;
+        QString folder, command, name;
+    };
+    for (const Side &side : {Side{C->svc.get(), replica, "Leave", "the joined device"}, Side{H->svc.get(), m.folder, "Stop Sharing", "the hosting device"}}) {
+        livesync::ServiceControl control(side.service);
+        livesync::setLiveSyncControl(&control);
+        ui::setInProcessLiveSyncService(side.service);
+        {
+            MainWindow w;
+            check(w.openProject(Project::resolveProjectFile(side.folder)) && w.project() && w.project()->isFollower(), side.name + ": the window has the shared project open");
+            err.clear();
+            check(!ui::changeProjectEncryption(&w, true, keys, &err) && err.contains(side.command), side.name + ": encrypting is refused, and the message names " + side.command, err);
+            check(w.project() && !crypto::settingsOf(side.folder).encryptedProject && !readAll(side.folder + "/content/" + m.ch1 + "/text.md").isEmpty(), side.name + ": nothing was changed");
+            err.clear();
+            check(!crypto::projectSwitches().setProjectEncrypted(true, &err) && err.contains(side.command), side.name + ": the switch in File > Options refuses it, too", err);
+            check(side.service->stopSharing(uuid) && waitFor([&] { return w.project() && !w.project()->isFollower(); }), side.name + ": after " + side.command + " the window has a project of its own");
+            err.clear();
+            check(ui::changeProjectEncryption(&w, true, keys, &err) && w.project() && w.project()->isEncrypted(), side.name + ": and now it can be encrypted", err);
+            check(w.project() && w.project()->docs()->text(m.ch1)->toPlainText().startsWith(QLatin1String("The first chapter")), side.name + ": with its text");
+            w.closeProject();
+        }
+        livesync::setLiveSyncControl(nullptr);
+        ui::setInProcessLiveSyncService(nullptr);
+    }
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -778,6 +841,8 @@ int main(int argc, char **argv)
         testDrafts(tmp);
     if (want("close"))
         testClose(tmp);
+    if (want("switch"))
+        testEncryptionSwitch(tmp);
     if (want("hosting"))
         testKeepHosting(tmp, program);
     std::printf("\n%d check(s)\n%d failure(s)\n", total, failures); // (the runner reads a line that starts with "<n> failure(s)")

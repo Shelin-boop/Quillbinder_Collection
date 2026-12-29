@@ -523,6 +523,15 @@ check("291: the tablet's files (st-logs.tar.gz among them) go onto the run's bra
       'tar -C "$OUT" -czf "$OUT/st-logs.tar.gz" st-logs' in at
       and 'tools/ci-branch.sh put "$REL" out/*' in st and 'tools/ci-branch.sh put "$REL_RUN" $(find results' in st)
 
+# (Android 0.112.0) tablet 4 of the run 52349505139 got no Android (its download broke off, one try): 26 suites never ran and the job was
+# green. Both scripts try three times, look whether the image is whole, and a tablet that runs nothing ends with 1
+for name, text in (("android-tests.sh", at), ("android-system-test.sh", read("packaging/android/android-system-test.sh"))):
+    fetch = text.split("for try in 1 2 3; do", 1)[-1].split("\ndone", 1)[0]
+    check(f"{name}: the tablet's system image is fetched up to three times, until it is whole",
+          '"$SDKM" --install' in fetch and "/*.img" in fetch and "&& break" in fetch and text.count('"$SDKM" --install') == 1, fetch)
+    ends = re.findall(r'say "result: (no APK|no sdkmanager|the virtual device|the emulator did not start)[^\n]*?exit (\d)', text)
+    check(f"{name}: a tablet that cannot run anything ends with 1, so its job is red", len(ends) == 4 and all(e[1] == "1" for e in ends), ends)
+
 # (Android 0.110.0) A-R03 was "clean" while Qwen3 translated nothing: its second half ran as a sub-run whose answer nobody looked at. A
 # sub-run's answer is looked at, but for those that are ended on purpose (their file is read then); a new start is asked of the script
 unread = []

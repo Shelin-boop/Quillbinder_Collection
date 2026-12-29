@@ -559,7 +559,7 @@ static void testWindows(const QString &tmp)
         s.fontFamily = kMissing;
         s.cardFont = kMissing;
         s.outlinerFont = kMissing;
-        PrintSettingsDialog d(s, PageSetup(), &parent);
+        PrintSettingsDialog d(s, &parent);
         const PrintSettings out = d.settings();
         check(out.fontFamily == kMissing && out.cardFont == kMissing && out.outlinerFont == kMissing, QStringLiteral("Print Settings: the three fonts stay"),
               out.fontFamily + QLatin1Char('|') + out.cardFont + QLatin1Char('|') + out.outlinerFont);

@@ -1,13 +1,15 @@
 #include "core/PrintSettings.h"
 
-#include "core/DocumentStore.h"
 #include "core/Project.h"
+#include "core/ProjectPapers.h"
 
 namespace qb {
 
 namespace {
 QVariantMap *g_standard = nullptr;
 const QString kKey = QStringLiteral("printSettings");
+// Test versions of 0.112.0: false = the page is that of Page View
+const QString kOwnPaper = QStringLiteral("ownPaper");
 } // namespace
 
 QList<PrintSettings::CardSize> PrintSettings::cardSizes()
@@ -147,12 +149,14 @@ void PrintSettings::setStandardMap(const QVariantMap &m)
 PrintSettings PrintSettings::ofProject(const Project *p)
 {
     PrintSettings base;
-    if (p && p->docs())
-        base.page = p->docs()->pageSetup();
-    base = fromVariant(standardMap(), base);
     if (!p)
-        return base;
-    return fromVariant(p->uiState.value(kKey).toMap(), base);
+        return fromVariant(standardMap(), base);
+    base.page = ProjectPapers::ofPages(p);
+    const QVariantMap own = p->uiState.value(kKey).toMap();
+    PrintSettings s = fromVariant(own, fromVariant(standardMap(), base));
+    if (!(own.isEmpty() ? standardMap() : own).value(kOwnPaper, true).toBool())
+        s.page = base.page;
+    return s;
 }
 
 void PrintSettings::storeInProject(Project *p, const PrintSettings &s)
@@ -160,6 +164,17 @@ void PrintSettings::storeInProject(Project *p, const PrintSettings &s)
     if (!p)
         return;
     p->uiState[kKey] = s.toVariant();
+    p->markIndexDirty();
+}
+
+void PrintSettings::storePage(Project *p, const PageSetup &page)
+{
+    if (!p)
+        return;
+    QVariantMap m = p->uiState.value(kKey).toMap();
+    m.remove(kOwnPaper);
+    m[QStringLiteral("page")] = page.normalized().toVariant();
+    p->uiState[kKey] = m;
     p->markIndexDirty();
 }
 

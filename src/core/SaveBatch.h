@@ -65,6 +65,16 @@ public:
     // never sealed again
     bool stageFile(const QString &target, const QString &source, const QString &title, const QString &place, QString *error,
                    bool asStored = false);
+    // 0.112.0: the same with a file that is encrypted itself, for this place (Reseal): its bytes are taken as they are, wherever it
+    // lies. (stageFile takes a file in an encrypted project's folder for one that this folder's encryption was put around, and takes
+    // it off.) A file that is not encrypted is refused.
+    // known: what the one that made the file has read already (a large file takes seconds, and this runs in the window's thread); the
+    // file is then taken away from `source` instead of being copied. It must have reached the drive (KeyRing::encryptFrom does that).
+    struct Known {
+        QByteArray sha, before; // the SHA-256 (hex) of the new file; of the one that lies at `target`
+        qint64 size = 0;        // of the new file
+    };
+    bool stageSealed(const QString &target, const QString &source, const QString &title, const QString &place, QString *error, const Known *known = nullptr);
     // Runs after the commit put every file in place (marks cleared, stamps taken)
     void after(std::function<void()> done);
     // 0.93.0: runs once every file is in place, also when the folders' sync then reports an error (stamps, what was read,
@@ -105,7 +115,7 @@ public:
 
 private:
     bool stageImpl(const QString &target, const QByteArray &data, const QString &source, const QString &title, const QString &place, QString *error,
-                   bool asStored, bool sealFromFile = false);
+                   bool asStored, bool sealFromFile = false, const Known *known = nullptr);
     struct Item {
         QString target, staged, title, place;
         QByteArray sha, before;

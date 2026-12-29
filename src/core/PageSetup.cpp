@@ -1,7 +1,10 @@
 #include "core/PageSetup.h"
 #include "compile/CompileFormat.h"
 
+#include <QCoreApplication>
+#include <QGuiApplication>
 #include <QLocale>
+#include <QScreen>
 #include <QtMath>
 
 namespace qb {
@@ -49,6 +52,44 @@ bool PageSetup::operator==(const PageSetup &o) const
     auto same = [](double a, double b) { return qAbs(a - b) < 0.005; };
     return paper == o.paper && landscape == o.landscape && same(width, o.width) && same(height, o.height)
            && same(left, o.left) && same(right, o.right) && same(top, o.top) && same(bottom, o.bottom);
+}
+
+namespace {
+bool nearly(double a, double b) { return qAbs(a - b) < 0.13; } // (0.005 in)
+} // namespace
+
+bool PageSetup::sameSize(const PageSetup &o) const
+{
+    const QSizeF a = sizeMm(), b = o.sizeMm();
+    return nearly(a.width(), b.width()) && nearly(a.height(), b.height());
+}
+
+bool PageSetup::looksLike(const PageSetup &o) const
+{
+    return sameSize(o) && nearly(left, o.left) && nearly(right, o.right) && nearly(top, o.top) && nearly(bottom, o.bottom);
+}
+
+PageSetup PageSetup::withSizeOf(const PageSetup &o) const
+{
+    PageSetup s = *this;
+    s.paper = o.paper;
+    s.width = o.width;
+    s.height = o.height;
+    s.landscape = o.landscape;
+    return s.normalized();
+}
+
+PageSetup PageSetup::onPaper(const QString &name) const
+{
+    PageSetup s = *this;
+    for (const Paper &p : papers())
+        if (p.name == name) {
+            s.paper = p.name;
+            s.width = p.w;
+            s.height = p.h;
+            s.landscape = false;
+        }
+    return s.normalized();
 }
 
 QVariantMap PageSetup::toVariant() const
@@ -99,6 +140,15 @@ void PageSetup::setStandard(const PageSetup &s)
     if (!g_standard)
         g_standard = new PageSetup;
     *g_standard = s.normalized();
+}
+
+double screenDpi()
+{
+    if (QCoreApplication::testAttribute(Qt::AA_Use96Dpi))
+        return 96.0;
+    const QScreen *s = QGuiApplication::primaryScreen();
+    const int dpi = s ? qRound(s->logicalDotsPerInchY()) : 0;
+    return dpi > 0 ? dpi : 96.0;
 }
 
 PageMetrics PageMetrics::from(const PageSetup &setup, double zoom)

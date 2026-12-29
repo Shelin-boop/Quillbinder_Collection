@@ -213,7 +213,7 @@ fi
 
 # ================================================================ run
 say "commit: ${GITHUB_SHA:-local}; shard $SHARD of $SHARDS; profile $PROFILE; cases named: ${ONLY:-none}"
-[ -f "$APKIN" ] || { say "result: no APK ($APKIN)"; exit 0; }
+[ -f "$APKIN" ] || { say "result: no APK ($APKIN)"; exit 1; }
 cp "$APKIN" /tmp/qb-system-test.apk
 # room on the disk for the emulator (as android-emulator.sh)
 if [ -n "${GITHUB_ACTIONS:-}" ]; then
@@ -225,7 +225,7 @@ say "disk: $(df -h --output=avail / | tail -1 | tr -d ' ') free"
 # ---- the emulator
 SDKM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)
 AVDM=$(dirname "${SDKM:-/none/x}")/avdmanager
-if [ ! -x "$SDKM" ]; then say "result: no sdkmanager in $SDK/cmdline-tools"; exit 0; fi
+if [ ! -x "$SDKM" ]; then say "result: no sdkmanager in $SDK/cmdline-tools"; exit 1; fi
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
 sudo udevadm control --reload-rules
 sudo udevadm trigger --name-match=kvm
@@ -244,7 +244,7 @@ export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$AVDM" create avd --force -n qbtablet -k "$IMAGE" >> "$OUT/st-sdk.log" 2>&1
 CFG="$ANDROID_AVD_HOME/qbtablet.avd/config.ini"
-if [ ! -f "$CFG" ]; then say "result: the virtual device could not be made"; exit 0; fi
+if [ ! -f "$CFG" ]; then say "result: the virtual device could not be made"; exit 1; fi
 sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboard|hw\.ramSize|disk\.dataPartition\.size|hw\.gpu\.(enabled|mode)|showDeviceFrame)[ ]*=/d' "$CFG"
 {
   echo "hw.lcd.width=$W"; echo "hw.lcd.height=$H"; echo "hw.lcd.density=$DPI"
@@ -287,7 +287,7 @@ say "emulator: booted=$booted, drawing $GPU ($(mins))"
 if [ $booted -ne 1 ]; then
   tail -30 "$OUT/st-emulator.log" >> "$SUM"
   kill $EMU 2>/dev/null
-  say "result: the emulator did not start"; exit 0
+  say "result: the emulator did not start"; exit 1
 fi
 sleep 10
 "$ADB" shell input keyevent 82 > /dev/null 2>&1
@@ -592,6 +592,9 @@ outside_steps() {
                     "$ADB" shell "screencap -p $WATCH_DIR/screen-${step#screen }.png; chmod 666 $WATCH_DIR/screen-${step#screen }.png" < /dev/null > /dev/null 2>&1
                     "$ADB" pull "$WATCH_DIR/screen-${step#screen }.png" "$OUT/st-shots/$(basename "$WATCH_DIR")-${step#screen }.png" < /dev/null > /dev/null 2>&1
                   fi ;;
+      # (Android 0.112.0, A-L02) an address in a VPN: an interface as Android makes it for one ("tun" and a number)
+      "vpn on") "$ADB" shell "ip tuntap add dev tun9 mode tun || ip link add tun9 type dummy; ip addr add 10.77.0.2/24 dev tun9; ip link set tun9 up; ip addr show tun9" < /dev/null >> "$OUT/st-outside.log" 2>&1; sleep 1 ;;
+      "vpn off") "$ADB" shell "ip link delete tun9" < /dev/null >> "$OUT/st-outside.log" 2>&1 ;;
       "ime on") "$ADB" shell settings put secure show_ime_with_hard_keyboard 1 < /dev/null > /dev/null 2>&1; sleep 1 ;;
       "ime off") "$ADB" shell settings put secure show_ime_with_hard_keyboard 0 < /dev/null > /dev/null 2>&1; sleep 1 ;;
       # (S-W17's German half) every key of the plan through the AT keyboard in German (set up after the boot), then the text the

@@ -1,7 +1,9 @@
 #pragma once
+#include "core/ProjectPapers.h"
 #include "core/ProjectTemplates.h"
 
 #include <QDialog>
+#include <optional>
 
 class QComboBox;
 class QLineEdit;
@@ -26,11 +28,16 @@ public:
     QString openPath() const { return m_openPath; }
     // "Format: Scrivener 3 project (.scriv)"
     bool scrivenerFormat() const;
+    // 0.112.0: the papers of the new project (the one chosen for all three, or those suggested where they differ); empty:
+    // what the template brings along (only a template of the writer's own does)
+    std::optional<ProjectPapers> papers() const;
 
 private:
     void fillTemplates(const QString &category);
     void updateDescription();
     void updateCreate();
+    void updatePaper();
+    void selectSuggestedPaper();
     void locateRecent();
 
     QListWidget *m_categories;
@@ -39,6 +46,8 @@ private:
     QLineEdit *m_name;
     QLineEdit *m_location;
     QComboBox *m_format = nullptr;
+    QComboBox *m_paper = nullptr;
+    bool m_paperChosen = false;       // chosen by hand: another template does not change it
     QPushButton *m_create = nullptr;
     QLabel *m_hint = nullptr;         // why Create is off (item 192)
     QWidget *m_missingRow = nullptr;  // Locate... and Remove from List, for a recent project that is not there (item 190)

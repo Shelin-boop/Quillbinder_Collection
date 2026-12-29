@@ -15,6 +15,11 @@
 #include <QFileInfo>
 #include <QSaveFile>
 #include <QSet>
+#include <QThread>
+#include <condition_variable>
+#include <mutex>
+#include <new>
+#include <vector>
 #include <zlib.h>
 
 namespace qb {
@@ -94,10 +99,12 @@ static QByteArray inflateRaw(const QByteArray &in, quint64 size)
     return out;
 }
 
-ZipWriter::ZipWriter(const QString &path) : m_file(path)
+ZipWriter::ZipWriter(const QString &path) : ZipWriter(std::make_unique<QFile>(path)) {}
+
+ZipWriter::ZipWriter(std::unique_ptr<QIODevice> file) : m_file(std::move(file))
 {
-    if (!m_file.open(QIODevice::WriteOnly | QIODevice::Truncate))
-        m_error = m_file.errorString();
+    if (!m_file->open(QIODevice::WriteOnly | QIODevice::Truncate))
+        m_error = m_file->errorString();
 }
 
 ZipWriter::~ZipWriter()
@@ -128,7 +135,7 @@ static const quint64 kMax32 = 0xFFFFFFFFULL;
 
 bool ZipWriter::addFile(const QString &name, const QByteArray &data, bool compress, const QDateTime &time)
 {
-    if (!m_file.isOpen())
+    if (!m_file->isOpen())
         return false;
     Entry e;
     e.name = name.toUtf8();
@@ -146,8 +153,30 @@ bool ZipWriter::addFile(const QString &name, const QByteArray &data, bool compre
     e.compSize = quint64(payload.size());
     e.time = dosTime(time);
     e.date = dosDate(time);
-    e.offset = quint64(m_file.pos());
+    return writeWhole(e, payload);
+}
 
+// 0.112.0: with the reason when it fails: a drive takes what still fits and says only at the next byte that it is full (the message was
+// "Unknown error")
+bool ZipWriter::put(const char *data, qint64 size)
+{
+    while (size > 0) {
+        const qint64 n = m_file->write(data, size);
+        if (n <= 0) {
+            m_error = m_file->errorString();
+            return false;
+        }
+        data += n;
+        size -= n;
+    }
+    return true;
+}
+
+// an entry whose sizes are known: its header and its bytes, one after the other
+bool ZipWriter::writeWhole(const Entry &entry, const QByteArray &payload)
+{
+    Entry e = entry;
+    e.offset = quint64(m_file->pos());
     QByteArray h;
     put32(h, 0x04034b50);
     put16(h, 20);
@@ -161,17 +190,37 @@ bool ZipWriter::addFile(const QString &name, const QByteArray &data, bool compre
     put16(h, quint16(e.name.size()));
     put16(h, 0);
     h += e.name;
-    if (m_file.write(h) != h.size() || m_file.write(payload) != payload.size()) {
-        m_error = m_file.errorString();
+    if (!put(h) || !put(payload))
         return false;
-    }
     m_entries.append(e);
     return true;
 }
 
+// 0.112.0: fewer bytes than the file has (a drive that gives up without an error, a file that another program was cutting off). Only
+// what was there from the opening on to the end counts: a file that grew meanwhile, or got shorter before it was read, is whole
+static bool cutOff(const QFile &f, qint64 atOpening, qint64 got) { return got < qMin(atOpening, f.size()); }
+
+static qint64 readSome(QFile &f, char *to, qint64 most)
+{
+#ifdef QB_TEST_SWITCHES
+    // the checks (0.112.0): "<part of the path>|<bytes>|error": reading ends there, with an error or (without the word) without one
+    const QStringList fake = qEnvironmentVariable("QB_TEST_READ_ENDS").split(QLatin1Char('|'));
+    if (fake.size() >= 2 && f.fileName().contains(fake.at(0))) {
+        const qint64 left = fake.at(1).toLongLong() - f.pos();
+        if (left <= 0)
+            return fake.size() > 2 ? -1 : 0;
+        most = qMin(most, left);
+    }
+    // ... and QB_TEST_READ_DELAY: so many ms pass before a file can be read, as with a virus scanner that looks into it first
+    if (const int ms = qEnvironmentVariableIntValue("QB_TEST_READ_DELAY"); ms > 0 && f.pos() == 0)
+        QThread::msleep(ulong(ms));
+#endif
+    return f.read(to, most);
+}
+
 bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool compress)
 {
-    if (!m_file.isOpen())
+    if (!m_file->isOpen())
         return false;
     QFile in(path);
     if (!in.open(QIODevice::ReadOnly)) {
@@ -189,7 +238,7 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
     const QDateTime when = QFileInfo(path).lastModified();
     e.time = dosTime(when);
     e.date = dosDate(when);
-    e.offset = quint64(m_file.pos());
+    e.offset = quint64(m_file->pos());
 
     QByteArray h;
     put32(h, 0x04034b50);
@@ -210,22 +259,27 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
         put64(h, 0);
         put64(h, 0);
     }
-    if (m_file.write(h) != h.size()) {
-        m_error = m_file.errorString();
+    if (!put(h))
         return false;
-    }
-    const qint64 dataStart = m_file.pos();
+    const qint64 dataStart = m_file->pos();
 
     z_stream zs{};
     if (e.method == 8 && deflateInit2(&zs, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -MAX_WBITS, 8, Z_DEFAULT_STRATEGY) != Z_OK) {
         m_error = QStringLiteral("zlib");
         return false;
     }
-    QByteArray buf(1 << 20, Qt::Uninitialized), out(1 << 20, Qt::Uninitialized);
+    // (0.112.0: kept from file to file. New ones for each file cost more on Windows than reading a small file)
+    if (m_in.isEmpty()) {
+        m_in = QByteArray(1 << 20, Qt::Uninitialized);
+        m_out = QByteArray(1 << 20, Qt::Uninitialized);
+    }
+    QByteArray &buf = m_in, &out = m_out;
+    qint64 got = 0;
     uLong crc = crc32(0L, Z_NULL, 0);
     bool ok = true;
     for (;;) {
-        const qint64 n = in.read(buf.data(), buf.size());
+        const qint64 n = readSome(in, buf.data(), buf.size());
+        got += qMax<qint64>(0, n);
         if (n < 0) {
             m_error = QStringLiteral("%1: %2").arg(path, in.errorString());
             ok = false;
@@ -243,9 +297,13 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
             break;
         }
         const bool last = n == 0 || in.atEnd();
+        if (last && cutOff(in, qint64(total), got)) {
+            m_error = QStringLiteral("%1: %2").arg(path, QObject::tr("the file could not be read whole"));
+            ok = false;
+            break;
+        }
         if (e.method == 0) {
-            if (n > 0 && m_file.write(buf.constData(), n) != n) {
-                m_error = m_file.errorString();
+            if (n > 0 && !put(buf.constData(), n)) {
                 ok = false;
                 break;
             }
@@ -258,8 +316,7 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
                 zs.avail_out = uInt(out.size());
                 r = deflate(&zs, last ? Z_FINISH : Z_NO_FLUSH);
                 const qint64 produced = out.size() - qint64(zs.avail_out);
-                if (produced > 0 && m_file.write(out.constData(), produced) != produced) {
-                    m_error = m_file.errorString();
+                if (produced > 0 && !put(out.constData(), produced)) {
                     ok = false;
                     break;
                 }
@@ -275,26 +332,27 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
     if (!ok)
         return false;
     e.crc = quint32(crc);
-    e.compSize = quint64(m_file.pos() - dataStart);
+    e.size = quint64(got); // (0.112.0: what was read; a file that grew after its opening made the full check of the backup fail)
+    e.compSize = quint64(m_file->pos() - dataStart);
     if (!big && (e.compSize >= kMax32 || e.size >= kMax32)) {
         m_error = QStringLiteral("%1: the file grew while it was read").arg(path);
         return false;
     }
     // the crc and the sizes into the local header
-    const qint64 endPos = m_file.pos();
+    const qint64 endPos = m_file->pos();
     QByteArray patch;
     put32(patch, e.crc);
     put32(patch, big ? quint32(kMax32) : quint32(e.compSize));
     put32(patch, big ? quint32(kMax32) : quint32(e.size));
-    bool patched = m_file.seek(qint64(e.offset) + 14) && m_file.write(patch) == patch.size();
+    bool patched = m_file->seek(qint64(e.offset) + 14) && m_file->write(patch) == patch.size();
     if (patched && big) {
         QByteArray z;
         put64(z, e.size);
         put64(z, e.compSize);
-        patched = m_file.seek(qint64(e.offset) + 30 + e.name.size() + 4) && m_file.write(z) == z.size();
+        patched = m_file->seek(qint64(e.offset) + 30 + e.name.size() + 4) && m_file->write(z) == z.size();
     }
-    if (!patched || !m_file.seek(endPos)) {
-        m_error = m_file.errorString();
+    if (!patched || !m_file->seek(endPos)) {
+        m_error = m_file->errorString();
         return false;
     }
     m_entries.append(e);
@@ -339,13 +397,8 @@ bool ZipWriter::addDirectory(const QString &diskDir, const QString &prefix)
             }
         }
     }
-    bool ok = true;
+    QList<Source> sources;
     for (const QString &path : std::as_const(files)) {
-        if (m_cancel && m_cancel->load()) {
-            m_cancelled = true;
-            m_error = QObject::tr("cancelled");
-            return false;
-        }
         const QString rel = base.relativeFilePath(path);
         if (savebatch::isStaged(path) || rel == QLatin1String("settings/journal.json"))
             continue; // a save in progress (0.65.0): not project data
@@ -365,28 +418,251 @@ bool ZipWriter::addDirectory(const QString &diskDir, const QString &prefix)
                                            QStringLiteral("avi"), QStringLiteral("flac"), QStringLiteral("webp"), QStringLiteral("qbpkg"),
                                            QStringLiteral("docx"), QStringLiteral("odt"), QStringLiteral("epub"), QStringLiteral("gz"),
                                            QStringLiteral("xz")};
-        bool sealed = false; // 0.99.0: an encrypted file does not pack (its bytes look random): stored as it is
-        {
-            QFile probe(path);
-            bool unreadable = !probe.open(QIODevice::ReadOnly);
-            if (!unreadable)
-                sealed = vault::isSealedData(probe.read(64));
+        sources << Source{prefix.isEmpty() ? rel : prefix + QLatin1Char('/') + rel, path, !packed.contains(suffix)};
+    }
+    return addSources(sources);
+}
+
+// ------------------------------------------------------------------ 0.112.0: many small files, side by side
+//
+// A project is hundreds of small files. Each was opened twice (once for a look), got two new buffers of a megabyte, and waited for the one
+// before it. On Windows, where a virus scanner looks into every file it does not know before it lets it be read, a backup of 3 MB took
+// 5 s that way. Now a few threads read and pack them, each file opened once, and the thread that called writes them in their order.
+// Nothing else changed: what cannot be read is told, and the finished file is read back whole (verify).
+namespace {
+constexpr qint64 kSmall = 2 * 1024 * 1024; // larger files are packed in pieces, one at a time (addFileFromDisk)
+constexpr int kAhead = 16;                 // packed files that wait for their turn, at most: 32 MB with kSmall
+
+struct Packed {
+    enum State {
+        Ready,      // `payload` is what is written
+        Unreadable, // could not be opened, or not be read whole
+        InPieces,   // large (or no memory for it here)
+        Cancelled
+    };
+    State state = Cancelled;
+    bool sealed = false; // (InPieces) an encrypted file: its bytes look random and do not pack
+    bool there = false;  // this place is filled
+    QByteArray payload;
+    quint32 crc = 0;
+    quint64 size = 0;
+    quint16 method = 0, time = 0, date = 0;
+};
+
+// what one thread keeps from file to file
+class Packer
+{
+public:
+    Packer() = default;
+    Packer(const Packer &) = delete;
+    Packer &operator=(const Packer &) = delete;
+    ~Packer()
+    {
+        if (m_zlib)
+            deflateEnd(&m_zs);
+    }
+
+    Packed pack(const QString &path, bool mayPack, std::atomic<qint64> *bytes, const std::atomic<bool> *cancel)
+    {
+        Packed p;
+        if (cancel && cancel->load())
+            return p;
+        try {
+            // (a file that ended too early is read once more: another program may have been writing it)
+            if (!read(path, &p) && p.state == Packed::Unreadable && m_early)
+                read(path, &p);
+            if (p.state != Packed::Ready)
+                return p;
+            if (bytes)
+                bytes->fetch_add(m_got);
+            squeeze(&p, mayPack);
+        } catch (const std::bad_alloc &) {
+            p.state = Packed::InPieces;
+        }
+        return p;
+    }
+
+private:
+    bool read(const QString &path, Packed *p)
+    {
+        m_early = false;
+        m_got = 0;
+        p->state = Packed::Unreadable;
+        QFile f(path);
 #ifdef QB_TEST_SWITCHES
-            // the checks (0.65.0): a file that counts as unreadable (the test machine's root reads every file)
-            const QString fake = qEnvironmentVariable("QB_TEST_UNREADABLE");
-            unreadable = unreadable || (!fake.isEmpty() && path.endsWith(fake));
+        // the checks (0.65.0): a file that counts as unreadable (the test machine's root reads every file)
+        const QString fake = qEnvironmentVariable("QB_TEST_UNREADABLE");
+        if (!fake.isEmpty() && path.endsWith(fake))
+            return false;
 #endif
-            if (unreadable) { // cannot be read: left out, the rest is written
-                m_skipped << path;
-                continue;
+        if (!f.open(QIODevice::ReadOnly | QIODevice::Unbuffered))
+            return false;
+        const qint64 size = f.size();
+        const bool large = size > kSmall;
+        const qint64 want = large ? 64 : size + 1; // (one more: the end of the file is seen, and one that grew)
+        if (m_in.size() < want)
+            m_in = QByteArray(qMax<qint64>(want, 64 * 1024), Qt::Uninitialized);
+        for (;;) {
+            const qint64 room = (large ? want : m_in.size()) - m_got;
+            if (room <= 0)
+                break;
+            const qint64 n = readSome(f, m_in.data() + m_got, room);
+            if (n < 0)
+                return false;
+            if (n == 0)
+                break;
+            m_got += n;
+        }
+        p->sealed = vault::isSealedData(QByteArray::fromRawData(m_in.constData(), qMin<qint64>(64, m_got)));
+        if (large || m_got == m_in.size()) { // (or it grew while it was read)
+            p->state = Packed::InPieces;
+            return true;
+        }
+        if (cutOff(f, size, m_got)) {
+            m_early = true;
+            return false;
+        }
+        const QDateTime when = f.fileTime(QFileDevice::FileModificationTime).toLocalTime();
+        p->time = dosTime(when);
+        p->date = dosDate(when);
+        p->state = Packed::Ready;
+        return true;
+    }
+
+    void squeeze(Packed *p, bool mayPack)
+    {
+        const Bytef *in = reinterpret_cast<const Bytef *>(m_in.constData());
+        p->size = quint64(m_got);
+        p->crc = quint32(crc32(crc32(0L, Z_NULL, 0), in, uInt(m_got)));
+        if (mayPack && !p->sealed && m_got > 64) {
+            if (m_zlib ? deflateReset(&m_zs) != Z_OK
+                       : deflateInit2(&m_zs, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -MAX_WBITS, 8, Z_DEFAULT_STRATEGY) != Z_OK) {
+                p->state = Packed::InPieces;
+                return;
+            }
+            m_zlib = true;
+            const qsizetype most = qsizetype(deflateBound(&m_zs, uLong(m_got)));
+            if (m_out.size() < most)
+                m_out = QByteArray(most, Qt::Uninitialized);
+            m_zs.next_in = const_cast<Bytef *>(in);
+            m_zs.avail_in = uInt(m_got);
+            m_zs.next_out = reinterpret_cast<Bytef *>(m_out.data());
+            m_zs.avail_out = uInt(m_out.size());
+            if (deflate(&m_zs, Z_FINISH) == Z_STREAM_END && qint64(m_zs.total_out) < m_got) {
+                p->method = 8;
+                p->payload = QByteArray(m_out.constData(), qsizetype(m_zs.total_out));
+                return;
             }
         }
-        if (!addFileFromDisk(prefix.isEmpty() ? rel : prefix + QLatin1Char('/') + rel, path, !sealed && !packed.contains(suffix)))
-            ok = false;
-        if (m_cancelled)
+        p->payload = QByteArray(m_in.constData(), qsizetype(m_got));
+    }
+
+    QByteArray m_in, m_out;
+    qint64 m_got = 0;
+    bool m_early = false;
+    bool m_zlib = false;
+    z_stream m_zs{};
+};
+} // namespace
+
+bool ZipWriter::addSources(const QList<Source> &files)
+{
+    const qsizetype count = files.size();
+    std::mutex lock;
+    std::condition_variable filled, room;
+    std::vector<Packed> waiting(kAhead); // file i waits at i % kAhead
+    qsizetype next = 0, taken = 0;       // the next file to pack; the files before this one are out of `waiting`
+    bool stop = false;
+
+    std::vector<std::unique_ptr<QThread>> threads;
+    struct End { // however this ends, the threads end first
+        std::mutex &lock;
+        std::condition_variable &room;
+        bool &stop;
+        std::vector<std::unique_ptr<QThread>> &threads;
+        ~End()
+        {
+            {
+                std::lock_guard<std::mutex> g(lock);
+                stop = true;
+            }
+            room.notify_all();
+            for (const std::unique_ptr<QThread> &t : threads)
+                t->wait();
+        }
+    } end{lock, room, stop, threads};
+    auto work = [&] {
+        Packer packer;
+        for (;;) {
+            qsizetype i;
+            {
+                std::unique_lock<std::mutex> g(lock);
+                room.wait(g, [&] { return stop || next >= count || next < taken + kAhead; });
+                if (stop || next >= count)
+                    return;
+                i = next++;
+            }
+            Packed p = packer.pack(files.at(i).path, files.at(i).pack, m_bytes, m_cancel);
+            p.there = true;
+            {
+                std::lock_guard<std::mutex> g(lock);
+                waiting[size_t(i % kAhead)] = std::move(p);
+            }
+            filled.notify_one();
+        }
+    };
+    // two at least (much of the time is waiting), four at most, and one processor stays for the window
+    const int wanted = count < 4 ? 0 : qBound(2, QThread::idealThreadCount() - 1, 4);
+    for (int n = 0; n < wanted; ++n) {
+        std::unique_ptr<QThread> t(QThread::create(work));
+        t->start();
+        if (!t->isRunning() && !t->isFinished())
+            break; // the system gives no more threads: those that run do it, or this one alone
+        threads.push_back(std::move(t));
+    }
+    Packer own;
+
+    for (qsizetype i = 0; i < count; ++i) {
+        const Source &src = files.at(i);
+        Packed p;
+        if (threads.empty()) {
+            p = own.pack(src.path, src.pack, m_bytes, m_cancel);
+        } else {
+            std::unique_lock<std::mutex> g(lock);
+            Packed &mine = waiting[size_t(i % kAhead)];
+            filled.wait(g, [&mine] { return mine.there; });
+            p = std::move(mine);
+            mine = Packed();
+            taken = i + 1;
+            g.unlock();
+            room.notify_all();
+        }
+        if (p.state == Packed::Cancelled || (m_cancel && m_cancel->load())) {
+            m_cancelled = true;
+            m_error = QObject::tr("cancelled");
+            return false;
+        }
+        if (p.state == Packed::Unreadable) { // left out, the rest is written
+            m_skipped << src.path;
+            continue;
+        }
+        if (p.state == Packed::InPieces) {
+            if (!addFileFromDisk(src.name, src.path, src.pack && !p.sealed))
+                return false;
+            continue;
+        }
+        Entry e;
+        e.name = src.name.toUtf8();
+        e.crc = p.crc;
+        e.compSize = quint64(p.payload.size());
+        e.size = p.size;
+        e.method = p.method;
+        e.time = p.time;
+        e.date = p.date;
+        if (!writeWhole(e, p.payload))
             return false;
     }
-    return ok;
+    return true;
 }
 
 bool ZipWriter::close()
@@ -394,9 +670,10 @@ bool ZipWriter::close()
     if (m_closed)
         return true;
     m_closed = true;
-    if (!m_file.isOpen())
+    m_in = m_out = QByteArray();
+    if (!m_file->isOpen())
         return false;
-    const quint64 cdStart = quint64(m_file.pos());
+    const quint64 cdStart = quint64(m_file->pos());
     QByteArray cd;
     for (const Entry &e : m_entries) {
         QByteArray extra;
@@ -462,16 +739,20 @@ bool ZipWriter::close()
     put32(end, zip64 ? quint32(kMax32) : quint32(cd.size()));
     put32(end, zip64 ? quint32(kMax32) : quint32(cdStart));
     put16(end, 0);
-    bool ok = m_file.write(cd) == cd.size() && m_file.write(end) == end.size();
-    if (!ok)
-        m_error = m_file.errorString();
-    ok = m_file.flush() && ok;
+    bool ok = put(cd) && put(end);
+    auto *disk = qobject_cast<QFile *>(m_file.get());
+    // (0.112.0: a full disk can show here first. Twice, as in put(): the first time it takes what still fits, the second time it says why)
+    if (disk && !disk->flush() && !disk->flush()) {
+        if (m_error.isEmpty())
+            m_error = disk->errorString();
+        ok = false;
+    }
     // 0.70.0 (audit A F-11): the archive is on the disk before older backups are deleted
-    if (ok && ::fsync(m_file.handle()) != 0 && errno != EINVAL && errno != ENOTSUP && errno != EOPNOTSUPP && errno != ENOSYS) {
+    if (ok && disk && ::fsync(disk->handle()) != 0 && errno != EINVAL && errno != ENOTSUP && errno != EOPNOTSUPP && errno != ENOSYS) {
         ok = false;
         m_error = QString::fromLocal8Bit(std::strerror(errno));
     }
-    m_file.close();
+    m_file->close();
     return ok;
 }
 
@@ -485,6 +766,16 @@ qint64 ZipWriter::verify(const QString &path, QString *error)
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly))
         return fail(f.errorString());
+    return verify(f, error);
+}
+
+qint64 ZipWriter::verify(QIODevice &f, QString *error)
+{
+    auto fail = [&](const QString &why) -> qint64 {
+        if (error)
+            *error = why;
+        return -1;
+    };
     const qint64 n = f.size();
     if (n < 22)
         return fail(QStringLiteral("too short"));

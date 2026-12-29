@@ -263,7 +263,8 @@ void MainWindow::createMenus()
     QMenu *cmp = file->addMenu(tr("Compare an&d Transfer"));
     cmp->setObjectName(QStringLiteral("compareMenu"));
     add(cmp, {"compareFile", "", "compareByChapter", "compareStepByStep"});
-    add(file, {"compile", "", "printSettings", "printPreview", "print", "", "showProjectFolder", "convertFile", "",
+    // 0.112.0: the paper stands beside what uses it (before: View > Text Editing)
+    add(file, {"compile", "", "pageSetup", "printSettings", "printPreview", "print", "", "showProjectFolder", "convertFile", "",
                "options", "", "quit"});
 
     // ---- Edit
@@ -383,7 +384,7 @@ void MainWindow::createMenus()
     connect(profilesMenu, &QMenu::aboutToShow, this, [this, profilesMenu] { fillProfilesMenu(profilesMenu); });
     fillProfilesMenu(profilesMenu);
     QMenu *te = view->addMenu(tr("Te&xt Editing"));
-    add(te, {"pageView", "pageSetup", "", "showRuler", "showFormatBar", "showInvisibles", "typewriter", "scrivTitles", "fixedWidth"});
+    add(te, {"pageView", "", "showRuler", "showFormatBar", "showInvisibles", "typewriter", "scrivTitles", "fixedWidth"});
     QMenu *cork = view->addMenu(tr("Cor&kboard Options"));
     add(cork, {"stamps", "", "corkFreeform", "corkLabels", "corkCommit", "", "selectionAffectsOther", "selectionAffectsCopyholder"});
     QMenu *outl = view->addMenu(tr("Out&liner Options"));
@@ -721,7 +722,7 @@ void MainWindow::createMenus()
     QMenu *help = mb->addMenu(tr("&Help"));
     // 0.94.0: one place per topic: the add-ons and the check for updates, the program's own files and the developer's
     // help in submenus; Find Command searches all menus
-    add(help, {"findCommand", "", "manual", "quickStart", "welcome", "placeholders", "keyboardShortcuts", "", "mindMapHelp", ""});
+    add(help, {"findCommand", "", "manual", "quickStart", "welcome", "placeholders", "keyboardShortcuts", "", "mindMapHelp", "nasGuide", ""});
     QMenu *addons = help->addMenu(icons::action(QStringLiteral("preferences-plugin")), tr("Add-&ons and Updates"));
     addons->setObjectName(QStringLiteral("addonsMenu"));
     add(addons, {"addonManager", "installPackage", "", "updateCheckNow", "updateCheckAuto"});

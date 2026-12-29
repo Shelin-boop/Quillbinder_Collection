@@ -4,6 +4,7 @@
 #include "compile/Progress.h"
 
 #include "AppInfo.h"
+#include "core/PageSetup.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QBuffer>
@@ -34,7 +35,6 @@ namespace compile {
 namespace {
 
 constexpr double kDpi = 1200.0;
-constexpr double kScreenDpi = 96.0;
 inline double mmPx(double mm) { return mm / 25.4 * kDpi; }
 inline double ptPx(double pt) { return pt / 72.0 * kDpi; }
 inline double pxPt(double px) { return px * 72.0 / kDpi; }
@@ -50,10 +50,15 @@ void noteStep(PdfReport *r, const char *what)
         r->steps.append({QString::fromLatin1(what), pdfClock().elapsed()});
 }
 // Qt scales tab stops and fixed line heights to the paint device itself:
-// they are given in pixels of a 96 dpi screen (left/right margins and the
-// first line indent are not scaled and are given in device pixels).
-inline double mmScreen(double mm) { return mm / 25.4 * kScreenDpi; }
-inline double ptScreen(double pt) { return pt / 72.0 * kScreenDpi; }
+// they are given in pixels of the screen (left/right margins and the
+// first line indent are not scaled and are given in device pixels). The
+// sizes of pictures and the lines and spaces of tables are scaled as well.
+// Android 0.112.0: how many of these pixels an inch has, Qt takes from the
+// screen: 96 on a PC, but 72 on Android. With 96 taken for granted, all of
+// them were a third too large in the PDFs that a tablet made (screenDpi(),
+// core/PageSetup.h).
+inline double mmScreen(double mm) { return mm / 25.4 * screenDpi(); }
+inline double ptScreen(double pt) { return pt / 72.0 * screenDpi(); }
 
 const int kFootnoteProp = QTextFormat::UserProperty + 300;
 
@@ -63,6 +68,7 @@ struct BlockMeta {
     bool keepWithNext = false;
     bool chapterStart = false;
     bool tocSlot = false;          // the contents go before this block
+    bool textStart = false;        // the text begins here, after pages that are numbered by themselves (0.112.0)
     double before = 0, after = 0;  // device pixels
     int outlineLevel = 0;
     QString outlineText;
@@ -234,9 +240,16 @@ struct Builder {
                 QTextImageFormat imf;
                 imf.setName(url.toString());
                 // image sizes are scaled by Qt like tab stops (screen pixels)
-                imf.setWidth(w * kScreenDpi / kDpi);
-                imf.setHeight(h * kScreenDpi / kDpi);
+                imf.setWidth(w * screenDpi() / kDpi);
+                imf.setHeight(h * screenDpi() / kDpi);
                 c.insertImage(imf);
+                // 0.112.0: a multiple of the line height counts for the text alone, as in the Word file. Qt takes it of the whole line: below a picture
+                // stayed empty space, at 1.25 lines a quarter of the picture's height. The same space between the lines, said as a distance:
+                if (QTextBlockFormat bf = c.blockFormat(); bf.lineHeightType() == QTextBlockFormat::ProportionalHeight) {
+                    const double line = QFontMetricsF(look::runFont(pl, Run()), dev).height() * screenDpi() / kDpi;
+                    bf.setLineHeight(line * (bf.lineHeight() / 100.0 - 1.0), QTextBlockFormat::LineDistanceHeight);
+                    c.setBlockFormat(bf);
+                }
                 break;
             }
             }
@@ -390,7 +403,7 @@ struct Builder {
     }
 
     // a paragraph of a table cell
-    void cellParagraph(int i, const Paragraph &p, look::Para pl)
+    void cellParagraph(int i, const Paragraph &p, look::Para pl, const BlockMeta &starts)
     {
         QTextTable *t = madeTables.value(p.table);
         if (!t)
@@ -415,6 +428,10 @@ struct Builder {
         }
         BlockMeta bm;
         bm.para = i;
+        // a section that begins with a table: its page break, and the contents or the text that begin there
+        bm.pageBreak = starts.pageBreak;
+        bm.tocSlot = starts.tocSlot;
+        bm.textStart = starts.textStart;
         cc.block().setUserData(new MetaData(bm));
         insertRuns(&doc, cc, pl, p.runs, true);
     }
@@ -451,34 +468,17 @@ struct Builder {
         pendingEndnotes.clear();
     }
 
-    // the paragraph that begins the section of paragraph i: the empty lines
-    // before a heading belong to it
-    int sectionStart(int i) const
-    {
-        while (i > 0 && !m.paragraphs[i].pageBreakBefore) {
-            const Paragraph &prev = m.paragraphs[i - 1];
-            bool empty = prev.plainText().trimmed().isEmpty();
-            for (const Run &r : prev.runs)
-                empty = empty && r.kind != Run::Image;
-            if (!empty)
-                break;
-            --i;
-        }
-        return i;
-    }
-
     void build()
     {
         QTextCursor c(&doc);
-        // where the contents go, and which page breaks start chapters
-        int tocAt = -1;
+        // where the contents go, where the text begins, and which page breaks start chapters
+        const int tocAt = look::contentsAt(m);
+        const int textAt = look::textStart(m, tocAt);
         QSet<int> chapterStarts;
         for (int i = 0; i < m.paragraphs.size(); ++i) {
             if (m.paragraphs[i].outlineLevel != 1)
                 continue;
-            const int start = sectionStart(i);
-            if (tocAt < 0 && m.options.toc)
-                tocAt = start;
+            const int start = look::sectionStart(m, i);
             if (m.paragraphs[start].pageBreakBefore || start == 0)
                 chapterStarts.insert(start);
         }
@@ -518,6 +518,7 @@ struct Builder {
                 bm.tocSlot = true;
                 tocPlaced = true;
             }
+            bm.textStart = i == textAt;
             // tables and figures (0.62)
             if (p.table >= 0 && p.table < m.tables.size()) {
                 closeFigure(c);
@@ -526,7 +527,7 @@ struct Builder {
                     tableOpen = p.table;
                     madeTables.insert(p.table, makeTable(c, m.tables[p.table]));
                 }
-                cellParagraph(i, p, pl);
+                cellParagraph(i, p, pl, bm);
                 continue;
             }
             if (p.figure > 0) {
@@ -544,7 +545,7 @@ struct Builder {
                 ff.setBottomMargin(ptScreen(6));
                 if (p.figure == 1 || p.figure == 2) {
                     ff.setPosition(p.figure == 1 ? QTextFrameFormat::FloatLeft : QTextFrameFormat::FloatRight);
-                    ff.setWidth(QTextLength(QTextLength::FixedLength, qMin(textW * 0.6, w + ptPx(6)) * kScreenDpi / kDpi));
+                    ff.setWidth(QTextLength(QTextLength::FixedLength, qMin(textW * 0.6, w + ptPx(6)) * screenDpi() / kDpi));
                     if (p.figure == 1)
                         ff.setRightMargin(ptScreen(12));
                     else
@@ -621,7 +622,7 @@ double lineAdvance(const QTextBlock &b, int i)
     const QTextLine line = tl->lineAt(i);
     if (i + 1 < tl->lineCount())
         return tl->lineAt(i + 1).y() - line.y();
-    return b.blockFormat().lineHeight(line.height(), kDpi / kScreenDpi);
+    return b.blockFormat().lineHeight(line.height(), kDpi / screenDpi());
 }
 
 double blockHeight(const QTextBlock &b)
@@ -986,7 +987,7 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
         int headerBands = 0;
         if (auto *t = qobject_cast<QTextTable *>(fr); t && !floating && t->rows() > 1) {
             QList<double> tops(t->rows() + 1, bottom);
-            const double pad = (t->format().cellPadding() + t->format().border()) * kDpi / kScreenDpi; // screen px in the format
+            const double pad = (t->format().cellPadding() + t->format().border()) * kDpi / screenDpi(); // screen px in the format
             for (int r = 0; r < t->rows(); ++r) {
                 double y = box.bottom();
                 for (int c = 0; c < t->columns(); ++c) {
@@ -1027,6 +1028,17 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
         }
     };
 
+    // 0.112.0: the numbers of the pages. The pages before the text (front matter, title page, contents) are numbered by
+    // themselves; textPage is the page on which the text begins (-1 = the whole file is numbered as one)
+    int textPage = -1;
+    const bool facing = look::facingPages(pg);
+    auto pageNumber = [&](int i) { return textPage < 0 ? pg.firstPageNumber + i : i < textPage ? i + 1 : pg.firstPageNumber + i - textPage; };
+    auto pageLabel = [&](int i) {
+        return look::pageNumberText(pageNumber(i), i < textPage ? 1 : pg.pageNumberStyle);
+    };
+    // facing pages: even numbers stand on left-hand pages, as in a book and in the Word file
+    auto leftHand = [&](int i) { return pageNumber(i) % 2 == 0; };
+
     noteStep(report, "the contents counted");
     const QTextBlock lastBlock = b.doc.lastBlock();
     int bi = 0;
@@ -1046,9 +1058,18 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
             }
             newPage();
         }
-        if (bm.pageBreak && !pageEmpty())
+        if ((bm.pageBreak || bm.textStart) && !pageEmpty())
             newPage();
-        if (bm.chapterStart && pg.chaptersOnRightPage && pageEmpty() && (pages.size() - 1) % 2 == 1) {
+        if (bm.textStart && pages.size() > 1) {
+            // the first page of the text comes out on its own side of the leaf: 1 on the right
+            if (facing && (pages.size() - 1) % 2 != (pg.firstPageNumber % 2 == 0 ? 1 : 0)) {
+                pages.last().blank = true;
+                pages.last().any = true;
+                newPage();
+            }
+            textPage = int(pages.size()) - 1;
+        }
+        if (bm.chapterStart && pg.chaptersOnRightPage && pageEmpty() && leftHand(int(pages.size()) - 1)) {
             // a chapter starts on a right-hand (odd) page: this one stays empty
             pages.last().blank = true;
             pages.last().any = true;
@@ -1186,7 +1207,7 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
         if (anyPainted)
             out->newPage();
         anyPainted = true;
-        const bool verso = pg.mirrorMargins && (i % 2 == 1);
+        const bool verso = pg.mirrorMargins && leftHand(i);
         const double left = mmPx(verso ? pg.marginRightMm : pg.marginLeftMm);
         if (p.blank)
             continue;
@@ -1233,7 +1254,7 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
                 const int pageIndex = tocPageOfBlock.value(e.block, -1);
                 if (pageIndex < 0)
                     continue;
-                const QString num = look::pageNumberText(pg.firstPageNumber + pageIndex, pg.pageNumberStyle);
+                const QString num = pageLabel(pageIndex);
                 const double indent = mmPx(6) * (e.level - 1);
                 const double numW = tocFm.horizontalAdvance(num);
                 const double gap = tocFm.horizontalAdvance(QStringLiteral("   "));
@@ -1256,30 +1277,37 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
             painter.restore();
         }
         // header and footer
-        const bool showHf = !(i == 0 && !pg.headerOnFirstPage) && !(p.chapterStart && !pg.headerOnChapterPages) && !p.toc;
+        const bool front = i < textPage;
+        const bool showHf = !(i == 0 && !pg.headerOnFirstPage) && !(p.chapterStart && !pg.headerOnChapterPages)
+                            && !(front && pg.frontPages != PageSettings::Roman) && (front || !p.toc);
         if (showHf) {
-            const QString number = look::pageNumberText(pg.firstPageNumber + i, pg.pageNumberStyle);
+            const QString number = pageLabel(i);
             auto txt = [&](QString s) {
                 s.replace(QLatin1String("<$p>"), number);
-                s.replace(QLatin1String("<$pages>"), QString::number(pages.size()));
+                s.replace(QLatin1String("<$pages>"), QString::number(pages.size() - qMax(0, textPage)));
                 return s;
             };
             QString hl = txt(pg.headerLeft), hc = txt(pg.headerCenter), hr = txt(pg.headerRight);
             QString fl = txt(pg.footerLeft), fc = txt(pg.footerCenter), fr = txt(pg.footerRight);
             if (pg.mirrorHeaders) {
                 // facing pages: the left texts on left-hand pages, the right texts on right-hand pages
-                if (i % 2 == 1) {
+                if (leftHand(i)) {
                     hr.clear();
                     fr.clear();
                 } else {
                     hl.clear();
                     fl.clear();
                 }
+            } else if (pg.mirrorSides && leftHand(i)) {
+                // typed as on a right-hand page: inside on the left, outside on the right
+                qSwap(hl, hr);
+                qSwap(fl, fr);
             }
             painter.save();
             painter.setFont(hf);
-            const double hy = qMax(mmPx(4), top * 0.5 - hfm.height() * 0.5);
-            const double fy = pageH - qMax(mmPx(4) + hfm.height(), bottom * 0.5 + hfm.height() * 0.5);
+            const double line = hfm.height() / kDpi * 25.4;
+            const double hy = mmPx(look::headerDistanceMm(pg.marginTopMm, line));
+            const double fy = pageH - mmPx(look::headerDistanceMm(pg.marginBottomMm, line)) - hfm.height();
             const QRectF hr1(left, hy, textW, hfm.height()), fr1(left, fy, textW, hfm.height());
             painter.drawText(hr1, Qt::AlignLeft | Qt::AlignVCenter, hl);
             painter.drawText(hr1, Qt::AlignHCenter | Qt::AlignVCenter, hc);

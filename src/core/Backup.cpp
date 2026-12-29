@@ -9,6 +9,7 @@
 #include "core/Zip.h"
 #include "core/crypto/ProjectCrypto.h"
 #include "core/crypto/Vault.h"
+#include "core/crypto/Veil.h"
 #include "text/TextUtil.h"
 
 #include <QCryptographicHash>
@@ -1024,7 +1025,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
     // written plain instead: a backup that cannot be encrypted is not made.
     const crypto::ProjectSettings cs = crypto::settingsOf(p->folderPath());
     const bool sealBackup = cs.encryptedBackups;
-    const QStringList recipients = cs.recipients.list();
+    const QStringList recipients = crypto::backupRecipients(cs.recipients);
     std::unique_ptr<crypto::KeyRing> sealRing;
     bool canCheck = false; // a recipient's secret key is unlocked here: the check decrypts what was written
     if (sealBackup) {
@@ -1076,7 +1077,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
     }
     // written under a temporary name, checked, then renamed: a backup that was cut off
     // (a crash, a full disk) never looks like a finished one (0.20)
-    // (0.99.0: an encrypted backup is packed as "<name>.zip.part" too, then encrypted beside it; the plain one goes)
+    // (0.99.0: an encrypted backup is packed as "<name>.zip.part" too, then encrypted beside it; that one goes)
     const QString part = QDir(work).filePath(numbered + QLatin1String(".zip")) + QLatin1String(".part");
     // item 193: the lock of the file (of every backup, so that a cut-off one goes at the next start); what an encrypted
     // backup leaves unencrypted is told when this function ends
@@ -1114,10 +1115,12 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
     // 0.70.0 (audit A U-06): packing and checking run in a thread of their own; the window's thread waits with
     // the progress window of the handler (drawn, its Cancel button working, the freeze watchdog fed)
     auto dropPart = [&] {
-        if (sealBackup)
+        if (sealBackup) {
             removePlain(part);
-        else
+            veil::remove(part);
+        } else {
             QFile::remove(part);
+        }
     };
     const qint64 total = sizeOf(display) + (working.isEmpty() ? 0 : sizeOf(working));
     const bool asChosen = where == Where::AsChosen;
@@ -1137,7 +1140,9 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
             return;
         }
         {
-            ZipWriter zw(part);
+            // 0.112.0: the ZIP file that an encrypted backup is made of can be read by this program alone (crypto/Veil.h): it lay in the work
+            // folder as plain text for that time, on the disk
+            ZipWriter zw(sealBackup ? std::unique_ptr<QIODevice>(std::make_unique<veil::File>(part)) : std::make_unique<QFile>(part));
             if (!zw.isOpen()) {
                 res.why = zw.errorString();
                 return;
@@ -1157,7 +1162,9 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
             }
         }
         QString why;
-        if (ZipWriter::verify(part, &why) < 0) {
+        veil::File veiled(part);
+        if (sealBackup ? !veiled.open(QIODevice::ReadOnly) || ZipWriter::verify(veiled, &why) < 0 : ZipWriter::verify(part, &why) < 0) {
+            veiled.close();
             dropPart();
             res.why = why;
             return;
@@ -1179,6 +1186,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
         waited.start();
         while (!turn.tryLock(50)) {
             if (cancel.load()) {
+                veiled.close();
                 dropPart();
                 res.cancelled = true;
                 return;
@@ -1194,12 +1202,12 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
             const QString sealedPart = res.staged + QLatin1String(".part");
             QByteArray plainSha;
             {
-                QFile z(part);
                 QCryptographicHash h(QCryptographicHash::Sha256);
-                if (z.open(QIODevice::ReadOnly) && h.addData(&z))
+                if (veiled.seek(0) && h.addData(&veiled))
                     plainSha = h.result();
             }
-            const crypto::Error e = plainSha.isEmpty() ? crypto::Error::Io : sealRing->encryptFile(part, sealedPart, recipients);
+            const crypto::Error e = plainSha.isEmpty() || !veiled.seek(0) ? crypto::Error::Io : sealRing->encryptFrom(veiled, sealedPart, recipients);
+            veiled.close();
             dropPart();
             QString checkWhy;
             if (e != crypto::Error::None) {
@@ -1208,8 +1216,8 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
                 crypto::Error d = crypto::Error::None;
                 QByteArray back;
                 {
-                    std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
-                    back = crypto::KeyRing::device().decryptFileSha256(sealedPart, &d);
+                    crypto::SharedRing ring; // (0.112.0: the window goes on saving while a large backup is checked)
+                    back = crypto::KeyRing::device().decryptFileSha256(sealedPart, &d, [&ring] { ring.between(); });
                 }
                 if (d != crypto::Error::None)
                     checkWhy = QObject::tr("the encrypted backup could not be decrypted again: %1").arg(crypto::errorText(d));

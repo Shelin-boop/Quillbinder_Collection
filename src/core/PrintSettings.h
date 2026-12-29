@@ -74,13 +74,13 @@ struct PrintSettings {
     };
     static QList<CardSize> cardSizes();
 
-    // The settings of new projects (empty map = the program's defaults with the page of the page view).
+    // The settings of new projects (empty map = the program's defaults).
     static QVariantMap standardMap();
     static void setStandardMap(const QVariantMap &m);
-    // The settings of a project: its own, else those of new projects; the paper of a
-    // project without print settings is the page of its page view.
+    // The settings of a project: its own, else those of new projects. A page that is not set yet is that of Page View.
     static PrintSettings ofProject(const Project *p);
     static void storeInProject(Project *p, const PrintSettings &s);
+    static void storePage(Project *p, const PageSetup &page); // only the page (0.112.0, core/ProjectPapers.h)
 };
 
 } // namespace qb

@@ -13,6 +13,50 @@ why; the details of each part are in the header of its files and in `live-sync-a
   pump interrupts it again at its end. **Whoever calls `processEvents()` below an unknown loop has to do the same**; a nested `QEventLoop`
   does it by itself.
 
+## 0.112.0: no change of the encryption while a project is shared
+- `ui::changeProjectEncryption` and the switch of File > Options > Encryption ask `MainWindow::liveSyncShared` (the registry, so also with Live Sync turned
+  off). The service keeps its own list of the files' states and knows nothing of a conversion. The guard is in the window's layer, not in
+  `crypto::encryptFolder`: nothing else in the program calls that on a shared folder. Check: `ls9`, part `switch`.
+
+## 0.112.0: encrypted projects on a server (2026-12-27)
+- **The idea.** A host has to read a project's files. The server has an OpenPGP key of its own, a third recipient beside the writer's key and the recovery key
+  (`Recipients::servers`, `encryption.json`, "servers"). The two secrets the server needs (the passphrase of that key, and the device key of its second name, below) are in
+  `encrypted/locks.json` (`nas-server/src/LockBox`), sealed with a random key K; K is sealed with a key made from one share of every lock (a logical "and"). No share is on
+  the NAS: that of "devices" is an OpenPGP message to the writer's key, which a device opens and gives back; that of "file" is sealed with the content of the key file. K is there as an
+  OpenPGP message to the writer's key and the recovery key, too: the Emergency Opening. Other locks mean a new K and new shares around the same two secrets, so no project is encrypted anew. A
+  third kind (a token) has its place there.
+- **Two names.** The server's ordinary name and key lie in `data/keys` as a plain file: whoever copies the disk can pass for it. So the encrypted projects are hosted by a
+  second `NasServer` with an identity of its own, a port of its own (50577), and folders of its own (`encrypted/`). It exists only while
+  the locks are open. Devices trust it because the ordinary name told them of it over a pairing that exists (`VaultPeer`; `PeerRecord::vaultOf`), and lists show the two as one device
+  except where the access to an encrypted project is given.
+- **The way of the question** (`core/collab/ServerLocks`, `ServiceVault.cpp`): the server asks in PROJECT_LIST, beside the question which projects a device has for it, and the device answers beside its list;
+  versions of before 0.112.0 pass over both. A device gives the share of "open" by itself only when the link runs over a network card or Wi-Fi of its own into that card's network (`isAtHome`: no VPN) and
+  its key needs no passphrase; otherwise `LiveSyncUi` shows a window. An Emergency Opening is always asked. The message names the server that may have the share, so another server's question gets nothing.
+- **The device has to be there.** Live Sync starts only when it is used (0.103.0, item 212), so a program with any other project open never heard the server (found by the Android line, its case A-L02).
+  `ServiceControl::startIfEnabled` wakes by itself after 2 s when `peers.json` has a server's other name (`PeerRecord::vaultOf`). A device that has not met the server with open locks yet has none: the server's page says "press Start Now".
+- **Where a server is.** `PeerRecord::address`, `port` (peers.json): where a server answered last, never an address of the internet connection. `Service::start()` learns it from there, so that a
+  device that was started again calls its server in a network that does not carry discovery, too (another VLAN, some routers). An encrypted project's registry entry names the server's second
+  identity alone (from the Windows line; v0112n, part `found`).
+- **Names.** An encrypted project's file is "project.qbx" (0.109.0), so every one was called "project" on the other devices; `Service::shareProject` and `openProject` take the folder's name then (`titleOf`).
+- **Putting it there** (`PutOnServer`, step `Encrypting`): the host adds the server's key to `encryption.json` first, then `Reseal` goes through all files in pieces and adds the recipient to
+  each (`HostSession::replaceSealed`: the bytes change, the content and its version do not), then the access and the hosting go over. Files that are written meanwhile get
+  the third key anyway. A device without the capability `kCapServerKeys` is not let into such a project (it would write files that the server cannot read) and is told to update.
+- **The window does not wait for it.** Whoever decrypts a large file takes the device's key ring as a `SharedRing` (`ProjectCrypto.h`) and lets others have it every 25 ms,
+  between two pieces of the text (`KeyRing::decryptTo`, `between`): with the plain lock a save stood still for 20 s beside a file of 500 MB. `Reseal` also reads the checksums of both files in its
+  own thread and hands them over (`Resealed::known`), and the new file is moved, not copied: 10 s less in the window's thread. `Resealed::read` is what the old file looked like when it was read: one that
+  another program has written since is passed over and looked at again. Whether a file is encrypted is asked of the bytes that were read; one that cannot be read ends the run with an error,
+  and one that is damaged, also in its first bytes (`vault::hasDamagedStart`), stays as it is: the others go on, and `Sealing::problem` names it at the end.
+- **Closing** (key file gone for ten minutes, or the server stops): the hosting goes to a device that is there, the service ends, the keys are wiped. `m_server` goes on.
+- **In between.** On a NAS there is no private folder in the memory (`XDG_RUNTIME_DIR` is on the disk there). `crypto/Veil` encrypts what must lie on a disk for a while with a key that exists in the
+  process alone: the parts of a transfer (`Blobs`) and the ZIP file an encrypted backup is made of. The compose text's `ulimits: memlock` lets the server lock its memory
+  (`Locks::keepMemory`: from the start when there are locks, before the first secret when they are set up; the log says whether it may; `packaging/check-image.sh` looks at `VmLck`).
+- **The key file** (`nas-server/src/KeyPlace`): `smbclient` as a process with the password in its environment, or plain HTTP; only addresses of the home network, 4 KiB at most.
+- **Found with it, in 0.111.0 as released:** `BlobStore::readHostsFile`. A device that had been away compares the host's project file with its own; the file comes sealed from the host and was parsed
+  as it was. So in an encrypted project two devices that had both been changed never came together ("the project file of the host cannot be read"). Check: `v0112n`, part `apart` (fails
+  without it), and `apart0` with a project that is not encrypted.
+- A server that is stopped a moment after it was given a project hands it back: presence goes out as soon as a link is ready, not only with the next tick.
+- Checks: `v0112n` (see `test-suites.md`). **Not checked:** a router's own SMB server, a real NAS, a home network with several subnets.
+
 ## 0.111.0: every way a project comes into a window (2026-12-27)
 - `LiveSyncUi::setProject()` was reached only from `MainWindow::openProject()` (and once from `liveSyncInstallUi()`, for a project that is there before the window's Live Sync parts).
   File > New Project, the welcome project, File > Import > Scrivener Project and Save As call `adoptProject()` alone, so the menu knew no project: Share This Project... and Put on

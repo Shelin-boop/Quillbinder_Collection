@@ -1,13 +1,20 @@
 #include "ui/PageDialogs.h"
+#include "compile/CompileFormat.h"
+#include "core/DocumentStore.h"
+#include "core/PrintSettings.h"
+#include "core/Project.h"
 #include "ui/AppSettings.h"
+#include "ui/HintLabel.h"
 
 #include <QCheckBox>
-#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
 #include <QGroupBox>
+#include <QGridLayout>
 #include <QHBoxLayout>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLocale>
 #include <QPainter>
@@ -18,14 +25,165 @@
 
 namespace qb {
 
+QString paperText(const PageSetup &s)
+{
+    const bool metric = units::metric();
+    const QSizeF size = s.sizeMm();
+    const QLocale loc;
+    auto number = [&](double mm) { // 21, 29.7, 8.27
+        QString n = loc.toString(metric ? mm / 10.0 : mm / 25.4, 'f', 2);
+        while (n.endsWith(loc.zeroDigit()))
+            n.chop(1);
+        if (n.endsWith(loc.decimalPoint()))
+            n.chop(loc.decimalPoint().size());
+        return n;
+    };
+    const QString numbers = (metric ? QStringLiteral("%1 × %2 cm") : QStringLiteral("%1 × %2 in")).arg(number(size.width()), number(size.height()));
+    return s.paper == QLatin1String("Custom") ? numbers : s.paper + QStringLiteral(", ") + numbers;
+}
+
+void storePapersForNewProjects(const ProjectPapers &papers)
+{
+    auto json = [](const QVariantMap &m) {
+        return QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(m)).toJson(QJsonDocument::Compact));
+    };
+    const QVariantMap others = papers.others();
+    AppSettings &s = AppSettings::instance();
+    s.newPageSetup = json(papers.pages.normalized().toVariant());
+    s.newPapers = json(others);
+    s.save();
+    PageSetup::setStandard(papers.pages);
+    ProjectPapers::setStandardOthers(others);
+}
+
+namespace {
+
+// A sheet in the middle of l, with its text area where it has margins; scale in pixels per mm
+void drawSheet(QLabel *l, const PageSetup &s, double scale, bool margins)
+{
+    const QSizeF size = s.sizeMm();
+    const qreal dpr = l->devicePixelRatioF();
+    QPixmap pm(l->size() * dpr);
+    pm.setDevicePixelRatio(dpr);
+    pm.fill(Qt::transparent);
+    QPainter p(&pm);
+    p.setRenderHint(QPainter::Antialiasing, false);
+    const QRectF sheet((l->width() - size.width() * scale) / 2, (l->height() - size.height() * scale) / 2, size.width() * scale,
+                       size.height() * scale);
+    p.fillRect(sheet.translated(3, 3), QColor(0, 0, 0, 40));
+    p.fillRect(sheet, Qt::white);
+    p.setPen(QColor(120, 120, 120));
+    p.drawRect(sheet);
+    if (margins) {
+        const QRectF text = sheet.adjusted(s.left * scale, s.top * scale, -s.right * scale, -s.bottom * scale);
+        p.setPen(QPen(QColor(90, 140, 210), 1, Qt::DashLine));
+        p.drawRect(text);
+        p.setPen(QColor(170, 170, 170));
+        for (double y = text.top() + 5; y < text.bottom() - 2; y += 5)
+            p.drawLine(QPointF(text.left() + 3, y), QPointF(text.right() - 3, y));
+    }
+    p.end();
+    l->setPixmap(pm);
+}
+
+const PageSetup::Paper *presetOf(const PageSetup &s, const QList<PageSetup::Paper> &papers)
+{
+    if (!s.landscape)
+        for (const PageSetup::Paper &p : papers)
+            if (p.name == s.paper)
+                return &p;
+    return nullptr;
+}
+
+} // namespace
+
+// ---- the list of papers
+
+PaperCombo::PaperCombo(QWidget *parent) : QComboBox(parent)
+{
+    setMaxVisibleItems(20);
+    fill();
+    connect(this, qOverload<int>(&QComboBox::activated), this, [this] {
+        const QString what = currentData().toString();
+        if (what == QLatin1String("other")) {
+            PageSetupDialog dlg(m_paper, window());
+            dlg.setSizeOnly();
+            if (dlg.exec() != QDialog::Accepted) {
+                fill();
+                return;
+            }
+            m_paper = m_paper.withSizeOf(dlg.setup());
+        } else if (what.startsWith(QLatin1String("preset:"))) {
+            m_paper = m_paper.onPaper(what.mid(7));
+        } else if (what == QLatin1String("none")) {
+            return;
+        }
+        m_formatChosen = what == QLatin1String("format");
+        m_none.clear();
+        fill();
+        emit chosen();
+    });
+}
+
+void PaperCombo::setBrief(bool on)
+{
+    m_brief = on;
+    fill();
+}
+
+void PaperCombo::setPaper(const PageSetup &s)
+{
+    m_paper = s;
+    m_none.clear();
+    m_formatChosen = false;
+    fill();
+}
+
+void PaperCombo::setFormatPaper(const PageSetup &paper, bool chosen)
+{
+    m_format = paper;
+    m_formatChosen = chosen;
+    fill();
+}
+
+void PaperCombo::setNone(const QString &text)
+{
+    m_none = text;
+    fill();
+}
+
+QString PaperCombo::text(const PageSetup &s) const
+{
+    return m_brief && presetOf(s, PageSetup::papers()) ? s.paper : paperText(s);
+}
+
+void PaperCombo::fill()
+{
+    const QList<PageSetup::Paper> papers = PageSetup::papers();
+    QSignalBlocker b(this);
+    clear();
+    if (!m_none.isEmpty())
+        addItem(m_none, QStringLiteral("none"));
+    if (m_format)
+        addItem((m_brief ? tr("The format's: %1") : tr("The compile format's: %1")).arg(text(*m_format)), QStringLiteral("format"));
+    const PageSetup::Paper *preset = presetOf(m_paper, papers);
+    if (!preset && !m_formatChosen && m_none.isEmpty())
+        addItem(text(m_paper), QStringLiteral("own")); // a size of the writer's own, or landscape
+    for (const PageSetup::Paper &p : papers)
+        addItem(text(PageSetup().onPaper(p.name)), QStringLiteral("preset:") + p.name);
+    addItem(tr("Other Size…"), QStringLiteral("other"));
+    setCurrentIndex(findData(!m_none.isEmpty() ? QStringLiteral("none")
+                             : m_formatChosen  ? QStringLiteral("format")
+                             : preset          ? QStringLiteral("preset:") + preset->name
+                                               : QStringLiteral("own")));
+}
+
+// ---- one paper with every detail
+
 PageSetupDialog::PageSetupDialog(const PageSetup &current, QWidget *parent) : QDialog(parent), m_metric(units::metric())
 {
-    setWindowTitle(tr("Page Size and Margins"));
+    setWindowTitle(tr("Size and Margins"));
     auto *lay = new QVBoxLayout(this);
-    auto *intro = new QLabel(tr("The paper of the page view. Compiled files take their page from the compile format."), this);
-    intro->setWordWrap(true);
-    lay->addWidget(intro);
-
     auto *row = new QHBoxLayout;
     auto *left = new QVBoxLayout;
     auto *paperBox = new QGroupBox(tr("Paper"), this);
@@ -60,7 +218,7 @@ PageSetupDialog::PageSetupDialog(const PageSetup &current, QWidget *parent) : QD
     pf->addRow(tr("Orientation:"), orient);
     left->addWidget(paperBox);
 
-    auto *marginBox = new QGroupBox(tr("Margins"), this);
+    auto *marginBox = m_marginBox = new QGroupBox(tr("Margins"), this);
     auto *mf = new QFormLayout(marginBox);
     m_top = spin(marginBox, "pageTop", m_metric ? 50 : 20);
     m_bottom = spin(marginBox, "pageBottom", m_metric ? 50 : 20);
@@ -86,9 +244,6 @@ PageSetupDialog::PageSetupDialog(const PageSetup &current, QWidget *parent) : QD
     row->addLayout(right);
     lay->addLayout(row);
 
-    m_newProjects = new QCheckBox(tr("Use this page for &new projects as well"), this);
-    m_newProjects->setObjectName(QStringLiteral("pageNewProjects"));
-    lay->addWidget(m_newProjects);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::RestoreDefaults, this);
     lay->addWidget(bb);
     connect(bb, &QDialogButtonBox::accepted, this, &QDialog::accept);
@@ -133,10 +288,19 @@ void PageSetupDialog::setSetup(const PageSetup &in)
     m_bottom->setValue(toUnit(s.bottom));
     m_landscape->setChecked(s.landscape);
     m_portrait->setChecked(!s.landscape);
+    m_given = s;
+    m_givenFields = fromFields();
     updatePreview();
 }
 
+// Fields nobody touched give back what they were given, not what they round it to (25 mm shown as 0.98 in).
 PageSetup PageSetupDialog::setup() const
+{
+    const PageSetup s = fromFields();
+    return s == m_givenFields ? m_given : s;
+}
+
+PageSetup PageSetupDialog::fromFields() const
 {
     PageSetup s;
     s.paper = m_paper->currentData().toString();
@@ -155,7 +319,13 @@ PageSetup PageSetupDialog::setup() const
     return s.normalized();
 }
 
-bool PageSetupDialog::useForNewProjects() const { return m_newProjects->isChecked(); }
+void PageSetupDialog::setSizeOnly()
+{
+    m_marginBox->hide();
+    m_info->hide();
+    setWindowTitle(tr("Paper Size"));
+    updatePreview();
+}
 
 void PageSetupDialog::paperChosen()
 {
@@ -173,31 +343,164 @@ void PageSetupDialog::updatePreview()
 {
     const PageSetup s = setup();
     const QSizeF size = s.sizeMm();
-    const qreal dpr = devicePixelRatioF();
-    QPixmap pm(m_preview->size() * dpr);
-    pm.setDevicePixelRatio(dpr);
-    pm.fill(Qt::transparent);
-    QPainter p(&pm);
-    p.setRenderHint(QPainter::Antialiasing, false);
-    const double scale = qMin((m_preview->width() - 16) / size.width(), (m_preview->height() - 16) / size.height());
-    const QRectF sheet((m_preview->width() - size.width() * scale) / 2, (m_preview->height() - size.height() * scale) / 2,
-                       size.width() * scale, size.height() * scale);
-    p.fillRect(sheet.translated(3, 3), QColor(0, 0, 0, 40));
-    p.fillRect(sheet, Qt::white);
-    p.setPen(QColor(120, 120, 120));
-    p.drawRect(sheet);
-    const QRectF text = sheet.adjusted(s.left * scale, s.top * scale, -s.right * scale, -s.bottom * scale);
-    p.setPen(QPen(QColor(90, 140, 210), 1, Qt::DashLine));
-    p.drawRect(text);
-    p.setPen(QColor(170, 170, 170));
-    for (double y = text.top() + 5; y < text.bottom() - 2; y += 5)
-        p.drawLine(QPointF(text.left() + 3, y), QPointF(text.right() - 3, y));
-    p.end();
-    m_preview->setPixmap(pm);
+    drawSheet(m_preview, s, qMin((m_preview->width() - 16) / size.width(), (m_preview->height() - 16) / size.height()),
+              !m_marginBox->isHidden());
     const QString fmt = m_metric ? QStringLiteral("%1 × %2 cm") : QStringLiteral("%1 × %2 in");
     const QLocale loc;
     m_info->setText(tr("Text area: %1").arg(fmt.arg(loc.toString(toUnit(size.width() - s.left - s.right), 'f', 1),
                                                     loc.toString(toUnit(size.height() - s.top - s.bottom), 'f', 1))));
+}
+
+// ---- all three
+
+PapersDialog::PapersDialog(const ProjectPapers &papers, const PageSetup &formatPaper, const QString &formatName, QWidget *parent)
+    : QDialog(parent), m_papers(papers), m_formatPaper(formatPaper)
+{
+    setWindowTitle(tr("Paper Size and Margins"));
+    auto *lay = new QVBoxLayout(this);
+    auto *intro = new QLabel(tr("A project has three papers, because they can differ: a book in A5, for example, and a printer with A4. "
+                                "Each one can also be changed in its own place; it is the same setting there and here."),
+                             this);
+    intro->setWordWrap(true);
+    intro->setMinimumWidth(590); // (so that the lines below stay in one row)
+    lay->addWidget(intro);
+
+    auto *allRow = new QHBoxLayout;
+    auto *allLabel = new QLabel(tr("&Same paper for all three:"), this);
+    m_all = new PaperCombo(this);
+    m_all->setObjectName(QStringLiteral("paperAll"));
+    m_all->setToolTip(tr("Sets the size of all three at once. Their margins stay as they are."));
+    allLabel->setBuddy(m_all);
+    allRow->addWidget(allLabel);
+    allRow->addWidget(m_all);
+    allRow->addStretch(1);
+    lay->addLayout(allRow);
+
+    auto row = [this, lay](const char *name, const QString &title, const QString &what, const QString &where, QLabel **sheet) {
+        auto *box = new QGroupBox(title, this);
+        auto *g = new QGridLayout(box);
+        g->setColumnStretch(3, 1);
+        *sheet = new QLabel(box);
+        (*sheet)->setFixedSize(66, 78);
+        g->addWidget(*sheet, 0, 0, 4, 1, Qt::AlignTop);
+        auto *l = new QLabel(what, box);
+        l->setWordWrap(true);
+        g->addWidget(l, 0, 1, 1, 3);
+        auto *combo = new PaperCombo(box);
+        combo->setObjectName(QLatin1String(name));
+        combo->setAccessibleName(title);
+        g->addWidget(combo, 1, 1);
+        auto *also = new QLabel(where, box);
+        hintlabel::style(also);
+        g->addWidget(also, 3, 1, 1, 3);
+        lay->addWidget(box);
+        return combo;
+    };
+    auto margins = [this](PaperCombo *combo, const char *name, const QString &title, PageSetup *of) {
+        auto *b = new QPushButton(tr("Margins…"), combo->parentWidget());
+        b->setObjectName(QLatin1String(name));
+        b->setToolTip(tr("The size and the margins"));
+        static_cast<QGridLayout *>(combo->parentWidget()->layout())->addWidget(b, 1, 2);
+        connect(b, &QPushButton::clicked, this, [this, of, title] { editDetails(of, title); });
+    };
+    m_pages = row("paperPages", tr("Page View"), tr("How the pages look on the screen while you write."),
+                  tr("Also under File > Options > Appearance > Main Editor."), &m_pagesSheet);
+    margins(m_pages, "paperPagesMargins", tr("Page View"), &m_papers.pages);
+    m_pageView = new QCheckBox(tr("Show the text on pa&ges"), m_pages->parentWidget());
+    m_pageView->setObjectName(QStringLiteral("paperPageView"));
+    m_pageView->setToolTip(tr("The same as View > Text Editing > Page View. Without pages, the text is one column; its width is set "
+                              "under File > Options > Appearance > Main Editor."));
+    static_cast<QGridLayout *>(m_pages->parentWidget()->layout())->addWidget(m_pageView, 2, 1, 1, 3);
+    m_compiled = row("paperCompiled", tr("Compile"),
+                     tr("The finished book or file. Its margins come from the compile format \"%1\".").arg(formatName),
+                     tr("Also under File > Compile."), &m_compiledSheet);
+    m_printed = row("paperPrinted", tr("Printer"), tr("The paper in your printer, for File > Print Current Document."),
+                    tr("Also under File > Print Settings."), &m_printedSheet);
+    margins(m_printed, "paperPrintedMargins", tr("Printer"), &m_papers.printed);
+
+    m_newProjects = new QCheckBox(tr("Suggest these papers for &new projects"), this);
+    m_newProjects->setObjectName(QStringLiteral("paperNewProjects"));
+    lay->addWidget(m_newProjects);
+    auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    lay->addWidget(bb);
+    connect(bb, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
+
+    connect(m_all, &PaperCombo::chosen, this, [this] {
+        m_papers.setAll(m_all->paper());
+        showPapers();
+    });
+    connect(m_pages, &PaperCombo::chosen, this, [this] {
+        m_papers.pages = m_pages->paper();
+        showPapers();
+    });
+    connect(m_compiled, &PaperCombo::chosen, this, [this] {
+        m_papers.formatSize = m_compiled->formatChosen();
+        m_papers.compiled = m_papers.formatSize ? m_formatPaper : m_compiled->paper();
+        showPapers();
+    });
+    connect(m_printed, &PaperCombo::chosen, this, [this] {
+        m_papers.printed = m_printed->paper();
+        showPapers();
+    });
+    showPapers();
+}
+
+void PapersDialog::showPapers()
+{
+    m_pages->setPaper(m_papers.pages);
+    m_compiled->setPaper(m_papers.compiled);
+    m_compiled->setFormatPaper(m_formatPaper, m_papers.formatSize);
+    m_printed->setPaper(m_papers.printed);
+    m_all->setPaper(m_papers.pages);
+    if (!m_papers.same())
+        m_all->setNone(tr("Different papers"));
+    const PageSetup compiled = m_formatPaper.withSizeOf(m_papers.compiled);
+    double w = 210, h = 297; // (a small sheet looks small)
+    for (const PageSetup &s : {m_papers.pages, compiled, m_papers.printed}) {
+        w = qMax(w, s.sizeMm().width());
+        h = qMax(h, s.sizeMm().height());
+    }
+    const double scale = qMin((m_pagesSheet->width() - 6) / w, (m_pagesSheet->height() - 6) / h);
+    drawSheet(m_pagesSheet, m_papers.pages, scale, true);
+    drawSheet(m_compiledSheet, compiled, scale, true);
+    drawSheet(m_printedSheet, m_papers.printed, scale, true);
+}
+
+void PapersDialog::editDetails(PageSetup *of, const QString &title)
+{
+    PageSetupDialog dlg(*of, this);
+    dlg.setWindowTitle(tr("%1: Size and Margins").arg(title));
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    *of = dlg.setup();
+    showPapers();
+}
+
+void PapersDialog::setPageView(bool on) { m_pageView->setChecked(on); }
+bool PapersDialog::pageView() const { return m_pageView->isChecked(); }
+bool PapersDialog::useForNewProjects() const { return m_newProjects->isChecked(); }
+
+bool PapersDialog::edit(Project *p, QWidget *parent, const UnsavedPapers &unsaved)
+{
+    if (!p || !p->docs())
+        return false;
+    ProjectPapers papers = ProjectPapers::ofProject(p, unsaved.compile);
+    if (unsaved.printed)
+        papers.printed = *unsaved.printed;
+    const compile::Format format = compile::formatByName(unsaved.compile ? unsaved.compile->formatName : p->compile.formatName);
+    PapersDialog dlg(papers, compile::paperOf(format), compile::shownName(format), parent);
+    const bool pageView = p->docs()->pageViewSetting();
+    dlg.setPageView(pageView);
+    if (dlg.exec() != QDialog::Accepted)
+        return false;
+    papers = dlg.papers();
+    papers.store(p, unsaved.compile);
+    if (dlg.pageView() != pageView)
+        p->docs()->setPageView(dlg.pageView());
+    if (dlg.useForNewProjects())
+        storePapersForNewProjects(papers);
+    return true;
 }
 
 } // namespace qb

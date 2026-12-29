@@ -229,6 +229,28 @@ static void missingAddons(MainWindow &w)
     check(writing && writing->actions().contains(tr), QStringLiteral("... it is in the menu"));
     if (!tr)
         return;
+    {
+        // 0.112.0 (the writer, 2026-12-28): the helper's symbol says "translate"; the check mark in a speech bubble stood for
+        // proofreading. The place shows the add-on's own symbol also while the add-on is not there
+        const QString file = QStringLiteral(QB_TEST_SOURCE_DIR "/../addons/translation-proofreading/source/resources/icons/translation-proofreading.svg");
+        const QImage own = QIcon(file).pixmap(QSize(64, 64), 1.0).toImage().convertToFormat(QImage::Format_ARGB32);
+        const QImage here = tr->icon().pixmap(QSize(64, 64), 1.0).toImage().convertToFormat(QImage::Format_ARGB32);
+        check(!own.isNull() && own.size() == QSize(64, 64) && here == own, QStringLiteral("... with the add-on's own symbol, the same picture"));
+        int blue = 0, gold = 0, green = 0;
+        for (int y = 0; y < own.height(); ++y)
+            for (int x = 0; x < own.width(); ++x) {
+                const QColor c = own.pixelColor(x, y);
+                if (c.alpha() < 200 || c.hsvSaturation() < 90)
+                    continue;
+                const int hue = c.hsvHue();
+                blue += hue >= 190 && hue <= 230;
+                gold += hue >= 25 && hue <= 50;
+                green += hue >= 90 && hue <= 170;
+            }
+        check(blue > 300 && gold > 300 && green == 0, QStringLiteral("... two speech bubbles, blue and gold, and no green check mark"),
+              QStringLiteral("blue %1, gold %2, green %3").arg(blue).arg(gold).arg(green));
+        own.save(outDir + QStringLiteral("/v0940e-translation-helper-symbol.png"));
+    }
     bool boxSeen = false, managerSeen = false;
     QString text;
     auto *timer = new QTimer(&w);

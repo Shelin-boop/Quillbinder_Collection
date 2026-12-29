@@ -10,6 +10,7 @@
 #include "core/PageSetup.h"
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
+#include "text/DisplayFormat.h"
 #include "text/PageLayout.h"
 #include "ui/AppSettings.h"
 #include "ui/ProjectLook.h"
@@ -38,6 +39,7 @@
 #include <QDropEvent>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFontInfo>
 #include <QIcon>
 #include <QImage>
 #include <QGraphicsItem>
@@ -63,6 +65,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <memory>
 
 using namespace qb;
 
@@ -384,13 +387,13 @@ int main(int argc, char **argv)
     {
         // ---- menus
         QAction *inMenu = menuPath(&w, {QStringLiteral("View"), QStringLiteral("Text Editing"), QStringLiteral("Page View")});
-        QAction *sizeEntry = menuPath(&w, {QStringLiteral("View"), QStringLiteral("Text Editing"), QStringLiteral("Page Size and Margins…")});
+        QAction *sizeEntry = menuPath(&w, {QStringLiteral("File"), QStringLiteral("Paper Size and Margins…")});
         bool inViewButton = false;
         if (auto *vb = w.findChild<QToolButton *>(QStringLiteral("viewButton")))
             if (vb->menu())
                 inViewButton = vb->menu()->actions().contains(pageView);
         check(inMenu == pageView && pageView && pageView->isCheckable() && !pageView->isChecked() && sizeEntry && inViewButton,
-              QStringLiteral("View > Text Editing > Page View and the View button offer the page view"),
+              QStringLiteral("View > Text Editing > Page View and the View button offer the page view, File > Paper Size and Margins its paper"),
               QStringLiteral("%1 %2 %3").arg(inMenu != nullptr).arg(sizeEntry != nullptr).arg(inViewButton));
 
         binder->select({longDoc}, true);
@@ -400,6 +403,7 @@ int main(int argc, char **argv)
               QStringLiteral("without page view the text is one column and no page number is shown"));
         const int flowWidth = ed ? ed->width() : 0;
         const int flowHeight = ed ? ed->height() : 0;
+        const QFont flowFont = ed ? ed->document()->defaultFont() : QFont();
         shot(&w, QStringLiteral("m6-01-before-page-view"));
 
         // typed text must stay undoable through everything that follows
@@ -433,6 +437,41 @@ int main(int argc, char **argv)
         check(ed->document()->availableUndoSteps() == undoSteps && docs->hasDirty() == dirtyBefore,
               QStringLiteral("switching the page view on is no editing step and does not mark the text as changed"),
               QStringLiteral("%1/%2 dirty %3/%4").arg(ed->document()->availableUndoSteps()).arg(undoSteps).arg(docs->hasDirty()).arg(dirtyBefore));
+
+        // ---- the letters have their size on the paper (Android 0.112.0: the sheet has 96 pixels to an inch, the letters had 72 there, so that
+        // a page of a tablet held more text than the same page on a PC)
+        {
+            const double pt = proj->formatting.fontSize;
+            auto em = [](const QTextDocument *d) { return QFontInfo(d->defaultFont()).pixelSize(); };
+            auto linesOfFirstSheet = [&pm](QTextDocument *d) {
+                int n = 0;
+                for (QTextBlock b = d->begin(); b.isValid(); b = b.next()) {
+                    const double top = d->documentLayout()->blockBoundingRect(b).top();
+                    for (int i = 0; i < b.layout()->lineCount(); ++i)
+                        n += top + b.layout()->lineAt(i).y() < pm.step();
+                }
+                return n;
+            };
+            // the same text as a PC lays it out: a point is 96/72 pixels there
+            std::unique_ptr<QTextDocument> pc(ed->document()->clone());
+            QFont f = ed->document()->defaultFont();
+            f.setPixelSize(qRound(pt * 96.0 / 72.0));
+            pc->setDefaultFont(f);
+            pagelayout::clear(pc.get(), 600);
+            pagelayout::apply(pc.get(), pm);
+            const QString seen = QStringLiteral("letters of %1 points have %2 pixels (on a PC %3); a page has %4 lines (on a PC %5), the text %6 pages (on a PC %7); %8 pixels to an inch")
+                                     .arg(pt).arg(em(ed->document())).arg(em(pc.get())).arg(linesOfFirstSheet(ed->document())).arg(linesOfFirstSheet(pc.get()))
+                                     .arg(pages).arg(pagelayout::pageCount(pc.get())).arg(w.screen()->logicalDotsPerInchY());
+            std::printf("      %s\n", qPrintable(seen));
+            check(em(ed->document()) == em(pc.get()) && qAbs(em(ed->document()) / double(pm.paperH) - pt / (docs->pageSetup().sizeMm().height() / 25.4 * 72.0)) < 0.0005,
+                  QStringLiteral("page view: the letters have their size on the paper"), seen);
+            check(linesOfFirstSheet(ed->document()) == linesOfFirstSheet(pc.get()) && pages == pagelayout::pageCount(pc.get()),
+                  QStringLiteral("... so a page holds as much as on every other system"), seen);
+            check(qAbs(ed->document()->property("qbZoom").toDouble() - 96.0 / screenDpi()) < 0.001 && qFuzzyCompare(docs->zoom(), 1.0)
+                      && ed->font().pointSizeF() == ed->document()->defaultFont().pointSizeF(),
+                  QStringLiteral("... text with a size of its own, too; the zoom stays at 100 %"),
+                  QStringLiteral("%1, zoom %2").arg(ed->document()->property("qbZoom").toDouble()).arg(docs->zoom()));
+        }
 
         // ---- the sheets are painted: paper, gap, edge
         {
@@ -579,7 +618,7 @@ int main(int argc, char **argv)
             const bool landscape = dlg.setup().landscape && dlg.setup().sizeMm() == QSizeF(210, 148);
             dlg.close();
             check(startsA4 && a5.paper == QLatin1String("A5") && qAbs(a5.width - 148) < 0.01 && qAbs(a5.left - 15) < 0.01 && custom && landscape,
-                  QStringLiteral("Page Size and Margins: paper presets, margins in cm, custom size, landscape"),
+                  QStringLiteral("Paper Size and Margins: paper presets, margins in cm, custom size, landscape"),
                   QStringLiteral("%1 %2 %3 %4").arg(startsA4).arg(a5.paper).arg(custom).arg(landscape));
 
             const int pagesA4 = ed->pageCount();
@@ -700,6 +739,8 @@ int main(int argc, char **argv)
                     cw = x;
             TextEditor *ce = cw ? cw->view()->activeEditor() : nullptr;
             const bool plain = ce && !ce->isPaged() && !docs->pageView() && docs->pageViewSetting();
+            const double want = display::baseFont(proj->formatting, docs->zoom()).pointSizeF(), has = ce ? ce->document()->defaultFont().pointSizeF() : 0;
+            check(qAbs(want - has) < 0.01, QStringLiteral("focus mode: letters of the size its own zoom says, not that of the sheets"), QStringLiteral("%1, wanted %2").arg(has).arg(want));
             if (cw)
                 cw->close();
             settle(500);
@@ -761,6 +802,9 @@ int main(int argc, char **argv)
               QStringLiteral("paged %1 w %2/%3 h %4/%5 margin %6 undo %7/%8").arg(ed->isPaged()).arg(ed->width()).arg(flowWidth)
                   .arg(ed->height()).arg(flowHeight).arg(ed->document()->rootFrame()->frameFormat().leftMargin())
                   .arg(ed->document()->availableUndoSteps()).arg(undoBeforeOff));
+        check(ed->document()->defaultFont() == flowFont && ed->font().pointSizeF() == flowFont.pointSizeF() && qFuzzyCompare(ed->document()->property("qbZoom").toDouble(), docs->zoom()),
+              QStringLiteral("... and letters of the former size"),
+              QStringLiteral("%1 points, before %2").arg(ed->document()->defaultFont().pointSizeF()).arg(flowFont.pointSizeF()));
         pageView->trigger(); // on again for the copyholder checks and the reopening below
         settle(300);
     }

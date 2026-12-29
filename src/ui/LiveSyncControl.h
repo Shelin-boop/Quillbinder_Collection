@@ -111,7 +111,8 @@ public:
     // why it cannot be switched on here ("" when it can)
     virtual QString unavailableReason() const { return QString(); }
     // 0.103.0 (item 212): Live Sync is switched on and has not started in this session yet: it starts (and asks for what it needs, the
-    // key store's password or the PIN) when a shared project is opened or the writer uses it, with wake(); enabled() is true meanwhile
+    // key store's password or the PIN) when a shared project is opened or the writer uses it, with wake(); enabled() is true meanwhile.
+    // 0.112.0: on a device that knows a server with locks, a moment after the program
     virtual bool waiting() const { return false; }
     // starts it now if it waits; true when it runs. False: it waits on (unavailableReason() says why)
     virtual bool wake() { return true; }
@@ -233,8 +234,19 @@ public:
         *error = putOnServerRefusal(folder, deviceId);
         return false;
     }
-    // while a project is being put on a server: its uuid ("" = none), and the step (0 the server is called, 1 it copies, 2 it takes over)
+    // while a project is being put on a server: its uuid ("" = none), and the step (0 the server is called, 1 it copies, 2 it takes over;
+    // 0.112.0: 3 it is encrypted to the server's key as well, puttingFiles() of how many)
     virtual QString puttingOnServer(int *step = nullptr) const { Q_UNUSED(step) return QString(); }
+    virtual QPair<int, int> puttingFiles() const { return {0, 0}; }
+
+    // ---- 0.112.0: a server asks this device to open the locks of its encrypted projects (Service::vaultAsked)
+    struct VaultQuestion {
+        QString server, name; // its id and its name
+        QString kind;         // "open" (this device is not at home) or "emergency"
+        QString needsKey;     // the key whose passphrase is needed for it ("" = none)
+    };
+    virtual QList<VaultQuestion> vaultQuestions() const { return {}; }
+    virtual void answerVault(const QString &server, const QString &kind, bool allow) { Q_UNUSED(server) Q_UNUSED(kind) Q_UNUSED(allow) }
 
     // ---- recovery drafts (uuid "" = of all projects)
     virtual QList<DraftInfo> drafts(const QString &uuid) const { Q_UNUSED(uuid) return {}; }
@@ -283,7 +295,10 @@ signals:
     void accessAskEnded(const QString &deviceId, bool joined);
     // the network state of the status icons changed
     void netChanged();
-    // 0.111.0: putOnServer(): the step it is at (0, 1, 2), and its end (`text`: a sentence for the writer)
+    // 0.112.0: a server's question about its locks; it is over (answered here or on another device, or taken back)
+    void vaultAsked(const qb::livesync::LiveSyncControl::VaultQuestion &question);
+    void vaultAskEnded(const QString &server, const QString &kind);
+    // 0.111.0: putOnServer(): the step it is at (0 to 3), and its end (`text`: a sentence for the writer)
     void putOnServerStep(int step);
     void putOnServerFinished(bool ok, const QString &text);
 };
@@ -479,6 +494,11 @@ public:
             *step = putStep;
         return putting;
     }
+    QPair<int, int> puttingFiles() const override { return putFiles; }
+    QList<VaultQuestion> vaultQuestions() const override { return vaultQuestionList; }
+    void answerVault(const QString &s, const QString &k, bool allow) override { calls << QStringLiteral("vault:%1:%2:%3").arg(s, k).arg(allow); }
+    QPair<int, int> putFiles;
+    QList<VaultQuestion> vaultQuestionList;
 
     QList<ServerDevice> serverList;
     QString serverRefusal, putting;

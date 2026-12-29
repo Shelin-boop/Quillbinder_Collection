@@ -855,6 +855,7 @@ newFontSize=11
 newJustify=true
 newLineSpacing=1.09
 newPageSetup=
+newPapers=
 newParagraphSpacing=10.666666666666666
 newPrintSettings=
 newStyles=

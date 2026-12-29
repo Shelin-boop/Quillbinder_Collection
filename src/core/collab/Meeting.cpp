@@ -116,7 +116,7 @@ bool Meeting::reads(const QString &path, QByteArray *out) const
         return false;
     if (const ManifestEntry *own = m_cfg.own->fileHere(path); own && own->sha256 == e->sha256)
         return vault::readFile(m_cfg.own->folder() + QLatin1Char('/') + path, out);
-    return m_cfg.store->has(e->sha256) && m_cfg.store->read(e->sha256, out);
+    return m_cfg.store->has(e->sha256) && m_cfg.store->readHostsFile(e->sha256, out);
 }
 
 bool Meeting::want(const QStringList &paths)

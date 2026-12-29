@@ -2,6 +2,42 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.112.0: the guide for the NAS server and encryption (`ui/NasGuide`, suite `v0112g`)
+- Text: `docs/nas-guide.md` and `docs/i18n/de/nas-guide.md`, the same headings in both. It says what to press, so it names buttons of the program, of the
+  server's page, and of the token's page: **a change of one of those texts, of the compose text, of the ports, or of the sketch's lights belongs into the
+  guide, too** (`v0112g` compares the names of buttons with the two `.ts` files, and the ports with `nas-server/Dockerfile`).
+- The compose text and the sketch are not copied into it. `tools/gen-resources.py` puts `nas-server/compose.yaml`, `compose-de.yaml` and the `.ino` under `:/nas/`, and the
+  links `qb-copy:compose`, `qb-save:compose`, `qb-copy:sketch`, `qb-save:sketch` hand them out. So the program always has the sketch that belongs to its server.
+- `ManualWindow` got `setLinkHandler` (links of a window's own; those that start with `qb-` look like buttons), `showNote` (a line below the text for
+  15 s) and `setSearchHint`.
+- Its last chapter says what was tried on real devices, with the date. Correct it when something more was tried.
+
+## Android 0.112.0: the letters on the sheets of the page view (`DocumentStore::textZoom`, suite `m6`)
+- Qt's plugin for Android counts 72 pixels to an inch (`screenDpi()`, `core/PageSetup.h`), a PC 96. A sheet (`PageMetrics`), an indent and a picture have 96 in the program
+  everywhere, so in page view the letters of a tablet were 72/96 of their size on the paper. With page view on, the texts get the font of `m_zoom * 96 / screenDpi()`
+  (`textZoom()`, also as "qbZoom", which scales sizes set by hand); `zoom()`, the sheets and the zoom box keep `m_zoom`. On a PC the factor is 1.
+- Outside of page view (column, focus mode, notes) the letters stay as they are: there is no sheet to compare them with, and the writer has chosen the zoom.
+- `setPageView` and `suspendPageView` send `zoomChanged` before `pageViewChanged` when the size changes, so that the editors take the font first.
+- Tried on a PC with `QT_QPA_PLATFORM=offscreen:configfile=<file>` and a screen of `"logicalBaseDpi": 72` (dev-notes/test-suites.md, v0112r).
+
+## 0.112.0: the three papers of a project (`core/ProjectPapers`, suite `v0112p`)
+- **Three settings, none follows another one** (the writer, 2026-12-28 08:34 CET, after a first form with one paper and ticks for what uses it: "we still need
+  these three places ... printer settings to printer settings, editor settings to editor settings, compiler settings to compiler settings"). Each is set in its own
+  place, and `PapersDialog` (File > Paper Size and Margins) shows them together. Both read and write by `ProjectPapers::ofProject` and `store`.
+- **Page View:** `uiState["pageSetup"]`, `DocumentStore::pageSetup()`, as before. In the options it goes with "Show and change the look of" (`m_scopePapers`).
+- **Printer:** `PrintSettings::page`. A project that never had print settings prints on the paper of Page View, as in 0.111; `store` writes the
+  printer's paper down (`PrintSettings::storePage`, only the key `page`) before a change of Page View would change it.
+- **Compile:** `CompileProjectSettings::paper` and `sheet` (`<Compile paper="own|always" sheet="A5" sheetWidth="148" ...>`, no attribute = the format's size, as before
+  0.112; an earlier version ignores them). `own` leaves a format with a size of its own (neither A4 nor US Letter) alone, `always` does not; `compile::choosePaper`
+  picks between them from a yes or no. Only `Compiler::build` uses it, by `compile::pageFor`; what File > Print Current Document prints has the page of the print settings.
+- **New projects:** Page View's paper is `PageSetup::standard()`, the other two are in `AppSettings::newPapers` (`ProjectPapers::standard`), not in
+  `PrintSettings::standardMap()`: projects without print settings of their own follow that map, and a paper for new projects must not change how they print.
+- **Projects of the test versions of 0.112.0** (one paper): `paper="project"` without a `sheet` gets the size of Page View when the project is opened
+  (`completeCompileSheet`), `ownPaper: false` in the print settings means Page View's paper until the page is stored once.
+- `CompileDialog::compileTo` works with the project's settings, not with those in the window: a check presses **Save Settings** first.
+- **Fields of a window that round** (`PageSetupDialog`, `PrintSettingsDialog`): what the writer did not touch goes back exactly as it came (`m_given`, `m_givenFields`).
+  Without that, opening the window and pressing OK changed a margin in inches a little.
+
 ## 0.111.0: the window's state before its geometry (2026-12-26, found while Windows was made)
 - `QMainWindow::restoreState` on a hidden window that is to be maximized and does not fit keeps a copy of the state (`restoredState`) and applies it in
   the next `setGeometry`. `BarDock::load` takes every toolbar out and puts it in anew meanwhile; the copy then holds freed layout items, and the

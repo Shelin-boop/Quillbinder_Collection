@@ -2,6 +2,84 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0112g (0.112.0: the guide for the NAS server and encryption)
+
+- `qb_v0112g_tests` (xvfb; a few seconds): both texts have the same chapters, every button of the program that they name is in the program in that
+  language, the compose text and the ports are those of `nas-server/`, no foreign placeholder is left; then the window in each language, in a
+  process of its own: Help opens it, every link of its contents leads somewhere, the buttons copy and save the compose text and the sketch.
+- The welcome project's new pages and links: `v040`.
+
+## ls9, part `switch` (0.112.0: the encryption of a shared project)
+
+- Two devices, a window on each: encrypting is refused while the project is shared, also by the switch in the options; after Leave or Stop Sharing it works.
+  Without the fix: 6 failures. What happened without it (a trial of 2026-12-28, not kept): on the hosting device the files were encrypted, the service said that
+  it hosted as before, and a text written after that was in no copy, though saving reported no error. On the joined device the host's next change went
+  into the folder unencrypted, and the project file could not be opened any more ("damaged or was changed after it was encrypted").
+- Changing between Markdown and RTF while the project is shared worked in the same trial, on both sides (one small project, both devices connected).
+
+## v0112b (0.112.0: faster backups)
+
+- `qb_v0112b_tests` (xvfb; about 25 s), parts with `QB_V0112B_PART=content|aside|memory|cancel|unread|full|restore`. `content`: the ZIP file is byte for byte the one of files
+  packed one after the other (written with `addFile`), and a file that grows meanwhile. `aside`: how often a file is opened (inotify), and 41 files whose reading waits 50 ms each. `memory`: the highest
+  memory use with a slow drive (`VmHWM`). `full`: a device without room, and a file size limit of the system (`RLIMIT_FSIZE`), which works without root. `restore`: every file compared, both project formats, an
+  encrypted project (skipped without the encryption library).
+- With the `Zip.cpp` of before (and only the read switch in it), 11 of its checks fail (2026-12-28).
+
+## qb_tests, Word files (0.112.0; Linux 06632f91: what Word calls unreadable)
+
+- LibreOffice opens files that Word refuses, so "soffice reads it" says nothing about Word. `wordProblems()` in `tests/compile_checks.cpp` looks for
+  what Word stops at: undeclared prefixes, placeholders left in a value, numbers that are none, an `r:id` without its relationship *in the same
+  part*, lists, styles, notes and comments that are not there, a comment's number used twice. A new part or element of `DocxWriter.cpp`
+  belongs into a manuscript that these checks read.
+- The cause of 2026-12-28: `"... w:lvlText w:val=\"%%3.\" ... w:left=\"%4\""` filled in with one `.arg()` after the other. A value that has a "%1" in
+  it is filled in by the next `.arg()`. Texts of the writer and values with a percent sign go in with one `.arg(a, b, c)`.
+- Not run here: Word itself. The files were also checked once by hand against the published schema of the format (ISO/IEC 29500), which is not in the
+  repository.
+- Without the fix: 8 failures.
+
+## m6, page view: the letters on the paper (Android 0.112.0)
+
+- The check lays the same text out once more as a PC does (12 points = 16 pixels) and compares the size of the letters, the lines of the first sheet and the number of pages.
+  Its line "letters of ... points have ... pixels" says what was seen; before the change it failed on the emulated tablet. On a PC it can only pass.
+- Two more: the letters have their former size without page view, and in focus mode the size of its own zoom.
+
+## v0112r (0.112.0: small repairs without a suite of their own)
+
+- `qb_v0112r_tests` (a few seconds): the name of an encrypted project among the recent projects (`Project::nameOf`, `AppSettings::addRecent`), and a picture in a PDF with
+  more than one line of spacing, measured with Qt PDF (Linux's form asks `pdftotext -bbox`; Qt PDF gives whole points, so the text is 30 points large).
+- **Pixels to an inch** (Android 0.112.0): what a QTextDocument scales to its paint device itself (pictures, fixed line heights, tab stops, the lines and spaces of tables) is in
+  pixels of the primary screen, and Qt's plugin for Android gives that 72 to an inch, not 96. `screenDpi()` in `core/PageSetup.cpp` asks; three checks of this suite
+  (picture, line height, tab stop) fail without it. On a PC the same can be tried with `QT_QPA_PLATFORM=offscreen:configfile=<file>` and a screen of `"logicalBaseDpi": 72`.
+
+## v0112h (0.112.0: page numbers, headers and footers of Compile)
+
+- `qb_v0112h_tests` (xvfb; about 15 s on a PC): the footers of every page of compiled files: a title page, a dedication and the contents not counted,
+  numbered i, ii, iii, or counted; facing pages; pages before the text that are kept in the draft; formats of 0.111.0. The margins: the distance of header
+  and footer for every margin and size. Mirrored texts by their place on the page. The Page page of the format editor in both languages.
+- Qt PDF reads the PDFs (Linux's form asks `pdftotext -bbox`, which a tablet does not have). Every question for a place reads the page anew, so a
+  line is measured once and only the words of short lines one by one; word by word the suite took 3 minutes on a PC.
+- The Word files are laid out where `soffice` is installed; a tablet checks the parts of the .docx alone (64 checks of 74). Word itself has not laid out any
+  of them.
+- With the writers of 0.111.0: 34 failures (counted on Linux).
+
+## v0112p (0.112.0: the three papers of a project)
+
+- `qb_v0112p_tests` (xvfb; about 25 s): that none of the three papers follows another one, the project file and settings files, projects of 0.111 and of the test versions
+  of 0.112, the window for new projects, File > Paper Size and Margins, the paper in the options (Main Editor), the print settings, and the compile window; the
+  size of the paper is read from the Word file and the PDF. The windows once more in German, where no text may be cut off (`fits`, `listFits`, useful for other windows as well).
+- **A-W10** (`cs_hands.cpp`, about 4 min, a Lenovo Idea Tab Pro's screen; Android 0.112.0): the same windows and the format editor's Page page by hand, with a finger on the tablet held
+  wide, with a pen on the tablet held upright and in German (two translators installed for that round alone). File > Paper Size and Margins is looked at
+  with three different papers, one of them the compile format's. A window that a tap opens with `exec()` holds that tap (`Hand::tap` waits below it): only the program may close it.
+
+## v0112n and A-L02: encrypted projects on a server, on a tablet (Android 0.112.0)
+
+- `v0112n` on a tablet has the parts `base`, `apart`, `apart0`, `reseal`, `home`, `found`, and `windows` (Linux's suite has the real server as well). `home`: the interfaces of the tablet and what counts as the home
+  network. `windows`: also that nothing asks while the app is not in front (`QWindowSystemInterface::handleApplicationStateChanged`); without the change in `LiveSyncUi` one check fails.
+- **A-L02** (`cs_livesync.cpp`, about 3 min): a stand-in for the server asks "Tablet" (the fifth second process, which Android really puts away) at its own address in the network. At home it
+  gives its share by itself; an Emergency Opening that is asked for with the screen off is asked at the return, once; a window that is open stays through a screen off; Don't Allow. Then an
+  interface like that of a VPN (the script's step "vpn on").
+- **A-W09** answers the two questions of a server with a finger (wide) and a pen (upright), too.
+
 ## A-L01 and A-W09: Live Sync on a tablet that Android really puts away; the new windows by hand (Android 0.111.0)
 
 - **A-L01** (`cs_livesync.cpp`, about 6 min): "Tablet" runs in the fifth second process (`ChildActivity5`, `QB_CHILD_PAUSES=1`: without
@@ -616,14 +694,15 @@ after 60 s (not before, not without sync, not while busy). Seven of the checks w
 (majority, the stored RETIRED, the stored vote, the member test, 60 s, the drafts, 30 s, the hash test).
 ## ls10 (0.99.0: Live Sync, the networking behind the failover rules)
 
-`qb_ls10_tests` (under xvfb; about 4.5 minutes; needs the Botan TLS pack and the program `build/quillbinder`; `QB_LS10_PART=<mesh|names|locks|revoke|pairagain|joinpath|stopshare|failover|partition|handover|crash>[,...]`
+`qb_ls10_tests` (under xvfb; about 4.5 minutes; needs the Botan TLS pack and the program `build/quillbinder`; `QB_LS10_PART=<mesh|names|locks|revoke|firstcall|pairagain|joinpath|stopshare|failover|partition|handover|crash>[,...]`
 runs one part, `QB_LS10_TRACE=1` traces the service processes). In one process: direct links between two clients that paired only with
 the host, a non-member refused, a member of one project refused for another (link and join), no project list for a member, a forged
 presence message ignored; names that reach existing sessions (peers, locks, the signed list, the host's name) without control
 characters; a hand-over that keeps every lock (same lease, new epoch), the grace (a request waits, a returning editor first, the waiting
 one then refused; after a failover only what clashes with the locks held before waits), the grace after a host's restart; Remove and access None at once (part `revoke`, second audit AU-11: the signed list and membership.json
 without the device, its connection and lock gone, no new join, pairing again, Reader loses its locks and joins again as a reader; seen to
-fail without the fix); a project id from a paired device that is a path (part `joinpath`, AU-14: not listed, not joined, not kept in the
+fail without the fix); after a break the host is called first at the address that worked last, not at another one where nobody answers
+(part `firstcall`, 0.112.0; seen to fail without the fix); a project id from a paired device that is a path (part `joinpath`, AU-14: not listed, not joined, not kept in the
 registry, a copy's folder that holds something not reused; seen to fail without the fix); Stop Sharing on the host (part `stopshare`,
 AU-17: both others stop at once, keep their copies, say so, none hosts; seen to fail without the fix). With three service processes on localhost: a failover of three devices (votes over
 the direct links, the third follows by the signed address, re-locks in the new epoch), a 2:1 partition with the old host alone (it keeps

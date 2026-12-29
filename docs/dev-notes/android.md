@@ -2,6 +2,29 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.112.0 beta: encrypted projects on a server, and what is Android's own (2026-12-27)
+
+- Taken over from Linux's branch (931efa5a, then 84da5198 and cf8ff67e) as patches; how the parts work: `live-sync.md`, the section "0.112.0". The server itself is Linux's.
+- **A question of the server needs an app in front.** Between "not Active" and "Suspended" Live Sync goes on, so a question could come while Android puts
+  the app away. `LiveSyncUi` shows it only at `Qt::ApplicationActive`, and at every return it shows what `vaultQuestions()` still has and no window shows (`isVaultAskOpen`: a
+  window that is open stays, else its passphrase window would go with it).
+- **"At home"** (`serverlocks::isAtHome`): Android gives an app no link messages (API 30 and later), so Qt has no type for an interface (`Unknown`), which counts as a
+  network card; the names decide: `tun` (every VPN of Android) is none, and neither are the mobile networks (`rmnet`, `ccmni`, `pdp`, `wwan`, new here). `v0112n`, part `home`, prints what the
+  tablet has.
+- **The server's page in the tablet's own browser**: Quillbinder is behind it then and answers nothing. The server's service calls every device each 20 s; the keys for the setup are asked for only up to a
+  minute after the page was last looked at (`kKeysWantedMs`), an Emergency Opening for ten. The manual says how to go to and fro.
+- **A-L02**: the stand-in for the server is a `Service` with `Config::server` in the case's process.
+- **A tablet without Android** (tablet 4 of the suites' run 52349505139): Google's system image did not come through ("Package path is not valid"), so 26 suites never ran, and the job
+  was green; only the run's FULL record (`ended=134`) and the release gate said so. `android-tests.sh` now fetches three times, as `android-system-test.sh` does since 0.109.2, and a tablet
+  that runs nothing ends with 1 in both. After a complete run look at `ended=`, not only at the jobs.
+- **Open** (A-X07 of runs 52326220600 and 52345978789, seeds 473586 and 479753; clean alone in 52352455209): under the mouse the submenu "To Do" of
+  the binder's menu (Change Icon > To Do > Fail) closed by itself between the click that opened it and the click in it, so that one went to "Duplicate"
+  below. The way was the right one (level into the submenu, then down; compare A-X06 under 0.110.0). It opens to the left; it closed at the pointer's
+  step onto the left edge of "Change Icon" (x 1219 of 1219), about 1000 ms after that menu was entered, the program having been busy for 460 ms before.
+  The program's part (`MobileTouch.cpp`, `MobileCare.cpp`) is that of 0.111.0. Not repeated with plain Qt 6.12.1 menus of the same places on Linux (left
+  and right, every pixel of the edge, pauses up to 1200 ms, a menu that scrolls); the cause is not known. A fault's line "the program was given" now
+  has the times, and the moves, timers, "entered" and "left" of the menus before one went: read that first when it comes again.
+
 ## Android 0.111.0 beta: Linux 0.111.0 taken over, and what is Android's own (2026-12-26)
 
 - **A test version beside the released app**: the APK that `android.yml` keeps (started without "release") has the id `...quillbinder.trial`, the trial key,

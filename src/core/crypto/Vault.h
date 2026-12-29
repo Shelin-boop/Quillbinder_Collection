@@ -30,6 +30,8 @@ QStringList projectPlainNames();
 // sealNew false: files are read (and decrypted) as in the vault, but written plain (a conversion to plain files)
 void add(const QString &folder, const QStringList &recipients, const QStringList &plainNames = projectPlainNames(),
          bool sealNew = true);
+// 0.112.0: the folder is in the vault already and its marker names other keys now: what is written from here on is encrypted to them
+void setRecipients(const QString &folder, const QStringList &recipients);
 // one add() is undone (a folder added twice stays until both are removed); the decrypted copies of plainPath go with
 // the last one
 void remove(const QString &folder);
@@ -52,6 +54,9 @@ bool seals(const QString &path);
 
 // whether data starts like an OpenPGP message as Quillbinder writes them (binary; a session-key packet of version 3)
 bool isSealedData(const QByteArray &head);
+// whether a file that starts with head is a damaged one (its first bytes) and no plain text that the next save would write over: it lies where
+// files are encrypted, in a project whose marker says that all of them are, and no conversion is under way (0.99.0, encryption review L1)
+bool hasDamagedStart(const QString &path, const QByteArray &head);
 
 // What goes on disk for `path`: data as it is, or (in a vault folder) OpenPGP to its recipients, in place. False with
 // a reason (data unchanged): the public keys are not there, or this build has no encryption.
@@ -74,6 +79,8 @@ bool sealWith(const SealPlan &plan, QByteArray &data, QString *error = nullptr);
 // recipients and says whether it is sealed at all). The output is the same OpenPGP file as seal() makes; it is written whole or not
 // at all. *handled false: `decidesPath` is not sealed, nothing was written (the caller copies the file as it is).
 bool sealFile(const QString &plainSource, const QString &decidesPath, const QString &outPath, QString *error, bool *handled);
+// 0.112.0: ... from an open device with the plain text (a veiled file: Veil.h)
+bool sealFile(QIODevice &plain, const QString &decidesPath, const QString &outPath, QString *error, bool *handled);
 // What was read from `path`: an encrypted file of a vault folder is decrypted in place (nothing comes back unless its
 // integrity check passed); anything else stays as it is. False with the reason and its kind (Locked, NoSecretKey,
 // Damaged ...): data is then empty.

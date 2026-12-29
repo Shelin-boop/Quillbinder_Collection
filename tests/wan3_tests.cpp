@@ -466,7 +466,7 @@ static void testJoinOverRelay(const QString &tmp, Relay &relay)
     w.watchHost(H->svc.get());
     w.watchGuest(C->svc.get());
     JoinCode parsed;
-    check(parseJoinCode(code.link(), &parsed) && C->svc->joinWithCode(parsed, &why), QStringLiteral("the other device joins with the link's code"), why);
+    check(parseJoinCode(code.link(), &parsed, &why) && C->svc->joinWithCode(parsed, &why), QStringLiteral("the other device joins with the link's code"), why);
     check(waitFor([&] { return !w.asked.isEmpty(); }, 30000) && w.asked.first().value(0) == uuid && w.asked.first().value(1) == QLatin1String("Tablet") &&
               w.asked.first().value(2) == QLatin1String("Far Novel"),
           QStringLiteral("the host's writer is asked, with the device's name and the project's title"),

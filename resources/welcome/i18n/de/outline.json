@@ -289,7 +289,7 @@
   {
    "title": "Helfer auf Ihrem Computer",
    "type": "folder",
-   "synopsis": "Vier Funktionen, die mit KI-Modellen arbeiten. Sie laufen nur auf Ihrem Computer und sind ausgeschaltet, bis Sie sie einrichten.",
+   "synopsis": "Vier Funktionen, die mit KI-Modellen arbeiten. Sie laufen auf Ihrem Computer und sind ausgeschaltet, bis Sie sie einrichten.",
    "children": [
     {
      "title": "Vorlesen",
@@ -320,7 +320,7 @@
   {
    "title": "Hinein und hinaus",
    "type": "folder",
-   "synopsis": "Manuskripte aus Word und LibreOffice sowie Projekte aus Scrivener.",
+   "synopsis": "Manuskripte aus Word und LibreOffice, Projekte aus Scrivener und die fertige Datei.",
    "children": [
     {
      "title": "Vergleichen und übertragen",
@@ -333,19 +333,31 @@
      "icon": "qb-sync-folder",
      "textFile": "docs/07-scrivener.md",
      "synopsis": "Ein Scrivener-Projekt importieren oder direkt darin arbeiten und später in Scrivener weitermachen."
+    },
+    {
+     "title": "Papier und Kompilieren",
+     "icon": "qb-front-matter",
+     "textFile": "docs/21-paper-compile.md",
+     "synopsis": "Eine Datei Ihres Projekts für Word, Druck oder E-Books; ihr Papier, Seitenzahlen, Kopf- und Fußzeilen."
     }
    ]
   },
   {
    "title": "Geräte und Sicherheit",
    "type": "folder",
-   "synopsis": "Mehrere Geräte, gesperrte Projekte, Backups und Updates.",
+   "synopsis": "Mehrere Geräte, ein Server auf Ihrem NAS, gesperrte Projekte, Sicherungen und Updates.",
    "children": [
     {
      "title": "Live Sync",
      "icon": "qb-tv-blue",
      "textFile": "docs/18-live-sync.md",
      "synopsis": "Ein Projekt auf mehreren Geräten oder zwei Personen in einem Projekt."
+    },
+    {
+     "title": "Ein Server auf Ihrem NAS",
+     "icon": "qb-tv-green",
+     "textFile": "docs/20-nas-server.md",
+     "synopsis": "Ihre Projekte und ihre Sicherungen auf Ihrem NAS, auch verschlüsselte. Die Anleitung unter Hilfe zeigt jeden Schritt."
     },
     {
      "title": "Verschlüsselung",

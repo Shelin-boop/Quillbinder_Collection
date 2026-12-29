@@ -314,7 +314,11 @@ private:
     bool dropLive(const QString &id);
     double m_zoom = 1.0;
     double m_notesZoom = 1.0;
-    double zoomFor(bool notes) const { return notes ? m_notesZoom : m_zoom; }
+    // Android 0.112.0: in page view the letters have their size on the paper. A sheet, an indent and a picture have 96 pixels to an inch on every
+    // system, the letters those that Qt counts (screenDpi, core/PageSetup.h), 72 on Android: there a page held a third more lines than on a PC.
+    double textZoom() const { return pageView() ? m_zoom * 96.0 / screenDpi() : m_zoom; }
+    double zoomFor(bool notes) const { return notes ? m_notesZoom : textZoom(); }
+    void showTextZoom(); // the texts that are loaded get the size of textZoom()
     bool m_pageView = false;
     int m_pageViewSuspended = 0;
     PageSetup m_pageSetup;

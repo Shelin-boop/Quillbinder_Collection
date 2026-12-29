@@ -3,6 +3,7 @@
 #include "ui/CompileDialog.h"
 #include "core/TestSwitches.h"
 #include "ui/HintLabel.h"
+#include "ui/PageDialogs.h"
 #include "ui/Ask.h"
 #include "compile/Compiler.h"
 #include "compile/PluginManager.h"
@@ -203,6 +204,36 @@ CompileDialog::CompileDialog(Project *p, QWidget *parent) : QDialog(parent), m_p
     m_font->setMaxVisibleItems(20);
     fontRow->addWidget(m_font, 1);
     al->addLayout(fontRow);
+    auto *paperRow = new QHBoxLayout;
+    paperRow->addWidget(new QLabel(tr("Paper:"), aw));
+    m_paper = new PaperCombo(aw);
+    m_paper->setObjectName(QStringLiteral("compilePaper"));
+    m_paper->setToolTip(tr("The size of the finished book or file: that of the compile format, or another one. The margins always come from the "
+                           "format. E-books and web pages have no paper."));
+    m_paper->setBrief(true);
+    m_paper->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_paper->setMinimumContentsLength(18);
+    paperRow->addWidget(m_paper, 1);
+    auto *allPapers = new QPushButton(tr("All Papers…"), aw);
+    allPapers->setObjectName(QStringLiteral("compileAllPapers"));
+    allPapers->setToolTip(tr("File > Paper Size and Margins: the papers of Page View, compiled files, and the printer in one window"));
+    paperRow->addWidget(allPapers);
+    al->addLayout(paperRow);
+    connect(m_paper, &PaperCombo::chosen, this, [this] {
+        m_settings.paper = compile::choosePaper(currentFormat(), m_settings.paper, !m_paper->formatChosen());
+        if (!m_paper->formatChosen())
+            m_settings.sheet = m_paper->paper();
+        refreshPaper();
+    });
+    connect(allPapers, &QPushButton::clicked, this, [this] {
+        UnsavedPapers unsaved;
+        unsaved.compile = &m_settings;
+        if (PapersDialog::edit(m_project, this, unsaved)) {
+            m_settings.paper = m_project->compile.paper;
+            m_settings.sheet = m_project->compile.sheet;
+            refreshPaper();
+        }
+    });
     m_assign = new QTableWidget(0, 2, aw);
     m_assign->setObjectName(QStringLiteral("compileAssignments"));
     m_assign->setHorizontalHeaderLabels({tr("Section type"), tr("Layout")});
@@ -722,8 +753,17 @@ Format CompileDialog::currentFormat() const
     return (i >= 0 && i < m_formatList.size()) ? m_formatList[i] : builtinFormats().first();
 }
 
+void CompileDialog::refreshPaper()
+{
+    const Format f = currentFormat();
+    const bool own = compile::takesOwnPaper(f, m_settings.paper);
+    m_paper->setPaper(own ? m_settings.sheet : compile::paperOf(f));
+    m_paper->setFormatPaper(compile::paperOf(f), !own);
+}
+
 void CompileDialog::refreshAssignments()
 {
+    refreshPaper();
     const Format f = currentFormat();
     const int keep = qMax(0, m_assign->currentRow());
     m_assign->setRowCount(0);

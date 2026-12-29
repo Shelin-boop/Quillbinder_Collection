@@ -37,6 +37,9 @@ public:
     QString put(const QByteArray &bytes, QString *error = nullptr);
     // the bytes of a blob (false with a reason when it is not there or not readable)
     bool read(const QString &hash, QByteArray *bytes, QString *error = nullptr) const;
+    // 0.112.0: what is in a file of the host whose bytes lie here. In an encrypted project they are the encrypted file, as the host has it
+    // on its drive, with this folder's own encryption around it: both are taken off. (read() gives the bytes, for the drive.)
+    bool readHostsFile(const QString &hash, QByteArray *content) const;
     bool remove(const QString &hash);
     QStringList hashes() const;
     qint64 partialSize(const QString &hash) const; // 0 when none
@@ -98,6 +101,7 @@ private:
         qint64 have = 0;
         QString part;     // the file it goes into
         bool own = false; // ... which no other transfer goes on with
+        bool veiled = false; // 0.112.0: ... and which nobody but this program can read (crypto/Veil.h)
     };
     struct Out {
         QString transfer, hash, sourcePath, re;
