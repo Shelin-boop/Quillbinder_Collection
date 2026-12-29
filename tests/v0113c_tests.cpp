@@ -221,22 +221,41 @@ static void stopped(const QString &W)
     changeover::hooks().finished = [&](const QString &t) { result = t; };
     sheetui::hooks().confirm = [](const sheetui::Sheet &) { return true; };
     const auto same = [&] { return bytesOf(folder) == bytes && settingsOf(folder).keySet.isEmpty() && oldVersions(W).isEmpty() && pk::kept().isEmpty() && w.project() && allTexts(w.project()); };
+    // (Cancel in the window itself. Which windows are there is said when it goes wrong: once, on a tablet, 2026-12-29, "sheet" was not stopped)
+    QString windows;
+    const auto theWindow = [&]() -> QDialog * {
+        const QWidget *front = QApplication::activeModalWidget();
+        windows = QS(" in front: ") + (front ? front->objectName() + QLatin1Char('/') + QLatin1String(front->metaObject()->className()) : QS("none")) + QS("; open:");
+        QDialog *found = nullptr;
+        for (QWidget *t : QApplication::topLevelWidgets())
+            if (t->isVisible()) {
+                windows += QLatin1Char(' ') + t->objectName() + QLatin1Char('/') + QLatin1String(t->metaObject()->className());
+                if (t->objectName() == QLatin1String("changeOver"))
+                    found = qobject_cast<QDialog *>(t);
+            }
+        return found;
+    };
     for (const char *at : {"copy", "backup", "sheet", "keys"}) {
-        changeover::hooks().step = [at](const QString &s) {
-            if (s == QLatin1String(at))
-                if (auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget()))
-                    d->reject();
+        windows.clear();
+        changeover::hooks().step = [&, at](const QString &s) {
+            if (s != QLatin1String(at))
+                return;
+            QDialog *d = theWindow();
+            if (d != QApplication::activeModalWidget())
+                std::printf("      %s:%s\n", at, qPrintable(windows));
+            if (d)
+                d->reject();
         };
         result.clear();
         const bool ok = !changeover::run(&w) && result.contains(QLatin1String("not changed over")) && same(); // (before the message is put together)
-        check(ok, QS("Cancel at \"%1\": everything is as it was").arg(QLatin1String(at)), result + oldVersions(W).join(QLatin1Char(' ')));
+        check(ok, QS("Cancel at \"%1\": everything is as it was").arg(QLatin1String(at)), result + oldVersions(W).join(QLatin1Char(' ')) + windows);
     }
     {
         // another program, such as a virus scanner, reads a file of the copy just when the copy is to go (Windows deletes no file that is open)
         std::thread reader;
         changeover::hooks().step = [&](const QString &s) {
-            auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-            if (s != QLatin1String("sheet") || !d)
+            auto *d = s == QLatin1String("sheet") ? theWindow() : nullptr;
+            if (!d)
                 return;
             reader = std::thread([file = W + QLatin1Char('/') + oldVersions(W).value(0) + QS("/encryption.json")] {
                 QFile f(file);
