@@ -1211,6 +1211,21 @@ struct Home {
     }
     // (the server's copy is no project of this process: its files are read with the writer's key)
     QByteArray textThere(const QString &doc) const { return opened(readAll(copy() + QStringLiteral("/content/") + doc + QStringLiteral("/text.md"))); }
+    // what the PC and the server say of the project (for a check that failed)
+    QString says()
+    {
+        const ClientSession *c = desk.svc->clientSession(uuid);
+        const Authority *au = desk.svc->authority(uuid);
+        RegistryEntry e;
+        desk.svc->registry()->find(uuid, &e);
+        QString at;
+        for (const auto &[address, port] : desk.svc->addressesOf(desk.svc->vaultOf(server).peer))
+            at += QStringLiteral(" %1:%2").arg(address).arg(port);
+        s.readLog();
+        return QStringLiteral("the PC: host %1, session %2 %3, problem \"%4\", the server at%5, last %6:%7\n")
+                   .arg(au ? au->host() : QString()).arg(c ? int(c->state()) : -1).arg(c ? c->failure() : QString(), desk.svc->statusModel()->project(uuid).problemText, at, e.lastAddress).arg(e.lastPort)
+               + b.live() + QLatin1Char('\n') + QString::fromUtf8(QJsonDocument(tablet.state(uuid)).toJson(QJsonDocument::Compact)) + QLatin1Char('\n') + s.log;
+    }
     bool put()
     {
         const bool ok = waitFor([&] { return desk.svc->vaultOf(server).open; }) && putOn(desk, m.folder, &err);
@@ -1283,6 +1298,32 @@ static void testOwnKeys(const QString &tmp)
 
     std::printf("== the PC is off, for good\n");
     h.desk.svc->stop();
+    // (found by many starts in a row: the server began to host before it knew the list of the allowed devices, took their keys out of the project and put them
+    // in again, and a tablet that connected in between could not open its copy. The server ends without a stop here, so that no device takes the project over)
+    const auto written = [](const QString &root) {
+        QMap<QString, QDateTime> m;
+        QDirIterator it(root, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+        while (it.hasNext())
+            if (const QString f = it.next(); f.startsWith(root + QStringLiteral("/content/")) || QFileInfo(f).path() == root)
+                m.insert(f.mid(root.size()), QFileInfo(f).lastModified());
+        return m;
+    };
+    pause(1500);
+    const QMap<QString, QDateTime> there = written(h.copy()), here = written(folder);
+    h.s.killIt();
+    pause(300);
+    check(h.start() && waitFor([&] { return pageSays(h.b) == QLatin1String("open") && h.b.live().contains(QLatin1String("This server hosts it. Connected devices: 1")); }, 60000), QStringLiteral("the server is back after a power failure, and hosts the project"),
+          [&] { return h.b.live() + h.s.log; });
+    pause(3000);
+    const auto changed = [](const QMap<QString, QDateTime> &then, const QMap<QString, QDateTime> &now) {
+        QStringList l;
+        for (auto it = now.begin(); it != now.end(); ++it)
+            if (then.value(it.key()) != it.value())
+                l << it.key();
+        return l.join(QLatin1Char(' '));
+    };
+    check(there.contains(QLatin1Char('/') + crypto::markerName()) && changed(there, written(h.copy())).isEmpty(), QStringLiteral("... without encrypting anything anew, or changing who may read it"), [&] { return changed(there, written(h.copy())); });
+    check(here.contains(QLatin1Char('/') + crypto::markerName()) && changed(here, written(folder)).isEmpty(), QStringLiteral("... nor does the tablet's copy change"), [&] { return changed(here, written(folder)); });
     check(h.again() && waitFor([&] { return pageSays(h.b) == QLatin1String("open"); }, 60000) && h.tablet.state().value(QStringLiteral("asked")).toArray().isEmpty(), QStringLiteral("after a start of the server the tablet opens the locks with its own key"),
           [&] { return h.b.live() + h.s.log; });
     check(h.tablet.write(folder, h.m.ch1, QStringLiteral("Written on the sofa.")) && waitFor([&] { return h.textThere(h.m.ch1).contains("Written on the sofa."); }, 60000), QStringLiteral("... and works with the server"), [&] { return h.b.live(); });
@@ -1294,7 +1335,9 @@ static void testOwnKeys(const QString &tmp)
     h.tablet.run("away", {{QStringLiteral("on"), false}});
     check(h.tablet.write(folder, h.m.ch1, QStringLiteral("Written on the road.")) && waitFor([&] { return h.textThere(h.m.ch1).contains("Written on the road."); }, 60000), QStringLiteral("... and the writer goes on"), [&] { return h.b.live(); });
     check(phone.state().value(QStringLiteral("asked")).toArray().isEmpty(), QStringLiteral("the third device was never asked"));
-    check(h.desk.svc->start(&h.err) && waitFor([&] { return textIn(h.m.folder, h.m.ch1).contains("Written on the road."); }, 60000), QStringLiteral("switched on again, the PC gets all of it"), [&] { return h.err; });
+    // (the tablet may still host the project, which it got at the last stop of the server. The two never met, and this test has no search in the network, so
+    // the PC reaches the project when the server has it back: a minute after its start, Authority::kHandbackMs. 60 s of waiting were too short for that)
+    check(h.desk.svc->start(&h.err) && waitFor([&] { return textIn(h.m.folder, h.m.ch1).contains("Written on the road."); }, 150000), QStringLiteral("switched on again, the PC gets all of it"), [&] { return h.err + h.says(); });
 
     // (while the server is off, a device hosts the project, and the server gets it back a minute after its start: the tick goes in that minute)
     std::printf("== the tablet's tick is taken away, while the tablet hosts the project\n");
@@ -1313,7 +1356,7 @@ static void testOwnKeys(const QString &tmp)
     check(waitFor([&] { return f.boxes().size() == 3; }) && f.set(true, QString(), false, {desk}) && h.done(), QStringLiteral("the locks are changed"), [&] { return f.live(); });
     check(h.b.live().contains(QLatin1String("&quot;Tablet&quot; hosts it")) && h.b.live().contains(QLatin1String("does not count for this project yet")), QStringLiteral("the page says that the server has to get the project back first"), [&] { return h.b.live(); });
     check(waitFor([&] { return recipientCounts(h.copy()) == QSet<int>{3}; }, 120000) && waitFor([&] { return recipientCounts(h.m.folder) == QSet<int>{3}; }, 30000), QStringLiteral("nothing is encrypted to the tablet's key any more"),
-          [&] { return h.b.live() + QLatin1Char('\n') + QString::fromUtf8(QJsonDocument(h.tablet.state()).toJson(QJsonDocument::Compact)) + QLatin1Char('\n') + h.s.log; });
+          [&] { return h.says(); });
     {
         Win w;
         check(w.open(*h.desk.svc, h.m.folder) && w.write(h.m.ch2, QStringLiteral("Not for the tablet.")) && waitFor([&] { return h.textThere(h.m.ch2).contains("Not for the tablet."); }, 20000), QStringLiteral("(the PC goes on writing)"), [&] { return w.error; });

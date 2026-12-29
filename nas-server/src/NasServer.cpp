@@ -496,7 +496,7 @@ void NasServer::keepLeaving()
 // a device that may only read stays a reader.
 void NasServer::letIntoProjects()
 {
-    if (!m_service || !m_service->isRunning() || m_ending)
+    if (!m_service || !m_service->isRunning() || m_ending || (m_cfg.vault && !m_readersTold))
         return;
     QStringList devices;
     for (const net::PeerRecord &r : m_service->peers()->peers())
@@ -529,12 +529,13 @@ void NasServer::letIntoProjects()
 void NasServer::setReaders(const QList<Service::Reader> &readers)
 {
     m_readers = readers;
+    m_readersTold = true;
     letIntoProjects();
 }
 
 bool NasServer::waitsForReaders(const QString &uuid) const
 {
-    if (!m_cfg.vault || !m_service || !m_service->isRunning() || m_service->isHosting(uuid))
+    if (!m_cfg.vault || !m_readersTold || !m_service || !m_service->isRunning() || m_service->isHosting(uuid))
         return false;
     const Authority *a = m_service->authority(uuid);
     return (a && m_leaving.contains(a->host())) || !m_service->hasReaders(uuid, m_readers);
