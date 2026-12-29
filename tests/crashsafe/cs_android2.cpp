@@ -1129,11 +1129,12 @@ protected:
 
 // A place on Android's on-screen keyboard, as parts of its width and height, for a tap from outside. (Qt gives the keyboard in the window's
 // pixels. The case first took them for units: every tap went beside the screen, and Enter was "not found".)
+// (0.113.0) Its height counts from the screen's lower edge: Android may have moved the window up for a field, and the rectangle's top is the place in the window.
 QPoint onKeyboard(MainWindow *w, double x, double y)
 {
     const QRectF keys = QGuiApplication::inputMethod()->keyboardRectangle();
-    const QPointF at(keys.left() + keys.width() * x, keys.top() + keys.height() * y);
-    return plat::droid::onScreen(w, w->mapToGlobal((at / w->devicePixelRatioF()).toPoint()));
+    const int left = plat::droid::onScreen(w, w->mapToGlobal((QPointF(keys.left() + keys.width() * x, 0) / w->devicePixelRatioF()).toPoint())).x();
+    return QPoint(left, qRound(w->screen()->geometry().height() * w->devicePixelRatioF() - keys.height() * (1 - y)));
 }
 } // namespace
 // a letter or the space, as the emulated tablet's keyboard has them (English, the tablet lying)
@@ -1267,6 +1268,7 @@ void caseAW07()
         return;
     }
     settle(1500);
+    const int home = plat::droid::onScreen(w, w->mapToGlobal(QPoint(0, 0))).y(); // (where the window stands while no keyboard is open)
     QTextDocument *d = e->document();
     const auto select = [&](int from, int to) {
         QTextCursor c(d);
@@ -1447,6 +1449,10 @@ void caseAW07()
               QStringLiteral("%1, not %2, of %3").arg(e->textCursor().position()).arg(now).arg(text().size()));
         return now;
     };
+    const auto windowUp = [&] { return home - plat::droid::onScreen(w, w->mapToGlobal(QPoint(0, 0))).y(); }; // by how many pixels Android has moved it
+    const auto stays = [&](const QString &what) {
+        check(windowUp() == 0, what, QStringLiteral("the window is %1 pixels higher; the text %2 high; %3").arg(windowUp()).arg(e->height()).arg(lineFacts(e)));
+    };
     const auto tapIntoWord = [&](const char *word) { // (from the word beside it, so that its line is in sight)
         const int from = int(text().indexOf(QLatin1String(word)));
         for (int i = 0; i < 3 && !watch.marked.contains(QLatin1String(word)); ++i) {
@@ -1460,6 +1466,7 @@ void caseAW07()
         check(watch.marked.contains(QLatin1String(word)) && at > from && at < from + int(qstrlen(word)) && e->hasFocus(),
               QStringLiteral("(a finger has put the cursor into \"%1\", and the keyboard marks it)").arg(QLatin1String(word)),
               QStringLiteral("%1, the word at %2; %3").arg(at).arg(from).arg(watch.marked.join(QLatin1String(", "))));
+        stays(QStringLiteral("... and the menus and the toolbars stay on the screen"));
     };
     const auto comesIn = [&](int at, const char *letters, const QString &what) {
         QString then = text();
@@ -1496,6 +1503,49 @@ void caseAW07()
     TextEditor::setLockGate(w->project(), TextEditor::LockGate());
     screenPicture(QStringLiteral("other-device"));
     check(start() == was, QStringLiteral("the bold word and the comment are as they were"), start());
+
+    // ---- the document's notes stand in the lower half of the screen: Android moves the window up for them. In the text it is back in its place
+    step(QStringLiteral("the document's notes in the lower half of the screen, and back into the text"));
+    auto *insp = w->findChild<Inspector *>();
+    if (insp)
+        insp->showTab(Inspector::Notes);
+    settle(1000);
+    TextEditor *notes = nullptr;
+    for (TextEditor *t : insp ? insp->findChildren<TextEditor *>() : QList<TextEditor *>())
+        if (t->isNotes() && t->isVisible() && t->item() == item)
+            notes = t;
+    if (notes) {
+        fingerAt(notes->viewport(), QPoint(notes->viewport()->width() / 2, 16));
+        waitFor([&] { return notes->hasFocus() && QGuiApplication::inputMethod()->isVisible(); }, 6000);
+        settle(1500);
+        fact(QStringLiteral("pixels the window goes up for the notes"), windowUp());
+        const QRect field(notes->mapToGlobal(QPoint(0, 0)), notes->size());
+        note(QStringLiteral("notes %1 to %2; keyboard at %3, for the program at %4; %5").arg(field.top()).arg(field.bottom()).arg(keyboardTop()).arg(mobile::keyboardTop(w)).arg(paneFacts(w)));
+        typeOnKeyboard(w, QStringLiteral("and"));
+        check(notes->toPlainText().contains(QLatin1String("and"), Qt::CaseInsensitive), QStringLiteral("(the notes have the keyboard)"), notes->toPlainText().left(100));
+        screenPicture(QStringLiteral("notes"));
+        QTextCursor low(d->lastBlock()); // (the lowest paragraph that can be tapped: above the keyboard, wherever the window is)
+        while (low.position() > 0 && e->viewport()->mapToGlobal(e->cursorRect(low).bottomLeft()).y() + 4 >= keyboardTop())
+            low.movePosition(QTextCursor::PreviousBlock);
+        fingerAt(e->viewport(), e->cursorRect(low).center());
+        waitFor([&] { return e->hasFocus() && !notes->hasFocus(); }, 6000);
+        settle(2000);
+        screenPicture(QStringLiteral("back-in-the-text"));
+        stays(QStringLiteral("in the text the window is back in its place"));
+        check(mobile::keyboardTop(w) == keyboardTop(), QStringLiteral("... and the program knows where the keyboard begins"),
+              QStringLiteral("%1; %2").arg(mobile::keyboardTop(w)).arg(lineFacts(e)));
+        select(d->characterCount() - 1, d->characterCount() - 1);
+        settle(500);
+        for (int i = 0; i < 3; ++i) {
+            tapKeyboard({onKeyboard(w, kEnterX, kEnterY)});
+            typeOnKeyboard(w, QStringLiteral("so"));
+        }
+        check(e->hasFocus() && lineOf(e).bottom() < keyboardTop() && same(d->lastBlock().text(), QStringLiteral("so")), QStringLiteral("... and the line one writes in stands above it"),
+              lineFacts(e) + QLatin1String(" | ") + text().right(20));
+        tapKeyboard({onKeyboard(w, kEnterX, kEnterY)});
+    } else {
+        check(false, QStringLiteral("(the document's notes are on the screen)"));
+    }
     select(d->characterCount() - 1, d->characterCount() - 1);
     settle(1500);
 
