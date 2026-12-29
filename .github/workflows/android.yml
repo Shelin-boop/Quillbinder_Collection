@@ -208,6 +208,15 @@ jobs:
           # (Android 0.106.0, item 199: libqbvoice too)
           key: qbwan-qbvoice-android-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml', 'engines/qbvoice/Cargo.lock', 'engines/qbvoice/rust-toolchain.toml') }}
 
+      # The repository's own copy of ONNX Runtime's AAR, or Maven Central's, which is then kept as that copy: the build step has no token, so
+      # it never found nor made one, and the handwriting engine was missing whenever Maven Central answered 429 (2026-12-29, build 271).
+      # Fetched here into the folder where the build looks first; the pinned SHA-256 is checked in the script.
+      - name: ONNX Runtime (the handwriting engine)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash packaging/android/android-onnxruntime.sh arm64-v8a "$PWD/.onnxruntime/arm64-v8a" || echo "not there yet; the build tries again"
+
       - name: Build, pack, check (arm64-v8a)
         id: build
         env:
