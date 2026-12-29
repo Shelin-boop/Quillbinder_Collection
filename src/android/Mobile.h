@@ -97,7 +97,7 @@ void fitToolbars(QMainWindow *window);
 
 // ---- Where the writer's work is kept (android/MobileFiles.cpp)
 
-// The folders the program proposes on a tablet, inside the tablet's shared Documents folder.
+// The folders the program proposes on a tablet, inside the tablet's shared Documents folder. (A test version: "Quillbinder Test" for "Quillbinder".)
 struct Folders
 {
     QString projects; // <Documents>/Quillbinder: new projects, the welcome project, where Open Project starts
