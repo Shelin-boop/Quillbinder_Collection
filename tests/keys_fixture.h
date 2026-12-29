@@ -196,6 +196,10 @@ static int keyDeviceMain()
             const bool ok = k->put(uuid, made.files, &made.recipients, &err);
             return {{QS("ok"), ok}, {QS("words"), made.words}, {QS("sheet"), made.sheet}, {QS("error"), err}};
         }
+        if (what == QLatin1String("late")) { // Live Sync does not come to taking this device's access after a project was changed over
+            c.value(QS("on")).toBool() ? qputenv("QB_TEST_KEYS_LATE", "1") : qunsetenv("QB_TEST_KEYS_LATE");
+            return {{QS("ok"), true}};
+        }
         if (what == QLatin1String("handback")) { // how long the first device in the list has to be there before it hosts again
             const int ms = c.value(QS("ms")).toInt();
             ms > 0 ? qputenv("QB_TEST_HANDBACK_MS", QByteArray::number(ms)) : qunsetenv("QB_TEST_HANDBACK_MS");

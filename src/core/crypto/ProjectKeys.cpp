@@ -1340,6 +1340,22 @@ static bool belongs(const QString &folder, const QStringList &keyIds)
     return true;
 }
 
+// A copy of a shared project that was changed over on another device just now: its marker and its keys are there, and Live Sync has not come to take this
+// device's access. The writer's own key from before says that the new ones are right (comesFrom()); only a key whose secret part is here counts.
+static void takeChangeOver(const QString &folder, const QString &set)
+{
+    const QString old = keyBefore(folder);
+    {
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        if (old.isEmpty() || !KeyRing::device().hasSecret(old))
+            return;
+    }
+    const QString title = QFileInfo(folder).completeBaseName();
+    const QByteArray project = projectFileOf(folder);
+    if (projectFileFrom(project).set == set && acceptChangeOver(old, accessFile(folder, deviceKey().fingerprint), project, title, nullptr))
+        setPlace(set, title, folder);
+}
+
 Access open(const QString &folder, QString *why)
 {
     const ProjectSettings s = settingsOf(folder);
@@ -1348,6 +1364,8 @@ Access open(const QString &folder, QString *why)
             *why = text;
         return a;
     };
+    if (!s.keySet.isEmpty() && !recordOf(s.keySet).isValid())
+        takeChangeOver(folder, s.keySet);
     const Record had = recordOf(s.keySet);
     {
         std::lock_guard<std::recursive_mutex> g(deviceRingLock());
@@ -2079,6 +2097,20 @@ bool mayChangeOver(const QString &folder, const Files &files, const Recipients &
         his = his || f.device().fingerprint == sender;
     }
     return his;
+}
+
+QString keyBeforeFile(const QString &folder) { return folder + QStringLiteral("/livesync-local/key-before.json"); }
+
+QString keyBefore(const QString &folder)
+{
+    if (folder.isEmpty())
+        return QString();
+    if (const ProjectSettings now = settingsOf(folder); now.encryptedProject && now.keySet.isEmpty())
+        return now.recipients.writer;
+    QByteArray b;
+    if (!QFileInfo::exists(keyBeforeFile(folder)) || !vault::readFile(keyBeforeFile(folder), &b))
+        return QString();
+    return QJsonDocument::fromJson(b).object().value(QStringLiteral("writer")).toString();
 }
 
 bool acceptChangeOver(const QString &writer, const QByteArray &deviceFile, const QByteArray &projectFile, const QString &title, QString *error)
