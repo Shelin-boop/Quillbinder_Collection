@@ -81,7 +81,7 @@ void setKeyboardForTest(std::function<void()> commit, std::function<bool()> rese
 // keyboard lies over the view of the text, the view ends where the keyboard begins. (Android 0.113.0) A dialog that one writes in goes up
 // above the keyboard as a whole, with its buttons, when there is room for it.
 void followKeyboardRoom();
-// Where the on-screen keyboard begins, on the screen, in the program's units; INT_MAX while none is open.
+// Where the on-screen keyboard begins, in Qt's coordinates (they start below the status bar) and the program's units; INT_MAX while none is open.
 int keyboardTop(const QWidget *near);
 void setKeyboardTopForTest(std::function<int()> top); // (a stand-in; empty: the real one)
 // A window or a menu that the program opened is on the screen (android/MobileShown.cpp and WindowOnScreen.java, Android 0.109.2; the filter of

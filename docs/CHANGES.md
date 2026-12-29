@@ -23,6 +23,8 @@ Manual in the program) describes every function.
 - **Every device that uses such a project needs 0.113.** A project that you have not changed over works with 0.112 as before.
 - **A window that you write in stands above the on-screen keyboard.** The keyboard covers about half of a tablet's screen, and in small windows (the six words, a passphrase, a name) the buttons were behind it. Such a window now goes up
   as a whole, with its buttons, when there is room for it.
+- **The line that you write in is no longer behind the on-screen keyboard.** {{APP}} took the keyboard to begin lower on the screen than it does, by the height of the tablet's status bar. So the last line above the keyboard, often the one
+  that you were writing, and the last words of a list of suggestions could be hidden.
 - **A question about a project's access comes only while {{APP}} is in front.** One that comes while you use another app is asked when you come back. After **Later** it waits in the menu of the Live Sync button.
 - **A project goes back to the server by itself, also when you wrote just before it stopped.** When the server stopped within two seconds after a change in an encrypted project, your device went on as the host, and the project did not go
   back to the server until you wrote something. No text was lost by it.

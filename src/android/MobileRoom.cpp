@@ -26,6 +26,7 @@
 #include <QScreen>
 #include <QScrollBar>
 #include <QTimer>
+#include <QtMath>
 
 #include <limits>
 
@@ -195,9 +196,15 @@ int keyboardTop(const QWidget *w)
     const QInputMethod *im = QGuiApplication::inputMethod();
     if (!screen || !im->isVisible())
         return kNoKeyboard;
-    // (Qt gives the keyboard in the screen's pixels)
-    const int height = qRound(im->keyboardRectangle().height() / qMax(1.0, w->devicePixelRatioF()));
-    return height > 0 ? screen->geometry().bottom() + 1 - height : kNoKeyboard;
+    // (Qt gives the keyboard in pixels, its place in Qt's own coordinates, which start below the status bar. Android 0.113.0: its height taken from the
+    // screen's, which counts the status bar, gave a place that much too low, about 24 units: the last line of a text, or the buttons of a window, stood
+    // behind the keyboard.)
+    const QRectF keys = im->keyboardRectangle();
+    const qreal ratio = qMax(1.0, w->devicePixelRatioF());
+    if (keys.height() <= 0)
+        return kNoKeyboard;
+    const int byHeight = screen->geometry().bottom() + 1 - qRound(keys.height() / ratio);
+    return keys.top() > 0 ? qMin(byHeight, qFloor(keys.top() / ratio)) : byHeight;
 }
 
 void followKeyboardRoom()

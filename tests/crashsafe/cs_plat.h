@@ -89,6 +89,9 @@ namespace droid {
 bool mouse(const QStringList &steps);
 // (Android 0.109.2) a point of Qt's global coordinates in the screen's pixels (Qt's coordinates start below Android's status bar)
 QPoint onScreen(QWidget *of, const QPoint &global);
+// where Android's on-screen keyboard begins, as the screen shows it, in Qt's coordinates: its height, counted from the screen's lower edge in pixels
+// (without the program's own reckoning, mobile::keyboardTop, which was wrong by the status bar up to Android 0.112.0)
+int keyboardEdge(QWidget *of);
 // (Android 0.109.0) one key (Android's key code) down or up, from the process whose window is in front (the fake input of X-17, X-18)
 bool key(int androidCode, bool down);
 bool startSender(const QString &textFile, const QString &logFile, const QString &stopFile, const QString &profile, int seconds, quint32 seed,

@@ -14,6 +14,7 @@
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QInputMethod>
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <QJsonArray>
@@ -25,6 +26,7 @@
 #include <QRegularExpression>
 #include <QScreen>
 #include <QWindow>
+#include <QtMath>
 #include <QtCore/qcoreapplication_platform.h>
 
 #include <algorithm>
@@ -310,6 +312,13 @@ QPoint onScreen(QWidget *of, const QPoint &global)
 {
     const qreal r = of->devicePixelRatioF();
     return qtOriginOnScreen() + QPoint(qRound(global.x() * r), qRound(global.y() * r));
+}
+
+int keyboardEdge(QWidget *of)
+{
+    const qreal r = of->devicePixelRatioF();
+    const int edge = qRound(of->screen()->geometry().height() * r - QGuiApplication::inputMethod()->keyboardRectangle().height());
+    return qFloor((edge - qtOriginOnScreen().y()) / r);
 }
 
 bool dragMouse(const QPoint &a, const QPoint &b)

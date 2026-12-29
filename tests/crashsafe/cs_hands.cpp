@@ -3401,11 +3401,11 @@ void caseAW11()
             const auto open = [] { return QGuiApplication::inputMethod()->isVisible() && QGuiApplication::inputMethod()->keyboardRectangle().height() > 100; };
             tap(field, name);
             check(waitFor([&] { return open() && field->hasFocus(); }, 10000), who + what + QStringLiteral(" opens the on-screen keyboard with a tap into its field"), hand.way());
-            waitFor([&] { return d->frameGeometry().bottom() < mobile::keyboardTop(d); }, 4000);
+            waitFor([&] { return d->frameGeometry().bottom() < plat::droid::keyboardEdge(d); }, 4000);
             settle(800);
             const QRect f = d->frameGeometry();
-            check(open() && f.bottom() < mobile::keyboardTop(d) && f.top() >= 0, who + what + QStringLiteral(" stands above the keyboard with its buttons"),
-                  QStringLiteral("window %1 to %2, keyboard at %3").arg(f.top()).arg(f.bottom()).arg(mobile::keyboardTop(d)));
+            check(open() && f.bottom() < plat::droid::keyboardEdge(d) && f.top() >= 0, who + what + QStringLiteral(" stands above the keyboard with its buttons"),
+                  QStringLiteral("window %1 to %2, keyboard at %3").arg(f.top()).arg(f.bottom()).arg(plat::droid::keyboardEdge(d)));
         };
         // Words with a space between them. `letters`: that many of them on the on-screen keyboard itself (known only for the tablet held wide), the others
         // as the keys of a keyboard
@@ -3676,6 +3676,8 @@ void caseAW11()
             QDir().mkpath(downloads);
             QFile::remove(file);
             check(QFile::copy(made, file), who + QStringLiteral("(... which lies in the Download folder)"), file);
+            const QByteArray quiet = qgetenv("QB_NO_DIALOGS");
+            qunsetenv("QB_NO_DIALOGS"); // (what was restored is said in a window: it belongs to this)
             NextWindow list(QStringLiteral("restoreBackupDialog"), [&](QDialog *d) {
                 whole(d, QStringLiteral("the list of the backups"));
                 picture("restore");
@@ -3732,6 +3734,8 @@ void caseAW11()
                 check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("... and it is opened with a tap"), hand.way());
             });
             w->findChild<QAction *>(QStringLiteral("restoreBackup"))->trigger();
+            if (!quiet.isEmpty())
+                qputenv("QB_NO_DIALOGS", quiet);
             check(list.came() && files.came() && result.came() && w->project() && w->project()->folderPath() == QFileInfo(w->lastRestoredProject()).absolutePath() && w->project()->isEncrypted() && wholeText(w),
                   who + QStringLiteral("a backup out of the Download folder is restored and open, with every text"), w->lastRestoreText());
             QFile::remove(file);

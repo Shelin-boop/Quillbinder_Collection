@@ -1370,7 +1370,7 @@ void caseAW07()
     screenPicture(QStringLiteral("marked"));
 
     // (Android 0.109.2) the keyboard lies over the window: the line one writes in was behind it
-    const auto keyboardTop = [&] { return w->screen()->geometry().bottom() + 1 - qRound(QGuiApplication::inputMethod()->keyboardRectangle().height() / w->devicePixelRatioF()); };
+    const auto keyboardTop = [&] { return plat::droid::keyboardEdge(w); };
     const auto lineOf = [](TextEditor *ed) { return QRect(ed->viewport()->mapToGlobal(ed->cursorRect().topLeft()), ed->cursorRect().size()); };
     const auto lineFacts = [&](TextEditor *ed) {
         const QRect r = lineOf(ed);
