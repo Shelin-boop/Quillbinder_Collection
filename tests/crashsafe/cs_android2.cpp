@@ -1509,7 +1509,8 @@ void caseAW07()
     auto *insp = w->findChild<Inspector *>();
     if (insp)
         insp->showTab(Inspector::Notes);
-    settle(1000);
+    backClosesKeyboard(); // (it lies over them)
+    closedKeyboard(w, "Back");
     TextEditor *notes = nullptr;
     for (TextEditor *t : insp ? insp->findChildren<TextEditor *>() : QList<TextEditor *>())
         if (t->isNotes() && t->isVisible() && t->item() == item)
