@@ -367,32 +367,43 @@ static void backupsOnly(const QString &W)
     QString zip;
     check(backup::backupProject(w.project(), AppSettings::instance().backupDir, 0, &zip, &why) && backup::lockedBackup(zip).sheet == sheet.number, QS("a backup carries the number of the sheet"), why);
     check(backups().filter(QS(".zip.gpg")).size() >= 1 && backups().size() == backups().filter(QS(".zip.gpg")).size() + 1, QS("... beside those of before"), backups().join(QLatin1Char(' ')));
-    // a large backup, or a slow device: decrypting takes longer than 0.7 s, and a window says so. It stayed in front until the whole work was done, with
-    // a Cancel that did nothing, and Change Over's own Cancel was behind it (found on a tablet, 2026-12-29)
+    // a large backup, or a slow device: decrypting takes longer than 0.7 s, and a window says so. It stayed in front until the whole work was done, and
+    // Change Over's own Cancel was behind it (found on a tablet, 2026-12-29); it was empty, too, and the program stood still while it decrypted
     for (const QString &name : backups()) {
-        const auto progressWindow = [] {
+        const auto progressWindow = []() -> QWidget * {
             for (QWidget *t : QApplication::topLevelWidgets())
                 if (t->objectName() == QLatin1String("backupProgress") && t->isVisible())
-                    return true;
-            return false;
+                    return t;
+            return nullptr;
         };
-        std::atomic<bool> held{false};
-        std::thread slow([&held] {
-            const std::lock_guard<std::recursive_mutex> g(deviceRingLock());
-            held = true;
-            QThread::msleep(1500);
-        });
-        while (!held)
-            QThread::msleep(1);
-        bool seen = false;
-        QTimer look;
-        QObject::connect(&look, &QTimer::timeout, [&] { seen = seen || progressWindow(); });
-        look.start(20);
-        QTemporaryDir place;
-        backup::restore(AppSettings::instance().backupDir + QLatin1Char('/') + name, place.path(), nullptr, &why);
-        check(seen && !progressWindow(), QS("decrypting %1 takes long: a window says so, and it goes as soon as that is done").arg(name.endsWith(QS(".gpg")) ? QS("a backup of before") : QS("a backup")),
-              seen ? QS("the window is still there") : QS("no window was seen"));
-        slow.join();
+        const bool before = name.endsWith(QS(".gpg"));
+        int ticks = 0;
+        bool gone = true;
+        for (int tries = 0; tries < 3 && ticks < 3; ++tries) { // (something else of the program may wait for the keys as well, and then the program waits with it)
+            QTest::qWait(300);
+            std::atomic<bool> held{false};
+            std::thread slow([&held] {
+                const std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+                held = true;
+                QThread::msleep(2500);
+            });
+            while (!held)
+                QThread::msleep(1);
+            ticks = 0;
+            QTimer look;
+            QObject::connect(&look, &QTimer::timeout, [&] {
+                if (QWidget *p = progressWindow(); p && ++ticks == 3)
+                    shot(p, before ? QS("decrypting-before") : QS("decrypting"));
+            });
+            look.start(20);
+            QTemporaryDir place;
+            backup::restore(AppSettings::instance().backupDir + QLatin1Char('/') + name, place.path(), nullptr, &why);
+            gone = gone && !progressWindow();
+            slow.join();
+        }
+        const QString which = before ? QS("a backup of before") : QS("a backup");
+        check(ticks >= 3, QS("decrypting %1 takes long: a window says so, and the program does not stand still").arg(which), QS("seen %1 times").arg(ticks));
+        check(gone, QS("... and the window goes as soon as that is done"));
     }
 }
 

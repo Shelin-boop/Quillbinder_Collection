@@ -866,11 +866,19 @@ MainWindow::MainWindow()
             dlg->setMinimumDuration(0);
             dlg->setAutoClose(false);
             dlg->setAutoReset(false);
+            if (total <= 0) { // (decrypting: nobody knows how far it is, and it cannot be stopped)
+                dlg->setRange(0, 0);
+                dlg->setCancelButton(nullptr);
+            }
             dlg->show();
         }
         if (dlg) {
-            dlg->setValue(total > 0 ? int(qMin<qint64>(999, done * 1000 / total)) : 0); // (runs the events of the modal window)
-            if (dlg->wasCanceled() && stop)
+            if (total > 0)
+                dlg->setValue(int(qMin<qint64>(999, done * 1000 / total)));
+            // (setValue() runs the events of the modal window only when the value is a new one: while a backup was decrypted the window stayed empty and
+            // the program stood still)
+            QCoreApplication::processEvents();
+            if (dlg && dlg->wasCanceled() && stop)
                 *stop = true;
         } else {
             QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);

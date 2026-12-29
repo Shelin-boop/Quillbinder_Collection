@@ -26,7 +26,8 @@ Manual in the program) describes every function.
 - **Every device that uses such a project needs 0.113.** A project that you have not changed over works with 0.112 as before.
 - **A window that you write in stands above the on-screen keyboard.** The keyboard covers about half of a tablet's screen, and in small windows (the six words, a passphrase, a name) the buttons were behind it. Such a window now goes up
   as a whole, with its buttons, when there is room for it. A taller window with a page that scrolls gets lower while the keyboard is open.
-- **The window that says "Decrypting" goes when the backup is decrypted.** With a large backup it stayed in front until the whole work was done, and its **Cancel** did nothing. In **Change Over...** the real **Cancel** was behind it.
+- **The program goes on while it decrypts a backup.** With a large backup it stood still until that was done, behind an empty window, and the window stayed in front until the whole work was over. In **Change Over...** the **Cancel** was behind it.
+  Now the window says what happens, and goes as soon as the backup is decrypted.
 - **The line that you write in is no longer behind the on-screen keyboard.** {{APP}} took the keyboard to begin lower on the screen than it does, by the height of the tablet's status bar. So the last line above the keyboard, often the one
   that you were writing, and the last words of a list of suggestions could be hidden.
 - **A question about a project's access comes only while {{APP}} is in front.** One that comes while you use another app is asked when you come back. After **Later** it waits in the menu of the Live Sync button.
