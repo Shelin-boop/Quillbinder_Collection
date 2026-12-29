@@ -161,8 +161,14 @@ struct Changed {
 };
 // The devices lose their access: a new project key, and the files for all who stay. Everything has to be encrypted once more after it.
 Changed takeAway(const QString &projectFolder, const QStringList &fingerprints, QString *error = nullptr);
-// A new recovery key with new words; the project key stays. Everything has to be encrypted once more after it.
+// A new recovery key with new words; the project key stays. Everything has to be encrypted once more after it. Nothing changes until the files are
+// written (writeFiles); then open() takes them in, and setConfirmed() says that the writer has the sheet.
 Changed newWords(const QString &projectFolder, QString *error = nullptr);
+// Files, marker, and the encryption of the texts change one after the other. A change that was cut off between the first two (a crash, the power):
+// not settled, and one of the owner's devices finishes it at the next opening with what settle() returns, as after takeAway(). (Cut off after the
+// marker: crypto::finishConversion.)
+bool isSettled(const QString &projectFolder);
+Changed settle(const QString &projectFolder, QString *error = nullptr);
 // This device was let in by another one that it knows (collab/: the two are paired, or their owners compared the digits): `granter` is that
 // device's key. From now on the project's files count when they lead back to the same recovery key.
 bool accept(const QByteArray &deviceFile, const QByteArray &projectFile, const QString &granter, const QString &title, QString *error = nullptr);

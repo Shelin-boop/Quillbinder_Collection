@@ -727,6 +727,30 @@ bool finishConversion(const QString &folder, const Progress &progress, QString *
         return decryptFolder(folder, progress, error);
     if (s.converting == QLatin1String("renew"))
         return renewFolder(folder, s.recipients, s.keySet, progress, error);
+    // 0.113.0: a change of the project's own keys that did not get as far as the marker
+    if (!projectkeys::isSettled(folder) && projectkeys::read(folder).here == projectkeys::Right::Own) {
+        const projectkeys::Changed c = projectkeys::settle(folder, error);
+        return c.ok && changeKeys(folder, c.recipients, c.files, progress, error);
+    }
+    return true;
+}
+
+bool changeKeys(const QString &folder, const Recipients &recipients, const QMap<QString, QByteArray> &files, const Progress &progress, QString *error)
+{
+    ProjectSettings s = settingsOf(folder);
+    if (s.keySet.isEmpty() || !publicKeysHere(recipients, error) || !projectkeys::writeFiles(folder, files, error))
+        return false;
+    if (s.recipients != recipients) {
+        if (s.encryptedProject) {
+            if (!renewFolder(folder, recipients, s.keySet, progress, error))
+                return false;
+        } else { // (only its backups are encrypted: nothing is there to be encrypted once more)
+            s.recipients = recipients;
+            if (!writeMarker(folder, s, error))
+                return false;
+        }
+    }
+    projectkeys::open(folder); // (this device goes by the new state from now on)
     return true;
 }
 

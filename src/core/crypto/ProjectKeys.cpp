@@ -482,6 +482,13 @@ bool takeKeys(const KeySet &ks, const Root &recovery, QStringList *keyIds, QStri
     return true;
 }
 
+// The marker names this recovery key, or one that it took the place of (new words were cut off between the files with the keys and the marker:
+// settle() finishes that)
+bool fits(const ProjectFile &p, const Recipients &r)
+{
+    return p.recovery == r.recovery || std::any_of(p.history.begin(), p.history.end(), [&](const Successor &s) { return s.from == r.recovery; });
+}
+
 // ---- what this device keeps outside the projects
 
 QString keptFolder() { return KeyRing::deviceDir() + QStringLiteral("/projects"); }
@@ -497,6 +504,7 @@ struct Record {
     QByteArray deviceFile;
     QStringList removed, keyIds;
     Root root; // the recovery key that this device goes by
+    QString unfinished; // a new project key that this device made, until the project's marker names it (settle())
     bool isValid() const { return !k.set.isEmpty() && !root.fingerprint.isEmpty(); }
     Trust trust() const { return {removed}; }
 };
@@ -530,6 +538,7 @@ Record recordOf(const QString &set)
     r.deviceFile = text("deviceFile").toUtf8();
     r.removed = list("removed");
     r.keyIds = list("keyIds");
+    r.unfinished = text("unfinished");
     r.root = {text("recoveryKey"), text("recoveryPublic").toLatin1()};
     r.k.recovery = r.root.fingerprint;
     r.k.sheet = sheetNumber(r.root.fingerprint);
@@ -557,7 +566,8 @@ bool keep(const Record &r, QString *error = nullptr)
                         {QStringLiteral("projectFile"), QString::fromUtf8(r.k.projectFile)},
                         {QStringLiteral("deviceFile"), QString::fromUtf8(r.deviceFile)},
                         {QStringLiteral("removed"), list(r.removed)},
-                        {QStringLiteral("keyIds"), list(r.keyIds)}};
+                        {QStringLiteral("keyIds"), list(r.keyIds)},
+                        {QStringLiteral("unfinished"), r.unfinished}};
     const QString path = keptFolder() + QLatin1Char('/') + r.k.set + QStringLiteral(".json");
     const QByteArray bytes = QJsonDocument(o).toJson();
     QFile there(path);
@@ -1202,7 +1212,7 @@ Access open(const QString &folder, QString *why)
     const Record had = recordOf(s.keySet);
     {
         std::lock_guard<std::recursive_mutex> g(deviceRingLock());
-        if (had.isValid() && had.root.fingerprint == s.recipients.recovery && openSets().value(s.keySet).contains(s.recipients.writer)
+        if (had.isValid() && had.unfinished.isEmpty() && had.root.fingerprint == s.recipients.recovery && openSets().value(s.keySet).contains(s.recipients.writer)
             && KeyRing::device().isUnlocked(s.recipients.writer) && KeyRing::device().contains(s.recipients.recovery) && belongs(folder, had.keyIds))
             return Access::Ready;
     }
@@ -1210,7 +1220,7 @@ Access open(const QString &folder, QString *why)
     openAccess(w, s.keySet, folder, s.recipients.writer);
     if (!w.ok())
         return no(w.access, w.error);
-    if (w.project.recovery != s.recipients.recovery || w.keys.indexOf(s.recipients.writer) < 0) {
+    if (!fits(w.project, s.recipients) || w.keys.indexOf(s.recipients.writer) < 0) {
         // the project has got a new key since, and this device was not given it
         return no(Access::NoSecretKey, say(QT_TRANSLATE_NOOP("qb::crypto", "This device has access only to earlier versions of the project: its key was changed since, and nobody "
                                                              "let this device in again.")));
@@ -1226,6 +1236,10 @@ Access open(const QString &folder, QString *why)
     if (s.converting.isEmpty() && s.encryptedProject && !belongs(folder, keyIds))
         return no(Access::MarkerDamaged, say(QT_TRANSLATE_NOOP("qb::crypto", "The files with the keys in this folder belong to another project.")));
     w.record.k.folder = folder;
+    // (a change that this device began and that the project has not got yet: what this device kept of it is needed for settle())
+    if (!w.record.unfinished.isEmpty() && w.record.unfinished != s.recipients.writer && QDir::cleanPath(recordOf(s.keySet).k.folder) == QDir::cleanPath(folder))
+        return Access::Ready;
+    w.record.unfinished.clear();
     remember(w, nullptr);
     return Access::Ready;
 }
@@ -1321,7 +1335,7 @@ Opened openWithWords(const QString &folder, const QString &words, const QString 
         real.recoveryPublic = ring.exportPublicKey(f);
         Error e = Error::None;
         KeySet ks;
-        if (!isWhole(real) || !openKeys(ring, p.message, &ks, &e) || ks.set != p.set || p.recovery != s.recipients.recovery || ks.indexOf(s.recipients.writer) < 0) {
+        if (!isWhole(real) || !openKeys(ring, p.message, &ks, &e) || ks.set != p.set || !fits(p, s.recipients) || ks.indexOf(s.recipients.writer) < 0) {
             o.error = say(QT_TRANSLATE_NOOP("qb::crypto", "The words are right, but the files with the keys of this project were changed by somebody or something else. Restore the project "
                           "from a backup; the same words open it."));
             continue;
@@ -1492,6 +1506,71 @@ static bool resealAll(Work &w, const QString &folder, const QStringList &without
     return true;
 }
 
+// (from the project's files alone; a device without access can ask, too)
+static ProjectFile unsettled(const QString &folder)
+{
+    const ProjectSettings s = settingsOf(folder);
+    if (s.keySet.isEmpty() || !s.converting.isEmpty())
+        return {};
+    const Record r = recordOf(s.keySet);
+    // this device began it, and not even the files with the keys got into the project
+    if (!r.unfinished.isEmpty() && r.unfinished != s.recipients.writer && QDir::cleanPath(r.k.folder) == QDir::cleanPath(folder))
+        if (const ProjectFile mine = projectFileFrom(r.k.projectFile); mine.isValid() && mine.current == r.unfinished)
+            return mine;
+    const ProjectFile p = goodProjectFile(folder, r);
+    if (!p.isValid() || p.set != s.keySet || (p.current == s.recipients.writer && p.recovery == s.recipients.recovery))
+        return {};
+    return p;
+}
+
+bool isSettled(const QString &folder)
+{
+    const ProjectFile p = unsettled(folder);
+    if (!p.isValid() || p.sealedBy == deviceKey().fingerprint)
+        return !p.isValid();
+    // another device made them: its marker may still be on the way here (a sync program). It has the same time for it as for a save.
+    const QDateTime at = QFileInfo(folder + QLatin1Char('/') + projectFileName()).lastModified();
+    return at.isValid() && qAbs(at.secsTo(QDateTime::currentDateTime())) < savebatch::kOtherSaveWait;
+}
+
+Changed settle(const QString &folder, QString *error)
+{
+    Changed c;
+    const auto done = [&] {
+        if (error)
+            *error = c.error;
+        return c;
+    };
+    const ProjectSettings s = settingsOf(folder);
+    const ProjectFile there = unsettled(folder);
+    if (!there.isValid()) {
+        c.recipients = s.recipients;
+        c.ok = true;
+        return done();
+    }
+    // The project's key and the one that its files name are not the same. The newer of the two counts: the one that comes later in the list of keys.
+    Work a, b;
+    openAccess(a, s.keySet, folder, there.current);
+    openAccess(b, s.keySet, folder, s.recipients.writer);
+    Work &w = a.ok() && (!b.ok() || a.keys.keys.size() >= b.keys.keys.size()) ? a : b;
+    if (!w.ok() || w.right != Right::Own) {
+        c.error = w.ok() ? say(QT_TRANSLATE_NOOP("qb::crypto", "A change of the project's keys was cut off. A device of the project's owner has to open the project once to finish it.")) : w.error;
+        return done();
+    }
+    const ProjectFile kept = projectFileFrom(w.record.k.projectFile), mine = projectFileFrom(recordOf(s.keySet).k.projectFile);
+    w.project = there;
+    for (const ProjectFile &p : {kept, mine})
+        if (p.isValid() && p.set == s.keySet
+            && (p.history.size() > w.project.history.size() || (p.history.size() == w.project.history.size() && w.keys.indexOf(p.current) > w.keys.indexOf(w.project.current))))
+            w.project = p;
+    w.keys.current = w.keys.keys.last().fingerprint;
+    if (!takeKeys(w.keys, w.project.root(), nullptr, &c.error) || !resealAll(w, folder, w.project.removedKeys(), &c.files, &c.error) || !remember(w, &c.error))
+        return done();
+    c.recipients = Recipients{w.keys.current, w.project.recovery, {}};
+    c.ok = true;
+    return done();
+}
+
 Changed takeAway(const QString &folder, const QStringList &fingerprints, QString *error)
 {
     Changed c;
@@ -1524,6 +1603,8 @@ Changed takeAway(const QString &folder, const QStringList &fingerprints, QString
         if (!w.record.keyIds.contains(id))
             w.record.keyIds << id;
     }
+    w.record.unfinished = w.keys.current;
+    w.record.k.folder = folder;
     if (!remember(w, &c.error)) // (kept here before the project names it: the key cannot get lost)
         return done();
     c.recipients = Recipients{w.keys.current, w.project.recovery, {}};
@@ -1567,7 +1648,8 @@ Changed newWords(const QString &folder, QString *error)
     w.project.made = now();
     w.project.device = oneLine(ownCard().name);
     w.own.grants = {g};
-    if (!resealAll(w, folder, {}, &c.files, &c.error) || !takeKeys(w.keys, w.project.root(), nullptr, &c.error) || !remember(w, &c.error))
+    // (not remembered yet: this device goes by the new words once the project does. The writer may still turn away from the sheet.)
+    if (!resealAll(w, folder, {}, &c.files, &c.error) || !takeKeys(w.keys, w.project.root(), nullptr, &c.error))
         return done();
     c.recipients = Recipients{w.keys.current, rec.fingerprint, {}};
     c.words = rec.words;

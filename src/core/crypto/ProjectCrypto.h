@@ -23,6 +23,7 @@
 #include <QElapsedTimer>
 #include <QHash>
 #include <QList>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 #include <functional>
@@ -139,9 +140,12 @@ bool encryptFolder(const QString &projectFolder, const Recipients &recipients, c
 // 0.113.0: the encrypted project gets other keys: every file is decrypted, encrypted to `recipients`, decrypted again and compared, and only then
 // put in the place of the old one. Cut off, it goes on at the next opening (finishConversion). The old and the new keys must be unlocked.
 bool renewFolder(const QString &projectFolder, const Recipients &recipients, const QString &keySet, const Progress &progress, QString *error);
+// 0.113.0: the project's own keys were changed (projectkeys::takeAway, newWords, settle): their files are written, then the marker and the project's
+// files as renewFolder() does it (a project that has only its backups encrypted: the marker). The project is not open.
+bool changeKeys(const QString &projectFolder, const Recipients &recipients, const QMap<QString, QByteArray> &files, const Progress &progress, QString *error);
 // needs the secret key of one of the recipients, unlocked
 bool decryptFolder(const QString &projectFolder, const Progress &progress, QString *error);
-// finishes a conversion that was cut off ("" error and true when there was none)
+// finishes a conversion that was cut off, or a change of the project's keys that was ("" error and true when there was none)
 bool finishConversion(const QString &projectFolder, const Progress &progress, QString *error);
 
 // ---- opening --------------------------------------------------------------------------------------------------------

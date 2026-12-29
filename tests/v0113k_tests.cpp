@@ -1,6 +1,6 @@
 // 0.113.0: a key for every project, and a key for every device (core/crypto/ProjectKeys.h). Several devices are several runs of this program, each
 // with a data folder and a key store of its own ("--device"), which share a project's folder as a sync program or a USB stick would.
-//   ./qb_v0113k_tests /tmp/shots       (QB_V0113K_PART=keys|words|access|tamper|backup|renew: one part)
+//   ./qb_v0113k_tests /tmp/shots       (QB_V0113K_PART=keys|words|access|tamper|backup|renew|unfinished: one part)
 // Exit code = number of failed checks.
 #include "core/Backup.h"
 #include "core/BinderItem.h"
@@ -151,7 +151,8 @@ static QJsonObject command(const QStringList &a)
         put("why", why);
         put("words", accessText(acc, folder));
         if (acc == Access::Ready || acc == Access::Plain) {
-            if (settingsOf(folder).converting == QLatin1String("renew"))
+            put("settled", pk::isSettled(folder));
+            if (settingsOf(folder).converting == QLatin1String("renew") || !pk::isSettled(folder))
                 put("finished", finishConversion(folder, {}, &error));
             std::unique_ptr<Project> p = Project::open(projectFileIn(folder), &error);
             if (p) {
@@ -186,11 +187,14 @@ static QJsonObject command(const QStringList &a)
         put("changed", c.ok);
         put("words", c.words);
         put("sheet", c.sheet);
-        bool ok = c.ok && pk::writeFiles(folder, c.files, &error);
-        if (ok) {
-            if (a.size() > 3)
-                qputenv("QB_TEST_CONVERT_STOP", a.value(3).toUtf8());
-            ok = renewFolder(folder, c.recipients, settingsOf(folder).keySet, {}, &error);
+        const QString stop = a.value(3); // "nothing": killed before the files, "files": after them and before the marker
+        bool ok = c.ok && stop != QLatin1String("nothing");
+        if (ok && stop == QLatin1String("files")) {
+            ok = pk::writeFiles(folder, c.files, &error);
+        } else if (ok) {
+            if (!stop.isEmpty())
+                qputenv("QB_TEST_CONVERT_STOP", stop.toUtf8());
+            ok = changeKeys(folder, c.recipients, c.files, {}, &error);
         }
         put("ok", ok);
         infoOf(folder);
@@ -645,6 +649,47 @@ static void renew(const QString &w)
     check(kinds.size() == 1, QStringLiteral("... and every file has the same keys"), QStringList(kinds.begin(), kinds.end()).join(QLatin1Char(' ')));
 }
 
+static void unfinished(const QString &w)
+{
+    std::printf("-- a change of the keys, cut off before the project's marker\n");
+    const Device pc = device(w, QStringLiteral("Workstation")), tablet = device(w, QStringLiteral("Tablet")), reader = device(w, QStringLiteral("Reader"));
+    int n = 0;
+    for (const QString &stop : {QStringLiteral("nothing"), QStringLiteral("files")}) {
+        QJsonObject a;
+        const QString one = encrypted(pc, w + QStringLiteral("/shared"), QStringLiteral("Take %1").arg(++n), QStringLiteral("The first book."), &a);
+        pc.run({QStringLiteral("letin"), one, tablet.cardText(), QStringLiteral("own")});
+        pc.run({QStringLiteral("letin"), one, reader.cardText(), QStringLiteral("reader")});
+        reader.run({QStringLiteral("accept"), one, pc.key()});
+        const Recipients before = settingsOf(one).recipients;
+        const QJsonObject cut = pc.run({QStringLiteral("takeaway"), one, tablet.key(), stop});
+        check(is(cut, "changed") && settingsOf(one).recipients == before, QStringLiteral("(%1: the program was gone before the marker)").arg(stop), dump(cut));
+        QJsonObject o = pc.run({QStringLiteral("open"), one});
+        check(access(o, Access::Ready) && !is(o, "settled") && is(o, "finished") && text(o, "text") == QLatin1String("The first book."),
+              stop + QStringLiteral(": the next opening finishes the taking away"), dump(o));
+        check(settingsOf(one).recipients.writer != before.writer && settingsOf(one).recipients.writer == text(o, "current") && !o.value(QStringLiteral("devices")).toObject().contains(QStringLiteral("Tablet")),
+              stop + QStringLiteral(": ... the project has the new key, and the tablet is not in its list"), dump(o));
+        o = tablet.run({QStringLiteral("open"), one});
+        check(access(o, Access::NoSecretKey), stop + QStringLiteral(": ... the tablet cannot open it"), dump(o));
+        o = reader.run({QStringLiteral("open"), one});
+        check(access(o, Access::Ready) && is(o, "settled"), stop + QStringLiteral(": ... the third device can"), dump(o));
+        o = pc.run({QStringLiteral("open"), one});
+        check(access(o, Access::Ready) && is(o, "settled"), stop + QStringLiteral(": ... and nothing is left to be finished"), dump(o));
+    }
+    for (const QString &stop : {QStringLiteral("nothing"), QStringLiteral("files")}) {
+        QJsonObject a;
+        const QString one = encrypted(pc, w + QStringLiteral("/shared"), QStringLiteral("Words %1").arg(++n), QStringLiteral("The first book."), &a);
+        const QJsonObject cut = pc.run({QStringLiteral("newwords"), one, QString(), stop});
+        QJsonObject o = pc.run({QStringLiteral("open"), one});
+        const bool files = stop == QLatin1String("files");
+        check(is(cut, "changed") && access(o, Access::Ready) && is(o, "settled") != files && text(o, "text") == QLatin1String("The first book."),
+              files ? QStringLiteral("new words, cut off before the marker: the next opening finishes them") : QStringLiteral("new words that were not put into the project: the old sheet stays"), dump(o));
+        check(text(o, "sheet") == text(files ? cut : a, "sheet") && settingsOf(one).recipients.recovery == pk::read(one).recovery, QStringLiteral("... with the right sheet"), dump(o));
+        const Device third = device(w, QStringLiteral("Third %1").arg(n));
+        check(is(third.run({QStringLiteral("words"), one, text(files ? cut : a, "words")}), "ok"), QStringLiteral("... whose words open it on a new device"));
+        check(is(third.run({QStringLiteral("words"), one, text(files ? a : cut, "words")}), "wrong"), QStringLiteral("... and the others do not"));
+    }
+}
+
 int main(int argc, char **argv)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -661,7 +706,7 @@ int main(int argc, char **argv)
         return failures;
     }
     const QString only = qEnvironmentVariable("QB_V0113K_PART");
-    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"keys", keys}, {"access", access}, {"words", words}, {"tamper", tamper}, {"backup", backups}, {"renew", renew}};
+    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"keys", keys}, {"access", access}, {"words", words}, {"tamper", tamper}, {"backup", backups}, {"renew", renew}, {"unfinished", unfinished}};
     QElapsedTimer t;
     t.start();
     for (const auto &p : parts) {
