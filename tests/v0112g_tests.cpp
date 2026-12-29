@@ -156,7 +156,7 @@ static void texts()
            "Stop Sharing", "Leave", "Access", "None", "Everything sent", "Up to date", "Start Now", "Remove", "Allow", "Create Keys", "Import Keys", "Import a Key File", "Encrypted project", "Encrypted backups"},
           app, QStringLiteral("in the program"));
     pairs({"Let a Device In", "They Match", "They Do Not Match", "Transfer Hosting", "Encrypted Projects", "Set Up Locks", "Set Up the Locks", "Change the Locks", "Your own devices",
-           "A key file on another device", "A token (ESP32)", "Download a New Key File", "Address of the file", "Your key", "Look for a Token", "Look for a Spare Token", "Take Off the List",
+           "A key file on another device", "A token (ESP32)", "Download a New Key File", "Address of the file", "Your devices", "Look for a Token", "Look for a Spare Token", "Take Off the List",
            "Emergency Opening", "Ask My Devices", "Remove"},
           server, QStringLiteral("on the server's page"));
 
