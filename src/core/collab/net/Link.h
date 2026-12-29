@@ -4,6 +4,8 @@
 // one more Link. Nothing above this boundary knows what carries the frames.
 #include "core/collab/net/Frames.h"
 
+#include <QCoreApplication>
+#include <QEvent>
 #include <QObject>
 #include <QString>
 
@@ -60,7 +62,47 @@ signals:
     void closed(const QString &code);
 
 protected:
+    // (0.113.0) What came in is worked on while the link (and its socket) is on the stack, and that work can run an event loop of its own: a
+    // question, or the key store of the system that waits for its password. When the other end closes the link meanwhile, deleteLater() would
+    // free it in the middle of its own work. A link that is busy is freed after that instead.
+    class Busy {
+    public:
+        explicit Busy(Link *l) : link(l) { ++link->m_busy; }
+        ~Busy()
+        {
+            if (--link->m_busy == 0 && link->m_freeAfter)
+                QCoreApplication::postEvent(link, new QEvent(freeEvent()));
+        }
+        Busy(const Busy &) = delete;
+        Busy &operator=(const Busy &) = delete;
+
+    private:
+        Link *link;
+    };
+    bool event(QEvent *e) override
+    {
+        if (e->type() == QEvent::DeferredDelete && m_busy > 0) {
+            m_freeAfter = true;
+            return true;
+        }
+        if (e->type() == freeEvent()) {
+            if (m_busy == 0)
+                delete this; // (as QObject does it for deleteLater(); busy again: once more after that)
+            return true;
+        }
+        return QObject::event(e);
+    }
+
     QString code;
+
+private:
+    static QEvent::Type freeEvent()
+    {
+        static const int type = QEvent::registerEventType();
+        return QEvent::Type(type);
+    }
+    int m_busy = 0;
+    bool m_freeAfter = false;
 };
 
 } // namespace net

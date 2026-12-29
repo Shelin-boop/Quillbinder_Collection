@@ -28,6 +28,7 @@ constexpr qsizetype kMostFile = 256 * 1024;   // one of the files with keys
 constexpr int kMostFiles = 400;               // in one change (two for each device)
 constexpr int kMostQuestions = 50;            // that wait at one project
 constexpr qint64 kAskAgainMs = 30000;
+constexpr int kKeyBusyMs = 250; // the key store is asked for the device's key just now: this often it is looked whether it has answered
 
 QJsonObject toJson(const ServerKey &k)
 {
@@ -186,6 +187,7 @@ void KeyAccess::stop()
     m_waits.clear();
     m_needs.clear();
     m_sent.clear();
+    m_talked.clear();
     m_cards.clear();
     m_expected.clear();
     m_tries.clear();
@@ -203,6 +205,7 @@ void KeyAccess::forget(const QString &uuid)
     m_needs.remove(uuid);
     m_cards.remove(uuid);
     m_tries.remove(uuid);
+    m_talked.remove(uuid);
     if (m_asks.remove(uuid))
         emit asksChanged();
     if (m_waits.remove(uuid))
@@ -439,6 +442,7 @@ bool KeyAccess::onHostMessage(const QString &uuid, const QString &device, net::L
         }
         if (!(asked.contains(device) && mayAnswer(to)) && !(asked.contains(to) && mayAnswer(device)))
             return true;
+        m_talked.insert(uuid, s->m_clock ? s->m_clock->now() : 0);
         if (to == s->m_id->deviceId())
             onTalk(uuid, device, body);
         else
@@ -528,6 +532,8 @@ bool KeyAccess::hostPut(const QString &uuid, const pk::Files &files, const crypt
     if (m_questions.value(uuid).isEmpty())
         m_questions.remove(uuid);
     tellAsks(uuid);
+    if (HostSession *now = s->servingHost(uuid)) // (what the six words open is another file now: a device that waits has the old one)
+        now->tellNeeds();
     // ... and those that have no access any more
     QStringList out;
     for (const pk::Device &d : before.devices)
@@ -975,11 +981,24 @@ void KeyAccess::wireClient(ClientSession *c, const QString &uuid)
 // the host: this device has no access
 void KeyAccess::need(const QString &uuid, const QJsonObject &keys)
 {
-    RegistryEntry e;
-    ClientSession *c = s->remoteSession(uuid);
-    if (!c || !s->m_registry->find(uuid, &e))
+    if (!s->remoteSession(uuid))
         return;
     m_needs.insert(uuid, keys);
+    // (not in the middle of the session's work: what follows may wait for the key store of the system, with an event loop)
+    QMetaObject::invokeMethod(this, [this, uuid] { needNow(uuid); }, Qt::QueuedConnection);
+}
+
+void KeyAccess::needNow(const QString &uuid)
+{
+    if (pk::deviceKeyBusy()) {
+        QTimer::singleShot(kKeyBusyMs, this, [this, uuid] { needNow(uuid); });
+        return;
+    }
+    RegistryEntry e;
+    const ClientSession *c = s->remoteSession(uuid);
+    if (!c || !c->needsKey() || !m_needs.contains(uuid) || !s->m_registry->find(uuid, &e))
+        return;
+    const QJsonObject keys = m_needs.value(uuid);
     Wait w;
     w.uuid = uuid;
     w.title = e.title;
@@ -1004,6 +1023,8 @@ void KeyAccess::need(const QString &uuid, const QJsonObject &keys)
     } else if (m_waits.value(uuid).state == Wait::Refused) {
         w.state = Wait::Refused;
     }
+    if (!m_needs.contains(uuid)) // (it was let in, or the project is not shared any more, while this waited)
+        return;
     m_waits.insert(uuid, w);
     emit waitChanged(uuid);
     if (w.state == Wait::Asking || w.state == Wait::Refused)
@@ -1012,6 +1033,13 @@ void KeyAccess::need(const QString &uuid, const QJsonObject &keys)
 
 void KeyAccess::ask(const QString &uuid, bool again)
 {
+    if (pk::deviceKeyBusy()) {
+        QTimer::singleShot(kKeyBusyMs, this, [this, uuid, again] {
+            if (m_waits.contains(uuid))
+                ask(uuid, again);
+        });
+        return;
+    }
     QString why;
     if (!pk::readyDeviceKey(&why)) {
         Wait &w = m_waits[uuid];
@@ -1142,10 +1170,17 @@ void KeyAccess::clientState(const QString &uuid)
 
 void KeyAccess::sendTo(const QString &uuid, const QString &device, const QJsonObject &body)
 {
-    if (s->servingHost(uuid))
+    if (s->servingHost(uuid)) {
+        m_talked.insert(uuid, s->m_clock ? s->m_clock->now() : 0);
         passOn(uuid, s->m_id->deviceId(), device, body);
-    else
+    } else {
         sendToHost(uuid, {{QStringLiteral("what"), QStringLiteral("to")}, {QStringLiteral("device"), device}, {QStringLiteral("body"), body}});
+    }
+}
+
+bool KeyAccess::talksThrough(const QString &uuid) const
+{
+    return s->m_clock && !m_questions.value(uuid).isEmpty() && m_talked.contains(uuid) && s->m_clock->now() - m_talked.value(uuid) < net::PairingWindow::kWindowMs;
 }
 
 KeyAccess::Talk *KeyAccess::startTalk(const QString &uuid, const QString &device, const QByteArray &identity, const QString &id, bool asked, const QString &name)

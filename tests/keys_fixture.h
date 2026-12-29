@@ -190,6 +190,18 @@ static int keyDeviceMain()
             const QString f = d->card.fingerprint;
             return said(what == QLatin1String("away") ? k->takeAway(uuid, {f}, &err) : k->setRight(uuid, f, rightOf(arg("right")), &err));
         }
+        if (what == QLatin1String("newwords")) { // New Recovery Words...
+            const pk::Changed made = pk::newWords(folder, &err);
+            if (!made.ok)
+                return said(false);
+            const bool ok = k->put(uuid, made.files, &made.recipients, &err);
+            return {{QS("ok"), ok}, {QS("words"), made.words}, {QS("sheet"), made.sheet}, {QS("error"), err}};
+        }
+        if (what == QLatin1String("handback")) { // how long the first device in the list has to be there before it hosts again
+            const int ms = c.value(QS("ms")).toInt();
+            ms > 0 ? qputenv("QB_TEST_HANDBACK_MS", QByteArray::number(ms)) : qunsetenv("QB_TEST_HANDBACK_MS");
+            return {{QS("ok"), true}};
+        }
         if (what == QLatin1String("transfer"))
             return said(s->transferHosting(uuid, device, &err));
         if (what == QLatin1String("read")) {

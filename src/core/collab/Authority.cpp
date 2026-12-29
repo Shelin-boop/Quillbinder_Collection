@@ -1,6 +1,7 @@
 #include "core/collab/Authority.h"
 
 #include "core/SafeSave.h"
+#include "core/TestSwitches.h"
 #include "core/crypto/Vault.h"
 #include "core/collab/Election.h"
 #include "core/collab/Handover.h"
@@ -1157,7 +1158,9 @@ void Authority::checkHandback()
     if (cands.isEmpty() || cands.first() == selfId())
         return;
     const QString top = cands.first();
-    if (!m_online.contains(top) || !m_syncSince.contains(top) || now - m_syncSince.value(top) < kHandbackMs)
+    bool set = false;
+    const int testMs = QB_TEST_ENV_INT("QB_TEST_HANDBACK_MS", &set);
+    if (!m_online.contains(top) || !m_syncSince.contains(top) || now - m_syncSince.value(top) < (set && testMs > 0 ? testMs : kHandbackMs))
         return;
     if (m_cfg.backend->busy())
         return;

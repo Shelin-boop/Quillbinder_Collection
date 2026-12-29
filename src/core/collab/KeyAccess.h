@@ -119,6 +119,8 @@ public:
     };
     QList<Code> codes() const;
     void answerCode(const QString &uuid, const QString &device, bool match);
+    // this device hosts the project, and two devices compare digits by way of it (or one with this device): the hosting stays where it is so long
+    bool talksThrough(const QString &uuid) const;
 
     // ---- changes to a shared project's keys, by one of the writer's own devices. `why` empty when it is on its way: changed() says how it went.
     bool takeAway(const QString &uuid, const QStringList &fingerprints, QString *why = nullptr);
@@ -225,6 +227,7 @@ private:
     Talk *startTalk(const QString &uuid, const QString &device, const QByteArray &identity, const QString &id, bool asked, const QString &name);
     void endTalk(const Key &key);
     void need(const QString &uuid, const QJsonObject &keys);
+    void needNow(const QString &uuid);
     void ask(const QString &uuid, bool again);
     bool take(const QString &uuid, const QJsonObject &keys, QString *stranger, QString *why);
 
@@ -237,6 +240,7 @@ private:
     QHash<QString, QJsonObject> m_needs;                  // what the host said with NEEDS_KEY
     std::map<Key, Talk> m_talks;
     QHash<QString, int> m_tries;                          // an access that was taken and did not help
+    QHash<QString, qint64> m_talked;                      // on the host: when something of the six digits went through it last
     QHash<QString, Sent> m_sent;                          // by message id
     struct Said { // what another device said of itself, for the change-over
         QJsonObject body;

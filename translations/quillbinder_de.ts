@@ -9230,8 +9230,8 @@ Seiten (250 Wörter): %5</translation>
         <translation>Die Verschlüsselung sperrt die Dateien eines Projekts und seine Sicherungen. Jedes Projekt hat einen eigenen Schlüssel; Ihre Geräte bewahren ihn von selbst auf. Die sechs Wörter auf seinem Wiederherstellungsblatt öffnen das Projekt, wenn kein Gerät mehr da ist. Die Dateien haben das OpenPGP-Format, das GnuPG und Kleopatra ohne Quillbinder öffnen (siehe Handbuch).</translation>
     </message>
     <message>
-        <source>It still uses the one key that you have for everything, and opens as before. Change it over to give it a key and a recovery sheet of its own.</source>
-        <translation>Es verwendet noch den einen Schlüssel, den Sie für alles haben, und öffnet sich wie bisher. Stellen Sie es um, damit es einen eigenen Schlüssel und ein eigenes Wiederherstellungsblatt bekommt.</translation>
+        <source>It still uses your one key for everything. Change it over, and it gets a key and a sheet of its own.</source>
+        <translation>Es verwendet noch Ihren einen Schlüssel für alles. Umgestellt hat es einen eigenen und ein eigenes Blatt.</translation>
     </message>
     <message>
         <source>Change Over...</source>
@@ -25963,6 +25963,10 @@ Wiederherstellungsblatt: %2</translation>
     <message>
         <source>With Quillbinder: choose File &gt; Back Up &gt; Restore From Backup..., press Another Backup File... if a list comes up, and choose this ZIP file. On a device that has access to the project it opens by itself. On any other device Quillbinder asks for the six words of the recovery sheet with the number above.</source>
         <translation>Mit Quillbinder: Wählen Sie Datei &gt; Sichern &gt; Aus Sicherung wiederherstellen..., drücken Sie „Andere Sicherungsdatei...“, falls eine Liste erscheint, und wählen Sie diese ZIP-Datei. Auf einem Gerät, das Zugang zu dem Projekt hat, öffnet sie sich von selbst. Auf jedem anderen Gerät fragt Quillbinder nach den sechs Wörtern vom Wiederherstellungsblatt mit der Nummer oben.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s key is being made ready just now. Try again in a moment.</source>
+        <translation>Der Schlüssel dieses Geräts wird gerade vorbereitet. Versuchen Sie es gleich noch einmal.</translation>
     </message>
 </context>
 <context>

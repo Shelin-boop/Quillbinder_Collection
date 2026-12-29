@@ -228,6 +228,7 @@ public:
     // 0.113.0: called when a device wants to JOIN; what it answers goes to the device as NEEDS_KEY, and nothing of the project does. Empty: it comes in.
     using KeyCheck = std::function<QJsonObject(const QString &deviceId, const QJsonObject &join)>;
     void setKeyCheck(KeyCheck check) { m_keyCheck = std::move(check); }
+    void tellNeeds(); // the project's keys are others now: the devices that wait for access hear once more what they need
     // ... what a device that comes in gets beside JOINED (its access, which may have been made anew while it was away)
     void setKeyGift(std::function<QJsonObject(const QString &deviceId)> gift) { m_keyGift = std::move(gift); }
     // the connections of these devices end; they come again, and are asked anew
@@ -318,6 +319,7 @@ private:
 
     void onHello(Peer *p, const QJsonObject &m);
     void onJoin(Peer *p, const QJsonObject &m);
+    bool sayNeeds(Peer *p, bool again = false); // 0.113.0: false when the device has access
     void onManifestGet(Peer *p, const QJsonObject &m);
     void onBlobGet(Peer *p, const QJsonObject &m);
     void onResync(Peer *p, const QJsonObject &m);
