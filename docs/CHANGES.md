@@ -35,6 +35,8 @@ Manual in the program) describes every function.
   back to the server until you wrote something. No text was lost by it.
 - **A device whose access was taken away reads why it cannot write any more.** It showed only the word NO_ACCESS above the text. The other reasons for which a shared project stops are sentences now, too. A device that still has 0.112 reads that a project with a key of its own needs 0.113.
 - **A device can join a shared project also when the system does not tell the free space of its drive.** Such a drive was taken for a full one. When there really is too little room, the line above the text says so now.
+- **In a shared document the cursor stays where you put it.** When another device had just written in a document and you went on writing there, your letters landed at the end of the text and not at the cursor. The cursor, the selection, and the view stay at the same words now, also
+  when the other device put something in or took something out before them. No text was lost by it.
 - **A letter typed in the moment in which a device meets a new host stays.** The host refused the document then, because it did not know the device yet.
 - **A connection that ends at the wrong moment no longer ends the program.** That could happen while {{APP}} waited for the tablet's key store at the first need of its key. No text was lost by it.
 - **A hand-over of hosting that did not come about no longer stops the next ones.** When a device was switched off just as it was to host a project, every later hand-over was refused: **Transfer Hosting...** did

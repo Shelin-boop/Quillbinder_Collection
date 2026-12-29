@@ -275,6 +275,12 @@ public:
     // around the editor scrolls only when the cursor is out of sight, never by a margin
     // (0.40.2: a click or right-click near the edge of the view made it jump).
     bool cursorMovedByMouse() const { return m_mouseMoving > 0; }
+    // 0.113.0 (Live Sync): the document is just being read again (DocumentStore::reload(): emptied and filled). The cursor, the selection
+    // and the view go back to their place when that is done; what happens to them meanwhile is no move of the writer's.
+    bool isReadAgain() const { return m_place.kept; }
+    // Where the place `position` of the text `before` is in the text `after`: at the same word, also when something was put in or taken
+    // out before it. (Both as DocumentStore::rawText() gives them.)
+    static int samePlace(const QString &before, const QString &after, int position);
 
     // ---- scriptwriting (ui/ScriptEditing.cpp)
     // The document is a script (script mode) and this editor shows its text:
@@ -373,6 +379,13 @@ private:
     bool m_coopBlinkOn = true;
     void paintCoOp(QPaintEvent *e);
     int m_mouseMoving = 0;   // see cursorMovedByMouse()
+    struct Place {
+        bool kept = false;
+        QString text;
+        int anchor = 0, position = 0, scroll = 0;
+    } m_place;               // see isReadAgain()
+    void keepPlace();
+    void backToPlace();
     QCompleter *m_scriptCompleter = nullptr;
     QStringListModel *m_scriptModel = nullptr;
     bool m_pasteKeepAll = false;   // pasteKeepingFormatting() is at work
