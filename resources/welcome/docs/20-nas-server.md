@@ -4,6 +4,6 @@ Do you own a **NAS**, a small server with disks that runs all day? Then it can k
 - **a key file** in a folder of another device in your home;
 - **a token**: a small board (ESP32) on a USB charger. Pull it out, and ten minutes later the encrypted projects are locked.
 A stolen NAS then shows nobody your texts.
-**Try it:** open **Help > NAS Server and Encryption Guide**. It goes step by step through the Docker app, your keys, the locks, and the token, and it has buttons that copy the texts you need. You need no experience with any of it, and you can stop after each chapter.
+**Try it:** open **Help > NAS Server and Encryption Guide**. It goes step by step through the Docker app, encryption, the locks, and the token, and it has buttons that copy the texts you need. You need no experience with any of it, and you can stop after each chapter.
 - The NAS needs an Intel or AMD processor and an app for Docker.
 - Keep a copy of the backups in a second place. A NAS can break, too.

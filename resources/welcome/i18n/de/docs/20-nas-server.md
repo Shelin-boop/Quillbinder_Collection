@@ -4,6 +4,6 @@ Auch **verschlüsselte Projekte** können dorthin. Der Server kann sie nur lesen
 - **eine Schlüsseldatei** in einem Ordner eines anderen Geräts bei Ihnen zu Hause;
 - **ein Token**: eine kleine Platine (ESP32) an einem USB-Ladegerät. Ziehen Sie sie heraus, dann sind die verschlüsselten Projekte zehn Minuten später zugesperrt.
 Ein gestohlenes NAS zeigt dann niemandem Ihre Texte.
-**Ausprobieren:** Öffnen Sie **Hilfe > Anleitung für NAS-Server und Verschlüsselung**. Sie geht Schritt für Schritt durch die Docker-App, Ihre Schlüssel, die Schlösser und das Token und hat Schaltflächen, die die nötigen Texte kopieren. Sie brauchen mit nichts davon Erfahrung, und Sie können nach jedem Kapitel aufhören.
+**Ausprobieren:** Öffnen Sie **Hilfe > Anleitung für NAS-Server und Verschlüsselung**. Sie geht Schritt für Schritt durch die Docker-App, die Verschlüsselung, die Schlösser und das Token und hat Schaltflächen, die die nötigen Texte kopieren. Sie brauchen mit nichts davon Erfahrung, und Sie können nach jedem Kapitel aufhören.
 - Das NAS braucht einen Prozessor von Intel oder AMD und eine App für Docker.
 - Bewahren Sie eine Kopie der Sicherungen an einem zweiten Ort auf. Auch ein NAS kann kaputtgehen.

@@ -27,7 +27,7 @@ A click on a title opens the page. A click on a folder in the binder shows its p
 **Devices and Safety**
 - [Live Sync](qb-title:Live Sync): one project on several devices
 - [A Server on Your NAS](qb-title:A Server on Your NAS): your projects, always there
-- [Encryption](qb-title:Encryption): only your key opens it
+- [Encryption](qb-title:Encryption): only your devices open it
 - [Safety Nets](qb-title:Safety Nets): what protects your text
 - [Updates and Add-ons](qb-title:Updates and Add-ons): how they come
 And then: [Where Next](qb-title:Where Next)
