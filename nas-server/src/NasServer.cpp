@@ -191,6 +191,11 @@ bool NasServer::start(QString *error)
     // (later, when the service is done with what it does now)
     connect(s, &Service::projectsChanged, this, &NasServer::letIntoProjects, Qt::QueuedConnection);
     connect(s, &Service::projectChanged, this, &NasServer::letIntoProjects, Qt::QueuedConnection);
+    if (m_cfg.vault) // (a project has been encrypted for a device that was allowed: now it may come in)
+        connect(s, &Service::sealingChanged, this, [this](const QString &uuid) {
+            if (!m_service->sealing(uuid).running)
+                letIntoProjects();
+        }, Qt::QueuedConnection);
     connect(s, &Service::projectsChanged, this, &NasServer::watchHosts, Qt::QueuedConnection);
     connect(s, &Service::projectChanged, this, &NasServer::watchHosts, Qt::QueuedConnection);
     // a paired device asks to join a project that it has no access to yet: whoever was let in may
@@ -214,6 +219,10 @@ bool NasServer::start(QString *error)
     for (const QString &d : paired)
         if (const QJsonArray at = places.value(d).toArray(); at.size() == 2)
             s->setPeerAddress(d, at.at(0).toString(), quint16(at.at(1).toInt()));
+    const QJsonObject unread = QJsonDocument::fromJson(readAll(unreadFile())).object();
+    for (auto it = unread.constBegin(); it != unread.constEnd(); ++it)
+        for (const QJsonValue &d : it.value().toArray())
+            m_unread[it.key()].insert(d.toString(), 0);
     m_look.start(m_cfg.lookMs);
     m_leave.start(2000);
     s->fetchRemoteProjects();
@@ -225,12 +234,17 @@ QString NasServer::placesFile() const { return m_cfg.data + QStringLiteral("/liv
 
 void NasServer::keepPlaces()
 {
+    // (0.112.1: a device that did not call since the start keeps its place; before, it was forgotten, and after the next start nobody asked it)
+    const QByteArray before = readAll(placesFile());
+    const QJsonObject last = QJsonDocument::fromJson(before).object();
     QJsonObject o;
     for (const QString &d : pairedIds(*m_service))
         if (const auto at = m_service->addressesOf(d); !at.isEmpty())
             o.insert(d, QJsonArray{at.first().first, int(at.first().second)});
+        else if (last.contains(d))
+            o.insert(d, last.value(d));
     const QByteArray now = QJsonDocument(o).toJson(QJsonDocument::Compact);
-    if (!m_cfg.vault && now != readAll(placesFile()))
+    if (!m_cfg.vault && now != before)
         qb::safesave::writeFile(placesFile(), now, nullptr);
 }
 
@@ -257,6 +271,10 @@ void NasServer::watchHosts()
         if (HostSession *h = m_service->hostSession(uuid)) {
             connect(h, &HostSession::refused, this, &NasServer::onRefused, Qt::UniqueConnection);
             connect(h, &HostSession::committed, this, &NasServer::onCommitted, Qt::UniqueConnection);
+            if (m_cfg.vault) {
+                connect(h, &HostSession::peerJoined, this, &NasServer::onJoined, Qt::UniqueConnection);
+                connect(h, &HostSession::peerHas, this, &NasServer::onHas, Qt::UniqueConnection);
+            }
         } else if (const ClientSession *c = m_service->clientSession(uuid)) {
             if (c->state() == ClientSession::State::Ready)
                 m_out.remove(uuid);
@@ -290,6 +308,52 @@ QString NasServer::projectOf(const QObject *hostSession) const
         if (m_service->hostSession(uuid) == hostSession)
             return uuid;
     return QString();
+}
+
+// 0.112.1. A device that got a copy of an encrypted project before its key was allowed (0.112.0 gave one to every device) could not read it, and has no
+// way to bring it up to date: it lacks the public parts of the project's own keys, with which it would have to encrypt what comes, and they come with the
+// project. It comes, stops, and comes again. So its copy is ended there, as when sharing ends, and it can join the project anew. A device that gets on by
+// itself (it had the project's key all the time) is left alone, and so is one that was allowed before it got its copy.
+void NasServer::onJoined(const QString &device)
+{
+    constexpr int kTries = 3;
+    const QString uuid = projectOf(sender());
+    const auto it = m_unread.find(uuid);
+    if (it == m_unread.end() || !it->contains(device) || m_service->sealing(uuid).running || ++(*it)[device] <= kTries)
+        return;
+    it->remove(device);
+    keepUnread();
+    QTimer::singleShot(0, this, [this, uuid, device] { // (this is the middle of its greeting)
+        if (!m_service || !m_service->isRunning() || m_ending)
+            return;
+        const QString title = m_service->statusModel()->project(uuid).title;
+        m_service->letGo(uuid, device);
+        for (const net::PeerRecord &r : m_service->peers()->peers())
+            if (r.deviceId() == device)
+                emit logged(QStringLiteral("\"%1\" had a copy of \"%2\" from before it was allowed and could not go on with it. The copy was ended there: join the project anew.").arg(r.name, title));
+        letIntoProjects();
+    });
+}
+
+void NasServer::onHas(const QString &device)
+{
+    const auto it = m_unread.find(projectOf(sender()));
+    if (it != m_unread.end() && it->remove(device))
+        keepUnread();
+}
+
+QString NasServer::unreadFile() const { return m_cfg.data + QStringLiteral("/livesync/unread.json"); }
+
+void NasServer::keepUnread()
+{
+    QJsonObject o;
+    for (auto it = m_unread.constBegin(); it != m_unread.constEnd(); ++it)
+        if (!it->isEmpty())
+            o.insert(it.key(), QJsonArray::fromStringList(it->keys()));
+    if (o.isEmpty())
+        QFile::remove(unreadFile());
+    else
+        qb::safesave::writeFile(unreadFile(), QJsonDocument(o).toJson(QJsonDocument::Compact), nullptr);
 }
 
 void NasServer::onRefused(const QString &, const QString &code)
@@ -389,13 +453,31 @@ void NasServer::letIntoProjects()
         RegistryEntry e;
         if (!a || !a->isHost() || a->handoverRunning() || !m_service->isHosting(uuid) || !m_service->registry()->find(uuid, &e))
             continue;
+        if (m_cfg.vault) {
+            QStringList added;
+            const bool set = m_service->setReaders(uuid, m_readers, &added);
+            for (const Service::Reader &r : std::as_const(m_readers))
+                if (added.contains(r.fingerprint) && a->membership().isMember(r.device))
+                    m_unread[uuid].insert(r.device, 0);
+            if (!added.isEmpty())
+                keepUnread();
+            // (a device that is allowed anew would otherwise get files that it cannot read yet)
+            if (const Service::Sealing now = m_service->sealing(uuid); !set || now.running || !now.problem.isEmpty())
+                continue;
+        }
         for (const QString &d : std::as_const(devices))
             if (!e.access.contains(d) && !a->membership().isMember(d))
                 m_service->setAccess(uuid, d, Role::Editor);
     }
 }
 
-void NasServer::takeDevicesOf(const NasServer &server)
+void NasServer::setReaders(const QList<Service::Reader> &readers)
+{
+    m_readers = readers;
+    letIntoProjects();
+}
+
+void NasServer::takeDevicesOf(const NasServer &server, const std::function<bool(const QString &)> &may)
 {
     if (!m_service || !m_service->isRunning() || m_ending || !server.service())
         return;
@@ -410,10 +492,10 @@ void NasServer::takeDevicesOf(const NasServer &server)
     net::PeerRecord there, here;
     bool isNew = false;
     for (const net::PeerRecord &r : m_service->peers()->peers())
-        if (!known(server, r.pin, &there))
+        if (!known(server, r.pin, &there) || !may(r.deviceId()))
             removeDevice(r.deviceId());
     for (const net::PeerRecord &r : server.service()->peers()->peers()) {
-        if (!known(server, r.pin, &there))
+        if (!known(server, r.pin, &there) || !may(r.deviceId()))
             continue;
         if (!known(*this, r.pin, &here)) {
             net::PeerRecord others; // (the device's half: told to it by the other server, Locks.cpp)

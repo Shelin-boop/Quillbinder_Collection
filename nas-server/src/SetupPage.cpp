@@ -447,11 +447,19 @@ QString SetupPage::devices(const Session &s) const
         for (const DeviceStatus &d : v->service()->statusModel()->devices())
             if (d.online)
                 there.insert(d.deviceId);
+    // (0.112.1: a device that was let in is not yet one that may open the encrypted projects)
+    QSet<QString> without;
+    if (m_locks->state() == Locks::State::Open && m_locks->box().namesDevices())
+        for (const Locks::Device &d : m_locks->devices())
+            if (!d.allowed)
+                without.insert(d.id);
     h += QStringLiteral("<ul>\n");
     for (const DeviceStatus &d : all) {
         const bool online = d.online || there.contains(d.deviceId);
         h += QStringLiteral("<li><h3>%1</h3><p class=\"%2\">%3</p>").arg(e(d.name), online ? QStringLiteral("good") : QStringLiteral("soft"),
                                                                          e(online ? t(QT_TR_NOOP("Connected")) : t(QT_TR_NOOP("Not connected now"))));
+        if (without.contains(d.deviceId))
+            h += QStringLiteral("<p class=\"soft\">%1</p>").arg(e(t(QT_TR_NOOP("It gets no encrypted projects. If it should, press Change the Locks... below, and tick it."))));
         h += QStringLiteral("<div class=\"row\"><details id=\"%1\"><summary>%2</summary><p>%3</p>%4</details></div></li>\n")
                  .arg(e(idOf(QStringLiteral("remove"), d.deviceId)), e(t(QT_TR_NOOP("Remove..."))),
                       e(t(QT_TR_NOOP("The device then gets no more changes from this server, and the server takes none from it. The copies it has stay on it."))),
@@ -540,6 +548,8 @@ void SetupPage::projectsOf(const Session &s, NasServer *server, QString *list) c
             else
                 line(t(QT_TR_NOOP("\"%1\" hosts it. The copy here is up to date.")).arg(host), "good");
         }
+        if (const Service::Sealing x = service->sealing(p.uuid); x.running && x.total > 0) // (0.112.1: a device was ticked, or is not any more)
+            line(t(QT_TR_NOOP("It is being encrypted once more for the devices that you ticked: %1 of %2 files")).arg(x.done).arg(x.total), "soft");
         // the backup: only the host makes them, in its own backup folder
         if (p.thisDeviceHosts()) {
             const QString last = p.backup.lastSuccess.isValid() ? t(QT_TR_NOOP("Last backup: %1")).arg(when(p.backup.lastSuccess)) : t(QT_TR_NOOP("There is no backup yet."));

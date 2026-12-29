@@ -27,6 +27,7 @@
 #include <QObject>
 #include <QSet>
 #include <QTimer>
+#include <functional>
 #include <memory>
 
 namespace qbns {
@@ -82,8 +83,11 @@ public:
     // ---- the projects
     // the device leads the project from now on, also when the server is there: it becomes the first in the order. False with *why.
     bool giveLead(const QString &uuid, const QString &deviceId, QString *why = nullptr);
-    // (vault) the devices are those of this server: new ones are let in, those it let go are let go, and they are where it knows them to be
-    void takeDevicesOf(const NasServer &server);
+    // (vault) the devices are those of this server that may come in: new ones are let in, the others are let go, and they are where it knows them
+    void takeDevicesOf(const NasServer &server, const std::function<bool(const QString &device)> &may);
+    // (vault, 0.112.1) the keys that may read the projects which are hosted here, beside each project's own two: every project is encrypted to them
+    // as well, and no more to those that are not among them any longer
+    void setReaders(const QList<qb::collab::Service::Reader> &readers);
     // the devices that could lead the project now: connected, with a complete copy, in the project's order
     QStringList readyToLead(const QString &uuid) const;
     // the projects that were offered and not taken because they are encrypted: title and device
@@ -120,6 +124,10 @@ private:
     void finishShutDown();
     void watchHosts();
     void onRefused(const QString &device, const QString &code);
+    void onJoined(const QString &device);
+    void onHas(const QString &device);
+    QString unreadFile() const;
+    void keepUnread();
     void onCommitted();
     QString projectOf(const QObject *hostSession) const;
     void note(const QString &text);
@@ -138,6 +146,9 @@ private:
     bool m_answered = false;
     PairResult m_pairResult = PairResult::None;
     QString m_pairCode, m_pairDevice;
+    QList<qb::collab::Service::Reader> m_readers;
+    // (vault, 0.112.1) the copies that a device got before its key was allowed: project -> device -> how often it came since and could not go on
+    QHash<QString, QHash<QString, int>> m_unread;
     QSet<QString> m_known; // the paired devices, to see which one is new
     QList<QPair<QString, QString>> m_encrypted;
     QSet<QString> m_refused; // projects whose copy could not be begun: told once

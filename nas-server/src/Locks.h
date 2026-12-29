@@ -10,7 +10,11 @@
 //                server hands the projects over, closes, and forgets the keys. It opens by itself when it is there again.
 // The devices are needed only once after a start: their share stays in memory.
 //
-// The Emergency Opening opens without the locks: a device with the writer's key (or the recovery key) is asked, the writer allows it there.
+// Which devices (0.112.1): the writer allows them one by one on the page /locks. Every one of them uses its own key: it opens the lock "devices"
+// with it, and the encrypted projects are encrypted to it as well (NasServer::setReaders), so it can read them. A device that was not allowed is
+// not asked and gets none of these projects. Locks of 0.112.0 know one key and no devices: they go on as they were until they are changed.
+//
+// The Emergency Opening opens without the locks: a device with one of these keys (or its recovery key) is asked, the writer allows it there.
 // The locks are then not looked at until the server starts again, or new ones are set up.
 #include "KeyPlace.h"
 #include "LockBox.h"
@@ -92,22 +96,32 @@ public:
     void askForEmergency();
     void stopEmergency();
 
-    // the writer's keys that the devices have told, for the setup: asked for while the page with it is open
-    struct Keys {
-        QString device; // its name
-        LockBox::Owner writer, recovery;
+    // the devices that can be allowed, for the setup: each that was let in, with the public keys that it has told (asked for while the page with
+    // it is open), and one line for a key of the present locks whose device has not told it yet
+    struct Device {
+        QString id;            // of the device; "key-<fingerprint>" for such a key
+        QString name;          // empty for such a key
+        LockBox::Owner writer, recovery; // empty: it has not told them
+        bool allowed = false;  // by the locks as they are
+        bool keyless = false;  // it says that it has no keys
+        bool newKey = false;   // it is allowed with another key than the one it has now
+        bool canBeAllowed() const { return !writer.fingerprint.isEmpty(); }
     };
     // the memory of this process never gets to the drive (swap): the container has the right to ask for that
     static bool isMemoryKept();
     void askForKeys();
-    QList<Keys> keysThere() const; // every pair of keys once
+    QList<Device> devices() const;
+    // the names of one of them: its own, or, for a key without a device, those of the devices that have told this key
+    QStringList namesOf(const LockBox::Allowed &a) const;
+    // names of devices that the locks allow and that were removed from this server since: their keys still open the lock "devices"
+    QStringList removedButAllowed() const;
 
     enum class SetUpResult { None, Running, Done, NoLock, NoKeys, NoToken, TokenNotThere, FileNotRead, OtherFile, StillOpenOnly, Failed };
     // chooses the locks: the first time, or others in place of those there are (only while it is open), or anew when the lock box is lost
-    // (the folder with the projects that nobody can open any more is set aside, never deleted). `writer`: the fingerprint of the
-    // writer's key, one of keysThere(). `token`: all of tokens(). One of them has to answer, and the key file is read, before anything is
-    // changed; the result comes with changed().
-    void setUp(bool token, bool devices, bool file, const LockBox::Place &place, const QString &writer, const QString &addition);
+    // (the folder with the projects that nobody can open any more is set aside, never deleted). `allowed`: the ids of the devices, of
+    // devices(). `token`: all of tokens(). One of them has to answer, and the key file is read, before anything is changed; the result
+    // comes with changed().
+    void setUp(bool token, bool devices, bool file, const LockBox::Place &place, const QStringList &allowed, const QString &addition);
     SetUpResult setUpResult() const { return m_setUp; }
     QString setUpProblem() const { return m_setUpProblem; } // Failed: a sentence for the log
     FileState setUpFile() const { return m_setUpFile; }     // FileNotRead: why
@@ -121,6 +135,9 @@ private:
     void setState(State s);
     void keepMemory();
     QJsonObject askOf(const QString &device);
+    std::optional<LockBox::Allowed> allowedAs(const QString &device) const;
+    bool isLetIn(const QString &device) const; // to the encrypted projects
+    void tellVault();
     void onAnswer(const QString &device, const QJsonObject &answer);
     void look();
     void lookForFile();
@@ -150,10 +167,11 @@ private:
     LockBox::Secrets m_secrets; // while it is open
     qb::crypto::ServerKey m_serverKey;
     QHash<QString, QByteArray> m_shares;
-    bool m_byEmergency = false, m_ending = false, m_memoryAsked = false;
+    bool m_byEmergency = false, m_ending = false, m_memoryAsked = false, m_saidChanged = false;
     QString m_nonce;     // of this closing
     QString m_emergency; // of the question that stands
     QHash<QString, QString> m_said, m_saidEmergency; // device id -> state
+    QHash<QString, int> m_emergencyTry;              // device id -> how many of the keys it did not have
 
     KeyPlace m_place, m_setUpPlace;
     TokenLink m_tokenLink;
@@ -166,7 +184,10 @@ private:
     QDateTime m_fileSeenAt;
 
     QElapsedTimer m_keysWanted;
-    QHash<QString, Keys> m_keysOf; // by the device's id
+    struct Keys {
+        LockBox::Owner writer, recovery; // empty: it has none
+    };
+    QHash<QString, Keys> m_keysOf; // what the devices have told, by the device's id
     SetUpResult m_setUp = SetUpResult::None;
     QString m_setUpProblem;
     LockBox::Choice m_choice; // while the key file is read

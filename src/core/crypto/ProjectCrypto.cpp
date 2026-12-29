@@ -239,7 +239,7 @@ QStringList backupRecipients(const Recipients &r)
     if (!r.servers.isEmpty() && available()) {
         std::lock_guard<std::recursive_mutex> g(deviceRingLock());
         for (const ServerKey &s : r.servers)
-            if (!l.contains(s.fingerprint) && KeyRing::device().hasSecret(s.fingerprint))
+            if (!l.contains(s.fingerprint) && (KeyRing::device().hasSecret(s.fingerprint) || (s.reader && KeyRing::device().contains(s.fingerprint))))
                 l << s.fingerprint;
     }
     return l;
@@ -262,12 +262,16 @@ QByteArray markerContent(const ProjectSettings &s)
     // 0.112.0: the servers, and for them the public keys of the other two (a server encrypts to all of them)
     if (s.encryptedProject && !s.recipients.servers.isEmpty()) {
         QJsonArray servers;
-        for (const ServerKey &k : s.recipients.servers)
-            servers.append(QJsonObject{{QStringLiteral("device"), k.device},
-                                       {QStringLiteral("name"), k.name},
-                                       {QStringLiteral("fingerprint"), k.fingerprint},
-                                       {QStringLiteral("publicKey"), QString::fromLatin1(k.publicKey)},
-                                       {QStringLiteral("proof"), QString::fromLatin1(k.proof.toBase64())}});
+        for (const ServerKey &k : s.recipients.servers) {
+            QJsonObject e{{QStringLiteral("device"), k.device},
+                          {QStringLiteral("name"), k.name},
+                          {QStringLiteral("fingerprint"), k.fingerprint},
+                          {QStringLiteral("publicKey"), QString::fromLatin1(k.publicKey)},
+                          {QStringLiteral("proof"), QString::fromLatin1(k.proof.toBase64())}};
+            if (k.reader)
+                e.insert(QStringLiteral("reader"), true);
+            servers.append(e);
+        }
         o.insert(QStringLiteral("servers"), servers);
         QJsonObject keys;
         std::lock_guard<std::recursive_mutex> g(deviceRingLock());
@@ -362,6 +366,7 @@ ProjectSettings settingsOf(const QString &projectFolder, QString *error)
         key.fingerprint = k.value(QStringLiteral("fingerprint")).toString().toUpper();
         key.publicKey = k.value(QStringLiteral("publicKey")).toString().toLatin1();
         key.proof = QByteArray::fromBase64(k.value(QStringLiteral("proof")).toString().toLatin1());
+        key.reader = k.value(QStringLiteral("reader")).toBool();
         if (isFingerprint(key.fingerprint) && !key.device.isEmpty() && s.recipients.servers.size() < 16)
             s.recipients.servers << key;
     }
@@ -479,7 +484,7 @@ bool canChangeProjectEncryption(const Project *p, QString *reason)
         return false;
     }
     // 0.112.0: a server hosts it, or did and has not been taken off its list
-    if (!settingsOf(p->folderPath()).recipients.servers.isEmpty()) {
+    if (const QList<ServerKey> l = settingsOf(p->folderPath()).recipients.servers; std::any_of(l.begin(), l.end(), [](const ServerKey &k) { return !k.reader; })) {
         if (reason)
             *reason = say(QT_TRANSLATE_NOOP("qb::crypto", "This project is on a server. Take it off the server first: on the server's page choose Transfer Hosting... and this "
                           "device, then set the server to None in Hosted Projects... (in the menu of the Live Sync button)."));

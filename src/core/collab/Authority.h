@@ -241,6 +241,8 @@ public:
     // reach. A member that verifies it is no member any more, so it never takes over hosting, and it keeps its copy as a project
     // of its own (sharingEnded). False when this device does not host.
     bool endSharing(QString *error = nullptr);
+    // 0.112.1: the same for one device that is connected now: it keeps its copy as a project of its own and may join anew
+    bool takeOut(const QString &device, QString *error = nullptr);
     // planned handover ("Transfer Hosting..."); false with a reason when it cannot start
     bool transferHosting(const QString &targetDeviceId, QString *why = nullptr);
     bool handoverRunning() const;

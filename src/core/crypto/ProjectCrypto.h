@@ -43,6 +43,9 @@ struct ServerKey {
     QByteArray publicKey; // that key's public part (armored)
     QByteArray proof;     // the server's device key signed the fingerprint (collab/ServerSeal.h): the marker is a plain file, and whoever
                           // can change it must not be able to put a key of their own into it
+    bool reader = false;  // 0.112.1: no server's key, but that of a device of the writer that has a key of its own: the writer allowed it on the
+                          // server's page, and the server vouches for it (it is the one that signed). Versions of before pass over this mark and
+                          // encrypt to the key all the same.
     bool operator==(const ServerKey &o) const { return device == o.device && fingerprint == o.fingerprint; }
 };
 
@@ -88,7 +91,8 @@ QByteArray markerContent(const ProjectSettings &settings);
 bool takePublicKey(const QString &fingerprint, const QByteArray &publicKey, QString *error = nullptr);
 // 0.112.0: the public keys of the writer and the recovery key as the marker carries them for a server (empty: it does not)
 QHash<QString, QByteArray> ownersKeys(const QString &projectFolder);
-// The keys a backup is encrypted to: the writer's and the recovery key, on a server its own as well (it checks what it made)
+// The keys a backup is encrypted to: the writer's and the recovery key, those of the writer's devices that have a key of their own (0.112.1),
+// and on a server its own as well (it checks what it made)
 QStringList backupRecipients(const Recipients &recipients);
 // "" when the folder's marker can be trusted; else the sentence why not: the marker is there but cannot be read, or it is
 // missing although the project file is encrypted (0.99.0, encryption review M3). Such a project is neither opened nor

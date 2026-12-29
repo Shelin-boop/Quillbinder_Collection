@@ -154,6 +154,17 @@ public:
     bool setServerKey(const QString &uuid, const crypto::ServerKey &key, QString *why = nullptr);
     // ... or not any more (setAccess(None) and removeDevice do it by themselves)
     bool removeServerKey(const QString &uuid, const QString &device, QString *why = nullptr);
+    // 0.112.1, on a server: the keys of the writer's devices that may read this project beside its own two. They take the place of those that this
+    // server entered before. False while it cannot be done (this server does not host it just now); true also when they are there already.
+    // `added`: the fingerprints of those that could not read it until now.
+    struct Reader {
+        QString name, fingerprint;
+        QByteArray publicKey;
+        QString device; // the one that has this key; empty: not known
+    };
+    bool setReaders(const QString &uuid, const QList<Reader> &readers, QStringList *added = nullptr, QString *why = nullptr);
+    // A device that is connected ends its copy of a project that this device hosts, and keeps it as a project of its own. It may join anew.
+    void letGo(const QString &uuid, const QString &device);
     struct Sealing {
         bool encrypted = false;
         QStringList servers;   // the device ids of the servers in the marker whose key this device trusts
@@ -402,6 +413,7 @@ private:
     void refreshKeys(Proj *p);
     QByteArray publicKeyOf(const Proj *p, const QString &device) const;
     void dropServerKeys(const QString &folder);
+    void keepOwnKey(crypto::ProjectSettings *settings, const QList<crypto::ServerKey> &before) const;
     bool beginHost(Proj *p, qint64 epoch, QString *why, bool alone = false);
     // 0.111.0: this device works by itself while it does not reach the host, and meets it again
     bool mayGoAlone(const Proj &p) const;
