@@ -139,7 +139,10 @@ static QJsonObject command(const QStringList &a)
             put("id", backup::projectId(p.get()));
         }
     } else if (cmd == QLatin1String("card")) {
+        QElapsedTimer t;
+        t.start();
         put("ok", pk::readyDeviceKey(&error));
+        put("took", t.elapsed());
         put("card", cardJson(pk::ownCard()));
     } else if (cmd == QLatin1String("twice")) { // the key is needed a second time while the key store of the first call takes its time
         qputenv("QB_TEST_KEYSTORE_TAKES_MS", "700");
@@ -849,14 +852,13 @@ static void waiting(const QString &w)
 
     const Device tablet = blank(w, QStringLiteral("Tablet"));
     QProcess other;
-    tablet.begin(other, {QStringLiteral("hold"), QStringLiteral("14000")});
+    // (the time that the program waits, without the start of its process: that alone took 4 s on a busy emulated tablet)
+    tablet.begin(other, {QStringLiteral("hold"), QStringLiteral("30000")});
     other.waitForReadyRead(10000);
-    QElapsedTimer t;
-    t.start();
     o = tablet.run({QStringLiteral("card")});
-    check(!is(o, "ok") && text(o, "error").startsWith(QLatin1String("This device's key is being made ready just now.")) && t.elapsed() < 12500 && stored(tablet) == 0,
-          QStringLiteral("another program is making the key: no second one is made, and the wait is short"), dump(o) + QString::number(t.elapsed()));
-    other.waitForFinished(30000);
+    check(!is(o, "ok") && text(o, "error").startsWith(QLatin1String("This device's key is being made ready just now.")) && o.value(QStringLiteral("took")).toInt(99999) < 12500 && stored(tablet) == 0,
+          QStringLiteral("another program is making the key: no second one is made, and the wait is short"), dump(o));
+    other.waitForFinished(60000);
     o = tablet.run({QStringLiteral("card")});
     check(is(o, "ok") && stored(tablet) == 1, QStringLiteral("... after that it can be made"), dump(o));
 }
