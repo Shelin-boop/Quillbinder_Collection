@@ -83,20 +83,23 @@ LockBox::Owner ownerOf(const QJsonObject &o)
 
 QJsonObject toJson(const LockBox::Allowed &a)
 {
-    return {{QStringLiteral("device"), a.device}, {QStringLiteral("name"), a.name}, {QStringLiteral("writer"), toJson(a.writer)}, {QStringLiteral("recovery"), toJson(a.recovery)}};
+    QJsonObject o{{QStringLiteral("device"), a.device}, {QStringLiteral("name"), a.name}, {QStringLiteral("writer"), toJson(a.writer)}, {QStringLiteral("recovery"), toJson(a.recovery)}};
+    if (!a.own.fingerprint.isEmpty())
+        o.insert(QStringLiteral("own"), toJson(a.own));
+    return o;
 }
 
 QByteArray hashOf(const QJsonArray &allowed) { return hash(QJsonDocument(allowed).toJson(QJsonDocument::Compact)); }
 
-// a message to the keys of the allowed devices and, for the emergency, their recovery keys
+// a message to the keys of the allowed devices and, for the emergency, the recovery keys of those that have no key of their own
 QByteArray encryptTo(const QList<LockBox::Allowed> &allowed, bool recovery, const QByteArray &text, QString *error)
 {
     crypto::KeyRing ring;
     QStringList names;
     QList<LockBox::Owner> to;
     for (const LockBox::Allowed &a : allowed) {
-        to << a.writer;
-        if (recovery)
+        to << a.key();
+        if (recovery && a.own.fingerprint.isEmpty())
             to << a.recovery;
     }
     for (const LockBox::Owner &o : std::as_const(to)) {
@@ -275,10 +278,10 @@ QList<LockBox::Allowed> LockBox::allowed() const
     for (const QJsonValue &v : m_o.value(QStringLiteral("allowed")).toArray()) {
         const QJsonObject o = v.toObject();
         l.append({o.value(QStringLiteral("device")).toString(), o.value(QStringLiteral("name")).toString(), ownerOf(o.value(QStringLiteral("writer")).toObject()),
-                  ownerOf(o.value(QStringLiteral("recovery")).toObject())});
+                  ownerOf(o.value(QStringLiteral("recovery")).toObject()), ownerOf(o.value(QStringLiteral("own")).toObject())});
     }
     if (l.isEmpty() && m_state == State::Ok)
-        l.append({QString(), QString(), ownerOf(m_o.value(QStringLiteral("writer")).toObject()), ownerOf(m_o.value(QStringLiteral("recovery")).toObject())});
+        l.append({QString(), QString(), ownerOf(m_o.value(QStringLiteral("writer")).toObject()), ownerOf(m_o.value(QStringLiteral("recovery")).toObject()), Owner()});
     return l;
 }
 

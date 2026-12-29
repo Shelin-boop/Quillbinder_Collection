@@ -10,11 +10,15 @@
 //                server hands the projects over, closes, and forgets the keys. It opens by itself when it is there again.
 // The devices are needed only once after a start: their share stays in memory.
 //
-// Which devices (0.112.1): the writer allows them one by one on the page /locks. Every one of them uses its own key: it opens the lock "devices"
-// with it, and the encrypted projects are encrypted to it as well (NasServer::setReaders), so it can read them. A device that was not allowed is
-// not asked and gets none of these projects. Locks of 0.112.0 know one key and no devices: they go on as they were until they are changed.
+// Which devices (0.112.1): the writer allows them one by one on the page /locks, and every one of them opens the lock "devices" with its own key. A device
+// that was not allowed is not asked. Locks of 0.112.0 know one key and no devices: they go on as they were until they are changed.
 //
-// The Emergency Opening opens without the locks: a device with one of these keys (or its recovery key) is asked, the writer allows it there.
+// Which projects (0.113.0): a project with keys of its own (core/crypto/ProjectKeys.h) says itself which devices have access, and the server is one of them.
+// So every device of 0.113 that was let in at this server is let in here as well, with a tick or without; it sees the titles, and one of the project's
+// devices is asked before it gets anything of the text. A project without keys of its own is for the ticked devices alone, as in 0.112.1: it is encrypted
+// to the writer's key on each of them (NasServer::setReaders).
+//
+// The Emergency Opening opens without the locks: a device with one of these keys is asked, the writer allows it there.
 // The locks are then not looked at until the server starts again, or new ones are set up.
 #include "KeyPlace.h"
 #include "LockBox.h"
@@ -102,10 +106,12 @@ public:
         QString id;            // of the device; "key-<fingerprint>" for such a key
         QString name;          // empty for such a key
         LockBox::Owner writer, recovery; // empty: it has not told them
+        LockBox::Owner own;    // 0.113.0: the device's own key
         bool allowed = false;  // by the locks as they are
         bool keyless = false;  // it says that it has no keys
         bool newKey = false;   // it is allowed with another key than the one it has now
-        bool canBeAllowed() const { return !writer.fingerprint.isEmpty(); }
+        const LockBox::Owner &key() const { return own.fingerprint.isEmpty() ? writer : own; }
+        bool canBeAllowed() const { return !key().fingerprint.isEmpty(); }
     };
     // the memory of this process never gets to the drive (swap): the container has the right to ask for that
     static bool isMemoryKept();
@@ -136,7 +142,9 @@ private:
     void keepMemory();
     QJsonObject askOf(const QString &device);
     std::optional<LockBox::Allowed> allowedAs(const QString &device) const;
-    bool isLetIn(const QString &device) const; // to the encrypted projects
+    NasServer::Tick tickOf(const QString &device) const;
+    bool mayCome(const QString &device) const; // to the server of the encrypted projects
+    void takeDevices();
     void tellVault();
     void onAnswer(const QString &device, const QJsonObject &answer);
     void look();
@@ -186,8 +194,11 @@ private:
     QElapsedTimer m_keysWanted;
     struct Keys {
         LockBox::Owner writer, recovery; // empty: it has none
+        LockBox::Owner own;              // 0.113.0: empty: a device of an earlier version
     };
+    static bool sameKey(const LockBox::Allowed &a, const Keys &k);
     QHash<QString, Keys> m_keysOf; // what the devices have told, by the device's id
+    QHash<QString, QString> m_otherKey; // device id -> the own key that it names and that the server has asked for again
     SetUpResult m_setUp = SetUpResult::None;
     QString m_setUpProblem;
     LockBox::Choice m_choice; // while the key file is read

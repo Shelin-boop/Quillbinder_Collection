@@ -5,11 +5,12 @@
 // and the passphrase of its OpenPGP key. Both are in this file, sealed with a random key K. K itself is in the file as well, sealed with a
 // key that is made from one share of every lock the writer has chosen. All of them have to be there (a logical AND), and no share is on
 // the NAS:
-//   devices   the share is in the file as an OpenPGP message to the keys of the devices that the writer has allowed (0.112.1; before: to one key).
-//             Any one of them opens it and gives it back.
+//   devices   the share is in the file as an OpenPGP message to the keys of the devices that the writer has allowed (0.113.0: each device's own key;
+//             0.112.1: the writer's key on it; before: one key). Any one of them opens it and gives it back.
 //   file      the share is in the file, sealed with the secret that stands in the key file. The key file lies on another device.
 //   token     the share is in the file once for each token, sealed with a key that nobody can compute without this token (Token.h).
-// K is besides in the file as an OpenPGP message to the same keys and their recovery keys: the Emergency Opening.
+// K is besides in the file as an OpenPGP message to the same keys: the Emergency Opening. (A device of before 0.113 has no key of its own; there the
+// recovery key opens it, too.)
 //
 // So a NAS that is switched off, or a copy of its folders, says nothing about the texts. Whenever the locks are changed there is a new K
 // and new shares; the two secrets stay, so the projects need not be encrypted again.
@@ -40,11 +41,14 @@ public:
         QByteArray publicKey; // armored
         QString name;         // the key's user id, for the page
     };
-    // 0.112.1: a device that may open the encrypted projects, each with its own key. Without an id: any device that has this key (from the
-    // locks of 0.112.0, which knew one key and no devices)
+    // 0.112.1: a device that may open the locks, each with its own key. Without an id: any device that has this key (from the locks of 0.112.0, which
+    // knew one key and no devices)
     struct Allowed {
         QString device, name;
-        Owner writer, recovery;
+        Owner writer, recovery; // the writer's two keys that the device has: a project without keys of its own is encrypted to them
+        Owner own;              // 0.113.0: the device's own key (empty: a device of an earlier version)
+        const Owner &key() const { return own.fingerprint.isEmpty() ? writer : own; }       // it opens the locks with this one
+        const Owner &reads() const { return writer.fingerprint.isEmpty() ? own : writer; }  // and reads projects without keys of their own with this one
     };
     struct Secrets {
         QByteArray deviceKey, passphrase;

@@ -169,7 +169,7 @@ QString KeyAccess::folderOf(const QString &uuid) const
 
 void KeyAccess::start()
 {
-    if (!crypto::available())
+    if (!crypto::available() || !s->m_cfg.keys)
         return;
     DeviceIdentity *id = s->m_id;
     pk::setOwnCard(id->deviceId(), deviceName(), [id, device = id->deviceId()](const QString &fingerprint) { return id->sign(serverkeys::proofText(device, fingerprint)); });
@@ -179,7 +179,7 @@ void KeyAccess::stop()
 {
     while (!m_talks.empty())
         endTalk(m_talks.begin()->first);
-    if (crypto::available() && s->m_id && pk::ownCard().device == s->m_id->deviceId()) // (the identity goes with the service)
+    if (crypto::available() && s->m_cfg.keys && s->m_id && pk::ownCard().device == s->m_id->deviceId()) // (the identity goes with the service)
         pk::setOwnCard(s->m_id->deviceId(), deviceName(), [proof = pk::ownCard().proof, f = pk::deviceKey().fingerprint](const QString &x) { return x == f ? proof : QByteArray(); });
     m_questions.clear();
     m_asks.clear();
@@ -309,7 +309,7 @@ QJsonArray KeyAccess::asksJson(const QString &uuid, bool own) const
     QJsonArray l;
     const QHash<QString, Question> all = m_questions.value(uuid);
     for (auto it = all.begin(); it != all.end(); ++it)
-        if (!it->refused && (own || !it->removed))
+        if (!it->refused && !it->server && (own || !it->removed))
             l.append(QJsonObject{{QStringLiteral("device"), it.key()}, {QStringLiteral("name"), it->name}, {QStringLiteral("card"), toJson(it->card)},
                                  {QStringLiteral("identity"), b64(it->identity)}, {QStringLiteral("there"), !it->link.isNull()}, {QStringLiteral("removed"), it->removed}});
     return l;
@@ -385,6 +385,7 @@ bool KeyAccess::onHostMessage(const QString &uuid, const QString &device, net::L
         q.link = link;
         q.refused = false;
         q.removed = info.removed.contains(card.fingerprint);
+        q.server = m.value(QStringLiteral("server")).toBool();
         q.at = now;
         all.insert(device, q);
         if (link)
@@ -727,6 +728,21 @@ bool KeyAccess::setRight(const QString &uuid, const QString &fingerprint, Right 
     return put(uuid, files, nullptr, why);
 }
 
+bool KeyAccess::letServerIn(const QString &uuid, const ServerKey &key, QString *why)
+{
+    const QString folder = folderOf(uuid);
+    if (const pk::Device *d = pk::read(folder).find(key.fingerprint); d && d->right == Right::Server && d->card.device == key.device)
+        return true;
+    QString problem;
+    const pk::Files files = pk::letIn(folder, key, Right::Server, &problem);
+    if (files.isEmpty()) {
+        if (why)
+            *why = problem;
+        return false;
+    }
+    return hostPut(uuid, files, nullptr, pk::deviceKey().fingerprint, why);
+}
+
 // This device hosts the project, or is connected to the host, and the files with the keys may have changed
 void KeyAccess::ready(const QString &uuid)
 {
@@ -862,7 +878,8 @@ void KeyAccess::ask(const QString &uuid, bool again)
         emit waitChanged(uuid);
         return;
     }
-    sendToHost(uuid, {{QStringLiteral("what"), QStringLiteral("ask")}, {QStringLiteral("card"), toJson(pk::ownCard())}, {QStringLiteral("again"), again}});
+    sendToHost(uuid, {{QStringLiteral("what"), QStringLiteral("ask")}, {QStringLiteral("card"), toJson(pk::ownCard())}, {QStringLiteral("again"), again},
+                      {QStringLiteral("server"), s->m_cfg.server}});
 }
 
 QList<KeyAccess::Wait> KeyAccess::waits() const { return m_waits.values(); }

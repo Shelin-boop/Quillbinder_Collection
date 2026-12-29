@@ -22,6 +22,7 @@
 #include "core/crypto/KeyFolder.h"
 #include "core/crypto/OpenPgp.h"
 #include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
 #include "ui/AppSettings.h"
 #include "ui/LiveSyncServiceControl.h"
 #include "ui/LiveSyncUi.h"
@@ -311,7 +312,8 @@ struct Dev {
     std::unique_ptr<Service> svc;
     QString code;
     bool paired = false, answered = false;
-    explicit Dev(const QString &tmp, const QString &n) : name(n), id(net::DeviceIdentity::createEphemeral(n))
+    explicit Dev(const QString &tmp, const QString &n, std::unique_ptr<net::DeviceIdentity> kept = nullptr)
+        : name(n), id(kept ? std::move(kept) : net::DeviceIdentity::createEphemeral(n))
     {
         Service::Config c;
         c.dir = tmp + QLatin1Char('/') + n;
@@ -431,6 +433,19 @@ static QString stateOf(const QString &folder)
     Manifest m;
     Manifest::scan(folder, QString(), {}, &m);
     return m.stateHash();
+}
+
+// "Put on the Server..." on this device, to its end
+static bool putOn(Dev &d, const QString &folder, QString *why)
+{
+    PutOnServer put(d.svc.get());
+    bool ended = false, ok = false;
+    QObject::connect(&put, &PutOnServer::finished, &put, [&](bool o, const QString &code) {
+        ended = true;
+        ok = o;
+        *why = code;
+    });
+    return put.start(folder, d.serverId(), why) && waitFor([&] { return ended; }, 60000) && ok;
 }
 
 #ifdef QB_NAS_SERVER

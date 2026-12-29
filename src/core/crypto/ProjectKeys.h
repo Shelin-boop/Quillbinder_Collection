@@ -106,6 +106,7 @@ struct Info {
     QString sheetMade, sheetDevice;
     QList<Device> devices; // (checked: one whose file is not signed as it should be is left out)
     QStringList removed;   // the keys of devices that were taken off
+    QStringList out;       // ... and the ids of those devices in Live Sync, as far as they are not in again with another key
     Right here = Right::None;
     const Device *find(const QString &fingerprint) const;
     const Device *byDevice(const QString &device) const;

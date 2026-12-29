@@ -79,6 +79,9 @@ public:
         int replayMost = 0;          // (a suite) a device that missed more changes than this compares the files (0: HostSession.h, kReplayMost)
         bool wanOnly = false;        // (a suite) only the internet addresses (iroh) are dialed
         bool server = false;         // 0.111.0: this device is a Quillbinder server (nas-server/): the paired devices are told
+        bool keys = true;            // 0.113.0: this service speaks for the device's key (a Quillbinder server has two services, and one of them has none)
+        // 0.113.0, a server: whether a device that has no part in the project is told of it (projectsToOffer); not set: every device
+        std::function<bool(const QString &device, const QString &uuid)> mayOffer;
     };
     explicit Service(const Config &config, QObject *parent = nullptr);
     ~Service() override;
@@ -149,6 +152,7 @@ public:
         quint16 port = 0;
         bool encrypted = false; // 0.111.0: its files are encrypted (a host of before 0.111.0 does not say so)
         QStringList sealedFor;  // 0.112.0: ... to the keys of these servers as well, every file of it (device ids)
+        bool ownKeys = false;   // 0.113.0: ... with keys of its own (crypto/ProjectKeys.h)
     };
     // ---- encrypted projects on a server (0.112.0, ServerKeys.h)
     // A project that this device hosts: its files are encrypted to this server's key as well from now on, those that are there one after the
@@ -193,6 +197,7 @@ public:
         QString peer;      // the device id of the server's other name, under which it hosts encrypted projects ("" = this device knows none)
         bool heard = false; // the server said something about its locks since this program started
         bool open = false;  // ... and they were open the last time
+        bool ticked = true; // 0.113.0: ... and this device is one of those that may open them: only such a one has a part in encrypted projects without keys of their own
     };
     VaultInfo vaultOf(const QString &server) const;
     // that name's OpenPGP key, for setServerKey(); empty when the device is no such name
@@ -542,7 +547,7 @@ private:
         QString needsKey; // while it asks
     };
     struct VaultState {
-        bool heard = false, open = false, refusedOpen = false, toldOther = false;
+        bool heard = false, open = false, ticked = true, refusedOpen = false, toldOther = false;
         qint64 heardAt = 0, askedAt = 0, pause = 0;
         QHash<QString, VaultTalk> talks; // by kind
     };

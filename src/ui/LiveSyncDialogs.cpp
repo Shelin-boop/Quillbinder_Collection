@@ -1394,6 +1394,11 @@ VaultAskDialog::VaultAskDialog(const LiveSyncControl::VaultQuestion &q, Answer a
 {
     setObjectName(QStringLiteral("vaultAskDialog"));
     const bool emergency = q.kind == QLatin1String("emergency"), locked = !q.needsKey.isEmpty();
+    // 0.113.0: the device's own key, whose passphrase nobody knows: the key store has it
+    const bool own = locked && q.needsKey == crypto::projectkeys::deviceKey().fingerprint;
+    const QString needs = own ? tr("This device's key cannot be used just now, because the place where the program keeps its keys (the system's key store, or your Quillbinder PIN) "
+                                   "did not answer.")
+                              : tr("Your key is locked on this device: its passphrase is needed.");
     setWindowTitle(emergency ? tr("Emergency Opening") : tr("Open the Server's Locks"));
     nonModal(this);
     auto *v = new QVBoxLayout(this);
@@ -1406,7 +1411,7 @@ VaultAskDialog::VaultAskDialog(const LiveSyncControl::VaultQuestion &q, Answer a
     text->setWordWrap(true);
     v->addWidget(text);
     auto *why = new QLabel(emergency ? tr("Allow it only if you have just pressed the button on that page yourself.")
-                           : locked  ? tr("Your key is locked on this device: its passphrase is needed.")
+                           : locked  ? needs
                                      : tr("This device is not in the server's home network now, so you are asked first. If you do not know why the server starts now, choose Don't Allow."),
                            this);
     why->setObjectName(QStringLiteral("vaultAskWhy"));
@@ -1414,7 +1419,7 @@ VaultAskDialog::VaultAskDialog(const LiveSyncControl::VaultQuestion &q, Answer a
     hintlabel::style(why);
     v->addWidget(why);
     if (emergency && locked) {
-        auto *key = new QLabel(tr("Your key is locked on this device: its passphrase is needed."), this);
+        auto *key = new QLabel(needs, this);
         key->setObjectName(QStringLiteral("vaultAskKey"));
         key->setWordWrap(true);
         hintlabel::style(key);
@@ -1446,6 +1451,15 @@ VaultAskDialog::VaultAskDialog(const LiveSyncControl::VaultQuestion &q, Answer a
 
 bool VaultAskDialog::askPassphrase(QWidget *parent, const QString &fingerprint)
 {
+    if (fingerprint == crypto::projectkeys::deviceKey().fingerprint) { // 0.113.0
+        QString why;
+        if (crypto::projectkeys::readyDeviceKey(&why))
+            return true;
+        QMessageBox box(QMessageBox::Warning, tr("Open the Server's Locks"), why, QMessageBox::Ok, parent);
+        box.setObjectName(QStringLiteral("deviceKeyUnavailable"));
+        box.exec();
+        return false;
+    }
     return ui::unlockKey(parent, fingerprint, tr("Unlock Your Key"), tr("The server's locks are opened with your key."));
 }
 

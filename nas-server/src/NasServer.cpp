@@ -1,6 +1,9 @@
 #include "NasServer.h"
 
 #include "core/SafeSave.h"
+#include "core/collab/KeyAccess.h"
+#include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -174,6 +177,9 @@ bool NasServer::start(QString *error)
     c.backupDir = [backups] { return backups; };
     c.backupKeep = [keep] { return keep; };
     c.server = true;
+    c.keys = m_cfg.vault;
+    if (m_cfg.vault) // (0.113.0: a device without a tick is not told of a project that is only for the ticked ones)
+        c.mayOffer = [this](const QString &device, const QString &uuid) { return hasOwnKeys(uuid) || tickOf(device) == Tick::Yes; };
     m_service = std::make_unique<Service>(c);
     Service *s = m_service.get();
     connect(s, &Service::notice, this, &NasServer::note);
@@ -200,7 +206,8 @@ bool NasServer::start(QString *error)
         }, Qt::QueuedConnection);
     connect(s, &Service::projectsChanged, this, &NasServer::watchHosts, Qt::QueuedConnection);
     connect(s, &Service::projectChanged, this, &NasServer::watchHosts, Qt::QueuedConnection);
-    // a paired device asks to join a project that it has no access to yet: whoever was let in may
+    // a paired device asks to join a project that it has no part in yet: whoever was let in may. (0.113.0: in a project with keys of its own that says
+    // only that it may ask for access: one of the project's devices gives it, never the server)
     connect(s, &Service::accessAsked, this, [this](const QString &device, const QString &, const QString &uuid) {
         const QList<QPair<QString, QString>> offer = m_service->projectsToOffer(device);
         const QString one = !uuid.isEmpty() ? uuid : offer.isEmpty() ? QString() : offer.first().first;
@@ -492,6 +499,21 @@ void NasServer::keepLeaving()
         qb::safesave::writeFile(leavingFile(), QJsonDocument(QJsonArray::fromStringList(m_leaving.keys())).toJson(QJsonDocument::Compact), nullptr);
 }
 
+bool NasServer::hasOwnKeys(const QString &uuid) const { return m_service && m_service->keyAccess()->hasOwnKeys(uuid); }
+
+// 0.113.0. Every device may ask for access to it, and the project's own files say which one has it. So the server only opens the door: without access a
+// device gets nothing but the question. One whose access was taken away stays out until somebody there asks to join again.
+void NasServer::letIntoProjectWithKeys(const QString &uuid, const RegistryEntry &e, const QStringList &devices)
+{
+    const qb::crypto::projectkeys::Info keys = qb::crypto::projectkeys::read(e.folder);
+    const Authority *a = m_service->authority(uuid);
+    if (!keys.ok || !a)
+        return;
+    for (const QString &d : devices)
+        if (!e.access.contains(d) && !a->membership().isMember(d) && !keys.out.contains(d))
+            m_service->setAccess(uuid, d, Role::Editor);
+}
+
 // Every device that was let in may open and change every project the server leads. One that has a part in the project already keeps it:
 // a device that may only read stays a reader.
 void NasServer::letIntoProjects()
@@ -507,7 +529,17 @@ void NasServer::letIntoProjects()
         RegistryEntry e;
         if (!a || !a->isHost() || a->handoverRunning() || !m_service->isHosting(uuid) || !m_service->registry()->find(uuid, &e))
             continue;
+        if (m_cfg.vault && hasOwnKeys(uuid)) {
+            letIntoProjectWithKeys(uuid, e, devices);
+            continue;
+        }
         if (m_cfg.vault) {
+            // (0.113.0: the devices without a tick are paired here as well, for the projects with keys of their own)
+            for (const QString &d : std::as_const(devices))
+                if (tickOf(d) == Tick::No && (e.access.contains(d) || a->membership().isMember(d))) {
+                    m_unread[uuid].remove(d);
+                    m_service->setAccess(uuid, d, Role::None);
+                }
             QStringList added;
             const bool set = m_service->setReaders(uuid, m_readers, &added);
             for (const Service::Reader &r : std::as_const(m_readers))
@@ -520,7 +552,7 @@ void NasServer::letIntoProjects()
                 continue;
         }
         for (const QString &d : std::as_const(devices))
-            if (!e.access.contains(d) && !a->membership().isMember(d))
+            if (tickOf(d) == Tick::Yes && !e.access.contains(d) && !a->membership().isMember(d))
                 m_service->setAccess(uuid, d, Role::Editor);
     }
     letLeavingGo();
@@ -535,16 +567,16 @@ void NasServer::setReaders(const QList<Service::Reader> &readers)
 
 bool NasServer::waitsForReaders(const QString &uuid) const
 {
-    if (!m_cfg.vault || !m_readersTold || !m_service || !m_service->isRunning() || m_service->isHosting(uuid))
+    if (!m_cfg.vault || !m_readersTold || !m_service || !m_service->isRunning() || m_service->isHosting(uuid) || hasOwnKeys(uuid))
         return false;
     const Authority *a = m_service->authority(uuid);
-    return (a && m_leaving.contains(a->host())) || !m_service->hasReaders(uuid, m_readers);
+    return (a && (m_leaving.contains(a->host()) || tickOf(a->host()) == Tick::No)) || !m_service->hasReaders(uuid, m_readers);
 }
 
-void NasServer::takeDevicesOf(const NasServer &server, const std::function<bool(const QString &)> &may)
+bool NasServer::takeDevicesOf(const NasServer &server, const std::function<bool(const QString &)> &may)
 {
     if (!m_service || !m_service->isRunning() || m_ending || !server.service())
-        return;
+        return false;
     const auto known = [](const NasServer &s, const QByteArray &pin, net::PeerRecord *out) {
         for (const net::PeerRecord &r : s.service()->peers()->peers())
             if (r.pin == pin && !r.legacy && !r.server && !r.publicKey.isEmpty()) {
@@ -582,6 +614,7 @@ void NasServer::takeDevicesOf(const NasServer &server, const std::function<bool(
     letIntoProjects();
     if (isNew)
         m_service->fetchRemoteProjects();
+    return isNew;
 }
 
 // ---------------------------------------------------------------- the projects
@@ -598,6 +631,8 @@ void NasServer::takeOffered()
                 encrypted.append({p.title, p.hostName});
             continue;
         }
+        if (m_cfg.vault && !p.ownKeys && tickOf(p.hostDeviceId) == Tick::No) // (0.113.0: it would lose its part in it as soon as the server hosts it)
+            continue;
         RegistryEntry known;
         if (m_service->registry()->find(p.uuid, &known) && !known.stopped)
             continue;

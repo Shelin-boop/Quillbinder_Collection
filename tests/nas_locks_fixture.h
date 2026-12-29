@@ -48,6 +48,9 @@ const Keys &keys()
 }
 } // namespace
 
+// 0.113.0: the key of its own that every device in this process has (they share one key ring)
+static QString ownKey() { return crypto::projectkeys::deviceKey().fingerprint; }
+
 // the first bytes of a file that the program is at work with
 static QByteArray startOf(const QString &path, qsizetype most)
 {
@@ -145,18 +148,6 @@ static QString pageSays(const Browser &b)
     const QString l = b.live();
     return l.contains(QLatin1String("id=\"open\"")) ? QStringLiteral("open") : l.contains(QLatin1String("id=\"closed\"")) ? QStringLiteral("closed") : QString();
 }
-static bool putOn(Dev &d, const QString &folder, QString *why)
-{
-    PutOnServer put(d.svc.get());
-    bool ended = false, ok = false;
-    QObject::connect(&put, &PutOnServer::finished, &put, [&](bool o, const QString &code) {
-        ended = true;
-        ok = o;
-        *why = code;
-    });
-    return put.start(folder, d.serverId(), why) && waitFor([&] { return ended; }, 60000) && ok;
-}
-
 // ---------------------------------------------------------------- a device with keys of its own (0.112.1)
 
 // A process has one key ring, so a device whose keys are others than those of this test is a process of its own: this program once more, with a home
@@ -181,8 +172,10 @@ static int deviceMain()
         const QString what = c.value(QStringLiteral("do")).toString(), folder = c.value(QStringLiteral("folder")).toString(), doc = c.value(QStringLiteral("doc")).toString(),
                       uuid = c.value(QStringLiteral("uuid")).toString();
         QString err;
-        if (what == QLatin1String("hello"))
-            return {{QStringLiteral("id"), dev.id->deviceId()}, {QStringLiteral("writer"), roles.mine}, {QStringLiteral("recovery"), roles.recovery}};
+        if (what == QLatin1String("hello")) {
+            crypto::projectkeys::readyDeviceKey();
+            return {{QStringLiteral("id"), dev.id->deviceId()}, {QStringLiteral("writer"), roles.mine}, {QStringLiteral("recovery"), roles.recovery}, {QStringLiteral("own"), ownKey()}};
+        }
         if (what == QLatin1String("pair")) {
             dev.code.clear();
             dev.answered = dev.paired = false;
@@ -295,6 +288,7 @@ struct FarDev {
     QProcess proc;
     QByteArray got;
     QString name, id, writer, recovery;
+    QString key; // the one that opens the locks: its own (0.113.0), or the writer's on it
     FarDev(const QString &tmp, const QString &n) : name(n)
     {
         const QString home = tmp + QLatin1Char('/') + n + QStringLiteral("-home");
@@ -312,6 +306,7 @@ struct FarDev {
         id = o.value(QStringLiteral("id")).toString();
         writer = o.value(QStringLiteral("writer")).toString();
         recovery = o.value(QStringLiteral("recovery")).toString();
+        key = o.value(QStringLiteral("own")).toString(writer);
     }
     ~FarDev()
     {

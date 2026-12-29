@@ -70,6 +70,9 @@ PutOnServer::Refusal PutOnServer::refusal(const Service &s, const QString &folde
             return Refusal::NoLocks;
         if (const Service::VaultInfo v = s.vaultOf(serverId); v.heard && !v.open)
             return Refusal::LocksClosed;
+        // (0.113.0: every device of the server knows its second name, and a project without keys of its own is only for those that were ticked)
+        if (!s.vaultOf(serverId).ticked && crypto::settingsOf(folderOf(folder)).keySet.isEmpty())
+            return Refusal::NotTicked;
     }
     return Refusal::None;
 }
@@ -92,6 +95,9 @@ QString PutOnServer::refusalText(Refusal r)
     case Refusal::LocksClosed:
         return tr("This project is encrypted, and the server's locks for encrypted projects are closed. The server's page says which lock is missing. Try again "
                   "when they are open.");
+    case Refusal::NotTicked:
+        return tr("This project was encrypted before every project had a key of its own, so the server hosts it only for the devices that are ticked in its locks, and this "
+                  "one is not. Open the server's page in a browser, choose Change the Locks..., and tick it.");
     case Refusal::NotHost:
         return tr("Another device hosts this project. Choose the command on that device, or have it hand the hosting over to this one first.");
     case Refusal::OnServer:

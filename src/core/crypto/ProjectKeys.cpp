@@ -82,7 +82,7 @@ struct Grant {
     QByteArray publicKey, signature;
 };
 struct Removed {
-    QString fingerprint, name;
+    QString fingerprint, name, device; // (device: its id in Live Sync, when it was known)
     int at = 0; // the change that took the access away: every grant up to it counts no more
 };
 
@@ -307,7 +307,7 @@ QByteArray signedText(const ProjectFile &f)
 {
     QStringList removed;
     for (const Removed &r : f.removed)
-        removed << r.fingerprint + QLatin1Char(':') + QString::number(r.at);
+        removed << r.fingerprint + QLatin1Char(':') + QString::number(r.at) + QLatin1Char(':') + r.device;
     return lines({QStringLiteral("Quillbinder keys of a project 1"), f.set, f.id, f.recovery, f.made, oneLine(f.device), f.current,
                   QString::number(f.number), removed.join(QLatin1Char(',')), f.sealedBy, QString::fromLatin1(sha(f.recoverySecret)), QString::fromLatin1(sha(f.message))});
 }
@@ -316,7 +316,7 @@ QByteArray toBytes(const ProjectFile &f)
 {
     QJsonArray removed, history;
     for (const Removed &r : f.removed)
-        removed.append(QJsonObject{{QStringLiteral("fingerprint"), r.fingerprint}, {QStringLiteral("name"), r.name}, {QStringLiteral("at"), r.at}});
+        removed.append(QJsonObject{{QStringLiteral("fingerprint"), r.fingerprint}, {QStringLiteral("name"), r.name}, {QStringLiteral("device"), r.device}, {QStringLiteral("at"), r.at}});
     for (const Successor &s : f.history)
         history.append(QJsonObject{{QStringLiteral("from"), s.from},
                                    {QStringLiteral("to"), s.to},
@@ -361,7 +361,7 @@ ProjectFile projectFileFrom(const QByteArray &bytes)
     f.current = o.value(QStringLiteral("current")).toString();
     for (const QJsonValue &v : o.value(QStringLiteral("removed")).toArray())
         f.removed << Removed{v.toObject().value(QStringLiteral("fingerprint")).toString(), v.toObject().value(QStringLiteral("name")).toString(),
-                             v.toObject().value(QStringLiteral("at")).toInt()};
+                             v.toObject().value(QStringLiteral("device")).toString(), v.toObject().value(QStringLiteral("at")).toInt()};
     f.number = o.value(QStringLiteral("number")).toInt();
     for (const QJsonValue &v : o.value(QStringLiteral("replaced")).toArray()) {
         const QJsonObject h = v.toObject();
@@ -1167,6 +1167,9 @@ Info read(const QString &folder)
             i.devices << d;
             break;
         }
+    for (const Removed &r : p.removed)
+        if (!r.device.isEmpty() && !i.byDevice(r.device))
+            i.out << r.device;
     for (Device &d : i.devices)
         d.by = names.value(d.by);
     std::stable_sort(i.devices.begin(), i.devices.end(), [](const Device &a, const Device &b) { return a.made < b.made; });
@@ -1705,7 +1708,7 @@ Changed takeAway(const QString &folder, const QStringList &fingerprints, QString
     for (const QString &f : fingerprints)
         if (!w.project.removedKeys().contains(f)) {
             const Device *d = now.find(f);
-            w.project.removed << Removed{f, d ? d->card.name : QString(), w.project.number + 1};
+            w.project.removed << Removed{f, d ? d->card.name : QString(), d ? d->card.device : QString(), w.project.number + 1};
         }
     if (!addKey(w.keys, w.project.id, &c.error) || !resealAll(w, folder, fingerprints, &c.files, &c.error))
         return done();

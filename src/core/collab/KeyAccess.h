@@ -121,6 +121,8 @@ public:
     bool takeAway(const QString &uuid, const QStringList &fingerprints, QString *why = nullptr);
     void takeAwayFrom(const QString &uuid, const QString &device); // (a device whose role ends on this host; nothing when it has no access)
     bool setRight(const QString &uuid, const QString &fingerprint, Right right, QString *why = nullptr);
+    // this device hosts the project, and a Quillbinder server (its second name, Service::serverKeyOf) gets access, so that it can host it
+    bool letServerIn(const QString &uuid, const crypto::ServerKey &key, QString *why = nullptr);
     // files and marker that were made with crypto::projectkeys (new recovery words)
     bool put(const QString &uuid, const crypto::projectkeys::Files &files, const crypto::Recipients *marker, QString *why = nullptr);
     // whether a change can be made from here now (this device hosts the project, or is connected to the host)
@@ -158,6 +160,7 @@ private:
         QString name;
         QPointer<net::Link> link;
         bool refused = false, removed = false;
+        bool server = false; // a Quillbinder server: it gets access when the project is put on it, and nobody is asked
         qint64 at = 0;
     };
     struct Talk { // the six digits with one other device

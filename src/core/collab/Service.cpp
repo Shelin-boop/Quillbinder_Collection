@@ -784,12 +784,16 @@ Service::Proj *Service::openProject(const RegistryEntry &entry)
     }
     // 0.100.0 (S-F07): the folder of an encrypted project is in the vault from the start, so that the authority, membership and ledger files
     // are read through the keys after a restart (the service process of the program has no window that would have added it)
+    // 0.113.0: ... and the keys are there: this can be the first time in this process that anybody looks into the project (nothing is asked)
+    const crypto::Access access = crypto::accessFor(entry.folder);
     p->scope = std::make_unique<vault::Scope>(entry.folder);
     QDir().mkpath(entry.folder + QStringLiteral("/livesync-local"));
     p->hb = std::make_unique<ServiceHosting>(this, p);
     p->ledger = std::make_unique<CommitLedger>(entry.folder + QStringLiteral("/livesync-local/ledger.json"));
     p->ledger->load();
     makeAuthority(p);
+    if (!p->problem.isEmpty() && access != crypto::Access::Ready && access != crypto::Access::Plain) // (they are not damaged, they are locked)
+        p->problem = crypto::accessText(access, entry.folder);
     completeLedger(p);
     refreshKeys(p);
     return p;
@@ -2353,6 +2357,13 @@ bool Service::setServerKey(const QString &uuid, const crypto::ServerKey &key, QS
     crypto::ProjectSettings s = crypto::settingsOf(p->entry.folder);
     if (!s.encryptedProject || !s.converting.isEmpty())
         return fail(tr("The project is not encrypted."));
+    if (!s.keySet.isEmpty()) { // 0.113.0: the server gets access like any other device, and no file is encrypted for it
+        if (!m_keys->letServerIn(uuid, key, why))
+            return false;
+        if (p->reseal && !p->reseal->isRunning() && !p->reseal->isComplete())
+            p->reseal->start();
+        return true;
+    }
     if (s.recipients.servers.contains(key) && p->unproven.isEmpty()) {
         if (p->reseal && !p->reseal->isRunning() && !p->reseal->isComplete())
             p->reseal->start();
@@ -3979,6 +3990,8 @@ void Service::answerProjectList(TlsLink *link, const QJsonObject &m)
                       {QStringLiteral("role"), role}};
         if (p->scope && p->scope->encrypted()) { // (0.111.0: a server without the key does not take it)
             o.insert(QStringLiteral("enc"), true);
+            if (!crypto::settingsOf(p->entry.folder).keySet.isEmpty()) // 0.113.0
+                o.insert(QStringLiteral("own"), true);
             // 0.112.0: the servers that can read every file of it
             if (const Sealing now = sealing(p->entry.uuid); now.complete && !now.servers.isEmpty())
                 o.insert(QStringLiteral("sealed"), QJsonArray::fromStringList(now.servers));
@@ -4237,6 +4250,7 @@ void Service::fetchFrom(const net::PeerRecord &r, QList<Address> at)
                 rp.address = address;
                 rp.port = port;
                 rp.encrypted = o.value(QStringLiteral("enc")).toBool();
+                rp.ownKeys = o.value(QStringLiteral("own")).toBool();
                 for (const QJsonValue &d : o.value(QStringLiteral("sealed")).toArray())
                     rp.sealedFor << d.toString();
                 RegistryEntry known;
@@ -4923,7 +4937,8 @@ QList<QPair<QString, QString>> Service::projectsToOffer(const QString &deviceId)
 {
     QList<QPair<QString, QString>> l;
     for (const Proj *p : m_projects)
-        if (p->entry.host && p->host && !p->retired && p->entry.access.value(deviceId).toString().isEmpty())
+        if (p->entry.host && p->host && !p->retired && p->entry.access.value(deviceId).toString().isEmpty()
+            && (!m_cfg.mayOffer || m_cfg.mayOffer(deviceId, p->entry.uuid)))
             l.append({p->entry.uuid, p->entry.title});
     std::sort(l.begin(), l.end(), [](const auto &a, const auto &b) { return a.second < b.second || (a.second == b.second && a.first < b.first); });
     return l;

@@ -8,16 +8,8 @@
 //   words    the six words of the sheet let a new device in, wrong ones do not; a device that was away gets the new key when it comes back
 //   askwindow, waitwindow, digits      the same in the program's windows: this process is one of the devices, with its main window
 //   ./qb_v0113s_tests /tmp/shots        (QB_V0113S_PART=<letin|away|...>[,...] runs those parts)
-#include "nas_fixture.h"
+#include "keys_fixture.h"
 
-#include "core/collab/Authority.h"
-#include "core/collab/HostSession.h"
-#include "core/collab/KeyAccess.h"
-#include "core/collab/PathClass.h"
-#include "core/collab/Reseal.h"
-#include "core/crypto/KeyStore.h"
-#include "core/crypto/ProjectKeys.h"
-#include "core/crypto/Vault.h"
 #include "ui/AccessAsk.h"
 #include "ui/MainWindow.h"
 #include "ui/MainWindowLiveSync.h"
@@ -26,360 +18,9 @@
 #include "ui/RecoverySheet.h"
 
 #include <QCheckBox>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QMessageBox>
 #include <QRadioButton>
-#include <QSocketNotifier>
 #include <QTreeWidget>
-
-#include <initializer_list>
-#include <map>
-#include <unistd.h>
-
-namespace pk = crypto::projectkeys;
-#define QS(x) QStringLiteral(x)
-
-static pk::Right rightOf(const QString &w)
-{
-    for (pk::Right r : {pk::Right::Reader, pk::Right::LetsIn, pk::Right::Own, pk::Right::Server})
-        if (pk::rightWord(r) == w)
-            return r;
-    return pk::Right::None;
-}
-
-// ================================================================== a device
-
-static int deviceMain()
-{
-    const QString home = qEnvironmentVariable("QB_TEST_DEVICE_HOME"), name = qEnvironmentVariable("QB_TEST_DEVICE");
-    Dev dev(home, name);
-    Service *s = dev.svc.get();
-    KeyAccess *k = s->keyAccess();
-    QStringList log;
-    QObject::connect(k, &KeyAccess::asked, k, [&](const QString &, const QString &d) { log << QS("asked ") + d; });
-    QObject::connect(k, &KeyAccess::decided, k, [&](const QString &, const QString &d, bool ok, const QString &why) { log << QS("decided ") + d + (ok ? QS(" yes") : QS(" no ") + why); });
-    QObject::connect(k, &KeyAccess::changed, k, [&](const QString &, bool ok, const QString &why) { log << (ok ? QS("changed yes") : QS("changed no ") + why); });
-    QObject::connect(k, &KeyAccess::codeEnded, k, [&](const QString &, const QString &, bool same, const QString &why) { log << (same ? QS("code same") : QS("code no ") + why); });
-    QObject::connect(s, &Service::notice, s, [&](const QString &t) { log << QS("notice ") + t; });
-    std::map<QString, std::unique_ptr<Win>> wins;
-    const auto answer = [&](const QJsonObject &c) -> QJsonObject {
-        const auto arg = [&](const char *n) { return c.value(QLatin1String(n)).toString(); };
-        const QString what = arg("do"), folder = arg("folder"), doc = arg("doc"), uuid = arg("uuid"), device = arg("device");
-        QString err;
-        const auto said = [&](bool ok) { return QJsonObject{{QS("ok"), ok}, {QS("error"), err}}; };
-        if (what == QLatin1String("hello"))
-            return {{QS("id"), dev.id->deviceId()}, {QS("port"), int(s->port())}};
-        if (what == QLatin1String("window"))
-            return said(s->openPairing(&err));
-        if (what == QLatin1String("pair")) {
-            dev.code.clear();
-            dev.answered = dev.paired = false;
-            s->pairWith(QS("127.0.0.1"), quint16(c.value(QS("port")).toInt()));
-            return said(waitFor([&] { return !dev.code.isEmpty(); }));
-        }
-        if (what == QLatin1String("code"))
-            return {{QS("code"), dev.code}};
-        if (what == QLatin1String("confirm")) {
-            s->confirmPairing(true);
-            return said(waitFor([&] { return dev.answered; }) && dev.paired);
-        }
-        if (what == QLatin1String("at"))
-            s->setPeerAddress(device, QS("127.0.0.1"), quint16(c.value(QS("port")).toInt()));
-        if (what == QLatin1String("make")) { // a project, encrypted with keys of its own
-            const Made m = makeProject(home + QS("/mine"), arg("name"));
-            const pk::Created made = pk::create(QS("K7T2M"), arg("name"));
-            err = made.error;
-            const bool ok = made.ok && pk::writeFiles(m.folder, made.files, &err) && crypto::encryptFolder(m.folder, made.recipients, {}, &err, made.set);
-            return {{QS("ok"), ok}, {QS("folder"), m.folder}, {QS("doc"), m.ch1}, {QS("doc2"), m.ch2}, {QS("words"), made.words}, {QS("error"), err}};
-        }
-        if (what == QLatin1String("share"))
-            return {{QS("uuid"), s->shareProject(folder, &err)}, {QS("error"), err}};
-        if (what == QLatin1String("role"))
-            s->setAccess(uuid, device, arg("role") == QLatin1String("editor") ? Role::Editor : arg("role") == QLatin1String("reader") ? Role::Reader : Role::None);
-        if (what == QLatin1String("join"))
-            return {{QS("folder"), s->joinProject(device, uuid, arg("title"), QS("127.0.0.1"), quint16(c.value(QS("port")).toInt()), &err)}, {QS("error"), err}};
-        if (what == QLatin1String("askjoin"))
-            return said(s->askToJoin(device, &err));
-        if (what == QLatin1String("answerjoin"))
-            s->answerAccessAsk(device, uuid, Role::Editor, rightOf(arg("right")));
-        if (what == QLatin1String("state")) {
-            const ClientSession *cs = s->clientSession(uuid);
-            const HostSession *h = s->hostSession(uuid);
-            const pk::Info i = folder.isEmpty() ? pk::Info() : pk::read(folder);
-            QJsonObject devices;
-            for (const pk::Device &d : i.devices)
-                devices.insert(d.card.name, pk::rightWord(d.right));
-            QJsonArray asks, waits, codes;
-            for (const KeyAccess::Ask &a : k->asks())
-                asks.append(QJsonObject{{QS("uuid"), a.uuid}, {QS("device"), a.device}, {QS("name"), a.name}, {QS("paired"), a.paired}, {QS("there"), a.there}, {QS("removed"), a.removed}, {QS("mine"), a.mine}});
-            for (const KeyAccess::Wait &w : k->waits())
-                waits.append(QJsonObject{{QS("uuid"), w.uuid}, {QS("state"), int(w.state)}, {QS("text"), w.text}, {QS("sheet"), w.sheet}});
-            for (const KeyAccess::Code &x : k->codes())
-                codes.append(QJsonObject{{QS("device"), x.device}, {QS("name"), x.name}, {QS("code"), x.code}, {QS("asked"), x.asked}});
-            const Service::Sealing se = s->sealing(uuid);
-            RegistryEntry e;
-            s->registry()->find(uuid, &e);
-            return {{QS("client"), cs ? int(cs->state()) : -1}, {QS("failure"), cs ? cs->failure() : QString()}, {QS("ready"), cs && cs->state() == ClientSession::State::Ready && cs->replicaReady()},
-                    {QS("needs"), cs && cs->needsKey()}, {QS("pending"), cs && cs->hasPending()}, {QS("hosting"), s->isHosting(uuid)}, {QS("peers"), h ? h->joinedCount() : 0},
-                    {QS("sealed"), se.complete && !se.running}, {QS("sealing"), se.running}, {QS("problem"), se.problem}, {QS("infoOk"), i.ok}, {QS("devices"), devices},
-                    {QS("current"), i.current}, {QS("here"), pk::rightWord(i.here)}, {QS("asks"), asks}, {QS("waits"), waits}, {QS("codes"), codes}, {QS("log"), QJsonArray::fromStringList(log)},
-                    {QS("role"), e.access.value(device).toString()}, {QS("fileMarker"), crypto::settingsOf(folder).recipients.writer}};
-        }
-        if (what == QLatin1String("letin"))
-            return said(k->letIn(uuid, device, rightOf(arg("right")), &err));
-        if (what == QLatin1String("refuse"))
-            k->refuse(uuid, device);
-        if (what == QLatin1String("again"))
-            k->askAgain(uuid);
-        if (what == QLatin1String("digits"))
-            k->answerCode(uuid, device, c.value(QS("same")).toBool());
-        if (what == QLatin1String("words"))
-            return said(k->typeWords(uuid, arg("words"), &err));
-        if (what == QLatin1String("away") || what == QLatin1String("right")) {
-            const pk::Info i = pk::read(folder);
-            const pk::Device *d = i.byDevice(device);
-            if (!d)
-                return {{QS("ok"), false}, {QS("error"), QS("no such device")}};
-            const QString f = d->card.fingerprint;
-            return said(what == QLatin1String("away") ? k->takeAway(uuid, {f}, &err) : k->setRight(uuid, f, rightOf(arg("right")), &err));
-        }
-        if (what == QLatin1String("transfer"))
-            return said(s->transferHosting(uuid, device, &err));
-        if (what == QLatin1String("read")) {
-            const auto p = Project::open(folder, &err);
-            return {{QS("text"), p ? p->docs()->text(doc)->toPlainText() : QString()}, {QS("error"), err}};
-        }
-        if (what == QLatin1String("write")) {
-            std::unique_ptr<Win> &w = wins[folder];
-            if (!w) {
-                w = std::make_unique<Win>();
-                if (!w->open(*s, folder)) {
-                    err = w->error;
-                    wins.erase(folder);
-                    return said(false);
-                }
-            }
-            const bool ok = w->write(doc, arg("text"));
-            err = w->error;
-            return said(ok);
-        }
-        if (what == QLatin1String("close"))
-            wins.clear();
-        if (what == QLatin1String("stop")) {
-            wins.clear();
-            s->stop();
-        }
-        if (what == QLatin1String("start"))
-            return said(s->start(&err));
-        if (what == QLatin1String("forge")) { // a device that sends the host what it has no right to
-            pk::Files files;
-            const pk::Info i = pk::read(folder);
-            const pk::Device *d = i.byDevice(device);
-            const QString kind = arg("kind");
-            QByteArray own = pk::accessFile(folder, pk::deviceKey().fingerprint);
-            if (kind == QLatin1String("own")) // more rights for itself
-                own.replace("\"right\": \"" + pk::rightWord(i.here).toLatin1() + '"', "\"right\": \"" + pk::rightWord(pk::Right::Own).toLatin1() + '"');
-            const QString rel = pk::deviceFileName(kind == QLatin1String("other") && d ? d->card.fingerprint : pk::deviceKey().fingerprint);
-            const QByteArray content = kind == QLatin1String("other") ? QByteArray() : own; // (or: somebody else's file goes)
-            files.insert(rel, content);
-            files.insert(QS("keys/copy/") + rel.mid(5), content);
-            const crypto::Recipients marker{i.current, i.recovery, {}};
-            return said(k->put(uuid, files, kind == QLatin1String("marker") ? &marker : nullptr, &err));
-        }
-        return said(true);
-    };
-    std::printf("@@{}\n");
-    std::fflush(stdout);
-    QByteArray got;
-    bool busy = false;
-    QEventLoop loop;
-    QSocketNotifier ready(0, QSocketNotifier::Read);
-    bool over = false;
-    QObject::connect(&ready, &QSocketNotifier::activated, &loop, [&] {
-        char piece[4096];
-        const ssize_t n = ::read(0, piece, sizeof(piece));
-        if (n <= 0) {
-            ready.setEnabled(false);
-            over = true;
-            loop.quit();
-            return;
-        }
-        got += QByteArray(piece, n);
-        while (!busy && got.contains('\n')) {
-            const QByteArray line = got.left(got.indexOf('\n'));
-            got.remove(0, line.size() + 1);
-            busy = true;
-            const QByteArray a = QJsonDocument(answer(QJsonDocument::fromJson(line).object())).toJson(QJsonDocument::Compact);
-            busy = false;
-            std::printf("@@%s\n", a.constData());
-            std::fflush(stdout);
-        }
-    });
-    if (!over)
-        loop.exec();
-    wins.clear();
-    s->stop();
-    return 0;
-}
-
-// ... as the test sees it
-struct Far {
-    QProcess proc;
-    QByteArray got;
-    QString name, id, home;
-    int port = 0;
-    Far(const QString &tmp, const QString &n) : name(n), home(tmp + QLatin1Char('/') + n + QS("-home"))
-    {
-        QDir().mkpath(home + QS("/data"));
-        QDir().mkpath(home + QS("/config"));
-        QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
-        e.insert(QS("QB_TEST_DEVICE"), n);
-        e.insert(QS("QB_TEST_DEVICE_HOME"), home);
-        e.insert(QS("HOME"), home);
-        e.insert(QS("XDG_DATA_HOME"), home + QS("/data"));
-        e.insert(QS("XDG_CONFIG_HOME"), home + QS("/config"));
-        e.insert(QS("QB_TEST_KEYSTORE"), QS("file:") + home + QS("/store"));
-        proc.setProcessEnvironment(e);
-        proc.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        proc.start(QCoreApplication::applicationFilePath(), {tmp});
-        next();
-        const QJsonObject o = run("hello");
-        id = o.value(QS("id")).toString();
-        port = o.value(QS("port")).toInt();
-    }
-    ~Far() { end(); }
-    void end()
-    {
-        proc.closeWriteChannel();
-        if (proc.state() != QProcess::NotRunning && !proc.waitForFinished(15000))
-            proc.kill(), proc.waitForFinished(3000);
-    }
-    QJsonObject next()
-    {
-        QJsonObject o;
-        waitFor([&] {
-            got += proc.readAllStandardOutput();
-            while (got.contains('\n')) {
-                const QByteArray line = got.left(got.indexOf('\n'));
-                got.remove(0, line.size() + 1);
-                if (line.startsWith("@@")) {
-                    o = QJsonDocument::fromJson(line.mid(2)).object();
-                    return true;
-                }
-                if (qEnvironmentVariableIsSet("QB_TEST_LOUD"))
-                    std::printf("      [%s] %s\n", qPrintable(name), line.constData());
-            }
-            return proc.state() == QProcess::NotRunning;
-        }, 90000);
-        return o;
-    }
-    QJsonObject run(const char *what, std::initializer_list<QPair<QString, QJsonValue>> with = {})
-    {
-        QJsonObject o(with);
-        o.insert(QS("do"), QLatin1String(what));
-        proc.write(QJsonDocument(o).toJson(QJsonDocument::Compact) + '\n');
-        return next();
-    }
-    QJsonObject state(const QString &uuid, const QString &folder = QString(), const QString &device = QString())
-    {
-        return run("state", {{QS("uuid"), uuid}, {QS("folder"), folder}, {QS("device"), device}});
-    }
-    QString text(const QString &folder, const QString &doc) { return run("read", {{QS("folder"), folder}, {QS("doc"), doc}}).value(QS("text")).toString(); }
-    bool logged(const QString &uuid, const QString &begin)
-    {
-        const QJsonArray l = state(uuid).value(QS("log")).toArray();
-        return std::any_of(l.begin(), l.end(), [&](const QJsonValue &v) { return v.toString().startsWith(begin); });
-    }
-};
-static bool is(const QJsonObject &o, const char *key) { return o.value(QLatin1String(key)).toBool(); }
-static QString text(const QJsonObject &o, const char *key) { return o.value(QLatin1String(key)).toString(); }
-static QString dump(const QJsonObject &o) { return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact)); }
-
-static bool pairUp(Far &host, Far &guest)
-{
-    if (!is(host.run("window"), "ok") || !is(guest.run("pair", {{QS("port"), host.port}}), "ok"))
-        return false;
-    QString a, b;
-    waitFor([&] { return !(a = text(host.run("code"), "code")).isEmpty(); });
-    b = text(guest.run("code"), "code");
-    if (a.isEmpty() || a != b)
-        return false;
-    host.proc.write("{\"do\":\"confirm\"}\n");
-    const bool ok = is(guest.run("confirm"), "ok");
-    const bool there = is(host.next(), "ok");
-    host.run("at", {{QS("device"), guest.id}, {QS("port"), guest.port}});
-    guest.run("at", {{QS("device"), host.id}, {QS("port"), host.port}});
-    return ok && there;
-}
-
-struct Shared {
-    QString folder, doc, doc2, uuid, words, title;
-};
-static Shared shared(Far &d, const QString &name)
-{
-    const QJsonObject m = d.run("make", {{QS("name"), name}});
-    Shared p{text(m, "folder"), text(m, "doc"), text(m, "doc2"), {}, text(m, "words"), name};
-    const QJsonObject s = d.run("share", {{QS("folder"), p.folder}});
-    p.uuid = text(s, "uuid");
-    check(is(m, "ok") && !p.uuid.isEmpty(), QS("%1: \"%2\" is encrypted with keys of its own, and shared").arg(d.name, name), dump(m) + dump(s));
-    return p;
-}
-// gives the role and joins; the folder of the copy
-static QString join(Far &host, Far &d, const Shared &p)
-{
-    host.run("role", {{QS("uuid"), p.uuid}, {QS("device"), d.id}, {QS("role"), QS("editor")}});
-    return text(d.run("join", {{QS("device"), host.id}, {QS("uuid"), p.uuid}, {QS("title"), p.title}, {QS("port"), host.port}}), "folder");
-}
-static QJsonObject askOf(Far &d, const QString &uuid, const QString &device)
-{
-    for (const QJsonValue &v : d.state(uuid).value(QS("asks")).toArray())
-        if (v.toObject().value(QS("device")).toString() == device && v.toObject().value(QS("uuid")).toString() == uuid)
-            return v.toObject();
-    return {};
-}
-static bool asks(Far &d, const QString &uuid, const QString &device, int ms = 10000) { return waitFor([&] { return !askOf(d, uuid, device).isEmpty(); }, ms); }
-static bool isIn(Far &d, const QString &uuid, int ms = 20000) { return waitFor([&] { return is(d.state(uuid), "ready"); }, ms); }
-static bool reads(Far &d, const QString &folder, const QString &doc, const QString &what, int ms = 15000)
-{
-    return waitFor([&] { return d.text(folder, doc).contains(what); }, ms);
-}
-static QStringList filesOf(const QString &folder)
-{
-    QStringList l;
-    QDirIterator it(folder, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
-    while (it.hasNext())
-        l << it.next().mid(folder.size() + 1);
-    return l;
-}
-// the encrypted files of the project that another key than `writer` opens as well, or that this one does not open
-static QStringList sealedOtherwise(const QString &folder)
-{
-    const crypto::Recipients r = crypto::settingsOf(folder).recipients;
-    QStringList first, l;
-    // (which key ids belong to the two keys: those of the project file, which is always written anew)
-    first = crypto::messageKeyIds(folder + QLatin1Char('/') + QDir(folder).entryList({QS("*.qbx")}, QDir::Files).value(0));
-    first.sort();
-    if (first.size() != 2)
-        l << QS("(the project file has %1 keys)").arg(first.size());
-    for (const QString &f : filesOf(folder)) {
-        // (what belongs to this device alone, as its spare copy of the project file, stays as it is until it is written the next time: it never leaves it)
-        const PathKind kind = classify(f).kind;
-        if (kind == PathKind::DeviceLocal || kind == PathKind::Internal || kind == PathKind::Marker || f.startsWith(QLatin1String("livesync")))
-            continue;
-        QStringList ids = crypto::messageKeyIds(folder + QLatin1Char('/') + f);
-        ids.sort();
-        if (!ids.isEmpty() && ids != first)
-            l << f;
-    }
-    return l;
-}
-static void write(Far &d, const QString &folder, const QString &doc, const QString &what)
-{
-    const QJsonObject o = d.run("write", {{QS("folder"), folder}, {QS("doc"), doc}, {QS("text"), what}});
-    check(is(o, "ok"), QS("%1 writes \"%2\"").arg(d.name, what), dump(o));
-}
 
 // ================================================================== letin
 
@@ -499,6 +140,30 @@ static void testAway(const QString &tmp)
 }
 
 // ================================================================== road
+
+static void testAgain(const QString &tmp)
+{
+    std::printf("== the programs are started again\n");
+    Far desk(tmp, QS("Desk")), tablet(tmp, QS("Tablet"));
+    check(pairUp(desk, tablet), QS("a PC and a tablet are paired"));
+    const Shared novel = shared(desk, QS("My Novel"));
+    const QString copy = join(desk, tablet, novel);
+    asks(desk, novel.uuid, tablet.id);
+    desk.run("letin", {{QS("uuid"), novel.uuid}, {QS("device"), tablet.id}, {QS("right"), pk::rightWord(pk::Right::Own)}});
+    check(isIn(tablet, novel.uuid) && reads(tablet, copy, novel.doc, QS("lighthouse")), QS("the tablet is let in"), [&] { return dump(tablet.state(novel.uuid, copy)); });
+    tablet.run("close");
+    desk.run("close");
+    const QString one = desk.id, two = tablet.id;
+    desk.again();
+    tablet.again();
+    check(desk.id == one && tablet.id == two, QS("both programs end, and are started again"));
+    tablet.run("at", {{QS("device"), desk.id}, {QS("port"), desk.port}});
+    // (no window has opened the project yet: Live Sync alone opens it with the device's key)
+    check(waitFor([&] { return is(desk.state(novel.uuid), "hosting") && is(tablet.state(novel.uuid), "ready"); }, 30000), QS("the PC hosts the project before anybody opens it there, and the tablet is connected"),
+          [&] { return dump(desk.state(novel.uuid)) + dump(tablet.state(novel.uuid)); });
+    write(tablet, copy, novel.doc, QS("After the start."));
+    check(reads(desk, novel.folder, novel.doc, QS("After the start.")), QS("... and what is written there arrives"));
+}
 
 static void testRoad(const QString &tmp)
 {
@@ -922,7 +587,7 @@ int main(int argc, char **argv)
         qputenv("QT_QPA_PLATFORM", "offscreen");
     QApplication app(argc, argv);
     if (far)
-        return deviceMain();
+        return keyDeviceMain();
     QApplication::setStyle(QStyleFactory::create(QS("Fusion")));
     AppSettings &as = AppSettings::instance();
     as.load();
@@ -934,7 +599,7 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList parts = qEnvironmentVariable("QB_V0113S_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("road"), testRoad}, {QS("words"), testWords}, {QS("askwindow"), testAskWindow}, {QS("waitwindow"), testWaitWindow}, {QS("digits"), testDigitsWindow}};
+    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("again"), testAgain}, {QS("road"), testRoad}, {QS("words"), testWords}, {QS("askwindow"), testAskWindow}, {QS("waitwindow"), testWaitWindow}, {QS("digits"), testDigitsWindow}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;

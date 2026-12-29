@@ -139,8 +139,8 @@
         <translation>Wenn dieser Server nicht in der Liste steht, drücken Sie dort auf „Per Adresse verbinden...“ und geben Sie die Adresse dieses NAS ein, die in der Adresszeile dieses Browsers steht (ohne http:// und ohne die Zahl nach dem Doppelpunkt).</translation>
     </message>
     <message>
-        <source>A device that is let in can open and change every project on this server that is not encrypted, and it can put projects on the server. Let in only your own devices. For encrypted projects it needs a tick in the locks as well.</source>
-        <translation>Ein eingelassenes Gerät kann jedes Projekt auf diesem Server öffnen und ändern, das nicht verschlüsselt ist, und es kann Projekte auf den Server legen. Lassen Sie nur Ihre eigenen Geräte ein. Für verschlüsselte Projekte braucht es außerdem einen Haken bei den Schlössern.</translation>
+        <source>A device that is let in can open and change every project on this server that is not encrypted, and it can put projects on the server. Let in only your own devices. Of an encrypted project it sees only the title until one of the devices that have access to the project lets it in there.</source>
+        <translation>Ein eingelassenes Gerät kann jedes Projekt auf diesem Server öffnen und ändern, das nicht verschlüsselt ist, und es kann Projekte auf den Server legen. Lassen Sie nur Ihre eigenen Geräte ein. Von einem verschlüsselten Projekt sieht es nur den Titel, bis eines der Geräte, die Zugang zu dem Projekt haben, es dort einlässt.</translation>
     </message>
     <message>
         <source>Add :%1 to that address, because this server uses another port than usual.</source>
@@ -187,6 +187,10 @@
         <translation>Es bekommt keine verschlüsselten Projekte. Wenn es sie bekommen soll, drücken Sie unten auf „Schlösser ändern...“, und setzen Sie bei ihm den Haken.</translation>
     </message>
     <message>
+        <source>It cannot open the locks. If it should, press Change the Locks... below, and tick it.</source>
+        <translation>Es kann die Schlösser nicht öffnen. Wenn es das können soll, drücken Sie unten auf „Schlösser ändern...“, und setzen Sie bei ihm den Haken.</translation>
+    </message>
+    <message>
         <source>It is being removed. It hosts a project just now, and gives it back to this server first. That takes a minute or two.</source>
         <translation>Es wird gerade entfernt. Im Moment hostet es ein Projekt, und das gibt es diesem Server zuerst zurück. Das dauert ein bis zwei Minuten.</translation>
     </message>
@@ -195,8 +199,8 @@
         <translation>Entfernen...</translation>
     </message>
     <message>
-        <source>The device then gets no more changes from this server, and the server takes none from it. The copies it has stay on it.</source>
-        <translation>Das Gerät bekommt dann keine Änderungen mehr von diesem Server, und der Server nimmt keine mehr von ihm an. Die Kopien, die es hat, bleiben auf ihm.</translation>
+        <source>The device then gets no more changes from this server, and the server takes none from it. The copies it has stay on it. If it was stolen, take its access to the encrypted projects away as well: in Quillbinder, on one of your own devices, under File &gt; Options &gt; Encryption &gt; Devices...</source>
+        <translation>Das Gerät bekommt dann keine Änderungen mehr von diesem Server, und der Server nimmt keine mehr von ihm an. Die Kopien, die es hat, bleiben auf ihm. Wenn es gestohlen wurde, nehmen Sie ihm auch den Zugang zu den verschlüsselten Projekten: in Quillbinder, auf einem Ihrer eigenen Geräte, unter Datei &gt; Einstellungen &gt; Verschlüsselung &gt; Geräte...</translation>
     </message>
     <message>
         <source>Remove This Device</source>
@@ -253,6 +257,10 @@
     <message>
         <source>It is being encrypted once more for the devices that you ticked: %1 of %2 files</source>
         <translation>Es wird noch einmal verschlüsselt, für die Geräte mit Haken: %1 von %2 Dateien</translation>
+    </message>
+    <message>
+        <source>It is being encrypted once more with its new key: %1 of %2 files</source>
+        <translation>Es wird noch einmal verschlüsselt, mit seinem neuen Schlüssel: %1 von %2 Dateien</translation>
     </message>
     <message>
         <source>Last backup: %1</source>
@@ -559,8 +567,8 @@
         <translation>Irgendeines davon genügt, und nur dieses eine Mal: Danach darf es ausgeschaltet sein. Starten Sie dort Quillbinder, mit eingeschaltetem Live Sync. Geschieht binnen einer Minute nichts, dann drücken Sie dort auf der Seite Datei &gt; Einstellungen &gt; Live Sync auf „Jetzt starten“.</translation>
     </message>
     <message>
-        <source>Emergency Opening: go to one of the devices that you allowed (or to one that has the recovery key), and press Allow there. Quillbinder has to run on it, with Live Sync switched on. If it asks nothing within a minute, press Start Now there on the page File &gt; Options &gt; Live Sync.</source>
-        <translation>Notöffnung: Gehen Sie an eines der Geräte, die Sie erlaubt haben (oder an eines, das den Wiederherstellungsschlüssel hat), und drücken Sie dort auf „Erlauben“. Quillbinder muss dort laufen, mit eingeschaltetem Live Sync. Fragt es binnen einer Minute nichts, dann drücken Sie dort auf der Seite Datei &gt; Einstellungen &gt; Live Sync auf „Jetzt starten“.</translation>
+        <source>Emergency Opening: go to one of the devices that you allowed, and press Allow there. Quillbinder has to run on it, with Live Sync switched on. If it asks nothing within a minute, press Start Now there on the page File &gt; Options &gt; Live Sync.</source>
+        <translation>Notöffnung: Gehen Sie an eines der Geräte, die Sie erlaubt haben, und drücken Sie dort auf „Erlauben“. Quillbinder muss dort laufen, mit eingeschaltetem Live Sync. Fragt es binnen einer Minute nichts, dann drücken Sie dort auf der Seite Datei &gt; Einstellungen &gt; Live Sync auf „Jetzt starten“.</translation>
     </message>
     <message>
         <source>For the case that a lock is lost: the token is broken, or the key file is gone for good. One of the devices that you allowed is asked once, and the server then opens the encrypted projects without the locks, until it starts again. Set up new locks in that time.</source>
@@ -591,8 +599,8 @@
         <translation>Es wurde noch kein Gerät eingelassen. Gehen Sie zurück zur Seite, und drücken Sie auf „Gerät einlassen“.</translation>
     </message>
     <message>
-        <source>Tick every device on which you want to write your encrypted projects. Each one uses its own key: to read these projects, and to open the lock &quot;Your own devices&quot;.</source>
-        <translation>Setzen Sie den Haken bei jedem Gerät, auf dem Sie Ihre verschlüsselten Projekte schreiben möchten. Jedes benutzt seinen eigenen Schlüssel: um diese Projekte zu lesen und um das Schloss „Ihre eigenen Geräte“ zu öffnen.</translation>
+        <source>Tick every device that may open the locks. Each one does it with its own key.</source>
+        <translation>Setzen Sie den Haken bei jedem Gerät, das die Schlösser öffnen darf. Jedes tut es mit seinem eigenen Schlüssel.</translation>
     </message>
     <message>
         <source>None of them has to stay on. If you chose that lock, any one of them is needed once after a start of the server, and that can be the tablet in your hand.</source>
@@ -603,24 +611,24 @@
         <translation>Sein Schlüssel: %1</translation>
     </message>
     <message>
-        <source>The locks know this key already, but its device has not answered yet. To see which one it is, start Quillbinder there. Without this tick, that device gets none of these projects any more.</source>
-        <translation>Die Schlösser kennen diesen Schlüssel schon, aber sein Gerät hat noch nicht geantwortet. Um zu sehen, welches es ist, starten Sie dort Quillbinder. Ohne diesen Haken bekommt jenes Gerät keines dieser Projekte mehr.</translation>
+        <source>The locks know this key already, but its device has not answered yet. To see which one it is, start Quillbinder there. Without this tick, that device cannot open the locks any more.</source>
+        <translation>Die Schlösser kennen diesen Schlüssel schon, aber sein Gerät hat noch nicht geantwortet. Um zu sehen, welches es ist, starten Sie dort Quillbinder. Ohne diesen Haken kann jenes Gerät die Schlösser nicht mehr öffnen.</translation>
     </message>
     <message>
         <source>This is a new key. It counts as soon as you press Change the Locks.</source>
         <translation>Das ist ein neuer Schlüssel. Er gilt, sobald Sie auf „Schlösser ändern“ drücken.</translation>
     </message>
     <message>
-        <source>It has no keys yet, so it cannot be ticked. Make them there: File &gt; Options &gt; Encryption &gt; Create Keys...</source>
-        <translation>Es hat noch keine Schlüssel, deshalb geht der Haken nicht. Erstellen Sie sie dort: Datei &gt; Einstellungen &gt; Verschlüsselung &gt; Schlüssel erstellen...</translation>
+        <source>It has no key, so it cannot be ticked. Update Quillbinder there to version 0.113 or later: it then makes a key by itself.</source>
+        <translation>Es hat keinen Schlüssel, deshalb geht der Haken nicht. Bringen Sie Quillbinder dort auf Version 0.113 oder neuer: Dann macht es sich selbst einen Schlüssel.</translation>
     </message>
     <message>
         <source>It has not told its key yet, so it cannot be ticked. Start Quillbinder there, and look at the page File &gt; Options &gt; Live Sync: if it has the button Start Now, press it.</source>
         <translation>Es hat seinen Schlüssel noch nicht genannt, deshalb geht der Haken nicht. Starten Sie dort Quillbinder, und sehen Sie auf die Seite Datei &gt; Einstellungen &gt; Live Sync: Steht dort die Schaltfläche „Jetzt starten“, dann drücken Sie sie.</translation>
     </message>
     <message>
-        <source>A device without a tick opens nothing here and gets none of the encrypted projects; the copies that it has stay on it. Only the public parts of the keys are on the server. The recovery keys of the ticked devices open the locks in an emergency, too.</source>
-        <translation>Ein Gerät ohne Haken öffnet hier nichts und bekommt keines der verschlüsselten Projekte; die Kopien, die es hat, bleiben auf ihm. Auf dem Server liegen nur die öffentlichen Teile der Schlüssel. Im Notfall öffnen auch die Wiederherstellungsschlüssel der Geräte mit Haken die Schlösser.</translation>
+        <source>A device without a tick cannot open the locks. It can still write in an encrypted project, when one of your devices lets it in there. Only projects that were encrypted before version 0.113, and that have not been changed over since, are for the ticked devices alone. Only the public parts of the keys are on the server.</source>
+        <translation>Ein Gerät ohne Haken kann die Schlösser nicht öffnen. In einem verschlüsselten Projekt kann es trotzdem schreiben, wenn eines Ihrer Geräte es dort einlässt. Nur Projekte, die vor Version 0.113 verschlüsselt und seither nicht umgestellt wurden, sind allein für die Geräte mit Haken. Auf dem Server liegen nur die öffentlichen Teile der Schlüssel.</translation>
     </message>
     <message>
         <source>The server has not asked it yet.</source>

@@ -975,6 +975,8 @@ static const AuditEntry kAudit[] = {
     {"src/core/collab/Gate.h", "gated", "the gate"},
     {"src/core/crypto/KeyFolder.cpp", "outside", "key folders are not project folders"},
     {"src/core/crypto/OpenPgp.cpp", "outside", "encrypts a file to another place (a conversion, a backup)"},
+    {"src/core/collab/KeyAccess.cpp", "outside", "the marker and the locked recovery key of a project for the moment in which the six words are typed (livesync/waiting/, removed again); what goes into the project is one commit of the host (HostSession::changePlain)"},
+    {"src/core/crypto/ProjectKeys.cpp", "skipped", "writeFiles (keys/, the locked keys of a project) is for a project that is not shared; in a shared one the host writes these files (HostSession::changePlain). The rest: this device's own key and records, beside the key ring"},
     {"src/core/crypto/ProjectCrypto.cpp", "skipped", "(en|de)crypting a project is not available while it is shared"},
     {"src/core/crypto/Vault.cpp", "gated", "seal, sealFile, saveImage and copy ask the gate; the rest are decrypted copies in a private folder"},
     {"src/import/FileImporter.cpp", "gated", "copies through safesave::copyChecked; a failed import removes its folder with pathsafety::removeTreeInside"},

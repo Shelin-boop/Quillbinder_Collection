@@ -87,13 +87,19 @@ public:
     // ---- the projects
     // the device leads the project from now on, also when the server is there: it becomes the first in the order. False with *why.
     bool giveLead(const QString &uuid, const QString &deviceId, QString *why = nullptr);
-    // (vault) the devices are those of this server that may come in: new ones are let in, the others are let go, and they are where it knows them
-    void takeDevicesOf(const NasServer &server, const std::function<bool(const QString &device)> &may);
-    // (vault, 0.112.1) the keys that may read the projects which are hosted here, beside each project's own two: every project is encrypted to them
-    // as well, and no more to those that are not among them any longer
+    // (vault) the devices are those of this server that may come in: new ones are let in, the others are let go, and they are where it knows them.
+    // True when there is a new one
+    bool takeDevicesOf(const NasServer &server, const std::function<bool(const QString &device)> &may);
+    // (vault, 0.113.0) which of them the locks allow. The projects without keys of their own are for these alone. Unknown: it stays as it is.
+    enum class Tick { No, Yes, Unknown };
+    void setTicks(std::function<Tick(const QString &device)> tickOf) { m_tickOf = std::move(tickOf); }
+    // (vault, 0.112.1) the keys that may read the projects without keys of their own which are hosted here, beside each project's own two: every such
+    // project is encrypted to them as well, and no more to those that are not among them any longer
     void setReaders(const QList<qb::collab::Service::Reader> &readers);
     // ... but another device hosts it just now, so the keys are still those of before
     bool waitsForReaders(const QString &uuid) const;
+    // (vault, 0.113.0) the project is encrypted with keys of its own: its files say which devices have access
+    bool hasOwnKeys(const QString &uuid) const;
     // the devices that could lead the project now: connected, with a complete copy, in the project's order
     QStringList readyToLead(const QString &uuid) const;
     // the projects that were offered and not taken because they are encrypted: title and device
@@ -126,6 +132,8 @@ private:
     void removeOldLocks();
     void takeOffered();
     void letIntoProjects();
+    void letIntoProjectWithKeys(const QString &uuid, const qb::collab::RegistryEntry &e, const QStringList &devices);
+    Tick tickOf(const QString &device) const { return !m_cfg.vault ? Tick::Yes : m_tickOf ? m_tickOf(device) : Tick::Unknown; }
     void onPairingFinished(bool ok, const QString &reason);
     void finishShutDown();
     void watchHosts();
@@ -157,6 +165,7 @@ private:
     PairResult m_pairResult = PairResult::None;
     QString m_pairCode, m_pairDevice;
     QList<qb::collab::Service::Reader> m_readers;
+    std::function<Tick(const QString &)> m_tickOf;
     bool m_readersTold = false; // (before that the server for the encrypted projects changes nothing: an empty list would take everybody out)
     // (vault, 0.112.1) the copies that a device got before its key was allowed: project -> device -> how often it came since and could not go on
     QHash<QString, QHash<QString, int>> m_unread;

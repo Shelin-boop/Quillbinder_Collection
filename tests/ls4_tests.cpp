@@ -373,9 +373,9 @@ static void testMessages()
 {
     std::printf("== messages\n");
     const QStringList types = messageTypes();
-    check(types.size() == 57 && knownType("HAVE") && knownType("EDIT_ENDED") && knownType("COMMIT_REQUEST") && knownType("EDIT_FORCE") && knownType("LIVE") && !knownType("NOPE"), QStringLiteral("the message types of the design are known (and the cancel and the end of an edit request; 0.105.0: LIVE, Co-Op's stream)"),
+    check(types.size() == 58 && knownType("HAVE") && knownType("KEYS") && knownType("EDIT_ENDED") && knownType("COMMIT_REQUEST") && knownType("EDIT_FORCE") && knownType("LIVE") && !knownType("NOPE"), QStringLiteral("the message types of the design are known (and the cancel and the end of an edit request; 0.105.0: LIVE, Co-Op's stream; 0.113.0: KEYS, who has access to an encrypted project)"),
           QString::number(types.size()));
-    check(errorCodes().size() == 32 && knownError("VERSION_CHANGED") && knownError("LOCK_STALE") && knownError("UNKNOWN_OLD") && !knownError("OOPS"), QStringLiteral("the error codes of section 3.2 are known"));
+    check(errorCodes().size() == 33 && knownError("NEEDS_KEY") && knownError("VERSION_CHANGED") && knownError("LOCK_STALE") && knownError("UNKNOWN_OLD") && !knownError("OOPS"), QStringLiteral("the error codes of section 3.2 are known"));
     QString code, why;
     check(validate(make("HB"), &code), QStringLiteral("a plain HB is valid"));
     check(!validate(QJsonObject{{"t", "HB"}}, &code, &why) && code == "BAD_OP", QStringLiteral("a message without an id is refused"), why);
