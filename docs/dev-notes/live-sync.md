@@ -27,6 +27,9 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - **A copy opens at every moment of a change-over** (Linux's late-7): on a slow tablet the new marker was there and the device's access was not taken yet, so the copy was refused for some seconds (v0113s, `meanwhile`, 21 of 22 tries in 1.8 s).
   `projectkeys::open()` takes the access from the folder by itself now (only with the writer's own key from before, whose secret part is on the device), `Service::refreshKeys` tries again every second for half a minute, and
   `ClientSession::placeFiles` puts the files with the keys in place first, then the marker, then the rest. `QB_TEST_KEYS_LATE`; check: v0113s part `late`.
+- **Let in and not read-only** (Linux's late-8): the host said once more what is needed (`HostSession::tellNeeds`, late-6) right after it had let the device in. When that came while the device's new JOIN was on the way,
+  `ClientSession::needsKey()` stayed true in a session that was ready, and the copy was read-only until the next connection. Now tellNeeds goes only to devices without access, and a NEEDS_KEY counts only as the answer to the
+  latest JOIN (`m_joinRe`). `ls4`, the part "let in while the host tells what is needed".
 - **The six digits and the hosting:** while two devices compare digits by way of the host, the hosting stays where it is (`KeyAccess::talksThrough`, as long as the digits are valid). `QB_TEST_HANDBACK_MS`; check: v0113s part `road`.
 - **New recovery words and a device that waits:** the host tells the waiting devices once more what they need (`HostSession::tellNeeds`), because what the six words open is another file then. Found on a slow tablet (v0113s, `askwindow`); check: part `words`.
 - **The released 0.112.0 beside it** (tried by hand with its AppImage, 2026-12-29). A folder of a project with keys of its own: "encrypted to keys whose secret part is not on this device", no file is

@@ -10,7 +10,8 @@
 // (0.113.0) QB_CHILD_STDIN=1: what the test writes to this launcher goes to the child's standard input, through a pipe in the slot's
 // folder ("in"), and its end as well (v0113s: a device that takes its commands there).
 // (0.113.0) An argument may be empty or hold a line break (v0113k): each has one line of args.txt, written by onOneLine() and read back by
-// takeArguments() (childrun.cpp). And a start that Android lost is asked for again (v0113s: "slot 1 did not start within 60 s").
+// takeArguments() (childrun.cpp). And a start that Android lost is asked for again (v0113s: "slot 1 did not start within 60 s"), as is a child
+// with QB_CHILD_STDIN=1 whose process ended before the test said anything to it (startAgain() below).
 #include <cerrno>
 #include <csignal>
 #include <cstdio>
@@ -27,10 +28,11 @@ extern char **environ;
 
 namespace {
 
-volatile sig_atomic_t g_child = 0;
+volatile sig_atomic_t g_child = 0, g_asked = 0; // (g_asked: the test sent it a signal)
 
 void forward(int sig)
 {
+    g_asked = 1;
     if (g_child > 0)
         ::kill(g_child, sig);
 }
@@ -158,6 +160,9 @@ int main(int argc, char **argv)
         args += onOneLine(argv[i]) + "\n";
     writeFile(dir + "/launcher", std::to_string(::getpid()) + "\n");
     writeFile(dir + "/args.txt", args);
+    int starts = 0;
+startAgain:
+    ++starts;
     writeFile(ctl + "/start-" + std::to_string(slot), "start\n");
     long child = 0;
     for (int waited = 0; waited < 60000 && child <= 0; waited += 50) {
@@ -198,6 +203,7 @@ int main(int argc, char **argv)
     bool ended = !feeds;
     if (feeds)
         std::signal(SIGPIPE, SIG_IGN);
+    bool spokenTo = false;
     while (alive(child)) {
         at = relay(dir + "/out.log", at);
         errAt = relay(dir + "/err.log", errAt, 2);
@@ -211,6 +217,7 @@ int main(int argc, char **argv)
         }
         char buf[8192];
         const ssize_t n = ::read(0, buf, sizeof buf);
+        spokenTo = true;
         bool lost = false;
         for (ssize_t off = 0; off < n && !lost;) {
             const ssize_t w = ::write(in, buf + off, size_t(n - off));
@@ -228,6 +235,21 @@ int main(int argc, char **argv)
     relay(dir + "/out.log", at);
     relay(dir + "/err.log", errAt, 2);
     const std::string rc = readFile(dir + "/rc");
+    // (0.113.0) A device of v0113s that ended before the test said a word to it, and left no code: Android had started the activity of an earlier
+    // second process of this slot again, that one took the arguments, and Qt ended the process when the new activity came into it as well (the
+    // runs of 2026-12-29, "three devices" after a part with five devices). After a pause, in which Android is done with the old one, it is
+    // started once more. Only for these: a program that a test lets crash must not run twice.
+    if (feeds && rc.empty() && !spokenTo && !g_asked && starts < 4) {
+        std::fprintf(stderr, "libqbchild.so: slot %d: its process ended before anything was said to it; started again (%d)\n", slot, starts);
+        if (in >= 0)
+            ::close(in);
+        g_child = 0;
+        sleepMs(3000);
+        for (const char *f : {"/pid", "/rc", "/out.log", "/err.log", "/args.used", "/failed"})
+            ::unlink((dir + f).c_str());
+        writeFile(dir + "/args.txt", args);
+        goto startAgain;
+    }
     ::unlink(lock.c_str());
     if (rc.empty()) {
         // killed or crashed: a launcher that ends the same way, as QProcess would see the child itself

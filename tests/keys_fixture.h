@@ -437,7 +437,8 @@ static QJsonObject askOf(Far &d, const QString &uuid, const QString &device)
     return {};
 }
 static bool asks(Far &d, const QString &uuid, const QString &device, int ms = 10000) { return waitFor([&] { return !askOf(d, uuid, device).isEmpty(); }, ms); }
-static bool isIn(Far &d, const QString &uuid, int ms = 20000) { return waitFor([&] { return is(d.state(uuid), "ready"); }, ms); }
+// (ready, and not read-only: a device that was let in kept the mark "needs a key" when the host's word came at the wrong moment)
+static bool isIn(Far &d, const QString &uuid, int ms = 20000) { return waitFor([&] { const QJsonObject o = d.state(uuid); return is(o, "ready") && !is(o, "needs"); }, ms); }
 static bool reads(Far &d, const QString &folder, const QString &doc, const QString &what, int ms = 15000)
 {
     return waitFor([&] { return d.text(folder, doc).contains(what); }, ms);

@@ -153,6 +153,14 @@ void end(int slot, int rc)
 {
     std::fflush(stdout);
     std::fflush(stderr);
+    // (0.113.0) A device of v0113s takes its window off Android's list as it ends. Android starts the activity of a process that is gone once more
+    // when the windows above it close, and that came into the way of the slot's next second process (childlauncher.cpp).
+    if (qEnvironmentVariableIsSet("QB_CHILD_STDIN")) {
+        const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+        if (activity.isValid() && QNativeInterface::QAndroidApplication::isActivityContext())
+            activity.callMethod<void>("finishAndRemoveTask");
+        QJniEnvironment().checkAndClearExceptions();
+    }
     writeFile(slotDir(slot) + "/rc", std::to_string(rc) + "\n");
     ::_exit(rc);
 }

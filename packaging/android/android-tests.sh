@@ -462,6 +462,10 @@ for s in $list; do
     [ -s "$OUT/st-logs/$s-logcat.txt" ] || "$ADB" logcat -d 2>/dev/null \
       | grep -E -i "qt|quillbinder|libqb|AndroidRuntime|ActivityManager|lowmemorykiller|lmkd|linker|DEBUG|ANR|Application Error|AppErrors" | grep -v "nativeloader: Load" | tail -400 | cut -c1-300 \
       > "$OUT/st-logs/$s-logcat.txt"
+    # (Android 0.113.0) when its second processes were started and ended, from the suite's start (v0113s: one was lost, and the lines above began
+    # long after it)
+    { echo "---- second processes"; "$ADB" logcat -d 2>/dev/null | grep -E "START u0 .*ChildActivity|Start proc [0-9]+:$PKG|Process $PKG[^ ]* .*died" \
+        | tail -250 | cut -c1-200; } >> "$OUT/st-logs/$s-logcat.txt"
     # which window has the tablet's focus now (a message of Android's stays when the suite has ended)
     "$ADB" shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -4 | tr -d '\r' >> "$OUT/st-logs/$s-logcat.txt"
     [ "$s" = qb_tests ] || "$ADB" pull "$DEV/results/shots-$s" "$OUT/st-logs/$s-shots" > /dev/null 2>&1 || true

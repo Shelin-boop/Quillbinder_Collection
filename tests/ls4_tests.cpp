@@ -155,6 +155,7 @@ struct World {
     QStringList refusals;
     QStringList snapshotLabels;
     bool snapshotFails = false;
+    std::function<QJsonObject(const QString &name)> keysHere; // (what each device says of its keys when it joins)
 
     explicit World(const QString &sub = QStringLiteral("w"))
     {
@@ -202,6 +203,8 @@ struct World {
         cfg.deviceId = c->device;
         cfg.deviceName = name;
         cfg.clock = &clock;
+        if (keysHere)
+            cfg.keysHere = [this, name] { return keysHere(name); };
         c->s = std::make_unique<ClientSession>(cfg);
         wire(*c);
         c->s->open();
@@ -1939,6 +1942,34 @@ static void testDetachedWhileAsking()
           QStringLiteral("both files arrive, and B's folder equals the host's"));
 }
 
+// 0.113.0: a project with keys of its own. A device that waits is told anew what it needs when the keys change. When that comes in the moment in which
+// the device was let in and asks to join again, it is out of date: taken for the answer, it left the copy read-only although everything had arrived.
+static void testLetInMeanwhile()
+{
+    std::printf("== let in while the host tells what is needed\n");
+    World w;
+    QStringList with; // the devices that have the key
+    w.keysHere = [&](const QString &name) { return with.contains(name) ? QJsonObject{{"set", "s"}} : QJsonObject(); };
+    check(w.startHost(), QStringLiteral("the host serves"));
+    w.host->setKeyCheck([](const QString &, const QJsonObject &join) { return join.value("keys").toObject().contains("set") ? QJsonObject() : QJsonObject{{"set", "s"}}; });
+    auto a = w.client("devA"), b = w.client("devB");
+    int told = 0;
+    QObject::connect(a->s.get(), &ClientSession::keyNeeded, a->s.get(), [&](const QJsonObject &) { ++told; });
+    QObject::connect(b->s.get(), &ClientSession::keyNeeded, b->s.get(), [&](const QJsonObject &) { ++told; });
+    w.link(*a);
+    w.link(*b);
+    check(waitFor([&] { return a->s->needsKey() && b->s->needsKey(); }, 3000) && told == 2 && !a->ready && !b->ready, QStringLiteral("two devices wait for access"), QString::number(told));
+    w.host->tellNeeds([&](const QString &device) { return device == b->device; });
+    settle();
+    check(told == 3, QStringLiteral("the keys change: only the one that still waits hears of it"), QString::number(told));
+    with << "devA";
+    a->s->joinAgain(); // (its JOIN is on the way ...)
+    w.host->tellNeeds([](const QString &) { return true; }); // (... and what the host said before it is, too)
+    check(waitFor([&] { return a->s->state() == ClientSession::State::Ready; }, 5000), QStringLiteral("the device that was let in joins"));
+    check(!a->s->needsKey() && treeHash(a->folder) == treeHash(w.hostFolder), QStringLiteral("... and needs nothing any more, although the host said so on the way"));
+    check(b->s->needsKey() && b->s->state() == ClientSession::State::Joining, QStringLiteral("the other one waits on"));
+}
+
 int main(int argc, char **argv)
 {
     qputenv("QB_NO_UPDATE_CHECK", "1");
@@ -1964,6 +1995,7 @@ int main(int argc, char **argv)
     testTls(tmp.path());
     testCoOpRelay();
     testDetachedWhileAsking();
+    testLetInMeanwhile();
     std::printf("\n%d checks\n%d failure(s)\n", total, failures);
     return failures;
 }
