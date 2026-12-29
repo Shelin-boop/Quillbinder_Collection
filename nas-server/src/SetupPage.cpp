@@ -395,8 +395,8 @@ QString SetupPage::pairing(const Session &s) const
             p(e(t(QT_TR_NOOP("This was tried too often in a short time. Wait ten minutes, then try again."))), "bad");
             break;
         }
-        p(e(t(QT_TR_NOOP("A device that is let in can open and change every project that this server hosts, and it can put projects on the server. Let in "
-                         "only your own devices."))));
+        p(e(t(QT_TR_NOOP("A device that is let in can open and change every project on this server that is not encrypted, and it can put projects on the "
+                         "server. Let in only your own devices. For encrypted projects it needs a tick in the locks as well."))));
         h += QStringLiteral("<div class=\"row\">%1</div>\n").arg(button(s, "/pair", t(QT_TR_NOOP("Let a Device In")), {}, true));
         break;
     case NasServer::PairState::Waiting: {

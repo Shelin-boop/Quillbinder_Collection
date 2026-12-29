@@ -73,12 +73,17 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## v0112n (0.112.0: encrypted projects on a server)
 
-- `qb_v0112n_tests` (xvfb; about 9 min for all, `QB_V0112N_PART=base,apart,apart0,reseal,home,lockbox,keyplace,vault,gone,emergency,back,found,windows`; the parts run side by side
+- `qb_v0112n_tests` (xvfb; about 9 min for all, `QB_V0112N_PART=base,apart,apart0,reseal,home,lockbox,keyplace,vault,gone,emergency,back,found,road,ownkeys,tabletsown,from0112,windows`; the parts run side by side
   without disturbing each other). `base`: the third key, `Veil`, the marker, older programs. `apart`, `apart0`: two devices that both wrote while they were apart. `reseal`: the files of a shared
   project get the third key while somebody writes. `home`: which connections are "at home", by the network cards that
   this device has (it prints them). `lockbox`: every combination of the locks, damaged files. `keyplace`: addresses, a web server, and a **real Samba server** that the suite starts (`samba`,
   `smbclient`, as root; skipped with a line when they are missing). `vault`: the real server program: the page, the setup, Put on the Server, a restart, a missing key file. `gone`, `emergency`, `back`: the key file goes
   while it runs; a lost lock; taken off the server (in `back` the part of the server that opens with the locks cannot start at the first try). `windows`: the program's windows, English and German.
+- **0.112.1** (every allowed device with its own key), parts `road,ownkeys,tabletsown,from0112`, and more in `lockbox`. `road`: the PC is off, the server starts, the tablet alone opens the lock and writes. `ownkeys`: a PC, a tablet, and a third
+  device with keys of their own; without a tick nothing, with a tick everything, and the tick taken away; the Emergency Opening on a device without a tick that has one of the keys. `tabletsown`: a project that was made on the tablet, and
+  that leaves the server. `from0112`: locks as 0.112.0 made them, a tablet that is stuck with a copy it cannot read, and a ticked device that is removed. The far devices are processes of their own (`FarDev` in `tests/nas_locks_fixture.h`), because the key store belongs to a process; `QB_TEST_DEVICE_PROGRAM=<path>` takes another build
+  for them, for example this suite built from an older tag. In `tabletsown` 0.112.0 fails six checks, as expected (`keepOwnKey`, see `live-sync.md`).
+- The page's script (`nas-server/resources/page.js`) has no check of its own: look at it in a browser when it changes (ticks of the reader survive the page's refresh, others follow the server).
 - A check that changes a host's folder while its Live Sync is off has to call `HostSession::recordOfflineBase` first, as the window does. Without that list the host does not notice the change, and the
   others never get it (seen on 2026-12-27 in a trial; no fault of the program).
 - `tests/nas_fixture.h` holds what `v0111n` and `v0112n` share: the server as a process, a browser over a socket, devices, windows. `check()` takes a function for the

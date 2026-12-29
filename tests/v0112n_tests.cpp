@@ -8,6 +8,8 @@
 //   keyplace the key file on another device: addresses, a web server, a real Samba server
 //   vault, gone, emergency, back   the real server and a device: locks are set up on its page and an encrypted project goes there; then
 //            the server starts again, the key file goes, the Emergency Opening and other locks, the project leaves the server
+//   road, ownkeys, tabletsown, from0112   (0.112.1) every ticked device opens the lock and reads the projects with its own key: the PC is off and
+//            the tablet writes; devices with and without a tick, one that is removed; a project made on the tablet; locks that 0.112.0 has set up
 //   windows  the questions of a server in the program, and "Put on the Server" with an encrypted project; when Live Sync starts by itself
 // Built without QB_NAS_SERVER (a program that comes without the server) it has the parts base, reseal, apart, apart0, home, and windows.
 //   xvfb-run -a ./qb_v0112n_tests /tmp/shots        (QB_V0112N_PART=<base|reseal|...>[,...] runs those parts)

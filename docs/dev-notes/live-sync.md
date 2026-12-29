@@ -11,6 +11,24 @@ why; the details of each part are in the header of its files and in `live-sync-a
   off). The service keeps its own list of the files' states and knows nothing of a conversion. The guard is in the window's layer, not in
   `crypto::encryptFolder`: nothing else in the program calls that on a shared folder. Check: `ls9`, part `switch`.
 
+## 0.112.1: every allowed device with its own key (2026-12-29)
+- **The writer's report:** the locks' page asked for *one* key, so a PC with that key had to be there after every start of the server, although a tablet was in the writer's hand. Wish: "any could unlock", "only an
+  allowed device".
+- **The lock box** (`LockBox::Allowed`): a list "allowed" with the name, the device id, the writer's and the recovery key's public part of every ticked device. The share of "devices" and the message of the
+  Emergency Opening go to all of them. The hash of the list is among the sealed secrets: a list that was changed in the file opens nothing (`isListChanged`), so nobody with write access to the NAS adds a reader.
+  A box without the list is one of 0.112.0 and goes on as it was. An entry without a device id (from 0.112.0) stands for any device with this key.
+- **Reading.** The server is the host, so it writes the ticked keys into `encryption.json` itself: entries among "servers" with `"reader": true`, and `Reseal` adds them to every file. Older programs (0.112.0) know the
+  list "servers" and encrypt to everything in it, so the programs needed no change. Beside them the server vouches for the project's own two public keys, which a device with another
+  key does not have. A device is let into a project only when the resealing is through without a problem (`NasServer::letIntoProjects`).
+- **Who is asked.** Only ticked devices get the question "open" and the second identity of the server. In an Emergency Opening a device that says "nokey" is asked again with the next allowed device's keys (`m_emergencyTry`), because
+  0.112.0 knows one pair of keys per question.
+- **A copy from before the tick.** A device that had joined with 0.112.0 and could not read the project is stuck (`STORAGE_FAILED`: its key ring lacks the project's own public keys, so it cannot seal what comes). The server sees
+  that a device let in anew does not go on after three tries, takes it out (`Authority::takeOut`: the copy ends there with "no longer shared with this device"), and offers the project anew (`livesync/unread.json`).
+- **Without a server.** `Service::keepOwnKey`: when the server's keys leave a project, a device that reads only by its tick keeps its own key in the marker, or it would lock itself out. This is code of the program; Windows and
+  Android have it with their next version. Until then such a device cannot open its copy after the project has left the server; the other devices can.
+- **Found with it:** `NasServer::keepPlaces` wrote only the addresses of the devices that had called since the start, so after two starts in a row nobody asked the others.
+- Checked with the released 0.112.0 on every device (a build of its tag, `QB_TEST_DEVICE_PROGRAM`) against the new server: parts `ownkeys`, `road`, `from0112`. **Not checked:** a real tablet over a real VPN.
+
 ## 0.112.0: encrypted projects on a server (2026-12-27)
 - **The idea.** A host has to read a project's files. The server has an OpenPGP key of its own, a third recipient beside the writer's key and the recovery key
   (`Recipients::servers`, `encryption.json`, "servers"). The two secrets the server needs (the passphrase of that key, and the device key of its second name, below) are in
