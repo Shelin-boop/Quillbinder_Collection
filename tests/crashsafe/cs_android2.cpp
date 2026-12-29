@@ -1379,7 +1379,18 @@ void caseAW07()
         return QStringLiteral("line %1 to %2, keyboard at %3; %4").arg(r.top()).arg(r.bottom()).arg(keyboardTop()).arg(paneFacts(w));
     };
     step(QStringLiteral("a word is written behind the text"));
-    const auto same = [](const QString &x, const QString &y) { return x.compare(y, Qt::CaseInsensitive) == 0; }; // (the keyboard may begin with a capital)
+    // (the keyboard may begin with a capital. And on a busy emulator the finger rests so long on a key now and then that the keyboard gives the digit
+    // of that key instead, "her3 now" for "here now": runs 52611733089 and 52638184190. The program has to take over what the keyboard gives)
+    const auto same = [](const QString &x, const QString &y) {
+        const QString letters = QStringLiteral("qwertyuiop"), digits = QStringLiteral("1234567890");
+        bool ok = x.size() == y.size();
+        for (qsizetype i = 0; ok && i < x.size(); ++i) {
+            const QChar is = x[i].toLower(), meant = y[i].toLower();
+            const qsizetype key = letters.indexOf(meant);
+            ok = is == meant || (key >= 0 && is == digits[key]);
+        }
+        return ok;
+    };
     select(end, end);
     settle(1500);
     check(e->hasFocus(), QStringLiteral("(the text has the keyboard)"));

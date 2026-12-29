@@ -279,7 +279,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   lower half of the screen, for which it must have gone up; then it writes with
   a script's list and the quick search's list open, and looks whether the line at the cursor stands above the keyboard; at the end a finger comes from the notes into the binder while the window is up. Both know the
   places of the keys on the emulator's keyboard (`onKeyboard()`, `keyFor()`); a key that is not found fails the case: look at its picture after a
-  new system image. (A-W06 first took the keyboard's pixels for units, tapped beside the screen, and passed without having typed anything.)
+  new system image. A digit in the place of a letter of the first row is a key held too long by a busy emulator and counts as that letter in A-W07. (A-W06 first took the keyboard's pixels for units, tapped beside the screen, and passed without having typed anything.)
 - A-W08 opens the Fonts window of a style for a minute and asks Android each time whether its view can be seen and tapped (`TestWindow.stateOf()`); then
   it takes a window off the screen on purpose (`spoil()`: hidden, behind, without its size) and looks whether the program brings it back
   (`MobileShown.cpp`), shows it again (the picture of the screen) and gives it taps. New menus and windows are told nothing (`hold()`, `lose()`, `letGo()`: Android's
