@@ -411,12 +411,15 @@ static void placeKept(MainWindow &w, const QString &tmp)
     // the two halves of a split editor show the same document
     bool held = true;
     TextEditor::setLockGate(p.get(), [&](const QString &, bool) { return held; });
-    TextEditor one, two;
+    QWidget both; // (inside a window: a window of its own fills a tablet's screen, and nothing has to be scrolled there)
+    both.resize(1000, 300);
+    TextEditor one(&both), two(&both);
     for (TextEditor *e : {&one, &two}) {
-        e->resize(500, 300);
+        e->setGeometry(e == &one ? 0 : 500, 0, 500, 300);
         e->setProjectDocument(p.get(), p->item(id), doc);
-        e->show();
     }
+    both.show();
+    both.activateWindow();
     settle(100);
     one.setFocus();
     const auto put = [&](TextEditor &e, const QString &from, const QString &to) {
@@ -453,8 +456,7 @@ static void placeKept(MainWindow &w, const QString &tmp)
         one.undo();
     check(doc->toPlainText() == asRead, QStringLiteral("Undo takes back what was typed here, and nothing of the other device's"), doc->toPlainText().right(120));
     TextEditor::setLockGate(p.get(), TextEditor::LockGate());
-    one.hide();
-    two.hide();
+    both.hide();
     one.setProjectDocument(nullptr, nullptr, nullptr);
     two.setProjectDocument(nullptr, nullptr, nullptr);
     p->docs()->text(id)->setModified(false);
