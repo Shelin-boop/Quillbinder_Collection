@@ -13,6 +13,12 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - `qb_v0113n_tests` (xvfb, `QB_V0113N_PART=puton|off|mixed|emergency|over`): the same with the real server program and its locks. The restarts wait a minute for the hosting to come back, so a part takes up to four minutes.
 - By hand, run the parts side by side, each with a `HOME` and an `XDG_RUNTIME_DIR` of its own.
 
+## S-E05 runs without `MALLOC_PERTURB_` (0.112.1, 2026-12-29)
+
+- One freeze report in the complete run 52485460139 (cycle 40 of the Scrivener format, the restored copy opens). It came back here in every run, always in cycle 40, but shorter: 7.6 s for about 3.5 s in the other cycles. Samples with gdb: `realloc` in
+  `QString::append` below `QTextDocumentFragment`, and there glibc's `free_perturb`: with `MALLOC_PERTURB_=85` it writes over the whole free block behind a string at every growth, 57 MB each time, when the heap happens to lie so. Without it
+  cycle 40 takes 3.0 s. The program is not slower for anybody; `tools/run-crashsafe.sh` leaves the switch out for this case, which measures time. All other cases keep it. A slow place under the tests that names `free_perturb` is this one.
+
 ## The code check runs with the complete test (0.112.0)
 
 - `tools/code-check.sh` (cppcheck over saving, backups, and updates) ran in `release.yml` alone, so its finding of 2026-12-28 (`Zip.h`: an entry was copied before
