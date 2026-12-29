@@ -1511,14 +1511,21 @@ void caseAW07()
         insp->showTab(Inspector::Notes);
     backClosesKeyboard(); // (it lies over them)
     closedKeyboard(w, "Back");
-    TextEditor *notes = nullptr;
-    for (TextEditor *t : insp ? insp->findChildren<TextEditor *>() : QList<TextEditor *>())
-        if (t->isNotes() && t->isVisible() && t->item() == item)
-            notes = t;
-    if (notes) {
+    const auto notesOf = [&](const BinderItem *of) {
+        TextEditor *notes = nullptr;
+        for (TextEditor *t : insp ? insp->findChildren<TextEditor *>() : QList<TextEditor *>())
+            if (t->isNotes() && t->isVisible() && t->item() == of)
+                notes = t;
+        return notes;
+    };
+    const auto intoNotes = [&](TextEditor *notes) {
         fingerAt(notes->viewport(), QPoint(notes->viewport()->width() / 2, 16));
         waitFor([&] { return notes->hasFocus() && QGuiApplication::inputMethod()->isVisible(); }, 6000);
         settle(1500);
+    };
+    TextEditor *notes = notesOf(item);
+    if (notes) {
+        intoNotes(notes);
         const QRect field(notes->mapToGlobal(QPoint(0, 0)), notes->size());
         check(windowUp() > 0 && windowUp() <= field.top() * w->devicePixelRatioF() && field.bottom() <= keyboardTop(), QStringLiteral("the notes stand above the keyboard"),
               QStringLiteral("the window is %1 pixels higher; notes %2 to %3; keyboard at %4, for the program at %5; %6").arg(windowUp()).arg(field.top()).arg(field.bottom()).arg(keyboardTop())
@@ -1649,6 +1656,36 @@ void caseAW07()
 
     backClosesKeyboard();
     closedKeyboard(w, "Back");
+
+    // ---- the window is up for the notes, and a finger comes down in the binder: the keyboard closes and the window goes back while the finger is on
+    // the glass. What was under it is chosen (the tap was taken for a swipe)
+    step(QStringLiteral("the window is up for the notes, and a finger taps in the binder"));
+    BinderPanel *binder = binderOf(w);
+    if (insp)
+        insp->showTab(Inspector::Notes);
+    settle(500);
+    if (TextEditor *of = binder && insp ? notesOf(insp->item()) : nullptr) {
+        intoNotes(of);
+        const int up = windowUp();
+        QModelIndex row;
+        for (QModelIndex i = binder->tree()->indexAt(QPoint(4, 4)); i.isValid(); i = binder->tree()->indexBelow(i)) {
+            const QRect r = binder->tree()->visualRect(i);
+            const QPoint there = binder->tree()->viewport()->mapToGlobal(r.center());
+            if (there.y() + r.height() < keyboardTop() && plat::droid::onScreen(w, there).y() > 80 && i != binder->tree()->currentIndex())
+                row = i;
+        }
+        note(QStringLiteral("the window is %1 pixels higher; the row \"%2\"").arg(up).arg(row.data().toString()));
+        if (row.isValid())
+            fingerAt(binder->tree()->viewport(), binder->tree()->visualRect(row).center());
+        settle(1500);
+        check(up > 0 && row.isValid() && binder->tree()->currentIndex() == row, QStringLiteral("the row that was under the finger is chosen"),
+              QStringLiteral("%1 instead of %2").arg(binder->tree()->currentIndex().data().toString(), row.data().toString()));
+        check(windowUp() == 0, QStringLiteral("... and the window is back in its place"), QStringLiteral("%1 pixels higher").arg(windowUp()));
+        screenPicture(QStringLiteral("binder"));
+    } else {
+        check(false, QStringLiteral("(the notes and the binder are on the screen)"));
+    }
+    backClosesKeyboard();
     note(QStringLiteral("what came from the keyboard: %1").arg(watch.came.join(QLatin1String(", ")).left(1500)));
     outsideSteps({QStringLiteral("ime off")}, 60000);
     noKeyboardAttached(false);

@@ -4,6 +4,7 @@
 // touches around the pen). Every stylus event is reported to src/android/MobilePen.cpp before Qt gets it; touches that
 // Android cancels as a resting palm (FLAG_CANCELED, Android 13 and later) are counted there for the log.
 // Android 0.109.2: a press goes through the small help text that a resting pen or mouse brings up, as on a computer.
+// Android 0.113.0: a tap stays a tap when the window moves under the finger (see touchDispatched()).
 package io.github.shelin_boop.quillbinder;
 
 import android.os.Build;
@@ -65,12 +66,34 @@ public class PenActivity extends org.qtproject.qt.android.bindings.QtActivity {
         }
     }
 
+    // Where the window's upper left corner was on the screen when the finger came down, and where it is now.
+    private final int[] cornerThen = new int[2], corner = new int[2];
+
+    // While one writes in a field low on the screen, Android has the whole window moved up above the on-screen keyboard. A finger that comes down
+    // elsewhere takes the focus from the field, Qt closes the keyboard, and the window goes back to its place while the finger is still on the
+    // glass: the finger, which had not moved, was somewhere else in the window when it went up, and the tap was taken for a swipe or went to
+    // the wrong thing. A touch keeps the places of the moment when it began (Android 0.113.0).
+    private boolean touchDispatched(MotionEvent e) {
+        getWindow().getDecorView().getLocationOnScreen(corner);
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            cornerThen[0] = corner[0];
+            cornerThen[1] = corner[1];
+        }
+        int x = corner[0] - cornerThen[0], y = corner[1] - cornerThen[1];
+        if (x == 0 && y == 0)
+            return super.dispatchTouchEvent(e);
+        e.offsetLocation(x, y);
+        boolean taken = super.dispatchTouchEvent(e);
+        e.offsetLocation(-x, -y);
+        return taken;
+    }
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN || e.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN)
             helpTextAside();
         report(e);
-        return super.dispatchTouchEvent(e);
+        return touchDispatched(e);
     }
 
     @Override

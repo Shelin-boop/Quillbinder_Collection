@@ -3402,7 +3402,10 @@ void caseAW11()
         // a field is tapped, the keyboard comes, and the whole window stands above it
         const auto write = [&](QDialog *d, QWidget *field, const char *name, const QString &what) {
             const auto open = [] { return QGuiApplication::inputMethod()->isVisible() && QGuiApplication::inputMethod()->keyboardRectangle().height() > 100; };
-            tap(field, name);
+            hand.begin(tag + QLatin1Char(' ') + QLatin1String(name));
+            hand.setBrief(true); // (a finger that rests in an empty field asks for its menu, and the keyboard closes for that)
+            hand.tap(field, field->rect());
+            hand.setBrief(false);
             check(waitFor([&] { return open() && field->hasFocus(); }, 10000), who + what + QStringLiteral(" opens the on-screen keyboard with a tap into its field"), hand.way());
             waitFor([&] { return d->frameGeometry().bottom() < plat::droid::keyboardEdge(d); }, 4000);
             settle(800);

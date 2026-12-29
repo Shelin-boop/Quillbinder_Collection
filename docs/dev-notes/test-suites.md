@@ -277,7 +277,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   (0.113.0) while the keyboard marks a word, in the middle of a word, and while the letters wait for the document; the window must
   not have moved then (`windowUp()`), nor when a finger comes back from the notes in the
   lower half of the screen, for which it must have gone up; then it writes with
-  a script's list and the quick search's list open, and looks whether the line at the cursor stands above the keyboard. Both know the
+  a script's list and the quick search's list open, and looks whether the line at the cursor stands above the keyboard; at the end a finger comes from the notes into the binder while the window is up. Both know the
   places of the keys on the emulator's keyboard (`onKeyboard()`, `keyFor()`); a key that is not found fails the case: look at its picture after a
   new system image. (A-W06 first took the keyboard's pixels for units, tapped beside the screen, and passed without having typed anything.)
 - A-W08 opens the Fonts window of a style for a minute and asks Android each time whether its view can be seen and tapped (`TestWindow.stateOf()`); then

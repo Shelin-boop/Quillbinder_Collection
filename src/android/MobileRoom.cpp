@@ -78,10 +78,14 @@ public:
         m_later.setInterval(700); // (longer than the tap that closed the keyboard)
         connect(&m_later, &QTimer::timeout, this, [this] { growBack(); });
         connect(&m_soon, &QTimer::timeout, this, [this] { look(); });
+        m_sure.setSingleShot(true);
+        m_sure.setInterval(600);
+        connect(&m_sure, &QTimer::timeout, this, [this] { look(); });
         const QInputMethod *im = QGuiApplication::inputMethod();
         connect(im, &QInputMethod::visibleChanged, this, [this, im] {
             qCInfo(lcRoom, "keyboard: %s%s", im->isVisible() ? "open" : "closed", QGuiApplication::mouseButtons() != Qt::NoButton ? ", a finger is down" : "");
             m_soon.start();
+            m_sure.start(); // (its place comes in steps while it slides in, not always with a word of Qt's at the last one)
         });
         connect(im, &QInputMethod::keyboardRectangleChanged, this, [this] { m_soon.start(); });
         connect(qApp, &QApplication::focusChanged, this, [this] { m_soon.start(); });
@@ -140,6 +144,13 @@ private:
         else if (m_shrunk)
             m_later.start();
         QAbstractScrollArea *view = top == kNoKeyboard ? nullptr : viewOf(field, top);
+        if (top != m_saidTop || field != m_saidField) {
+            m_saidTop = top;
+            m_saidField = field;
+            if (top != kNoKeyboard)
+                qCInfo(lcRoom, "keyboard: begins at %d; the field %s stands from %d to %d, %s", top, field->metaObject()->className(), field->mapToGlobal(QPoint(0, 0)).y(),
+                       field->mapToGlobal(QPoint(0, field->height())).y(), view ? "in a view that ends there" : "as it is");
+        }
         if (!m_view || m_view != view) {
             if (m_view) {
                 m_view->removeEventFilter(this);
@@ -269,12 +280,14 @@ private:
             bar->setValue(bar->value() + above - kAround);
     }
 
-    QTimer m_soon, m_later;
+    QTimer m_soon, m_sure, m_later;
     QPointer<QAbstractScrollArea> m_view;
     QPointer<QDialog> m_lifted; // the window that was looked at for the keyboard that is open
     QPointer<QDialog> m_shrunk; // the window that is less tall for as long as the keyboard is open
     QSize m_full;               // ... and its size without the keyboard
     int m_waited = 0; // for the end of a tap
+    int m_saidTop = kNoKeyboard; // (for the log)
+    const QWidget *m_saidField = nullptr; // (compared only, it may be gone)
     int m_room = 0; // how much of the view's lower end the keyboard has
     enum Place { Unknown, Above, Behind } m_place = Unknown; // what is left of the view, before the window goes up
 };
