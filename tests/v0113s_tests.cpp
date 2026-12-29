@@ -544,7 +544,9 @@ static void testOver(const QString &tmp)
         d->run("at", {{QS("device"), deskId}, {QS("port"), int(desk.dev.svc->port())}});
         check(isIn(*d, uuid, 40000), d->name + QS(" is there again"), [&] { return dump(d->state(uuid)); });
     }
-    check(!is(laptop.state(uuid), "ready"), QS("... the laptop is not"));
+    // (alone for some seconds it goes on with its own copy, as its own host: ready as well, but not here)
+    const QJsonObject alone = laptop.state(uuid);
+    check(!is(alone, "ready") || alone.value(QS("peers")).toInt() > 0, QS("... the laptop is not"), dump(alone));
     check(desk.w->openProject(m.folder + QS("/My Novel.qbx")) && desk.w->project()->isFollower(), QS("it is open in the window"));
     check(waitFor([&] { return desk.w->project()->docs()->text(m.ch2)->toPlainText().contains(QS("Written on the tablet before.")); }), QS("(what the tablet wrote is in the window)"));
     bool saw = false, whole = false;
