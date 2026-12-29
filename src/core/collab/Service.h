@@ -31,6 +31,7 @@
 #include "core/collab/net/Pairing.h"
 #include "core/collab/net/TlsLink.h"
 #include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
 
 #include <QHash>
@@ -44,6 +45,7 @@
 namespace qb {
 namespace collab {
 
+class KeyAccess;
 class ServiceStatus;
 
 class Service : public QObject {
@@ -196,6 +198,9 @@ public:
     // that name's OpenPGP key, for setServerKey(); empty when the device is no such name
     crypto::ServerKey serverKeyOf(const QString &peer) const;
 
+    // 0.113.0: who has access to the projects that have keys of their own, and what changes it (KeyAccess.h)
+    KeyAccess *keyAccess() const { return m_keys.get(); }
+
     void fetchRemoteProjects();
     QList<RemoteProject> remoteProjects() const { return m_remote; }
 
@@ -214,7 +219,8 @@ public:
     void cancelAskToJoin();
     bool askingToJoin() const { return m_ask != nullptr; }
     // the host: the device that asks (accessAsked) gets into `uuid` with this role, or not (Role::None)
-    void answerAccessAsk(const QString &deviceId, const QString &uuid, Role role);
+    // 0.113.0 `right`: what it may do with the keys of a project that has its own (None: that is asked when it comes, KeyAccess::asked)
+    void answerAccessAsk(const QString &deviceId, const QString &uuid, Role role, crypto::projectkeys::Right right = crypto::projectkeys::Right::None);
     // the projects this device hosts that the device has no access to (uuid, title): what the host's writer chooses from; with `uuid`
     // only that one
     QList<QPair<QString, QString>> projectsToOffer(const QString &deviceId) const;
@@ -400,6 +406,7 @@ signals:
 private:
     friend class ServiceStatus;
     friend class ServiceHosting;
+    friend class KeyAccess;
     struct Proj;
     struct Window;
     struct PendingSubmit {
@@ -411,6 +418,13 @@ private:
     };
 
     Proj *openProject(const RegistryEntry &entry);
+    // 0.113.0, for KeyAccess
+    HostSession *servingHost(const QString &uuid) const;     // the session that serves the other devices, when this device hosts the project
+    ClientSession *remoteSession(const QString &uuid) const; // ... the one with the host, when another one does
+    bool worksAlone(const QString &uuid) const;
+    QByteArray identityOf(const QString &uuid, const QString &device) const;
+    void keysChanged(const QString &uuid);
+    void noteReseal(const QString &folder);
     // 0.112.0
     void refreshKeys(Proj *p);
     QByteArray publicKeyOf(const Proj *p, const QString &device) const;
@@ -631,6 +645,7 @@ private:
     qint64 m_lastPresence = 0;
     QTimer m_presence;                                  // once a second: the connected devices were heard of
     std::unique_ptr<ServiceStatus> m_status;
+    std::unique_ptr<KeyAccess> m_keys; // 0.113.0
 };
 
 } // namespace collab

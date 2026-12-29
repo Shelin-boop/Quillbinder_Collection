@@ -833,9 +833,15 @@ bool addKey(KeySet &ks, const QString &id, QString *error)
     return true;
 }
 
-ServerKey &card()
+struct OwnCard {
+    QString device, name;
+    std::function<QByteArray(const QString &)> prove;
+    QString provenFor; // (a signature is made once)
+    QByteArray proof;
+};
+OwnCard &card()
 {
-    static ServerKey c;
+    static OwnCard c;
     return c;
 }
 
@@ -908,21 +914,25 @@ bool writeFiles(const QString &folder, const Files &files, QString *error)
 
 // ------------------------------------------------------------------------------------------ this device's key
 
-void setOwnCard(const QString &device, const QString &name, const QByteArray &proof)
+void setOwnCard(const QString &device, const QString &name, const std::function<QByteArray(const QString &)> &prove)
 {
     std::lock_guard<std::recursive_mutex> g(deviceRingLock());
-    card().device = device;
-    card().name = name;
-    card().proof = proof;
+    card() = OwnCard{device, name, prove, QString(), QByteArray()};
 }
 
 ServerKey ownCard()
 {
     std::lock_guard<std::recursive_mutex> g(deviceRingLock());
-    ServerKey c = card();
-    if (c.name.isEmpty())
-        c.name = QSysInfo::machineHostName();
+    OwnCard &own = card();
     const DeviceKey k = deviceKey();
+    if (own.prove && !k.fingerprint.isEmpty() && own.provenFor != k.fingerprint) {
+        own.proof = own.prove(k.fingerprint);
+        own.provenFor = k.fingerprint;
+    }
+    ServerKey c;
+    c.device = own.device;
+    c.name = own.name.isEmpty() ? QSysInfo::machineHostName() : own.name;
+    c.proof = own.provenFor == k.fingerprint ? own.proof : QByteArray();
     c.fingerprint = k.fingerprint;
     c.publicKey = k.publicKey;
     return c;
@@ -1481,6 +1491,38 @@ Files setRight(const QString &folder, const QString &fingerprint, Right right, Q
     return letIn(folder, d->card, right, error);
 }
 
+Files renewOwnCard(const QString &folder, QString *error)
+{
+    const ServerKey me = ownCard();
+    const Info i = read(folder);
+    const Device *d = i.find(me.fingerprint);
+    if (!d || d->right != Right::Own || me.device.isEmpty() || (d->card.device == me.device && d->card.name == oneLine(me.name) && d->card.proof == me.proof))
+        return {};
+    // (a signature is another one each time: one that is there and names the same device stays)
+    if (d->card.device == me.device && d->card.name == oneLine(me.name) && !d->card.proof.isEmpty() && me.proof.isEmpty())
+        return {};
+    Work w;
+    if (!openForChange(w, folder, error))
+        return {};
+    Grant g = grantFor(me, Right::Own);
+    g.made = d->made;
+    {
+        std::lock_guard<std::recursive_mutex> l(deviceRingLock());
+        if (!sign(g, w.keys.set, KeyRing::device(), me.fingerprint, error))
+            return {};
+    }
+    // (its own line, once more: what this device signed under the entry before goes on counting, it is the same key)
+    if (w.own.grants.size() > 1 && w.own.grants.last().by == me.fingerprint)
+        w.own.grants.removeLast();
+    w.own.grants << g;
+    w.own.proof = me.proof;
+    Files files;
+    if (!seal(w.own, w.keys, w.project.recovery, me.fingerprint, error))
+        return {};
+    put(files, deviceFileName(me.fingerprint), toBytes(w.own));
+    return files;
+}
+
 // everybody's access anew, with the project key that counts now
 static bool resealAll(Work &w, const QString &folder, const QStringList &without, Files *files, QString *error)
 {
@@ -1714,11 +1756,11 @@ bool accept(const QByteArray &deviceFile, const QByteArray &projectFile, const Q
     };
     const DeviceFile f = deviceFileOf(deviceFile);
     const ProjectFile p = projectFileFrom(projectFile);
-    if (!isWhole(p) || !f.isValid() || f.sealedBy != granter || f.device().fingerprint != deviceKey().fingerprint)
+    if (!isWhole(p) || !f.isValid() || (!granter.isEmpty() && f.sealedBy != granter) || f.device().fingerprint != deviceKey().fingerprint)
         return fail(say(QT_TRANSLATE_NOOP("qb::crypto", "The answer is not the access for this device.")));
     Work w;
     w.record = recordOf(p.set);
-    if (w.record.isValid() && !leadsTo(p, w.record.root, w.record.trust()))
+    if (granter.isEmpty() ? !w.record.isValid() || !leadsTo(p, w.record.root, w.record.trust()) : w.record.isValid() && !leadsTo(p, w.record.root, w.record.trust()))
         return fail(say(QT_TRANSLATE_NOOP("qb::crypto", "This device knows the project with other keys.")));
     w.right = rightIn(f, p.set, p.root());
     if (w.right == Right::None)
@@ -1748,32 +1790,116 @@ bool accept(const QByteArray &deviceFile, const QByteArray &projectFile, const Q
     return remember(w, error);
 }
 
-bool isAccessFor(const QString &folder, const Files &files, QString *fingerprint, Right *right)
+QString sealerOf(const QByteArray &deviceFile)
+{
+    const DeviceFile f = deviceFileOf(deviceFile);
+    return f.isValid() ? f.sealedBy : QString();
+}
+
+QByteArray accessFile(const QString &folder, const QString &fingerprint)
+{
+    const QString set = settingsOf(folder).keySet;
+    const Record r = recordOf(set);
+    const ProjectFile p = goodProjectFile(folder, r);
+    if (!p.isValid() || p.set != set || p.removedKeys().contains(fingerprint))
+        return {};
+    const QString rel = deviceFileName(fingerprint);
+    for (const QString &name : {rel, copyOf(rel)}) {
+        const QByteArray b = readPlain(folder + QLatin1Char('/') + name);
+        if (const DeviceFile f = deviceFileOf(b); f.isValid() && f.device().fingerprint == fingerprint && rightIn(f, p.set, p.root(), Trust{p.removedKeys()}) != Right::None)
+            return b;
+    }
+    return {};
+}
+
+bool hasAccess(const QString &set)
+{
+    const Record r = recordOf(set);
+    if (!r.isValid() || r.k.right == Right::None)
+        return false;
+    const DeviceFile f = deviceFileOf(r.deviceFile);
+    return f.isValid() && f.device().fingerprint == deviceKey().fingerprint;
+}
+
+Put mayPut(const QString &folder, const Files &files, const Recipients *marker, const QString &sender, QString *fingerprint, Right *right)
 {
     const ProjectSettings s = settingsOf(folder);
-    const ProjectFile p = goodProjectFile(folder, recordOf(s.keySet));
-    if (!p.isValid() || p.set != s.keySet || files.isEmpty())
-        return false;
-    DeviceFile f;
+    const ProjectFile now = goodProjectFile(folder, recordOf(s.keySet));
+    if (!now.isValid() || now.set != s.keySet || !s.converting.isEmpty() || files.isEmpty())
+        return Put::No;
+    // both copies of a file are the same, and each file is what its name says
+    ProjectFile next;
+    QList<DeviceFile> access;
+    QStringList gone;
     for (auto it = files.begin(); it != files.end(); ++it) {
-        if (!isKeyFile(it.key()) || it.key().endsWith(QLatin1String("/project.json")))
-            return false;
-        if (it.value().isNull())
+        if (!isKeyFile(it.key()))
+            return Put::No;
+        if (it.key().startsWith(QLatin1String("keys/copy/")))
             continue;
-        const DeviceFile one = deviceFileOf(it.value());
-        const QString rel = one.isValid() ? deviceFileName(one.device().fingerprint) : QString();
-        if (rel.isEmpty() || (it.key() != rel && it.key() != copyOf(rel)) || (f.isValid() && f.device().fingerprint != one.device().fingerprint))
-            return false;
-        f = one;
+        const auto twin = files.constFind(copyOf(it.key()));
+        if (twin == files.constEnd() || twin.value() != it.value() || twin.value().isNull() != it.value().isNull())
+            return Put::No;
+        if (it.key() == projectFileName()) {
+            next = projectFileFrom(it.value());
+            if (!next.isValid())
+                return Put::No;
+        } else if (it.value().isNull()) {
+            gone << it.key();
+        } else {
+            const DeviceFile f = deviceFileOf(it.value());
+            if (!f.isValid() || deviceFileName(f.device().fingerprint) != it.key())
+                return Put::No;
+            access << f;
+        }
     }
-    const Right r = rightIn(f, p.set, p.root(), Trust{p.removedKeys()});
-    if (r == Right::None || f.current != p.current || p.removedKeys().contains(f.device().fingerprint))
-        return false;
-    if (fingerprint)
-        *fingerprint = f.device().fingerprint;
-    if (right)
-        *right = r;
-    return true;
+    for (auto it = files.begin(); it != files.end(); ++it)
+        if (it.key().startsWith(QLatin1String("keys/copy/")) && !files.contains(QStringLiteral("keys/") + it.key().mid(10)))
+            return Put::No;
+    const Trust trust{now.removedKeys()};
+    const Info info = read(folder);
+    if (next.isValid()) {
+        // the project's own file: from the device that sends it, one of the writer's own, or one on which the words were just typed. (So nobody can send
+        // an earlier one that was right once.)
+        if (next.set != now.set || !isWhole(next) || !leadsTo(next, now.root(), trust))
+            return Put::No;
+        const Device *by = info.find(sender);
+        const bool words = std::any_of(access.begin(), access.end(), [&](const DeviceFile &f) { return f.device().fingerprint == sender && f.grants.size() == 1; });
+        if (next.sealedBy != sender || (!words && (!by || by->right != Right::Own || trust.removed.contains(sender))))
+            return Put::No;
+    } else if (access.size() != 1) {
+        return Put::No;
+    }
+    const ProjectFile &p = next.isValid() ? next : now;
+    for (const DeviceFile &f : std::as_const(access)) {
+        const Right r = rightIn(f, p.set, p.root(), Trust{p.removedKeys()});
+        if (r == Right::None || f.current != p.current || p.removedKeys().contains(f.device().fingerprint))
+            return Put::No;
+        if (access.size() == 1) {
+            if (fingerprint)
+                *fingerprint = f.device().fingerprint;
+            if (right)
+                *right = r;
+        }
+    }
+    const bool sameKeys = p.current == now.current && p.recovery == now.recovery;
+    for (const QString &rel : std::as_const(gone)) {
+        // a file goes when its device was taken off, or when the same device has got a new one
+        const Device *d = nullptr;
+        for (const Device &x : info.devices)
+            if (deviceFileName(x.card.fingerprint) == rel)
+                d = &x;
+        if (d && !next.removedKeys().contains(d->card.fingerprint)
+            && std::none_of(access.begin(), access.end(), [&](const DeviceFile &f) { return !d->card.device.isEmpty() && f.device().device == d->card.device; }))
+            return Put::No;
+    }
+    if (marker ? marker->writer != p.current || marker->recovery != p.recovery || !marker->servers.isEmpty() : !sameKeys)
+        return Put::No;
+    // (with a new key, everybody who stays has to get it)
+    if (!sameKeys)
+        for (const Device &d : info.devices)
+            if (!p.removedKeys().contains(d.card.fingerprint) && std::none_of(access.begin(), access.end(), [&](const DeviceFile &f) { return f.device().fingerprint == d.card.fingerprint; }))
+                return Put::No;
+    return sameKeys && access.size() == 1 ? Put::Access : Put::Keys;
 }
 
 // ------------------------------------------------------------------------------------------ what this device keeps

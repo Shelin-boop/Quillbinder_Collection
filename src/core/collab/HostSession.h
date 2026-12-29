@@ -23,6 +23,7 @@
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QMap>
 #include <QObject>
 #include <QSet>
 #include <functional>
@@ -37,6 +38,9 @@ namespace collab {
 // 0.112.0 (HELLO, "caps"): the device encrypts to the keys of the servers that a project's marker names. One that does not (0.111 and
 // before) may not take part in such a project: as its host it would write files that the server cannot read.
 constexpr const char *kCapServerKeys = "server-keys";
+// 0.113.0: the device knows projects that have keys of their own (crypto/ProjectKeys.h, KeyAccess.h). One that does not could neither open such a
+// project nor ask for access.
+constexpr const char *kCapProjectKeys = "project-keys";
 
 enum class Role { None, Reader, Editor };
 
@@ -210,10 +214,20 @@ public:
     bool replaceSealed(const QList<Resealed> &files, int *replaced = nullptr, QString *error = nullptr);
     // 0.112.0: the marker (encryption.json) names other keys from now on; every device gets it by a commit
     bool changeMarker(const QByteArray &content, QString *error = nullptr);
+    // 0.113.0: the same for the files with the project's keys, which change together with the marker or without it (a null QByteArray: the file goes)
+    bool changePlain(const QMap<QString, QByteArray> &files, QString *error = nullptr);
     bool hasServerKeys() const { return m_hasServers; }
+    // 0.113.0: called when a device wants to JOIN; what it answers goes to the device as NEEDS_KEY, and nothing of the project does. Empty: it comes in.
+    using KeyCheck = std::function<QJsonObject(const QString &deviceId, const QJsonObject &join)>;
+    void setKeyCheck(KeyCheck check) { m_keyCheck = std::move(check); }
+    // ... what a device that comes in gets beside JOINED (its access, which may have been made anew while it was away)
+    void setKeyGift(std::function<QJsonObject(const QString &deviceId)> gift) { m_keyGift = std::move(gift); }
+    // the connections of these devices end; they come again, and are asked anew
+    void endConnectionsOf(const QStringList &deviceIds);
     // the names of the devices that are connected and do not know this (HELLO, "caps")
     QStringList tooOldFor(const QString &cap) const;
     static QString tooOldForServerKeys();
+    static QString tooOldForProjectKeys();
 
     // ---- state
     QString folder() const { return m_folder; }
@@ -338,9 +352,13 @@ private:
     QString logPath(qint64 seq) const;
     QString indexPath() const { return m_indexPath; }
     void sendEvent(Peer *p, const QJsonObject &event);
-    bool commitOfJob(const QList<ManifestEntry> &written, const std::function<bool(savebatch::Batch &, QString *)> &stage, bool same, QString *error);
+    bool commitOfJob(const QList<ManifestEntry> &written, const std::function<bool(savebatch::Batch &, QString *)> &stage, bool same, QString *error,
+                     const QStringList &removed = {});
     void readMarker();
     bool m_hasServers = false; // 0.112.0: the project is encrypted to a server's key as well
+    bool m_hasKeySet = false;  // 0.113.0: it has keys of its own
+    KeyCheck m_keyCheck;
+    std::function<QJsonObject(const QString &)> m_keyGift;
 
     QString m_folder, m_uuid, m_hostName;
     Clock *m_clock;

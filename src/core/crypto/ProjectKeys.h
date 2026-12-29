@@ -37,6 +37,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
+
 namespace qb {
 namespace crypto {
 namespace projectkeys {
@@ -68,9 +70,9 @@ bool newDeviceKey(QString *error = nullptr);
 // and with them the keys of all projects that this device opened.
 void setDeviceKey(const QString &fingerprint);
 void lockProjects();
-// the entry of this device: its name, and its id in Live Sync with the signature that ties the two keys together (set by the program at its
-// start, collab/DeviceCard.h; empty id: this device has no Live Sync)
-void setOwnCard(const QString &device, const QString &name, const QByteArray &proof);
+// the entry of this device: its name, and its id in Live Sync with the signature that ties the two keys together (collab/KeyAccess.h sets it when
+// Live Sync starts; empty id: this device has no Live Sync). `prove`: that signature for a device key, which may be made only later
+void setOwnCard(const QString &device, const QString &name, const std::function<QByteArray(const QString &fingerprint)> &prove);
 ServerKey ownCard();
 
 // ---- rights
@@ -153,6 +155,9 @@ bool unlockRecovery(KeyRing &ring, const QByteArray &lockedKey, const QString &w
 // ---- letting in and taking away (this device needs the right to, and the project open)
 Files letIn(const QString &projectFolder, const ServerKey &card, Right right, QString *error = nullptr);
 Files setRight(const QString &projectFolder, const QString &fingerprint, Right right, QString *error = nullptr);
+// This device is one of the writer's own, and its entry does not name it as Live Sync does (the project was encrypted before Live Sync was switched on
+// here, or the device has a new name): its entry anew. Empty: nothing to do
+Files renewOwnCard(const QString &projectFolder, QString *error = nullptr);
 struct Changed {
     bool ok = false;
     QString error;
@@ -173,10 +178,20 @@ Files repair(const QString &projectFolder);
 bool isSettled(const QString &projectFolder);
 Changed settle(const QString &projectFolder, QString *error = nullptr);
 // This device was let in by another one that it knows (collab/: the two are paired, or their owners compared the digits): `granter` is that
-// device's key. From now on the project's files count when they lead back to the same recovery key.
+// device's key. From now on the project's files count when they lead back to the same recovery key. `granter` empty: only for a project that this device
+// has access to already (its key was changed, and here is the new one)
 bool accept(const QByteArray &deviceFile, const QByteArray &projectFile, const QString &granter, const QString &title, QString *error = nullptr);
-// For a server that passes on what a device sends: these files are the access of one device to the project in this folder, given by one that may
-bool isAccessFor(const QString &projectFolder, const Files &files, QString *fingerprint = nullptr, Right *right = nullptr);
+QString sealerOf(const QByteArray &deviceFile); // the key of the device that made this file
+QByteArray accessFile(const QString &projectFolder, const QString &fingerprint); // the file of this device, the good copy of the two (empty: it has none)
+// this device can open the project with these keys, as far as it knows (a record of it, for the device key that it has now)
+bool hasAccess(const QString &set);
+// For the host of Live Sync, which writes what other devices send (it may be a server that must not decide anything): these files may take the place
+// of those in the project's folder. What they say is signed by a device that has the right to it, or by the recovery key.
+//   Access   one device gets access, or another right (`fingerprint`, `right`)
+//   Keys     everybody's files anew, by the device that sends them, one of the writer's own (`sender`: the key of that device); `marker`: the keys that the
+//            project's files are to be encrypted to from now on (nullptr: as they are)
+enum class Put { No, Access, Keys };
+Put mayPut(const QString &projectFolder, const Files &files, const Recipients *marker, const QString &sender, QString *fingerprint = nullptr, Right *right = nullptr);
 
 // ---- what this device keeps
 struct Kept {
