@@ -507,7 +507,7 @@ static void ended(const QString &W, const Told &t)
 {
     std::printf("== the program is ended in the middle of it\n");
     const QString out = W + QS("/Cut");
-    failures += child({QS("--cut"), outDir, W, QString::fromUtf8(QJsonDocument(t.o).toJson(QJsonDocument::Compact))}, {{QS("QB_V0113D_HOME"), qEnvironmentVariable("HOME")}}, true);
+    failures += child({QS("--cut"), outDir, W, QString::fromUtf8(QJsonDocument(t.o).toJson(QJsonDocument::Compact))}, {{QS("QB_V0113D_HOME"), qEnvironmentVariable("HOME")}, {QS("QB_V0113D_DATA"), dataDir()}}, true);
     const QStringList left = folders(out);
     check(left.size() == 1 && left.first().endsWith(QLatin1String(".part")) && readableIn(out + QLatin1Char('/') + left.value(0)) && notes().filter(QS(".txt")).size() >= 1, QS("(readable texts are left in the chosen place, and the note about them)"),
           left.join(QLatin1Char(' ')) + QLatin1Char('/') + notes().join(QLatin1Char(' ')));
@@ -793,6 +793,8 @@ int main(int argc, char **argv)
 #ifdef Q_OS_WIN
     qputenv("QB_DATA_DIR", (home + QS("/data/Quillbinder")).toUtf8()); // (a folder of its own for each process there, too)
 #endif
+    if (qEnvironmentVariableIsSet("QB_V0113D_DATA")) // (Android: a second process has a data folder of its own, tests/android/childrun.h; this one works in the first one's)
+        qputenv("QB_DATA_DIR", qgetenv("QB_V0113D_DATA"));
     qputenv("XDG_RUNTIME_DIR", (home + QS("/run")).toUtf8());
     QDir().mkpath(home + QS("/run"));
     QFile::setPermissions(home + QS("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
