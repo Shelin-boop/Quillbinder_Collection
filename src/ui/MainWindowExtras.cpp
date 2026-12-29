@@ -4,6 +4,8 @@
 #include "ui/ManualWindow.h"
 #include "ui/GripBar.h"
 #include "ui/MenuClear.h"
+#include "ui/DecryptCopyDialog.h"
+#include "ui/EncryptionGuide.h"
 #include "ui/NasGuide.h"
 #include "ui/ObjectsUi.h"
 #include "AppInfo.h"
@@ -136,6 +138,10 @@ void MainWindow::createExtraActions()
     connect(act(QStringLiteral("nasGuide"), tr("NAS &Server and Encryption Guide"), QStringLiteral("lock")), &QAction::triggered, this, [this] { nasguide::show(this); });
     a[QStringLiteral("nasGuide")]->setToolTip(tr("Step by step: a server for your projects on your NAS, encryption with its keys, the locks of the server, and the "
                                                  "token (ESP32)"));
+    // 0.113.0: what encryption does, and the way back: Decrypt a Project... (a link in the guide)
+    connect(act(QStringLiteral("encryptionGuide"), tr("&Encryption of Projects"), QStringLiteral("lock")), &QAction::triggered, this,
+            [this] { encryptionguide::show(this, [this] { decryptProject(); }); });
+    a[QStringLiteral("encryptionGuide")]->setToolTip(tr("How encryption protects your projects, what to do when something is lost, and how to decrypt a project or a backup"));
     // 0.92.0: the check for updates. Switched off, the program contacts nothing.
     {
         m_updates = new UpdateChecker(this);
@@ -417,6 +423,21 @@ void MainWindow::showDeveloperGuide()
 }
 
 // ------------------------------------------------------------------ compare and transfer (0.18)
+
+void MainWindow::decryptProject()
+{
+    // (the project that is open: what was typed a moment ago belongs into the copy)
+    const auto save = [this](const QString &folder) {
+        if (m_project && QDir(m_project->folderPath()) == QDir(folder))
+            manualSave();
+    };
+    DecryptCopyDialog dlg(this, save);
+    if (m_project && m_project->isEncrypted())
+        dlg.choose(m_project->folderPath());
+    dlg.exec();
+    if (const QString copy = dlg.projectToOpen(); !copy.isEmpty() && closeProject())
+        openProject(copy);
+}
 
 void MainWindow::chooseCompareFile()
 {

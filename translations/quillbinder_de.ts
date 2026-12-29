@@ -16278,6 +16278,14 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <source>Open it now?</source>
         <translation>Jetzt öffnen?</translation>
     </message>
+    <message>
+        <source>&amp;Encryption of Projects</source>
+        <translation>&amp;Verschlüsselung von Projekten</translation>
+    </message>
+    <message>
+        <source>How encryption protects your projects, what to do when something is lost, and how to decrypt a project or a backup</source>
+        <translation>Wie Verschlüsselung Ihre Projekte schützt, was zu tun ist, wenn etwas verloren geht, und wie Sie ein Projekt oder eine Sicherung entschlüsseln</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -26354,10 +26362,6 @@ Wiederherstellungsblatt: %2</translation>
 3. Entpacken Sie backup.zip. Darin ist der Ordner des Projekts.</translation>
     </message>
     <message>
-        <source>4. The files of an encrypted project are encrypted themselves, each on its own and with the same key: gpg --decrypt opens them one by one. The texts are in the folder &quot;content&quot;.</source>
-        <translation>4. Die Dateien eines verschlüsselten Projekts sind selbst verschlüsselt, jede für sich und mit demselben Schlüssel: gpg --decrypt öffnet sie eine nach der anderen. Die Texte liegen im Ordner „content“.</translation>
-    </message>
-    <message>
         <source>The file %1 opens nothing without the words. Nobody can open this backup without the words or a device that has access: there is no other way in.</source>
         <translation>Die Datei %1 öffnet ohne die Wörter nichts. Niemand kann diese Sicherung ohne die Wörter oder ein Gerät mit Zugang öffnen: Es gibt keinen anderen Weg hinein.</translation>
     </message>
@@ -26368,6 +26372,10 @@ Wiederherstellungsblatt: %2</translation>
     <message>
         <source>This device&apos;s key is being made ready just now. Try again in a moment.</source>
         <translation>Der Schlüssel dieses Geräts wird gerade vorbereitet. Versuchen Sie es gleich noch einmal.</translation>
+    </message>
+    <message>
+        <source>4. The files in this folder are encrypted themselves, each on its own and with the same key. The commands below decrypt all of them into a new folder: change the two folders at their beginning, then paste them all at once, on Windows into the window PowerShell, on Linux into a terminal. The texts are in the folder &quot;content&quot; then; contents-by-title.txt says which one is which.</source>
+        <translation>4. Die Dateien in diesem Ordner sind selbst verschlüsselt, jede für sich und mit demselben Schlüssel. Die Befehle unten entschlüsseln sie alle in einen neuen Ordner: Ändern Sie die beiden Ordner am Anfang, und fügen Sie dann alles auf einmal ein, unter Windows in das Fenster PowerShell, unter Linux in ein Terminal. Die Texte liegen danach im Ordner „content“; contents-by-title.txt sagt, welcher welcher ist.</translation>
     </message>
 </context>
 <context>
@@ -27602,6 +27610,10 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>Live Sync stopped because something the host sent was not right (%1).</source>
         <translation>Live Sync wurde angehalten, weil etwas, das der Host gesendet hat, nicht richtig war (%1).</translation>
+    </message>
+    <message>
+        <source>This device has too little free space for what came from the host. Make some room, and try again.</source>
+        <translation>Dieses Gerät hat zu wenig freien Speicherplatz für das, was vom Host kam. Schaffen Sie etwas Platz, und versuchen Sie es noch einmal.</translation>
     </message>
 </context>
 <context>
@@ -32110,6 +32122,12 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
         <translation>Auch der Server hat noch eine: Sie wird auf der Seite des Servers gelöscht.</translation>
     </message>
     <message>
+        <source>The backup of the old version is in this folder:
+%1</source>
+        <translation>Die Sicherung der alten Fassung liegt in diesem Ordner:
+%1</translation>
+    </message>
+    <message>
         <source>Backups from before the change open with your old keys: keep the USB stick and the paper.</source>
         <translation>Sicherungen aus der Zeit vor der Umstellung öffnen sich mit Ihren alten Schlüsseln: Behalten Sie den USB-Stick und das Papier.</translation>
     </message>
@@ -32202,6 +32220,243 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
     <message>
         <source>%1 could not be deleted completely.</source>
         <translation>%1 konnte nicht vollständig gelöscht werden.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::DecryptCopyDialog</name>
+    <message>
+        <source>Decrypt a Project</source>
+        <translation>Ein Projekt entschlüsseln</translation>
+    </message>
+    <message>
+        <source>This makes a copy of an encrypted project that everybody can read. The project itself stays encrypted, and nothing in it changes.</source>
+        <translation>Damit entsteht eine Kopie eines verschlüsselten Projekts, die jeder lesen kann. Das Projekt selbst bleibt verschlüsselt, und nichts darin ändert sich.</translation>
+    </message>
+    <message>
+        <source>1. The project</source>
+        <translation>1. Das Projekt</translation>
+    </message>
+    <message>
+        <source>Choose the project&apos;s folder, or a backup of it. A folder with several projects or backups in it will do, too.</source>
+        <translation>Wählen Sie den Ordner des Projekts oder eine Sicherung davon. Auch ein Ordner, in dem mehrere Projekte oder Sicherungen liegen, ist recht.</translation>
+    </message>
+    <message>
+        <source>Nothing chosen yet</source>
+        <translation>Noch nichts gewählt</translation>
+    </message>
+    <message>
+        <source>Choose a &amp;Folder...</source>
+        <translation>Einen &amp;Ordner wählen...</translation>
+    </message>
+    <message>
+        <source>Choose a &amp;Backup...</source>
+        <translation>Eine &amp;Sicherung wählen...</translation>
+    </message>
+    <message>
+        <source>2. What opens it</source>
+        <translation>2. Was es öffnet</translation>
+    </message>
+    <message>
+        <source>Choose the &amp;Key File...</source>
+        <translation>&amp;Schlüsseldatei wählen...</translation>
+    </message>
+    <message>
+        <source>The passphrase of this key</source>
+        <translation>Die Passphrase dieses Schlüssels</translation>
+    </message>
+    <message>
+        <source>3. Where the copy goes</source>
+        <translation>3. Wohin die Kopie kommt</translation>
+    </message>
+    <message>
+        <source>Choose a &amp;Place...</source>
+        <translation>Einen Or&amp;t wählen...</translation>
+    </message>
+    <message>
+        <source>The copy is a new folder there. Whoever can open this folder can read your texts, so do not choose one that others or a cloud service see.</source>
+        <translation>Die Kopie ist dort ein neuer Ordner. Wer ihn öffnen kann, kann Ihre Texte lesen. Wählen Sie also keinen Ort, den andere oder ein Cloud-Dienst sehen.</translation>
+    </message>
+    <message>
+        <source>Show the &amp;Folder</source>
+        <translation>&amp;Ordner zeigen</translation>
+    </message>
+    <message>
+        <source>&amp;Open the Copy</source>
+        <translation>Kopie ö&amp;ffnen</translation>
+    </message>
+    <message>
+        <source>&amp;Decrypt</source>
+        <translation>&amp;Entschlüsseln</translation>
+    </message>
+    <message>
+        <source>Choose the Project&apos;s Folder</source>
+        <translation>Den Ordner des Projekts wählen</translation>
+    </message>
+    <message>
+        <source>Choose a Backup</source>
+        <translation>Eine Sicherung wählen</translation>
+    </message>
+    <message>
+        <source>Backups (*.zip *.zip.gpg)</source>
+        <translation>Sicherungen (*.zip *.zip.gpg)</translation>
+    </message>
+    <message>
+        <source>Choose the Key File</source>
+        <translation>Die Schlüsseldatei wählen</translation>
+    </message>
+    <message>
+        <source>Key files (*.asc *.gpg *.pgp *.key)</source>
+        <translation>Schlüsseldateien (*.asc *.gpg *.pgp *.key)</translation>
+    </message>
+    <message>
+        <source>Where Should the Copy Go?</source>
+        <translation>Wohin soll die Kopie?</translation>
+    </message>
+    <message>
+        <source>Backup: %1</source>
+        <translation>Sicherung: %1</translation>
+    </message>
+    <message>
+        <source>Project: %1</source>
+        <translation>Projekt: %1</translation>
+    </message>
+    <message>
+        <source>First choose a project.</source>
+        <translation>Wählen Sie zuerst ein Projekt.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; opens with the key that this device has. There is nothing to type.</source>
+        <translation>„%1“ öffnet sich mit dem Schlüssel, den dieses Gerät hat. Es ist nichts einzugeben.</translation>
+    </message>
+    <message>
+        <source>This device has no access to &quot;%1&quot;. The six words of its recovery sheet open it.</source>
+        <translation>Dieses Gerät hat keinen Zugang zu „%1“. Die sechs Wörter vom Wiederherstellungsblatt öffnen es.</translation>
+    </message>
+    <message>
+        <source>The six words, with spaces between them:</source>
+        <translation>Die sechs Wörter, mit Leerzeichen dazwischen:</translation>
+    </message>
+    <message>
+        <source>The six words of sheet %1, with spaces between them:</source>
+        <translation>Die sechs Wörter von Blatt %1, mit Leerzeichen dazwischen:</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; was encrypted before version 0.113, and its key is not on this device. The file with the secret key from your folder &quot;Quillbinder Keys&quot; opens it, and the passphrase of this key.</source>
+        <translation>„%1“ wurde vor Version 0.113 verschlüsselt, und der Schlüssel dafür ist nicht auf diesem Gerät. Die Datei mit dem geheimen Schlüssel aus Ihrem Ordner „Quillbinder Keys“ öffnet es, zusammen mit der Passphrase dieses Schlüssels.</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Anhalten</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>The copy is ready:
+%1</source>
+        <translation>Die Kopie ist fertig:
+%1</translation>
+    </message>
+    <message>
+        <source>The copy is ready, but not complete:
+%1</source>
+        <translation>Die Kopie ist fertig, aber nicht vollständig:
+%1</translation>
+    </message>
+    <message>
+        <source>Files: %1.</source>
+        <translation>Dateien: %1.</translation>
+    </message>
+    <message>
+        <source>These files could not be decrypted and are missing in the copy. In the project they are still there. A backup may have them in good order:</source>
+        <translation>Diese Dateien ließen sich nicht entschlüsseln und fehlen in der Kopie. Im Projekt sind sie noch da. Vielleicht hat eine Sicherung sie unbeschädigt:</translation>
+    </message>
+    <message>
+        <source>Quillbinder opens the copy like every other project. To read it without Quillbinder, open &quot;contents-by-title.txt&quot; in it: the list says which text is in which file, and any text editor opens these files.</source>
+        <translation>Quillbinder öffnet die Kopie wie jedes andere Projekt. Um sie ohne Quillbinder zu lesen, öffnen Sie darin „contents-by-title.txt“: Die Liste sagt, welcher Text in welcher Datei steht, und jeder Texteditor öffnet diese Dateien.</translation>
+    </message>
+    <message>
+        <source>The copy is not encrypted. Delete it when you do not need it any more.</source>
+        <translation>Die Kopie ist nicht verschlüsselt. Löschen Sie sie, wenn Sie sie nicht mehr brauchen.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::decryptcopy</name>
+    <message>
+        <source>%1 (decrypted)</source>
+        <translation>%1 (entschlüsselt)</translation>
+    </message>
+    <message>
+        <source>There is no such file or folder.</source>
+        <translation>Diese Datei oder diesen Ordner gibt es nicht.</translation>
+    </message>
+    <message>
+        <source>This file is no encrypted backup. An ordinary backup can be read as it is: it is a ZIP file.</source>
+        <translation>Diese Datei ist keine verschlüsselte Sicherung. Eine gewöhnliche Sicherung lässt sich lesen, wie sie ist: Sie ist eine ZIP-Datei.</translation>
+    </message>
+    <message>
+        <source>This project is not encrypted. Its files can be read as they are.</source>
+        <translation>Dieses Projekt ist nicht verschlüsselt. Seine Dateien lassen sich lesen, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>This file is no encrypted backup, and it does not lie in a project&apos;s folder.</source>
+        <translation>Diese Datei ist keine verschlüsselte Sicherung, und sie liegt nicht im Ordner eines Projekts.</translation>
+    </message>
+    <message>
+        <source>There is no encrypted project and no encrypted backup in this folder.</source>
+        <translation>In diesem Ordner gibt es kein verschlüsseltes Projekt und keine verschlüsselte Sicherung.</translation>
+    </message>
+    <message>
+        <source>The files with the keys of this project (in its folder &quot;keys&quot;) are missing or damaged. Choose a backup of the project instead: the same words open it.</source>
+        <translation>Die Dateien mit den Schlüsseln dieses Projekts (in seinem Ordner „keys“) fehlen oder sind beschädigt. Wählen Sie stattdessen eine Sicherung des Projekts: Dieselben Wörter öffnen sie.</translation>
+    </message>
+    <message>
+        <source>The passphrase is right, but this project was encrypted with another key.</source>
+        <translation>Die Passphrase stimmt, aber dieses Projekt wurde mit einem anderen Schlüssel verschlüsselt.</translation>
+    </message>
+    <message>
+        <source>There is no secret key in it. The file is called &quot;%1&quot; and lies in your folder &quot;Quillbinder Keys&quot;.</source>
+        <translation>Darin ist kein geheimer Schlüssel. Die Datei heißt „%1“ und liegt in Ihrem Ordner „Quillbinder Keys“.</translation>
+    </message>
+    <message>
+        <source>It was stopped. There is no copy.</source>
+        <translation>Es wurde angehalten. Es gibt keine Kopie.</translation>
+    </message>
+    <message>
+        <source>The folder for the copy is not there: %1</source>
+        <translation>Der Ordner für die Kopie ist nicht da: %1</translation>
+    </message>
+    <message>
+        <source>This folder belongs to a project. Choose another place for the copy.</source>
+        <translation>Dieser Ordner gehört zu einem Projekt. Wählen Sie einen anderen Ort für die Kopie.</translation>
+    </message>
+    <message>
+        <source>There is not enough space for the copy (%1 MB are needed).</source>
+        <translation>Der Platz reicht für die Kopie nicht aus (%1 MB werden gebraucht).</translation>
+    </message>
+    <message>
+        <source>Nothing can be written into this folder: %1</source>
+        <translation>In diesen Ordner lässt sich nichts schreiben: %1</translation>
+    </message>
+    <message>
+        <source>There is no project in it.</source>
+        <translation>Darin ist kein Projekt.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::encryptionguide</name>
+    <message>
+        <source>Encryption of Projects</source>
+        <translation>Verschlüsselung von Projekten</translation>
+    </message>
+    <message>
+        <source>Search this guide (Ctrl+F)</source>
+        <translation>In dieser Anleitung suchen (Strg+F)</translation>
+    </message>
+    <message>
+        <source>The commands are on the clipboard. Change the two folders in them before you press Enter.</source>
+        <translation>Die Befehle sind in der Zwischenablage. Ändern Sie die beiden Ordner darin, bevor Sie die Eingabetaste drücken.</translation>
     </message>
 </context>
 </TS>

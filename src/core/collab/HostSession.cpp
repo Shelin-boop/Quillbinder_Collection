@@ -2054,7 +2054,7 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
                     files << f;
                     break;
                 }
-    if (freeBytes() < putBytes + newIndex.size() + kSpareBytes) {
+    if (const qint64 free = freeBytes(); free >= 0 && free < putBytes + newIndex.size() + kSpareBytes) { // (-1: the system does not say)
         commitResult(p, m, QStringLiteral("error"), QStringLiteral("NO_SPACE"));
         return;
     }

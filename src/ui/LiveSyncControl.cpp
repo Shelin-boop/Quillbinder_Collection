@@ -291,6 +291,8 @@ QString problemSentence(const QString &problemText)
         return LiveSyncControl::tr("The host does not share this project any more. The copy on this device stays as it is.");
     if (code == QLatin1String("UNSUPPORTED_VERSION"))
         return what.isEmpty() ? LiveSyncControl::tr("The host runs another version of Quillbinder's Live Sync. Update both devices to the same version.") : what;
+    if (code == QLatin1String("NO_SPACE") || code == QLatin1String("NO_SPACE_HERE"))
+        return LiveSyncControl::tr("This device has too little free space for what came from the host. Make some room, and try again.");
     if (code == QLatin1String("STORAGE_FAILED"))
         return LiveSyncControl::tr("This device could not save what came from the host. %1").arg(what).trimmed();
     return LiveSyncControl::tr("Live Sync stopped because something the host sent was not right (%1).").arg(what.isEmpty() ? code : code + QStringLiteral(", ") + what);

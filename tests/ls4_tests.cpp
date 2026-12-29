@@ -729,6 +729,11 @@ static void testBlobs(const QString &tmp)
     pr.a->sendJson(make("BLOB_PUT", QString(), QJsonObject{{"transfer", newTransferId()}, {"hash", sha256Hex("y")}, {"size", double(1024 * 1024)}, {"offset", 0}}));
     waitFor([&] { return !failed.isEmpty(); }, 1000);
     check(failed.contains(sha256Hex("y") + ":NO_SPACE"), QStringLiteral("a blob is refused when the free space does not cover its size + 64 MiB"));
+    // (0.113.0) a drive of which the system does not tell the free space (-1; a network drive, Wine) is not a full one
+    const QByteArray unsaid(200000, 'u');
+    receiver.setFreeSpaceProbe([] { return qint64(-1); });
+    sender.send(storeA.put(unsaid), QString());
+    check(waitFor([&] { return storeB.has(sha256Hex(unsaid)); }, 5000), QStringLiteral("... but not when the system does not say how much there is"));
     receiver.setFreeSpaceProbe([] { return qint64(1) << 40; });
     // a partition: frames wait, then arrive in order
     got.clear();

@@ -964,6 +964,7 @@ static const AuditEntry kAudit[] = {
     {"src/core/PathSafety.cpp", "gated", "removeTreeInside asks the gate"},
     {"src/core/Platform.cpp", "gated", "Windows 0.112.0: removeFile is called by safesave::removeFile and the remove helper, which ask the gate"},
     {"src/core/Portable.cpp", "outside", "the program's own data folder"},
+    {"src/core/DecryptCopy.cpp", "outside", "0.113.0, Decrypt a Project...: a readable copy in a new folder that the writer chooses, never inside a project; the project itself is only read"},
     {"src/core/OldVersion.cpp", "outside", "0.113.0, Change Over...: the copy of a project's whole folder beside it, and its removal when the writer deletes it; nothing in the project itself is written"},
     {"src/core/Project.cpp", "skipped", "the spare copy, the recovery of a cut-off save and the leftovers: a follower skips them; the window state is device-local (settings/ui-*.json); restore of the spare copy runs before a project opens"},
     {"src/core/ProjectTemplates.cpp", "outside", "templates and new projects"},

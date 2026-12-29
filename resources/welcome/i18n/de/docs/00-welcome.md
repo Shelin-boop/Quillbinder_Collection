@@ -27,7 +27,7 @@ Ein Klick auf einen Titel öffnet die Seite. Ein Klick auf einen Ordner im Binde
 **Geräte und Sicherheit**
 - [Live Sync](qb-title:Live Sync): ein Projekt auf mehreren Geräten
 - [Ein Server auf Ihrem NAS](qb-title:Ein Server auf Ihrem NAS): Ihre Projekte, immer erreichbar
-- [Verschlüsselung](qb-title:Verschlüsselung): nur Ihr Schlüssel öffnet es
+- [Verschlüsselung](qb-title:Verschlüsselung): nur Ihre Geräte öffnen es
 - [Sicherheitsnetze](qb-title:Sicherheitsnetze): was Ihren Text schützt
 - [Updates und Erweiterungen](qb-title:Updates und Erweiterungen): wie sie zu Ihnen kommen
 Und dann: [Wie geht es weiter?](qb-title:Wie geht es weiter?)

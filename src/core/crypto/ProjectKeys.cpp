@@ -1460,6 +1460,25 @@ bool unlockRecovery(KeyRing &ring, const QByteArray &locked, const QString &word
     return e == Error::None;
 }
 
+QByteArray lockedKeyIn(const QByteArray &projectFile)
+{
+    const ProjectFile p = projectFileFrom(projectFile);
+    return p.isValid() ? p.recoverySecret : QByteArray();
+}
+
+bool addProjectKeys(KeyRing &ring, const QByteArray &projectFile)
+{
+    const ProjectFile p = projectFileFrom(projectFile);
+    KeySet ks;
+    Error e = Error::None;
+    if (!p.isValid() || !openKeys(ring, p.message, &ks, &e))
+        return false;
+    bool all = true;
+    for (const SecretKey &k : ks.keys)
+        all = ring.importKeys(k.key).withSecret.contains(k.fingerprint) && ring.unlock(k.fingerprint, k.passphrase) == Error::None && all;
+    return all;
+}
+
 QByteArray projectFileOf(const QString &folder)
 {
     const Record r = recordOf(settingsOf(folder).keySet);
@@ -2168,6 +2187,39 @@ void forget(const QString &set)
 
 QByteArray lockedRecoveryKey(const QString &folder) { return projectFileFrom(projectFileOf(folder)).recoverySecret; }
 
+QString gpgCommands(const QString &system)
+{
+    // (the suite v0113d runs the ones for Linux, and those for Windows where there is a PowerShell)
+    if (system == QLatin1String("windows"))
+        return QStringLiteral("$from = \"C:\\Path\\My Novel.quillbinder\"\n"
+                              "$to = \"C:\\Path\\My Novel decrypted\"\n"
+                              "$key = Join-Path $from \"keys\\project.json\"\n"
+                              "if (Test-Path -LiteralPath $key) {\n"
+                              "  (Get-Content -LiteralPath $key -Raw | ConvertFrom-Json).recoveryLocked | gpg --import\n"
+                              "}\n"
+                              "Get-ChildItem -LiteralPath $from -Recurse -File | ForEach-Object {\n"
+                              "  $name = $_.FullName.Substring($from.Length + 1)\n"
+                              "  if ($name -notmatch \"^keys[\\\\/]\" -and $name -ne \"encryption.json\") {\n"
+                              "    $file = Join-Path $to $name\n"
+                              "    New-Item -ItemType Directory -Force -Path (Split-Path $file) | Out-Null\n"
+                              "    gpg --quiet --output $file --decrypt $_.FullName\n"
+                              "  }\n"
+                              "}\n");
+    if (system == QLatin1String("linux"))
+        return QStringLiteral("from=\"$HOME/My Novel.quillbinder\"\n"
+                              "to=\"$HOME/My Novel decrypted\"\n"
+                              "if [ -f \"$from/keys/project.json\" ]; then\n"
+                              "  grep -o '\"recoveryLocked\": *\"[^\"]*\"' \"$from/keys/project.json\" | cut -d '\"' -f 4 |\n"
+                              "    sed 's/\\\\r\\\\n/\\n/g' | gpg --import\n"
+                              "fi\n"
+                              "find \"$from\" -type f ! -path \"$from/keys/*\" ! -name encryption.json |\n"
+                              "while IFS= read -r file; do\n"
+                              "  mkdir -p \"$to/$(dirname \"${file#\"$from\"/}\")\"\n"
+                              "  gpg --quiet --output \"$to/${file#\"$from\"/}\" --decrypt \"$file\" < /dev/null\n"
+                              "done\n");
+    return QString();
+}
+
 QString backupReadme(const QString &id, const QString &sheet, const QString &locked)
 {
     QStringList p;
@@ -2178,10 +2230,12 @@ QString backupReadme(const QString &id, const QString &sheet, const QString &loc
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "Without Quillbinder, with GnuPG (Windows: Gpg4win and Kleopatra; Linux: the gpg command): unpack this ZIP file first."));
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "1. gpg --import %1\n   It asks for a passphrase: type the six words, in small letters, with one space between them.\n"
                                "2. gpg --output backup.zip --decrypt %2\n3. Unpack backup.zip. It holds the project's folder.")).arg(recoveryKeyName(), locked);
-    p << say(QT_TRANSLATE_NOOP("qb::crypto", "4. The files of an encrypted project are encrypted themselves, each on its own and with the same key: gpg --decrypt opens them one by one. "
-                               "The texts are in the folder \"content\"."));
+    p << say(QT_TRANSLATE_NOOP("qb::crypto", "4. The files in this folder are encrypted themselves, each on its own and with the same key. The commands below decrypt all of them into a new folder: change the two folders at their beginning, "
+                               "then paste them all at once, on Windows into the window PowerShell, on Linux into a terminal. The texts are in the folder \"content\" then; contents-by-title.txt says which one is which."));
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "The file %1 opens nothing without the words. Nobody can open this backup without the words or a device that has access: there is no other "
                                "way in.")).arg(recoveryKeyName());
+    for (const auto &[name, system] : {std::pair<QString, QString>{QStringLiteral("Windows"), QStringLiteral("windows")}, {QStringLiteral("Linux"), QStringLiteral("linux")}})
+        p << name + QStringLiteral(":\n\n") + gpgCommands(system).trimmed();
     return p.join(QStringLiteral("\n\n")) + QLatin1Char('\n');
 }
 
