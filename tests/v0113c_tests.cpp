@@ -279,13 +279,34 @@ static void backupsOnly(const QString &W)
     oldKeys();
     check(setBackupsEncrypted(w.project(), true, oldKeys(), &why) && changeover::isWanted(w.project()), QS("its backups are encrypted with the old key"), why);
     changeover::hooks().start = [] { return true; };
-    changeover::hooks().finished = [&](const QString &t) { result = t; };
+    // (large letters, as somebody can have them, or long names of folders: the last page has to show all of its text)
+    changeover::hooks().step = [](const QString &s) {
+        if (QWidget *d = QApplication::activeModalWidget(); d && s == QLatin1String("backup")) {
+            QFont f = d->font();
+            f.setPointSizeF(f.pointSizeF() * 1.4);
+            d->setFont(f);
+        }
+    };
+    bool whole = false;
+    QString size;
+    changeover::hooks().finished = [&](const QString &t) {
+        result = t;
+        QWidget *d = QApplication::activeModalWidget();
+        if (auto *l = d ? d->findChild<QLabel *>(QS("changeOverResult")) : nullptr) {
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+            const int need = l->heightForWidth(l->width());
+            whole = l->isVisible() && l->height() >= need && d->rect().contains(QRect(l->mapTo(d, QPoint()), l->size()));
+            size = QS("%1 of %2 pixels").arg(l->height()).arg(need);
+            shot(d, QS("result-large-letters"));
+        }
+    };
     sheetui::Sheet sheet;
     sheetui::hooks().confirm = [&](const sheetui::Sheet &s) {
         sheet = s;
         return true;
     };
     check(changeover::run(&w), QS("Change Over..."), result);
+    check(whole, QS("... its last page shows all of its text, also with large letters"), size);
     const ProjectSettings now = settingsOf(folder);
     check(now.encryptedBackups && !now.encryptedProject && !now.keySet.isEmpty() && pk::read(folder).sheet == sheet.number, QS("the next backups get the new key"));
     check(!plainFiles(folder).isEmpty() && oldVersions(W).isEmpty() && w.project() && allTexts(w.project()), QS("the files stay as they are, and no old version is needed"));
