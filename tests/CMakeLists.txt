@@ -929,6 +929,10 @@ add_executable(qb_v0112b_tests v0112b_tests.cpp)
 target_link_libraries(qb_v0112b_tests PRIVATE qbcore Qt6::Test)
 target_compile_definitions(qb_v0112b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
+# 0.113.0 (a key for every project and for every device: the files, the words, letting in and taking away, backups) (./qb_v0113k_tests /tmp/shots)
+add_executable(qb_v0113k_tests v0113k_tests.cpp)
+target_link_libraries(qb_v0113k_tests PRIVATE qbcore Qt6::Test)
+
 # 0.111.0 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
 add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1101l_tests PRIVATE qbui Qt6::Test Qt6::Network)

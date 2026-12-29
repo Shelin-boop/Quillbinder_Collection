@@ -25,7 +25,9 @@ namespace qb {
 namespace vault {
 
 // the relative paths that stay plain in a project folder: {"encryption.json", "settings/lock"}
+// 0.113.0: and "keys/", the folder of the project's keys (what is secret there is encrypted: ProjectKeys.h)
 QStringList projectPlainNames();
+bool isPlainName(const QString &relativePath);
 
 // sealNew false: files are read (and decrypted) as in the vault, but written plain (a conversion to plain files)
 void add(const QString &folder, const QStringList &recipients, const QStringList &plainNames = projectPlainNames(),

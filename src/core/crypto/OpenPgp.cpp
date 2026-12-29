@@ -106,11 +106,13 @@ bool looksEncrypted(const QByteArray &head)
 
 QStringList messageKeyIds(const QString &path)
 {
-    QStringList out;
     QFile f(path);
-    if (!f.open(QIODevice::ReadOnly))
-        return out;
-    const QByteArray d = f.read(16 * 1024);
+    return f.open(QIODevice::ReadOnly) ? messageKeyIdsIn(f.read(16 * 1024)) : QStringList();
+}
+
+QStringList messageKeyIdsIn(const QByteArray &d)
+{
+    QStringList out;
     const auto at = [&d](qsizetype i) { return static_cast<unsigned char>(d.at(i)); };
     qsizetype pos = 0;
     while (pos + 2 < d.size()) {
@@ -626,6 +628,7 @@ struct KeyRing::Private {
             return Key();
         return k;
     }
+    QString create(const QString &userId, const QByteArray &passphrase, bool quick, Error *error);
     // imports binary or armored key data as it is
     rnp_result_t importRaw(const QByteArray &data, uint32_t flags) const
     {
@@ -886,18 +889,33 @@ bool KeyRing::hasSecret(const QString &fingerprint) const { return key(fingerpri
 
 QString KeyRing::createKey(const QString &userId, const QByteArray &passphrase, Error *error)
 {
+    return d->create(userId, passphrase, false, error);
+}
+
+QString KeyRing::createProgramKey(const QString &userId, const QByteArray &passphrase, Passphrase kind, Error *error)
+{
+    if (d->ffi)
+        rnp_set_timestamp(d->ffi, uint64_t(kKeyTime));
+    const QString f = d->create(userId, passphrase, kind == Passphrase::Random, error);
+    if (d->ffi)
+        rnp_set_timestamp(d->ffi, 0);
+    return f;
+}
+
+QString KeyRing::Private::create(const QString &userId, const QByteArray &passphrase, bool quick, Error *error)
+{
     auto fail = [&](Error e, const char *what, rnp_result_t r) {
-        d->note(what, r);
+        note(what, r);
         if (error)
             *error = e;
         return QString();
     };
-    if (!d->ffi)
+    if (!ffi)
         return fail(Error::Unavailable, "create", RNP_ERROR_NOT_SUPPORTED);
     QByteArray pass = normalized(passphrase);
     const QByteArray uid = userId.toUtf8();
     rnp_op_generate_t op = nullptr;
-    rnp_result_t r = rnp_op_generate_create(&op, d->ffi, "EDDSA");
+    rnp_result_t r = rnp_op_generate_create(&op, ffi, "EDDSA");
     if (r == RNP_SUCCESS)
         r = rnp_op_generate_set_userid(op, uid.constData());
     if (r == RNP_SUCCESS)
@@ -908,6 +926,8 @@ QString KeyRing::createKey(const QString &userId, const QByteArray &passphrase, 
         r = rnp_op_generate_set_protection_cipher(op, "AES256");
     if (r == RNP_SUCCESS)
         r = rnp_op_generate_set_protection_hash(op, "SHA256");
+    if (r == RNP_SUCCESS && quick)
+        r = rnp_op_generate_set_protection_iterations(op, 1024);
     if (r == RNP_SUCCESS)
         r = rnp_op_generate_execute(op);
     rnp_key_handle_t ph = nullptr;
@@ -925,7 +945,7 @@ QString KeyRing::createKey(const QString &userId, const QByteArray &passphrase, 
     r = rnp_key_unlock(primary.h, pass.constData());
     op = nullptr;
     if (r == RNP_SUCCESS)
-        r = rnp_op_generate_subkey_create(&op, d->ffi, primary.h, "ECDH");
+        r = rnp_op_generate_subkey_create(&op, ffi, primary.h, "ECDH");
     if (r == RNP_SUCCESS)
         r = rnp_op_generate_set_curve(op, "Curve25519");
     if (r == RNP_SUCCESS)
@@ -936,6 +956,8 @@ QString KeyRing::createKey(const QString &userId, const QByteArray &passphrase, 
         r = rnp_op_generate_set_protection_cipher(op, "AES256");
     if (r == RNP_SUCCESS)
         r = rnp_op_generate_set_protection_hash(op, "SHA256");
+    if (r == RNP_SUCCESS && quick)
+        r = rnp_op_generate_set_protection_iterations(op, 1024);
     if (r == RNP_SUCCESS)
         r = rnp_op_generate_execute(op);
     rnp_key_handle_t sh = nullptr;
@@ -959,7 +981,7 @@ QString KeyRing::createKey(const QString &userId, const QByteArray &passphrase, 
     }
     if (!tweaked && rnp_key_unprotect(sub.h, pass.constData()) == RNP_SUCCESS) {
         rnp_key_25519_bits_tweak(sub.h);
-        rnp_key_protect(sub.h, pass.constData(), "AES256", nullptr, "SHA256", 0);
+        rnp_key_protect(sub.h, pass.constData(), "AES256", nullptr, "SHA256", quick ? 1024 : 0);
     }
     wipe(pass);
     if (error)
@@ -1179,6 +1201,113 @@ Error KeyRing::unlock(const QString &fingerprint, const QByteArray &passphrase)
         for (rnp_key_handle_t h : opened)
             rnp_key_lock(h);
     return result;
+}
+
+Error KeyRing::unlockToSign(const QString &fingerprint, const QByteArray &passphrase)
+{
+    const Error e = unlock(fingerprint, passphrase);
+    if (e != Error::None)
+        return e;
+    const Key k = d->primary(fingerprint);
+    if (!flag(rnp_key_have_secret, k.h))
+        return Error::NoSecretKey;
+    if (!flag(rnp_key_is_locked, k.h))
+        return Error::None;
+    QByteArray pass = normalized(passphrase);
+    const rnp_result_t r = rnp_key_unlock(k.h, pass.constData());
+    wipe(pass);
+    if (r != RNP_SUCCESS)
+        d->note("unlock to sign", r);
+    return r == RNP_SUCCESS ? Error::None : r == RNP_ERROR_BAD_PASSWORD ? Error::WrongPassphrase : Error::Failed;
+}
+
+QByteArray KeyRing::sign(const QByteArray &data, const QString &fingerprint, Error *error) const
+{
+    const auto fail = [&](Error e) {
+        if (error)
+            *error = e;
+        return QByteArray();
+    };
+    if (!d->ffi)
+        return fail(Error::Unavailable);
+    const Key k = d->primary(fingerprint);
+    if (!k)
+        return fail(Error::UnknownKey);
+    if (!flag(rnp_key_have_secret, k.h))
+        return fail(Error::NoSecretKey);
+    if (flag(rnp_key_is_locked, k.h))
+        return fail(Error::Locked);
+    rnp_input_t in = nullptr;
+    rnp_output_t out = nullptr;
+    rnp_op_sign_t op = nullptr;
+    rnp_result_t r = rnp_input_from_memory(&in, reinterpret_cast<const uint8_t *>(data.constData()), size_t(data.size()), false);
+    if (r == RNP_SUCCESS)
+        r = rnp_output_to_memory(&out, 0);
+    if (r == RNP_SUCCESS)
+        r = rnp_op_sign_detached_create(&op, d->ffi, in, out);
+    if (r == RNP_SUCCESS)
+        r = rnp_op_sign_set_hash(op, "SHA256");
+    if (r == RNP_SUCCESS) // (never from the future for a device whose clock is behind: createProgramKey)
+        r = rnp_op_sign_set_creation_time(op, uint32_t(kKeyTime));
+    if (r == RNP_SUCCESS)
+        r = rnp_op_sign_add_signature(op, k.h, nullptr);
+    if (r == RNP_SUCCESS)
+        r = rnp_op_sign_execute(op);
+    QByteArray signature;
+    if (r == RNP_SUCCESS) {
+        uint8_t *buf = nullptr;
+        size_t len = 0;
+        rnp_output_memory_get_buf(out, &buf, &len, false);
+        signature = QByteArray(reinterpret_cast<const char *>(buf), qsizetype(len));
+    } else {
+        d->note("sign", r);
+    }
+    if (op)
+        rnp_op_sign_destroy(op);
+    if (in)
+        rnp_input_destroy(in);
+    if (out)
+        rnp_output_destroy(out);
+    if (signature.isEmpty())
+        return fail(Error::Failed);
+    if (error)
+        *error = Error::None;
+    return signature;
+}
+
+bool KeyRing::isSignedBy(const QByteArray &data, const QByteArray &signature, const QString &fingerprint, const QByteArray &publicKey)
+{
+    if (signature.isEmpty() || fingerprint.isEmpty())
+        return false;
+    KeyRing one; // (with that one key only, so no other one can answer for it)
+    if (!one.d->ffi || one.importKeys(publicKey).imported != QStringList{fingerprint})
+        return false;
+    rnp_input_t in = nullptr, sig = nullptr;
+    rnp_op_verify_t op = nullptr;
+    rnp_result_t r = rnp_input_from_memory(&in, reinterpret_cast<const uint8_t *>(data.constData()), size_t(data.size()), false);
+    if (r == RNP_SUCCESS)
+        r = rnp_input_from_memory(&sig, reinterpret_cast<const uint8_t *>(signature.constData()), size_t(signature.size()), false);
+    if (r == RNP_SUCCESS)
+        r = rnp_op_verify_detached_create(&op, one.d->ffi, in, sig);
+    if (r == RNP_SUCCESS)
+        r = rnp_op_verify_execute(op);
+    size_t count = 0;
+    bool ok = r == RNP_SUCCESS && rnp_op_verify_get_signature_count(op, &count) == RNP_SUCCESS && count == 1;
+    if (ok) {
+        rnp_op_verify_signature_t one_ = nullptr;
+        rnp_key_handle_t signer = nullptr;
+        ok = rnp_op_verify_get_signature_at(op, 0, &one_) == RNP_SUCCESS && rnp_op_verify_signature_get_status(one_) == RNP_SUCCESS
+             && rnp_op_verify_signature_get_key(one_, &signer) == RNP_SUCCESS;
+        const Key k(signer);
+        ok = ok && k && fingerprintOf(k.h) == fingerprint;
+    }
+    if (op)
+        rnp_op_verify_destroy(op);
+    if (in)
+        rnp_input_destroy(in);
+    if (sig)
+        rnp_input_destroy(sig);
+    return ok;
 }
 
 bool KeyRing::isUnlocked(const QString &fingerprint) const { return key(fingerprint).unlocked; }
@@ -1442,6 +1571,15 @@ QString KeyRing::createKey(const QString &, const QByteArray &, Error *error)
         *error = Error::Unavailable;
     return QString();
 }
+QString KeyRing::createProgramKey(const QString &userId, const QByteArray &passphrase, Passphrase, Error *error) { return createKey(userId, passphrase, error); }
+Error KeyRing::unlockToSign(const QString &, const QByteArray &) { return Error::Unavailable; }
+QByteArray KeyRing::sign(const QByteArray &, const QString &, Error *error) const
+{
+    if (error)
+        *error = Error::Unavailable;
+    return QByteArray();
+}
+bool KeyRing::isSignedBy(const QByteArray &, const QByteArray &, const QString &, const QByteArray &) { return false; }
 QByteArray KeyRing::exportPublicKey(const QString &, Error *error) const
 {
     if (error)

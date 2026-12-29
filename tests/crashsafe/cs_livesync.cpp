@@ -1729,7 +1729,7 @@ void caseSF07()
         while (it.hasNext()) {
             const QString fn = it.next();
             const QString rel = QDir(folder).relativeFilePath(fn);
-            if (qb::vault::projectPlainNames().contains(rel) || rel.contains(QLatin1String("qbstage")) || QFileInfo(fn).size() == 0)
+            if (qb::vault::isPlainName(rel) || rel.contains(QLatin1String("qbstage")) || QFileInfo(fn).size() == 0)
                 continue;
             QFile file(fn);
             if (file.open(QIODevice::ReadOnly) && !qb::vault::isSealedData(file.read(64)))

@@ -1,6 +1,7 @@
 // The encrypted project and the encrypted backups (0.99.0, item 113, part 2): see ProjectCrypto.h.
 #include "core/crypto/ProjectCrypto.h"
 
+#include "core/PathSafety.h"
 #include "core/Platform.h"
 #include "core/Project.h"
 #include "core/SafeSave.h"
@@ -8,11 +9,14 @@
 #include "core/SyncSafety.h"
 #include "core/TestSwitches.h"
 #include "core/crypto/KeyStore.h"
+#include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
+#include "core/crypto/Veil.h"
 
 #include "AppInfo.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
@@ -22,6 +26,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QSet>
 #include <QThread>
 
@@ -90,13 +95,12 @@ bool publicKeysHere(const Recipients &r, QString *error)
 QStringList filesToConvert(const QString &folder)
 {
     const QString root = QDir::cleanPath(QFileInfo(folder).absoluteFilePath());
-    const QStringList plain = vault::projectPlainNames();
     QStringList out;
     QDirIterator it(root, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDirIterator::Subdirectories);
     while (it.hasNext()) {
         const QString path = it.next();
         const QString rel = path.mid(root.size() + 1);
-        if (plain.contains(rel))
+        if (vault::isPlainName(rel))
             continue;
         const QString name = it.fileName();
         if (name.endsWith(kConvertSuffix) || name.contains(kConvertSuffix + QLatin1Char('.'))) {
@@ -138,10 +142,88 @@ Error convertOne(const QString &path, bool toEncrypted, const QStringList &recip
     return Error::None;
 }
 
-// The conversion itself, in the direction the marker names (written by the caller)
-bool runConversion(const QString &folder, bool toEncrypted, const QStringList &recipients, const Progress &progress,
-                   QString *error)
+// 0.113.0: one encrypted file, encrypted to other keys. What is written is decrypted again and compared before it takes the place of the old one.
+constexpr qint64 kInMemory = 16 * 1024 * 1024;
+Error renewOne(const QString &path, const QStringList &recipients)
 {
+    const QString tmp = path + kConvertSuffix;
+    Error e = Error::None;
+    KeyRing &ring = KeyRing::device();
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return Error::Io;
+    if (f.size() <= kInMemory) {
+        const QByteArray sealed = f.readAll();
+        f.close();
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        QByteArray plain = ring.decrypt(sealed, &e);
+        if (e != Error::None)
+            return e;
+        const QByteArray fresh = ring.encrypt(plain, recipients, &e);
+        if (e == Error::None) {
+            QSaveFile out(tmp);
+            if (!out.open(QIODevice::WriteOnly) || out.write(fresh) != fresh.size() || !safesave::commit(out))
+                e = Error::Io;
+        }
+        if (e == Error::None) {
+            QFile again(tmp);
+            Error back = Error::None;
+            if (!again.open(QIODevice::ReadOnly) || ring.decrypt(again.readAll(), &back) != plain || back != Error::None)
+                e = Error::Damaged;
+        }
+        wipe(plain);
+    } else {
+        f.close();
+        const QString between = path + kConvertSuffix + QStringLiteral(".plain"); // (readable for this program alone: Veil.h)
+        QByteArray hash;
+        {
+            veil::File plain(between);
+            if (!plain.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                return Error::Io;
+            std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+            e = ring.decryptTo(path, plain);
+        }
+        if (e == Error::None) {
+            veil::File plain(between);
+            QCryptographicHash h(QCryptographicHash::Sha256);
+            if (!plain.open(QIODevice::ReadOnly) || !h.addData(&plain) || !plain.seek(0))
+                e = Error::Io;
+            hash = h.result();
+            std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+            if (e == Error::None)
+                e = ring.encryptFrom(plain, tmp, recipients);
+            Error back = Error::None;
+            if (e == Error::None && (ring.decryptFileSha256(tmp, &back) != hash || back != Error::None))
+                e = Error::Damaged;
+        }
+        veil::remove(between);
+        QFile::remove(between);
+    }
+    if (e == Error::None) {
+        QFile::setPermissions(tmp, QFile::permissions(path));
+        if (!savebatch::replace(tmp, path))
+            e = Error::Io;
+    }
+    if (e != Error::None)
+        QFile::remove(tmp);
+    return e;
+}
+
+// the key ids that a file encrypted to these keys names
+QSet<QString> idsOf(const QStringList &recipients)
+{
+    QSet<QString> ids;
+    std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+    for (const QString &f : recipients)
+        ids.insert(KeyRing::device().key(f).encryptionFingerprint.right(16).toUpper());
+    return ids;
+}
+
+// The conversion itself, in the direction the marker names (written by the caller). `renew`: encrypted files get other keys
+bool runConversion(const QString &folder, bool toEncrypted, const QStringList &recipients, const Progress &progress,
+                   QString *error, bool renew = false)
+{
+    const QSet<QString> ids = renew ? idsOf(recipients) : QSet<QString>();
     const QStringList files = filesToConvert(folder);
     const int total = int(files.size());
     int done = 0, converted = 0;
@@ -158,13 +240,18 @@ bool runConversion(const QString &folder, bool toEncrypted, const QStringList &r
                              .arg(total);
             return false;
         }
-        if (headSealed(f) != toEncrypted) {
+        bool again = false;
+        if (renew && headSealed(f)) {
+            const QStringList has = messageKeyIds(f);
+            again = QSet<QString>(has.begin(), has.end()) != ids;
+        }
+        if (again || headSealed(f) != toEncrypted) {
             if (stopOk && converted >= stopAfter) {
                 if (error)
                     *error = QStringLiteral("stopped by QB_TEST_CONVERT_STOP after %1 files").arg(converted);
                 return false;
             }
-            const Error e = convertOne(f, toEncrypted, recipients);
+            const Error e = again ? renewOne(f, recipients) : convertOne(f, toEncrypted, recipients);
             if (e != Error::None)
                 failed << QStringLiteral("%1: %2").arg(QDir(folder).relativeFilePath(f), errorText(e));
             else
@@ -249,7 +336,9 @@ QByteArray markerContent(const ProjectSettings &s)
 {
     QJsonObject o;
     o.insert(QStringLiteral("format"), QLatin1String(kFormat));
-    o.insert(QStringLiteral("version"), 1);
+    o.insert(QStringLiteral("version"), s.keySet.isEmpty() ? 1 : 2);
+    if (!s.keySet.isEmpty())
+        o.insert(QStringLiteral("projectKeys"), s.keySet);
     o.insert(QStringLiteral("encryptedProject"), s.encryptedProject);
     o.insert(QStringLiteral("encryptedBackups"), s.encryptedBackups || s.encryptedProject);
     o.insert(QStringLiteral("writerKey"), s.recipients.writer);
@@ -258,6 +347,10 @@ QByteArray markerContent(const ProjectSettings &s)
         o.insert(QStringLiteral("converting"), s.converting);
         o.insert(QStringLiteral("convertingDevice"), s.convertingDevice);
         o.insert(QStringLiteral("convertingSince"), s.convertingSince);
+        if (s.converting == QLatin1String("renew")) {
+            o.insert(QStringLiteral("writerKeyBefore"), s.before.writer);
+            o.insert(QStringLiteral("recoveryKeyBefore"), s.before.recovery);
+        }
     }
     // 0.112.0: the servers, and for them the public keys of the other two (a server encrypts to all of them)
     if (s.encryptedProject && !s.recipients.servers.isEmpty()) {
@@ -351,11 +444,13 @@ ProjectSettings settingsOf(const QString &projectFolder, QString *error)
     }
     s.recipients.writer = o.value(QStringLiteral("writerKey")).toString().toUpper();
     s.recipients.recovery = o.value(QStringLiteral("recoveryKey")).toString().toUpper();
+    s.keySet = o.value(QStringLiteral("projectKeys")).toString();
     s.encryptedProject = o.value(QStringLiteral("encryptedProject")).toBool();
     s.encryptedBackups = o.value(QStringLiteral("encryptedBackups")).toBool() || s.encryptedProject;
     s.converting = o.value(QStringLiteral("converting")).toString();
-    if (s.converting != QLatin1String("encrypt") && s.converting != QLatin1String("decrypt"))
+    if (s.converting != QLatin1String("encrypt") && s.converting != QLatin1String("decrypt") && s.converting != QLatin1String("renew"))
         s.converting.clear();
+    s.before = Recipients{o.value(QStringLiteral("writerKeyBefore")).toString().toUpper(), o.value(QStringLiteral("recoveryKeyBefore")).toString().toUpper(), {}};
     s.convertingDevice = o.value(QStringLiteral("convertingDevice")).toString();
     s.convertingSince = o.value(QStringLiteral("convertingSince")).toString();
     for (const QJsonValue &v : o.value(QStringLiteral("servers")).toArray()) {
@@ -434,7 +529,7 @@ bool canChangeBackupEncryption(const Project *p, QString *reason)
     return p != nullptr;
 }
 
-bool setBackupsEncrypted(Project *p, bool on, const Recipients &recipients, QString *error)
+bool setBackupsEncrypted(Project *p, bool on, const Recipients &recipients, QString *error, const QString &keySet)
 {
     if (!p)
         return false;
@@ -450,7 +545,12 @@ bool setBackupsEncrypted(Project *p, bool on, const Recipients &recipients, QStr
     if (!on) {
         if (!s.encryptedBackups)
             return true;
-        return removeMarker(p->folderPath(), error);
+        if (!removeMarker(p->folderPath(), error))
+            return false;
+        // (0.113.0: the project's keys go with it. The backups that were made carry what opens them, and this device keeps its own.)
+        if (!s.keySet.isEmpty() && projectkeys::hasFiles(p->folderPath()))
+            pathsafety::removeTreeInside(p->folderPath() + QLatin1Char('/') + projectkeys::folderName(), p->folderPath());
+        return true;
     }
     if (!available()) {
         if (error)
@@ -461,6 +561,7 @@ bool setBackupsEncrypted(Project *p, bool on, const Recipients &recipients, QStr
         return false;
     s.encryptedBackups = true;
     s.recipients = recipients;
+    s.keySet = keySet;
     return writeMarker(p->folderPath(), s, error);
 }
 
@@ -508,7 +609,7 @@ bool canChangeProjectEncryption(const Project *p, QString *reason)
 
 Recipients recipientsOf(const Project *p) { return p ? settingsOf(p->folderPath()).recipients : Recipients(); }
 
-bool encryptFolder(const QString &folder, const Recipients &recipients, const Progress &progress, QString *error)
+bool encryptFolder(const QString &folder, const Recipients &recipients, const Progress &progress, QString *error, const QString &keySet)
 {
     if (!available()) {
         if (error)
@@ -519,6 +620,8 @@ bool encryptFolder(const QString &folder, const Recipients &recipients, const Pr
     if (s.encryptedProject && s.converting.isEmpty())
         return true;
     const Recipients r = s.encryptedProject && s.recipients.isComplete() ? s.recipients : recipients;
+    if (r != s.recipients || !keySet.isEmpty())
+        s.keySet = keySet;
     if (!publicKeysHere(r, error) || journalWaiting(folder, error))
         return false;
     // 1. the marker first, with the direction: from now on every reader takes both kinds of files, and an opening finishes
@@ -539,6 +642,45 @@ bool encryptFolder(const QString &folder, const Recipients &recipients, const Pr
     s.converting.clear();
     s.convertingDevice.clear();
     s.convertingSince.clear();
+    return writeMarker(folder, s, error);
+}
+
+bool renewFolder(const QString &folder, const Recipients &recipients, const QString &keySet, const Progress &progress, QString *error)
+{
+    const auto fail = [&](const QString &why) {
+        if (error)
+            *error = why;
+        return false;
+    };
+    if (!available())
+        return fail(errorText(Error::Unavailable));
+    ProjectSettings s = settingsOf(folder);
+    if (!s.encryptedProject || (!s.converting.isEmpty() && s.converting != QLatin1String("renew")))
+        return fail(say(QT_TRANSLATE_NOOP("qb::crypto", "The project is not encrypted.")));
+    if (!publicKeysHere(recipients, error) || journalWaiting(folder, error))
+        return false;
+    // (both keys, or a file could be opened by nobody here)
+    const Recipients old = s.converting.isEmpty() ? s.recipients : s.before;
+    if (!unlockedHere(recipients) || (!unlockedHere(old) && !unlockWithKept(old.writer)))
+        return fail(errorText(Error::Locked));
+    // the marker first: whoever writes from now on writes for the new keys, and an opening finishes what is cut off
+    s.before = old;
+    s.recipients = recipients;
+    s.keySet = keySet;
+    s.converting = QStringLiteral("renew");
+    s.convertingDevice = syncsafe::machineKey();
+    s.convertingSince = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+    if (!writeMarker(folder, s, error))
+        return false;
+    vault::add(folder, recipients.list(), vault::projectPlainNames(), true);
+    const bool ok = runConversion(folder, true, recipients.list(), progress, error, true);
+    vault::remove(folder);
+    if (!ok)
+        return false;
+    s.converting.clear();
+    s.convertingDevice.clear();
+    s.convertingSince.clear();
+    s.before = Recipients();
     return writeMarker(folder, s, error);
 }
 
@@ -583,6 +725,8 @@ bool finishConversion(const QString &folder, const Progress &progress, QString *
         return encryptFolder(folder, s.recipients, progress, error);
     if (s.converting == QLatin1String("decrypt"))
         return decryptFolder(folder, progress, error);
+    if (s.converting == QLatin1String("renew"))
+        return renewFolder(folder, s.recipients, s.keySet, progress, error);
     return true;
 }
 
@@ -617,7 +761,7 @@ bool unlockWithKept(const QString &fingerprint)
     return false;
 }
 
-Access accessFor(const QString &projectFolder, QString *fingerprint)
+Access accessFor(const QString &projectFolder, QString *fingerprint, QString *why)
 {
     const ProjectSettings s = settingsOf(projectFolder);
     if (!markerProblem(projectFolder).isEmpty())
@@ -628,6 +772,8 @@ Access accessFor(const QString &projectFolder, QString *fingerprint)
         *fingerprint = s.recipients.writer;
     if (!available())
         return Access::Unavailable;
+    if (!s.keySet.isEmpty()) // 0.113.0
+        return projectkeys::open(projectFolder, why);
     // REST-5 (0.100.0): the ring's lock is not held while the key store answers (that can take as long as the writer's
     // wallet prompt); it is taken for each look at the ring
     KeyRing &ring = KeyRing::device();
@@ -722,7 +868,18 @@ QString accessText(Access access, const QString &projectFolder)
         return QString();
     case Access::NeedsPassphrase:
         return say(QT_TRANSLATE_NOOP("qb::crypto", "This project is encrypted. Enter the passphrase of your key to open it."));
+    case Access::NeedsDeviceKey:
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "This device has access to the project, but its own key cannot be used now, because the key store of this device (%1) does not "
+                   "answer. Nothing in the project was changed. Try again, or type the six words of the project's recovery sheet."))
+            .arg(KeyStore::system().name());
     case Access::NoSecretKey:
+        if (!s.keySet.isEmpty()) {
+            const projectkeys::Info i = projectkeys::read(projectFolder);
+            return say(QT_TRANSLATE_NOOP("qb::crypto", "This project is encrypted with a key of its own, and this device has no access to it. Nothing in the project was changed.\n\n"
+                       "A device that has access can let this one in: choose Join a Project... in the menu of the Live Sync button here. Or type the six words of the "
+                       "project's recovery sheet (project #%1, sheet %2)."))
+                .arg(i.id, projectkeys::sheetNumber(s.recipients.recovery));
+        }
         return say(QT_TRANSLATE_NOOP("qb::crypto", "This project is encrypted to keys whose secret part is not on this device:\n\n%1 (your key)\n%2 (the "
                    "recovery key)\n\nImport your key on this device to open the project here. Nothing in the project was "
                    "changed."))
@@ -744,7 +901,10 @@ QString accessText(Access access, const QString &projectFolder)
             .arg(absent.join(QStringLiteral(", ")));
     }
     case Access::MarkerDamaged:
-        return markerProblem(projectFolder);
+        if (const QString problem = markerProblem(projectFolder); !problem.isEmpty())
+            return problem;
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "The files with the keys in this project's folder belong to another project. Nothing was changed. Restore the project from a "
+                   "backup, or get the folder back as it was from your sync program's version history."));
     }
     return QString();
 }

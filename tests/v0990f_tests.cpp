@@ -153,7 +153,7 @@ static QStringList plainFilesIn(const QString &folder, const QStringList &allowe
     while (it.hasNext()) {
         const QString path = it.next();
         const QString rel = QDir(folder).relativeFilePath(path);
-        if (allowed.contains(rel))
+        if (allowed.contains(rel) || (allowed == vault::projectPlainNames() && vault::isPlainName(rel)))
             continue;
         if (!vault::isSealedData(readAll(path).left(64)))
             out << rel;

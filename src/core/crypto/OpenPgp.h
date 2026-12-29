@@ -64,6 +64,7 @@ bool isWholeMessage(const QString &path);
 // the key ids (16 hex digits, upper case: the last 16 of the encryption subkey's fingerprint) a message is encrypted to,
 // read from its session-key packets (no key needed); empty for anything else
 QStringList messageKeyIds(const QString &path);
+QStringList messageKeyIdsIn(const QByteArray &head); // (0.113.0: the first 16 KiB of one)
 
 struct KeyInfo {
     QString fingerprint;           // of the primary key, 40 upper-case hex digits
@@ -105,6 +106,13 @@ public:
     // a new key pair (see above) with that user id, its secret part protected by passphrase (UTF-8, normalized to NFC
     // here); returns its fingerprint, empty on failure. Takes about half a second (S2K tuning for each part).
     QString createKey(const QString &userId, const QByteArray &passphrase, Error *error = nullptr);
+    // 0.113.0: a key that the program makes by itself and that is used on another device a moment later (the key of a project, of a device).
+    // OpenPGP takes no key from the future, so a device whose clock is a minute behind would refuse it: every such key carries the same
+    // date (kKeyTime), and the real one is written where the program keeps the key. randomPassphrase: the passphrase is a long random one,
+    // which needs no slow derivation (the key opens at once); not for words that somebody types.
+    enum class Passphrase { Random, Words };
+    QString createProgramKey(const QString &userId, const QByteArray &passphrase, Passphrase kind, Error *error = nullptr);
+    static constexpr qint64 kKeyTime = 1796083200; // 2026-12-01
     // armored keys (.asc): the public key with its subkeys; the secret key as stored (protected by its passphrase)
     QByteArray exportPublicKey(const QString &fingerprint, Error *error = nullptr) const;
     QByteArray exportSecretKey(const QString &fingerprint, Error *error = nullptr) const;
@@ -116,6 +124,12 @@ public:
 
     // opens the secret key's encryption subkeys with the passphrase for this session (until lock() or the ring ends)
     Error unlock(const QString &fingerprint, const QByteArray &passphrase);
+    // 0.113.0: ... and its primary key, which signs
+    Error unlockToSign(const QString &fingerprint, const QByteArray &passphrase);
+    // 0.113.0: a signature of the primary key over data (Ed25519, SHA-256; a detached OpenPGP signature, binary), and whether one is right:
+    // made by exactly this key, whose public part (armored) is given. Empty when the key was not opened to sign.
+    QByteArray sign(const QByteArray &data, const QString &fingerprint, Error *error = nullptr) const;
+    static bool isSignedBy(const QByteArray &data, const QByteArray &signature, const QString &fingerprint, const QByteArray &publicKey);
     bool isUnlocked(const QString &fingerprint) const;
     void lock(const QString &fingerprint);
     void lockAll();
