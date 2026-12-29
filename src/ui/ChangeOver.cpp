@@ -447,6 +447,15 @@ void Window::go()
     if (!ui::unlockForFolder(this, m_folder, what)
         || !ui::unlockKey(this, m_writer, what, tr("The old key signs the new one, so that every device that knows the project with the old key goes by the new one. Enter its passphrase."), true))
         return;
+    // Who gets the new keys, and which servers keep the old version, is settled now, while the window shows every device as ready: what a device said of
+    // itself counts for 12 seconds, and the old version's copy and the backup of a large project take longer (every device was left out without a word then).
+    QStringList servers;
+    const auto all = others(&servers);
+    int listed = 0;
+    for (int i = 0; m_devices && i < m_devices->topLevelItemCount(); ++i)
+        listed += !m_out.contains(m_devices->topLevelItem(i)->data(0, Qt::UserRole).toString());
+    if (all.size() < listed)
+        return refresh(); // (one of them has just gone: the window says so)
     m_running = true;
     m_stop = false;
     m_look.stop();
@@ -482,8 +491,6 @@ void Window::go()
     step("backup", tr("A backup is made, opened, and compared"));
     if (why = backUp(old, &zip); !why.isEmpty())
         return stopped(why);
-    QStringList servers;
-    others(&servers);
     for (const QString &server : std::as_const(servers)) {
         step("server", tr("The server puts its copy of the old version aside"));
         bool answered = false, ok = false;
@@ -505,7 +512,6 @@ void Window::go()
 
     // 2. the new keys and their sheet
     step("sheet", tr("The recovery sheet"));
-    const auto all = others();
     if (!ui::makeKeys(this, title, id, &keys, &why, [&] { return pk::createFrom(m_writer, id, title, all); }))
         return stopped(why);
 

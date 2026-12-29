@@ -844,6 +844,35 @@ static void overMeanwhile(const QString &tmp, bool late)
         check(waitFor([&] { return desk.w->project()->docs()->text(m.ch2)->toPlainText().contains(QS("afterward")); }), QS("... and the tablet goes on"), [&] { return dump(tablet.state(uuid, copy)); });
     }
 }
+// The backup of a large project takes longer than what a device said of itself counts (12 s): the device gets its access all the same.
+static void testOverSlow(const QString &tmp)
+{
+    std::printf("== the backup before the change takes its time\n");
+    Here desk(tmp, QS("Desk"));
+    AppSettings::instance().backupDir = tmp + QS("/backups");
+    Far tablet(tmp, QS("Tablet"));
+    const QString usb = tmp + QS("/usb-stick.asc");
+    const crypto::Recipients old = writersKeys(usb);
+    check(desk.pair(tablet) && hasKeys(tablet, usb), QS("two devices with the writer's old key"));
+    const Made m = makeProject(tmp + QS("/mine"), QS("My Novel"));
+    QString err;
+    check(crypto::encryptFolder(m.folder, old, {}, &err), QS("(a project of before 0.113)"), err);
+    const QString uuid = desk.dev.svc->shareProject(m.folder, &err), deskId = desk.dev.id->deviceId();
+    check(!uuid.isEmpty() && desk.w->openProject(m.folder + QS("/My Novel.qbx")), QS("it is shared, and open in the window"), err);
+    desk.dev.svc->setAccess(uuid, tablet.id, Role::Editor);
+    const QString copy = text(tablet.run("join", {{QS("device"), deskId}, {QS("uuid"), uuid}, {QS("title"), QS("My Novel")}, {QS("port"), int(desk.dev.svc->port())}}), "folder");
+    check(isIn(tablet, uuid) && reads(tablet, copy, m.ch1, QS("lighthouse"), 40000), QS("the tablet has it"), [&] { return dump(tablet.state(uuid, copy)); });
+    const Changed c = changeOver(
+        desk.w, [&](QDialog *d) { waitFor([&] { return overRow(d, QS("Tablet")) && overRow(d, QS("Tablet"))->text(2) == QLatin1String("ready"); }); },
+        [](const QString &step) {
+            if (step == QLatin1String("backup"))
+                pause(13000);
+        });
+    check(c.done, QS("the project is changed over"), c.result);
+    check(waitFor([&] { return text(tablet.state(uuid, copy).value(QS("devices")).toObject(), "Tablet") == pk::rightWord(pk::Right::Own); }, 20000),
+          QS("the tablet is on the project's list, as one of the writer's own"), [&] { return dump(tablet.state(uuid, copy)); });
+    check(isIn(tablet, uuid) && reads(tablet, copy, m.ch1, QS("lighthouse")), QS("... and has access without asking"), [&] { return dump(tablet.state(uuid, copy)); });
+}
 static void testOverMeanwhile(const QString &tmp) { overMeanwhile(tmp, false); }
 static void testOverLate(const QString &tmp) { overMeanwhile(tmp, true);
 }
@@ -873,7 +902,7 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList parts = qEnvironmentVariable("QB_V0113S_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("again"), testAgain}, {QS("road"), testRoad}, {QS("words"), testWords}, {QS("askwindow"), testAskWindow}, {QS("waitwindow"), testWaitWindow}, {QS("digits"), testDigitsWindow}, {QS("over"), testOver}, {QS("overhosted"), testOverHosted}, {QS("meanwhile"), testOverMeanwhile}, {QS("late"), testOverLate}, {QS("restarted"), testOverRestarted}};
+    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("again"), testAgain}, {QS("road"), testRoad}, {QS("words"), testWords}, {QS("askwindow"), testAskWindow}, {QS("waitwindow"), testWaitWindow}, {QS("digits"), testDigitsWindow}, {QS("over"), testOver}, {QS("overhosted"), testOverHosted}, {QS("meanwhile"), testOverMeanwhile}, {QS("late"), testOverLate}, {QS("slow"), testOverSlow}, {QS("restarted"), testOverRestarted}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;
