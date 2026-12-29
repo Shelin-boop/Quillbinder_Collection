@@ -1265,10 +1265,13 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
                 if (!zw.close() || !written) {
                     checkWhy = zw.errorString().isEmpty() ? QObject::tr("the ZIP file could not be written") : zw.errorString();
                 } else {
-                    const ZipReader again(box);
-                    if (!again.check(crypto::projectkeys::lockedBackupName(), &checkWhy) && checkWhy.isEmpty())
-                        checkWhy = QObject::tr("the encrypted backup is not whole");
-                    if (checkWhy.isEmpty() && (again.fileData(crypto::projectkeys::recoveryKeyName()) != lockedKey || !savebatch::replace(box, sealedPart)))
+                    { // (the reader keeps a large file open, and Windows gives an open file no other name: it goes before the file is put in place)
+                        const ZipReader again(box);
+                        if ((!again.check(crypto::projectkeys::lockedBackupName(), &checkWhy) || again.fileData(crypto::projectkeys::recoveryKeyName()) != lockedKey)
+                            && checkWhy.isEmpty())
+                            checkWhy = QObject::tr("the encrypted backup is not whole");
+                    }
+                    if (checkWhy.isEmpty() && !savebatch::replace(box, sealedPart))
                         checkWhy = QObject::tr("the encrypted backup is not whole");
                 }
                 QFile::remove(box);

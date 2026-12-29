@@ -18,6 +18,8 @@ Manual in the program) describes every function.
   a new key. A tick on the page **Change the Locks...** now only means that this device may open the locks.
 - **Projects from before 0.113 open as before.** When you want to give one a key and a sheet of its own, press **Change Over...**. {{APP}} puts a complete copy of the old version aside, makes a backup and opens it again, encrypts every
   file anew, and compares every file with the old version. The old version stays until you delete it yourself. Keep your USB stick and your paper for the old backups.
+- **A backup from anywhere can be opened, with nothing but its sheet.** **File > Back Up > Restore From Backup...** has the button **Another Backup File...** for a backup that is not in its list, and it also works when no project is open. The program
+  asks for the six words when the device has no access to the project.
 - **Every device that uses such a project needs 0.113.** A project that you have not changed over works with 0.112 as before.
 - **A window that you write in stands above the on-screen keyboard.** The keyboard covers about half of a tablet's screen, and in small windows (the six words, a passphrase, a name) the buttons were behind it. Such a window now goes up
   as a whole, with its buttons, when there is room for it.

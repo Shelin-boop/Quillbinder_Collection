@@ -51,6 +51,12 @@ static QString makeOld(const QString &under, const QString &title, bool encrypt 
 }
 
 static QStringList oldVersions(const QString &under) { return QDir(under).entryList({QS("*old version*")}, QDir::AllEntries | QDir::NoDotAndDotDot); }
+// (saved as well: the program reads its settings again when a project with settings of its own opens or closes, and every part would use one folder)
+static void useBackups(const QString &W)
+{
+    AppSettings::instance().backupDir = W + QS("/backups");
+    AppSettings::instance().save();
+}
 static QStringList backups() { return QDir(AppSettings::instance().backupDir).entryList({QS("*.zip*")}, QDir::Files, QDir::Name); }
 // every file of the project that is not encrypted to exactly these keys
 static QStringList sealedOtherwise(const QString &folder)
@@ -92,7 +98,7 @@ static void alone(const QString &W)
 {
     std::printf("== a project from before 0.113 in the window\n");
     const QString index = makeOld(W, QS("My Novel")), folder = QFileInfo(index).absolutePath();
-    AppSettings::instance().backupDir = W + QS("/backups");
+    useBackups(W);
     Window w;
     check(w.openProject(index) && w.project()->isEncrypted() && allTexts(w.project()), QS("it opens as before, with the writer's old key"));
     {
@@ -198,7 +204,7 @@ static void alone(const QString &W)
 static void stopped(const QString &W)
 {
     std::printf("== stopped at each step\n");
-    AppSettings::instance().backupDir = W + QS("/backups");
+    useBackups(W);
     const QString index = makeOld(W, QS("My Novel")), folder = QFileInfo(index).absolutePath();
     Window w;
     w.openProject(index);
@@ -263,7 +269,7 @@ static void stopped(const QString &W)
 static void backupsOnly(const QString &W)
 {
     std::printf("== a project of which only the backups are encrypted\n");
-    AppSettings::instance().backupDir = W + QS("/backups");
+    useBackups(W);
     const QString index = makeOld(W, QS("My Diary"), false), folder = QFileInfo(index).absolutePath();
     Window w;
     w.openProject(index);
@@ -292,7 +298,7 @@ int main(int argc, char **argv)
     const QString home = own.path();
     qputenv("HOME", home.toUtf8());
     qputenv("XDG_CONFIG_HOME", (home + QS("/config")).toUtf8());
-    qputenv("XDG_DATA_HOME", (home + QS("/data")).toUtf8());
+    qbtest::setDataHome(home + QS("/data"));
     qputenv("XDG_RUNTIME_DIR", (home + QS("/run")).toUtf8());
     QDir().mkpath(home + QS("/run"));
     QFile::setPermissions(home + QS("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);

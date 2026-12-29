@@ -16140,6 +16140,22 @@ Wenn Sie hier daran arbeiten, können beim Speichern Teile davon verloren gehen.
         <source>The kept version of &quot;%1&quot; cannot be read.</source>
         <translation>Die aufbewahrte Version von „%1“ kann nicht gelesen werden.</translation>
     </message>
+    <message>
+        <source>Another Backup File...</source>
+        <translation>Andere Sicherungsdatei...</translation>
+    </message>
+    <message>
+        <source>Choose a Backup</source>
+        <translation>Eine Sicherung wählen</translation>
+    </message>
+    <message>
+        <source>Backups (*.zip *.zip.gpg)</source>
+        <translation>Sicherungen (*.zip *.zip.gpg)</translation>
+    </message>
+    <message>
+        <source>Open it now?</source>
+        <translation>Jetzt öffnen?</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -25923,10 +25939,6 @@ Recovery sheet: %2</source>
 Wiederherstellungsblatt: %2</translation>
     </message>
     <message>
-        <source>With Quillbinder: choose File &gt; Back Up &gt; Restore From Backup... and this ZIP file. On a device that has access to the project it opens by itself. On any other device Quillbinder asks for the six words of the recovery sheet with the number above.</source>
-        <translation>Mit Quillbinder: Wählen Sie Datei &gt; Sichern &gt; Aus Sicherung wiederherstellen... und diese ZIP-Datei. Auf einem Gerät, das Zugang zu dem Projekt hat, öffnet sie sich von selbst. Auf jedem anderen Gerät fragt Quillbinder nach den sechs Wörtern vom Wiederherstellungsblatt mit der Nummer oben.</translation>
-    </message>
-    <message>
         <source>Without Quillbinder, with GnuPG (Windows: Gpg4win and Kleopatra; Linux: the gpg command): unpack this ZIP file first.</source>
         <translation>Ohne Quillbinder, mit GnuPG (Windows: Gpg4win und Kleopatra; Linux: der Befehl gpg): Entpacken Sie zuerst diese ZIP-Datei.</translation>
     </message>
@@ -25947,6 +25959,10 @@ Wiederherstellungsblatt: %2</translation>
     <message>
         <source>The file %1 opens nothing without the words. Nobody can open this backup without the words or a device that has access: there is no other way in.</source>
         <translation>Die Datei %1 öffnet ohne die Wörter nichts. Niemand kann diese Sicherung ohne die Wörter oder ein Gerät mit Zugang öffnen: Es gibt keinen anderen Weg hinein.</translation>
+    </message>
+    <message>
+        <source>With Quillbinder: choose File &gt; Back Up &gt; Restore From Backup..., press Another Backup File... if a list comes up, and choose this ZIP file. On a device that has access to the project it opens by itself. On any other device Quillbinder asks for the six words of the recovery sheet with the number above.</source>
+        <translation>Mit Quillbinder: Wählen Sie Datei &gt; Sichern &gt; Aus Sicherung wiederherstellen..., drücken Sie „Andere Sicherungsdatei...“, falls eine Liste erscheint, und wählen Sie diese ZIP-Datei. Auf einem Gerät, das Zugang zu dem Projekt hat, öffnet sie sich von selbst. Auf jedem anderen Gerät fragt Quillbinder nach den sechs Wörtern vom Wiederherstellungsblatt mit der Nummer oben.</translation>
     </message>
 </context>
 <context>

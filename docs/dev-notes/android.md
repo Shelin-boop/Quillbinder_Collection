@@ -13,6 +13,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   (`m_askSeen`); it stays in the menu.
 - **A small window goes up above the on-screen keyboard** (`MobileRoom.cpp`, `lift`): the keyboard is about 450 units high (measured on an emulated tablet of 1280 x 800 units), and an Idea Tab Pro held wide has 920. Qt keeps the field in sight and nothing else, so **Test**, and the line that names a
   mistyped word, were behind it. It does not go down again when the keyboard closes: the tap on its button closes the keyboard, and the button would leave from under the finger. A window taller than the room stays where it is.
+- **A backup from anywhere** (from Linux f14d7317): the program's file windows are Qt's own on a tablet (`AA_DontUseNativeDialogs`), so **Another Backup File...** gets a path, not an address of Android's file picker (`content://`), and with the
+  access to the shared folders it can be read. `MobileFiles.cpp` puts the Download folder at the side of the window. Without an open project the restored one goes into the shared folder for projects, which the start makes.
+- Back to Linux from Windows, taken over as well: a folder's rename is tried again (`OldVersion.cpp`), the ZIP reader is closed before a rename (`Backup.cpp`); both are for Windows and change nothing here.
 
 ## Android 0.112.0 beta: encrypted projects on a server, and what is Android's own (2026-12-27)
 

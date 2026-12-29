@@ -53,7 +53,7 @@ static void encrypt(const QString &W)
           plainFiles(folder).join(QS(", ")) + QS(" / ") + i.why + QS(" / ") + i.id);
     check(pk::wordsOpen(pk::projectFileOf(folder), words), QS("the words on the sheet are the right ones"));
     QByteArray all;
-    for (const QString &dir : {W, QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)}) {
+    for (const QString &dir : {W, dataDir(), QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)}) {
         QDirIterator it(dir, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
         while (it.hasNext()) {
             QFile f(it.next());
@@ -299,18 +299,60 @@ static int otherDevice(const QStringList &a)
     return failures;
 }
 
+// Qt's own window for choosing a file, once it is there: the file is named and taken
+static void takeFile(const QString &path)
+{
+    auto *t = new QTimer(qApp);
+    auto tries = std::make_shared<int>(0);
+    QObject::connect(t, &QTimer::timeout, t, [t, path, tries] {
+        auto *d = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        if (!d && ++*tries < 400)
+            return;
+        t->stop();
+        t->deleteLater();
+        check(d, QS("the window for choosing a file comes"));
+        if (!d)
+            return;
+        d->setDirectory(QFileInfo(path).absolutePath());
+        d->findChild<QLineEdit *>(QS("fileNameEdit"))->setText(QFileInfo(path).fileName());
+        QMetaObject::invokeMethod(d, "accept", Qt::DirectConnection);
+    });
+    t->start(30);
+}
+
 static int backupDevice(const QStringList &a)
 {
     Window w;
-    const QString plain = make(a.value(4), QS("Something else"), QS("x"));
-    w.openProject(plain);
     qputenv("QB_NO_DIALOGS", "1");
-    next(QS("recoveryWords"), [&](QWidget *d) {
-        shot(d, QS("other-restore"));
-        d->findChild<QPlainTextEdit *>(QS("wordsEdit"))->setPlainText(a.value(2));
-        d->findChild<QPushButton *>(QS("wordsGo"))->click();
+    const auto giveWords = [&] {
+        next(QS("recoveryWords"), [&](QWidget *d) {
+            shot(d, QS("other-restore"));
+            d->findChild<QPlainTextEdit *>(QS("wordsEdit"))->setPlainText(a.value(2));
+            d->findChild<QPushButton *>(QS("wordsGo"))->click();
+        });
+    };
+    // as on a new device: File > Back Up > Restore From Backup... with no project open, and the file from wherever it is
+    QDir().mkpath(a.value(4) + QS("/new"));
+    AppSettings::instance().lastProjectDir = a.value(4) + QS("/new");
+    auto *menu = w.findChild<QAction *>(QS("restoreBackup"));
+    check(!w.project() && menu && menu->isEnabled(), QS("a device with nothing but the backup: the command is there without a project"));
+    takeFile(a.value(1));
+    giveWords();
+    menu->trigger();
+    check(w.project() && textOf(w.project()).contains(QLatin1String("Secretword")) && w.lastRestoredProject().startsWith(a.value(4) + QS("/new/")),
+          QS("... and the words restore the file into the folder for new projects and open it"), w.lastRestoreText());
+    w.closeProject();
+    // with another project open: the list has a button for it
+    w.openProject(make(a.value(4), QS("Something else"), QS("x")));
+    next(QS("restoreBackupDialog"), [&](QWidget *d) {
+        shot(d, QS("other-restore-list"));
+        takeFile(a.value(1));
+        d->findChild<QPushButton *>(QS("restoreBackupOther"))->click();
     });
-    check(w.restoreBackupFile(a.value(1)), QS("a device with nothing but the backup: the words restore it"), w.lastRestoreText());
+    menu->trigger();
+    check(w.project() && textOf(w.project()).contains(QLatin1String("Secretword")) && w.lastRestoredProject().startsWith(a.value(4) + QLatin1Char('/')) && !w.lastRestoredProject().startsWith(a.value(4) + QS("/new/")),
+          QS("with another project open: Another Backup File... restores it beside that one, now without the words"), w.lastRestoreText() + QS(" | ") + w.lastRestoredProject());
+    w.closeProject();
     check(w.openProject(w.lastRestoredProject()) && textOf(w.project()).contains(QLatin1String("Secretword")), QS("... and the restored project opens without a question"));
     return failures;
 }
@@ -324,7 +366,7 @@ static int runDevice(const QString &W, const QString &name, const QStringList &a
         QDir().mkpath(home + QLatin1Char('/') + QLatin1String(d));
     env.insert(QS("QB_V0113U_HOME"), home);
     env.insert(QS("HOME"), home); // (Android: the second process takes its folders from these three, tests/android/childrun.h)
-    env.insert(QS("XDG_DATA_HOME"), home + QS("/data"));
+    qbtest::setDataHome(env, home + QS("/data"));
     env.insert(QS("XDG_CONFIG_HOME"), home + QS("/config"));
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::ForwardedChannels);
@@ -357,7 +399,7 @@ int main(int argc, char **argv)
     const QString home = qEnvironmentVariable("QB_V0113U_HOME", own.path());
     qputenv("HOME", home.toUtf8());
     qputenv("XDG_CONFIG_HOME", (home + QS("/config")).toUtf8());
-    qputenv("XDG_DATA_HOME", (home + QS("/data")).toUtf8());
+    qbtest::setDataHome(home + QS("/data"));
     qputenv("XDG_RUNTIME_DIR", (home + QS("/run")).toUtf8());
     QDir().mkpath(home + QS("/run"));
     QFile::setPermissions(home + QS("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);

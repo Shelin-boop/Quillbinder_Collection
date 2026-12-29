@@ -1,8 +1,11 @@
 // What the suites of the encrypted project's windows share (0.113.0): a project, the main window, the recovery sheet as a writer uses it.
 // Used by v0113u (a key for every project) and v0113c (Change Over...). `kSuite`: the begin of the pictures' names, defined before the include.
+#include "test_program.h"
+
 #include "core/Backup.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
+#include "core/Paths.h"
 #include "core/Project.h"
 #include "core/crypto/KeyStore.h"
 #include "core/crypto/OpenPgp.h"
@@ -25,6 +28,7 @@
 #include <QDirIterator>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileDialog>
 #include <QImage>
 #include <QLabel>
 #include <QLineEdit>

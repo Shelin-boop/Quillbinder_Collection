@@ -16,6 +16,7 @@
 #include "cs_plat.h"
 
 #include "android/Mobile.h"
+#include "core/Backup.h"
 #include "core/DocumentStore.h"
 #include "core/FontFile.h"
 #include "core/PrintSettings.h"
@@ -80,6 +81,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLineF>
+#include <QListView>
 #include <QListWidget>
 #include <QLoggingCategory>
 #include <QMenu>
@@ -3292,7 +3294,7 @@ private:
     {
         for (QWidget *w : QApplication::topLevelWidgets()) {
             auto *d = qobject_cast<QDialog *>(w);
-            if (!d || !d->isVisible() || (m_name.isEmpty() ? !qobject_cast<QMessageBox *>(w) || !w->objectName().isEmpty() : w->objectName() != m_name))
+            if (!d || !d->isVisible() || (m_name.isEmpty() ? !qobject_cast<QMessageBox *>(w) || !w->objectName().isEmpty() : w->objectName() != m_name && !w->inherits(m_name.toLatin1().constData())))
                 continue;
             m_timer.stop();
             m_came = true;
@@ -3662,6 +3664,78 @@ void caseAW11()
             check(!now.keySet.isEmpty() && now.converting.isEmpty() && w->project() && wholeText(w), who + QStringLiteral("... and has keys of its own and every text"));
         }
         QGuiApplication::inputMethod()->hide();
+        settle(800);
+
+        step(who + QStringLiteral("Restore From Backup..., Another Backup File..."));
+        {
+            // as a backup of another device comes to a tablet, by a cable or out of a cloud: into the shared Download folder, not into the program's backups
+            const QString downloads = QStringLiteral("/storage/emulated/0/Download");
+            QString made, err;
+            check(w->project() && backup::backupProject(w->project(), ctx().work + QStringLiteral("/aw11-from-%1").arg(way), 3, &made, &err), who + QStringLiteral("(a backup)"), err);
+            const QString name = QFileInfo(made).fileName(), file = downloads + QLatin1Char('/') + name;
+            QDir().mkpath(downloads);
+            QFile::remove(file);
+            check(QFile::copy(made, file), who + QStringLiteral("(... which lies in the Download folder)"), file);
+            NextWindow list(QStringLiteral("restoreBackupDialog"), [&](QDialog *d) {
+                whole(d, QStringLiteral("the list of the backups"));
+                picture("restore");
+                const QPointer<QDialog> there(d);
+                tap(d->findChild<QPushButton *>(QStringLiteral("restoreBackupOther")), "restoreBackupOther");
+                check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("\"Another Backup File...\" takes a tap"), hand.way());
+            });
+            NextWindow files(QStringLiteral("QFileDialog"), [&](QDialog *d) {
+                auto *fd = static_cast<QFileDialog *>(d);
+                const auto rowOf = [](const QAbstractItemView *v, const QString &text) {
+                    for (int i = 0; v && v->model() && i < v->model()->rowCount(v->rootIndex()); ++i)
+                        if (const QModelIndex at = v->model()->index(i, 0, v->rootIndex()); at.data().toString() == text)
+                            return at;
+                    return QModelIndex();
+                };
+                check(d->screen()->availableGeometry().contains(d->frameGeometry()), who + QStringLiteral("the window for choosing the file is wholly on the screen"));
+                auto *side = d->findChild<QListView *>(QStringLiteral("sidebar"));
+                const QModelIndex place = rowOf(side, QStringLiteral("Download"));
+                check(place.isValid(), who + QStringLiteral("... and has the tablet's Download folder at its side"));
+                if (!place.isValid()) {
+                    picture("restore-files");
+                    return;
+                }
+                hand.begin(tag + QStringLiteral(" download"));
+                hand.tap(side->viewport(), side->visualRect(place) & side->viewport()->rect());
+                check(waitFor([&] { return QFileInfo(fd->directory().absolutePath()).canonicalFilePath() == QFileInfo(downloads).canonicalFilePath(); }, 4000),
+                      who + QStringLiteral("... where a tap leads"), hand.way() + fd->directory().absolutePath());
+                QAbstractItemView *view = nullptr;
+                for (const char *kind : {"treeView", "listView"})
+                    if (auto *v = d->findChild<QAbstractItemView *>(QLatin1String(kind)); v && v->isVisible())
+                        view = v;
+                check(waitFor([&] { return rowOf(view, name).isValid(); }, 6000), who + QStringLiteral("the backup is in its list"), name);
+                if (rowOf(view, name).isValid())
+                    view->scrollTo(rowOf(view, name));
+                settle(500);
+                picture("restore-files");
+                const QModelIndex backupRow = rowOf(view, name);
+                if (!backupRow.isValid())
+                    return;
+                const QPointer<QDialog> there(d);
+                QPushButton *open = d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Open);
+                hand.begin(tag + QStringLiteral(" backup"));
+                hand.tap(view->viewport(), view->visualRect(backupRow) & view->viewport()->rect());
+                check(waitFor([&] { return !there || !there->isVisible() || (open && open->isEnabled()); }, 3000), who + QStringLiteral("a tap chooses it"), hand.way());
+                if (there && there->isVisible() && open)
+                    tap(open, "restoreOpen");
+                check(waitFor([&] { return !there || !there->isVisible(); }, 4000), who + QStringLiteral("... and Open takes it"), hand.way());
+            });
+            NextWindow result(QStringLiteral("restoreResult"), [&](QDialog *d) {
+                whole(d, QStringLiteral("what was restored"));
+                picture("restore-done");
+                const QPointer<QDialog> there(d);
+                tap(static_cast<QMessageBox *>(d)->defaultButton(), "restoreResult");
+                check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("... and it is opened with a tap"), hand.way());
+            });
+            w->findChild<QAction *>(QStringLiteral("restoreBackup"))->trigger();
+            check(list.came() && files.came() && result.came() && w->project() && w->project()->folderPath() == QFileInfo(w->lastRestoredProject()).absolutePath() && w->project()->isEncrypted() && wholeText(w),
+                  who + QStringLiteral("a backup out of the Download folder is restored and open, with every text"), w->lastRestoreText());
+            QFile::remove(file);
+        }
         settle(800);
         hand.leave();
         QCoreApplication::removeTranslator(&german);

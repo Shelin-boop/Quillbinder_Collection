@@ -107,10 +107,7 @@ StartDialog::StartDialog(QWidget *parent, bool showRecentFirst) : QDialog(parent
     m_name->setObjectName(QStringLiteral("projectName"));
     form->addWidget(m_name, 1);
     form->addWidget(new QLabel(tr("Save in:"), this));
-    QString loc = AppSettings::instance().lastProjectDir;
-    if (loc.isEmpty() || !QDir(loc).exists())
-        loc = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-    m_location = new QLineEdit(loc, this);
+    m_location = new QLineEdit(newProjectFolder(), this);
     m_location->setObjectName(QStringLiteral("projectLocation"));
     form->addWidget(m_location, 2);
     auto *browse = new QPushButton(tr("Browse…"), this);
@@ -389,6 +386,12 @@ templates::Info StartDialog::selectedTemplate() const
 bool StartDialog::scrivenerFormat() const { return m_format && m_format->currentIndex() == 1; }
 
 QString StartDialog::projectName() const { return m_name->text().trimmed(); }
+QString StartDialog::newProjectFolder()
+{
+    const QString last = AppSettings::instance().lastProjectDir;
+    return last.isEmpty() || !QDir(last).exists() ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) : last;
+}
+
 QString StartDialog::location() const { return m_location->text(); }
 
 } // namespace qb
