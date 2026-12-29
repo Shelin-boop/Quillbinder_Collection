@@ -1393,6 +1393,14 @@ static void testRestartAndReacquire()
           QStringLiteral("%1, the host has %2").arg(held()).arg(w.host->locks().all().size()));
     a->s->unlock(many);
     waitFor([&] { return w.host->locks().all().size() <= 1; });
+    // 0.113.0: a letter typed while the connection is there and the device has only just greeted the host (after a hand-over, for example)
+    w.cut(*a);
+    a->denied.clear();
+    w.link(*a);
+    a->s->lock({"doc:typedEarly"});
+    check(waitFor([&] { return a->s->holds("doc:typedEarly"); }) && a->denied.isEmpty(), QStringLiteral("a document that is asked for before the host took the device in is given a moment later, and not refused"), a->denied.join(","));
+    a->s->unlock({"doc:typedEarly"});
+    waitFor([&] { return w.host->locks().all().size() <= 1; });
     // someone else changed the document meanwhile: the old lock is not given back
     auto b = w.client("devB");
     w.join(*b);

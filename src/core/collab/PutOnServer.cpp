@@ -97,7 +97,8 @@ QString PutOnServer::refusalText(Refusal r)
                   "when they are open.");
     case Refusal::NotTicked:
         return tr("This project was encrypted before every project had a key of its own, so the server hosts it only for the devices that are ticked in its locks, and this "
-                  "one is not. Open the server's page in a browser, choose Change the Locks..., and tick it.");
+                  "one is not. Open the server's page in a browser, choose Change the Locks..., and tick it. Or give the project a key of its own: File > Options > Encryption, "
+                  "Change Over...");
     case Refusal::NotHost:
         return tr("Another device hosts this project. Choose the command on that device, or have it hand the hosting over to this one first.");
     case Refusal::OnServer:

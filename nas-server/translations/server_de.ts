@@ -19,6 +19,14 @@
         <source>The encrypted projects were opened by an Emergency Opening. The locks count again when the server starts the next time.</source>
         <translation>Die verschlüsselten Projekte wurden durch eine Notöffnung geöffnet. Die Schlösser gelten wieder, wenn der Server das nächste Mal startet.</translation>
     </message>
+    <message>
+        <source>The project is not on this server.</source>
+        <translation>Das Projekt ist nicht auf diesem Server.</translation>
+    </message>
+    <message>
+        <source>The server is still making a copy of the old version.</source>
+        <translation>Der Server macht noch eine Kopie der alten Fassung.</translation>
+    </message>
 </context>
 <context>
     <name>qbns::SetupPage</name>
@@ -757,6 +765,30 @@
     <message>
         <source>Encrypted</source>
         <translation>Verschlüsselt</translation>
+    </message>
+    <message>
+        <source>The old version was deleted.</source>
+        <translation>Die alte Fassung wurde gelöscht.</translation>
+    </message>
+    <message>
+        <source>The old version could not be deleted. %1</source>
+        <translation>Die alte Fassung konnte nicht gelöscht werden. %1</translation>
+    </message>
+    <message>
+        <source>The old version of this project, from before it got keys of its own, is still on the NAS (%1).</source>
+        <translation>Die alte Fassung dieses Projekts, aus der Zeit, bevor es eigene Schlüssel bekam, ist noch auf dem NAS (%1).</translation>
+    </message>
+    <message>
+        <source>Delete the Old Version...</source>
+        <translation>Alte Fassung löschen...</translation>
+    </message>
+    <message>
+        <source>Do this when you have opened the project in Quillbinder and everything is there. The old version cannot be brought back. The project itself and its backups stay.</source>
+        <translation>Tun Sie das, wenn Sie das Projekt in Quillbinder geöffnet haben und alles da ist. Die alte Fassung lässt sich nicht zurückholen. Das Projekt selbst und seine Sicherungen bleiben.</translation>
+    </message>
+    <message>
+        <source>Delete the Old Version</source>
+        <translation>Alte Fassung löschen</translation>
     </message>
 </context>
 </TS>

@@ -1744,7 +1744,10 @@ void ClientSession::lock(const QStringList &resources)
     // 0.111.0 (found by S-F16): a device may write without a connection, so its windows ask for locks then, too. Such a request was
     // neither sent nor answered: what the writer typed in the first seconds away waited for the answer in the editor and never came into
     // the text. It is asked again as soon as this session is ready, or by the one that follows it (Service: Proj::locksAsking).
-    if (!need.isEmpty() && !m_cfg.own && !(m_link && m_link->state() == net::Link::State::Ready)) {
+    // 0.113.0: the same while the connection is there and the device is not in the project yet (it has just greeted the host, or waits for its key):
+    // the host refused such a request, and what was typed in that moment did not come into the text
+    const bool answered = m_state != State::Connecting && !(m_state == State::Joining && m_needsKey);
+    if (!need.isEmpty() && !m_cfg.own && !(answered && m_link && m_link->state() == net::Link::State::Ready)) {
         for (const QString &r : std::as_const(need))
             if (!m_waitingLocks.contains(r))
                 m_waitingLocks << r;

@@ -64,12 +64,19 @@ public:
     // is sealed whole, which is slow) writes what it holds back when asked, and (publish) tells the replicas by a commit of the
     // project file alone. Called when the session stops; the default has nothing held back.
     virtual bool flushPending(bool publish, QString *error) { Q_UNUSED(publish); Q_UNUSED(error); return true; }
+    // 0.113.0: writes and tells everything that is still to be written, before the hosting is handed over: the state that the next host gets is
+    // the last one, nothing of this host comes after it.
+    virtual bool settle(QString *error) { return flushPending(true, error); }
+    // 0.113.0: while the host takes no commits (from the hand-over on) the backend writes nothing by itself: nobody could be told any more, and
+    // the files would not be the ones that the next host took over
+    virtual void hold(bool on) { m_held = on; }
     // 0.112.0: these files have the same content as before and were written anew (encrypted to other keys)
     virtual void sameContentWritten(const QStringList &paths) { Q_UNUSED(paths); }
     // set by the session: makes a commit of the project file alone (the file is on disk already); false with a reason
     virtual void setPublisher(std::function<bool(const QString &, qint64, QString *)> publisher) { m_publisher = std::move(publisher); }
 
 protected:
+    bool m_held = false;
     std::function<bool(const QString &, qint64, QString *)> m_publisher; // (the file's SHA-256 hex and size when known, else empty and -1)
 };
 QString roleName(Role r);
@@ -165,7 +172,8 @@ public:
     // changed is closed, so that it joins again and learns its role, and one without access is told NO_ACCESS first.
     void refreshRoles();
     // while false a change request is answered HOST_BUSY (a planned handover is preparing: no commits)
-    void setAcceptingCommits(bool on) { m_acceptCommits = on; }
+    void setAcceptingCommits(bool on);
+    void settle(); // before the hosting is handed over: what the backend still has to write is written and told
     // sends a message to the first joined connection of this device; false when there is none
     bool sendToDevice(const QString &deviceId, const QJsonObject &message);
     // 0.105.0 (item 250, Co-Op): a message to every joined peer whose HELLO named `cap` (all when empty), except the link it came

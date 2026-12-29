@@ -67,6 +67,13 @@ struct FakeBackend : HostingBackend {
     int startCount = 0, stopCount = 0, backups = 0, outboxDrafts = 0;
     QString following;
     bool acceptLocks = true, acceptCommits = true;
+    bool heldBack = false; // the host has something to write yet (0.113.0: it is a commit of its own, and comes before the state is named)
+    void settle() override
+    {
+        if (heldBack && acceptCommits)
+            commit(QStringLiteral("settled"), hostedEpoch, {});
+        heldBack = false;
+    }
     bool drainedNow = true;
     QJsonArray locks;
     CommitLedger *ledger = nullptr;

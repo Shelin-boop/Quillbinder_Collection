@@ -729,6 +729,11 @@ public:
         if (m_p->serving())
             m_p->host->setAcceptingLocks(on);
     }
+    void settle() override
+    {
+        if (m_p->serving())
+            m_p->host->settle();
+    }
     void setAcceptingCommits(bool on) override
     {
         if (m_p->serving())

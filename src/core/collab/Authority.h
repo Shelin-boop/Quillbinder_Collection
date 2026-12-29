@@ -168,6 +168,8 @@ public:
     // planned handover, old host
     virtual void setAcceptingLocks(bool on) { Q_UNUSED(on); }
     virtual void setAcceptingCommits(bool on) { Q_UNUSED(on); }
+    // 0.113.0: what the host itself still has to write is written and told, before the state for the next host is named
+    virtual void settle() {}
     virtual bool drained() const { return true; }       // the clients flushed what they had
     virtual QJsonArray lockTable() const { return QJsonArray(); }
     virtual bool busy() const { return false; }         // a handover or a backup is running (no handback now)

@@ -875,6 +875,20 @@ void HostSession::stop()
     m_started = false;
 }
 
+void HostSession::setAcceptingCommits(bool on)
+{
+    m_acceptCommits = on;
+    if (m_backend)
+        m_backend->hold(!on);
+}
+
+void HostSession::settle()
+{
+    QString why;
+    if (m_backend && m_started && m_acceptCommits && !m_backend->settle(&why))
+        std::fprintf(stderr, "Live Sync: what the host still had to write was not written before the hosting goes on: %s\n", qPrintable(why));
+}
+
 void HostSession::setEpoch(qint64 e)
 {
     m_epoch = e;

@@ -6,6 +6,24 @@ why; the details of each part are in the header of its files and in `live-sync-a
 (`test-suites.md`).
 
 
+## 0.113.0: a key for every project (2026-12-29)
+- **The writer's wish:** whoever has the key to one project must not be able to look into the others; the key goes to one more device by itself when a device with access allows it; each device has a key of its own;
+  no general recovery key ("single point of failure"). How the keys work: the heads of `src/core/crypto/ProjectKeys.h` and `src/core/collab/KeyAccess.h`. The files of a project keep their format: the project's key takes the
+  place of the writer's in `crypto::Recipients`, the project's recovery key that of the general one.
+- **Who may let in** is a right of each device's access file: `Own` (a device of the owner), `LetsIn` (somebody else's, with permission), `Reader`, `Server`. The start is "only the owner, others with permission"; the writer has not decided it
+  for good. Only `Own` may take access away. A server never lets in anybody.
+- **`Reseal` does the work** after a new project key, on every device by itself; a file that a device wrote with the earlier key while it was away is encrypted anew at the next look.
+- **Change Over...** (`ui/ChangeOver.cpp`): a copy of the folder aside, a backup that is opened again and compared, the sheet with two words typed back, new keys, every file encrypted anew and compared. The old writer's key signs the new keys
+  (`projectkeys::createFrom`), and host and members look at that signature before they go by them. The project keeps its backup number, the copy that was put aside gets a new one (`Backup::claimId`).
+- **What the hosting's hand-over found** (older than 0.113, in all three programs): the counts of an encrypted project are written up to two seconds after a text. When the hosting was handed over in that time, they came into the project file
+  after `Handover::enterPrepared` had named the state. The two devices had different files, `tryPrepare` said "other state" each time, and the project did not go back to the server until somebody wrote. Now the host writes and tells
+  everything first (`HostSession::settle`), and from then on its backend writes nothing by itself (`HostBackend::hold`). Checks: `ls8` (held back counts), `v0113n` part `over`.
+- **A document that is asked for in the moment between greeting the host and joining** was refused ("JOIN first"), and what was typed just then did not come into the text. It waits now (`ClientSession::lock`). Check: `ls4`.
+- **Limits, known and not repaired:** a device that was taken off and can still write into the folder can put a file with an access of its own beside the others; it gets no new key by it, and the list of devices shows it. A folder that is put
+  back as a whole to an older state is not noticed. Files that belong to one device alone (`settings/ui-*.json`, `settings/spare-copy*.qbx`) stay encrypted with the earlier key until they are written the next time. Taking a device off on the
+  server's page ends what it does there, not its access to the project. Nothing can take back what a device has read already.
+- **Not tested:** the released 0.112 programs with a project that has keys of its own. From the code: they find none of their keys in it, say so, and change nothing.
+
 ## 0.112.0: no change of the encryption while a project is shared
 - `ui::changeProjectEncryption` and the switch of File > Options > Encryption ask `MainWindow::liveSyncShared` (the registry, so also with Live Sync turned
   off). The service keeps its own list of the files' states and knows nothing of a conversion. The guard is in the window's layer, not in

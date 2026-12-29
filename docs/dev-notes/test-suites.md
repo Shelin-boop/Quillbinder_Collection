@@ -2,6 +2,17 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0113k, v0113u, v0113c, v0113s, v0113n (0.113.0: a key for every project)
+
+- `qb_v0113k_tests` (no screen): the files of the keys, the words, the line of signatures from the recovery key, letting in and taking away, a folder somebody else wrote into, backups opened with the sheet alone (also with `gpg`,
+  when it is there), a change of keys that was cut off at each step.
+- `qb_v0113u_tests` (xvfb): the window: **Encrypted project** with the sheet and the two words, the list of sheets, **Test the Words...**, **New Recovery Words...**, Save As, restoring a backup.
+- `qb_v0113c_tests` (xvfb, `QB_V0113C_PART=alone|stopped|backups`): **Change Over...** on one device: the copy put aside, the backup, the comparison, cut off and gone on with, a project with encrypted backups only.
+- `qb_v0113s_tests` (xvfb, `QB_V0113S_PART=letin|words|digits|again|road|away|askwindow|waitwindow|over|overhosted`): Live Sync. Each device is a process of its own (`tests/keys_fixture.h`), because a process has one key ring; the
+  parts with windows make this process one of the devices (`tests/keys_here_fixture.h`).
+- `qb_v0113n_tests` (xvfb, `QB_V0113N_PART=puton|off|mixed|emergency|over`): the same with the real server program and its locks. The restarts wait a minute for the hosting to come back, so a part takes up to four minutes.
+- By hand, run the parts side by side, each with a `HOME` and an `XDG_RUNTIME_DIR` of its own.
+
 ## The code check runs with the complete test (0.112.0)
 
 - `tools/code-check.sh` (cppcheck over saving, backups, and updates) ran in `release.yml` alone, so its finding of 2026-12-28 (`Zip.h`: an entry was copied before
