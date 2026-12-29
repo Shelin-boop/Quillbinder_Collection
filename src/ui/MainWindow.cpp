@@ -5533,8 +5533,7 @@ void MainWindow::restoreBackup()
 
 void MainWindow::restoreOtherBackup()
 {
-    const QString dir = AppSettings::instance().backupDir;
-    const QString zip = QFileDialog::getOpenFileName(this, tr("Choose a Backup"), dir.isEmpty() ? backup::defaultDirectory() : dir,
+    const QString zip = QFileDialog::getOpenFileName(this, tr("Choose a Backup"), backup::folderToLookIn(AppSettings::instance().backupDir),
                                                      tr("Backups (*.zip *.zip.gpg)"));
     if (!zip.isEmpty())
         restoreBackupFile(zip);

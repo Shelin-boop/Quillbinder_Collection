@@ -11,6 +11,9 @@ namespace qb {
 class Project;
 namespace backup {
 QString defaultDirectory();
+// Where a window that asks for a backup file begins: the folder for backups (chosen, or the program's own), or the writer's documents while
+// it is not there yet, as on a device that has made no backup; a folder that is missing would stand in such a window as the name of a file.
+QString folderToLookIn(const QString &chosen);
 
 // 0.91.0 (the writer's decision of 2026-11-13: a backup folder is chosen so that all the backups go in
 // there): the backups of every project are straight in the backup folder, named "<title> bak <date time>.zip" as

@@ -13,6 +13,8 @@ namespace encryptionguide {
 
 // Opens the guide, or shows its window again. decrypt: what the link does
 ManualWindow *show(QWidget *parent, std::function<void()> decrypt);
+// Closes it, when it is open
+void close();
 
 } // namespace encryptionguide
 } // namespace qb

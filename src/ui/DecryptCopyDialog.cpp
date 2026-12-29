@@ -197,8 +197,7 @@ DecryptCopyDialog::DecryptCopyDialog(QWidget *parent, std::function<void(const Q
             choose(d);
     });
     connect(m_file, &QPushButton::clicked, this, [this] {
-        const QString dir = AppSettings::instance().backupDir;
-        const QString f = QFileDialog::getOpenFileName(this, tr("Choose a Backup"), dir.isEmpty() ? backup::defaultDirectory() : dir, tr("Backups (*.zip *.zip.gpg)"));
+        const QString f = QFileDialog::getOpenFileName(this, tr("Choose a Backup"), backup::folderToLookIn(AppSettings::instance().backupDir), tr("Backups (*.zip *.zip.gpg)"));
         if (!f.isEmpty())
             choose(f);
     });
