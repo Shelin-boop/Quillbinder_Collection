@@ -14,8 +14,13 @@ static const char *kSuite = "v0113c";
 #include "core/crypto/KeyFolder.h"
 #include "ui/ChangeOver.h"
 
+#include <QFontInfo>
 #include <QFontMetrics>
 #include <QStackedWidget>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <atomic>
+#include <mutex>
 #include <thread>
 
 static const Recipients &oldKeys()
@@ -220,22 +225,39 @@ static void stopped(const QString &W)
     changeover::hooks().finished = [&](const QString &t) { result = t; };
     sheetui::hooks().confirm = [](const sheetui::Sheet &) { return true; };
     const auto same = [&] { return bytesOf(folder) == bytes && settingsOf(folder).keySet.isEmpty() && oldVersions(W).isEmpty() && pk::kept().isEmpty() && w.project() && allTexts(w.project()); };
+    // (Cancel can be pressed only when the window is in front. On a slow tablet, 2026-12-29, the window that says "Decrypting" still stood before it at "sheet":
+    // which windows are there is said when it goes wrong)
+    QString windows;
+    const auto theWindow = [&]() -> QDialog * {
+        const QWidget *front = QApplication::activeModalWidget();
+        windows = QS(" in front: ") + (front ? front->objectName() + QLatin1Char('/') + QLatin1String(front->metaObject()->className()) : QS("none")) + QS("; open:");
+        QDialog *found = nullptr;
+        for (QWidget *t : QApplication::topLevelWidgets())
+            if (t->isVisible()) {
+                windows += QLatin1Char(' ') + t->objectName() + QLatin1Char('/') + QLatin1String(t->metaObject()->className());
+                if (t->objectName() == QLatin1String("changeOver"))
+                    found = qobject_cast<QDialog *>(t);
+            }
+        return found;
+    };
     for (const char *at : {"copy", "backup", "sheet", "keys"}) {
-        changeover::hooks().step = [at](const QString &s) {
-            if (s == QLatin1String(at))
-                if (auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget()))
-                    d->reject();
+        windows.clear();
+        changeover::hooks().step = [&, at](const QString &s) {
+            if (s != QLatin1String(at))
+                return;
+            if (QDialog *d = theWindow(); d && d == QApplication::activeModalWidget())
+                d->reject();
         };
         result.clear();
         const bool ok = !changeover::run(&w) && result.contains(QLatin1String("not changed over")) && same(); // (before the message is put together)
-        check(ok, QS("Cancel at \"%1\": everything is as it was").arg(QLatin1String(at)), result + oldVersions(W).join(QLatin1Char(' ')));
+        check(ok, QS("Cancel at \"%1\": everything is as it was").arg(QLatin1String(at)), result + oldVersions(W).join(QLatin1Char(' ')) + windows);
     }
     {
         // another program, such as a virus scanner, reads a file of the copy just when the copy is to go (Windows deletes no file that is open)
         std::thread reader;
         changeover::hooks().step = [&](const QString &s) {
-            auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-            if (s != QLatin1String("sheet") || !d)
+            auto *d = s == QLatin1String("sheet") ? theWindow() : nullptr;
+            if (!d)
                 return;
             reader = std::thread([file = W + QLatin1Char('/') + oldVersions(W).value(0) + QS("/encryption.json")] {
                 QFile f(file);
@@ -313,9 +335,9 @@ static void backupsOnly(const QString &W)
             return;
         const QString text = QS("The project has a key and a recovery sheet (0000-0000) of its own now.\n\nThe backup of the old version is in this folder:\n") + AppSettings::instance().backupDir
                              + QS("\nBackups from before the change open with your old keys: keep the USB stick and the paper.");
-        QFont f = d->font(); // (so large that the text needs a little more than the window has, on every system)
-        while (f.pointSizeF() < 60 && QFontMetrics(f).boundingRect(QRect(0, 0, pages->width(), 9999), Qt::TextWordWrap, text).height() < pages->height() * 6 / 5)
-            f.setPointSizeF(f.pointSizeF() * 1.1);
+        QFont f = d->font(); // (so large that the text needs a little more than the window has, on every system. Android's font has its size in pixels, none in points)
+        for (double size = QFontInfo(f).pointSizeF(); size < 60 && QFontMetrics(f).boundingRect(QRect(0, 0, pages->width(), 9999), Qt::TextWordWrap, text).height() < pages->height() * 6 / 5;)
+            f.setPointSizeF(size *= 1.1);
         d->setFont(f);
     };
     bool whole = false;
@@ -348,6 +370,44 @@ static void backupsOnly(const QString &W)
     const QStringList after = backups();
     check(!before.isEmpty() && std::all_of(before.begin(), before.end(), [&](const QString &b) { return after.contains(b); }) && !before.contains(QFileInfo(zip).fileName()) && after.contains(QFileInfo(zip).fileName()),
           QS("... beside those of before"), QS("before: ") + before.join(QS(", ")) + QS("; after: ") + after.join(QS(", ")));
+    // a large backup, or a slow device: decrypting takes longer than 0.7 s, and a window says so. It stayed in front until the whole work was done, and
+    // Change Over's own Cancel was behind it (found on a tablet, 2026-12-29); it was empty, too, and the program stood still while it decrypted
+    for (const QString &name : backups()) {
+        const auto progressWindow = []() -> QWidget * {
+            for (QWidget *t : QApplication::topLevelWidgets())
+                if (t->objectName() == QLatin1String("backupProgress") && t->isVisible())
+                    return t;
+            return nullptr;
+        };
+        const bool old = name.endsWith(QS(".gpg"));
+        int ticks = 0;
+        bool gone = true;
+        for (int tries = 0; tries < 3 && ticks < 3; ++tries) { // (something else of the program may wait for the keys as well, and then the program waits with it)
+            QTest::qWait(300);
+            std::atomic<bool> held{false};
+            std::thread slow([&held] {
+                const std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+                held = true;
+                QThread::msleep(2500);
+            });
+            while (!held)
+                QThread::msleep(1);
+            ticks = 0;
+            QTimer look;
+            QObject::connect(&look, &QTimer::timeout, [&] {
+                if (QWidget *p = progressWindow(); p && ++ticks == 3)
+                    shot(p, old ? QS("decrypting-before") : QS("decrypting"));
+            });
+            look.start(20);
+            QTemporaryDir place;
+            backup::restore(AppSettings::instance().backupDir + QLatin1Char('/') + name, place.path(), nullptr, &why);
+            gone = gone && !progressWindow();
+            slow.join();
+        }
+        const QString which = old ? QS("a backup of before") : QS("a backup");
+        check(ticks >= 3, QS("decrypting %1 takes long: a window says so, and the program does not stand still").arg(which), QS("seen %1 times").arg(ticks));
+        check(gone, QS("... and the window goes as soon as that is done"));
+    }
 }
 
 int main(int argc, char **argv)
