@@ -15,6 +15,8 @@ namespace oldversion {
 bool putAside(const QString &folder, const QString &copy, const std::function<bool(int done, int total)> &progress, QString *error);
 // Where the copy goes: beside the project, "<name> (old version <day>).quillbinder", a name that is free
 QString placeBeside(const QString &folder);
+// What a copy leaves out, by its path in the project's folder: what belongs to Live Sync, and who has the project open
+bool leftOut(const QString &rel);
 // The bytes of a folder (and the bytes that a copy needs free)
 qint64 sizeOf(const QString &folder);
 // Deletes the copy, and only that: a folder that is no project, or that does not have the name or the place of an old version, is left alone

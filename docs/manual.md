@@ -37,6 +37,8 @@ The welcome project is saved as "Welcome to {{APP}}" in your *Documents* folder.
 
 **Help > NAS Server and Encryption Guide** (since 0.112.0) goes step by step through everything that belongs to a server on your NAS (section 21) and to encryption (section 15): the Docker app and the compose text, the devices, the keys, the locks, the token (ESP32) with its light and its button, what to do when something is lost, and what to look at when something does not work. Buttons in its text copy the compose text and the token's program, or save them as files.
 
+**Help > Encryption of Projects** (since 0.113.0) explains encryption on one page: what it does and what it does not do, how you encrypt a project, and what to do when a device or the paper is lost. Its button **Decrypt a Project...** makes a copy of an encrypted project or backup that everybody can read: choose the project's folder or a backup, and the program finds the files by itself. On a device that has access there is nothing to type; elsewhere the six words of the recovery sheet open it, and for a project from before 0.113 the key file with its passphrase. The copy goes into a new folder at a place that you choose, and the project stays as it is. The page also has the commands that do the same without {{APP}}, with the free program GnuPG.
+
 ### Saving
 
 You never need to save by hand. {{APP}} saves automatically a few seconds after you stop typing, when you switch to another program, and when you close the project. If you type on, it saves in the first short break (a breath between words) once 5 seconds have passed, and after 10 seconds at the latest even without any break. **Ctrl+S** saves immediately if you want to be sure.

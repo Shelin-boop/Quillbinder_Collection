@@ -25,14 +25,6 @@ constexpr int kRoundWait = 200;  // ms between them
 
 QString say(const char *text) { return QCoreApplication::translate("qb::oldversion", text); }
 
-bool leftOut(const QString &rel)
-{
-    const QString name = rel.mid(rel.lastIndexOf(QLatin1Char('/')) + 1);
-    return rel.startsWith(QLatin1String("livesync/")) || rel.startsWith(QLatin1String("livesync-local/")) || rel == QLatin1String("livesync-replica.json")
-        || rel == QLatin1String("settings/journal.json") || rel == QLatin1String("settings/lock") || rel.startsWith(QLatin1String("settings/lock-work-"))
-        || name == QLatin1String("quillbinder.lock") || name.startsWith(QLatin1String("quillbinder.lock-work-")) || savebatch::isStaged(name);
-}
-
 struct Stamp {
     qint64 size = 0, time = 0;
     bool operator==(const Stamp &o) const { return size == o.size && time == o.time; }
@@ -83,6 +75,14 @@ QString copyOne(const QString &from, const QString &to)
 }
 
 } // namespace
+
+bool leftOut(const QString &rel)
+{
+    const QString name = rel.mid(rel.lastIndexOf(QLatin1Char('/')) + 1);
+    return rel.startsWith(QLatin1String("livesync/")) || rel.startsWith(QLatin1String("livesync-local/")) || rel == QLatin1String("livesync-replica.json")
+        || rel == QLatin1String("settings/journal.json") || rel == QLatin1String("settings/lock") || rel.startsWith(QLatin1String("settings/lock-work-"))
+        || name == QLatin1String("quillbinder.lock") || name.startsWith(QLatin1String("quillbinder.lock-work-")) || savebatch::isStaged(name);
+}
 
 qint64 sizeOf(const QString &folder)
 {

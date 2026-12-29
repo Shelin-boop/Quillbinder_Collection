@@ -31,6 +31,9 @@ bool confirm(QWidget *parent, const Sheet &sheet);
 bool askWords(QWidget *parent, const QString &title, const QString &text, const QString &number, const QString &go,
               const std::function<QString(const QString &words)> &attempt);
 
+// What to say while the words are being typed: "" or a sentence that names those that are in no sheet of Quillbinder's
+QString unknownWords(const QString &typed);
+
 // The two sides of the sheet: the words, and how to open the project and its backups with them. page: 0 or 1. The painter's units are 1/96 inch,
 // the page is `width` wide and `height` high in them.
 void paintPage(QPainter *painter, double width, double height, const Sheet &sheet, int page);

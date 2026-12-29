@@ -194,7 +194,7 @@ bool BlobHub::handleMessage(const QJsonObject &m)
         if (in.own)
             in.part.insert(in.part.size() - 5, QLatin1Char('-') + QString::fromLatin1(transferBytes(transfer).toHex()));
         const qint64 have = in.own ? 0 : m_store->partialSize(hash);
-        if (m_free() < size - have + kSpareBytes) {
+        if (const qint64 free = m_free(); free >= 0 && free < size - have + kSpareBytes) { // (-1: the system does not say)
             leave(in, true);
             return refuse("NO_SPACE");
         }
