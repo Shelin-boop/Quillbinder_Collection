@@ -33,6 +33,10 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - **A hand-over that was aborted refused all later ones** (in the core since 0.103.0; it hid the fault above in most runs). `Handover::start` raises `AuthorityRecord::highest` to the number that it offers, and refused to start when
   `highest` was above the epoch. After an abort nobody has a proof for that number, so only votes count there now. The hosting that goes back by itself uses the same function: a device whose first try failed kept the project until it was
   switched off. Check: `ls6` (six checks fail without it). **Windows and Android have the fault until their next version.**
+- **The list of readers has to be known before the first look at the projects** (found by many starts in a row, once in about 250, before 0.112.1 was released). `NasServer::start` calls `letIntoProjects`, and the
+  list of the ticked devices came right after it (`Locks::tellVault`). When the server hosted a project at its start (after a power failure, or when no device was there to take it), it took every reader out of the
+  marker and put them in again: two commits of the marker, and every file encrypted anew at each start. A device that opened its copy between the two found it encrypted without its key. Now nothing is changed before the list is
+  there (`m_readersTold`). Check: `v0112n`, part `ownkeys`, "back after a power failure" (the server is killed, and no file may be written at its start; it fails in every run without the repair).
 - Checked with the released 0.112.0 on every device (a build of its tag, `QB_TEST_DEVICE_PROGRAM`) against the new server: parts `ownkeys`, `road`, `from0112`. **Not checked:** a real tablet over a real VPN.
 
 ## 0.112.0: encrypted projects on a server (2026-12-27)

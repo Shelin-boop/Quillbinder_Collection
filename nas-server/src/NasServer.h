@@ -157,6 +157,7 @@ private:
     PairResult m_pairResult = PairResult::None;
     QString m_pairCode, m_pairDevice;
     QList<qb::collab::Service::Reader> m_readers;
+    bool m_readersTold = false; // (before that the server for the encrypted projects changes nothing: an empty list would take everybody out)
     // (vault, 0.112.1) the copies that a device got before its key was allowed: project -> device -> how often it came since and could not go on
     QHash<QString, QHash<QString, int>> m_unread;
     QHash<QString, QElapsedTimer> m_leaving; // devices that were removed while they hosted a project, since when
