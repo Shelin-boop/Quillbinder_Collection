@@ -826,7 +826,11 @@ static void testOverMeanwhile(const QString &tmp)
     }
     check(sealed(), QS("every file of the tablet's copy is encrypted to the new key"), sealedOtherwise(copy).mid(0, 5).join(QLatin1Char(' ')));
     check(between > 0, QS("(the copy was opened while only some of its files had the new key)"), QString::number(times));
-    check(refused.isEmpty(), QS("the copy opens at every moment"), QS("%1 of %2 times it did not, in %3 ms: %4").arg(refused.size()).arg(times).arg(t.elapsed()).arg(refused.value(0)));
+    // (refused: does it open a little later, and what does the device know by then?)
+    const qint64 until = t.elapsed();
+    const bool later = refused.isEmpty() || waitFor([&] { return text(tablet.run("read", {{QS("folder"), copy}, {QS("doc"), m.ch1}}), "text").contains(QS("lighthouse")); }, 60000);
+    check(refused.isEmpty(), QS("the copy opens at every moment"),
+          QS("%1 of %2 times it did not, in %3 ms (%4 after %5 ms): %6 ").arg(refused.size()).arg(times).arg(until).arg(later ? QS("it did") : QS("not even")).arg(t.elapsed()).arg(refused.value(0)) + dump(tablet.state(uuid, copy)));
 }
 
 int main(int argc, char **argv)

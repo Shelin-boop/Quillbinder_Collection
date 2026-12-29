@@ -162,10 +162,15 @@ int main(int argc, char **argv)
     long child = 0;
     for (int waited = 0; waited < 60000 && child <= 0; waited += 50) {
         sleepMs(50);
-        // (0.113.0) nothing came: Android can lose a start whose process has just ended. Nobody took the arguments, so it is asked once more
-        // (a start that comes twice after all finds none and ends)
-        if ((waited == 25000 || waited == 45000) && ::access((dir + "/args.txt").c_str(), F_OK) == 0) {
-            std::fprintf(stderr, "libqbchild.so: slot %d: asked for once more after %d s\n", slot, waited / 1000);
+        // (0.113.0) No child after 10 s: it is asked once more, with its arguments. After several second processes ended one after the other, Android
+        // starts the activity of an earlier one again as well, in the same process; Qt ends a process that gets a second activity, and the arguments
+        // were taken by then (v0113s, the runs of 2026-12-29, twice at the same place). A start that comes too often finds no arguments and ends.
+        if (waited == 10000 || waited == 25000 || waited == 40000) {
+            const bool taken = ::access((dir + "/args.txt").c_str(), F_OK) != 0;
+            std::fprintf(stderr, "libqbchild.so: slot %d: no child after %d s, its arguments %s; asked once more\n", slot, waited / 1000,
+                         taken ? "were taken" : "lie there");
+            if (taken)
+                writeFile(dir + "/args.txt", args);
             writeFile(ctl + "/start-" + std::to_string(slot), "start\n");
         }
         child = std::atol(readFile(dir + "/pid").c_str());
