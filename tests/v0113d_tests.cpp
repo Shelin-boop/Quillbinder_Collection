@@ -9,6 +9,7 @@
 // Exit code = number of failed checks.
 static const char *kSuite = "v0113d";
 #include "keys_window_fixture.h"
+#include "qbtest_child.h"
 
 #include "AppInfo.h"
 #include "core/DecryptCopy.h"
@@ -451,9 +452,13 @@ static int child(const QStringList &args, const QMap<QString, QString> &with)
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     for (auto it = with.begin(); it != with.end(); ++it)
         env.insert(it.key(), it.value());
+    QTemporaryDir home; // (Android: the second process takes its folders from these three, tests/android/childrun.h; its main() makes one more of its own)
+    env.insert(QS("HOME"), home.path());
+    qbtest::setDataHome(env, home.path() + QS("/data"));
+    env.insert(QS("XDG_CONFIG_HOME"), home.path() + QS("/config"));
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::ForwardedChannels);
-    p.start(QCoreApplication::applicationFilePath(), args);
+    p.start(qbtest::selfProgram(), qbtest::selfArgs(args));
     const bool ended = p.waitForFinished(240000) && p.exitStatus() == QProcess::NormalExit;
     check(ended, QS("(the other program came to its end)"), p.errorString());
     return ended ? p.exitCode() : 1;
