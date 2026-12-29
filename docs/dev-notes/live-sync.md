@@ -14,7 +14,8 @@ why; the details of each part are in the header of its files and in `live-sync-a
   for good. Only `Own` may take access away. A server never lets in anybody.
 - **`Reseal` does the work** after a new project key, on every device by itself; a file that a device wrote with the earlier key while it was away is encrypted anew at the next look.
 - **Change Over...** (`ui/ChangeOver.cpp`): a copy of the folder aside, a backup that is opened again and compared, the sheet with two words typed back, new keys, every file encrypted anew and compared. The old writer's key signs the new keys
-  (`projectkeys::createFrom`), and host and members look at that signature before they go by them. The project keeps its backup number, the copy that was put aside gets a new one (`Backup::claimId`).
+  (`projectkeys::createFrom`), and host and members look at that signature before they go by them. The list of the devices is taken when the button is pressed: what a
+  device said of itself counts for 12 s (`kSaidMs`), and the copy and the backup of a large project take longer (`v0113s`, part "slow"). The project keeps its backup number, the copy that was put aside gets a new one (`Backup::claimId`).
   A copy on another device gets the marker a moment before its own project file: until that file has come with the new key, `ProjectKeys::open` lets
   the key from before pass, for this set and this one folder (`Record::before`, written by `acceptChangeOver` in the device's own data, never read from the
   project's folder: all old projects have the same old key). Check: v0113s, part "meanwhile", found by the Windows line.
