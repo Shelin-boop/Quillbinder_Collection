@@ -1529,6 +1529,7 @@ void caseAW07()
         QTextCursor low(d->lastBlock()); // (the lowest paragraph that can be tapped: above the keyboard, wherever the window is)
         while (low.position() > 0 && e->viewport()->mapToGlobal(e->cursorRect(low).bottomLeft()).y() + 4 >= keyboardTop())
             low.movePosition(QTextCursor::PreviousBlock);
+        note(QStringLiteral("before the tap into the text: the window is %1 pixels higher; %2").arg(windowUp()).arg(paneFacts(w)));
         fingerAt(e->viewport(), e->cursorRect(low).center());
         waitFor([&] { return e->hasFocus() && !notes->hasFocus(); }, 6000);
         settle(2000);

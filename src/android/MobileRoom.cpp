@@ -79,7 +79,10 @@ public:
         connect(&m_later, &QTimer::timeout, this, [this] { growBack(); });
         connect(&m_soon, &QTimer::timeout, this, [this] { look(); });
         const QInputMethod *im = QGuiApplication::inputMethod();
-        connect(im, &QInputMethod::visibleChanged, this, [this] { m_soon.start(); });
+        connect(im, &QInputMethod::visibleChanged, this, [this, im] {
+            qCInfo(lcRoom, "keyboard: %s%s", im->isVisible() ? "open" : "closed", QGuiApplication::mouseButtons() != Qt::NoButton ? ", a finger is down" : "");
+            m_soon.start();
+        });
         connect(im, &QInputMethod::keyboardRectangleChanged, this, [this] { m_soon.start(); });
         connect(qApp, &QApplication::focusChanged, this, [this] { m_soon.start(); });
     }

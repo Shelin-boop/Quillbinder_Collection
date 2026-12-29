@@ -871,10 +871,14 @@ run_case() {
   for f in case.log verify.log facts.json subcases.txt; do "$ADB" pull "$DEV/results/$name/$f" "$OUT/st-logs/$name/$f" > /dev/null 2>&1; done
   # Android 0.93.2 (to-do item 35): the program's own log lines of the case (the paste's "clipboard: ...", the
   # keyboard's "keyboard: ...", the tablet's "qb.tablet" lines), as Android's log has them
-  "$ADB" logcat -d -v time 2>/dev/null | grep -E "clipboard: |keyboard: |qb\.tablet|files: |handles: |crash guard: " | tail -60 | cut -c1-400 > "$OUT/st-logs/$name/program-log.txt"
+  "$ADB" logcat -d -v time 2>/dev/null | grep -E "clipboard: |keyboard: |qb\.tablet|files: |handles: |crash guard: " | tail -200 | cut -c1-400 > "$OUT/st-logs/$name/program-log.txt"
   [ -s "$OUT/st-logs/$name/program-log.txt" ] || rm -f "$OUT/st-logs/$name/program-log.txt"
   # (Android 0.109.2) what the program heard of fingers, pen and windows, for the cases of a hand
   case "$id" in A-[TPX]*|A-F02|A-W0*) "$ADB" logcat -d -v time 2>/dev/null | grep -E "fingers: |pen: |windows: |tablet: " | tail -4000 | cut -c1-260 > "$OUT/st-logs/$name/hand-log.txt" ;; esac
+  # (Android 0.113.0) who opened and closed the on-screen keyboard, and why: Android's own words (a keyboard that closed under a tap, A-W07)
+  case "$id" in A-W*) { "$ADB" logcat -d -v time 2>/dev/null | tr -d '\r' | grep -E "ImeTracker|InsetsController|InputMethodManager|QtInputDelegate|keyboard: |fingers: " | tail -1500 | cut -c1-260
+                        "$ADB" shell dumpsys input_method < /dev/null 2>/dev/null | tr -d '\r' | grep -iA400 -E "ImeTracker|ShowHideHistory" | head -900 | cut -c1-260
+                      } > "$OUT/st-logs/$name/ime-log.txt" ;; esac
   # (Android 0.106.0, items 341 to 344) the case's second processes (tests/android/childrun.h): what Android said about starting
   # them, and each slot's files (arguments, exit code, output); with the case's own program.log
   "$ADB" logcat -d -v time 2>/dev/null | grep -E "ChildActivity|:child[1-5]|qbchild|START u0 .*$PKG|Start proc [0-9]+:$PKG|Process $PKG|libqbchild|avc: denied.*$PKG|test (mouse|pointer|scroll|key|keys|sender)" \
