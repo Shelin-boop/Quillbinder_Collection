@@ -84,7 +84,8 @@ void setKeyboardForTest(std::function<void()> commit, std::function<bool()> rese
 void followKeyboardRoom();
 // Where the on-screen keyboard begins, in Qt's coordinates (they start below the status bar) and the program's units; INT_MAX while none is open.
 int keyboardTop(const QWidget *near);
-// (Android 0.113.0) How large the field with the keyboard is, for Qt: as it is, or a tall one while the view it scrolls in ends above the keyboard.
+// (Android 0.113.0) Where the field with the keyboard is, for Qt: as it is; a tall one while the view it scrolls in ends above the keyboard; or the part of it
+// for which the window is to go up.
 QRectF fieldForQt(const QWidget *field);
 void setKeyboardTopForTest(std::function<int()> top); // (a stand-in; empty: the real one)
 // A window or a menu that the program opened is on the screen (android/MobileShown.cpp and WindowOnScreen.java, Android 0.109.2; the filter of

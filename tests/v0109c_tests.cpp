@@ -9,7 +9,8 @@
 //   - a shared document is asked for before the first letter, and no letter gets lost or changes its place
 //   - a text that may not be changed stays as it is; the plain fields, the notes of a mind map, fields of one line
 //   - (Android 0.113.0) a window one writes in goes up above the keyboard with its buttons, and none of them moves away under a finger
-//   - (Android 0.113.0) a text that is lower than the room above the keyboard is a tall field for Qt, or the window would go up at each tap into it
+//   - (Android 0.113.0) a text that is lower than the room above the keyboard is a tall field for Qt, or the window would go up at each tap into it;
+//     a view that lies behind the keyboard as a whole (a document's notes, the lower one of two editors) is a small one, so that the window goes up
 //   - 200 random rounds of such a keyboard against a text that is changed as Android's own fields change it
 #include "android/Mobile.h"
 #include "core/BinderItem.h"
@@ -639,8 +640,21 @@ int main(int argc, char **argv)
             check(e == QGuiApplication::focusObject() && height > view->viewport()->height() && height < all && then >= all,
                   in + QStringLiteral("a text of a few lines is a tall field for Qt while its view ends at the keyboard: the window stays"),
                   QStringLiteral("the text %1 high, its view %2, the screen %3; Qt was told %4").arg(height).arg(view->viewport()->height()).arg(all).arg(then));
+            // the lower one of two editors above each other: the keyboard begins above the view of the text
+            const int high = view->mapToGlobal(QPoint(0, 0)).y() - 6;
+            fill(QStringLiteral("A line of the text.\n").repeated(60) + QStringLiteral("The last line."));
+            mobile::setKeyboardTopForTest([high] { return high; });
+            settle(200);
+            const QRectF part = QGuiApplication::inputMethod()->inputItemRectangle();
+            const int shown = view->viewport()->height(), from = e->mapFromGlobal(view->viewport()->mapToGlobal(QPoint(0, 0))).y();
+            check(high > 60 && shown > 40 && shown < high && part.height() <= all / 3 && qAbs(part.bottom() - (from + shown)) <= 2 && part.top() >= from - 2,
+                  in + QStringLiteral("a text whose view is behind the keyboard: Qt is told of as much of the view as fits above it, and the window goes up for that"),
+                  QStringLiteral("keyboard at %1, the view %2 high (%3), it shows %4 to %5; Qt was told %6 to %7").arg(high).arg(shown).arg(whole).arg(from).arg(from + shown).arg(part.top()).arg(part.bottom()));
+            const int line = view->viewport()->mapFromGlobal(e->viewport()->mapToGlobal(e->cursorRect().bottomLeft())).y();
+            check(line <= shown && line > 0, in + QStringLiteral("... and the line at the cursor is in that part"), QStringLiteral("%1 of %2").arg(line).arg(shown));
             mobile::setKeyboardTopForTest({});
             settle(150);
+            check(view->viewport()->height() == whole, in + QStringLiteral("... and the text has its whole view again when the keyboard is closed"));
             check(told() == e->height(), in + QStringLiteral("... and as tall as it is when the keyboard is closed"), QStringLiteral("%1, %2").arg(told()).arg(e->height()));
         }
 
@@ -705,6 +719,41 @@ int main(int argc, char **argv)
                   QStringLiteral("%1 clicks, at %2, before %3").arg(clicks).arg(dlg.y()).arg(up.y()));
         }
         mobile::setKeyboardTopForTest({});
+        dlg.close();
+        settle(200);
+    }
+
+    // ================================================================ (Android 0.113.0) a field that lies behind the keyboard and is not small: a document's notes
+    for (const int height : {290, 420}) {
+        const QString in = QStringLiteral("a field %1 units high behind the keyboard: ").arg(height);
+        QDialog dlg;
+        dlg.setObjectName(QStringLiteral("lowField"));
+        auto *rows = new QVBoxLayout(&dlg);
+        auto *above = new QLabel(QStringLiteral("something else"), &dlg);
+        above->setFixedHeight(220);
+        auto *field = new QTextEdit(&dlg);
+        field->setFixedHeight(height);
+        rows->addWidget(above);
+        rows->addWidget(field);
+        dlg.show();
+        dlg.activateWindow();
+        field->setFocus();
+        settle(300);
+        const int from = field->mapToGlobal(QPoint(0, 0)).y(), top = from - 10, whole = field->viewport()->height();
+        for (int i = 0; i < 30; ++i)
+            field->insertPlainText(QStringLiteral("A line\n"));
+        field->ensureCursorVisible();
+        mobile::setKeyboardTopForTest([top] { return top; });
+        settle(300);
+        const QRectF part = QGuiApplication::inputMethod()->inputItemRectangle();
+        const int shown = field->viewport()->height();
+        const QString where = QStringLiteral("keyboard at %1; the field from %2, its view %3 high, before %4; Qt was told %5 to %6").arg(top).arg(from).arg(shown).arg(whole).arg(part.top()).arg(part.bottom());
+        check(field == QGuiApplication::focusObject() && top > 200 && shown < top && (shown == whole) == (height < top - 6), in + QStringLiteral("it shows as much as fits above the keyboard"), where);
+        check(part.height() <= dlg.screen()->geometry().height() * 3 / 5 && part.height() > 100 && qAbs(part.bottom() - shown) <= 4, in + QStringLiteral("... and Qt is told of that part, so that the window goes up for it"), where);
+        check(field->viewport()->rect().contains(field->cursorRect().center()), in + QStringLiteral("... with the line at the cursor"));
+        mobile::setKeyboardTopForTest({});
+        settle(200);
+        check(field->viewport()->height() == whole, in + QStringLiteral("... and it is whole again when the keyboard is closed"));
         dlg.close();
         settle(200);
     }

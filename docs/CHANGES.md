@@ -32,7 +32,9 @@ Manual in the program) describes every function.
 - **The line that you write in is no longer behind the on-screen keyboard.** {{APP}} took the keyboard to begin lower on the screen than it does, by the height of the tablet's status bar. So the last line above the keyboard, often the one
   that you were writing, and the last words of a list of suggestions could be hidden.
 - **The menus and the toolbars stay on the screen while the on-screen keyboard is open.** With a text of about ten lines, a tap into the text moved the whole window up, and its upper part was gone until you closed the keyboard. When you came
-  back into the text from a field in the lower half of the screen, such as the document's notes, the line that you write in could be hidden.
+  back into the text from a field in the lower half of the screen, the line that you write in could be hidden.
+- **The document's notes are no longer behind the on-screen keyboard.** With the tablet held wide, the notes in the inspector and the lower one of two editors lay behind the keyboard, and you did not see what you wrote. Now the window goes up for
+  them, and it comes down again when you go back to the text or close the keyboard.
 - **A question about a project's access comes only while {{APP}} is in front.** One that comes while you use another app is asked when you come back. After **Later** it waits in the menu of the Live Sync button.
 - **A project goes back to the server by itself, also when you wrote just before it stopped.** When the server stopped within two seconds after a change in an encrypted project, your device went on as the host, and the project did not go
   back to the server until you wrote something. No text was lost by it.

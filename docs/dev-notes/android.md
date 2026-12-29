@@ -20,9 +20,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **The window went up for a short text** (found by A-W07, run 52607039855; read in the code: since 0.109.2). Qt chooses by the field's height (below, 0.109.2, "The keyboard lies over the window"; the same in 6.12.1, read in the compiled classes: a height up
   to the place where the keyboard begins gives `ADJUST_PAN`), and the editor is as tall as its text: longer than what is left of its view above the keyboard and lower than the room above it, about 8 to 14 lines on the emulated tablet. A tap calls
   `QInputMethod::show()`, the only moment at which Android's side is told of the field, and Android moved the window up by 143 units, for the end of the text. While the view ends above the keyboard, Qt is told of a field as tall as the screen (`fieldForQt()`,
-  given by `Room::look()` and `Handles::tellPlace()`, because `QWidget` tells the real height at every change; in `look()` after the view has got its new end, which changes the editor's height: before it, run 52611733089 failed as without the repair). A field that no
-  view of ours holds above the keyboard is told as it is, and the window goes up for it as before. After that the keyboard's rectangle can stay the one of the moved window: `keyboardTop()` keeps the highest place the open keyboard had in a window of that
+  given by `Room::look()` and `Handles::tellPlace()`, because `QWidget` tells the real height at every change; in `look()` after the view has got its new end, which changes the editor's height: before it, run 52611733089 failed as without the repair). A small field
+  is told as it is, and the window goes up for it as before. After that the keyboard's rectangle can stay the one of the moved window: `keyboardTop()` keeps the highest place the open keyboard had in a window of that
   size. Checks: v0109c, A-W07.
+- **The document's notes lay behind the keyboard** (found by A-W07, run 52614999383, a tablet held wide; read in the code: in all released versions). They begin below the place where the keyboard begins and are 307 units high: too tall for Qt to have the window
+  moved (in Qt's code a third of the screen's height, 267 units here, or what was above the keyboard when Qt measured it; the first one fits what was seen), and too low for `Room` to shorten. The lower one of two editors with a long text was the same case ("Not
+  solved" below, 0.109.2). `Room::look()` calls such a view `Behind`: it gets the height that fits above the keyboard, and Qt is told of the lower end of that part, not higher than Qt's limit (`movedFor()`), so that Android moves the window up for it. `Room` reckons
+  with the place that the keyboard has before the window goes up, so nothing changes back and forth. Checks: v0109c, A-W07.
 - **A backup from anywhere** (from Linux f14d7317): the program's file windows are Qt's own on a tablet (`AA_DontUseNativeDialogs`), so **Another Backup File...** gets a path, not an address of Android's file picker (`content://`), and with the
   access to the shared folders it can be read. `MobileFiles.cpp` puts the Download folder at the side of the window. Without an open project the restored one goes into the shared folder for projects, which the start makes.
 - **Decrypt a Project...** (from Linux 45e41ca7) offers the folder of the projects for the copy: `QStandardPaths::DocumentsLocation` lies inside the app on a tablet, where no other app can read the copy. The guide's sentences for a tablet (`docs/encryption-guide.md`, both
@@ -290,7 +294,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   keyboard: `ADJUST_PAN`, Android moves the window up for it; a taller one: `ADJUST_RESIZE`, so nothing, and the line at the cursor was behind the
   keyboard. `Room` gives the view that scrolls the text (`TextColumnView`, or the field itself) a lower viewport margin of what the keyboard covers.
   The view's size stays (no change of the least sizes, so the window cannot grow), and what goes by the viewport's height is right by itself. Then
-  `QInputMethod::show()` once more: Qt measures the field again and does not move the window for it. Not solved: the lower one of two editors
+  `QInputMethod::show()` once more: Qt measures the field again and does not move the window for it. Not solved (until 0.113.0, see there): the lower one of two editors
   above each other in a wide window, which is behind the keyboard as a whole. Checks: v0109c (stand-in for the keyboard's place; 7 fail
   without it), A-W07.
 - **A list that opens while one writes** (`suggestionList()`, same file; the quick search and a script's list, `QCompleter`). `QAndroidPlatformScreen::topVisibleWindow()`

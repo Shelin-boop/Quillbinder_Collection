@@ -275,7 +275,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - A-W06 types Enter on Android's own on-screen keyboard and notes how it comes (a key, or a text of one line break). A-W07 taps into a bold word, taps
   on one with a comment (the comment gets the keyboard), then brings the cursor into it, waits each time until the keyboard marks the word, writes, undoes, deletes (also with a held Backspace) and saves meanwhile; then another device's words come in
   (0.113.0) while the keyboard marks a word, in the middle of a word, and while the letters wait for the document; the window must
-  not have moved then (`windowUp()`), nor when a finger comes back from the notes in the lower half of the screen; then it writes with
+  not have moved then (`windowUp()`), nor when a finger comes back from the notes in the
+  lower half of the screen, for which it must have gone up; then it writes with
   a script's list and the quick search's list open, and looks whether the line at the cursor stands above the keyboard. Both know the
   places of the keys on the emulator's keyboard (`onKeyboard()`, `keyFor()`); a key that is not found fails the case: look at its picture after a
   new system image. (A-W06 first took the keyboard's pixels for units, tapped beside the screen, and passed without having typed anything.)

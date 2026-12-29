@@ -1519,9 +1519,10 @@ void caseAW07()
         fingerAt(notes->viewport(), QPoint(notes->viewport()->width() / 2, 16));
         waitFor([&] { return notes->hasFocus() && QGuiApplication::inputMethod()->isVisible(); }, 6000);
         settle(1500);
-        fact(QStringLiteral("pixels the window goes up for the notes"), windowUp());
         const QRect field(notes->mapToGlobal(QPoint(0, 0)), notes->size());
-        note(QStringLiteral("notes %1 to %2; keyboard at %3, for the program at %4; %5").arg(field.top()).arg(field.bottom()).arg(keyboardTop()).arg(mobile::keyboardTop(w)).arg(paneFacts(w)));
+        check(windowUp() > 0 && windowUp() <= field.top() * w->devicePixelRatioF() && field.bottom() <= keyboardTop(), QStringLiteral("the notes stand above the keyboard"),
+              QStringLiteral("the window is %1 pixels higher; notes %2 to %3; keyboard at %4, for the program at %5; %6").arg(windowUp()).arg(field.top()).arg(field.bottom()).arg(keyboardTop())
+                  .arg(mobile::keyboardTop(w)).arg(paneFacts(w)));
         typeOnKeyboard(w, QStringLiteral("and"));
         check(notes->toPlainText().contains(QLatin1String("and"), Qt::CaseInsensitive), QStringLiteral("(the notes have the keyboard)"), notes->toPlainText().left(100));
         screenPicture(QStringLiteral("notes"));
