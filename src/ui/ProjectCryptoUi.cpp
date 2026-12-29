@@ -7,11 +7,13 @@
 #include "core/Project.h"
 #include "core/SaveBatch.h"
 #include "core/SyncSafety.h"
+#include "core/collab/KeyAccess.h"
 #include "core/crypto/KeyStore.h"
 #include "core/crypto/KeyFolder.h"
 #include "core/crypto/OpenPgp.h"
 #include "core/crypto/ProjectKeys.h"
 #include "core/crypto/ProjectSwitches.h"
+#include "ui/LiveSyncControl.h"
 #include "ui/MainWindow.h"
 #include "ui/OptionsDialog.h"
 #include "ui/ProjectAccess.h"
@@ -59,6 +61,14 @@ QString wordsAnswer(bool ok, bool wrong, const QString &error, const QString &sh
     return error;
 }
 
+// the project in this folder is shared, and Live Sync can put a change of its keys into it now
+collab::KeyAccess *sharedKeys(const QString &folder, QString *uuid)
+{
+    livesync::LiveSyncControl &c = livesync::liveSyncControl();
+    *uuid = c.model() ? c.model()->projectOfFolder(folder).uuid : QString();
+    return !uuid->isEmpty() && c.keys() && c.keys()->canChange(*uuid) ? c.keys() : nullptr;
+}
+
 // 0.113.0: the six words of the project's recovery sheet, for a device that has no access to it: it has from now on
 bool wordsForFolder(QWidget *parent, const QString &folder, const QString &what, const QString &text)
 {
@@ -73,6 +83,8 @@ bool wordsForFolder(QWidget *parent, const QString &folder, const QString &what,
     // (its access lies in the project, too, so that the others see it in the list; this device keeps it in any case)
     if (o.session)
         why = say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "The project is open until Quillbinder is closed. Then the words are asked for again, because this device cannot keep its access: %1")).arg(o.error);
+    else if (QString uuid; collab::KeyAccess *k = sharedKeys(folder, &uuid)) // (Live Sync puts it in, with a commit of the host)
+        k->put(uuid, o.files, nullptr, &why);
     else if (!pk::writeFiles(folder, o.files, &why))
         why = say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "This device opens the project from now on, but its access could not be written into the project's folder: %1")).arg(why);
     if (!why.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
@@ -269,8 +281,10 @@ bool unlockForFile(QWidget *parent, const QString &file, const QString &what, QS
     return false;
 }
 
-bool finishConversion(QWidget *parent, const QString &projectFolder, QString *error)
+bool finishConversion(QWidget *parent, const QString &projectFolder, QString *error, bool shared)
 {
+    if (const crypto::ProjectSettings s = crypto::settingsOf(projectFolder); shared && !s.keySet.isEmpty() && s.converting.isEmpty())
+        return true;
     const crypto::ProjectSettings s = crypto::settingsOf(projectFolder);
     // (0.113.0: a project with keys of its own is looked at each time: their files may need this device)
     if (s.converting.isEmpty() && s.keySet.isEmpty())
@@ -444,12 +458,47 @@ bool changeProjectKeys(MainWindow *window, const pk::Changed &change, QString *e
                              [&](const crypto::Progress &progress, QString *) { return crypto::changeKeys(folder, change.recipients, change.files, progress, error); }, error);
 }
 
+QString notConnected()
+{
+    return say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "This project is shared with Live Sync, and this device is not connected to the device that hosts it. Try again when it is. Nothing was changed."));
+}
+
+// new words of a shared project: the writer has the sheet already, and it counts as soon as the project has them
+static void watchNewWords(MainWindow *window, collab::KeyAccess *k, const QString &uuid, const QString &folder, const QString &sheet, const QString &before)
+{
+    auto *watch = new QTimer(window);
+    watch->setInterval(500);
+    auto rounds = std::make_shared<int>(0);
+    QObject::connect(k, &collab::KeyAccess::changed, watch, [window, watch, uuid, before](const QString &u, bool ok, const QString &why) {
+        if (u != uuid || ok)
+            return;
+        watch->deleteLater();
+        if (!QB_TEST_ENV_SET("QB_NO_DIALOGS"))
+            QMessageBox::warning(window, say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "New Recovery Words")),
+                                 why + QStringLiteral("\n\n") + say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "The old sheet (%1) stays the right one as long as the list in File > Options > Encryption shows its number.")).arg(before));
+    });
+    QObject::connect(watch, &QTimer::timeout, watch, [watch, folder, sheet, rounds] {
+        if (const pk::Info i = pk::read(folder); i.ok && i.sheet == sheet && pk::keptOf(i.set).sheet == sheet) {
+            pk::setConfirmed(i.set);
+            watch->deleteLater();
+        } else if (++*rounds > 600) {
+            watch->deleteLater();
+        }
+    });
+    watch->start();
+}
+
 bool newRecoveryWords(MainWindow *window, QString *error)
 {
     Project *p = window ? window->project() : nullptr;
     if (!p)
         return false;
     const QString folder = p->folderPath();
+    if (QString uuid; window->liveSyncShared(p->indexPath()) && !sharedKeys(folder, &uuid)) {
+        if (error)
+            *error = notConnected();
+        return false;
+    }
     if (!unlockForFolder(window, folder, say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "New Recovery Words"))))
         return false;
     const pk::Info now = pk::read(folder);
@@ -472,6 +521,18 @@ bool newRecoveryWords(MainWindow *window, QString *error)
         if (error)
             *error = say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Nothing was changed: the old sheet (%1) stays the right one.")).arg(now.sheet);
         return false;
+    }
+    if (window->liveSyncShared(p->indexPath())) {
+        // the device that hosts the project puts them in, and encrypts the files once more while everybody goes on writing
+        QString uuid;
+        collab::KeyAccess *k = sharedKeys(folder, &uuid);
+        if (!k) {
+            if (error)
+                *error = notConnected();
+            return false;
+        }
+        watchNewWords(window, k, uuid, folder, c.sheet, now.sheet);
+        return k->put(uuid, c.files, &c.recipients, error);
     }
     if (!changeProjectKeys(window, c, error))
         return false;

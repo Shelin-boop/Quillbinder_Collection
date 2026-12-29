@@ -1,6 +1,6 @@
 // 0.113.0: a key for every project, and a key for every device (core/crypto/ProjectKeys.h). Several devices are several runs of this program, each
 // with a data folder and a key store of its own ("--device"), which share a project's folder as a sync program or a USB stick would.
-//   ./qb_v0113k_tests /tmp/shots       (QB_V0113K_PART=keys|words|access|tamper|backup|renew|unfinished: one part)
+//   ./qb_v0113k_tests /tmp/shots       (QB_V0113K_PART=keys|words|access|tamper|backup|renew|unfinished|again: one part)
 // Exit code = number of failed checks.
 #include "core/Backup.h"
 #include "core/BinderItem.h"
@@ -690,6 +690,67 @@ static void unfinished(const QString &w)
     }
 }
 
+// a device that was taken off counts again once it is let in again, for everybody; and nothing that it had before makes that happen
+static void again(const QString &w)
+{
+    std::printf("-- taken off, and in again\n");
+    const auto run = [](const Device &d, const QStringList &a) { return d.run(a); };
+    const Device pc = device(w, QStringLiteral("Workstation")), tablet = device(w, QStringLiteral("Tablet")), laptop = device(w, QStringLiteral("Laptop"));
+    QJsonObject made;
+    const QString folder = encrypted(pc, w + QStringLiteral("/p"), QStringLiteral("Novel"), QStringLiteral("The first text."), &made);
+    const QString own = pk::rightWord(pk::Right::Own);
+    for (const Device *d : {&tablet, &laptop}) {
+        run(pc, {QStringLiteral("letin"), folder, d->cardText(), own});
+        check(is(run(*d, {QStringLiteral("accept"), folder, pc.key()}), "ok"), d->name + QStringLiteral(" is in, as the writer's own"));
+    }
+    const QString before = w + QStringLiteral("/before");
+    copyFolder(folder, before);
+    QJsonObject o = run(tablet, {QStringLiteral("takeaway"), folder, pc.key()});
+    check(is(o, "ok") && !o.value(QStringLiteral("devices")).toObject().contains(pc.name), QStringLiteral("the tablet takes the first device off, the one that made the keys"), dump(o));
+    check(access(run(laptop, {QStringLiteral("open"), folder}), Access::Ready), QStringLiteral("(the laptop has seen it)"));
+    const QString now = text(o, "current");
+
+    // The first device goes on in a copy of the folder from before: there it still may, and what it makes there is signed by it.
+    o = run(pc, {QStringLiteral("letin"), before, device(w, QStringLiteral("Phone")).cardText(), own});
+    const QString forged = w + QStringLiteral("/forged");
+    copyFolder(folder, forged);
+    run(pc, {QStringLiteral("takeaway"), before, laptop.key()});
+    for (const char *d : {"/keys", "/keys/copy"}) {
+        QDir(forged + QLatin1String(d)).removeRecursively();
+        QDir().mkpath(forged + QLatin1String(d));
+    }
+    QMap<QString, QByteArray> files = hashes(before);
+    for (const QString &rel : files.keys())
+        if (rel.startsWith(QLatin1String("keys/")))
+            QFile::copy(before + QLatin1Char('/') + rel, forged + QLatin1Char('/') + rel);
+    for (const Device *d : {&tablet, &laptop}) {
+        o = run(*d, {QStringLiteral("open"), forged});
+        check(!o.value(QStringLiteral("devices")).toObject().contains(QStringLiteral("Phone")) && text(o, "current") != QString() ? text(o, "current") == now : !is(o, "infoOk"),
+              QStringLiteral("files that it signs afterwards, put into the project's folder, do not count for the %1").arg(d->name), dump(o));
+    }
+
+    // the words let it in again
+    o = run(pc, {QStringLiteral("words"), folder, text(made, "words")});
+    check(is(o, "ok") && access(run(pc, {QStringLiteral("open"), folder}), Access::Ready), QStringLiteral("the six words let it in again"), dump(o));
+    for (const Device *d : {&tablet, &laptop}) {
+        o = run(*d, {QStringLiteral("open"), folder});
+        check(access(o, Access::Ready) && is(o, "infoOk") && o.value(QStringLiteral("devices")).toObject().value(pc.name).toString() == own, QStringLiteral("the %1 sees it in the list again").arg(d->name), dump(o));
+    }
+    // and it may do again what the writer's own devices may
+    o = run(pc, {QStringLiteral("takeaway"), folder, laptop.key()});
+    check(is(o, "ok") && text(o, "current") != now, QStringLiteral("it takes the laptop off"), dump(o));
+    o = run(tablet, {QStringLiteral("open"), folder, QStringLiteral(" And more.")});
+    check(access(o, Access::Ready) && is(o, "infoOk") && !o.value(QStringLiteral("devices")).toObject().contains(laptop.name) && text(o, "text").contains(QStringLiteral("And more.")), QStringLiteral("the tablet goes on with the new key"), dump(o));
+    check(!access(run(laptop, {QStringLiteral("open"), folder}), Access::Ready), QStringLiteral("the laptop is out"));
+    // the laptop, in again by another device; a tablet that saw nothing of it meanwhile takes what the laptop does then
+    run(pc, {QStringLiteral("letin"), folder, laptop.cardText(), own});
+    check(is(run(laptop, {QStringLiteral("accept"), folder, pc.key()}), "ok"), QStringLiteral("the laptop is let in again"));
+    o = run(laptop, {QStringLiteral("newwords"), folder});
+    check(is(o, "ok"), QStringLiteral("... and makes new words"), dump(o));
+    o = run(tablet, {QStringLiteral("open"), folder});
+    check(access(o, Access::Ready) && is(o, "infoOk") && text(o, "text").contains(QStringLiteral("And more.")), QStringLiteral("the tablet, which last saw the laptop taken off, opens the project"), dump(o));
+}
+
 int main(int argc, char **argv)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -706,7 +767,7 @@ int main(int argc, char **argv)
         return failures;
     }
     const QString only = qEnvironmentVariable("QB_V0113K_PART");
-    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"keys", keys}, {"access", access}, {"words", words}, {"tamper", tamper}, {"backup", backups}, {"renew", renew}, {"unfinished", unfinished}};
+    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"keys", keys}, {"access", access}, {"words", words}, {"tamper", tamper}, {"backup", backups}, {"renew", renew}, {"unfinished", unfinished}, {"again", again}};
     QElapsedTimer t;
     t.start();
     for (const auto &p : parts) {

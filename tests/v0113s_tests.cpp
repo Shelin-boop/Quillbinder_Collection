@@ -6,7 +6,7 @@
 //   road     the host may not decide (as on a NAS): it passes the question on, both devices show the same six digits, once; a host that puts a key of its
 //            own in between makes them differ; the rights of somebody else's device
 //   words    the six words of the sheet let a new device in, wrong ones do not; a device that was away gets the new key when it comes back
-//   put      what a host takes from a device: files that nobody with the right to it has signed are refused
+//   askwindow, waitwindow, digits      the same in the program's windows: this process is one of the devices, with its main window
 //   ./qb_v0113s_tests /tmp/shots        (QB_V0113S_PART=<letin|away|...>[,...] runs those parts)
 #include "nas_fixture.h"
 
@@ -18,11 +18,21 @@
 #include "core/crypto/KeyStore.h"
 #include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
+#include "ui/AccessAsk.h"
+#include "ui/MainWindow.h"
+#include "ui/MainWindowLiveSync.h"
+#include "ui/ProjectAccess.h"
+#include "ui/ProjectCryptoUi.h"
+#include "ui/RecoverySheet.h"
 
+#include <QCheckBox>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMessageBox>
+#include <QRadioButton>
 #include <QSocketNotifier>
+#include <QTreeWidget>
 
 #include <initializer_list>
 #include <map>
@@ -598,6 +608,306 @@ static void testWords(const QString &tmp)
           [&] { return sealedOtherwise(novel.folder).join(QLatin1Char(' ')); });
 }
 
+// ================================================================== the windows
+
+template <class T> static T *top(const char *name)
+{
+    for (QWidget *w : QApplication::topLevelWidgets())
+        if (w->isVisible() && w->objectName() == QLatin1String(name))
+            return qobject_cast<T *>(w);
+    for (QWidget *w : QApplication::allWidgets()) // (a child of the main window is a window of its own as well)
+        if (w->isWindow() && w->isVisible() && w->objectName() == QLatin1String(name))
+            return qobject_cast<T *>(w);
+    return nullptr;
+}
+template <class T> static T *in(QWidget *w, const char *name) { return w ? w->findChild<T *>(QLatin1String(name)) : nullptr; }
+static void click(QWidget *w, const char *name)
+{
+    if (auto *b = in<QAbstractButton>(w, name); b && b->isVisible() && b->isEnabled())
+        b->click();
+    else
+        check(false, QS("(the button %1 can be pressed)").arg(QLatin1String(name)));
+}
+static bool shows(QWidget *w, const char *name) { auto *x = in<QWidget>(w, name); return x && x->isVisible(); }
+static QString says(QWidget *w, const char *name) { auto *l = in<QLabel>(w, name); return l ? l->text() : QString(); }
+static void shot(QWidget *w, const QString &name)
+{
+    if (w)
+        w->grab().save(outDir + QS("/v0113s-") + name + QS(".png"));
+}
+// this program as a device with a window
+struct Here {
+    Dev dev;
+    livesync::ServiceControl ctl;
+    MainWindow *w;
+    KeyAccess *keys;
+    Here(const QString &tmp, const QString &name) : dev(tmp, name), ctl(dev.svc.get()), keys(dev.svc->keyAccess())
+    {
+        livesync::setLiveSyncControl(&ctl);
+        ui::setInProcessLiveSyncService(dev.svc.get());
+        w = new MainWindow;
+        w->resize(1100, 700);
+        w->show();
+        waitFor([&] { return w->findChild<livesync::LiveSyncUi *>() != nullptr; }, 2000);
+    }
+    ~Here()
+    {
+        w->closeProject();
+        delete w;
+        ui::setInProcessLiveSyncService(nullptr);
+        livesync::setLiveSyncControl(nullptr);
+    }
+    bool pair(Far &far)
+    {
+        QString err;
+        dev.svc->openPairing(&err);
+        dev.code.clear();
+        dev.answered = dev.paired = false;
+        if (!is(far.run("pair", {{QS("port"), int(dev.svc->port())}}), "ok") || !waitFor([&] { return !dev.code.isEmpty(); }))
+            return false;
+        const bool same = text(far.run("code"), "code") == dev.code;
+        dev.svc->confirmPairing(true);
+        const bool ok = is(far.run("confirm"), "ok") && waitFor([&] { return dev.answered; }) && dev.paired;
+        dev.svc->setPeerAddress(far.id, QS("127.0.0.1"), quint16(far.port));
+        far.run("at", {{QS("device"), dev.id->deviceId()}, {QS("port"), int(dev.svc->port())}});
+        return same && ok;
+    }
+    QAction *menu(const char *name) { return w->findChild<QAction *>(QLatin1String(name)); }
+};
+
+// the one who lets in: the question, the list of devices, new words
+static void testAskWindow(const QString &tmp)
+{
+    std::printf("== the windows of the device that lets in\n");
+    Here desk(tmp, QS("Desk"));
+    Far tablet(tmp, QS("Tablet"));
+    check(desk.pair(tablet), QS("this program and a tablet are paired"));
+    const Made m = makeProject(tmp + QS("/mine"), QS("My Novel"));
+    const pk::Created made = pk::create(QS("K7T2M"), QS("My Novel"));
+    QString err;
+    check(made.ok && pk::writeFiles(m.folder, made.files, &err) && crypto::encryptFolder(m.folder, made.recipients, {}, &err, made.set), QS("(an encrypted project)"), made.error + err);
+    const QString uuid = desk.dev.svc->shareProject(m.folder, &err);
+    check(!uuid.isEmpty() && desk.w->openProject(m.folder + QS("/My Novel.qbx")) && desk.w->project()->isFollower(), QS("it is shared, and open in the window"), err);
+    check(!desk.menu("lsAccess")->isVisible(), QS("no question, no entry in the menu"));
+
+    // Join a Project... on the tablet: one yes for both
+    tablet.run("askjoin", {{QS("device"), desk.dev.id->deviceId()}});
+    waitFor([&] { return top<QDialog>("accessAskDialog") != nullptr; });
+    QPointer<QDialog> join = top<QDialog>("accessAskDialog");
+    check(join && shows(join, "whoseOwn") && shows(join, "whoseOther") && !in<QPushButton>(join, "accessAskEditor")->isEnabled(), QS("the tablet asks to join: the question asks whose device it is, too"));
+    in<QRadioButton>(join, "whoseOther")->setChecked(true);
+    check(in<QCheckBox>(join, "whoseLetsIn")->isEnabled() && in<QPushButton>(join, "accessAskEditor")->isEnabled(), QS("... and somebody else's may get the permission to let in others"));
+    shot(join, QS("join"));
+    click(join, "accessAskRefuse");
+    check(waitFor([&] { return !join || !join->isVisible(); }), QS("(no)"));
+
+    desk.dev.svc->setAccess(uuid, tablet.id, Role::Editor);
+    const QString copy = text(tablet.run("join", {{QS("device"), desk.dev.id->deviceId()}, {QS("uuid"), uuid}, {QS("title"), QS("My Novel")}, {QS("port"), int(desk.dev.svc->port())}}), "folder");
+    waitFor([&] { return top<QDialog>("keyAsk") != nullptr; });
+    QPointer<QDialog> d = top<QDialog>("keyAsk");
+    check(d && says(d, "keyAskText").contains(QS("\"Tablet\"")) && says(d, "keyAskText").contains(QS("\"My Novel\"")) && !d->isModal(), QS("the question comes up by itself and names the device and the project"));
+    if (!d)
+        return;
+    check(!in<QPushButton>(d, "keyAskAllow")->isEnabled() && !in<QRadioButton>(d, "whoseOwn")->isChecked() && !in<QRadioButton>(d, "whoseOther")->isChecked(), QS("nobody is let in before the writer says whose device it is"));
+    shot(d, QS("ask"));
+    click(d, "keyAskLater");
+    check(waitFor([&] { return !top<QDialog>("keyAsk"); }) && desk.menu("lsAccess")->isVisible() && desk.menu("lsAccess")->isEnabled(), QS("Later: the question stays in the menu of the Live Sync button"));
+    desk.menu("lsAccess")->trigger();
+    d = top<QDialog>("keyAsk");
+    check(d, QS("... and comes up again from there"));
+    in<QRadioButton>(d, "whoseOwn")->setChecked(true);
+    check(!in<QCheckBox>(d, "whoseLetsIn")->isEnabled(), QS("(one of the writer's own may let in others anyway)"));
+    click(d, "keyAskAllow");
+    check(isIn(tablet, uuid) && reads(tablet, copy, m.ch1, QS("lighthouse")), QS("Allow: the tablet has the project"), [&] { return dump(tablet.state(uuid)); });
+    check(waitFor([&] { return !top<QDialog>("keyAsk"); }) && !desk.menu("lsAccess")->isVisible(), QS("the question is gone"));
+
+    std::printf("== the list of devices of a shared project\n");
+    Far friendly(tmp, QS("Friend"));
+    check(desk.pair(friendly), QS("a friend's device is paired"));
+    desk.dev.svc->setAccess(uuid, friendly.id, Role::Editor);
+    const QString third = text(friendly.run("join", {{QS("device"), desk.dev.id->deviceId()}, {QS("uuid"), uuid}, {QS("title"), QS("My Novel")}, {QS("port"), int(desk.dev.svc->port())}}), "folder");
+    waitFor([&] { return top<QDialog>("keyAsk") != nullptr; });
+    top<QDialog>("keyAsk")->close();
+    bool looked = false;
+    QTimer::singleShot(300, qApp, [&] {
+        QDialog *list = top<QDialog>("projectAccess");
+        looked = list && shows(list, "accessAnswer") && says(list, "accessWaiting").contains(QS("Friend")) && in<QTreeWidget>(list, "accessList")->topLevelItemCount() == 2;
+        shot(list, QS("devices-waiting"));
+        click(list, "accessAnswer");
+    });
+    accessui::run(desk.w);
+    check(looked, QS("the list shows both devices, and that the friend's one waits"));
+    waitFor([&] { return top<QDialog>("keyAsk") != nullptr; });
+    d = top<QDialog>("keyAsk");
+    check(d, QS("Answer... shows its question"));
+    in<QRadioButton>(d, "whoseOther")->setChecked(true);
+    click(d, "keyAskAllow");
+    check(isIn(friendly, uuid), QS("the friend's device is in"));
+    const auto select = [](QWidget *list, const QString &name) {
+        auto *t = in<QTreeWidget>(list, "accessList");
+        for (int i = 0; i < t->topLevelItemCount(); ++i)
+            if (t->topLevelItem(i)->text(0) == name) {
+                t->setCurrentItem(t->topLevelItem(i));
+                return true;
+            }
+        return false;
+    };
+    looked = false;
+    bool removed = false;
+    QTimer::singleShot(300, qApp, [&] {
+        QDialog *list = top<QDialog>("projectAccess");
+        looked = select(list, QS("Friend")) && in<QCheckBox>(list, "accessLetsIn")->isEnabled();
+        in<QCheckBox>(list, "accessLetsIn")->click();
+        looked = looked && waitFor([&] { return friendly.state(uuid, third).value(QS("here")).toString() == pk::rightWord(pk::Right::LetsIn); });
+        shot(list, QS("devices"));
+        QTimer::singleShot(200, qApp, [&] {
+            if (auto *box = top<QMessageBox>("accessRemoveAsk"))
+                for (QAbstractButton *b : box->buttons())
+                    if (box->buttonRole(b) == QMessageBox::AcceptRole) {
+                        removed = true;
+                        b->click();
+                        return;
+                    }
+        });
+        select(list, QS("Friend"));
+        click(list, "accessRemove");
+    });
+    const QString key = pk::read(m.folder).current;
+    accessui::run(desk.w);
+    check(looked, QS("May let in others: the friend's device has the permission"));
+    check(removed && waitFor([&] { return !pk::read(m.folder).byDevice(friendly.id); }) && pk::read(m.folder).current != key, QS("Remove...: it is out, and the project has a new key"));
+    check(desk.w->project() && desk.w->project()->docs()->text(m.ch1)->toPlainText().contains(QS("lighthouse")), QS("the project stays open in the window meanwhile"));
+    check(waitFor([&] { const auto se = desk.dev.svc->sealing(uuid); return se.complete && !se.running; }, 30000) && sealedOtherwise(m.folder).isEmpty(), QS("everything is encrypted to the new key"), [&] { return sealedOtherwise(m.folder).join(QLatin1Char(' ')); });
+    tablet.run("write", {{QS("folder"), copy}, {QS("doc"), m.ch2}, {QS("text"), QS("The tablet goes on.")}});
+    check(waitFor([&] { return desk.w->project()->docs()->text(m.ch2)->toPlainText().contains(QS("goes on")); }), QS("the tablet goes on, and the window shows what it writes"));
+
+    std::printf("== new recovery words for a shared project\n");
+    sheetui::Sheet sheet;
+    sheetui::hooks().confirm = [&](const sheetui::Sheet &x) {
+        sheet = x;
+        return true;
+    };
+    const QString before = pk::read(m.folder).sheet;
+    check(ui::newRecoveryWords(desk.w, &err) && !sheet.words.isEmpty() && sheet.replaces == before, QS("New Recovery Words... works while the project is shared"), err);
+    check(waitFor([&] { const pk::Kept k = pk::keptOf(made.set); return k.sheet == sheet.number && !k.confirmed.isEmpty(); }) && pk::read(m.folder).sheet == sheet.number, QS("the new sheet counts"));
+    check(waitFor([&] { const auto se = desk.dev.svc->sealing(uuid); return se.complete && !se.running; }, 30000) && sealedOtherwise(m.folder).isEmpty(), QS("everything is encrypted to the new recovery key"));
+    check(waitFor([&] { return tablet.state(uuid, copy).value(QS("current")).toString() == pk::read(m.folder).current; }) && reads(tablet, copy, m.ch1, QS("lighthouse")), QS("the tablet still reads the project"));
+    desk.dev.svc->setAccess(uuid, friendly.id, Role::Editor);
+    check(waitFor([&] { return is(friendly.state(uuid), "needs"); }, 90000), QS("the friend's device waits once more"), [&] { return dump(friendly.state(uuid)); });
+    check(!is(friendly.run("words", {{QS("uuid"), uuid}, {QS("words"), made.words}}), "ok"), QS("the old words let nobody in any more"));
+    const QJsonObject o = friendly.run("words", {{QS("uuid"), uuid}, {QS("words"), sheet.words}});
+    check(is(o, "ok") && isIn(friendly, uuid), QS("the new ones do"), [&] { return dump(o) + dump(friendly.state(uuid)); });
+}
+
+// the one who waits
+static void testWaitWindow(const QString &tmp)
+{
+    std::printf("== the window of the device that waits\n");
+    Here tablet(tmp, QS("Tablet"));
+    Far desk(tmp, QS("Desk"));
+    check(tablet.pair(desk), QS("this program and a PC are paired"));
+    const Shared novel = shared(desk, QS("My Novel")), diary = shared(desk, QS("Diary"));
+    for (const Shared &p : {novel, diary})
+        desk.run("role", {{QS("uuid"), p.uuid}, {QS("device"), tablet.dev.id->deviceId()}, {QS("role"), QS("editor")}});
+    // Join a Project..., as the writer does it
+    tablet.menu("lsJoinProject")->setEnabled(true);
+    tablet.menu("lsJoinProject")->trigger();
+    auto *join = top<livesync::JoinDialog>("joinDialog");
+    auto *tree = in<QTreeWidget>(join, "joinTree");
+    const auto pick = [&](const QString &title) {
+        return waitFor([&] {
+
+            for (int i = 0; tree && i < tree->topLevelItemCount(); ++i)
+                if (tree->topLevelItem(i)->text(0) == title) {
+                    tree->setCurrentItem(tree->topLevelItem(i));
+                    return true;
+                }
+            return false;
+        });
+    };
+    check(pick(novel.title), QS("the Join window lists the project"));
+    click(join, "joinButton");
+    waitFor([&] { return top<QDialog>("keyWait") != nullptr; });
+    QPointer<QDialog> d = top<QDialog>("keyWait");
+    check(d && says(d, "keyWaitText").contains(QS("\"My Novel\" is encrypted with a key of its own")) && shows(d, "keyWaitWords") && !shows(d, "keyWaitAgain"), QS("a window says what this device waits for"), d ? says(d, "keyWaitText") : QString());
+    check(waitFor([&] { return says(join, "joinNote").contains(QS("Waiting for one of")); }), QS("... and so does the Join window"), says(join, "joinNote"));
+    shot(d, QS("wait"));
+    desk.run("refuse", {{QS("uuid"), novel.uuid}, {QS("device"), tablet.dev.id->deviceId()}});
+    check(waitFor([&] { return d && says(d, "keyWaitText").contains(QS("answered with no")); }) && shows(d, "keyWaitAgain"), QS("a no is shown, with Ask Again"));
+    shot(d, QS("wait-refused"));
+    // the words
+    int asked = 0;
+    sheetui::hooks().words = [&](const QString &number) {
+        check(number.size() == 9, QS("the box for the words names the sheet"), number);
+        return ++asked == 1 ? diary.words : asked == 2 ? novel.words : QString();
+    };
+    click(d, "keyWaitWords");
+    check(d && d->isVisible() && shows(d, "keyWaitWords"), QS("(the first time wrong ones)"));
+    click(d, "keyWaitWords");
+    check(asked == 2, QS("the words of another project are refused, the right ones are taken"), QString::number(asked));
+    check(waitFor([&] { return tablet.w->project() && tablet.w->project()->title() == QLatin1String("My Novel"); }, 30000), QS("the project comes and opens by itself"));
+    check(waitFor([&] { return !top<QDialog>("keyWait") && !top<QDialog>("joinDialog"); }), QS("both windows are gone"));
+    check(!pk::keptOf(crypto::settingsOf(tablet.w->project()->folderPath()).keySet).set.isEmpty(), QS("the project is in this device's list of encrypted projects"));
+
+    // closed while it waits: the project comes all the same
+    tablet.menu("lsJoinProject")->setEnabled(true);
+    tablet.menu("lsJoinProject")->trigger();
+    join = top<livesync::JoinDialog>("joinDialog");
+    tree = in<QTreeWidget>(join, "joinTree");
+    pick(diary.title);
+    click(join, "joinButton");
+    check(waitFor([&] { return top<QDialog>("keyWait") != nullptr; }), QS("the second project asks, too"));
+    join->close();
+    check(asks(desk, diary.uuid, tablet.dev.id->deviceId()), QS("(the question is there)"));
+    desk.run("letin", {{QS("uuid"), diary.uuid}, {QS("device"), tablet.dev.id->deviceId()}, {QS("right"), pk::rightWord(pk::Right::Reader)}});
+    d = top<QDialog>("keyWait");
+    check(d && waitFor([&] { return d && shows(d, "keyWaitOpen"); }, 30000), QS("the Join window is closed meanwhile: this one offers to open the project"), d ? says(d, "keyWaitText") : QString());
+    shot(d, QS("wait-there"));
+    click(d, "keyWaitOpen");
+    check(waitFor([&] { return tablet.w->project() && tablet.w->project()->title() == QLatin1String("Diary"); }, 15000), QS("Open the Project opens it"));
+}
+
+// the six digits in the windows of both sides, over a server
+static void testDigitsWindow(const QString &tmp)
+{
+    std::printf("== the six digits\n");
+    Here desk(tmp, QS("Desk"));
+    Far nas(tmp, QS("NAS")), tablet(tmp, QS("Tablet"));
+    check(desk.pair(nas) && pairUp(nas, tablet), QS("this program and a tablet know the server, and not each other"));
+    const Made m = makeProject(tmp + QS("/mine"), QS("My Novel"));
+    const pk::Created made = pk::create(QS("K7T2M"), QS("My Novel"));
+    QString err;
+    pk::writeFiles(m.folder, made.files, &err) && crypto::encryptFolder(m.folder, made.recipients, {}, &err, made.set);
+    const QString uuid = desk.dev.svc->shareProject(m.folder, &err);
+    desk.dev.svc->setAccess(uuid, nas.id, Role::Editor);
+    desk.keys->expect(uuid, nas.id, pk::Right::Server);
+    nas.run("join", {{QS("device"), desk.dev.id->deviceId()}, {QS("uuid"), uuid}, {QS("title"), QS("My Novel")}, {QS("port"), int(desk.dev.svc->port())}});
+    check(isIn(nas, uuid) && waitFor([&] { return desk.dev.svc->transferHosting(uuid, nas.id, &err); }, 15000) && waitFor([&] { return is(nas.state(uuid), "hosting") && desk.keys->canChange(uuid); }, 30000),
+          QS("the server hosts the project"), err);
+    nas.run("role", {{QS("uuid"), uuid}, {QS("device"), tablet.id}, {QS("role"), QS("editor")}});
+    tablet.run("join", {{QS("device"), nas.id}, {QS("uuid"), uuid}, {QS("title"), QS("My Novel")}, {QS("port"), nas.port}});
+    check(waitFor([&] { return top<QDialog>("keyAsk") != nullptr; }, 20000), QS("the question comes from the server"));
+    QPointer<QDialog> d = top<QDialog>("keyAsk");
+    if (!d)
+        return;
+    in<QRadioButton>(d, "whoseOwn")->setChecked(true);
+    click(d, "keyAskAllow");
+    check(waitFor([&] { return d && shows(d, "digitsCode"); }), QS("Allow: six digits, because the two have never met"));
+    const auto other = [&] { return tablet.state(uuid).value(QS("codes")).toArray().first().toObject().value(QS("code")).toString(); };
+    waitFor([&] { return !other().isEmpty(); });
+    check(says(d, "digitsCode") == other() && other().size() == 7, QS("the same as on the tablet"), says(d, "digitsCode") + QS(" / ") + other());
+    shot(d, QS("digits"));
+    click(d, "digitsDiffer");
+    check(waitFor([&] { return d && says(d, "keyAskNote").contains(QS("Nobody was let in")); }) && shows(d, "keyAskAllow"), QS("They Differ: nobody is let in, and it can be tried again"), says(d, "keyAskNote"));
+    shot(d, QS("digits-differ"));
+    click(d, "keyAskAllow");
+    waitFor([&] { return d && shows(d, "digitsCode") && !other().isEmpty(); });
+    click(d, "digitsSame");
+    check(says(d, "digitsText").contains(QS("other device, too")), QS("Codes Match waits for the other side"));
+    tablet.run("digits", {{QS("uuid"), uuid}, {QS("device"), desk.dev.id->deviceId()}, {QS("same"), true}});
+    check(isIn(tablet, uuid) && waitFor([&] { return !d || !d->isVisible(); }), QS("both: the tablet is in, the window is gone"), [&] { return dump(tablet.state(uuid)); });
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -613,6 +923,10 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     if (far)
         return deviceMain();
+    QApplication::setStyle(QStyleFactory::create(QS("Fusion")));
+    AppSettings &as = AppSettings::instance();
+    as.load();
+    as.backupOnClose = as.backupOnOpen = as.backupOnManualSave = false;
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
     if (!crypto::available()) {
@@ -620,7 +934,7 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList parts = qEnvironmentVariable("QB_V0113S_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("road"), testRoad}, {QS("words"), testWords}};
+    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("road"), testRoad}, {QS("words"), testWords}, {QS("askwindow"), testAskWindow}, {QS("waitwindow"), testWaitWindow}, {QS("digits"), testDigitsWindow}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;

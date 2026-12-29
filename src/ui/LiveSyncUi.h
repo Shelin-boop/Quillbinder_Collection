@@ -116,10 +116,14 @@ private:
     void refreshMarks();
     void refreshQuestionMarks();
     void share();
+    void watchAccess(); // 0.113.0: the questions about the keys of encrypted projects
+    void showAccess();
+    void showWait(const QString &uuid);
     QWidget *m_window;
     QPointer<Project> m_project;
     QString m_docId;
     bool m_marked = false;   // the binder shows our marks
+    QHash<QString, int> m_waitSeen; // 0.113.0: what the window of a device that waits has said already
     QPointer<LiveSyncPlace> m_place; // (the window may delete it first)
     QPointer<BinderPanel> m_footerBinder;
     QPointer<EditorPane> m_footerPane;
@@ -128,6 +132,7 @@ private:
     QAction *m_join = nullptr;
     QAction *m_invite = nullptr; // (1.0, card N4)
     QAction *m_server = nullptr; // 0.111.0: Put on the Server...
+    QAction *m_access = nullptr; // 0.113.0: Access to Projects..., while there is a question or this device waits
     QAction *m_backup = nullptr;
     QAction *m_transfer = nullptr;
     QAction *m_hosted = nullptr;

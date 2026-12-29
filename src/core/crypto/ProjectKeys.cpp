@@ -78,18 +78,23 @@ bool writePrivate(const QString &path, const QByteArray &data, QString *error)
 
 struct Grant {
     QString device, name, fingerprint, right, made, by;
+    int number = 0; // it was given after so many changes of the project's file (ProjectFile::number): one that is given after a removal counts again
     QByteArray publicKey, signature;
+};
+struct Removed {
+    QString fingerprint, name;
+    int at = 0; // the change that took the access away: every grant up to it counts no more
 };
 
 QByteArray grantText(const QString &set, const Grant &g)
 {
-    return lines({QStringLiteral("Quillbinder access to a project 1"), set, g.fingerprint, g.right, g.made, g.by, g.device, oneLine(g.name)});
+    return lines({QStringLiteral("Quillbinder access to a project 1"), set, g.fingerprint, g.right, g.made, g.by, g.device, oneLine(g.name), QString::number(g.number)});
 }
 
 QJsonObject toJson(const Grant &g)
 {
     return {{QStringLiteral("device"), g.device}, {QStringLiteral("name"), g.name}, {QStringLiteral("fingerprint"), g.fingerprint},
-            {QStringLiteral("right"), g.right}, {QStringLiteral("made"), g.made}, {QStringLiteral("by"), g.by},
+            {QStringLiteral("right"), g.right}, {QStringLiteral("made"), g.made}, {QStringLiteral("by"), g.by}, {QStringLiteral("number"), g.number},
             {QStringLiteral("publicKey"), QString::fromLatin1(g.publicKey)}, {QStringLiteral("signature"), QString::fromLatin1(g.signature.toBase64())}};
 }
 
@@ -102,6 +107,7 @@ Grant grantOf(const QJsonObject &o)
     g.right = o.value(QStringLiteral("right")).toString();
     g.made = o.value(QStringLiteral("made")).toString().left(40);
     g.by = o.value(QStringLiteral("by")).toString().toUpper();
+    g.number = o.value(QStringLiteral("number")).toInt();
     g.publicKey = o.value(QStringLiteral("publicKey")).toString().toLatin1();
     g.signature = QByteArray::fromBase64(o.value(QStringLiteral("signature")).toString().toLatin1());
     return g;
@@ -157,7 +163,17 @@ struct Root {
 // device that was taken off and can still write into the folder could name one more. The host of Live Sync takes nothing from it, and it has not got
 // the new key: docs/dev-notes/live-sync.md, 0.113.0.)
 struct Trust {
-    QStringList removed;
+    QHash<QString, int> removed; // Removed::at
+    bool out(const Grant &g) const
+    {
+        const auto it = removed.constFind(g.fingerprint);
+        return it != removed.constEnd() && g.number <= it.value();
+    }
+    void add(const QList<Removed> &l)
+    {
+        for (const Removed &r : l)
+            removed.insert(r.fingerprint, qMax(removed.value(r.fingerprint), r.at));
+    }
 };
 
 // The right at the end of the line that begins at the recovery key; None when one signature is wrong or somebody gave what they may not give
@@ -252,7 +268,7 @@ Right rightIn(const DeviceFile &f, const QString &set, const Root &root, const T
             return Right::None;
         sealer = &f.sealer.last();
     }
-    if (trust.removed.contains(f.sealedBy) && f.sealedBy != f.device().fingerprint)
+    if (trust.out(*sealer) && f.sealedBy != f.device().fingerprint)
         return Right::None;
     return signedBy(signedText(f), f.signature, f.sealedBy, sealer->publicKey) ? r : Right::None;
 }
@@ -272,7 +288,8 @@ QByteArray successorText(const QString &set, const Successor &s)
 struct ProjectFile {
     QString set, id, recovery, made, device, current, sealedBy;
     QByteArray recoveryPublic, recoverySecret, message, signature;
-    QList<QPair<QString, QString>> removed; // fingerprint, name
+    QList<Removed> removed;
+    int number = 0; // it grows with each change
     QList<Grant> sealer;
     QList<Successor> history;
     bool isValid() const { return !set.isEmpty() && !recovery.isEmpty() && !recoverySecret.isEmpty() && !sealer.isEmpty(); }
@@ -280,23 +297,26 @@ struct ProjectFile {
     QStringList removedKeys() const
     {
         QStringList l;
-        for (const auto &r : removed)
-            l << r.first;
+        for (const Removed &r : removed)
+            l << r.fingerprint;
         return l;
     }
 };
 
 QByteArray signedText(const ProjectFile &f)
 {
+    QStringList removed;
+    for (const Removed &r : f.removed)
+        removed << r.fingerprint + QLatin1Char(':') + QString::number(r.at);
     return lines({QStringLiteral("Quillbinder keys of a project 1"), f.set, f.id, f.recovery, f.made, oneLine(f.device), f.current,
-                  f.removedKeys().join(QLatin1Char(',')), f.sealedBy, QString::fromLatin1(sha(f.recoverySecret)), QString::fromLatin1(sha(f.message))});
+                  QString::number(f.number), removed.join(QLatin1Char(',')), f.sealedBy, QString::fromLatin1(sha(f.recoverySecret)), QString::fromLatin1(sha(f.message))});
 }
 
 QByteArray toBytes(const ProjectFile &f)
 {
     QJsonArray removed, history;
-    for (const auto &r : f.removed)
-        removed.append(QJsonObject{{QStringLiteral("fingerprint"), r.first}, {QStringLiteral("name"), r.second}});
+    for (const Removed &r : f.removed)
+        removed.append(QJsonObject{{QStringLiteral("fingerprint"), r.fingerprint}, {QStringLiteral("name"), r.name}, {QStringLiteral("at"), r.at}});
     for (const Successor &s : f.history)
         history.append(QJsonObject{{QStringLiteral("from"), s.from},
                                    {QStringLiteral("to"), s.to},
@@ -315,6 +335,7 @@ QByteArray toBytes(const ProjectFile &f)
                                      {QStringLiteral("recoveryPublic"), QString::fromLatin1(f.recoveryPublic)},
                                      {QStringLiteral("recoveryLocked"), QString::fromLatin1(f.recoverySecret)},
                                      {QStringLiteral("current"), f.current},
+                                     {QStringLiteral("number"), f.number},
                                      {QStringLiteral("removed"), removed},
                                      {QStringLiteral("replaced"), history},
                                      {QStringLiteral("sealedBy"), f.sealedBy},
@@ -339,7 +360,9 @@ ProjectFile projectFileFrom(const QByteArray &bytes)
     f.recoverySecret = o.value(QStringLiteral("recoveryLocked")).toString().toLatin1();
     f.current = o.value(QStringLiteral("current")).toString();
     for (const QJsonValue &v : o.value(QStringLiteral("removed")).toArray())
-        f.removed << qMakePair(v.toObject().value(QStringLiteral("fingerprint")).toString(), v.toObject().value(QStringLiteral("name")).toString());
+        f.removed << Removed{v.toObject().value(QStringLiteral("fingerprint")).toString(), v.toObject().value(QStringLiteral("name")).toString(),
+                             v.toObject().value(QStringLiteral("at")).toInt()};
+    f.number = o.value(QStringLiteral("number")).toInt();
     for (const QJsonValue &v : o.value(QStringLiteral("replaced")).toArray()) {
         const QJsonObject h = v.toObject();
         f.history << Successor{h.value(QStringLiteral("from")).toString(), h.value(QStringLiteral("to")).toString(), h.value(QStringLiteral("made")).toString(),
@@ -355,7 +378,7 @@ ProjectFile projectFileFrom(const QByteArray &bytes)
 
 bool isWhole(const ProjectFile &f, const Trust &trust = {})
 {
-    return f.isValid() && f.sealer.last().fingerprint == f.sealedBy && !trust.removed.contains(f.sealedBy)
+    return f.isValid() && f.sealer.last().fingerprint == f.sealedBy && !trust.out(f.sealer.last())
         && follow(f.set, f.root(), f.sealer) == Right::Own && signedBy(signedText(f), f.signature, f.sealedBy, f.sealer.last().publicKey);
 }
 
@@ -367,7 +390,7 @@ bool leadsTo(const ProjectFile &f, const Root &from, const Trust &trust)
         if (at.fingerprint == f.recovery)
             return true;
         const auto it = std::find_if(f.history.begin(), f.history.end(), [&](const Successor &s) { return s.from == at.fingerprint; });
-        if (it == f.history.end() || it->grants.isEmpty() || trust.removed.contains(it->grants.last().fingerprint)
+        if (it == f.history.end() || it->grants.isEmpty() || trust.out(it->grants.last())
             || follow(f.set, at, it->grants) != Right::Own
             || !signedBy(successorText(f.set, *it), it->signature, it->grants.last().fingerprint, it->grants.last().publicKey))
             return false;
@@ -502,11 +525,12 @@ bool isSetId(const QString &set)
 struct Record {
     Kept k;
     QByteArray deviceFile;
-    QStringList removed, keyIds;
+    QStringList keyIds;
+    Trust removed;
     Root root; // the recovery key that this device goes by
     QString unfinished; // a new project key that this device made, until the project's marker names it (settle())
     bool isValid() const { return !k.set.isEmpty() && !root.fingerprint.isEmpty(); }
-    Trust trust() const { return {removed}; }
+    Trust trust() const { return removed; }
 };
 
 Record recordOf(const QString &set)
@@ -536,7 +560,9 @@ Record recordOf(const QString &set)
     r.k.right = rightOf(text("right"));
     r.k.projectFile = text("projectFile").toUtf8();
     r.deviceFile = text("deviceFile").toUtf8();
-    r.removed = list("removed");
+    const QJsonObject gone = o.value(QStringLiteral("removed")).toObject();
+    for (auto it = gone.begin(); it != gone.end(); ++it)
+        r.removed.removed.insert(it.key(), it.value().toInt());
     r.keyIds = list("keyIds");
     r.unfinished = text("unfinished");
     r.root = {text("recoveryKey"), text("recoveryPublic").toLatin1()};
@@ -550,6 +576,9 @@ Record recordOf(const QString &set)
 bool keep(const Record &r, QString *error = nullptr)
 {
     const auto list = [](const QStringList &l) { return QJsonArray::fromStringList(l); };
+    QJsonObject gone;
+    for (auto it = r.removed.removed.begin(); it != r.removed.removed.end(); ++it)
+        gone.insert(it.key(), it.value());
     const QJsonObject o{{QStringLiteral("format"), QLatin1String(kKeptFormat)},
                         {QStringLiteral("version"), 1},
                         {QStringLiteral("set"), r.k.set},
@@ -565,7 +594,7 @@ bool keep(const Record &r, QString *error = nullptr)
                         {QStringLiteral("recoveryPublic"), QString::fromLatin1(r.root.publicKey)},
                         {QStringLiteral("projectFile"), QString::fromUtf8(r.k.projectFile)},
                         {QStringLiteral("deviceFile"), QString::fromUtf8(r.deviceFile)},
-                        {QStringLiteral("removed"), list(r.removed)},
+                        {QStringLiteral("removed"), gone},
                         {QStringLiteral("keyIds"), list(r.keyIds)},
                         {QStringLiteral("unfinished"), r.unfinished}};
     const QString path = keptFolder() + QLatin1Char('/') + r.k.set + QStringLiteral(".json");
@@ -660,9 +689,7 @@ void openAccess(Work &w, const QString &set, const QString &folder, const QStrin
     }
     // the newest access of this device: the one with the key that the project uses now
     Trust trust = w.record.trust();
-    for (const QString &r : w.project.removedKeys())
-        if (!trust.removed.contains(r))
-            trust.removed << r;
+    trust.add(w.project.removed);
     QList<DeviceFile> files = folder.isEmpty() ? QList<DeviceFile>() : deviceFiles(folder, deviceFileName(me.fingerprint));
     files << deviceFileOf(w.record.deviceFile);
     std::stable_sort(files.begin(), files.end(), [&](const DeviceFile &a, const DeviceFile &b) { return (a.current == writer) > (b.current == writer); });
@@ -717,9 +744,7 @@ bool remember(Work &w, QString *error)
     if (before.isValid() && before.root.fingerprint != r.root.fingerprint)
         r.k.confirmed = r.k.tested = QString(); // (another sheet)
     r.deviceFile = toBytes(w.own);
-    for (const QString &x : w.project.removedKeys())
-        if (!r.removed.contains(x))
-            r.removed << x;
+    r.removed.add(w.project.removed);
     return keep(r, error);
 }
 
@@ -746,6 +771,7 @@ bool seal(ProjectFile &f, const KeySet &ks, const QString &me, const QList<Grant
     f.current = ks.current;
     f.sealedBy = me;
     f.sealer = myGrants;
+    ++f.number;
     f.message = sealKeys(ks, QString(), f.recovery, f.recoveryPublic, error);
     if (f.message.isEmpty())
         return false;
@@ -767,7 +793,7 @@ bool sign(Grant &g, const QString &set, const KeyRing &ring, const QString &by, 
     return !g.signature.isEmpty();
 }
 
-Grant grantFor(const ServerKey &card, Right right)
+Grant grantFor(const ServerKey &card, Right right, const ProjectFile &project)
 {
     Grant g;
     g.device = card.device;
@@ -776,6 +802,7 @@ Grant grantFor(const ServerKey &card, Right right)
     g.publicKey = card.publicKey;
     g.right = rightWord(right);
     g.made = now();
+    g.number = project.number + 1;
     return g;
 }
 
@@ -1120,15 +1147,13 @@ Info read(const QString &folder)
     i.sheetDevice = p.device;
     i.removed = p.removedKeys();
     Trust trust = r.trust();
-    for (const QString &x : std::as_const(i.removed))
-        if (!trust.removed.contains(x))
-            trust.removed << x;
+    trust.add(p.removed);
     const QString me = deviceKey().fingerprint;
     QHash<QString, QString> names;
     for (const QString &rel : deviceFileNames(folder))
         for (const DeviceFile &f : deviceFiles(folder, rel)) {
             const Right right = rightIn(f, p.set, p.root(), trust);
-            if (right == Right::None || i.removed.contains(f.device().fingerprint))
+            if (right == Right::None || trust.out(f.device()) || i.removed.contains(f.device().fingerprint))
                 continue;
             Device d;
             d.card = f.card();
@@ -1164,7 +1189,7 @@ Created create(const QString &id, const QString &title)
     Work w;
     w.record.k.set = ks.set;
     w.record.k.title = title;
-    Grant g = grantFor(me, Right::Own);
+    Grant g = grantFor(me, Right::Own, ProjectFile());
     if (!sign(g, ks.set, rec.ring, rec.fingerprint, &c.error))
         return c;
     w.own.grants = {g};
@@ -1374,7 +1399,7 @@ Opened openWithWords(const QString &folder, const QString &words, const QString 
             return o;
         }
         const ServerKey me = ownCard();
-        Grant g = grantFor(me, Right::Own);
+        Grant g = grantFor(me, Right::Own, real);
         if (!sign(g, p.set, ring, p.recovery, &o.error))
             return o;
         w.own.grants = {g};
@@ -1383,10 +1408,10 @@ Opened openWithWords(const QString &folder, const QString &words, const QString 
         if (!seal(w.own, ks, p.recovery, me.fingerprint, &o.error) || !takeKeys(ks, real.root(), &w.record.keyIds, &o.error))
             return o;
         w.right = Right::Own;
-        w.record.removed.removeAll(me.fingerprint);
+        w.record.removed.removed.remove(me.fingerprint);
         // it had been taken off, and whoever has the sheet lets it in again
         if (p.removedKeys().contains(me.fingerprint)) {
-            w.project.removed.removeIf([&](const QPair<QString, QString> &x) { return x.first == me.fingerprint; });
+            w.project.removed.removeIf([&](const Removed &x) { return x.fingerprint == me.fingerprint; });
             if (!seal(w.project, ks, me.fingerprint, w.own.grants, &o.error))
                 return o;
             put(o.files, projectFileName(), toBytes(w.project));
@@ -1428,13 +1453,13 @@ static Files letInWith(Work &w, const QString &folder, const ServerKey &card, Ri
     if (w.project.removedKeys().contains(card.fingerprint)) {
         if (w.right != Right::Own)
             return fail(say(QT_TRANSLATE_NOOP("qb::crypto", "The owner of the project took the access away from this device. Only the owner can give it again.")));
-        w.project.removed.removeIf([&](const QPair<QString, QString> &x) { return x.first == card.fingerprint; });
+        w.project.removed.removeIf([&](const Removed &x) { return x.fingerprint == card.fingerprint; });
         if (!seal(w.project, w.keys, me, w.own.grants, error))
             return {};
         put(files, projectFileName(), toBytes(w.project));
     }
     DeviceFile f;
-    Grant g = grantFor(card, right);
+    Grant g = grantFor(card, right, w.project);
     {
         std::lock_guard<std::recursive_mutex> l(deviceRingLock());
         if (!sign(g, w.keys.set, KeyRing::device(), me, error))
@@ -1504,7 +1529,7 @@ Files renewOwnCard(const QString &folder, QString *error)
     Work w;
     if (!openForChange(w, folder, error))
         return {};
-    Grant g = grantFor(me, Right::Own);
+    Grant g = grantFor(me, Right::Own, w.project);
     g.made = d->made;
     {
         std::lock_guard<std::recursive_mutex> l(deviceRingLock());
@@ -1534,7 +1559,7 @@ static bool resealAll(Work &w, const QString &folder, const QStringList &without
         if (without.contains(d.card.fingerprint) || d.card.fingerprint == me)
             continue;
         DeviceFile f;
-        Grant g = grantFor(d.card, d.right);
+        Grant g = grantFor(d.card, d.right, w.project);
         g.made = d.made;
         {
             std::lock_guard<std::recursive_mutex> l(deviceRingLock());
@@ -1599,7 +1624,7 @@ Files repair(const QString &folder)
         put(files, projectFileName(), bytes);
     const DeviceFile own = deviceFileOf(r.deviceFile);
     const QString me = deviceKey().fingerprint;
-    if (!own.isValid() || own.device().fingerprint != me || own.current != s.recipients.writer || r.removed.contains(me)
+    if (!own.isValid() || own.device().fingerprint != me || own.current != s.recipients.writer || r.removed.out(own.device())
         || (there.isValid() && there.removedKeys().contains(me)))
         return files;
     const QString rel = deviceFileName(me);
@@ -1680,7 +1705,7 @@ Changed takeAway(const QString &folder, const QStringList &fingerprints, QString
     for (const QString &f : fingerprints)
         if (!w.project.removedKeys().contains(f)) {
             const Device *d = now.find(f);
-            w.project.removed << qMakePair(f, d ? d->card.name : QString());
+            w.project.removed << Removed{f, d ? d->card.name : QString(), w.project.number + 1};
         }
     if (!addKey(w.keys, w.project.id, &c.error) || !resealAll(w, folder, fingerprints, &c.files, &c.error))
         return done();
@@ -1728,6 +1753,7 @@ Changed newWords(const QString &folder, QString *error)
     }
     Grant g = w.own.grants.last();
     g.right = rightWord(Right::Own);
+    g.number = w.project.number + 1;
     if (s.signature.isEmpty() || !sign(g, w.keys.set, rec.ring, rec.fingerprint, &c.error))
         return done();
     w.project.history << s;
@@ -1762,7 +1788,9 @@ bool accept(const QByteArray &deviceFile, const QByteArray &projectFile, const Q
     w.record = recordOf(p.set);
     if (granter.isEmpty() ? !w.record.isValid() || !leadsTo(p, w.record.root, w.record.trust()) : w.record.isValid() && !leadsTo(p, w.record.root, w.record.trust()))
         return fail(say(QT_TRANSLATE_NOOP("qb::crypto", "This device knows the project with other keys.")));
-    w.right = rightIn(f, p.set, p.root());
+    Trust trust = w.record.trust();
+    trust.add(p.removed);
+    w.right = trust.out(f.device()) ? Right::None : rightIn(f, p.set, p.root(), trust);
     if (w.right == Right::None)
         return fail(say(QT_TRANSLATE_NOOP("qb::crypto", "The access was not given by somebody who may give it.")));
     if (!readyDeviceKey(error))
@@ -1780,7 +1808,7 @@ bool accept(const QByteArray &deviceFile, const QByteArray &projectFile, const Q
     w.record.k.projectFile = projectFile;
     if (!title.isEmpty())
         w.record.k.title = title;
-    w.record.removed.removeAll(f.device().fingerprint);
+    w.record.removed.removed.remove(f.device().fingerprint);
     QStringList ids;
     if (!takeKeys(ks, p.root(), &ids, error))
         return false;
@@ -1803,10 +1831,12 @@ QByteArray accessFile(const QString &folder, const QString &fingerprint)
     const ProjectFile p = goodProjectFile(folder, r);
     if (!p.isValid() || p.set != set || p.removedKeys().contains(fingerprint))
         return {};
+    Trust trust = r.trust();
+    trust.add(p.removed);
     const QString rel = deviceFileName(fingerprint);
     for (const QString &name : {rel, copyOf(rel)}) {
         const QByteArray b = readPlain(folder + QLatin1Char('/') + name);
-        if (const DeviceFile f = deviceFileOf(b); f.isValid() && f.device().fingerprint == fingerprint && rightIn(f, p.set, p.root(), Trust{p.removedKeys()}) != Right::None)
+        if (const DeviceFile f = deviceFileOf(b); f.isValid() && f.device().fingerprint == fingerprint && rightIn(f, p.set, p.root(), trust) != Right::None && !trust.out(f.device()))
             return b;
     }
     return {};
@@ -1855,24 +1885,26 @@ Put mayPut(const QString &folder, const Files &files, const Recipients *marker, 
     for (auto it = files.begin(); it != files.end(); ++it)
         if (it.key().startsWith(QLatin1String("keys/copy/")) && !files.contains(QStringLiteral("keys/") + it.key().mid(10)))
             return Put::No;
-    const Trust trust{now.removedKeys()};
+    Trust trust = recordOf(s.keySet).trust();
+    trust.add(now.removed);
     const Info info = read(folder);
     if (next.isValid()) {
         // the project's own file: from the device that sends it, one of the writer's own, or one on which the words were just typed. (So nobody can send
         // an earlier one that was right once.)
-        if (next.set != now.set || !isWhole(next) || !leadsTo(next, now.root(), trust))
+        if (next.set != now.set || next.number <= now.number || !isWhole(next, trust) || !leadsTo(next, now.root(), trust))
             return Put::No;
         const Device *by = info.find(sender);
         const bool words = std::any_of(access.begin(), access.end(), [&](const DeviceFile &f) { return f.device().fingerprint == sender && f.grants.size() == 1; });
-        if (next.sealedBy != sender || (!words && (!by || by->right != Right::Own || trust.removed.contains(sender))))
+        if (next.sealedBy != sender || (!words && (!by || by->right != Right::Own)))
             return Put::No;
     } else if (access.size() != 1) {
         return Put::No;
     }
     const ProjectFile &p = next.isValid() ? next : now;
+    trust.add(p.removed);
     for (const DeviceFile &f : std::as_const(access)) {
-        const Right r = rightIn(f, p.set, p.root(), Trust{p.removedKeys()});
-        if (r == Right::None || f.current != p.current || p.removedKeys().contains(f.device().fingerprint))
+        const Right r = rightIn(f, p.set, p.root(), trust);
+        if (r == Right::None || trust.out(f.device()) || f.current != p.current || p.removedKeys().contains(f.device().fingerprint))
             return Put::No;
         if (access.size() == 1) {
             if (fingerprint)

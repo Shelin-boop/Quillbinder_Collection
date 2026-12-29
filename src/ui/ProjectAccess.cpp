@@ -1,8 +1,11 @@
 #include "ui/ProjectAccess.h"
 
 #include "core/Project.h"
+#include "core/collab/KeyAccess.h"
 #include "core/TestSwitches.h"
 #include "ui/HintLabel.h"
+#include "ui/LiveSyncControl.h"
+#include "ui/LiveSyncDialogs.h"
 #include "ui/MainWindow.h"
 #include "ui/ProjectCryptoUi.h"
 
@@ -62,6 +65,25 @@ Dialog::Dialog(const QString &title, const QString &folder, Actions actions, QWi
     row->addStretch(1);
     row->addWidget(m_remove);
     v->addLayout(row);
+    m_waiting = new QWidget(this);
+    auto *asks = new QHBoxLayout(m_waiting);
+    asks->setContentsMargins(0, 0, 0, 0);
+    m_waitingText = new QLabel(m_waiting);
+    m_waitingText->setObjectName(QStringLiteral("accessWaiting"));
+    m_waitingText->setTextFormat(Qt::PlainText);
+    m_waitingText->setWordWrap(true);
+    auto *answer = new QPushButton(tr("Answer..."), m_waiting);
+    answer->setObjectName(QStringLiteral("accessAnswer"));
+    answer->setAutoDefault(false);
+    asks->addWidget(m_waitingText, 1);
+    asks->addWidget(answer);
+    v->addWidget(m_waiting);
+    connect(answer, &QPushButton::clicked, this, [this] {
+        const auto go = m_do.answer;
+        accept();
+        if (go)
+            go();
+    });
     m_note = new QLabel(this);
     m_note->setObjectName(QStringLiteral("accessNote"));
     m_note->setWordWrap(true);
@@ -83,7 +105,7 @@ const pk::Device *Dialog::selected() const
     return it ? m_info.find(it->data(0, Qt::UserRole).toString()) : nullptr;
 }
 
-void Dialog::refresh()
+void Dialog::refresh(const QString &problem)
 {
     const pk::Device *s = selected();
     const QString had = s ? s->card.fingerprint : QString();
@@ -110,6 +132,11 @@ void Dialog::refresh()
                     : m_info.here != pk::Right::Own ? tr("Only a device of the project's owner can change this list.")
                                                     : tr("Removing a device gives the project a new key, and its files are encrypted once more. What the device has read or copied before stays "
                                                          "with it. The recovery sheet stays valid."));
+    if (!problem.isEmpty())
+        m_note->setText(problem);
+    const QStringList names = m_do.waiting ? m_do.waiting() : QStringList();
+    m_waiting->setVisible(!names.isEmpty());
+    m_waitingText->setText(tr("Waiting to be let in: %1").arg(names.join(QStringLiteral(", "))));
     follow();
 }
 
@@ -163,11 +190,31 @@ void Dialog::removeSelected()
     m_do.remove(d);
 }
 
+namespace {
+// the project of the window as Live Sync knows it: its keys are changed there (null: it is not shared)
+collab::KeyAccess *sharedKeys(MainWindow *window, QString *uuid)
+{
+    const Project *p = window ? window->project() : nullptr;
+    if (!p || !window->liveSyncShared(p->indexPath()))
+        return nullptr;
+    livesync::LiveSyncControl &c = livesync::liveSyncControl();
+    *uuid = c.model() ? c.model()->projectOfFolder(p->folderPath()).uuid : QString();
+    return uuid->isEmpty() ? nullptr : c.keys();
+}
+} // namespace
+
 bool takeAway(MainWindow *window, const QStringList &fingerprints, QString *error)
 {
     Project *p = window ? window->project() : nullptr;
     if (!p)
         return false;
+    QString uuid;
+    if (window->liveSyncShared(p->indexPath())) {
+        collab::KeyAccess *k = sharedKeys(window, &uuid);
+        if (!k && error)
+            *error = ui::notConnected();
+        return k && k->takeAway(uuid, fingerprints, error);
+    }
     const pk::Changed c = pk::takeAway(p->folderPath(), fingerprints, error);
     return c.ok && ui::changeProjectKeys(window, c, error);
 }
@@ -179,23 +226,72 @@ void run(MainWindow *window)
         return;
     const QString folder = p->folderPath();
     const QPointer<MainWindow> win(window);
+    const bool shared = window->liveSyncShared(p->indexPath());
+    QString uuid;
+    const QPointer<collab::KeyAccess> keys(shared ? sharedKeys(window, &uuid) : nullptr);
     Dialog::Actions a;
-    a.setRight = [folder](const QString &fingerprint, pk::Right right) {
+    a.setRight = [folder, shared, keys, uuid](const QString &fingerprint, pk::Right right) {
         QString why;
+        if (shared) {
+            if (!keys)
+                return ui::notConnected();
+            return keys->setRight(uuid, fingerprint, right, &why) ? QString() : why;
+        }
         const pk::Files f = pk::setRight(folder, fingerprint, right, &why);
         if (!f.isEmpty() && pk::writeFiles(folder, f, &why))
             return QString();
         return why.isEmpty() ? Dialog::tr("This could not be changed.") : why;
     };
-    a.remove = [win](const pk::Device &d) {
-        // (once the dialog is gone: the project is closed for it)
-        QTimer::singleShot(0, win, [win, d] {
+    a.remove = [win, keys, uuid](const pk::Device &d) {
+        // (once the dialog is gone: the project is closed for it, if Live Sync does not share it)
+        QTimer::singleShot(0, win, [win, keys, uuid, d] {
             QString why;
-            if (win && !takeAway(win, {d.card.fingerprint}, &why) && !why.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS"))
-                QMessageBox::warning(win, Dialog::tr("Remove a Device"), why);
+            const auto say = [win](const QString &text) {
+                if (win && !text.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS"))
+                    QMessageBox::warning(win, Dialog::tr("Remove a Device"), text);
+            };
+            if (win && keys) { // (the host's answer comes later)
+                auto *once = new QObject(win);
+                QTimer::singleShot(60000, once, &QObject::deleteLater);
+                QObject::connect(keys, &collab::KeyAccess::changed, once, [once, uuid, say](const QString &u, bool ok, const QString &problem) {
+                    if (u != uuid)
+                        return;
+                    once->deleteLater();
+                    if (!ok)
+                        say(problem);
+                });
+            }
+            if (win && !takeAway(win, {d.card.fingerprint}, &why))
+                say(why);
         });
     };
+    if (keys) {
+        a.waiting = [keys, uuid] {
+            QStringList names;
+            if (keys)
+                for (const collab::KeyAccess::Ask &x : keys->asks())
+                    if (x.uuid == uuid)
+                        names << x.name;
+            return names;
+        };
+        a.answer = [win, keys, uuid] {
+            QTimer::singleShot(0, win, [win, keys, uuid] {
+                if (win && keys)
+                    for (const collab::KeyAccess::Ask &x : keys->asks())
+                        if (x.uuid == uuid)
+                            livesync::showAccessQuestion(win, uuid, x.device);
+            });
+        };
+    }
     Dialog dlg(p->title(), folder, a, window);
+    if (keys) {
+        QObject::connect(keys, &collab::KeyAccess::changed, &dlg, [&dlg, uuid](const QString &u, bool ok, const QString &why) {
+            if (u == uuid)
+                dlg.refresh(ok ? QString() : why);
+        });
+        QObject::connect(keys, &collab::KeyAccess::decided, &dlg, [&dlg] { dlg.refresh(); });
+        QObject::connect(keys, &collab::KeyAccess::asksChanged, &dlg, [&dlg] { dlg.refresh(); });
+    }
     dlg.exec();
 }
 

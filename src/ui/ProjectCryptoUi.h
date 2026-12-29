@@ -31,7 +31,8 @@ bool unlockForFile(QWidget *parent, const QString &file, const QString &what, QS
 // A conversion of the folder that was cut off (crypto::ProjectSettings::converting) is finished with a progress window,
 // when this device began it or the other one began it more than 15 minutes ago. False with *error when it could not be
 // finished (the project still opens: both kinds of files are read).
-bool finishConversion(QWidget *parent, const QString &projectFolder, QString *error);
+// `shared`: Live Sync shares it: what is left of a change of its own keys is finished there (collab/KeyAccess.h), with the other devices
+bool finishConversion(QWidget *parent, const QString &projectFolder, QString *error, bool shared = false);
 
 // Switch 2 for the window's project: saves it, closes it, encrypts or decrypts its folder with a progress window, and
 // opens it again (also when the conversion failed: it then opens in its mixed state, and the next opening finishes it).
@@ -49,6 +50,7 @@ bool ownKeysForCopy(QWidget *parent, std::unique_ptr<Project> &copy, QString *er
 bool changeProjectKeys(MainWindow *window, const crypto::projectkeys::Changed &change, QString *error);
 // New Recovery Words... for the window's project: the new sheet, then changeProjectKeys()
 bool newRecoveryWords(MainWindow *window, QString *error);
+QString notConnected(); // a shared project, and the device that hosts it cannot be reached: its keys cannot be changed now
 // this device's list of encrypted projects knows the project's title and place
 void rememberPlace(Project *project);
 

@@ -3534,7 +3534,7 @@ bool MainWindow::openProject(const QString &path)
     if (!ui::unlockForFolder(this, folder, tr("Open Project")))
         return false;
     QString conversionNote;
-    if (!ui::finishConversion(this, folder, &conversionNote) && !conversionNote.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
+    if (!ui::finishConversion(this, folder, &conversionNote, liveShared || hostedOffline) && !conversionNote.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
         QMessageBox box(QMessageBox::Warning, tr("Open Project"), conversionNote, QMessageBox::Ok, this);
         box.setObjectName(QStringLiteral("conversionNotFinished"));
         box.exec();

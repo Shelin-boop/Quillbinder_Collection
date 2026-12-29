@@ -84,6 +84,9 @@ public:
         bool mine = false;    // it is one of the writer's own devices in another project
     };
     QList<Ask> asks() const;
+    bool hasOwnKeys(const QString &uuid) const; // the project is encrypted with keys of its own
+    Right rightHere(const QString &uuid) const; // this device's own right to it: it can give no more
+    bool isMine(const QString &device) const;   // one of the writer's own devices, in any project that this device knows
     // Yes. A device that is not known yet: the digits are compared first (codeReady, answerCode), and the yes counts after that. False with a sentence when it
     // cannot be done now; else decided() comes.
     bool letIn(const QString &uuid, const QString &device, Right right, QString *why = nullptr);

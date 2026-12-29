@@ -28,9 +28,11 @@ public:
         std::function<QString(const QString &fingerprint, crypto::projectkeys::Right right)> setRight;
         std::function<void(const crypto::projectkeys::Device &device)> remove; // the dialog is closed when it is called
         std::function<bool(const QString &title, const QString &text)> sure;   // (a suite answers by itself)
+        std::function<QStringList()> waiting;                                  // the names of the devices that ask for access now (Live Sync)
+        std::function<void()> answer;                                          // shows their questions; the dialog is closed when it is called
     };
     Dialog(const QString &title, const QString &projectFolder, Actions actions, QWidget *parent = nullptr);
-    void refresh();
+    void refresh(const QString &problem = QString());
 
 private:
     void follow();
@@ -44,7 +46,8 @@ private:
     QTreeWidget *m_list = nullptr;
     QCheckBox *m_letsIn = nullptr;
     QPushButton *m_remove = nullptr;
-    QLabel *m_note = nullptr;
+    QLabel *m_note = nullptr, *m_waitingText = nullptr;
+    QWidget *m_waiting = nullptr;
     bool m_following = false;
 };
 

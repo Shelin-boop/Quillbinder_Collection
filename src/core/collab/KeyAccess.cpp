@@ -231,6 +231,24 @@ bool KeyAccess::isOwnElsewhere(const QString &fingerprint) const
     return false;
 }
 
+bool KeyAccess::isMine(const QString &device) const
+{
+    for (const pk::Kept &k : pk::kept())
+        if (k.right == Right::Own && !k.folder.isEmpty() && crypto::settingsOf(k.folder).keySet == k.set)
+            if (const pk::Info i = pk::read(k.folder); i.ok)
+                if (const pk::Device *d = i.byDevice(device); d && d->right == Right::Own)
+                    return true;
+    return false;
+}
+
+bool KeyAccess::hasOwnKeys(const QString &uuid) const
+{
+    const QString folder = folderOf(uuid);
+    return !folder.isEmpty() && !crypto::settingsOf(folder).keySet.isEmpty();
+}
+
+KeyAccess::Right KeyAccess::rightHere(const QString &uuid) const { return hasOwnKeys(uuid) ? pk::read(folderOf(uuid)).here : Right::None; }
+
 // ================================================================== the host
 
 void KeyAccess::wireHost(HostSession *host, const QString &uuid)
@@ -952,8 +970,10 @@ void KeyAccess::clientState(const QString &uuid)
         emit asksChanged();
     for (auto it = m_talks.begin(); it != m_talks.end();) {
         const Key k = (it++)->first;
-        if (k.first == uuid && !s->servingHost(uuid))
+        if (k.first == uuid && !s->servingHost(uuid)) {
             endTalk(k);
+            emit codeEnded(k.first, k.second, false, QStringLiteral("LINK"));
+        }
     }
 }
 
