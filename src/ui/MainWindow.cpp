@@ -847,8 +847,11 @@ MainWindow::MainWindow()
         static QPointer<QProgressDialog> dlg;
         static QElapsedTimer since;
         if (what.isEmpty()) {
-            if (dlg)
+            // (hidden at once: a deleteLater() of a longer job runs only when that job is done, and the window stood before everything until then)
+            if (dlg) {
+                dlg->hide();
                 dlg->deleteLater();
+            }
             dlg = nullptr;
             since.invalidate();
             return;
