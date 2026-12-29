@@ -3842,6 +3842,9 @@ void caseAW11()
                 const QString copy = w->project() ? w->project()->folderPath() : QString();
                 check(next.came() && w->project() && !w->project()->isEncrypted() && wholeText(w) && QFileInfo(QFileInfo(copy).absolutePath()).canonicalFilePath() == QFileInfo(downloads).canonicalFilePath(),
                       who + QStringLiteral("the readable copy is open, with every text"), copy);
+                check(!window || !window->isVisible(), who + QStringLiteral("... and the guide does not lie over it any more"));
+                settle(500);
+                picture("decrypt-opened");
                 if (window)
                     window->close();
                 w->closeProject();

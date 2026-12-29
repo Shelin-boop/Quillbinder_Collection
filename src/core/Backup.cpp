@@ -515,6 +515,15 @@ QString defaultDirectory()
     return dataDir() + QLatin1String("/Backups");
 }
 
+QString folderToLookIn(const QString &chosen)
+{
+    const QString documents = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    for (const QString &d : {chosen.isEmpty() ? defaultDirectory() : chosen, documents})
+        if (!d.isEmpty() && QFileInfo(d).isDir())
+            return d;
+    return QDir::homePath();
+}
+
 QString workDirectory()
 {
     return dataDir() + QLatin1String("/backup-work");

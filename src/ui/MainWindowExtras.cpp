@@ -424,8 +424,10 @@ void MainWindow::decryptProject()
     if (m_project && m_project->isEncrypted())
         dlg.choose(m_project->folderPath());
     dlg.exec();
-    if (const QString copy = dlg.projectToOpen(); !copy.isEmpty() && closeProject())
+    if (const QString copy = dlg.projectToOpen(); !copy.isEmpty() && closeProject()) {
         openProject(copy);
+        encryptionguide::close(); // (it is often where the button was, and would lie over the project)
+    }
 }
 
 void MainWindow::chooseCompareFile()

@@ -51,4 +51,10 @@ ManualWindow *show(QWidget *parent, std::function<void()> decrypt)
     return s_window;
 }
 
+void close()
+{
+    if (s_window)
+        s_window->close();
+}
+
 } // namespace qb::encryptionguide

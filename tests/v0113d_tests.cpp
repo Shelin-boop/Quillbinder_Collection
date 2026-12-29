@@ -301,6 +301,15 @@ static void here(const QString &W)
                     if (e->text().remove(QLatin1Char('&')) == QLatin1String("Encryption of Projects"))
                         open = e;
     check(open && open->isEnabled(), QS("Help > Encryption of Projects is there"));
+    check(backup::folderToLookIn(W) == W && QFileInfo(backup::folderToLookIn(W + QS("/no such folder"))).isDir(), QS("Choose a Backup... begins in the backup folder, or in one that is there"),
+          backup::folderToLookIn(W + QS("/no such folder")));
+    if (open)
+        open->trigger();
+    const auto guideOpen = [] {
+        const QWidgetList all = QApplication::topLevelWidgets();
+        return std::any_of(all.begin(), all.end(), [](QWidget *t) { return qobject_cast<ManualWindow *>(t) && t->isVisible(); });
+    };
+    const bool lay = guideOpen();
     QString copied;
     next(QS("decryptCopyDialog"), [&](QWidget *d) {
         auto *dlg = static_cast<DecryptCopyDialog *>(d);
@@ -322,6 +331,7 @@ static void here(const QString &W)
     w.decryptProject();
     check(w.project() && !w.project()->isEncrypted() && w.project()->folderPath() == copied && w.project()->title() == QLatin1String("The Weir (decrypted)"), QS("Open the Copy: it is open instead of the encrypted one"),
           w.project() ? w.project()->folderPath() : QString());
+    check(lay && !guideOpen(), QS("... and the guide does not lie over it any more"));
     check(w.project() && w.project()->docs()->text(w.project()->draft()->children.first()->id)->toPlainText().contains(QLatin1String("Typed a moment ago.")), QS("... with the words that were typed a moment before"));
     check(!messageKeyIds(index).isEmpty() && plainFiles(folder).isEmpty(), QS("... and the project is encrypted as before"));
 }
