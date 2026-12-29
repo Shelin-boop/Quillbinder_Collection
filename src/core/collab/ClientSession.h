@@ -360,6 +360,7 @@ private:
     QString m_failure;
     bool m_ready = false;
     bool m_needsKey = false; // 0.113.0
+    QString m_joinRe;        // ... the JOIN whose answer counts
     qint64 m_epoch = 0, m_seq = 0, m_head = 0;
     QString m_role;
     QStringList m_hostCaps; // 0.105.0 (item 250)
