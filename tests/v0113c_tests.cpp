@@ -14,6 +14,7 @@ static const char *kSuite = "v0113c";
 #include "core/crypto/KeyFolder.h"
 #include "ui/ChangeOver.h"
 
+#include <QFontInfo>
 #include <QFontMetrics>
 #include <QStackedWidget>
 #include <thread>
@@ -313,9 +314,9 @@ static void backupsOnly(const QString &W)
             return;
         const QString text = QS("The project has a key and a recovery sheet (0000-0000) of its own now.\n\nThe backup of the old version is in this folder:\n") + AppSettings::instance().backupDir
                              + QS("\nBackups from before the change open with your old keys: keep the USB stick and the paper.");
-        QFont f = d->font(); // (so large that the text needs a little more than the window has, on every system)
-        while (f.pointSizeF() < 60 && QFontMetrics(f).boundingRect(QRect(0, 0, pages->width(), 9999), Qt::TextWordWrap, text).height() < pages->height() * 6 / 5)
-            f.setPointSizeF(f.pointSizeF() * 1.1);
+        QFont f = d->font(); // (so large that the text needs a little more than the window has, on every system. Android's font has its size in pixels, none in points)
+        for (double size = QFontInfo(f).pointSizeF(); size < 60 && QFontMetrics(f).boundingRect(QRect(0, 0, pages->width(), 9999), Qt::TextWordWrap, text).height() < pages->height() * 6 / 5;)
+            f.setPointSizeF(size *= 1.1);
         d->setFont(f);
     };
     bool whole = false;
