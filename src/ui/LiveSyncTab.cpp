@@ -290,7 +290,7 @@ void LiveSyncTab::refresh()
     QString s = tr("Host: %1\nYour role: %2\nState: %3")
                     .arg(p.thisDeviceHosts() ? tr("this device") : p.hostName, roleName(p.role), collab::projectStateText(p));
     if (!p.problemText.isEmpty())
-        s += QStringLiteral("\n") + p.problemText;
+        s += QStringLiteral("\n") + problemSentence(p.problemText);
     if (p.readOnly && !p.readOnlyReason.isEmpty())
         s += QStringLiteral("\n") + tr("Read-only: %1").arg(p.readOnlyReason);
     if (const QString last = lastActiveText(p); !last.isEmpty())
@@ -583,7 +583,7 @@ void LiveSyncBars::refresh()
         const QString uuid = m_uuid;
         collab::StatusActions *act = c.actions();
         if (p.state == collab::ShareState::Problem && !p.problemText.isEmpty())
-            makeBar(QStringLiteral("barProblem"), p.problemText, {});
+            makeBar(QStringLiteral("barProblem"), problemSentence(p.problemText), {});
         if (p.state == collab::ShareState::NotConnected)
             makeBar(QStringLiteral("barOffline"), offlineText(p), {});
         else if (p.readOnly && !p.readOnlyReason.isEmpty())

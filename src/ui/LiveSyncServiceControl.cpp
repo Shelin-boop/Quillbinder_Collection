@@ -660,7 +660,7 @@ void ServiceControl::followJoin(const QString &uuid, const QString &folder)
             emit joinFinished(uuid, true, folder);
             break;
         case JoinStep::Failed:
-            emit joinFinished(uuid, false, st.problemText.isEmpty() ? tr("The host did not let this device in.") : st.problemText);
+            emit joinFinished(uuid, false, st.problemText.isEmpty() ? tr("The host did not let this device in.") : problemSentence(st.problemText));
             break;
         case JoinStep::NeverStarted:
             emit joinFinished(uuid, false, tr("The copy did not start. Try joining again."));

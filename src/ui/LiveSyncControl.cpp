@@ -280,6 +280,25 @@ bool readyForUse(QWidget *parent)
     return false;
 }
 
+QString problemSentence(const QString &problemText)
+{
+    static const QRegularExpression coded(QStringLiteral("^([A-Z_]{3,}):\\s*(.*)$"), QRegularExpression::DotMatchesEverythingOption);
+    const QRegularExpressionMatch m = coded.match(problemText);
+    if (!m.hasMatch())
+        return problemText;
+    const QString code = m.captured(1), what = m.captured(2).trimmed();
+    if (code == QLatin1String("NO_ACCESS"))
+        return LiveSyncControl::tr("This device has no access to the shared project any more. Its copy here stays as it is, and you can read it. To write in the project again, "
+                                   "choose Join a Project... in the menu of the Live Sync button and ask for access.");
+    if (code == QLatin1String("UNKNOWN_PROJECT"))
+        return LiveSyncControl::tr("The host does not share this project any more. The copy on this device stays as it is.");
+    if (code == QLatin1String("UNSUPPORTED_VERSION"))
+        return what.isEmpty() ? LiveSyncControl::tr("The host runs another version of Quillbinder's Live Sync. Update both devices to the same version.") : what;
+    if (code == QLatin1String("STORAGE_FAILED"))
+        return LiveSyncControl::tr("This device could not save what came from the host. %1").arg(what).trimmed();
+    return LiveSyncControl::tr("Live Sync stopped because something the host sent was not right (%1).").arg(what.isEmpty() ? code : code + QStringLiteral(", ") + what);
+}
+
 QString codeJoinReasonText(const QString &code)
 {
     if (code == QLatin1String("JOIN_EXPIRED"))

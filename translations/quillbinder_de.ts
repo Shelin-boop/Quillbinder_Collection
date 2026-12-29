@@ -27193,6 +27193,22 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <source>The join did not finish (%1).</source>
         <translation>Der Beitritt wurde nicht abgeschlossen (%1).</translation>
     </message>
+    <message>
+        <source>This device has no access to the shared project any more. Its copy here stays as it is, and you can read it. To write in the project again, choose Join a Project... in the menu of the Live Sync button and ask for access.</source>
+        <translation>Dieses Gerät hat keinen Zugang mehr zu dem geteilten Projekt. Die Kopie hier bleibt, wie sie ist, und Sie können sie lesen. Um wieder in dem Projekt zu schreiben, wählen Sie im Menü der Schaltfläche „Live Sync“ „Einem Projekt beitreten...“ und bitten Sie um Zugang.</translation>
+    </message>
+    <message>
+        <source>The host does not share this project any more. The copy on this device stays as it is.</source>
+        <translation>Der Host teilt dieses Projekt nicht mehr. Die Kopie auf diesem Gerät bleibt, wie sie ist.</translation>
+    </message>
+    <message>
+        <source>This device could not save what came from the host. %1</source>
+        <translation>Dieses Gerät konnte nicht speichern, was vom Host kam. %1</translation>
+    </message>
+    <message>
+        <source>Live Sync stopped because something the host sent was not right (%1).</source>
+        <translation>Live Sync wurde angehalten, weil etwas, das der Host gesendet hat, nicht richtig war (%1).</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncPage</name>
@@ -27979,6 +27995,10 @@ Zustand: %3</translation>
     <message>
         <source>The project is being encrypted for the server&apos;s key, too...</source>
         <translation>Das Projekt wird auch für den Schlüssel des Servers verschlüsselt...</translation>
+    </message>
+    <message>
+        <source>The project stays encrypted on the server, which can read it only while its locks are open. Every device that has access to the project can open and change it. When another device wants in, one of yours is asked.</source>
+        <translation>Das Projekt bleibt auf dem Server verschlüsselt; er kann es nur lesen, solange seine Schlösser offen sind. Jedes Gerät, das Zugang zu dem Projekt hat, kann es öffnen und ändern. Möchte ein weiteres Gerät Zugang, wird eines Ihrer Geräte gefragt.</translation>
     </message>
 </context>
 <context>

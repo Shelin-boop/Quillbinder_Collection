@@ -91,8 +91,12 @@ void PutOnServerDialog::setProject(const QString &folder, const QString &title)
     m_title = title;
     m_intro->setText(tr("The server keeps \"%1\", makes its backups and hosts it from then on. You go on writing as before, and your other devices can open "
                         "the project even while this one is off.").arg(title));
-    // (0.112.0)
-    m_who->setText(crypto::settingsOf(folder).isEncryptedFolder()
+    // (0.112.0; 0.113.0: a project with keys of its own)
+    const crypto::ProjectSettings keys = crypto::settingsOf(folder);
+    m_who->setText(keys.isEncryptedFolder() && !keys.keySet.isEmpty()
+                       ? tr("The project stays encrypted on the server, which can read it only while its locks are open. Every device that has access to the project can open and "
+                            "change it. When another device wants in, one of yours is asked.")
+                   : keys.isEncryptedFolder()
                        ? tr("The project stays encrypted on the server, which can read it only while its locks are open. Every device that was let in on the server's page and "
                             "has your key can open and change the project.")
                        : tr("Every device that was let in on the server's page can open and change the project."));
