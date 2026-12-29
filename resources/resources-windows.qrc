@@ -1727,9 +1727,11 @@
     <file alias="docs/mindmap-help.md">../docs/mindmap-help.md</file>
     <file alias="docs/quick-start.md">../docs/quick-start.md</file>
     <file alias="docs/nas-guide.md">../docs/nas-guide.md</file>
+    <file alias="docs/encryption-guide.md">../docs/encryption-guide.md</file>
     <file alias="nas/compose.yaml">../nas-server/compose.yaml</file>
     <file alias="nas/compose-de.yaml">../nas-server/compose-de.yaml</file>
     <file alias="nas/quillbinder-token.ino">../nas-server/token/quillbinder-token/quillbinder-token.ino</file>
+    <file alias="docs/i18n/de/encryption-guide.md">../docs/i18n/de/encryption-guide.md</file>
     <file alias="docs/i18n/de/manual.md">../docs/i18n/de/manual.md</file>
     <file alias="docs/i18n/de/nas-guide.md">../docs/i18n/de/nas-guide.md</file>
     <file alias="docs/i18n/de/quick-start.md">../docs/i18n/de/quick-start.md</file>

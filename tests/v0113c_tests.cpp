@@ -14,6 +14,8 @@ static const char *kSuite = "v0113c";
 #include "core/crypto/KeyFolder.h"
 #include "ui/ChangeOver.h"
 
+#include <thread>
+
 static const Recipients &oldKeys()
 {
     static const Recipients r = [] {
@@ -223,7 +225,29 @@ static void stopped(const QString &W)
                     d->reject();
         };
         result.clear();
-        check(!changeover::run(&w) && result.contains(QLatin1String("not changed over")) && same(), QS("Cancel at \"%1\": everything is as it was").arg(QLatin1String(at)), result + oldVersions(W).join(QLatin1Char(' ')));
+        const bool ok = !changeover::run(&w) && result.contains(QLatin1String("not changed over")) && same(); // (before the message is put together)
+        check(ok, QS("Cancel at \"%1\": everything is as it was").arg(QLatin1String(at)), result + oldVersions(W).join(QLatin1Char(' ')));
+    }
+    {
+        // another program, such as a virus scanner, reads a file of the copy just when the copy is to go (Windows deletes no file that is open)
+        std::thread reader;
+        changeover::hooks().step = [&](const QString &s) {
+            auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (s != QLatin1String("sheet") || !d)
+                return;
+            reader = std::thread([file = W + QLatin1Char('/') + oldVersions(W).value(0) + QS("/encryption.json")] {
+                QFile f(file);
+                if (f.open(QIODevice::ReadOnly))
+                    QThread::msleep(2500);
+            });
+            QThread::msleep(200);
+            d->reject();
+        };
+        result.clear();
+        const bool ok = !changeover::run(&w) && result.contains(QLatin1String("not changed over")) && same();
+        check(ok && reader.joinable(), QS("... also while another program reads a file of the copy"), result + oldVersions(W).join(QLatin1Char(' ')));
+        if (reader.joinable())
+            reader.join();
     }
     changeover::hooks().step = nullptr;
 

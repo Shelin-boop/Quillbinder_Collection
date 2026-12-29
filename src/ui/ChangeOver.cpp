@@ -465,9 +465,9 @@ void Window::go()
 
     QString why, old, zip;
     pk::Created keys;
-    const auto stopped = [&](const QString &reason) { // nothing of the project was changed
-        if (!old.isEmpty())
-            oldversion::remove(old, nullptr);
+    const auto stopped = [&](QString reason) { // nothing of the project was changed
+        if (QString left; !old.isEmpty() && !oldversion::remove(old, &left))
+            reason += (reason.isEmpty() ? QString() : QStringLiteral("\n\n")) + left;
         if (!keys.set.isEmpty())
             pk::forget(keys.set);
         finish(tr("The project was not changed over. It has its old key still, and everything is as it was.") + (reason.isEmpty() ? QString() : QStringLiteral("\n\n") + reason));

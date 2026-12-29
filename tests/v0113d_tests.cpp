@@ -304,7 +304,7 @@ static void here(const QString &W)
     next(QS("decryptCopyDialog"), [&](QWidget *d) {
         auto *dlg = static_cast<DecryptCopyDialog *>(d);
         auto *go = d->findChild<QPushButton *>(QS("decryptGo"));
-        check(d->findChild<QLineEdit *>(QS("decryptPath"))->text() == folder && go->isEnabled() && !d->findChild<QLineEdit *>(QS("decryptWords"))->isVisible() && !d->findChild<QComboBox *>(QS("decryptWhich"))->isVisible(),
+        check(d->findChild<QLineEdit *>(QS("decryptPath"))->text() == QDir::toNativeSeparators(folder) && go->isEnabled() && !d->findChild<QLineEdit *>(QS("decryptWords"))->isVisible() && !d->findChild<QComboBox *>(QS("decryptWhich"))->isVisible(),
               QS("Decrypt a Project...: the open project is chosen already, and there is nothing to type"), d->findChild<QLabel *>(QS("decryptWhat"))->text());
         shot(d, QS("device"));
         dlg->setPlace(folder);
@@ -389,7 +389,7 @@ static int elsewhereMain(const QString &W, const QJsonObject &told)
         auto *pass = d.findChild<QLineEdit *>(QS("decryptPassphrase"));
         auto *said = d.findChild<QLabel *>(QS("decryptSaid"));
         check(pass->isVisible() && !d.findChild<QLineEdit *>(QS("decryptWords"))->isVisible() && !go->isEnabled(), QS("it asks for the key file and its passphrase"));
-        check(d.findChild<QLineEdit *>(QS("decryptKeyFile"))->text() == arg("keys") + QLatin1Char('/') + keyfolder::myKeySecretName(), QS("... and has found the key folder beside the project by itself"),
+        check(d.findChild<QLineEdit *>(QS("decryptKeyFile"))->text() == QDir::toNativeSeparators(arg("keys") + QLatin1Char('/') + keyfolder::myKeySecretName()), QS("... and has found the key folder beside the project by itself"),
               d.findChild<QLineEdit *>(QS("decryptKeyFile"))->text());
         d.setPlace(out);
         pass->setText(QS("a wrong passphrase"));
