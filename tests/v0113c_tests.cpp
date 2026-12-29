@@ -292,7 +292,7 @@ int main(int argc, char **argv)
     const QString home = own.path();
     qputenv("HOME", home.toUtf8());
     qputenv("XDG_CONFIG_HOME", (home + QS("/config")).toUtf8());
-    qputenv("XDG_DATA_HOME", (home + QS("/data")).toUtf8());
+    qbtest::setDataHome(home + QS("/data"));
     qputenv("XDG_RUNTIME_DIR", (home + QS("/run")).toUtf8());
     QDir().mkpath(home + QS("/run"));
     QFile::setPermissions(home + QS("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);

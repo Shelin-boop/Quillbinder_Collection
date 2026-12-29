@@ -79,7 +79,7 @@ static void testLetIn(const QString &tmp)
     check(is(tablet.state(diary.uuid), "needs") && !QFileInfo::exists(second + QS("/project.qbx")), QS("without a yes the tablet has nothing of it"));
     // (the files of the second project, brought there by hand: the tablet cannot open them)
     QDir().mkpath(tmp + QS("/stolen"));
-    QProcess::execute(QS("cp"), {QS("-r"), diary.folder, tmp + QS("/stolen/Diary.quillbinder")});
+    copyTree(diary.folder, tmp + QS("/stolen/Diary.quillbinder"));
     o = tablet.run("read", {{QS("folder"), tmp + QS("/stolen/Diary.quillbinder")}, {QS("doc"), diary.doc}});
     check(text(o, "text").isEmpty() && !text(o, "error").isEmpty(), QS("a copy of the second project's folder does not open on the tablet"), dump(o));
 
@@ -125,7 +125,7 @@ static void testAway(const QString &tmp)
           [&] { return (sealedOtherwise(novel.folder) + sealedOtherwise(onLaptop)).join(QLatin1Char(' ')); });
     check(!tablet.text(onTablet, novel.doc).contains(QS("Words after")), QS("the tablet has nothing new"));
     QDir().mkpath(tmp + QS("/stolen"));
-    QProcess::execute(QS("cp"), {QS("-r"), novel.folder, tmp + QS("/stolen/New.quillbinder")});
+    copyTree(novel.folder, tmp + QS("/stolen/New.quillbinder"));
     o = tablet.run("read", {{QS("folder"), tmp + QS("/stolen/New.quillbinder")}, {QS("doc"), novel.doc}});
     check(text(o, "text").isEmpty(), QS("the project's new files do not open on the tablet"), dump(o));
 
@@ -661,7 +661,7 @@ int main(int argc, char **argv)
     const bool far = qEnvironmentVariableIsSet("QB_TEST_DEVICE");
     if (!far) {
         qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
-        qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
+        qbtest::setDataHome(home.path() + QLatin1String("/data"));
         qputenv("HOME", home.path().toUtf8());
         qputenv("QB_TEST_KEYSTORE", (QLatin1String("file:") + home.path() + QLatin1String("/store")).toUtf8());
     }

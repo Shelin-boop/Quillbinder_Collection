@@ -1,7 +1,9 @@
 // 0.113.0: a key for every project, and a key for every device (core/crypto/ProjectKeys.h). Several devices are several runs of this program, each
 // with a data folder and a key store of its own ("--device"), which share a project's folder as a sync program or a USB stick would.
-//   ./qb_v0113k_tests /tmp/shots       (QB_V0113K_PART=keys|words|access|tamper|backup|renew|unfinished|again: one part)
+//   ./qb_v0113k_tests /tmp/shots       (QB_V0113K_PART=keys|words|access|tamper|backup|renew|large|unfinished|again: one part)
 // Exit code = number of failed checks.
+#include "test_program.h"
+
 #include "core/Backup.h"
 #include "core/BinderItem.h"
 #include "core/BinderModel.h"
@@ -28,6 +30,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QRandomGenerator>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTextCursor>
@@ -222,6 +225,12 @@ static QJsonObject command(const QStringList &a)
         put("dest", dest);
         put("file", file);
         put("kind", int(kind));
+    } else if (cmd == QLatin1String("sum")) { // <folder> <file in it> : the checksum of what the program reads there
+        put("access", int(accessFor(folder)));
+        const vault::Scope scope(folder);
+        QByteArray b;
+        put("ok", vault::readFile(folder + QLatin1Char('/') + a.value(2), &b, &error));
+        put("sum", QString::fromLatin1(QCryptographicHash::hash(b, QCryptographicHash::Sha256).toHex()));
     } else if (cmd == QLatin1String("forgetstore")) { // the key store was emptied
         put("ok", KeyStore::system().remove(KeyStore::passphraseEntry(pk::deviceKey().fingerprint)) == KeyStore::Status::Ok);
     } else {
@@ -238,7 +247,7 @@ struct Device {
     {
         QProcess p;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert(QStringLiteral("XDG_DATA_HOME"), home + QStringLiteral("/data"));
+        qbtest::setDataHome(env, home + QStringLiteral("/data"));
         env.insert(QStringLiteral("XDG_CONFIG_HOME"), home + QStringLiteral("/config"));
         env.insert(QStringLiteral("QB_TEST_KEYSTORE"), QStringLiteral("file:") + home + QStringLiteral("/store"));
         env.insert(QStringLiteral("QB_TEST_DEVICE_NAME"), name);
@@ -632,7 +641,6 @@ static void renew(const QString &w)
     const Device pc = device(w, QStringLiteral("Workstation")), tablet = device(w, QStringLiteral("Tablet"));
     QJsonObject a;
     const QString one = encrypted(pc, w + QStringLiteral("/shared"), QStringLiteral("One"), QStringLiteral("The first book."), &a);
-    // (a large file goes another way through the program than a small one)
     pc.run({QStringLiteral("letin"), one, tablet.cardText(), QStringLiteral("own")});
     const QJsonObject cut = pc.run({QStringLiteral("takeaway"), one, tablet.key(), QStringLiteral("2")});
     check(is(cut, "changed") && !is(cut, "ok") && settingsOf(one).converting == QLatin1String("renew"), QStringLiteral("(stopped after two files)"), dump(cut));
@@ -647,6 +655,40 @@ static void renew(const QString &w)
             kinds.insert(ids.join(QLatin1Char(',')));
         }
     check(kinds.size() == 1, QStringLiteral("... and every file has the same keys"), QStringList(kinds.begin(), kinds.end()).join(QLatin1Char(' ')));
+}
+
+// A large file goes another way through the program than a small one, and a large backup is not read as a whole: Windows gives no other name to a
+// file that is open still (found there, 0.113.0: no backup of more than 64 MB could be made of a project with keys of its own).
+static void large(const QString &w)
+{
+    std::printf("-- a project with a large file\n");
+    const Device pc = device(w, QStringLiteral("Workstation")), tablet = device(w, QStringLiteral("Tablet"));
+    const QString one = text(pc.run({QStringLiteral("new"), w, QStringLiteral("One"), QStringLiteral("The first book.")}), "folder"), film = QStringLiteral("content/film.bin");
+    QByteArray bytes(70 * 1024 * 1024, Qt::Uninitialized); // (nothing that packing makes smaller)
+    QRandomGenerator(113).fillRange(reinterpret_cast<quint32 *>(bytes.data()), bytes.size() / qsizetype(sizeof(quint32)));
+    check(writeAll(one + QLatin1Char('/') + film, bytes), QStringLiteral("(a file of 70 MB)"));
+    const QString sum = QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
+    bytes.clear();
+    const QJsonObject made = pc.run({QStringLiteral("encrypt"), one, pc.name});
+    check(is(made, "ok") && text(pc.run({QStringLiteral("sum"), one, film}), "sum") == sum, QStringLiteral("it is encrypted with the project, and read as it was"), dump(made));
+    const QString into = w + QStringLiteral("/backups"), out = w + QStringLiteral("/restored");
+    QDir().mkpath(into);
+    QDir().mkpath(out);
+    const QJsonObject b = pc.run({QStringLiteral("backup"), one, into});
+    check(is(b, "ok") && QFileInfo(text(b, "path")).size() > 70 * 1024 * 1024 && text(b, "error").isEmpty(), QStringLiteral("a backup is made of it"), dump(b));
+    const QJsonObject r = tablet.run({QStringLiteral("restore"), text(b, "path"), out, text(made, "words")});
+    const QString restored = QFileInfo(text(r, "file")).path();
+    check(!text(r, "file").isEmpty() && text(tablet.run({QStringLiteral("sum"), restored, film}), "sum") == sum, QStringLiteral("... and restored on another device with the six words, to the last byte"), dump(r));
+    pc.run({QStringLiteral("letin"), one, tablet.cardText(), QStringLiteral("own")});
+    const QStringList before = messageKeyIds(one + QLatin1Char('/') + film);
+    const QJsonObject away = pc.run({QStringLiteral("takeaway"), one, tablet.key()});
+    check(is(away, "ok") && !before.isEmpty() && messageKeyIds(one + QLatin1Char('/') + film) != before && text(pc.run({QStringLiteral("sum"), one, film}), "sum") == sum,
+          QStringLiteral("new keys: it is encrypted anew, and what it holds is the same"), dump(away));
+    QStringList left;
+    for (const QString &rel : hashes(one).keys())
+        if (rel.contains(QLatin1String("film")) && rel != film)
+            left << rel;
+    check(left.isEmpty(), QStringLiteral("... and nothing else of it is left in the folder"), left.join(QLatin1Char(' ')));
 }
 
 static void unfinished(const QString &w)
@@ -767,7 +809,7 @@ int main(int argc, char **argv)
         return failures;
     }
     const QString only = qEnvironmentVariable("QB_V0113K_PART");
-    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"keys", keys}, {"access", access}, {"words", words}, {"tamper", tamper}, {"backup", backups}, {"renew", renew}, {"unfinished", unfinished}, {"again", again}};
+    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"keys", keys}, {"access", access}, {"words", words}, {"tamper", tamper}, {"backup", backups}, {"renew", renew}, {"large", large}, {"unfinished", unfinished}, {"again", again}};
     QElapsedTimer t;
     t.start();
     for (const auto &p : parts) {

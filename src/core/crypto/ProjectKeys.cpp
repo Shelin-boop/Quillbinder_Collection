@@ -964,7 +964,7 @@ bool writeFiles(const QString &folder, const Files &files, QString *error)
                 continue;
             const QString path = folder + QLatin1Char('/') + it.key();
             if (it.value().isNull()) {
-                if (QFile::exists(path) && !QFile::remove(path)) {
+                if (QFile::exists(path) && !platform::removeFile(path)) { // (Windows: also one that is being read at that moment)
                     if (error)
                         *error = say(QT_TRANSLATE_NOOP("qb::crypto", "%1 could not be removed.")).arg(QDir::toNativeSeparators(path));
                     return false;

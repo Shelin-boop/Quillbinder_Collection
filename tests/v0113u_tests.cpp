@@ -55,7 +55,7 @@ static void encrypt(const QString &W)
           plainFiles(folder).join(QS(", ")) + QS(" / ") + i.why + QS(" / ") + i.id);
     check(pk::wordsOpen(pk::projectFileOf(folder), words), QS("the words on the sheet are the right ones"));
     QByteArray all;
-    for (const QString &dir : {W, QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)}) {
+    for (const QString &dir : {W, dataDir(), QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)}) {
         QDirIterator it(dir, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
         while (it.hasNext()) {
             QFile f(it.next());
@@ -68,7 +68,7 @@ static void encrypt(const QString &W)
     if (const QString tool = QStandardPaths::findExecutable(QS("pdftoppm")); !tool.isEmpty()) {
         QProcess::execute(tool, {QS("-r"), QS("70"), QS("-png"), pdf, outDir + QS("/v0113u-printed")});
         QProcess p;
-        p.start(QStandardPaths::findExecutable(QS("pdftotext")), {QS("-layout"), pdf, QS("-")});
+        p.start(QStandardPaths::findExecutable(QS("pdftotext")), {QS("-enc"), QS("UTF-8"), QS("-layout"), pdf, QS("-")});
         p.waitForFinished();
         // (the program's font writes the line in a number with a sign of its own)
         const QString text = QString::fromUtf8(p.readAllStandardOutput()).replace(QRegularExpression(QS("[\\x{E000}-\\x{F8FF}]")), QS("-"));
@@ -369,7 +369,7 @@ int main(int argc, char **argv)
     const QString home = qEnvironmentVariable("QB_V0113U_HOME", own.path());
     qputenv("HOME", home.toUtf8());
     qputenv("XDG_CONFIG_HOME", (home + QS("/config")).toUtf8());
-    qputenv("XDG_DATA_HOME", (home + QS("/data")).toUtf8());
+    qbtest::setDataHome(home + QS("/data"));
     qputenv("XDG_RUNTIME_DIR", (home + QS("/run")).toUtf8());
     QDir().mkpath(home + QS("/run"));
     QFile::setPermissions(home + QS("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);

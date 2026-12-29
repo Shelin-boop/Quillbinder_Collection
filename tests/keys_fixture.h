@@ -2,6 +2,7 @@
 // What the suites of the projects with keys of their own share (0.113.0): devices as processes of their own, each with its own key ring, key store and home
 // folder, and what they do with a shared project. main() hands over to keyDeviceMain() when QB_TEST_DEVICE is set. (Out of v0113s_tests.cpp.)
 #include "nas_fixture.h"
+#include "test_program.h"
 
 #include "core/collab/Authority.h"
 #include "core/collab/HostSession.h"
@@ -283,7 +284,7 @@ struct Far {
         e.insert(QS("QB_TEST_DEVICE"), n);
         e.insert(QS("QB_TEST_DEVICE_HOME"), home);
         e.insert(QS("HOME"), home);
-        e.insert(QS("XDG_DATA_HOME"), home + QS("/data"));
+        qbtest::setDataHome(e, home + QS("/data"));
         e.insert(QS("XDG_CONFIG_HOME"), home + QS("/config"));
         e.insert(QS("QB_TEST_KEYSTORE"), QS("file:") + home + QS("/store"));
         proc.setProcessEnvironment(e);
@@ -431,6 +432,13 @@ static QStringList sealedOtherwise(const QString &folder)
             l << f;
     }
     return l;
+}
+static void copyTree(const QString &from, const QString &to)
+{
+    for (const QString &f : filesOf(from)) {
+        QDir().mkpath(QFileInfo(to + QLatin1Char('/') + f).path());
+        check(QFile::copy(from + QLatin1Char('/') + f, to + QLatin1Char('/') + f), QS("(%1 is copied)").arg(f));
+    }
 }
 static void write(Far &d, const QString &folder, const QString &doc, const QString &what)
 {

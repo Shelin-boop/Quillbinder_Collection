@@ -158,7 +158,13 @@ bool putAside(const QString &where, const QString &copy, const std::function<boo
     }
     if (progress)
         progress(int(now.size()), int(now.size()));
-    if (!QDir().rename(part, copy))
+    // (Windows: a folder cannot get another name while a program, such as a virus scanner, has one of its new files open)
+    bool named = QDir().rename(part, copy);
+    for (int tries = 0; !named && tries < 25; ++tries) {
+        QThread::msleep(kRoundWait);
+        named = QDir().rename(part, copy);
+    }
+    if (!named)
         return fail(say(QT_TRANSLATE_NOOP("qb::oldversion", "The copy could not get its name: %1")).arg(copy));
     savebatch::syncDir(QFileInfo(copy).absolutePath());
     return true;
