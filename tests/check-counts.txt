@@ -114,7 +114,7 @@ ls3 139
 ls4 291
 ls5 289
 ls6 229
-ls7 230
+ls7 237
 lsroute 15
 ls8 156
 ls9 113
