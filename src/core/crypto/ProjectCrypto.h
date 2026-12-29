@@ -169,6 +169,8 @@ enum class Access {
 Access accessFor(const QString &projectFolder, QString *fingerprint = nullptr, QString *why = nullptr);
 // 0.112.0: the same for one key: its secret part is unlocked now (it was already, or the passphrase kept on this device opened it)
 bool unlockWithKept(const QString &fingerprint);
+// 0.113.0: ... for whichever of this device's keys a message names (messageKeyIds)
+bool unlockForKeyIds(const QStringList &keyIds);
 // 0.113.0: the key can sign as well now (opening files needs only its other part): with the passphrase in the key store
 bool canSign(const QString &fingerprint);
 bool unlockToSignWithKept(const QString &fingerprint);

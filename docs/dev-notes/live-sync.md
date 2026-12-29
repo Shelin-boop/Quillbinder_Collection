@@ -18,6 +18,11 @@ why; the details of each part are in the header of its files and in `live-sync-a
   A copy on another device gets the marker a moment before its own project file: until that file has come with the new key, `ProjectKeys::open` lets
   the key from before pass, for this set and this one folder (`Record::before`, written by `acceptChangeOver` in the device's own data, never read from the
   project's folder: all old projects have the same old key). Check: v0113s, part "meanwhile", found by the Windows line.
+- **Live Sync's own files** (`livesync/`, `livesync-local/`, `livesync-replica.json`) belong to one device, so the host's `Reseal` does not reach them. After a change of the key each device
+  writes them again itself (`Service::renewLocalFiles`, started by `refreshKeys`, 40 ms at a time; at most 16 MB each). Without it a project that was changed over did not open after the next
+  start of the program ("authority.json is damaged"): nobody unlocks the old key any more. When the program ends in the middle of it, the next start unlocks the old key once more with the passphrase
+  that the device keeps (`crypto::unlockForKeyIds`). And an `authority.json` or `membership.json` that cannot be read is taken from its second place in the device's own data (`Authority::load`),
+  except while the project's keys are locked (`Config::locked`). Check: v0113s, part "restarted"; found by hand with the packed program.
 - **What the hosting's hand-over found** (older than 0.113, in all three programs): the counts of an encrypted project are written up to two seconds after a text. When the hosting was handed over in that time, they came into the project file
   after `Handover::enterPrepared` had named the state. The two devices had different files, `tryPrepare` said "other state" each time, and the project did not go back to the server until somebody wrote. Now the host writes and tells
   everything first (`HostSession::settle`), and from then on its backend writes nothing by itself (`HostBackend::hold`). Checks: `ls8` (held back counts), `v0113n` part `over`.

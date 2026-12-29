@@ -435,6 +435,8 @@ private:
     QString keyBefore(const QString &folder) const;
     // 0.112.0
     void refreshKeys(Proj *p);
+    // 0.113.0: what Live Sync itself keeps in the folder is encrypted to the project's present key as well: a few files at a time, in between the other work
+    void renewLocalFiles(const QString &uuid);
     QByteArray publicKeyOf(const Proj *p, const QString &device) const;
     void dropServerKeys(const QString &folder);
     void keepOwnKey(crypto::ProjectSettings *settings, const QList<crypto::ServerKey> &before) const;

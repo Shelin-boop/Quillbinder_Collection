@@ -166,7 +166,7 @@ static int keyDeviceMain()
                     {QS("needs"), cs && cs->needsKey()}, {QS("pending"), cs && cs->hasPending()}, {QS("hosting"), s->isHosting(uuid)}, {QS("peers"), h ? h->joinedCount() : 0},
                     {QS("sealed"), se.complete && !se.running}, {QS("sealing"), se.running}, {QS("problem"), se.problem}, {QS("infoOk"), i.ok}, {QS("devices"), devices},
                     {QS("current"), i.current}, {QS("here"), pk::rightWord(i.here)}, {QS("asks"), asks}, {QS("waits"), waits}, {QS("codes"), codes}, {QS("log"), QJsonArray::fromStringList(log)},
-                    {QS("role"), e.access.value(device).toString()}, {QS("fileMarker"), crypto::settingsOf(folder).recipients.writer}};
+                    {QS("role"), e.access.value(device).toString()}, {QS("trouble"), s->statusModel()->project(uuid).problemText}, {QS("fileMarker"), crypto::settingsOf(folder).recipients.writer}};
         }
         if (what == QLatin1String("letin"))
             return said(k->letIn(uuid, device, rightOf(arg("right")), &err));
