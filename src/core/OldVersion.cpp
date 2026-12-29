@@ -174,7 +174,13 @@ bool remove(const QString &copy, QString *error)
             *error = say(QT_TRANSLATE_NOOP("qb::oldversion", "%1 is not the old version of an encrypted project. Nothing was deleted.")).arg(QDir::toNativeSeparators(copy));
         return false;
     }
-    if (!pathsafety::removeTree(copy)) {
+    // (Windows: a file stays while another program, such as a virus scanner, reads it)
+    bool gone = pathsafety::removeTree(copy);
+    for (int tries = 0; !gone && tries < 25; ++tries) {
+        QThread::msleep(kRoundWait);
+        gone = pathsafety::removeTree(copy);
+    }
+    if (!gone) {
         if (error)
             *error = say(QT_TRANSLATE_NOOP("qb::oldversion", "%1 could not be deleted completely.")).arg(QDir::toNativeSeparators(copy));
         return false;
