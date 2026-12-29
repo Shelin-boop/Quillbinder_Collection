@@ -31671,10 +31671,6 @@ Das Projekt bekommt einen neuen Schlüssel, und seine Dateien werden noch einmal
         <translation>verbunden, aber sein Quillbinder ist älter als 0.113 (oder es antwortet gerade erst)</translation>
     </message>
     <message>
-        <source>not there: switch it on, and start Quillbinder</source>
-        <translation>nicht da: Schalten Sie es ein, und starten Sie Quillbinder</translation>
-    </message>
-    <message>
         <source>Every device is ready.</source>
         <translation>Alle Geräte sind bereit.</translation>
     </message>
@@ -31807,6 +31803,10 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
     <message>
         <source>Backups from before the change open with your old keys: keep the USB stick and the paper.</source>
         <translation>Sicherungen aus der Zeit vor der Umstellung öffnen sich mit Ihren alten Schlüsseln: Behalten Sie den USB-Stick und das Papier.</translation>
+    </message>
+    <message>
+        <source>not there: open the project on it, or take it off the list</source>
+        <translation>nicht da: Öffnen Sie das Projekt darauf, oder nehmen Sie es von der Liste</translation>
     </message>
 </context>
 <context>

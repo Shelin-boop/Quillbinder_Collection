@@ -485,7 +485,7 @@ void ClientSession::onError(const QJsonObject &m)
         m_hub->requestFailed(re, code);
     // the host does not take this device into the project (yet): the session stops; the service tries again later
     if (code == QLatin1String("NO_ACCESS") || code == QLatin1String("UNKNOWN_PROJECT") || code == QLatin1String("UNSUPPORTED_VERSION")) {
-        fail(code, m.value(QStringLiteral("text")).toString());
+        fail(code, m.value(QStringLiteral("msg")).toString()); // (under "text" until 0.112, where no host put it)
         return;
     }
     if (code == QLatin1String("NEEDS_KEY")) {

@@ -602,6 +602,7 @@ static void testReseal(const QString &tmp)
         const bool told = waitFor([&] { return !last.isEmpty(); });
         check(told && last.value(QStringLiteral("code")).toString() == QLatin1String("UNSUPPORTED_VERSION") && last.value(QStringLiteral("msg")).toString().contains(QLatin1String("0.112")),
               QStringLiteral("does not get in, and hears why"), QString::fromUtf8(QJsonDocument(last).toJson()));
+        check(!last.value(QStringLiteral("text")).toString().isEmpty() && last.value(QStringLiteral("text")) == last.value(QStringLiteral("msg")), QStringLiteral("... under the name, too, that version 0.112 reads"));
         pr.b->close();
     }
 
