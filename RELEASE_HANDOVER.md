@@ -1,40 +1,27 @@
-# Quillbinder 0.112.0 beta (Linux)
+# Quillbinder 0.112.1 beta (Linux)
 
 | | |
 |---|---|
-| Version | 0.112.0 beta |
+| Version | 0.112.1 beta |
 | Release | tested |
-| Tag | v0.112.0-beta |
-| Source commit | 932e2f51d1e28b195d48b825215dc33807006398, 2026-12-28 21:56 UTC |
-| Previous release | v0.111.0-beta, 30891d8262b1d42cb8664e4aec63c614c5c14e58 |
-| Commits | 71 |
+| Tag | v0.112.1-beta |
+| Source commit | a45ba3572d1bd90edf3494bf4d752dd486d9312c, 2026-12-29 12:28 UTC |
+| Previous release | v0.112.0-beta, 932e2f51d1e28b195d48b825215dc33807006398 |
+| Commits | 5 |
 
 ## 1 Functionality
 
 ### Added
-- **nas-encrypted-projects** (verified): Quillbinder Server hosts encrypted projects too: it can read them only while its locks are open, and the writer chooses the locks on the server's page (the own devices, a key file on another device of the home network, a token, or any of them together). Put on the Server encrypts the project for the server's key first, and an Emergency Opening on one of the writer's devices helps when a lock is lost. A device with 0.111 is told to update before it can use such a project. Files: `nas-server/`, `src/core/collab/ServerKeys.*`, `src/core/collab/ServerLocks.*`, `src/core/collab/ServiceVault.cpp`, `src/core/collab/Reseal.*`, `src/core/collab/PutOnServer.*`, `src/core/collab/HostSession.*`, `src/core/collab/Service.*`, `src/core/collab/net/PeerStore.*`, `src/core/crypto/ProjectCrypto.*`, `src/core/crypto/OpenPgp.*`, `src/ui/LiveSync*`, `src/ui/PutOnServerDialog.*`, `src/ui/EncryptionPage.cpp`. Suites: v0112n, v0112t, v0111n, ls3, v0990f.
-- **nas-guide-in-help** (verified): Help > NAS Server and Encryption Guide opens a step-by-step guide in English or German: the server on the NAS, the keys, encrypted projects, the three locks and the token. Links in its text copy or save the compose text and the sketch of the token, which the program carries from the folder nas-server. The welcome project has two new pages (A Server on Your NAS, Paper and Compile) and corrections on six others. Files: `src/ui/NasGuide.*`, `src/ui/ManualWindow.*`, `src/ui/MainWindowBars.cpp`, `src/ui/MainWindowExtras.cpp`, `docs/nas-guide.md`, `docs/i18n/de/nas-guide.md`, `docs/quick-start.md`, `docs/i18n/de/quick-start.md`, `resources/resources.qrc`, `resources/welcome/*`, `tools/gen-resources.py`, `translations/quillbinder_de.*`. Suites: v0112g, v040, v0950f, v0950g, m13.
-- **nas-token** (verified): A token can be a lock of the encrypted projects on Quillbinder Server: a small ESP32-C3 board in the home network, which the server asks once a minute. Its program is one sketch for the Arduino IDE; at its first start it opens a Wi-Fi of its own with a page that asks for the home Wi-Fi (off after that, again after five seconds on its button). It is paired by its button on the server's page, and spare tokens are possible. Files: `nas-server/src/Token.*`, `nas-server/src/LockBox.*`, `nas-server/src/Locks.*`, `nas-server/src/LocksPage.cpp`, `nas-server/token/quillbinder-token/quillbinder-token.ino`. Suites: v0112t, v0112n.
+None.
 
 ### Changed
-- **compile-page-numbers** (verified): Compile begins with page 1 on the first page of the text: front matter, title page and table of contents are not counted, or have numbers of their own (i, ii, iii), or are counted as before. Headers and footers can be mirrored (inside and outside). Compile format files have two new entries, and the exporter interface is 1.5. Files: `src/compile/`, `src/ui/FormatEditor.cpp`. Suites: v0112h, qb_tests, m13, m14, v018.
-- **encrypted-files-in-between** (verified): What an encrypted project needs on a disk for a while (a transfer of Live Sync that is not whole yet, the file an encrypted backup is made of) is encrypted with a key that only the running program knows. Until 0.111 it was plain text in the private folder of the system for that time. Files: `src/core/crypto/Veil.*`, `src/core/crypto/Vault.*`, `src/core/Backup.cpp`, `src/core/Zip.*`, `src/core/collab/Blobs.*`. Suites: v0112n, v0990f.
-- **faster-backups** (verified): A backup is made faster, above all on a computer with a virus scanner: several files are read and packed at the same time, and each is opened once. Every check of the finished backup is as before. Files: `src/core/Zip.cpp`, `src/core/Zip.h`. Suites: v0112b, v0650, v0903, v0111b.
-- **papers-of-a-project** (verified): The pages on the screen, compiled files and the printer keep a paper each, set in their own places (the options of the main editor, the compile window, the print settings), and File > Paper Size and Margins shows all three with "Same paper for all three"; a new project asks for the paper and sets all three. The project file has new attributes in its Compile settings (paper, sheet, sheetWidth, sheetHeight, sheetLandscape), which an earlier version ignores: it compiles on the paper of the compile format; the program's settings have a new key, newPapers. Existing projects look, print and compile as before until the writer changes something. Files: `src/core/ProjectPapers.*`, `src/core/PageSetup.*`, `src/core/PrintSettings.*`, `src/core/ProjectTypes.h`, `src/core/Project.cpp`, `src/core/SettingsFile.cpp`, `src/compile/CompileFormat.*`, `src/compile/Compiler.cpp`, `src/ui/PageDialogs.*`, `src/ui/PrintDialogs.*`, `src/ui/CompileDialog.*`, `src/ui/StartDialog.*`, `src/ui/FormatEditor.cpp`, `src/ui/OptionsDialog.*`, `src/ui/OptionsDialogStorage.cpp`, `src/ui/AppSettings.*`, `src/ui/Profiles.cpp`, `src/ui/MainWindow.cpp`, `src/ui/MainWindowBars.cpp`, `src/ui/ManualWindow.cpp`, `translations/quillbinder_de.*`. Suites: v0112p, m6, m14, v0111f, v0901.
-- **translation-helper-symbol** (verified): The Translation Helper (now version 2.3) has a new symbol, two speech bubbles with an A and a Chinese character, in place of a speech bubble with a check mark, which stood for proofreading. The menu shows the same symbol while the add-on is switched off. Files: `addons/translation-proofreading/`, `src/ui/MainWindowTools.cpp`, `resources/resources.qrc`, `tools/gen-resources.py`. Suites: v0940e, v0920, v0100k.
+- **download-page-docker-image** (verified): On the download page, the Docker image of the server for a NAS has a button of its own under "Servers", right above the sync server, with the steps to import it. Before, it was only a link at the end of the folded steps. Files: `tools/download-page.py`. Suites: syncserver, v1100t.
+- **nas-every-allowed-device** (verified): On the server's page you tick every device that may work with your encrypted projects; each of them opens the lock "Your own devices" and reads the projects with its own key, and none has to stay on. Before, the locks knew one key only. Locks from 0.112.0 go on as they are until you change them, and devices with 0.112.0 work with the new server. Files: `nas-server/src/*`, `nas-server/resources/page.js`, `src/core/collab/Service.h`, `src/core/collab/Service.cpp`, `src/core/collab/Authority.h`, `src/core/collab/Authority.cpp`, `src/core/crypto/ProjectCrypto.h`, `src/core/crypto/ProjectCrypto.cpp`. Suites: v0112n, v0112t.
 
 ### Fixed
-- **back-sooner-after-a-break** (verified): After a break in Live Sync a device is called first at the address that worked last. Before, it could be another of its addresses that leads nowhere, and the connection came back only after ten seconds or more; no text was lost. Files: `src/core/collab/Service.cpp`. Suites: ls10.
-- **backup-file-breaks-off** (verified): A small file that could be opened but not read to its end, and a file that another program was writing on, kept the whole backup from being made. Now a file that cannot be read whole is left out, the backup is named incomplete, the message names the file, and older backups stay; a file that grows meanwhile is saved as it was read. When a drive gets full in the middle of a backup, the message says so. Files: `src/core/Zip.cpp`. Suites: v0112b.
-- **compile-headers-in-margins** (verified): Headers and footers of a compiled Word file stay in the margins and no longer move the text when the margins are small, and they have the size the format says. The table of contents of a Word file has a page of its own. Placeholders in the left and right footer are filled in. Files: `src/compile/DocxWriter.cpp`, `src/compile/PdfExporter.cpp`, `src/compile/Compiler.cpp`, `src/compile/Look.cpp`. Suites: v0112h, qb_tests.
-- **format-window-room** (verified): The window of a compile format had an empty strip beside its list. On a tablet held upright, the German Page page was a little too wide for its window because of it (found by Android's system test). Files: `src/ui/FormatEditor.cpp`. Suites: v0112h.
-- **large-encrypted-files** (verified): While a very large encrypted file or backup is decrypted, the window goes on saving (it could stand still for seconds). A project that is encrypted for a server's key passes over a file that another program wrote meanwhile, and leaves a damaged file as it is and names it. Files: `src/core/Backup.cpp`, `src/core/SaveBatch.*`, `src/core/collab/Reseal.cpp`, `src/core/collab/HostSession.*`, `src/core/collab/Blobs.cpp`, `src/core/crypto/OpenPgp.*`, `src/core/crypto/ProjectCrypto.*`, `src/core/crypto/Vault.*`, `src/core/crypto/Veil.cpp`. Suites: v0112n, v0111b, v0990f, ls3.
-- **live-sync-encrypted-apart** (verified): Shared encrypted projects: a device that had been away from the host could not read the host's project file, so two devices that were both changed did not come together again (in 0.111.0; no text was lost). They come together now as projects without encryption do. Files: `src/core/collab/Blobs.*`, `src/core/collab/Meeting.cpp`, `src/core/collab/ClientSession.cpp`. Suites: v0112n.
-- **live-sync-encrypted-names** (verified): Encrypted projects were all called "project" on the other devices, on the server, and among the recent projects; they have their own names now. A device that knows a server with locks starts Live Sync by itself a moment after the program, so that the server can reach it. Files: `src/core/Project.*`, `src/core/collab/Service.cpp`, `src/ui/LiveSyncServiceControl.*`, `src/ui/StartDialog.cpp`, `src/ui/MainWindow.cpp`, `src/ui/AppSettings.cpp`. Suites: v0112n, v0112r, ls5.
-- **no-encryption-switch-while-shared** (verified): "Encrypted project" in File > Options > Encryption is refused while Live Sync shares the project, also with Live Sync turned off, and the message names Stop Sharing (on the hosting device) or Leave (on a joined one). Before, the files were converted while the service went on with the files it knew: text written afterwards on the hosting device was lost, and a joined device's copy could not be opened any more. Files: `src/ui/ProjectCryptoUi.cpp`, `src/ui/MainWindow.h`, `translations/quillbinder_de.*`. Suites: ls9.
-- **pdf-picture-line-spacing** (verified): A compiled PDF left empty space below a picture when the line spacing was more than one line, because the space was taken of the picture's height, too. The picture's line gets the same space as a line of text now, as in the Word file. Files: `src/compile/PdfExporter.cpp`. Suites: v0112r, m14, v062.
-- **server-finds-moved-device** (verified): The part of Quillbinder Server for encrypted projects finds a device again whose address changed while the locks were closed. Before, it could go on calling at the old address and did not get the lead of the project back; no text was lost. Files: `src/core/collab/Service.cpp`. Suites: v0112t, v0112n, ls5.
-- **word-file-unreadable** (verified): Every compiled Word file made Word say that it had found unreadable content, because the definition of the numbered lists had values Word cannot read; numbered lists also showed 720 in place of 1. A web link or a picture in a footnote, and a comment whose words have a footnote in the middle, were written in a way Word does not read either. Files: `src/compile/DocxWriter.cpp`. Suites: qb_tests.
+- **hand-over-can-be-tried-again** (verified): A hand-over of hosting that did not come about, for example because the other device was switched off just then, no longer makes the host refuse every later one. Transfer Hosting works again afterward, and a project goes back to the first device in the order by itself. Files: `src/core/collab/Handover.cpp`. Suites: ls6.
+- **nas-finds-devices-after-restarts** (verified): The server keeps the last known address of a device that did not call between two starts. Before, it forgot it, and after the next start it did not ask that device for the lock. Files: `nas-server/src/NasServer.cpp`. Suites: v0112n.
+- **removed-device-gives-project-back** (verified): A device that is removed on the server's page, or whose tick for the encrypted projects goes, while it still hosts a project in the first minute after a start of the server gives the project back first; the page says so. Before, it went on as the host for the other devices, without the server. Files: `nas-server/src/NasServer.h`, `nas-server/src/NasServer.cpp`, `nas-server/src/SetupPage.cpp`, `src/core/collab/Service.h`, `src/core/collab/Service.cpp`. Suites: v0111n, v0112n.
 
 ### Removed
 None.
@@ -42,48 +29,23 @@ None.
 ## 2 UI, behavior, file formats, interfaces, protocols
 
 ### UI
-- **compile-page-numbers** (verified): Compile begins with page 1 on the first page of the text: front matter, title page and table of contents are not counted, or have numbers of their own (i, ii, iii), or are counted as before. Headers and footers can be mirrored (inside and outside). Compile format files have two new entries, and the exporter interface is 1.5.
-- **format-window-room** (verified): The window of a compile format had an empty strip beside its list. On a tablet held upright, the German Page page was a little too wide for its window because of it (found by Android's system test).
-- **live-sync-encrypted-names** (verified): Encrypted projects were all called "project" on the other devices, on the server, and among the recent projects; they have their own names now. A device that knows a server with locks starts Live Sync by itself a moment after the program, so that the server can reach it.
-- **nas-encrypted-projects** (verified): Quillbinder Server hosts encrypted projects too: it can read them only while its locks are open, and the writer chooses the locks on the server's page (the own devices, a key file on another device of the home network, a token, or any of them together). Put on the Server encrypts the project for the server's key first, and an Emergency Opening on one of the writer's devices helps when a lock is lost. A device with 0.111 is told to update before it can use such a project.
-- **nas-guide-in-help** (verified): Help > NAS Server and Encryption Guide opens a step-by-step guide in English or German: the server on the NAS, the keys, encrypted projects, the three locks and the token. Links in its text copy or save the compose text and the sketch of the token, which the program carries from the folder nas-server. The welcome project has two new pages (A Server on Your NAS, Paper and Compile) and corrections on six others.
-- **nas-token** (verified): A token can be a lock of the encrypted projects on Quillbinder Server: a small ESP32-C3 board in the home network, which the server asks once a minute. Its program is one sketch for the Arduino IDE; at its first start it opens a Wi-Fi of its own with a page that asks for the home Wi-Fi (off after that, again after five seconds on its button). It is paired by its button on the server's page, and spare tokens are possible.
-- **no-encryption-switch-while-shared** (verified): "Encrypted project" in File > Options > Encryption is refused while Live Sync shares the project, also with Live Sync turned off, and the message names Stop Sharing (on the hosting device) or Leave (on a joined one). Before, the files were converted while the service went on with the files it knew: text written afterwards on the hosting device was lost, and a joined device's copy could not be opened any more.
-- **papers-of-a-project** (verified): The pages on the screen, compiled files and the printer keep a paper each, set in their own places (the options of the main editor, the compile window, the print settings), and File > Paper Size and Margins shows all three with "Same paper for all three"; a new project asks for the paper and sets all three. The project file has new attributes in its Compile settings (paper, sheet, sheetWidth, sheetHeight, sheetLandscape), which an earlier version ignores: it compiles on the paper of the compile format; the program's settings have a new key, newPapers. Existing projects look, print and compile as before until the writer changes something.
-- **translation-helper-symbol** (verified): The Translation Helper (now version 2.3) has a new symbol, two speech bubbles with an A and a Chinese character, in place of a speech bubble with a check mark, which stood for proofreading. The menu shows the same symbol while the add-on is switched off.
+- **nas-every-allowed-device** (verified): On the server's page you tick every device that may work with your encrypted projects; each of them opens the lock "Your own devices" and reads the projects with its own key, and none has to stay on. Before, the locks knew one key only. Locks from 0.112.0 go on as they are until you change them, and devices with 0.112.0 work with the new server.
+- **removed-device-gives-project-back** (verified): A device that is removed on the server's page, or whose tick for the encrypted projects goes, while it still hosts a project in the first minute after a start of the server gives the project back first; the page says so. Before, it went on as the host for the other devices, without the server.
 
 ### Behavior
-- **back-sooner-after-a-break** (verified): After a break in Live Sync a device is called first at the address that worked last. Before, it could be another of its addresses that leads nowhere, and the connection came back only after ten seconds or more; no text was lost.
-- **backup-file-breaks-off** (verified): A small file that could be opened but not read to its end, and a file that another program was writing on, kept the whole backup from being made. Now a file that cannot be read whole is left out, the backup is named incomplete, the message names the file, and older backups stay; a file that grows meanwhile is saved as it was read. When a drive gets full in the middle of a backup, the message says so.
-- **compile-headers-in-margins** (verified): Headers and footers of a compiled Word file stay in the margins and no longer move the text when the margins are small, and they have the size the format says. The table of contents of a Word file has a page of its own. Placeholders in the left and right footer are filled in.
-- **compile-page-numbers** (verified): Compile begins with page 1 on the first page of the text: front matter, title page and table of contents are not counted, or have numbers of their own (i, ii, iii), or are counted as before. Headers and footers can be mirrored (inside and outside). Compile format files have two new entries, and the exporter interface is 1.5.
-- **encrypted-files-in-between** (verified): What an encrypted project needs on a disk for a while (a transfer of Live Sync that is not whole yet, the file an encrypted backup is made of) is encrypted with a key that only the running program knows. Until 0.111 it was plain text in the private folder of the system for that time.
-- **faster-backups** (verified): A backup is made faster, above all on a computer with a virus scanner: several files are read and packed at the same time, and each is opened once. Every check of the finished backup is as before.
-- **large-encrypted-files** (verified): While a very large encrypted file or backup is decrypted, the window goes on saving (it could stand still for seconds). A project that is encrypted for a server's key passes over a file that another program wrote meanwhile, and leaves a damaged file as it is and names it.
-- **live-sync-encrypted-apart** (verified): Shared encrypted projects: a device that had been away from the host could not read the host's project file, so two devices that were both changed did not come together again (in 0.111.0; no text was lost). They come together now as projects without encryption do.
-- **live-sync-encrypted-names** (verified): Encrypted projects were all called "project" on the other devices, on the server, and among the recent projects; they have their own names now. A device that knows a server with locks starts Live Sync by itself a moment after the program, so that the server can reach it.
-- **nas-encrypted-projects** (verified): Quillbinder Server hosts encrypted projects too: it can read them only while its locks are open, and the writer chooses the locks on the server's page (the own devices, a key file on another device of the home network, a token, or any of them together). Put on the Server encrypts the project for the server's key first, and an Emergency Opening on one of the writer's devices helps when a lock is lost. A device with 0.111 is told to update before it can use such a project.
-- **nas-guide-in-help** (verified): Help > NAS Server and Encryption Guide opens a step-by-step guide in English or German: the server on the NAS, the keys, encrypted projects, the three locks and the token. Links in its text copy or save the compose text and the sketch of the token, which the program carries from the folder nas-server. The welcome project has two new pages (A Server on Your NAS, Paper and Compile) and corrections on six others.
-- **nas-token** (verified): A token can be a lock of the encrypted projects on Quillbinder Server: a small ESP32-C3 board in the home network, which the server asks once a minute. Its program is one sketch for the Arduino IDE; at its first start it opens a Wi-Fi of its own with a page that asks for the home Wi-Fi (off after that, again after five seconds on its button). It is paired by its button on the server's page, and spare tokens are possible.
-- **no-encryption-switch-while-shared** (verified): "Encrypted project" in File > Options > Encryption is refused while Live Sync shares the project, also with Live Sync turned off, and the message names Stop Sharing (on the hosting device) or Leave (on a joined one). Before, the files were converted while the service went on with the files it knew: text written afterwards on the hosting device was lost, and a joined device's copy could not be opened any more.
-- **papers-of-a-project** (verified): The pages on the screen, compiled files and the printer keep a paper each, set in their own places (the options of the main editor, the compile window, the print settings), and File > Paper Size and Margins shows all three with "Same paper for all three"; a new project asks for the paper and sets all three. The project file has new attributes in its Compile settings (paper, sheet, sheetWidth, sheetHeight, sheetLandscape), which an earlier version ignores: it compiles on the paper of the compile format; the program's settings have a new key, newPapers. Existing projects look, print and compile as before until the writer changes something.
-- **pdf-picture-line-spacing** (verified): A compiled PDF left empty space below a picture when the line spacing was more than one line, because the space was taken of the picture's height, too. The picture's line gets the same space as a line of text now, as in the Word file.
-- **server-finds-moved-device** (verified): The part of Quillbinder Server for encrypted projects finds a device again whose address changed while the locks were closed. Before, it could go on calling at the old address and did not get the lead of the project back; no text was lost.
+- **hand-over-can-be-tried-again** (verified): A hand-over of hosting that did not come about, for example because the other device was switched off just then, no longer makes the host refuse every later one. Transfer Hosting works again afterward, and a project goes back to the first device in the order by itself.
+- **nas-every-allowed-device** (verified): On the server's page you tick every device that may work with your encrypted projects; each of them opens the lock "Your own devices" and reads the projects with its own key, and none has to stay on. Before, the locks knew one key only. Locks from 0.112.0 go on as they are until you change them, and devices with 0.112.0 work with the new server.
+- **nas-finds-devices-after-restarts** (verified): The server keeps the last known address of a device that did not call between two starts. Before, it forgot it, and after the next start it did not ask that device for the lock.
+- **removed-device-gives-project-back** (verified): A device that is removed on the server's page, or whose tick for the encrypted projects goes, while it still hosts a project in the first minute after a start of the server gives the project back first; the page says so. Before, it went on as the host for the other devices, without the server.
 
 ### File formats
-- **compile-page-numbers** (verified): Compile begins with page 1 on the first page of the text: front matter, title page and table of contents are not counted, or have numbers of their own (i, ii, iii), or are counted as before. Headers and footers can be mirrored (inside and outside). Compile format files have two new entries, and the exporter interface is 1.5.
-- **nas-encrypted-projects** (verified): Quillbinder Server hosts encrypted projects too: it can read them only while its locks are open, and the writer chooses the locks on the server's page (the own devices, a key file on another device of the home network, a token, or any of them together). Put on the Server encrypts the project for the server's key first, and an Emergency Opening on one of the writer's devices helps when a lock is lost. A device with 0.111 is told to update before it can use such a project.
-- **nas-token** (verified): A token can be a lock of the encrypted projects on Quillbinder Server: a small ESP32-C3 board in the home network, which the server asks once a minute. Its program is one sketch for the Arduino IDE; at its first start it opens a Wi-Fi of its own with a page that asks for the home Wi-Fi (off after that, again after five seconds on its button). It is paired by its button on the server's page, and spare tokens are possible.
-- **papers-of-a-project** (verified): The pages on the screen, compiled files and the printer keep a paper each, set in their own places (the options of the main editor, the compile window, the print settings), and File > Paper Size and Margins shows all three with "Same paper for all three"; a new project asks for the paper and sets all three. The project file has new attributes in its Compile settings (paper, sheet, sheetWidth, sheetHeight, sheetLandscape), which an earlier version ignores: it compiles on the paper of the compile format; the program's settings have a new key, newPapers. Existing projects look, print and compile as before until the writer changes something.
-- **word-file-unreadable** (verified): Every compiled Word file made Word say that it had found unreadable content, because the definition of the numbered lists had values Word cannot read; numbered lists also showed 720 in place of 1. A web link or a picture in a footnote, and a comment whose words have a footnote in the middle, were written in a way Word does not read either.
+- **nas-every-allowed-device** (verified): On the server's page you tick every device that may work with your encrypted projects; each of them opens the lock "Your own devices" and reads the projects with its own key, and none has to stay on. Before, the locks knew one key only. Locks from 0.112.0 go on as they are until you change them, and devices with 0.112.0 work with the new server.
 
 ### Interfaces
-- **compile-page-numbers** (verified): Compile begins with page 1 on the first page of the text: front matter, title page and table of contents are not counted, or have numbers of their own (i, ii, iii), or are counted as before. Headers and footers can be mirrored (inside and outside). Compile format files have two new entries, and the exporter interface is 1.5.
-- **nas-encrypted-projects** (verified): Quillbinder Server hosts encrypted projects too: it can read them only while its locks are open, and the writer chooses the locks on the server's page (the own devices, a key file on another device of the home network, a token, or any of them together). Put on the Server encrypts the project for the server's key first, and an Emergency Opening on one of the writer's devices helps when a lock is lost. A device with 0.111 is told to update before it can use such a project.
+None.
 
 ### Protocols
-- **nas-encrypted-projects** (verified): Quillbinder Server hosts encrypted projects too: it can read them only while its locks are open, and the writer chooses the locks on the server's page (the own devices, a key file on another device of the home network, a token, or any of them together). Put on the Server encrypts the project for the server's key first, and an Emergency Opening on one of the writer's devices helps when a lock is lost. A device with 0.111 is told to update before it can use such a project.
-- **nas-token** (verified): A token can be a lock of the encrypted projects on Quillbinder Server: a small ESP32-C3 board in the home network, which the server asks once a minute. Its program is one sketch for the Arduino IDE; at its first start it opens a Wi-Fi of its own with a page that asks for the home Wi-Fi (off after that, again after five seconds on its button). It is paired by its button on the server's page, and spare tokens are possible.
+None.
 
 ## 3 Dependencies
 
@@ -91,10 +53,10 @@ None.
 
 ## 4 Test cases
 
-- Added: v0112b, v0112g, v0112h, v0112n, v0112p, v0112r, v0112t
-- Changed: addonentry, audit1, handover, ls10, ls3, ls9, m14, m6, qb_tests, syncserver, v0100k, v0111f, v0111n, v018, v040, v0920, v0940b, v0940e, wan1, wan2, wan3
+- Added: none
+- Changed: ls6, syncserver, v0111n, v0112g, v0112n, v0112t
 - Removed: none
-- Other test files changed: `tests/CMakeLists.txt`, `tests/check-counts.txt`, `tests/crashsafe/cs_sys_rest.cpp`, `tests/crashsafe/cs_sys_views.cpp`, `tests/nas_fixture.h`, `tests/nas_locks_fixture.h`, `tests/token_board/DNSServer.h`, `tests/token_board/Preferences.h`, `tests/token_board/WebServer.h`, `tests/token_board/WiFi.h`, `tests/token_board/WiFiUdp.h`, `tests/token_board/board.h`, `tests/token_board/sodium.h`, `tests/token_board/token_board.cpp`
+- Other test files changed: `tests/check-counts.txt`, `tests/nas_locks_fixture.h`
 
 ## 5 Test results
 
@@ -113,7 +75,7 @@ None.
 | ls3 | passed | 139 checks |
 | ls4 | passed | 290 checks |
 | ls5 | passed | 289 checks |
-| ls6 | passed | 223 checks |
+| ls6 | passed | 229 checks |
 | ls7 | passed | 230 checks |
 | ls8 | passed | 151 checks |
 | ls9 | passed | 113 checks |
@@ -142,7 +104,7 @@ None.
 | sticky | passed | 90 checks |
 | storyarc | passed | 53 checks |
 | stshard | passed | 38 checks |
-| syncserver | passed | 56 checks, passed when run again |
+| syncserver | passed | 56 checks |
 | translator | passed | 114 checks |
 | ui | passed | 180 checks |
 | v0100a | passed | 49 checks |
@@ -182,13 +144,13 @@ None.
 | v0111b | passed | 110 checks |
 | v0111f | passed | 147 checks |
 | v0111i | passed | 50 checks |
-| v0111n | passed | 150 checks |
+| v0111n | passed | 155 checks |
 | v0111q | passed | 82 checks |
 | v0111r | passed | 76 checks |
 | v0112b | passed | 42 checks |
 | v0112g | passed | 54 checks |
 | v0112h | passed | 76 checks |
-| v0112n | passed | 302 checks |
+| v0112n | passed | 417 checks |
 | v0112p | passed | 63 checks |
 | v0112r | passed | 17 checks |
 | v0112t | passed | 116 checks |
@@ -280,13 +242,14 @@ None.
 ## 6 Coverage gaps
 
 - File without an entry: `CMakeLists.txt`
-- File without an entry: `THIRD-PARTY.md`
-- File without an entry: `docs/developer-guide.md`
 - File without an entry: `docs/i18n/de/manual.md`
+- File without an entry: `docs/i18n/de/nas-guide.md`
 - File without an entry: `docs/manual.md`
-- File without an entry: `src/core/collab/ProjectHostBackend.cpp`
-- File without an entry: `src/core/collab/ProjectHostBackend.h`
-- File without an entry: `src/core/collab/StatusModel.h`
+- File without an entry: `docs/nas-guide.md`
+- File without an entry: `resources/welcome/docs/20-nas-server.md`
+- File without an entry: `resources/welcome/i18n/de/docs/20-nas-server.md`
+- File without an entry: `src/core/collab/Reseal.h`
+- File without an entry: `src/core/collab/ServerLocks.h`
 
 ## 7 Known defects
 
@@ -294,11 +257,12 @@ None.
 
 ## 8 Changes without description
 
-- `CMakeLists.txt` (changed): 3c29a2e4 Test syncserver: the status linux/full counts the code check, too [skip ci]; 06632f91 Compiled Word files open in Word without "unreadable content"; ca16aad3 Quillbinder Server 0.112.0: the container reads the key file and keeps its keys off the drive; its page looked at; small notes from the Windows line [skip ci]
-- `THIRD-PARTY.md` (changed): 3c29a2e4 Test syncserver: the status linux/full counts the code check, too [skip ci]; 5165d563 0.112.0: manual, list of changes, handover entries, notes [skip ci]
-- `docs/developer-guide.md` (changed): 3c29a2e4 Test syncserver: the status linux/full counts the code check, too [skip ci]; 6cd00dc3 Compile: page 1 is the first page of the text, headers and footers stay in the margins and can be mirrored
-- `docs/i18n/de/manual.md` (changed): 3c29a2e4 Test syncserver: the status linux/full counts the code check, too [skip ci]; 5a6d224e Manual: Word's question about the fields of a compiled file, and which answer is right [skip ci]; 609d559d The guide follows the token's finished setup page; e6e70d6e A guide for the NAS server and encryption under Help; the welcome project for 0.112; 71ebcdd6 The token's own Wi-Fi with a page for its setup; a96fcdaa Faster backups: files are read and packed side by side, each opened once [skip ci]; 01fde1b0 Three papers of a project, each set in its own place, and one window for all; e09be283 Manual: the image file goes onto the NAS before the Docker app can import it [skip ci]; 3a0b62e9 The token: which board package, and the port of its answers [skip ci]; 5479d5eb The token as a lock: manual in English and German, notes, handover entries [skip ci]; 022b4d5a Translation Helper 2.3: a new symbol, two speech bubbles with an A and a Chinese character [skip ci]; 6cd00dc3 Compile: page 1 is the first page of the text, headers and footers stay in the margins and can be mirrored; 78933096 One paper for the whole project: page view, printing and compiling; 84da5198 Repairs from the Windows and Android lines, names of encrypted projects, Live Sync starts for a server with locks [skip ci]; ee0bb761 The server's page names the address that the pairing list shows [skip ci]; 931efa5a 0.112.0: the German manual, the audit's list, the suite also builds without the server [skip ci]
-- `docs/manual.md` (changed): 3c29a2e4 Test syncserver: the status linux/full counts the code check, too [skip ci]; 5a6d224e Manual: Word's question about the fields of a compiled file, and which answer is right [skip ci]; 609d559d The guide follows the token's finished setup page; e6e70d6e A guide for the NAS server and encryption under Help; the welcome project for 0.112; 71ebcdd6 The token's own Wi-Fi with a page for its setup; a96fcdaa Faster backups: files are read and packed side by side, each opened once [skip ci]; 01fde1b0 Three papers of a project, each set in its own place, and one window for all; e09be283 Manual: the image file goes onto the NAS before the Docker app can import it [skip ci]; 3a0b62e9 The token: which board package, and the port of its answers [skip ci]; 5479d5eb The token as a lock: manual in English and German, notes, handover entries [skip ci]; 022b4d5a Translation Helper 2.3: a new symbol, two speech bubbles with an A and a Chinese character [skip ci]; 6cd00dc3 Compile: page 1 is the first page of the text, headers and footers stay in the margins and can be mirrored; 78933096 One paper for the whole project: page view, printing and compiling; fb78f562 The pairing text says who is let in: the device [skip ci]; 84da5198 Repairs from the Windows and Android lines, names of encrypted projects, Live Sync starts for a server with locks [skip ci]; ee0bb761 The server's page names the address that the pairing list shows [skip ci]; 5165d563 0.112.0: manual, list of changes, handover entries, notes [skip ci]
-- `src/core/collab/ProjectHostBackend.cpp` (changed): 3c29a2e4 Test syncserver: the status linux/full counts the code check, too [skip ci]; 49d8fc38 Live Sync: an encrypted project can go to a server that has a key of its own
-- `src/core/collab/ProjectHostBackend.h` (changed): 3c29a2e4 Test syncserver: the status linux/full counts the code check, too [skip ci]; 49d8fc38 Live Sync: an encrypted project can go to a server that has a key of its own
-- `src/core/collab/StatusModel.h` (changed): 3c29a2e4 Test syncserver: the status linux/full counts the code check, too [skip ci]; fb6ee53b Encrypted projects on the server: the windows in the program, German texts, checks [skip ci]
+- `CMakeLists.txt` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
+- `docs/i18n/de/manual.md` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
+- `docs/i18n/de/nas-guide.md` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
+- `docs/manual.md` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
+- `docs/nas-guide.md` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
+- `resources/welcome/docs/20-nas-server.md` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
+- `resources/welcome/i18n/de/docs/20-nas-server.md` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
+- `src/core/collab/Reseal.h` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
+- `src/core/collab/ServerLocks.h` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
