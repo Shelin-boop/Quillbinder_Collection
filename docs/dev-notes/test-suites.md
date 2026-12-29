@@ -13,7 +13,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **A-W11** (`cs_hands.cpp`, limit 8 min, a Lenovo Idea Tab Pro's screen): the sheet with two of its words typed, **Test the Words...** with all six, **Devices...**, a sheet that takes the place of another one, **Change Over...**; with a finger on the
   tablet held wide, with a pen on the tablet held upright and in German. The on-screen keyboard is open while the words are typed, a few letters are tapped on the keyboard itself (`keyFor`, known for the
   tablet held wide), and the whole window has to stand above it (`MobileRoom.cpp`; `v0109c` has the same with a stand-in keyboard). At the end a backup is chosen out of the tablet's Download folder (**Another Backup File...**), by hand in the file window, and restored.
-- Seen on Windows in the complete suites (2026-12-29), never in a part alone: every part of `v0113c` and `v0113s` needs its own backup folder and its own USB stick (`useBackups`, `writersKeys`), because the parts run in one process. `v0113s`, part `meanwhile`: another device opens its copy again and again while the project is changed over.
+- Seen on Windows in the complete suites (2026-12-29), never in a part alone: every part of `v0113c` and `v0113s` needs its own backup folder and its own USB stick (`useBackups`, `writersKeys`), because the parts run in one process. `v0113s`, part `meanwhile`: another device opens its copy again and again while the project is changed over. Part `restarted`: after the change-over the devices start again, with nobody to unlock the old key.
 
 ## v0112g (0.112.0: the guide for the NAS server and encryption)
 
