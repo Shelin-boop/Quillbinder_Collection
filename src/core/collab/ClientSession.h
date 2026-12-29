@@ -61,6 +61,10 @@ public:
         // sent). Without this function every change counts as not read.
         std::function<bool(const QString &opId)> notRead;
         QPointer<HostSession> host;                             // loopback: the host's session
+        // 0.113.0: which project keys this device can open here (KeyAccess::keysHere), for the JOIN; and what the host says of them with JOINED. It is taken in
+        // before the first file comes.
+        std::function<QJsonObject()> keysHere;
+        std::function<void(const QJsonObject &keys)> takeKeys;
     };
     explicit ClientSession(const Config &config, QObject *parent = nullptr);
     ~ClientSession() override;
@@ -76,6 +80,10 @@ public:
     State state() const { return m_state; }
     QString failure() const { return m_failure; }
     bool replicaReady() const { return m_ready; }
+    // 0.113.0: the project has keys of its own, and this device has no access yet: the host answered the JOIN with NEEDS_KEY. The connection stays; the
+    // JOIN goes out once more with joinAgain(), when the access is here.
+    bool needsKey() const { return m_needsKey; }
+    bool joinAgain();
     qint64 seq() const { return m_seq; }
     qint64 epoch() const { return m_epoch; }
     QString role() const { return m_role; }
@@ -229,6 +237,7 @@ public:
 
 signals:
     void stateChanged(qb::collab::ClientSession::State state);
+    void keyNeeded(const QJsonObject &keys); // 0.113.0
     // the replica follows the host as far as the host's events go (fires when a session becomes Ready)
     void readyToUse();
     // an event of the host is in the replica: `own` for this device's own commit (the window needs only the derived data then)
@@ -350,6 +359,7 @@ private:
     State m_state = State::Idle;
     QString m_failure;
     bool m_ready = false;
+    bool m_needsKey = false; // 0.113.0
     qint64 m_epoch = 0, m_seq = 0, m_head = 0;
     QString m_role;
     QStringList m_hostCaps; // 0.105.0 (item 250)

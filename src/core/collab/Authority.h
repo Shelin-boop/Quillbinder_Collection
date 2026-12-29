@@ -168,6 +168,8 @@ public:
     // planned handover, old host
     virtual void setAcceptingLocks(bool on) { Q_UNUSED(on); }
     virtual void setAcceptingCommits(bool on) { Q_UNUSED(on); }
+    // 0.113.0: what the host itself still has to write is written and told, before the state for the next host is named
+    virtual void settle() {}
     virtual bool drained() const { return true; }       // the clients flushed what they had
     virtual QJsonArray lockTable() const { return QJsonArray(); }
     virtual bool busy() const { return false; }         // a handover or a backup is running (no handback now)
@@ -241,6 +243,8 @@ public:
     // reach. A member that verifies it is no member any more, so it never takes over hosting, and it keeps its copy as a project
     // of its own (sharingEnded). False when this device does not host.
     bool endSharing(QString *error = nullptr);
+    // 0.112.1: the same for one device that is connected now: it keeps its copy as a project of its own and may join anew
+    bool takeOut(const QString &device, QString *error = nullptr);
     // planned handover ("Transfer Hosting..."); false with a reason when it cannot start
     bool transferHosting(const QString &targetDeviceId, QString *why = nullptr);
     bool handoverRunning() const;

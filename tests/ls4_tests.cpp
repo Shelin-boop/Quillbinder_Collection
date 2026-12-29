@@ -374,9 +374,9 @@ static void testMessages()
 {
     std::printf("== messages\n");
     const QStringList types = messageTypes();
-    check(types.size() == 57 && knownType("HAVE") && knownType("EDIT_ENDED") && knownType("COMMIT_REQUEST") && knownType("EDIT_FORCE") && knownType("LIVE") && !knownType("NOPE"), QStringLiteral("the message types of the design are known (and the cancel and the end of an edit request; 0.105.0: LIVE, Co-Op's stream)"),
+    check(types.size() == 58 && knownType("HAVE") && knownType("KEYS") && knownType("EDIT_ENDED") && knownType("COMMIT_REQUEST") && knownType("EDIT_FORCE") && knownType("LIVE") && !knownType("NOPE"), QStringLiteral("the message types of the design are known (and the cancel and the end of an edit request; 0.105.0: LIVE, Co-Op's stream; 0.113.0: KEYS, who has access to an encrypted project)"),
           QString::number(types.size()));
-    check(errorCodes().size() == 32 && knownError("VERSION_CHANGED") && knownError("LOCK_STALE") && knownError("UNKNOWN_OLD") && !knownError("OOPS"), QStringLiteral("the error codes of section 3.2 are known"));
+    check(errorCodes().size() == 33 && knownError("NEEDS_KEY") && knownError("VERSION_CHANGED") && knownError("LOCK_STALE") && knownError("UNKNOWN_OLD") && !knownError("OOPS"), QStringLiteral("the error codes of section 3.2 are known"));
     QString code, why;
     check(validate(make("HB"), &code), QStringLiteral("a plain HB is valid"));
     check(!validate(QJsonObject{{"t", "HB"}}, &code, &why) && code == "BAD_OP", QStringLiteral("a message without an id is refused"), why);
@@ -1393,6 +1393,14 @@ static void testRestartAndReacquire()
     check(all && allAgain && w.host->locks().all().size() >= many.size(), QStringLiteral("%1 locks are asked for again after a host restart, and the client gets them").arg(many.size()),
           QStringLiteral("%1, the host has %2").arg(held()).arg(w.host->locks().all().size()));
     a->s->unlock(many);
+    waitFor([&] { return w.host->locks().all().size() <= 1; });
+    // 0.113.0: a letter typed while the connection is there and the device has only just greeted the host (after a hand-over, for example)
+    w.cut(*a);
+    a->denied.clear();
+    w.link(*a);
+    a->s->lock({"doc:typedEarly"});
+    check(waitFor([&] { return a->s->holds("doc:typedEarly"); }) && a->denied.isEmpty(), QStringLiteral("a document that is asked for before the host took the device in is given a moment later, and not refused"), a->denied.join(","));
+    a->s->unlock({"doc:typedEarly"});
     waitFor([&] { return w.host->locks().all().size() <= 1; });
     // someone else changed the document meanwhile: the old lock is not given back
     auto b = w.client("devB");

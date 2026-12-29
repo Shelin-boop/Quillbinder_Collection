@@ -3,6 +3,29 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.113.0 beta (Android)
+
+- **Every encrypted project has a key of its own.** Somebody who gets the key to one project cannot read your others. Your devices keep the keys by themselves; there is no passphrase to type and no key folder to carry on a USB stick
+  any more. Tick **Encrypted project** under **File > Options > Encryption**, and that is all, except for the sheet:
+- **Every encrypted project has a recovery sheet of its own.** It is one page to print or to write by hand, with the project's name and number and six words that the program chooses. The words open the project and every backup of it, also when all your devices are gone, and
+  they are kept nowhere else. Before anything is encrypted, you type two of them back. There is no general recovery key any more. The list under **File > Options > Encryption** shows for every project when its sheet was made and when you last tested its words.
+- **Test the Words...** says whether a sheet is right without changing anything. **New Recovery Words...** makes a new sheet when the old one is lost or somebody has seen it.
+- **Letting in one more device needs no copying of keys.** Choose **Join a Project...** on the tablet, and the PC asks whether the tablet may open this project. Press **Allow**, and the key goes over by itself, at home or over the internet. Two devices that have never
+  met show the same six digits first. A device without Live Sync asks for the six words once.
+- **Only your own devices let others in.** For somebody else's device you can tick **May let in others**. **Devices...** shows who has access to a project, and **Remove** takes it away: the project gets a new key, your other devices get it by themselves, and
+  your sheets stay valid. What a device has already read or copied, nobody can take back.
+- **The NAS server is one device among others.** It gets the keys only of the projects that you put on it, and only while its locks are open. **Put on the Server...** does not encrypt the files anew any more. When a project leaves the server, it gets
+  a new key. A tick on the page **Change the Locks...** now only means that this device may open the locks.
+- **Projects from before 0.113 open as before.** When you want to give one a key and a sheet of its own, press **Change Over...**. {{APP}} puts a complete copy of the old version aside, makes a backup and opens it again, encrypts every
+  file anew, and compares every file with the old version. The old version stays until you delete it yourself. Keep your USB stick and your paper for the old backups.
+- **Every device that uses such a project needs 0.113.** A project that you have not changed over works with 0.112 as before.
+- **A project goes back to the server by itself, also when you wrote just before it stopped.** When the server stopped within two seconds after a change in an encrypted project, your device went on as the host, and the project did not go
+  back to the server until you wrote something. No text was lost by it.
+- **A letter typed in the moment in which a device meets a new host stays.** The host refused the document then, because it did not know the device yet.
+- **A hand-over of hosting that did not come about no longer stops the next ones.** When a device was switched off just as it was to host a project, every later hand-over was refused: **Transfer Hosting...** did
+  nothing, and a project did not go back to the server by itself. No text was lost by it. (Linux 0.112.1.)
+- **A device that reads a project of the server with a key of its own keeps it** when the project leaves the server. (Linux 0.112.1.)
+
 ## 0.112.0 beta (Android)
 
 - **Encrypted projects can go on your NAS.** The server hosts them and backs them up like the others, and they stay encrypted there. It can read them

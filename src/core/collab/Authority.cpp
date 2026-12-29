@@ -1083,6 +1083,17 @@ bool Authority::endSharing(QString *error)
     return true;
 }
 
+bool Authority::takeOut(const QString &device, QString *error)
+{
+    QList<Member> stay = m_members.members;
+    if (device == selfId() || stay.removeIf([&](const Member &m) { return m.id == device; }) == 0)
+        return false;
+    if (!publishMembership(stay, error))
+        return false;
+    sendTo(device, proto::make(proto::T::MEMBERSHIP, m_cfg.project, {{QStringLiteral("membership"), m_members.toJson()}}));
+    return true;
+}
+
 bool Authority::transferHosting(const QString &target, QString *why) { return m_handover->start(target, why); }
 void Authority::abortHandover(const QString &reason) { m_handover->abort(reason, true); }
 

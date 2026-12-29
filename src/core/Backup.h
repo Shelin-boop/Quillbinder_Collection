@@ -188,7 +188,16 @@ bool takeDue(const QString &projectFile);
 // that folder, or "" on failure. *projectFile: what to open (the .qbx, or the .scriv folder).
 // 0.99.0: an encrypted backup ("<name>.zip.gpg") is decrypted first: a recipient's secret key must be unlocked here
 // (*kind Locked, NoSecretKey, Damaged ... when it cannot be decrypted; nothing is written then)
+// 0.113.0: the backup of a project with a key of its own is an ordinary ZIP file: a README, the locked recovery key and the locked backup
+// (lockedBackup()). words: the six words of the project's recovery sheet, for a device that has no access; it has from then on.
 QString restore(const QString &zipFile, const QString &intoParent, QString *projectFile, QString *error,
-                crypto::Error *kind = nullptr);
+                crypto::Error *kind = nullptr, const QString &words = QString());
+struct Locked {
+    bool is = false;
+    QStringList keyIds;     // of the keys that open it
+    QByteArray recoveryKey; // its secret part, locked by the words
+    QString sheet, id;      // "3F7A-21C0", "K7T2M"
+};
+Locked lockedBackup(const QString &zipFile);
 } // namespace backup
 } // namespace qb

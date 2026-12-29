@@ -5,6 +5,52 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.113.0: a key for every project (2026-12-29)
+- **The writer's wish:** whoever has the key to one project must not be able to look into the others; the key goes to one more device by itself when a device with access allows it; each device has a key of its own;
+  no general recovery key ("single point of failure"). How the keys work: the heads of `src/core/crypto/ProjectKeys.h` and `src/core/collab/KeyAccess.h`. The files of a project keep their format: the project's key takes the
+  place of the writer's in `crypto::Recipients`, the project's recovery key that of the general one.
+- **Who may let in** is a right of each device's access file: `Own` (a device of the owner), `LetsIn` (somebody else's, with permission), `Reader`, `Server`. The start is "only the owner, others with permission"; the writer has not decided it
+  for good. Only `Own` may take access away. A server never lets in anybody.
+- **`Reseal` does the work** after a new project key, on every device by itself; a file that a device wrote with the earlier key while it was away is encrypted anew at the next look.
+- **Change Over...** (`ui/ChangeOver.cpp`): a copy of the folder aside, a backup that is opened again and compared, the sheet with two words typed back, new keys, every file encrypted anew and compared. The old writer's key signs the new keys
+  (`projectkeys::createFrom`), and host and members look at that signature before they go by them. The project keeps its backup number, the copy that was put aside gets a new one (`Backup::claimId`).
+- **What the hosting's hand-over found** (older than 0.113, in all three programs): the counts of an encrypted project are written up to two seconds after a text. When the hosting was handed over in that time, they came into the project file
+  after `Handover::enterPrepared` had named the state. The two devices had different files, `tryPrepare` said "other state" each time, and the project did not go back to the server until somebody wrote. Now the host writes and tells
+  everything first (`HostSession::settle`), and from then on its backend writes nothing by itself (`HostBackend::hold`). Checks: `ls8` (held back counts), `v0113n` part `over`.
+- **A document that is asked for in the moment between greeting the host and joining** was refused ("JOIN first"), and what was typed just then did not come into the text. It waits now (`ClientSession::lock`). Check: `ls4`.
+- **Limits, known and not repaired:** a device that was taken off and can still write into the folder can put a file with an access of its own beside the others; it gets no new key by it, and the list of devices shows it. A folder that is put
+  back as a whole to an older state is not noticed. Files that belong to one device alone (`settings/ui-*.json`, `settings/spare-copy*.qbx`) stay encrypted with the earlier key until they are written the next time. Taking a device off on the
+  server's page ends what it does there, not its access to the project. Nothing can take back what a device has read already.
+- **Not tested:** the released 0.112 programs with a project that has keys of its own. From the code: they find none of their keys in it, say so, and change nothing.
+
+## 0.112.1: every allowed device with its own key (2026-12-29)
+- **The writer's report:** the locks' page asked for *one* key, so a PC with that key had to be there after every start of the server, although a tablet was in the writer's hand. Wish: "any could unlock", "only an
+  allowed device".
+- **The lock box** (`LockBox::Allowed`): a list "allowed" with the name, the device id, the writer's and the recovery key's public part of every ticked device. The share of "devices" and the message of the
+  Emergency Opening go to all of them. The hash of the list is among the sealed secrets: a list that was changed in the file opens nothing (`isListChanged`), so nobody with write access to the NAS adds a reader.
+  A box without the list is one of 0.112.0 and goes on as it was. An entry without a device id (from 0.112.0) stands for any device with this key.
+- **Reading.** The server is the host, so it writes the ticked keys into `encryption.json` itself: entries among "servers" with `"reader": true`, and `Reseal` adds them to every file. Older programs (0.112.0) know the
+  list "servers" and encrypt to everything in it, so the programs needed no change. Beside them the server vouches for the project's own two public keys, which a device with another
+  key does not have. A device is let into a project only when the resealing is through without a problem (`NasServer::letIntoProjects`).
+- **Who is asked.** Only ticked devices get the question "open" and the second identity of the server. In an Emergency Opening a device that says "nokey" is asked again with the next allowed device's keys (`m_emergencyTry`), because
+  0.112.0 knows one pair of keys per question.
+- **A copy from before the tick.** A device that had joined with 0.112.0 and could not read the project is stuck (`STORAGE_FAILED`: its key ring lacks the project's own public keys, so it cannot seal what comes). The server sees
+  that a device let in anew does not go on after three tries, takes it out (`Authority::takeOut`: the copy ends there with "no longer shared with this device"), and offers the project anew (`livesync/unread.json`).
+- **Without a server.** `Service::keepOwnKey`: when the server's keys leave a project, a device that reads only by its tick keeps its own key in the marker, or it would lock itself out. This is code of the program; Windows and
+  Android have it with their next version. Until then such a device cannot open its copy after the project has left the server; the other devices can.
+- **Found with it:** `NasServer::keepPlaces` wrote only the addresses of the devices that had called since the start, so after two starts in a row nobody asked the others.
+- **A device that is let go while it hosts** (found by a repetition, once in about 14 runs). When the server stops, it hands its projects to a device that is there, and gets them back a minute after its start (`kHandbackMs`). A device whose
+  pairing was taken away in that minute never gave them back: it stayed the host for the others, the server's `setReaders` could not run, and what the others wrote still went to it. `NasServer::removeDevice` now waits (`m_leaving`, for the
+  ordinary server kept in `livesync/leaving.json`) until the server hosts the project again, three minutes at most, and only when the server is the first in the order. `waitsForReaders` gives the page its sentence.
+- **A hand-over that was aborted refused all later ones** (in the core since 0.103.0; it hid the fault above in most runs). `Handover::start` raises `AuthorityRecord::highest` to the number that it offers, and refused to start when
+  `highest` was above the epoch. After an abort nobody has a proof for that number, so only votes count there now. The hosting that goes back by itself uses the same function: a device whose first try failed kept the project until it was
+  switched off. Check: `ls6` (six checks fail without it). **Windows and Android have the fault until their next version.**
+- **The list of readers has to be known before the first look at the projects** (found by many starts in a row, once in about 250, before 0.112.1 was released). `NasServer::start` calls `letIntoProjects`, and the
+  list of the ticked devices came right after it (`Locks::tellVault`). When the server hosted a project at its start (after a power failure, or when no device was there to take it), it took every reader out of the
+  marker and put them in again: two commits of the marker, and every file encrypted anew at each start. A device that opened its copy between the two found it encrypted without its key. Now nothing is changed before the list is
+  there (`m_readersTold`). Check: `v0112n`, part `ownkeys`, "back after a power failure" (the server is killed, and no file may be written at its start; it fails in every run without the repair).
+- Checked with the released 0.112.0 on every device (a build of its tag, `QB_TEST_DEVICE_PROGRAM`) against the new server: parts `ownkeys`, `road`, `from0112`. **Not checked:** a real tablet over a real VPN.
+
 ## 0.111.0: event loops below a backup (2026-12-26)
 
 - **`HostBackup::pump` and the loops further out** (`ls8` stood still on a tablet, on Linux with `QT_NO_GLIB=1`): `processEvents()` inside the

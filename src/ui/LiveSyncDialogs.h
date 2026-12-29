@@ -2,6 +2,7 @@
 // The dialogs of Live Sync (0.99.0, work package 7): pairing, joining a project, the hosted projects and the recovery
 // drafts. All four are windows that do not block the program (non-modal): the other device's answer arrives while the
 // writer goes on working. Each one is opened through the function at the end, which keeps one window of its kind.
+#include "core/crypto/ProjectKeys.h"
 #include "ui/LiveSyncControl.h"
 
 #include <QDialog>
@@ -21,6 +22,11 @@ class QLineEdit;
 class QAction;
 
 namespace qb {
+namespace accessui {
+class AskDialog;
+class WaitDialog;
+class WhoseBox;
+} // namespace accessui
 namespace livesync {
 
 // What asks the writer for something small. The suites set these; the program leaves them empty (the real boxes).
@@ -211,21 +217,32 @@ private:
 
 // 0.103.0 (item 214): the host: a paired device asks to join a project: which one, and as an editor or a reader, or not. Closing the
 // window says no. It asks nobody but its two functions, so that the program and the service process can show it.
+// (0.113.0: a project with a key of its own: the writer says whose device it is, and the yes gives access as well)
+struct AccessAskKeys {
+    std::function<crypto::projectkeys::Right(const QString &uuid)> rightHere; // this device's right to the project's keys (None: it has no keys of its own)
+    std::function<void(const QString &uuid, crypto::projectkeys::Right right)> expect; // called before the answer
+    bool mine = false;                                                                 // the device is one of the writer's own already
+    static AccessAskKeys of(collab::KeyAccess *access, const QString &deviceId);       // (null: none)
+};
 class AccessAskDialog : public QDialog
 {
     Q_OBJECT
 public:
     using Offers = QList<QPair<QString, QString>>; // uuid, title
     using Answer = std::function<void(const QString &uuid, AccessEntry::Role role)>;
-    AccessAskDialog(const QString &deviceName, const QString &uuid, const Offers &offers, Answer answer, QWidget *parent = nullptr);
+    AccessAskDialog(const QString &deviceName, const QString &uuid, const Offers &offers, Answer answer, QWidget *parent = nullptr, AccessAskKeys keys = AccessAskKeys());
     // the question is over (answered, or the other device gave up): closes without an answer
     void over();
 
 private:
     void done(int r) override;
     void give(AccessEntry::Role role);
+    void follow(); // the project that is chosen has a key of its own, or not
     QComboBox *m_project = nullptr;
+    QPushButton *m_allow = nullptr, *m_reader = nullptr;
+    accessui::WhoseBox *m_whose = nullptr;
     Answer m_answer;
+    AccessAskKeys m_keys;
 };
 
 // 0.112.0: a Quillbinder server asks this device to open the locks of its encrypted projects. Closing the window says no. Like the one
@@ -254,6 +271,10 @@ DraftsDialog *showDraftsDialog(QWidget *parent, const QString &uuid = QString())
 PairingDialog *showNetworkInvite(QWidget *parent, const QString &uuid, AccessEntry::Role role);
 // (item 214) the question of a paired device (one window for each device)
 AccessAskDialog *showAccessAsk(QWidget *parent, const QString &deviceId, const QString &deviceName, const QString &uuid);
+// 0.113.0: the question of a device that wants to open an encrypted project (one window for each), and the window of a device that waits for the answer
+accessui::AskDialog *showAccessQuestion(QWidget *parent, const QString &uuid, const QString &deviceId);
+accessui::WaitDialog *showAccessWait(QWidget *parent, const QString &uuid);
+void accessWaitOver(const QString &uuid, const QString &folder); // the copy is whole: the Join window opens it if it is there, else the window that waited offers it
 // (0.112.0) the question of a server about its locks (one window for each question)
 VaultAskDialog *showVaultAsk(QWidget *parent, const LiveSyncControl::VaultQuestion &question);
 bool isVaultAskOpen(const LiveSyncControl::VaultQuestion &question); // (Android 0.112.0)

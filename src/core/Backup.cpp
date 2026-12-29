@@ -8,6 +8,7 @@
 #include "core/SaveBatch.h"
 #include "core/Zip.h"
 #include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
 #include "core/crypto/Veil.h"
 #include "text/TextUtil.h"
@@ -581,6 +582,14 @@ QString claimId(Project *p)
     QSettings st;
     const QString key = QStringLiteral("backupIds/") + id;
     const QString owner = st.value(key).toString();
+    // (0.113.0: the old version that Change Over... put aside is a copy that the program made; its backups are kept apart without a word)
+    if (owner != here)
+        for (const crypto::projectkeys::Kept &k : crypto::projectkeys::kept())
+            if (!k.oldFolder.isEmpty() && QFileInfo(k.oldFolder).canonicalFilePath() == here) {
+                if (giveNewId(p->folderPath()))
+                    st.setValue(QStringLiteral("backupIds/") + projectId(p), here);
+                return QString();
+            }
     if (owner.isEmpty() || owner == here) {
         st.setValue(key, here);
         return QString();
@@ -1053,7 +1062,25 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
             return false;
         }
     }
-    const QString ext = sealBackup ? QStringLiteral(".zip.gpg") : QStringLiteral(".zip");
+    // 0.113.0: a project with a key of its own: the locked recovery key lies in the backup as well, so that this one file and the six words
+    // are enough (crypto/ProjectKeys.h)
+    QByteArray lockedKey, readme;
+    if (sealBackup && !cs.keySet.isEmpty()) {
+        const crypto::projectkeys::Info keys = crypto::projectkeys::read(p->folderPath());
+        const crypto::projectkeys::Kept kept = crypto::projectkeys::keptOf(cs.keySet);
+        lockedKey = crypto::projectkeys::lockedRecoveryKey(p->folderPath());
+        if (lockedKey.isEmpty()) {
+            if (error)
+                *error = QObject::tr("The backups of this project are encrypted, but no encrypted backup can be made: %1. No "
+                                     "backup was made.")
+                             .arg(QObject::tr("the files in the project's folder \"keys\" are missing"));
+            return false;
+        }
+        readme = crypto::projectkeys::backupReadme(keys.ok ? keys.id : kept.id, crypto::projectkeys::sheetNumber(cs.recipients.recovery),
+                                                   crypto::projectkeys::lockedBackupName())
+                     .toUtf8();
+    }
+    const QString ext = sealBackup && lockedKey.isEmpty() ? QStringLiteral(".zip.gpg") : QStringLiteral(".zip");
     const QString stem = mine + QLatin1String(" bak ")
                          + QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH-mm-ss"));
     const QString by = code.isEmpty() ? QString() : QLatin1String(" @") + code;
@@ -1130,7 +1157,8 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
         // reserve is enough then, so that a small system drive does not keep a large backup drive from being used.
         const Space here = spaceAt(work), there = spaceAt(dir);
         const bool oneDrive = !here.drive.isEmpty() && here.drive == there.drive;
-        const qint64 needHere = sealBackup ? 2 * total : total; // (an encrypted one is made beside the plain ZIP file)
+        const qint64 needHere = sealBackup ? 2 * total : total; // (an encrypted one is made beside the plain ZIP file; when that one is gone, it
+                                                                // is put into its own ZIP file: never more than twice the size)
         const qint64 spareHere = asChosen ? 0 : spaceReserve(here.total) / 10;
         if (!leavesFree(here, needHere, spareHere) || (oneDrive && !asChosen && !leavesFree(here, total, spaceReserve(here.total)))) {
             res.tight = oneDrive ? dir : work;
@@ -1199,7 +1227,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
             // 0.99.0: encrypted from the checked ZIP file; then the backup's own check of what was written: decrypted again
             // and compared with the ZIP file where a recipient's key is unlocked here, else its packets read (whole, not cut
             // off: without the secret key nothing more can be told)
-            const QString sealedPart = res.staged + QLatin1String(".part");
+            const QString sealedPart = res.staged + QLatin1String(lockedKey.isEmpty() ? ".part" : ".locked.part"); // (never the name of the plain one)
             QByteArray plainSha;
             {
                 QCryptographicHash h(QCryptographicHash::Sha256);
@@ -1227,6 +1255,23 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
                 // (0.99.0, L6: this is all the check that a project of switch 1 only can make when its key is not unlocked on
                 // this computer: the message's packets are whole, but it is not decrypted again; the manual says so)
                 checkWhy = QObject::tr("the encrypted backup is not whole");
+            }
+            if (checkWhy.isEmpty() && !lockedKey.isEmpty()) { // 0.113.0
+                const QString box = res.staged + QLatin1String(".box.part");
+                ZipWriter zw(box);
+                const bool written = zw.isOpen() && zw.addFile(QStringLiteral("README.txt"), readme)
+                                     && zw.addFile(crypto::projectkeys::recoveryKeyName(), lockedKey, false)
+                                     && zw.addFileFromDisk(crypto::projectkeys::lockedBackupName(), sealedPart, false);
+                if (!zw.close() || !written) {
+                    checkWhy = zw.errorString().isEmpty() ? QObject::tr("the ZIP file could not be written") : zw.errorString();
+                } else {
+                    const ZipReader again(box);
+                    if (!again.check(crypto::projectkeys::lockedBackupName(), &checkWhy) && checkWhy.isEmpty())
+                        checkWhy = QObject::tr("the encrypted backup is not whole");
+                    if (checkWhy.isEmpty() && (again.fileData(crypto::projectkeys::recoveryKeyName()) != lockedKey || !savebatch::replace(box, sealedPart)))
+                        checkWhy = QObject::tr("the encrypted backup is not whole");
+                }
+                QFile::remove(box);
             }
             if (!checkWhy.isEmpty()) {
                 QFile::remove(sealedPart);
@@ -1523,10 +1568,84 @@ bool takeDue(const QString &projectFile)
     return true;
 }
 
-QString restore(const QString &zipFile, const QString &intoParent, QString *projectFile, QString *error, crypto::Error *kind)
+Locked lockedBackup(const QString &zipFile)
+{
+    Locked l;
+    if (zipFile.endsWith(QLatin1String(".gpg"), Qt::CaseInsensitive))
+        return l;
+    const ZipReader zr(zipFile);
+    const QString inner = crypto::projectkeys::lockedBackupName(), key = crypto::projectkeys::recoveryKeyName();
+    if (!zr.isValid() || !zr.fileNames().contains(inner) || !zr.fileNames().contains(key))
+        return l;
+    l.keyIds = crypto::messageKeyIdsIn(zr.head(inner, 16 * 1024));
+    l.recoveryKey = zr.fileData(key);
+    crypto::KeyRing ring;
+    if (const crypto::ImportReport r = ring.importKeys(l.recoveryKey); r.imported.size() == 1) {
+        l.sheet = crypto::projectkeys::sheetNumber(r.imported.first());
+        l.id = ring.key(r.imported.first()).userId.section(QLatin1Char('#'), 1);
+    }
+    l.is = !l.keyIds.isEmpty();
+    return l;
+}
+
+QString restore(const QString &zipFile, const QString &intoParent, QString *projectFile, QString *error, crypto::Error *kind, const QString &words)
 {
     if (kind)
         *kind = crypto::Error::None;
+    // 0.113.0: the locked backup is taken out of its ZIP file first, and then it is a backup like the others
+    const auto shut = [&](crypto::Error e, const QString &why) {
+        if (kind)
+            *kind = e;
+        if (error)
+            *error = QObject::tr("%1 could not be decrypted: %2 Nothing was restored.").arg(QDir::toNativeSeparators(zipFile), why);
+        return QString();
+    };
+    if (const Locked box = lockedBackup(zipFile); box.is) {
+        crypto::KeyRing own;
+        QString why;
+        if (!words.isEmpty() && !crypto::projectkeys::unlockRecovery(own, box.recoveryKey, words, nullptr, &why))
+            return shut(crypto::Error::WrongPassphrase, why);
+        makeWorkFolder(workDirectory());
+        const QString id = workDirectory() + QStringLiteral("/restore-") + QUuid::createUuid().toString(QUuid::Id128);
+        const QString sealed = id + QStringLiteral("-locked.zip"), plain = id + QStringLiteral(".zip");
+        const std::unique_ptr<QLockFile> plainLock = lockPlain(plain), sealedLock = lockPlain(sealed);
+        crypto::Error e = crypto::Error::None;
+        auto decrypt = [&] {
+            if (!ZipReader(zipFile).extractFile(crypto::projectkeys::lockedBackupName(), sealed, &why)) {
+                e = crypto::Error::Io;
+                return;
+            }
+            if (!words.isEmpty()) {
+                e = own.decryptFile(sealed, plain);
+            } else {
+                std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+                e = crypto::KeyRing::device().decryptFile(sealed, plain);
+            }
+            QFile::remove(sealed);
+        };
+        if (progressHandler()) {
+            QThread *t = QThread::create(decrypt);
+            t->start();
+            while (!t->wait(50)) {
+                bool stop = false;
+                progressHandler()(QObject::tr("Decrypting \"%1\"...").arg(QFileInfo(zipFile).completeBaseName()), 0, 0, &stop);
+            }
+            delete t;
+            progressHandler()(QString(), 0, 0, nullptr);
+        } else {
+            decrypt();
+        }
+        QFile::remove(sealed);
+        if (e != crypto::Error::None) {
+            removePlain(plain);
+            tellPlainLeft();
+            return shut(e, why.isEmpty() ? crypto::errorText(e) : why);
+        }
+        const QString dest = restore(plain, intoParent, projectFile, error, nullptr, words);
+        removePlain(plain);
+        tellPlainLeft();
+        return dest;
+    }
     // 0.99.0 (item 113): an encrypted backup is decrypted into the work folder (needs a recipient's secret key, unlocked:
     // the window asks first), restored from there as any backup, and the plain copy goes
     if (zipFile.endsWith(QLatin1String(".gpg"), Qt::CaseInsensitive)) {
@@ -1654,6 +1773,15 @@ QString restore(const QString &zipFile, const QString &intoParent, QString *proj
     // 0.92.0: the restored project is a project of its own, with its own backups (not for a .scriv: its ID comes
     // from Scrivener's identifier)
     if (!top.endsWith(QLatin1String(".scriv"), Qt::CaseInsensitive) && QDir(projectDir).exists()) {
+        // 0.113.0: this device gets access of its own to the project that the words opened (what is written into it is encrypted, also the id)
+        if (!words.isEmpty() && !crypto::settingsOf(projectDir).keySet.isEmpty()) {
+            crypto::projectkeys::Opened o = crypto::projectkeys::openWithWords(projectDir, words);
+            QString why = o.error;
+            if ((!o.ok || !crypto::projectkeys::writeFiles(projectDir, o.files, &why)) && error)
+                *error = why;
+        } else if (!crypto::settingsOf(projectDir).keySet.isEmpty()) {
+            crypto::projectkeys::open(projectDir);
+        }
         giveNewId(projectDir);
         // 0.99.0 (Live Sync): a restored backup is a project of its own, never a second copy of a shared one: whatever of
         // Live Sync's identity and state a ZIP file might hold (a hand-made one) does not stay

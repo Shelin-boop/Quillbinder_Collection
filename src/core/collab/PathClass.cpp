@@ -2,6 +2,7 @@
 
 #include "core/FontFile.h"
 #include "core/PathSafety.h"
+#include "core/crypto/ProjectKeys.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -89,6 +90,8 @@ PathInfo classify(const QString &rel)
             return make(PathKind::Internal);
         return make(PathKind::Unknown);
     }
+    if (top == QLatin1String("keys")) // 0.113.0: who has access to the encrypted project (crypto/ProjectKeys.h), written with the marker
+        return crypto::projectkeys::isKeyFile(rel) ? make(PathKind::Marker, QStringLiteral("project")) : make(PathKind::Unknown);
     if (top == QLatin1String("content"))
         return classifyContent(parts);
     if (top == QLatin1String("snapshots")) {
