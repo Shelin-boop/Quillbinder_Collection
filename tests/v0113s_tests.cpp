@@ -19,6 +19,7 @@ static const char *kSuite = "v0113s";
 #include "ui/ProjectCryptoUi.h"
 #include "ui/RecoverySheet.h"
 
+#include <QTextCursor>
 #include <QCheckBox>
 #include <QMessageBox>
 #include <QRadioButton>
@@ -655,6 +656,53 @@ static void testOverHosted(const QString &tmp)
     check(waitFor([&] { return desk.w->project() && desk.w->project()->docs()->text(m.ch1)->toPlainText().contains(QS("The tablet goes on.")); }), QS("both go on"));
 }
 
+// ... and another device opens its copy again and again meanwhile: at every moment it opens, with the text in it
+static void testOverMeanwhile(const QString &tmp)
+{
+    std::printf("== a copy is opened in the middle of the change\n");
+    Here desk(tmp, QS("Desk"));
+    AppSettings::instance().backupDir = tmp + QS("/backups");
+    Far tablet(tmp, QS("Tablet"));
+    const QString usb = tmp + QS("/usb-stick.asc");
+    const crypto::Recipients old = writersKeys(usb);
+    check(desk.pair(tablet) && hasKeys(tablet, usb), QS("two devices with the writer's old key"));
+    const Made m = makeProject(tmp + QS("/mine"), QS("My Novel"));
+    QString err;
+    {
+        auto p = Project::open(m.folder, &err);
+        for (int i = 0; p && i < 150; ++i)
+            QTextCursor(p->docs()->text(p->model()->createItem(p->draft(), -1, ItemType::Text, QS("Scene %1").arg(i))->id)).insertText(QS("Scene %1. The lighthouse keeper counted the ships again.").arg(i));
+        check(p && p->save(&err), QS("(a project with 150 scenes)"), err);
+    }
+    check(crypto::encryptFolder(m.folder, old, {}, &err), QS("(a project of before 0.113)"), err);
+    const QString uuid = desk.dev.svc->shareProject(m.folder, &err), deskId = desk.dev.id->deviceId();
+    check(!uuid.isEmpty() && desk.w->openProject(m.folder + QS("/My Novel.qbx")), QS("it is shared, and open in the window"), err);
+    desk.dev.svc->setAccess(uuid, tablet.id, Role::Editor);
+    const QString copy = text(tablet.run("join", {{QS("device"), deskId}, {QS("uuid"), uuid}, {QS("title"), QS("My Novel")}, {QS("port"), int(desk.dev.svc->port())}}), "folder");
+    check(isIn(tablet, uuid) && reads(tablet, copy, m.ch1, QS("lighthouse"), 40000), QS("the tablet has it"), [&] { return dump(tablet.state(uuid, copy)); });
+    const Changed c = changeOver(desk.w, [&](QDialog *d) { waitFor([&] { return overRow(d, QS("Tablet")) && overRow(d, QS("Tablet"))->text(2) == QLatin1String("ready"); }); });
+    check(c.done, QS("the project is changed over"), c.result);
+    int times = 0, between = 0;
+    QStringList refused;
+    const auto sealed = [&] { return sealedOtherwise(copy).isEmpty() && crypto::settingsOf(copy).recipients.writer != old.writer; };
+    QElapsedTimer t;
+    t.start();
+    for (int after = 0; after < 20 && t.elapsed() < 60000;) { // (and some times when it is over)
+        const bool done = sealed();
+        after += done ? 1 : 0;
+        const QJsonObject o = tablet.run("read", {{QS("folder"), copy}, {QS("doc"), m.ch1}});
+        ++times;
+        between += done ? 0 : 1;
+        if (!text(o, "text").contains(QS("lighthouse")))
+            refused << text(o, "error");
+        if (qEnvironmentVariableIsSet("QB_TEST_LOUD"))
+            std::printf("      %lld ms: sealed %d, %s, %s\n", (long long)t.elapsed(), int(done), text(o, "text").isEmpty() ? "refused" : "open", qPrintable(QDir(copy).entryList({QS("*.qbx")}).join(QLatin1Char(' '))));
+    }
+    check(sealed(), QS("every file of the tablet's copy is encrypted to the new key"), sealedOtherwise(copy).mid(0, 5).join(QLatin1Char(' ')));
+    check(between > 0, QS("(the copy was opened while only some of its files had the new key)"), QString::number(times));
+    check(refused.isEmpty(), QS("the copy opens at every moment"), QS("%1 of %2 times it did not, in %3 ms: %4").arg(refused.size()).arg(times).arg(t.elapsed()).arg(refused.value(0)));
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -681,7 +729,7 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList parts = qEnvironmentVariable("QB_V0113S_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("again"), testAgain}, {QS("road"), testRoad}, {QS("words"), testWords}, {QS("askwindow"), testAskWindow}, {QS("waitwindow"), testWaitWindow}, {QS("digits"), testDigitsWindow}, {QS("over"), testOver}, {QS("overhosted"), testOverHosted}};
+    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("letin"), testLetIn}, {QS("away"), testAway}, {QS("again"), testAgain}, {QS("road"), testRoad}, {QS("words"), testWords}, {QS("askwindow"), testAskWindow}, {QS("waitwindow"), testWaitWindow}, {QS("digits"), testDigitsWindow}, {QS("over"), testOver}, {QS("overhosted"), testOverHosted}, {QS("meanwhile"), testOverMeanwhile}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;
