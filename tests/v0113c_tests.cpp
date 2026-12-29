@@ -161,6 +161,8 @@ static void alone(const QString &W)
     check(w.project() && allTexts(w.project()), QS("the project is open again, with every text and note"));
     check(result.contains(QLatin1String("Before: 12 documents with text, 192 words")) && result.contains(QLatin1String("Now: 12 documents with text, 192 words")), QS("the window shows the documents and words of before and after"), result);
     const QString old = oldVersions(W).value(0);
+    check(result.contains(QS("The backup of the old version is in this folder:\n") + QDir::toNativeSeparators(QDir(AppSettings::instance().backupDir).absolutePath())), QS("... and the folder with the backup"),
+          result + AppSettings::instance().backupDir);
     check(oldVersions(W).size() == 1 && result.contains(old) && pk::keptOf(now.keySet).oldFolder == W + QLatin1Char('/') + old, QS("the old version is beside the project"), oldVersions(W).join(QLatin1Char(' ')));
     check(bytesOf(W + QLatin1Char('/') + old) == bytes, QS("... to the last byte as it was"));
     check(!changeover::isWanted(w.project()) && !changeover::run(&w), QS("it is not offered again"));
