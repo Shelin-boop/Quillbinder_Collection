@@ -3,7 +3,7 @@
 //
 //   here       the device that has access: the project, its backups, a folder with several, Scrivener format, stopped, damaged files, a place inside a project
 //   elsewhere  a PC without access (a process of its own, with a home and a key store of its own): the six words, the key file of a project from before 0.113
-//   gnupg      without the program: the commands that the guide shows, run as they are with bash and gpg (when they are there)
+//   gnupg      without the program: the commands that the guide shows, run as they are with gpg and bash, or Windows' own PowerShell (when they are there)
 //   guide      its text in both languages, its buttons, and its window
 //   xvfb-run -a ./qb_v0113d_tests /tmp/shots       (QB_V0113D_PART=here|elsewhere|gnupg|guide: one part)
 // Exit code = number of failed checks.
@@ -474,66 +474,86 @@ static void elsewhere(const QString &W)
 static void gnupg(const QString &W)
 {
     std::printf("== the commands of the guide, with GnuPG alone\n");
+    // the shells: bash with the commands for Linux; on Windows its own PowerShell (5.1), with a GnuPG of Windows (Gpg4win; Git's is one of its own world and
+    // reads the folders in another way). A newer PowerShell is tried, too, where there is one (QB_TEST_PWSH: another place of it)
+    struct Shell {
+        QString program, name, system;
+    };
+    QList<Shell> shells;
+    QString bin; // where gpg is
+#ifdef Q_OS_WIN
+    bin = qEnvironmentVariable("QB_NATIVE_GPG", QFileInfo(QStandardPaths::findExecutable(QS("gpg"))).absolutePath());
+    if (!QFileInfo::exists(bin + QS("/gpg.exe")) || QDir::fromNativeSeparators(bin).endsWith(QLatin1String("/usr/bin"))) {
+        std::printf("      (no GnuPG for Windows here: the way without Quillbinder was not tried)\n");
+        return;
+    }
+    shells << Shell{qEnvironmentVariable("SystemRoot", QS("C:/Windows")) + QS("/System32/WindowsPowerShell/v1.0/powershell.exe"), QS("Windows' own PowerShell"), QS("windows")};
+#else
     const QString gpg = QStandardPaths::findExecutable(QS("gpg")), bash = QStandardPaths::findExecutable(QS("bash"));
     if (gpg.isEmpty() || bash.isEmpty()) {
         std::printf("      (no gpg or no bash here: the way without Quillbinder was not tried)\n");
         return;
     }
+    bin = QFileInfo(gpg).absolutePath();
+    shells << Shell{bash, QS("bash"), QS("linux")};
+#endif
+    const QString pwsh = qEnvironmentVariableIsSet("QB_TEST_PWSH") ? qEnvironmentVariable("QB_TEST_PWSH") : QStandardPaths::findExecutable(QS("pwsh"));
+    if (pwsh.isEmpty())
+        std::printf("      (no newer PowerShell here%s)\n", shells.first().system == QLatin1String("windows") ? "" : ": the commands for Windows were not tried");
+    else
+        shells << Shell{pwsh, QS("PowerShell"), QS("windows")};
+
     const Told t = prepare(W);
-    // a gpg that takes the passphrase from a file, where a person types it into its window
-    const QString bin = W + QS("/bin");
-    put(bin + QS("/gpg"), QByteArray("#!/bin/bash\nexec ") + gpg.toUtf8() + " --batch --pinentry-mode loopback --passphrase-file \"$PASS_FILE\" \"$@\"\n");
-    QFile::setPermissions(bin + QS("/gpg"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
-    const auto run = [&](const QString &home, const QString &pass, const QString &script, const QString &shell) {
-        QDir().mkpath(home);
-        QFile::setPermissions(home, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    const auto run = [&](const Shell &shell, const QString &pass, const QString &script) {
+        QTemporaryDir home(shell.system == QLatin1String("linux") ? QS("/tmp/qbg-XXXXXX") : QDir::tempPath() + QS("/qbg-XXXXXX")); // (short: the path of the agent's socket has a limit)
+        QFile::setPermissions(home.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+        // gpg takes the passphrase from a file, where a person types it into its window
         put(W + QS("/pass"), pass.toUtf8());
+        put(home.filePath(QS("gpg.conf")), "batch\npinentry-mode loopback\npassphrase-file " + (W + QS("/pass")).toUtf8() + '\n');
         QProcess p;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert(QS("GNUPGHOME"), home);
-        env.insert(QS("PASS_FILE"), W + QS("/pass"));
-        env.insert(QS("PATH"), bin + QLatin1Char(':') + env.value(QS("PATH")));
+        env.insert(QS("GNUPGHOME"), QDir::toNativeSeparators(home.path()));
+        env.insert(QS("PATH"), QDir::toNativeSeparators(bin) + QDir::listSeparator() + env.value(QS("PATH")));
         p.setProcessEnvironment(env);
         p.setProcessChannelMode(QProcess::MergedChannels);
-        // (one line after the other, as they come when somebody pastes them; PowerShell takes a file)
-        put(W + QS("/commands.ps1"), script.toUtf8());
-        p.start(shell, shell == bash ? QStringList{QS("-s")} : QStringList{QS("-NoProfile"), QS("-File"), W + QS("/commands.ps1")});
-        if (shell == bash)
+        // (one line after the other, as they come when somebody pastes them; PowerShell takes a file, and Windows' own one needs the mark of UTF-8 in it)
+        const bool ps = shell.system == QLatin1String("windows");
+        put(W + QS("/commands.ps1"), "\xEF\xBB\xBF" + script.toUtf8());
+        p.start(shell.program, ps ? QStringList{QS("-NoProfile"), QS("-ExecutionPolicy"), QS("Bypass"), QS("-File"), W + QS("/commands.ps1")} : QStringList{QS("-s")});
+        if (!ps)
             p.write(script.toUtf8());
         p.closeWriteChannel();
-        p.waitForFinished(120000);
-        const QString said = QString::fromUtf8(p.readAll());
-        QProcess::execute(QS("gpgconf"), {QS("--homedir"), home, QS("--kill"), QS("gpg-agent")});
+        const bool ended = p.waitForFinished(120000);
+        const QString said = (ended ? QString() : p.errorString() + QLatin1Char(' ')) + QString::fromUtf8(p.readAll());
+        QProcess::execute(bin + QS("/gpgconf"), {QS("--homedir"), QDir::toNativeSeparators(home.path()), QS("--kill"), QS("all")});
         return said;
     };
-    const auto commands = [&](const QString &from, const QString &to, const QString &system = QS("linux")) {
-        const QString d = system == QLatin1String("linux") ? QString() : QS("$"), is = d.isEmpty() ? QS("=") : QS(" = ");
-        QStringList l = pk::gpgCommands(system).split(QLatin1Char('\n'));
+    const auto commands = [&](const Shell &shell, const QString &from, const QString &to) {
+        const QString d = shell.system == QLatin1String("linux") ? QString() : QS("$"), is = d.isEmpty() ? QS("=") : QS(" = ");
+        QStringList l = pk::gpgCommands(shell.system).split(QLatin1Char('\n'));
         check(l.size() > 5 && l.at(0).startsWith(d + QS("from") + is) && l.at(1).startsWith(d + QS("to") + is), QS("(the two folders are in the first two lines)"));
-        l[0] = d + QS("from") + is + QS("\"%1\"").arg(from);
-        l[1] = d + QS("to") + is + QS("\"%1\"").arg(to);
+        l[0] = d + QS("from") + is + QS("\"%1\"").arg(QDir::toNativeSeparators(from));
+        l[1] = d + QS("to") + is + QS("\"%1\"").arg(QDir::toNativeSeparators(to));
         return l.join(QLatin1Char('\n'));
     };
-    // (a short home: the path of the agent's socket has a limit)
-    QTemporaryDir g1(QS("/tmp/qbg-XXXXXX")), g2(QS("/tmp/qbg-XXXXXX"));
-    const QString folder = t.o.value(QS("folder")).toString(), old = t.o.value(QS("old")).toString();
-    QString said = run(g1.path(), t.o.value(QS("words")).toString(), commands(folder, W + QS("/by gpg")), bash);
-    check(differences(t.plain, W + QS("/by gpg")).isEmpty(), QS("the six words and the commands for Linux: every file is there, readable"), said.left(600) + differences(t.plain, W + QS("/by gpg")).join(QLatin1Char(' ')));
-    const QStringList index = QDir(W + QS("/by gpg")).entryList({QS("*.qbx")}, QDir::Files);
-    check(index.size() == 1 && texts(W + QS("/by gpg/") + index.first(), QS("The Weir")) == 5, QS("... and the program opens the folder as a project"));
-    said = run(g2.path(), QS("the writer's passphrase"), QS("gpg --import \"%1/my-key-secret.asc\"\n").arg(t.o.value(QS("keys")).toString()) + commands(old, W + QS("/old by gpg")), bash);
-    check(differences(t.oldPlain, W + QS("/old by gpg")).isEmpty(), QS("a project from before 0.113, with the key file imported first"), said.left(600));
-    // the commands for Windows, where there is a PowerShell (QB_TEST_PWSH: another place of it)
-    const QString pwsh = qEnvironmentVariableIsSet("QB_TEST_PWSH") ? qEnvironmentVariable("QB_TEST_PWSH") : QStandardPaths::findExecutable(QS("pwsh"));
-    if (pwsh.isEmpty()) {
-        std::printf("      (no PowerShell here: the commands for Windows were not tried)\n");
-        return;
+    const QString folder = t.o.value(QS("folder")).toString(), old = t.o.value(QS("old")).toString(), words = t.o.value(QS("words")).toString();
+    const QString german = W + QString::fromUtf8("/B\xC3\xBC" "cher f\xC3\xBCr Mara/The Weir.quillbinder");
+    const QMap<QString, QByteArray> files = tree(folder);
+    for (auto it = files.begin(); it != files.end(); ++it)
+        put(german + QLatin1Char('/') + it.key(), it.value());
+    for (const Shell &shell : shells) {
+        const QString out = W + QS("/by ") + shell.system + QString::number(shells.size()) + QFileInfo(shell.program).baseName();
+        QString said = run(shell, words, commands(shell, folder, out));
+        check(differences(t.plain, out).isEmpty() && said.count(QLatin1String("rror")) == 0, QS("%1, with the six words: every file is there, readable").arg(shell.name),
+              said.left(900) + differences(t.plain, out).join(QLatin1Char(' ')));
+        const QStringList index = QDir(out).entryList({QS("*.qbx")}, QDir::Files);
+        check(index.size() == 1 && texts(out + QLatin1Char('/') + index.first(), QS("The Weir")) == 5, QS("... and the program opens the folder as a project"));
+        said = run(shell, words, commands(shell, german + QLatin1Char('/'), out + QString::fromUtf8(" f\xC3\xBCr Mara")));
+        check(differences(t.plain, out + QString::fromUtf8(" f\xC3\xBCr Mara")).isEmpty(), QS("... also from a folder with other letters in its name, and with a slash at its end"),
+              said.left(900) + differences(t.plain, out + QString::fromUtf8(" f\xC3\xBCr Mara")).join(QLatin1Char(' ')));
+        said = run(shell, QS("the writer's passphrase"), QS("gpg --import \"%1\"\n").arg(QDir::toNativeSeparators(t.o.value(QS("keys")).toString() + QS("/my-key-secret.asc"))) + commands(shell, old, out + QS(" old")));
+        check(differences(t.oldPlain, out + QS(" old")).isEmpty(), QS("... and a project from before 0.113, with the key file imported first"), said.left(600) + differences(t.oldPlain, out + QS(" old")).join(QLatin1Char(' ')));
     }
-    QTemporaryDir g3(QS("/tmp/qbg-XXXXXX")), g4(QS("/tmp/qbg-XXXXXX"));
-    said = run(g3.path(), t.o.value(QS("words")).toString(), commands(folder, W + QS("/by PowerShell"), QS("windows")), pwsh);
-    check(differences(t.plain, W + QS("/by PowerShell")).isEmpty() && said.count(QLatin1String("rror")) == 0, QS("the six words and the commands for Windows: every file is there, readable"), said.left(900));
-    said = run(g4.path(), QS("the writer's passphrase"), QS("gpg --import \"%1/my-key-secret.asc\"\n").arg(t.o.value(QS("keys")).toString()) + commands(old, W + QS("/old by PowerShell"), QS("windows")), pwsh);
-    check(differences(t.oldPlain, W + QS("/old by PowerShell")).isEmpty(), QS("... and a project from before 0.113"), said.left(600));
 }
 
 // ================================================================== the guide
@@ -689,6 +709,9 @@ int main(int argc, char **argv)
     qputenv("HOME", home.toUtf8());
     qputenv("XDG_CONFIG_HOME", (home + QS("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (home + QS("/data")).toUtf8());
+#ifdef Q_OS_WIN
+    qputenv("QB_DATA_DIR", (home + QS("/data/Quillbinder")).toUtf8()); // (a folder of its own for each process there, too)
+#endif
     qputenv("XDG_RUNTIME_DIR", (home + QS("/run")).toUtf8());
     QDir().mkpath(home + QS("/run"));
     QFile::setPermissions(home + QS("/run"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);

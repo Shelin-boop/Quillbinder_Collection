@@ -2193,6 +2193,7 @@ QString gpgCommands(const QString &system)
     if (system == QLatin1String("windows"))
         return QStringLiteral("$from = \"C:\\Path\\My Novel.quillbinder\"\n"
                               "$to = \"C:\\Path\\My Novel decrypted\"\n"
+                              "$from = (Get-Item -LiteralPath $from).FullName.TrimEnd(\"\\/\")\n"
                               "$key = Join-Path $from \"keys\\project.json\"\n"
                               "if (Test-Path -LiteralPath $key) {\n"
                               "  (Get-Content -LiteralPath $key -Raw | ConvertFrom-Json).recoveryLocked | gpg --import\n"
@@ -2208,6 +2209,7 @@ QString gpgCommands(const QString &system)
     if (system == QLatin1String("linux"))
         return QStringLiteral("from=\"$HOME/My Novel.quillbinder\"\n"
                               "to=\"$HOME/My Novel decrypted\"\n"
+                              "from=\"${from%/}\"\n"
                               "if [ -f \"$from/keys/project.json\" ]; then\n"
                               "  grep -o '\"recoveryLocked\": *\"[^\"]*\"' \"$from/keys/project.json\" | cut -d '\"' -f 4 |\n"
                               "    sed 's/\\\\r\\\\n/\\n/g' | gpg --import\n"
