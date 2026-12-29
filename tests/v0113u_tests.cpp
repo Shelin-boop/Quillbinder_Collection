@@ -419,6 +419,7 @@ int main(int argc, char **argv)
     qputenv("QB_NO_UPDATE_CHECK", "1");
     QCoreApplication::setOrganizationName(QS("QuillbinderV0113uTest"));
     QCoreApplication::setApplicationName(QS("QuillbinderV0113uTest"));
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs); // (takeFile: Windows would show its own window, which no test can reach)
     QApplication app(argc, argv);
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QS("/shots");
     QDir().mkpath(outDir);
