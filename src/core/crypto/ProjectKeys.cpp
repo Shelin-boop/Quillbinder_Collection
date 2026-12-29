@@ -564,6 +564,7 @@ struct Record {
     Trust removed;
     Root root; // the recovery key that this device goes by
     QString unfinished; // a new project key that this device made, until the project's marker names it (settle())
+    QString before; // changed over on another device: the key from before 0.113, until the project's own file has come with the new one (open())
     bool isValid() const { return !k.set.isEmpty() && !root.fingerprint.isEmpty(); }
     Trust trust() const { return removed; }
 };
@@ -602,6 +603,7 @@ Record recordOf(const QString &set)
         r.removed.removed.insert(it.key(), it.value().toInt());
     r.keyIds = list("keyIds");
     r.unfinished = text("unfinished");
+    r.before = text("before");
     r.root = {text("recoveryKey"), text("recoveryPublic").toLatin1()};
     r.k.recovery = r.root.fingerprint;
     r.k.sheet = sheetNumber(r.root.fingerprint);
@@ -635,7 +637,8 @@ bool keep(const Record &r, QString *error = nullptr)
                         {QStringLiteral("deviceFile"), QString::fromUtf8(r.deviceFile)},
                         {QStringLiteral("removed"), gone},
                         {QStringLiteral("keyIds"), list(r.keyIds)},
-                        {QStringLiteral("unfinished"), r.unfinished}};
+                        {QStringLiteral("unfinished"), r.unfinished},
+                        {QStringLiteral("before"), r.before}};
     const QString path = keptFolder() + QLatin1Char('/') + r.k.set + QStringLiteral(".json");
     const QByteArray bytes = QJsonDocument(o).toJson();
     QFile there(path);
@@ -1319,7 +1322,7 @@ Access open(const QString &folder, QString *why)
     const Record had = recordOf(s.keySet);
     {
         std::lock_guard<std::recursive_mutex> g(deviceRingLock());
-        if (had.isValid() && had.unfinished.isEmpty() && had.root.fingerprint == s.recipients.recovery && openSets().value(s.keySet).contains(s.recipients.writer)
+        if (had.isValid() && had.unfinished.isEmpty() && had.before.isEmpty() && had.root.fingerprint == s.recipients.recovery && openSets().value(s.keySet).contains(s.recipients.writer)
             && KeyRing::device().isUnlocked(s.recipients.writer) && KeyRing::device().contains(s.recipients.recovery) && belongs(folder, had.keyIds))
             return Access::Ready;
     }
@@ -1340,8 +1343,19 @@ Access open(const QString &folder, QString *why)
         if (!keyIds.contains(id))
             keyIds << id;
     w.record.keyIds = keyIds;
-    if (s.converting.isEmpty() && s.encryptedProject && !belongs(folder, keyIds))
-        return no(Access::MarkerDamaged, say(QT_TRANSLATE_NOOP("qb::crypto", "The files with the keys in this folder belong to another project.")));
+    const bool here = belongs(folder, keyIds);
+    if (here) {
+        w.record.before.clear();
+    } else if (s.converting.isEmpty() && s.encryptedProject) {
+        // A copy on another device while the project is changed over: its marker has come, and its own file comes a moment later. Until then, and
+        // in this one folder alone, that file may have the key from before (every old project has the same one: it would let any of them pass).
+        const auto old = [&] {
+            std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+            return KeyRing::device().key(w.record.before).encryptionFingerprint.right(16).toUpper();
+        };
+        if (w.record.before.isEmpty() || QDir::cleanPath(w.record.k.folder) != QDir::cleanPath(folder) || !belongs(folder, {old()}))
+            return no(Access::MarkerDamaged, say(QT_TRANSLATE_NOOP("qb::crypto", "The files with the keys in this folder belong to another project.")));
+    }
     w.record.k.folder = folder;
     // (a change that this device began and that the project has not got yet: what this device kept of it is needed for settle())
     if (!w.record.unfinished.isEmpty() && w.record.unfinished != s.recipients.writer && QDir::cleanPath(recordOf(s.keySet).k.folder) == QDir::cleanPath(folder))
@@ -2048,7 +2062,10 @@ bool acceptChangeOver(const QString &writer, const QByteArray &deviceFile, const
             *error = say(QT_TRANSLATE_NOOP("qb::crypto", "The answer is not the access for this device."));
         return false;
     }
-    return accept(deviceFile, projectFile, sealerOf(deviceFile), title, error);
+    if (!accept(deviceFile, projectFile, sealerOf(deviceFile), title, error))
+        return false;
+    edit(p.set, [&](Record &r) { r.before = writer; });
+    return true;
 }
 
 QList<Kept> kept()
