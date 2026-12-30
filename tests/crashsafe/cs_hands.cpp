@@ -1999,6 +1999,14 @@ void passOverRound(MainWindow *w, Hand &hand)
         // second one on closed just before the tap, A-P06 of 2026-12-23)
         settle(1300);
         check(third->isVisible(), QStringLiteral("... also a second later"), hand.way());
+        // (the same beside all menus: A-P24 of 2026-12-30, "Blue TV" of Change Icon > TV. A mouse there closes them, as on a PC)
+        const QPoint corner(w->width() - 80, w->height() - 80);
+        const QRect beside(corner, QSize(30, 30)), there(w->mapToGlobal(corner), beside.size());
+        if (hand.tool() == Tool::Pen && !there.intersects(first->geometry()) && !there.intersects(second->geometry()) && !there.intersects(third->geometry())) {
+            hand.comeNear(w, beside);
+            settle(1300);
+            check(second->isVisible() && third->isVisible(), QStringLiteral("... and while the pen is beside all menus for a second"), hand.way());
+        }
         bool ran = false;
         const QObject guard;
         QObject::connect(now, &QAction::triggered, &guard, [&] { ran = true; });

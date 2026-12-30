@@ -36,6 +36,8 @@ Manual in the program) describes every function.
 - **The document's notes are no longer behind the on-screen keyboard.** With the tablet held wide, the notes in the inspector and the lower one of two editors lay behind the keyboard, and you did not see what you wrote. Now the window goes up for
   them, and it comes down again when you go back to the text or close the keyboard.
 - **A tap is no longer lost while the window comes down.** When you wrote in a field for which the window had gone up, and then tapped somewhere else, the window came down under your finger, and the tap did nothing or chose the wrong thing.
+- **A submenu no longer closes just before your tap.** With the pen or the mouse, a submenu could close by itself about a second after it had opened, when the pointer was just passing beside the menus or over the next entry. The tap then did
+  nothing, or the next entry's submenu had come in its place and the tap chose from that one. An old fault; it touched no text.
 - **A question about a project's access comes only while {{APP}} is in front.** One that comes while you use another app is asked when you come back. After **Later** it waits in the menu of the Live Sync button.
 - **A project goes back to the server by itself, also when you wrote just before it stopped.** When the server stopped within two seconds after a change in an encrypted project, your device went on as the host, and the project did not go
   back to the server until you wrote something. No text was lost by it.

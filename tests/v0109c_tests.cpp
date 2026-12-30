@@ -11,6 +11,7 @@
 //   - (Android 0.113.0) a window one writes in goes up above the keyboard with its buttons, and none of them moves away under a finger
 //   - (Android 0.113.0) a text that is lower than the room above the keyboard is a tall field for Qt, or the window would go up at each tap into it;
 //     a view that lies behind the keyboard as a whole (a document's notes, the lower one of two editors) is a small one, so that the window goes up
+//   - (Android 0.113.0) the menus under a pen and a mouse: a submenu stays open while the pointer is on its way into it, whenever Qt's second for it ends
 //   - 200 random rounds of such a keyboard against a text that is changed as Android's own fields change it
 #include "android/Mobile.h"
 #include "core/BinderItem.h"
@@ -41,7 +42,9 @@
 #include <QInputMethodEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QPlainTextEdit>
+#include <QPointingDevice>
 #include <QPushButton>
 #include <QRandomGenerator>
 #include <QScreen>
@@ -54,6 +57,7 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QVBoxLayout>
+#include <qpa/qwindowsysteminterface.h>
 
 #include <cstdio>
 #include <functional>
@@ -277,6 +281,147 @@ static QString pieces(const QTextDocument *d)
         }
     }
     return s;
+}
+
+// ================================================================ the menus under a pen and a mouse (android/MobileTouch.cpp)
+struct MenuHand
+{
+    QMenu top{QStringLiteral("Groups")};
+    QList<QMenu *> subs;
+    QList<QAction *> rows;
+    QString ran;
+    QWidget *below;
+    explicit MenuHand(QWidget *under)
+        : below(under)
+    {
+        // (more entries than fit on the screen, as in Change Icon: the pen's press then waits until the pen goes up, and by then the submenu
+        // has come by itself, so that the lift falls on an entry whose submenu is open)
+        top.setStyleSheet(QStringLiteral("QMenu { menu-scrollable: 1; }"));
+        const int many = qMax(6, QGuiApplication::primaryScreen()->geometry().height() / 12);
+        for (int i = 0; i < many; ++i) {
+            QMenu *sub = top.addMenu(QStringLiteral("Group number %1").arg(i + 1));
+            for (int k = 0; k < 4; ++k)
+                sub->addAction(QStringLiteral("Entry %1 of group %2").arg(k + 1).arg(i + 1));
+            QObject::connect(sub, &QMenu::triggered, sub, [this](QAction *a) { ran = a->text(); });
+            subs << sub;
+            rows << sub->menuAction();
+        }
+    }
+    static QPoint in(QMenu *m, QAction *a) { return m->mapToGlobal(m->actionGeometry(a).center()); }
+    // the pointer at a place of the screen, as Android tells it: to the window that lies there
+    void point(const QPoint &at, QEvent::Type type = QEvent::MouseMove, bool pen = true)
+    {
+        static QPointingDevice *stylus = new QPointingDevice(QStringLiteral("test-stylus"), 31, QInputDevice::DeviceType::Stylus, QPointingDevice::PointerType::Pen,
+                                                             QInputDevice::Capability::Position | QInputDevice::Capability::Hover, 1, 3);
+        static QPointingDevice *mouse = new QPointingDevice(QStringLiteral("test-mouse"), 32, QInputDevice::DeviceType::Mouse, QPointingDevice::PointerType::Generic,
+                                                            QInputDevice::Capability::Position | QInputDevice::Capability::Hover, 1, 3);
+        QWidget *to = top.geometry().contains(at) ? &top : below;
+        for (QMenu *s : std::as_const(subs))
+            if (s->isVisible() && s->geometry().contains(at))
+                to = s;
+        const bool press = type == QEvent::MouseButtonPress, button = type != QEvent::MouseMove; // (a pen above the glass comes as a mouse on Android)
+        QWindowSystemInterface::handleMouseEvent<QWindowSystemInterface::SynchronousDelivery>(
+            to->windowHandle(), pen && button ? stylus : mouse, to->mapFromGlobal(at), at, press ? Qt::LeftButton : Qt::NoButton, button ? Qt::LeftButton : Qt::NoButton, type);
+    }
+    void tap(const QPoint &at, bool pen, const QMenu *until = nullptr)
+    {
+        for (int i = 6; i >= 0; --i) // (Qt's menus take no click before the pointer has moved in them)
+            point(at - QPoint(i % 3, 0), QEvent::MouseMove, pen);
+        point(at, QEvent::MouseButtonPress, pen);
+        if (until)
+            QTest::qWaitFor([&] { return until->isVisible(); }, 600);
+        QTest::qWait(40);
+        point(at, QEvent::MouseButtonRelease, pen);
+    }
+    bool open(const QPoint &at, int group, bool pen)
+    {
+        ran.clear();
+        top.popup(at);
+        if (!QTest::qWaitFor([this] { return top.isVisible() && top.windowHandle() && top.windowHandle()->isExposed(); }, 3000))
+            return false;
+        QTest::qWait(150);
+        const QPoint row = in(&top, rows[group]);
+        if (pen) {
+            tap(row, pen, subs[group]);
+        } else { // (a mouse only rests there, and moves a little when the submenu has come)
+            point(row - QPoint(3, 0), QEvent::MouseMove, pen);
+            point(row - QPoint(2, 0), QEvent::MouseMove, pen);
+        }
+        const bool there = QTest::qWaitFor([&] { return subs[group]->isVisible(); }, 2000);
+        QTest::qWait(20);
+        if (!pen)
+            point(row, QEvent::MouseMove, pen);
+        return there;
+    }
+    void close()
+    {
+        for (QMenu *s : std::as_const(subs))
+            s->close();
+        top.close();
+        QTest::qWait(100);
+    }
+};
+
+static void menusUnderAPointer(QWidget *under, const QPoint &place)
+{
+    MenuHand m(under);
+    for (const bool pen : {true, false}) {
+        const QString who = pen ? QStringLiteral("pen: ") : QStringLiteral("mouse: ");
+        const int group = 1;
+        m.point(place, QEvent::MouseButtonPress, pen); // (what was pressed last says whose pointer it is)
+        m.point(place, QEvent::MouseButtonRelease, pen);
+        QMenu *sub = m.subs[group];
+        const auto away = [&] { return QPoint(sub->geometry().right() + 60, sub->geometry().center().y()); };       // beside all menus
+        const auto next = [&] { return MenuHand::in(&m.top, m.rows[group + 1]); };                                   // the entry below
+        // 1. the pointer comes beside the menus, or over the next entry, just before Qt's second is over
+        for (const bool beside : {true, false}) {
+            const QString where = who + (beside ? QStringLiteral("beside the menus: ") : QStringLiteral("over the next entry: "));
+            QStringList lost, wrong;
+            int late = 0;
+            for (int i = 0; i < 5; ++i) { // (Qt's second begins with the tap: one of these meets its end)
+                const int rest = 890 + 40 * i;
+                if (!m.open(place, group, pen)) {
+                    lost << QStringLiteral("%1 ms: not opened").arg(rest);
+                    m.close();
+                    continue;
+                }
+                QTest::qWait(rest - 40);
+                QElapsedTimer gone;
+                gone.start();
+                m.point(beside ? away() : next(), QEvent::MouseMove, pen);
+                QTest::qWait(60);
+                const bool stayed = sub->isVisible();
+                m.point(MenuHand::in(sub, sub->actions().at(1)), QEvent::MouseMove, pen);
+                if (gone.elapsed() > 500 && ++late < 6) { // (a busy tablet: that was no passing any more)
+                    m.close();
+                    --i;
+                    continue;
+                }
+                if (!stayed)
+                    lost << QStringLiteral("%1 ms").arg(rest);
+                QTest::qWait(30);
+                if (sub->isVisible())
+                    m.tap(MenuHand::in(sub, sub->actions().at(2)), pen);
+                if (!QTest::qWaitFor([&] { return !m.ran.isEmpty(); }, 400) || m.ran != QStringLiteral("Entry 3 of group 2"))
+                    wrong << QStringLiteral("%1 ms: \"%2\"").arg(rest).arg(m.ran);
+                m.close();
+            }
+            check(lost.isEmpty(), where + QStringLiteral("the submenu stays open while the pointer passes"), lost.join(QStringLiteral(", ")));
+            check(wrong.isEmpty(), where + QStringLiteral("... and the tap there reaches its entry"), wrong.join(QStringLiteral(", ")));
+        }
+        // 2. what stays as it was: the pointer that rests on another entry opens that one's submenu; a mouse that goes away closes it after a second
+        check(m.open(place, group, pen), who + QStringLiteral("(the submenu opens)"));
+        m.point(next(), QEvent::MouseMove, pen);
+        m.point(next() + QPoint(20, 0), QEvent::MouseMove, pen);
+        check(QTest::qWaitFor([&] { return m.subs[group + 1]->isVisible() && !sub->isVisible(); }, 3000), who + QStringLiteral("resting on the next entry opens its submenu"));
+        m.close();
+        check(m.open(place, group, pen), who + QStringLiteral("(the submenu opens)"));
+        m.point(away(), QEvent::MouseMove, pen);
+        m.point(away() + QPoint(3, 0), QEvent::MouseMove, pen);
+        const bool gone = QTest::qWaitFor([&] { return !sub->isVisible(); }, 2600);
+        check(gone != pen, who + (pen ? QStringLiteral("taken away beside the menus, the submenu waits for it") : QStringLiteral("away beside the menus, the submenu closes as ever")));
+        m.close();
+    }
 }
 
 static QByteArray contentsOf(const QString &path)
@@ -1003,6 +1148,18 @@ int main(int argc, char **argv)
             }
         }
         check(wrong.isEmpty(), in + QStringLiteral("random writing, marking, deleting and moving gives the text a field of Android's own would have (%1 steps)").arg(changes), wrong);
+    }
+
+    // ================================================================ the menus under a pen and a mouse
+    // (A-P24 and A-P01 of 2026-12-30, A-X07 before: a submenu closed just before the tap, or the next entry's came in its place and took the tap)
+    mobile::installTouch();
+    {
+        QWidget under;
+        under.resize(1100, 700);
+        under.show();
+        QTest::qWaitFor([&] { return under.windowHandle() && under.windowHandle()->isExposed(); }, 3000);
+        settle(200);
+        menusUnderAPointer(&under, under.mapToGlobal(QPoint(150, 120)));
     }
 
     std::printf("\n%d failure(s)\n", failures);

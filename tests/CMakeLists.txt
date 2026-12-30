@@ -719,7 +719,7 @@ add_executable(qb_v1000b_tests v1000b_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1000b_tests PRIVATE qbui Qt6::Test)
 # Android 0.109.2: the words of the on-screen keyboard stay in the text, with their formats, comments and footnotes; they come in as keys
 add_executable(qb_v0109c_tests v0109c_tests.cpp ${QB_RESOURCES_OBJECTS})
-target_link_libraries(qb_v0109c_tests PRIVATE qbui Qt6::Test)
+target_link_libraries(qb_v0109c_tests PRIVATE qbui Qt6::Test Qt6::GuiPrivate)   # (0.113.0: the menus under a pen)
 # 0.110.0: long texts and large Combined Texts: the spelling marks as Qt's highlighter would set them, the text untouched, one layout
 # for a pass (xvfb-run -a ./qb_v1100a_tests /tmp/shots)
 add_executable(qb_v1100a_tests v1100a_tests.cpp ${QB_RESOURCES_OBJECTS})

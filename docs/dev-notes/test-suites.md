@@ -314,6 +314,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   a `QTextEdit`, a `QPlainTextEdit`, a mind map note and a `QLineEdit` against a plain string (a second argument sets the rounds; 5,000 were
   run once). Without `MobileWords.cpp` 28 checks fail. The line at the cursor above the keyboard, with a stand-in for the keyboard's place
   (`mobile::setKeyboardTopForTest()`): 7 checks fail without `MobileRoom.cpp`.
+- (Android 0.113.0) At the end the menus: a menu taller than the screen (so that the pen's press waits, as in Change Icon) with submenus. The pointer leaves the entry 890, 930, 970, 1010, and 1050 ms after its tap, beside the menus or over the
+  next entry, and comes into the submenu 60 ms later: the submenu is there, and the tap reaches its entry. Without `kMenuAway` 7 of 16 checks fail. The moves come as a mouse's, as Android tells a pen above the glass, and only the presses as a pen's;
+  a round in which a busy tablet was away for more than 500 ms is done again. In the system test the pen waits beside three open menus (`passOverRound`).
 
 ## v1000b (Android 0.109.2: the personal dictionary, names that look alike)
 

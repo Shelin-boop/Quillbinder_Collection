@@ -32,6 +32,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   thing. `PenActivity.touchDispatched()` gives every touch the places of the moment when it began: the distance that the window has gone since is added (`View.getLocationOnScreen()`, which knows of Android's move). Between two text fields the
   keyboard closes at the press and opens again at the tap, as before.
 - `Room::look()` looks once more 600 ms after the keyboard has opened or closed: in run 52624614471 the notes stayed behind it, and no line of the log said that `Room` had found the keyboard's place (why is not known; it says so in the log now, "begins at").
+- **A submenu closed, or another one came, just before the tap** (`MobileTouch.cpp`, case `QEvent::Timer`; A-P24 and A-P01 of run 52662459041 with the pen, seed 604336, A-X07 under 0.112.0 with the mouse; in all released versions, no text touched).
+  Qt gives a submenu that the pointer has left a second (`QMenuSloppyState`, 1000 ms), but its timer runs from the lift's moves after the tap that opened the submenu, and on and on while the pointer rests on its entry. When it ended just as the pointer
+  passed beside the menus or over the next entry, Qt closed the submenu (A-P24: "Blue TV" of Change Icon > TV did nothing) or put the next entry's in its place 17 ms later (A-P01: "Blue Way-Station" was chosen for "Green TV"). Now the timer counts
+  only when the pointer has been away from the front menu and from the entry that it was opened from for `kMenuAway` (700 ms); else it begins again. A pen beside all menus closes nothing: it only comes from there, or is taken away. A mouse there closes
+  them after 1 to 2 s (1 s before), and a pointer that rests on another entry gets that entry's submenu as before. Checks: `v0109c` at five moments around Qt's second, `passOverRound` in the pen's cases (`cs_hands.cpp`).
 - **A backup from anywhere** (from Linux f14d7317): the program's file windows are Qt's own on a tablet (`AA_DontUseNativeDialogs`), so **Another Backup File...** gets a path, not an address of Android's file picker (`content://`), and with the
   access to the shared folders it can be read. `MobileFiles.cpp` puts the Download folder at the side of the window. Without an open project the restored one goes into the shared folder for projects, which the start makes.
 - **Decrypt a Project...** (from Linux 45e41ca7) offers the folder of the projects for the copy: `QStandardPaths::DocumentsLocation` lies inside the app on a tablet, where no other app can read the copy. The guide's sentences for a tablet (`docs/encryption-guide.md`, both
@@ -62,13 +67,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   The program's part (`MobileTouch.cpp`, `MobileCare.cpp`) is that of 0.111.0. Not repeated with plain Qt 6.12.1 menus of the same places on Linux (left
   and right, every pixel of the edge, pauses up to 1200 ms, a menu that scrolls); the cause is not known. A fault's line "the program was given" now
   has the times, and the moves, timers, "entered" and "left" of the menus before one went: read that first when it comes again.
-  **It came again with the pen, and the cause is known** (A-P24 of run 52662459041, seed 604336: card > Change Icon > TV > Blue TV; in all released
-  versions; no text touched). The menu "Change Icon" hears that the pointer left it as soon as its submenu "TV" is shown (1211 ms), so Qt begins its second there
-  (`QMenuSloppyState`, 1000 ms). The pen's next stop was in "TV"; then the hand went round it and came back from the right. When the second was over (2265 ms), the
-  pen hovered 15 points beside "TV", on no menu at all. `MobileTouch.cpp` (case `QEvent::Timer`) keeps the submenu open only when the pointer is in a menu
-  below, or passes over the first of three (`passesAt`), so Qt closed "TV", 170 ms before the tap. A mouse on the very edge of a menu (A-X07 above) fits
-  the same second. **To repair in the next version**: the second counts from the moment the pointer really left all the menus, so the timer begins again when
-  the pointer was in one of them within the last second; a check in `v0109c` (tap opens the submenu, hover into it, out of it at 990 ms, back) and A-P24 with that seed.
+  **It came again with the pen, the cause is known, and it is repaired in 0.113.0** (`MobileTouch.cpp`, `kMenuAway`; section 0.113.0 above).
 
 ## Android 0.111.0 beta: Linux 0.111.0 taken over, and what is Android's own (2026-12-26)
 
