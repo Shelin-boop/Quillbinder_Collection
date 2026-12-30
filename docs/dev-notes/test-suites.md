@@ -2,6 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0114r (0.114.0: Read Aloud's voices and speed)
+
+- `qb_v0114r_tests` (xvfb, about 20 s): the fake libqbai and a download server of its own (what it was asked for, what it refuses, what it answers later); nothing is asked from the internet. The figures of a reading (`learnSpeed`), the first language with German numbers and an update,
+  the voices (page opened, language changed, failed, stopped, beside another download, after the model, Play), the speed line, a reading that measures, the German program.
+- With the real engine and model it was tried by hand (2026-12-30, four processor cores, nothing saved, German number format, English program): the English voices come when the page is opened.
+
 ## v0114s (0.114.0: the icons beside Live Sync's state keep their place)
 
 - `qb_v0114s_tests` (xvfb; about 25 s): the state's button and the network icons (`LiveSyncPlace`) in all states, English and German, in a wide, a middling and a narrow binder, at every third pixel of its width, in the editor's footer, and with a larger font.

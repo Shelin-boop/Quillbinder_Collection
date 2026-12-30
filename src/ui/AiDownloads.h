@@ -10,7 +10,9 @@
 //    SHA-256 of every file) and installed with it. A download must be signed by the project; a file the writer chose may
 //    be unsigned after the writer's yes (as Help > Add-ons and Updates > Install Update or Add-on allows).
 //  - A voice pack (Read Aloud): downloaded as a model (the zip, checked), then unpacked into read-aloud-voices/<lang>/ by
-//    readaloud::installVoicePack; a Qwen model's download is followed by the pack of the Read Aloud language.
+//    readaloud::installVoicePack; a Qwen model's download is followed by the pack of the Read Aloud language. 0.114.0: the packs belong
+//    to the Qwen model that the writer downloaded: the ones of the language that the Read Aloud page shows, or that Play reads in, are
+//    fetched whenever they are missing (ensureReadAloudPacks), the only download without a button of its own.
 //  - Resuming (0.100.0, AU-08): a download that was stopped (Cancel, a lost connection) keeps "<file>.part"; the next one asks
 //    for the rest with an HTTP Range header, takes what is there into the SHA-256 and checks the whole at the end. A server
 //    that does not do ranges (answers 200 or 416) sends the file again from its start. A file in parts keeps its finished
@@ -64,8 +66,23 @@ public:
     // 0.100.0 (audit MODELS-4): the style pack of a language (catalog kind "stylepack", 25 styles per voice), unpacked into
     // read-aloud-styles/<lang>/ by readaloud::installStylePackModel; same rules as ensureVoicePack
     bool ensureStylePack(const QString &language);
-    // the voice pack, or when that is there already, the style pack
-    bool ensureReadAloudPacks(const QString &language);
+    // the voice pack, or when that is there already, the style pack; the style pack follows its voice pack by itself.
+    // 0.114.0: while another download runs, the packs of the language asked for last come after it. A pack whose download did not work
+    // or was stopped is not asked for again by itself: only with `again` (the page was opened, a choice was made, Play), so that nothing
+    // is asked of the server over and over. True when a download was started.
+    bool ensureReadAloudPacks(const QString &language, bool again = true);
+    // 0.114.0: how it stands with the voices of a language (the Read Aloud page and Play tell the writer)
+    enum class Voices {
+        Complete,   // nothing to fetch (all there, no Qwen model, or not published)
+        Missing,    // nobody has asked for them yet
+        Coming,     // their download runs
+        Queued,     // it begins after the download that runs now
+        Stopped,    // the writer stopped it
+        Failed      // it did not work: `why`
+    };
+    Voices voicesState(const QString &language, QString *why = nullptr) const;
+    // ... in words ("The voices for English are being downloaded. ..."); for a language whose voices are missing
+    QString voicesText(const QString &language) const;
     void cancel();
     // audit MODELS-9: a model was removed (the download window, the install panel): every form and window that shows states hears it
     void notifyChanged() { emit changed(); }
@@ -81,6 +98,7 @@ public:
 
 signals:
     // `what`: the engine's id or the model's id
+    void started(const QString &what);   // 0.114.0: a model's download has begun (a server may take its time until the first progress())
     void progress(const QString &what, qint64 done, qint64 total);
     void finished(const QString &what, bool ok, const QString &message);
     void changed();   // an engine or a model was installed or removed
@@ -129,6 +147,10 @@ private:
     bool m_checking = false;
     QPointer<QThread> m_checkThread;
     int m_requests = 0;
+    // 0.114.0: the voices and styles of Read Aloud
+    bool startPacks(const QString &language);       // what is missing next; false when nothing was started
+    QString m_packsNext;                            // the language whose packs come after the download that runs
+    QHash<QString, QString> m_packProblems;         // language -> why its last download did not work ("": the writer stopped it)
 };
 
 } // namespace qb

@@ -14,6 +14,12 @@ Manual in the program) describes every function.
 <!-- 0.114 point 5: old options -->
 
 <!-- 0.114 point 6: Read Aloud -->
+- **Read Aloud fetches missing voices by itself.** The voices of Qwen3-TTS are a small download of their own for each language, and they came only for one language, right after the model. When they were missing, nothing was read and no speed was measured, and the page
+  still said "Ready". Now they come when you open **File > Options > Read Aloud**, choose another model or language, or press **Play**, and a download that did not work is made up for on the next of these occasions.
+- **Read Aloud starts with the language of the program.** Before, the number format of the computer decided it, so an English program on a German computer began in German and fetched the German voices. If you have read before, your language stays as it was.
+- **The Read Aloud page says what is missing.** One line says whether the voices are missing, on their way, or could not be fetched, and the line **Model speed** says why there is no figure yet: no voices, a reading that runs or is paused, or a test that failed, with its reason.
+- **The new button Measure starts the speed test at any time.** A test that runs is shown when you open the page again, and a test that **Play** ended begins again when nothing is read any more.
+- **A reading measures the speed by the way, from its second sentence on.** With **Automatic** the program chooses the voice model by this figure. One slow moment does not change the choice: it takes two clearly slower readings in a row.
 
 <!-- 0.114 point 7: steady icons -->
 - **The icons beside the state of Live Sync keep their place.** They moved whenever the word in front of them changed, for example from *Everything sent* to *Sending changes...*, at every pause while you write. The word has a fixed place now. Where the binder is too
