@@ -4,6 +4,7 @@
 
 #include "core/AiEngine.h"
 #include "core/ReadAloudPresets.h"
+#include "ui/AiDownloads.h"
 #include "ui/GripBar.h"
 #include "core/ItemIcons.h"
 #include "core/Project.h"
@@ -277,6 +278,9 @@ void Controller::start()
         emit message(tr("Open a text to read it aloud."));
         return;
     }
+    const Settings cfg = Config::instance().get();
+    if (fetchVoices(cfg))
+        return;
     const QString all = ed->document()->toPlainText();
     QTextCursor c = ed->textCursor();
     int from = c.hasSelection() ? c.selectionStart() : c.position();
@@ -296,7 +300,6 @@ void Controller::start()
     });
     // 0.100.0: the open project's pronunciation list is applied to what the engine gets
     m_session->setPronunciations(m_window && m_window->project() ? m_window->project()->pronunciations : pronunciation::List());
-    const Settings cfg = Config::instance().get();
     m_readingWith = cfg;
     if (!m_session->start(all.mid(from, to - from), from, cfg, &err)) {
         emit message(err);
@@ -309,6 +312,30 @@ void Controller::start()
     const EngineChoice choice = chooseEngine(cfg, e.knownDevices(), true);   // (STF4b: the list read in a work thread)
     if (choice.small && cfg.engine == QLatin1String("auto") && !choice.text.isEmpty())
         emit message(choice.text);
+}
+
+// 0.114.0: Play while the voices of the language are missing (Qwen3-TTS reads after a voice of its own language; they belong to the model
+// that is installed): they are fetched, and the bottom line says so, and when they are there. true: nothing can be read yet.
+bool Controller::fetchVoices(const Settings &s)
+{
+    const ai::CatalogModel *m = resolveModel(s, ai::Engine::instance().knownDevices(), true);
+    const QString lang = effectiveLanguage(s);
+    if (!m || isSmallVoice(m) || voiceAvailability(m, lang, s.voice, s.style).ok)
+        return false;
+    AiDownloads &downloads = AiDownloads::instance();
+    downloads.ensureReadAloudPacks(lang);
+    emit message(downloads.voicesText(lang));
+    const AiDownloads::Voices state = downloads.voicesState(lang);
+    if (state != AiDownloads::Voices::Coming && state != AiDownloads::Voices::Queued)
+        return true;
+    disconnect(m_voicesConn);
+    m_voicesConn = connect(&downloads, &AiDownloads::finished, this, [this, lang](const QString &what, bool ok, const QString &) {
+        if (what != voicePackId(lang) && what != stylePackId(lang))
+            return;   // (another download went first)
+        disconnect(m_voicesConn);
+        emit message(ok ? tr("The voices are there: press Play.") : AiDownloads::instance().voicesText(lang));
+    });
+    return true;
 }
 
 Controller::~Controller()

@@ -171,6 +171,18 @@ Settings Settings::load()
     const bool hadPreset = q.contains(QStringLiteral("presetId"));
     s.presetId = q.value(QStringLiteral("presetId")).toString();
     s.engine = pick(q.value(QStringLiteral("engine"), s.engine).toString(), engineIds(), s.engine);
+    // 0.114.0: Read Aloud starts with the program's language (effectiveLanguage()). Whoever has read before in the language of the
+    // computer's number format, without choosing one, keeps that language: an update must not change the voice. Looked at once.
+    if (!programLanguage().isEmpty() && !q.contains(QStringLiteral("firstLanguage"))) {
+        q.setValue(QStringLiteral("firstLanguage"), programLanguage());
+        const QString old = QLocale().name().left(2);
+        if (s.language.isEmpty() && old != programLanguage() && languageHasModel(old) && languageCanRead(old)) {
+            s.language = old;
+            q.setValue(QStringLiteral("language"), old);
+        }
+        if (hadPreset && s.language.isEmpty())   // (the same voice in the language it starts with now)
+            s.presetId = presets::counterpart(s.presetId, effectiveLanguage(s));
+    }
     q.endGroup();
     s.clamp();
     if (!hadPreset)   // the settings of 0.99.0 (a voice and a style): the built-in preset of that voice and style
@@ -263,11 +275,27 @@ QString effectiveLanguage(const Settings &s)
     // (0.108.0: a language of an earlier version that is not English or German counts as not chosen)
     if (!s.language.isEmpty() && languageHasModel(s.language))
         return s.language;
-    const QString own = QLocale().name().left(2);
+    const QString own = programLanguage().isEmpty() ? QLocale().name().left(2) : programLanguage();
     return languageHasModel(own) && languageHasVoice(own) ? own : QStringLiteral("en");
 }
 
+static QString &programLanguageCode()
+{
+    static QString c;
+    return c;
+}
+void setProgramLanguage(const QString &code) { programLanguageCode() = code; }
+QString programLanguage() { return programLanguageCode(); }
+
 static bool isQwen(const ai::CatalogModel *m);
+
+bool languageCanRead(const QString &code, const ai::Catalog &catalog)
+{
+    for (const ai::CatalogModel *m : modelsFor(code, catalog))
+        if (ai::isInstalled(*m) && (!isQwen(m) || voicePackInstalled(code) || stylePackInstalled(code)))
+            return true;
+    return false;
+}
 
 bool languageHasVoice(const QString &code, const ai::Catalog &catalog)
 {
@@ -422,6 +450,75 @@ void rememberSpeed(const QString &modelId, const QString &deviceChoice, double r
 {
     QSettings().setValue(speedKey(modelId, deviceChoice), ratio);
     QSettings().setValue(speedKey(modelId, deviceChoice) + QStringLiteral("-on"), ranOn);
+    QSettings().remove(speedKey(modelId, deviceChoice) + QStringLiteral("-doubt"));
+}
+
+// ---- 0.114.0: the speed of a reading
+
+void ReadingSpeed::add(double workSeconds, double audioSeconds)
+{
+    if (!(workSeconds > 0) || !(audioSeconds > 0))
+        return;
+    if (m_all.size() >= kMost)
+        m_all.removeFirst();
+    m_all.append({workSeconds, audioSeconds});
+}
+
+double ReadingSpeed::audioSeconds() const
+{
+    double sum = 0;
+    for (const One &o : m_all)
+        sum += o.audio;
+    return sum;
+}
+
+double ReadingSpeed::ratio() const
+{
+    QList<One> l = m_all;
+    std::sort(l.begin(), l.end(), [](const One &a, const One &b) { return a.work * b.audio < b.work * a.audio; });
+    const double half = audioSeconds() / 2;
+    double sum = 0;
+    for (const One &o : std::as_const(l)) {
+        sum += o.audio;
+        if (sum >= half)
+            return o.work / o.audio;
+    }
+    return 0;
+}
+
+bool learnSpeed(const QString &modelId, const QString &deviceChoice, const ReadingSpeed &heard, double before, bool atEnd, const QString &ranOn)
+{
+    const double r = heard.ratio();
+    if (r <= 0)
+        return false;
+    const double known = measuredSpeed(modelId, deviceChoice);
+    auto keep = [&] {
+        if (known > 0 && std::fabs(known - r) < 0.03 * known)
+            return false;   // (nothing new: nothing is written)
+        rememberSpeed(modelId, deviceChoice, r, ranOn);
+        return true;
+    };
+    if (before <= 0) {
+        if (!atEnd && known > 0)
+            return false;   // (this reading gave the first figure already; its end brings it up to date)
+        return r <= 1.0 || heard.enough() ? keep() : false;
+    }
+    if (!atEnd || heard.sentences() < 3)
+        return false;
+    const QString doubt = speedKey(modelId, deviceChoice) + QStringLiteral("-doubt");
+    if (before <= 1.0 && r > 1.0) {
+        if (!heard.enough() || r <= 1.1)
+            return false;
+        if (QSettings().value(doubt).toBool())
+            return keep();
+        QSettings().setValue(doubt, true);
+        return false;
+    }
+    if (before > 1.0 && r <= 1.0)
+        return heard.enough() && r <= 0.9 ? keep() : false;
+    if (before <= 1.0 && heard.enough() && QSettings().contains(doubt))
+        QSettings().remove(doubt);
+    return keep();
 }
 
 // ---- the small voices (0.102.0, item 199)
@@ -1415,6 +1512,7 @@ public:
     std::function<void(int, const QVector<float> &, int)> ready;     // called on the worker thread
     std::function<void(bool, const QString &, double)> done;
     std::function<void()> loaded;                                    // the model is there (called on the worker thread)
+    std::function<void(double, double)> measured;                    // 0.114.0: a reading's sentence: its work and its sound in seconds
     QString modelId;
     // 0.103.0 (item 207): set when run() ends; `before` are the workers that were told to stop: this one begins after them
     std::shared_ptr<std::atomic_bool> ended = std::make_shared<std::atomic_bool>(false);
@@ -1446,7 +1544,7 @@ protected:
             while (!b.ended->load()) {
                 if (cancel.load())
                     return true;
-                if (t.elapsed() > busyMs) {
+                if (t.elapsed() > (b.probe ? 4 : 1) * qint64(busyMs)) {
                     if (b.modelId == modelId)
                         return false;
                     break;
@@ -1513,9 +1611,12 @@ protected:
             QElapsedTimer t;
             t.start();
             // (0.106.2, item 221: a take without speech is made again; the speed test measures one take)
-            bool made = synthesizeSentence(*model, texts[i], language, voice, &cancel, &pcm, &err, options, !probe);
+            int takes = 0;
+            bool loadedAnew = false;
+            bool made = synthesizeSentence(*model, texts[i], language, voice, &cancel, &pcm, &err, options, !probe, &takes);
             if (!made && !cancel.load() && !model->isLoaded()) {
                 // (STF4c) the registry's idle rule freed the model between two sentences: it is loaded again, once per sentence
+                loadedAnew = true;
                 made = model->load(files, device, &err) && synthesizeSentence(*model, texts[i], language, voice, &cancel, &pcm, &err, options, !probe);
                 rate = model->sampleRate();
             }
@@ -1543,6 +1644,10 @@ protected:
                 ratio = pcm.isEmpty() ? 0 : work / (double(pcm.size()) / double(rate));
                 break;
             }
+            // 0.114.0: the reading measures the speed by the way. Not the first sentence after a load (see above), and not one that was
+            // made more than once
+            if (measured && i > 0 && !loadedAnew && takes == 1 && rate > 0 && !pcm.isEmpty())
+                measured(work, double(pcm.size()) / double(rate));
             readaloud::audio::gain(pcm, voice.gainDb);   // 0.103.0 (item 204): all voices equally loud
             readaloud::audio::normalizeLoudness(pcm, rate); // 0.108.0 (item 331): each sentence at -21 LUFS (at most 6 dB)
             // gaps inside the sentence, then speed and pitch, then the model's own silence at both ends cut down and the pause the
@@ -1636,7 +1741,7 @@ void Session::letGo(Worker *w)
     w->cancel = true;
     w->wake();
     m_busy = busyWorkers();
-    m_busy.append({w->ended, w->modelId});
+    m_busy.append({w->ended, w->modelId, w->probe});
     connect(w, &QThread::finished, w, &QObject::deleteLater);
     if (w->isFinished())   // (its signal is past)
         w->deleteLater();
@@ -1659,8 +1764,11 @@ bool Session::dropProbe()
     return true;
 }
 
+QString Session::busyText() { return tr("Read Aloud is reading or paused. Press Stop first."); }
+
 void Session::cancelMeasure()
 {
+    m_owed.clear();
     if (dropProbe())
         emit speedMeasured(m_probeId, 0.0, QString());
 }
@@ -1678,9 +1786,10 @@ void Session::onProbeTimeout()
         rememberSpeed(m_probeId, m_probeDevice, qMax(1.1, double(m_probeTimer->interval()) / 1000.0 / audio), m_probe->ranOn);
     }
     dropProbe();
-    emit speedMeasured(m_probeId, 0.0,
-                       spoke ? tr("it was stopped after %1 seconds. This model is much slower than real time on this device.").arg(seconds)
-                             : tr("the model was not loaded after %1 seconds.").arg(seconds));
+    const QString why = spoke ? tr("it was stopped after %1 seconds. This model is much slower than real time on this device.").arg(seconds)
+                              : tr("the model was not loaded after %1 seconds.").arg(seconds);
+    m_speedProblems.insert(probeKey(m_probeId, m_probeDevice), why);
+    emit speedMeasured(m_probeId, 0.0, why);
 }
 
 // a sentence is at most 280 characters; with respellings it may grow, but not past this (then it is split again)
@@ -1699,6 +1808,8 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
     if (m_state != Idle)
         return fail(tr("Read Aloud is busy."));
     ended = dropProbe();   // 0.103.0 (item 207): reading goes before the speed test
+    if (ended)
+        m_owed = probeKey(m_probeId, m_probeDevice);   // (0.114.0: it is taken up again when nothing is read)
     ai::Engine &engine = ai::Engine::instance();
     QString why;
     if (!engine.ensureLoaded(&why))   // (STF4b: the window's Play has it loaded in a work thread first: this returns at once)
@@ -1787,6 +1898,9 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
     m_started = false;
     m_look = lookAheadFor(measuredSpeed(cm->id, speedDeviceOf(cm, s.device)));
     m_usedModel = cm->id;
+    m_usedDevice = speedDeviceOf(cm, s.device);
+    m_heard.clear();
+    m_heardBefore = measuredSpeed(m_usedModel, m_usedDevice);
     m_engineReason = choice.reason;
 
     auto *w = new Worker;
@@ -1835,12 +1949,23 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
                 onWorkerDone(ok, err);
         }, Qt::QueuedConnection);
     };
-    w->switched = [this, guard, alive](const QString &id, const QString &reason) {
+    w->measured = [this, guard, alive](double work, double audio) {
         if (!alive->load())
             return;
-        QMetaObject::invokeMethod(this, [this, guard, id, reason] {
+        QMetaObject::invokeMethod(this, [this, guard, work, audio] {
+            if (guard && guard == m_worker)
+                onSentenceMeasured(work, audio, guard->ranOn);
+        }, Qt::QueuedConnection);
+    };
+    w->switched = [this, guard, alive, device = s.device](const QString &id, const QString &reason) {
+        if (!alive->load())
+            return;
+        QMetaObject::invokeMethod(this, [this, guard, id, reason, device] {
             if (guard && guard == m_worker) {
                 m_usedModel = id;
+                m_usedDevice = speedDeviceOf(ai::Catalog::builtIn().model(id), device);
+                m_heard.clear();
+                m_heardBefore = measuredSpeed(m_usedModel, m_usedDevice);
                 m_engineReason = reason;
                 emit engineChanged(id, reason);
             }
@@ -1875,6 +2000,26 @@ void Session::onReady(int index, const QVector<float> &pcm, int rate)
     r.pcm = pcm;
     m_pending.append(r);
     flushPending();
+}
+
+void Session::onSentenceMeasured(double work, double audio, const QString &ranOn)
+{
+    if (power::savingActive())
+        return;   // (the computer saves energy: slower than it is)
+    m_heard.add(work, audio);
+    m_heardOn = ranOn;
+    learn(false);
+}
+
+void Session::learn(bool atEnd)
+{
+    if (m_usedModel.isEmpty() || m_heard.sentences() == 0 || !learnSpeed(m_usedModel, m_usedDevice, m_heard, m_heardBefore, atEnd, m_heardOn))
+        return;
+    const QString key = probeKey(m_usedModel, m_usedDevice);
+    m_speedProblems.remove(key);
+    if (m_owed == key)
+        m_owed.clear();
+    emit readingMeasured(m_usedModel, measuredSpeed(m_usedModel, m_usedDevice));
 }
 
 void Session::flushPending()
@@ -1914,6 +2059,7 @@ void Session::onWorkerDone(bool ok, const QString &error)
 {
     m_workerDone = true;
     if (!ok) {
+        m_owed.clear();   // (0.114.0: no speed test right after a reading that failed: it would stand in the way of the next Play)
         stop();
         emit failed(error);
         return;
@@ -2014,6 +2160,8 @@ void Session::endReading(bool completed)
 {
     setWaiting(false);
     m_timer->stop();
+    learn(true);
+    m_heard.clear();
     dropWorker();
     if (m_out) {
         m_out->stop();
@@ -2044,8 +2192,6 @@ bool Session::measureSpeed(const Settings &s, QString *error)
             *error = why;
         return false;
     };
-    if (m_state != Idle)
-        return fail(tr("Read Aloud is busy."));
     ai::Engine &engine = ai::Engine::instance();
     QString why;
     if (!engine.ensureLoaded(&why))
@@ -2058,9 +2204,15 @@ bool Session::measureSpeed(const Settings &s, QString *error)
     if (!makeVoice(*cm, lang, s, &voice, &why))
         return fail(why);
     const QString id = cm->id, device = speedDeviceOf(cm, s.device);
+    if (m_state != Idle) {
+        m_owed = probeKey(id, device);   // (0.114.0: made up for when nothing is read)
+        return fail(busyText());
+    }
     if (m_probe && m_probeId == id && m_probeDevice == device)
         return true;   // it is being measured
     dropProbe();
+    m_owed.clear();
+    m_speedProblems.remove(probeKey(id, device));
     auto *w = new Worker;
     w->setParent(this);
     w->probe = true;
@@ -2104,6 +2256,8 @@ bool Session::measureSpeed(const Settings &s, QString *error)
             dropProbe();
             if (ok && ratio > 0)
                 rememberSpeed(id, device, ratio, ranOn);
+            else if (!ok)
+                m_speedProblems.insert(probeKey(id, device), err);
             emit speedMeasured(id, ok ? ratio : 0.0, ok ? QString() : err);
         }, Qt::QueuedConnection);
     };
