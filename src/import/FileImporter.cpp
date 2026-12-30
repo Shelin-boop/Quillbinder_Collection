@@ -1181,7 +1181,7 @@ static QList<BinderItem *> importFilesIn(Project *p, const QStringList &paths, B
             out << it;
         } else {
             if (isLegacyWordSuffix(fi.suffix()) && warnings)
-                warnings->append(QObject::tr("%1: Word 97–2003 files become text with the add-on “Word 97–2003 Import” "
+                warnings->append(QObject::tr("%1: Word 97–2003 files become text with the part “Word 97–2003 Import” "
                                              "(Help > Add-ons and Updates > Add-on Manager); the file was added as it is.")
                                      .arg(fi.fileName()));
             if (p->isInDraft(parent)) {

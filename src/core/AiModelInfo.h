@@ -1,5 +1,5 @@
 #pragma once
-// 0.100.0 (to-do item 135): what the model menus and the download window (ui/AiModelForm.h, ui/AiModelWindow.h) tell about a
+// 0.100.0 (to-do item 135): what the model menus and the download window (ui/AiModelForm.h, ui/AiModelList.h) tell about a
 // catalog model beyond the catalog itself: the room it takes on the disk, whether it fits this computer, and the files that
 // models removed from the catalog left behind. No network and no widgets here.
 //

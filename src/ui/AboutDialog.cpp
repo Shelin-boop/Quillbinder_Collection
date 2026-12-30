@@ -167,7 +167,7 @@ QString aiModelsHtml()
     h += heading(partReadAloud(), mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Read Aloud")));
     h += paragraph(T("qb::readaloud::ReadAloudPage",
                      QT_TRANSLATE_NOOP("qb::readaloud::ReadAloudPage", "Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. "
-                     "Nothing is installed until you install it here. The sound is only played, never saved.")));
+                     "Its models and voices are downloaded only when you choose them. The sound is only played, never saved.")));
     h += paragraph(T("qb::readaloud::ReadAloudPage", QT_TRANSLATE_NOOP("qb::readaloud::ReadAloudPage", "The processor cores and the minutes a model stays loaded are set for all AI "
                                                      "functions in File > Options > General > AI Models.")));
     h += modelsOf(partReadAloud());
@@ -175,8 +175,8 @@ QString aiModelsHtml()
     // ---- Speech Transcription
     h += heading(partSpeech(), mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Speech Transcription")));
     h += paragraph(T("SpeechOptions", QT_TRANSLATE_NOOP("SpeechOptions", "The model is downloaded once, when you choose it (from whisper.cpp's model files on Hugging "
-                                      "Face); after that nothing leaves this computer. Another model can be installed with the "
-                                      "add-on \"Transcription Model\".")));
+                                      "Face); after that nothing leaves this computer. A model file of your own can be used "
+                                      "instead: File > Options > General > AI Models > Transcription Model.")));
     h += modelsOf(partSpeech());
 
     // ---- Handwriting

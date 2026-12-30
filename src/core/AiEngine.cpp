@@ -280,7 +280,7 @@ bool Engine::ensureLoaded(QString *error)
         lib->unload();
         delete lib;
         return failed(QCoreApplication::translate("qb::ai", "The installed AI engine is older than this version of Quillbinder "
-                                                            "needs. Install the engine again from the settings page."));
+                                                            "needs. Help > Add-ons and Updates > Add-on Manager > Repair Parts puts the right one back."));
     }
     m_lib = lib;
     m_api = api;

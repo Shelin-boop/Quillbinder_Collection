@@ -133,7 +133,7 @@ QList<qb::media::Backend> MediaEngine::backends() const
 
     qb::media::Backend ff;
     ff.id = QStringLiteral("ffmpeg");
-    ff.name = tr("Built in (FFmpeg 9.0, comes with the add-on)");
+    ff.name = tr("Built in (FFmpeg 9.1)");
     const bool ffLibs = QFileInfo::exists(lib + QLatin1String(kAvcodec)) || systemHas(kAvcodec);
     QStringList missing = missingSystemLibs(false);
     if (!ffLibs)
@@ -147,17 +147,6 @@ QList<qb::media::Backend> MediaEngine::backends() const
                                "H.265, AAC and other formats licensed under patents need the add-on \"Extra Video and "
                                "Audio Formats\".");
     out << ff;
-
-    qb::media::Backend gst;
-    gst.id = QStringLiteral("gstreamer");
-    gst.name = tr("GStreamer of the system");
-    // 0.80.0: The Qt Company's own build of Qt 6.12, which the program uses since then, has no GStreamer backend
-    // (only FFmpeg): the choice stays in the list, not available
-    gst.available = false;
-    gst.note = tr("Not available since %1 0.80.0: the Qt it uses (The Qt Company's own build of Qt 6.12) plays "
-                  "through FFmpeg only. The built-in way plays the same formats (H.264, H.265 and AAC with the add-on "
-                  "\"Extra Video and Audio Formats\").").arg(QStringLiteral("Quillbinder"));
-    out << gst;
     return out;
 }
 
@@ -216,9 +205,9 @@ bool MediaEngine::start(const QString &backend, QString *error)
     for (const qb::media::Backend &x : list)
         if (x.id == chosen)
             b = &x;
-    // 0.80.0: a saved choice that is no longer available (GStreamer, before 0.80.0) gives way to the first
+    // 0.80.0: a saved choice that is no longer there (GStreamer, before 0.80.0; it left the list with 0.114.0) gives way to the first
     // available one, so that a writer who chose it once still hears and sees the file
-    if (b && !b->available)
+    if (!b || !b->available)
         for (const qb::media::Backend &x : list)
             if (x.available) {
                 b = &x;

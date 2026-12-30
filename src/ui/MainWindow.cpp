@@ -1448,7 +1448,8 @@ void MainWindow::createActions()
     // 0.93.0: the backups of the project's own folder of 0.70.0 to 0.90.4 into the backup folder
     connect(act(QStringLiteral("moveOldBackups"), tr("Move &Old Backups Into the Backup Folder…")), &QAction::triggered, this,
             withProject([this] { moveOldBackups(); }));
-    a[QStringLiteral("moveOldBackups")]->setEnabled(false); // on when the Back Up menu opens and an old folder holds backups
+    a[QStringLiteral("moveOldBackups")]->setEnabled(false); // on, and in the menu, when that opens and an old folder holds backups
+    a[QStringLiteral("moveOldBackups")]->setVisible(false);
     connect(act(QStringLiteral("importFiles"), tr("Import &Files…"), QStringLiteral("document-import"),
                 QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_I)),
             &QAction::triggered, this, withProject([this] { importFiles(); }));
@@ -2375,14 +2376,6 @@ void MainWindow::createActions()
             addToApplicationMenu(false, false);
         }
     });
-    connect(act(QStringLiteral("installPackage"), tr("Install &Update or Add-on…"), QStringLiteral("system-software-update")),
-            &QAction::triggered, this, [this] {
-                const QString f = QFileDialog::getOpenFileName(
-                    this, tr("Install Update or Add-on"), QDir::homePath(),
-                    tr("%1 packages (*.qbpkg)").arg(QLatin1String(QB_APP_NAME)));
-                if (!f.isEmpty())
-                    installPackage(f);
-            });
     connect(act(QStringLiteral("addonManager"), tr("Add-on &Manager…"), QStringLiteral("preferences-plugin")),
             &QAction::triggered, this, &MainWindow::showAddonManager);
     connect(act(QStringLiteral("about"), tr("A&bout %1").arg(QLatin1String(QB_APP_NAME)), QStringLiteral("help-about")),
@@ -2780,8 +2773,10 @@ void MainWindow::updateActions()
                               "moveUp", "moveDown", "moveLeft", "moveRight", "sheetToObject", "emptyTrash", "importFiles", "importWebPage",
                               "importSplit"})
             a[QLatin1String(k)]->setEnabled(false);
-    if (!has)
-        a[QStringLiteral("moveOldBackups")]->setEnabled(false); // 0.93.0 (with a project: on when the Back Up menu opens)
+    if (!has) { // 0.93.0 (with a project: on when the Back Up menu opens)
+        a[QStringLiteral("moveOldBackups")]->setEnabled(false);
+        a[QStringLiteral("moveOldBackups")]->setVisible(false);
+    }
     // without a project there is no text to search, link, zoom or split, and no binder to go to
     // (their keys must not reach them either); the menus with nothing but such commands are off as a whole
     for (const char *k : {"find", "replace", "findNext", "findPrev", "useSelectionForFind", "selectAnnotation", "hyperlink",
