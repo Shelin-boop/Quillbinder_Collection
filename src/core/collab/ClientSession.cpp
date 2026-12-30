@@ -7,6 +7,8 @@
 #include "core/collab/HostSession.h"
 #include "core/collab/Meeting.h"
 #include "core/collab/PathClass.h"
+#include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
 
 #include <QDir>
@@ -197,7 +199,7 @@ void ClientSession::attach(net::Link *link)
                       {QStringLiteral("protoMax"), kProtocol},
                       {QStringLiteral("name"), m_cfg.deviceName},
                       {QStringLiteral("session"), m_cfg.session},
-                      {QStringLiteral("caps"), QJsonArray{QStringLiteral("live"), QLatin1String(kCapServerKeys)}}}))); // (0.105.0, item 250; 0.112.0)
+                      {QStringLiteral("caps"), QJsonArray{QStringLiteral("live"), QLatin1String(kCapServerKeys), QLatin1String(kCapProjectKeys)}}}))); // (0.105.0, item 250; 0.112.0; 0.113.0)
 }
 
 void ClientSession::leaveLine()
@@ -227,6 +229,7 @@ void ClientSession::detach()
     m_resyncAsked = false;
     m_full = false;
     m_manifestHere = false;
+    m_needsKey = false;
     const QList<Grant> notUsed = std::exchange(m_grants, QList<Grant>());
     m_pages.clear();
     m_confirmed.clear(); // (asked again when the link is back)
@@ -348,17 +351,32 @@ void ClientSession::onWelcome(const QJsonObject &m)
     for (const QJsonValue &v : m.value(QStringLiteral("caps")).toArray())
         m_hostCaps << v.toString();
     setState(State::Joining);
+    joinAgain();
+}
+
+bool ClientSession::joinAgain()
+{
+    if (m_state != State::Joining)
+        return false;
+    m_needsKey = false;
     // (0.111.0: how far the host had counted its versions as far as is known here, so that it learns of it when its folder was put back)
     QJsonObject counts;
     const QMap<QString, qint64> known = (m_cfg.own ? m_cfg.own->versions() : m_versions).all().counts();
     for (auto it = known.constBegin(); it != known.constEnd(); ++it)
         counts.insert(it.key(), double(it.value()));
-    send(make(QLatin1String(T::JOIN), m_cfg.uuid, object({{QStringLiteral("epoch"), double(m_epoch)}, {QStringLiteral("seq"), double(m_seq)}, {QStringLiteral("counts"), counts}})));
+    const QJsonObject join = make(QLatin1String(T::JOIN), m_cfg.uuid, object({{QStringLiteral("epoch"), double(m_epoch)}, {QStringLiteral("seq"), double(m_seq)}, {QStringLiteral("counts"), counts},
+                                                              {QStringLiteral("keys"), m_cfg.keysHere ? m_cfg.keysHere() : QJsonObject()}}));
+    m_joinRe = join.value(QStringLiteral("id")).toString();
+    send(join);
+    return true;
 }
 
 void ClientSession::onJoined(const QJsonObject &m)
 {
+    m_needsKey = false;
     m_role = m.value(QStringLiteral("role")).toString();
+    if (const QJsonObject keys = m.value(QStringLiteral("keys")).toObject(); !keys.isEmpty() && m_cfg.takeKeys)
+        m_cfg.takeKeys(keys);
     m_haveTold = -1;
     m_events.clear(); // (0.111.0: what an earlier connection left; the host tells all of it again)
     m_head = qint64(m.value(QStringLiteral("head")).toDouble());
@@ -472,7 +490,16 @@ void ClientSession::onError(const QJsonObject &m)
         m_hub->requestFailed(re, code);
     // the host does not take this device into the project (yet): the session stops; the service tries again later
     if (code == QLatin1String("NO_ACCESS") || code == QLatin1String("UNKNOWN_PROJECT") || code == QLatin1String("UNSUPPORTED_VERSION")) {
-        fail(code, m.value(QStringLiteral("text")).toString());
+        fail(code, m.value(QStringLiteral("msg")).toString()); // (under "text" until 0.112, where no host put it)
+        return;
+    }
+    if (code == QLatin1String("NEEDS_KEY")) {
+        // (what the host says of an earlier JOIN is out of date: this device was let in meanwhile and has asked again. Taken for the answer, it left the
+        // copy read-only for as long as the connection lasted)
+        if (m_state == State::Joining && re == m_joinRe) {
+            m_needsKey = true;
+            emit keyNeeded(m.value(QStringLiteral("keys")).toObject());
+        }
         return;
     }
     if (m_lockReqs.contains(re)) {
@@ -845,7 +872,16 @@ bool ClientSession::placeFiles(const QJsonArray &files, QString *error)
     }
     savebatch::Batch batch(m_cfg.folder, m_cfg.folder + QStringLiteral("/settings/journal.json"));
     QStringList removes, trees;
-    for (const QJsonValue &v : files) {
+    // 0.113.0: the files with the keys first, then the marker that names them, then what may be encrypted to them: the copy opens at every moment
+    QList<QJsonValue> inOrder(files.begin(), files.end());
+    std::stable_sort(inOrder.begin(), inOrder.end(), [](const QJsonValue &a, const QJsonValue &b) {
+        const auto rank = [](const QJsonValue &v) {
+            const QString path = v.toObject().value(QStringLiteral("path")).toString();
+            return crypto::projectkeys::isKeyFile(path) ? 0 : path == crypto::markerName() ? 1 : 2;
+        };
+        return rank(a) < rank(b);
+    });
+    for (const QJsonValue &v : std::as_const(inOrder)) {
         const QJsonObject f = v.toObject();
         const QString path = f.value(QStringLiteral("path")).toString();
         const QString kind = f.value(QStringLiteral("kind")).toString();
@@ -1724,7 +1760,10 @@ void ClientSession::lock(const QStringList &resources)
     // 0.111.0 (found by S-F16): a device may write without a connection, so its windows ask for locks then, too. Such a request was
     // neither sent nor answered: what the writer typed in the first seconds away waited for the answer in the editor and never came into
     // the text. It is asked again as soon as this session is ready, or by the one that follows it (Service: Proj::locksAsking).
-    if (!need.isEmpty() && !m_cfg.own && !(m_link && m_link->state() == net::Link::State::Ready)) {
+    // 0.113.0: the same while the connection is there and the device is not in the project yet (it has just greeted the host, or waits for its key):
+    // the host refused such a request, and what was typed in that moment did not come into the text
+    const bool answered = m_state != State::Connecting && !(m_state == State::Joining && m_needsKey);
+    if (!need.isEmpty() && !m_cfg.own && !(answered && m_link && m_link->state() == net::Link::State::Ready)) {
         for (const QString &r : std::as_const(need))
             if (!m_waitingLocks.contains(r))
                 m_waitingLocks << r;

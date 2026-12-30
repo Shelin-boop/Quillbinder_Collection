@@ -15,7 +15,7 @@
 
 | System | What you need | Download |
 |---|---|---|
-| **Linux** | A 64-bit PC (x86_64). Built on Ubuntu 24.04, works under Kubuntu 26.04 LTS with Wayland | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.112.1-beta/Quillbinder-0.112.1-full-beta-x86_64.AppImage) |
+| **Linux** | A 64-bit PC (x86_64). Built on Ubuntu 24.04, works under Kubuntu 26.04 LTS with Wayland | [The full version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.113.0-beta/Quillbinder-0.113.0-full-beta-x86_64.AppImage) |
 | **Windows** | Windows 11, 64-bit; no admin rights needed | [The download page](https://shelin-boop.github.io/Quillbinder_Collection/) (its newest release) |
 | **Android** | A tablet with Android 9 or later, 64-bit ARM; best with a keyboard and a mouse | [The download page](https://shelin-boop.github.io/Quillbinder_Collection/) (its newest release) |
 
@@ -44,7 +44,7 @@
 
 **Keep it safe**
 - **Automatic saving, backups, and snapshots**
-- **Encryption** of projects and backups with a key that only you have
+- **Encryption** of projects and backups, every project with a key of its own, and six words on paper for the day when all devices are gone
 - **Plain files**: your texts can be read without Quillbinder, unless you encrypt them
 
 **Make it yours**

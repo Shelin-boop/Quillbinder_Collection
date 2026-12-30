@@ -44,6 +44,7 @@ public:
         NotOwnFormat, // a project in another program's format
         NoLocks,     // it is encrypted, and the server has no locks for encrypted projects (or is older than 0.112)
         LocksClosed, // ... and the locks are closed now
+        NotTicked,   // ... and this device is not one of those that may open them (a project without keys of its own: 0.113.0)
         NotHost,     // another device hosts the project: the command belongs there
         OnServer     // that server hosts it already
     };

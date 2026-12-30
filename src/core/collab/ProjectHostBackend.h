@@ -35,6 +35,8 @@ public:
     // last such commit, at the latest `maxMs` after the first, sealed on a thread of its own and then published as a commit of the
     // project file alone. A full save (binder commit), a reopen, the session's stop and this object's end write or drop it first.
     bool flushPending(bool publish, QString *error) override;
+    bool settle(QString *error) override;
+    void hold(bool on) override;
     void sameContentWritten(const QStringList &paths) override;
     // both in ms; the tests shorten them (the defaults, 2000 and 10000, also from QB_LS_COUNTS_IDLE_MS and QB_LS_COUNTS_MAX_MS)
     void setCountsDelays(int idleMs, int maxMs);
@@ -47,7 +49,7 @@ private:
     void armCountsTimer(bool backOff = false);
     void startSeal();
     void finishSeal(bool publish);
-    void saveByItself();
+    bool saveByItself();
     QString m_folder;
     std::unique_ptr<Project> m_project;
     QTimer m_countsTimer;

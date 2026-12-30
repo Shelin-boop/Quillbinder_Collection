@@ -7,6 +7,7 @@
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/crypto/OpenPgp.h"
 #include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -24,6 +25,7 @@
 using namespace qb;
 using namespace qb::collab;
 namespace sl = qb::collab::serverlocks;
+namespace pk = qb::crypto::projectkeys;
 
 namespace qbns {
 
@@ -151,8 +153,8 @@ void Locks::start()
     connect(s, &Service::vaultAnswered, this, &Locks::onAnswer);
     // a device was let in or let go, or is somewhere else now
     const auto devices = [this] {
-        if (m_vault && m_state == State::Open)
-            m_vault->takeDevicesOf(*m_server, [this](const QString &d) { return isLetIn(d); });
+        if (m_state == State::Open)
+            takeDevices();
     };
     connect(s->peers(), &net::PeerStore::changed, this, devices, Qt::QueuedConnection);
     connect(s, &Service::projectListAsked, this, devices, Qt::QueuedConnection);
@@ -204,15 +206,40 @@ std::optional<LockBox::Allowed> Locks::allowedAs(const QString &device) const
     return std::nullopt;
 }
 
-bool Locks::isLetIn(const QString &device) const
+// (locks of 0.112.1 know the writer's key of a device that has one of its own by now)
+bool Locks::sameKey(const LockBox::Allowed &a, const Keys &k)
+{
+    if (!a.own.fingerprint.isEmpty() && !k.own.fingerprint.isEmpty())
+        return a.own.fingerprint == k.own.fingerprint;
+    return !a.writer.fingerprint.isEmpty() && a.writer.fingerprint == k.writer.fingerprint;
+}
+
+NasServer::Tick Locks::tickOf(const QString &device) const
 {
     if (!m_box.namesDevices() || m_box.allows(device)) // (locks of 0.112.0: every device of this server)
+        return NasServer::Tick::Yes;
+    const std::optional<LockBox::Allowed> as = allowedAs(device);
+    if (as && !m_keysOf.contains(device)) // (the locks know a key and not whose it is, and this device has not told its key yet)
+        return NasServer::Tick::Unknown;
+    return as ? NasServer::Tick::Yes : NasServer::Tick::No;
+}
+
+// 0.113.0: a device that has a key of its own comes in without a tick (which projects are for it: NasServer::letIntoProjects)
+bool Locks::mayCome(const QString &device) const
+{
+    if (tickOf(device) == NasServer::Tick::Yes)
         return true;
-    // (one that has not told its key yet stays in, and is not let in anew)
+    if (const auto k = m_keysOf.constFind(device); k != m_keysOf.constEnd())
+        return !k->own.fingerprint.isEmpty();
+    // (one that has not told its key since the start stays in)
     const QList<net::PeerRecord> in = m_vault->service()->peers()->peers();
-    if (!m_keysOf.contains(device) && std::none_of(in.begin(), in.end(), [&](const net::PeerRecord &r) { return r.deviceId() == device; }))
-        return false;
-    return allowedAs(device).has_value();
+    return std::any_of(in.begin(), in.end(), [&](const net::PeerRecord &r) { return r.deviceId() == device; });
+}
+
+void Locks::takeDevices()
+{
+    if (m_vault && m_vault->takeDevicesOf(*m_server, [this](const QString &d) { return mayCome(d); }))
+        askNow(); // (a device that is new there learns of the other name)
 }
 
 // the server for the encrypted projects learns which devices may come in, and which keys may read
@@ -222,10 +249,10 @@ void Locks::tellVault()
         return;
     QList<Service::Reader> readers;
     for (const LockBox::Allowed &a : m_box.allowed())
-        readers.append({a.name.isEmpty() ? a.writer.name : a.name, a.writer.fingerprint, a.writer.publicKey, a.device});
+        readers.append({a.name.isEmpty() ? a.reads().name : a.name, a.reads().fingerprint, a.reads().publicKey, a.device});
     // (locks of 0.112.0: nobody was chosen, so nothing is encrypted to more keys than before)
     m_vault->setReaders(m_box.namesDevices() ? readers : QList<Service::Reader>());
-    m_vault->takeDevicesOf(*m_server, [this](const QString &d) { return isLetIn(d); });
+    takeDevices();
 }
 
 QJsonObject Locks::askOf(const QString &device)
@@ -237,7 +264,7 @@ QJsonObject Locks::askOf(const QString &device)
     const std::optional<LockBox::Allowed> as = allowedAs(device);
     if (m_state == State::Closed && m_box.has(LockBox::kDevices) && !isThere(LockBox::kDevices) && as)
         asks.append(QJsonObject{{QStringLiteral("kind"), QStringLiteral("open")}, {QStringLiteral("id"), m_box.id()}, {QStringLiteral("nonce"), m_nonce},
-                                {QStringLiteral("writer"), as->writer.fingerprint}, {QStringLiteral("message"), QString::fromLatin1(m_box.messageForDevices())}});
+                                {QStringLiteral("writer"), as->key().fingerprint}, {QStringLiteral("message"), QString::fromLatin1(m_box.messageForDevices())}});
     if (m_state == State::Closed && isEmergencyAsked()) {
         // (every device, also one that was not allowed: it may be a new one that got the writer's keys. The writer is asked there, and without one of
         // the keys it can give nothing)
@@ -247,10 +274,11 @@ QJsonObject Locks::askOf(const QString &device)
             l.prepend(*as);
         const LockBox::Allowed a = l.at(m_emergencyTry.value(device) % l.size());
         asks.append(QJsonObject{{QStringLiteral("kind"), QStringLiteral("emergency")}, {QStringLiteral("id"), m_box.id()}, {QStringLiteral("nonce"), m_emergency},
-                                {QStringLiteral("writer"), a.writer.fingerprint}, {QStringLiteral("recovery"), a.recovery.fingerprint},
+                                {QStringLiteral("writer"), a.key().fingerprint}, {QStringLiteral("recovery"), a.recovery.fingerprint},
                                 {QStringLiteral("message"), QString::fromLatin1(m_box.messageForEmergency())}});
     }
-    const bool unclear = m_state != State::NotSetUp && m_box.namesDevices() && !m_keysOf.contains(device) && !m_box.allows(device) && m_box.allows(QString());
+    // (0.113.0: which device has a key of its own is asked once, while the locks are open)
+    const bool unclear = !m_keysOf.contains(device) && (m_state == State::Open || (m_state != State::NotSetUp && as && as->device.isEmpty()));
     if (unclear || (m_keysWanted.isValid() && m_keysWanted.elapsed() < kKeysWantedMs))
         asks.append(QJsonObject{{QStringLiteral("kind"), QStringLiteral("keys")}});
     if (m_state == State::NotSetUp && asks.isEmpty())
@@ -258,6 +286,8 @@ QJsonObject Locks::askOf(const QString &device)
     if (!asks.isEmpty())
         o.insert(QStringLiteral("asks"), asks);
     o.insert(QStringLiteral("open"), m_state == State::Open);
+    if (m_state == State::Open)
+        o.insert(QStringLiteral("ticked"), tickOf(device) != NasServer::Tick::No);
     if (m_state != State::Open || !m_vault || !m_vault->service())
         return o;
     // the other name, and this device's half of the pairing with it
@@ -278,7 +308,14 @@ QJsonObject Locks::askOf(const QString &device)
 
 void Locks::onAnswer(const QString &device, const QJsonObject &answer)
 {
-    bool news = false;
+    bool news = false, keysCame = false;
+    // (0.113.0: it has another key of its own than the one it told)
+    if (const QString own = answer.value(QStringLiteral("deviceKey")).toString().left(64);
+        !own.isEmpty() && m_keysOf.contains(device) && m_keysOf.value(device).own.fingerprint != own && m_otherKey.value(device) != own) {
+        m_otherKey.insert(device, own);
+        m_keysOf.remove(device);
+        QMetaObject::invokeMethod(this, &Locks::askNow, Qt::QueuedConnection);
+    }
     for (const QJsonValue &v : answer.value(QStringLiteral("answers")).toArray()) {
         const QJsonObject a = v.toObject();
         const QString kind = a.value(QStringLiteral("kind")).toString(), nonce = a.value(QStringLiteral("nonce")).toString(), state = a.value(QStringLiteral("state")).toString();
@@ -290,8 +327,9 @@ void Locks::onAnswer(const QString &device, const QJsonObject &answer)
             keys.recovery = ownerOf(k.value(QStringLiteral("recovery")).toObject());
             if (keys.writer.fingerprint.isEmpty() || keys.recovery.fingerprint.isEmpty() || keys.writer.fingerprint == keys.recovery.fingerprint)
                 keys = Keys();
+            keys.own = ownerOf(k.value(QStringLiteral("device")).toObject());
             m_keysOf.insert(device, keys);
-            news = true;
+            news = keysCame = true;
         } else if (kind == QLatin1String("open") && nonce == m_nonce && m_state == State::Closed && allowedAs(device)) {
             m_said.insert(device, state);
             news = true;
@@ -320,6 +358,8 @@ void Locks::onAnswer(const QString &device, const QJsonObject &answer)
         }
         crypto::wipe(secret);
     }
+    if (keysCame && m_state == State::Open)
+        takeDevices();
     if (news)
         emit changed();
 }
@@ -380,17 +420,19 @@ QList<Locks::Device> Locks::devices() const
         if (k != m_keysOf.constEnd()) {
             d.writer = k->writer;
             d.recovery = k->recovery;
-            d.keyless = k->writer.fingerprint.isEmpty();
+            d.own = k->own;
+            d.keyless = !d.canBeAllowed();
         }
         for (const LockBox::Allowed &a : now) {
-            const bool same = !d.writer.fingerprint.isEmpty() && a.writer.fingerprint == d.writer.fingerprint;
+            const bool same = sameKey(a, {d.writer, d.recovery, d.own});
             if (a.device != id && !(a.device.isEmpty() && same))
                 continue;
             d.allowed = true;
-            d.newKey = !d.writer.fingerprint.isEmpty() && !same;
-            if (d.writer.fingerprint.isEmpty()) { // (it is not connected now, or it has lost its key: the locks know it)
+            d.newKey = d.canBeAllowed() && !same;
+            if (!d.canBeAllowed()) { // (it is not connected now, or it has lost its key: the locks know it)
                 d.writer = a.writer;
                 d.recovery = a.recovery;
+                d.own = a.own;
             }
             break;
         }
@@ -399,7 +441,7 @@ QList<Locks::Device> Locks::devices() const
     }
     for (const LockBox::Allowed &a : now)
         if (a.device.isEmpty() && !told.contains(a.writer.fingerprint))
-            l.append({QStringLiteral("key-") + a.writer.fingerprint, QString(), a.writer, a.recovery, true, false, false});
+            l.append({QStringLiteral("key-") + a.writer.fingerprint, QString(), a.writer, a.recovery, a.own, true, false, false});
     return l;
 }
 
@@ -662,6 +704,7 @@ bool Locks::open(const LockBox::Secrets &secrets, QString *why)
         m_serverKey.fingerprint = secrets.fingerprint;
         m_serverKey.publicKey = ring.exportPublicKey(secrets.fingerprint);
     }
+    pk::setDeviceKey(secrets.fingerprint); // (0.113.0: with it the server opens the projects that have keys of their own)
     m_keys = crypto::KeyStore::memory();
     m_keys->write(net::DeviceIdentity::keyEntry(), secrets.deviceKey);
     NasServer::Config c = m_server->config();
@@ -686,6 +729,7 @@ bool Locks::open(const LockBox::Secrets &secrets, QString *why)
     m_gone.stop();
     m_tokenGone.stop();
     m_state = State::Open;
+    m_vault->setTicks([this](const QString &d) { return tickOf(d); });
     tellVault();
     setState(State::Open);
     emit logged(QStringLiteral("The encrypted projects are open (port %1).").arg(m_vault->service()->port()));
@@ -732,6 +776,8 @@ void Locks::forget()
     if (!m_secrets.fingerprint.isEmpty() || !m_serverKey.fingerprint.isEmpty()) {
         std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
         crypto::KeyRing::device().lock(m_secrets.fingerprint.isEmpty() ? m_serverKey.fingerprint : m_secrets.fingerprint);
+        pk::lockProjects();
+        pk::setDeviceKey(QString());
     }
     m_secrets = LockBox::Secrets();
     m_serverKey = crypto::ServerKey();
@@ -781,7 +827,7 @@ void Locks::setUp(bool token, bool devices, bool file, const LockBox::Place &pla
     m_choice.addition = m_state == State::Open ? m_box.addition() : addition;
     for (const Device &d : this->devices())
         if (d.canBeAllowed() && allowed.contains(d.id) && m_choice.allowed.size() < kMostDevices)
-            m_choice.allowed.append({d.name.isEmpty() ? QString() : d.id, d.name, d.writer, d.recovery});
+            m_choice.allowed.append({d.name.isEmpty() ? QString() : d.id, d.name, d.writer, d.recovery, d.own});
     if (m_choice.allowed.isEmpty())
         return endSetUp(SetUpResult::NoKeys);
     if (token && m_choice.tokens.isEmpty())
@@ -885,7 +931,7 @@ void Locks::finishSetUp(const QByteArray &fileSecret)
         m_look.stop();
     QStringList names;
     for (const LockBox::Allowed &a : m_box.allowed())
-        names << (a.name.isEmpty() ? a.writer.fingerprint.left(16) : a.name);
+        names << (a.name.isEmpty() ? a.key().fingerprint.left(16) : a.name);
     emit logged(QStringLiteral("The locks of the encrypted projects were set up: %1. Allowed devices: %2.").arg(m_box.kinds().join(QStringLiteral(", ")), names.join(QStringLiteral(", "))));
     if (first) {
         m_nonce = QString::fromLatin1(randomBytes(16).toHex());

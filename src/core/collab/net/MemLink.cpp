@@ -68,6 +68,7 @@ void MemLink::receive(const QByteArray &bytes)
 {
     if (st != State::Ready)
         return;
+    const Busy busy(this);
     const QList<Frame> frames = reader.feed(bytes);
     for (const Frame &f : frames) {
         if (st != State::Ready)
@@ -97,6 +98,7 @@ void MemLink::gone(const QString &c)
 {
     if (st == State::Closed)
         return;
+    const Busy busy(this);
     st = State::Closed;
     code = c;
     held.clear();

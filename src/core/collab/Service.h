@@ -31,6 +31,7 @@
 #include "core/collab/net/Pairing.h"
 #include "core/collab/net/TlsLink.h"
 #include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
 
 #include <QHash>
@@ -44,6 +45,7 @@
 namespace qb {
 namespace collab {
 
+class KeyAccess;
 class ServiceStatus;
 
 class Service : public QObject {
@@ -77,6 +79,9 @@ public:
         int replayMost = 0;          // (a suite) a device that missed more changes than this compares the files (0: HostSession.h, kReplayMost)
         bool wanOnly = false;        // (a suite) only the internet addresses (iroh) are dialed
         bool server = false;         // 0.111.0: this device is a Quillbinder server (nas-server/): the paired devices are told
+        bool keys = true;            // 0.113.0: this service speaks for the device's key (a Quillbinder server has two services, and one of them has none)
+        // 0.113.0, a server: whether a device that has no part in the project is told of it (projectsToOffer); not set: every device
+        std::function<bool(const QString &device, const QString &uuid)> mayOffer;
     };
     explicit Service(const Config &config, QObject *parent = nullptr);
     ~Service() override;
@@ -147,6 +152,7 @@ public:
         quint16 port = 0;
         bool encrypted = false; // 0.111.0: its files are encrypted (a host of before 0.111.0 does not say so)
         QStringList sealedFor;  // 0.112.0: ... to the keys of these servers as well, every file of it (device ids)
+        bool ownKeys = false;   // 0.113.0: ... with keys of its own (crypto/ProjectKeys.h)
     };
     // ---- encrypted projects on a server (0.112.0, ServerKeys.h)
     // A project that this device hosts: its files are encrypted to this server's key as well from now on, those that are there one after the
@@ -191,10 +197,14 @@ public:
         QString peer;      // the device id of the server's other name, under which it hosts encrypted projects ("" = this device knows none)
         bool heard = false; // the server said something about its locks since this program started
         bool open = false;  // ... and they were open the last time
+        bool ticked = true; // 0.113.0: ... and this device is one of those that may open them: only such a one has a part in encrypted projects without keys of their own
     };
     VaultInfo vaultOf(const QString &server) const;
     // that name's OpenPGP key, for setServerKey(); empty when the device is no such name
     crypto::ServerKey serverKeyOf(const QString &peer) const;
+
+    // 0.113.0: who has access to the projects that have keys of their own, and what changes it (KeyAccess.h)
+    KeyAccess *keyAccess() const { return m_keys.get(); }
 
     void fetchRemoteProjects();
     QList<RemoteProject> remoteProjects() const { return m_remote; }
@@ -214,7 +224,8 @@ public:
     void cancelAskToJoin();
     bool askingToJoin() const { return m_ask != nullptr; }
     // the host: the device that asks (accessAsked) gets into `uuid` with this role, or not (Role::None)
-    void answerAccessAsk(const QString &deviceId, const QString &uuid, Role role);
+    // 0.113.0 `right`: what it may do with the keys of a project that has its own (None: that is asked when it comes, KeyAccess::asked)
+    void answerAccessAsk(const QString &deviceId, const QString &uuid, Role role, crypto::projectkeys::Right right = crypto::projectkeys::Right::None);
     // the projects this device hosts that the device has no access to (uuid, title): what the host's writer chooses from; with `uuid`
     // only that one
     QList<QPair<QString, QString>> projectsToOffer(const QString &deviceId) const;
@@ -400,6 +411,7 @@ signals:
 private:
     friend class ServiceStatus;
     friend class ServiceHosting;
+    friend class KeyAccess;
     struct Proj;
     struct Window;
     struct PendingSubmit {
@@ -411,8 +423,20 @@ private:
     };
 
     Proj *openProject(const RegistryEntry &entry);
+    // 0.113.0, for KeyAccess
+    HostSession *servingHost(const QString &uuid) const;     // the session that serves the other devices, when this device hosts the project
+    ClientSession *remoteSession(const QString &uuid) const; // ... the one with the host, when another one does
+    bool worksAlone(const QString &uuid) const;
+    QByteArray identityOf(const QString &uuid, const QString &device) const;
+    void keysChanged(const QString &uuid);
+    void noteReseal(const QString &folder);
+    // 0.113.0: the key that the writer had for everything, when the project was encrypted with it the last time that this device looked: whoever has it may
+    // give the project keys of its own ("": it always had some, or is not encrypted)
+    QString keyBefore(const QString &folder) const;
     // 0.112.0
     void refreshKeys(Proj *p);
+    // 0.113.0: what Live Sync itself keeps in the folder is encrypted to the project's present key as well: a few files at a time, in between the other work
+    void renewLocalFiles(const QString &uuid);
     QByteArray publicKeyOf(const Proj *p, const QString &device) const;
     void dropServerKeys(const QString &folder);
     void keepOwnKey(crypto::ProjectSettings *settings, const QList<crypto::ServerKey> &before) const;
@@ -528,7 +552,7 @@ private:
         QString needsKey; // while it asks
     };
     struct VaultState {
-        bool heard = false, open = false, refusedOpen = false, toldOther = false;
+        bool heard = false, open = false, ticked = true, refusedOpen = false, toldOther = false;
         qint64 heardAt = 0, askedAt = 0, pause = 0;
         QHash<QString, VaultTalk> talks; // by kind
     };
@@ -631,6 +655,7 @@ private:
     qint64 m_lastPresence = 0;
     QTimer m_presence;                                  // once a second: the connected devices were heard of
     std::unique_ptr<ServiceStatus> m_status;
+    std::unique_ptr<KeyAccess> m_keys; // 0.113.0
 };
 
 } // namespace collab

@@ -513,7 +513,7 @@ static void testLocks(const QString &tmp)
     check(b.login(QStringLiteral("page password")) && letIn(b, s, desk, &err), QStringLiteral("a device is let in"), [&] { return err; });
     const QString server = desk.serverId();
     LocksForm f{b};
-    check(waitFor([&] { return f.knows(keys().writer); }), QStringLiteral("(the page has the writer's key)"));
+    check(waitFor([&] { return f.knows(ownKey()); }), QStringLiteral("(the page has the device's key)"));
     const auto tokens = [&] { return b.get("/locks/tokens").text(); };
     const auto look = [&](const QString &address = QString()) { return f.post("/locks/token/look", {{QStringLiteral("devices"), QStringLiteral("1")}, {QStringLiteral("tokenaddress"), address}}).status == 303; };
     check(b.get("/locks").text().contains(QLatin1String("Look for a Token")) && f.set(false, QString(), true) && f.live().contains(QLatin1String("No token is paired yet")), QStringLiteral("a token as the lock, and none is paired: the page says so"), [&] { return f.live(); });
@@ -562,7 +562,7 @@ static void testLocks(const QString &tmp)
 
     std::printf("== a spare token\n");
     Board two(tmp + QStringLiteral("/two"), port, QStringLiteral("127.0.0.4"));
-    check(waitFor([&] { return f.knows(keys().writer); }, 20000) && look() && (two.press(), waitFor([&] { return tokens().contains(QStringLiteral("Token %1").arg(two.name())); })) && tokens().contains(QLatin1String("as soon as you press Change the Locks")),
+    check(waitFor([&] { return f.knows(ownKey()); }, 20000) && look() && (two.press(), waitFor([&] { return tokens().contains(QStringLiteral("Token %1").arg(two.name())); })) && tokens().contains(QLatin1String("as soon as you press Change the Locks")),
           QStringLiteral("a second one is paired while it is open"), [&] { return tokens(); });
     check(f.set(false, QString(), true) && waitFor([&] { return f.live().contains(QLatin1String("id=\"done\"")); }), QStringLiteral("... and counts after \"Change the Locks\""), [&] { return f.live(); });
     one.off();
@@ -588,7 +588,7 @@ static void testLocks(const QString &tmp)
     };
     putKey();
     b.get("/");
-    check(waitFor([&] { return f.knows(keys().writer); }) && f.set(true, QStringLiteral("test:") + keyFile, true) && waitFor([&] { return f.live().contains(QLatin1String("id=\"done\"")); }), QStringLiteral("token, devices, and key file"), [&] { return f.live(); });
+    check(waitFor([&] { return f.knows(ownKey()); }) && f.set(true, QStringLiteral("test:") + keyFile, true) && waitFor([&] { return f.live().contains(QLatin1String("id=\"done\"")); }), QStringLiteral("token, devices, and key file"), [&] { return f.live(); });
     check(waitFor([&] { return b.live().contains(QLatin1String("Locks: the token + your own devices + the key file")); }), QStringLiteral("the page names all three"), [&] { return b.live(); });
     two.off();
     QFile::remove(keyFile);

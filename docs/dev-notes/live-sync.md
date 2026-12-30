@@ -6,6 +6,51 @@ why; the details of each part are in the header of its files and in `live-sync-a
 (`test-suites.md`).
 
 
+## 0.113.0: a key for every project (2026-12-29)
+- **The writer's wish:** whoever has the key to one project must not be able to look into the others; the key goes to one more device by itself when a device with access allows it; each device has a key of its own;
+  no general recovery key ("single point of failure"). How the keys work: the heads of `src/core/crypto/ProjectKeys.h` and `src/core/collab/KeyAccess.h`. The files of a project keep their format: the project's key takes the
+  place of the writer's in `crypto::Recipients`, the project's recovery key that of the general one.
+- **Who may let in** is a right of each device's access file: `Own` (a device of the owner), `LetsIn` (somebody else's, with permission), `Reader`, `Server`. Only the owner, others with
+  permission given for each device (the writer's decision, 2026-12-29). Only `Own` may take access away. A server never lets in anybody.
+- **`Reseal` does the work** after a new project key, on every device by itself; a file that a device wrote with the earlier key while it was away is encrypted anew at the next look.
+- **Change Over...** (`ui/ChangeOver.cpp`): a copy of the folder aside, a backup that is opened again and compared, the sheet with two words typed back, new keys, every file encrypted anew and compared. The old writer's key signs the new keys
+  (`projectkeys::createFrom`), and host and members look at that signature before they go by them. The list of the devices is taken when the button is pressed: what a
+  device said of itself counts for 12 s (`kSaidMs`), and the copy and the backup of a large project take longer (`v0113s`, part "slow"). The project keeps its backup number, the copy that was put aside gets a new one (`Backup::claimId`).
+  A copy on another device gets the marker a moment before its own project file: until that file has come with the new key, `ProjectKeys::open` lets
+  the key from before pass, for this set and this one folder (`Record::before`, written by `acceptChangeOver` in the device's own data, never read from the
+  project's folder: all old projects have the same old key). Check: v0113s, part "meanwhile", found by the Windows line.
+- **Live Sync's own files** (`livesync/`, `livesync-local/`, `livesync-replica.json`) belong to one device, so the host's `Reseal` does not reach them. After a change of the key each device
+  writes them again itself (`Service::renewLocalFiles`, started by `refreshKeys`, 40 ms at a time; at most 16 MB each). Without it a project that was changed over did not open after the next
+  start of the program ("authority.json is damaged"): nobody unlocks the old key any more. When the program ends in the middle of it, the next start unlocks the old key once more with the passphrase
+  that the device keeps (`crypto::unlockForKeyIds`). And an `authority.json` or `membership.json` that cannot be read is taken from its second place in the device's own data (`Authority::load`),
+  except while the project's keys are locked (`Config::locked`). Check: v0113s, part "restarted"; found by hand with the packed program.
+- **What the hosting's hand-over found** (older than 0.113, in all three programs): the counts of an encrypted project are written up to two seconds after a text. When the hosting was handed over in that time, they came into the project file
+  after `Handover::enterPrepared` had named the state. The two devices had different files, `tryPrepare` said "other state" each time, and the project did not go back to the server until somebody wrote. Now the host writes and tells
+  everything first (`HostSession::settle`), and from then on its backend writes nothing by itself (`HostBackend::hold`). Checks: `ls8` (held back counts), `v0113n` part `over`.
+- **A document that is asked for in the moment between greeting the host and joining** was refused ("JOIN first"), and what was typed just then did not come into the text. It waits now (`ClientSession::lock`). Check: `ls4`.
+- **Limits, known and not repaired:** a device that was taken off and can still write into the folder can put a file with an access of its own beside the others; it gets no new key by it, and the list of devices shows it. A folder that is put
+  back as a whole to an older state is not noticed. Files that belong to one device alone (`settings/ui-*.json`, `settings/spare-copy*.qbx`) stay encrypted with the earlier key until they are written the next time. Taking a device off on the
+  server's page ends what it does there, not its access to the project. Nothing can take back what a device has read already.
+- **The released 0.112.0 beside it** (tried by hand with its AppImage, 2026-12-29). A folder of a project with keys of its own: "encrypted to keys whose secret part is not on this device", no file is
+  changed (all compared), also with the writer's old keys imported; the old version that was put aside opens. It pairs with the 0.113.0 server, joins and writes in projects of before 0.113, and is refused a
+  project with keys of its own (`UNSUPPORTED_VERSION`). When a project is changed over while it is connected, its copy stops, stays as it was, and is read-only. The host's sentence was lost: the host wrote it
+  under `msg`, the client looked for `text`; now the host writes both, for 0.112, and the client reads `msg`.
+- **An event loop in the middle of a link's work** (a crash, found by hand: 0.112.0 updated in place, paired with the server, its project changed over meanwhile). `pk::readyDeviceKey()` makes the device's key at the first
+  need and waits for the system's key store, with an event loop. That ran inside `TlsLink::onReadyRead`; a second call out of the loop stood 20 s at the lock file of the first; the server's heartbeat ran out, and the
+  link was freed while it was on the stack. Now: `net::Link::Busy` marks a link at work, and its `DeferredDelete` waits until that is done (Tls, Local, Mem); a second `readyDeviceKey()` in the same thread returns at
+  once (`pk::deviceKeyBusy()`), and its callers try again 250 ms later (`KeyAccess::needNow`, `ask`; the server asks again by itself). Whoever adds a question or a wait to a handler of a link has the same case.
+  Checks: `ls1` ("a link that the other end closes in the middle of its work"), `v0113k` part `waiting`.
+- **The six digits and the place of the hosting.** The two devices compare them by way of the host. 60 s after the first device in the list was back the hosting went to it, and the conversation ended with the connections ("The connection
+  ended before the digits were confirmed"). `KeyAccess::talksThrough` holds that back as long as the digits are valid (`PairingWindow::kWindowMs`, two minutes). Check: `v0113s` part `road`, with `QB_TEST_HANDBACK_MS`.
+- **A device that waits** gets NEEDS_KEY once more when the project's keys change (`HostSession::tellNeeds`): what the six words open is another file after New Recovery Words..., and it kept the old one until it connected again.
+  Check: `v0113s` part `words`.
+  It goes only to those that have no access after the change, and a NEEDS_KEY counts only as the answer to the latest JOIN (`ClientSession::m_joinRe`). Before, a device that had just been let in could get one while its new JOIN was on the way:
+  the session was ready, the mark `needsKey` stayed, and the project was read-only until the next connection (found by hand, with the six digits). Check: `ls4` ("let in while the host tells what is needed").
+- **A copy opens before Live Sync has taken the access** (found by the Android line: 21 of 22 tries were refused within 1.8 s on an emulated tablet). When the new marker came, only `Service::refreshKeys` took this device's
+  access, once, and what went wrong there was not tried again. Now `pk::open()` takes it from the folder itself (`takeChangeOver`: the key from before is in `livesync-local/key-before.json`, its secret part has to be here, and
+  the project's file has to be signed with it), `refreshKeys` tries again every second for half a minute, and a copy puts the files with the keys in place first, then the marker, then the rest (`ClientSession::placeFiles`).
+  Check: `v0113s` part `late`, with `QB_TEST_KEYS_LATE`.
+
 ## 0.112.0: no change of the encryption while a project is shared
 - `ui::changeProjectEncryption` and the switch of File > Options > Encryption ask `MainWindow::liveSyncShared` (the registry, so also with Live Sync turned
   off). The service keeps its own list of the files' states and knows nothing of a conversion. The guard is in the window's layer, not in

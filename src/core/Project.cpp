@@ -301,11 +301,12 @@ std::unique_ptr<Project> Project::open(const QString &path, QString *error, coll
         const crypto::ProjectSettings cs = crypto::settingsOf(p->m_folder);
         // (0.99.0, encryption review H3 and M3: also refused when a public key is missing, when the marker is damaged, and
         // when it is missing beside an encrypted project file)
-        const crypto::Access a = crypto::accessFor(p->m_folder);
+        QString more; // (0.113.0)
+        const crypto::Access a = crypto::accessFor(p->m_folder, nullptr, &more);
         if (a != crypto::Access::Plain && a != crypto::Access::Ready) {
             if (error)
                 *error = a == crypto::Access::NeedsPassphrase ? crypto::errorText(crypto::Error::Locked)
-                                                              : crypto::accessText(a, p->m_folder);
+                                                              : crypto::accessText(a, p->m_folder) + (more.isEmpty() ? QString() : QStringLiteral("\n\n") + more);
             return nullptr;
         }
         if (a == crypto::Access::Ready && cs.isEncryptedFolder()) {
@@ -317,6 +318,9 @@ std::unique_ptr<Project> Project::open(const QString &path, QString *error, coll
                 const QString told = cs.converting == QLatin1String("encrypt")
                                          ? tr("The encryption of this project's files was not finished; some files are still "
                                               "plain. It is finished at the next opening.")
+                                     : cs.converting == QLatin1String("renew")
+                                         ? tr("This project got new keys, and some of its files still have the old ones. This is finished at the next "
+                                              "opening.")
                                          : tr("The decryption of this project's files was not finished; some files are still "
                                               "encrypted. It is finished at the next opening.");
                 p->openNotice = p->openNotice.isEmpty() ? told : p->openNotice + QStringLiteral("\n\n") + told;

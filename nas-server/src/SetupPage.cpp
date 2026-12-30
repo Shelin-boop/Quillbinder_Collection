@@ -341,6 +341,13 @@ HttpAnswer SetupPage::action(const HttpRequest &r, Session &s)
     } else if (r.path == "/project/backup") {
         if (Service *with = hostOf(field("project"))->service(); with->isHosting(field("project")))
             with->statusActions()->requestBackup(field("project"));
+    } else if (r.path == "/project/old/delete") {
+        QString why;
+        NasServer *vault = m_locks ? m_locks->vault() : nullptr;
+        if (vault && vault->deleteOldVersion(field("project"), &why))
+            s.note = t(QT_TR_NOOP("The old version was deleted."));
+        else
+            s.note = t(QT_TR_NOOP("The old version could not be deleted. %1")).arg(why);
     } else if (r.path == "/project/host") {
         QString why;
         if (hostOf(field("project"))->giveLead(field("project"), field("device"), &why))
@@ -398,7 +405,8 @@ QString SetupPage::pairing(const Session &s) const
             break;
         }
         p(e(t(QT_TR_NOOP("A device that is let in can open and change every project on this server that is not encrypted, and it can put projects on the "
-                         "server. Let in only your own devices. For encrypted projects it needs a tick in the locks as well."))));
+                         "server. Let in only your own devices. Of an encrypted project it sees only the title until one of the devices that have access to "
+                         "the project lets it in there."))));
         h += QStringLiteral("<div class=\"row\">%1</div>\n").arg(button(s, "/pair", t(QT_TR_NOOP("Let a Device In")), {}, true));
         break;
     case NasServer::PairState::Waiting: {
@@ -450,17 +458,19 @@ QString SetupPage::devices(const Session &s) const
             if (d.online)
                 there.insert(d.deviceId);
     // (0.112.1: a device that was let in is not yet one that may open the encrypted projects)
-    QSet<QString> without;
+    QSet<QString> without, older;
     if (m_locks->state() == Locks::State::Open && m_locks->box().namesDevices())
         for (const Locks::Device &d : m_locks->devices())
             if (!d.allowed)
-                without.insert(d.id);
+                (d.own.fingerprint.isEmpty() ? older : without).insert(d.id); // (0.113.0: a device with a key of its own needs no tick to write)
     h += QStringLiteral("<ul>\n");
     for (const DeviceStatus &d : all) {
         const bool online = d.online || there.contains(d.deviceId);
         h += QStringLiteral("<li><h3>%1</h3><p class=\"%2\">%3</p>").arg(e(d.name), online ? QStringLiteral("good") : QStringLiteral("soft"),
                                                                          e(online ? t(QT_TR_NOOP("Connected")) : t(QT_TR_NOOP("Not connected now"))));
         if (without.contains(d.deviceId))
+            h += QStringLiteral("<p class=\"soft\">%1</p>").arg(e(t(QT_TR_NOOP("It cannot open the locks. If it should, press Change the Locks... below, and tick it."))));
+        else if (older.contains(d.deviceId))
             h += QStringLiteral("<p class=\"soft\">%1</p>").arg(e(t(QT_TR_NOOP("It gets no encrypted projects. If it should, press Change the Locks... below, and tick it."))));
         if (m_server->isLeaving(d.deviceId)) {
             h += QStringLiteral("<p>%1</p></li>\n").arg(e(t(QT_TR_NOOP("It is being removed. It hosts a project just now, and gives it back to this server first. That takes a minute or two."))));
@@ -468,7 +478,9 @@ QString SetupPage::devices(const Session &s) const
         }
         h += QStringLiteral("<div class=\"row\"><details id=\"%1\"><summary>%2</summary><p>%3</p>%4</details></div></li>\n")
                  .arg(e(idOf(QStringLiteral("remove"), d.deviceId)), e(t(QT_TR_NOOP("Remove..."))),
-                      e(t(QT_TR_NOOP("The device then gets no more changes from this server, and the server takes none from it. The copies it has stay on it."))),
+                      e(t(QT_TR_NOOP("The device then gets no more changes from this server, and the server takes none from it. The copies it has stay on it. If it was "
+                                     "stolen, take its access to the encrypted projects away as well: in Quillbinder, on one of your own devices, under File > Options "
+                                     "> Encryption > Devices..."))),
                       button(s, "/device/remove", t(QT_TR_NOOP("Remove This Device")), {{QStringLiteral("device"), d.deviceId}}));
     }
     return h + QStringLiteral("</ul>\n</section>\n");
@@ -515,6 +527,7 @@ void SetupPage::projectsOf(const Session &s, NasServer *server, QString *list) c
         return;
     QString &h = *list;
     const QList<ProjectStatus> all = service->statusModel()->projects();
+    const QList<NasServer::OldVersion> old = server->config().vault ? server->oldVersions() : QList<NasServer::OldVersion>();
     for (const ProjectStatus &p : all) {
         h += QStringLiteral("<li><h3>%1</h3>").arg(e(p.title));
         if (server->config().vault)
@@ -558,7 +571,9 @@ void SetupPage::projectsOf(const Session &s, NasServer *server, QString *list) c
             line(t(QT_TR_NOOP("What you ticked does not count for this project yet, because \"%1\" hosts it just now. After a start of the server, the server gets it back "
                               "within a minute or two. If that does not happen, choose Transfer Hosting... on \"%1\".")).arg(host), "soft");
         if (const Service::Sealing x = service->sealing(p.uuid); x.running && x.total > 0) // (0.112.1: a device was ticked, or is not any more)
-            line(t(QT_TR_NOOP("It is being encrypted once more for the devices that you ticked: %1 of %2 files")).arg(x.done).arg(x.total), "soft");
+            line((server->hasOwnKeys(p.uuid) ? t(QT_TR_NOOP("It is being encrypted once more with its new key: %1 of %2 files"))
+                                             : t(QT_TR_NOOP("It is being encrypted once more for the devices that you ticked: %1 of %2 files")))
+                     .arg(x.done).arg(x.total), "soft");
         // the backup: only the host makes them, in its own backup folder
         if (p.thisDeviceHosts()) {
             const QString last = p.backup.lastSuccess.isValid() ? t(QT_TR_NOOP("Last backup: %1")).arg(when(p.backup.lastSuccess)) : t(QT_TR_NOOP("There is no backup yet."));
@@ -596,6 +611,15 @@ void SetupPage::projectsOf(const Session &s, NasServer *server, QString *list) c
                      .arg(button(s, "/project/backup", t(QT_TR_NOOP("Back Up Now")), {{QStringLiteral("project"), p.uuid}}),
                           e(idOf(QStringLiteral("host"), p.uuid)), e(t(QT_TR_NOOP("Transfer Hosting..."))), give);
         }
+        // the copy of before the project got keys of its own (0.113.0)
+        for (const NasServer::OldVersion &o : old)
+            if (o.uuid == p.uuid)
+                h += QStringLiteral("<p>%1</p><div class=\"row\"><details id=\"%2\"><summary>%3</summary><p>%4</p>%5</details></div>")
+                         .arg(e(t(QT_TR_NOOP("The old version of this project, from before it got keys of its own, is still on the NAS (%1).")).arg(when(o.at))),
+                              e(idOf(QStringLiteral("old"), p.uuid)), e(t(QT_TR_NOOP("Delete the Old Version..."))),
+                              e(t(QT_TR_NOOP("Do this when you have opened the project in Quillbinder and everything is there. The old version cannot be brought back. The "
+                                             "project itself and its backups stay."))),
+                              button(s, "/project/old/delete", t(QT_TR_NOOP("Delete the Old Version")), {{QStringLiteral("project"), p.uuid}}));
         h += QStringLiteral("</li>\n");
     }
 }

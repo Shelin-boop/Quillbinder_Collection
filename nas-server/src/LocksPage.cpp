@@ -76,7 +76,7 @@ QString SetupPage::locks(const Session &s) const
         if (const QStringList l = m_locks->namesOf(a); !l.isEmpty())
             names << l;
         else if (box.namesDevices())
-            names << t(QT_TR_NOOP("a device with the key %1")).arg(shortPrint(a.writer.fingerprint));
+            names << t(QT_TR_NOOP("a device with the key %1")).arg(shortPrint(a.key().fingerprint));
     const auto told = [&](bool emergency) {
         QString l;
         for (const auto &[name, state] : m_locks->deviceStates(emergency))
@@ -136,8 +136,8 @@ QString SetupPage::locks(const Session &s) const
         h += QStringLiteral("</ul>\n");
         if (m_locks->isEmergencyAsked()) {
             h += QStringLiteral("<p id=\"emergency\"><strong>%1</strong></p>\n")
-                     .arg(e(t(QT_TR_NOOP("Emergency Opening: go to one of the devices that you allowed (or to one that has the recovery key), and press Allow there. Quillbinder has to run on "
-                                             "it, with Live Sync switched on. If it asks nothing within a minute, press Start Now there on the page File > Options > Live Sync."))));
+                     .arg(e(t(QT_TR_NOOP("Emergency Opening: go to one of the devices that you allowed, and press Allow there. Quillbinder has to run on it, with Live Sync "
+                                         "switched on. If it asks nothing within a minute, press Start Now there on the page File > Options > Live Sync."))));
             h += told(true);
             h += QStringLiteral("<div class=\"row\">%1</div>\n").arg(button(s, "/locks/emergency/stop", t(QT_TR_NOOP("Stop"))));
         } else {
@@ -236,17 +236,17 @@ QString SetupPage::locksLive(const Session &s) const
     const QList<Locks::Device> all = m_locks->devices();
     if (all.isEmpty())
         return h + para(t(QT_TR_NOOP("No device was let in yet. Go back to the page, and press Let a Device In.")), "soft");
-    h += para(t(QT_TR_NOOP("Tick every device on which you want to write your encrypted projects. Each one uses its own key: to read these projects, and to open the lock \"Your own devices\"."))
+    h += para(t(QT_TR_NOOP("Tick every device that may open the locks. Each one does it with its own key."))
               + QLatin1Char(' ')
               + t(QT_TR_NOOP("None of them has to stay on. If you chose that lock, any one of them is needed once after a start of the server, and that can be the tablet in your hand.")));
     h += QStringLiteral("<div id=\"allowed\">\n");
     for (const Locks::Device &d : all) {
-        const QString key = t(QT_TR_NOOP("Its key: %1")).arg(shortPrint(d.writer.fingerprint));
-        QString text = d.name.isEmpty() ? t(QT_TR_NOOP("The locks know this key already, but its device has not answered yet. To see which one it is, start Quillbinder there. Without this tick, "
-                                                       "that device gets none of these projects any more."))
+        const QString key = t(QT_TR_NOOP("Its key: %1")).arg(shortPrint(d.key().fingerprint));
+        QString text = d.name.isEmpty() ? t(QT_TR_NOOP("The locks know this key already, but its device has not answered yet. To see which one it is, start Quillbinder there. Without "
+                                                       "this tick, that device cannot open the locks any more."))
             : d.newKey               ? key + QStringLiteral(". ") + t(QT_TR_NOOP("This is a new key. It counts as soon as you press Change the Locks."))
             : d.canBeAllowed()       ? key
-            : d.keyless              ? t(QT_TR_NOOP("It has no keys yet, so it cannot be ticked. Make them there: File > Options > Encryption > Create Keys..."))
+            : d.keyless              ? t(QT_TR_NOOP("It has no key, so it cannot be ticked. Update Quillbinder there to version 0.113 or later: it then makes a key by itself."))
                                      : t(QT_TR_NOOP("It has not told its key yet, so it cannot be ticked. Start Quillbinder there, and look at the page File > Options > Live Sync: if it has "
                                                     "the button Start Now, press it."));
         const QString name = d.name.isEmpty() ? QStringLiteral("%1, %2").arg(d.writer.name, shortPrint(d.writer.fingerprint)) : d.name;
@@ -256,8 +256,9 @@ QString SetupPage::locksLive(const Session &s) const
                       e(name), e(text));
     }
     return h + QStringLiteral("</div>\n")
-        + para(t(QT_TR_NOOP("A device without a tick opens nothing here and gets none of the encrypted projects; the copies that it has stay on it. Only the public parts of the keys are on the "
-                            "server. The recovery keys of the ticked devices open the locks in an emergency, too.")),
+        + para(t(QT_TR_NOOP("A device without a tick cannot open the locks. It can still write in an encrypted project, when one of your devices lets it in "
+                            "there. Only projects that were encrypted before version 0.113, and that have not been changed over since, are for the ticked "
+                            "devices alone. Only the public parts of the keys are on the server.")),
                "soft");
 }
 

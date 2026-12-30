@@ -65,6 +65,9 @@ void Handover::enterPrepared()
 {
     AuthorityRecord &r = A.m_rec;
     HostingBackend *b = A.m_cfg.backend;
+    // (0.113.0: before, the counts of an encrypted project that waited for being written came into the project file after its state had been named
+    // here. The two devices had different files then, and the project did not come back to this one by itself)
+    b->settle();
     b->setAcceptingCommits(false);
     const qint64 s = b->seq();
     const QString h = b->stateHash();

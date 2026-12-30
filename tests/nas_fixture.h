@@ -22,6 +22,7 @@
 #include "core/crypto/KeyFolder.h"
 #include "core/crypto/OpenPgp.h"
 #include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
 #include "ui/AppSettings.h"
 #include "ui/LiveSyncServiceControl.h"
 #include "ui/LiveSyncUi.h"
@@ -311,7 +312,8 @@ struct Dev {
     std::unique_ptr<Service> svc;
     QString code;
     bool paired = false, answered = false;
-    explicit Dev(const QString &tmp, const QString &n) : name(n), id(net::DeviceIdentity::createEphemeral(n))
+    explicit Dev(const QString &tmp, const QString &n, std::unique_ptr<net::DeviceIdentity> kept = nullptr)
+        : name(n), id(kept ? std::move(kept) : net::DeviceIdentity::createEphemeral(n))
     {
         Service::Config c;
         c.dir = tmp + QLatin1Char('/') + n;
@@ -395,6 +397,8 @@ struct Win {
                                  takeIn(project.get(), client.get(), own, ops, paths);
                          });
         QObject::connect(client.get(), &ServiceClient::replicaReplaced, client.get(), [this] { stale = true; });
+        QObject::connect(client.get(), &ServiceClient::lockDenied, client.get(),
+                         [this](const QString &r, const QString &holder, const QString &why) { error = r + QStringLiteral(" is not given: ") + holder + QLatin1Char(' ') + why; });
         return true;
     }
     bool write(const QString &docId, const QString &text)
@@ -402,8 +406,11 @@ struct Win {
         if (stale && !open(*service, folder))
             return false;
         client->lock({"doc:" + docId});
-        if (!waitFor([&] { return client->holds("doc:" + docId); }))
+        if (!waitFor([&] { return client->holds("doc:" + docId); })) {
+            if (error.isEmpty())
+                error = QStringLiteral("no lock, and no answer why");
             return false;
+        }
         project->docs()->text(docId)->setPlainText(text);
         QString err;
         return project->save(&err);
@@ -431,6 +438,19 @@ static QString stateOf(const QString &folder)
     Manifest m;
     Manifest::scan(folder, QString(), {}, &m);
     return m.stateHash();
+}
+
+// "Put on the Server..." on this device, to its end
+static bool putOn(Dev &d, const QString &folder, QString *why)
+{
+    PutOnServer put(d.svc.get());
+    bool ended = false, ok = false;
+    QObject::connect(&put, &PutOnServer::finished, &put, [&](bool o, const QString &code) {
+        ended = true;
+        ok = o;
+        *why = code;
+    });
+    return put.start(folder, d.serverId(), why) && waitFor([&] { return ended; }, 60000) && ok;
 }
 
 #ifdef QB_NAS_SERVER

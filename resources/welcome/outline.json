@@ -363,7 +363,7 @@
      "title": "Encryption",
      "icon": "qb-filing-cabinet",
      "textFile": "docs/19-encryption.md",
-     "synopsis": "A project and its backups that only your key opens."
+     "synopsis": "A project and its backups that only your devices open."
     },
     {
      "title": "Safety Nets",

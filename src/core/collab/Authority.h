@@ -168,6 +168,8 @@ public:
     // planned handover, old host
     virtual void setAcceptingLocks(bool on) { Q_UNUSED(on); }
     virtual void setAcceptingCommits(bool on) { Q_UNUSED(on); }
+    // 0.113.0: what the host itself still has to write is written and told, before the state for the next host is named
+    virtual void settle() {}
     virtual bool drained() const { return true; }       // the clients flushed what they had
     virtual QJsonArray lockTable() const { return QJsonArray(); }
     virtual bool busy() const { return false; }         // a handover or a backup is running (no handback now)
@@ -193,6 +195,7 @@ public:
         QString folder;           // the project folder or the replica folder: `livesync/` inside it holds authority.json
         QString localRoot;        // device-local files (recovery drafts): <replica>/livesync-local
         QString keepFile;         // (0.111.0) a second place for the two files, outside the project folder ("" = none)
+        bool locked = false;      // (0.113.0) the keys of the encrypted project are not at hand: its files cannot be read now, and are not damaged
         net::DeviceIdentity *identity = nullptr;
         Clock *clock = nullptr;
         HostingBackend *backend = nullptr;

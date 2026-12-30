@@ -363,7 +363,7 @@
      "title": "Verschlüsselung",
      "icon": "qb-filing-cabinet",
      "textFile": "docs/19-encryption.md",
-     "synopsis": "Ein Projekt und seine Backups, die nur Ihr Schlüssel öffnet."
+     "synopsis": "Ein Projekt und seine Sicherungen, die nur Ihre Geräte öffnen."
     },
     {
      "title": "Sicherheitsnetze",

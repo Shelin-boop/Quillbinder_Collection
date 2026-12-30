@@ -1,6 +1,7 @@
 #include "core/collab/Authority.h"
 
 #include "core/SafeSave.h"
+#include "core/TestSwitches.h"
 #include "core/crypto/Vault.h"
 #include "core/collab/Election.h"
 #include "core/collab/Handover.h"
@@ -550,6 +551,21 @@ bool Authority::load(QString *error)
             *error = w;
         return false;
     };
+    // 0.113.0: a file in the folder that cannot be read keeps nobody from the project any more: this device has the same outside the folder (keepSecond).
+    // Not while the project's keys are locked: then nothing of it can be read, and that is what the writer has to know.
+    const auto unreadable = [&](const QString &w) {
+        m_rec = AuthorityRecord();
+        m_rec.project = m_cfg.project;
+        m_members = Membership();
+        if (!m_cfg.locked)
+            readSecond();
+        if (m_rec.chain.isEmpty())
+            return fail(w);
+        m_unwritten = true; // (the folder gets its two files again: tick)
+        m_writeAgain = 0;
+        m_loaded = true;
+        return true;
+    };
     bool exists = false;
     QByteArray b = readFile(m_cfg.folder + QStringLiteral("/livesync/membership.json"), &exists);
     if (exists) {
@@ -557,7 +573,7 @@ bool Authority::load(QString *error)
         const QJsonDocument d = QJsonDocument::fromJson(b, &pe);
         QString why;
         if (pe.error != QJsonParseError::NoError || !d.isObject() || !Membership::fromJson(d.object(), &m_members, &why))
-            return fail(QStringLiteral("membership.json is damaged"));
+            return unreadable(QStringLiteral("membership.json is damaged"));
     }
     b = readFile(m_cfg.folder + QStringLiteral("/livesync/authority.json"), &exists);
     if (exists) {
@@ -565,7 +581,7 @@ bool Authority::load(QString *error)
         const QJsonDocument d = QJsonDocument::fromJson(b, &pe);
         QString why;
         if (pe.error != QJsonParseError::NoError || !d.isObject() || !AuthorityRecord::fromJson(d.object(), &m_rec, &why))
-            return fail(QStringLiteral("authority.json is damaged"));
+            return unreadable(QStringLiteral("authority.json is damaged"));
         if (m_rec.project != m_cfg.project)
             return fail(QStringLiteral("authority.json belongs to another project"));
     }
@@ -1142,7 +1158,9 @@ void Authority::checkHandback()
     if (cands.isEmpty() || cands.first() == selfId())
         return;
     const QString top = cands.first();
-    if (!m_online.contains(top) || !m_syncSince.contains(top) || now - m_syncSince.value(top) < kHandbackMs)
+    bool set = false;
+    const int testMs = QB_TEST_ENV_INT("QB_TEST_HANDBACK_MS", &set);
+    if (!m_online.contains(top) || !m_syncSince.contains(top) || now - m_syncSince.value(top) < (set && testMs > 0 ? testMs : kHandbackMs))
         return;
     if (m_cfg.backend->busy())
         return;

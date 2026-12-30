@@ -35,6 +35,7 @@ public:
     bool waiting() const override { return m_waiting && !m_svc->isRunning(); }
     bool wake() override;
 
+    collab::KeyAccess *keys() override { return m_svc->keyAccess(); }
     collab::StatusModel *model() override { return m_svc->statusModel(); }
     collab::StatusActions *actions() override { return m_svc->statusActions(); }
     bool enabled() const override { return m_svc->isRunning() || m_waiting; }
