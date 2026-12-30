@@ -196,9 +196,10 @@ static void engines(const QString &work)
 
     // the way from 0.113: the same version is left alone, a newer one replaces it, the switched-off state stays
     addons::setEnabled(QStringLiteral("handwriting-engine"), false);
-    const QDateTime before = QFileInfo(installed(QStringLiteral("ai-engine"), QStringLiteral("engine/lib/libqbai.so"))).lastModified();
     check(makePackage(work, QStringLiteral("handwriting-engine"), QStringLiteral("Handwriting Engine"), QStringLiteral("1.1"), {{QStringLiteral("engine/lib/libonnxruntime.so"), lib2}}, own + QStringLiteral("/x.qbpkg")),
           QStringLiteral("(a newer handwriting engine)"));
+    // (after the package is made: on the tablet the machine beside it makes the package, and copies the app's folder back with new dates)
+    const QDateTime before = QFileInfo(installed(QStringLiteral("ai-engine"), QStringLiteral("engine/lib/libqbai.so"))).lastModified();
     log.clear();
     QTest::qWait(20);
     check(addons::installBundled(own, &log, &error, {}) && QFileInfo(installed(QStringLiteral("ai-engine"), QStringLiteral("engine/lib/libqbai.so"))).lastModified() == before

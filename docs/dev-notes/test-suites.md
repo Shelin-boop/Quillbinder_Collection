@@ -15,6 +15,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - Linux's suite with one part of Android's own, `firstStart`, in place of the program updates of the old kind: `installFullAddons` with a folder in place of the APK's, Transcription Model as a part, and the names in `android-ci.sh`. The other parts: a missing, a
   damaged and an unreadable engine, the Add-on Manager, the list of the models, the line with one button, and the words that no text may have any more (the program, the manual, the quick start, the welcome project).
 - `android-emulator.sh` takes the AI engine's files away and starts the app again ("the AI engine ... put back" or "FAIL: THE AI ENGINE ..."); the system test's `cs_android2.cpp` (A-R02) and `cs_new0100b.cpp` do it through `putBundledBack`.
+  (Since 2026-12-30 as the emulated tablet's root, `su 0`: "run-as" refuses the trial build, so run 52833666080 did not try it.)
+- A Python tool that a suite runs on a tablet works on the machine beside it (`host-bridge.py`), which copies the folder the suite runs in there and back; that is the app's own folder, with the
+  add-ons in it. So the add-ons' files have new dates after `makePackage`: take a date that is compared later after it, not before (run 52833668999, one failure; seen again here with a bridge that gives those files new dates).
 
 ## v0114b and v0114a (0.114.0, on a tablet: small backups; a project that was shared before a new setup)
 

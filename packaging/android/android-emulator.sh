@@ -524,22 +524,23 @@ if [ -n "$pid" ]; then
   say "the program ended $died times in these steps; now: process $(alive); in front: $(front)"
 fi
 # (0.114.0) the engines are parts of the app: the files of one are taken away, and the next start puts it back out of the APK, without a
-# connection (a trial build allows "run-as"; a build without the engines has none to take away)
-engine=files/addons/ai-engine/engine
-if "$ADB" shell run-as "$PKG" ls "$engine/lib" 2>/dev/null | grep -q '\.so'; then
+# connection. The app's own folder is read as the emulated tablet's root ("run-as" refuses an app that is not built for the debugger, as
+# the trial builds are; run 52833666080)
+engine=/data/data/$PKG/files/addons/ai-engine/engine
+if "$ADB" shell su 0 ls "$engine/lib" 2>/dev/null | grep -q '\.so'; then
   "$ADB" shell am force-stop "$PKG"; sleep 2
-  "$ADB" shell run-as "$PKG" rm -rf "$engine"
+  "$ADB" shell su 0 rm -rf "$engine"
   "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
   back=no
   for s in $(seq 1 24); do
     sleep 5
-    "$ADB" shell run-as "$PKG" ls "$engine/lib" 2>/dev/null | grep -q '\.so' && "$ADB" logcat -d 2>/dev/null | grep 'tablet: parts out of the app' | tail -1 | grep -q 'missing: none' && { back="after $((s * 5)) s"; break; }
+    "$ADB" shell su 0 ls "$engine/lib" 2>/dev/null | grep -q '\.so' && "$ADB" logcat -d 2>/dev/null | grep 'tablet: parts out of the app' | tail -1 | grep -q 'missing: none' && { back="after $((s * 5)) s"; break; }
   done
   [ "$back" = no ] && say "FAIL: THE AI ENGINE, WHOSE FILES WERE TAKEN AWAY, DID NOT COME BACK AT THE NEXT START" \
     || say "the AI engine, whose files were taken away, came back at the next start ($back)"
   shot "engine-back"
 else
-  say "the AI engine's files cannot be looked at here (a build without the engines, or no run-as): coming back not tried"
+  say "the AI engine's files cannot be looked at here (a build without the engines, or no root): coming back not tried; $("$ADB" shell su 0 ls "/data/data/$PKG/files" 2>&1 | tr '\r\n' '  ' | cut -c1-200)"
 fi
 # what the program wrote on the device (the app's own folders; "run-as" does not work on a release build)
 "$ADB" shell ls -R "/sdcard/Android/data/$PKG" > "$OUT/emu-files.txt" 2>&1
