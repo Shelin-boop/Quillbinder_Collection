@@ -546,7 +546,7 @@ void OptionsPage::refreshLine(Line &line, bool dictionaries)
     if (forProofreading)
         text = tr("The chosen model only translates. For proofreading: %1, %2.").arg(m->title, sizeText(m));
     if (!line.message.isEmpty() && line.messageOf == id)
-        text = line.message;
+        text = QStringLiteral("%1: %2").arg(m->title, line.message);
     else if (!problem.isEmpty())
         text = problem;
     line.text->setText(text);

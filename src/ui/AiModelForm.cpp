@@ -72,14 +72,18 @@ AiModelForm::AiModelForm(const QStringList &kinds, QWidget *parent) : QWidget(pa
         h->setContentsMargins(0, 0, 0, 0);
         auto *l = new QLabel(label, *row);
         l->setMinimumWidth(80);
+        l->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
         *box = new QComboBox(*row);
         (*box)->setObjectName(QLatin1String(name));
-        (*box)->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        // as wide as its longest line where there is room, never wider; in a narrow window down to 12 characters
+        (*box)->setSizeAdjustPolicy(QComboBox::AdjustToContents);
         (*box)->setMinimumContentsLength(12);
-        (*box)->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        (*box)->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+        (*box)->setProperty("qbOwnWidth", true);   // (File > Options makes the other lists as wide as their contents, without a way back)
         l->setBuddy(*box);
         h->addWidget(l);
         h->addWidget(*box, 1);
+        h->addStretch(0);
         lay->addWidget(*row);
     };
     makeRow(tr("Engine:"), "aiFormEngine", &m_engine, &m_engineRow);
@@ -120,7 +124,7 @@ AiModelForm::AiModelForm(const QStringList &kinds, QWidget *parent) : QWidget(pa
 void AiModelForm::setLanguageRowAllowed(bool on)
 {
     m_languageAllowed = on;
-    m_languageRow->setVisible(on && m_language->count() > 1);
+    m_languageRow->setVisible(on && m_languageMatters);
 }
 
 void AiModelForm::setAutomaticEngine(bool on)
@@ -245,7 +249,13 @@ void AiModelForm::fillLanguages(const QString &want)
     if (at < 0)   // the program's own language when the function has it
         at = m_language->findData(QLocale().name().section(QLatin1Char('_'), 0, 0));
     m_language->setCurrentIndex(at >= 0 ? at : 0);
-    m_languageRow->setVisible(m_languageAllowed && m_language->count() > 1);
+    // (0.114.0) a menu only where the choice makes a difference: the one speech model knows every language of the list
+    m_languageMatters = false;
+    for (const ai::CatalogModel &m : ai::Catalog::builtIn().ofKinds(m_kinds))
+        if (engine == QLatin1String("auto") || engineKey(m) == engine)
+            for (const QString &c : std::as_const(codes))
+                m_languageMatters = m_languageMatters || !offers(m, c);
+    m_languageRow->setVisible(m_languageAllowed && m_languageMatters);
 }
 
 void AiModelForm::fillSizes(const QString &wantModel)

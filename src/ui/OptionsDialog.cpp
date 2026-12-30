@@ -636,7 +636,7 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
     lay->addWidget(m_stack, 1);
     // number fields and lists as wide as their contents (a form would stretch them over the page)
     for (QWidget *w : m_stack->findChildren<QWidget *>()) {
-        if (m_keyboard->isAncestorOf(w) || w->objectName() == QLatin1String("themeCombo"))
+        if (m_keyboard->isAncestorOf(w) || w->objectName() == QLatin1String("themeCombo") || w->property("qbOwnWidth").toBool())
             continue;
         if (qobject_cast<QAbstractSpinBox *>(w) || qobject_cast<QComboBox *>(w))
             w->setSizePolicy(QSizePolicy::Fixed, w->sizePolicy().verticalPolicy());

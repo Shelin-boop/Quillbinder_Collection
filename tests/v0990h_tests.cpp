@@ -442,8 +442,8 @@ int main(int argc, char **argv)
     {
         ai::Engine &e = ai::Engine::instance();
         QString why;
-        check(!e.isInstalled() && e.libraryPath().isEmpty() && !e.ensureLoaded(&why) && why.contains(QLatin1String("not installed")),
-              QStringLiteral("without the package: no library, and the engine says it is not installed"), why);
+        check(!e.isInstalled() && e.libraryPath().isEmpty() && !e.ensureLoaded(&why) && why.contains(QLatin1String("missing")),
+              QStringLiteral("without the package: no library, and the engine says that it is missing"), why);
         check(toolhost::host().aiEngine(1) == nullptr && toolhost::host().aiPickDevice(QStringLiteral("auto"), MB, nullptr) == -1
                   && toolhost::host().aiDeviceChoices().size() == 2,
               QStringLiteral("tool interface 1.3: aiEngine() is null, aiPickDevice() -1, the choices Automatic and the processor"));

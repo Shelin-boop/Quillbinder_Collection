@@ -76,6 +76,7 @@ private:
     QWidget *m_engineRow = nullptr, *m_languageRow = nullptr, *m_sizeRow = nullptr;
     AiDownloadRow *m_row = nullptr;
     bool m_filling = false, m_languageAllowed = true, m_auto = false;
+    bool m_languageMatters = false;   // (the models offered depend on the language: only then the language has a menu)
 };
 
 } // namespace qb
