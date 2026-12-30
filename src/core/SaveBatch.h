@@ -87,6 +87,8 @@ public:
     int capturedCount() const { return int(m_captured.size()); }
     QString folder() const { return m_folder; }
     bool contains(const QString &target) const;
+    // 0.114.0: the SHA-256 (hex) of the file that lay at `target` when its new content was staged ("": there was none)
+    QByteArray before(const QString &target) const;
 
     // Journal (2 files or more), renames, journal removed, the `after` steps. False: nothing was renamed when
     // the journal could not be written; when a rename failed, the journal stays for the next opening.

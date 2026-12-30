@@ -5,6 +5,7 @@
 // aside, until the host has everything, so nothing is lost by any interruption: it is worked out again from them.
 #include "core/collab/ClientSession.h"
 
+#include "core/SyncSafety.h"
 #include "core/collab/HostSession.h"
 #include "core/collab/IndexDiff.h"
 #include "core/collab/OpApply.h"
@@ -31,11 +32,7 @@ namespace {
 
 constexpr qint64 kYieldMs = 60000; // a document that is being written in elsewhere is waited for this long (as Meeting.cpp)
 
-QString indexFileIn(const QString &folder)
-{
-    const QStringList l = QDir(folder).entryList({QStringLiteral("*.qbx")}, QDir::Files, QDir::Name);
-    return l.isEmpty() ? QString() : l.first();
-}
+QString indexFileIn(const QString &folder) { return syncsafe::projectFileIn(folder); }
 
 QString plainItem(const QString &id)
 {

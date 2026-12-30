@@ -13,6 +13,7 @@
 static const char *kSuite = "v0114c";
 #include "keys_window_fixture.h"
 
+#include "core/DecryptCopy.h"
 #include "core/OldVersion.h"
 #include "core/ProjectCheck.h"
 #include "core/SafeSave.h"
@@ -741,7 +742,14 @@ static void copies(const QString &w)
             check(made && z.ok, QS("(a drive %1 for a folder)").arg(drive), folder);
             return z;
         };
-        const check_::Result root = asDrive(sealedFolder), its = asDrive(backups), own = asDrive(p->folderPath());
+        // (its key is not this device's: the six words open it)
+        const QList<decryptcopy::Source> closed = decryptcopy::find(locked, &why);
+        const auto ring = std::make_shared<crypto::KeyRing>();
+        check(!closed.isEmpty() && decryptcopy::openWithWords(*ring, closed.first(), words, &why), QS("(the key of the copy that is encrypted elsewhere)"), why);
+        two.rings = {ring};
+        const check_::Result root = asDrive(sealedFolder);
+        two.rings.clear();
+        const check_::Result its = asDrive(backups), own = asDrive(p->folderPath());
         const check_::Copy *at = copyOf(root, drive + QLatin1Char('/'));
         check(at && at->state == check_::Copy::Compared && at->texts > 0, QS("a copy of the project that is the root of a drive is compared"), at ? at->reason : QS("not listed"));
         check(its.copies.size() == r.copies.size() && own.copies.size() == r.copies.size(), QS("the backups and the project itself under the letter of a drive are not listed twice"),

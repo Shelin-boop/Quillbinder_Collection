@@ -389,6 +389,104 @@
         <source>Another device</source>
         <translation>Ein anderes Gerät</translation>
     </message>
+    <message>
+        <source>The way out: wait until Live Sync says &quot;Everything sent&quot; and quit the program. Move the project&apos;s folder to a place that no other program keeps in step, and open it there. You are asked whether to go on sharing it from the new place.</source>
+        <translation>Der Ausweg: Warten Sie, bis Live Sync „Alles übertragen“ zeigt, und beenden Sie das Programm. Verschieben Sie den Ordner des Projekts an einen Ort, den kein anderes Programm abgleicht, und öffnen Sie es dort. Sie werden gefragt, ob es vom neuen Ort aus weiter geteilt wird.</translation>
+    </message>
+    <message>
+        <source>The Folder of a Shared Project Was Moved</source>
+        <translation>Der Ordner eines geteilten Projekts wurde verschoben</translation>
+    </message>
+    <message>
+        <source>Live Sync shares &quot;%1&quot; with your other devices from the folder
+%2
+The project is not there any more. Go on sharing it from here?
+%3</source>
+        <translation>Live Sync teilt „%1“ mit Ihren anderen Geräten aus dem Ordner
+%2
+Dort liegt das Projekt nicht mehr. Soll es von hier aus weiter geteilt werden?
+%3</translation>
+    </message>
+    <message>
+        <source>If that folder is on a drive that is not connected now, press Cancel and connect the drive. With Open Without Live Sync, what you write here does not reach the other devices.</source>
+        <translation>Liegt jener Ordner auf einem Laufwerk, das gerade nicht angeschlossen ist, drücken Sie „Abbrechen“ und schließen Sie das Laufwerk an. Mit „Ohne Live Sync öffnen“ erreicht das, was Sie hier schreiben, die anderen Geräte nicht.</translation>
+    </message>
+    <message>
+        <source>Go On Sharing From Here</source>
+        <translation>Von hier aus weiter teilen</translation>
+    </message>
+    <message>
+        <source>A Copy of a Shared Project</source>
+        <translation>Kopie eines geteilten Projekts</translation>
+    </message>
+    <message>
+        <source>This folder is a copy of &quot;%1&quot;. Live Sync shares the one in the folder
+%2
+What you write in this copy does not reach the other devices.</source>
+        <translation>Dieser Ordner ist eine Kopie von „%1“. Live Sync teilt das Projekt im Ordner
+%2
+Was Sie in dieser Kopie schreiben, erreicht die anderen Geräte nicht.</translation>
+    </message>
+    <message>
+        <source>Open the Shared Project</source>
+        <translation>Das geteilte Projekt öffnen</translation>
+    </message>
+    <message>
+        <source>This Copy Is Not Shared</source>
+        <translation>Diese Kopie wird nicht geteilt</translation>
+    </message>
+    <message>
+        <source>This folder was the copy of a project that another device shares, but Live Sync on this device does not know it. What you write here does not reach the other devices.</source>
+        <translation>Dieser Ordner war die Kopie eines Projekts, das ein anderes Gerät teilt, aber Live Sync auf diesem Gerät kennt sie nicht. Was Sie hier schreiben, erreicht die anderen Geräte nicht.</translation>
+    </message>
+    <message>
+        <source>To work on the shared project, press Cancel and choose Join a Project... in the menu of the Live Sync button.</source>
+        <translation>Um am geteilten Projekt zu arbeiten, drücken Sie „Abbrechen“ und wählen Sie im Menü der Schaltfläche „Live Sync“ „Einem Projekt beitreten...“.</translation>
+    </message>
+    <message>
+        <source>It is a project of its own now: do not ask again</source>
+        <translation>Es ist jetzt ein eigenes Projekt: nicht mehr fragen</translation>
+    </message>
+    <message>
+        <source>Open Without Live Sync</source>
+        <translation>Ohne Live Sync öffnen</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <source>The new place could not be noted: %1</source>
+        <translation>Der neue Ort konnte nicht vermerkt werden: %1</translation>
+    </message>
+    <message>
+        <source>The Project Lies in a Folder of %1</source>
+        <translation>Das Projekt liegt in einem Ordner von %1</translation>
+    </message>
+    <message>
+        <source>%1 keeps this folder in step with other computers, and Live Sync would do the same with the same files. An older file can come back that way, and copies with odd names gather in the project. Better quit the program, move the project&apos;s folder to a place that %1 does not look after, open it there, and share it then.</source>
+        <translation>%1 gleicht diesen Ordner mit anderen Computern ab, und Live Sync täte dasselbe mit denselben Dateien. So kann eine ältere Datei zurückkommen, und im Projekt sammeln sich Kopien mit seltsamen Namen. Besser: Beenden Sie das Programm, verschieben Sie den Ordner des Projekts an einen Ort, um den sich %1 nicht kümmert, öffnen Sie es dort und teilen Sie es dann.</translation>
+    </message>
+    <message>
+        <source>Share It Here Anyway</source>
+        <translation>Trotzdem hier teilen</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is shared with Live Sync, and its folder also lies in one that %2 keeps in step:
+%3
+Two programs that do the same with the same files get in each other&apos;s way. Live Sync keeps the newest text, but older files and copies with odd names can turn up in the folder.</source>
+        <translation>„%1“ wird mit Live Sync geteilt, und sein Ordner liegt zugleich in einem, den %2 abgleicht:
+%3
+Zwei Programme, die dasselbe mit denselben Dateien tun, kommen sich in die Quere. Live Sync behält den neuesten Text, aber im Ordner können ältere Dateien und Kopien mit seltsamen Namen auftauchen.</translation>
+    </message>
+    <message>
+        <source>A Shared Project in a Synced Folder</source>
+        <translation>Geteiltes Projekt in einem synchronisierten Ordner</translation>
+    </message>
+    <message>
+        <source>Do not show this again for this project</source>
+        <translation>Für dieses Projekt nicht mehr anzeigen</translation>
+    </message>
 </context>
 <context>
     <name>LiveSyncWallet</name>
@@ -25458,6 +25556,26 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
     <message>
         <source>Another device</source>
         <translation>Ein anderes Gerät</translation>
+    </message>
+    <message>
+        <source>Another program (a sync program such as OneDrive?) changed files in the folder of &quot;%1&quot; on this device.</source>
+        <translation>Ein anderes Programm (ein Sync-Programm wie OneDrive?) hat auf diesem Gerät Dateien im Ordner von „%1“ geändert.</translation>
+    </message>
+    <message>
+        <source>Live Sync does not know these texts. Nothing is replaced by them or lost: where they differ from the other devices&apos; you are asked which one stays, and copies are in the project&apos;s folder settings/conflicts.</source>
+        <translation>Live Sync kennt diese Texte nicht. Durch sie wird nichts ersetzt, und nichts geht verloren: Wo sie von denen der anderen Geräte abweichen, werden Sie gefragt, welcher bleibt, und Kopien liegen im Projektordner settings/conflicts.</translation>
+    </message>
+    <message>
+        <source>They were older than what Live Sync has, or are missing. The newest texts stay, or come back from the other devices.</source>
+        <translation>Sie waren älter als das, was Live Sync hat, oder fehlen. Die neuesten Texte bleiben oder kommen von den anderen Geräten zurück.</translation>
+    </message>
+    <message>
+        <source>They are no files of the project and lie in its folder settings/conflicts now.</source>
+        <translation>Es sind keine Dateien des Projekts; sie liegen jetzt in seinem Ordner settings/conflicts.</translation>
+    </message>
+    <message>
+        <source>A shared project should not lie in a folder that another program keeps in step: Live Sync does that already.</source>
+        <translation>Ein geteiltes Projekt sollte nicht in einem Ordner liegen, den ein anderes Programm abgleicht: Das tut Live Sync schon.</translation>
     </message>
 </context>
 <context>

@@ -88,7 +88,20 @@ QString syncProgramIn(const QString &path)
                  {"google drive", "Google Drive"}, {"googledrive", "Google Drive"}, {"my drive", "Google Drive"},
                  {"icloud", "iCloud"},     {"syncthing", "Syncthing"},     {"pcloud", "pCloud"},
                  {"mega", "MEGA"}};
-    const QStringList parts = QDir::fromNativeSeparators(QFileInfo(path).absoluteFilePath()).split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    // (Windows: also where a link leads, and a folder that OneDrive itself names; Documents can be in it)
+    QString real = pathsafety::realPath(path); // ("//?/C:/...", "//?/UNC/server/...")
+    if (real.startsWith(QLatin1String("//?/")))
+        real = real.startsWith(QLatin1String("//?/UNC/")) ? QLatin1Char('/') + real.mid(7) : real.mid(4);
+    for (const char *n : {"OneDrive", "OneDriveConsumer", "OneDriveCommercial"}) {
+        const QString own = QDir::cleanPath(QDir::fromNativeSeparators(qEnvironmentVariable(n)));
+        if (own.size() > 3)
+            for (const QString &p : {QDir::cleanPath(QFileInfo(path).absoluteFilePath()), real})
+                if (p.compare(own, Qt::CaseInsensitive) == 0 || p.startsWith(own + QLatin1Char('/'), Qt::CaseInsensitive))
+                    return QStringLiteral("OneDrive");
+    }
+    const QStringList parts = (QDir::fromNativeSeparators(QFileInfo(path).absoluteFilePath()) + QLatin1Char('/') + real).split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    if (parts.value(0).endsWith(QLatin1Char(':')) && parts.value(1).compare(QLatin1String("Meine Ablage"), Qt::CaseInsensitive) == 0) // (Google Drive's letter on a German Windows)
+        return QStringLiteral("Google Drive");
     for (const QString &part : parts) {
         const QString p = part.toLower();
         for (const auto &k : known) {
@@ -97,7 +110,8 @@ QString syncProgramIn(const QString &path)
                 continue;
             const QString rest = p.mid(prefix.size());
             // the program's own folder name, or the start of it ("OneDrive - Company", "MEGAsync"), not "Megapixels"
-            if (rest.isEmpty() || !rest.at(0).isLetter() || (prefix == QLatin1String("mega") && rest == QLatin1String("sync")))
+            if (rest.isEmpty() || !rest.at(0).isLetter() || (prefix == QLatin1String("mega") && rest == QLatin1String("sync"))
+                || (rest == QLatin1String("drive") && prefix.endsWith(QLatin1String("cloud")))) // ("iCloudDrive", "pCloudDrive")
                 return QLatin1String(k.name);
         }
     }

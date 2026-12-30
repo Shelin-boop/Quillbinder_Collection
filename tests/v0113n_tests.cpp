@@ -16,7 +16,9 @@
 //   leftswitches  the switches and the sync server of Live Sync stay, too; what ends with the sharing (its own sync server, the devices' rights, the answer
 //              about the fonts); and OK in File > Options, "This project", leaves the switches as they were set
 //   leftheld   (Windows) a file of the earlier sharing is open in another program: nothing is moved as long as it is, all of it afterwards
-// Built without QB_NAS_SERVER (Windows: a program that comes without the server) it has the parts leftcopy, leftwho, leftheld, leftwindow, and leftswitches.
+//   syncednas,  0.114.0: a sync program writes into the folder of the PC, of a project that the server hosts, and of one that the PC shares itself; with a
+//   syncedhost  server or a tablet of an earlier version as well (QB_TEST_NAS_PROGRAM, QB_TEST_DEVICE_PROGRAM_TABLET)
+// Built without QB_NAS_SERVER (without the server program) it has the parts leftcopy, leftwho, leftheld, leftwindow, leftswitches, and syncedhost.
 //   ./qb_v0113n_tests /tmp/shots        (QB_V0113N_PART=<puton|off|...>[,...] runs those parts)
 static const char *kSuite = "v0113n";
 #include "keys_here_fixture.h"
@@ -33,6 +35,9 @@ static const char *kSuite = "v0113n";
 #include "ui/PutOnServerDialog.h"
 
 #include <QCheckBox>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QThread>
@@ -937,6 +942,107 @@ static void testLeftoverAll(const QString &tmp)
 }
 #endif
 
+// ================================================================== a sync program in the folder of a shared project (0.114.0)
+
+static int questionsOf(const QString &folder) { return int(QDir(folder + QS("/conflicts")).entryList({QS("*.json")}, QDir::Files).size()); }
+static bool putFile(const QString &path, const QByteArray &data)
+{
+    QFile f(path);
+    return f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.flush() && f.setFileTime(QDateTime::currentDateTime().addSecs(-7200), QFileDevice::FileModificationTime);
+}
+static QString fileOf(const QString &folder, const QString &doc) { return folder + QS("/content/") + doc + QS("/text.md"); }
+
+#ifdef QB_NAS_SERVER
+static void testSyncedNas(const QString &tmp)
+{
+    std::printf("== a sync program writes into the PC's folder of a project that the server hosts\n");
+    Nas n(tmp);
+    check(n.start(), QS("the server runs"), [&] { return n.s.log; });
+    Far desk(tmp, QS("Desk"));
+    check(letInAt(n.b, n.s, desk) && n.lock({desk.id}) && waitFor([&] { return is(desk.run("server"), "open"); }), QS("the PC is let in and ticked in the locks"), [&] { return n.says(); });
+    const QJsonObject m = desk.run("make", {{QS("name"), QS("The Lantern")}});
+    const QString folder = text(m, "folder"), doc = text(m, "doc"), doc2 = text(m, "doc2"), uuid = text(put(desk, folder), "uuid");
+    check(n.hosts(QS("The Lantern")) && isIn(desk, uuid), QS("a project of the PC is on the server"), [&] { return n.says(); });
+    const QString there = n.copy(uuid);
+    // (the PC reads both: the files of the two are not the same bytes, each of them may have encrypted a text itself)
+    const auto both = [&](const QString &d, const QString &what) { return waitFor([&] { return desk.text(folder, d) == what && desk.text(there, d) == what && !is(desk.state(uuid), "pending"); }, 60000); };
+    const auto shown = [&] { return desk.text(folder, doc) + QS(" | ") + desk.text(there, doc) + QS(" | ") + desk.text(folder, doc2) + QS(" | ") + desk.text(there, doc2) + QLatin1Char(' ') + dump(desk.state(uuid)); };
+    const QByteArray old = readAll(fileOf(folder, doc));
+    write(desk, folder, doc, QS("The lamp was lit. The keeper slept."));
+    check(both(doc, QS("The lamp was lit. The keeper slept.")), QS("(a new sentence is on the server)"), shown);
+    // an older text
+    desk.end();
+    check(putFile(fileOf(folder, doc), old), QS("(an older text comes back while the PC's program does not run)"));
+    desk.start();
+    check(isIn(desk, uuid, 60000), QS("(the PC is connected again)"));
+    write(desk, folder, doc2, QS("The stairs were dark.")); // (its window opens the project)
+    check(both(doc, QS("The lamp was lit. The keeper slept.")) && both(doc2, QS("The stairs were dark.")) && questionsOf(folder) == 0, QS("the newer one is there again, on the server it always was, and nobody is asked"), shown);
+    write(desk, folder, doc, QS("The lamp was lit. The keeper slept. The oil ran out."));
+    check(both(doc, QS("The lamp was lit. The keeper slept. The oil ran out.")), QS("... and it is written on"), shown);
+    // one that nobody knows (another document's, so that it is encrypted for this project)
+    desk.end();
+    putFile(fileOf(folder, doc), readAll(fileOf(folder, doc2)));
+    desk.start();
+    check(isIn(desk, uuid, 60000), QS("(the PC is connected again)"));
+    write(desk, folder, doc2, QS("The stairs were dark and wet."));
+    check(waitFor([&] { return questionsOf(folder) == 1 && questionsOf(there) == 1; }, 60000), QS("a text that nobody knows becomes a question, on the PC and on the server"), shown);
+    check(both(doc, QS("The lamp was lit. The keeper slept. The oil ran out.")) && both(doc2, QS("The stairs were dark and wet.")), QS("... and until it is answered the newest text is in the project"), shown);
+    // (the PC's program runs on; it may take most of a minute until it looks for the server again)
+    check(n.again() && n.isOpen(90000) && isIn(desk, uuid, 90000), QS("the server is started again; the PC finds it"), [&] { return n.says() + dump(desk.state(uuid)); });
+    if (qEnvironmentVariableIsSet("QB_TEST_NAS_PROGRAM")) // (an earlier server does not know what it wrote itself)
+        return;
+    // the server's own folder (the PC hosts while the server does not run. The server looks at its files when the PC gives the hosting back; that takes a
+    // minute, and one more for the next try)
+    const QString last = QS("The lamp was lit. The keeper slept. The oil ran out.");
+    check(n.s.stop() >= 0 && putFile(fileOf(there, doc), old), QS("(an older text comes into the server's folder while it does not run)"));
+    check(n.start() && n.isOpen(90000) && waitFor([&] { return desk.text(there, doc) == last; }, 120000) && desk.text(folder, doc) == last, QS("... the PC brings the newest one back"), [&] { return shown() + n.says(); });
+    check(n.hosts(QS("The Lantern"), 150000), QS("... and the server hosts the project again"), [&] { return shown() + n.says(); });
+    write(desk, folder, doc, last + QS(" Nobody came."));
+    check(both(doc, last + QS(" Nobody came.")), QS("... which goes on"), shown);
+}
+#endif // QB_NAS_SERVER
+
+static void testSyncedHost(const QString &tmp)
+{
+    std::printf("== a sync program writes into the folder of the PC that shares\n");
+    Far desk(tmp, QS("Desk")), tablet(tmp, QS("Tablet"));
+    check(pairUp(desk, tablet), QS("a PC and a tablet are paired"));
+    const Shared p = shared(desk, QS("The Pier"));
+    const QString copy = join(desk, tablet, p);
+    // (an own device is let in at once, or the PC allows it)
+    if (!isIn(tablet, p.uuid, 5000) && asks(desk, p.uuid, tablet.id))
+        desk.run("letin", {{QS("uuid"), p.uuid}, {QS("device"), tablet.id}, {QS("right"), QS("own")}});
+    check(!copy.isEmpty() && isIn(tablet, p.uuid, 60000), QS("the tablet has joined"), [&] { return dump(tablet.state(p.uuid)); });
+    const auto both = [&](const QString &d, const QString &what) { return waitFor([&] { return desk.text(p.folder, d) == what && tablet.text(copy, d) == what && !is(tablet.state(p.uuid), "pending"); }, 60000); };
+    const auto shown = [&] {
+        return desk.text(p.folder, p.doc) + QS(" | ") + tablet.text(copy, p.doc) + QS(" | ") + desk.text(p.folder, p.doc2) + QS(" | ") + tablet.text(copy, p.doc2) + QLatin1Char(' ') + dump(desk.state(p.uuid)) + dump(tablet.state(p.uuid));
+    };
+    const QByteArray old = readAll(fileOf(p.folder, p.doc)), old2 = readAll(fileOf(p.folder, p.doc2));
+    write(tablet, copy, p.doc, QS("The gulls slept. The tide came in."));
+    write(tablet, copy, p.doc2, QS("The boats lay still."));
+    check(both(p.doc, QS("The gulls slept. The tide came in.")) && both(p.doc2, QS("The boats lay still.")), QS("(two texts are written on the tablet)"), shown);
+    // the PC's program does not run
+    desk.end();
+    putFile(fileOf(p.folder, p.doc), old);
+    desk.start();
+    check(both(p.doc, QS("The gulls slept. The tide came in.")) && questionsOf(copy) == 0, QS("an older text while the PC does not run: the tablet brings the newer one back"), shown);
+    check(isIn(tablet, p.uuid, 60000), QS("... and is connected as before"), shown);
+    // it runs, and its window opens the project (a window of this test never gives a text up by itself, as the program does after five seconds: the tablet closes it)
+    tablet.run("close");
+    putFile(fileOf(p.folder, p.doc2), old2);
+    write(desk, p.folder, p.doc, QS("The gulls slept. The tide came in. Nobody saw it."));
+    check(both(p.doc2, QS("The boats lay still.")) && both(p.doc, QS("The gulls slept. The tide came in. Nobody saw it.")) && questionsOf(copy) == 0,
+          QS("an older text while the PC runs: the tablet brings the newer one back, and what the PC wrote meanwhile is there, too"), shown);
+    // a text that nobody knows
+    desk.end();
+    putFile(fileOf(p.folder, p.doc), readAll(fileOf(p.folder, p.doc2)));
+    desk.start();
+    check(waitFor([&] { return questionsOf(p.folder) == 1 && questionsOf(copy) == 1; }, 90000), QS("a text that nobody knows becomes a question on both"), shown);
+    check(isIn(tablet, p.uuid, 60000) && waitFor([&] { return desk.text(p.folder, p.doc) == tablet.text(copy, p.doc); }), QS("... and both have the same"), shown);
+    write(tablet, copy, p.doc2, QS("The boats lay still. A light went out."));
+    check(both(p.doc2, QS("The boats lay still. A light went out.")), QS("... and go on"), shown);
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -966,9 +1072,9 @@ int main(int argc, char **argv)
     const QStringList parts = qEnvironmentVariable("QB_V0113N_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
     const QList<QPair<QString, void (*)(const QString &)>> all{
 #ifdef QB_NAS_SERVER
-        {QS("puton"), testPutOn}, {QS("off"), testOff}, {QS("mixed"), testMixed}, {QS("emergency"), testEmergency}, {QS("over"), testOver}, {QS("leftlive"), testLeftoverLive}, {QS("leftall"), testLeftoverAll},
+        {QS("puton"), testPutOn}, {QS("off"), testOff}, {QS("mixed"), testMixed}, {QS("emergency"), testEmergency}, {QS("over"), testOver}, {QS("leftlive"), testLeftoverLive}, {QS("leftall"), testLeftoverAll}, {QS("syncednas"), testSyncedNas},
 #endif
-        {QS("leftcopy"), testLeftoverCopy}, {QS("leftwho"), testLeftoverWho}, {QS("leftheld"), testLeftoverHeld}, {QS("leftwindow"), testLeftoverWindow}, {QS("leftswitches"), testLeftoverSwitches}};
+        {QS("leftcopy"), testLeftoverCopy}, {QS("leftwho"), testLeftoverWho}, {QS("leftheld"), testLeftoverHeld}, {QS("leftwindow"), testLeftoverWindow}, {QS("leftswitches"), testLeftoverSwitches}, {QS("syncedhost"), testSyncedHost}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;

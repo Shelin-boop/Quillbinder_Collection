@@ -211,6 +211,7 @@ void ServiceControl::wire()
     connect(m_svc, &Service::editAsked, this, [this](const QString &uuid, const QString &resource, const QString &asker) { emit editAsked(uuid, resource, asker); });
     connect(m_svc, &Service::editAskEnded, this, &LiveSyncControl::editAskEnded);
     connect(m_svc, &Service::unknownHostRefused, this, &LiveSyncControl::foundUnknownHostRefused);
+    connect(m_svc, &Service::folderTouched, this, &LiveSyncControl::folderTouched);
     connect(m_svc, &Service::projectChanged, this, [this](const QString &uuid) { emit accessChanged(uuid); });
     connect(m_svc, &Service::devicesChanged, this, &LiveSyncControl::discoveredChanged);
     connect(m_svc, &Service::wanChanged, this, &LiveSyncControl::wanChanged);

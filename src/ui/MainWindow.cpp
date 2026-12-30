@@ -23,6 +23,7 @@
 #include "ui/ManualWindow.h"
 #include "ui/BarDock.h"
 #include "ui/GripBar.h"
+#include "ui/SharedFolder.h"
 #include "ui/SideBar.h"
 #include "ui/ToolbarConfig.h"
 #include "ui/UndoNames.h"
@@ -406,8 +407,14 @@ MainWindow::MainWindow()
     createMenus();
     commands::addFromMenuBar(menuBar());
     for (QAction *ac : actions()) // commands that sit in no menu
-        if (!ac->objectName().isEmpty() && !commands::find(ac->objectName()))
-            commands::add(ac, tr("Other"));
+        if (!ac->objectName().isEmpty() && !commands::find(ac->objectName())) {
+            // (0.114.0) a writing tool's command in File > Options > General > AI Models is listed with Options, not under "Other"
+            const commands::Command *options = ac->property("qbToolPlace").toString() == QLatin1String("ai-models") ? commands::find(QStringLiteral("options")) : nullptr;
+            if (options)
+                commands::add(ac, options->category, options->label());
+            else
+                commands::add(ac, tr("Other"));
+        }
     createToolBars();
     createFormatBar();
     createIconBar();
@@ -3594,6 +3601,16 @@ bool MainWindow::openProject(const QString &path)
     const QString folder = QFileInfo(file).absolutePath();
     if (!ui::unlockForFolder(this, folder, tr("Open Project")))
         return false;
+    if (!liveShared && !hostedOffline) {
+        // 0.114.0: the folder of a shared project that was moved or copied by hand
+        QString other;
+        switch (livesync::askElsewhere(this, liveSyncListDir(), folder, &other)) {
+        case livesync::OpenAs::Cancel: return false;
+        case livesync::OpenAs::Shared: return openProject(folder);
+        case livesync::OpenAs::OtherFolder: return openProject(other);
+        case livesync::OpenAs::Here: break;
+        }
+    }
     QString conversionNote;
     if (!ui::finishConversion(this, folder, &conversionNote, liveShared || hostedOffline) && !conversionNote.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
         QMessageBox box(QMessageBox::Warning, tr("Open Project"), conversionNote, QMessageBox::Ok, this);

@@ -1,4 +1,6 @@
 #include "core/collab/Registry.h"
+
+#include "core/collab/KnownFiles.h"
 #include "core/collab/net/RunningTime.h"
 
 #include "core/SafeSave.h"
@@ -133,11 +135,15 @@ bool Registry::find(const QString &uuid, RegistryEntry *out) const
     return false;
 }
 
+bool Registry::sameFolder(const QString &a, const QString &b)
+{
+    return clean(a).compare(clean(b), Qt::CaseInsensitive) == 0; // (Windows: upper and lower case are the same)
+}
+
 bool Registry::findByFolder(const QString &folder, RegistryEntry *out) const
 {
-    const QString c = clean(folder);
     for (const RegistryEntry &e : m_list)
-        if (!e.stopped && clean(e.folder) == c) {
+        if (!e.stopped && sameFolder(e.folder, folder)) {
             if (out)
                 *out = e;
             return true;
@@ -259,9 +265,11 @@ bool Registry::remove(const QString &uuid, QString *error)
 
 void Registry::forgetState(const QString &uuid) const
 {
-    if (isUuid(uuid))
-        for (const char *n : {"count-", "authority-"})
-            QFile::remove(sideFile(QLatin1String(n), uuid));
+    if (!isUuid(uuid))
+        return;
+    for (const char *n : {"count-", "authority-"})
+        QFile::remove(sideFile(QLatin1String(n), uuid));
+    KnownFiles::remove(knownFiles(uuid));
 }
 
 bool Registry::isCopy(const QString &folder, const QString &uuid) const
@@ -269,7 +277,7 @@ bool Registry::isCopy(const QString &folder, const QString &uuid) const
     RegistryEntry e;
     if (!find(uuid, &e))
         return false; // unknown here: this device never shared it; the caller decides (a foreign folder is no copy of ours)
-    return !e.stopped && clean(e.folder) != clean(folder);
+    return !e.stopped && !sameFolder(e.folder, folder);
 }
 
 bool Registry::lockHost(const QString &uuid, QString *error)

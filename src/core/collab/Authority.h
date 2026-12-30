@@ -165,6 +165,8 @@ public:
     virtual void followHost(const QString &hostDeviceId, qint64 epoch) = 0;
     // after a host change: make the copy again from the new host's manifest
     virtual void resyncFromHost() {}
+    // 0.114.0: the files of this copy are not what they should be with this number of commits: did another program write into the folder?
+    virtual void lookAtFiles() {}
     // planned handover, old host
     virtual void setAcceptingLocks(bool on) { Q_UNUSED(on); }
     virtual void setAcceptingCommits(bool on) { Q_UNUSED(on); }

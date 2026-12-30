@@ -73,6 +73,7 @@ public:
 
     bool shareProject(const QString &folder, QString *error) override;
     EarlierSharing earlierSharing(const QString &folder) const override;
+    QString takeFolderNote(const QString &uuid) override { return m_svc ? m_svc->takeFolderNote(uuid) : QString(); }
     bool putEarlierSharingAside(const QString &folder, QString *error) override;
     QList<RemoteProject> remoteProjects() const override;
     void join(const QString &deviceId, const QString &uuid) override;
