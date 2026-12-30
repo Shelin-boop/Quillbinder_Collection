@@ -2,6 +2,14 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0114c, v0114s, and A-W12 (0.114.0, on a tablet)
+
+- `v0114c` (**Project > Check and Clean Up...**, `QB_V0114C_PART=sentences|hidden|untouched|copies|rubbish|window`; `QB_V0114C_SEED=<n>`: the same project once more): "hidden" makes a project with a history by chance and knows what is gone from it; "untouched" compares every
+  file before and after the look, on a tablet the program's data folder as well. The window runs in a second process for each language.
+- `v0114s` (about 25 s on a PC): the state's button and the network icons (`LiveSyncPlace`) in all states, English and German, at every third pixel of the binder's width, in the editor's footer, and with a larger font.
+  Without the fix (the button as wide as the word of the moment) the place checks fail.
+- **A-W12** (`cs_hands.cpp`, a Lenovo Idea Tab Pro's screen): the window of **Check and Clean Up...** opened from the menu bar with a finger, a pen, and a mouse, wide and upright, English and German: a look, its four pages, a passage found with the on-screen keyboard, another folder added.
+
 ## v0114t, and A-W11's pictures (Android 0.114.0)
 
 - `v0114t` (a few seconds): the tablet's name with settings and a `device.json` as 0.113.0 wrote them, and Android's flag of the app's window while each window with the six words is open, and after it.
