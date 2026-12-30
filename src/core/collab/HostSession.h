@@ -13,6 +13,7 @@
 #include "core/SyncSafety.h"
 #include "core/collab/Blobs.h"
 #include "core/collab/Clock.h"
+#include "core/collab/KnownFiles.h"
 #include "core/collab/Locks.h"
 #include "core/collab/Manifest.h"
 #include "core/collab/Versions.h"
@@ -107,6 +108,8 @@ public:
         // here goes to the host when it is there again (Reconcile.h)
         bool solo = false;
         int replayMost = kReplayMost;
+        // 0.114.0: what Live Sync itself put into the folder (KnownFiles.h; the caller's, it lives longer than the session). Without it nothing is compared.
+        KnownFiles *known = nullptr;
     };
     HostSession(const Options &options, QObject *parent = nullptr);
     ~HostSession() override;
@@ -126,6 +129,13 @@ public:
     static QString offlineBasePath(const QString &folder);
     int publishOfflineChanges(const QString &actor, QString *error = nullptr, QStringList *changedFiles = nullptr);
     void stop(); // says BYE to every connection and closes it
+
+    // 0.114.0: looks whether another program wrote into the folder (a sync program), everywhere or in the folders of these documents. Up to 0.113 the host
+    // took such a file for the newest state of all and told it to every device. Now an older state counts as older than what any device has, and one that
+    // nobody knows as a second version, which becomes a question. The devices compare what they have with the host's list then. True when there was something.
+    bool lookForStrangers(const QStringList &docs = {});
+    // what start() found (it is told by strangersFound as well, but nobody listens then yet)
+    KnownFiles::Strangers foundAtStart() const { return m_foundAtStart; }
 
     // a connection whose handshake is done (the link is Ready); the session does not own it
     void addLink(net::Link *link);
@@ -293,6 +303,8 @@ signals:
     void refused(const QString &deviceId, const QString &code);
     // (0.111.0) a file of the project is another one than the others were told of
     void changedOnDisk();
+    // 0.114.0: another program has written these files (lookForStrangers); told when they are dealt with
+    void strangersFound(const qb::collab::KnownFiles::Strangers &found);
     // 0.99.0 (AU-18): a save failed and the host takes no more commits until it has recovered (why: the drive's text), and the
     // moment it takes them again
     void storageFailed(const QString &why);
@@ -413,6 +425,15 @@ private:
     qint64 m_usedEpoch = 0, m_usedSeq = -1, m_foundSetBack = -1;
     QString m_deviceId;
     VersionStore m_versions;
+    KnownFiles *m_known = nullptr; // 0.114.0
+    KnownFiles::Strangers m_foundAtStart;
+    QByteArray m_indexBytes; // the project file as it was written last, for keepProjectFile()
+    QString m_indexSha;
+    bool takeStrangers(const KnownFiles::Strangers &found, const Manifest &here, QString *error);
+    bool compareAtStart(QString *error);
+    void keepProjectFile();
+    void rememberProjectFile();
+    void noteKnown();
     VersionSite m_usedSite;
     bool m_solo = false, m_inDoubt = false;
     VersionSite m_doubtSince;

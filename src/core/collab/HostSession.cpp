@@ -20,6 +20,7 @@
 #include <QJsonDocument>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QStorageInfo>
 #include <algorithm>
 
@@ -77,8 +78,10 @@ HostSession::HostSession(const Options &o, QObject *parent)
     : QObject(parent), m_folder(QDir::cleanPath(QDir(o.folder).absolutePath())), m_uuid(o.uuid), m_hostName(o.hostName), m_clock(o.clock),
       m_epoch(o.epoch), m_locks(o.clock, o.epoch), m_requests(o.clock), m_incoming(QDir::cleanPath(QDir(o.folder).absolutePath()) + QStringLiteral("/livesync/incoming")),
       m_usedEpoch(o.usedEpoch), m_usedSeq(o.usedSeq), m_deviceId(o.deviceId), m_versions(m_folder, o.deviceId), m_usedSite(o.usedSite), m_solo(o.solo),
-      m_replayMost(o.replayMost)
+      m_replayMost(o.replayMost), m_known(o.known)
 {
+    if (m_known)
+        connect(this, &HostSession::committed, this, &HostSession::noteKnown);
     if (m_clock)
         connect(m_clock, &Clock::ticked, this, &HostSession::tick);
     m_free = [this] { return QStorageInfo(m_folder).bytesAvailable(); };
@@ -274,6 +277,10 @@ QSet<QString> HostSession::writingHere(const QString &deviceId) const
     for (const Lock &l : m_locks.locksOfDevice(deviceId))
         if (l.resource.startsWith(QLatin1String("doc:")))
             out.insert(l.resource.mid(4));
+    // (0.114.0: what a sync program put there is not what the writer is writing, also when the lock from a moment before is still there: the version of the
+    // other devices stands in the project then, and not that one)
+    if (m_known)
+        out.removeIf([this](const QString &doc) { return m_known->isStrange(doc, m_manifest); });
     return out;
 }
 
@@ -297,11 +304,8 @@ bool HostSession::start(QString *error)
         return fail(QStringLiteral("no clock"));
     if (!QDir(m_folder).exists())
         return fail(QStringLiteral("the project folder is not there"));
-    m_indexPath.clear();
-    for (const QString &n : QDir(m_folder).entryList({QStringLiteral("*.qbx")}, QDir::Files, QDir::Name)) {
-        m_indexPath = m_folder + QLatin1Char('/') + n;
-        break;
-    }
+    const QString projectFile = syncsafe::projectFileIn(m_folder);
+    m_indexPath = projectFile.isEmpty() ? QString() : m_folder + QLatin1Char('/') + projectFile;
     if (m_indexPath.isEmpty())
         return fail(QStringLiteral("the folder holds no project file"));
     // an interrupted save: the state before or after it, as at every opening
@@ -398,8 +402,190 @@ bool HostSession::start(QString *error)
                 e.rev = m_revs.value(r);
     }
     readMarker();
+    if (m_known && !compareAtStart(error))
+        return false;
     m_started = true;
     return true;
+}
+
+// ---------------------------------------------------------------- 0.114.0: another program wrote into the folder (KnownFiles.h)
+
+// every commit of this session, however it is made: the folder has what the list of files says
+void HostSession::noteKnown()
+{
+    m_known->follow(m_manifest);
+    m_known->stateIs(m_epoch, m_seq);
+    rememberProjectFile();
+}
+
+void HostSession::rememberProjectFile()
+{
+    const ManifestEntry *e = m_manifest.find(QFileInfo(m_indexPath).fileName());
+    if (!e || e->sha256 == m_indexSha)
+        return;
+    m_indexSha = e->sha256;
+    for (const Recent &r : std::as_const(m_recent))
+        if (r.hash == e->sha256) {
+            m_indexBytes = r.bytes; // (shared, not copied)
+            return;
+        }
+    QFile f(m_indexPath);
+    m_indexBytes = f.size() <= 32 * 1024 * 1024 && f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+bool HostSession::compareAtStart(QString *error)
+{
+    m_foundAtStart = KnownFiles::Strangers();
+    const bool back = m_foundSetBack >= 0 || m_known->epoch() > m_epoch || (m_known->epoch() == m_epoch && m_known->seq() > m_seq);
+    const auto follow = [&] {
+        m_known->follow(m_manifest);
+        m_known->stateIs(m_epoch, m_seq);
+        rememberProjectFile();
+        return true;
+    };
+    // (nothing is known yet; or the whole folder was put back, which start() has dealt with; or the session goes on after a failed save)
+    if (m_known->isNew() || back || m_started)
+        return follow();
+    Manifest here;
+    KnownFiles::Strangers found;
+    if (!m_known->look(m_folder, m_folder + QStringLiteral("/livesync/hashes.json"), {}, &here, &found)) {
+        if (error)
+            *error = QStringLiteral("the project's files cannot be read now");
+        return false;
+    }
+    // What this device itself wrote and did not note any more (the program ended just then): the commits since, and a job on a document's snapshots.
+    QSet<QString> own;
+    QStringList ownTrees;
+    for (qint64 s = qMax<qint64>(m_known->epoch() == m_epoch ? m_known->seq() + 1 : 1, m_seq - kKeepCommits); s <= m_seq; ++s)
+        for (const QJsonValue &v : logEntry(s).value(QStringLiteral("files")).toArray()) {
+            const QJsonObject f = v.toObject();
+            own.insert(f.value(QStringLiteral("path")).toString());
+            if (f.value(QStringLiteral("kind")).toString() == QLatin1String("removeTree"))
+                ownTrees << f.value(QStringLiteral("path")).toString() + QLatin1Char('/');
+        }
+    const QJsonObject job = QJsonDocument::fromJson(vault::readOrEmpty(m_folder + QStringLiteral("/livesync/job-pending.json"))).object();
+    const QString jobOn = job.value(QStringLiteral("doc")).toString();
+    // While Live Sync was off, the project was a project as any other here (recordOfflineBase): what was changed since then is the writer's own work,
+    // what was another one then already is not.
+    const bool wasOff = QFileInfo::exists(offlineBasePath(m_folder));
+    const QJsonObject base = wasOff ? QJsonDocument::fromJson(vault::readOrEmpty(offlineBasePath(m_folder))).object().value(QStringLiteral("files")).toObject() : QJsonObject();
+    const auto explained = [&](const QString &path) {
+        const PathInfo info = classify(path);
+        if (own.contains(path) || std::any_of(ownTrees.begin(), ownTrees.end(), [&](const QString &t) { return path.startsWith(t); }))
+            return true;
+        if (!job.isEmpty() && (info.kind == PathKind::Index || info.id == jobOn))
+            return true;
+        const ManifestEntry *e = here.find(path);
+        return wasOff && base.value(path).toObject().value(QStringLiteral("sha")).toString() != (e ? e->sha256 : QString());
+    };
+    for (QStringList *l : {&found.older, &found.other, &found.gone})
+        l->removeIf(explained);
+    if (!found.aside.isEmpty()) // (they are no files of the project any more)
+        m_manifest.entries.removeIf([&](const ManifestEntry &e) { return !here.find(e.path); });
+    if (!found.isEmpty() && !takeStrangers(found, here, error))
+        return false;
+    m_foundAtStart = found;
+    return follow();
+}
+
+bool HostSession::takeStrangers(const KnownFiles::Strangers &found, const Manifest &here, QString *error)
+{
+    const auto fail = [&](const QString &w) {
+        if (error)
+            *error = w;
+        return false;
+    };
+    for (const QString &path : found.other) // (a question will show it, as soon as another device has the other version)
+        if (KnownFiles::keep(m_folder, path).isEmpty())
+            return fail(QStringLiteral("a file that another program wrote could not be kept"));
+    if (!m_versions.tidy(error))
+        return false;
+    VersionStore marked = m_versions;
+    marked.setApart(KnownFiles::keysOf(found.older + found.gone, m_folder, m_versions.all()), KnownFiles::keysOf(found.other, m_folder, m_versions.all()), m_deviceId, m_clock->wallMs());
+    // A number without an entry in the log: a device that asks for it is told that there is a gap, and compares all it has with the list of files, also one
+    // of an earlier version.
+    const qint64 seq = m_seq + 1;
+    QHash<QString, qint64> revs = m_revs;
+    QSet<QString> bumped;
+    for (const QString &path : found.all()) {
+        const PathInfo info = classify(path);
+        if (info.kind == PathKind::Index)
+            for (auto it = m_revs.constBegin(); it != m_revs.constEnd(); ++it)
+                bumped.insert(it.key());
+        else if (!info.resource.isEmpty())
+            bumped.insert(info.resource);
+    }
+    for (const QString &r : std::as_const(bumped))
+        revs[r] = m_revs.value(r) + 1;
+    if (!safesave::writeFile(m_folder + QStringLiteral("/livesync/state.json"), stateJson(seq, revs, m_genReserve, marked), error))
+        return false;
+    m_seq = seq;
+    m_revs = revs;
+    m_versions = marked;
+    const QStringList all = found.all();
+    const QSet<QString> changed(all.begin(), all.end());
+    m_manifest.entries.removeIf([&](const ManifestEntry &e) { return changed.contains(e.path); });
+    for (const QString &path : all)
+        if (const ManifestEntry *e = here.find(path))
+            m_manifest.entries << *e;
+    std::sort(m_manifest.entries.begin(), m_manifest.entries.end(), [](const ManifestEntry &a, const ManifestEntry &b) { return a.path < b.path; });
+    for (ManifestEntry &e : m_manifest.entries)
+        if (const QString r = classify(e.path).resource; !r.isEmpty())
+            e.rev = m_revs.value(r);
+    m_known->take(found, here);
+    m_known->stateIs(m_epoch, m_seq);
+    return true;
+}
+
+bool HostSession::lookForStrangers(const QStringList &docs)
+{
+    if (!m_known || m_known->isNew() || !m_started || m_broken || !m_acceptCommits)
+        return false;
+    keepProjectFile();
+    Manifest here;
+    KnownFiles::Strangers found;
+    if (!m_known->look(m_folder, m_folder + QStringLiteral("/livesync/hashes.json"), docs, &here, &found))
+        return false;
+    // (the project file while the host runs: an older one is dealt with above; another one is what the host's own program wrote and tells with the next commit)
+    const auto isIndex = [](const QString &p) { return classify(p).kind == PathKind::Index; };
+    for (QStringList *l : {&found.older, &found.other, &found.gone})
+        l->removeIf(isIndex);
+    if (found.isEmpty()) {
+        if (!found.aside.isEmpty())
+            emit strangersFound(found);
+        return false;
+    }
+    QString err;
+    if (!takeStrangers(found, here, &err)) {
+        std::fprintf(stderr, "Live Sync: files that another program wrote in the project's folder could not be dealt with: %s\n", qPrintable(err));
+        return false;
+    }
+    emit strangersFound(found);
+    for (Peer *q : std::as_const(m_peers))
+        if (q->joined)
+            sendError(q, QStringLiteral("GAP"), QString());
+    return true;
+}
+
+// The host works on the project file as it lies on the drive. When a sync program put an older one there, the next change would be made on that one, and
+// every title, place, and new document since then would be gone on all devices. The host has its last one in memory and puts it back.
+void HostSession::keepProjectFile()
+{
+    if (!m_known || m_indexBytes.isEmpty())
+        return;
+    const QString name = QFileInfo(m_indexPath).fileName();
+    const QString is = Manifest::fileSha256(m_indexPath, nullptr);
+    const ManifestEntry *e = m_manifest.find(name);
+    if (!e || is == e->sha256 || (!is.isEmpty() && !m_known->isOwn(name, is)) || QString::fromLatin1(QCryptographicHash::hash(m_indexBytes, QCryptographicHash::Sha256).toHex()) != e->sha256)
+        return;
+    QSaveFile f(m_indexPath); // (as it was on the drive: encrypted already in an encrypted project)
+    if (!f.open(QIODevice::WriteOnly) || safesave::writeRaw(f, m_indexBytes) != m_indexBytes.size() || !safesave::commit(f)) {
+        std::fprintf(stderr, "Live Sync: the project file, set back by another program, could not be put right: %s\n", qPrintable(f.errorString()));
+        return;
+    }
+    KnownFiles::Strangers found;
+    found.older << name;
+    emit strangersFound(found);
 }
 
 // (0.111.0) The project folder is an older copy of itself (a backup or a sync program put it back). Its numbers would be given a second
@@ -1784,6 +1970,7 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
         if (t.valid())
             tokens.insert(t.resource, t);
     }
+    keepProjectFile(); // 0.114.0
     QByteArray index, newIndex;
     QString indexErr;
     if (!vault::readFile(m_indexPath, &index, &indexErr)) {
@@ -2136,6 +2323,17 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
                              QStringLiteral("Live Sync"), &err);
     if (staged)
         staged = batch.stage(logPath(newSeq), QJsonDocument(logEntryJson).toJson(QJsonDocument::Compact), QStringLiteral("log"), QStringLiteral("Live Sync"), &err);
+    // 0.114.0: a file that another program wrote there is kept before it is replaced or removed (what lay in the folder before that is in `known`)
+    if (staged && m_known && !m_known->isNew())
+        for (const FileOp &f : std::as_const(files)) {
+            const QString abs = m_folder + QLatin1Char('/') + f.path;
+            const QString there = f.kind == FileOp::Put ? QString::fromLatin1(batch.before(abs)) : Manifest::fileSha256(abs, nullptr);
+            if (there.isEmpty() || !KnownFiles::counts(f.path) || m_known->isOwn(f.path, there) || !KnownFiles::keep(m_folder, f.path).isEmpty())
+                continue;
+            staged = false;
+            err = QStringLiteral("a file that another program wrote could not be kept");
+            break;
+        }
     if (!staged || !batch.commit(&err)) {
         if (!staged)
             batch.drop();

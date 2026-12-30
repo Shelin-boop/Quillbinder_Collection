@@ -12,6 +12,10 @@ Manual in the program) describes every function.
 - **The switches and the sync server of Live Sync stay as you set them.** When **File > Options** was set to **This project**, **OK** put them back to what they were when the project was opened.
 
 <!-- 0.114 point 3: sync programs -->
+- **An older file from OneDrive or another sync program no longer replaces what you wrote.** When a shared project lay in the folder of such a program, an older text that came back there was taken for the newest one, and the next sentence replaced the newer text on every
+  device. Live Sync now knows which files it wrote itself: the newest text stays or comes back, and a text that it does not know becomes a question with both versions. A window tells you when a shared project lies in such a folder, and how to get it out of there.
+- **The folder of a shared project can be moved.** {{APP}} asks when you open it at its new place, and **Go On Sharing From Here** takes up the sharing there. Before, it opened as a project of its own without a word, and nothing you wrote there reached your other devices. A copy that you made by
+  hand is recognized, too.
 
 <!-- 0.114 point 4: smaller backups -->
 - **Encrypted projects and their backups are much smaller.** Their files are packed before they are encrypted. A test project of 5.4 MB in a backup takes 2.2 MB now, about as much as without encryption. Files from before are opened as ever and get smaller when they are

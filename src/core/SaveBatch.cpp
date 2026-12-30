@@ -297,6 +297,14 @@ Batch::~Batch()
         drop();
 }
 
+QByteArray Batch::before(const QString &target) const
+{
+    for (const Item &i : m_items)
+        if (i.target == target)
+            return i.before;
+    return QByteArray();
+}
+
 bool Batch::contains(const QString &target) const
 {
     for (const collab::FileChange &c : m_captured)

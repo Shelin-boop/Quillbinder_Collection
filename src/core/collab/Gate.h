@@ -44,6 +44,9 @@ public:
         indexWasRead();
     }
     QByteArray indexRead() const { return m_indexRead; }
+    // (0.114.0) This window has read a text, notes, or a mind map just now: the bytes of the file `path`, as they lie on the drive. The service compares them
+    // with what Live Sync put there (KnownFiles.h), so that nobody goes on from an older text that a sync program has put in its place.
+    void noteRead(const QString &path, const QByteArray &bytes);
     // (0.111.0) what was captured and is kept nowhere yet (the service could not take it: a full disk): for the question when the
     // project closes, and as files under `dir` for the emergency copy
     virtual bool hasUnsent() const { return false; }
@@ -74,6 +77,7 @@ public:
 
 protected:
     virtual void indexWasRead() {}
+    virtual void fileWasRead(const QString &relativePath, const QString &sha256) { Q_UNUSED(relativePath); Q_UNUSED(sha256); }
 
 private:
     friend class Gate;
@@ -128,6 +132,8 @@ public:
 
     void attach(Follower *follower, const QString &projectFolder);
     void detach(Follower *follower);
+    // 0.114.0: Follower::noteRead for a file that is read just now, when a window's follower has its folder
+    void tellRead(const QString &path) const;
 
     struct Decision {
         Verdict verdict = Verdict::Pass;
