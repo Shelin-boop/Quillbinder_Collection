@@ -161,5 +161,11 @@ check("... and 1.0.0 is newer than 0.99.0 and 0.99.1 on every system, whatever t
       dp.tag_version("v1.0.0-windows") > dp.tag_version("v0.99.1-windows-experimental") and dp.tag_version("v1.0.0") > dp.tag_version("v0.99.0-beta")
       and dp.shown_of("v1.0.0") == "1.0.0" and dp.shown_of("v0.99.0-windows-experimental") == "0.99.0 windows experimental")
 
+# 0.113.0: the check for updates shows the bold beginnings of the version's points in docs/CHANGES.md, and nothing around them: each has to be a sentence of its own ("The token.", "While the locks are closed,.")
+section = re.search(r"^## (?=\d).*?$(.*?)(?=^## |\Z)", read("docs/CHANGES.md"), re.M | re.S)
+starts = re.findall(r"^- \*\*(.+?)\*\*", section.group(1), re.M) if section else []
+check("the points of the newest version in docs/CHANGES.md begin with whole sentences", bool(starts) and all(len(t.split()) >= 4 and re.search(r"[^.][.!?]$", t) for t in starts),
+      [t for t in starts if len(t.split()) < 4 or not re.search(r"[^.][.!?]$", t)])
+
 print(f"{FAILS} failure(s)")
 sys.exit(1 if FAILS else 0)
