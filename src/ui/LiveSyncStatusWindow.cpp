@@ -3,8 +3,10 @@
 #include "core/Launcher.h"
 #include "AppInfo.h"
 #include "core/TestSwitches.h"
+#include "core/collab/KeyAccess.h"
 #include "core/collab/Service.h"
 #include "core/collab/net/DeviceIdentity.h"
+#include "ui/AccessAsk.h"
 #include "ui/AppSettings.h"
 #include "ui/LiveSyncControl.h"
 #include "ui/LiveSyncDialogs.h"
@@ -157,7 +159,7 @@ int runLiveSyncService(int argc, char **argv)
             service.answerAccessAsk(device, u, r == livesync::AccessEntry::Editor ? collab::Role::Editor
                                                : r == livesync::AccessEntry::Reader ? collab::Role::Reader
                                                                                     : collab::Role::None);
-        });
+        }, nullptr, livesync::AccessAskKeys::of(service.keyAccess(), device));
         asks.insert(device, d);
         d->show();
         d->raise();
@@ -165,6 +167,15 @@ int runLiveSyncService(int argc, char **argv)
     QObject::connect(&service, &collab::Service::accessAskEnded, &window, [&](const QString &device, bool) {
         if (livesync::AccessAskDialog *d = asks.value(device))
             d->over();
+    });
+    // 0.113.0: a device wants to open an encrypted project with a key of its own
+    QHash<QString, QPointer<accessui::AskDialog>> keyAsks;
+    QObject::connect(service.keyAccess(), &collab::KeyAccess::asked, &window, [&](const QString &uuid, const QString &device) {
+        QPointer<accessui::AskDialog> &d = keyAsks[uuid + QLatin1Char('|') + device];
+        if (!d || !d->isVisible())
+            d = new accessui::AskDialog(service.keyAccess(), uuid, device);
+        d->show();
+        d->raise();
     });
     // 0.112.0: a server asks this device to open the locks of its encrypted projects
     QHash<QString, QPointer<livesync::VaultAskDialog>> vaultAsks;

@@ -193,6 +193,7 @@ void TextEditor::setProjectDocument(Project *project, BinderItem *item, QTextDoc
     widths::unregisterEditor(this);
     if (m_project && m_project->docs())
         disconnect(m_project->docs(), nullptr, this, nullptr);
+    m_place = Place();
     m_project = project;
     m_item = item;
     m_isNotes = isNotes;
@@ -238,6 +239,16 @@ void TextEditor::setProjectDocument(Project *project, BinderItem *item, QTextDoc
             setReadOnly(property("qbLiveReadOnly").toBool());
             setPlaceholderText(QString());
         });
+        // 0.113.0: what another device wrote is read from the file: the text is emptied and filled, and the cursor stood at its end after
+        // that. Whoever took over a document in which another device had just written, typed there and not where the cursor was
+        connect(project->docs(), &DocumentStore::aboutToReload, this, [this](const QString &id, bool notes) {
+            if (m_item && m_item->id == id && m_isNotes == notes)
+                keepPlace();
+        });
+        connect(project->docs(), &DocumentStore::reloaded, this, [this](const QString &id, bool notes) {
+            if (m_item && m_item->id == id && m_isNotes == notes)
+                backToPlace();
+        });
         connect(project->docs(), &DocumentStore::zoomChanged, this, [this] { setFont(document()->defaultFont()); });
         // notes have a zoom of their own (the inspector's, 0.21)
         connect(project->docs(), &DocumentStore::notesZoomChanged, this, [this] { setFont(document()->defaultFont()); });
@@ -275,9 +286,69 @@ void TextEditor::refreshLiveReadOnly(const Project *project)
             t->refreshLiveReadOnly();
 }
 
+int TextEditor::samePlace(const QString &before, const QString &after, int position)
+{
+    const int was = int(before.size()), is = int(after.size()), most = qMin(was, is);
+    position = qBound(0, position, was);
+    int front = 0, back = 0; // how much is the same at the beginning and at the end
+    while (front < most && before.at(front) == after.at(front))
+        ++front;
+    if (position <= front)
+        return position;
+    while (back < most - front && before.at(was - 1 - back) == after.at(is - 1 - back))
+        ++back;
+    if (position >= was - back)
+        return position + is - was;
+    // something was changed before the place and something behind it: the words around it, then those before or behind it alone
+    const auto nearest = [&](int from, int length) {
+        int best = -1;
+        if (from < 0 || length <= 0 || from + length > was)
+            return best;
+        const QStringView words = QStringView(before).mid(from, length);
+        for (qsizetype at = after.indexOf(words); at >= 0; at = after.indexOf(words, at + 1))
+            if (best < 0 || qAbs(int(at) - from) < qAbs(best - from))
+                best = int(at);
+        return best < 0 ? best : best + position - from;
+    };
+    for (const int n : {40, 20, 10}) {
+        const int from = qMax(0, position - n);
+        for (const int at : {nearest(from, qMin(was, position + n) - from), nearest(position - n, n), nearest(position, n)})
+            if (at >= 0)
+                return at;
+    }
+    return qBound(front, position, is - back);
+}
+
+void TextEditor::keepPlace()
+{
+    const QTextCursor c = textCursor();
+    m_place.kept = true;
+    m_place.text = DocumentStore::rawText(document());
+    m_place.anchor = c.anchor();
+    m_place.position = c.position();
+    m_place.scroll = verticalScrollBar()->value();
+}
+
+void TextEditor::backToPlace()
+{
+    if (!m_place.kept)
+        return;
+    const QString now = DocumentStore::rawText(document());
+    const int last = document()->characterCount() - 1;
+    QTextCursor c(document());
+    c.setPosition(qBound(0, samePlace(m_place.text, now, m_place.anchor), last));
+    c.setPosition(qBound(0, samePlace(m_place.text, now, m_place.position), last), QTextCursor::KeepAnchor);
+    setTextCursor(c);
+    if (!m_autoHeight) // (else the area around it scrolls, and it has not moved: the height was not changed meanwhile)
+        verticalScrollBar()->setValue(m_place.scroll);
+    m_place = Place();
+    updateHeight();
+}
+
 void TextEditor::detachDocument()
 {
     widths::unregisterEditor(this);
+    m_place = Place();
     if (!m_placeholder)
         m_placeholder = new QTextDocument(this);
     m_item = nullptr;
@@ -311,6 +382,8 @@ void TextEditor::setMaxTextWidth(int w)
 
 void TextEditor::updateHeight()
 {
+    if (m_place.kept)
+        return; // (backToPlace() does it)
     if (m_pageMode && m_project && !m_healQueued && !pagelayout::matches(document(), m_project->docs()->pageMetrics())) {
         // the pages were lost (new content, another editor changed the line width): lay them out again
         m_healQueued = true;

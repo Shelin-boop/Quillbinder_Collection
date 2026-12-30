@@ -10,6 +10,7 @@
 #include "core/crypto/OpenPgp.h"
 #include "core/crypto/Passphrase.h"
 #include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Wallet.h"
 #include "core/translation/ServerLink.h"
 #include "ui/HintLabel.h"
@@ -95,6 +96,9 @@ QStringList knownEntries()
     const QString mine = crypto::keyfolder::roles().mine;
     if (!mine.isEmpty())
         l << KeyStore::passphraseEntry(mine);
+    // 0.113.0: this device's own key, which opens the encrypted projects
+    if (const QString own = crypto::projectkeys::deviceKey().fingerprint; !own.isEmpty())
+        l << KeyStore::passphraseEntry(own);
     l.removeDuplicates();
     return l;
 }
@@ -102,6 +106,8 @@ QStringList knownEntries()
 bool anythingKept()
 {
     if (Wallet::standard().exists() || QFileInfo::exists(collab::net::DeviceIdentity::standardDir() + QStringLiteral("/device.json")))
+        return true;
+    if (!crypto::projectkeys::deviceKey().fingerprint.isEmpty())
         return true;
     std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
     for (const crypto::KeyInfo &k : crypto::KeyRing::device().keys())

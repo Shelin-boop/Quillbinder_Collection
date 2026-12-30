@@ -6,7 +6,8 @@
 // writing. The host puts the new files in place, a few at a time, by commits that say that nothing but the encryption has changed
 // (HostSession::replaceSealed). It can be stopped at any time and goes on where it was: which files are left is read from the files.
 //
-// Only a device that has the writer's key can do it, so the server itself never does. No text is written to the drive unencrypted: a small
+// Only a device that has the writer's key can do it, or (0.112.1) the server itself while its locks are open: when the writer allows a device with
+// a key of its own there, or takes that back, the files are there already and the PC may be off. No text is written to the drive unencrypted: a small
 // file is held in memory, a large one goes through a veiled file (crypto/Veil.h).
 #include "core/collab/HostSession.h"
 

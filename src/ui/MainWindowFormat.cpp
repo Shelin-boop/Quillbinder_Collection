@@ -1,6 +1,7 @@
 // File > Save As and File > Export (copies): projects in Scrivener 3 format (.scriv) and in the
 // program's own format, and converting between them (import/ScrivenerFormat.h).
 #include "ui/MainWindow.h"
+#include "ui/ProjectCryptoUi.h"
 #include "core/crypto/Vault.h"
 #include "ui/Ask.h"
 
@@ -249,6 +250,8 @@ void MainWindow::saveProjectAs()
             np->save(&err);
         }
     }
+    if (np && !ui::ownKeysForCopy(this, np, &err)) // 0.113.0
+        np.reset();
     if (!np) {
         QMessageBox::warning(this, tr("Save As"), err);
         return;
@@ -332,6 +335,8 @@ void MainWindow::saveCopyAsQuillbinder()
         WaitCursor wait;
         copy = scrivener::copyAsQuillbinder(m_project.get(), parent, m_project->title(), &err);
     }
+    if (copy && !ui::ownKeysForCopy(this, copy, &err)) // 0.113.0
+        copy.reset();
     if (!copy) {
         QMessageBox::warning(this, tr("Save a Copy"), err);
         return;

@@ -437,9 +437,9 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     btn->menu()->aboutToShow();
     check(entryTexts(btn->menu())
               == QStringList({QStringLiteral("Share This Project..."), QStringLiteral("Join a Project..."), QStringLiteral("Invite over the Internet..."),
-                              QStringLiteral("Put on the Server..."), QStringLiteral("Request Backup"), QStringLiteral("Transfer Hosting..."),
+                              QStringLiteral("Put on the Server..."), QStringLiteral("Access to Projects..."), QStringLiteral("Request Backup"), QStringLiteral("Transfer Hosting..."),
                               QStringLiteral("Hosted Projects..."), QStringLiteral("Recovery Drafts..."), QStringLiteral("Changed on Two Devices..."), QStringLiteral("Fonts of This Project..."), QStringLiteral("Follow the Writer"), QStringLiteral("Stop Sharing")}),
-          QStringLiteral("menu: the twelve commands (1.0: Invite over the Internet...; 0.105.0: Follow the Writer; 0.111.0: Put on the Server..., Changed on Two Devices..., Fonts of This Project...)"), entryTexts(btn->menu()).join(QLatin1Char('|')));
+          QStringLiteral("menu: the thirteen commands (0.113.0: Access to Projects..., seen only while there is a question; 1.0: Invite over the Internet...; 0.105.0: Follow the Writer; 0.111.0: Put on the Server..., Changed on Two Devices..., Fonts of This Project...)"), entryTexts(btn->menu()).join(QLatin1Char('|')));
     auto en = [&](const char *n) { return entry(btn->menu(), QLatin1String(n)) && entry(btn->menu(), QLatin1String(n))->isEnabled(); };
     check(!en("lsShareProject") && en("lsJoinProject") && en("lsRequestBackup") && en("lsHostedProjects") && !en("lsRecoveryDrafts") && en("lsCoopFollow")
               && en("lsStopSharing"),
@@ -680,6 +680,17 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     fake.status.setState(uuid, col::ShareState::Problem, QStringLiteral("The host's folder is full."));
     settle(30);
     check(bars->barText(QStringLiteral("barProblem")).contains(QLatin1String("folder is full")), QStringLiteral("bars: a problem"));
+    // (0.113.0) what the copy's session gives as "CODE: what" is said in a sentence: a device whose access was taken away read "NO_ACCESS:"
+    for (const QString &code : {QStringLiteral("NO_ACCESS: "), QStringLiteral("UNKNOWN_PROJECT: "), QStringLiteral("UNSUPPORTED_VERSION: "), QStringLiteral("STORAGE_FAILED: the disk is full"), QStringLiteral("NO_SPACE: "),
+                                QStringLiteral("BAD_OP: a hash is missing"), QStringLiteral("BAD_FRAME:")}) {
+        fake.status.setState(uuid, col::ShareState::Problem, code);
+        settle(30);
+        const QString said = bars->barText(QStringLiteral("barProblem")), what = code.section(QStringLiteral(": "), 1);
+        check(said.contains(QLatin1Char(' ')) && !said.startsWith(code.section(QLatin1Char(':'), 0, 0)) && said.contains(what) && !btn->toolTip().contains(code.trimmed()),
+              QStringLiteral("bars: a sentence for %1").arg(code), said + QStringLiteral(" | ") + btn->toolTip());
+        if (code.startsWith(QLatin1String("NO_ACCESS")))
+            check(said.contains(QLatin1String("Join a Project...")) && said.contains(QLatin1String("stays as it is")), QStringLiteral("bars: a device without access learns what it can do"), said);
+    }
     st = makeStatus(uuid, p->folderPath(), col::ShareRole::Reader, col::ShareState::UpToDate);
     st.readOnly = true;
     st.readOnlyReason = QStringLiteral("you have read access only");

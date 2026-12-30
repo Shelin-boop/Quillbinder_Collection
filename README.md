@@ -4,7 +4,7 @@
 
 ## Download for Windows
 
-**[Download Quillbinder 0.112.0 for Windows 11 (64-bit)](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.112.0-windows-beta/Quillbinder-0.112.0-full-beta-windows-x64-setup.exe)**
+**[Download Quillbinder 0.113.0 for Windows 11 (64-bit)](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.113.0-windows-beta/Quillbinder-0.113.0-full-beta-windows-x64-setup.exe)**
 
 Run the full installer to install or upgrade; your settings and add-ons stay. Quillbinder 0.109.0 for Windows does not find this version by itself: run this installer once. [Release notes and signed checksums](https://github.com/Shelin-boop/Quillbinder_Collection/releases)
 
@@ -21,7 +21,7 @@ Run the full installer to install or upgrade; your settings and add-ons stay. Qu
 
 Linux Quillbinder is the master version. Matching main and sub-version numbers require complete functional, look-and-feel and interoperability parity. Windows bugfix numbers are independent. See the [project mandate](PROJECT.md).
 
-Windows 0.112.0 follows Linux 0.112, the master line of the Quillbinder Collection. Back up your work before upgrading and read the [migration notes](MIGRATION.md).
+Windows 0.113.0 follows Linux 0.113, the master line of the Quillbinder Collection. Back up your work before upgrading and read the [migration notes](MIGRATION.md).
 
 ## What it can do
 
@@ -45,8 +45,8 @@ See the complete feature overview in [English](docs/index.html) or [Deutsch](doc
 
 **Keep it safe**
 - **Automatic saving, backups, and snapshots**
-- **Standard OpenPGP encryption** for Quillbinder-format projects and backups (AES-256). Your private or recovery key and its passphrase allow decryption with compatible tools such as GnuPG, Gpg4win or Kleopatra, without Quillbinder.
-- **No file-format lock-in:** unencrypted manuscript files are ordinary Markdown or RTF; encrypted files can be decrypted independently. Keep your exported keys and passphrases safe.
+- **Standard OpenPGP encryption** for Quillbinder-format projects and backups (AES-256). Every project that you encrypt gets a key and a recovery sheet of its own. The six words on the sheet open the project and its backups, also without Quillbinder, with compatible tools such as GnuPG, which comes with Gpg4win.
+- **No file-format lock-in:** unencrypted manuscript files are ordinary Markdown or RTF; encrypted files can be decrypted independently. Keep your recovery sheets safe.
 
 **Make it yours**
 - **English and German** for the program interface; extensible localization and spelling support according to the Linux functional baseline

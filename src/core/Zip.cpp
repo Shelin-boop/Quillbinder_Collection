@@ -1130,8 +1130,9 @@ bool ZipReader::extractEntry(const Entry &e, const QString &path, QString *error
     // 0.81.0 (audit of 0.80.0, F-02): written under a temporary name, synced and checked to the end, then put in
     // place (a plain QFile showed a full disk only at its unchecked close: the restore reported success with
     // thousands of files cut short or empty)
+    const bool write = !path.isEmpty(); // ("": only looked at, 0.113.0)
     QSaveFile out(path);
-    if (!out.open(QIODevice::WriteOnly))
+    if (write && !out.open(QIODevice::WriteOnly))
         return fail(out.errorString());
     z_stream zs{};
     if (deflated && inflateInit2(&zs, -MAX_WBITS) != Z_OK)
@@ -1147,7 +1148,7 @@ bool ZipReader::extractEntry(const Entry &e, const QString &path, QString *error
     auto put = [&](const char *d, qint64 len) {
         if (len <= 0)
             return true;
-        if (out.write(d, len) != len) {
+        if (write && out.write(d, len) != len) {
             writeError = out.errorString();
             return false;
         }
@@ -1197,21 +1198,27 @@ bool ZipReader::extractEntry(const Entry &e, const QString &path, QString *error
     if (deflated)
         inflateEnd(&zs);
     if (m_cancelled) {
-        out.cancelWriting();
+        if (write)
+            out.cancelWriting();
         return fail(QObject::tr("cancelled"));
     }
     if (!writeError.isEmpty()) {
-        out.cancelWriting();
+        if (write)
+            out.cancelWriting();
         return fail(writeError);
     }
     if (damaged || left != 0 || produced != e.size || quint32(crc) != e.crc || (deflated && r != Z_STREAM_END)) {
-        out.cancelWriting();
+        if (write)
+            out.cancelWriting();
         return fail(QObject::tr("damaged in the archive (its contents do not match its checksum)"));
     }
+    if (!write)
+        return true;
     // the last buffered bytes: a full disk shows here for a small file (commit() would report only that it cancelled)
     if (!out.flush()) {
         const QString why = out.errorString();
-        out.cancelWriting();
+        if (write)
+            out.cancelWriting();
         return fail(why.isEmpty() ? QObject::tr("could not be written to the disk") : why);
     }
     if (!safesave::commit(out)) {
@@ -1219,6 +1226,25 @@ bool ZipReader::extractEntry(const Entry &e, const QString &path, QString *error
         return fail(why.isEmpty() || why == QLatin1String("Unknown error") ? QObject::tr("could not be written to the disk") : why);
     }
     return true;
+}
+
+bool ZipReader::check(const QString &name, QString *error) const
+{
+    for (const Entry &e : m_entries)
+        if (e.name == name)
+            return extractEntry(e, QString(), error);
+    if (error)
+        *error = QObject::tr("not in the archive");
+    return false;
+}
+
+QByteArray ZipReader::head(const QString &name, qint64 max) const
+{
+    for (const Entry &e : m_entries)
+        if (e.name == name && e.method == 0)
+            if (const qint64 start = dataStart(e); start >= 0)
+                return readAt(start, qMin(max, qint64(e.size)));
+    return QByteArray();
 }
 
 bool ZipReader::extractFile(const QString &name, const QString &path, QString *error) const

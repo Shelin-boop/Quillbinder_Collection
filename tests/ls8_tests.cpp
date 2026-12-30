@@ -1017,6 +1017,18 @@ static void testEncryptedCountsHeldBack(const QString &base)
     }
     check(firstWrite > 0 && firstWrite < 1600, QStringLiteral("while commits keep coming the file is written within the longest wait (%1 ms)").arg(firstWrite));
     check(waitFor([&] { return !be->hasPendingCounts(); }, 5000) && published >= 2 && published <= 4, QStringLiteral("and in a few pieces, not one per commit"), QString::number(published));
+    // 0.113.0: the hosting goes to another device: what is held back is written and told before, and nothing is written after it
+    check(commit(3, 41) && be->hasPendingCounts(), QStringLiteral("a text commit just before a hand-over"), err);
+    const int told = published;
+    check(be->settle(&err) && !be->hasPendingCounts() && published == told + 1, QStringLiteral("the counts are written and told before the state is named"), err);
+    be->hold(true);
+    const QByteArray named = readBytes(idx);
+    check(commit(4, 42), QStringLiteral("counts that come after it (a text that was under way)"), err);
+    waitFor([] { return false; }, 1200);
+    check(readBytes(idx) == named && published == told + 1, QStringLiteral("... wait: the file is the one that the next host took over"));
+    be->hold(false);
+    check(waitFor([&] { return published == told + 2 && !be->hasPendingCounts(); }, 5000) && readBytes(idx) != named,
+          QStringLiteral("... and they are written when the hand-over does not come about"));
     // the end of the project with counts held back: they are written before it closes
     check(commit(7, 33), QStringLiteral("one more text commit"), err);
     const QByteArray b3 = readBytes(idx);

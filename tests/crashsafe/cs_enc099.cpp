@@ -63,7 +63,7 @@ QStringList plainFilesOf(const QString &folder)
     while (it.hasNext()) {
         const QString f = it.next();
         const QString rel = QDir(folder).relativeFilePath(f);
-        if (qb::vault::projectPlainNames().contains(rel))
+        if (qb::vault::isPlainName(rel))
             continue;
         QFile file(f);
         if (file.open(QIODevice::ReadOnly) && !qb::vault::isSealedData(file.read(64)))

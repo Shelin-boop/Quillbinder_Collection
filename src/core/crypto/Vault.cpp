@@ -137,8 +137,18 @@ void dropCopiesOf(const QString &folder)
 
 QStringList projectPlainNames()
 {
-    return {crypto::markerName(), QStringLiteral("settings/lock")};
+    return {crypto::markerName(), QStringLiteral("settings/lock"), QStringLiteral("keys/")};
 }
+
+static bool isIn(const QStringList &plainNames, const QString &rel)
+{
+    for (const QString &n : plainNames)
+        if (n.endsWith(QLatin1Char('/')) ? rel.startsWith(n) : rel == n)
+            return true;
+    return false;
+}
+
+bool isPlainName(const QString &rel) { return isIn(projectPlainNames(), rel); }
 
 void add(const QString &folderIn, const QStringList &recipients, const QStringList &plainNames, bool sealNew)
 {
@@ -245,7 +255,7 @@ Place placeOf(const QString &path)
         p.recipients = e.recipients;
         p.sealNew = e.sealNew;
         const QString rel = c.mid(e.folder.size() + 1);
-        p.plainName = e.plainNames.contains(rel);
+        p.plainName = isIn(e.plainNames, rel);
     }
     return p;
 }

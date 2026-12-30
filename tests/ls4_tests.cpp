@@ -154,6 +154,7 @@ struct World {
     QStringList refusals;
     QStringList snapshotLabels;
     bool snapshotFails = false;
+    std::function<QJsonObject(const QString &name)> keysHere; // (what each device says of its keys when it joins)
 
     explicit World(const QString &sub = QStringLiteral("w"))
     {
@@ -201,6 +202,8 @@ struct World {
         cfg.deviceId = c->device;
         cfg.deviceName = name;
         cfg.clock = &clock;
+        if (keysHere)
+            cfg.keysHere = [this, name] { return keysHere(name); };
         c->s = std::make_unique<ClientSession>(cfg);
         wire(*c);
         c->s->open();
@@ -373,9 +376,9 @@ static void testMessages()
 {
     std::printf("== messages\n");
     const QStringList types = messageTypes();
-    check(types.size() == 57 && knownType("HAVE") && knownType("EDIT_ENDED") && knownType("COMMIT_REQUEST") && knownType("EDIT_FORCE") && knownType("LIVE") && !knownType("NOPE"), QStringLiteral("the message types of the design are known (and the cancel and the end of an edit request; 0.105.0: LIVE, Co-Op's stream)"),
+    check(types.size() == 58 && knownType("HAVE") && knownType("KEYS") && knownType("EDIT_ENDED") && knownType("COMMIT_REQUEST") && knownType("EDIT_FORCE") && knownType("LIVE") && !knownType("NOPE"), QStringLiteral("the message types of the design are known (and the cancel and the end of an edit request; 0.105.0: LIVE, Co-Op's stream; 0.113.0: KEYS, who has access to an encrypted project)"),
           QString::number(types.size()));
-    check(errorCodes().size() == 32 && knownError("VERSION_CHANGED") && knownError("LOCK_STALE") && knownError("UNKNOWN_OLD") && !knownError("OOPS"), QStringLiteral("the error codes of section 3.2 are known"));
+    check(errorCodes().size() == 33 && knownError("NEEDS_KEY") && knownError("VERSION_CHANGED") && knownError("LOCK_STALE") && knownError("UNKNOWN_OLD") && !knownError("OOPS"), QStringLiteral("the error codes of section 3.2 are known"));
     QString code, why;
     check(validate(make("HB"), &code), QStringLiteral("a plain HB is valid"));
     check(!validate(QJsonObject{{"t", "HB"}}, &code, &why) && code == "BAD_OP", QStringLiteral("a message without an id is refused"), why);
@@ -726,6 +729,11 @@ static void testBlobs(const QString &tmp)
     pr.a->sendJson(make("BLOB_PUT", QString(), QJsonObject{{"transfer", newTransferId()}, {"hash", sha256Hex("y")}, {"size", double(1024 * 1024)}, {"offset", 0}}));
     waitFor([&] { return !failed.isEmpty(); }, 1000);
     check(failed.contains(sha256Hex("y") + ":NO_SPACE"), QStringLiteral("a blob is refused when the free space does not cover its size + 64 MiB"));
+    // (0.113.0) a drive of which the system does not tell the free space (-1; a network drive, Wine) is not a full one
+    const QByteArray unsaid(200000, 'u');
+    receiver.setFreeSpaceProbe([] { return qint64(-1); });
+    sender.send(storeA.put(unsaid), QString());
+    check(waitFor([&] { return storeB.has(sha256Hex(unsaid)); }, 5000), QStringLiteral("... but not when the system does not say how much there is"));
     receiver.setFreeSpaceProbe([] { return qint64(1) << 40; });
     // a partition: frames wait, then arrive in order
     got.clear();
@@ -839,6 +847,12 @@ static void testJoinAndCommit(const QString &)
     waitFor([&] { return none->s->state() == ClientSession::State::Failed || w.refusals.contains("NO_ACCESS"); }, 2000);
     check(w.refusals.contains("NO_ACCESS") && none->s->state() != ClientSession::State::Ready, QStringLiteral("a device without access gets NO_ACCESS and no copy"));
     check(!QFileInfo::exists(none->folder + "/content"), QStringLiteral("nothing of the project reaches a device without access"));
+    // a refusal with a sentence: the device that is refused keeps the sentence (0.113.0; before it was lost on the way)
+    auto told = w.client("devTold", Role::Editor);
+    w.link(*told);
+    told->atHost->send(Frame::json(errorMessage(QStringLiteral("UNSUPPORTED_VERSION"), QString(), QStringLiteral("This project needs a newer version."), QString::fromLatin1(kUuid))));
+    waitFor([&] { return told->s->state() == ClientSession::State::Failed; }, 2000);
+    check(told->s->failure() == QLatin1String("UNSUPPORTED_VERSION: This project needs a newer version."), QStringLiteral("a device that is refused hears why"), told->s->failure());
     auto raw = rawPeer(w, "devRaw", Role::Editor, true, false);
     raw->send(make("JOIN", "00000000-0000-0000-0000-000000000000", QJsonObject{{"epoch", 1}, {"seq", 0}}));
     settle();
@@ -1393,6 +1407,14 @@ static void testRestartAndReacquire()
           QStringLiteral("%1, the host has %2").arg(held()).arg(w.host->locks().all().size()));
     a->s->unlock(many);
     waitFor([&] { return w.host->locks().all().size() <= 1; });
+    // 0.113.0: a letter typed while the connection is there and the device has only just greeted the host (after a hand-over, for example)
+    w.cut(*a);
+    a->denied.clear();
+    w.link(*a);
+    a->s->lock({"doc:typedEarly"});
+    check(waitFor([&] { return a->s->holds("doc:typedEarly"); }) && a->denied.isEmpty(), QStringLiteral("a document that is asked for before the host took the device in is given a moment later, and not refused"), a->denied.join(","));
+    a->s->unlock({"doc:typedEarly"});
+    waitFor([&] { return w.host->locks().all().size() <= 1; });
     // someone else changed the document meanwhile: the old lock is not given back
     auto b = w.client("devB");
     w.join(*b);
@@ -1924,6 +1946,34 @@ static void testDetachedWhileAsking()
           QStringLiteral("both files arrive, and B's folder equals the host's"));
 }
 
+// 0.113.0: a project with keys of its own. A device that waits is told anew what it needs when the keys change. When that comes in the moment in which
+// the device was let in and asks to join again, it is out of date: taken for the answer, it left the copy read-only although everything had arrived.
+static void testLetInMeanwhile()
+{
+    std::printf("== let in while the host tells what is needed\n");
+    World w;
+    QStringList with; // the devices that have the key
+    w.keysHere = [&](const QString &name) { return with.contains(name) ? QJsonObject{{"set", "s"}} : QJsonObject(); };
+    check(w.startHost(), QStringLiteral("the host serves"));
+    w.host->setKeyCheck([](const QString &, const QJsonObject &join) { return join.value("keys").toObject().contains("set") ? QJsonObject() : QJsonObject{{"set", "s"}}; });
+    auto a = w.client("devA"), b = w.client("devB");
+    int told = 0;
+    QObject::connect(a->s.get(), &ClientSession::keyNeeded, a->s.get(), [&](const QJsonObject &) { ++told; });
+    QObject::connect(b->s.get(), &ClientSession::keyNeeded, b->s.get(), [&](const QJsonObject &) { ++told; });
+    w.link(*a);
+    w.link(*b);
+    check(waitFor([&] { return a->s->needsKey() && b->s->needsKey(); }, 3000) && told == 2 && !a->ready && !b->ready, QStringLiteral("two devices wait for access"), QString::number(told));
+    w.host->tellNeeds([&](const QString &device) { return device == b->device; });
+    settle();
+    check(told == 3, QStringLiteral("the keys change: only the one that still waits hears of it"), QString::number(told));
+    with << "devA";
+    a->s->joinAgain(); // (its JOIN is on the way ...)
+    w.host->tellNeeds([](const QString &) { return true; }); // (... and what the host said before it is, too)
+    check(waitFor([&] { return a->s->state() == ClientSession::State::Ready; }, 5000), QStringLiteral("the device that was let in joins"));
+    check(!a->s->needsKey() && treeHash(a->folder) == treeHash(w.hostFolder), QStringLiteral("... and needs nothing any more, although the host said so on the way"));
+    check(b->s->needsKey() && b->s->state() == ClientSession::State::Joining, QStringLiteral("the other one waits on"));
+}
+
 int main(int argc, char **argv)
 {
     qputenv("QB_NO_UPDATE_CHECK", "1");
@@ -1949,6 +1999,7 @@ int main(int argc, char **argv)
     testTls(tmp.path());
     testCoOpRelay();
     testDetachedWhileAsking();
+    testLetInMeanwhile();
     std::printf("\n%d checks\n%d failure(s)\n", total, failures);
     return failures;
 }

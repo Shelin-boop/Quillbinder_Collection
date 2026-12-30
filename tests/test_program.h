@@ -8,6 +8,7 @@
 
 namespace qbtest {
 
+#ifdef QB_TEST_BUILD_DIR
 inline QString program()
 {
 #ifdef Q_OS_WIN
@@ -16,6 +17,7 @@ inline QString program()
     return QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder");
 #endif
 }
+#endif
 
 // the data folder is <xdg>/Quillbinder on both systems: for a process that is started, and for this one
 inline void setDataHome(QProcessEnvironment &env, const QString &xdg)

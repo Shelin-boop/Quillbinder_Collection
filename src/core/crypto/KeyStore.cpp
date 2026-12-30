@@ -92,12 +92,14 @@ public:
     QString name() const override { return QStringLiteral("file"); }
     Status write(const QString &entry, const QByteArray &secret, QString *error) override
     {
+        takeTime();
         QJsonObject o = load();
         o.insert(entry, QString::fromLatin1(secret.toBase64()));
         return save(o, error);
     }
     Status read(const QString &entry, QByteArray *secret, QString *) override
     {
+        takeTime();
         const QJsonObject o = load();
         if (!o.contains(entry))
             return Status::NotFound;
@@ -115,6 +117,15 @@ public:
     }
 
 private:
+    // a test build's key store that takes its time, with an event loop as the system's (0.113.0)
+    static void takeTime()
+    {
+        if (const int ms = QB_TEST_ENV("QB_TEST_KEYSTORE_TAKES_MS").toInt(); ms > 0) {
+            QEventLoop loop;
+            QTimer::singleShot(ms, &loop, &QEventLoop::quit);
+            loop.exec();
+        }
+    }
     QJsonObject load() const
     {
         QFile f(path);
