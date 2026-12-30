@@ -5,7 +5,6 @@
 #include "core/Launcher.h"
 
 #include <QApplication>
-#include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileDialog>
@@ -21,7 +20,6 @@
 #include <QTextBrowser>
 #include <QToolButton>
 #include <QTreeWidget>
-#include <QUrl>
 #include <QVBoxLayout>
 
 #include <unistd.h>
@@ -134,6 +132,17 @@ bool runInstallPackage(QWidget *parent, const QString &file, bool *restart)
     if (!refused.isEmpty()) {
         QMessageBox::warning(parent, QObject::tr("Install"),
                              QObject::tr("\"%1\" cannot be installed.\n\n%2").arg(QFileInfo(file).fileName(), refused));
+        return false;
+    }
+    // 0.114.0: a version of the program is one complete file since 0.107.0; the small updates before it do not start any more
+    bool update = info.manifest.kind == QLatin1String("core");
+    for (const PackageInfo &n : info.nested)
+        update = update || n.manifest.kind == QLatin1String("core");
+    if (update) {
+        QMessageBox::warning(parent, QObject::tr("Install"),
+                             QObject::tr("\"%1\" is an update of the program of the old kind, which is no longer used. Every version is one "
+                                         "complete file now: Help > Add-ons and Updates > Check for Updates shows the newest one.")
+                                 .arg(QFileInfo(file).fileName()));
         return false;
     }
     QDialog dlg(parent);
@@ -266,57 +275,55 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
     resize(720, 600);
     auto *lay = new QVBoxLayout(this);
 
-    lay->addWidget(new QLabel(tr("<b>Program version</b>"), this));
-    m_versions = new QTreeWidget(this);
-    m_versions->setHeaderLabels({tr("Version"), tr("Status")});
-    m_versions->setRootIsDecorated(false);
-    m_versions->setMaximumHeight(130);
-    m_versions->header()->setStretchLastSection(true);
-    lay->addWidget(m_versions);
-    auto *vrow = new QHBoxLayout;
-    m_useVersion = new QPushButton(tr("Use This Version"), this);
-    m_removeVersion = new QPushButton(tr("Remove"), this);
-    m_restartHint = new QLabel(this);
-    vrow->addWidget(m_useVersion);
-    vrow->addWidget(m_removeVersion);
-    vrow->addWidget(m_restartHint, 1);
-    lay->addLayout(vrow);
-
-    lay->addSpacing(8);
-    lay->addWidget(new QLabel(tr("<b>Add-ons</b> — untick to switch one off"), this));
-    m_addons = new QTreeWidget(this);
-    m_addons->setHeaderLabels({tr("Add-on"), tr("Version"), tr("Contains")});
-    m_addons->setRootIsDecorated(false);
-    m_addons->header()->setStretchLastSection(true);
-    lay->addWidget(m_addons, 2);
-    // 0.100.0 (item 145): the parts of the program, in a section of their own
-    lay->addWidget(new QLabel(tr("<b>Built-in parts</b> — untick to switch one off; a part cannot be removed"), this));
+    lay->addWidget(new QLabel(tr("<b>Parts of the Program</b>"), this));
+    auto *hint = new QLabel(tr("Untick a part to switch it off. Nothing has to be downloaded or installed here: the parts come with the program."), this);
+    hint->setWordWrap(true);
+    lay->addWidget(hint);
     m_parts = new QTreeWidget(this);
     m_parts->setObjectName(QStringLiteral("addonParts"));
     m_parts->setHeaderLabels({tr("Part"), tr("Version"), tr("Contains")});
     m_parts->setRootIsDecorated(false);
     m_parts->header()->setStretchLastSection(true);
-    lay->addWidget(m_parts, 2);
+    lay->addWidget(m_parts, 4);
+    m_othersBox = new QWidget(this);
+    m_othersBox->setObjectName(QStringLiteral("addonOthers"));
+    auto *ol = new QVBoxLayout(m_othersBox);
+    ol->setContentsMargins(0, 8, 0, 0);
+    ol->addWidget(new QLabel(tr("<b>Add-ons by Others</b>"), m_othersBox));
+    m_addons = new QTreeWidget(m_othersBox);
     m_addons->setObjectName(QStringLiteral("addonList"));
+    m_addons->setHeaderLabels({tr("Add-on"), tr("Version"), tr("Contains")});
+    m_addons->setRootIsDecorated(false);
+    m_addons->header()->setStretchLastSection(true);
+    ol->addWidget(m_addons, 1);
+    auto *orow = new QHBoxLayout;
+    m_removeAddon = new QPushButton(tr("Remove Add-on"), m_othersBox);
+    m_removeAddon->setObjectName(QStringLiteral("addonRemove"));
+    orow->addWidget(m_removeAddon);
+    orow->addStretch(1);
+    ol->addLayout(orow);
+    lay->addWidget(m_othersBox, 2);
     m_details = new QTextBrowser(this);
-    m_details->setMaximumHeight(120);
+    m_details->setMaximumHeight(110);
     lay->addWidget(m_details, 1);
+    m_restartHint = new QLabel(this);
+    m_restartHint->setObjectName(QStringLiteral("addonRestartHint"));
+    m_restartHint->hide();
+    lay->addWidget(m_restartHint);
 
     auto *row = new QHBoxLayout;
     auto *installBtn = new QPushButton(icons::action(QStringLiteral("document-import")), tr("Install From File…"), this);
-    m_removeAddon = new QPushButton(tr("Remove Add-on"), this);
-    auto *folder = new QPushButton(tr("Open Folder"), this);
+    installBtn->setObjectName(QStringLiteral("addonInstallFile"));
+    installBtn->setToolTip(tr("Installs an add-on that somebody else made (a file ending in .qbpkg)."));
     // 0.100.0 (audit BUILTIN-4): looks at the files of every part of the program again and installs those that are damaged or missing
     auto *repair = new QPushButton(tr("Repair Parts"), this);
     repair->setObjectName(QStringLiteral("repairParts"));
     repair->setToolTip(tr("Installs the parts of the program again that are missing or damaged, from the program's own files."));
-    repair->setEnabled(!builtinFolders().isEmpty());
+    repair->setEnabled(canRepairParts());
     auto *close = new QPushButton(tr("Close"), this);
     close->setDefault(true);
     row->addWidget(installBtn);
-    row->addWidget(m_removeAddon);
     row->addWidget(repair);
-    row->addWidget(folder);
     row->addStretch(1);
     row->addWidget(close);
     lay->addLayout(row);
@@ -326,7 +333,9 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
     connect(repair, &QPushButton::clicked, this, [this] {
         QStringList log;
         QString err;
-        const bool ok = repairBuiltin(&log, &err);
+        QApplication::setOverrideCursor(Qt::WaitCursor); // (the engine for the AI models takes some seconds)
+        const bool ok = repairParts(&log, &err);
+        QApplication::restoreOverrideCursor();
         if (!QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
             if (ok)
                 QMessageBox::information(this, windowTitle(), tr("The parts of the program are in order. A part that was installed again is used after a restart."));
@@ -336,11 +345,6 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
         refresh();
         emit contentChanged();
     });
-    connect(folder, &QPushButton::clicked, this, [] {
-        QDir().mkpath(addonsRoot());
-        QDesktopServices::openUrl(QUrl::fromLocalFile(addonsRoot()));
-    });
-    connect(m_versions, &QTreeWidget::itemSelectionChanged, this, &AddonManagerDialog::updateButtons);
     connect(m_addons, &QTreeWidget::itemSelectionChanged, this, [this] {
         if (!m_updating && m_addons->currentItem())
             m_parts->clearSelection();
@@ -363,39 +367,12 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
         if (it->data(0, Qt::UserRole + 1).toBool()) { // has plugins: needs a restart
             m_restart = true;
             m_restartHint->setText(tr("Changes take effect after a restart."));
+            m_restartHint->show();
         }
         emit contentChanged();
     };
     connect(m_addons, &QTreeWidget::itemChanged, this, changed);
     connect(m_parts, &QTreeWidget::itemChanged, this, changed);
-    connect(m_useVersion, &QPushButton::clicked, this, [this] {
-        QTreeWidgetItem *it = m_versions->currentItem();
-        if (!it)
-            return;
-        QString err;
-        const QString shown = it->data(0, Qt::UserRole).toString(); // refresh() below deletes the item
-        const QString v = it->data(0, Qt::UserRole + 1).toBool() ? QString() : shown;
-        if (!setActiveCore(v, &err)) {
-            QMessageBox::warning(this, windowTitle(), err);
-            return;
-        }
-        m_restart = true;
-        refresh();
-        m_restartHint->setText(tr("Version %1 starts the next time you open the program.").arg(shown));
-    });
-    connect(m_removeVersion, &QPushButton::clicked, this, [this] {
-        QTreeWidgetItem *it = m_versions->currentItem();
-        if (!it)
-            return;
-        const QString v = it->data(0, Qt::UserRole).toString();
-        if (ask::question(this, windowTitle(), tr("Remove program version %1 from this computer?").arg(v), QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Remove"))
-            != QMessageBox::Yes)
-            return;
-        QString err;
-        if (!removeCore(v, &err))
-            QMessageBox::warning(this, windowTitle(), err);
-        refresh();
-    });
     connect(m_removeAddon, &QPushButton::clicked, this, [this] {
         QTreeWidgetItem *it = selectedAddon();
         if (!it)
@@ -414,32 +391,6 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
 void AddonManagerDialog::refresh()
 {
     m_updating = true;
-    m_versions->clear();
-    for (const CoreVersion &cv : coreVersions()) {
-        auto *it = new QTreeWidgetItem(m_versions);
-        it->setText(0, cv.builtIn ? tr("%1 (built into the AppImage)").arg(cv.version) : cv.version);
-        QStringList status;
-        if (cv.running)
-            status << tr("running now");
-        if (cv.active && !cv.running)
-            status << tr("starts next time");
-        if (!cv.usable)
-            status << tr("does not fit this AppImage");
-        it->setText(1, status.join(QLatin1String(", ")));
-        it->setData(0, Qt::UserRole, cv.version);
-        it->setData(0, Qt::UserRole + 1, cv.builtIn);
-        it->setData(0, Qt::UserRole + 2, cv.running);
-        it->setData(0, Qt::UserRole + 3, cv.active);
-        it->setData(0, Qt::UserRole + 4, cv.usable);
-        it->setToolTip(0, cv.whatsNew.join(QLatin1Char('\n')));
-        if (cv.running) {
-            QFont f = it->font(0);
-            f.setBold(true);
-            it->setFont(0, f);
-        }
-    }
-    m_versions->resizeColumnToContents(0);
-
     m_addons->clear();
     m_parts->clear();
     for (const Installed &in : installedAddons()) {
@@ -464,10 +415,9 @@ void AddonManagerDialog::refresh()
         it->setData(0, Qt::UserRole + 2, d);
     }
     m_parts->resizeColumnToContents(0);
-    if (m_addons->topLevelItemCount() == 0 && m_parts->topLevelItemCount() == 0)
-        m_details->setHtml(tr("<span style='color:gray'>No add-ons installed. Add-ons are files ending in .qbpkg; "
-                              "choose \"Install From File…\" or double-click the file.</span>"));
     m_addons->resizeColumnToContents(0);
+    m_othersBox->setVisible(m_addons->topLevelItemCount() > 0);
+    m_details->clear();
     m_updating = false;
     updateButtons();
 }
@@ -483,22 +433,15 @@ QTreeWidgetItem *AddonManagerDialog::selectedAddon() const
 
 void AddonManagerDialog::updateButtons()
 {
-    QTreeWidgetItem *v = m_versions->currentItem();
-    const bool builtIn = v && v->data(0, Qt::UserRole + 1).toBool();
-    const bool running = v && v->data(0, Qt::UserRole + 2).toBool();
-    const bool active = v && v->data(0, Qt::UserRole + 3).toBool();
-    const bool usable = v && v->data(0, Qt::UserRole + 4).toBool();
-    m_useVersion->setEnabled(v && !active && usable);
-    m_removeVersion->setEnabled(v && !builtIn && !running);
     QTreeWidgetItem *a = selectedAddon();
-    m_removeAddon->setEnabled(a != nullptr && !a->data(0, Qt::UserRole + 3).toBool());
+    m_removeAddon->setEnabled(a != nullptr && a->treeWidget() == m_addons && !a->data(0, Qt::UserRole + 3).toBool());
     if (a)
         m_details->setHtml(a->data(0, Qt::UserRole + 2).toString());
 }
 
 void AddonManagerDialog::installFromFile()
 {
-    const QString f = QFileDialog::getOpenFileName(this, tr("Install Update or Add-on"), QDir::homePath(),
+    const QString f = QFileDialog::getOpenFileName(this, tr("Install From File"), QDir::homePath(),
                                                    tr("%1 packages (*.qbpkg)").arg(QLatin1String(QB_APP_NAME)));
     if (f.isEmpty())
         return;

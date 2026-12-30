@@ -822,7 +822,7 @@ add_executable(qb_v1100z_tests v1100z_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_
 target_include_directories(qb_v1100z_tests PRIVATE ${QB_TP}/src ${QB_TP}/tests ${CMAKE_SOURCE_DIR}/src/tools)
 target_link_libraries(qb_v1100z_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v1100z_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" TP_VERSION="test" TP_TEST_SWITCHES)
-# 0.111.0 (issue #104): the window "All AI Models" and the count in the options with the models of an add-on (tool interface 1.8), with
+# 0.111.0 (issue #104): the list of all AI models with the models of an add-on (tool interface 1.8), with
 # the Translation Helper from its own sources (xvfb-run -a ./qb_v0111i_tests /tmp/shots)
 add_executable(qb_v0111i_tests v0111i_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc
   ${QB_TP}/src/TranslateTool.cpp ${QB_TP}/src/Panel.cpp ${QB_TP}/src/OptionsPage.cpp ${QB_TP}/src/ModelStore.cpp ${QB_TP}/src/Logic.cpp
@@ -832,6 +832,11 @@ add_executable(qb_v0111i_tests v0111i_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_
 target_include_directories(qb_v0111i_tests PRIVATE ${QB_TP}/src ${CMAKE_SOURCE_DIR}/src/tools)
 target_link_libraries(qb_v0111i_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0111i_tests PRIVATE TP_VERSION="test" TP_TEST_SWITCHES)
+# 0.114.0 (point 5): the cleanup of old options and menus: the engines as parts of the program, one place for the models, the smaller
+# Add-on Manager, the menus and the texts (xvfb-run -a ./qb_v0114o_tests /tmp/shots)
+add_executable(qb_v0114o_tests v0114o_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0114o_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0114o_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 # 0.112.0: page numbers, headers and footers of Compile (xvfb-run -a ./qb_v0112h_tests /tmp/shots)
 add_executable(qb_v0112h_tests v0112h_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0112h_tests PRIVATE qbui Qt6::Test Qt6::Xml)
@@ -947,6 +952,10 @@ target_link_libraries(qb_v0113c_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
 add_executable(qb_v0113d_tests v0113d_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0113d_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
 target_compile_definitions(qb_v0113d_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+# 0.114.0: small backups: packed before they are encrypted, the fonts once beside them, none when nothing has changed (xvfb-run -a ./qb_v0114b_tests /tmp/shots)
+add_executable(qb_v0114b_tests v0114b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0114b_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
+target_compile_definitions(qb_v0114b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 # 0.114.0: Project > Check and Clean Up..., the part that only looks (xvfb-run -a ./qb_v0114c_tests /tmp/shots)
 add_executable(qb_v0114c_tests v0114c_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0114c_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)

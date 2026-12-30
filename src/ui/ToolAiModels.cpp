@@ -24,6 +24,14 @@ QList<tools::ToolInterface *> toolsInUse()
 }
 } // namespace
 
+bool ToolAiModels::inUse(const QString &toolId)
+{
+    for (tools::ToolInterface *t : toolsInUse())
+        if (t->id() == toolId)
+            return true;
+    return false;
+}
+
 ToolAiModels &ToolAiModels::instance()
 {
     static ToolAiModels m;
@@ -44,8 +52,12 @@ QList<ToolAiModels::Entry> ToolAiModels::all()
             connect(events, SIGNAL(changed()), this, SIGNAL(changed()));
             connect(events, &QObject::destroyed, this, [this](QObject *gone) { m_sources.remove(gone); });
         }
+        tools::ToolModelFiles *files = toolhost::Host::modelFiles(t);
         for (const tools::AiModel &m : store->aiModels())
-            out << Entry{t->id() + QLatin1Char(':') + m.id, t->name(), m};
+            out << Entry{t->id() + QLatin1Char(':') + m.id, t->name(), m, false, files != nullptr};
+        if (files)
+            for (const tools::AiModel &m : files->aiData())
+                out << Entry{t->id() + QLatin1Char(':') + m.id, t->name(), m, true, true};
     }
     return out;
 }
@@ -107,6 +119,14 @@ bool ToolAiModels::remove(const QString &key, QString *why)
 {
     tools::ToolModelStore *store = storeOf(key);
     return store && store->removeAiModel(key.section(QLatin1Char(':'), 1), why);
+}
+
+bool ToolAiModels::importFolder(const QString &key, const QString &folder, QString *why)
+{
+    all();
+    tools::ToolInterface *t = isKey(key) ? toolhost::host().toolOfModel(key) : nullptr;
+    tools::ToolModelFiles *files = t ? toolhost::Host::modelFiles(t) : nullptr;
+    return files && files->importAiModel(key.section(QLatin1Char(':'), 1), folder, why);
 }
 
 QString ToolAiModels::keyOfSender(const QString &id) const

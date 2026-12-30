@@ -7,7 +7,7 @@
 // inspector's tab "Transcriptions" (since 1.11 there is no live transcription), where the text can be
 // edited and copied. Speech recognition runs on this computer only (whisper.cpp in the program's AI engine).
 // There is one model: Whisper large-v3-turbo (8 bit) of the program's catalog (id kModelId), downloaded from
-// whisper.cpp's model files on Hugging Face with the program's download window (File > Options > Speech, or a click on
+// whisper.cpp's model files on Hugging Face on the page File > Options > Speech (also a click on
 // the struck-through Transcribe); the add-on "Transcription Model" can replace it with a model file of the writer's own,
 // which the plugin finds through the settings of that add-on (providedModelFile()).
 #include "SpeechApi.h"
@@ -115,7 +115,7 @@ public:
     static constexpr const char *kId = "speech-transcription";
     QString id() const override { return QString::fromLatin1(kId); }
     QString name() const override { return tr("Speech Transcription"); }
-    QString version() const override { return QStringLiteral("1.11"); } // 1.1 (0.64): Record only; 1.10 (0.99.0): the program's AI engine; 1.11 (0.100.0): recording only, one model
+    QString version() const override { return QStringLiteral("1.12"); } // 1.1 (0.64): Record only; 1.10 (0.99.0): the program's AI engine; 1.11 (0.100.0): recording only, one model
     QList<qb::tools::Command> commands() const override;
     void setHost(qb::tools::ToolHost *host) override;
     void run(const QString &key) override;
@@ -157,8 +157,8 @@ public:
     };
     ModelProbe probeModel() const;
     static bool probeMissing(const ModelProbe &probe);
-    // The program's download window of the models of "asr" with the model chosen (an older program: the options)
-    void showModelWindow();
+    // The tool's page of the options, where the model is downloaded (0.114.0; before, a window of its own)
+    void showModelPage();
     QString speechDir() const;              // the add-on's speech/ folder (engine, libraries, sample)
     QString samplePath() const;             // the test recording (samples/jfk.wav)
     speech::EngineSettings engineSettings() const;

@@ -622,9 +622,34 @@ bool ModelStore::importFolder(const QString &id, const QString &folder, QString 
             *error = tr("Not possible now.");
         return false;
     }
+    if (!takeFolder(*m, folder, error))
+        return false;
+    emit changed();
+    return true;
+}
+
+bool ModelStore::importInBackground(const QString &id, const QString &folder, QString *error)
+{
+    const CatalogModel *m = model(id);
+    if (!m || busy()) {
+        if (error)
+            *error = tr("Not possible now.");
+        return false;
+    }
+    m_job = id;
+    m_cancelled = false;
+    inBackground([this, model = *m, folder](QString *why) { return takeFolder(model, folder, why); },
+                 [this, title = m->title](bool ok, const QString &why) { finish(ok, ok ? tr("%1 is ready.").arg(title) : why); });
+    return true;
+}
+
+// checks and copies (or joins) the files of the model; in the thread that calls it
+bool ModelStore::takeFolder(const CatalogModel &m, const QString &folder, QString *error) const
+{
+    const QString id = m.id;
     const QString dir = modelsDir() + QLatin1Char('/') + id;
     QDir().mkpath(dir);
-    for (const CatalogFile &f : m->files) {
+    for (const CatalogFile &f : m.files) {
         const QString dst = dir + QLatin1Char('/') + f.name;
         QString src = folder + QLatin1Char('/') + f.asset;
         if (f.asset.isEmpty() || !QFileInfo::exists(src))
@@ -689,7 +714,6 @@ bool ModelStore::importFolder(const QString &id, const QString &folder, QString 
         marker.write(QStringLiteral("%1 from the folder %2: every file checked (size and SHA-256).\n").arg(id, folder).toUtf8());
         marker.commit();
     }
-    emit changed();
     return true;
 }
 

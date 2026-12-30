@@ -1,7 +1,7 @@
 #pragma once
-// 0.111.0 (issue #104): the AI models that writing tools bring themselves (tools/ToolApi.h, ToolModelStore), for the window "All AI
-// Models" (ui/AiModelWindow.h) and the line "x of y models are downloaded" in File > Options > General > AI Models. The program's own
-// models are in core/AiCatalog.h; the Translation Helper keeps its models itself, with a catalog and downloads of its own.
+// 0.111.0 (issue #104): the AI models that writing tools bring themselves (tools/ToolApi.h, ToolModelStore), for the list in File >
+// Options > General > AI Models (ui/AiModelList.h). 0.114.0: also what they download beside them (dictionaries), and the files of a
+// model from a folder (ToolModelFiles). The program's own models are in core/AiCatalog.h; the Translation Helper keeps its models itself, with a catalog and downloads of its own.
 //
 //  - A model's key is "<tool id>:<model id>" ("translation-proofreading:hy-mt3-7b"), as in the program's list of loaded models. No id
 //    of the program's catalog has a colon.
@@ -24,6 +24,8 @@ public:
     struct Entry {
         QString key, toolName;
         tools::AiModel model;
+        bool data = false;        // no model (a dictionary)
+        bool fromFolder = false;  // importFolder() works for it
     };
     QList<Entry> all();
     // false: no tool has this model (now)
@@ -32,6 +34,8 @@ public:
     struct Outdated { QString toolName, version; };
     QList<Outdated> outdated() const;
 
+    // a loaded tool that was not switched off since the start
+    static bool inUse(const QString &toolId);
     static bool isKey(const QString &id) { return id.contains(QLatin1Char(':')); }
 
     QString busyWith() const;     // the key of the model that a tool is downloading ("": none)
@@ -39,6 +43,7 @@ public:
     bool download(const QString &key, QWidget *parent, QString *why);
     void cancel(const QString &key);
     bool remove(const QString &key, QString *why);
+    bool importFolder(const QString &key, const QString &folder, QString *why);
 
 signals:
     void progress(const QString &key, qint64 done, qint64 total);

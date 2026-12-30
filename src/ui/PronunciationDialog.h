@@ -4,8 +4,8 @@
 // a Play button that reads the respelling with the voice that is set. One entry counts for all languages of the project; the hints'
 // language only decides which help is shown.
 //
-// Play is struck through while no Read Aloud model is installed (readaloud::modelUsable()); a click then opens the download window
-// (AiModelWindow) instead. Object names: pronWord, pronSpoken, pronHintLanguage, pronHint, pronPlay, pronStatus.
+// Play is struck through while no Read Aloud model is installed (readaloud::modelUsable()); a click then opens the page of
+// the options where it is downloaded (0.114.0; before, a window of its own) instead. Object names: pronWord, pronSpoken, pronHintLanguage, pronHint, pronPlay, pronStatus.
 #include "core/Pronunciation.h"
 
 #include <QDialog>

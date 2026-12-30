@@ -227,9 +227,8 @@ static void menus(MainWindow &w)
     QMenu *help = topMenu(w, QStringLiteral("Help"));
     QMenu *addons = subMenu(help, QStringLiteral("Add-ons and Updates"));
     check(addons
-              && texts(addons) == QStringList({QStringLiteral("Add-on Manager"), QStringLiteral("Install Update or Add-on"),
-                                               QStringLiteral("Check for Updates Now"), QStringLiteral("Check for Updates at Startup")}),
-          QStringLiteral("Help > Add-ons and Updates: Add-on Manager, Install Update or Add-on, Check for Updates Now, at Startup"),
+              && texts(addons) == QStringList({QStringLiteral("Add-on Manager"), QStringLiteral("Check for Updates Now"), QStringLiteral("Check for Updates at Startup")}),
+          QStringLiteral("Help > Add-ons and Updates: Add-on Manager, Check for Updates Now, at Startup (0.114.0: Install Update or Add-on went)"),
           texts(addons).join(QStringLiteral(" | ")));
     QMenu *file = topMenu(w, QStringLiteral("File"));
     QMenu *writing = subMenu(edit, QStringLiteral("Writing Tools"));
@@ -247,7 +246,7 @@ static void menus(MainWindow &w)
     // asked for in Help; 0.113.0: Encryption of Projects, asked for as a separate one below it
     const int helpMost = 16;
     check(helpEntries <= helpMost, QStringLiteral("Help has %1 entries (18 before)").arg(helpEntries));
-    for (const char *k : {"installPackage", "docLink", "objectLink", "hyperlink", "addonManager", "updateCheckAuto", "updateCheckNow", "pluginFolder",
+    for (const char *k : {"docLink", "objectLink", "hyperlink", "addonManager", "updateCheckAuto", "updateCheckNow", "pluginFolder",
                           "developerGuide", "crashReports", "systemInfo", "installFonts", "fontFolder", "noSplit", "integrate"})
         check(w.findChild<QAction *>(QLatin1String(k)) != nullptr, QStringLiteral("the action's object name stays: %1").arg(QLatin1String(k)));
     // every command of the menus has a place (the registry of the commands knows the same list)
@@ -266,7 +265,7 @@ static void findCommand(MainWindow &w, Project *p)
     bool hasSplit = false, hasManual = false;
     for (const CommandFinder::Entry &e : all) {
         hasSplit = hasSplit || (e.label == QLatin1String("Split Horizontally") && e.path == QLatin1String("View > Split Editor"));
-        hasManual = hasManual || (e.label == QLatin1String("Install Update or Add-on") && e.path == QLatin1String("Help > Add-ons and Updates"));
+        hasManual = hasManual || (e.label == QLatin1String("Add-on Manager") && e.path == QLatin1String("Help > Add-ons and Updates"));
     }
     check(all.size() > 150 && hasSplit && hasManual, QStringLiteral("the list holds every menu command with its menu path (%1 commands)").arg(all.size()));
     int shortcuts = 0;
@@ -503,9 +502,9 @@ static void firstStart(MainWindow &w, const QString &home)
 static void fullInstall(const QString &work)
 {
     std::printf("== the full AppImage's installation window (item 71)\n");
-    check(FullInstallWindow::message(13, 159000000) == QLatin1String("Installing 13 add-ons (159 MB)..."), QStringLiteral("the message names the count and the size"),
+    check(FullInstallWindow::message(13, 159000000) == QLatin1String("Setting up 13 parts of the program (159 MB)..."), QStringLiteral("the message names the count and the size"),
           FullInstallWindow::message(13, 159000000));
-    check(FullInstallWindow::message(1, 400000).startsWith(QLatin1String("Installing 1 add-on (")), QStringLiteral("... in the singular for one add-on"),
+    check(FullInstallWindow::message(1, 400000).startsWith(QLatin1String("Setting up 1 part of the program (")), QStringLiteral("... in the singular for one part"),
           FullInstallWindow::message(1, 400000));
     FullInstallWindow win(13, 159000000);
     win.show();

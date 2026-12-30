@@ -6,12 +6,31 @@ Manual in the program) describes every function.
 ## 0.114.0 beta
 
 <!-- 0.114 points 1 and 2: Put on the Server, Save As, switches -->
+- **A project can be shared and put on the server again after you set up a device anew.** {{APP}} took the device's own earlier setup for another device and refused with "Another device shares this project from this same folder". Now it asks: the window
+  names the device and the day, and **It Is Not Shared Any More** puts aside what the earlier sharing left in the project's folder. No text is changed or deleted. Setting up everything once more was no help, because the mark lies in each project's own folder.
+- **A project that you save under a new name is shared by nobody.** **Save As** and the copies under **File > Export** took the marks of Live Sync along, so the new project was refused in the same way.
+- **The switches and the sync server of Live Sync stay as you set them.** When **File > Options** was set to **This project**, **OK** put them back to what they were when the project was opened.
 
 <!-- 0.114 point 3: sync programs -->
 
 <!-- 0.114 point 4: smaller backups -->
+- **Encrypted projects and their backups are much smaller.** Their files are packed before they are encrypted. A test project of 5.4 MB in a backup takes 2.2 MB now, about as much as without encryption. Files from before are opened as ever and get smaller when they are
+  saved the next time. Version 0.113 reads the new files, too.
+- **The fonts of a project lie once beside its backups, and not in every one of them.** They are in the folder *Quillbinder fonts #K7T2M* (with the project's ID) in the backup folder, encrypted when the project is. **Restore From Backup** and **Decrypt a Project...** put them back. **Back Up To...**
+  still has everything in one file.
+- **No backup is made by itself when nothing has changed since the last one.** It is made all the same when that last one is gone, damaged, or incomplete. **Back Up Now** always makes one.
 
 <!-- 0.114 point 5: old options -->
+- **There is one place for the AI models and voices.** **File > Options > General > AI Models** has the whole list: the models of Speech, Read Aloud, Handwriting and the Translation Helper, their voices and dictionaries, with **Download**, **From Folder...** and **Remove**.
+  The page of each function has one line with one button **Download**, and the progress is shown there. The extra windows "AI Models", "All AI Models" and "Install Handwriting" are gone, and with them the window that could open behind the options, where nothing could be pressed.
+- **The engines of the AI functions are parts of the program.** There is no **Install the Engine**, **Install Again** or **Install from File...** any more (the first two asked for a file that is no longer published, and always failed). When an engine is missing or damaged, the program puts it
+  back by itself, from its own files and without a connection. **Repair Parts** in the Add-on Manager includes the engines, too.
+- **The Add-on Manager shows what counts.** It has one list, **Parts of the Program**, with a tick for each, and a second one only when you have add-ons by others. The section about versions of the program, **Open Folder**, and the menu command **Install Update or Add-on...** are gone;
+  **Install From File...** in the Add-on Manager installs an add-on that somebody else made. Update files that versions up to 0.106 left on the disk are removed.
+- **The message about new parts after an update is gone.** The window still comes when a part could not be installed, or when an update did not start.
+- **Some commands moved, and some went.** **Transcription Model...** is with the AI models now. **Show Format Bar** is only under **View > Toolbars**. **Move Old Backups Into the Backup Folder...** is in the menu only when there are such backups. The page **Extras > Add-ons and Plugins** is gone, and
+  what it told is in **System Information**. The menu **Playback > Decoding**, which offered one choice, is gone.
+- **Texts say what is true today.** The program, the manual, the quick start guide and the welcome project no longer speak of eleven languages, of add-ons that you have to install, or of buttons that are gone.
 
 <!-- 0.114 point 6: Read Aloud -->
 - **Read Aloud fetches missing voices by itself.** The voices of Qwen3-TTS are a small download of their own for each language, and they came only for one language, right after the model. When they were missing, nothing was read and no speed was measured, and the page

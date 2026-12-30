@@ -289,7 +289,7 @@ static int runBase()
         return failures;
     compile::PluginManager::instance().load();
     media::EngineInterface *e = playback::engine();
-    check(e && e->version() == QLatin1String("2.1"), QStringLiteral("the media engine of Media Playback 2.1 is loaded"),
+    check(e && e->version() == QLatin1String("2.2"), QStringLiteral("the media engine of Media Playback 2.2 is loaded"),
           e ? e->version() : QStringLiteral("none"));
     if (!e)
         return failures;
@@ -594,10 +594,10 @@ int main(int argc, char **argv)
     {
         const addons::PackageInfo b = addons::inspect(base);
         const addons::PackageInfo x = addons::inspect(extra);
-        check(b.isValid() && b.manifest.version == QLatin1String("2.1") && x.isValid() && x.manifest.id == kExtraId
+        check(b.isValid() && b.manifest.version == QLatin1String("2.2") && x.isValid() && x.manifest.id == kExtraId
                   && x.manifest.name == QLatin1String("Extra Video and Audio Formats") && x.manifest.version == QLatin1String("2.1")
                   && QFileInfo(base).size() < 30LL * 1024 * 1024 && QFileInfo(extra).size() < 30LL * 1024 * 1024,
-              QStringLiteral("Media Playback 2.1 and Extra Video and Audio Formats 2.1 are valid packages below the 30 MiB delivery limit"),
+              QStringLiteral("Media Playback 2.2 and Extra Video and Audio Formats 2.1 are valid packages below the 30 MiB delivery limit"),
               QStringLiteral("%1 %2 / %3 %4, %5 and %6 bytes").arg(b.manifest.version, b.error, x.manifest.version, x.error)
                   .arg(QFileInfo(base).size()).arg(QFileInfo(extra).size()));
         QStringList xf;
@@ -638,7 +638,7 @@ int main(int argc, char **argv)
         const QString bReadme = zipEntry(base, QStringLiteral("payload/media/licenses/README.txt"));
         const QString xReadme = zipEntry(extra, QStringLiteral("payload/media-extra/licenses/README.txt"));
         check(bReadme.contains(QLatin1String(QB_SOURCES_URL)) && bReadme.contains(ff) && bReadme.contains(QLatin1String("qt-everywhere-src-"))
-                  && !bReadme.contains(QLatin1String("libva")) && bReadme.contains(QLatin1String("\"Media Playback\" 2.1"))
+                  && !bReadme.contains(QLatin1String("libva")) && bReadme.contains(QLatin1String("\"Media Playback\" 2.2"))
                   && xReadme.contains(QLatin1String(QB_SOURCES_URL)) && xReadme.contains(ff) && xReadme.contains(QLatin1String("patents")),
               QStringLiteral("both add-ons' licence notes name the source files of their libraries"), bReadme.left(400) + QLatin1String(" | ") + xReadme.left(400));
         const QString web = kBuild + QStringLiteral("/addons-dist/import-web.qbpkg");
@@ -705,7 +705,7 @@ int main(int argc, char **argv)
                   && (label.isEmpty() || notes.contains(QLatin1String("Back Up Now")))
                   && notes.contains(QStringLiteral("Quillbinder-%1%2-x86_64.AppImage").arg(v, dashLabel))
                   && notes.contains(QLatin1String("Add-on \"Extra Video and Audio Formats\" 2.1"))
-                  && !notes.contains(QLatin1String("Add-on \"Media Playback\" 2.1")) // (0.100.0: a part of the program, no release file)
+                  && !notes.contains(QLatin1String("Add-on \"Media Playback\" 2.2")) // (0.100.0: a part of the program, no release file)
                   && notes.contains(QLatin1String("not made by or connected with Literature & Latte"))
                   && notes.contains(QLatin1String("releases/tag/third-party-sources")) && notes.contains(QStringLiteral("What is new in %1").arg(shownVersion)),
               QStringLiteral("the release text: the label's note with backups, every file with what it is, non-affiliation, source code, what is new"),

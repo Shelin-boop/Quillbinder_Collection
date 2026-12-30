@@ -355,6 +355,7 @@ runx v0113c $B/tests/qb_v0113c_tests $B/tests/qb_v0113c_tests "$OUT/shots-v0113c
 runx v0113d $B/tests/qb_v0113d_tests $B/tests/qb_v0113d_tests "$OUT/shots-v0113d"
 runx v0113s $B/tests/qb_v0113s_tests $B/tests/qb_v0113s_tests "$OUT/shots-v0113s"
 runx v0113n $B/tests/qb_v0113n_tests $B/tests/qb_v0113n_tests "$OUT/shots-v0113n"
+runx v0114b $B/tests/qb_v0114b_tests $B/tests/qb_v0114b_tests "$OUT/shots-v0114b"
 runx v0114r $B/tests/qb_v0114r_tests $B/tests/qb_v0114r_tests "$OUT/shots-v0114r"
 runx v0114c $B/tests/qb_v0114c_tests $B/tests/qb_v0114c_tests "$OUT/shots-v0114c"
 runx v0114s $B/tests/qb_v0114s_tests $B/tests/qb_v0114s_tests "$OUT/shots-v0114s"
@@ -363,6 +364,7 @@ runx storyarc $B/tests/qb_storyarc_tests $B/tests/qb_storyarc_tests "$OUT/shots-
 runx translator $B/tests/qb_translator_tests $B/tests/qb_translator_tests "$OUT/shots-translator"
 runx v1100z $B/tests/qb_v1100z_tests $B/tests/qb_v1100z_tests "$OUT/shots-v1100z"
 runx v0111i $B/tests/qb_v0111i_tests $B/tests/qb_v0111i_tests "$OUT/shots-v0111i"
+runx v0114o $B/tests/qb_v0114o_tests $B/tests/qb_v0114o_tests "$OUT/shots-v0114o"   # 0.114.0: the cleanup of old options and menus
 runx v0111b $B/tests/qb_v0111b_tests $B/tests/qb_v0111b_tests "$OUT/shots-v0111b"
 runx v0112h $B/tests/qb_v0112h_tests $B/tests/qb_v0112h_tests "$OUT/shots-v0112h"
 runx v0111f $B/tests/qb_v0111f_tests $B/tests/qb_v0111f_tests "$OUT/shots-v0111f"

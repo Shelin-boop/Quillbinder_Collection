@@ -3,8 +3,6 @@
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
 #include "core/Power.h"
-#include "ui/AiEngineBar.h"
-#include "ui/AiModelForm.h"
 #include "ui/handwriting/HandLearning.h"
 #include "ui/handwriting/HandwritingSettings.h"
 #include "ui/handwriting/LearningStore.h"
@@ -14,8 +12,6 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
-#include <QDialog>
-#include <QDialogButtonBox>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -25,7 +21,6 @@
 #include <QSaveFile>
 #include <QSettings>
 #include <QThread>
-#include <QVBoxLayout>
 #include <cstdio>
 #include <memory>
 
@@ -330,7 +325,7 @@ bool OnnxRecognizer::ensureLoaded(const QStringList &languages, QString *error)
     const Sources s = m_provider(languages);
     if (s.runtimeLibrary.isEmpty() || s.model.isEmpty() || s.codec.isEmpty()) {
         if (error)
-            *error = tr("Handwriting is not installed.");
+            *error = tr("The handwriting model is not there yet. File > Options > Handwriting downloads it.");
         return false;
     }
     if (!m_session) {
@@ -480,7 +475,7 @@ void OnnxRecognizer::recognize(const Request &request, const std::function<void(
         QMetaObject::invokeMethod(this, [done, r] { done(r); }, Qt::QueuedConnection);
     };
     if (!isInstalled()) {
-        fail(tr("Handwriting is not installed."));
+        fail(tr("The handwriting model is not there yet. File > Options > Handwriting downloads it."));
         return;
     }
     QStringList langs;
@@ -625,6 +620,15 @@ TrainReport OnnxRecognizer::trainNow()
     return rep;
 }
 
+QStringList modelsFor(const QString &mainLanguage, const QString &fallbackLanguage)
+{
+    QStringList ids{QString::fromLatin1(kModelId)};
+    for (const QString &l : {mainLanguage, fallbackLanguage})
+        if (const QString id = QStringLiteral("wordlist-") + l; ai::Catalog::builtIn().model(id) && !ids.contains(id))
+            ids << id;
+    return ids;
+}
+
 OnnxRecognizer *installOnnxRecognizer(QObject *parent)
 {
     OnnxRecognizer *r = nullptr;
@@ -632,53 +636,6 @@ OnnxRecognizer *installOnnxRecognizer(QObject *parent)
         r = new OnnxRecognizer(parent);
         Recognizer::setCurrent(r);
     }
-    Recognizer::Installer inst;
-    inst.install = [](QWidget *parentWidget) {
-        QDialog dlg(parentWidget);
-        dlg.setObjectName(QStringLiteral("hwInstallDialog"));
-        dlg.setWindowTitle(QCoreApplication::translate("qb::handwriting::OnnxRecognizer", "Install Handwriting"));
-        auto *lay = new QVBoxLayout(&dlg);
-        // 0.100.0 (item 135): the engine line and the model menus (engine, language) instead of a list; a model that is not
-        // downloaded opens the download window
-        auto *bar = new AiEngineBar(ai::handwritingEngineId(), &dlg);
-        bar->setObjectName(QStringLiteral("hwEngineBar"));
-        lay->addWidget(bar);
-        auto *form = new AiModelForm({QStringLiteral("handwriting"), QStringLiteral("wordlist")}, &dlg);
-        form->setObjectName(QStringLiteral("hwModelForm"));
-        lay->addWidget(form);
-        lay->addStretch(1);
-        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
-        QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-        lay->addWidget(buttons);
-        dlg.resize(560, 320);
-        dlg.exec();
-    };
-    inst.status = []() -> QString {
-        const ai::PackageState p = ai::package(ai::handwritingEngineId());
-        const ai::Catalog &cat = ai::Catalog::builtIn();
-        const ai::CatalogModel *m = cat.model(QString::fromLatin1(kModelId));
-        const bool model = m && ai::isInstalled(*m);
-        QStringList lists;
-        for (const QString &l : modelLanguages())
-            if (const ai::CatalogModel *w = cat.model(QStringLiteral("wordlist-") + l))
-                if (ai::isInstalled(*w))
-                    lists << l;
-        if (p.usable() && model)
-            return QCoreApplication::translate("qb::handwriting::OnnxRecognizer", "Installed: the engine, the line model and the word lists of %1.")
-                .arg(lists.isEmpty() ? QCoreApplication::translate("qb::handwriting::OnnxRecognizer", "no language") : lists.join(QStringLiteral(", ")));
-        QStringList missing;
-        if (!p.usable())
-            missing << QCoreApplication::translate("qb::handwriting::OnnxRecognizer", "the engine");
-        if (!model)
-            missing << QCoreApplication::translate("qb::handwriting::OnnxRecognizer", "the line model");
-        return QCoreApplication::translate("qb::handwriting::OnnxRecognizer", "Not installed yet: %1. Install it to write by hand.").arg(missing.join(QStringLiteral(", ")));
-    };
-    inst.remove = []() {
-        const ai::Catalog &cat = ai::Catalog::builtIn();
-        for (const ai::CatalogModel &m : cat.ofKinds({QStringLiteral("handwriting"), QStringLiteral("wordlist")}))
-            ai::removeModel(m);
-    };
-    Recognizer::setInstaller(inst);
     return r;
 }
 

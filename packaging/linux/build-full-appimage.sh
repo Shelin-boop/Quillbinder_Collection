@@ -1,7 +1,6 @@
 #!/bin/bash
 # Builds the full version of the AppImage (0.60): the AppImage of packaging/linux/build-appimage.sh with every
-# add-on package inside. At the first start of this version the add-ons are installed (as with
-# Help > Add-ons and Updates > Install Update or Add-on), so the program comes with the commonly used audio and video formats, the
+# add-on package inside. At the first start of this version they are installed as parts of the program, so the program comes with the commonly used audio and video formats, the
 # themes, templates, writing tools and importers, and all the libraries they need.
 #
 #   packaging/linux/build-full-appimage.sh [AppImage build dir] [add-on packages dir]
@@ -57,9 +56,8 @@ This AppImage is $APP_NAME with its own add-ons built in (the extra themes, the 
 format, the scriptwriting pack, the writing tools, the importers, Media Playback, Speech Transcription and Translation
 Helper: the same as in the small AppImage) and, in addition, the extra video and audio formats (H.264, H.265, AAC and
 the other formats licensed under patents) and the engine packages of the AI functions and of handwriting recognition.
-These are installed at the first start of this version (a window shows the progress), as
-Help > Add-ons and Updates > Install Update or Add-on would install them, and can be switched off or
-removed in Help > Add-ons and Updates > Add-on Manager like any other add-on. Whether a patent license is needed to use
+These are installed at the first start of this version (a window shows the progress) and can be switched off in
+Help > Add-ons and Updates > Add-on Manager; a part that is missing or damaged is put back from here. Whether a patent license is needed to use
 some video and audio formats depends on the country. The licenses of every part: Help > Third-Party Licenses and the
 add-ons' own license files.
 TEXT

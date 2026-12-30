@@ -1,16 +1,16 @@
 // The system test, 0.100.0: Read Aloud's own page in File > Options, its presets, the pronunciation dialog, the engine choice, the
-// settings of 0.99.0, and the download window of the AI models, as a writer uses them (the menus, the buttons by mouse, the sliders by
+// settings of 0.99.0, and the list of the AI models, as a writer uses them (the menus, the buttons by mouse, the sliders by
 // keys). The speech is the fake AI engine's (QB_AI_ENGINE_LIB, set by the runner's main for S-J and S-G ids); its sound output counts
 // frames and plays nothing. The catalog of models is a file of the case (QB_AI_CATALOG).
 //   S-J07  the page: own top point, sliders, emotion and expression, Same reading every time, presets added, changed, copied, hidden and
 //          removed, the toolbar's drop-down lists the ticked ones, and the values reach the engine
-//   S-J08  without the model: Play opens the page, the pronunciation dialog's Play is struck through and opens the download window;
+//   S-J08  without the model: Play opens the page, the pronunciation dialog's Play is struck through and says where the model is downloaded;
 //          then with the model: Play reads, Stop, the note while it waits for the next sentence
 //   S-J09  the engine choice Automatic / Qwen3-TTS / Pocket TTS on the page and the controls a small voice hides
 //   S-J10  the pronunciation dialog: a made-up word with its respelling, Play, the reading uses it, the list kept after closing and
 //          opening the project and in a backup
 //   S-J11  0.99.0's settings (Pocket TTS, another Qwen3-TTS size, a voice and a style) come over to the one model and a built-in preset
-//   S-G05  the download window: All Models..., a model that does not fit, Download, Remove with its question, the files of removed models
+//   S-G05  the list of all models: a model that does not fit, Download, Remove with its question, the files of removed models
 //          (never the voice and style packs)
 #include "cs.h"
 #include "../engine_names.h"   // (Windows 0.100.0: the engines' file names per system)
@@ -24,7 +24,7 @@
 #include "core/Zip.h"
 #include "ui/AiDownloads.h"
 #include "ui/AiModelForm.h"
-#include "ui/AiModelWindow.h"
+#include "ui/AiModelList.h"
 #include "ui/AppSettings.h"
 #include "ui/EditorPane.h"
 #include "ui/FooterStatus.h"
@@ -304,13 +304,11 @@ QAction *menuEntry(QMenu *m, const QString &name)
     return nullptr;
 }
 
-AiModelWindow *openModelWindow()
+// the list of all models in File > Options > General > AI Models, when it is on the screen (0.114.0; before, a window of its own)
+AiModelList *shownModelList(QWidget *options)
 {
-    AiModelWindow *found = nullptr;
-    for (QWidget *t : QApplication::topLevelWidgets())
-        if (auto *m = qobject_cast<AiModelWindow *>(t); m && m->isVisible())
-            found = m;
-    return found;
+    auto *list = options ? options->findChild<AiModelList *>(QStringLiteral("aiModelList")) : nullptr;
+    return list && list->isVisible() ? list : nullptr;
 }
 
 QStringList presetsOfToolbar(Controller *ctl)
@@ -532,7 +530,7 @@ void caseSJ08()
     QStringList said;
     QObject::connect(r.ctl, &Controller::message, [&said](const QString &t) { said << t; });
     step(QStringLiteral("no model: Play on the toolbar"));
-    bool pageShown = false, notInstalled = false, struck = false, windowOpened = false, dialogSeen = false;
+    bool pageShown = false, notInstalled = false, struck = false, saysWhere = false, canDownload = false, dialogSeen = false;
     QString stateText, sizeEntries;
     {
         ScopedWaiter waiter(OptionsDialog::staticMetaObject.className());
@@ -544,6 +542,8 @@ void caseSJ08()
                 stateText = st->text();
             if (auto *form = page ? page->findChild<AiModelForm *>(QStringLiteral("aiModelForm")) : nullptr)
                 sizeEntries = form->entries(AiModelForm::Row::Size).join(QLatin1String(" | ")) + QLatin1String(" / ") + form->stateText();
+            if (auto *get = page ? page->findChild<QPushButton *>(QStringLiteral("aiRowDownload")) : nullptr)
+                canDownload = get->isVisible();
             notInstalled = stateText.contains(QLatin1String("not installed")) && sizeEntries.contains(QLatin1String("not downloaded"));
             shot(d, QStringLiteral("j08-page-no-model"));
             // the pronunciation dialog's Play
@@ -564,12 +564,9 @@ void caseSJ08()
                 if (play)
                     QTest::mouseClick(play, Qt::LeftButton);
                 settle(500);
-                if (AiModelWindow *m = openModelWindow()) {
-                    windowOpened = m->modelIds().contains(kQwen);
-                    shot(m, QStringLiteral("j08-download-window"));
-                    m->close();
-                    settle(200);
-                }
+                if (auto *said = p->findChild<QLabel *>(QStringLiteral("pronStatus")))
+                    saysWhere = said->text().contains(QLatin1String("File > Options > Read Aloud"));
+                shot(p, QStringLiteral("j08-play-says-where"));
                 pressOk(p);
             }, 100, inner.alive);
             if (addBtn)
@@ -583,7 +580,7 @@ void caseSJ08()
     check(pageShown, QStringLiteral("without the model, Play opens File > Options > Read Aloud > Voice"));
     check(notInstalled, QStringLiteral("the page says that the model is not installed, its entry \"not downloaded\""), stateText + QLatin1String(" / ") + sizeEntries);
     check(dialogSeen && struck, QStringLiteral("the pronunciation dialog's Play is struck through without the model"));
-    check(windowOpened, QStringLiteral("... and its click opens the download window with the model"));
+    check(saysWhere && canDownload, QStringLiteral("... its click says where the model is downloaded, and the page Voice has the Download button"));
     check(r.w->project()->pronunciations.size() == 1 && r.w->project()->pronunciations.value(0).word == QLatin1String("Quillinor"),
           QStringLiteral("the word added in the dialog is in the project's list after OK"));
     check(r.ctl->session().state() == Session::Idle && written() == 0, QStringLiteral("nothing was read without the model"));
@@ -886,17 +883,13 @@ void caseSJ11()
             shot(d, QStringLiteral("j11-page"));
             d->showSection(OptionsDialog::SGeneral, QStringLiteral("AI Models"));
             settle(300);
-            if (auto *all = d->findChild<QPushButton *>(QStringLiteral("optAiAllModels")))
-                QTest::mouseClick(all, Qt::LeftButton);
-            settle(500);
-            if (AiModelWindow *m = openModelWindow()) {
+            if (AiModelList *m = shownModelList(d)) {
                 QStringList labels;
                 if (auto *t = m->findChild<QTreeWidget *>(QStringLiteral("aiWindowLeftoverList")))
                     for (int i = 0; i < t->topLevelItemCount(); ++i)
                         labels << t->topLevelItem(i)->text(0);
                 leftovers = labels.join(QLatin1String(", "));
-                shot(m, QStringLiteral("j11-leftovers"));
-                m->close();
+                shot(d, QStringLiteral("j11-leftovers"));
             }
             d->reject();
         }, 100, waiter.alive);
@@ -905,7 +898,7 @@ void caseSJ11()
     }
     check(presetShown == QLatin1String("builtin:en:male2:action"), QStringLiteral("the page shows that voice chosen"), presetShown);
     check(leftovers.contains(QLatin1String("pocket-tts")) && leftovers.contains(QLatin1String("kokoro-en")),
-          QStringLiteral("the download window lists the files of the old Pocket TTS and Kokoro for removal"), leftovers);
+          QStringLiteral("the list of all models has the files of the old Pocket TTS and Kokoro for removal"), leftovers);
     step(QStringLiteral("another Qwen3-TTS size of 0.99.0"));
     {
         QSettings q;
@@ -928,7 +921,7 @@ void caseSJ11()
     finishProject(r.w);
 }
 
-// ================================================================ S-G05 the download window
+// ================================================================ S-G05 the list of all models
 void caseSG05()
 {
     // a model to download from a folder of the case (QB_AI_MODEL_SOURCE), one too large for any computer, the installed voice model,
@@ -959,20 +952,17 @@ void caseSG05()
     writeText(ai::modelDir(QStringLiteral("kokoro-en")) + QStringLiteral("/kokoro.onnx"), QByteArray(1500, 'q')); // (0.102.0: Kokoro is gone)
     const QString voiceClip = voicesDir(QStringLiteral("en")) + QStringLiteral("/female1-neutral.wav");
     struct Seen {
-        bool window = false, listed = false, noPacks = false, tooLarge = false, downloadOff = false, downloaded = false, askedNo = false, keptNo = false,
+        bool window = false, listed = false, packs = false, tooLarge = false, downloadOff = false, downloaded = false, askedNo = false, keptNo = false,
              removed = false, leftoverAsked = false, leftoversGone = false;
         QString fitText, detail, leftovers, rows, askText, message;
     } s;
-    step(QStringLiteral("File > Options > General > AI Models > All Models..."));
+    step(QStringLiteral("File > Options > General > AI Models"));
     {
         ScopedWaiter waiter(OptionsDialog::staticMetaObject.className());
         withModal<OptionsDialog>(400, [&](OptionsDialog *d) {
             d->showSection(OptionsDialog::SGeneral, QStringLiteral("AI Models"));
             settle(300);
-            if (auto *all = d->findChild<QPushButton *>(QStringLiteral("optAiAllModels")))
-                QTest::mouseClick(all, Qt::LeftButton);
-            settle(600);
-            AiModelWindow *m = openModelWindow();
+            AiModelList *m = shownModelList(d);
             s.window = m != nullptr;
             if (!m) {
                 d->reject();
@@ -981,7 +971,7 @@ void caseSG05()
             const QStringList ids = m->modelIds();
             s.rows = ids.join(QLatin1String(", "));
             s.listed = ids.contains(kQwen) && ids.contains(QStringLiteral("big-tts")) && ids.contains(QStringLiteral("asr-small"));
-            s.noPacks = !ids.contains(QStringLiteral("voices-en")) && !ids.contains(QStringLiteral("styles-en"));
+            s.packs = ids.contains(QStringLiteral("voices-en")) && ids.contains(QStringLiteral("styles-en"));
             s.fitText = m->rowText(QStringLiteral("big-tts"), 4) + QStringLiteral(" / ") + m->rowText(QStringLiteral("big-tts"), 5);
             s.tooLarge = s.fitText == QLatin1String("Does not fit / Not downloaded");   // (published: only the fit keeps it from Download)
             m->selectModel(QStringLiteral("big-tts"));
@@ -1038,15 +1028,13 @@ void caseSG05()
                 settle(400);
             }
             s.leftoversGone = m->leftoverCount() == 0;
-            m->close();
-            settle(200);
             d->reject();
         }, 100, waiter.alive);
         chooseByMenu(r.w, QStringLiteral("options"));
         settle(600);
     }
-    check(s.window, QStringLiteral("All Models... opens the download window"));
-    check(s.listed && s.noPacks, QStringLiteral("it lists the models of every function, not the voice and style packs"), s.rows);
+    check(s.window, QStringLiteral("the page has the list of all models itself"));
+    check(s.listed && s.packs, QStringLiteral("it lists the models of every function, with the voices and styles of Read Aloud"), s.rows);
     check(s.tooLarge && s.downloadOff, QStringLiteral("a model larger than this computer can hold: \"Does not fit\", no Download"), s.fitText);
     check(s.detail.contains(QLatin1String("80 %")), QStringLiteral("... the detail names the rule and its figures"), s.detail);
     check(s.downloaded, QStringLiteral("Download fetches a model (checked by its SHA-256)"), s.message);

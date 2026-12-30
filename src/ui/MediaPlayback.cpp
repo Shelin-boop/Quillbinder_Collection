@@ -58,7 +58,7 @@ QString status()
 {
     media::EngineInterface *e = engine();
     if (!e)
-        return QApplication::translate("playback", "Not installed: audio and video files open with the desktop's default application.");
+        return QApplication::translate("playback", "The part \"Media Playback\" is switched off or missing: audio and video files open with the desktop's default application.");
     QString s = QApplication::translate("playback", "%1 %2").arg(e->name(), e->version());
     if (e->isStarted())
         s += QStringLiteral(": ") + e->description();
