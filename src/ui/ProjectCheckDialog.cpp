@@ -210,6 +210,10 @@ ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFo
     cv->addWidget(m_copiesHead);
     m_copies = table(copies, "checkCopies", {tr("From"), tr("Size"), tr("Fonts in it"), tr("Other sentences"), tr("Suggestion"), tr("Name")});
     cv->addWidget(m_copies, 1);
+    m_copyWhat = text(QString(), copies, "checkCopyWhat");
+    m_copyWhat->setMinimumHeight(3 * fontMetrics().lineSpacing());
+    m_copyWhat->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    cv->addWidget(m_copyWhat);
     auto *mh = new QHBoxLayout;
     m_more = button(tr("&Open More Backups..."), copies, "checkMore");
     m_more->setToolTip(tr("For backups whose key is not on this device: the six words of the recovery sheet, or the key file from before version 0.113"));
@@ -270,6 +274,7 @@ ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFo
     });
     connect(m_more, &QPushButton::clicked, this, &ProjectCheckDialog::askForMore);
     connect(m_areas, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *i) { m_what->setText(i ? i->data(0, Qt::ToolTipRole).toString() : QString()); });
+    connect(m_copies, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *i) { m_copyWhat->setText(i ? i->data(0, Qt::ToolTipRole).toString() : QString()); });
     connect(m_findings, &QTreeWidget::currentItemChanged, this, [this] { showPassage(); });
     connect(m_search, &QLineEdit::textChanged, this, [this] { showPassages(); });
     connect(m_onlyNew, &QCheckBox::toggled, this, [this] { showPassages(); });
@@ -479,7 +484,7 @@ QString stateOf(const pc::Copy &c)
 {
     switch (c.state) {
     case pc::Copy::Compared: return c.rule == pc::Copy::Stays ? ProjectCheckDialog::tr("Stays") : ProjectCheckDialog::tr("Could go");
-    case pc::Copy::NoKey: return ProjectCheckDialog::tr("Not opened: its key is not here");
+    case pc::Copy::NoKey: return c.otherId ? ProjectCheckDialog::tr("Not opened, perhaps of another project") : ProjectCheckDialog::tr("Not opened: its key is not here");
     case pc::Copy::Damaged: return c.texts > 0 ? ProjectCheckDialog::tr("Partly damaged, stays") : ProjectCheckDialog::tr("Not opened: damaged");
     case pc::Copy::TooLarge: return ProjectCheckDialog::tr("Not opened: too large");
     case pc::Copy::Other: return ProjectCheckDialog::tr("Of another project, not compared");
@@ -632,12 +637,14 @@ void ProjectCheckDialog::showCopies()
             tip << tr("Its name is not one that the clean-up of the backups knows (an earlier title, or from before the project was encrypted), so nothing ever clears it away.");
         if (c.backup && !c.encrypted && crypto::backupsEncrypted(m_project))
             tip << tr("It is not encrypted: anybody who has the file can read it.");
+        i->setData(0, kRow, int(&c - r.copies.constData()));
         for (int k = 0; k < m_copies->columnCount(); ++k)
             i->setToolTip(k, tip.join(QLatin1Char('\n')));
         for (int k : {1, 2, 3})
             i->setTextAlignment(k, Qt::AlignRight | Qt::AlignVCenter);
     }
     fit(m_copies, 300);
+    m_copies->setCurrentItem(m_copies->topLevelItem(0));
     QStringList l;
     l << tr("Suggested to stay in each folder: the newest ten backups, the last one of each day for 30 days, of each month for a year, and of each year for good. The others (%1) could go, but only after their old passages are kept in the project.").arg(could);
     if (closed > 0)
@@ -682,12 +689,21 @@ void ProjectCheckDialog::showProblems()
 
 // ---- backups that this device has no key for
 
+// (the chosen one; else the newest that is surely the project's; else the newest)
 const pc::Copy *ProjectCheckDialog::closedCopy() const
 {
+    if (const QTreeWidgetItem *i = m_copies->currentItem())
+        if (const int row = i->data(0, kRow).toInt(); row < m_result.copies.size() && m_result.copies.at(row).state == pc::Copy::NoKey)
+            return &m_result.copies.at(row);
+    const pc::Copy *found = nullptr;
     for (const pc::Copy &c : m_result.copies)
-        if (c.backup && c.state == pc::Copy::NoKey)
-            return &c;
-    return nullptr;
+        if (c.state == pc::Copy::NoKey) {
+            if (!c.otherId)
+                return &c;
+            if (!found)
+                found = &c;
+        }
+    return found;
 }
 
 bool ProjectCheckDialog::openMore(const QString &words, QString *why)
@@ -789,6 +805,8 @@ QString ProjectCheckDialog::numbers() const
             notes << QStringLiteral("other device");
         if (c.incomplete)
             notes << QStringLiteral("incomplete");
+        if (c.otherId)
+            notes << QStringLiteral("other id");
         l << QStringLiteral("  %1, ").arg(folders.indexOf(c.folder) + 1) + QStringLiteral("%1, %2, %3, %4, %5, %6, %7, %8, %9").arg(day(c.when)).arg(c.bytes).arg(c.fontBytes).arg(c.texts).arg(c.differing).arg(QLatin1String(states[int(c.state)]))
                  .arg(c.rule == pc::Copy::Stays ? QStringLiteral("stays") : c.rule == pc::Copy::CouldGo ? QStringLiteral("could go") : QStringLiteral("stays unread")).arg(c.encrypted ? 1 : 0).arg(notes.join(QLatin1Char('+')));
     }

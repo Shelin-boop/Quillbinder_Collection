@@ -32565,6 +32565,10 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
         <translation>Sie warten auf Ihre Antwort.</translation>
     </message>
     <message>
+        <source>Not opened, perhaps of another project</source>
+        <translation>Nicht geöffnet, vielleicht von einem anderen Projekt</translation>
+    </message>
+    <message>
         <source>Old texts with sentences that the project does not have any more: %1, together about %2 words. They are under &quot;Old Passages&quot;.</source>
         <translation>Alte Texte mit Sätzen, die das Projekt nicht mehr hat: %1, zusammen etwa %2 Wörter. Sie stehen unter „Alte Textstellen“.</translation>
     </message>

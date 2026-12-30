@@ -107,6 +107,7 @@ struct Copy { // a backup, or another folder with this project
     bool otherDevice = false; // made by another device
     QString device;        // its code in the name
     bool incomplete = false;
+    bool otherId = false;  // not opened, and its name has another ID than the project's backups have: perhaps another project's (or this one's, from another device)
     State state = Compared;
     Rule rule = Unread;
     QString reason;        // why it was not compared

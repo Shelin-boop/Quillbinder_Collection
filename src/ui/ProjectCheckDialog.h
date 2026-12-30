@@ -72,7 +72,7 @@ private:
 
     QStackedWidget *m_pages = nullptr;
     QListWidget *m_where = nullptr;
-    QLabel *m_said = nullptr, *m_doing = nullptr, *m_head = nullptr, *m_what = nullptr, *m_passageHead = nullptr, *m_copiesHead = nullptr, *m_problemsHead = nullptr;
+    QLabel *m_said = nullptr, *m_doing = nullptr, *m_head = nullptr, *m_what = nullptr, *m_passageHead = nullptr, *m_copiesHead = nullptr, *m_problemsHead = nullptr, *m_copyWhat = nullptr;
     QProgressBar *m_bar = nullptr;
     QTabWidget *m_tabs = nullptr;
     QTreeWidget *m_areas = nullptr, *m_findings = nullptr, *m_copies = nullptr, *m_problems = nullptr;

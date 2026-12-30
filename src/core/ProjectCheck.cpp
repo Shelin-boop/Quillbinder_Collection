@@ -1531,9 +1531,8 @@ void Looker::compareCopy(Copy &c)
     if (m_r.stopped)
         return;
     if (!tree) {
-        // (one that cannot be opened: another project's, when its name has another ID)
-        if (c.backup && !byName && !id.isEmpty())
-            c.state = Copy::Other;
+        // (nobody can say whose it is before it is open: a project can have had another ID, for example on a device that joined it)
+        c.otherId = c.backup && !byName && !id.isEmpty();
         return;
     }
     QByteArray data;
@@ -1550,7 +1549,8 @@ void Looker::compareCopy(Copy &c)
             m_o.unlock(crypto::messageKeyIdsIn(data.left(16 * 1024)));
     }
     if (!open(data, &why, &kind)) {
-        c.state = kind == crypto::Error::Damaged ? Copy::Damaged : c.backup && (byName || id.isEmpty()) ? Copy::NoKey : Copy::Other;
+        c.state = kind == crypto::Error::Damaged ? Copy::Damaged : Copy::NoKey;
+        c.otherId = !c.backup || (!byName && !id.isEmpty());
         c.reason = why;
         return;
     }

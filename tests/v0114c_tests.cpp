@@ -334,6 +334,8 @@ static void history(const QString &under, const QString &name, StorageFormat for
         case 0: case 2: case 5:
             backUpAs(p.get(), backups, day);
             ever |= now.sentences();
+            for (const QSet<QString> &s : std::as_const(beside)) // (a backup has the snapshots and everything that lies beside a text, too)
+                ever |= s;
             break;
         case 1:
             if (snapshots::take(p.get(), a, QS("Before the storm"), &err)) {
@@ -361,6 +363,8 @@ static void history(const QString &under, const QString &name, StorageFormat for
             if (!oldversion::putAside(p->folderPath(), copy, {}, &err))
                 check(false, QS("(a copy beside it)"), err);
             ever |= now.sentences();
+            for (const QSet<QString> &s : std::as_const(beside))
+                ever |= s;
             break;
         }
         }
@@ -667,6 +671,15 @@ static void copies(const QString &w)
     check(is(foreign, check_::Copy::NoProject) && copyOf(r, foreign)->rule == check_::Copy::Unread, QS("another ZIP file is no backup"), detail(foreign));
     check(is(otherZip, check_::Copy::Other), QS("the backup of another project is not compared"), detail(otherZip));
     check(!copyOf(r, w + QS("/projects/Twin.quillbinder")) || is(w + QS("/projects/Twin.quillbinder"), check_::Copy::Other), QS("... nor a project that was made from the same template"), detail(w + QS("/projects/Twin.quillbinder")));
+    {
+        // the same backup from a device on which the project had another ID: nobody can say whose it is, so it is named and can be opened
+        const QString far = QFileInfo(locked).absolutePath() + QLatin1Char('/') + QFileInfo(locked).fileName().replace(QRegularExpression(QS("#[0-9A-Z]{5}")), QS("#ZZ9ZZ"));
+        QFile::copy(locked, far);
+        const check_::Result x = check_::look(o);
+        const check_::Copy *c = copyOf(x, far);
+        check(c && c->state == check_::Copy::NoKey && c->otherId && c->rule == check_::Copy::Unread && !copyOf(x, locked)->otherId, QS("a backup with another ID that cannot be opened is not said to be of another project"), c ? QString::number(int(c->state)) : far);
+        QFile::remove(far);
+    }
     check(is(locked, check_::Copy::NoKey) && !copyOf(r, locked)->reason.isEmpty() && copyOf(r, locked)->rule == check_::Copy::Unread, QS("a backup whose key is not here is named with the reason, and it stays"), detail(locked));
     check(!sentencesIn(r).contains(QS("Its secrets are its own.")) && !sentencesIn(r).contains(QS("A twin's text that is its own.")) && sentencesIn(r).isEmpty(), QS("... and no sentence of another project is in the list"), QStringList(sentencesIn(r).values()).join(QLatin1Char('|')));
     // the six words open it
@@ -823,6 +836,36 @@ static void trial(const QString &w)
         check(count(r, Area::LiveSync) >= 3 && count(r, Area::Unknown) == 0 && r.problems.isEmpty(), QS("... the files of the sharing are known, and stay"), QS("%1 %2 %3").arg(count(r, Area::LiveSync)).arg(count(r, Area::Unknown)).arg(r.problems.size()));
         const QStringList heard = watch.heard(), l = changes(before, everyFile(w + QS("/real"))) + changes(here, everyFile(copy));
         check(l.isEmpty() && heard.isEmpty(), QS("... and nothing was written, neither beside the backups nor in the copy"), (l + heard).join(QLatin1Char('\n')));
+        // the whole program with it: Live Sync is off there, and the files of the sharing stay as they were
+        p.reset();
+        const auto sharing = [&] {
+            QMap<QString, Seen> m = everyFile(copy + QS("/livesync"));
+            m.insert(everyFile(copy + QS("/livesync-local")));
+            return m;
+        };
+        const QMap<QString, Seen> shared = sharing();
+        {
+            Window win;
+            // (the second copy that this device opens gets an ID of its own, and the program says so)
+            if (joined)
+                next(QS("openNotice"), [](QWidget *x) { x->close(); });
+            const bool opens = win.openProject(copy + QLatin1Char('/') + QDir(copy).entryList({QS("*.qbx")}, QDir::Files).value(0)) && win.project();
+            QAction *a = win.findChild<QAction *>(QS("checkProject"));
+            bool looked = false;
+            next(QS("projectCheckDialog"), [&](QWidget *x) {
+                auto *d = static_cast<ProjectCheckDialog *>(x);
+                d->addPlace(backups);
+                looked = d->run() && d->result().copies.size() >= 3;
+                d->close();
+            });
+            if (opens && a && a->isEnabled())
+                a->trigger();
+            check(opens && looked, QS("... in the program's window, too, it opens and is looked through"));
+            win.closeProject();
+        }
+        const QStringList other = changes(shared, sharing());
+        check(other.isEmpty(), QS("... and the files of the sharing are the same after that"), other.join(QLatin1Char('\n')));
+        check(changes(before, everyFile(w + QS("/real"))).isEmpty(), QS("... and so are the real project and its backups"));
     }
 }
 
