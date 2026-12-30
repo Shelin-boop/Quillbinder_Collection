@@ -28,6 +28,7 @@ Manual in the program) describes every function.
 - **The Add-on Manager shows what counts.** It has one list, **Parts of the Program**, with a tick for each, and a second one only when you have add-ons by others. **Open Folder** and the menu command **Install Update or Add-on...** are gone; **Install From File...** in the Add-on
   Manager installs an add-on that somebody else made.
 - **A model file of your own for speech transcription can be used on a tablet.** The part that this needs, **Transcription Model**, was missing in the app until now. It is with the AI models: **Transcription Model...**.
+- **The app starts with less work.** At every start it copied the engines of the AI functions out of the app and threw the copies away again. Now it does that only once, after the app was installed or updated.
 - **The message about a sound or video file that a tablet cannot play tells what helps.** It named an add-on that no tablet can use. Now it says that the file has to be converted.
 - **The message about new parts after an update is gone.** The window still comes when a part could not be installed, or when an update did not start.
 - **Some commands moved, and some went.** **Transcription Model...** is with the AI models now. **Show Format Bar** is only under **View > Toolbars**. **Move Old Backups Into the Backup Folder...** is in the menu only when there are such backups. The page **Extras > Add-ons and Plugins** is gone, and

@@ -249,7 +249,8 @@ static void testSwitches(const QString &tmp)
         auto *keep = in<QCheckBox>(&dlg, "liveSyncKeep"), *wanKeep = in<QCheckBox>(&dlg, "liveSyncWanKeep");
         auto *server = in<QLineEdit>(&dlg, "liveSyncWanServer");
         const QString shown = QS("%1 %2 %3").arg(keep && keep->isChecked()).arg(wanKeep && wanKeep->isChecked()).arg(server ? server->text() : QString());
-        check(shown == QLatin1String("1 1 sync.example"), QS("Options, \"%1\": Live Sync shows what is set").arg(here ? QS("This project") : QS("All projects")), shown);
+        // (a tablet offers no "Keep hosting": its box is hidden and off, and what the settings say of it stays as it is)
+        check(shown == QLatin1String("0 1 sync.example") && keep && keep->isHidden(), QS("Options, \"%1\": Live Sync shows what is set").arg(here ? QS("This project") : QS("All projects")), shown);
         keep->setChecked(false);
         wanKeep->setChecked(false);
         server->setText(QS("other.example"));
@@ -257,7 +258,7 @@ static void testSwitches(const QString &tmp)
         const QString now = switches();
         dlg.apply();
         dlg.accept();
-        check(now == switches() && inFile("wanServer") == QLatin1String("other.example") && inFile("keepHosting") == QLatin1String("false"), QS("... and OK keeps what was changed there"), now + QS(" | ") + switches());
+        check(now == switches() && inFile("wanServer") == QLatin1String("other.example") && inFile("keepHosting") == QLatin1String("true") && inFile("wanKeep") == QLatin1String("false"), QS("... and OK keeps what was changed there"), now + QS(" | ") + switches());
     }
     // switched outside the options window, then OK in "This project"
     set();

@@ -15,6 +15,7 @@
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
 #include "core/Paths.h"
+#include "core/Platform.h"
 #include "core/Project.h"
 #include "core/ReadAloud.h"
 #include "ui/AddonDialogs.h"
@@ -27,6 +28,7 @@
 #include "ui/MainWindow.h"
 #include "ui/OptionsDialog.h"
 #include "ui/Theme.h"
+#include "qbtest_host.h"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -100,8 +102,10 @@ static bool makePackage(const QString &work, const QString &id, const QString &n
         writeFile(stage + QStringLiteral("/payload/") + it.key(), it.value());
     QDir().mkpath(QFileInfo(out).absolutePath());
     QFile::remove(out);
-    QProcess p;
-    p.start(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"), stage, out});
+    qbtest::ToolProcess p;
+    // (a package with libraries names the tablet and the APK's runtime, as android-engines.sh makes it)
+    p.start(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"), QStringLiteral("--platform"), platform::packagePlatform(),
+                                        QStringLiteral("--runtime"), QStringLiteral(QB_RUNTIME_ID), stage, out});
     p.waitForFinished(60000);
     QDir(stage).removeRecursively();
     return p.exitCode() == 0 && QFileInfo::exists(out);
@@ -144,7 +148,7 @@ static void engines(const QString &work)
     }
 
     // (the files' names say nothing: Windows has "ai-engine-windows.qbpkg")
-    check(makePackage(work, QStringLiteral("ai-engine"), QStringLiteral("AI Engine"), QStringLiteral("1.4"), {{QStringLiteral("engine/lib/libqbai.so"), lib}}, own + QStringLiteral("/ai-engine-linux.qbpkg"))
+    check(makePackage(work, QStringLiteral("ai-engine"), QStringLiteral("AI Engine"), QStringLiteral("1.4"), {{QStringLiteral("engine/lib/libqbai.so"), lib}}, own + QStringLiteral("/ai-engine-android-arm64.qbpkg"))
               && makePackage(work, QStringLiteral("handwriting-engine"), QStringLiteral("Handwriting Engine"), QStringLiteral("1.0"), {{QStringLiteral("engine/lib/libonnxruntime.so"), lib}}, own + QStringLiteral("/x.qbpkg")),
           QStringLiteral("(two packages of the program's folder)"));
     qputenv("QB_BUNDLED_ADDONS", own.toUtf8());
@@ -206,9 +210,9 @@ static void engines(const QString &work)
     addons::setEnabled(QStringLiteral("handwriting-engine"), true);
 
     // a package that cannot be read: said, tried at two starts, then only by Repair Parts
-    const QByteArray good = readAll(own + QStringLiteral("/ai-engine-linux.qbpkg"));
+    const QByteArray good = readAll(own + QStringLiteral("/ai-engine-android-arm64.qbpkg"));
     QDir(addons::addonsRoot() + QStringLiteral("/ai-engine")).removeRecursively();
-    writeFile(own + QStringLiteral("/ai-engine-linux.qbpkg"), good.left(good.size() - 40));
+    writeFile(own + QStringLiteral("/ai-engine-android-arm64.qbpkg"), good.left(good.size() - 40));
     const bool stillNamed = !addons::bundledPackage(QStringLiteral("ai-engine")).isEmpty();
     if (stillNamed) {
         QString e1, e2;
@@ -220,7 +224,7 @@ static void engines(const QString &work)
     } else {
         check(addons::bundledDue().isEmpty(), QStringLiteral("a package that cannot be read at all is not tried at the start"));
     }
-    writeFile(own + QStringLiteral("/ai-engine-linux.qbpkg"), good);
+    writeFile(own + QStringLiteral("/ai-engine-android-arm64.qbpkg"), good);
     error.clear();
     check(addons::repairParts(&log, &error) && addons::bundledMissing().isEmpty(), QStringLiteral("... Repair Parts tries it again"), error);
 }
@@ -230,18 +234,20 @@ static void firstStart(const QString &work)
 {
     std::printf("---- the first start of a version\n");
     const QString own = work + QStringLiteral("/full-addons"), lib = installed(QStringLiteral("ai-engine"), QStringLiteral("engine/lib/libqbai.so"));
-    const QString mark = dataDir() + QStringLiteral("/full-addons-installed-" QB_APP_VERSION);
-    QFile::remove(mark);
+    // (the mark carries the APK's stamp behind the version)
+    auto marks = [] { return QDir(dataDir()).entryList({QStringLiteral("full-addons-installed-" QB_APP_VERSION "-*")}, QDir::Files); };
+    for (const QString &m : marks())
+        QFile::remove(dataDir() + QLatin1Char('/') + m);
     QFile::remove(installed(QStringLiteral("handwriting-engine"), QStringLiteral("engine/lib/libonnxruntime.so")));
     const QDateTime before = QFileInfo(lib).lastModified();
     QTest::qWait(20);
     const int n = mobile::installFullAddons(own);
-    check(n == 2 && QFileInfo::exists(mark) && addons::bundledMissing().isEmpty() && QFileInfo(lib).lastModified() == before && addons::isPart(QStringLiteral("handwriting-engine")),
+    check(n == 2 && marks().size() == 1 && addons::bundledMissing().isEmpty() && QFileInfo(lib).lastModified() == before && addons::isPart(QStringLiteral("handwriting-engine")),
           QStringLiteral("it installs what is missing, as parts, and leaves alone what is there"), QStringLiteral("%1 | %2").arg(n).arg(addons::bundledMissing().join(QLatin1Char(' '))));
     check(mobile::installFullAddons(own) == 0, QStringLiteral("... and the next start copies nothing"));
     // "Transcription Model" has its library in the app; its package is the folder that says that it is switched on
     const QString pkg = own + QStringLiteral("/transcription-model.qbpkg");
-    QProcess p;
+    qbtest::ToolProcess p;
     p.start(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"), kSource + QStringLiteral("/addons/transcription-model"), pkg});
     p.waitForFinished(60000);
     QStringList log;

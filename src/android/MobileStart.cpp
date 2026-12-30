@@ -142,8 +142,9 @@ int installFullAddons(const QString &from)
     const QFileInfoList packages = QDir(from).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name);
     if (packages.isEmpty())
         return 0;
-    // once per version (addons::installBundled keeps its mark in the data folder): nothing to copy after that
-    if (QFile::exists(dataDir() + QStringLiteral("/full-addons-installed-" QB_APP_VERSION)))
+    // once per APK (addons::installBundled keeps its mark in the data folder): nothing to copy after that. (Up to 0.113.0 the name asked
+    // for here was the mark's of before Android 0.100.0, without the APK's stamp: every start copied all the engines and threw them away)
+    if (!addons::installBundledDue(from))
         return 0;
     // out of the APK into a folder of the app's own (the installer opens the package as a file of the file system)
     const QString dir = QDir::tempPath() + QStringLiteral("/qb-full-addons");
