@@ -1016,6 +1016,7 @@ static const AuditEntry kAudit[] = {
     {"src/ui/UpdateChecker.cpp", "outside", "the update in the data folder"},
     {"src/ui/handwriting/HandLearning.cpp", "outside", "0.105.0: the writer's words and mix-ups (handwriting-hand.json) in the data folder"},
     {"src/ui/handwriting/LearningStore.cpp", "outside", "the handwriting store in the data folder"},
+    {"src/core/ProjectCleanup.cpp", "gated", "0.114.0, Check and Clean Up...: files go into a folder beside the backups and come back from there; of a shared project only files that belong to this device alone (PathKind DeviceLocal and Unknown: whole())"},
     {"src/ui/ProjectCryptoUi.cpp", "skipped", "0.109.0 (item 397): the project file renamed to project.qbx after encrypting; (en|de)crypting a project is not available while it is shared"},
     {"src/ui/handwriting/OnnxRecognizer.cpp", "outside", "0.105.0: the writer's own last layer (handwriting-layer.bin) in the data folder"},
 };

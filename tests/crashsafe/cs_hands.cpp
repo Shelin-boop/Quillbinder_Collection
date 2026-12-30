@@ -3904,7 +3904,8 @@ void caseAW11()
 // ================================================================ A-W12 Check and Clean Up by hand
 // (Android 0.114.0) Project > Check and Clean Up... on the screen of a 12-inch tablet: with a finger, wide, in English, and with a pen, upright, in
 // German. The window before the look, another folder, the look, its four pages by a tap on each, a passage that stands only in a backup found with
-// the on-screen keyboard open. (That the command itself takes a finger, a pen and a mouse is with every other one in A-T, A-P and A-X.)
+// the on-screen keyboard open; then the cleanup itself: a tick set by a tap on the date, its question, the undo, once more, and deleting for good.
+// (That the command itself takes a finger, a pen and a mouse is with every other one in A-T, A-P and A-X.)
 void caseAW12()
 {
     outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
@@ -4055,6 +4056,82 @@ void caseAW12()
                 settle(800);
                 whole(d, QStringLiteral("the window with the new result"));
             }
+            // the cleanup: one backup goes, is brought back, goes again, and is deleted for good
+            const auto tapIt = [&](const char *name) {
+                auto *b = d->findChild<QPushButton *>(QLatin1String(name));
+                const bool can = b && b->isVisible() && b->isEnabled();
+                check(can, who + QStringLiteral("(the button %1 can be tapped)").arg(QLatin1String(name)));
+                if (can)
+                    tap(b, b->rect(), name);
+            };
+            const auto answered = [&](const char *question, const char *button, const char *pictureOf) { // (a tap on the button, the question, and its first button)
+                NextWindow ask(QLatin1String(question), [&](QDialog *q) {
+                    whole(q, QStringLiteral("the question \"%1\"").arg(QLatin1String(question)));
+                    picture(pictureOf);
+                    auto *yes = q->findChild<QPushButton *>(QStringLiteral("yes"));
+                    const QPointer<QDialog> asks(q);
+                    tap(yes, yes->rect(), question);
+                    check(waitFor([&] { return !asks || !asks->isVisible(); }, 3000), who + QStringLiteral("... and it takes a tap"), hand.way());
+                });
+                d->findChild<QPushButton *>(QLatin1String(button))->click(); // (it comes back when the work is done)
+                check(ask.came(), who + QStringLiteral("%1 asks first").arg(QLatin1String(button)));
+                settle(800);
+            };
+            const auto zipsIn = [&] { return int(QDir(older).entryList({QStringLiteral("*.zip")}, QDir::Files).size()); };
+            auto *list = d->findChild<QTreeWidget *>(QStringLiteral("cleanList"));
+            for (const bool forGood : {false, true}) {
+                if (d->findChild<QPushButton *>(QStringLiteral("checkBack"))->isVisible()) {
+                    tapIt("checkBack");
+                    settle(500);
+                    d->findChild<QPushButton *>(QStringLiteral("checkLook"))->click();
+                    settle(500);
+                }
+                tapIt("checkCleanUp");
+                auto *tree = d->findChild<QTreeWidget *>(QStringLiteral("cleanBackups"));
+                check(waitFor([&] { return tree->isVisible(); }, 3000), who + QStringLiteral("a tap on \"%1\" leads to what goes").arg(d->findChild<QPushButton *>(QStringLiteral("checkCleanUp"))->text()), hand.way());
+                settle(500);
+                whole(d, QStringLiteral("the page with what goes"));
+                QTreeWidgetItem *one = nullptr;
+                for (int f = 0; f < tree->topLevelItemCount(); ++f)
+                    for (int i = 0; i < tree->topLevelItem(f)->childCount(); ++i) {
+                        QTreeWidgetItem *x = tree->topLevelItem(f)->child(i);
+                        const bool wanted = QFileInfo(x->toolTip(3)).absolutePath() == older;
+                        if (x->data(0, Qt::CheckStateRole).isValid())
+                            x->setCheckState(0, Qt::Unchecked);
+                        one = wanted ? x : one;
+                    }
+                check(one, who + QStringLiteral("(the backup in the other folder is in the list)"));
+                if (!one)
+                    return;
+                tree->scrollToItem(one, QAbstractItemView::PositionAtCenter);
+                settle(500);
+                const QRect date = tree->visualRect(tree->indexFromItem(one, 0));
+                tap(tree->viewport(), date.adjusted(date.width() / 3, 0, 0, 0), "tick");
+                check(waitFor([&] { return one->checkState(0) == Qt::Checked; }, 2500), who + QStringLiteral("a tap on its date gives it a tick"), hand.way());
+                picture("check-choose");
+                one->setCheckState(0, Qt::Checked);
+                check(d->findChild<QPushButton *>(QStringLiteral("cleanStart"))->isEnabled(), who + QStringLiteral("... and the cleanup can start"));
+                const int zips = zipsIn();
+                answered("cleanQuestion", "cleanStart", "check-question");
+                check(waitFor([&] { return list->isVisible(); }, 30000) && list->topLevelItemCount() == 1 && zipsIn() == zips - 1, who + QStringLiteral("the backup is put aside"),
+                      d->findChild<QLabel *>(QStringLiteral("cleanReport"))->text() + d->findChild<QLabel *>(QStringLiteral("checkSaid"))->text() + QStringLiteral(" %1 %2").arg(zips).arg(zipsIn()));
+                if (!list->isVisible() || list->topLevelItemCount() != 1)
+                    return;
+                whole(d, QStringLiteral("the page after the cleanup"));
+                picture("check-cleaned");
+                if (forGood) {
+                    answered("cleanDeleteQuestion", "cleanDelete", "check-delete");
+                    check(list->topLevelItemCount() == 0 && zipsIn() == zips - 1 && p->docs()->text(p->draft()->children.first()->id)->toPlainText() == before, who + QStringLiteral("... then deleted for good; the project's text is as it was"),
+                          d->findChild<QLabel *>(QStringLiteral("cleanReport"))->text());
+                } else {
+                    answered("cleanUndoQuestion", "cleanUndo", "check-undo");
+                    check(zipsIn() == zips, who + QStringLiteral("... and brought back"), d->findChild<QLabel *>(QStringLiteral("cleanReport"))->text());
+                }
+                whole(d, QStringLiteral("the page after that"));
+            }
+            tapIt("checkBack");
+            settle(500);
+            whole(d, QStringLiteral("the first page after the cleanups"));
             auto *close = d->findChild<QPushButton *>(QStringLiteral("checkClose"));
             const QPointer<QDialog> there(d);
             tap(close, close->rect(), "checkClose");

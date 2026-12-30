@@ -30,6 +30,7 @@ public:
     void setMine(const QStringList &resources) { m_mine = QSet<QString>(resources.begin(), resources.end()); }
     // (0.111.0) ServiceClient knows what waits
     bool hasUnsent() const override { return m_unsent && m_unsent(); }
+    bool isWithHost() const override { return m_withHost && m_withHost(); }
     void writeUnsent(const QString &dir, CopyTally *tally) const override
     {
         if (m_writeUnsent)
@@ -56,7 +57,7 @@ private:
     QSet<QString> m_mine;
     std::function<void()> m_read;
     std::function<void(const QString &, const QString &)> m_fileRead;
-    std::function<bool()> m_unsent;
+    std::function<bool()> m_unsent, m_withHost;
     std::function<void(const QString &, CopyTally *)> m_writeUnsent;
 };
 

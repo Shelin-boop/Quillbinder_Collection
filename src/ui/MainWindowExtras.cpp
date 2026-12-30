@@ -8,11 +8,15 @@
 #include "ui/EncryptionGuide.h"
 #include "ui/NasGuide.h"
 #include "ui/ObjectsUi.h"
+#include "ui/Inspector.h"
 #include "ui/ProjectCheckDialog.h"
 #include "AppInfo.h"
 #include "core/Backup.h"
 #include "core/IconCatalog.h"
 #include "core/ItemIcons.h"
+#include "core/BinderItem.h"
+#include "core/BinderModel.h"
+#include "core/DocumentStore.h"
 #include "core/Project.h"
 #include "ui/MindMapHelp.h"
 #include "ui/UpdateChecker.h"
@@ -432,12 +436,63 @@ void MainWindow::decryptProject()
     }
 }
 
-// Project > Check and Clean Up (0.114.0): it only looks (ui/ProjectCheckDialog.h)
-void MainWindow::checkProject()
+// Project > Check and Clean Up... (0.114.0): ui/ProjectCheckDialog.h
+void MainWindow::checkProject(bool cleanups)
 {
     ProjectCheckDialog dlg(m_project.get(), AppSettings::instance().backupDir, this, [this] { manualSave(); });
     connect(&dlg, &ProjectCheckDialog::showDocument, this, &MainWindow::toolShowDocument);
+    connect(&dlg, &ProjectCheckDialog::changed, this, [this] { m_inspector->refreshAll(); }); // (the snapshots of the document)
+    connect(&dlg, &ProjectCheckDialog::newDocument, this, [this](const QString &title, const QString &text) {
+        BinderItem *it = m_project->model()->createItem(m_project->research(), -1, ItemType::Text, title);
+        if (!it)
+            return;
+        QTextCursor c(m_project->docs()->text(it->id));
+        c.insertText(text);
+        m_project->docs()->recount(it->id);
+        m_project->notifyItemChanged(it);
+        m_project->markIndexDirty();
+        toolShowDocument(it->id);
+    });
+    if (cleanups)
+        dlg.showCleanups();
     dlg.exec();
+}
+
+QString MainWindow::bringBackCutOffCleanup()
+{
+    const cleanup::Noted n = cleanup::cutOff(m_project->folderPath());
+    if (n.first.isEmpty())
+        return QString();
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const cleanup::Report r = cleanup::undo(m_project.get(), n.first);
+    QApplication::restoreOverrideCursor();
+    m_inspector->refreshAll();
+    if (r.ok)
+        return tr("A cleanup of this project was cut off before its end. Every file is back where it was: %1.").arg(r.files);
+    return tr("A cleanup of this project was cut off before its end, and not every file could be brought back yet. Quillbinder tries it again the next time the project opens. The files lie in: %1").arg(QDir::toNativeSeparators(n.first))
+        + QStringLiteral("\n\n") + (r.left.isEmpty() ? QStringList{r.error} : r.left).mid(0, 5).join(QLatin1Char('\n'));
+}
+
+void MainWindow::askAboutOldCleanup()
+{
+    const cleanup::Noted n = cleanup::overdue(m_project->folderPath(), QDateTime::currentDateTime());
+    if (n.first.isEmpty())
+        return;
+    QMessageBox box(QMessageBox::Question, tr("Clean Up"), tr("What the cleanup of this project put aside is older than %1 days. Do you still need it?").arg(cleanup::kDays), QMessageBox::NoButton, this);
+    box.setObjectName(QStringLiteral("oldCleanupQuestion"));
+    box.setInformativeText(tr("The files take up space in: %1\n\nNothing is deleted without your word.").arg(QDir::toNativeSeparators(n.first)));
+    QPushButton *look = box.addButton(tr("Look at It..."), QMessageBox::AcceptRole);
+    look->setObjectName(QStringLiteral("oldCleanupLook"));
+    QPushButton *keep = box.addButton(tr("Keep It Another %1 Days").arg(cleanup::kDays), QMessageBox::RejectRole);
+    keep->setObjectName(QStringLiteral("oldCleanupKeep"));
+    box.setDefaultButton(keep);
+    box.setEscapeButton(keep);
+    box.exec();
+    QString why;
+    if (box.clickedButton() == look)
+        checkProject(true);
+    else if (!cleanup::keepLonger(n.first, QDateTime::currentDateTime(), &why))
+        showStatusNote(why, 15000);
 }
 
 void MainWindow::chooseCompareFile()

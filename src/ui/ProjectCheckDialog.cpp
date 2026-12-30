@@ -1,4 +1,5 @@
 #include "ui/ProjectCheckDialog.h"
+#include "ui/ProjectCheckParts.h"
 
 #include "AppInfo.h"
 #include "core/Backup.h"
@@ -42,55 +43,7 @@ namespace qb {
 
 namespace pc = projectcheck;
 
-namespace {
-
-constexpr int kRow = Qt::UserRole + 1; // the row's place in the result
-
-QLabel *text(const QString &t, QWidget *parent, const char *name)
-{
-    auto *l = new QLabel(t, parent);
-    l->setObjectName(QLatin1String(name));
-    l->setTextFormat(Qt::PlainText);
-    l->setWordWrap(true);
-    l->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    return l;
-}
-
-QPushButton *button(const QString &t, QWidget *parent, const char *name)
-{
-    auto *b = new QPushButton(t, parent);
-    b->setObjectName(QLatin1String(name));
-    b->setAutoDefault(false);
-    return b;
-}
-
-// (what is smaller than 1 kB counts as 1 kB: "bytes" has no German word in Qt)
-QString amount(qint64 b) { const qint64 bytes = b > 0 ? qMax<qint64>(b, 1000) : 0; return bytes == 0 ? QStringLiteral("0 kB") : QLocale().formattedDataSize(bytes, bytes < 1000 * 1000 ? 0 : 1, QLocale::DataSizeSIFormat); }
-
-QString day(const QDateTime &t) { return t.toString(QStringLiteral("yyyy-MM-dd HH:mm")); }
-
-QTreeWidget *table(QWidget *parent, const char *name, const QStringList &columns)
-{
-    auto *t = new QTreeWidget(parent);
-    t->setObjectName(QLatin1String(name));
-    t->setRootIsDecorated(false);
-    t->setUniformRowHeights(true);
-    t->setAlternatingRowColors(true);
-    t->setSelectionMode(QAbstractItemView::SingleSelection);
-    t->setHeaderLabels(columns);
-    t->header()->setStretchLastSection(true);
-    return t;
-}
-
-void fit(QTreeWidget *t, int most)
-{
-    for (int i = 0; i + 1 < t->columnCount(); ++i) {
-        t->resizeColumnToContents(i);
-        t->setColumnWidth(i, qMin(t->columnWidth(i) + 8, most));
-    }
-}
-
-} // namespace
+using namespace checkparts;
 
 ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFolder, QWidget *parent, std::function<void()> before)
     : QDialog(parent), m_project(project), m_backupFolder(backupFolder.trimmed()), m_before(std::move(before))
@@ -99,6 +52,7 @@ ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFo
         m_standardFolder = true;
         m_backupFolder = backup::defaultDirectory();
     }
+    m_projectId = backup::projectId(m_project);
     setObjectName(QStringLiteral("projectCheckDialog"));
     setProperty("qbShrinks", true); // (Android: its lists get shorter, so it can stand above the keyboard; src/android/MobileRoom.cpp)
     setWindowTitle(tr("Check and Clean Up"));
@@ -119,6 +73,7 @@ ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFo
     bold.setBold(true);
     only->setFont(bold);
     v->addWidget(only);
+    v->addWidget(text(tr("Afterward you can choose what goes. Before that, nothing happens by itself."), ask, "checkAfterward"));
     v->addSpacing(8);
     v->addWidget(text(tr("It looks here:"), ask, "checkWhereText"));
     m_where = new QListWidget(ask);
@@ -183,8 +138,12 @@ ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFo
     m_snapshotsToo = new QCheckBox(tr("Also those that a snapshot of the project still has"), old);
     m_snapshotsToo->setObjectName(QStringLiteral("checkSnapshotsToo"));
     m_snapshotsToo->setChecked(true);
+    m_keptToo = new QCheckBox(tr("Also those that a cleanup has kept in the project's collection"), old);
+    m_keptToo->setObjectName(QStringLiteral("checkKeptToo"));
+    m_keptToo->setChecked(true);
     pv->addWidget(m_onlyNew);
     pv->addWidget(m_snapshotsToo);
+    pv->addWidget(m_keptToo);
     auto *split = new QSplitter(Qt::Vertical, old);
     split->setObjectName(QStringLiteral("checkSplit"));
     split->setChildrenCollapsible(false);
@@ -201,6 +160,11 @@ ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFo
     m_goTo = button(tr("Show the &Document"), old, "checkGoTo");
     m_goTo->setToolTip(tr("Opens the document as it is now in the editor behind this window"));
     gh->addWidget(m_goTo);
+    m_toNew = button(tr("Put It Into a &New Document"), old, "checkToNew");
+    m_toNew->setToolTip(tr("Makes a new document with this passage in the folder for research. The collection keeps its own."));
+    gh->addWidget(m_toNew);
+    m_drop = button(tr("Delete From the &Collection..."), old, "checkDrop");
+    gh->addWidget(m_drop);
     gh->addStretch(1);
     pv->addLayout(gh);
     m_tabs->addTab(old, tr("Old Passages"));
@@ -231,20 +195,33 @@ ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFo
     sv->addWidget(m_problems, 1);
     m_tabs->addTab(state, tr("Files"));
     m_pages->addWidget(found);
+    makePages();
 
-    auto *buttons = new QDialogButtonBox(this);
-    m_copyNumbers = buttons->addButton(tr("Copy the &Numbers"), QDialogButtonBox::ActionRole);
+    // (Android: two rows, because six buttons in one are wider than a tablet that is held upright)
+    auto *aside = new QDialogButtonBox(this), *buttons = new QDialogButtonBox(this);
+    m_copyNumbers = aside->addButton(tr("Copy the &Numbers"), QDialogButtonBox::ActionRole);
     m_copyNumbers->setObjectName(QStringLiteral("checkCopyNumbers"));
     m_copyNumbers->setToolTip(tr("Copies the numbers of this list as text: sizes, counts, and dates, but no title, no name, and no sentence of yours"));
-    m_saveNumbers = buttons->addButton(tr("&Save the Numbers..."), QDialogButtonBox::ActionRole);
+    m_saveNumbers = aside->addButton(tr("&Save the Numbers..."), QDialogButtonBox::ActionRole);
     m_saveNumbers->setObjectName(QStringLiteral("checkSaveNumbers"));
     m_saveNumbers->setToolTip(tr("Saves the same numbers as a small text file"));
     m_again = buttons->addButton(tr("Look &Again..."), QDialogButtonBox::ActionRole);
     m_again->setObjectName(QStringLiteral("checkAgain"));
+    m_earlier = aside->addButton(tr("&Earlier Cleanups..."), QDialogButtonBox::ActionRole);
+    m_earlier->setObjectName(QStringLiteral("checkEarlier"));
+    m_earlier->setToolTip(tr("What was put aside: bring it back, or delete it for good"));
+    m_back = buttons->addButton(tr("&Back"), QDialogButtonBox::ActionRole);
+    m_back->setObjectName(QStringLiteral("checkBack"));
+    m_clean = buttons->addButton(tr("Clean &Up..."), QDialogButtonBox::ActionRole);
+    m_clean->setObjectName(QStringLiteral("checkCleanUp"));
+    m_clean->setToolTip(tr("Choose what goes. Nothing happens before you say so on the next page."));
+    m_start = buttons->addButton(tr("Clean &Up..."), QDialogButtonBox::ActionRole);
+    m_start->setObjectName(QStringLiteral("cleanStart"));
     m_look = buttons->addButton(tr("&Look"), QDialogButtonBox::ActionRole);
     m_look->setObjectName(QStringLiteral("checkLook"));
     m_close = buttons->addButton(QDialogButtonBox::Close);
     m_close->setObjectName(QStringLiteral("checkClose"));
+    outer->addWidget(aside);
     outer->addWidget(buttons);
 
     connect(m_add, &QPushButton::clicked, this, [this] {
@@ -260,10 +237,14 @@ ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFo
     });
     connect(m_where, &QListWidget::currentRowChanged, this, [this](int row) { m_take->setEnabled(!m_running && row >= m_where->count() - m_places.size() && row >= 0); });
     connect(m_look, &QPushButton::clicked, this, [this] { run(); });
-    connect(m_again, &QPushButton::clicked, this, [this] {
-        m_pages->setCurrentIndex(0);
-        setRunning(false);
+    connect(m_again, &QPushButton::clicked, this, [this] { go(Start); });
+    connect(m_earlier, &QPushButton::clicked, this, &ProjectCheckDialog::showCleanups);
+    connect(m_back, &QPushButton::clicked, this, [this] { go(m_result.ok ? Found : Start); });
+    connect(m_clean, &QPushButton::clicked, this, [this] {
+        showChoices();
+        go(Choose);
     });
+    connect(m_start, &QPushButton::clicked, this, &ProjectCheckDialog::askAndCleanUp);
     connect(m_close, &QPushButton::clicked, this, &QDialog::reject);
     connect(m_copyNumbers, &QPushButton::clicked, this, [this] { QApplication::clipboard()->setText(numbers()); });
     connect(m_saveNumbers, &QPushButton::clicked, this, [this] {
@@ -286,16 +267,30 @@ ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFo
     connect(m_search, &QLineEdit::textChanged, this, [this] { showPassages(); });
     connect(m_onlyNew, &QCheckBox::toggled, this, [this] { showPassages(); });
     connect(m_snapshotsToo, &QCheckBox::toggled, this, [this] { showPassages(); });
-    connect(m_goTo, &QPushButton::clicked, this, [this] {
-        const QTreeWidgetItem *i = m_findings->currentItem();
-        if (!i)
+    connect(m_keptToo, &QCheckBox::toggled, this, [this] { showPassages(); });
+    connect(m_drop, &QPushButton::clicked, this, &ProjectCheckDialog::dropKept);
+    connect(m_toNew, &QPushButton::clicked, this, [this] {
+        const pc::Finding *f = passage();
+        if (!f)
             return;
-        emit showDocument(m_result.findings.at(i->data(0, kRow).toInt()).id);
+        QStringList l;
+        for (const pc::Passage &p : f->passages)
+            l << p.text.trimmed();
+        const QString title = f->title.trimmed().isEmpty() ? tr("Old passage") : f->title.trimmed();
+        emit newDocument(tr("%1 (until %2)").arg(title, f->when.toString(QStringLiteral("yyyy-MM-dd"))), l.join(QStringLiteral("\n")));
+        raise();
+        activateWindow();
+    });
+    connect(m_goTo, &QPushButton::clicked, this, [this] {
+        const pc::Finding *f = passage();
+        if (!f)
+            return;
+        emit showDocument(f->id);
         raise(); // (the main window came to the front; this one still holds it)
         activateWindow();
     });
     showPlaces();
-    setRunning(false);
+    go(Start);
     resize(820, 620);
 }
 
@@ -322,34 +317,40 @@ void ProjectCheckDialog::showPlaces()
     m_take->setEnabled(false);
 }
 
+void ProjectCheckDialog::go(Page page)
+{
+    m_pages->setCurrentIndex(page);
+    setRunning(false);
+}
+
 void ProjectCheckDialog::setRunning(bool on)
 {
     m_running = on;
     m_stop = false;
-    const bool found = m_pages->currentIndex() == 1;
+    const int page = m_pages->currentIndex();
     m_add->setEnabled(!on);
     m_where->setEnabled(!on);
     m_take->setEnabled(false);
     m_look->setEnabled(!on);
-    m_look->setDefault(!on && !found);
-    m_look->setVisible(!found);
-    m_again->setVisible(found);
-    m_copyNumbers->setVisible(found);
-    m_saveNumbers->setVisible(found);
+    m_earlier->setEnabled(!on);
+    // (the first button that shows is not always the one that Enter presses: only Look is, and nothing on the pages that change something)
+    m_look->setVisible(page == Start);
+    m_look->setDefault(!on && page == Start);
+    m_earlier->setVisible(page == Found || (page == Start && !cleanup::asidesOf(m_project->folderPath(), m_projectId, {m_backupFolder}).isEmpty()));
+    m_again->setVisible(page == Found);
+    m_copyNumbers->setVisible(page == Found);
+    m_saveNumbers->setVisible(page == Found);
+    m_earlier->parentWidget()->setVisible(!m_earlier->isHidden()); // (their row takes no room when it is empty)
+    m_clean->setVisible(page == Found);
+    m_back->setVisible(page == Choose || page == Cleanups);
+    m_start->setVisible(page == Choose);
     m_doing->setVisible(on);
     m_bar->setVisible(on);
     m_close->setText(on ? tr("Stop") : tr("Close"));
 }
 
-bool ProjectCheckDialog::run()
+pc::Options ProjectCheckDialog::options()
 {
-    if (m_running)
-        return false;
-    m_said->clear();
-    if (m_before)
-        m_before();
-    m_pages->setCurrentIndex(0);
-    setRunning(true);
     pc::Options o = pc::optionsFor(m_project, m_backupFolder);
     o.others = m_places;
     o.rings = m_rings;
@@ -359,6 +360,29 @@ bool ProjectCheckDialog::run()
         QMetaObject::invokeMethod(this, [&] { ok = crypto::unlockForKeyIds(ids) || crypto::projectkeys::openForKeyIds(ids); }, Qt::BlockingQueuedConnection);
         return ok;
     };
+    return o;
+}
+
+void ProjectCheckDialog::aside(const std::function<void()> &work, const std::function<void()> &tick)
+{
+    const std::unique_ptr<QThread> t(QThread::create(work));
+    t->start();
+    while (!t->wait(40)) {
+        QApplication::processEvents();
+        tick();
+    }
+}
+
+bool ProjectCheckDialog::run()
+{
+    if (m_running)
+        return false;
+    m_said->clear();
+    if (m_before)
+        m_before();
+    m_pages->setCurrentIndex(Start);
+    setRunning(true);
+    const pc::Options o = options();
     std::atomic<bool> stop{false};
     struct {
         QMutex lock;
@@ -367,7 +391,7 @@ bool ProjectCheckDialog::run()
         QString what;
     } at;
     pc::Result r;
-    QThread *t = QThread::create([&] {
+    aside([&] {
         r = pc::look(o, [&](pc::Step step, int done, int total, const QString &what) {
             const QMutexLocker g(&at.lock);
             at.step = step;
@@ -378,10 +402,7 @@ bool ProjectCheckDialog::run()
             }
             return !stop.load();
         });
-    });
-    t->start();
-    while (!t->wait(40)) {
-        QApplication::processEvents();
+    }, [&] {
         stop = m_stop;
         const QMutexLocker g(&at.lock);
         m_bar->setMaximum(at.total);
@@ -391,14 +412,12 @@ bool ProjectCheckDialog::run()
                                 : at.step == pc::Step::Copies ? tr("Looking for backups and copies...")
                                 : at.total > 0 ? tr("Comparing copy %1 of %2: %3").arg(at.done + 1).arg(at.total).arg(QFileInfo(at.what).fileName())
                                                : tr("Comparing the snapshots and what was kept aside..."));
-    }
-    delete t;
+    });
     if (r.ok) {
         m_result = r;
-        m_pages->setCurrentIndex(1);
-    }
-    setRunning(false);
-    if (!r.ok) {
+        go(Found);
+    } else {
+        setRunning(false);
         m_said->setText(r.stopped ? tr("It was stopped before the end.") : r.error);
         return false;
     }
@@ -419,11 +438,9 @@ void ProjectCheckDialog::reject()
 
 namespace {
 
-struct AreaText {
-    QString name, suggestion, what;
-};
+} // namespace
 
-AreaText textOf(const pc::AreaSum &s, const pc::Result &r)
+AreaText checkparts::textOf(const pc::AreaSum &s, const pc::Result &r)
 {
     const QString stays = ProjectCheckDialog::tr("Stays"), goes = ProjectCheckDialog::tr("Could go");
     switch (s.area) {
@@ -442,6 +459,7 @@ AreaText textOf(const pc::AreaSum &s, const pc::Result &r)
     case pc::Area::Fonts: return {ProjectCheckDialog::tr("Fonts"), stays, ProjectCheckDialog::tr("They travel with the project, so that every device shows the same text.")};
     case pc::Area::FontsUnused: return {ProjectCheckDialog::tr("Fonts that no text uses"), goes, ProjectCheckDialog::tr("No text, style, or setting of the project names them any more.")};
     case pc::Area::KeptAside: return {ProjectCheckDialog::tr("Other versions that were kept aside"), goes, ProjectCheckDialog::tr("When a file was changed elsewhere, Quillbinder kept the other version before it saved its own. Everything in them that the project does not have is in the list of old passages.")};
+    case pc::Area::KeptFiles: return {ProjectCheckDialog::tr("Pictures and other files that were kept aside"), stays, ProjectCheckDialog::tr("They are old copies, too, and the project has these files nowhere else. That is why they stay. For example:") + QLatin1Char(' ') + s.list.mid(0, 5).join(QStringLiteral(", "))};
     case pc::Area::SyncCopies: return {ProjectCheckDialog::tr("Copies made by a sync program"), goes, ProjectCheckDialog::tr("OneDrive, Dropbox, and others put such copies beside a file that was changed on two devices. Quillbinder does not use them. They were compared, too.")};
     case pc::Area::SpareCopies: return {ProjectCheckDialog::tr("Spare copies of the project file"), stays, ProjectCheckDialog::tr("The last three, in case the project file is damaged.")};
     case pc::Area::Leftovers: return {ProjectCheckDialog::tr("Leftovers of interrupted work"), goes, ProjectCheckDialog::tr("Damaged project files that were put aside, and files of a save that was cut off.")};
@@ -450,12 +468,15 @@ AreaText textOf(const pc::AreaSum &s, const pc::Result &r)
     case pc::Area::LiveSyncKept: return {ProjectCheckDialog::tr("Texts that Live Sync kept"), goes, ProjectCheckDialog::tr("Live Sync keeps a text before another device takes a document over. They were compared, too.")};
     case pc::Area::LiveSync: return {ProjectCheckDialog::tr("The state of Live Sync"), stays, ProjectCheckDialog::tr("What the devices agreed on, and what is still on its way. It is never touched.")};
     case pc::Area::Questions: return {ProjectCheckDialog::tr("Questions about texts changed on two devices"), ProjectCheckDialog::tr("Answer them"), ProjectCheckDialog::tr("They wait for your answer.")};
+    case pc::Area::Collection: return {ProjectCheckDialog::tr("The collection \"Old Passages\""), stays, ProjectCheckDialog::tr("Every sentence that stood only in an old copy, kept by a cleanup.")};
     case pc::Area::Project: return {ProjectCheckDialog::tr("Project file, settings, and keys"), stays, ProjectCheckDialog::tr("Quillbinder needs them.")};
     case pc::Area::Unknown:
     case pc::Area::Count: break;
     }
-    return {ProjectCheckDialog::tr("Files that are not Quillbinder's"), stays, ProjectCheckDialog::tr("Something else put them into the project's folder. They stay. For example:") + QLatin1Char(' ') + s.examples.join(QStringLiteral(", "))};
+    return {ProjectCheckDialog::tr("Files that are not Quillbinder's"), stays, ProjectCheckDialog::tr("Something else put them into the project's folder. They stay. For example:") + QLatin1Char(' ') + s.list.mid(0, 5).join(QStringLiteral(", "))};
 }
+
+namespace {
 
 QString kindOf(const pc::Finding &f)
 {
@@ -475,6 +496,8 @@ QString kindOf(const pc::Finding &f)
 
 QString placeOf(const pc::Finding &f)
 {
+    if (f.kept.isValid())
+        return ProjectCheckDialog::tr("The project's collection");
     switch (f.from) {
     case pc::From::Snapshot: return ProjectCheckDialog::tr("Snapshot");
     case pc::From::KeptAside: return ProjectCheckDialog::tr("Kept aside");
@@ -487,7 +510,9 @@ QString placeOf(const pc::Finding &f)
     return ProjectCheckDialog::tr("Backup: %1").arg(QFileInfo(f.copy).fileName());
 }
 
-QString stateOf(const pc::Copy &c)
+} // namespace
+
+QString checkparts::stateOf(const pc::Copy &c)
 {
     switch (c.state) {
     case pc::Copy::Compared: return c.rule == pc::Copy::Stays ? ProjectCheckDialog::tr("Stays") : ProjectCheckDialog::tr("Could go");
@@ -499,8 +524,6 @@ QString stateOf(const pc::Copy &c)
     }
     return ProjectCheckDialog::tr("No Quillbinder project in it");
 }
-
-} // namespace
 
 void ProjectCheckDialog::showResult()
 {
@@ -517,7 +540,7 @@ void ProjectCheckDialog::showOverview()
     int compared = 0;
     qint64 bytes = 0;
     for (const pc::Copy &c : r.copies)
-        if (c.state == pc::Copy::Compared || c.texts > 0) {
+        if (!c.aside && (c.state == pc::Copy::Compared || c.texts > 0)) {
             ++compared;
             bytes += c.bytes;
         }
@@ -535,6 +558,12 @@ void ProjectCheckDialog::showOverview()
     l << (r.findings.isEmpty() ? tr("Every sentence of the old copies is still in the project.")
           : fresh > 0          ? tr("Old texts with sentences that the project does not have any more: %1, together about %2 words. They are under \"Old Passages\".").arg(fresh).arg(QLocale().toString(words))
                                : tr("Only earlier wordings of sentences that are still there were found. They are under \"Old Passages\"."));
+    if (!r.kept.isEmpty()) {
+        int n = 0;
+        for (const pc::Finding &f : r.kept)
+            n += f.words;
+        l << tr("Passages that a cleanup has kept in the project's collection: %1, together %2 words.").arg(QLocale().toString(r.kept.size()), QLocale().toString(n));
+    }
     l << (r.problems.isEmpty() ? tr("Every file of the project can be read.") : tr("Something is not in order: %1. Look under \"Files\".").arg(r.problems.size()));
     if (r.syncFolder)
         l << tr("The project lies in the folder of a sync program.");
@@ -557,11 +586,12 @@ void ProjectCheckDialog::showPassages()
     const QString wanted = m_search->text().simplified();
     m_findings->clear();
     int shown = 0, hidden = 0, words = 0;
-    for (int n = 0; n < m_result.findings.size(); ++n) {
-        const pc::Finding &f = m_result.findings.at(n);
+    const int found_ = int(m_result.findings.size());
+    for (int n = 0; n < found_ + m_result.kept.size(); ++n) {
+        const pc::Finding &f = n < found_ ? m_result.findings.at(n) : m_result.kept.at(n - found_);
         const bool found = wanted.isEmpty() || f.title.contains(wanted, Qt::CaseInsensitive)
             || std::any_of(f.passages.begin(), f.passages.end(), [&](const pc::Passage &p) { return p.text.simplified().contains(wanted, Qt::CaseInsensitive); });
-        if ((m_onlyNew->isChecked() && f.newWords == 0) || (!m_snapshotsToo->isChecked() && f.inSnapshot) || !found) {
+        if ((m_onlyNew->isChecked() && f.newWords == 0) || (!m_snapshotsToo->isChecked() && f.inSnapshot) || (!m_keptToo->isChecked() && f.kept.isValid()) || !found) {
             ++hidden;
             continue;
         }
@@ -571,7 +601,7 @@ void ProjectCheckDialog::showPassages()
         const QString title = f.title.trimmed().isEmpty() ? (f.id == QLatin1String("PROJECT") ? tr("Project notes") : tr("(without a title)")) : f.title;
         auto *i = new QTreeWidgetItem(m_findings, {f.what == pc::What::Text ? title : tr("%1 (%2)").arg(title, kindOf(f)), day(f.when), QLocale().toString(w), placeOf(f)});
         i->setData(0, kRow, n);
-        i->setToolTip(3, QDir::toNativeSeparators(f.copy));
+        i->setToolTip(3, f.kept.isValid() ? i->text(3) : QDir::toNativeSeparators(f.copy));
         i->setTextAlignment(2, Qt::AlignRight | Qt::AlignVCenter);
         if (f.documentGone)
             i->setText(0, i->text(0) + QLatin1Char(' ') + tr("[deleted]"));
@@ -579,6 +609,7 @@ void ProjectCheckDialog::showPassages()
             i->setText(0, i->text(0) + QLatin1Char(' ') + tr("[Trash]"));
     }
     fit(m_findings, 340);
+    m_keptToo->setVisible(!m_result.kept.isEmpty());
     m_passageHead->setText(tr("These sentences stand in an old copy and nowhere in the project any more, neither in another document nor in the Trash. Shown: %1, with %2 words. Not shown: %3.")
                                .arg(shown).arg(QLocale().toString(words)).arg(hidden));
     m_tabs->setTabText(1, tr("Old Passages (%1)").arg(shown));
@@ -587,15 +618,26 @@ void ProjectCheckDialog::showPassages()
     showPassage();
 }
 
-void ProjectCheckDialog::showPassage()
+const pc::Finding *ProjectCheckDialog::passage() const
 {
     const QTreeWidgetItem *i = m_findings->currentItem();
+    const int n = i ? i->data(0, kRow).toInt() : -1, found = int(m_result.findings.size());
+    if (n < 0 || n >= found + m_result.kept.size())
+        return nullptr;
+    return n < found ? &m_result.findings.at(n) : &m_result.kept.at(n - found);
+}
+
+void ProjectCheckDialog::showPassage()
+{
+    const pc::Finding *chosen = passage();
     m_text->clear();
-    m_goTo->setEnabled(false);
-    if (!i)
+    m_goTo->setEnabled(chosen && m_project->item(chosen->id));
+    m_toNew->setEnabled(chosen);
+    m_drop->setEnabled(chosen && chosen->kept.isValid());
+    m_drop->setVisible(!m_result.kept.isEmpty());
+    if (!chosen)
         return;
-    const pc::Finding &f = m_result.findings.at(i->data(0, kRow).toInt());
-    m_goTo->setEnabled(m_project->item(f.id) != nullptr);
+    const pc::Finding &f = *chosen;
     const QString wanted = m_search->text().simplified();
     QString html;
     QStringList about;
@@ -604,6 +646,8 @@ void ProjectCheckDialog::showPassage()
         about << tr("the document is not in the project any more");
     if (f.inSnapshot)
         about << tr("a snapshot of the project still has all of it");
+    if (f.kept.isValid())
+        about << tr("in the project's collection since %1").arg(day(f.kept));
     html += QStringLiteral("<p><i>") + about.join(QStringLiteral("; ")).toHtmlEscaped() + QStringLiteral("</i></p>");
     for (const pc::Passage &p : f.passages) {
         if (m_onlyNew->isChecked() && p.similar)
@@ -625,6 +669,8 @@ void ProjectCheckDialog::showCopies()
     m_copies->clear();
     int others = 0, closed = 0, could = 0;
     for (const pc::Copy &c : r.copies) {
+        if (c.aside) // (after a cleanup: it is under "Earlier Cleanups")
+            continue;
         if (c.state == pc::Copy::Other) {
             ++others;
             continue;
@@ -789,8 +835,8 @@ void ProjectCheckDialog::askForMore()
 QString ProjectCheckDialog::numbers() const
 {
     // (in English whatever language the window has: they are read by those who work on Quillbinder)
-    static const char *const areas[] = {"texts", "trash", "unlisted", "research", "pictures", "pictures unused", "snapshots", "objects", "objects empty", "fonts", "fonts unused", "kept aside", "sync copies",
-                                        "spare copies", "leftovers", "layouts", "layouts old", "live sync kept", "live sync", "questions", "project", "unknown"};
+    static const char *const areas[] = {"texts", "trash", "unlisted", "research", "pictures", "pictures unused", "snapshots", "objects", "objects empty", "fonts", "fonts unused", "kept aside", "files only there", "sync copies",
+                                        "spare copies", "leftovers", "layouts", "layouts old", "live sync kept", "live sync", "questions", "old passages", "project", "unknown"};
     static const char *const states[] = {"compared", "no key", "damaged", "too large", "other project", "no project"};
     static const char *const kinds[] = {"text", "notes", "comments", "titles", "synopses", "objects", "mind maps", "names", "tool data"};
     static const char *const problems[] = {"unreadable", "text missing", "not in the binder", "picture missing", "save cut off"};

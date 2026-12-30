@@ -1,9 +1,11 @@
 #include "core/ProjectCheck.h"
 
 #include "core/Backup.h"
+#include "core/BackupFonts.h"
 #include "core/BinderItem.h"
 #include "core/FontFile.h"
 #include "core/FontUse.h"
+#include "core/OldPassages.h"
 #include "core/Project.h"
 #include "core/SystemMemory.h"
 #include "core/Zip.h"
@@ -67,6 +69,9 @@ bool isPicture(const QString &rel)
 
 QByteArray sha(const QByteArray &data) { return QCryptographicHash::hash(data, QCryptographicHash::Sha256); }
 
+// Whether an old copy is a text (what the program writes is RTF or UTF-8): a PDF or a recording must not be cut into sentences
+bool isText(const QByteArray &data) { return rtf::looksLikeRtf(data) || (!data.startsWith("%PDF") && !data.contains('\0') && QUtf8StringView(data).isValidUtf8()); }
+
 // the time in a name: "... 2026-12-30 15-35-02 ..." (a backup, a kept copy), "20261230-153502.md" (a snapshot)
 QDateTime timeIn(const QString &name)
 {
@@ -88,7 +93,7 @@ QString compared(const QString &sentence)
 {
     QString out;
     out.reserve(sentence.size());
-    bool space = false, word = false;
+    bool space = false, word = false, pairs = false;
     for (const QChar c : sentence) {
         const char16_t u = c.unicode();
         if (c.isSpace()) {
@@ -110,8 +115,11 @@ QString compared(const QString &sentence)
         default: break;
         }
         word = word || c.isLetterOrNumber() || c.isSurrogate();
+        pairs = pairs || c.isSurrogate();
         out += c;
     }
+    if (pairs) // (half a pair becomes the sign for "unknown", as in every file that is written)
+        out = QString::fromUtf8(out.toUtf8());
     return word ? out.normalized(QString::NormalizationForm_C) : QString();
 }
 
@@ -223,6 +231,23 @@ void stringsIn(const QJsonValue &v, const QString &name, QStringList &out)
     }
 }
 
+// What stands behind the place where an XML file is damaged: its words without the tags, so that nothing in it is passed over
+void restOf(const QByteArray &data, const QXmlStreamReader &x, Piece base, QList<Piece> &out)
+{
+    if (!x.hasError())
+        return;
+    static const QRegularExpression tag(QStringLiteral("<[^>]*>?"));
+    QString rest = QString::fromUtf8(data).mid(qMax<qint64>(0, x.characterOffset() - 200)); // (a little of what was read is no harm)
+    rest = rest.mid(qMax<qsizetype>(0, rest.indexOf(QLatin1Char('<'))));
+    rest.replace(tag, QStringLiteral("\n"));
+    rest.replace(QLatin1String("&lt;"), QLatin1String("<")).replace(QLatin1String("&gt;"), QLatin1String(">")).replace(QLatin1String("&quot;"), QLatin1String("\"")).replace(QLatin1String("&apos;"), QLatin1String("'")).replace(QLatin1String("&amp;"), QLatin1String("&"));
+    if (rest.trimmed().isEmpty())
+        return;
+    base.what = What::Other;
+    base.text = rest;
+    out << base;
+}
+
 // the project file: titles, synopses, and the other words that the writer gave
 void ofIndex(const QByteArray &data, QList<Piece> &out, QHash<QString, QString> *types)
 {
@@ -300,6 +325,7 @@ void ofIndex(const QByteArray &data, QList<Piece> &out, QHash<QString, QString> 
         p.text = names.join(QLatin1Char('\n'));
         out << p;
     }
+    restOf(data, x, Piece(), out);
 }
 
 void ofMindMap(const QByteArray &data, const Piece &base, QList<Piece> &out)
@@ -329,10 +355,11 @@ void ofMindMap(const QByteArray &data, const Piece &base, QList<Piece> &out)
             break;
         }
     }
+    restOf(data, x, base, out);
 }
 
 struct Role {
-    enum Is { Live, Snapshot, Old, Nothing, File } is = Nothing; // File: compared by its bytes (a picture, a recording)
+    enum Is { Live, Snapshot, Old, Nothing, File, Collected } is = Nothing; // File: compared by its bytes (a picture, a recording); Collected: "Old Passages"
     What what = What::Other;
     From from = From::KeptAside;
     QString id, title;
@@ -344,7 +371,8 @@ bool isLayout(const QString &name) { return name == QLatin1String("ui.json") || 
 // "content-<id>-text (other version 2026-12-30 16-41-02).md", "Chapter 3 text (other version ...).rtf"
 void keptAside(const QString &name, Role &r)
 {
-    static const QRegularExpression byId(QStringLiteral("^content-([0-9A-Za-z-]+)-(text|notes|mindmap)[ .(]"));
+    // "content-<document>-text (other version ...).rtf"; and a sync program's copy that was moved here: "content-<document>-text-OFFICE.rtf"
+    static const QRegularExpression byId(QStringLiteral("^content-([0-9A-Za-z-]+?)-(text|notes|mindmap)[ .(~-]"));
     if (const QRegularExpressionMatch m = byId.match(name); m.hasMatch()) {
         r.id = m.captured(1);
         r.what = m.captured(2) == QLatin1String("text") ? What::Text : m.captured(2) == QLatin1String("notes") ? What::Notes : What::MindMap;
@@ -365,12 +393,17 @@ Role roleOf(const QString &rel)
         r.area = a;
         r.from = f;
     };
-    if (const QString original = originalOf(rel); !original.isEmpty()) {
+    const bool kept = rel.startsWith(QLatin1String("settings/conflicts/content-")); // (its name says whose it is, whatever a sync program added)
+    if (const QString original = kept ? QString() : originalOf(rel); !original.isEmpty()) {
         const Role o = roleOf(original);
         r = o;
+        if (o.area == Area::Unknown) { // (a copy of a file that is not Quillbinder's: nobody reads it, so it stays)
+            r.is = Role::Nothing;
+            return r;
+        }
         r.area = Area::SyncCopies;
         r.from = From::SyncCopy;
-        r.is = o.is == Role::Live || o.is == Role::Old || o.is == Role::Snapshot ? Role::Old : o.is;
+        r.is = o.is == Role::Live || o.is == Role::Old || o.is == Role::Snapshot ? Role::Old : o.is; // (a copy of a part of the collection stays Collected)
         return r;
     }
     if (name.endsWith(QLatin1String(".qbstage")) || name.endsWith(QLatin1String(".qbconvert"))) {
@@ -457,6 +490,11 @@ Role roleOf(const QString &rel)
         }
         return r;
     }
+    if (oldpassages::isPart(rel)) {
+        r.is = Role::Collected;
+        r.area = Area::Collection;
+        return r;
+    }
     if (top == QLatin1String("tooldata")) {
         r.area = Area::Project;
         if (name.endsWith(QLatin1String(".json"))) {
@@ -506,6 +544,23 @@ QList<Piece> piecesAs(const Role &role, const QString &rel, const QByteArray &da
     base.what = role.what;
     base.id = role.id;
     base.title = role.title;
+    if (role.is == Role::Collected) {
+        oldpassages::Content c;
+        QString why;
+        oldpassages::parse(data, &c, &why);
+        for (const Finding &f : std::as_const(c.entries))
+            for (const Passage &p : f.passages) {
+                Piece x;
+                x.what = f.what;
+                x.id = f.id;
+                x.title = f.title;
+                x.text = p.text;
+                x.cut = p.sentences;
+                x.when = f.when;
+                out << x;
+            }
+        return out;
+    }
     if (rtf::looksLikeRtf(data)) {
         QTextDocument doc;
         doc.setUndoRedoEnabled(false);
@@ -517,6 +572,8 @@ QList<Piece> piecesAs(const Role &role, const QString &rel, const QByteArray &da
     }
     const QByteArray head = data.left(4096).trimmed();
     const QString end = suffixOf(rel);
+    if (head.contains('\0')) // (a picture that a save left behind)
+        return out;
     if (head.startsWith("<?xml") || head.startsWith("<QuillbinderProject") || head.startsWith("<ScappleDocument") || end == QLatin1String("scap") || end == QLatin1String("qbx")) {
         if (head.contains("<ScappleDocument") || end == QLatin1String("scap")) {
             base.what = What::MindMap;
@@ -545,7 +602,10 @@ QList<Piece> piecesAs(const Role &role, const QString &rel, const QByteArray &da
     }
     QTextDocument doc;
     doc.setUndoRedoEnabled(false);
-    md::read(QString::fromUtf8(data), &doc, Formatting());
+    QString text = QString::fromUtf8(data);
+    if (static const QString plainNotes = QStringLiteral("<!--qb-plain-notes-->\n"); text.startsWith(plainNotes)) // (a mark of the program in the first line of notes)
+        text.remove(0, plainNotes.size());
+    md::read(text, &doc, Formatting());
     ofDocument(doc, base, out);
     return out;
 }
@@ -624,6 +684,41 @@ bool couldGo(Area a)
     return a == Area::PicturesUnused || a == Area::FontsUnused || a == Area::KeptAside || a == Area::SyncCopies || a == Area::Leftovers || a == Area::LayoutsOld || a == Area::LiveSyncKept;
 }
 
+namespace {
+
+QStringList wordsOf(const QString &compared)
+{
+    QStringList l;
+    QString w;
+    for (const QChar c : compared) {
+        if (c.isLetterOrNumber()) {
+            w += c.toLower();
+        } else if (!w.isEmpty() && c != QLatin1Char('\'')) {
+            l << w;
+            w.clear();
+        }
+    }
+    if (!w.isEmpty())
+        l << w;
+    return l;
+}
+
+} // namespace
+
+void complete(Passage *p)
+{
+    p->text.clear();
+    p->words = 0;
+    for (const QString &s : std::as_const(p->sentences)) {
+        const bool line = s.startsWith(QLatin1Char('\n'));
+        p->text += (p->text.isEmpty() ? QString() : line ? QStringLiteral("\n") : QStringLiteral(" ")) + (line ? s.mid(1) : s);
+        p->words += int(wordsOf(compared(s)).size());
+    }
+}
+
+QString asideFolderName(const QString &projectId) { return QStringLiteral("Quillbinder put aside #") + projectId; }
+bool isAsideFolder(const QString &name) { return name.startsWith(QLatin1String("Quillbinder put aside #")); }
+
 qint64 Result::freeInProject() const
 {
     qint64 n = 0;
@@ -676,23 +771,6 @@ QList<bool> keptByRule(const QList<QDateTime> &when, const QDate &today)
 // the look
 
 namespace {
-
-QStringList wordsOf(const QString &compared)
-{
-    QStringList l;
-    QString w;
-    for (const QChar c : compared) {
-        if (c.isLetterOrNumber()) {
-            w += c.toLower();
-        } else if (!w.isEmpty() && c != QLatin1Char('\'')) {
-            l << w;
-            w.clear();
-        }
-    }
-    if (!w.isEmpty())
-        l << w;
-    return l;
-}
 
 // Whether most words of a sentence stand in one sentence of the project, in their order
 class Similar
@@ -844,6 +922,7 @@ struct Unit { // one version of one text, and what of it the project does not ha
     From from = From::Backup;
     QString copy;
     QDateTime when;
+    bool dated = false;       // the time says when it was in the project, not when the copy was made
     QVector<int> sentences;   // of the look's list, in their order
     QVector<bool> together;   // it stands directly behind the one before it
     QVector<bool> line;       // ... in a line of its own
@@ -862,6 +941,7 @@ class Looker
 public:
     Looker(const Options &o, const Progress &p) : m_o(o), m_progress(p) {}
     Result run();
+    bool isWhole(const QString &backup, QString *why);
 
 private:
     bool go(Step step, int done, int total, const QString &what)
@@ -884,6 +964,10 @@ private:
     int compareFile(const Role &role, const QString &rel, const QByteArray &raw, From from, const QString &copy, const QDateTime &when, bool *failed = nullptr);
     bool sameProject(const QByteArray &index) const;
     void areaOf(Area a, const QString &rel, qint64 bytes, bool thing);
+    void moveTo(Area a, Area from, const QString &rel, qint64 bytes);
+    void collection(const QString &rel, const QByteArray &data);
+    void lost(const Role &r, const QByteArray &raw, const QByteArray &plain, const QString &name, const QString &copy, const QDateTime &when);
+    void putAside(const QString &place);
     void finish();
 
     const Options &m_o;
@@ -897,6 +981,8 @@ private:
     QSet<QString> m_trash;
     QString m_draft;
     QSet<QString> m_now, m_snap;   // the sentences of the project, and of its snapshots
+    QSet<QString> m_kept;          // ... of its collection "Old Passages"
+    QHash<QString, QDateTime> m_dropped; // ... and what the writer deleted there (oldpassages::markOf)
     QSet<QByteArray> m_nowRaw;     // the project's texts, as the files are
     QSet<QByteArray> m_fileHashes; // pictures and files of the project: as the files are, and decrypted
     Similar m_similar;
@@ -949,8 +1035,38 @@ void Looker::areaOf(Area a, const QString &rel, qint64 bytes, bool thing)
     ++it->files;
     it->bytes += bytes;
     it->things += thing ? 1 : 0;
-    if (it->examples.size() < 5)
-        it->examples << rel;
+    it->list << rel;
+}
+
+void Looker::moveTo(Area a, Area from, const QString &rel, qint64 bytes)
+{
+    const auto it = std::find_if(m_r.areas.begin(), m_r.areas.end(), [from](const AreaSum &s) { return s.area == from; });
+    if (it == m_r.areas.end() || !it->list.removeOne(rel))
+        return;
+    --it->files;
+    --it->things;
+    it->bytes -= bytes;
+    if (it->files == 0)
+        m_r.areas.erase(it);
+    areaOf(a, rel, bytes, true);
+}
+
+void Looker::collection(const QString &rel, const QByteArray &data)
+{
+    oldpassages::Content c;
+    QString why;
+    if (!oldpassages::parse(data, &c, &why))
+        m_r.problems << Problem{Problem::Unreadable, rel, QString(), why};
+    for (Finding f : std::as_const(c.entries)) {
+        f.file = rel;
+        for (const Passage &p : std::as_const(f.passages))
+            for (const QString &s : p.sentences)
+                m_kept << compared(s);
+        m_r.kept << f;
+    }
+    for (auto it = c.dropped.cbegin(); it != c.dropped.cend(); ++it)
+        if (it.value() > m_dropped.value(it.key()))
+            m_dropped.insert(it.key(), it.value());
 }
 
 // the names of pictures that a text or an object names
@@ -987,8 +1103,11 @@ void Looker::project()
     QHash<QString, QStringList> withText; // document -> its text files
     QList<QPair<QString, Role>> later;
     int done = 0;
-    for (const QString &rel : std::as_const(m_files))
-        m_sizes.insert(rel, QFileInfo(m_o.folder + QLatin1Char('/') + rel).size());
+    for (const QString &rel : std::as_const(m_files)) {
+        const QFileInfo fi(m_o.folder + QLatin1Char('/') + rel);
+        m_sizes.insert(rel, fi.size());
+        m_r.state.insert(rel, {fi.size(), fi.lastModified()});
+    }
     // the project file first: it says what the documents are
     for (const QString &rel : std::as_const(m_files)) {
         const Role r = roleOf(rel);
@@ -1041,6 +1160,12 @@ void Looker::project()
     }
     const QStringList files = m_files;
     QStringList pictureFiles, fontFiles, unlisted;
+    struct CopyOfFile {
+        Area area;
+        QString rel;
+        QByteArray raw, plain;
+    };
+    QList<CopyOfFile> copiesOfFiles;
     QHash<QString, QStringList> snapshots; // document -> its snapshots, oldest first
     for (const QString &rel : files) {
         if (!go(Step::Project, done++, int(files.size()), rel))
@@ -1054,7 +1179,7 @@ void Looker::project()
             if (!listed && r.area == Area::Texts) {
                 r.area = Area::Unlisted;
                 if (r.what == What::Text)
-                    m_r.problems << Problem{Problem::Unlisted, rel, QString(), QString()};
+                    m_r.problems << Problem{Problem::Unlisted, rel, QString(), QString(), false};
             } else if (m_trash.contains(r.id) && r.area != Area::Pictures) {
                 r.area = Area::Trash;
             }
@@ -1074,31 +1199,46 @@ void Looker::project()
             snapshots[r.id] << rel;
         if (r.is == Role::Live && withText.contains(r.id) && r.what == What::Text)
             withText[r.id] << rel;
-        const bool needed = r.is == Role::Live || r.is == Role::Snapshot || r.is == Role::File || r.is == Role::Old || rel.endsWith(QLatin1String("/index.json"));
-        if (!needed)
+        const bool needed = r.is == Role::Live || r.is == Role::Snapshot || r.is == Role::File || r.is == Role::Old || r.is == Role::Collected || rel.endsWith(QLatin1String("/index.json"));
+        if (!needed) {
+            if (r.area == Area::LiveSyncKept && baseName(rel) != QLatin1String("label.txt")) // (not a text that Live Sync put there: nobody read it, so it stays)
+                moveTo(Area::KeptFiles, r.area, rel, size);
             continue;
+        }
         QByteArray raw;
         QString why;
+        const bool inUse = r.is != Role::Old && r.is != Role::Snapshot && r.area != Area::SyncCopies && r.area != Area::KeptAside;
         if (!tree.read(rel, &raw, &why)) {
-            m_r.problems << Problem{Problem::Unreadable, rel, m_titles.value(r.id), why};
+            m_r.problems << Problem{Problem::Unreadable, rel, m_titles.value(r.id), why, inUse};
             continue;
         }
         QByteArray data = raw;
         if (!open(data, &why)) {
-            m_r.problems << Problem{Problem::Unreadable, rel, m_titles.value(r.id), why};
+            m_r.problems << Problem{Problem::Unreadable, rel, m_titles.value(r.id), why, inUse};
             continue;
         }
-        if (r.is == Role::File) {
-            m_fileHashes << sha(raw) << sha(data);
+        if (r.is == Role::File || (r.is == Role::Old && !isText(data))) {
+            if (couldGo(r.area)) // (one that may go is no proof that the project has it: below)
+                copiesOfFiles << CopyOfFile{r.area, rel, sha(raw), sha(data)};
+            else
+                m_fileHashes << sha(raw) << sha(data);
             continue;
         }
-        if (r.is == Role::Old) // (compared later, when all of the project was read)
+        if (r.is == Role::Collected && r.area == Area::Collection) {
+            collection(rel, data);
             continue;
+        }
+        if (r.is == Role::Old || r.is == Role::Collected) { // (compared later, when all of the project was read)
+            QString damage;
+            if (rtf::looksLikeRtf(data) && !rtf::wellFormed(data, &damage))
+                m_r.problems << Problem{Problem::Unreadable, rel, m_titles.value(r.id), damage, false};
+            continue;
+        }
         if (r.is == Role::Live || r.is == Role::Snapshot) {
             namesOfPictures(data, pictures);
             QString damage;
             if (rtf::looksLikeRtf(data) ? !rtf::wellFormed(data, &damage) : rel.endsWith(QLatin1String(".rtf")) && !data.isEmpty())
-                m_r.problems << Problem{Problem::Unreadable, rel, m_titles.value(r.id), damage};
+                m_r.problems << Problem{Problem::Unreadable, rel, m_titles.value(r.id), damage, inUse};
         }
         if (r.is == Role::Live) {
             for (const QString &f : fontuse::familiesIn(rel, data))
@@ -1127,6 +1267,12 @@ void Looker::project()
                 areaOf(empty ? Area::ObjectsEmpty : Area::Objects, rel, size, r.id != QLatin1String("schema"));
         }
     }
+    // pictures, PDFs, and other files among the old copies: those that the project has elsewhere as well may go, the others stay
+    for (const CopyOfFile &c : std::as_const(copiesOfFiles))
+        if (!m_fileHashes.contains(c.raw) && !m_fileHashes.contains(c.plain)) {
+            moveTo(Area::KeptFiles, c.area, c.rel, m_sizes.value(c.rel));
+            m_fileHashes << c.raw << c.plain;
+        }
     // documents whose text is not there
     for (auto it = withText.cbegin(); it != withText.cend(); ++it)
         if (it.value().isEmpty())
@@ -1187,10 +1333,13 @@ void Looker::project()
         const QString list = QStringLiteral("snapshots/") + it.key() + QStringLiteral("/index.json");
         if (m_sizes.contains(list) && tree.read(list, &data, &why) && open(data, &why))
             titles = QJsonDocument::fromJson(data).object();
+        for (const QString &rel : it.value())
+            m_r.snapshotTitles.insert(rel, titles.value(baseName(rel)).toString());
         for (int i = 0; i < it.value().size() - kKeptSnapshots; ++i) {
             const QString rel = it.value().at(i);
             if (!isAutomaticTitle(titles.value(baseName(rel)).toString()))
                 continue;
+            m_r.thin << rel;
             ++m_r.thinSnapshots;
             m_r.thinBytes += m_sizes.value(rel);
         }
@@ -1198,7 +1347,7 @@ void Looker::project()
     std::sort(m_r.areas.begin(), m_r.areas.end(), [](const AreaSum &a, const AreaSum &b) { return int(a.area) < int(b.area); });
     for (const char *unfinished : {"settings/journal.json"})
         if (m_sizes.contains(QLatin1String(unfinished)))
-            m_r.problems << Problem{Problem::Unfinished, QLatin1String(unfinished), QString(), QString()};
+            m_r.problems << Problem{Problem::Unfinished, QLatin1String(unfinished), QString(), QString(), false};
 }
 
 // Compares one file of an old copy. How many of its sentences the project does not have
@@ -1215,7 +1364,7 @@ int Looker::compareFile(const Role &role, const QString &rel, const QByteArray &
     };
     if (const auto it = m_seen.constFind(key); it != m_seen.constEnd()) {
         for (const int u : *it)
-            if (Unit &unit = m_units[u]; when > unit.when) {
+            if (Unit &unit = m_units[u]; !unit.dated && when > unit.when) {
                 unit.when = when;
                 unit.from = from;
                 unit.copy = copy;
@@ -1229,6 +1378,10 @@ int Looker::compareFile(const Role &role, const QString &rel, const QByteArray &
             *failed = true;
         return 0;
     }
+    if (role.is == Role::Old && !isText(data)) { // (a PDF or a recording among the old copies)
+        lost(role, raw, data, baseName(rel), copy, when);
+        return 0;
+    }
     QList<int> made;
     QHash<QString, QString> types;
     const QList<Piece> pieces = piecesAs(role, rel, data, &types);
@@ -1238,14 +1391,15 @@ int Looker::compareFile(const Role &role, const QString &rel, const QByteArray &
                 t = {when, p.title};
         Unit u;
         bool gap = true, line = false;
-        for (const QString &s : sentencesOf(p.text)) {
+        for (const QString &s : p.cut.isEmpty() ? sentencesOf(p.text) : p.cut) {
             const QString c = compared(s);
-            line = line || s.contains(QLatin1Char('\n'));
-            if (c.isEmpty())
+            if (c.isEmpty()) {
+                line = line || s.contains(QLatin1Char('\n'));
                 continue;
-            const bool own = line;
-            line = false;
-            if (m_now.contains(c)) {
+            }
+            const bool own = line || s.startsWith(QLatin1Char('\n'));
+            line = s.lastIndexOf(QLatin1Char('\n')) > 0;
+            if (m_now.contains(c) || m_kept.contains(c)) {
                 gap = true;
                 continue;
             }
@@ -1266,7 +1420,8 @@ int Looker::compareFile(const Role &role, const QString &rel, const QByteArray &
         u.title = p.title;
         u.from = from;
         u.copy = copy;
-        u.when = when;
+        u.dated = p.when.isValid();
+        u.when = u.dated ? p.when : when;
         made << int(m_units.size());
         m_units << u;
     }
@@ -1280,7 +1435,7 @@ void Looker::ownCopies()
     int n = 0;
     for (const QString &rel : std::as_const(m_files)) {
         const Role r = roleOf(rel);
-        if (r.is != Role::Snapshot && r.is != Role::Old)
+        if (r.is != Role::Snapshot && r.is != Role::Old && (r.is != Role::Collected || r.area == Area::Collection))
             continue;
         if (++n % 20 == 0 && !go(Step::Compare, 0, 0, rel))
             return;
@@ -1324,6 +1479,7 @@ void Looker::addBackup(const QString &file, const QString &folder)
     c.path = path;
     c.folder = folder;
     c.bytes = fi.size();
+    c.changed = fi.lastModified();
     const QString name = fi.fileName();
     c.when = timeIn(name);
     if (!c.when.isValid())
@@ -1390,6 +1546,8 @@ void Looker::addFolder(const QString &folder, bool deep)
             m_r.copies << c;
             continue;
         }
+        if (isAsideFolder(dir.section(QLatin1Char('/'), -1))) // (what a cleanup put aside is no backup any more)
+            continue;
         if (dir.section(QLatin1Char('/'), -1).startsWith(QLatin1String("Quillbinder fonts #"))) { // the fonts beside the backups (0.114.0)
             if (dir.endsWith(QLatin1Char('#') + m_o.projectId)) {
                 QDirIterator it(dir, QDir::Files);
@@ -1416,8 +1574,13 @@ void Looker::collectCopies()
 {
     if (!m_o.backupFolder.isEmpty())
         addFolder(m_o.backupFolder, false);
-    for (const QString &b : m_o.backups)
+    const QString waiting = place(backup::workDirectory()) + QLatin1Char('/');
+    for (const QString &b : m_o.backups) {
+        const qsizetype before = m_r.copies.size();
         addBackup(b, QFileInfo(b).absolutePath());
+        if (m_r.copies.size() > before)
+            m_r.copies.last().waiting = place(b).startsWith(waiting);
+    }
     for (const QString &o : m_o.others) {
         if (QFileInfo(o).isFile())
             addBackup(o, QFileInfo(o).absolutePath());
@@ -1601,35 +1764,13 @@ void Looker::compareTree(const Tree &t, Copy &c)
         if (!when.isValid())
             when = c.when;
         if (r.is == Role::File) {
-            const QByteArray key = sha(raw);
-            if (m_fileHashes.contains(key))
+            QByteArray plain = raw;
+            if (!m_fileHashes.contains(sha(raw)) && !m_lost.contains(sha(raw)) && !open(plain, &why)) {
+                ++failed;
+                c.reason = why;
                 continue;
-            int at = m_lost.value(key, -2);
-            if (at == -2) {
-                QByteArray plain = raw;
-                if (!open(plain, &why)) {
-                    ++failed;
-                    c.reason = why;
-                    continue;
-                }
-                const QByteArray inside = sha(plain);
-                at = m_fileHashes.contains(inside) ? -1 : m_lost.value(inside, -2);
-                if (at == -2) {
-                    LostFile f;
-                    f.name = baseName(rel);
-                    f.id = r.id;
-                    f.bytes = plain.size();
-                    at = int(m_r.lostFiles.size());
-                    m_r.lostFiles << f;
-                    m_lost.insert(inside, at);
-                }
-                m_lost.insert(key, at);
             }
-            if (at >= 0)
-                if (LostFile &f = m_r.lostFiles[at]; !f.when.isValid() || when > f.when) {
-                    f.when = when;
-                    f.copy = c.path;
-                }
+            lost(r, raw, plain, baseName(rel), c.path, when);
             continue;
         }
         bool bad = false;
@@ -1649,9 +1790,90 @@ void Looker::compareTree(const Tree &t, Copy &c)
     }
 }
 
+// A picture or another file of an old copy: whether the project has it (raw: as the file is; plain: decrypted)
+void Looker::lost(const Role &r, const QByteArray &raw, const QByteArray &plain, const QString &name, const QString &copy, const QDateTime &when)
+{
+    const QByteArray key = sha(raw);
+    if (m_fileHashes.contains(key))
+        return;
+    int at = m_lost.value(key, -2);
+    if (at == -2) {
+        const QByteArray inside = sha(plain);
+        at = m_fileHashes.contains(inside) ? -1 : m_lost.value(inside, -2);
+        if (at == -2) {
+            LostFile f;
+            f.name = name;
+            f.id = r.id;
+            f.bytes = plain.size();
+            at = int(m_r.lostFiles.size());
+            m_r.lostFiles << f;
+            m_lost.insert(inside, at);
+        }
+        m_lost.insert(key, at);
+    }
+    if (at < 0)
+        return;
+    LostFile &f = m_r.lostFiles[at];
+    if (!f.copies.contains(copy))
+        f.copies << copy;
+    if (!f.when.isValid() || when > f.when) {
+        f.when = when;
+        f.copy = copy;
+    }
+}
+
+// What a cleanup put aside: "project/<its place in the project's folder>" and "backups/<its place below the folder>"
+void Looker::putAside(const QString &where)
+{
+    const Folder tree(where + QLatin1String("/project"));
+    m_r.aside << where;
+    for (const QString &rel : tree.files()) {
+        if (!go(Step::Compare, -1, 0, rel))
+            return;
+        ++m_r.asideFiles;
+        const Role r = roleOf(rel);
+        QByteArray raw;
+        QString why;
+        if (!tree.read(rel, &raw, &why)) {
+            m_r.asideUnread << rel;
+            continue;
+        }
+        QDateTime when = r.area == Area::LiveSyncKept ? QDateTime::fromMSecsSinceEpoch(rel.section(QLatin1Char('/'), -2, -2).section(QLatin1Char('-'), 0, 0).toLongLong()) : timeIn(baseName(rel));
+        if (!when.isValid())
+            when = tree.changed(rel);
+        QByteArray plain = raw;
+        if (!open(plain, &why)) {
+            m_r.asideUnread << rel;
+        } else if (r.is == Role::File) {
+            lost(r, raw, plain, baseName(rel), where, when);
+        } else if (r.is != Role::Nothing) {
+            bool bad = false;
+            compareFile(r, rel, raw, r.from, where, when, &bad);
+            if (bad)
+                m_r.asideUnread << rel;
+        }
+    }
+    const QString backups = where + QLatin1String("/backups");
+    QDirIterator it(backups, QDir::Files | QDir::Hidden | QDir::System | QDir::NoSymLinks, QDirIterator::Subdirectories);
+    QStringList l;
+    while (it.hasNext())
+        l << it.next();
+    l.sort();
+    for (const QString &f : std::as_const(l)) {
+        const qsizetype before = m_r.copies.size();
+        addBackup(f, where);
+        if (m_r.copies.size() > before)
+            m_r.copies.last().aside = true;
+        else
+            m_r.asideUnread << relativeTo(backups, f); // (the same file under another name, or more copies than are looked at)
+    }
+}
+
 void Looker::otherCopies()
 {
     collectCopies();
+    for (const QString &a : m_o.aside)
+        putAside(a);
     for (int i = 0; i < m_r.copies.size() && !m_r.stopped; ++i) {
         if (!go(Step::Compare, i, int(m_r.copies.size()), m_r.copies.at(i).path))
             return;
@@ -1660,7 +1882,7 @@ void Looker::otherCopies()
     // what the rule would keep, for each folder on its own
     QHash<QString, QList<int>> folders;
     for (int i = 0; i < m_r.copies.size(); ++i)
-        if (const Copy &c = m_r.copies.at(i); c.backup && c.state == Copy::Compared && !c.incomplete && !c.synced)
+        if (const Copy &c = m_r.copies.at(i); c.backup && !c.aside && !c.waiting && c.state == Copy::Compared && !c.incomplete && !c.synced)
             folders[c.folder] << i;
     for (const QList<int> &l : std::as_const(folders)) {
         QList<QDateTime> when;
@@ -1672,7 +1894,7 @@ void Looker::otherCopies()
     }
     for (Copy &c : m_r.copies)
         if (c.state == Copy::Compared && c.rule == Copy::Unread)
-            c.rule = c.backup ? Copy::CouldGo : Copy::Stays; // (a sync program's copy, an incomplete backup: all of it was compared. A folder may be a project that somebody works in)
+            c.rule = c.backup && !c.aside && !c.waiting ? Copy::CouldGo : Copy::Stays; // (a sync program's copy, an incomplete backup: all of it was compared. A folder may be a project that somebody works in)
 }
 
 void Looker::finish()
@@ -1697,11 +1919,11 @@ void Looker::finish()
                 const int s = now.at(k);
                 const QString c = compared(m_sentences.at(s));
                 const int n = int(wordsOf(c).size());
-                p.text += (k == 0 ? QString() : line.at(k) ? QStringLiteral("\n") : QStringLiteral(" ")) + m_sentences.at(s).trimmed();
-                p.words += n;
+                p.sentences << (line.at(k) ? QStringLiteral("\n") : QString()) + m_sentences.at(s).trimmed();
                 close += m_similar.has(c) ? n : 0;
                 inSnapshots = inSnapshots && m_snap.contains(c);
             }
+            complete(&p);
             p.similar = close == p.words; // (one sentence that nothing is like, and the whole passage is shown)
             f.words += p.words;
             f.newWords += p.similar ? 0 : p.words;
@@ -1718,6 +1940,10 @@ void Looker::finish()
                 continue;
             }
             told[s] = true;
+            if (const auto d = m_dropped.isEmpty() ? m_dropped.cend() : m_dropped.constFind(oldpassages::markOf(compared(m_sentences.at(s)))); d != m_dropped.cend() && d.value() >= u.when) {
+                gap = true; // (the writer deleted it from the collection, and no copy since then has it)
+                continue;
+            }
             if (gap)
                 end();
             gap = false;
@@ -1747,6 +1973,13 @@ void Looker::finish()
         const bool an = a.newWords > 0, bn = b.newWords > 0;
         return an != bn ? an : a.when > b.when;
     });
+    std::stable_sort(m_r.kept.begin(), m_r.kept.end(), [](const Finding &a, const Finding &b) { return a.when > b.when; });
+    for (Finding &f : m_r.kept) {
+        if (m_titles.contains(f.id))
+            f.title = m_titles.value(f.id);
+        f.documentGone = !f.id.isEmpty() && f.id != QLatin1String("PROJECT") && f.id != QLatin1String("schema") && !m_titles.contains(f.id) && !m_types.contains(f.id);
+        f.inTrash = m_trash.contains(f.id);
+    }
     for (LostFile &f : m_r.lostFiles)
         f.title = m_titles.contains(f.id) ? m_titles.value(f.id) : m_oldTitles.value(f.id).second;
     std::stable_sort(m_r.lostFiles.begin(), m_r.lostFiles.end(), [](const LostFile &a, const LostFile &b) { return a.when > b.when; });
@@ -1769,7 +2002,59 @@ Result Looker::run()
     return m_r;
 }
 
+bool Looker::isWhole(const QString &backup, QString *why)
+{
+    Copy c;
+    c.path = backup;
+    c.bytes = QFileInfo(backup).size();
+    QString index;
+    const std::shared_ptr<Tree> there = treeOf(c, &index);
+    if (!there) {
+        *why = m_r.stopped ? say(QT_TRANSLATE_NOOP("qb::projectcheck", "It was stopped.")) : c.reason;
+        return false;
+    }
+    const QStringList l = there->files();
+    const QSet<QString> has(l.begin(), l.end());
+    const Folder here(m_o.folder);
+    const QStringList files = here.files();
+    // the fonts that lie beside the backup (core/BackupFonts.h) count as part of it when they are there, whole
+    const backup::fonts::List beside = backup::fonts::listOf(backup);
+    const auto liesBeside = [&](const QString &rel) {
+        QFile f(m_o.folder + QLatin1Char('/') + rel);
+        QCryptographicHash h(QCryptographicHash::Sha256);
+        if (beside.state != backup::fonts::List::State::Beside || !f.open(QIODevice::ReadOnly) || !h.addData(&f))
+            return false;
+        const QString sum = QString::fromLatin1(h.result().toHex());
+        return std::any_of(beside.fonts.begin(), beside.fonts.end(), [&](const backup::fonts::Font &x) {
+            return x.file.startsWith(sum) && !backup::fonts::find(x, beside.folder, {QFileInfo(backup).absolutePath()}).isEmpty();
+        });
+    };
+    int done = 0;
+    for (const QString &rel : files) {
+        if (!go(Step::Compare, done++, int(files.size()), rel)) {
+            *why = say(QT_TRANSLATE_NOOP("qb::projectcheck", "It was stopped."));
+            return false;
+        }
+        const QString name = baseName(rel);
+        const Area a = roleOf(rel).area;
+        // (what no backup has: who has the project open, the state of Live Sync, files of a save or a conversion that was cut off)
+        if (a == Area::LiveSync || a == Area::LiveSyncKept || a == Area::Leftovers || rel == QLatin1String("livesync-replica.json") || rel == QLatin1String("settings/journal.json")
+            || rel.startsWith(QLatin1String("settings/lock")) || a == Area::Layouts) // (the window's layout may be written at any moment)
+            continue;
+        if ((a == Area::Fonts || a == Area::FontsUnused) && !has.contains(rel) && liesBeside(rel))
+            continue;
+        QByteArray one, other;
+        if (!has.contains(rel) || !here.read(rel, &one, why) || !there->read(rel, &other, why) || one != other) {
+            *why = say(QT_TRANSLATE_NOOP("qb::projectcheck", "%1 is not in it as it is in the project.")).arg(QDir::toNativeSeparators(rel));
+            return false;
+        }
+    }
+    return true;
+}
+
 } // namespace
+
+bool isWhole(const Options &options, const QString &backup, QString *why, const Progress &progress) { return Looker(options, progress).isWhole(backup, why); }
 
 Result look(const Options &options, const Progress &progress)
 {
