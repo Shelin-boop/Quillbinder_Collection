@@ -2,6 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0114r (0.114.0: Read Aloud's voices and speed)
+
+- `v0114r` (about 20 s on a PC): the fake engine and a download server of its own (what it was asked for, what it refuses, what it answers later); nothing is asked from the internet. The figures of a reading (`learnSpeed`), the first language with German numbers and an update,
+  the voices (page opened, language changed, failed, stopped, beside another download, after the model, Play), the speed line, a reading that measures, the German program.
+- With the real engine and model it was tried by hand on Linux (2026-12-30: the English voices come when the page is opened), not on a tablet.
+
 ## v0114c, v0114s, and A-W12 (0.114.0, on a tablet)
 
 - `v0114c` (**Project > Check and Clean Up...**, `QB_V0114C_PART=sentences|hidden|untouched|copies|trial|rubbish|window`; about a minute on a PC). "hidden" makes four projects with a history by chance (passages taken out, moved, reworded, documents deleted;

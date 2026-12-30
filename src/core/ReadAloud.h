@@ -34,6 +34,7 @@
 #include "core/AiEngine.h"
 #include "core/Pronunciation.h"
 
+#include <QHash>
 #include <QList>
 #include <QObject>
 #include <QSettings>
@@ -138,6 +139,12 @@ bool languageHasModel(const QString &code);
 // the language of a Settings: its own, else the program's language when a model and a voice can be had for it (languageHasVoice),
 // else English
 QString effectiveLanguage(const Settings &s);
+// 0.114.0: the program's language ("en", "de"), told by ui/Language when it is installed. Before, the computer's number format stood for it
+// (German numbers with the English program: Read Aloud began in German). Without it (a check without a window) that is still taken.
+void setProgramLanguage(const QString &code);
+QString programLanguage();
+// a model of the language is installed and has its voices: a reading in that language can start
+bool languageCanRead(const QString &code, const ai::Catalog &catalog = ai::Catalog::builtIn());
 // A speech model of the catalog speaks the language and its voices are there or can be downloaded: a small voice, or Qwen3-TTS with a published voice
 // pack or style pack of that language (installed already, or in the catalog)
 bool languageHasVoice(const QString &code, const ai::Catalog &catalog = ai::Catalog::builtIn());
@@ -254,6 +261,39 @@ double measuredSpeed(const QString &modelId, const QString &deviceChoice);
 // the device the model really ran on when it was measured, in words ("" when not known)
 QString measuredOn(const QString &modelId, const QString &deviceChoice);
 void rememberSpeed(const QString &modelId, const QString &deviceChoice, double ratio, const QString &ranOn = QString());
+
+// 0.114.0: what a reading tells about the speed of its model: the work and the sound of each sentence after the first one (that one is
+// several times slower: the voice's clip is taken in, a graphics card prepares its programs)
+class ReadingSpeed
+{
+public:
+    void clear() { m_all.clear(); }
+    void add(double workSeconds, double audioSeconds);
+    int sentences() const { return int(m_all.size()); }
+    double audioSeconds() const;
+    // the middle ratio, each sentence weighted by its length: neither one slow moment nor a row of very short sentences moves it (0: none)
+    double ratio() const;
+    // so much was heard that it may change what Automatic chooses
+    bool enough() const { return sentences() >= kEnoughSentences && audioSeconds() >= kEnoughSeconds; }
+    static constexpr int kEnoughSentences = 5;
+    static constexpr double kEnoughSeconds = 15;
+
+private:
+    struct One {
+        double work = 0, audio = 0;
+    };
+    QList<One> m_all;   // the last kMost sentences
+    static constexpr int kMost = 40;
+};
+// Keeps the figure of a reading (rememberSpeed) when it is good for it; true when it was kept. `before` is the figure the model had when
+// the reading began (0: none), `atEnd`: the reading is over. Automatic chooses the engine by this figure (above 1: slower than real
+// time), so one slow moment must not switch it:
+//  - no figure yet: a fast reading gives it from its second sentence on, a slow one only when enough() was heard;
+//  - a figure that stays on its side of 1 is brought up to date at the end of a reading;
+//  - fast so far, and now clearly slow (enough(), above 1.1): only the second such reading in a row changes the figure;
+//  - slow so far, and now clearly fast (enough(), at most 0.9): changed at the end of the reading.
+bool learnSpeed(const QString &modelId, const QString &deviceChoice, const ReadingSpeed &heard, double before, bool atEnd,
+                const QString &ranOn = QString());
 // The model that Read Aloud uses for these settings: the chosen one, or the default. `onlyInstalled`: a model that is not
 // installed does not count (for reading); without it the best candidate is named (for the page). Null: no model at all.
 const ai::CatalogModel *resolveModel(const Settings &s, const QList<ai::Device> &devices, bool onlyInstalled,
@@ -399,9 +439,17 @@ public:
     bool measureSpeed(const Settings &s, QString *error);
     void cancelMeasure();
     bool measuring() const { return m_probe != nullptr; }
+    // 0.114.0: for a page that was opened later: this model is being measured on this device; why its last test failed ("" when it did
+    // not); a test of it was ended by a reading, or refused because of one, and has not been made up for
+    bool measuring(const QString &modelId, const QString &device) const { return m_probe && m_probeId == modelId && m_probeDevice == device; }
+    QString speedProblem(const QString &modelId, const QString &device) const { return m_speedProblems.value(probeKey(modelId, device)); }
+    bool testOwed(const QString &modelId, const QString &device) const { return !m_owed.isEmpty() && m_owed == probeKey(modelId, device); }
+    static QString busyText();      // "Read Aloud is reading or paused. Press Stop first."
     static constexpr int kProbeLoadMs = 120000;
     static constexpr int kProbeSpeakMs = 45000;
-    // how long a new reading waits for one that was told to stop and is still busy in the engine
+    // how long a new reading waits for one that was told to stop and is still busy in the engine; for a speed test (0.114.0) four times
+    // as long: on a processor Qwen3-TTS takes half a minute and more to take in a voice and cannot be stopped in the middle of it, and
+    // the reading would have to do just that itself
     static constexpr int kBusyMs = 30000;
 
     // what the checks look at
@@ -429,6 +477,7 @@ signals:
     void failed(const QString &message);
     void waiting(bool waiting);                // true: the speech is not ready (say so); false: it goes on
     void speedMeasured(const QString &modelId, double ratio, const QString &error);
+    void readingMeasured(const QString &modelId, double ratio);          // 0.114.0: a reading gave the model's speed (learnSpeed)
     void engineChanged(const QString &modelId, const QString &reason);   // 0.100.0: the model that reads is another than chosen (the fallback)
 
 private:
@@ -447,6 +496,9 @@ private:
     void setWaiting(bool on);
     void letGo(Worker *w);          // told to stop; it ends when the engine lets it, and deletes itself
     bool dropProbe();               // ends the speed test without a word; false when there was none
+    static QString probeKey(const QString &modelId, const QString &device) { return modelId + QLatin1Char('\n') + device; }
+    void onSentenceMeasured(double work, double audio, const QString &ranOn);
+    void learn(bool atEnd);         // 0.114.0: the speed of the reading so far, kept when it is good for it
     void onProbeTimeout();
 
     modelmem::ModelMemory *m_memory = nullptr;
@@ -463,10 +515,16 @@ private:
     QString m_probeId, m_probeDevice;
     bool m_probeSpeaks = false;     // its model is loaded
     QTimer *m_probeTimer = nullptr;
+    QString m_owed;                 // 0.114.0 (testOwed)
+    QHash<QString, QString> m_speedProblems;
+    ReadingSpeed m_heard;           // the reading's own speed (learnSpeed)
+    double m_heardBefore = 0;       // the figure of its model when it began
+    QString m_usedDevice, m_heardOn;
     // 0.103.0: the workers that were told to stop and may still be busy inside the engine, with their model
     struct Busy {
         std::shared_ptr<std::atomic_bool> ended;
         QString modelId;
+        bool probe = false;         // 0.114.0: a speed test: it loads the model and takes in the voice, which the reading needs as well
     };
     QList<Busy> m_busy;
     QList<Busy> busyWorkers();      // m_busy without those that have ended

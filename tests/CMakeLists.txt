@@ -905,6 +905,12 @@ target_link_libraries(qb_v0111q_tests PRIVATE qbui Qt6::Test)
 add_executable(qb_v0114c_tests v0114c_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0114c_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
 
+# 0.114.0 (point 6, Read Aloud: missing voices come by themselves, the first language, the speed line) (./qb_v0114r_tests /tmp/shots)
+add_executable(qb_v0114r_tests v0114r_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0114r_tests PRIVATE qbui Qt6::Test Qt6::Network)
+target_compile_definitions(qb_v0114r_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0114r_tests qb-fake-qbai)
+
 # 0.114.0 (the icons beside Live Sync's state keep their place while its word changes) (./qb_v0114s_tests /tmp/shots)
 add_executable(qb_v0114s_tests v0114s_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0114s_tests PRIVATE qbui Qt6::Test)

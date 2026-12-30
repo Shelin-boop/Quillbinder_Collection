@@ -6508,6 +6508,34 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <source>The engine could not be taken from the app.</source>
         <translation>Die Engine konnte nicht aus der App übernommen werden.</translation>
     </message>
+    <message>
+        <source>German</source>
+        <translation>Deutsch</translation>
+    </message>
+    <message>
+        <source>English</source>
+        <translation>Englisch</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are being downloaded. Read Aloud can read as soon as they are there.</source>
+        <translation>Die Stimmen für %1 werden heruntergeladen. Vorlesen kann lesen, sobald sie da sind.</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are missing. Their download begins after the one that is running now.</source>
+        <translation>Die Stimmen für %1 fehlen. Ihr Download beginnt nach dem, der gerade läuft.</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are missing: their download was stopped.</source>
+        <translation>Die Stimmen für %1 fehlen: Ihr Download wurde abgebrochen.</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are missing. %2</source>
+        <translation>Die Stimmen für %1 fehlen. %2</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are missing.</source>
+        <translation>Die Stimmen für %1 fehlen.</translation>
+    </message>
 </context>
 <context>
     <name>qb::AiEngineBar</name>
@@ -28700,6 +28728,10 @@ Zustand: %3</translation>
         <source>Voice Paused</source>
         <translation>Stimme pausiert</translation>
     </message>
+    <message>
+        <source>The voices are there: press Play.</source>
+        <translation>Die Stimmen sind da: Drücken Sie auf Wiedergabe.</translation>
+    </message>
 </context>
 <context>
     <name>qb::readaloud::ReadAloudPage</name>
@@ -28956,10 +28988,6 @@ Zustand: %3</translation>
         <translation>Derselbe Text wird jedes Mal gleich gelesen (ein fester Startwert)</translation>
     </message>
     <message>
-        <source>The engine is not installed yet: install it above, then the model.</source>
-        <translation>Die Engine ist noch nicht installiert: Installieren Sie sie oben, dann das Modell.</translation>
-    </message>
-    <message>
         <source>The model is not installed yet: download it above.</source>
         <translation>Das Modell ist noch nicht installiert: Laden Sie es oben herunter.</translation>
     </message>
@@ -29015,6 +29043,30 @@ Zustand: %3</translation>
         <source>Checking the AI engine ...</source>
         <translation>Die KI-Engine wird geprüft ...</translation>
     </message>
+    <message>
+        <source>Measure</source>
+        <translation>Messen</translation>
+    </message>
+    <message>
+        <source>Measures how fast the model speaks on this device, with a short test sentence</source>
+        <translation>Misst mit einem kurzen Testsatz, wie schnell das Modell auf diesem Gerät spricht</translation>
+    </message>
+    <message>
+        <source>The AI engine is missing. Quillbinder puts it back by itself.</source>
+        <translation>Die KI-Engine fehlt. Quillbinder setzt sie von selbst wieder ein.</translation>
+    </message>
+    <message>
+        <source>Not measured yet: the voices are missing.</source>
+        <translation>Noch nicht gemessen: Die Stimmen fehlen.</translation>
+    </message>
+    <message>
+        <source>Not measured yet: %1</source>
+        <translation>Noch nicht gemessen: %1</translation>
+    </message>
+    <message>
+        <source>Press Measure to download them.</source>
+        <translation>Drücken Sie auf „Messen“, um sie herunterzuladen.</translation>
+    </message>
 </context>
 <context>
     <name>qb::readaloud::Session</name>
@@ -29041,6 +29093,10 @@ Zustand: %3</translation>
     <message>
         <source>There is no text to read.</source>
         <translation>Es gibt keinen Text zum Vorlesen.</translation>
+    </message>
+    <message>
+        <source>Read Aloud is reading or paused. Press Stop first.</source>
+        <translation>Vorlesen liest gerade oder ist pausiert. Drücken Sie zuerst auf Stopp.</translation>
     </message>
 </context>
 <context>

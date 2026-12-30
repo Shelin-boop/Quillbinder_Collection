@@ -269,6 +269,7 @@ void AiDownloads::download(const QString &modelId)
     m_pieces.clear();
     m_doneBefore = 0;
     m_total = 0;
+    emit started(modelId);
     // pass 1 (quick): what an earlier download left is bound to its file; the parts that would be checked again are listed
     struct Check {
         QString part;
@@ -405,9 +406,55 @@ bool AiDownloads::ensureStylePack(const QString &language)
     return true;
 }
 
-bool AiDownloads::ensureReadAloudPacks(const QString &language)
+bool AiDownloads::startPacks(const QString &language)
 {
-    return ensureVoicePack(language) || ensureStylePack(language);
+    return !m_packProblems.contains(language) && (ensureVoicePack(language) || ensureStylePack(language));
+}
+
+bool AiDownloads::ensureReadAloudPacks(const QString &language, bool again)
+{
+    const bool wanted = readaloud::voicePackWanted(language) || readaloud::stylePackWanted(language);
+    if (again || !wanted)
+        m_packProblems.remove(language);
+    if (!wanted || m_packProblems.contains(language))
+        return false;
+    if (busy()) {
+        // (after this download; a pack of the same language that is being fetched now is followed by the other one anyway)
+        m_packsNext = m_job == readaloud::voicePackId(language) || m_job == readaloud::stylePackId(language) ? QString() : language;
+        return false;
+    }
+    return startPacks(language);
+}
+
+AiDownloads::Voices AiDownloads::voicesState(const QString &language, QString *why) const
+{
+    if (!readaloud::voicePackWanted(language) && !readaloud::stylePackWanted(language))
+        return Voices::Complete;
+    if (busy() && (m_job == readaloud::voicePackId(language) || m_job == readaloud::stylePackId(language)))
+        return Voices::Coming;
+    if (busy() && m_packsNext == language)
+        return Voices::Queued;
+    const auto problem = m_packProblems.constFind(language);
+    if (problem == m_packProblems.constEnd())
+        return Voices::Missing;
+    if (why)
+        *why = *problem;
+    return problem->isEmpty() ? Voices::Stopped : Voices::Failed;
+}
+
+QString AiDownloads::voicesText(const QString &language) const
+{
+    const QString name = language == QLatin1String("de") ? tr("German") : tr("English");
+    QString why;
+    switch (voicesState(language, &why)) {
+    case Voices::Coming: return tr("The voices for %1 are being downloaded. Read Aloud can read as soon as they are there.").arg(name);
+    case Voices::Queued: return tr("The voices for %1 are missing. Their download begins after the one that is running now.").arg(name);
+    case Voices::Stopped: return tr("The voices for %1 are missing: their download was stopped.").arg(name);
+    case Voices::Failed: return tr("The voices for %1 are missing. %2").arg(name, why);
+    case Voices::Complete:
+    case Voices::Missing: break;
+    }
+    return tr("The voices for %1 are missing.").arg(name);
 }
 
 void AiDownloads::cancel()
@@ -748,7 +795,27 @@ void AiDownloads::finish(bool ok, const QString &message)
     const QString what = m_job;
     const ai::CatalogModel *done = m_engineJob ? nullptr : ai::Catalog::builtIn().model(what);
     const bool qwen = ok && done && done->engine == QLatin1String("qwen3-tts");
-    const bool voices = ok && done && done->is(QStringLiteral("voicepack"));   // the style pack of the language follows its voices
+    // the voices and styles of Read Aloud that follow this download: the ones asked for meanwhile, the style pack of the voices that have
+    // come, the voices of a Qwen model. 0.114.0: a pack that did not work, or was stopped, is not asked for again by itself.
+    const bool pack = done && (done->is(QStringLiteral("voicepack")) || done->is(QStringLiteral("stylepack")));
+    const QString packLanguage = pack ? done->languages.value(0) : QString();
+    QStringList follow;
+    if (!pack || !m_cancelled)
+        follow << m_packsNext;
+    m_packsNext.clear();
+    if (pack && ok) {
+        m_packProblems.remove(packLanguage);
+        if (readaloud::voicePackWanted(packLanguage) == done || readaloud::stylePackWanted(packLanguage) == done)
+            m_packProblems.insert(packLanguage, message);   // (fetched, and still not there: not over and over)
+        follow << packLanguage;
+    } else if (pack) {
+        m_packProblems.insert(packLanguage, m_cancelled ? QString() : message);
+    }
+    if (qwen) {
+        m_packProblems.clear();
+        follow << readaloud::effectiveLanguage(readaloud::Config::instance().get());
+    }
+    follow.removeAll(QString());
     // 0.102.0: a small voice needs the package "voice-engine" (libqbvoice): it follows the model
     const bool small = ok && done && readaloud::isSmallVoice(done) && ai::voiceLibrary().isEmpty();
     m_job.clear();
@@ -761,10 +828,14 @@ void AiDownloads::finish(bool ok, const QString &message)
     emit finished(what, ok, shown);
     if (ok)
         emit changed();
-    // a Qwen model reads with the voices of the Read Aloud language: its pack follows, then the style pack (a moment later:
-    // the slots of finished() have run)
-    if (qwen || voices)
-        QTimer::singleShot(0, this, [this] { ensureReadAloudPacks(readaloud::effectiveLanguage(readaloud::Config::instance().get())); });
+    // (a moment later: the slots of finished() have run. The Read Aloud page, when it is open, has asked for the voices of the language
+    // it shows by then, which go first: startPacks() does nothing while a download runs)
+    if (!follow.isEmpty())
+        QTimer::singleShot(0, this, [this, follow] {
+            for (const QString &language : follow)
+                if (startPacks(language))
+                    break;
+        });
     if (small)
         QTimer::singleShot(0, this, [this] { installEngine(ai::voiceEngineId()); });
 }
