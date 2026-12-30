@@ -2046,7 +2046,7 @@ void caseAW04()
 }
 
 // ================================================================ A-W05 every entry of the View menu, with a finger
-// (Android 0.109.2) reported on 2026-12-22 from a Lenovo Idea Tab Pro (TB373FU, 2,944 x 1,840 pixels, Android 16; no keyboard
+// (Android 0.109.2) reported on 2026-12-22 from a 12-inch tablet (2,944 x 1,840 pixels, Android 16; no keyboard
 // attached, the on-screen keyboard closed): most entries of the View menu did nothing, no other layout, no other color, and the
 // colors of the project were not shown. The other cases chose the commands by triggering them and read the settings. Here every
 // entry is tapped as a hand taps (90 ms, trembling; TestInput.java "tap"), on a screen of that tablet's size, and what the whole

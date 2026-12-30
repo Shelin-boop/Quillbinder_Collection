@@ -67,7 +67,7 @@ static void names(const QString &W)
     check(syncsafe::systemName() == own, QStringLiteral("a tablet is \"Android Device\""), syncsafe::systemName());
     for (const char *none : {"", "  ", "localhost", " LocalHost ", "localhost.localdomain"})
         check(syncsafe::givenName(QLatin1String(none)).isEmpty(), QStringLiteral("\"%1\" is no name of the writer's").arg(QLatin1String(none)));
-    for (const char *name : {"Study", "Localhost Tablet", "Android Device", "TB373FU"})
+    for (const char *name : {"Study", "Localhost Tablet", "Android Device", "Tablet 7"})
         check(syncsafe::givenName(QLatin1String(name)) == QLatin1String(name), QStringLiteral("\"%1\" is one").arg(QLatin1String(name)));
 
     // the files' part (locks, kept copies): File > Options > Saving

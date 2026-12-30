@@ -3993,6 +3993,14 @@ void caseAW12()
                 whole(d, QStringLiteral("the page \"%1\"").arg(tabs->tabText(i)));
                 picture(QByteArray("check-").append(pages[i]).constData());
             }
+            NextWindow numbers(QStringLiteral("QFileDialog"), [&](QDialog *f) {
+                check(f->screen()->availableGeometry().contains(f->frameGeometry()), who + QStringLiteral("the window for saving the numbers is wholly on the screen"));
+                check(static_cast<QFileDialog *>(f)->directory().absolutePath() == QDir(AppSettings::instance().lastProjectDir).absolutePath(), who + QStringLiteral("... and offers the folder of the projects, which other programs see"),
+                      static_cast<QFileDialog *>(f)->directory().absolutePath());
+                picture("check-numbers");
+            });
+            d->findChild<QPushButton *>(QStringLiteral("checkSaveNumbers"))->click();
+            check(numbers.came(), who + QStringLiteral("the numbers can be saved"));
             tabs->setCurrentIndex(1);
             settle(500);
             auto *search = d->findChild<QLineEdit *>(QStringLiteral("checkSearch"));

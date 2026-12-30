@@ -5,6 +5,7 @@
 //              around. Everything that is gone has to be found, and nothing else. In Markdown, in RTF, and encrypted
 //   untouched  not one byte, date, or name of the project, its backups, and the other folders is another one after the look, and nothing new lies anywhere
 //   copies     backups of other projects, of an earlier title, without a key, damaged, cut off, made by a sync program; other copies of the folder
+//   trial      a copy of a project that was encrypted before 0.113, changed over, and shared, on a device that has no access: the six words, the old key file
 //   rubbish    pictures, fonts, layouts, and leftovers that nothing uses, and those that something does; files that are not in order
 //   window     the window, in English and German
 //   ./qb_v0114c_tests /tmp/shots       (QB_V0114C_PART=...: one part; QB_V0114C_SEED=<n>: the same project once more)
@@ -15,6 +16,7 @@ static const char *kSuite = "v0114c";
 
 #include "core/OldVersion.h"
 #include "core/ProjectCheck.h"
+#include "core/SafeSave.h"
 #include "core/Snapshots.h"
 #include "core/Zip.h"
 #include "text/MarkdownIO.h"
@@ -25,6 +27,7 @@ static const char *kSuite = "v0114c";
 
 #include <QAction>
 #include <QClipboard>
+#include <QFileSystemWatcher>
 #include <QCryptographicHash>
 #include <QListWidget>
 #include <QRandomGenerator>
@@ -49,6 +52,35 @@ static bool put(const QString &path, const QByteArray &b)
     QFile f(path);
     return f.open(QIODevice::WriteOnly) && f.write(b) == b.size();
 }
+
+// the folder of the program's own data in this run (Windows does not go by HOME)
+static QString ownHome;
+
+// Hears of every file that comes, goes, or gets another name in these folders, also of one that is there only for a moment (a lock, a file in the making)
+class Watch
+{
+public:
+    explicit Watch(const QStringList &folders)
+    {
+        QStringList l = folders;
+        for (const QString &f : folders) {
+            QDirIterator it(f, QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+            while (it.hasNext())
+                l << it.next();
+        }
+        m_failed = m_w.addPaths(l);
+        QObject::connect(&m_w, &QFileSystemWatcher::directoryChanged, &m_w, [this](const QString &d) { m_heard << d; });
+    }
+    QStringList heard()
+    {
+        QTest::qWait(60);
+        return m_heard + m_failed;
+    }
+
+private:
+    QFileSystemWatcher m_w;
+    QStringList m_heard, m_failed;
+};
 
 static int count(const check_::Result &r, Area a)
 {
@@ -119,6 +151,10 @@ static void sentences(const QString &)
             wrong << name + QS(" -> ") + check_::originalOf(name);
     check(wrong.isEmpty(), QS("copies by OneDrive, Syncthing, Dropbox, Nextcloud, and Google Drive are known by their names, and nothing else is taken for one"), wrong.join(QLatin1Char('\n')));
 
+    check(check_::relativeTo(QS("Z:/"), QS("Z:/content/a1/text.md")) == QLatin1String("content/a1/text.md") && check_::relativeTo(QS("/"), QS("/content/a1/text.md")) == QLatin1String("content/a1/text.md")
+              && check_::relativeTo(QS("C:/The Weir.quillbinder"), QS("C:/The Weir.quillbinder/content/a1/text.md")) == QLatin1String("content/a1/text.md"),
+          QS("a file's path in a folder, also at the root of a drive"));
+
     // which backups stay
     const QDate today(2026, 12, 30);
     QList<QDateTime> when;
@@ -177,6 +213,7 @@ static QString paragraph() { QStringList l; for (int n = 3 + dice->bounded(4); n
 struct Story { // what the test knows of the project, apart from the program
     QMap<QString, QStringList> texts, notes; // document -> paragraphs
     QMap<QString, QString> synopses, titles;
+    QStringList ids; // in the order in which they were made (the ids themselves are others in every run)
     QStringList everything() const
     {
         QStringList l;
@@ -254,6 +291,7 @@ static void history(const QString &under, const QString &name, StorageFormat for
     Story now;
     const auto add = [&] {
         BinderItem *t = p->model()->createItem(p->draft(), -1, ItemType::Text, sentence(3));
+        now.ids << t->id;
         now.titles[t->id] = t->title;
         for (int i = 4 + dice->bounded(6); i > 0; --i)
             now.texts[t->id] << paragraph();
@@ -282,11 +320,12 @@ static void history(const QString &under, const QString &name, StorageFormat for
         }
     }
     QSet<QString> ever;      // every sentence that lies in an old copy
+    QMap<QString, QSet<QString>> beside; // ... in the snapshots and sync copies of a document: they go with it when the Trash is emptied
     QSet<QString> removed;   // passages taken out as a whole: they have to be shown as new
     QDateTime day = QDateTime::currentDateTime().addDays(-40);
     for (int step = 0; step < 14; ++step) {
         day = day.addDays(2).addSecs(dice->bounded(3000));
-        const QStringList ids = now.texts.keys();
+        const QStringList ids = now.ids;
         const QString a = ids.at(dice->bounded(int(ids.size()))), b = ids.at(dice->bounded(int(ids.size())));
         // where the state of now goes: a backup, a snapshot, a copy that a sync program or a save put aside, or a copy of the folder
         const QString ending = p->docs()->extension();
@@ -296,19 +335,21 @@ static void history(const QString &under, const QString &name, StorageFormat for
         case 0: case 2: case 5:
             backUpAs(p.get(), backups, day);
             ever |= now.sentences();
+            for (const QSet<QString> &s : std::as_const(beside)) // (a backup has the snapshots and everything that lies beside a text, too)
+                ever |= s;
             break;
         case 1:
             if (snapshots::take(p.get(), a, QS("Before the storm"), &err)) {
                 for (const QString &t : std::as_const(now.texts[a]))
                     for (const QString &s : check_::sentencesOf(t))
-                        ever << check_::compared(s);
+                        beside[a] << check_::compared(s);
             }
             break;
         case 3:
             put(p->contentDir(a) + QS("/text-Workshop-safeBackup-0001") + QS(".") + QFileInfo(file).suffix(), bytes(file));
             for (const QString &t : std::as_const(now.texts[a]))
                 for (const QString &s : check_::sentencesOf(t))
-                    ever << check_::compared(s);
+                    beside[a] << check_::compared(s);
             break;
         case 4: {
             const QString nf = p->docs()->notesPath(a);
@@ -323,6 +364,8 @@ static void history(const QString &under, const QString &name, StorageFormat for
             if (!oldversion::putAside(p->folderPath(), copy, {}, &err))
                 check(false, QS("(a copy beside it)"), err);
             ever |= now.sentences();
+            for (const QSet<QString> &s : std::as_const(beside))
+                ever |= s;
             break;
         }
         }
@@ -367,6 +410,8 @@ static void history(const QString &under, const QString &name, StorageFormat for
             now.notes.remove(a);
             now.synopses.remove(a);
             now.titles.remove(a);
+            now.ids.removeAll(a);
+            beside.remove(a);
             add();
             break;
         }
@@ -380,6 +425,9 @@ static void history(const QString &under, const QString &name, StorageFormat for
         read += c.state == check_::Copy::Compared ? 1 : 0;
     check(read == r.copies.size() && read == 8, QS("... all of its %1 backups and copies were compared").arg(r.copies.size()));
     const QSet<QString> have = now.sentences(), found = sentencesIn(r);
+    for (const QSet<QString> &s : std::as_const(beside))
+        ever |= s;
+    ever.remove(QString());
     const QSet<QString> gone = ever - have;
     const QSet<QString> missed = gone - found, tooMuch = found - gone;
     check(gone.size() > 10 && missed.isEmpty(), QS("... each of the %1 sentences that only an old copy has was found").arg(gone.size()), QStringList(missed.values()).mid(0, 5).join(QLatin1Char('\n')));
@@ -449,6 +497,14 @@ static void untouched(const QString &w)
 {
     QRandomGenerator g(3);
     dice = &g;
+    {
+        // (the watch itself: it hears of a file that is there for a moment only)
+        QDir().mkpath(w + QS("/watched/below"));
+        Watch x({w + QS("/watched")});
+        put(w + QS("/watched/below/a.lock"), "x");
+        QFile::remove(w + QS("/watched/below/a.lock"));
+        check(!x.heard().isEmpty(), QS("(a lock file that comes and goes would be noticed)"));
+    }
     for (const bool sealed : {false, true}) {
         const QString at = w + (sealed ? QS("/sealed") : QS("/plain")), backups = at + QS("/backups"), drive = at + QS("/a drive");
         QString index = make(at, QS("The Weir"), QS("The heron waited. The water rose."));
@@ -481,16 +537,19 @@ static void untouched(const QString &w)
             if (QFile f(e); QFileInfo(e).isFile() && f.open(QIODevice::ReadWrite))
                 f.setFileTime(QDateTime::currentDateTime().addDays(-2).addMSecs(-qint64(g.bounded(1000000))), QFileDevice::FileModificationTime);
         // (Android: the program's data is not in the home folder)
-        const auto own = [] { QMap<QString, Seen> m = everyFile(QDir::homePath()); m.insert(everyFile(dataDir())); return m; };
+        const auto own = [] { QMap<QString, Seen> m = everyFile(ownHome); m.insert(everyFile(dataDir())); return m; };
         const QMap<QString, Seen> before = everyFile(at), homeBefore = own();
         check_::Options o = optionsOf(p.get(), backups);
         o.others = {drive};
+        Watch watch({at});
         const check_::Result r = check_::look(o);
+        const QStringList heard = watch.heard();
         const QStringList l = changes(before, everyFile(at)), home = changes(homeBefore, own());
         const QSet<QString> found = sentencesIn(r);
         check(r.ok && r.copies.size() == 2 && found.contains(QS("The water rose.")) && found.contains(QS("Only Live Sync has this one.")), QS("%1: the project, its backups, and another folder were read").arg(sealed ? QS("encrypted") : QS("plain")),
               r.error + QStringList(found.values()).join(QLatin1Char('|')));
         check(l.isEmpty() && before.size() > 15, QS("... and not one of their %1 files and folders has another size, date, content, or name").arg(before.size()), l.join(QLatin1Char('\n')));
+        check(heard.isEmpty(), QS("... no lock and no other file was there even for a moment"), heard.join(QLatin1Char('\n')));
         check(home.isEmpty(), QS("... nothing new lies in the folders of the program either"), home.join(QLatin1Char('\n')));
         const check_::AreaSum *kept = r.area(Area::LiveSyncKept), *state = r.area(Area::LiveSync);
         check(kept && kept->files == 1 && state && state->files >= 2 && !check_::couldGo(Area::LiveSync), QS("... the state of Live Sync stays, a text that it kept is listed"));
@@ -513,6 +572,23 @@ static const check_::Copy *copyOf(const check_::Result &r, const QString &path)
 
 static void copies(const QString &w)
 {
+    {
+        // what is hidden at first as an earlier wording, and what is not
+        QString err;
+        auto p = Project::open(make(w + QS("/words"), QS("Words"), QS("There were eleven letters in the box, and one of them was for her. Mara lit the lamp at five, as every evening. The box was made of oak, and somebody had burned a ship into its lid.")), &err);
+        backUpAs(p.get(), w + QS("/words/backups"), QDateTime::currentDateTime().addDays(-2));
+        setText(p.get(), p->draft()->children.last()->id, false, {QS("There were eleven letters in the box. Mara lit the lamp at five, as she did every evening.")});
+        p->save(&err);
+        QStringList shown, hidden;
+        for (const check_::Finding &f : check_::look(optionsOf(p.get(), w + QS("/words/backups"))).findings)
+            for (const check_::Passage &x : f.passages)
+                (x.similar ? hidden : shown) << x.text;
+        check(shown.join(QLatin1Char('|')).contains(QS("one of them was for her")) && shown.join(QLatin1Char('|')).contains(QS("burned a ship")), QS("a sentence that lost its second half is shown, not hidden as an earlier wording"), hidden.join(QLatin1Char('|')));
+        setText(p.get(), p->draft()->children.last()->id, false, {QS("There were eleven letters in the box, and one of them was for her. Mara lit the lamp at five, as she did every evening. The box was made of oak, and somebody had burned a ship into its lid.")});
+        p->save(&err);
+        const check_::Result r = check_::look(optionsOf(p.get(), w + QS("/words/backups")));
+        check(r.findings.size() == 1 && r.findings.first().newWords == 0 && r.findings.first().passages.size() == 1, QS("... one that only got two more words is an earlier wording"), QStringList(sentencesIn(r).values()).join(QLatin1Char('|')));
+    }
     const QDateTime now = QDateTime::currentDateTime();
     const QString backups = w + QS("/backups");
     QString err;
@@ -598,21 +674,210 @@ static void copies(const QString &w)
     check(is(foreign, check_::Copy::NoProject) && copyOf(r, foreign)->rule == check_::Copy::Unread, QS("another ZIP file is no backup"), detail(foreign));
     check(is(otherZip, check_::Copy::Other), QS("the backup of another project is not compared"), detail(otherZip));
     check(!copyOf(r, w + QS("/projects/Twin.quillbinder")) || is(w + QS("/projects/Twin.quillbinder"), check_::Copy::Other), QS("... nor a project that was made from the same template"), detail(w + QS("/projects/Twin.quillbinder")));
+    {
+        // the same backup from a device on which the project had another ID: nobody can say whose it is, so it is named and can be opened
+        const QString far = QFileInfo(locked).absolutePath() + QLatin1Char('/') + QFileInfo(locked).fileName().replace(QRegularExpression(QS("#[0-9A-Z]{5}")), QS("#ZZ9ZZ"));
+        QFile::copy(locked, far);
+        const check_::Result x = check_::look(o);
+        const check_::Copy *c = copyOf(x, far);
+        check(c && c->state == check_::Copy::NoKey && c->otherId && c->rule == check_::Copy::Unread && !copyOf(x, locked)->otherId, QS("a backup with another ID that cannot be opened is not said to be of another project"), c ? QString::number(int(c->state)) : far);
+        QFile::remove(far);
+    }
     check(is(locked, check_::Copy::NoKey) && !copyOf(r, locked)->reason.isEmpty() && copyOf(r, locked)->rule == check_::Copy::Unread, QS("a backup whose key is not here is named with the reason, and it stays"), detail(locked));
     check(!sentencesIn(r).contains(QS("Its secrets are its own.")) && !sentencesIn(r).contains(QS("A twin's text that is its own.")) && sentencesIn(r).isEmpty(), QS("... and no sentence of another project is in the list"), QStringList(sentencesIn(r).values()).join(QLatin1Char('|')));
     // the six words open it
     ProjectCheckDialog dlg(p.get(), backups);
     check(dlg.run() && dlg.findChild<QPushButton *>(QS("checkMore"))->isEnabled(), QS("the window offers to open it"));
+    // (Android: the window for the words has to be marked, so that they are in no picture of the screen; what the mark does: v0114t)
+    bool asked = false;
+    next(QS("checkWords"), [&](QWidget *x) {
+        asked = x->property("qbSecret").toBool() && x->findChild<QLineEdit *>()->inputMethodHints().testFlag(Qt::ImhNoPredictiveText);
+        x->close();
+    });
+    dlg.findChild<QPushButton *>(QS("checkMore"))->click();
+    check(asked, QS("... in a window of its own that hides the words from pictures and from the keyboard's suggestions"));
     QString why;
     check(!dlg.openMore(QS("abacus abacus abacus abacus abacus abacus"), &why) && !why.isEmpty(), QS("... other words do not"), why);
     const bool opened = dlg.openMore(words, &why) && dlg.run();
     r = dlg.result();
     check(opened && is(locked, check_::Copy::Compared) && sentencesIn(r).contains(QS("Only the locked backup has this.")), QS("... the six words of its sheet do, and its sentence is found"), why + detail(locked));
+    // a sentence that only the folder itself could have added twice: the project and the backups under a second name (a link; on Windows a mapped drive)
+    QFile::link(w + QS("/projects"), w + QS("/another name"));
+    QFile::link(backups, w + QS("/another name for the backups"));
+    {
+        check_::Options two = optionsOf(p.get(), backups);
+        two.others = {w + QS("/another name"), w + QS("/another name for the backups")};
+        const check_::Result x = check_::look(two);
+        QStringList twice;
+        for (const check_::Copy &c : x.copies)
+            if (c.path.contains(QS("another name")) && (c.backup || QFileInfo(c.path).canonicalFilePath() == QFileInfo(p->folderPath()).canonicalFilePath()))
+                twice << c.path;
+        check(x.ok && twice.isEmpty() && x.copies.size() >= r.copies.size(), QS("the project and its backups under a second name are not copies of themselves"), twice.join(QLatin1Char('\n')));
+        // the same where no path tells it (one network folder, reached in two ways): the project that this run of the program has open
+        const QString mirror = w + QS("/mirror/The Weir.quillbinder");
+        check(oldversion::putAside(p->folderPath(), mirror, {}, &err), QS("(the project's folder once more)"), err);
+        put(p->folderPath() + QS("/settings/lock"), "x 1\ninstance=abc-1\n");
+        put(mirror + QS("/settings/lock"), "x 1\ninstance=abc-1\nalive=later\n");
+        const QString mirrored = mirror + QLatin1Char('/') + QDir(mirror).entryList({QS("*.qbx")}, QDir::Files).value(0);
+        put(mirrored, bytes(p->indexPath()));
+        two.others = {w + QS("/mirror")};
+        const check_::Result same = check_::look(two);
+        put(mirror + QS("/settings/lock"), "x 1\ninstance=abc-2\nalive=later\n");
+        const check_::Result copy = check_::look(two);
+        QFile::remove(p->folderPath() + QS("/settings/lock"));
+        check(same.ok && !copyOf(same, mirror) && copyOf(copy, mirror) && copyOf(copy, mirror)->state == check_::Copy::Compared, QS("... also when only its lock tells that it is the open project; a real copy is one"),
+              QString::number(same.copies.size()) + QLatin1Char(' ') + QString::number(copy.copies.size()));
+        // nothing in it is where a project has it
+        QDir().rename(mirror + QS("/content"), mirror + QS("/ontent"));
+        const check_::Result odd = check_::look(two);
+        const check_::Copy *c = copyOf(odd, mirror);
+        check(c && c->state == check_::Copy::Damaged && c->rule == check_::Copy::Unread && !c->reason.isEmpty(), QS("a copy in which not one text is recognized is not \"compared\", and it stays"), c ? c->reason : QS("not listed"));
+    }
     // a folder that the writer adds: backups and copies of the project, some levels down
     dlg.addPlace(w + QS("/elsewhere"));
     const bool more = dlg.run();
     r = dlg.result();
     check(more && dlg.places().size() == 1 && AppSettings::instance().backupDir != w + QS("/elsewhere") && is(sealedFolder, check_::Copy::Compared), QS("another folder is looked into as well, and it does not become the one for backups"), detail(sealedFolder));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+// The trial: a copy of a project that was encrypted before 0.113, changed over, and shared, on a device that has no access to it. The six words open the
+// copy; its backups are where they always are
+static void trial(const QString &w)
+{
+    {
+        // a project in Scrivener format: its working copy is read, and the backups that hold one
+        QString err;
+        auto p = Project::open(make(w + QS("/scriv"), QS("The Weir"), QS("The heron waited. A line from the first year.")), &err);
+        auto s = scrivener::convertToScrivener(p.get(), w + QS("/scriv/The Weir.scriv"), &err);
+        check(s && !s->scrivenerPath.isEmpty(), QS("(a project in Scrivener format)"), err);
+        if (s) {
+            const QString zip = backUpAs(s.get(), w + QS("/scriv/backups"), QDateTime::currentDateTime().addDays(-4));
+            for (BinderItem *t : s->draft()->children)
+                setText(s.get(), t->id, false, {QS("The heron waited.")});
+            s->save(&err);
+            const QMap<QString, Seen> before = everyFile(w + QS("/scriv"));
+            const check_::Result r = check_::look(optionsOf(s.get(), w + QS("/scriv/backups")));
+            const check_::Copy *c = copyOf(r, zip);
+            check(r.ok && c && c->state == check_::Copy::Compared && sentencesIn(r).contains(QS("A line from the first year.")), QS("Scrivener format: the working copy and the backup are compared"), r.error + (c ? QString::number(int(c->state)) + c->reason : zip));
+            check(changes(before, everyFile(w + QS("/scriv"))).isEmpty() && r.problems.isEmpty() && count(r, Area::Unknown) == 0, QS("... the .scriv is not touched"));
+        }
+    }
+    QString err;
+    KeyRing &ring = KeyRing::device();
+    const QString backups = w + QS("/real/backups"), folder = w + QS("/real/The Weir.quillbinder"), keyFile = w + QS("/keys/my-key-secret.asc");
+    const Recipients old{ring.createKey(QS("Quillbinder key"), "the writer's passphrase"), ring.createKey(QS("Quillbinder recovery key"), "the recovery words"), {}};
+    put(keyFile, ring.exportSecretKey(old.writer));
+    ring.unlock(old.writer, "the writer's passphrase");
+    QString index = make(w + QS("/real"), QS("The Weir"), QS("The heron waited. A line from the first year."));
+    check(QFileInfo(index).absolutePath() == folder && encryptFolder(folder, old, {}, &err), QS("(a project that was encrypted before 0.113)"), err + index);
+    const auto open = [&](const QString &in) { return Project::open(in + QLatin1Char('/') + QDir(in).entryList({QS("*.qbx")}, QDir::Files).value(0), &err); };
+    const QDateTime now = QDateTime::currentDateTime();
+    QString first, second, third, words;
+    {
+        auto p = open(folder);
+        first = backUpAs(p.get(), backups, now.addDays(-70));
+        setText(p.get(), p->draft()->children.last()->id, false, {QS("The heron waited. A line from the second year.")});
+        p->save(&err);
+    }
+    {
+        ring.unlockToSign(old.writer, "the writer's passphrase");
+        const pk::Created made = pk::createFrom(old.writer, QS("K7T2M"), QS("The Weir"));
+        words = made.words;
+        check(made.ok && changeKeys(folder, made.recipients, made.files, {}, &err, made.set), QS("(... changed over to a key of its own)"), made.error + err);
+        auto p = open(folder);
+        second = backUpAs(p.get(), backups, now.addDays(-20));
+        setText(p.get(), p->draft()->children.last()->id, false, {QS("The heron waited. A line from the third year.")});
+        p->save(&err);
+        // new words: another project key
+        const pk::Changed changed = pk::newWords(folder, &err);
+        check(changed.ok && changeKeys(folder, changed.recipients, changed.files, {}, &err), QS("(... with new recovery words)"), changed.error + err);
+        words = changed.words;
+        p = open(folder);
+        third = backUpAs(p.get(), backups, now.addDays(-2));
+        setText(p.get(), p->draft()->children.last()->id, false, {QS("The heron waited. This is the end.")});
+        p->save(&err);
+        const vault::Scope scope(folder);
+        QDir().mkpath(folder + QS("/livesync"));
+        QString why;
+        check(safesave::writeFile(folder + QS("/livesync/authority.json"), R"({"host":"another-device","uuid":"0b0e2f0e-7a0f-4a0c-9f53-6d8f3b6a2f11"})", &why), QS("(... and shared by another device)"), why);
+        put(folder + QS("/livesync/state.json"), R"({"v":1,"epoch":3,"seq":120})");
+        put(folder + QS("/livesync/log/000001.json"), "[]");
+        put(folder + QS("/livesync-local/outbox.json"), "[]");
+    }
+    for (const bool joined : {false, true}) {
+        // another device, or the program unpacked beside the one that is installed: a key store of its own
+        ring.lockAll();
+        for (const pk::Kept &k : pk::kept())
+            pk::forget(k.set);
+        for (const KeyInfo &k : ring.keys())
+            ring.removeKey(k.fingerprint, true);
+        // (the copy that a joined device has lies in the program's data and has one file more)
+        const QString copy = joined ? w + QS("/data/replicas/0b0e2f0e/The Weir.quillbinder") : w + QS("/trial/The Weir.quillbinder");
+        check(oldversion::putAside(folder, copy, {}, &err), QS("== a copy of the folder%1").arg(joined ? QS(", as a device has it that joined the project") : QString()), err);
+        for (const char *f : {"livesync/authority.json", "livesync/state.json", "livesync/log/000001.json", "livesync-local/outbox.json"})
+            put(copy + QLatin1Char('/') + QLatin1String(f), bytes(folder + QLatin1Char('/') + QLatin1String(f)));
+        if (joined)
+            put(copy + QS("/livesync-replica.json"), R"({"p":"0b0e2f0e-7a0f-4a0c-9f53-6d8f3b6a2f11","epoch":3,"seq":120,"ready":true})");
+        check(!open(copy), QS("... it does not open here by itself"));
+        const pk::Opened o = pk::openWithWords(copy, words, QS("The Weir"));
+        check(o.ok && pk::writeFiles(copy, o.files, &err), QS("... the six words open it"), o.error + err);
+        auto p = open(copy);
+        if (!p) {
+            check(false, QS("... and it opens"), err);
+            continue;
+        }
+        const QMap<QString, Seen> before = everyFile(w + QS("/real")), here = everyFile(copy);
+        Watch watch({w + QS("/real"), copy});
+        ProjectCheckDialog dlg(p.get(), QString());
+        dlg.addPlace(backups);
+        check(dlg.run(), QS("... the look goes through"));
+        check_::Result r = dlg.result();
+        const auto state = [&](const QString &f) { return copyOf(r, f) ? int(copyOf(r, f)->state) : -1; };
+        check(state(second) == check_::Copy::Compared && state(third) == check_::Copy::Compared, QS("... the backups since the change-over open with it, also those from before the new words"), QS("%1 %2").arg(state(second)).arg(state(third)));
+        check(state(first) == check_::Copy::NoKey && !copyOf(r, first)->reason.isEmpty() && dlg.findChild<QPushButton *>(QS("checkMore"))->isEnabled(), QS("... the one from before it is named as not opened, with the reason"), QString::number(state(first)));
+        QString why;
+        check(!dlg.openMore(keyFile, QS("something else"), &why) && !why.isEmpty(), QS("... another passphrase does not open it"), why);
+        const bool opened = dlg.openMore(keyFile, QS("the writer's passphrase"), &why) && dlg.run();
+        r = dlg.result();
+        const QSet<QString> found = sentencesIn(r);
+        check(opened && state(first) == check_::Copy::Compared && found.contains(check_::compared(QS("A line from the first year."))) && found.contains(check_::compared(QS("A line from the second year."))) && found.contains(check_::compared(QS("A line from the third year."))),
+              QS("... the old key file and its passphrase do, and all three old lines are found"), why + QStringList(found.values()).join(QLatin1Char('|')));
+        check(count(r, Area::LiveSync) >= 3 && count(r, Area::Unknown) == 0 && r.problems.isEmpty(), QS("... the files of the sharing are known, and stay"), QS("%1 %2 %3").arg(count(r, Area::LiveSync)).arg(count(r, Area::Unknown)).arg(r.problems.size()));
+        const QStringList heard = watch.heard(), l = changes(before, everyFile(w + QS("/real"))) + changes(here, everyFile(copy));
+        check(l.isEmpty() && heard.isEmpty(), QS("... and nothing was written, neither beside the backups nor in the copy"), (l + heard).join(QLatin1Char('\n')));
+        // the whole program with it: Live Sync is off there, and the files of the sharing stay as they were
+        p.reset();
+        const auto sharing = [&] {
+            QMap<QString, Seen> m = everyFile(copy + QS("/livesync"));
+            m.insert(everyFile(copy + QS("/livesync-local")));
+            return m;
+        };
+        const QMap<QString, Seen> shared = sharing();
+        {
+            Window win;
+            // (the second copy that this device opens gets an ID of its own, and the program says so)
+            if (joined)
+                next(QS("openNotice"), [](QWidget *x) { x->close(); });
+            const bool opens = win.openProject(copy + QLatin1Char('/') + QDir(copy).entryList({QS("*.qbx")}, QDir::Files).value(0)) && win.project();
+            QAction *a = win.findChild<QAction *>(QS("checkProject"));
+            bool looked = false;
+            next(QS("projectCheckDialog"), [&](QWidget *x) {
+                auto *d = static_cast<ProjectCheckDialog *>(x);
+                d->addPlace(backups);
+                looked = d->run() && d->result().copies.size() >= 3;
+                d->close();
+            });
+            if (opens && a && a->isEnabled())
+                a->trigger();
+            check(opens && looked, QS("... in the program's window, too, it opens and is looked through"));
+            win.closeProject();
+        }
+        const QStringList other = changes(shared, sharing());
+        check(other.isEmpty(), QS("... and the files of the sharing are the same after that"), other.join(QLatin1Char('\n')));
+        check(changes(before, everyFile(w + QS("/real"))).isEmpty(), QS("... and so are the real project and its backups"));
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -694,6 +959,43 @@ static QStringList cutTexts(QWidget *w)
     return l;
 }
 
+// By hand only (QB_V0114C_PART=large): how long it takes with a book of half a million words, encrypted, and 25 backups of it
+static void large(const QString &w)
+{
+    QRandomGenerator g(5);
+    dice = &g;
+    QString err;
+    const QString index = make(w, QS("The Weir"), QS("The heron waited.")), folder = QFileInfo(index).absolutePath();
+    {
+        auto p = Project::open(index, &err);
+        for (int i = 0; i < 900; ++i) {
+            BinderItem *t = p->model()->createItem(p->draft(), -1, ItemType::Text, QS("Scene %1").arg(i));
+            QStringList l;
+            int words = 0;
+            while (words < 560) {
+                l << paragraph();
+                words += int(l.last().count(QLatin1Char(' '))) + 1;
+            }
+            setText(p.get(), t->id, false, l);
+        }
+        p->save(&err);
+    }
+    const pk::Created made = pk::create(QS("K7T2M"), QS("The Weir"));
+    check(made.ok && pk::writeFiles(folder, made.files, &err) && encryptFolder(folder, made.recipients, {}, &err, made.set), QS("(it is encrypted)"), err);
+    auto p = Project::open(folder + QLatin1Char('/') + QDir(folder).entryList({QS("*.qbx")}, QDir::Files).value(0), &err);
+    for (int i = 25; i > 0; --i) {
+        for (int k = 0; k < 10; ++k)
+            setText(p.get(), p->draft()->children.at(g.bounded(int(p->draft()->children.size())))->id, false, {paragraph(), paragraph(), paragraph()});
+        p->save(&err);
+        backUpAs(p.get(), w + QS("/backups"), QDateTime::currentDateTime().addDays(-3 * i));
+    }
+    QElapsedTimer t;
+    t.start();
+    const check_::Result r = check_::look(optionsOf(p.get(), w + QS("/backups")));
+    std::printf("      %d words, %d files, %lld kB; %lld backups; %lld ms; %lld old texts\n", r.words, r.files, (long long)r.bytes / 1000, (long long)r.copies.size(), (long long)t.elapsed(), (long long)r.findings.size());
+    check(r.ok && r.words > 400000 && r.copies.size() == 25, QS("a large book"));
+}
+
 static void windowIn(const QString &w, bool german)
 {
     language::install();
@@ -740,7 +1042,7 @@ static void windowIn(const QString &w, bool german)
             for (int i = 0; i < tabs->count(); ++i) {
                 tabs->setCurrentIndex(i);
                 QTest::qWait(120);
-                shot(d, lang + QString::number(i + 2) + QS("-") + tabs->tabText(i).section(QLatin1Char(' '), 0, 0).toLower());
+                shot(d, lang + QStringList{QS("2-overview"), QS("3-old"), QS("4-backups"), QS("5-files")}.value(i));
                 check(cutTexts(d).isEmpty(), QS("the page \"%1\": no text is cut off").arg(tabs->tabText(i)), cutTexts(d).join(QLatin1Char('\n')));
             }
             auto *findings = d->findChild<QTreeWidget *>(QS("checkFindings"));
@@ -749,7 +1051,7 @@ static void windowIn(const QString &w, bool german)
             const int all = findings->topLevelItemCount();
             search->setText(QS("none came back"));
             check(all > 1 && findings->topLevelItemCount() == 1 && text->toPlainText().contains(QS("Marta counted the boats, and none came back.")), QS("the search finds a passage by its words"), text->toPlainText());
-            check(text->toPlainText().contains(german ? QS("Momentaufnahme") : QS("snapshot")), QS("... and it says that a snapshot still has it"));
+            check(text->toPlainText().contains(german ? QS("Momentaufnahme") : QS("snapshot")), QS("... and it says that a snapshot still has it"), text->toPlainText());
             d->findChild<QCheckBox *>(QS("checkSnapshotsToo"))->setChecked(false);
             check(findings->topLevelItemCount() == 0, QS("... without what a snapshot has it is not shown"));
             d->findChild<QCheckBox *>(QS("checkSnapshotsToo"))->setChecked(true);
@@ -764,11 +1066,11 @@ static void windowIn(const QString &w, bool german)
                 if (numbers.contains(s, Qt::CaseInsensitive))
                     told << s;
             check(numbers.contains(QS("Old passages")) && numbers.contains(QS("Copies:")) && told.isEmpty(), QS("the numbers can be copied, without a title, a name, or a sentence"), told.join(QLatin1Char(',')) + numbers);
-            if (!german) {
-                QFile f(outDir + QS("/v0114c-numbers.txt"));
-                if (f.open(QIODevice::WriteOnly))
-                    f.write(numbers.toUtf8());
-            }
+            const QString saved = outDir + QS("/v0114c-numbers.txt");
+            QFile::remove(saved);
+            QString why;
+            check(d->saveNumbers(saved, &why) && QString::fromUtf8(bytes(saved)).section(QLatin1Char('\n'), 1) == numbers.section(QLatin1Char('\n'), 1), QS("... and saved as a text file"), why);
+            check(!d->saveNumbers(w + QS("/not there/numbers.txt"), &why) && !why.isEmpty(), QS("... with the reason when that does not work"));
             d->close();
         });
         a->trigger();
@@ -807,7 +1109,7 @@ static void windowGerman(const QString &w) { windowIn(w, true); }
 int main(int argc, char **argv)
 {
     QTemporaryDir own;
-    const QString home = own.path();
+    const QString home = ownHome = own.path();
     qputenv("HOME", home.toUtf8());
     qputenv("XDG_CONFIG_HOME", (home + QS("/config")).toUtf8());
     qbtest::setDataHome(home + QS("/data"));
@@ -833,9 +1135,9 @@ int main(int argc, char **argv)
     }
     pk::setOwnCard(QS("dev-pc"), QS("Workstation"), {});
     const QString only = qEnvironmentVariable("QB_V0114C_PART");
-    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"sentences", sentences}, {"hidden", hidden}, {"untouched", untouched}, {"copies", copies}, {"rubbish", rubbish}, {"window", window}, {"window-en", windowEnglish}, {"window-de", windowGerman}};
+    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"sentences", sentences}, {"hidden", hidden}, {"untouched", untouched}, {"copies", copies}, {"trial", trial}, {"rubbish", rubbish}, {"window", window}, {"large", large}, {"window-en", windowEnglish}, {"window-de", windowGerman}};
     for (const auto &p : parts)
-        if ((only.isEmpty() && !QByteArray(p.name).startsWith("window-")) || only.split(QLatin1Char(',')).contains(QLatin1String(p.name))) {
+        if ((only.isEmpty() && !QByteArray(p.name).startsWith("window-") && QByteArray(p.name) != "large") || only.split(QLatin1Char(',')).contains(QLatin1String(p.name))) {
             QTemporaryDir w;
             p.run(w.path());
             for (const pk::Kept &k : pk::kept())

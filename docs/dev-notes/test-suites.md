@@ -4,11 +4,12 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## v0114c, v0114s, and A-W12 (0.114.0, on a tablet)
 
-- `v0114c` (**Project > Check and Clean Up...**, `QB_V0114C_PART=sentences|hidden|untouched|copies|rubbish|window`; `QB_V0114C_SEED=<n>`: the same project once more): "hidden" makes a project with a history by chance and knows what is gone from it; "untouched" compares every
-  file before and after the look, on a tablet the program's data folder as well. The window runs in a second process for each language.
+- `v0114c` (**Project > Check and Clean Up...**, `QB_V0114C_PART=sentences|hidden|untouched|copies|trial|rubbish|window`; about a minute on a PC). "hidden" makes four projects with a history by chance (passages taken out, moved, reworded, documents deleted;
+  Markdown, RTF, encrypted) and wants every missing sentence in the list and no other; it prints its seed, `QB_V0114C_SEED=<n>` makes the same once more. "untouched" compares name, size, date, and checksum of every file, on a tablet the program's data folder as well, and listens to
+  the folders meanwhile, so that a lock that is there for a moment only is noticed. "trial" is a copy of a project that was encrypted before 0.113, changed over, got new words, and is shared, on a device without access. The window runs in a second process for each language. "large" (by hand) measures the time.
 - `v0114s` (about 25 s on a PC): the state's button and the network icons (`LiveSyncPlace`) in all states, English and German, at every third pixel of the binder's width, in the editor's footer, and with a larger font.
   Without the fix (the button as wide as the word of the moment) the place checks fail.
-- **A-W12** (`cs_hands.cpp`, a 12-inch tablet's screen): the window of **Check and Clean Up...** with a finger, wide, in English, and with a pen, upright, in German: a look, its four pages, a passage found with the on-screen keyboard, another folder added.
+- **A-W12** (`cs_hands.cpp`, a 12-inch tablet's screen): the window of **Check and Clean Up...** with a finger, wide, in English, and with a pen, upright, in German: a look, its four pages, a passage found with the on-screen keyboard, another folder added, the place for the numbers.
 
 ## v0114t, and A-W11's pictures (Android 0.114.0)
 

@@ -78,6 +78,8 @@ struct AreaSum {
 
 // The file of the project that a sync program's copy was made of ("" when rel is no such copy): content/<id>/text-Laptop-safeBackup-0001.md -> content/<id>/text.md
 QString originalOf(const QString &rel);
+// A file's path below this folder. The folder may be the root of a drive ("Z:/"), which keeps its slash
+QString relativeTo(const QString &folder, const QString &file);
 
 struct Problem {
     enum Kind { Unreadable, TextMissing, Unlisted, PictureMissing, Unfinished };
@@ -105,6 +107,7 @@ struct Copy { // a backup, or another folder with this project
     bool otherDevice = false; // made by another device
     QString device;        // its code in the name
     bool incomplete = false;
+    bool otherId = false;  // not opened, and its name has another ID than the project's backups have: perhaps another project's (or this one's, from another device)
     State state = Compared;
     Rule rule = Unread;
     QString reason;        // why it was not compared

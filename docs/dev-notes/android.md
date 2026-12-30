@@ -11,6 +11,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   (Android makes it for the app on this device; it stays when the app is installed again). `sharedMachineKey()` is the code of before. `fromHere(key, when)` decides for locks, the lists of documents (`WorkMarks`), the journal of a save, and an unfinished change of
   the encryption: what carries the old code is this tablet's only when it was written before this version was installed (`PackageInfo.lastUpdateTime`), so nothing that 0.113.0 left behind keeps a tablet out, and a tablet that still has 0.113.0 is another device.
   The window's state is read from the old code's file when there is no own one yet; that file stays. Checks: `v0114t`.
+- **Check and Clean Up on a tablet** (`ProjectCheckDialog.cpp`): **Save the Numbers...** offers the folder of the projects, because what Qt calls Documents is inside the app; the window that asks for the six words is one of its own (`checkWords`) with `qbSecret`; `qbShrinks` lets the
+  window stand above the on-screen keyboard. A backup is read into memory when four times its size is free, an encrypted one when three times is (`ProjectCheck.cpp`, `treeOf`), so a small tablet names large ones as too large. Not measured on a real tablet.
 - **The words of a recovery sheet**: a widget with the property `qbSecret` (the sheet, the windows for the six words, the old wizard's words) puts `FLAG_SECURE` on the app's window from its show event on, before its view is made, and `MobileSecret.cpp`
   takes it back when none of them has been in sight for two looks (400 to 800 ms), so that the last picture with the words is gone from the screen. The flag is for the whole window of the app: Qt's dialogs are views in it. With the
   app put away the flag stays, so Android keeps an empty picture for the list of recent apps. Android 9 to 11: not known whether Android hides the views of an app whose window got the flag later (the emulated tablets have Android 16).
@@ -159,7 +161,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **verlines** fails on an rc label and on "rc<n>" or "release candidate" in the pages a reader sees; v0930e also passes with an empty
   label now (its APK name had "--" then), as v050 did.
 
-## Android 0.109.2 rc4: fingers and pens (2026-12-22, the user's Lenovo TB373FU, Android 16, no keyboard, no mouse)
+## Android 0.109.2 rc4: fingers and pens (2026-12-22, a 12-inch tablet with Android 16, no keyboard, no mouse)
 
 - **A finger in submenus** (`MobileTouch.cpp`). A touch gives the touched window the focus; Qt then puts that popup at the front of
   `QApplicationPrivate::popupWidgets`, and the next press (in the submenu) is one beside the front menu: everything closes. The

@@ -20,6 +20,10 @@ Manual in the program) describes every function.
   narrow for a long word, it ends in "...", and the tool tip shows it whole.
 
 <!-- 0.114 point 9: Check and Clean Up -->
+- **The program finds the sentences that stand only in an old copy.** **Project > Check and Clean Up...** compares the open project with its snapshots, its backups, and everything that was put aside, and lists each passage that is nowhere in the project any more, with the
+  document and the day. You never have to look through old copies by hand. A passage that you moved, or only wrote in other words, is not in the way.
+- **You see what takes up space, in the project and beside it.** The same window lists pictures that no text shows, copies made by a sync program, old window layouts, and every backup of the project, also those with an earlier title, from another device, or from before
+  the encryption, which the normal clean-up never counts. It also says which files cannot be read. **It only looks and changes nothing.** You can let it look in another folder, too, for example the one on your NAS.
 
 <!-- 0.114 points 8 and 10, and the lock of point 3: Android's own -->
 - **Two tablets notice each other in a synced folder.** When a project lies in a folder that a sync program such as OneDrive or Syncthing carries, {{APP}} warns you when it is open on another device. Between two tablets there was no such warning, because
