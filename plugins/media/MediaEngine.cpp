@@ -142,10 +142,10 @@ QList<qb::media::Backend> MediaEngine::backends() const
     ff.note = !ff.available
                   ? tr("Missing on this system: %1").arg(missing.join(QStringLiteral(", ")))
                   : extra ? tr("Plays common audio and video files without other programs, also H.264, H.265 and AAC "
-                               "(add-on \"Extra Video and Audio Formats\").")
+                               "(the part \"Extra Video and Audio Formats\").")
                           : tr("Plays free formats without other programs (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, "
-                               "H.265, AAC and other formats licensed under patents need the add-on \"Extra Video and "
-                               "Audio Formats\".");
+                               "H.265, AAC and other formats licensed under patents need the part \"Extra Video and "
+                               "Audio Formats\" (Add-on Manager).");
     out << ff;
     return out;
 }

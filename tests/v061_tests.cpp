@@ -372,7 +372,7 @@ int main(int argc, char **argv)
     const QString pkg = buildDir + QStringLiteral("/addons-dist/speech-transcription.qbpkg");
     {
     if (addons::compareVersions(QStringLiteral(QB_APP_VERSION), QStringLiteral("0.100.0")) < 0)
-        qputenv("QB_TEST_APP_VERSION", "0.100.0");   // the add-on needs 0.100.0 (TRANSCRIPTION-8): before the version is raised
+        qputenv("QB_TEST_APP_VERSION", "0.114.0");   // the add-on needs 0.114.0
 
         const addons::PackageInfo info = addons::inspect(pkg);
         QStringList log;
@@ -380,7 +380,7 @@ int main(int argc, char **argv)
         bool restart = false;
         const bool ok = info.isValid() && addons::install(pkg, &log, &err, &restart);
         check(ok && info.manifest.minApp == QLatin1String("0.114.0") && info.manifest.version == QLatin1String("1.12"),
-              QStringLiteral("the add-on package installs as 1.11 and needs 0.100.0 (the tool interface 1.4, the one model, the model check)"),
+              QStringLiteral("the add-on package installs as 1.12 and needs 0.114.0 (tool interface 1.9, one place for the models)"),
               info.error + err + QLatin1String(" minApp ") + info.manifest.minApp);
         const QString dir = addons::contentDirs(QStringLiteral("speech")).value(0);
         QStringList missing;
@@ -523,8 +523,8 @@ int main(int argc, char **argv)
                 e->setTextCursor(c);
                 toolhost::host().runCommand(QStringLiteral("old-tool.write"));
                 settle(100);
-                check(e->toPlainText().contains(QLatin1String("[old tool, host 180]"))
-                          && toolhost::host().setting(QStringLiteral("old-tool"), QStringLiteral("apiVersion")).toInt() == 180,
+                check(e->toPlainText().contains(QLatin1String("[old tool, host 190]"))
+                          && toolhost::host().setting(QStringLiteral("old-tool"), QStringLiteral("apiVersion")).toInt() == 190,
                       QStringLiteral("the 1.0 tool's command runs: it writes at the cursor and keeps a setting"),
                       e->toPlainText());
             }

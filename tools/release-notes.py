@@ -121,7 +121,7 @@ def addon_rows(dist, files):
     out = []
     for f in files:
         name, ver, _system = addon_info(os.path.join(dist, f))
-        out.append("| %s | Add-on \"%s\" %s (Help > Add-ons and Updates > Install Update or Add-on).%s |" % (f, name, ver, addon_note(f)))
+        out.append("| %s | Add-on \"%s\" %s (Help > Add-ons and Updates > Add-on Manager > Install From File).%s |" % (f, name, ver, addon_note(f)))
     return out
 
 
@@ -197,7 +197,7 @@ def main(dist, test=False):
         out.append("3. Double-click it. Help > Add to Application Menu puts it into the menu of the desktop.")
         if any(f.startswith("media-all-formats") for f in linux_addons + common):
             out.append("4. For audio and video in the editor, download **media-all-formats.qbpkg** and install it with "
-                       "Help > Add-ons and Updates > Install Update or Add-on: one package for the commonly used formats. (The full version has it already.)")
+                       "Help > Add-ons and Updates > Add-on Manager > Install From File: one package for the commonly used formats. (The full version has it already.)")
         out.append("")
         out.append("The add-ons that used to be separate files (the importers, the writing tools, the themes, the templates, "
                    "the compile format, the scriptwriting pack, Media Playback, Speech Transcription and Translation Helper) are "
@@ -221,7 +221,7 @@ def main(dist, test=False):
                            "other devices; not needed otherwise (the manual, section Translation Helper) |" % f)
         for f in update:
             out.append("| %s | Program update for an AppImage of Quillbinder you already have "
-                       "(Help > Add-ons and Updates > Install Update or Add-on) |" % f)
+                       "(Help > Add-ons and Updates > Add-on Manager > Install From File) |" % f)
         out.extend(addon_rows(dist, linux_addons))
         for f in files:
             if f.endswith("-symbols.xz"):
@@ -271,7 +271,7 @@ def main(dist, test=False):
                        "start |" % f)
         for f in win_update:
             out.append("| %s | Program update and all add-ons but the spelling dictionaries (each comes on its own) for a "
-                       "Quillbinder for Windows you already have (Help > Add-ons and Updates > Install Update or Add-on) |" % f)
+                       "Quillbinder for Windows you already have (Help > Add-ons and Updates > Add-on Manager > Install From File) |" % f)
         out.extend(addon_rows(dist, win_addons))
         for f in win_symbols:
             out.append("| %s | The program's debug symbols, to read crash reports (developers) |" % f)

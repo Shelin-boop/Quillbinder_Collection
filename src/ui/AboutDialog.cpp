@@ -138,7 +138,7 @@ QString translationLicenses()
         if (t->id() == QLatin1String("translation-proofreading"))
             if (tools::ToolLicenses *l = toolhost::Host::licenses(t))
                 return licenseHtml(l->licenseText());
-    return paragraph(mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Translation Helper is not installed. Its licenses are listed here once it is.")));
+    return paragraph(mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Translation Helper is switched off or missing. Its licenses are listed here when it is on.")));
 }
 
 } // namespace

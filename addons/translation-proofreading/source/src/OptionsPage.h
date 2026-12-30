@@ -51,7 +51,8 @@ private:
         QLabel *text = nullptr;
         QPushButton *button = nullptr;
         QProgressBar *bar = nullptr;
-        QString message;   // the end of a download that failed, until the next one
+        QString message;   // the end of a download that failed, until the next one ...
+        QString messageOf; // ... of this model (another one chosen has its own line)
     };
     // exactly these models; `choosable`: one of them is chosen (a radio button each), as the setting `key`
     QWidget *modelGroup(const QString &key, const QString &title, const QString &intro, const QStringList &ids, bool choosable);

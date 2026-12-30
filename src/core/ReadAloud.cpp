@@ -334,7 +334,7 @@ bool modelUsable(QString *why, const ai::Catalog &catalog)
     if (!catalog.model(modelId()))
         return no(tr("The speech model is not part of this version."));
     if (!ai::Engine::instance().isInstalled())
-        return no(tr("The AI engine is not installed."));
+        return no(tr("The AI engine is missing."));
     if (!any)
         return no(small ? smallWhy : tr("The speech model is not installed."));
     if (why)
@@ -550,7 +550,7 @@ bool smallVoiceUsable(const ai::CatalogModel *m, QString *why)
     if (!ai::isInstalled(*m))
         return no(tr("The small voice is not installed."));
     if (!ai::Engine::instance().isInstalled())
-        return no(tr("The AI engine is not installed."));
+        return no(tr("The AI engine is missing."));
     QString e;
     if (!ai::voiceEngineUsable(&e))
         return no(e);
@@ -1702,7 +1702,7 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
     ai::Engine &engine = ai::Engine::instance();
     QString why;
     if (!engine.ensureLoaded(&why))   // (STF4b: the window's Play has it loaded in a work thread first: this returns at once)
-        return fail(why.isEmpty() ? tr("The AI engine is not installed.") : why);
+        return fail(why.isEmpty() ? tr("The AI engine is missing.") : why);
     const QList<ai::Device> devices = engine.devicesKnown() ? engine.knownDevices() : engine.devices();
     const EngineChoice choice = chooseEngine(s, devices, true);
     const ai::CatalogModel *cm = choice.model;
@@ -2049,7 +2049,7 @@ bool Session::measureSpeed(const Settings &s, QString *error)
     ai::Engine &engine = ai::Engine::instance();
     QString why;
     if (!engine.ensureLoaded(&why))
-        return fail(why.isEmpty() ? tr("The AI engine is not installed.") : why);
+        return fail(why.isEmpty() ? tr("The AI engine is missing.") : why);
     const ai::CatalogModel *cm = speedTestModel(s);
     if (!cm)
         return fail(tr("No speech model is installed for this language."));

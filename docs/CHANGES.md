@@ -12,6 +12,16 @@ Manual in the program) describes every function.
 <!-- 0.114 point 4: smaller backups -->
 
 <!-- 0.114 point 5: old options -->
+- **There is one place for the AI models and voices.** **File > Options > General > AI Models** has the whole list: the models of Speech, Read Aloud, Handwriting and the Translation Helper, their voices and dictionaries, with **Download**, **From Folder...** and **Remove**.
+  The page of each function has one line with one button **Download**, and the progress is shown there. The extra windows "AI Models", "All AI Models" and "Install Handwriting" are gone, and with them the window that could open behind the options, where nothing could be pressed.
+- **The engines of the AI functions are parts of the program.** There is no **Install the Engine**, **Install Again** or **Install from File...** any more (the first two asked for a file that is no longer published, and always failed). When an engine is missing or damaged, the program puts it
+  back by itself, from its own files and without a connection. **Repair Parts** in the Add-on Manager includes the engines, too.
+- **The Add-on Manager shows what counts.** It has one list, **Parts of the Program**, with a tick for each, and a second one only when you have add-ons by others. The section about versions of the program, **Open Folder**, and the menu command **Install Update or Add-on...** are gone;
+  **Install From File...** in the Add-on Manager installs an add-on that somebody else made. Update files that versions up to 0.106 left on the disk are removed.
+- **The message about new parts after an update is gone.** The window still comes when a part could not be installed, or when an update did not start.
+- **Some commands moved, and some went.** **Transcription Model...** is with the AI models now. **Show Format Bar** is only under **View > Toolbars**. **Move Old Backups Into the Backup Folder...** is in the menu only when there are such backups. The page **Extras > Add-ons and Plugins** is gone, and
+  what it told is in **System Information**. The menu **Playback > Decoding**, which offered one choice, is gone.
+- **Texts say what is true today.** The program, the manual, the quick start guide and the welcome project no longer speak of eleven languages, of add-ons that you have to install, or of buttons that are gone.
 
 <!-- 0.114 point 6: Read Aloud -->
 

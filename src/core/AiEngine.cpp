@@ -256,7 +256,7 @@ bool Engine::ensureLoaded(QString *error)
     };
     const QString path = libraryPath();
     if (path.isEmpty())
-        return failed(QCoreApplication::translate("qb::ai", "The AI engine is not installed."));
+        return failed(QCoreApplication::translate("qb::ai", "The AI engine is missing."));
     const QStringList foreign = foreignEngineLibraries(path);
     laps.lap("package");
     if (!foreign.isEmpty())
@@ -980,7 +980,7 @@ bool stretch(const QVector<float> &in, int rate, double speed, double pitch, QVe
         const qbai_api *v3 = engine.apiFor(3);
         if (!v3 || v3->size < int(QBAI_API_V3_SIZE) || !v3->stretch_pitch) {
             if (error)
-                *error = QCoreApplication::translate("qb::ai", "The installed AI engine cannot change the pitch; install its newest version.");
+                *error = QCoreApplication::translate("qb::ai", "The installed AI engine cannot change the pitch. Help > Add-ons and Updates > Add-on Manager > Repair Parts puts the right one back.");
             return false;
         }
         rc = v3->stretch_pitch(in.constData(), in.size(), rate, float(speed), float(pitch), &pcm);

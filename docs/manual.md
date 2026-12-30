@@ -2032,7 +2032,7 @@ If {{APP}} was stopped from outside or the computer was switched off without clo
 
 **A video plays but there is no sound, or an audio file says "No sound output was found".** {{APP}} plays sound through the desktop's sound server (PipeWire or PulseAudio). Check that sound works in other programs and that the right output is chosen in the desktop's audio settings; {{APP}} follows a change of the output at once.
 
-**"This file cannot be played here: it uses H.264 and AAC ..."** The file is in a format licensed under patents, which *Media Playback* leaves out. Install the add-on **Extra Video and Audio Formats**, or the package **media-all-formats.qbpkg**, which brings it with *Media Playback* (both on the Releases page of the project page, section 1), and restart {{APP}}.
+**"This file cannot be played here: it uses H.264 and AAC ..."** The file is in a format licensed under patents, which *Media Playback* leaves out. The part **Extra Video and Audio Formats**, which plays them, is switched off: set its tick in **Help > Add-ons and Updates > Add-on Manager** (or press **Repair Parts** there when it is missing), and restart {{APP}}.
 
 **A file does not play, or plays without picture.** Some kinds are not part of the built-in decoding (AV1 video, WMA Pro, WMV 9). Open the file with another program (right-click the player: **Open with Default Application**), or convert it into another format.
 

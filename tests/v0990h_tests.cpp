@@ -386,7 +386,7 @@ int main(int argc, char **argv)
                     {"license", "MIT"}, {"files", QJsonArray{file("asr.bin", "fake-asr--asr.bin", asr)}}},
         QJsonObject{{"id", "fake-unpublished"}, {"title", "Not Yet"}, {"kinds", QJsonArray{"tts"}}, {"engine", "qwen3-tts"},
                     {"files", QJsonArray{QJsonObject{{"name", "x.gguf"}, {"asset", "x"}, {"size", 10}, {"sha256", "PLACEHOLDER"}}}}},
-        QJsonObject{{"id", "fake-huge"}, {"title", "Too Big"}, {"kinds", QJsonArray{"tts"}}, {"engine", "qwen3-tts"}, {"memoryMB", 100000000},
+        QJsonObject{{"id", "fake-huge"}, {"title", "Too Big"}, {"kinds", QJsonArray{"tts"}}, {"engine", "qwen3-tts"}, {"languages", QJsonArray{"en", "de"}}, {"memoryMB", 100000000},
                     {"files", QJsonArray{file("big.gguf", "fake-huge--big.gguf", good)}}},
         QJsonObject{{"id", "fake-bad"}, {"title", "Damaged"}, {"kinds", QJsonArray{"asr"}}, {"engine", "whisper"},
                     {"files", QJsonArray{file("bad.bin", "fake-bad--bad.bin", good)}}},

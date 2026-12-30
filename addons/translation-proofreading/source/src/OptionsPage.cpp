@@ -303,7 +303,9 @@ OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
     connect(m_tool->store(), &ModelStore::changed, this, &OptionsPage::refresh);   // (2.2: removed in that list)
     connect(m_tool->store(), &ModelStore::finished, this, [this](const QString &id, bool ok, const QString &message) {
         m_progressOf.clear();
-        (m_tool->isDictionary(id) ? m_dictionaryLine : m_modelLine).message = ok ? QString() : message;
+        Line &line = m_tool->isDictionary(id) ? m_dictionaryLine : m_modelLine;
+        line.message = ok ? QString() : message;
+        line.messageOf = id;
         refresh();
     });
     refresh();
@@ -543,7 +545,7 @@ void OptionsPage::refreshLine(Line &line, bool dictionaries)
     QString text = tr("%1, %2").arg(m->title, sizeText(m));
     if (forProofreading)
         text = tr("The chosen model only translates. For proofreading: %1, %2.").arg(m->title, sizeText(m));
-    if (!line.message.isEmpty())
+    if (!line.message.isEmpty() && line.messageOf == id)
         text = line.message;
     else if (!problem.isEmpty())
         text = problem;
