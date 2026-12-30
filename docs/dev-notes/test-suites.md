@@ -2,6 +2,11 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## A case that had ended and still counted as hanging (Android 0.113.0, 2026-12-30)
+
+- U-13 (run 52662459041) wrote `END U-13` with 0 failures and was stopped after 670 s as "HUNG". Its process had ended; it had stopped a recording just before, so the stop of `RecordService` was still open, and Android started an empty process of the
+  app a second later to hand it over (children-log.txt: "Start proc ... for service"; the stacks show no thread of the program). `run_app` in `android-system-test.sh` now takes a case as ended when the case's own process is gone and its log has the last line.
+
 ## v0113k, v0113u, v0113c, v0113d, v0113s, and A-W11: a key for every project, on a tablet (Android 0.113.0)
 
 - `v0113k` (the keys and files, 26 s on a PC), `v0113u` (the windows of the sheet, the words, the devices, copies), `v0113c` (Change Over...), and `v0113s` (up to five devices that let each other in, change a project over and take a device

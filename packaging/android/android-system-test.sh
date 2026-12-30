@@ -683,8 +683,17 @@ run_app() { # <seconds> <log file on the device> <arguments...>
   # with "END verify" (~5 cases a shard in the full run of 2026-12-16). Android's "Status: ok" counts as the start; the app
   # counts as ended after two empty answers of pidof in a row (an answer adb lost does not end a running case)
   grep -q '^Status: ok' /tmp/qbst-start.txt && seen=1
+  # (2026-12-30, U-13 of run 52662459041) a case that ends just as it has stopped a recording leaves the stop of the app's service open, and
+  # Android starts an empty process of the app a second later to hand it over: that one is not the case. Another process than the
+  # one of the start, and the case's log has its last line: the case has ended
+  local pids="" first=""
   while [ $t -lt "$limit" ]; do
-    if [ -n "$(alive)" ]; then seen=1; misses=0
+    pids=$(alive); [ -z "$first" ] && first=${pids%% *}
+    if [ -n "$pids" ] && [[ " $pids " != *" $first "* ]] && "$ADB" shell tail -n 1 "$log" < /dev/null 2>/dev/null | grep -q '^END '; then
+      echo "$(basename "$(dirname "$log")") the case has ended; Android started the app anew by itself (process $pids, the case's was $first)" >> "$OUT/st-outside.log"
+      "$ADB" shell am force-stop "$PKG" < /dev/null > /dev/null 2>&1; seen=1; break
+    fi
+    if [ -n "$pids" ]; then seen=1; misses=0
     elif [ $seen -eq 1 ] || [ $t -ge 20 ]; then misses=$((misses + 1)); [ $misses -ge 2 ] && break; fi
     # (Android 0.106.0, item 341) S-F12's host: its join code goes onto the pre-release wan-peer as invite-<word>.txt while the case
     # runs, as wan-peer.yml does on Linux; the guest (the Linux program on a computer elsewhere) reads it there. Android 0.109.1 (item
