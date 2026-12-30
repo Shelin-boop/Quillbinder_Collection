@@ -736,7 +736,7 @@ static void testLeftoverSwitches(const QString &tmp)
     };
     const auto set = [] {
         livesync::setPrefEnabled(true);
-        livesync::setPrefDeviceName(QS("Workstation"));
+        livesync::setPrefDeviceName(QS("Old Desk"));
         livesync::setPrefKeepHosting(true);
         livesync::setPrefWanOn(true);
         livesync::setPrefWanKeep(true);

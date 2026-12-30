@@ -2,6 +2,11 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0114s (0.114.0: the icons beside Live Sync's state keep their place)
+
+- `qb_v0114s_tests` (xvfb; about 25 s): the state's button and the network icons (`LiveSyncPlace`) in all states, English and German, in a wide, a middling and a narrow binder, at every third pixel of its width, in the editor's footer, and with a larger font.
+  Without the fix (the button as wide as the word of the moment): the place checks fail.
+
 ## v0113k, v0113u, v0113c, v0113d, v0113s, v0113n (0.113.0: a key for every project)
 
 - `qb_v0113k_tests` (no screen): the files of the keys, the words, the line of signatures from the recovery key, letting in and taking away, a folder somebody else wrote into, backups opened with the sheet alone (also with `gpg`,
