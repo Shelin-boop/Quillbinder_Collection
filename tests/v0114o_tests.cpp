@@ -108,7 +108,7 @@ static bool makePackage(const QString &work, const QString &id, const QString &n
     QDir().mkpath(QFileInfo(out).absolutePath());
     QFile::remove(out);
     QProcess p;
-    p.start(python(), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"), stage, out});
+    p.start(python(), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/make-package.py"), QStringLiteral("addon"), QStringLiteral("--platform"), platform::packagePlatform(), stage, out});
     p.waitForFinished(60000);
     QDir(stage).removeRecursively();
     return p.exitCode() == 0 && QFileInfo::exists(out);
