@@ -359,8 +359,12 @@ bool ZipWriter::addFileFromDisk(const QString &name, const QString &path, bool c
     return true;
 }
 
-bool ZipWriter::addDirectory(const QString &diskDir, const QString &prefix)
+QList<QPair<QString, QString>> ZipWriter::filesOf(const QString &diskDir, const QString &prefix, QStringList *skipped)
 {
+    const auto skip = [skipped](const QString &path) {
+        if (skipped)
+            *skipped << path;
+    };
     QDir base(diskDir);
     // 0.81.0 (audit of 0.80.0, F-05): a folder that is a link to a folder elsewhere is followed and packed as a
     // folder (before, the walk passed it over without a word, and the backup lacked its files without the
@@ -389,7 +393,7 @@ bool ZipWriter::addDirectory(const QString &diskDir, const QString &prefix)
                         const bool loop = canon.isEmpty() || visited.contains(canon) || rootCanon == canon
                                           || rootCanon.startsWith(canon + QLatin1Char('/'));
                         if (loop) {
-                            m_skipped << fi.filePath();
+                            skip(fi.filePath());
                             continue;
                         }
                     }
@@ -398,13 +402,13 @@ bool ZipWriter::addDirectory(const QString &diskDir, const QString &prefix)
                 } else if (fi.isFile()) {
                     files << fi.filePath();
                 } else if (pathsafety::isLink(fi) && !fi.exists()) {
-                    m_skipped << fi.filePath(); // a link to something that is not there (a drive not attached)
+                    skip(fi.filePath()); // a link to something that is not there (a drive not attached)
                 }
                 // sockets, pipes and devices are no project data (reading a pipe would wait for ever)
             }
         }
     }
-    QList<Source> sources;
+    QList<QPair<QString, QString>> out;
     for (const QString &path : std::as_const(files)) {
         const QString rel = base.relativeFilePath(path);
         if (savebatch::isStaged(path) || rel == QLatin1String("settings/journal.json"))
@@ -418,16 +422,63 @@ bool ZipWriter::addDirectory(const QString &diskDir, const QString &prefix)
             continue; // 0.70.0 (audit A U-09): who has the project open (computer and login name) stays out
         if (rel.startsWith(QLatin1String("settings/lock-work-")) || rel.contains(QLatin1String("quillbinder.lock-work-")))
             continue; // 0.92.0: which documents a device has open (the shown lock) stays out as well
-        const QString suffix = QFileInfo(path).suffix().toLower();
-        static const QStringList packed = {QStringLiteral("png"), QStringLiteral("jpg"), QStringLiteral("jpeg"), QStringLiteral("zip"),
-                                           QStringLiteral("mp3"), QStringLiteral("mp4"), QStringLiteral("m4a"), QStringLiteral("ogg"),
-                                           QStringLiteral("opus"), QStringLiteral("webm"), QStringLiteral("mkv"), QStringLiteral("mov"),
-                                           QStringLiteral("avi"), QStringLiteral("flac"), QStringLiteral("webp"), QStringLiteral("qbpkg"),
-                                           QStringLiteral("docx"), QStringLiteral("odt"), QStringLiteral("epub"), QStringLiteral("gz"),
-                                           QStringLiteral("xz")};
-        sources << Source{prefix.isEmpty() ? rel : prefix + QLatin1Char('/') + rel, path, !packed.contains(suffix)};
+        out << qMakePair(prefix.isEmpty() ? rel : prefix + QLatin1Char('/') + rel, path);
     }
+    return out;
+}
+
+bool ZipWriter::addDirectory(const QString &diskDir, const QString &prefix)
+{
+    static const QStringList packed = {QStringLiteral("png"), QStringLiteral("jpg"), QStringLiteral("jpeg"), QStringLiteral("zip"),
+                                       QStringLiteral("mp3"), QStringLiteral("mp4"), QStringLiteral("m4a"), QStringLiteral("ogg"),
+                                       QStringLiteral("opus"), QStringLiteral("webm"), QStringLiteral("mkv"), QStringLiteral("mov"),
+                                       QStringLiteral("avi"), QStringLiteral("flac"), QStringLiteral("webp"), QStringLiteral("qbpkg"),
+                                       QStringLiteral("docx"), QStringLiteral("odt"), QStringLiteral("epub"), QStringLiteral("gz"),
+                                       QStringLiteral("xz")};
+    QList<Source> sources;
+    const auto files = filesOf(diskDir, prefix, &m_skipped);
+    for (const auto &[name, path] : files)
+        if (!m_leftOut.contains(name))
+            sources << Source{name, path, !packed.contains(QFileInfo(path).suffix().toLower())};
     return addSources(sources);
+}
+
+bool ZipWriter::setComment(const QByteArray &comment)
+{
+    // (nothing in it may look like the end record itself: readers look for that from the end of the file)
+    if (comment.size() > 0xFFFF || comment.contains(QByteArrayLiteral("PK\5\6")))
+        return false;
+    m_comment = comment;
+    return true;
+}
+
+QHash<QString, ZipWriter::Written> ZipWriter::written() const
+{
+    QHash<QString, Written> out;
+    for (const Entry &e : m_entries)
+        out.insert(QString::fromUtf8(e.name), Written{e.size, e.crc});
+    return out;
+}
+
+bool ZipWriter::lookAt(const QString &path, Written *now)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return false;
+    QByteArray buf(256 * 1024, Qt::Uninitialized);
+    uLong crc = crc32(0L, Z_NULL, 0);
+    quint64 size = 0;
+    for (;;) {
+        const qint64 n = f.read(buf.data(), buf.size());
+        if (n < 0)
+            return false;
+        if (n == 0)
+            break;
+        crc = crc32(crc, reinterpret_cast<const Bytef *>(buf.constData()), uInt(n));
+        size += quint64(n);
+    }
+    *now = Written{size, quint32(crc)};
+    return size == quint64(f.size());
 }
 
 // ------------------------------------------------------------------ 0.112.0: many small files, side by side
@@ -745,7 +796,8 @@ bool ZipWriter::close()
     put16(end, zip64 ? 0xFFFF : quint16(count));
     put32(end, zip64 ? quint32(kMax32) : quint32(cd.size()));
     put32(end, zip64 ? quint32(kMax32) : quint32(cdStart));
-    put16(end, 0);
+    put16(end, quint16(m_comment.size()));
+    end += m_comment;
     bool ok = put(cd) && put(end);
     auto *disk = qobject_cast<QFile *>(m_file.get());
     // (0.112.0: a full disk can show here first. Twice, as in put(): the first time it takes what still fits, the second time it says why)
@@ -794,6 +846,8 @@ qint64 ZipWriter::verify(QIODevice &f, QString *error)
         }
     if (eocd < 0)
         return fail(QStringLiteral("no end of central directory"));
+    if (eocd + 22 + int(get16(tail, eocd + 20)) > tail.size()) // (0.114.0: a comment that is cut off)
+        return fail(QStringLiteral("cut off at its end"));
     quint64 count = get16(tail, eocd + 10);
     quint64 cdSize = get32(tail, eocd + 12);
     quint64 cdStart = get32(tail, eocd + 16);
@@ -974,6 +1028,8 @@ void ZipReader::parse()
         }
     if (eocd < 0)
         return bad(QObject::tr("no end record: the file is cut off, or it is no ZIP file"));
+    if (const int len = get16(tail, eocd + 20); len > 0 && eocd + 22 + len <= tail.size())
+        m_comment = tail.mid(eocd + 22, len);
     quint64 count = get16(tail, eocd + 10);
     quint64 cdSize = get32(tail, eocd + 12);
     quint64 cdStart = get32(tail, eocd + 16);
@@ -1045,6 +1101,31 @@ void ZipReader::parse()
     }
     m_error.clear();
     m_valid = true;
+}
+
+QByteArray ZipReader::commentOf(const QString &path, bool *ok)
+{
+    if (ok)
+        *ok = false;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const qint64 n = f.size(), start = qMax<qint64>(0, n - 65557);
+    if (n < 22 || !f.seek(start))
+        return {};
+    const QByteArray tail = f.read(n - start);
+    if (tail.size() != n - start)
+        return {};
+    for (int i = int(tail.size()) - 22; i >= 0; --i)
+        if (get32(tail, i) == 0x06054b50) {
+            const int len = get16(tail, i + 20);
+            if (i + 22 + len > tail.size())
+                return {};
+            if (ok)
+                *ok = true;
+            return tail.mid(i + 22, len);
+        }
+    return {};
 }
 
 QStringList ZipReader::fileNames() const

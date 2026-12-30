@@ -1,6 +1,8 @@
 #include "core/DecryptCopy.h"
 
 #include "core/Backup.h"
+#include "core/BackupFonts.h"
+#include "core/FontFile.h"
 #include "core/OldVersion.h"
 #include "core/PathSafety.h"
 #include "core/Project.h"
@@ -461,6 +463,30 @@ Result make(const Source &source, const crypto::KeyRing *own, const QString &whe
         } else {
             QFile::remove(to);
             r.failed << rel + QStringLiteral(": ") + crypto::errorText(e);
+        }
+    }
+    // 0.114.0: the fonts that lie beside the backup (BackupFonts.h), encrypted as in the project
+    if (zr) {
+        const backup::fonts::List beside = backup::fonts::fromComment(zr->comment());
+        for (const backup::fonts::Font &f : beside.fonts) {
+            if (progress && !progress(done, int(names.size())))
+                return stop();
+            const QString rel = f.path.startsWith(top) ? f.path.mid(top.size()) : f.path;
+            if (!pathsafety::isSafeRelative(rel) || rel.section(QLatin1Char('/'), -2, -2) != fontfile::folderName() || !fontfile::isFontName(rel.section(QLatin1Char('/'), -1)))
+                continue;
+            const QString from = backup::fonts::find(f, beside.folder, {QFileInfo(source.path).absolutePath()}), to = copy + QLatin1Char('/') + rel;
+            if (QFileInfo::exists(to))
+                continue;
+            QDir().mkpath(QFileInfo(to).absolutePath());
+            const crypto::Error e = from.isEmpty() ? crypto::Error::Io : crypto::messageKeyIds(from).isEmpty() ? (QFile::copy(from, to) ? crypto::Error::None : crypto::Error::Io) : decryptFile(own, from, to);
+            if (e == crypto::Error::None) {
+                ++r.decrypted;
+            } else {
+                QFile::remove(to);
+                r.failed << rel + QStringLiteral(": ")
+                                + (from.isEmpty() ? say(QT_TRANSLATE_NOOP("qb::decryptcopy", "the font %1 is not in the folder \"%2\" beside the backup; no text is missing")).arg(f.families.isEmpty() ? f.file : f.families.first(), beside.folder)
+                                                  : crypto::errorText(e));
+            }
         }
     }
     if (r.decrypted + r.copied == 0)

@@ -9,6 +9,7 @@
 // Exit code = number of failed checks. The fonts of the checks are made while they run, from the DejaVu fonts of the system and the
 // Source Serif 4 of tests/fonts, under names of their own.
 #include "core/Backup.h"
+#include "core/BackupFonts.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/FontFile.h"
@@ -725,14 +726,13 @@ static void testOpen(const QString &tmp)
         shot(d, QStringLiteral("fonts-window-not-shared"));
         d->close();
     }
-    // the backup has the fonts
+    // the backup has the fonts: beside it since 0.114.0 (core/BackupFonts.h, suite v0114b)
     QString zip;
     const bool backed = backup::backupProject(p, tmp + QStringLiteral("/backups"), 5, &zip, &err, backup::Where::BackupFolder);
-    ZipReader z(zip);
-    int inZip = 0;
-    for (const QString &n : z.fileNames())
-        inZip += n.contains(QStringLiteral("fonts/") + fontfile::nameFor(font));
-    check(backed && inZip == 1, QStringLiteral("the backup of the project has its fonts"), zip + err);
+    int listed = 0;
+    for (const backup::fonts::Font &f : backup::fonts::listOf(zip).fonts)
+        listed += f.path.endsWith(QStringLiteral("/fonts/") + fontfile::nameFor(font)) && f.families.contains(family);
+    check(backed && listed == 1 && backup::fonts::allThere(tmp + QStringLiteral("/backups"), backup::fonts::listOf(zip)), QStringLiteral("the backup of the project has its fonts beside it"), zip + err);
     w.closeProject();
     settle(100);
     check(!fontfaces::isMissing(family), QStringLiteral("(a font stays known until the program ends)"));

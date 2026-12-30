@@ -470,20 +470,23 @@ Role roleOf(const QString &rel)
         r.area = Area::Fonts;
         return r;
     }
-    if (top == QLatin1String("livesync")) {
+    if (top == QLatin1String("livesync") || top == QLatin1String("livesync-local")) {
         r.area = Area::LiveSync;
-        if (parts.size() == 5 && parts.at(1) == QLatin1String("protective")) {
+        // livesync/protective/<document>/<time>-<n>/text.md; and in livesync-local/earlier/<date and time>/ what an earlier sharing left (0.114.0)
+        if (const qsizetype at = parts.size() - 4; at >= 1 && parts.at(at) == QLatin1String("protective") && (at == 1 || (at == 3 && parts.at(1) == QLatin1String("earlier")))) {
             r.area = Area::LiveSyncKept;
             if (name.startsWith(QLatin1String("text.")) || name.startsWith(QLatin1String("notes."))) {
                 old(Area::LiveSyncKept, From::LiveSync);
-                r.id = parts.at(2);
+                r.id = parts.at(at + 1);
                 r.what = name.startsWith(QLatin1String("text.")) ? What::Text : What::Notes;
             }
         }
-        return r;
-    }
-    if (top == QLatin1String("livesync-local")) {
-        r.area = Area::LiveSync;
+        // a recovery draft: it stays until the writer decides, and its text is compared
+        if (parts.size() >= 4 && parts.at(parts.size() - 3) == QLatin1String("recovery") && (name == QLatin1String("text") || name == QLatin1String("notes"))) {
+            old(Area::LiveSync, From::LiveSync);
+            r.what = name == QLatin1String("text") ? What::Text : What::Notes;
+            r.title = say(QT_TRANSLATE_NOOP("qb::projectcheck", "Recovery draft"));
+        }
         return r;
     }
     if (top == QLatin1String("conflicts")) {
@@ -1287,8 +1290,8 @@ void Looker::ownCopies()
         if (!tree.read(rel, &raw, &why))
             continue; // (said already)
         QDateTime when = timeIn(baseName(rel));
-        if (rel.startsWith(QLatin1String("livesync/protective/")))
-            when = QDateTime::fromMSecsSinceEpoch(rel.section(QLatin1Char('/'), 3, 3).section(QLatin1Char('-'), 0, 0).toLongLong());
+        if (r.area == Area::LiveSyncKept)
+            when = QDateTime::fromMSecsSinceEpoch(rel.section(QLatin1Char('/'), -2, -2).section(QLatin1Char('-'), 0, 0).toLongLong());
         if (!when.isValid())
             when = tree.changed(rel);
         if (r.is == Role::Snapshot) {

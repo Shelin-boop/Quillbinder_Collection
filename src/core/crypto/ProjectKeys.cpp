@@ -2222,7 +2222,7 @@ QString gpgCommands(const QString &system)
     return QString();
 }
 
-QString backupReadme(const QString &id, const QString &sheet, const QString &locked)
+QString backupReadme(const QString &id, const QString &sheet, const QString &locked, const QString &fontsFolder)
 {
     QStringList p;
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "A BACKUP OF AN ENCRYPTED QUILLBINDER PROJECT"));
@@ -2234,6 +2234,8 @@ QString backupReadme(const QString &id, const QString &sheet, const QString &loc
                                "2. gpg --output backup.zip --decrypt %2\n3. Unpack backup.zip. It holds the project's folder.")).arg(recoveryKeyName(), locked);
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "4. The files in this folder are encrypted themselves, each on its own and with the same key. The commands below decrypt all of them into a new folder: change the two folders at their beginning, "
                                "then paste them all at once, on Windows into the window PowerShell, on Linux into a terminal. The texts are in the folder \"content\" then; contents-by-title.txt says which one is which."));
+    if (!fontsFolder.isEmpty()) // 0.114.0 (core/BackupFonts.h)
+        p << say(QT_TRANSLATE_NOOP("qb::crypto", "The fonts of the project are not in this backup: they lie beside it, in the folder \"%1\", encrypted with the same key. The texts are whole without them. Quillbinder puts them back by itself.")).arg(fontsFolder);
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "The file %1 opens nothing without the words. Nobody can open this backup without the words or a device that has access: there is no other "
                                "way in.")).arg(recoveryKeyName());
     for (const auto &[name, system] : {std::pair<QString, QString>{QStringLiteral("Windows"), QStringLiteral("windows")}, {QStringLiteral("Linux"), QStringLiteral("linux")}})

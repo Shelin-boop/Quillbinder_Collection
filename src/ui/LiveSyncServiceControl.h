@@ -72,6 +72,8 @@ public:
     void cancelPairing() override { m_svc->confirmPairing(false); }
 
     bool shareProject(const QString &folder, QString *error) override;
+    EarlierSharing earlierSharing(const QString &folder) const override;
+    bool putEarlierSharingAside(const QString &folder, QString *error) override;
     QList<RemoteProject> remoteProjects() const override;
     void join(const QString &deviceId, const QString &uuid) override;
     QList<QPair<QString, QString>> reachableHosts() const override;

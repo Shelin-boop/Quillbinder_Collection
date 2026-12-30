@@ -3987,8 +3987,9 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
         QStringList notes;
         bool waits = false;
         backup::FullDrive full;
+        bool unchanged = false;
         const bool ok = backup::backupProject(proj, AppSettings::instance().backupDir, AppSettings::instance().backupKeep, &out, &err,
-                                              backup::Where::BackupFolder, &waits, &notes, nullptr, &full);
+                                              backup::Where::BackupFolder, &waits, &notes, nullptr, &full, &unchanged);
         if (markedDue && (ok || waits))
             backup::clearDue(proj->displayFile());
         if (full.full) { // 0.111.0: told once, not at every opening
@@ -3996,14 +3997,14 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
                 QTimer::singleShot(0, this, [this, err] { tellBackupDriveFull(err); });
         } else if (!ok || !err.isEmpty())
             QTimer::singleShot(0, this, [this, ok, err] { tellBackupProblem(ok, err, tr("when the project opened")); });
-        else if (due)
+        else if (due && !unchanged)
             showStatusNote(tr("The last session was ended before its backup could be made (a shutdown or a kill "
                                         "command); the backup was made now: %1")
                                          .arg(QFileInfo(out).fileName()),
                                      20000);
         if (!notes.isEmpty())
             QTimer::singleShot(0, this, [this, notes] { tellBackupCleanup(notes); });
-        m_lastDueBackup = due && ok ? out : QString();
+        m_lastDueBackup = due && ok && !unchanged ? out : QString();
     }
     toolhost::host().notifyProjectChanged();
     // 0.111.0: here, for every way a project comes into the window (before, only openProject did it: Share This Project... and Put on the
@@ -4159,9 +4160,10 @@ bool MainWindow::closeProject()
         QString out;
         QStringList notes;
         backup::FullDrive full;
+        bool unchanged = false; // (0.114.0: none is made when nothing has changed since the last one)
         const bool ok = backup::backupProject(m_project.get(), AppSettings::instance().backupDir,
                                               AppSettings::instance().backupKeep, &out, &err, backup::Where::BackupFolder, nullptr, &notes,
-                                              nullptr, &full);
+                                              nullptr, &full, &unchanged);
         if (full.full) { // 0.111.0: told once, not at every closing
             if (full.tell)
                 tellBackupDriveFull(err, true);
@@ -5708,8 +5710,8 @@ bool MainWindow::restoreBackupFile(const QString &zip)
         m_lastRestoreText = tr("The backup could not be restored: %1").arg(crypto::errorText(crypto::Error::Locked));
         return false;
     }
-    QString projectFile, err;
-    const QString dest = backup::restore(zip, parent, &projectFile, &err, nullptr, words);
+    QString projectFile, err, fontNote;
+    const QString dest = backup::restore(zip, parent, &projectFile, &err, nullptr, words, &fontNote, AppSettings::instance().backupDir.isEmpty() ? backup::defaultDirectory() : AppSettings::instance().backupDir);
     words.clear();
     m_lastRestored = projectFile;
     if (dest.isEmpty() || projectFile.isEmpty()) {
@@ -5742,6 +5744,8 @@ bool MainWindow::restoreBackupFile(const QString &zip)
                               : tr("The backup was restored into:\n%1").arg(QDir::toNativeSeparators(dest));
     if (!titleNote.isEmpty())
         text += QStringLiteral("\n\n") + titleNote;
+    if (!fontNote.isEmpty()) // 0.114.0: fonts that are nowhere: no text is missing
+        text += QStringLiteral("\n\n") + fontNote;
     m_lastRestoreText = text;
     if (QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
         if (closeProject())
@@ -6151,8 +6155,9 @@ bool MainWindow::manualSave()
         bool waits = false;
         QStringList cleanupNotes;
         backup::FullDrive full;
+        bool unchanged = false;
         const bool ok = backup::backupProject(m_project.get(), s.backupDir, s.backupKeep, &out, &err, backup::Where::BackupFolder, &waits,
-                                              &cleanupNotes, nullptr, &full);
+                                              &cleanupNotes, nullptr, &full, &unchanged);
         tellBackupCleanup(cleanupNotes);
         if (full.full) { // 0.111.0: the notice comes once, the short line at every save
             if (full.tell)
