@@ -21,6 +21,24 @@ Backups were three times as large once a project was encrypted, ten times once i
 - **An older version**: its clean-up counts only files named as backups, so it never touches the folder; it restores a new backup without the fonts and without a word. Tried by hand with the program built from 0.113.0: `QB_V0114B_LEAVE=<folder>` lets the suite leave projects and backups, the commands of `v0113k` of the old build open, restore, and write them (every text the same, a restored backup without its two fonts, three backups of its own with only the newest kept: the fonts folder as before).
 - Switches of test builds: `QB_TEST_FONT_COPY_FAILS=<part of the path>`, `QB_TEST_FONTS_GONE`.
 
+## 0.114.0: Project > Check and Clean Up..., the part that puts files aside (suites `v0114c`, `v0114l`)
+
+- **Where what is**: `core/OldPassages` (the collection: the form of its files, writing, reading again, deleting one entry), `core/ProjectCleanup` (what may go, the places, moving, back, deleting, and `cleanUp()`, the whole order), `ui/ProjectCheckDialogClean.cpp` (the pages). The
+  rules stand at the top of `ProjectCleanup.h`; keep their order. No text is ever edited or moved.
+- **The proof is a look, not a promise**: after the files went, `projectcheck::look()` reads the project and everything that lies aside (`Options::aside`). `findings` has to be empty, every file aside readable, every file of the project there, the documents and words as many as before (`faultAfter`). Else `undo()`.
+  A copy that goes never counts for another one: only the project and the collection do.
+- **The collection** is `tooldata/old-passages/<time>-<five letters>-<nnn>.json`: a path that Live Sync of 0.113 carries already (PathClass: ToolData) and that is encrypted with the project. A file is written once and never written again, except to take an entry out; `dropped` keeps the checksums of its sentences with the time,
+  so that an old copy does not bring them back, and a copy that is newer than that does. The five letters: two devices may clean up in the same second.
+- **`list.json` first, then the first move.** Its state is "moving" until everything was read again. This device's own list, `<data>/cleanups.json`, says which project has a cleanup that is "moving" or older than 30 days, so opening a project never has to look into a folder on a network drive. `cutOff()` and `overdue()` are asked in
+  `MainWindow::openProject`. The entry goes before the last `list.json` does.
+- **Beside the backups, in the backup's own folder**: there a move is a rename. Files of the project go beside the backups; when that is another drive they are copied, read again, compared, and only then does the original go (`move`). Never over a file that is there.
+- **Shared projects** (`authority.json`, `livesync-replica.json`, or a follower): only files of the kinds DeviceLocal and Unknown, and backups. Before anything moves, `Follower::isWithHost()` has to say that the host confirmed everything that was written here: this device's copy may be made anew from the host's at any time, and what is only here is gone then.
+- **The backup before**: `isWhole()` compares it file by file with the project's folder; fonts that lie beside it count when they are there, whole. A shared project may change meanwhile, so it tries three times.
+- **Fonts beside the backups**: `backup::fonts::unneeded()` looks into what lies aside, too; `deleteForGood()` calls `fonts::cleanUp()`.
+- **What stays whatever is ticked**: a file that could not be read, a backup that waits, a backup that was not compared to its end, `.scriv`, everything of Live Sync's own state.
+- Switches of test builds: `QB_TEST_CLEANUP_FAILS=<part of a name>`, `QB_TEST_CLEANUP_COPIES` (as on another drive), `QB_TEST_CLEANUP_CRASH=<files>`.
+- Not built yet: files of a shared project that belong to all devices (snapshots, unused pictures): Delete Old Snapshots... stays for them. A text that is damaged is not repaired from a backup by itself.
+
 ## 0.114.0: Project > Check and Clean Up..., the part that only looks (suite `v0114c`)
 
 - **Two files, nothing written.** `core/ProjectCheck` reads and compares (`look()`, in a thread of its own), `ui/ProjectCheckDialog` shows it. Backups and folders are opened read only, no lock and no work file beside them; an encrypted backup is decrypted in memory

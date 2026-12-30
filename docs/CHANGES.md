@@ -48,7 +48,10 @@ Manual in the program) describes every function.
 - **The program finds the sentences that stand only in an old copy.** **Project > Check and Clean Up...** compares the open project with its snapshots, its backups, and everything that was put aside, and lists each passage that is nowhere in the project any more, with the
   document and the day. You never have to look through old copies by hand. A passage that you moved, or only wrote in other words, is not in the way.
 - **You see what takes up space, in the project and beside it.** The same window lists pictures that no text shows, copies made by a sync program, old window layouts, and every backup of the project, also those with an earlier title, from another device, or from before
-  the encryption, which the normal clean-up never counts. It also says which files cannot be read. **It only looks and changes nothing.** You can let it look in another folder, too, for example the one on your NAS.
+  the encryption, which the normal clean-up never counts. It also says which files cannot be read. **It first only looks and changes nothing.** You can let it look in another folder, too, for example the one on your NAS.
+- **A project and its backups can be made small again, and no sentence is lost.** **Clean Up...** in the same window suggests what goes: pictures that nothing uses, old copies, backups that nobody needs, and snapshots, if you want that. Before a file goes, a backup is made
+  and compared with the project, and every sentence that stands only in an old copy goes into the project's own collection, **Old Passages**, where you can search it. At the end everything is read once more; one missing sentence, and all files go back by themselves.
+- **A cleanup can be undone for 30 days.** The files lie in a folder beside the backups. **Undo the Cleanup...** brings them back, **Delete for Good...** makes the space free, and after 30 days the program asks. Without your answer nothing is deleted.
 
 ## 0.113.0 beta
 

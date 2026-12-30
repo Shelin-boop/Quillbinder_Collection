@@ -5,6 +5,7 @@
 #include "core/collab/Blobs.h"
 #include "core/collab/OpApply.h"
 #include "core/collab/PathClass.h"
+#include "core/collab/StatusModel.h"
 #include "core/collab/ServiceProtocol.h"
 #include "core/collab/net/MemLink.h"
 #include "core/crypto/Vault.h"
@@ -38,6 +39,10 @@ ServiceClient::ServiceClient(net::Link *link, QObject *parent) : QObject(parent)
     connect(&m_flushSoon, &QTimer::timeout, this, [this] { m_follower.capture().flush(); });
     m_follower.m_read = [this] { projectRead(); };
     m_follower.m_unsent = [this] { return !m_unsent.isEmpty() || m_follower.capture().hasReady(); };
+    m_follower.m_withHost = [this] {
+        m_follower.capture().flush();
+        return linkAlive() && !m_follower.capture().hasReady() && !busy() && m_pending == 0 && m_state == int(ShareState::UpToDate) && m_ready;
+    };
     m_follower.m_writeUnsent = [this](const QString &dir, CopyTally *tally) {
         collect();
         for (const Change &c : std::as_const(m_unsent))

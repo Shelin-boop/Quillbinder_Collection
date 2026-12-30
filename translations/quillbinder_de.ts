@@ -11703,6 +11703,38 @@ Tastenkürzel, die Sie selbst festgelegt haben, bleiben unverändert.</translati
 <context>
     <name>qb::MainWindow</name>
     <message>
+        <source>A cleanup of this project was cut off before its end. Every file is back where it was: %1.</source>
+        <translation>Das Aufräumen dieses Projekts wurde vor dem Ende unterbrochen. Jede Datei ist wieder dort, wo sie war: %1.</translation>
+    </message>
+    <message>
+        <source>A cleanup of this project was cut off before its end, and not every file could be brought back yet. Quillbinder tries it again the next time the project opens. The files lie in: %1</source>
+        <translation>Das Aufräumen dieses Projekts wurde vor dem Ende unterbrochen, und noch nicht jede Datei ließ sich zurückholen. Quillbinder versucht es wieder, wenn das Projekt das nächste Mal geöffnet wird. Die Dateien liegen in: %1</translation>
+    </message>
+    <message>
+        <source>Clean Up</source>
+        <translation>Aufräumen</translation>
+    </message>
+    <message>
+        <source>What the cleanup of this project put aside is older than %1 days. Do you still need it?</source>
+        <translation>Was beim Aufräumen dieses Projekts beiseitegelegt wurde, ist älter als %1 Tage. Brauchen Sie es noch?</translation>
+    </message>
+    <message>
+        <source>The files take up space in: %1
+
+Nothing is deleted without your word.</source>
+        <translation>Die Dateien belegen Platz in: %1
+
+Ohne Ihr Wort wird nichts gelöscht.</translation>
+    </message>
+    <message>
+        <source>Look at It...</source>
+        <translation>Ansehen...</translation>
+    </message>
+    <message>
+        <source>Keep It Another %1 Days</source>
+        <translation>Weitere %1 Tage aufheben</translation>
+    </message>
+    <message>
         <source>The project could not be saved.</source>
         <translation>Das Projekt konnte nicht gespeichert werden.</translation>
     </message>
@@ -32049,6 +32081,10 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
         <translation>Es wird nur nachgesehen. Nichts wird geändert, verschoben oder gelöscht, weder im Projekt noch in den Sicherungen.</translation>
     </message>
     <message>
+        <source>Afterward you can choose what goes. Before that, nothing happens by itself.</source>
+        <translation>Danach können Sie auswählen, was gehen soll. Vorher geschieht nichts von selbst.</translation>
+    </message>
+    <message>
         <source>It looks here:</source>
         <translation>Nachgesehen wird hier:</translation>
     </message>
@@ -32101,6 +32137,10 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
         <translation>Auch solche, die in einer Momentaufnahme des Projekts noch stehen</translation>
     </message>
     <message>
+        <source>Also those that a cleanup has kept in the project&apos;s collection</source>
+        <translation>Auch die, die beim Aufräumen in die Sammlung des Projekts gekommen sind</translation>
+    </message>
+    <message>
         <source>Document</source>
         <translation>Dokument</translation>
     </message>
@@ -32123,6 +32163,18 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
     <message>
         <source>Opens the document as it is now in the editor behind this window</source>
         <translation>Öffnet das Dokument, wie es jetzt ist, im Editor hinter diesem Fenster</translation>
+    </message>
+    <message>
+        <source>Put It Into a &amp;New Document</source>
+        <translation>In ein &amp;neues Dokument übernehmen</translation>
+    </message>
+    <message>
+        <source>Makes a new document with this passage in the folder for research. The collection keeps its own.</source>
+        <translation>Legt im Recherche-Ordner ein neues Dokument mit dieser Textstelle an. In der Sammlung bleibt sie stehen.</translation>
+    </message>
+    <message>
+        <source>Delete From the &amp;Collection...</source>
+        <translation>Aus der &amp;Sammlung löschen...</translation>
     </message>
     <message>
         <source>Old Passages</source>
@@ -32185,12 +32237,40 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
         <translation>&amp;Noch einmal nachsehen...</translation>
     </message>
     <message>
+        <source>&amp;Earlier Cleanups...</source>
+        <translation>Früheres &amp;Aufräumen...</translation>
+    </message>
+    <message>
+        <source>What was put aside: bring it back, or delete it for good</source>
+        <translation>Was beiseitegelegt wurde: zurückholen oder endgültig löschen</translation>
+    </message>
+    <message>
+        <source>&amp;Back</source>
+        <translation>&amp;Zurück</translation>
+    </message>
+    <message>
+        <source>Clean &amp;Up...</source>
+        <translation>A&amp;ufräumen...</translation>
+    </message>
+    <message>
+        <source>Choose what goes. Nothing happens before you say so on the next page.</source>
+        <translation>Auswählen, was gehen soll. Nichts geschieht, bevor Sie es auf der nächsten Seite bestätigen.</translation>
+    </message>
+    <message>
         <source>&amp;Look</source>
         <translation>&amp;Nachsehen</translation>
     </message>
     <message>
         <source>Look in Another Folder, Too</source>
         <translation>Auch in einem anderen Ordner nachsehen</translation>
+    </message>
+    <message>
+        <source>Old passage</source>
+        <translation>Alte Textstelle</translation>
+    </message>
+    <message>
+        <source>%1 (until %2)</source>
+        <translation>%1 (bis %2)</translation>
     </message>
     <message>
         <source>The project: %1</source>
@@ -32429,12 +32509,32 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
         <translation>Sie warten auf Ihre Antwort.</translation>
     </message>
     <message>
+        <source>The collection &quot;Old Passages&quot;</source>
+        <translation>Die Sammlung „Alte Textstellen“</translation>
+    </message>
+    <message>
+        <source>Every sentence that stood only in an old copy, kept by a cleanup.</source>
+        <translation>Jeder Satz, der nur noch in einer alten Kopie stand, beim Aufräumen aufgehoben.</translation>
+    </message>
+    <message>
+        <source>The project&apos;s collection</source>
+        <translation>Die Sammlung des Projekts</translation>
+    </message>
+    <message>
         <source>Not opened, perhaps of another project</source>
         <translation>Nicht geöffnet, vielleicht von einem anderen Projekt</translation>
     </message>
     <message>
         <source>Old texts with sentences that the project does not have any more: %1, together about %2 words. They are under &quot;Old Passages&quot;.</source>
         <translation>Alte Texte mit Sätzen, die das Projekt nicht mehr hat: %1, zusammen etwa %2 Wörter. Sie stehen unter „Alte Textstellen“.</translation>
+    </message>
+    <message>
+        <source>Passages that a cleanup has kept in the project&apos;s collection: %1, together %2 words.</source>
+        <translation>Textstellen, die beim Aufräumen in die Sammlung des Projekts gekommen sind: %1, zusammen %2 Wörter.</translation>
+    </message>
+    <message>
+        <source>in the project&apos;s collection since %1</source>
+        <translation>in der Sammlung des Projekts seit %1</translation>
     </message>
     <message>
         <source>A folder with the whole project. Only you know whether you still need it.</source>
@@ -32750,9 +32850,490 @@ Die Datei mit dem geheimen Schlüssel öffnet sie. Sie heißt „my-key-secret.a
         <source>The passphrase of this key:</source>
         <translation>Die Passphrase dieses Schlüssels:</translation>
     </message>
+    <message>
+        <source>With a tick: it goes</source>
+        <translation>Mit Haken: geht</translation>
+    </message>
+    <message>
+        <source>&amp;As Suggested</source>
+        <translation>&amp;Wie vorgeschlagen</translation>
+    </message>
+    <message>
+        <source>Only the &amp;Newest Three of This Folder Stay</source>
+        <translation>Nur die &amp;neuesten drei dieses Ordners bleiben</translation>
+    </message>
+    <message>
+        <source>For a device whose project also lies on your NAS or another device. It takes the folder of the chosen row.</source>
+        <translation>Für ein Gerät, dessen Projekt auch auf Ihrem NAS oder einem anderen Gerät liegt. Es gilt für den Ordner der ausgewählten Zeile.</translation>
+    </message>
+    <message>
+        <source>Please leave the program open. Stop brings everything back to where it was.</source>
+        <translation>Bitte lassen Sie das Programm offen. „Anhalten“ bringt alles dorthin zurück, wo es war.</translation>
+    </message>
+    <message>
+        <source>Cleanup of</source>
+        <translation>Aufgeräumt am</translation>
+    </message>
+    <message>
+        <source>Kept until</source>
+        <translation>Aufgehoben bis</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Stand</translation>
+    </message>
+    <message>
+        <source>Where</source>
+        <translation>Ort</translation>
+    </message>
+    <message>
+        <source>&amp;Undo the Cleanup...</source>
+        <translation>Aufräumen &amp;rückgängig machen...</translation>
+    </message>
+    <message>
+        <source>&amp;Delete for Good...</source>
+        <translation>&amp;Endgültig löschen...</translation>
+    </message>
+    <message>
+        <source>Show the &amp;Folder</source>
+        <translation>&amp;Ordner zeigen</translation>
+    </message>
+    <message>
+        <source>Backups: %1, snapshots: %2, other files of the project: %3.</source>
+        <translation>Sicherungen: %1, Momentaufnahmen: %2, andere Dateien des Projekts: %3.</translation>
+    </message>
+    <message>
+        <source>Also in: %1</source>
+        <translation>Auch in: %1</translation>
+    </message>
+    <message>
+        <source>Another device is making it now, or was cut off. It can bring the files back when it opens the project.</source>
+        <translation>Ein anderes Gerät räumt gerade auf oder wurde dabei unterbrochen. Es kann die Dateien zurückholen, wenn es das Projekt öffnet.</translation>
+    </message>
+    <message>
+        <source>Another device made it.</source>
+        <translation>Ein anderes Gerät hat aufgeräumt.</translation>
+    </message>
+    <message>
+        <source>It was cut off. Undo the Cleanup... brings the files back.</source>
+        <translation>Das Aufräumen wurde unterbrochen. „Aufräumen rückgängig machen...“ holt die Dateien zurück.</translation>
+    </message>
+    <message>
+        <source>The deleting was cut off. What is still there can be brought back or deleted.</source>
+        <translation>Das Löschen wurde unterbrochen. Was noch da ist, können Sie zurückholen oder löschen.</translation>
+    </message>
+    <message>
+        <source>This is a suggestion. What has a tick goes into a folder beside the backups, and you can bring it back for 30 days.</source>
+        <translation>Dies ist ein Vorschlag. Was einen Haken hat, kommt in einen Ordner neben den Sicherungen, und Sie können es 30 Tage lang zurückholen.</translation>
+    </message>
+    <message>
+        <source>This is a suggestion. What has a tick goes into a folder beside the backups, and you can bring it back for 30 days. The project is shared: its texts, pictures, and snapshots belong to all devices and stay.</source>
+        <translation>Dies ist ein Vorschlag. Was einen Haken hat, kommt in einen Ordner neben den Sicherungen, und Sie können es 30 Tage lang zurückholen. Das Projekt wird geteilt: Seine Texte, Bilder und Momentaufnahmen gehören allen Geräten und bleiben.</translation>
+    </message>
+    <message>
+        <source>This is a suggestion. What has a tick goes into a folder beside the backups, and you can bring it back for 30 days. The project is in Scrivener&apos;s format: its pictures and snapshots stay.</source>
+        <translation>Dies ist ein Vorschlag. Was einen Haken hat, kommt in einen Ordner neben den Sicherungen, und Sie können es 30 Tage lang zurückholen. Das Projekt hat das Format von Scrivener: Seine Bilder und Momentaufnahmen bleiben.</translation>
+    </message>
+    <message>
+        <source>%1: %2, %3</source>
+        <translation>%1: %2, %3</translation>
+    </message>
+    <message>
+        <source>&amp;Show Them...</source>
+        <translation>An&amp;zeigen...</translation>
+    </message>
+    <message>
+        <source>All snapshots stay (%1, %2)</source>
+        <translation>Alle Momentaufnahmen bleiben (%1, %2)</translation>
+    </message>
+    <message>
+        <source>The newest three of each document and those with a title of your own stay (%1 go, %2)</source>
+        <translation>Die neuesten drei jedes Dokuments und die mit eigenem Titel bleiben (%1 gehen, %2)</translation>
+    </message>
+    <message>
+        <source>No snapshot stays (%1 go, %2)</source>
+        <translation>Keine Momentaufnahme bleibt (%1 gehen, %2)</translation>
+    </message>
+    <message>
+        <source>Stays: it waits for the folder for backups</source>
+        <translation>Bleibt: Sie wartet auf den Ordner für Sicherungen</translation>
+    </message>
+    <message>
+        <source>Stays: files that no other copy has (%1)</source>
+        <translation>Bleibt: Dateien, die keine andere Kopie hat (%1)</translation>
+    </message>
+    <message>
+        <source>%1: %2 of %3 go, %4 of %5</source>
+        <translation>%1: %2 von %3 gehen, %4 von %5</translation>
+    </message>
+    <message>
+        <source>Files that go: %1, together %2.</source>
+        <translation>Dateien, die gehen: %1, zusammen %2.</translation>
+    </message>
+    <message>
+        <source>Nothing is chosen.</source>
+        <translation>Es ist nichts ausgewählt.</translation>
+    </message>
+    <message>
+        <source>Before that, every sentence that stands only in an old copy is kept in the project (passages: %1, words: %2).</source>
+        <translation>Vorher wird jeder Satz, der nur in einer alten Kopie steht, im Projekt aufgehoben (Textstellen: %1, Wörter: %2).</translation>
+    </message>
+    <message>
+        <source>Pictures That Nothing Uses</source>
+        <translation>Bilder, die nichts verwendet</translation>
+    </message>
+    <message>
+        <source>No text, card, object, or snapshot of the project uses these pictures any more. The backup that is made before the cleanup has them.</source>
+        <translation>Kein Text, keine Karte, kein Objekt und keine Momentaufnahme des Projekts verwendet diese Bilder noch. Die Sicherung, die vor dem Aufräumen gemacht wird, enthält sie.</translation>
+    </message>
+    <message>
+        <source>Making a backup of the project...</source>
+        <translation>Das Projekt wird gesichert...</translation>
+    </message>
+    <message>
+        <source>Reading the backup and comparing it with the project...</source>
+        <translation>Die Sicherung wird gelesen und mit dem Projekt verglichen...</translation>
+    </message>
+    <message>
+        <source>Keeping the old passages in the project...</source>
+        <translation>Die alten Textstellen werden im Projekt aufgehoben...</translation>
+    </message>
+    <message>
+        <source>Putting the files aside: %1 of %2</source>
+        <translation>Die Dateien werden beiseitegelegt: %1 von %2</translation>
+    </message>
+    <message>
+        <source>Reading everything once more: copy %1 of %2</source>
+        <translation>Alles wird noch einmal gelesen: Kopie %1 von %2</translation>
+    </message>
+    <message>
+        <source>Reading everything once more...</source>
+        <translation>Alles wird noch einmal gelesen...</translation>
+    </message>
+    <message>
+        <source>Bringing the files back: %1 of %2</source>
+        <translation>Die Dateien werden zurückgeholt: %1 von %2</translation>
+    </message>
+    <message>
+        <source>Deleting: %1 of %2</source>
+        <translation>Löschen: %1 von %2</translation>
+    </message>
+    <message>
+        <source>Cleaning up</source>
+        <translation>Aufräumen</translation>
+    </message>
+    <message>
+        <source>The project was not cleaned up. %1</source>
+        <translation>Das Projekt wurde nicht aufgeräumt. %1</translation>
+    </message>
+    <message>
+        <source>Every file is where it was.</source>
+        <translation>Jede Datei ist dort, wo sie war.</translation>
+    </message>
+    <message>
+        <source>The files that are not back lie in: %1</source>
+        <translation>Die Dateien, die noch nicht zurück sind, liegen in: %1</translation>
+    </message>
+    <message>
+        <source>Done. Files that were put aside: %1, together %2 (%3 backups, %4 files of the project).</source>
+        <translation>Fertig. Beiseitegelegte Dateien: %1, zusammen %2 (%3 Sicherungen, %4 Dateien des Projekts).</translation>
+    </message>
+    <message>
+        <source>Passages that are now kept in the project&apos;s collection: %1. They are under &quot;Old Passages&quot;.</source>
+        <translation>Textstellen, die jetzt in der Sammlung des Projekts aufgehoben sind: %1. Sie stehen unter „Alte Textstellen“.</translation>
+    </message>
+    <message>
+        <source>Everything was read once more: every sentence of what was put aside is in the project or in its collection.</source>
+        <translation>Alles wurde noch einmal gelesen: Jeder Satz aus dem, was beiseitegelegt wurde, steht im Projekt oder in seiner Sammlung.</translation>
+    </message>
+    <message>
+        <source>Files that stayed where they were: %1. The first: %2</source>
+        <translation>Dateien, die geblieben sind, wo sie waren: %1. Die erste: %2</translation>
+    </message>
+    <message>
+        <source>The space on the disk is free once you delete the files for good. Until then, Undo the Cleanup... brings them back.</source>
+        <translation>Der Platz auf dem Laufwerk wird frei, sobald Sie die Dateien endgültig löschen. Bis dahin holt „Aufräumen rückgängig machen...“ sie zurück.</translation>
+    </message>
+    <message>
+        <source>Undoing the cleanup</source>
+        <translation>Das Aufräumen wird rückgängig gemacht</translation>
+    </message>
+    <message>
+        <source>Everything is back where it was (files: %1, together %2). The collection &quot;Old Passages&quot; stays.</source>
+        <translation>Alles ist wieder dort, wo es war (Dateien: %1, zusammen %2). Die Sammlung „Alte Textstellen“ bleibt.</translation>
+    </message>
+    <message>
+        <source>Files that are back: %1. Not all could be brought back; they still lie where they were put aside.</source>
+        <translation>Zurückgeholte Dateien: %1. Nicht alle ließen sich zurückholen; die übrigen liegen noch dort, wo sie beiseitegelegt wurden.</translation>
+    </message>
+    <message>
+        <source>Deleting what was put aside</source>
+        <translation>Das Beiseitegelegte wird gelöscht</translation>
+    </message>
+    <message>
+        <source>Files deleted for good: %1, together %2.</source>
+        <translation>Endgültig gelöschte Dateien: %1, zusammen %2.</translation>
+    </message>
+    <message>
+        <source>Files deleted for good: %1, together %2. The others are still there. %3</source>
+        <translation>Endgültig gelöschte Dateien: %1, zusammen %2. Die anderen sind noch da. %3</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted. %1</source>
+        <translation>Es wurde nichts gelöscht. %1</translation>
+    </message>
+    <message>
+        <source>Before that, more passages were kept in the project&apos;s collection: %1.</source>
+        <translation>Vorher kamen weitere Textstellen in die Sammlung des Projekts: %1.</translation>
+    </message>
+    <message>
+        <source>What a cleanup put aside lies in a folder beside the backups. You can bring it back, or delete it for good.</source>
+        <translation>Was beim Aufräumen beiseitegelegt wurde, liegt in einem Ordner neben den Sicherungen. Sie können es zurückholen oder endgültig löschen.</translation>
+    </message>
+    <message>
+        <source>Of another device</source>
+        <translation>Von einem anderen Gerät</translation>
+    </message>
+    <message>
+        <source>Cut off</source>
+        <translation>Unterbrochen</translation>
+    </message>
+    <message>
+        <source>Partly deleted</source>
+        <translation>Teilweise gelöscht</translation>
+    </message>
+    <message>
+        <source>Waits for your answer</source>
+        <translation>Wartet auf Ihre Antwort</translation>
+    </message>
+    <message>
+        <source>Put aside</source>
+        <translation>Beiseitegelegt</translation>
+    </message>
+    <message>
+        <source>Nothing is put aside.</source>
+        <translation>Es ist nichts beiseitegelegt.</translation>
+    </message>
+    <message>
+        <source>First, Quillbinder makes a backup and compares it with the project. Then it keeps every sentence that stands only in an old copy in the project&apos;s collection &quot;Old Passages&quot;. Only then do the files go into a folder beside the backups.</source>
+        <translation>Zuerst macht Quillbinder eine Sicherung und vergleicht sie mit dem Projekt. Dann hebt es jeden Satz, der nur in einer alten Kopie steht, in der Sammlung „Alte Textstellen“ des Projekts auf. Erst danach kommen die Dateien in einen Ordner neben den Sicherungen.</translation>
+    </message>
+    <message>
+        <source>At the end everything is read once more. If a single sentence is missing, all files go back by themselves.</source>
+        <translation>Am Ende wird alles noch einmal gelesen. Fehlt ein einziger Satz, kommen alle Dateien von selbst zurück.</translation>
+    </message>
+    <message>
+        <source>Nothing is deleted. You can undo it for %1 days, and after that Quillbinder asks you.</source>
+        <translation>Es wird nichts gelöscht. Sie können es %1 Tage lang rückgängig machen, danach fragt Quillbinder Sie.</translation>
+    </message>
+    <message>
+        <source>Pictures and other files that no other copy of the project has are among them: %1, %2. The project itself does not have them any more.</source>
+        <translation>Darunter sind Bilder und andere Dateien, die keine andere Kopie des Projekts hat: %1, %2. Das Projekt selbst hat sie nicht mehr.</translation>
+    </message>
+    <message>
+        <source>No backup stays in this folder: %1. When the drive with the others fails, there is none.</source>
+        <translation>In diesem Ordner bleibt keine Sicherung: %1. Fällt das Laufwerk mit den übrigen aus, gibt es keine mehr.</translation>
+    </message>
+    <message>
+        <source>Clean Up</source>
+        <translation>Aufräumen</translation>
+    </message>
+    <message>
+        <source>Put the chosen files aside? (Files: %1, together %2)</source>
+        <translation>Die ausgewählten Dateien beiseitelegen? (Dateien: %1, zusammen %2)</translation>
+    </message>
+    <message>
+        <source>Every file goes back to where it was. A file that has taken its place meanwhile is not written over. The collection &quot;Old Passages&quot; stays as it is.</source>
+        <translation>Jede Datei kommt dorthin zurück, wo sie war. Eine Datei, die inzwischen an ihrer Stelle liegt, wird nicht überschrieben. Die Sammlung „Alte Textstellen“ bleibt, wie sie ist.</translation>
+    </message>
+    <message>
+        <source>Another device made this cleanup. Its files of the project come into this device&apos;s folder of the project.</source>
+        <translation>Ein anderes Gerät hat hier aufgeräumt. Seine Dateien des Projekts kommen in den Projektordner dieses Geräts.</translation>
+    </message>
+    <message>
+        <source>Undo the Cleanup</source>
+        <translation>Aufräumen rückgängig machen</translation>
+    </message>
+    <message>
+        <source>Undo the cleanup of %1?</source>
+        <translation>Das Aufräumen vom %1 rückgängig machen?</translation>
+    </message>
+    <message>
+        <source>They do not go to the Trash, and nothing can bring them back.</source>
+        <translation>Sie kommen nicht in den Papierkorb, und nichts kann sie zurückholen.</translation>
+    </message>
+    <message>
+        <source>Quillbinder reads them once more before that. A sentence that only they have goes into the project&apos;s collection &quot;Old Passages&quot; first.</source>
+        <translation>Vorher liest Quillbinder sie noch einmal. Ein Satz, den nur sie haben, kommt zuerst in die Sammlung „Alte Textstellen“ des Projekts.</translation>
+    </message>
+    <message>
+        <source>Pictures and other files that no other copy of the project has are among them: %1. They are gone then.</source>
+        <translation>Darunter sind Bilder und andere Dateien, die keine andere Kopie des Projekts hat: %1. Sie sind dann weg.</translation>
+    </message>
+    <message>
+        <source>Delete for Good</source>
+        <translation>Endgültig löschen</translation>
+    </message>
+    <message>
+        <source>Delete the files for good? (Files: %1, together %2)</source>
+        <translation>Die Dateien endgültig löschen? (Dateien: %1, zusammen %2)</translation>
+    </message>
+    <message>
+        <source>Delete From the Collection</source>
+        <translation>Aus der Sammlung löschen</translation>
+    </message>
+    <message>
+        <source>Delete this passage from the project&apos;s collection, %1 words?</source>
+        <translation>Diese Textstelle aus der Sammlung des Projekts löschen, %1 Wörter?</translation>
+    </message>
+    <message>
+        <source>When a backup or a snapshot still has it, it stays there. A later cleanup does not bring these sentences into the collection again.</source>
+        <translation>Steht sie noch in einer Sicherung oder Momentaufnahme, bleibt sie dort. Ein späteres Aufräumen bringt diese Sätze nicht wieder in die Sammlung.</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::cleanup</name>
+    <message>
+        <source>%1 is damaged.</source>
+        <translation>%1 ist beschädigt.</translation>
+    </message>
+    <message>
+        <source>there is another file with this name</source>
+        <translation>dort liegt eine andere Datei mit diesem Namen</translation>
+    </message>
+    <message>
+        <source>the folder %1 could not be made</source>
+        <translation>der Ordner %1 ließ sich nicht anlegen</translation>
+    </message>
+    <message>
+        <source>its copy is not the same</source>
+        <translation>ihre Kopie ist nicht gleich</translation>
+    </message>
+    <message>
+        <source>Nothing was chosen.</source>
+        <translation>Es wurde nichts ausgewählt.</translation>
+    </message>
+    <message>
+        <source>The folder %1 could not be made or written: %2</source>
+        <translation>Der Ordner %1 ließ sich nicht anlegen oder beschreiben: %2</translation>
+    </message>
+    <message>
+        <source>Quillbinder put these files aside when a project was cleaned up (Project &gt; Check and Clean Up...).
+Undo the Cleanup... in the same window brings them back.
+Please do not change anything in this folder by hand.
+</source>
+        <translation>Quillbinder hat diese Dateien beiseitegelegt, als ein Projekt aufgeräumt wurde (Projekt &gt; Prüfen und aufräumen...).
+„Aufräumen rückgängig machen...“ im selben Fenster holt sie zurück.
+Bitte ändern Sie in diesem Ordner nichts von Hand.
+</translation>
+    </message>
+    <message>
+        <source>The program&apos;s own folder could not be written: %1</source>
+        <translation>Der eigene Ordner des Programms ließ sich nicht beschreiben: %1</translation>
+    </message>
+    <message>
+        <source>it is not there any more</source>
+        <translation>sie ist nicht mehr da</translation>
+    </message>
+    <message>
+        <source>it was changed meanwhile</source>
+        <translation>sie wurde inzwischen geändert</translation>
+    </message>
+    <message>
+        <source>it could not be moved</source>
+        <translation>sie ließ sich nicht verschieben</translation>
+    </message>
+    <message>
+        <source>It was stopped.</source>
+        <translation>Es wurde angehalten.</translation>
+    </message>
+    <message>
+        <source>No file could be put aside.</source>
+        <translation>Es ließ sich keine Datei beiseitelegen.</translation>
+    </message>
+    <message>
+        <source>This cleanup was not finished.</source>
+        <translation>Dieses Aufräumen wurde nicht abgeschlossen.</translation>
+    </message>
+    <message>
+        <source>It was not looked through.</source>
+        <translation>Es wurde nicht durchgesehen.</translation>
+    </message>
+    <message>
+        <source>%1 could not be read: %2</source>
+        <translation>%1 ließ sich nicht lesen: %2</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read any more.</source>
+        <translation>%1 lässt sich nicht mehr lesen.</translation>
+    </message>
+    <message>
+        <source>%1 files were put aside, and %2 are there.</source>
+        <translation>%1 Dateien wurden beiseitegelegt, und %2 sind da.</translation>
+    </message>
+    <message>
+        <source>%1 is missing in the project.</source>
+        <translation>%1 fehlt im Projekt.</translation>
+    </message>
+    <message>
+        <source>The project has %1 documents with %2 words, and had %3 with %4.</source>
+        <translation>Das Projekt hat %1 Dokumente mit %2 Wörtern und hatte %3 mit %4.</translation>
+    </message>
+    <message>
+        <source>A sentence could not be written into the collection.</source>
+        <translation>Ein Satz ließ sich nicht in die Sammlung schreiben.</translation>
+    </message>
+    <message>
+        <source>%1 is not on the disk as it was written.</source>
+        <translation>%1 steht nicht so auf dem Laufwerk, wie es geschrieben wurde.</translation>
+    </message>
+    <message>
+        <source>The collection &quot;Old Passages&quot; did not reach the device that hosts the project. Is it connected?</source>
+        <translation>Die Sammlung „Alte Textstellen“ hat das Gerät nicht erreicht, bei dem das Projekt liegt. Ist es verbunden?</translation>
+    </message>
+    <message>
+        <source>Not every sentence of the old copies is kept.</source>
+        <translation>Nicht jeder Satz der alten Kopien ist aufgehoben.</translation>
+    </message>
+    <message>
+        <source>The project was not looked through.</source>
+        <translation>Das Projekt wurde nicht durchgesehen.</translation>
+    </message>
+    <message>
+        <source>Not every file of the project is in order. Look under &quot;Files&quot; first: a backup may be needed to repair it.</source>
+        <translation>Nicht jede Datei des Projekts ist in Ordnung. Sehen Sie zuerst unter „Dateien“ nach: Vielleicht wird eine Sicherung gebraucht, um sie zu reparieren.</translation>
+    </message>
+    <message>
+        <source>The project is shared, and it cannot be changed here now. It has to be connected.</source>
+        <translation>Das Projekt wird geteilt und lässt sich hier gerade nicht ändern. Es muss verbunden sein.</translation>
+    </message>
+    <message>
+        <source>The project is shared with Live Sync, and it lies in the folder of a sync program as well. Take it out of that folder first.</source>
+        <translation>Das Projekt wird mit Live Sync geteilt und liegt außerdem im Ordner eines Synchronisierungsprogramms. Nehmen Sie es zuerst aus diesem Ordner heraus.</translation>
+    </message>
+    <message>
+        <source>The backup could not be made.</source>
+        <translation>Die Sicherung ließ sich nicht machen.</translation>
+    </message>
+    <message>
+        <source>The backup that was just made is not the same as the project: %1</source>
+        <translation>Die gerade gemachte Sicherung ist nicht gleich dem Projekt: %1</translation>
+    </message>
+    <message>
+        <source>Not everything could be put back:</source>
+        <translation>Nicht alles ließ sich zurückholen:</translation>
+    </message>
 </context>
 <context>
     <name>qb::projectcheck</name>
+    <message>
+        <source>Recovery draft</source>
+        <translation>Wiederherstellungsentwurf</translation>
+    </message>
     <message>
         <source>It could not be read to its end.</source>
         <translation>Sie ließ sich nicht bis zum Ende lesen.</translation>
@@ -32782,8 +33363,24 @@ Die Datei mit dem geheimen Schlüssel öffnet sie. Sie heißt „my-key-secret.a
         <translation>Keiner ihrer Texte wurde erkannt.</translation>
     </message>
     <message>
-        <source>Recovery draft</source>
-        <translation>Wiederherstellungsentwurf</translation>
+        <source>It was stopped.</source>
+        <translation>Es wurde angehalten.</translation>
+    </message>
+    <message>
+        <source>%1 is not in it as it is in the project.</source>
+        <translation>%1 steht darin nicht so, wie es im Projekt steht.</translation>
+    </message>
+    <message>
+        <source>The folder %1 could not be made.</source>
+        <translation>Der Ordner %1 ließ sich nicht anlegen.</translation>
+    </message>
+    <message>
+        <source>%1 is there already.</source>
+        <translation>%1 ist schon da.</translation>
+    </message>
+    <message>
+        <source>It is not in the collection any more.</source>
+        <translation>Sie steht nicht mehr in der Sammlung.</translation>
     </message>
 </context>
 </TS>

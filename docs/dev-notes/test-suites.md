@@ -7,9 +7,17 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - `qb_v0114r_tests` (xvfb, about 20 s): the fake libqbai and a download server of its own (what it was asked for, what it refuses, what it answers later); nothing is asked from the internet. The figures of a reading (`learnSpeed`), the first language with German numbers and an update,
   the voices (page opened, language changed, failed, stopped, beside another download, after the model, Play), the speed line, a reading that measures, the German program.
 - With the real engine and model it was tried by hand (2026-12-30, four processor cores, nothing saved, German number format, English program): the English voices come when the page is opened.
-## v0114c (0.114.0: Check and Clean Up, the part that only looks)
 
-- `qb_v0114c_tests` (xvfb, `QB_V0114C_PART=sentences|hidden|untouched|copies|trial|rubbish|window`, about a minute in all; side by side each with a `HOME` of its own). "hidden" makes four projects with a history by chance (passages taken out, moved, reworded, documents deleted;
+## v0114l (0.114.0: Check and Clean Up for a project on a Quillbinder server)
+
+- `qb_v0114l_tests` (xvfb, `QB_V0114L_PART=served|away|handed`; about 40 s each): the real server program and this program's window. "served": the collection lies on the server byte for byte before a file goes, texts, pictures, and snapshots stay, and back. "away": the server is killed; nothing goes. "handed": it is switched off in order, so the PC hosts the project again and may clean up.
+
+## v0114c (0.114.0: Check and Clean Up)
+
+- The cleanup has these parts: `trouble` (a file that cannot be moved, a full disk at each of the lists, a damaged file aside, Stop at 22 moments, another drive), `crash` (the suite starts itself, `crash-child`, with the same home, and ends without a word at 18 moments), `limits` (what never goes, shared projects, a passage deleted from the
+  collection), `fonts`. In `hidden` each of the projects made by chance is cleaned up with everything that can go, compared by a reader of the collection of the suite's own (`collected`), and then by chance undone (every byte as before) or deleted for good. Many seeds at once: a copy of the program, `QB_V0114C_PART=hidden QB_V0114C_SEED=<n>`.
+
+- `qb_v0114c_tests` (xvfb, `QB_V0114C_PART=sentences|hidden|untouched|copies|trial|rubbish|trouble|limits|fonts|crash|window`, about a minute in all; side by side each with a `HOME` of its own). "hidden" makes four projects with a history by chance (passages taken out, moved, reworded, documents deleted;
   Markdown, RTF, encrypted) and wants every missing sentence in the list and no other; it prints its seed, `QB_V0114C_SEED=<n>` makes the same once more. "untouched" compares name, size, date, and checksum of every file and listens to the folders meanwhile, so that a lock that is
   there for a moment only is noticed. "trial" is a copy of a project that was encrypted before 0.113, changed over, got new words, and is shared, on a device without access. "window" runs itself once in each language. "large" (by hand) measures the time.
 
