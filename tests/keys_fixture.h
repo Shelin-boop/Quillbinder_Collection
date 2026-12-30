@@ -140,6 +140,12 @@ static int keyDeviceMain()
             c.value(QS("on")).toBool() ? qputenv("QB_TEST_AWAY", "1") : qunsetenv("QB_TEST_AWAY");
         if (what == QLatin1String("share"))
             return {{QS("uuid"), s->shareProject(folder, &err)}, {QS("error"), err}};
+        if (what == QLatin1String("earlier")) { // what an earlier sharing left in the folder (0.114.0)
+            const Service::EarlierSharing e = s->earlierSharing(folder);
+            return {{QS("there"), e.there}, {QS("locked"), e.locked}, {QS("paired"), e.paired}, {QS("sameName"), e.sameName}, {QS("host"), e.hostId}, {QS("name"), e.hostName}, {QS("last"), double(e.last.toMSecsSinceEpoch())}};
+        }
+        if (what == QLatin1String("aside")) // "It Is Not Shared Any More"
+            return said(s->putEarlierSharingAside(folder, &err));
         if (what == QLatin1String("role"))
             s->setAccess(uuid, device, arg("role") == QLatin1String("editor") ? Role::Editor : arg("role") == QLatin1String("reader") ? Role::Reader : Role::None);
         if (what == QLatin1String("join"))
@@ -332,7 +338,7 @@ struct Far {
         e.insert(QS("QB_TEST_KEYSTORE"), QS("file:") + home + QS("/store"));
         proc.setProcessEnvironment(e);
         proc.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        proc.setProgram(QCoreApplication::applicationFilePath());
+        proc.setProgram(qEnvironmentVariable(("QB_TEST_DEVICE_PROGRAM_" + n.toUpper()).toLatin1().constData(), QCoreApplication::applicationFilePath())); // (..._TABLET: a tablet of another version)
         proc.setArguments({tmp});
         start();
     }

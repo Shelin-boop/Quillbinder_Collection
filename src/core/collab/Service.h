@@ -34,6 +34,7 @@
 #include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
 
+#include <QDateTime>
 #include <QHash>
 #include <QHostAddress>
 #include <QObject>
@@ -114,6 +115,23 @@ public:
     // ---- hosting
     // makes the project in `folder` shared by this device; returns its uuid (empty with *error)
     QString shareProject(const QString &folder, QString *error = nullptr);
+    // 0.114.0: what a sharing that this device knows nothing of left in the project's folder. shareProject() refuses such a folder: a device that
+    // reaches it as well (in a cloud or on a network drive) may be the host. After Live Sync was set up anew it is this device itself, with the
+    // identity it had before.
+    struct EarlierSharing {
+        bool there = false;      // the folder names a host that is not this device
+        bool locked = false;     // ... or cannot be read: the project's key is not unlocked here
+        bool paired = false;     // that host is paired with this device: it is another device, and there
+        bool sameName = false;   // that host had this device's name
+        QString hostId, hostName; // hostName "": not known
+        QDateTime last;          // when the sharing wrote into the folder the last time
+    };
+    EarlierSharing earlierSharing(const QString &folder) const;
+    // The writer says that nobody shares it any more: the folder "livesync" is moved to livesync-local/earlier/<date and time> (nothing is deleted,
+    // no other file is touched), and the project can be shared anew. False with *error: nothing was moved. Not for a paired host.
+    bool putEarlierSharingAside(const QString &folder, QString *error = nullptr);
+    // why such a folder cannot be shared, as a sentence
+    static QString sharedElsewhereText(const EarlierSharing &s);
     // ends sharing of the project (the host) or leaves it (a client; the replica stays as an independent folder)
     bool stopSharing(const QString &uuid, QString *error = nullptr);
     // who may do what in a hosted project; Role::None removes the access. It takes effect at once: the signed list of devices is

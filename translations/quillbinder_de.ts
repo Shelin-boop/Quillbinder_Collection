@@ -373,6 +373,34 @@
         <source>Not connected. You can go on writing: your changes stay on this device and are brought together with the others when the devices meet again.</source>
         <translation>Nicht verbunden. Sie können weiterschreiben: Ihre Änderungen bleiben auf diesem Gerät und werden mit den anderen zusammengeführt, wenn sich die Geräte wieder treffen.</translation>
     </message>
+    <message>
+        <source>This Project Was Shared Before</source>
+        <translation>Dieses Projekt wurde schon einmal geteilt</translation>
+    </message>
+    <message>
+        <source>A device named %1 shared this project from this same folder, the last time on %2. This device has the same name, so it was most likely this device itself, before Live Sync was set up anew.</source>
+        <translation>Ein Gerät mit dem Namen %1 hat dieses Projekt aus demselben Ordner geteilt, zuletzt am %2. Dieses Gerät heißt genauso. Sehr wahrscheinlich war es also dieses Gerät selbst, bevor Live Sync neu eingerichtet wurde.</translation>
+    </message>
+    <message>
+        <source>%1 shared this project from this same folder, the last time on %2. That may have been this device itself, before Live Sync was set up anew.</source>
+        <translation>%1 hat dieses Projekt aus demselben Ordner geteilt, zuletzt am %2. Das kann dieses Gerät selbst gewesen sein, bevor Live Sync neu eingerichtet wurde.</translation>
+    </message>
+    <message>
+        <source>If nobody shares it from this folder any more, press It Is Not Shared Any More. What Live Sync kept here for the earlier sharing is put aside, and the project is shared anew. No text is changed or deleted. The other devices join it once more.</source>
+        <translation>Wenn es niemand mehr aus diesem Ordner teilt, drücken Sie „Es wird nicht mehr geteilt“. Was Live Sync hier für das frühere Teilen aufbewahrt hat, wird beiseitegelegt, und das Projekt wird neu geteilt. Kein Text wird geändert oder gelöscht. Die anderen Geräte treten ihm noch einmal bei.</translation>
+    </message>
+    <message>
+        <source>If another device still shares it (from a cloud or network folder, for example), press Cancel. Join the project with Join a Project..., or choose Stop Sharing on that device first.</source>
+        <translation>Wenn ein anderes Gerät es noch teilt (zum Beispiel aus einem Cloud- oder Netzwerkordner), drücken Sie „Abbrechen“. Treten Sie dem Projekt mit „Einem Projekt beitreten...“ bei oder wählen Sie zuerst auf dem anderen Gerät „Teilen beenden“.</translation>
+    </message>
+    <message>
+        <source>It Is Not Shared Any More</source>
+        <translation>Es wird nicht mehr geteilt</translation>
+    </message>
+    <message>
+        <source>Another device</source>
+        <translation>Ein anderes Gerät</translation>
+    </message>
 </context>
 <context>
     <name>LiveSyncWallet</name>
@@ -25297,10 +25325,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Nur Projekte im eigenen Format von Quillbinder können geteilt werden.</translation>
     </message>
     <message>
-        <source>Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder &quot;livesync&quot; in the project&apos;s folder.</source>
-        <translation>Ein anderes Gerät teilt dieses Projekt aus demselben Ordner (zum Beispiel einem Cloud- oder Netzwerkordner). Treten Sie ihm mit „Einem Projekt beitreten...“ bei oder wählen Sie zuerst auf diesem Gerät „Teilen beenden“. Wenn kein Gerät es mehr teilt, löschen Sie den Ordner „livesync“ im Ordner des Projekts.</translation>
-    </message>
-    <message>
         <source>The other device sent a project that cannot be joined.</source>
         <translation>Das andere Gerät hat ein Projekt gesendet, dem nicht beigetreten werden kann.</translation>
     </message>
@@ -25539,6 +25563,30 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>this device has no access to the encrypted project yet</source>
         <translation>dieses Gerät hat noch keinen Zugang zu dem verschlüsselten Projekt</translation>
+    </message>
+    <message>
+        <source>Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first.</source>
+        <translation>Ein anderes Gerät teilt dieses Projekt aus demselben Ordner (zum Beispiel einem Cloud- oder Netzwerkordner). Treten Sie ihm mit „Einem Projekt beitreten...“ bei oder wählen Sie zuerst auf diesem Gerät „Teilen beenden“.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first. If that device does not exist any more, remove it under File &gt; Options &gt; Live Sync.</source>
+        <translation>„%1“ teilt dieses Projekt aus demselben Ordner (zum Beispiel einem Cloud- oder Netzwerkordner). Treten Sie ihm mit „Einem Projekt beitreten...“ bei oder wählen Sie zuerst auf diesem Gerät „Teilen beenden“. Wenn es das Gerät nicht mehr gibt, entfernen Sie es unter Datei &gt; Einstellungen &gt; Live Sync.</translation>
+    </message>
+    <message>
+        <source>The project is encrypted, and its key is not unlocked on this device. Open the project first.</source>
+        <translation>Das Projekt ist verschlüsselt, und sein Schlüssel ist auf diesem Gerät nicht entsperrt. Öffnen Sie zuerst das Projekt.</translation>
+    </message>
+    <message>
+        <source>The folder %1 cannot be made.</source>
+        <translation>Der Ordner %1 kann nicht angelegt werden.</translation>
+    </message>
+    <message>
+        <source>The folder %1 cannot be moved. Another program may have it open. Nothing was changed; try again in a moment.</source>
+        <translation>Der Ordner %1 kann nicht verschoben werden. Vielleicht hat ihn ein anderes Programm geöffnet. Es wurde nichts geändert; versuchen Sie es gleich noch einmal.</translation>
+    </message>
+    <message>
+        <source>Another device</source>
+        <translation>Ein anderes Gerät</translation>
     </message>
 </context>
 <context>

@@ -1,7 +1,7 @@
-kind: defect
-areas: behavior
-files: src/core/collab/Service.cpp, src/import/ScrivenerFormat.cpp
-suites: v0113n
-state: unfinished
+kind: fixed
+areas: behavior, ui
+files: src/core/collab/Service.cpp, src/core/collab/Service.h, src/ui/LiveSyncDialogs.cpp, src/ui/LiveSyncUi.cpp, src/ui/PutOnServerDialog.cpp, src/ui/LiveSyncServiceControl.cpp, src/ui/LiveSyncControl.h
+suites: v0113n, ls5, v0111n
+state: finished
 
-After a device was set up anew, Share and Put on the Server refuse a project that the same device shared before, and say that another device shares it from the same folder; a copy made with Save As takes the folder "livesync" along and is refused as well. No text is touched. The way around: close the program, move the folder "livesync" out of the project's folder (not "livesync-local" and not "keys"), and choose the command again.
+After a device was set up anew, Share and Put on the Server refused a project that the same device shared before, and told the writer to delete a folder. They ask now: the window names the device and the day, and "It Is Not Shared Any More" moves what the earlier sharing left to livesync-local/earlier in the project's folder. A host that is paired with this device is never put aside.

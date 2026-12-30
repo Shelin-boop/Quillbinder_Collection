@@ -634,7 +634,7 @@ void LiveSyncUi::refreshMarks()
 
 void LiveSyncUi::share()
 {
-    if (!m_project || !readyForUse(m_window))
+    if (!m_project || !readyForUse(m_window) || !earlierSharingFlow(m_window, m_project->folderPath()) || !m_project)
         return;
     QString error;
     if (!liveSyncControl().shareProject(m_project->folderPath(), &error)) {

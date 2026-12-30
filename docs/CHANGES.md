@@ -6,6 +6,10 @@ Manual in the program) describes every function.
 ## 0.114.0 beta
 
 <!-- 0.114 points 1 and 2: Put on the Server, Save As, switches -->
+- **A project can be shared and put on the server again after you set up a device anew.** {{APP}} took the device's own earlier setup for another device and refused with "Another device shares this project from this same folder". Now it asks: the window
+  names the device and the day, and **It Is Not Shared Any More** puts aside what the earlier sharing left in the project's folder. No text is changed or deleted. Setting up everything once more was no help, because the mark lies in each project's own folder.
+- **A project that you save under a new name is shared by nobody.** **Save As** and the copies under **File > Export** took the marks of Live Sync along, so the new project was refused in the same way.
+- **The switches and the sync server of Live Sync stay as you set them.** When **File > Options** was set to **This project**, **OK** put them back to what they were when the project was opened.
 
 <!-- 0.114 point 3: sync programs -->
 

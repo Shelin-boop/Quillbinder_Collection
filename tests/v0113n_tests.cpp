@@ -8,12 +8,13 @@
 //   emergency  the Emergency Opening with a device's own key
 //   over       a project of before 0.113 that is on the server is changed over in the window of the PC (Change Over...): the server puts the old version
 //              aside first, takes the new keys, and encrypts everything once more; the ticked tablet goes on; the page deletes the old version
-//   leftlive,  a project that the PC shared before Live Sync (or the whole program) was set up anew: Put on the Server is refused, and the way around it
-//   leftall    (the folder "livesync" is moved out of the project) keeps every text. A known defect: the repair changes these two parts
-//   leftcopy   the same project saved as a new one takes "livesync" along and is refused as well; one restored from a backup is not
+//   leftlive,  a project that the PC shared before Live Sync (or the whole program) was set up anew goes on the server and
+//   leftall    keeps every text: the program asks, and puts aside what the earlier sharing left
+//   leftcopy   the same project saved as a new one, and one restored from a backup, have nothing of the sharing, and what was not sent yet
+//   leftwho    a folder that really is another device's: a paired one, one that is not paired, and one that stops
 //   leftwindow the look, the options, the labels, and the window's places of the project stay when "livesync" is moved out
 //   leftswitches  the switches and the sync server of Live Sync stay, too; what ends with the sharing (its own sync server, the devices' rights, the answer
-//              about the fonts); and a known defect: OK in File > Options, "This project", puts the switches back to what they were when the project was opened
+//              about the fonts); and OK in File > Options, "This project", leaves the switches as they were set
 //   ./qb_v0113n_tests /tmp/shots        (QB_V0113N_PART=<puton|off|...>[,...] runs those parts)
 static const char *kSuite = "v0113n";
 #include "keys_here_fixture.h"
@@ -22,11 +23,16 @@ static const char *kSuite = "v0113n";
 #include "core/SettingsLayer.h"
 #include "ui/AppSettings.h"
 #include "ui/LiveSyncControl.h"
+#include "ui/LiveSyncDialogs.h"
 #include "ui/OptionsDialog.h"
 #include "ui/ProjectLook.h"
+#include "ui/PutOnServerDialog.h"
 
 #include <QCheckBox>
 #include <QLineEdit>
+#include <QMessageBox>
+#include <QThread>
+#include <QTimer>
 
 static bool letInAt(Browser &b, Server &s, Far &d)
 {
@@ -447,6 +453,8 @@ static void leftoverOf(const QString &tmp, bool all)
     check(!desk.id.isEmpty() && desk.id != before, QS("set up anew, the PC is another device for Live Sync"), before + QLatin1Char(' ') + desk.id);
     if (all) {
         check(desk.text(p.folder, p.doc).isEmpty(), QS("... it cannot open the project any more"));
+        const QJsonObject e = desk.run("earlier", {{QS("folder"), p.folder}}), r = desk.run("share", {{QS("folder"), p.folder}});
+        check(!is(e, "there") && is(e, "locked") && text(r, "uuid").isEmpty() && text(r, "error").contains(QLatin1String("not unlocked")), QS("... and it is not shared: who shared it cannot be read"), dump(e) + dump(r));
         const QJsonObject o = desk.run("openwords", {{QS("folder"), p.folder}, {QS("words"), p.words}});
         check(is(o, "ok"), QS("... until the six words of the sheet are typed"), dump(o));
     }
@@ -456,27 +464,24 @@ static void leftoverOf(const QString &tmp, bool all)
 
     const QMap<QString, QByteArray> texts = contentOf(p.folder);
     QJsonObject r = put(desk, p.folder);
-    check(!is(r, "ok") && text(r, "error").contains(QLatin1String("Another device shares this project from this same folder")), QS("Put on the Server refuses: the host named in the folder is another device (the PC as it was)"), dump(r));
+    check(!is(r, "ok") && text(r, "error").contains(QLatin1String("Another device shares this project from this same folder")) && !text(r, "error").contains(QLatin1String("delete")),
+          QS("without the writer's word it does not go on the server: the host named in the folder is another device (the PC as it was)"), dump(r));
     check(contentOf(p.folder) == texts, QS("... and no text was touched"));
-
-    const QString live = p.folder + QS("/livesync"), aside = tmp + QS("/aside-livesync");
-    desk.end();
-    check(QDir().rename(live, aside), QS("with the program closed, the folder \"livesync\" is moved out of the project"));
-    desk.start();
-    check(desk.text(p.folder, p.doc).contains(QLatin1String("one was missing")) && contentOf(p.folder) == texts, QS("the project opens as before, every text the same"));
-    // (and back again)
-    desk.end();
-    QDir(live).removeRecursively();
-    check(QDir().rename(aside, live), QS("moved back"));
-    desk.start();
-    check(desk.text(p.folder, p.doc).contains(QLatin1String("one was missing")), QS("(the project is opened, as the writer does before the command)"));
-    waitFor([&] { return is(desk.run("server"), "open"); });
-    r = put(desk, p.folder);
-    check(!is(r, "ok") && text(r, "error").contains(QLatin1String("Another device shares this project from this same folder")), QS("... it is as it was before: refused, nothing changed"), dump(r));
-    desk.end();
-    check(QDir().rename(live, aside), QS("moved out once more"));
-    desk.start();
-    check(desk.text(p.folder, p.doc).contains(QLatin1String("one was missing")), QS("(and opened again)"));
+    const QString live = p.folder + QS("/livesync"), earlier = p.folder + QS("/livesync-local/earlier");
+    const auto bytesOf = [](const QString &folder) {
+        QMap<QString, QByteArray> m;
+        for (const QString &f : filesOf(folder))
+            m.insert(f, readAll(folder + QLatin1Char('/') + f));
+        return m;
+    };
+    const QMap<QString, QByteArray> had = bytesOf(live);
+    r = desk.run("earlier", {{QS("folder"), p.folder}});
+    check(is(r, "there") && !is(r, "paired") && is(r, "sameName") && text(r, "name") == QLatin1String("Desk") && text(r, "host") == before && qAbs(r.value(QS("last")).toDouble() - double(QDateTime::currentMSecsSinceEpoch())) < 300000,
+          QS("the program knows who it was, that it had the name of this device, and when that was"), dump(r));
+    r = desk.run("aside", {{QS("folder"), p.folder}});
+    const QStringList kept = QDir(earlier).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    check(is(r, "ok") && !QFileInfo::exists(live) && kept.size() == 1 && had.size() > 3 && bytesOf(earlier + QLatin1Char('/') + kept.value(0)) == had, QS("\"It Is Not Shared Any More\" puts all of it aside, every file the same"), dump(r) + kept.join(QLatin1Char(' ')));
+    check(contentOf(p.folder) == texts && desk.text(p.folder, p.doc).contains(QLatin1String("one was missing")), QS("... and every text is as it was"));
     waitFor([&] { return is(desk.run("server"), "open"); });
     r = put(desk, p.folder);
     const QString uuid = text(r, "uuid");
@@ -489,6 +494,14 @@ static void leftoverOf(const QString &tmp, bool all)
     check(is(tablet.run("write", {{QS("folder"), copy}, {QS("doc"), p.doc2}, {QS("text"), QS("The second chapter, written on the tablet.")}}), "ok")
               && waitFor([&] { return desk.text(p.folder, p.doc2).contains(QLatin1String("on the tablet")); }, 30000),
           QS("what the tablet writes comes to the PC"), [&] { return dump(desk.state(uuid, p.folder)); });
+    r = desk.run("earlier", {{QS("folder"), p.folder}});
+    check(!is(r, "there") && !is(r, "locked") && QDir(earlier).entryList(QDir::Dirs | QDir::NoDotAndDotDot) == kept, QS("nothing is asked any more, and what was put aside is still there"), dump(r));
+    desk.run("close");
+    if (qEnvironmentVariableIsSet("QB_TEST_DEVICE_PROGRAM_LATER")) // (the PC goes back to an older version)
+        desk.proc.setProgram(qEnvironmentVariable("QB_TEST_DEVICE_PROGRAM_LATER"));
+    desk.again();
+    check(is(desk.run("write", {{QS("folder"), p.folder}, {QS("doc"), p.doc}, {QS("text"), QS("All the ships were back.")}}), "ok") && waitFor([&] { return tablet.text(copy, p.doc).contains(QLatin1String("were back")); }, 60000),
+          QS("the program is started anew: what the PC writes comes to the tablet"), [&] { return dump(desk.state(uuid, p.folder)); });
 }
 static void testLeftoverCopy(const QString &tmp)
 {
@@ -520,19 +533,55 @@ static void testLeftoverCopy(const QString &tmp)
     const QString copy = text(c, "folder"), back = text(b, "folder");
     check(is(c, "ok") && opens(copy), QS("the project is saved as a new one, with a key of its own, and its texts are there"), dump(c));
     check(is(b, "ok") && opens(back), QS("a backup of the project is restored as a new project, and its texts are there"), dump(b));
-    check(QFileInfo::exists(copy + QS("/livesync/authority.json")) && !QFileInfo::exists(back + QS("/livesync")) && !QFileInfo::exists(back + QS("/livesync-local")),
-          QS("the new project got the folder \"livesync\" with it, the restored one did not"));
+    const auto unshared = [](const QString &folder) { return !folder.isEmpty() && !QFileInfo::exists(folder + QS("/livesync")) && !QFileInfo::exists(folder + QS("/livesync-local")) && !QFileInfo::exists(folder + QS("/livesync-replica.json")); };
+    check(unshared(copy) && unshared(back) && QFileInfo::exists(live + QS("/authority.json")), QS("neither of the two has anything of the sharing, and the original keeps its own"));
     QJsonObject r = put(desk, copy);
-    check(!is(r, "ok") && text(r, "error").contains(QLatin1String("Another device shares this project from this same folder")), QS("the new project is refused as well"), dump(r));
+    check(is(r, "ok") && n.hosts(QS("My Novel Again")) && opens(copy), QS("the new project goes on the server at once"), [&] { return dump(r) + n.says(); });
+    const QString uuid = text(r, "uuid");
     r = put(desk, back);
-    check(is(r, "ok") && n.hosts(QS("My Novel")) && opens(back), QS("the restored one goes on the server, and its texts are there"), [&] { return dump(r) + n.says(); });
-    desk.end();
-    check(QDir().rename(copy + QS("/livesync"), tmp + QS("/aside")) && QDir().rename(copy + QS("/livesync.old"), tmp + QS("/aside.old")), QS("\"livesync\" and \"livesync.old\" are moved out of the new project"));
-    desk.start();
-    check(opens(copy) && !QFileInfo::exists(copy + QS("/livesync")), QS("it opens, its texts are there, and \"livesync\" does not come back by opening"));
-    waitFor([&] { return is(desk.run("server"), "open"); });
-    r = put(desk, copy);
-    check(is(r, "ok") && n.hosts(QS("My Novel Again")) && opens(copy), QS("now it goes on the server, too"), [&] { return dump(r) + n.says(); });
+    check(is(r, "ok") && n.hosts(QS("My Novel")) && opens(back), QS("the restored one, too"), [&] { return dump(r) + n.says(); });
+    // what was written while the server was away, and is not sent yet
+    check(n.s.stop() >= 0 && is(desk.run("write", {{QS("folder"), copy}, {QS("doc"), p.doc}, {QS("text"), QS("Written while the server was away.")}}), "ok"), QS("the server stops, and the PC writes on"));
+    pause(1500);
+    const QJsonObject d = desk.run("copy", {{QS("folder"), copy}, {QS("name"), QS("My Novel Once More")}});
+    const QString third = text(d, "folder");
+    check(is(d, "ok") && unshared(third) && desk.text(third, p.doc).contains(QLatin1String("server was away")) && desk.text(third, p.doc2).contains(QLatin1String("second chapter")), QS("saved as a new project, it has what was not sent yet, and nothing of the sharing"), dump(d));
+    check(!filesOf(copy + QS("/livesync-local")).isEmpty(), QS("... and the original keeps its own"));
+    check(n.start() && waitFor([&] { const QJsonObject x = desk.state(uuid, copy); return is(x, "ready") && !is(x, "pending"); }, 90000) && desk.text(copy, p.doc).contains(QLatin1String("server was away")), QS("the server is back: the original sends it"), [&] { return dump(desk.state(uuid, copy)) + n.says(); });
+}
+// two devices that reach the same folder (in a cloud or on a network drive), and a plain project in Scrivener's format
+static void testLeftoverWho(const QString &tmp)
+{
+    std::printf("== a folder that another device shares\n");
+    QString err;
+    Dev a(tmp, QS("Workshop")), b(tmp, QS("Laptop"));
+    const Made m = makeProject(tmp + QS("/cloud"), QS("My Novel"));
+    const QString uuid = a.svc->shareProject(m.folder, &err);
+    check(!uuid.isEmpty() && !a.svc->earlierSharing(m.folder).there && a.svc->shareProject(m.folder, &err) == uuid, QS("a device shares a project; for itself there is nothing to ask"), err);
+    Service::EarlierSharing e = b.svc->earlierSharing(m.folder);
+    check(e.there && !e.paired && !e.sameName && e.hostName == QLatin1String("Workshop") && e.hostId == a.id->deviceId() && e.last.isValid(), QS("a device that reaches the folder as well reads who it is"), e.hostName);
+    check(b.svc->shareProject(m.folder, &err).isEmpty() && err.contains(QLatin1String("Another device shares this project")), QS("... and does not share it by itself"), err);
+    b.svc->openPairing(&err);
+    a.svc->pairWith(QS("127.0.0.1"), b.svc->port());
+    check(waitFor([&] { return !a.code.isEmpty() && a.code == b.code; }), QS("(the two are paired)"), a.code + QLatin1Char(' ') + b.code);
+    a.svc->confirmPairing(true);
+    b.svc->confirmPairing(true);
+    check(waitFor([&] { return a.paired && b.paired; }), QS("(... both say yes)"));
+    e = b.svc->earlierSharing(m.folder);
+    err.clear();
+    check(e.there && e.paired && !b.svc->putEarlierSharingAside(m.folder, &err) && err.contains(QLatin1String("\"Workshop\" shares this project")) && QFileInfo::exists(m.folder + QS("/livesync/authority.json")),
+          QS("a paired device is there: what it shares cannot be put aside"), err);
+    b.svc->removeDevice(a.id->deviceId());
+    check(!b.svc->earlierSharing(m.folder).paired, QS("... until it is removed"));
+    a.svc->stopSharing(uuid);
+    check(!b.svc->earlierSharing(m.folder).there, QS("Stop Sharing on the other device frees the folder"));
+    check(!b.svc->shareProject(m.folder, &err).isEmpty(), QS("... and this one shares it"), err);
+    {
+        auto p = Project::open(m.folder + QS("/My Novel.qbx"), &err);
+        auto wc = p ? scrivener::convertToScrivener(p.get(), tmp + QS("/My Novel.scriv"), &err, false, {}, QS("My Novel")) : nullptr;
+        const QString to = wc ? wc->folderPath() : QString();
+        check(!to.isEmpty() && !QFileInfo::exists(to + QS("/livesync")) && !QFileInfo::exists(to + QS("/livesync-local")) && !QFileInfo::exists(tmp + QS("/My Novel.scriv/livesync")), QS("saved in Scrivener's format, it takes nothing of the sharing along"), err + to);
+    }
 }
 // every file of a project as the program reads it, without what belongs to Live Sync
 static QMap<QString, QByteArray> insideOf(const QString &folder)
@@ -615,13 +664,38 @@ static void testLeftoverWindow(const QString &tmp)
     Here pc(tmp, QS("DeskAnew"));
     check(letIn(n.b, n.s, pc.dev, &err) && n.lock({pc.dev.id->deviceId()}) && n.isOpen() && waitFor([&] { return pc.dev.svc->vaultOf(pc.dev.serverId()).open; }), QS("set up anew, the PC is let in at the server"), [&] { return err + n.says(); });
     check(pc.w->openProject(file) && sameLook() && label(pc.w->project()) && pc.w->project()->uiState.value(QS("testPlace")) == QS("Chapter Two"), QS("the project opens with its settings"));
-    check(!putOn(pc.dev, m.folder, &err) && err.contains(QLatin1String("Another device shares this project")), QS("... and is refused"), err);
-    pc.w->closeProject();
-    const QMap<QString, QByteArray> closed = insideOf(m.folder);
-    check(QDir().rename(m.folder + QS("/livesync"), tmp + QS("/aside")), QS("\"livesync\" is moved out"));
-    check(insideOf(m.folder) == closed, QS("no other file of the project is another one"));
-    check(pc.w->openProject(file) && sameLook() && label(pc.w->project()) && pc.w->project()->uiState.value(QS("testPlace")) == QS("Chapter Two"), QS("the project opens with its look, its options, its label, and its place in the window"));
-    check(putOn(pc.dev, m.folder, &err) && n.hosts(QS("My Novel")), QS("it is put on the server while it is open"), [&] { return err + n.says(); });
+    // the window of the command, and the question before it: Cancel first
+    const QMap<QString, QByteArray> asOpened = insideOf(m.folder);
+    const auto kept = [&] { return QDir(m.folder + QS("/livesync-local/earlier")).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(); };
+    QString asked;
+    const auto answer = [&](bool yes, const QString &picture) {
+        asked.clear();
+        QTimer::singleShot(300, qApp, [&asked, yes, picture] {
+            for (QWidget *x : QApplication::topLevelWidgets())
+                if (auto *box = qobject_cast<QMessageBox *>(x); box && box->isVisible()) {
+                    asked = box->windowTitle() + QLatin1Char('|') + box->text() + QLatin1Char('|') + box->button(QMessageBox::Yes)->text();
+                    shot(box, picture);
+                    box->button(yes ? QMessageBox::Yes : QMessageBox::No)->click();
+                }
+        });
+    };
+    for (QAction *x : {pc.menu("lsShareProject"), pc.menu("lsPutOnServer")}) { // both commands ask
+        answer(false, QS("earlier-asked"));
+        x->trigger();
+        if (auto *d = top<QDialog>("putOnServerDialog"))
+            click(d, "putButton");
+        check(asked.startsWith(QLatin1String("This Project Was Shared Before|")) && asked.contains(QLatin1String("\"Desk\"")) && asked.endsWith(QLatin1String("|It Is Not Shared Any More")), QS("%1 asks first, and names the device").arg(x->text()), asked);
+        check(QFileInfo::exists(m.folder + QS("/livesync/authority.json")) && kept() == 0 && !pc.dev.svc->registry()->findByFolder(m.folder), QS("... Cancel changes nothing"));
+    }
+    check(insideOf(m.folder) == asOpened, QS("no file of the project is another one"));
+    auto *dlg = top<livesync::PutOnServerDialog>("putOnServerDialog");
+    check(dlg && says(dlg, "putState").isEmpty() && dlg->findChild<QPushButton *>(QS("putButton"))->isEnabled(), QS("the window waits, and says nothing wrong"), says(dlg, "putState"));
+    answer(true, QS("earlier-asked"));
+    click(dlg, "putButton");
+    check(!asked.isEmpty() && kept() == 1 && waitFor([&] { return says(dlg, "putState").startsWith(QLatin1String("Done.")); }, 60000) && n.hosts(QS("My Novel")), QS("\"It Is Not Shared Any More\": the project goes on the server while it is open"),
+          [&] { return says(dlg, "putState") + n.says(); });
+    shot(dlg, QS("earlier-done"));
+    dlg->close();
     pause(3000);
     check(pc.w->project() && sameLook() && label(pc.w->project()) && pc.w->project()->uiState.value(QS("testPlace")) == QS("Chapter Two"), QS("... and the window still has all of it"),
           pc.w->project() ? QString::fromUtf8(QJsonDocument(look::active().toJson()).toJson(QJsonDocument::Compact)) : QS("no project"));
@@ -684,8 +758,12 @@ static void testLeftoverSwitches(const QString &tmp)
     Here pc(tmp, QS("DeskAnew"));
     check(letIn(n.b, n.s, pc.dev, &err) && n.lock({pc.dev.id->deviceId()}) && n.isOpen() && waitFor([&] { return pc.dev.svc->vaultOf(pc.dev.serverId()).open; }), QS("the PC, set up anew, is let in at the server"), [&] { return err + n.says(); });
     RegistryEntry e;
-    check(QDir().rename(m.folder + QS("/livesync"), tmp + QS("/aside")), QS("\"livesync\" is moved out"));
-    check(pc.w->openProject(file) && waitFor([&] { return pc.dev.svc->vaultOf(pc.dev.serverId()).open; }) && putOn(pc.dev, m.folder, &err) && n.hosts(QS("My Novel")), QS("the project goes on the server"), [&] { return err + n.says(); });
+    livesync::dialogHooks().confirm = [&](QWidget *, const QString &title, const QString &, const QString &action) { return title == QLatin1String("This Project Was Shared Before") && action == QLatin1String("It Is Not Shared Any More"); };
+    check(pc.w->openProject(file), QS("the project is open"));
+    pc.menu("lsShareProject")->trigger();
+    check(pc.dev.svc->registry()->findByFolder(m.folder, &e) && pc.dev.svc->isHosting(e.uuid), QS("Share This Project... asks, puts the earlier sharing aside, and this PC hosts it"));
+    livesync::dialogHooks().confirm = {};
+    check(waitFor([&] { return pc.dev.svc->vaultOf(pc.dev.serverId()).open; }) && putOn(pc.dev, m.folder, &err) && n.hosts(QS("My Novel")), QS("the project goes on the server"), [&] { return err + n.says(); });
     check(pc.dev.svc->registry()->findByFolder(m.folder, &e) && e.uuid != first, QS("it is a new sharing"));
     check(switches() == all, QS("every switch and the server of File > Options > Live Sync are as before"), all + QS(" | ") + switches());
     std::printf("      %s\n", qPrintable(switches()));
@@ -719,10 +797,7 @@ static void testLeftoverSwitches(const QString &tmp)
         const QString now = switches();
         dlg.apply();
         dlg.accept();
-        if (here) // (the repair turns this round)
-            check(now != switches() && inFile("wanServer") == QLatin1String("sync.example") && inFile("keepHosting") == QLatin1String("true"), QS("known defect: ... and OK puts back what it was when the project was opened"), now + QS(" | ") + switches());
-        else
-            check(now == switches() && inFile("wanServer") == QLatin1String("other.example") && inFile("keepHosting") == QLatin1String("false"), QS("... and OK keeps what was changed there"), now + QS(" | ") + switches());
+        check(now == switches() && inFile("wanServer") == QLatin1String("other.example") && inFile("keepHosting") == QLatin1String("false"), QS("... and OK keeps what was changed there"), now + QS(" | ") + switches());
     }
     // switched outside the options window, then OK in "This project"
     set();
@@ -737,9 +812,41 @@ static void testLeftoverSwitches(const QString &tmp)
         dlg.show();
         dlg.apply();
         dlg.accept();
-        check(now != switches() && inFile("wanServer") == QLatin1String("sync.example"), QS("known defect: OK in \"This project\" puts back what was switched elsewhere, too"), now + QS(" | ") + switches());
+        check(now == switches() && inFile("wanServer") == QLatin1String("third.example"), QS("OK in \"This project\" leaves alone what was switched elsewhere"), now + QS(" | ") + switches());
+    }
+    // Apply, then a switch elsewhere, then OK; the color of Co-Op back to its standard; and an option of the project beside it
+    {
+        set();
+        pc.w->closeProject();
+        check(pc.w->openProject(file), QS("the project is opened anew"));
+        OptionsDialog::setNextScope(OptionsDialog::ThisProject);
+        OptionsDialog dlg(pc.w);
+        dlg.show();
+        in<QCheckBox>(&dlg, "liveSyncKeep")->setChecked(false);
+        in<QAbstractButton>(&dlg, "liveSyncCoopColorStandard")->click(); // (on a page that is not in front)
+        if (auto *q = in<QComboBox>(&dlg, "optQuoteStyle"))
+            q->setCurrentIndex(q->findData(QS("de")));
+        dlg.apply();
+        livesync::setPrefKeepHosting(true);
+        livesync::setPrefWanServer(QS("fourth.example"));
+        dlg.apply();
+        dlg.accept();
+        const vault::Scope scope(m.folder);
+        check(inFile("keepHosting") == QLatin1String("true") && inFile("wanServer") == QLatin1String("fourth.example"), QS("Apply, a switch elsewhere, and OK: the last word counts"), switches());
+        check(!settingslayer::programValues().contains(QS("livesync/coopColor")), QS("\"Standard\" takes the color of Co-Op out, in \"This project\" as well"), inFile("coopColor"));
+        check(settingslayer::projectValues().value(QS("editing/quoteStyle")).toString() == QLatin1String("de") && settingslayer::programValues().value(QS("editing/quoteStyle")).toString() == QLatin1String("en")
+                  && settingslayer::projectValues().size() == 1, QS("... and an option of the project is the project's, as before"), QStringList(settingslayer::projectValues().keys()).join(QLatin1Char(' ')));
+    }
+    // a thread that asks for the switches for the first time while a project is open (its settings are then a copy that is made anew for the next project)
+    {
+        check(settingslayer::active(), QS("(a project with options of its own is open)"));
+        std::unique_ptr<QThread> t(QThread::create([] { livesync::setPrefWanServer(QS("fifth.example")); }));
+        t->start();
+        t->wait();
+        check(inFile("wanServer") == QLatin1String("fifth.example"), QS("the switches always go into the program's own settings"), inFile("wanServer"));
     }
     pc.w->closeProject();
+    check(inFile("wanServer") == QLatin1String("fifth.example"), QS("... and stay when the project is closed"), inFile("wanServer"));
 }
 static void testLeftoverLive(const QString &tmp)
 {
@@ -780,7 +887,7 @@ int main(int argc, char **argv)
     }
     const QStringList parts = qEnvironmentVariable("QB_V0113N_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
     const QList<QPair<QString, void (*)(const QString &)>> all{{QS("puton"), testPutOn}, {QS("off"), testOff}, {QS("mixed"), testMixed}, {QS("emergency"), testEmergency}, {QS("over"), testOver},
-                                                                      {QS("leftlive"), testLeftoverLive}, {QS("leftall"), testLeftoverAll}, {QS("leftcopy"), testLeftoverCopy}, {QS("leftwindow"), testLeftoverWindow}, {QS("leftswitches"), testLeftoverSwitches}};
+                                                                      {QS("leftlive"), testLeftoverLive}, {QS("leftall"), testLeftoverAll}, {QS("leftcopy"), testLeftoverCopy}, {QS("leftwho"), testLeftoverWho}, {QS("leftwindow"), testLeftoverWindow}, {QS("leftswitches"), testLeftoverSwitches}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;
