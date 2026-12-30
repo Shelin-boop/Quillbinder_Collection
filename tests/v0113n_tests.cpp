@@ -8,6 +8,8 @@
 //   emergency  the Emergency Opening with a device's own key
 //   over       a project of before 0.113 that is on the server is changed over in the window of the PC (Change Over...): the server puts the old version
 //              aside first, takes the new keys, and encrypts everything once more; the ticked tablet goes on; the page deletes the old version
+//   leftlive,  a project that the PC shared before Live Sync (or the whole program) was set up anew: Put on the Server is refused, and the way around it
+//   leftall    (the folder "livesync" is moved out of the project) keeps every text. A known defect: the repair changes these two parts
 //   ./qb_v0113n_tests /tmp/shots        (QB_V0113N_PART=<puton|off|...>[,...] runs those parts)
 static const char *kSuite = "v0113n";
 #include "keys_here_fixture.h"
@@ -397,6 +399,97 @@ static void testOver(const QString &tmp)
     check(!n.copy(uuid).isEmpty() && QDir(pk::keptOf(now.keySet).oldFolder).exists(), QS("... the project is not, nor the old version on the PC"));
 }
 
+// ================================================================== leftover
+
+// The project was shared by this PC before the PC was set up anew: its folder names the device that the PC was then as its host.
+//   `all`: everything of the program is gone (the six words open the project again); else only what Live Sync knew
+static void leftoverOf(const QString &tmp, bool all)
+{
+    Nas n(tmp);
+    Far desk(tmp, QS("Desk")), tablet(tmp, QS("Tablet"));
+    check(n.start(), QS("the server runs"), [&] { return n.s.log; });
+    const Shared p = shared(desk, QS("My Novel"));
+    check(is(desk.run("write", {{QS("folder"), p.folder}, {QS("doc"), p.doc}, {QS("text"), QS("The lighthouse keeper counted the ships, and one was missing.")}}), "ok"), QS("the PC shares it itself, and writes"));
+    desk.run("close");
+    pause(3000);
+    const QString before = desk.id;
+    desk.end();
+    // set up anew
+    QDir(desk.home + QS("/Desk")).removeRecursively();
+    QDir(desk.home + QS("/identity")).removeRecursively();
+    if (all) {
+        QDir(desk.home + QS("/data")).removeRecursively();
+        QDir(desk.home + QS("/config")).removeRecursively();
+        QFile::remove(desk.home + QS("/store"));
+        QDir().mkpath(desk.home + QS("/data"));
+        QDir().mkpath(desk.home + QS("/config"));
+    } else {
+        QFile f(desk.home + QS("/store"));
+        f.open(QIODevice::ReadOnly);
+        QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+        f.close();
+        const int had = int(o.size());
+        o.remove(net::DeviceIdentity::keyEntry());
+        check(int(o.size()) == had - 1 && f.open(QIODevice::WriteOnly) && f.write(QJsonDocument(o).toJson()) > 0, QS("(only the key of Live Sync goes)"), QString::number(had));
+    }
+    desk.start();
+    check(!desk.id.isEmpty() && desk.id != before, QS("set up anew, the PC is another device for Live Sync"), before + QLatin1Char(' ') + desk.id);
+    if (all) {
+        check(desk.text(p.folder, p.doc).isEmpty(), QS("... it cannot open the project any more"));
+        const QJsonObject o = desk.run("openwords", {{QS("folder"), p.folder}, {QS("words"), p.words}});
+        check(is(o, "ok"), QS("... until the six words of the sheet are typed"), dump(o));
+    }
+    check(desk.text(p.folder, p.doc).contains(QLatin1String("one was missing")), QS("the project opens with its latest text"));
+    check(letInAt(n.b, n.s, desk) && letInAt(n.b, n.s, tablet), QS("the PC and the tablet are let in at the server"), [&] { return n.says(); });
+    check(n.lock({desk.id}) && waitFor([&] { return is(desk.run("server"), "open"); }), QS("the locks are set up and open"), [&] { return n.f.live(); });
+
+    const QMap<QString, QByteArray> texts = contentOf(p.folder);
+    QJsonObject r = put(desk, p.folder);
+    check(!is(r, "ok") && text(r, "error").contains(QLatin1String("Another device shares this project from this same folder")), QS("Put on the Server refuses: the host named in the folder is another device (the PC as it was)"), dump(r));
+    check(contentOf(p.folder) == texts, QS("... and no text was touched"));
+
+    const QString live = p.folder + QS("/livesync"), aside = tmp + QS("/aside-livesync");
+    desk.end();
+    check(QDir().rename(live, aside), QS("with the program closed, the folder \"livesync\" is moved out of the project"));
+    desk.start();
+    check(desk.text(p.folder, p.doc).contains(QLatin1String("one was missing")) && contentOf(p.folder) == texts, QS("the project opens as before, every text the same"));
+    // (and back again)
+    desk.end();
+    QDir(live).removeRecursively();
+    check(QDir().rename(aside, live), QS("moved back"));
+    desk.start();
+    check(desk.text(p.folder, p.doc).contains(QLatin1String("one was missing")), QS("(the project is opened, as the writer does before the command)"));
+    waitFor([&] { return is(desk.run("server"), "open"); });
+    r = put(desk, p.folder);
+    check(!is(r, "ok") && text(r, "error").contains(QLatin1String("Another device shares this project from this same folder")), QS("... it is as it was before: refused, nothing changed"), dump(r));
+    desk.end();
+    check(QDir().rename(live, aside), QS("moved out once more"));
+    desk.start();
+    check(desk.text(p.folder, p.doc).contains(QLatin1String("one was missing")), QS("(and opened again)"));
+    waitFor([&] { return is(desk.run("server"), "open"); });
+    r = put(desk, p.folder);
+    const QString uuid = text(r, "uuid");
+    check(is(r, "ok") && n.hosts(QS("My Novel")), QS("now the project goes on the server, and the server hosts it"), [&] { return dump(r) + n.says(); });
+    check(desk.text(p.folder, p.doc).contains(QLatin1String("one was missing")) && desk.text(p.folder, p.doc2).contains(QLatin1String("second chapter")), QS("both texts are there on the PC"));
+    check(offered(tablet, uuid), QS("the tablet sees it"));
+    const QString copy = take(tablet, uuid);
+    check(!copy.isEmpty() && letInByDigits(desk, tablet, uuid, pk::Right::Own), QS("the PC lets the tablet in"), [&] { return dump(tablet.state(uuid, copy)); });
+    check(waitFor([&] { return tablet.text(copy, p.doc).contains(QLatin1String("one was missing")); }), QS("... and it reads the latest text"), [&] { return dump(tablet.state(uuid, copy)); });
+    check(is(tablet.run("write", {{QS("folder"), copy}, {QS("doc"), p.doc2}, {QS("text"), QS("The second chapter, written on the tablet.")}}), "ok")
+              && waitFor([&] { return desk.text(p.folder, p.doc2).contains(QLatin1String("on the tablet")); }, 30000),
+          QS("what the tablet writes comes to the PC"), [&] { return dump(desk.state(uuid, p.folder)); });
+}
+static void testLeftoverLive(const QString &tmp)
+{
+    std::printf("== a project that this PC shared before Live Sync was set up anew\n");
+    leftoverOf(tmp, false);
+}
+static void testLeftoverAll(const QString &tmp)
+{
+    std::printf("== a project that this PC shared before the whole program was set up anew\n");
+    leftoverOf(tmp, true);
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -424,7 +517,8 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList parts = qEnvironmentVariable("QB_V0113N_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("puton"), testPutOn}, {QS("off"), testOff}, {QS("mixed"), testMixed}, {QS("emergency"), testEmergency}, {QS("over"), testOver}};
+    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("puton"), testPutOn}, {QS("off"), testOff}, {QS("mixed"), testMixed}, {QS("emergency"), testEmergency}, {QS("over"), testOver},
+                                                                      {QS("leftlive"), testLeftoverLive}, {QS("leftall"), testLeftoverAll}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;

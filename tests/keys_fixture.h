@@ -186,6 +186,11 @@ static int keyDeviceMain()
             const QString f = d->card.fingerprint;
             return said(what == QLatin1String("away") ? k->takeAway(uuid, {f}, &err) : k->setRight(uuid, f, rightOf(arg("right")), &err));
         }
+        if (what == QLatin1String("openwords")) { // the project is opened with the six words of its sheet
+            const pk::Opened o = pk::openWithWords(folder, arg("words"));
+            err = o.error;
+            return said(o.ok && pk::writeFiles(folder, o.files, &err));
+        }
         if (what == QLatin1String("newwords")) { // New Recovery Words...
             const pk::Changed made = pk::newWords(folder, &err);
             if (!made.ok)
