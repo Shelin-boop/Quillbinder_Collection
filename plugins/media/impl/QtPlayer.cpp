@@ -158,13 +158,13 @@ QString undecodableMessage(const QStringList &formats)
                                                       "the file into another format to play it here.")
             .arg(list);
     if (formats.size() > 1)
-        return QCoreApplication::translate("qbmedia", "it uses %1, formats licensed under patents, which the add-on "
-                                                      "\"Media Playback\" leaves out. Install the add-on \"Extra Video and "
-                                                      "Audio Formats\" (a separate download).")
+        return QCoreApplication::translate("qbmedia", "it uses %1, formats licensed under patents. They play with the part "
+                                                      "\"Extra Video and Audio Formats\", which is switched off or missing (Help > Add-ons "
+                                                      "and Updates > Add-on Manager).")
             .arg(list);
-    return QCoreApplication::translate("qbmedia", "it uses %1, a format licensed under patents, which the add-on "
-                                                  "\"Media Playback\" leaves out. Install the add-on \"Extra Video and "
-                                                  "Audio Formats\" (a separate download).")
+    return QCoreApplication::translate("qbmedia", "it uses %1, a format licensed under patents. It plays with the part "
+                                                  "\"Extra Video and Audio Formats\", which is switched off or missing (Help > Add-ons "
+                                                  "and Updates > Add-on Manager).")
         .arg(list);
 }
 

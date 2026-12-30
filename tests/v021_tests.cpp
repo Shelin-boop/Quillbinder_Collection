@@ -369,8 +369,8 @@ static void optionsChecks()
     check(od.pageNames(OptionsDialog::SSharing) == QStringList({QStringLiteral("Import"), QStringLiteral("Export"), QStringLiteral("Conversion")}),
           QStringLiteral("Sharing: Import, Export, Conversion"));
     check(od.pageNames(OptionsDialog::SExtras)
-              == QStringList({QStringLiteral("Mind Map"), QStringLiteral("Objects"), QStringLiteral("Add-ons and Plugins"), QStringLiteral("Crash Reports")}),
-          QStringLiteral("Extras: Mind Map, Objects, Add-ons and Plugins, Crash Reports"), od.pageNames(OptionsDialog::SExtras).join(QLatin1String(", ")));
+              == QStringList({QStringLiteral("Mind Map"), QStringLiteral("Objects"), QStringLiteral("Crash Reports")}),
+          QStringLiteral("Extras: Mind Map, Objects, Crash Reports (0.114.0: Add-ons and Plugins went)"), od.pageNames(OptionsDialog::SExtras).join(QLatin1String(", ")));
 
     // every page, for the screenshots
     int n = 0;

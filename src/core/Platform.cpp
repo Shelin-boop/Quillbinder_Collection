@@ -85,6 +85,17 @@ bool removeFile(const QString &path)
     }
 }
 
+bool isLoadedFile(const QString &path)
+{
+    // (nothing is written: Windows refuses already to open a loaded file for writing, whatever sharing is offered)
+    const HANDLE h = ::CreateFileW(winPath(path).c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                   OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE)
+        return ::GetLastError() == ERROR_SHARING_VIOLATION;
+    ::CloseHandle(h);
+    return false;
+}
+
 bool isNetworkHardware(int interfaceIndex)
 {
     MIB_IF_ROW2 row = {};

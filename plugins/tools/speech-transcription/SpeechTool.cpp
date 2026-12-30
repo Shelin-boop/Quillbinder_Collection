@@ -135,7 +135,7 @@ void SpeechTool::setHost(ToolHost *host)
 
 // 0.100.0 (item 140): the settings of 1.10 and before. There is one model now (the catalog's), no live mode, no other address:
 // the old keys are cleared once, so that a program that was updated from 0.99.0 starts with the one model and records only. The
-// old model files stay where they are; the download window offers them for removal (core/AiModelInfo.h).
+// old model files stay where they are; File > Options > General > AI Models offers them for removal (core/AiModelInfo.h).
 void SpeechTool::migrateSettings()
 {
     // TRANSCRIPTION-8: a program older than 0.100.0 (interface below 1.4) has no catalog entry for the model: the settings of 1.10
@@ -287,7 +287,7 @@ QString SpeechTool::folder() const
     return f.isEmpty() ? speech::defaultFolder() : f;
 }
 
-// 1.10: the model of the program's catalog (kModelId, installed with the program's download window) is used when no add-on
+// 1.10: the model of the program's catalog (kModelId, downloaded in the options) is used when no add-on
 // provides one
 QString SpeechTool::catalogModelFile() const
 {
@@ -355,14 +355,11 @@ QString SpeechTool::installedModelId() const
     return catalogModelFile().isEmpty() ? QString() : QString::fromLatin1(kModelId);
 }
 
-void SpeechTool::showModelWindow()
+// 0.114.0: the model is downloaded on the tool's own page of the options (before, in a window of its own)
+void SpeechTool::showModelPage()
 {
-    if (!m_host)
-        return;
-    if (m_host->apiVersion() >= 140)
-        m_host->showAiModels({QStringLiteral("asr")}, QString::fromLatin1(kModelId));
-    else if (m_host->apiVersion() >= 110)
-        m_host->showOptions(id());   // an older program: the options hold the model
+    if (m_host && m_host->apiVersion() >= 110)
+        m_host->showOptions(id());
 }
 
 QString SpeechTool::speechDir() const
@@ -430,7 +427,7 @@ speech::EngineInterface *SpeechTool::engine(QString *error)
     const QString dir = speechDir();
     const QString impl = dir + kImplFile;
     if (dir.isEmpty() || !QFileInfo::exists(impl))
-        return fail(tr("The add-on's speech engine is missing (install the add-on again)."));
+        return fail(tr("The speech engine is missing. Help > Add-ons and Updates > Add-on Manager > Repair Parts puts it back."));
     // Qt Multimedia comes with the add-on (the program has none): loaded by its full path first,
     // so the engine takes this copy (the same Qt as the program) whatever the system has
     const QString mm = dir + kMultimediaFile;
@@ -557,10 +554,10 @@ bool SpeechTool::transcribeRecording(const QString &wav)
     // steps are the line "speech model load")
     qb::timing::Laps laps;
     if (installedModelFile().isEmpty()) {
-        // 0.100.0: Transcribe is struck through without the model; a click opens the download window
+        // 0.100.0: Transcribe is struck through without the model; a click opens the page of the options where it is downloaded
         m_queue.clear();
-        m_lastError = tr("No speech model is installed yet.");
-        showModelWindow();
+        m_lastError = tr("The speech model is not downloaded yet.");
+        showModelPage();
         return false;
     }
     laps.lap("model check");
@@ -880,7 +877,7 @@ TranscriptPanel::TranscriptPanel(SpeechTool *tool, QWidget *parent) : QWidget(pa
     });
     connect(m_tool, &SpeechTool::recordingChanged, this, &TranscriptPanel::setRecording);
     connect(m_transCancel, &QPushButton::clicked, m_tool, &SpeechTool::cancelTranscription);
-    // the model comes with the program's download window or goes with the add-on "Transcription Model": Transcribe is struck
+    // the model comes with a download in the options or goes with the add-on "Transcription Model": Transcribe is struck
     // through while there is none (the plugin has no signal of those, so the state is looked at now and then)
     m_modelTimer = new QTimer(this);
     m_modelTimer->setInterval(1000);   // (the look is made in a thread of its own: cheap)
@@ -941,13 +938,13 @@ void TranscriptPanel::refresh()
             const QString wav = t.audio;
             if (m_modelMissing) {
                 QFont f = b->font();
-                f.setStrikeOut(true);   // 0.100.0: no model yet; a click opens the download window
+                f.setStrikeOut(true);   // 0.100.0: no model yet; a click opens the options
                 b->setFont(f);
-                b->setToolTip(tr("The speech model is not downloaded yet. Click to open the download window."));
+                b->setToolTip(tr("The speech model is not downloaded yet. A click opens File > Options > Speech, where it is downloaded."));
             }
             connect(b, &QToolButton::clicked, m_tool, [this, wav, b] {
                 if (m_tool->modelMissing()) {
-                    m_tool->showModelWindow();
+                    m_tool->showModelPage();
                     return;
                 }
                 b->setText(tr("Waiting"));
@@ -1292,7 +1289,7 @@ void TranscriptPanel::updateButtons()
     m_copy->setEnabled(has && QFileInfo::exists(m_file));
     m_insert->setEnabled(has && !m_edit->toPlainText().trimmed().isEmpty());
     m_transcribeAll->setVisible(m_pending > 0);
-    // while there is no model the button stays usable: it opens the download window (the text is struck through)
+    // while there is no model the button stays usable: it opens the options (the text is struck through)
     m_transcribeAll->setEnabled(m_pending > 0 && (m_modelMissing || !m_tool->isBusy()));
     QFont f = m_transcribeAll->font();
     f.setStrikeOut(m_modelMissing);
@@ -1345,7 +1342,7 @@ private:
     QWidget *m_w;
     QComboBox *m_device, *m_accuracy, *m_main, *m_fallback, *m_sensitivity, *m_input;
     QLabel *m_installed, *m_message, *m_deviceNote, *m_langNote, *m_speed;
-    QPushButton *m_models, *m_speedTest;
+    QPushButton *m_speedTest;
     QLineEdit *m_folder;
     QLabel *m_shared;
     QWidget *m_aiPanel = nullptr;
@@ -1400,7 +1397,7 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
     // ---- model
     auto *modelBox = new QGroupBox(tr("Model (speech recognition on this computer)"), m_w);
     auto *mf = new QFormLayout(modelBox);
-    // 1.10: the program's panel: the AI engine ("Install the Engine", "Install from File...") and the models of its catalog
+    // 1.10: the program's panel: the model of its catalog (and the AI engine's line when something is the matter with it)
     if (m_tool->host() && m_tool->host()->apiVersion() >= 130) {
         m_aiPanel = m_tool->host()->aiPanel({QStringLiteral("asr")}, modelBox);
         if (m_aiPanel) {
@@ -1414,15 +1411,11 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
             });
         }
     }
-    // 0.100.0 (item 140): one model. The program's panel above lists it (download, check, removal); the line below says which
-    // model is in use, and the button opens the program's download window
+    // 0.100.0 (item 140): one model. The program's panel above has its state and the one Download button (0.114.0; until then a second
+    // button opened a window with the same list); the line below says which model is in use
     m_installed = note();
     m_installed->setObjectName(QStringLiteral("speechInstalled"));
     mf->addRow(tr("In use:"), m_installed);
-    m_models = new QPushButton(tr("Download Window…"), modelBox);
-    m_models->setObjectName(QStringLiteral("speechModels"));
-    m_models->setToolTip(tr("The program's window that downloads, checks and removes the models of the AI functions"));
-    mf->addRow(QString(), m_models);
     m_message = note();
     m_message->setObjectName(QStringLiteral("speechMessage"));
     mf->addRow(QString(), m_message);
@@ -1578,13 +1571,12 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
         if (!d.isEmpty())
             m_folder->setText(d);
     });
-    connect(m_models, &QPushButton::clicked, this, [this] { m_tool->showModelWindow(); });
     connect(m_speedTest, &QPushButton::clicked, this, [this] {
         apply();
         QString err;
         speech::EngineInterface *eng = m_tool->engine(&err);
         if (!eng || m_tool->installedModelFile().isEmpty()) {
-            m_speed->setText(eng ? tr("Install a model first.") : err);
+            m_speed->setText(eng ? tr("Download the model first.") : err);
             return;
         }
         m_speedTest->setEnabled(false);
@@ -1624,11 +1616,14 @@ void SpeechOptions::showModel()
     if (file.isEmpty()) {
         m_installed->setText(tr("no model yet (Transcribe is struck through until it is downloaded)"));
     } else if (m_tool->installedModelId() == QLatin1String("file")) {
-        m_installed->setText(tr("%1 (%2), provided by the add-on \"Transcription Model\"")
+        m_installed->setText(tr("%1 (%2), your own model file (File > Options > General > AI Models > Transcription Model...)")
                                  .arg(QFileInfo(file).fileName(), sizeText(QFileInfo(file).size())));
     } else {
         m_installed->setText(tr("Whisper large-v3-turbo, 8 bit (%1, %2)").arg(sizeText(QFileInfo(file).size()), QFileInfo(file).fileName()));
     }
+    // 0.114.0: the panel above says what is with the standard model; the line is there only for a model file of the writer's own
+    if (auto *f = qobject_cast<QFormLayout *>(m_installed->parentWidget()->layout()))
+        f->setRowVisible(m_installed, m_tool->installedModelId() == QLatin1String("file"));
 }
 
 void SpeechOptions::fillDevices()
@@ -1669,8 +1664,7 @@ void SpeechOptions::fillDevices()
     }
     // (one short line; the whole sentence is the tool tip of the list)
     const QString deviceText = m_device->count() <= 2
-        ? tr("No graphics card that the AI engine can use (Vulkan) was found, or the engine is not installed; "
-             "the processor computes.")
+        ? tr("No graphics card that the AI engine can use (Vulkan) was found; the processor computes.")
         : tr("Automatic takes a graphics card with enough free memory for the model, else the processor. "
              "A graphics card is usually much faster; the speed test shows how much on this computer.");
     m_deviceNote->setText(oneLine(deviceText));

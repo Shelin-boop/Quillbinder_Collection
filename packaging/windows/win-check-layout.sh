@@ -60,6 +60,12 @@ marker=$(ls "$DATA"/full-addons-installed-* 2>/dev/null | wc -l)
 rm -rf "$ADDONS/themes-extra"
 QB_TEST_CRASH=quit run "$FULL" 120 "$OUT/c-layout-full2.txt" --no-restore
 [ ! -d "$ADDONS/themes-extra" ] && pass full-once || fail full-once "the add-ons were installed again"
+# (0.114.0) an engine that is gone, or a library of it that is cut off, comes back at the next start from full-addons\
+rm -rf "$ADDONS/handwriting-engine"
+printf 'cut' > "$ADDONS/ai-engine/engine/lib/qbai.dll"
+QB_TEST_CRASH=quit run "$FULL" 300 "$OUT/c-layout-full3.txt" --no-restore
+[ -f "$ADDONS/handwriting-engine/manifest.json" ] && [ "$(stat -c %s "$ADDONS/ai-engine/engine/lib/qbai.dll")" -gt 100000 ] && pass full-engines-back \
+    || fail full-engines-back "$(tr -d '\r' < "$OUT/c-layout-full3.txt" | head -c 300)"
 
 # ---- with "Extra Video and Audio Formats" installed, playback starts with Qt's FFmpeg
 QB_TEST_CRASH=media run "$FULL" 120 "$OUT/c-layout-media.txt" --no-restore

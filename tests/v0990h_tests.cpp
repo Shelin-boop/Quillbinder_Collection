@@ -25,6 +25,7 @@
 #include "ui/AiDownloads.h"
 #include "ui/AiEngineBar.h"
 #include "ui/AiInstallPanel.h"
+#include "ui/AiModelForm.h"
 #include "ui/AppSettings.h"
 #include "ui/Theme.h"
 #include "ui/ToolHost.h"
@@ -50,7 +51,6 @@
 #include <QTest>
 #include <QThread>
 #include <QTimer>
-#include <QTreeWidget>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -386,7 +386,7 @@ int main(int argc, char **argv)
                     {"license", "MIT"}, {"files", QJsonArray{file("asr.bin", "fake-asr--asr.bin", asr)}}},
         QJsonObject{{"id", "fake-unpublished"}, {"title", "Not Yet"}, {"kinds", QJsonArray{"tts"}}, {"engine", "qwen3-tts"},
                     {"files", QJsonArray{QJsonObject{{"name", "x.gguf"}, {"asset", "x"}, {"size", 10}, {"sha256", "PLACEHOLDER"}}}}},
-        QJsonObject{{"id", "fake-huge"}, {"title", "Too Big"}, {"kinds", QJsonArray{"tts"}}, {"engine", "qwen3-tts"}, {"memoryMB", 100000000},
+        QJsonObject{{"id", "fake-huge"}, {"title", "Too Big"}, {"kinds", QJsonArray{"tts"}}, {"engine", "qwen3-tts"}, {"languages", QJsonArray{"en", "de"}}, {"memoryMB", 100000000},
                     {"files", QJsonArray{file("big.gguf", "fake-huge--big.gguf", good)}}},
         QJsonObject{{"id", "fake-bad"}, {"title", "Damaged"}, {"kinds", QJsonArray{"asr"}}, {"engine", "whisper"},
                     {"files", QJsonArray{file("bad.bin", "fake-bad--bad.bin", good)}}},
@@ -442,8 +442,8 @@ int main(int argc, char **argv)
     {
         ai::Engine &e = ai::Engine::instance();
         QString why;
-        check(!e.isInstalled() && e.libraryPath().isEmpty() && !e.ensureLoaded(&why) && why.contains(QLatin1String("not installed")),
-              QStringLiteral("without the package: no library, and the engine says it is not installed"), why);
+        check(!e.isInstalled() && e.libraryPath().isEmpty() && !e.ensureLoaded(&why) && why.contains(QLatin1String("missing")),
+              QStringLiteral("without the package: no library, and the engine says that it is missing"), why);
         check(toolhost::host().aiEngine(1) == nullptr && toolhost::host().aiPickDevice(QStringLiteral("auto"), MB, nullptr) == -1
                   && toolhost::host().aiDeviceChoices().size() == 2,
               QStringLiteral("tool interface 1.3: aiEngine() is null, aiPickDevice() -1, the choices Automatic and the processor"));
@@ -756,11 +756,8 @@ int main(int argc, char **argv)
         qputenv("QB_AI_MODEL_SOURCE", source.toUtf8());
         check(address == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/models-5/fake-tts--voice.gguf"),
               QStringLiteral("a file's address: built from the release's tag and the asset's name"), address);
-        // (Windows 0.100.0) Windows' files are in the release v<version>-windows-<label>, the engines named <id>-windows.qbpkg
-        check(ai::releaseTag() == QStringLiteral("v" QB_APP_VERSION "-windows") + (QStringLiteral(QB_APP_VERSION_LABEL).isEmpty() ? QString() : QStringLiteral("-" QB_APP_VERSION_LABEL))
-                  && ai::engineAddress(ai::aiEngineId()) == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + ai::releaseTag() + QStringLiteral("/ai-engine-windows.qbpkg")
-                  && ai::engineAsset(ai::handwritingEngineId()) == QLatin1String("handwriting-engine-windows.qbpkg"),
-              QStringLiteral("the engine's address: this version's release, ai-engine.qbpkg"), ai::engineAddress(ai::aiEngineId()));
+        check(ai::releaseTag() == QStringLiteral("v" QB_APP_VERSION "-windows") + (QStringLiteral(QB_APP_VERSION_LABEL).isEmpty() ? QString() : QStringLiteral("-" QB_APP_VERSION_LABEL)),
+              QStringLiteral("the tag of this version's release"), ai::releaseTag());
     }
 
     // ================================================================ downloading models
@@ -854,8 +851,8 @@ int main(int argc, char **argv)
         check(!AiDownloads::instance().hasNetwork(), QStringLiteral("(the program's own download object is still unused)"));
     }
 
-    // ================================================================ installing the engine
-    std::printf("== installing the engine package\n");
+    // ================================================================ the engine, a part of the program (0.114.0: nothing to install)
+    std::printf("== the engine package\n");
     {
         ai::Engine &e = ai::Engine::instance();
         e.unloadForTests();
@@ -874,95 +871,72 @@ int main(int argc, char **argv)
         check(makePackage(work + QStringLiteral("/stage-hw"), hm, {{QStringLiteral("engine/lib/" QB_TEST_ORT ""), work + QStringLiteral("/" QB_TEST_ORT "")}}, other, &log),
               QStringLiteral("a package of a fake handwriting engine"), log);
         QString why;
-        check(!AiDownloads::installEngineFile(ai::aiEngineId(), other, true, &why) && why.contains(QLatin1String("not a package of the AI Engine")),
-              QStringLiteral("another package is not taken for the engine"), why);
-        qputenv("QB_REQUIRE_SIGNED", "1");
-        bool isUnsigned = false;
-        check(!AiDownloads::installEngineFile(ai::aiEngineId(), pkg, false, &why, &isUnsigned) && isUnsigned && !ai::package(ai::aiEngineId()).installed,
-              QStringLiteral("an unsigned engine package is refused without the writer's yes"), why);
-        check(AiDownloads::installEngineFile(ai::aiEngineId(), pkg, true, &why) && ai::package(ai::aiEngineId()).usable()
-                  && ai::package(ai::aiEngineId()).version == QLatin1String("1.0"),
-              QStringLiteral("... and installed with it, as an add-on (from a file: a computer without a connection)"), why);
+        // 0.114.0: the engines come with the program (a folder of packages) and are put back from there, without a connection
+        const QString own = work + QStringLiteral("/full-addons");
+        QDir().mkpath(own);
+        qputenv("QB_BUNDLED_ADDONS", own.toUtf8());
+        AiDownloads d;
+        const Done none = waitFinished(d, [&] { d.installEngine(ai::aiEngineId()); });
+        check(!none.ok && !none.message.isEmpty() && !ai::package(ai::aiEngineId()).installed && d.requests() == 0,
+              QStringLiteral("a program that does not carry the engine says so, and asks no server for it"), none.message);
+        QFile::copy(pkg, own + QStringLiteral("/engine-of-any-name.qbpkg"));   // (found by its id, not by the file's name)
+        const Done got = waitFinished(d, [&] { d.installEngine(ai::aiEngineId()); });
+        check(got.ok && ai::package(ai::aiEngineId()).usable() && ai::package(ai::aiEngineId()).version == QLatin1String("1.0") && d.requests() == 0,
+              QStringLiteral("... and one that does puts it back from its own files, without a connection"), got.message);
         const QString lib = e.libraryPath();
         check(lib == addons::addonsRoot() + QStringLiteral("/ai-engine/engine/lib/" QB_TEST_QBAI "") && e.ensureLoaded(&why)
                   && e.loadedFrom() == lib && !e.restartNeeded(),
               QStringLiteral("the program finds the installed engine's libqbai and loads it"), lib + QLatin1Char(' ') + why);
-        check(AiDownloads::installEngineFile(ai::aiEngineId(), pkg, true, &why) && e.restartNeeded(),
-              QStringLiteral("installed again while it is loaded: the new one is used after a restart"), why);
-        check(AiDownloads::installEngineFile(ai::handwritingEngineId(), other, true, &why)
-                  && ai::onnxRuntimeLibrary() == addons::addonsRoot() + QStringLiteral("/handwriting-engine/engine/lib/" QB_TEST_ORT ""),
+        const Done again = waitFinished(d, [&] { d.installEngine(ai::aiEngineId()); });
+        check(again.ok && e.restartNeeded(), QStringLiteral("put back while it is loaded: the new one is used after a restart"), again.message);
+        QFile::copy(other, own + QStringLiteral("/hw.qbpkg"));
+        const Done hand = waitFinished(d, [&] { d.installEngine(ai::handwritingEngineId()); });
+        check(hand.ok && ai::onnxRuntimeLibrary() == addons::addonsRoot() + QStringLiteral("/handwriting-engine/engine/lib/" QB_TEST_ORT ""),
               QStringLiteral("the handwriting engine: onnxRuntimeLibrary() names its ONNX Runtime"), ai::onnxRuntimeLibrary());
 
         auto *panel = new AiInstallPanel(ai::aiEngineId(), {QStringLiteral("tts")});
         panel->resize(760, 380);
         panel->show();
         QTest::qWait(50);
-        const QString state = panel->findChild<QLabel *>(QStringLiteral("aiEngineState"))->text();
-        const QTreeWidget *list = panel->findChild<QTreeWidget *>(QStringLiteral("aiModels"));
-        check(state.contains(QLatin1String("1.0 is installed")) && state.contains(QLatin1String("started again"))
-                  && panel->findChild<QPushButton *>(QStringLiteral("aiInstallEngine"))->text() == QLatin1String("Install Again")
-                  && list->topLevelItemCount() == 4 && list->topLevelItem(0)->text(5) == QLatin1String("Not installed")
-                  && list->topLevelItem(1)->text(5) == QLatin1String("Not published yet"),
-              QStringLiteral("the panel: the installed engine (a restart pending), the catalog's voices with their state"), state);
+        AiModelForm *form = panel->form();
+        auto *download = panel->findChild<QPushButton *>(QStringLiteral("aiRowDownload"));
+        check(panel->engineBar()->isVisible() && panel->engineBar()->stateText().contains(QLatin1String("started again"))
+                  && panel->engineBar()->findChildren<QPushButton *>().isEmpty(),
+              QStringLiteral("the panel: the engine's line says that a restart is pending, and has no button"), panel->engineBar()->stateText());
         shot(panel, QStringLiteral("v0990h-panel-installed"));
-        panel->selectModel(QStringLiteral("fake-huge"));
-        check(!panel->findChild<QPushButton *>(QStringLiteral("aiDownloadModel"))->isEnabled()
-                  && panel->findChild<QLabel *>(QStringLiteral("aiModelDetail"))->text().contains(QLatin1String("memory")),
-              QStringLiteral("... a model too large for the computer: Download is off, and the panel says why"));
+        form->setModel(QStringLiteral("fake-huge"));
+        check(form->model() == QLatin1String("fake-huge") && download && !download->isEnabled(),
+              QStringLiteral("... a model too large for the computer: Download is off, and the line says why"), form->stateText());
         shot(panel, QStringLiteral("v0990h-panel-too-large"));
-        panel->selectModel(QStringLiteral("fake-tts"));
-        QStringList progress;
+        form->setModel(QStringLiteral("fake-tts"));
+        int progress = 0;
         bool downloadOffWhileBusy = false;
         QObject::connect(&AiDownloads::instance(), &AiDownloads::progress, panel, [&](const QString &, qint64, qint64) {
-            if (progress.isEmpty() && panel->findChild<QProgressBar *>(QStringLiteral("aiProgress"))->isVisible()) {
+            if (progress++ == 0 && panel->findChild<QProgressBar *>(QStringLiteral("aiRowProgress"))->isVisible()) {
                 shot(panel, QStringLiteral("v0990h-panel-downloading"));
-                downloadOffWhileBusy = !panel->findChild<QPushButton *>(QStringLiteral("aiDownloadModel"))->isEnabled()
-                                       && !panel->findChild<QPushButton *>(QStringLiteral("aiInstallEngine"))->isEnabled();
+                downloadOffWhileBusy = !download->isVisible() && panel->findChild<QPushButton *>(QStringLiteral("aiRowCancel"))->isVisible();
             }
-            progress << QStringLiteral("x");
         });
-        const Done r = waitFinished(AiDownloads::instance(), [&] { panel->downloadSelected(); });
+        const Done r = waitFinished(AiDownloads::instance(), [&] { download->click(); });
         QTest::qWait(20);
-        check(r.ok && list->currentItem() && list->currentItem()->text(5) == QLatin1String("Installed") && !progress.isEmpty()
-                  && !panel->findChild<QProgressBar *>(QStringLiteral("aiProgress"))->isVisible()
-                  && panel->findChild<QPushButton *>(QStringLiteral("aiDeleteModel"))->isEnabled(),
-              QStringLiteral("the panel's Download: progress shown, then the model is installed and can be deleted"), r.message);
-        check(downloadOffWhileBusy, QStringLiteral("... while it downloads, Download and Install the Engine are off"));
+        check(r.ok && ai::isInstalled(*ai::Catalog::builtIn().model(QStringLiteral("fake-tts"))) && progress > 0
+                  && !panel->findChild<QProgressBar *>(QStringLiteral("aiRowProgress"))->isVisible() && !download->isVisible(),
+              QStringLiteral("the panel's Download: progress shown, then the model is there and the button gone"), r.message);
+        check(downloadOffWhileBusy, QStringLiteral("... while it downloads, Cancel stands in place of Download"));
         shot(panel, QStringLiteral("v0990h-panel-model-installed"));
-        panel->deleteSelected();
-        check(list->currentItem() && list->currentItem()->text(5) == QLatin1String("Not installed"), QStringLiteral("the panel's Delete"));
+        ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("fake-tts")));
         delete panel;
 
-        // from a "release" (a folder with the engine's package; the address otherwise is this version's release)
-        QString err;
-        addons::removeAddon(ai::aiEngineId(), &err);
-        const QString rel = work + QStringLiteral("/engine-release");
-        QDir().mkpath(rel);
-        QFile::copy(pkg, rel + QLatin1Char('/') + ai::engineAsset(ai::aiEngineId()));   // (Windows 0.100.0: <id>-windows.qbpkg there)
-        qputenv("QB_AI_ENGINE_SOURCE", rel.toUtf8());
-        AiDownloads d;
-        const Done refused = waitFinished(d, [&] { d.installEngine(ai::aiEngineId()); });
-        check(!refused.ok && !ai::package(ai::aiEngineId()).installed && d.requests() == 1,
-              QStringLiteral("Install the Engine: a downloaded package must be signed by the project"), refused.message);
-        qunsetenv("QB_REQUIRE_SIGNED");
-        const Done got = waitFinished(d, [&] { d.installEngine(ai::aiEngineId()); });
-        check(got.ok && ai::package(ai::aiEngineId()).usable() && d.requests() == 2
-                  && !QFileInfo::exists(QDir::tempPath() + QStringLiteral("/quillbinder-engine-%1").arg(QCoreApplication::applicationPid())),
-              QStringLiteral("... (test builds take an unsigned one): downloaded, checked and installed; the download is removed"), got.message);
-        QFile::remove(rel + QLatin1Char('/') + ai::engineAsset(ai::aiEngineId()));
-        const Done missing = waitFinished(d, [&] { d.installEngine(ai::aiEngineId()); });
-        check(!missing.ok && missing.message.contains(QLatin1String("failed")), QStringLiteral("no package at the address: the download fails and says so"),
-              missing.message);
-        qunsetenv("QB_AI_ENGINE_SOURCE");
         QWidget parent;
         auto *asrPanel = qobject_cast<AiInstallPanel *>(toolhost::host().aiPanel({QStringLiteral("asr")}, &parent));
         check(asrPanel && asrPanel->parent() == &parent && asrPanel->kinds() == QStringList({QStringLiteral("asr")})
-                  && asrPanel->findChild<QTreeWidget *>(QStringLiteral("aiModels"))->topLevelItemCount() == 3,
+                  && asrPanel->form()->kinds() == QStringList({QStringLiteral("asr")}),
               QStringLiteral("tool interface 1.3: aiPanel() gives the program's panel for the kinds asked for, owned by the tool's widget"));
         // (the Translation Helper's Hy-MT3 has its own list of models: it shows the engine's line alone)
         auto *bar = qobject_cast<AiEngineBar *>(toolhost::host().aiPanel({}, &parent));
-        check(bar && bar->parent() == &parent && bar->findChildren<QPushButton *>().size() >= 1 && !bar->findChild<QTreeWidget *>(QStringLiteral("aiModels")),
-              QStringLiteral("... and for no kinds the AI engine's line alone, with its buttons and no list of models"));
+        check(bar && bar->parent() == &parent && bar->findChildren<QPushButton *>().isEmpty() && !bar->findChild<AiModelForm *>(),
+              QStringLiteral("... and for no kinds the AI engine's line alone, without a button and without models"));
+        qunsetenv("QB_BUNDLED_ADDONS");
     }
 
     // ================================================================ the package recipes

@@ -41,7 +41,7 @@
 // engine and the catalog's models, aiModelFile() finds an installed model. A tool never loads libqbai itself: the program
 // loads it once for itself and every tool (two copies of its libraries in one process do not work).
 // Version 1.4 (0.100.0) adds one function at the end of ToolHost: showAiModels(), the program's download window of the AI models
-// (ui/AiModelWindow.h). A tool calls it only when host->apiVersion() >= 140.
+// (since 0.114.0 the page File > Options > General > AI Models, ui/AiModelList.h). A tool calls it only when host->apiVersion() >= 140.
 // Version 1.5 (the version after 0.100.x, item 170: Sticky Notes) adds functions at the end of ToolHost: a tool's data kept in
 // the project (projectDataNames, projectData, setProjectData), the editor as a tool sees it (editorView) and a tool's buttons in
 // every editor's header (addEditorButton); events() gets the signals editorChanged(), projectDataChanged(QString) and
@@ -59,6 +59,10 @@
 // tool with AI models of its own (its own catalog and downloads) names them, so that the program's window "All AI Models" lists,
 // downloads and removes them with the program's own. ToolHost gets nothing new: a tool may implement it for every program (an
 // older one never asks for it), and of a tool without it (one built for 1.4 to 1.7) the window says that it has to be updated.
+// Version 1.9 (0.114.0: one place for the AI models) adds a sixth interface, ToolModelFiles (its own IID), beside ToolModelStore: what a
+// tool downloads beside its models (dictionaries), and the files of a model from a folder; both are in the list of File > Options >
+// General > AI Models, which took the place of the window (showAiModels() opens it). Command::place takes one more place, "ai-models":
+// a button below that list, in no menu. ToolHost gets nothing new.
 // Nothing of 1.0 may change: the program reads the structs and calls the
 // functions of tools built years earlier.
 
@@ -87,6 +91,7 @@ struct Command {
     // Where the entry goes: "edit/writing-tools" (Edit > Writing Tools),
     // "window" (Window menu), "project" (Project menu, after Project Statistics);
     // 1.5: "insert" (Insert menu, after the notes), "view" (View menu, after Show Inspector).
+    // 1.9: "ai-models" (a button below the list in File > Options > General > AI Models).
     QString place;
     QString shortcut;   // standard shortcut as portable text ("Alt+Shift+Return"), may be empty
     QString icon;       // icon theme name, may be empty
@@ -258,9 +263,9 @@ public:
     // engine there: while the program reads the engine's devices in a work thread the answer is the one entry
     // ("checking", "Checking ..."): ask again a moment later.
     virtual QList<QPair<QString, QString>> aiDeviceChoices() = 0;
-    // The program's panel for a tool's options: the engine's state with "Install the Engine" and "Install from File...", and
-    // the models of the program's catalog of the given kinds ("asr", "tts") with download, progress, check and removal (no
-    // kinds: the engine's line alone, for a tool that keeps its models itself; 0.110.0). Owned
+    // The program's panel for a tool's options: the engine's line (since 0.114.0 seen only while the engine is being put back or
+    // something is wrong with it), and the model of the program's catalog of the given kinds ("asr", "tts") with one button for its
+    // download (no kinds: the engine's line alone, for a tool that keeps its models itself; 0.110.0). Owned
     // by `parent` (main thread only). Its signal changed() (connect with SIGNAL()) says that the engine or a model was
     // installed or removed.
     virtual QWidget *aiPanel(const QStringList &kinds, QWidget *parent) = 0;
@@ -271,7 +276,7 @@ public:
     // ---- 1.4 (program 0.100.0): only when apiVersion() >= 140
     // The program's download window of the AI models of the given catalog kinds ("asr", "tts" ...), beside the main window (it is
     // not modal; an open one is shown again), with the model `select` chosen (empty: the first). It downloads, checks and removes
-    // models (ui/AiModelWindow.h); the tool learns of a change by asking aiModelFile() again.
+    // models (since 0.114.0 the page File > Options > General > AI Models); the tool learns of a change by asking aiModelFile() again.
     virtual void showAiModels(const QStringList &kinds, const QString &select) = 0;
 
     // ---- 1.5: only when apiVersion() >= 150
@@ -407,7 +412,7 @@ public:
 
 // ---- 1.8 (program 0.111.0)
 
-// One AI model of a tool's own catalog, as the program's window "All AI Models" shows it. The texts are plain text in the program's
+// One AI model of a tool's own catalog, as the program's list of all AI models shows it. The texts are plain text in the program's
 // language. The struct never changes (a tool gives it by value): a later version would get a struct and an interface of its own.
 struct AiModel {
     QString id;               // in the tool's catalog ("hy-mt3-7b")
@@ -449,6 +454,22 @@ public:
     virtual QObject *aiModelEvents() const = 0;
 };
 
+// ---- 1.9 (program 0.114.0)
+
+// Implemented by a tool that has a ToolModelStore, too. The program calls it in the window's thread only, after setHost().
+class ToolModelFiles
+{
+public:
+    virtual ~ToolModelFiles() = default;
+    // What the tool downloads beside its models and the writer can remove (a dictionary), described as a model is (`function`: what it is,
+    // "Dictionary"; memoryBytes 0). Its ids are none of the models' ids, and the functions of ToolModelStore take them, too.
+    virtual QList<AiModel> aiData() const = 0;
+    // Takes the files of a model or of such data from a folder (their names there: as on the download's page), checks them and copies
+    // them. It works beside the window and returns at once: false when nothing was started, with the reason in *why. Meanwhile
+    // downloadingAiModel() names it, cancelAiModelDownload() stops it, and finished() of aiModelEvents() tells the end.
+    virtual bool importAiModel(const QString &id, const QString &folder, QString *why) = 0;
+};
+
 } // namespace tools
 } // namespace qb
 
@@ -462,3 +483,5 @@ Q_DECLARE_INTERFACE(qb::tools::ToolModels, QB_TOOL_MODELS_IID)
 Q_DECLARE_INTERFACE(qb::tools::ToolLicenses, QB_TOOL_LICENSES_IID)
 #define QB_TOOL_MODEL_STORE_IID "org.quillbinder.ToolModelStore/1.8"
 Q_DECLARE_INTERFACE(qb::tools::ToolModelStore, QB_TOOL_MODEL_STORE_IID)
+#define QB_TOOL_MODEL_FILES_IID "org.quillbinder.ToolModelFiles/1.9"
+Q_DECLARE_INTERFACE(qb::tools::ToolModelFiles, QB_TOOL_MODEL_FILES_IID)

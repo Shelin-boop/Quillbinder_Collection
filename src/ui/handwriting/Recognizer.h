@@ -5,8 +5,8 @@
 // engine package, the line model and the word layer) is a later part: it derives from Recognizer, registers itself with
 // Recognizer::setCurrent() once its package and model are installed, and registers its model with modelmem::ModelMemory
 // (see memoryId() below: the hook the rule of the AI models needs). Until then no recognizer is installed and every use of
-// the handwriting button opens File > Options > Handwriting, where the install part of the page calls the installer
-// (Installer below) that the later part sets.
+// the handwriting button opens File > Options > Handwriting, where the page downloads the model and the word lists (0.114.0:
+// ui/AiDownloadRow.h, in the page itself; the engine is a part of the program).
 //
 // What goes in: one line of ink, as strokes (points in the line's own picture coordinates) and as a rendered picture, and
 // the languages (the main one first). What comes out: the text read, as words with their alternatives.
@@ -67,17 +67,6 @@ public:
     static Recognizer *current();
     static void setCurrent(Recognizer *recognizer);   // nullptr: none installed
     static bool installed() { return current() && current()->isInstalled(); }
-
-    // ---- the installer: the install part of File > Options > Handwriting
-    // The shared installer for engine packages and models belongs to another part; it sets this function, which opens its
-    // own window (or starts the download) from the "Install" button and says in `status` what is there.
-    struct Installer {
-        std::function<void(QWidget *parent)> install;   // the button "Install"
-        std::function<QString()> status;                // "Installed: ..." / "Not installed" (empty: nothing known)
-        std::function<void()> remove;                   // the button "Remove" (empty: no such button)
-    };
-    static void setInstaller(const Installer &installer);
-    static const Installer &installer();
 };
 
 // The languages a model exists for (a fixed list of the planned model; Russian has none yet) and the others.

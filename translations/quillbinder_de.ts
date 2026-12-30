@@ -709,8 +709,8 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         </translation>
     </message>
     <message>
-        <source>No name lists found. They come with the add-on “Name Generator” (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
-        <translation>Keine Namenslisten gefunden. Sie gehören zur Erweiterung „Namensgenerator“ (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
+        <source>No name lists found. They come with the part “Name Generator”: Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts them back.</source>
+        <translation>Keine Namenslisten gefunden. Sie gehören zum Teil „Namensgenerator“: Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt sie wieder her.</translation>
     </message>
 </context>
 <context>
@@ -3884,10 +3884,6 @@ Quelle: %1</translation>
         <translation>Tastenkürzel im Programm: Fenster &gt; Notizblock (Einstellungen &gt; Tastatur). In jedem Programm: Lassen Sie den Desktop &lt;code&gt;%1&lt;/code&gt; ausführen (siehe Einstellungen &gt; Tastatur).</translation>
     </message>
     <message>
-        <source>The AI engine is not installed (or could not be loaded). Install it under File &gt; Options &gt; Speech.</source>
-        <translation>Die KI-Engine ist nicht installiert (oder konnte nicht geladen werden). Installieren Sie sie unter Datei &gt; Einstellungen &gt; Sprache.</translation>
-    </message>
-    <message>
         <source>Speech Transcription</source>
         <translation>Sprachtranskription</translation>
     </message>
@@ -4283,10 +4279,6 @@ Sie liegt in %3, und die nächste Sicherung bringt sie an ihren Platz.</translat
             <numerusform>%n Dateien dieses Speicherns wurden verschoben nach:
 %1</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>%1: Word 97–2003 files become text with the add-on “Word 97–2003 Import” (Help &gt; Add-ons and Updates &gt; Add-on Manager); the file was added as it is.</source>
-        <translation>%1: Word-97–2003-Dateien werden mit der Erweiterung „Word 97–2003 Import“ (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung) zu Text; die Datei wurde unverändert hinzugefügt.</translation>
     </message>
     <message>
         <source>My Look 1</source>
@@ -4884,6 +4876,18 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>Every text of the backup is there, but these fonts are not: %1. They belong into the folder &quot;%2&quot; beside the backup. The texts keep the names of their fonts and show in them again on a device that has them.</source>
         <translation>Alle Texte der Sicherung sind da, aber diese Schriften nicht: %1. Sie gehören in den Ordner „%2“ neben der Sicherung. Die Texte behalten die Namen ihrer Schriften und erscheinen wieder darin auf einem Gerät, das sie hat.</translation>
     </message>
+    <message>
+        <source>%1: Word 97–2003 files become text with the part “Word 97–2003 Import” (Help &gt; Add-ons and Updates &gt; Add-on Manager); the file was added as it is.</source>
+        <translation>%1: Word-97–2003-Dateien werden mit dem Teil „Word 97–2003 Import“ (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung) zu Text; die Datei wurde unverändert hinzugefügt.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is an update of the program of the old kind, which is no longer used. Every version is one complete file now: Help &gt; Add-ons and Updates &gt; Check for Updates shows the newest one.</source>
+        <translation>„%1“ ist eine Programmaktualisierung der alten Art, die nicht mehr verwendet wird. Jede Version ist jetzt eine einzige vollständige Datei: Hilfe &gt; Erweiterungen und Updates &gt; Jetzt nach Updates suchen zeigt die neueste.</translation>
+    </message>
+    <message>
+        <source>The AI engine is missing (or could not be loaded). Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts it back.</source>
+        <translation>Die KI-Engine fehlt (oder konnte nicht geladen werden). Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt sie wieder her.</translation>
+    </message>
 </context>
 <context>
     <name>RegionPicker</name>
@@ -5287,10 +5291,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Ordner der Transkriptionen</translation>
     </message>
     <message>
-        <source>Install a model first.</source>
-        <translation>Installieren Sie zuerst ein Modell.</translation>
-    </message>
-    <message>
         <source>Measuring ...</source>
         <translation>Messe ...</translation>
     </message>
@@ -5313,10 +5313,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>Processor (CPU)</source>
         <translation>Prozessor (CPU)</translation>
-    </message>
-    <message>
-        <source>No graphics card that the AI engine can use (Vulkan) was found, or the engine is not installed; the processor computes.</source>
-        <translation>Es wurde keine Grafikkarte gefunden, die die KI-Engine nutzen kann (Vulkan), oder die Engine ist nicht installiert; der Prozessor rechnet.</translation>
     </message>
     <message>
         <source>Automatic takes a graphics card with enough free memory for the model, else the processor. A graphics card is usually much faster; the speed test shows how much on this computer.</source>
@@ -5343,20 +5339,8 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>In Gebrauch:</translation>
     </message>
     <message>
-        <source>Download Window…</source>
-        <translation>Download-Fenster …</translation>
-    </message>
-    <message>
-        <source>The program&apos;s window that downloads, checks and removes the models of the AI functions</source>
-        <translation>Das Fenster des Programms, das die Modelle der KI-Funktionen herunterlädt, prüft und entfernt</translation>
-    </message>
-    <message>
         <source>no model yet (Transcribe is struck through until it is downloaded)</source>
         <translation>noch kein Modell („Transkribieren“ ist durchgestrichen, bis es heruntergeladen ist)</translation>
-    </message>
-    <message>
-        <source>%1 (%2), provided by the add-on &quot;Transcription Model&quot;</source>
-        <translation>%1 (%2), bereitgestellt vom Add-on „Transcription Model“</translation>
     </message>
     <message>
         <source>Whisper large-v3-turbo, 8 bit (%1, %2)</source>
@@ -5379,12 +5363,24 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Prozessorkerne und Entladen: Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle.</translation>
     </message>
     <message>
-        <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on &quot;Transcription Model&quot;.</source>
-        <translation>Das Modell wird einmal heruntergeladen, wenn Sie es wählen (aus den Modelldateien von whisper.cpp auf Hugging Face); danach verlässt nichts diesen Computer. Ein anderes Modell lässt sich mit dem Add-on „Transcription Model“ einrichten.</translation>
-    </message>
-    <message>
         <source>Checking the AI engine and the graphics cards ...</source>
         <translation>Die KI-Engine und die Grafikkarten werden geprüft ...</translation>
+    </message>
+    <message>
+        <source>Download the model first.</source>
+        <translation>Laden Sie zuerst das Modell herunter.</translation>
+    </message>
+    <message>
+        <source>No graphics card that the AI engine can use (Vulkan) was found; the processor computes.</source>
+        <translation>Es wurde keine Grafikkarte gefunden, die die KI-Engine nutzen kann (Vulkan); der Prozessor rechnet.</translation>
+    </message>
+    <message>
+        <source>%1 (%2), your own model file (File &gt; Options &gt; General &gt; AI Models &gt; Transcription Model...)</source>
+        <translation>%1 (%2), Ihre eigene Modelldatei (Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle &gt; Transkriptionsmodell...)</translation>
+    </message>
+    <message>
+        <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. A model file of your own can be used instead: File &gt; Options &gt; General &gt; AI Models &gt; Transcription Model.</source>
+        <translation>Das Modell wird einmal heruntergeladen, wenn Sie es wählen (aus den Modelldateien von whisper.cpp auf Hugging Face); danach verlässt nichts diesen Computer. Stattdessen lässt sich eine eigene Modelldatei verwenden: Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle &gt; Transkriptionsmodell.</translation>
     </message>
 </context>
 <context>
@@ -5438,10 +5434,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Diese Version der Erweiterung benötigt Quillbinder 0.99.0 oder neuer.</translation>
     </message>
     <message>
-        <source>The add-on&apos;s speech engine is missing (install the add-on again).</source>
-        <translation>Die Spracherkennungs-Engine der Erweiterung fehlt (installieren Sie die Erweiterung erneut).</translation>
-    </message>
-    <message>
         <source>Cannot load Qt Multimedia: %1</source>
         <translation>Qt Multimedia kann nicht geladen werden: %1</translation>
     </message>
@@ -5452,10 +5444,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>The speech engine is damaged (no entry point).</source>
         <translation>Die Spracherkennungs-Engine ist beschädigt (kein Einstiegspunkt).</translation>
-    </message>
-    <message>
-        <source>No speech model is installed yet.</source>
-        <translation>Es ist noch kein Sprachmodell installiert.</translation>
     </message>
     <message>
         <source>Speech Transcription</source>
@@ -5512,6 +5500,14 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>The text file cannot be written: %1</source>
         <translation>Die Textdatei kann nicht geschrieben werden: %1</translation>
+    </message>
+    <message>
+        <source>The speech engine is missing. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts it back.</source>
+        <translation>Die Spracherkennungs-Engine fehlt. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt sie wieder her.</translation>
+    </message>
+    <message>
+        <source>The speech model is not downloaded yet.</source>
+        <translation>Das Sprachmodell ist noch nicht heruntergeladen.</translation>
     </message>
 </context>
 <context>
@@ -5948,10 +5944,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Den Text dieser Aufnahme jetzt schreiben</translation>
     </message>
     <message>
-        <source>The speech model is not downloaded yet. Click to open the download window.</source>
-        <translation>Das Sprachmodell ist noch nicht heruntergeladen. Klicken Sie, um das Downloadfenster zu öffnen.</translation>
-    </message>
-    <message>
         <source>This recording has no text yet. Press Transcribe in its line (or Transcribe All) to write it.</source>
         <translation>Diese Aufnahme hat noch keinen Text. Drücken Sie in ihrer Zeile auf „Transkribieren“ (oder „Alle transkribieren“), um ihn zu schreiben.</translation>
     </message>
@@ -6043,12 +6035,16 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>Kept, because the trash cannot take it: %1</source>
         <translation>Behalten, weil der Papierkorb sie nicht aufnehmen kann: %1</translation>
     </message>
+    <message>
+        <source>The speech model is not downloaded yet. A click opens File &gt; Options &gt; Speech, where it is downloaded.</source>
+        <translation>Das Sprachmodell ist noch nicht heruntergeladen. Ein Klick öffnet Datei &gt; Einstellungen &gt; Sprache, wo es heruntergeladen wird.</translation>
+    </message>
 </context>
 <context>
     <name>TranscriptionModelTool</name>
     <message>
         <source>Transcription &amp;Model…</source>
-        <translation>Transcription &amp;Model …</translation>
+        <translation>Transkriptions&amp;modell …</translation>
     </message>
     <message>
         <source>Use a model file of your own for Speech Transcription</source>
@@ -6063,7 +6059,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <name>TranscriptionModelWindow</name>
     <message>
         <source>Transcription Model</source>
-        <translation>Transcription Model</translation>
+        <translation>Transkriptionsmodell</translation>
     </message>
     <message>
         <source>Choose Model File…</source>
@@ -6111,7 +6107,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     </message>
     <message>
         <source>The test recording of Speech Transcription is not there: switch on Speech Transcription first (Add-on Manager). The model in use stays.</source>
-        <translation>Die Testaufnahme der Spracherkennung fehlt: Schalten Sie zuerst die Spracherkennung ein (Add-on-Manager). Das verwendete Modell bleibt.</translation>
+        <translation>Die Testaufnahme der Spracherkennung fehlt: Schalten Sie zuerst die Spracherkennung ein (Erweiterungsverwaltung). Das verwendete Modell bleibt.</translation>
     </message>
     <message>
         <source>Checking %1 (%2): a test transcription runs in a process of its own. This can take a minute or more ...</source>
@@ -6122,16 +6118,16 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Das Standardmodell wird wieder verwendet.</translation>
     </message>
     <message>
-        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own. This finds files that are broken, not files made to do harm: use only model files from sources you trust. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
-        <translation>Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das sie mit dem Download-Fenster des Programms herunterlädt. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt. Das findet beschädigte Dateien, keine Dateien, die Schaden anrichten sollen: Verwenden Sie nur Modelldateien aus vertrauenswürdigen Quellen. Solange dieses Add-on eingeschaltet ist, ersetzt die Datei das Standardmodell; entfernen oder deaktivieren Sie das Add-on, gilt wieder das Standardmodell.</translation>
-    </message>
-    <message>
         <source>%1 is not checked now: %2</source>
         <translation>%1 wird jetzt nicht geprüft: %2</translation>
     </message>
     <message>
         <source>this computer does not have the memory for it at the moment.</source>
         <translation>dieser Computer hat im Moment nicht genug Speicher dafür.</translation>
+    </message>
+    <message>
+        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which is downloaded in File &gt; Options &gt; Speech. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own. This finds files that are broken, not files made to do harm: use only model files from sources you trust. The file replaces the standard model until you press &quot;Use the Standard Model&quot;.</source>
+        <translation>Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das unter Datei &gt; Einstellungen &gt; Sprache heruntergeladen wird. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt. Das findet beschädigte Dateien, keine Dateien, die Schaden anrichten sollen: Verwenden Sie nur Modelldateien aus vertrauenswürdigen Quellen. Die Datei ersetzt das Standardmodell, bis Sie auf „Standardmodell verwenden“ klicken.</translation>
     </message>
 </context>
 <context>
@@ -6256,15 +6252,11 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
     <name>playback</name>
     <message>
         <source>Playing audio and video inside the program needs the part &quot;Media Playback&quot;, which is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
-        <translation>Das Abspielen von Audio und Video im Programm braucht den Teil „Medienwiedergabe“, der ausgeschaltet ist oder fehlt (Hilfe &gt; Add-ons und Updates &gt; Add-on-Manager).</translation>
+        <translation>Das Abspielen von Audio und Video im Programm braucht den Teil „Medienwiedergabe“, der ausgeschaltet ist oder fehlt (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
     </message>
     <message>
         <source>Audio and video cannot be played here: %1</source>
         <translation>Audio und Video können hier nicht abgespielt werden: %1</translation>
-    </message>
-    <message>
-        <source>Not installed: audio and video files open with the desktop&apos;s default application.</source>
-        <translation>Nicht installiert: Audio- und Videodateien werden mit der Standardanwendung des Desktops geöffnet.</translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -6274,6 +6266,10 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <source>: starts with the first audio or video file.</source>
         <translation>: beginnt mit der ersten Audio- oder Videodatei.</translation>
     </message>
+    <message>
+        <source>The part &quot;Media Playback&quot; is switched off or missing: audio and video files open with the desktop&apos;s default application.</source>
+        <translation>Der Teil „Medienwiedergabe“ ist ausgeschaltet oder fehlt: Audio- und Videodateien werden mit der Standardanwendung des Desktops geöffnet.</translation>
+    </message>
 </context>
 <context>
     <name>qb::AddonManagerDialog</name>
@@ -6282,28 +6278,12 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Erweiterungsverwaltung</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Program version&lt;/b&gt;</source>
-        <translation>&lt;b&gt;Programmversion&lt;/b&gt;</translation>
-    </message>
-    <message>
         <source>Version</source>
         <translation>Version</translation>
     </message>
     <message>
-        <source>Status</source>
-        <translation>Status</translation>
-    </message>
-    <message>
-        <source>Use This Version</source>
-        <translation>Diese Version verwenden</translation>
-    </message>
-    <message>
         <source>Remove</source>
         <translation>Entfernen</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;Add-ons&lt;/b&gt; — untick to switch one off</source>
-        <translation>&lt;b&gt;Erweiterungen&lt;/b&gt; — Häkchen entfernen, um eine auszuschalten</translation>
     </message>
     <message>
         <source>Add-on</source>
@@ -6322,10 +6302,6 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Erweiterung entfernen</translation>
     </message>
     <message>
-        <source>Open Folder</source>
-        <translation>Ordner öffnen</translation>
-    </message>
-    <message>
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
@@ -6342,32 +6318,8 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Änderungen werden nach einem Neustart wirksam.</translation>
     </message>
     <message>
-        <source>Version %1 starts the next time you open the program.</source>
-        <translation>Version %1 startet beim nächsten Öffnen des Programms.</translation>
-    </message>
-    <message>
-        <source>Remove program version %1 from this computer?</source>
-        <translation>Programmversion %1 von diesem Computer entfernen?</translation>
-    </message>
-    <message>
         <source>Remove the add-on &quot;%1&quot;?</source>
         <translation>Die Erweiterung „%1“ entfernen?</translation>
-    </message>
-    <message>
-        <source>%1 (built into the AppImage)</source>
-        <translation>%1 (im AppImage enthalten)</translation>
-    </message>
-    <message>
-        <source>running now</source>
-        <translation>läuft gerade</translation>
-    </message>
-    <message>
-        <source>starts next time</source>
-        <translation>startet beim nächsten Mal</translation>
-    </message>
-    <message>
-        <source>does not fit this AppImage</source>
-        <translation>passt nicht zu diesem AppImage</translation>
     </message>
     <message>
         <source>A part of the program now: this add-on is no longer loaded, and the program takes over its notes (it can be removed)</source>
@@ -6376,14 +6328,6 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
     <message>
         <source>Built for an older program: install its new version (its code is not loaded)</source>
         <translation>Für ein älteres Programm gebaut: Installieren Sie die neue Version (ihr Code wird nicht geladen)</translation>
-    </message>
-    <message>
-        <source>&lt;span style=&apos;color:gray&apos;&gt;No add-ons installed. Add-ons are files ending in .qbpkg; choose &quot;Install From File…&quot; or double-click the file.&lt;/span&gt;</source>
-        <translation>&lt;span style=&apos;color:gray&apos;&gt;Keine Erweiterungen installiert. Erweiterungen sind Dateien mit der Endung .qbpkg; wählen Sie „Aus Datei installieren…“ oder doppelklicken Sie auf die Datei.&lt;/span&gt;</translation>
-    </message>
-    <message>
-        <source>Install Update or Add-on</source>
-        <translation>Programmaktualisierung oder Erweiterung installieren</translation>
     </message>
     <message>
         <source>%1 packages (*.qbpkg)</source>
@@ -6406,8 +6350,24 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Die Teile des Programms sind in Ordnung. Ein neu installierter Teil wird nach einem Neustart benutzt.</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Built-in parts&lt;/b&gt; — untick to switch one off; a part cannot be removed</source>
-        <translation>&lt;b&gt;Eingebaute Teile&lt;/b&gt; — Haken entfernen, um einen auszuschalten; ein Teil kann nicht entfernt werden</translation>
+        <source>&lt;b&gt;Parts of the Program&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Teile des Programms&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Untick a part to switch it off. Nothing has to be downloaded or installed here: the parts come with the program.</source>
+        <translation>Entfernen Sie das Häkchen, um einen Teil auszuschalten. Hier muss nichts heruntergeladen oder installiert werden: Die Teile kommen mit dem Programm.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Add-ons by Others&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Erweiterungen von anderen&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Installs an add-on that somebody else made (a file ending in .qbpkg).</source>
+        <translation>Installiert eine Erweiterung, die jemand anderes gemacht hat (eine Datei mit der Endung .qbpkg).</translation>
+    </message>
+    <message>
+        <source>Install From File</source>
+        <translation>Aus Datei installieren</translation>
     </message>
 </context>
 <context>
@@ -6417,20 +6377,12 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Der Download ist fehlgeschlagen: Der Server antwortete mit %1 (%2). Was geladen wurde, bleibt erhalten; versuchen Sie es später noch einmal.</translation>
     </message>
     <message>
-        <source>A folder for the download could not be made.</source>
-        <translation>Ein Ordner für den Download konnte nicht angelegt werden.</translation>
-    </message>
-    <message>
         <source>Handwriting Engine</source>
         <translation>Handschrift-Engine</translation>
     </message>
     <message>
         <source>AI Engine</source>
         <translation>KI-Engine</translation>
-    </message>
-    <message>
-        <source>%1 is not a package of the %2.</source>
-        <translation>%1 ist kein Paket von %2.</translation>
     </message>
     <message>
         <source>Another download is running.</source>
@@ -6493,10 +6445,6 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Engine der kleinen Stimmen</translation>
     </message>
     <message>
-        <source>Another model can be installed via add-on.</source>
-        <translation>Ein anderes Modell lässt sich über ein Add-on einrichten.</translation>
-    </message>
-    <message>
         <source>German</source>
         <translation>Deutsch</translation>
     </message>
@@ -6524,239 +6472,68 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <source>The voices for %1 are missing.</source>
         <translation>Die Stimmen für %1 fehlen.</translation>
     </message>
+    <message>
+        <source>Files you have already can be taken with &quot;From Folder...&quot; (File &gt; Options &gt; General &gt; AI Models).</source>
+        <translation>Dateien, die Sie schon haben, lassen sich mit „Aus Ordner...“ übernehmen (Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle).</translation>
+    </message>
+    <message>
+        <source>%1 could not be read.</source>
+        <translation>%1 konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>Taking the files over was cancelled.</source>
+        <translation>Das Übernehmen der Dateien wurde abgebrochen.</translation>
+    </message>
+    <message>
+        <source>%1 is not the file the catalog names (its SHA-256 differs), so it was not taken.</source>
+        <translation>%1 ist nicht die Datei, die der Katalog nennt (ihr SHA-256 weicht ab), und wurde daher nicht übernommen.</translation>
+    </message>
+    <message>
+        <source>Not every file of %1 is in this folder. Missing: %2</source>
+        <translation>Nicht jede Datei von %1 ist in diesem Ordner. Es fehlt: %2</translation>
+    </message>
 </context>
 <context>
     <name>qb::AiEngineBar</name>
     <message>
-        <source>Another download is running (%1). The buttons work again when it is finished.</source>
-        <translation>Ein anderer Download läuft (%1). Die Schaltflächen gehen wieder, wenn er fertig ist.</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <source>Install the Engine</source>
-        <translation>Engine installieren</translation>
-    </message>
-    <message>
-        <source>Downloads the engine of this version from the project&apos;s release page and installs it</source>
-        <translation>Lädt die Engine dieser Version von der Release-Seite des Projekts herunter und installiert sie</translation>
-    </message>
-    <message>
-        <source>Install from File...</source>
-        <translation>Aus Datei installieren...</translation>
-    </message>
-    <message>
-        <source>Installs the engine from a package file (for a computer without a connection)</source>
-        <translation>Installiert die Engine aus einer Paketdatei (für einen Computer ohne Verbindung)</translation>
-    </message>
-    <message>
-        <source>The handwriting engine is not installed.</source>
-        <translation>Die Handschrift-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
-        <source>The AI engine is not installed.</source>
-        <translation>Die KI-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
-        <source>The installed engine %1 was made for another version of Quillbinder: install it again.</source>
-        <translation>Die installierte Engine %1 wurde für eine andere Version von Quillbinder erstellt: Installieren Sie sie erneut.</translation>
-    </message>
-    <message>
-        <source>The engine %1 is switched off (Help &gt; Add-ons and Updates &gt; Manage Add-ons).</source>
-        <translation>Die Engine %1 ist ausgeschaltet (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
-    </message>
-    <message>
-        <source>The handwriting engine %1 is installed.</source>
-        <translation>Die Handschrift-Engine %1 ist installiert.</translation>
-    </message>
-    <message>
-        <source>The AI engine %1 is installed.</source>
-        <translation>Die KI-Engine %1 ist installiert.</translation>
-    </message>
-    <message>
         <source>The new engine is used after Quillbinder is started again.</source>
         <translation>Die neue Engine wird verwendet, nachdem Quillbinder erneut gestartet wurde.</translation>
     </message>
     <message>
-        <source>Install Again</source>
-        <translation>Erneut installieren</translation>
+        <source>The handwriting engine is switched off. Its tick is in the Add-on Manager (menu Help).</source>
+        <translation>Die Handschrift-Engine ist ausgeschaltet. Ihr Häkchen ist in der Erweiterungsverwaltung (Menü Hilfe).</translation>
     </message>
     <message>
-        <source>Downloading the engine...</source>
-        <translation>Die Engine wird heruntergeladen...</translation>
+        <source>The engine of the small voices is switched off. Its tick is in the Add-on Manager (menu Help).</source>
+        <translation>Die Engine der kleinen Stimmen ist ausgeschaltet. Ihr Häkchen ist in der Erweiterungsverwaltung (Menü Hilfe).</translation>
     </message>
     <message>
-        <source>Install the Engine from a File</source>
-        <translation>Engine aus einer Datei installieren</translation>
+        <source>The AI engine is switched off. Its tick is in the Add-on Manager (menu Help).</source>
+        <translation>Die KI-Engine ist ausgeschaltet. Ihr Häkchen ist in der Erweiterungsverwaltung (Menü Hilfe).</translation>
     </message>
     <message>
-        <source>Quillbinder packages (*.qbpkg)</source>
-        <translation>Quillbinder-Pakete (*.qbpkg)</translation>
+        <source>The handwriting engine is missing or damaged. It is being put back in place...</source>
+        <translation>Die Handschrift-Engine fehlt oder ist beschädigt. Sie wird wiederhergestellt...</translation>
     </message>
     <message>
-        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project&apos;s own. Install it only when you trust where it comes from.</source>
-        <translation>Dieses Paket ist nicht vom Quillbinder-Projekt signiert, daher lässt sich nicht feststellen, ob es vom Projekt selbst stammt. Installieren Sie es nur, wenn Sie der Herkunft vertrauen.</translation>
+        <source>The engine of the small voices is missing or damaged. It is being put back in place...</source>
+        <translation>Die Engine der kleinen Stimmen fehlt oder ist beschädigt. Sie wird wiederhergestellt...</translation>
     </message>
     <message>
-        <source>Install Anyway</source>
-        <translation>Trotzdem installieren</translation>
+        <source>The AI engine is missing or damaged. It is being put back in place...</source>
+        <translation>Die KI-Engine fehlt oder ist beschädigt. Sie wird wiederhergestellt...</translation>
     </message>
     <message>
-        <source>The engine was not installed.</source>
-        <translation>Die Engine wurde nicht installiert.</translation>
+        <source>The handwriting engine is missing. Repair Parts in the Add-on Manager (menu Help) puts it back.</source>
+        <translation>Die Handschrift-Engine fehlt. „Teile reparieren“ in der Erweiterungsverwaltung (Menü Hilfe) stellt sie wieder her.</translation>
     </message>
     <message>
-        <source>The engine is installed.</source>
-        <translation>Die Engine ist installiert.</translation>
-    </message>
-</context>
-<context>
-    <name>qb::AiInstallPanel</name>
-    <message>
-        <source>many</source>
-        <translation>viele</translation>
+        <source>The small voices&apos; engine is missing. Repair Parts in the Add-on Manager (menu Help) puts it back.</source>
+        <translation>Die Engine der kleinen Stimmen fehlt. „Teile reparieren“ in der Erweiterungsverwaltung (Menü Hilfe) stellt sie wieder her.</translation>
     </message>
     <message>
-        <source>Install the Engine</source>
-        <translation>Engine installieren</translation>
-    </message>
-    <message>
-        <source>Downloads the engine of this version from the project&apos;s release page and installs it</source>
-        <translation>Lädt die Engine dieser Version von der Release-Seite des Projekts herunter und installiert sie</translation>
-    </message>
-    <message>
-        <source>Install from File...</source>
-        <translation>Aus Datei installieren...</translation>
-    </message>
-    <message>
-        <source>Installs the engine from a package file (for a computer without a connection)</source>
-        <translation>Installiert die Engine aus einer Paketdatei (für einen Computer ohne Verbindung)</translation>
-    </message>
-    <message>
-        <source>Model</source>
-        <translation>Modell</translation>
-    </message>
-    <message>
-        <source>Languages</source>
-        <translation>Sprachen</translation>
-    </message>
-    <message>
-        <source>Download</source>
-        <translation>Download</translation>
-    </message>
-    <message>
-        <source>Memory</source>
-        <translation>Speicher</translation>
-    </message>
-    <message>
-        <source>License</source>
-        <translation>Lizenz</translation>
-    </message>
-    <message>
-        <source>State</source>
-        <translation>Zustand</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Löschen</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <source>The handwriting engine is not installed.</source>
-        <translation>Die Handschrift-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
-        <source>The AI engine is not installed.</source>
-        <translation>Die KI-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
-        <source>The installed engine %1 was made for another version of Quillbinder: install it again.</source>
-        <translation>Die installierte Engine %1 wurde für eine andere Version von Quillbinder erstellt: Installieren Sie sie erneut.</translation>
-    </message>
-    <message>
-        <source>The engine %1 is switched off (Help &gt; Add-ons and Updates &gt; Manage Add-ons).</source>
-        <translation>Die Engine %1 ist ausgeschaltet (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
-    </message>
-    <message>
-        <source>The handwriting engine %1 is installed.</source>
-        <translation>Die Handschrift-Engine %1 ist installiert.</translation>
-    </message>
-    <message>
-        <source>The AI engine %1 is installed.</source>
-        <translation>Die KI-Engine %1 ist installiert.</translation>
-    </message>
-    <message>
-        <source>The new engine is used after Quillbinder is started again.</source>
-        <translation>Die neue Engine wird verwendet, nachdem Quillbinder erneut gestartet wurde.</translation>
-    </message>
-    <message>
-        <source>Install Again</source>
-        <translation>Erneut installieren</translation>
-    </message>
-    <message>
-        <source>Installed</source>
-        <translation>Installiert</translation>
-    </message>
-    <message>
-        <source>Not published yet</source>
-        <translation>Noch nicht veröffentlicht</translation>
-    </message>
-    <message>
-        <source>Not installed</source>
-        <translation>Nicht installiert</translation>
-    </message>
-    <message>
-        <source>The catalog has no models for this function yet.</source>
-        <translation>Der Katalog enthält für diese Funktion noch keine Modelle.</translation>
-    </message>
-    <message>
-        <source>License: %1</source>
-        <translation>Lizenz: %1</translation>
-    </message>
-    <message>
-        <source>Downloading the engine...</source>
-        <translation>Die Engine wird heruntergeladen...</translation>
-    </message>
-    <message>
-        <source>Downloading %1...</source>
-        <translation>%1 wird heruntergeladen...</translation>
-    </message>
-    <message>
-        <source>Install the Engine from a File</source>
-        <translation>Engine aus einer Datei installieren</translation>
-    </message>
-    <message>
-        <source>Quillbinder packages (*.qbpkg)</source>
-        <translation>Quillbinder-Pakete (*.qbpkg)</translation>
-    </message>
-    <message>
-        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project&apos;s own. Install it only when you trust where it comes from.</source>
-        <translation>Dieses Paket ist nicht vom Quillbinder-Projekt signiert, daher lässt sich nicht feststellen, ob es vom Projekt selbst stammt. Installieren Sie es nur, wenn Sie der Herkunft vertrauen.</translation>
-    </message>
-    <message>
-        <source>Install Anyway</source>
-        <translation>Trotzdem installieren</translation>
-    </message>
-    <message>
-        <source>The engine was not installed.</source>
-        <translation>Die Engine wurde nicht installiert.</translation>
-    </message>
-    <message>
-        <source>The engine is installed.</source>
-        <translation>Die Engine ist installiert.</translation>
-    </message>
-    <message>
-        <source>%1 may be used for non-commercial purposes only (%2). Download it?</source>
-        <translation>%1 darf nur für nicht kommerzielle Zwecke verwendet werden (%2). Herunterladen?</translation>
-    </message>
-    <message>
-        <source>%1 is deleted.</source>
-        <translation>%1 wurde gelöscht.</translation>
+        <source>The AI engine is missing. Repair Parts in the Add-on Manager (menu Help) puts it back.</source>
+        <translation>Die KI-Engine fehlt. „Teile reparieren“ in der Erweiterungsverwaltung (Menü Hilfe) stellt sie wieder her.</translation>
     </message>
 </context>
 <context>
@@ -6810,14 +6587,6 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Größe:</translation>
     </message>
     <message>
-        <source>All Models...</source>
-        <translation>Alle Modelle...</translation>
-    </message>
-    <message>
-        <source>Opens the window with the models of all functions: their size, whether they fit this computer, download and removal</source>
-        <translation>Öffnet das Fenster mit den Modellen aller Funktionen: Größe, ob sie zu diesem Computer passen, Herunterladen und Entfernen</translation>
-    </message>
-    <message>
         <source>The catalog has no models for this function yet.</source>
         <translation>Der Katalog enthält für diese Funktion noch keine Modelle.</translation>
     </message>
@@ -6826,187 +6595,8 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>heruntergeladen</translation>
     </message>
     <message>
-        <source>not downloaded (choose it to download)</source>
-        <translation>nicht heruntergeladen (zum Herunterladen auswählen)</translation>
-    </message>
-</context>
-<context>
-    <name>qb::AiModelWindow</name>
-    <message>
-        <source>Remove these files for good (%1)?
-
-%2
-
-They cannot be downloaded again if you made them yourself.</source>
-        <translation>Diese Dateien endgültig entfernen (%1)?
-
-%2
-
-Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.</translation>
-    </message>
-    <message>
-        <source>and %1 more</source>
-        <translation>und %1 weitere</translation>
-    </message>
-    <message>
-        <source>Read Aloud</source>
-        <translation>Vorlesen</translation>
-    </message>
-    <message>
-        <source>Speech Transcription</source>
-        <translation>Sprachtranskription</translation>
-    </message>
-    <message>
-        <source>Handwriting</source>
-        <translation>Handschrift</translation>
-    </message>
-    <message>
-        <source>Handwriting (word list)</source>
-        <translation>Handschrift (Wortliste)</translation>
-    </message>
-    <message>
-        <source>Translation Helper</source>
-        <translation>Übersetzungshelfer</translation>
-    </message>
-    <message>
-        <source>Fits</source>
-        <translation>Passt</translation>
-    </message>
-    <message>
-        <source>Fits later</source>
-        <translation>Passt später</translation>
-    </message>
-    <message>
-        <source>Does not fit</source>
-        <translation>Passt nicht</translation>
-    </message>
-    <message>
-        <source>Not known</source>
-        <translation>Unbekannt</translation>
-    </message>
-    <message>
-        <source>All AI Models</source>
-        <translation>Alle KI-Modelle</translation>
-    </message>
-    <message>
-        <source>AI Models</source>
-        <translation>KI-Modelle</translation>
-    </message>
-    <message>
-        <source>Model</source>
-        <translation>Modell</translation>
-    </message>
-    <message>
-        <source>Function</source>
-        <translation>Funktion</translation>
-    </message>
-    <message>
-        <source>Size on disk</source>
-        <translation>Größe auf dem Datenträger</translation>
-    </message>
-    <message>
-        <source>Memory</source>
-        <translation>Speicher</translation>
-    </message>
-    <message>
-        <source>This computer</source>
-        <translation>Dieser Computer</translation>
-    </message>
-    <message>
-        <source>State</source>
-        <translation>Zustand</translation>
-    </message>
-    <message>
-        <source>Stops the download; what was fetched is kept, and the next download goes on from there</source>
-        <translation>Hält den Download an; das Geladene bleibt erhalten, und der nächste Download macht dort weiter</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <source>Download</source>
-        <translation>Download</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Entfernen</translation>
-    </message>
-    <message>
-        <source>Remove Partial Download</source>
-        <translation>Teil-Download entfernen</translation>
-    </message>
-    <message>
-        <source>Files of removed models</source>
-        <translation>Dateien entfernter Modelle</translation>
-    </message>
-    <message>
-        <source>Models that this version of Quillbinder no longer offers left these files on the disk. Quillbinder no longer uses them. Tick the ones to remove; a file you put there yourself cannot be downloaded again.</source>
-        <translation>Modelle, die diese Version von Quillbinder nicht mehr anbietet, haben diese Dateien auf dem Datenträger hinterlassen. Quillbinder verwendet sie nicht mehr. Haken Sie an, was entfernt werden soll; eine Datei, die Sie selbst dorthin gelegt haben, lässt sich nicht erneut herunterladen.</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Name</translation>
-    </message>
-    <message>
-        <source>Size</source>
-        <translation>Größe</translation>
-    </message>
-    <message>
-        <source>Remove These Files</source>
-        <translation>Diese Dateien entfernen</translation>
-    </message>
-    <message>
-        <source>Remove These Files (%1)</source>
-        <translation>Diese Dateien entfernen (%1)</translation>
-    </message>
-    <message>
-        <source>Downloaded</source>
-        <translation>Heruntergeladen</translation>
-    </message>
-    <message>
-        <source>Not published yet</source>
-        <translation>Noch nicht veröffentlicht</translation>
-    </message>
-    <message>
-        <source>Not downloaded</source>
-        <translation>Nicht heruntergeladen</translation>
-    </message>
-    <message>
-        <source>License: %1</source>
-        <translation>Lizenz: %1</translation>
-    </message>
-    <message>
-        <source>Downloading %1...</source>
-        <translation>%1 wird heruntergeladen...</translation>
-    </message>
-    <message>
-        <source>%1 may be used for non-commercial purposes only (%2). Download it?</source>
-        <translation>%1 darf nur für nicht kommerzielle Zwecke verwendet werden (%2). Herunterladen?</translation>
-    </message>
-    <message>
-        <source>Remove %1 from this computer? It can be downloaded again.</source>
-        <translation>%1 von diesem Computer entfernen? Es lässt sich erneut herunterladen.</translation>
-    </message>
-    <message>
-        <source>%1 is removed.</source>
-        <translation>%1 wurde entfernt.</translation>
-    </message>
-    <message>
-        <source>The files of removed models are removed.</source>
-        <translation>Die Dateien entfernter Modelle wurden entfernt.</translation>
-    </message>
-    <message>
-        <source>The models of %1 are missing here: its version %2 is too old for this window. Update the add-on under Help &gt; Add-ons and Updates. Until then its models are under File &gt; Options &gt; %1.</source>
-        <translation>Die Modelle von %1 fehlen hier: Die Version %2 ist zu alt für dieses Fenster. Aktualisieren Sie die Erweiterung unter Hilfe &gt; Erweiterungen und Updates. Bis dahin stehen die Modelle unter Datei &gt; Einstellungen &gt; %1.</translation>
-    </message>
-    <message>
-        <source>The catalog has no models for this function yet.</source>
-        <translation>Der Katalog enthält für diese Funktion noch keine Modelle.</translation>
-    </message>
-    <message>
-        <source>Checking what was downloaded...</source>
-        <translation>Heruntergeladenes wird geprüft …</translation>
+        <source>not downloaded yet</source>
+        <translation>noch nicht heruntergeladen</translation>
     </message>
 </context>
 <context>
@@ -9624,11 +9214,11 @@ Tun Sie das, wenn Sie das Projekt geöffnet haben und alles da ist. Das Projekt 
         <source>Quillbinder keeps its settings, add-ons, program updates, fonts and crash reports in the folder &quot;data&quot; inside its own folder:
 %1
 
-Nothing is written into Windows&apos; own folders or the registry, unless you ask for it below. The whole folder can be moved or copied, to a USB stick or another computer, and deleting it removes the program. Program updates are installed with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; to move to a version you downloaded anew, unpack it and copy the folder &quot;data&quot; into it. Your projects stay wherever you keep them.</source>
+Nothing is written into Windows&apos; own folders or the registry, unless you ask for it below. The whole folder can be moved or copied, to a USB stick or another computer, and deleting it removes the program. A new version comes as its setup program: Help &gt; Add-ons and Updates &gt; Check for Updates Now fetches it and brings this folder up to date; the folder &quot;data&quot; stays as it is. Your projects stay wherever you keep them.</source>
         <translation>Quillbinder bewahrt seine Einstellungen, Erweiterungen, Programmaktualisierungen, Schriften und Absturzberichte im Ordner „data“ in seinem eigenen Ordner auf:
 %1
 
-In die Ordner von Windows und in die Registrierung wird nichts geschrieben, außer Sie wünschen es unten. Der ganze Ordner lässt sich verschieben oder kopieren, auf einen USB-Stick oder einen anderen Computer, und wer ihn löscht, entfernt das Programm. Programmaktualisierungen werden mit Hilfe &gt; Erweiterungen und Updates &gt; Programmaktualisierung oder Erweiterung installieren eingespielt; um zu einer neu heruntergeladenen Version zu wechseln, entpacken Sie sie und kopieren den Ordner „data“ hinein. Ihre Projekte bleiben, wo Sie sie aufbewahren.</translation>
+In die Ordner von Windows und in die Registrierung wird nichts geschrieben, außer Sie wünschen es unten. Der ganze Ordner lässt sich verschieben oder kopieren, auf einen USB-Stick oder einen anderen Computer, und wer ihn löscht, entfernt das Programm. Eine neue Version kommt als ihr Setup-Programm: Hilfe &gt; Erweiterungen und Updates &gt; Jetzt nach Updates suchen holt es und bringt diesen Ordner auf den neuen Stand; der Ordner „data“ bleibt, wie er ist. Ihre Projekte bleiben, wo Sie sie aufbewahren.</translation>
     </message>
     <message>
         <source>The program&apos;s folder is inside your %1 folder. That works, but the sync service copies the program&apos;s own files back and forth and may keep them only online. Better: the program&apos;s folder outside it (for example C:\Users\&lt;your name&gt;\Quillbinder), your projects inside it.</source>
@@ -10592,13 +10182,6 @@ In die Ordner von Windows und in die Registrierung wird nichts geschrieben, auß
 </context>
 <context>
     <name>qb::FullInstallWindow</name>
-    <message numerus="yes">
-        <source>Installing %Ln add-on(s) (%1 MB)...</source>
-        <translation>
-            <numerusform>Installiere %Ln Erweiterung (%1 MB)...</numerusform>
-            <numerusform>Installiere %Ln Erweiterungen (%1 MB)...</numerusform>
-        </translation>
-    </message>
     <message>
         <source>%1 of %2: %3</source>
         <translation>%1 von %2: %3</translation>
@@ -10616,6 +10199,13 @@ The program starts anyway. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt
 %1
 
 Das Programm startet trotzdem. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren versucht es erneut.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Setting up %Ln part(s) of the program (%1 MB)...</source>
+        <translation>
+            <numerusform>%Ln Teil des Programms wird eingerichtet (%1 MB)...</numerusform>
+            <numerusform>%Ln Teile des Programms werden eingerichtet (%1 MB)...</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -12957,18 +12547,6 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
         <translation>&amp;Plugin-Ordner öffnen</translation>
     </message>
     <message>
-        <source>Install &amp;Update or Add-on…</source>
-        <translation>&amp;Aktualisierung oder Erweiterung installieren…</translation>
-    </message>
-    <message>
-        <source>Install Update or Add-on</source>
-        <translation>Aktualisierung oder Erweiterung installieren</translation>
-    </message>
-    <message>
-        <source>%1 packages (*.qbpkg)</source>
-        <translation>%1-Pakete (*.qbpkg)</translation>
-    </message>
-    <message>
         <source>Add-on &amp;Manager…</source>
         <translation>&amp;Erweiterungsverwaltung…</translation>
     </message>
@@ -14930,7 +14508,7 @@ Das Projekt, an dem Sie arbeiten, bleibt, wo es ist.</translation>
     </message>
     <message>
         <source>Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on, and &quot;Repair Parts&quot; there installs it again.</source>
-        <translation>Hilfe &gt; Add-ons und Updates &gt; Add-on-Manager schaltet ihn ein, und „Teile reparieren“ dort installiert ihn erneut.</translation>
+        <translation>Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung schaltet ihn ein, und „Teile reparieren“ dort installiert ihn erneut.</translation>
     </message>
     <message>
         <source>Add-on Manager…</source>
@@ -15003,10 +14581,6 @@ Das Projekt, an dem Sie arbeiten, bleibt, wo es ist.</translation>
     <message>
         <source>&amp;Media</source>
         <translation>&amp;Medien</translation>
-    </message>
-    <message>
-        <source>Audio and video need the add-on &quot;Media Playback&quot;</source>
-        <translation>Audio und Video benötigen die Erweiterung „Medienwiedergabe“</translation>
     </message>
     <message>
         <source>Skip &amp;Back %1 Seconds</source>
@@ -15954,16 +15528,8 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>&amp;Übersetzungshelfer…</translation>
     </message>
     <message>
-        <source>Suggestions for translating between eleven languages and for English spelling (the add-on is not installed)</source>
-        <translation>Vorschläge zum Übersetzen zwischen elf Sprachen und für die englische Rechtschreibung (die Erweiterung ist nicht installiert)</translation>
-    </message>
-    <message>
         <source>&amp;Speech Transcription…</source>
         <translation>&amp;Sprachtranskription…</translation>
-    </message>
-    <message>
-        <source>Turn speech into text (the add-on is not installed)</source>
-        <translation>Sprache in Text umwandeln (die Erweiterung ist nicht installiert)</translation>
     </message>
     <message>
         <source>Speech Transcription</source>
@@ -15972,10 +15538,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>Translation Helper</source>
         <translation>Übersetzungshelfer</translation>
-    </message>
-    <message>
-        <source>is not installed</source>
-        <translation>ist nicht installiert</translation>
     </message>
     <message>
         <source>is switched off</source>
@@ -15988,10 +15550,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>could not be loaded</source>
         <translation>konnte nicht geladen werden</translation>
-    </message>
-    <message>
-        <source>The add-on “%1” %2.</source>
-        <translation>Die Erweiterung „%1“ %2.</translation>
     </message>
     <message>
         <source>Open Add-on Manager</source>
@@ -16154,7 +15712,7 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     </message>
     <message>
         <source>Record Only is off: it needs Speech Transcription, which is switched off or missing. The Add-on Manager can switch it on or repair it.</source>
-        <translation>Nur aufnehmen ist aus: Es braucht die Spracherkennung, die ausgeschaltet ist oder fehlt. Der Add-on-Manager kann sie einschalten oder reparieren.</translation>
+        <translation>Nur aufnehmen ist aus: Es braucht die Spracherkennung, die ausgeschaltet ist oder fehlt. Die Erweiterungsverwaltung kann sie einschalten oder reparieren.</translation>
     </message>
     <message>
         <source>Live Sync could not start. Close this shared project and open it again to try once more</source>
@@ -16239,10 +15797,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>It turns speech into text.</source>
         <translation>Es wandelt Sprache in Text um.</translation>
-    </message>
-    <message>
-        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages.</source>
-        <translation>Es macht Vorschläge für das Übersetzen zwischen elf Sprachen und für englische Rechtschreibung und Grammatik. Die Übersetzungen sind nicht genau: Prüfen Sie jede, wofür Sie beide Sprachen gut genug kennen müssen.</translation>
     </message>
     <message>
         <source>another device</source>
@@ -16373,6 +15927,30 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>&amp;Check and Clean Up...</source>
         <translation>&amp;Prüfen und aufräumen...</translation>
+    </message>
+    <message>
+        <source>Audio and video need the part &quot;Media Playback&quot; (Add-on Manager)</source>
+        <translation>Audio und Video brauchen den Teil „Media Playback“ (Erweiterungsverwaltung)</translation>
+    </message>
+    <message>
+        <source>Suggestions for translating between English and German and for the spelling in both (switched off or missing)</source>
+        <translation>Vorschläge zum Übersetzen zwischen Englisch und Deutsch und für die Rechtschreibung in beiden (ausgeschaltet oder nicht vorhanden)</translation>
+    </message>
+    <message>
+        <source>Turn speech into text (switched off or missing)</source>
+        <translation>Sprache in Text umwandeln (ausgeschaltet oder nicht vorhanden)</translation>
+    </message>
+    <message>
+        <source>is missing</source>
+        <translation>fehlt</translation>
+    </message>
+    <message>
+        <source>The part “%1” %2.</source>
+        <translation>Der Teil „%1“ %2.</translation>
+    </message>
+    <message>
+        <source>It gives suggestions for translating between English and German and for spelling and grammar in both. Its translations are not precise: check each one, which needs a working knowledge of both languages.</source>
+        <translation>Er macht Vorschläge zum Übersetzen zwischen Englisch und Deutsch und für Rechtschreibung und Grammatik in beiden. Seine Übersetzungen sind nicht genau: Prüfen Sie jede einzelne, was Kenntnisse beider Sprachen voraussetzt.</translation>
     </message>
 </context>
 <context>
@@ -18935,10 +18513,6 @@ Fortfahren?</translation>
         <translation>Wählen Sie oben „Alle Projekte“, um die Einstellungen des Programms auf den Standard zurückzusetzen</translation>
     </message>
     <message>
-        <source>Add-ons and Plugins</source>
-        <translation>Erweiterungen und Plugins</translation>
-    </message>
-    <message>
         <source>What you change here is kept with this project; it has no settings of its own yet.</source>
         <translation>Was Sie hier ändern, wird mit diesem Projekt gespeichert; es hat noch keine eigenen Einstellungen.</translation>
     </message>
@@ -19164,7 +18738,7 @@ Fortfahren?</translation>
     </message>
     <message>
         <source>The Scratch Pad (Window &gt; Scratch Pad) is a part of the program; once it is switched on (Help &gt; Add-ons and Updates &gt; Add-on Manager), its folder and the kind of new notes are set here.</source>
-        <translation>Der Notizblock (Fenster &gt; Notizblock) ist ein Teil des Programms; sobald er eingeschaltet ist (Hilfe &gt; Add-ons und Updates &gt; Add-on-Manager), werden hier sein Ordner und die Art neuer Notizen festgelegt.</translation>
+        <translation>Der Notizblock (Fenster &gt; Notizblock) ist ein Teil des Programms; sobald er eingeschaltet ist (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung), werden hier sein Ordner und die Art neuer Notizen festgelegt.</translation>
     </message>
     <message>
         <source>No folder chosen</source>
@@ -20075,10 +19649,6 @@ Fortfahren?</translation>
         <translation>Dieselben Auswahlmöglichkeiten wie im Fenster Datei &gt; Exportieren &gt; Dateien, das sich Ihre letzte Wahl merkt.</translation>
     </message>
     <message>
-        <source>The program&apos;s own reader (add-on &quot;Word 97-2003 Import&quot;)</source>
-        <translation>Der programmeigene Reader (Erweiterung „Word 97-2003 Import“)</translation>
-    </message>
-    <message>
         <source>LibreOffice (when installed)</source>
         <translation>LibreOffice (falls installiert)</translation>
     </message>
@@ -20279,34 +19849,6 @@ Fortfahren?</translation>
         <translation>Objekte</translation>
     </message>
     <message>
-        <source>Compile formats</source>
-        <translation>Kompilierformate</translation>
-    </message>
-    <message>
-        <source>Writing tools (Edit &gt; Writing Tools)</source>
-        <translation>Schreibwerkzeuge (Bearbeiten &gt; Schreibwerkzeuge)</translation>
-    </message>
-    <message>
-        <source>Installed but not usable</source>
-        <translation>Installiert, aber nicht verwendbar</translation>
-    </message>
-    <message>
-        <source>Adding formats</source>
-        <translation>Formate hinzufügen</translation>
-    </message>
-    <message>
-        <source>Put plugin files (.so libraries or .json command descriptions) into one of these folders and restart:</source>
-        <translation>Legen Sie Plugin-Dateien (.so-Bibliotheken oder .json-Befehlsbeschreibungen) in einen dieser Ordner und starten Sie neu:</translation>
-    </message>
-    <message>
-        <source>Log</source>
-        <translation>Protokoll</translation>
-    </message>
-    <message>
-        <source>Open My Plugin Folder</source>
-        <translation>Meinen Plugin-Ordner öffnen</translation>
-    </message>
-    <message>
         <source>Write a freeze report when the program does not answer for:</source>
         <translation>Hängerbericht schreiben, wenn das Programm nicht reagiert für:</translation>
     </message>
@@ -20435,10 +19977,6 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
     <message>
         <source>Backups are ZIP files of the whole project folder. The backups of all projects are in this folder, each named after its project with the date and time. To restore one, use File &gt; Back Up &gt; Restore From Backup, or unpack it and open the project inside.</source>
         <translation>Sicherungen sind ZIP-Dateien des gesamten Projektordners. Die Sicherungen aller Projekte liegen in diesem Ordner, jede nach ihrem Projekt benannt, mit Datum und Uhrzeit. Zum Wiederherstellen verwenden Sie Datei &gt; Sichern &gt; Aus Sicherung wiederherstellen, oder Sie entpacken eine Sicherung und öffnen das darin enthaltene Projekt.</translation>
-    </message>
-    <message>
-        <source>Add-ons are installed with Help &gt; Add-ons and Updates &gt; Install Update or Add-on and switched on and off in Help &gt; Add-ons and Updates &gt; Add-on Manager.</source>
-        <translation>Erweiterungen werden mit Hilfe &gt; Erweiterungen und Updates &gt; Aktualisierung oder Erweiterung installieren installiert und unter Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung ein- und ausgeschaltet.</translation>
     </message>
     <message>
         <source>Reports stay on this computer; Help &gt; Troubleshooting and Development &gt; Crash Reports shows them. Fewer reports to keep take effect at the next start.</source>
@@ -20573,22 +20111,6 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Profile verwalten...</translation>
     </message>
     <message>
-        <source>Models:</source>
-        <translation>Modelle:</translation>
-    </message>
-    <message>
-        <source>%1 of %2 models are downloaded.</source>
-        <translation>%1 von %2 Modellen sind heruntergeladen.</translation>
-    </message>
-    <message>
-        <source>All Models...</source>
-        <translation>Alle Modelle...</translation>
-    </message>
-    <message>
-        <source>Opens the window with the models of all functions: size on disk, memory, whether they fit this computer, download and removal</source>
-        <translation>Öffnet das Fenster mit den Modellen aller Funktionen: Größe auf dem Datenträger, Speicher, ob sie zu diesem Computer passen, Herunterladen und Entfernen</translation>
-    </message>
-    <message>
         <source>Voice</source>
         <translation>Stimme</translation>
     </message>
@@ -20615,6 +20137,14 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
     <message>
         <source>%1, no dictionary on this computer</source>
         <translation>%1, kein Wörterbuch auf diesem Computer</translation>
+    </message>
+    <message>
+        <source>Models, voices and dictionaries</source>
+        <translation>Modelle, Stimmen und Wörterbücher</translation>
+    </message>
+    <message>
+        <source>The program&apos;s own reader (Word 97-2003 Import)</source>
+        <translation>Der eigene Leser des Programms (Word 97-2003 Import)</translation>
     </message>
 </context>
 <context>
@@ -22630,12 +22160,16 @@ Schriften, Größen und Farben einzelner Passagen bleiben in Markdown nicht erha
         <translation>Liest die Ausspracheschreibung mit der Stimme, die für Vorlesen eingestellt ist</translation>
     </message>
     <message>
-        <source>No Read Aloud model is installed: click to open the download window</source>
-        <translation>Es ist kein Vorlesen-Modell installiert: Klicken öffnet das Download-Fenster</translation>
-    </message>
-    <message>
         <source>Write how the word is spoken first.</source>
         <translation>Schreiben Sie zuerst, wie das Wort gesprochen wird.</translation>
+    </message>
+    <message>
+        <source>Read Aloud has no model yet: click to see where it is downloaded</source>
+        <translation>Vorlesen hat noch kein Modell: Klicken Sie, um zu sehen, wo es heruntergeladen wird</translation>
+    </message>
+    <message>
+        <source>Read Aloud has no model yet. It is downloaded in File &gt; Options &gt; Read Aloud, page Voice.</source>
+        <translation>Vorlesen hat noch kein Modell. Es wird unter Datei &gt; Einstellungen &gt; Vorlesen, Seite Stimme, heruntergeladen.</translation>
     </message>
 </context>
 <context>
@@ -24862,10 +24396,6 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
         <translation>Sprachen: %1</translation>
     </message>
     <message>
-        <source>Translation Helper is not installed. Its licenses are listed here once it is.</source>
-        <translation>Der Übersetzungshelfer ist nicht installiert. Seine Lizenzen stehen hier, sobald er installiert ist.</translation>
-    </message>
-    <message>
         <source>AI models</source>
         <translation>KI-Modelle</translation>
     </message>
@@ -24908,6 +24438,10 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
     <message>
         <source>Made by an AI model on this computer.</source>
         <translation>Von einem KI-Modell auf diesem Computer erstellt.</translation>
+    </message>
+    <message>
+        <source>Translation Helper is switched off or missing. Its licenses are listed here when it is on.</source>
+        <translation>Der Übersetzungshelfer ist ausgeschaltet oder fehlt. Seine Lizenzen stehen hier, wenn er eingeschaltet ist.</translation>
     </message>
 </context>
 <context>
@@ -25217,12 +24751,16 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
         <translation>Dieses Programm hat keinen Ordner mit Teilen, aus dem es sie reparieren könnte.</translation>
     </message>
     <message>
-        <source>These parts are now part of the program and are switched on: %1. Help &gt; Add-ons and Updates &gt; Add-on Manager switches each of them off.</source>
-        <translation>Diese Erweiterungen sind jetzt Teil des Programms und eingeschaltet: %1. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung schaltet jede davon aus.</translation>
-    </message>
-    <message>
         <source>This add-on was made for Linux; it does not work on this system. Use its Windows version.</source>
         <translation>Diese Erweiterung wurde für Linux erstellt; sie funktioniert auf diesem System nicht. Verwenden Sie ihre Windows-Version.</translation>
+    </message>
+    <message>
+        <source>The part &quot;%1&quot; is in use at the moment. It is repaired at the next start of the program: close the program and start it again.</source>
+        <translation>Der Teil „%1“ wird gerade verwendet. Er wird beim nächsten Start des Programms repariert: Schließen Sie das Programm und starten Sie es neu.</translation>
+    </message>
+    <message>
+        <source>This copy of the program does not carry the part &quot;%1&quot;.</source>
+        <translation>Diese Kopie des Programms enthält den Teil „%1“ nicht.</translation>
     </message>
 </context>
 <context>
@@ -25268,20 +24806,12 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
         <translation>Automatisch</translation>
     </message>
     <message>
-        <source>The AI engine is not installed.</source>
-        <translation>Die KI-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
         <source>An add-on has loaded a speech engine of its own (%1). Restart Quillbinder, or update that add-on, to use the AI engine.</source>
         <translation>Eine Erweiterung hat eine eigene Spracherkennungs-Engine geladen (%1). Starten Sie Quillbinder neu oder aktualisieren Sie die Erweiterung, um die KI-Engine zu verwenden.</translation>
     </message>
     <message>
         <source>The AI engine could not be loaded: %1</source>
         <translation>Die KI-Engine konnte nicht geladen werden: %1</translation>
-    </message>
-    <message>
-        <source>The installed AI engine is older than this version of Quillbinder needs. Install the engine again from the settings page.</source>
-        <translation>Die installierte KI-Engine ist älter, als diese Version von Quillbinder braucht. Installieren Sie die Engine erneut auf der Einstellungsseite.</translation>
     </message>
     <message>
         <source>The model &quot;%1&quot; could not be loaded: %2</source>
@@ -25294,10 +24824,6 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
     <message>
         <source>Stopped.</source>
         <translation>Angehalten.</translation>
-    </message>
-    <message>
-        <source>The installed AI engine cannot change the pitch; install its newest version.</source>
-        <translation>Die installierte KI-Engine kann die Tonhöhe nicht ändern; installieren Sie ihre neueste Version.</translation>
     </message>
     <message>
         <source>Needs no memory of its own</source>
@@ -25336,16 +24862,8 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
         <translation>Das Modell hat für die Testaufnahme keinen Text geschrieben.</translation>
     </message>
     <message>
-        <source>The engine of the small voices is not installed.</source>
-        <translation>Die Engine der kleinen Stimmen ist nicht installiert.</translation>
-    </message>
-    <message>
         <source>The engine of the small voices could not be loaded: %1</source>
         <translation>Die Engine der kleinen Stimmen konnte nicht geladen werden: %1</translation>
-    </message>
-    <message>
-        <source>The installed engine of the small voices is older than this version of Quillbinder needs. Install it again from the settings page.</source>
-        <translation>Die installierte Engine der kleinen Stimmen ist älter, als diese Version von Quillbinder braucht. Installieren Sie sie erneut auf der Einstellungsseite.</translation>
     </message>
     <message>
         <source>The folder for the test transcription cannot be made.</source>
@@ -25358,6 +24876,26 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
     <message>
         <source>The request for the test transcription is not there.</source>
         <translation>Der Auftrag für die Test-Transkription ist nicht vorhanden.</translation>
+    </message>
+    <message>
+        <source>The AI engine is missing.</source>
+        <translation>Die KI-Engine fehlt.</translation>
+    </message>
+    <message>
+        <source>The installed AI engine is older than this version of Quillbinder needs. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts the right one back.</source>
+        <translation>Die installierte KI-Engine ist älter, als diese Version von Quillbinder braucht. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt die richtige wieder her.</translation>
+    </message>
+    <message>
+        <source>The installed AI engine cannot change the pitch. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts the right one back.</source>
+        <translation>Die installierte KI-Engine kann die Tonhöhe nicht ändern. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt die richtige wieder her.</translation>
+    </message>
+    <message>
+        <source>The engine of the small voices is missing.</source>
+        <translation>Die Engine der kleinen Stimmen fehlt.</translation>
+    </message>
+    <message>
+        <source>The installed engine of the small voices is older than this version of Quillbinder needs. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts the right one back.</source>
+        <translation>Die installierte Engine der kleinen Stimmen ist älter, als diese Version von Quillbinder braucht. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt die richtige wieder her.</translation>
     </message>
 </context>
 <context>
@@ -26692,14 +26230,6 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
         <translation>Die Handschrift-Schaltfläche in der Symbolleiste anzeigen</translation>
     </message>
     <message>
-        <source>Install</source>
-        <translation>Installieren</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Entfernen</translation>
-    </message>
-    <message>
         <source>Handwriting model:</source>
         <translation>Handschriftmodell:</translation>
     </message>
@@ -26862,24 +26392,24 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
             <numerusform>%Ln Dateien konnten nicht gelöscht werden und befinden sich noch auf diesem Gerät:</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Installed.</source>
-        <translation>Installiert.</translation>
-    </message>
-    <message>
-        <source>Not installed. Install it to write by hand.</source>
-        <translation>Nicht installiert. Installieren Sie es, um von Hand zu schreiben.</translation>
-    </message>
-    <message>
-        <source>The installer for handwriting models is not available in this version yet.</source>
-        <translation>Der Installer für Handschriftmodelle ist in dieser Version noch nicht verfügbar.</translation>
-    </message>
     <message numerus="yes">
         <source>%n line(s) kept</source>
         <translation>
             <numerusform>%n Zeile behalten</numerusform>
             <numerusform>%n Zeilen behalten</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Downloaded: the model that reads your lines, and the word lists of your languages.</source>
+        <translation>Heruntergeladen: das Modell, das Ihre Zeilen liest, und die Wortlisten Ihrer Sprachen.</translation>
+    </message>
+    <message>
+        <source>Not downloaded yet: the model that reads your lines, and the word lists of your languages.</source>
+        <translation>Noch nicht heruntergeladen: das Modell, das Ihre Zeilen liest, und die Wortlisten Ihrer Sprachen.</translation>
+    </message>
+    <message>
+        <source>Downloaded, but the word list of a language below is missing. Without it, fewer mistakes are found.</source>
+        <translation>Heruntergeladen, aber die Wortliste einer Sprache unten fehlt. Ohne sie werden weniger Fehler gefunden.</translation>
     </message>
 </context>
 <context>
@@ -26936,12 +26466,12 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
 <context>
     <name>qb::handwriting::InkCanvas</name>
     <message>
-        <source>Handwriting is not installed.</source>
-        <translation>Handschrift ist nicht installiert.</translation>
-    </message>
-    <message>
         <source>The line could not be read.</source>
         <translation>Die Zeile konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>The handwriting model is not there yet. File &gt; Options &gt; Handwriting downloads it.</source>
+        <translation>Das Handschriftmodell fehlt noch. Datei &gt; Einstellungen &gt; Handschrift lädt es herunter.</translation>
     </message>
 </context>
 <context>
@@ -26949,10 +26479,6 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
     <message>
         <source>The model&apos;s output has an unexpected shape.</source>
         <translation>Die Ausgabe des Modells hat eine unerwartete Form.</translation>
-    </message>
-    <message>
-        <source>Handwriting is not installed.</source>
-        <translation>Handschrift ist nicht installiert.</translation>
     </message>
     <message>
         <source>The handwriting model&apos;s files could not be read.</source>
@@ -26979,28 +26505,8 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
         <translation>Es ist nicht genug Speicher vorhanden, um das Handschriftmodell zu laden.</translation>
     </message>
     <message>
-        <source>Install Handwriting</source>
-        <translation>Handschrift installieren</translation>
-    </message>
-    <message>
-        <source>Installed: the engine, the line model and the word lists of %1.</source>
-        <translation>Installiert: die Engine, das Zeilenmodell und die Wortlisten von %1.</translation>
-    </message>
-    <message>
-        <source>no language</source>
-        <translation>keine Sprache</translation>
-    </message>
-    <message>
-        <source>the engine</source>
-        <translation>die Engine</translation>
-    </message>
-    <message>
-        <source>the line model</source>
-        <translation>das Zeilenmodell</translation>
-    </message>
-    <message>
-        <source>Not installed yet: %1. Install it to write by hand.</source>
-        <translation>Noch nicht installiert: %1. Installieren Sie es, um von Hand zu schreiben.</translation>
+        <source>The handwriting model is not there yet. File &gt; Options &gt; Handwriting downloads it.</source>
+        <translation>Das Handschriftmodell fehlt noch. Datei &gt; Einstellungen &gt; Handschrift lädt es herunter.</translation>
     </message>
 </context>
 <context>
@@ -28988,10 +28494,6 @@ Zustand: %3</translation>
         <translation>Automatisch</translation>
     </message>
     <message>
-        <source>The AI engine is not installed.</source>
-        <translation>Die KI-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
         <source>fits on %1</source>
         <translation>passt auf %1</translation>
     </message>
@@ -29114,6 +28616,10 @@ Zustand: %3</translation>
     <message>
         <source>The style pack has no file.</source>
         <translation>Das Stilpaket enthält keine Datei.</translation>
+    </message>
+    <message>
+        <source>The AI engine is missing.</source>
+        <translation>Die KI-Engine fehlt.</translation>
     </message>
 </context>
 <context>
@@ -29506,10 +29012,6 @@ Zustand: %3</translation>
         <translation>Meine Stimme</translation>
     </message>
     <message>
-        <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
-        <translation>Vorlesen liest den markierten Text (oder ab der Cursorposition bis zum Ende) mit einem Sprachmodell auf diesem Computer vor. Es wird nichts installiert, bis Sie es hier installieren. Der Ton wird nur abgespielt, nie gespeichert.</translation>
-    </message>
-    <message>
         <source>Checking the AI engine ...</source>
         <translation>Die KI-Engine wird geprüft ...</translation>
     </message>
@@ -29522,10 +29024,6 @@ Zustand: %3</translation>
         <translation>Misst mit einem kurzen Testsatz, wie schnell das Modell auf diesem Gerät spricht</translation>
     </message>
     <message>
-        <source>The AI engine is missing. Quillbinder puts it back by itself.</source>
-        <translation>Die KI-Engine fehlt. Quillbinder setzt sie von selbst wieder ein.</translation>
-    </message>
-    <message>
         <source>Not measured yet: the voices are missing.</source>
         <translation>Noch nicht gemessen: Die Stimmen fehlen.</translation>
     </message>
@@ -29536,6 +29034,14 @@ Zustand: %3</translation>
     <message>
         <source>Press Measure to download them.</source>
         <translation>Drücken Sie auf „Messen“, um sie herunterzuladen.</translation>
+    </message>
+    <message>
+        <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Its models and voices are downloaded only when you choose them. The sound is only played, never saved.</source>
+        <translation>Vorlesen liest den markierten Text (oder ab der Cursorposition bis zum Ende) mit einem Sprachmodell auf diesem Computer vor. Seine Modelle und Stimmen werden nur heruntergeladen, wenn Sie sie wählen. Der Ton wird nur abgespielt, nie gespeichert.</translation>
+    </message>
+    <message>
+        <source>Read Aloud can read as soon as the AI engine is there.</source>
+        <translation>Vorlesen kann lesen, sobald die KI-Engine da ist.</translation>
     </message>
 </context>
 <context>
@@ -29553,10 +29059,6 @@ Zustand: %3</translation>
         <translation>Vorlesen ist beschäftigt.</translation>
     </message>
     <message>
-        <source>The AI engine is not installed.</source>
-        <translation>Die KI-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
         <source>No speech model is installed for this language.</source>
         <translation>Für diese Sprache ist kein Sprachmodell installiert.</translation>
     </message>
@@ -29567,6 +29069,10 @@ Zustand: %3</translation>
     <message>
         <source>Read Aloud is reading or paused. Press Stop first.</source>
         <translation>Vorlesen liest gerade oder ist pausiert. Drücken Sie zuerst auf Stopp.</translation>
+    </message>
+    <message>
+        <source>The AI engine is missing.</source>
+        <translation>Die KI-Engine fehlt.</translation>
     </message>
 </context>
 <context>
@@ -30244,7 +29750,7 @@ Zustand: %3</translation>
     </message>
     <message>
         <source>The part &quot;Live Sync over the Internet&quot; is not installed or switched off (Add-on Manager).</source>
-        <translation>Der Teil „Live Sync über das Internet“ ist nicht installiert oder ausgeschaltet (Add-on-Manager).</translation>
+        <translation>Der Teil „Live Sync über das Internet“ ist nicht installiert oder ausgeschaltet (Erweiterungsverwaltung).</translation>
     </message>
     <message>
         <source>The library of Live Sync over the internet could not be loaded: %1</source>
@@ -30294,14 +29800,6 @@ Zustand: %3</translation>
         <translation>sie verwendet %1, was die eingebaute Dekodierung nicht abspielen kann. Wandeln Sie die Datei in ein anderes Format um, um sie hier abzuspielen.</translation>
     </message>
     <message>
-        <source>it uses %1, formats licensed under patents, which the add-on &quot;Media Playback&quot; leaves out. Install the add-on &quot;Extra Video and Audio Formats&quot; (a separate download).</source>
-        <translation>sie verwendet %1, patentrechtlich lizenzierte Formate, die die Erweiterung „Media Playback“ auslässt. Installieren Sie die Erweiterung „Extra Video and Audio Formats“ (ein eigener Download).</translation>
-    </message>
-    <message>
-        <source>it uses %1, a format licensed under patents, which the add-on &quot;Media Playback&quot; leaves out. Install the add-on &quot;Extra Video and Audio Formats&quot; (a separate download).</source>
-        <translation>sie verwendet %1, ein patentrechtlich lizenziertes Format, das die Erweiterung „Media Playback“ auslässt. Installieren Sie die Erweiterung „Extra Video and Audio Formats“ (ein eigener Download).</translation>
-    </message>
-    <message>
         <source>The file cannot be played.</source>
         <translation>Die Datei kann nicht abgespielt werden.</translation>
     </message>
@@ -30333,32 +29831,20 @@ Zustand: %3</translation>
         <source>; no sound output found</source>
         <translation>; keine Tonausgabe gefunden</translation>
     </message>
+    <message>
+        <source>it uses %1, formats licensed under patents. They play with the part &quot;Extra Video and Audio Formats&quot;, which is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
+        <translation>sie verwendet %1, patentrechtlich lizenzierte Formate. Diese spielt der Teil „Extra Video and Audio Formats“ ab, der ausgeschaltet ist oder fehlt (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
+    </message>
+    <message>
+        <source>it uses %1, a format licensed under patents. It plays with the part &quot;Extra Video and Audio Formats&quot;, which is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
+        <translation>sie verwendet %1, ein patentrechtlich lizenziertes Format. Dieses spielt der Teil „Extra Video and Audio Formats“ ab, der ausgeschaltet ist oder fehlt (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
+    </message>
 </context>
 <context>
     <name>qbmedia::MediaEngine</name>
     <message>
         <source>Missing on this system: %1</source>
         <translation>Auf diesem System fehlt: %1</translation>
-    </message>
-    <message>
-        <source>Plays common audio and video files without other programs, also H.264, H.265 and AAC (add-on &quot;Extra Video and Audio Formats&quot;).</source>
-        <translation>Spielt gängige Audio- und Videodateien ohne andere Programme ab, auch H.264, H.265 und AAC (Erweiterung „Extra Video and Audio Formats“).</translation>
-    </message>
-    <message>
-        <source>Plays free formats without other programs (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC and other formats licensed under patents need the add-on &quot;Extra Video and Audio Formats&quot;.</source>
-        <translation>Spielt freie Formate ohne andere Programme ab (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC und andere durch Patente geschützte Formate benötigen die Erweiterung „Extra Video and Audio Formats“.</translation>
-    </message>
-    <message>
-        <source>GStreamer of the system</source>
-        <translation>GStreamer des Systems</translation>
-    </message>
-    <message>
-        <source>Built in (FFmpeg 9.0, comes with the add-on)</source>
-        <translation>Eingebaut (FFmpeg 9.0, kommt mit der Erweiterung)</translation>
-    </message>
-    <message>
-        <source>Not available since %1 0.80.0: the Qt it uses (The Qt Company&apos;s own build of Qt 6.12) plays through FFmpeg only. The built-in way plays the same formats (H.264, H.265 and AAC with the add-on &quot;Extra Video and Audio Formats&quot;).</source>
-        <translation>Seit %1 0.80.0 nicht verfügbar: Das verwendete Qt (der eigene Build von The Qt Company von Qt 6.12) spielt nur über FFmpeg ab. Der eingebaute Weg spielt dieselben Formate (H.264, H.265 und AAC mit der Erweiterung „Extra Video and Audio Formats“).</translation>
     </message>
     <message>
         <source>Cannot load %1: %2</source>
@@ -30397,24 +29883,36 @@ Zustand: %3</translation>
         <translation>Spielt ab, was Windows abspielt (MP3, AAC, H.264, WMA, WAV, FLAC ...); weitere Formate kommen mit Codec-Erweiterungen aus dem Microsoft Store.</translation>
     </message>
     <message>
-        <source>Qt&apos;s Windows backend is missing in the add-on (%1).</source>
-        <translation>Das Windows-Backend von Qt fehlt in der Erweiterung (%1).</translation>
+        <source>Qt&apos;s Windows backend is missing in the part &quot;Media Playback&quot; (%1). Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts it back.</source>
+        <translation>Das Windows-Backend von Qt fehlt im Teil „Media Playback“ (%1). Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt es wieder her.</translation>
     </message>
     <message>
-        <source>FFmpeg (add-on &quot;Extra Video and Audio Formats&quot;)</source>
-        <translation>FFmpeg (Erweiterung „Extra Video and Audio Formats“)</translation>
+        <source>FFmpeg (the part &quot;Extra Video and Audio Formats&quot;)</source>
+        <translation>FFmpeg (der Teil „Extra Video and Audio Formats“)</translation>
     </message>
     <message>
-        <source>Plays more formats (also Ogg, Opus, WebM, Matroska ...) with the FFmpeg libraries that this add-on brings.</source>
-        <translation>Spielt mehr Formate ab (auch Ogg, Opus, WebM, Matroska ...) mit den FFmpeg-Bibliotheken, die diese Erweiterung mitbringt.</translation>
+        <source>Plays more formats (also Ogg, Opus, WebM, Matroska ...) with the FFmpeg libraries that this part brings.</source>
+        <translation>Spielt mehr Formate ab (auch Ogg, Opus, WebM, Matroska ...) mit den FFmpeg-Bibliotheken, die dieser Teil mitbringt.</translation>
     </message>
     <message>
-        <source>Install the add-on &quot;Extra Video and Audio Formats&quot; (and switch it on) to use it.</source>
-        <translation>Installieren Sie die Erweiterung „Extra Video and Audio Formats“ (und schalten Sie sie ein), um es zu verwenden.</translation>
+        <source>The part &quot;Extra Video and Audio Formats&quot; is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
+        <translation>Der Teil „Extra Video and Audio Formats“ ist ausgeschaltet oder fehlt (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
     </message>
     <message>
         <source>No way of playing is available.</source>
         <translation>Es ist keine Art der Wiedergabe verfügbar.</translation>
+    </message>
+    <message>
+        <source>Built in (FFmpeg 9.1)</source>
+        <translation>Eingebaut (FFmpeg 9.1)</translation>
+    </message>
+    <message>
+        <source>Plays common audio and video files without other programs, also H.264, H.265 and AAC (the part &quot;Extra Video and Audio Formats&quot;).</source>
+        <translation>Spielt gängige Audio- und Videodateien ohne andere Programme ab, auch H.264, H.265 und AAC (der Teil „Extra Video and Audio Formats“).</translation>
+    </message>
+    <message>
+        <source>Plays free formats without other programs (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC and other formats licensed under patents need the part &quot;Extra Video and Audio Formats&quot; (Add-on Manager).</source>
+        <translation>Spielt freie Formate ohne andere Programme ab (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC und andere patentrechtlich lizenzierte Formate brauchen den Teil „Extra Video and Audio Formats“ (Erweiterungsverwaltung).</translation>
     </message>
 </context>
 <context>
@@ -33361,6 +32859,236 @@ Die Datei mit dem geheimen Schlüssel öffnet sie. Sie heißt „my-key-secret.a
     <message>
         <source>Recovery draft</source>
         <translation>Wiederherstellungsentwurf</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiDownloadRow</name>
+    <message>
+        <source>Download</source>
+        <translation>Download</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Stops the download; what was fetched is kept, and the next download goes on from there</source>
+        <translation>Hält den Download an; das Geladene bleibt erhalten, und der nächste Download macht dort weiter</translation>
+    </message>
+    <message>
+        <source>Checking what was downloaded...</source>
+        <translation>Heruntergeladenes wird geprüft...</translation>
+    </message>
+    <message>
+        <source>Downloading %1...</source>
+        <translation>%1 wird heruntergeladen...</translation>
+    </message>
+    <message>
+        <source>Download (%1)</source>
+        <translation>Download (%1)</translation>
+    </message>
+    <message>
+        <source>Another download is running (%1). The button works again when it is finished.</source>
+        <translation>Ein anderer Download läuft (%1). Die Schaltfläche geht wieder, sobald er fertig ist.</translation>
+    </message>
+    <message>
+        <source>%1 may be used for non-commercial purposes only (%2). Download it?</source>
+        <translation>%1 darf nur für nicht kommerzielle Zwecke verwendet werden (%2). Herunterladen?</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiModelList</name>
+    <message>
+        <source>Read Aloud</source>
+        <translation>Vorlesen</translation>
+    </message>
+    <message>
+        <source>Speech Transcription</source>
+        <translation>Sprachtranskription</translation>
+    </message>
+    <message>
+        <source>Handwriting</source>
+        <translation>Handschrift</translation>
+    </message>
+    <message>
+        <source>Handwriting (word list)</source>
+        <translation>Handschrift (Wortliste)</translation>
+    </message>
+    <message>
+        <source>Read Aloud (voices)</source>
+        <translation>Vorlesen (Stimmen)</translation>
+    </message>
+    <message>
+        <source>Read Aloud (styles)</source>
+        <translation>Vorlesen (Sprechstile)</translation>
+    </message>
+    <message>
+        <source>Fits</source>
+        <translation>Passt</translation>
+    </message>
+    <message>
+        <source>Fits later</source>
+        <translation>Passt später</translation>
+    </message>
+    <message>
+        <source>Does not fit</source>
+        <translation>Passt nicht</translation>
+    </message>
+    <message>
+        <source>Not known</source>
+        <translation>Unbekannt</translation>
+    </message>
+    <message>
+        <source>Downloaded</source>
+        <translation>Heruntergeladen</translation>
+    </message>
+    <message>
+        <source>Not published yet</source>
+        <translation>Noch nicht veröffentlicht</translation>
+    </message>
+    <message>
+        <source>Not downloaded</source>
+        <translation>Nicht heruntergeladen</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Modell</translation>
+    </message>
+    <message>
+        <source>Function</source>
+        <translation>Funktion</translation>
+    </message>
+    <message>
+        <source>Size on disk</source>
+        <translation>Größe auf dem Datenträger</translation>
+    </message>
+    <message>
+        <source>Memory</source>
+        <translation>Speicher</translation>
+    </message>
+    <message>
+        <source>This computer</source>
+        <translation>Dieser Computer</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Zustand</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Download</translation>
+    </message>
+    <message>
+        <source>From Folder...</source>
+        <translation>Aus Ordner...</translation>
+    </message>
+    <message>
+        <source>Takes the files of this model from a folder, for a computer without a connection: the files as another computer has downloaded them. Each one is checked.</source>
+        <translation>Übernimmt die Dateien dieses Modells aus einem Ordner, für einen Computer ohne Verbindung: die Dateien, wie ein anderer Computer sie heruntergeladen hat. Jede wird geprüft.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Stops the download; what was fetched is kept, and the next download goes on from there</source>
+        <translation>Hält den Download an; das Geladene bleibt erhalten, und der nächste Download macht dort weiter</translation>
+    </message>
+    <message>
+        <source>Files of removed models</source>
+        <translation>Dateien entfernter Modelle</translation>
+    </message>
+    <message>
+        <source>Quillbinder no longer uses these files. Tick the ones to remove.</source>
+        <translation>Quillbinder verwendet diese Dateien nicht mehr. Haken Sie an, welche entfernt werden sollen.</translation>
+    </message>
+    <message>
+        <source>They belong to models that this version of Quillbinder no longer offers. A file you put there yourself cannot be downloaded again.</source>
+        <translation>Sie gehören zu Modellen, die diese Version von Quillbinder nicht mehr anbietet. Eine Datei, die Sie selbst dort abgelegt haben, lässt sich nicht erneut herunterladen.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Größe</translation>
+    </message>
+    <message>
+        <source>Remove These Files</source>
+        <translation>Diese Dateien entfernen</translation>
+    </message>
+    <message>
+        <source>Checking what was downloaded...</source>
+        <translation>Heruntergeladenes wird geprüft...</translation>
+    </message>
+    <message>
+        <source>The models of %1 are missing here: its version %2 is too old for this list. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts brings the program&apos;s own version.</source>
+        <translation>Die Modelle von %1 fehlen hier: Die Version %2 ist zu alt für diese Liste. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren bringt die Version des Programms.</translation>
+    </message>
+    <message>
+        <source>Remove These Files (%1)</source>
+        <translation>Diese Dateien entfernen (%1)</translation>
+    </message>
+    <message>
+        <source>The catalog has no models for this function yet.</source>
+        <translation>Der Katalog enthält für diese Funktion noch keine Modelle.</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Lizenz: %1</translation>
+    </message>
+    <message>
+        <source>Remove Partial Download</source>
+        <translation>Teil-Download entfernen</translation>
+    </message>
+    <message>
+        <source>The files of %1 are checked and copied...</source>
+        <translation>Die Dateien von %1 werden geprüft und kopiert...</translation>
+    </message>
+    <message>
+        <source>Downloading %1...</source>
+        <translation>%1 wird heruntergeladen...</translation>
+    </message>
+    <message>
+        <source>Folder With the Model&apos;s Files</source>
+        <translation>Ordner mit den Dateien des Modells</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this computer? It can be downloaded again.</source>
+        <translation>%1 von diesem Computer entfernen? Es lässt sich erneut herunterladen.</translation>
+    </message>
+    <message>
+        <source>Read Aloud fetches it again by itself when it needs it for Qwen3-TTS.</source>
+        <translation>Vorlesen lädt es von selbst wieder herunter, wenn es das für Qwen3-TTS braucht.</translation>
+    </message>
+    <message>
+        <source>%1 is removed.</source>
+        <translation>%1 wurde entfernt.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>und %1 weitere</translation>
+    </message>
+    <message>
+        <source>Remove these files for good (%1)?
+
+%2
+
+They cannot be downloaded again if you made them yourself.</source>
+        <translation>Diese Dateien endgültig entfernen (%1)?
+
+%2
+
+Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.</translation>
+    </message>
+    <message>
+        <source>The files of removed models are removed.</source>
+        <translation>Die Dateien entfernter Modelle wurden entfernt.</translation>
     </message>
 </context>
 </TS>

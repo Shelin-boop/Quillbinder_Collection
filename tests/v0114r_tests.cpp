@@ -320,6 +320,8 @@ static void voices()
               QStringLiteral("... and it says so"), p.state());
         check(p.speed() == QLatin1String("Not measured yet: the voices are missing.") && !p.measure()->isEnabled(),
               QStringLiteral("the speed line says why nothing is measured"), p.speed());
+        const auto *cancel = p.w->findChild<QPushButton *>(QStringLiteral("aiRowCancel"));
+        check(cancel && cancel->isVisible(), QStringLiteral("... with a Cancel button from the start, before the server has answered"));
         p.shot(QStringLiteral("voices-coming"));
         server->release();
         check(waitFor([&] { return p.state() == QLatin1String("Ready: press Play on the Read Aloud toolbar."); }), QStringLiteral("they are there: Ready"), p.state());
@@ -332,13 +334,15 @@ static void voices()
         p.choose(de);
         check(waitFor([&] { return stylePackInstalled(de) && idle(); }) && server->asked(QStringLiteral("voices-de")) == 1, QStringLiteral("another language chosen: its voices come"),
               server->log.join(QLatin1Char(' ')));
-        // somebody removes the voices of a language by hand
+        // somebody removes the voices of a language by hand (not in the same moment as the last download ends: its look at what is still
+        // missing, a moment after its end, has to be over, or it finds the voices gone and fetches them, as it should)
+        QTest::qWait(100);
         server->log.clear();
         ai::removeModel(*voicePackModel(de));
         QDir(voicesDir(de)).removeRecursively();
         dl.notifyChanged();
         QTest::qWait(150);
-        check(server->log.isEmpty(), QStringLiteral("voices that were removed by hand do not come back at once"));
+        check(server->log.isEmpty(), QStringLiteral("voices that were removed by hand do not come back at once"), server->log.join(QLatin1Char(' ')));
         waitFor(idle);
     }
 
@@ -354,6 +358,8 @@ static void voices()
         QTest::qWait(400);
         check(server->log.size() == 1, QStringLiteral("... and is not tried over and over"), server->log.join(QLatin1Char(' ')));
         check(p.measure()->isEnabled() && p.measure()->isVisible(), QStringLiteral("... Measure can be pressed"));
+        const auto *rowMessage = p.w->findChild<QLabel *>(QStringLiteral("aiRowMessage"));
+        check(rowMessage && rowMessage->text().isEmpty(), QStringLiteral("... the reason stands on the page once, not twice"), rowMessage ? rowMessage->text() : QString());
         p.shot(QStringLiteral("voices-failed"));
         server->refused.clear();
         server->held = {QStringLiteral("voices-en.zip")};

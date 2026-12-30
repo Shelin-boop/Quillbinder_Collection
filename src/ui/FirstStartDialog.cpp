@@ -95,10 +95,10 @@ FirstStartDialog::FirstStartDialog(QWidget *parent, bool again) : QDialog(parent
         auto *text = new QLabel(tr("Quillbinder keeps its settings, add-ons, program updates, fonts and crash reports in the "
                                    "folder \"data\" inside its own folder:\n%1\n\nNothing is written into Windows' own "
                                    "folders or the registry, unless you ask for it below. The whole folder can be moved or "
-                                   "copied, to a USB stick or another computer, and deleting it removes the program. Program "
-                                   "updates are installed with Help > Add-ons and Updates > Install Update or Add-on; to move to a version you "
-                                   "downloaded anew, unpack it and copy the folder \"data\" into it. Your projects stay "
-                                   "wherever you keep them.")
+                                   "copied, to a USB stick or another computer, and deleting it removes the program. A new "
+                                   "version comes as its setup program: Help > Add-ons and Updates > Check for Updates Now "
+                                   "fetches it and brings this folder up to date; the folder \"data\" stays as it is. Your "
+                                   "projects stay wherever you keep them.")
                                     .arg(PortableSetup::shownPath(folder)),
                                 where);
         text->setObjectName(QStringLiteral("firstStartWhere"));

@@ -203,10 +203,10 @@ TEXT
 "$PY" - "$ROOT/addons/media-extra-formats/manifest.json" "$stage/manifest.json" "$ffver" "$FFBYTEXT" "$FFBY" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1], encoding="utf-8"))
-m["description"] = ("Lets the add-on \"Media Playback\" (2.0 or newer) play with FFmpeg: besides what Windows plays, "
+m["description"] = ("Lets the part \"Media Playback\" play with FFmpeg: besides what Windows plays, "
                     "also Ogg Vorbis, Opus, WebM, Matroska and many more, including formats that are licensed under "
                     "patents (H.264, H.265 (HEVC), AAC, AC-3 ...). Brings FFmpeg " + sys.argv[3] + " (LGPL) as built by "
-                    + sys.argv[4] + ", and Qt's FFmpeg backend. While it is installed and switched on, "
+                    + sys.argv[4] + ", and Qt's FFmpeg backend. While it is switched on, "
                     "it is used instead of the decoders of Windows. Kept apart so that it can be left out: everything "
                     "else works without it. Whether a patent license is needed to use these formats depends on the country.")
 m["whatsNew"] = (["FFmpeg " + sys.argv[3] + " with its security fixes (Windows 0.93.0; built by the project: Qt 6.12.1 "
@@ -266,7 +266,7 @@ fi
 
 # ---- the engine packages (Windows 0.100.0): ai-engine (qbai.dll with ggml, whisper.cpp, llama.cpp, qwentts.cpp; Vulkan),
 # handwriting-engine (ONNX Runtime) and (Windows 0.104.0) voice-engine (libqbvoice), as on Linux
-# (addons/<id>/stage.sh); the program downloads them from Windows' own release (ai::engineAsset: <id>-windows.qbpkg).
+# (addons/<id>/stage.sh); the program takes them from full-addons\ of its own folder (addons::bundledFolder).
 E=${QB_AI_ENGINE_DIR:-}
 O=${QB_ONNXRUNTIME_DIR:-}
 id=ai-engine

@@ -244,12 +244,14 @@ void MainWindow::createMenus()
     add(file, {"closeProject", "", "save", "saveAs", "saveTemplate"});
     QMenu *bk = file->addMenu(tr("&Back Up"));
     add(bk, {"backupNow", "backupTo", "", "restoreBackup", "moveOldBackups", "showBackups"});
-    // 0.93.0: "Move Old Backups" is on only while the project's folder of 0.70.0 to 0.90.4 holds backups
+    // 0.93.0: "Move Old Backups" is on only while the project's folder of 0.70.0 to 0.90.4 holds backups; 0.114.0: and in the menu only
+    // then (almost nobody has any)
     connect(bk, &QMenu::aboutToShow, this, [this] {
         const AppSettings &s = AppSettings::instance();
         const bool can = m_project && (!portable::active() || !s.backupDir.trimmed().isEmpty())
                          && !backup::formerBackupsFor(m_project.get(), s.backupDir.trimmed()).isEmpty();
         a[QStringLiteral("moveOldBackups")]->setEnabled(can);
+        a[QStringLiteral("moveOldBackups")]->setVisible(can);
     });
     file->addSeparator();
     QMenu *imp = file->addMenu(icons::action(QStringLiteral("document-import")), tr("&Import"));
@@ -385,7 +387,7 @@ void MainWindow::createMenus()
     connect(profilesMenu, &QMenu::aboutToShow, this, [this, profilesMenu] { fillProfilesMenu(profilesMenu); });
     fillProfilesMenu(profilesMenu);
     QMenu *te = view->addMenu(tr("Te&xt Editing"));
-    add(te, {"pageView", "", "showRuler", "showFormatBar", "showInvisibles", "typewriter", "scrivTitles", "fixedWidth"});
+    add(te, {"pageView", "", "showRuler", "showInvisibles", "typewriter", "scrivTitles", "fixedWidth"});
     QMenu *cork = view->addMenu(tr("Cor&kboard Options"));
     add(cork, {"stamps", "", "corkFreeform", "corkLabels", "corkCommit", "", "selectionAffectsOther", "selectionAffectsCopyholder"});
     QMenu *outl = view->addMenu(tr("Out&liner Options"));
@@ -720,7 +722,7 @@ void MainWindow::createMenus()
     add(help, {"findCommand", "", "manual", "quickStart", "welcome", "placeholders", "keyboardShortcuts", "", "mindMapHelp", "nasGuide", "encryptionGuide", ""});
     QMenu *addons = help->addMenu(icons::action(QStringLiteral("preferences-plugin")), tr("Add-&ons and Updates"));
     addons->setObjectName(QStringLiteral("addonsMenu"));
-    add(addons, {"addonManager", "installPackage", "", "updateCheckNow", "updateCheckAuto"});
+    add(addons, {"addonManager", "", "updateCheckNow", "updateCheckAuto"});
     add(help, {"integrate"});
     connect(help, &QMenu::aboutToShow, this, &MainWindow::updateApplicationMenuAction);
     updateApplicationMenuAction();

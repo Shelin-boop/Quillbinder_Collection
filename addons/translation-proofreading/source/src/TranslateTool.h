@@ -26,11 +26,11 @@ class Panel;
 class RegisteredEngine;
 
 class TranslateTool : public QObject, public qb::tools::ToolInterface, public qb::tools::ToolExtension, public qb::tools::ToolModels, public qb::tools::ToolLicenses,
-                      public qb::tools::ToolModelStore
+                      public qb::tools::ToolModelStore, public qb::tools::ToolModelFiles
 {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID QB_TOOL_IID)
-    Q_INTERFACES(qb::tools::ToolInterface qb::tools::ToolExtension qb::tools::ToolModels qb::tools::ToolLicenses qb::tools::ToolModelStore)
+    Q_INTERFACES(qb::tools::ToolInterface qb::tools::ToolExtension qb::tools::ToolModels qb::tools::ToolLicenses qb::tools::ToolModelStore qb::tools::ToolModelFiles)
 public:
     TranslateTool();
     ~TranslateTool() override;
@@ -59,14 +59,18 @@ public:
     // ToolModels 1.3 (program 0.99.0): the program asks to unload a model of the registry; false while a job uses it
     bool unloadModel(const QString &id) override;
 
-    // ToolModelStore 1.8 (2.2, program 0.111.0): the models in the program's window "All AI Models", with this add-on's own downloads
-    // (the dictionary is no AI model and stays on the add-on's page). A program without that window never asks.
+    // ToolModelStore 1.8 (2.2, program 0.111.0): the models in the program's list of all AI models, with this add-on's own downloads.
+    // A program without that list never asks. The functions take the dictionary's id, too (2.4).
     QList<qb::tools::AiModel> aiModels() const override;
     bool downloadAiModel(const QString &id, QWidget *parent, QString *why) override;
     QString downloadingAiModel() const override;
     void cancelAiModelDownload() override;
     bool removeAiModel(const QString &id, QString *why) override;
     QObject *aiModelEvents() const override { return const_cast<TranslateTool *>(this); }
+    // ToolModelFiles 1.9 (2.4, program 0.114.0): the dictionary in the same list, and the files of a model from a folder
+    QList<qb::tools::AiModel> aiData() const override;
+    bool importAiModel(const QString &id, const QString &folder, QString *why) override;
+    bool isDictionary(const QString &id) const { return m_store.model(id) && !aiModel(id); }
     // the models in the order the add-on shows them, the best one first
     static QStringList modelOrder();
 
@@ -176,6 +180,7 @@ private:
     void installTranslations();
     EngineInterface *wrapped();
     const CatalogModel *aiModel(const QString &id) const;   // null for the dictionary
+    qb::tools::AiModel described(const CatalogModel &m, const QString &function) const;
 
     qb::tools::ToolHost *m_host = nullptr;
     ModelStore m_store;

@@ -1,5 +1,5 @@
 #pragma once
-// 0.99.0 (handwriting, item 112): File > Options > Handwriting. Recognition (the install part, the languages),
+// 0.99.0 (handwriting, item 112): File > Options > Handwriting. Recognition (the model and its download, the languages),
 // writing, the grid, hand protection, pen and finger, learning the hand. Kept per device (HandwritingConfig); OK and Apply of
 // the Options window call apply().
 #include "ui/handwriting/HandwritingSettings.h"
@@ -16,6 +16,7 @@ class QSlider;
 class QSpinBox;
 
 namespace qb {
+class AiDownloadRow;
 namespace handwriting {
 
 // The sample beside the grid size slider: the grid as it will be drawn
@@ -51,8 +52,7 @@ private:
     void pickColor(QColor *target, QPushButton *button, const QString &title);
     void showColor(QPushButton *button, const QColor &c);
 
-    QLabel *m_installStatus = nullptr;
-    QPushButton *m_install = nullptr, *m_remove = nullptr;
+    AiDownloadRow *m_models = nullptr;   // 0.114.0: the line model and the word lists of the two languages, one line and one button
     QCheckBox *m_buttonShown = nullptr;
     QComboBox *m_main = nullptr, *m_fallback = nullptr;
     QDoubleSpinBox *m_pause = nullptr, *m_stay = nullptr, *m_fade = nullptr, *m_inkWidth = nullptr;
