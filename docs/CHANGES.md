@@ -5,54 +5,38 @@ Manual in the program) describes every function.
 
 ## 0.114.0 beta
 
-<!-- 0.114 points 1 and 2: Put on the Server, Save As, switches -->
-- **A project can be shared and put on the server again after you set up a device anew.** {{APP}} took the device's own earlier setup for another device and refused with "Another device shares this project from this same folder". Now it asks: the window
-  names the device and the day, and **It Is Not Shared Any More** puts aside what the earlier sharing left in the project's folder. No text is changed or deleted. Setting up everything once more was no help, because the mark lies in each project's own folder.
-- **A project that you save under a new name is shared by nobody.** **Save As** and the copies under **File > Export** took the marks of Live Sync along, so the new project was refused in the same way.
-- **The switches and the sync server of Live Sync stay as you set them.** When **File > Options** was set to **This project**, **OK** put them back to what they were when the project was opened.
-
-<!-- 0.114 point 3: sync programs -->
+- **Encrypted projects and their backups are much smaller.** Their files are packed before they are encrypted. A test project of 5.4 MB in a backup takes 2.2 MB now, about as much as without encryption. Files from before are opened as ever and get smaller when they are saved the next
+  time. Version 0.113 reads the new files, too.
+- **The fonts of a project lie once beside its backups, and not in every one of them.** They are in the folder *Quillbinder fonts #K7T2M* (with the project's ID) in the backup folder, encrypted when the project is. **Restore From Backup** and **Decrypt a Project...** put them back.
+  **Back Up To...** still has everything in one file.
+- **No backup is made by itself when nothing has changed since the last one.** It is made all the same when that last one is gone, damaged, or incomplete. **Back Up Now** always makes one.
 - **An older file from OneDrive or another sync program no longer replaces what you wrote.** When a shared project lay in the folder of such a program, an older text that came back there was taken for the newest one, and the next sentence replaced the newer text on every
   device. Live Sync now knows which files it wrote itself: the newest text stays or comes back, and a text that it does not know becomes a question with both versions. A window tells you when a shared project lies in such a folder, and how to get it out of there.
 - **The folder of a shared project can be moved.** {{APP}} asks when you open it at its new place, and **Go On Sharing From Here** takes up the sharing there. Before, it opened as a project of its own without a word, and nothing you wrote there reached your other devices. A copy that you made by
   hand is recognized, too.
-
-<!-- 0.114 point 4: smaller backups -->
-- **Encrypted projects and their backups are much smaller.** Their files are packed before they are encrypted. A test project of 5.4 MB in a backup takes 2.2 MB now, about as much as without encryption. Files from before are opened as ever and get smaller when they are
-  saved the next time. Version 0.113 reads the new files, too.
-- **The fonts of a project lie once beside its backups, and not in every one of them.** They are in the folder *Quillbinder fonts #K7T2M* (with the project's ID) in the backup folder, encrypted when the project is. **Restore From Backup** and **Decrypt a Project...** put them back. **Back Up To...**
-  still has everything in one file.
-- **No backup is made by itself when nothing has changed since the last one.** It is made all the same when that last one is gone, damaged, or incomplete. **Back Up Now** always makes one.
-
-<!-- 0.114 point 5: old options -->
-- **There is one place for the AI models and voices.** **File > Options > General > AI Models** has the whole list: the models of Speech, Read Aloud, Handwriting and the Translation Helper, their voices and dictionaries, with **Download**, **From Folder...** and **Remove**.
-  The page of each function has one line with one button **Download**, and the progress is shown there. The extra windows "AI Models", "All AI Models" and "Install Handwriting" are gone, and with them the window that could open behind the options, where nothing could be pressed.
-- **The engines of the AI functions are parts of the program.** There is no **Install the Engine**, **Install Again** or **Install from File...** any more (the first two asked for a file that is no longer published, and always failed). When an engine is missing or damaged, the program puts it
-  back by itself, from its own files and without a connection. **Repair Parts** in the Add-on Manager includes the engines, too.
-- **The Add-on Manager shows what counts.** It has one list, **Parts of the Program**, with a tick for each, and a second one only when you have add-ons by others. The section about versions of the program, **Open Folder**, and the menu command **Install Update or Add-on...** are gone;
-  **Install From File...** in the Add-on Manager installs an add-on that somebody else made. Update files that versions up to 0.106 left on the disk are removed.
+- **A project can be shared and put on the server again after you set up a device anew.** {{APP}} took the device's own earlier setup for another device and refused with "Another device shares this project from this same folder". Now it asks: the window names the device and the day, and
+  **It Is Not Shared Any More** puts aside what the earlier sharing left in the project's folder. No text is changed or deleted.
+- **The switches and the sync server of Live Sync stay as you set them.** When **File > Options** was set to **This project**, **OK** put them back to what they were when the project was opened.
+- **Project > Check and Clean Up... finds the sentences that stand only in an old copy.** It compares the open project with its snapshots, its backups, and everything that was put aside, and lists each passage that is nowhere in the project any more, with the document and the day. You
+  never have to look through old copies by hand. A passage that you moved, or only wrote in other words, is not in the way.
+- **The same window shows what takes up space, in the project and beside it.** It lists pictures that no text shows, copies made by a sync program, old window layouts, and every backup of the project, also those with an earlier title, from another device, or from before the encryption.
+  It also says which files cannot be read. **It only looks and changes nothing.** You can let it look in another folder, too, for example the one on your NAS.
+- **A project that you save under a new name is shared by nobody.** **Save As** and the copies under **File > Export** took the marks of Live Sync along, so the new project was refused by **Share** and **Put on the Server**.
+- **The icons beside the state of Live Sync keep their place.** They moved whenever the word in front of them changed, at every pause while you write. Where the binder is too narrow for a long word, it ends in "...", and the tool tip shows it whole.
+- **There is one place for the AI models and voices.** **File > Options > General > AI Models** has the whole list, with **Download**, **From Folder...** and **Remove**. The page of each function has one line with one button **Download**, and the progress is shown there. The extra windows
+  "AI Models", "All AI Models" and "Install Handwriting" are gone, and with them the window that could open behind the options, where nothing could be pressed.
+- **The engines of the AI functions are parts of the program.** There is no **Install the Engine** or **Install Again** any more; they asked for a file that is no longer published, and always failed. When an engine is missing or damaged, the program puts it back by itself, from its own
+  files and without a connection.
+- **The Add-on Manager shows what counts.** It has one list, **Parts of the Program**, with a tick for each, and a second one only when you have add-ons by others. **Install From File...** installs an add-on that somebody else made. **Open Folder**, **Install Update or Add-on...** and the
+  section about versions of the program are gone, and update files that versions up to 0.106 left on the disk are removed.
 - **The message about new parts after an update is gone.** The window still comes when a part could not be installed, or when an update did not start.
-- **Some commands moved, and some went.** **Transcription Model...** is with the AI models now. **Show Format Bar** is only under **View > Toolbars**. **Move Old Backups Into the Backup Folder...** is in the menu only when there are such backups. The page **Extras > Add-ons and Plugins** is gone, and
-  what it told is in **System Information**. The menu **Playback > Decoding**, which offered one choice, is gone.
+- **Read Aloud fetches missing voices by itself.** The voices of Qwen3-TTS are a small download of their own for each language, and they came only for one language. When they were missing, nothing was read and no speed was measured, and the page still said "Ready". Now they come when you open
+  **File > Options > Read Aloud**, choose another model or language, or press **Play**. The page says what is missing, on its way, or could not be fetched.
+- **Read Aloud starts with the language of the program.** Before, the number format of the computer decided it, so an English program on a German computer fetched the German voices. If you have read before, your language stays as it was.
+- **The new button Measure starts the speed test of Read Aloud at any time.** The line **Model speed** says why there is no figure yet, and a normal reading measures the speed by the way. With **Automatic** the program chooses the voice model by this figure.
+- **Some commands moved, and some went.** **Transcription Model...** is with the AI models now. **Show Format Bar** is only under **View > Toolbars**. **Move Old Backups Into the Backup Folder...** is in the menu only when there are such backups. The page **Extras > Add-ons and Plugins** is gone,
+  and what it told is in **System Information**. The menu **Playback > Decoding**, which offered one choice, is gone.
 - **Texts say what is true today.** The program, the manual, the quick start guide and the welcome project no longer speak of eleven languages, of add-ons that you have to install, or of buttons that are gone.
-
-<!-- 0.114 point 6: Read Aloud -->
-- **Read Aloud fetches missing voices by itself.** The voices of Qwen3-TTS are a small download of their own for each language, and they came only for one language, right after the model. When they were missing, nothing was read and no speed was measured, and the page
-  still said "Ready". Now they come when you open **File > Options > Read Aloud**, choose another model or language, or press **Play**, and a download that did not work is made up for on the next of these occasions.
-- **Read Aloud starts with the language of the program.** Before, the number format of the computer decided it, so an English program on a German computer began in German and fetched the German voices. If you have read before, your language stays as it was.
-- **The Read Aloud page says what is missing.** One line says whether the voices are missing, on their way, or could not be fetched, and the line **Model speed** says why there is no figure yet: no voices, a reading that runs or is paused, or a test that failed, with its reason.
-- **The new button Measure starts the speed test at any time.** A test that runs is shown when you open the page again, and a test that **Play** ended begins again when nothing is read any more.
-- **A reading measures the speed by the way, from its second sentence on.** With **Automatic** the program chooses the voice model by this figure. One slow moment does not change the choice: it takes two clearly slower readings in a row.
-
-<!-- 0.114 point 7: steady icons -->
-- **The icons beside the state of Live Sync keep their place.** They moved whenever the word in front of them changed, for example from *Everything sent* to *Sending changes...*, at every pause while you write. The word has a fixed place now. Where the binder is too
-  narrow for a long word, it ends in "...", and the tool tip shows it whole.
-
-<!-- 0.114 point 9: Check and Clean Up -->
-- **The program finds the sentences that stand only in an old copy.** **Project > Check and Clean Up...** compares the open project with its snapshots, its backups, and everything that was put aside, and lists each passage that is nowhere in the project any more, with the
-  document and the day. You never have to look through old copies by hand. A passage that you moved, or only wrote in other words, is not in the way.
-- **You see what takes up space, in the project and beside it.** The same window lists pictures that no text shows, copies made by a sync program, old window layouts, and every backup of the project, also those with an earlier title, from another device, or from before
-  the encryption, which the normal clean-up never counts. It also says which files cannot be read. **It only looks and changes nothing.** You can let it look in another folder, too, for example the one on your NAS.
 
 ## 0.113.0 beta
 
