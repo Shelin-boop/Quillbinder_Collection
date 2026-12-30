@@ -41,6 +41,19 @@ class WindowsFeed(unittest.TestCase):
             self.assertEqual(program["setupFull"]["name"], name)
             self.assertEqual(program["setupFull"]["sha256"], hashlib.sha256(b"synthetic full setup").hexdigest())
 
+    def test_news_are_whole_sentences(self):
+        # Windows 0.113.0: the check for updates shows the first bold beginnings of the version's points in docs/CHANGES.md, and nothing
+        # around them ("The token.", "While the locks are closed,." in 0.112.0)
+        text = (Path(__file__).resolve().parents[1] / "docs/CHANGES.md").read_text(encoding="utf-8")
+        section = re.search(rf"^## Windows {re.escape(VERSION)}\b.*?$(.*?)(?=^## |\Z)", text, re.M | re.S)
+        self.assertTrue(section, "docs/CHANGES.md has no entry of this version")
+        starts = re.findall(r"^- \*\*(.+?)\*\*", section[1], re.M)
+        self.assertTrue(starts)
+        for start in starts:
+            with self.subTest(start=start):
+                self.assertGreaterEqual(len(start.split()), 4)
+                self.assertRegex(start, r"[^.][.!?]$")
+
     def test_reject_incomplete_or_ambiguous_distribution(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

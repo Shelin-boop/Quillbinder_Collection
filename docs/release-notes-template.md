@@ -11,7 +11,9 @@ Download the single setup file, open it and follow the installation instructions
 
 **Using a test build with the same version number?** Download and run the full installer above. The update checker only offers versions with a higher number.
 
-**Do you share projects with Live Sync?** Update all your devices. A device with 0.110 or older is refused with a message, keeps what it has, and takes part again after its update.
+**Do you share projects with Live Sync?** Update all your devices. An encrypted project with a key of its own needs 0.113 on every device; all other projects work with 0.112 as before. A device with 0.110 or older is refused with a message, keeps what it has, and takes part again after its update.
+
+**Do you have encrypted projects from an earlier version?** They open as before. **Change Over...** under **File > Options > Encryption** gives such a project a key and a recovery sheet of its own. A backup is made first, and the old version stays until you delete it.
 
 [Deutsch](#deutsch) · [Quick Start Guide](https://github.com/Shelin-boop/Quillbinder_Collection/blob/windows/main/docs/quick-start.md)
 
@@ -42,7 +44,7 @@ Download the single setup file, open it and follow the installation instructions
 ### Protect your work
 
 - **Save and recover:** Autosave, snapshots and backups when closing a project help protect your work. The newest 25 backups are kept, and the last one of each day for 30 days. A project shared with Live Sync is also backed up every hour when something was changed.
-- **Keep private writing private:** Choose standard OpenPGP encryption (AES-256) for Quillbinder-format projects and backups. Manage keys and passphrases with the key store, PIN or wallet. With your private key or recovery key and its passphrase, you can decrypt your files and backups outside Quillbinder using compatible OpenPGP tools such as GnuPG or Gpg4win/Kleopatra.
+- **Keep private writing private:** Choose standard OpenPGP encryption (AES-256) for Quillbinder-format projects and backups. Every project that you encrypt gets a key of its own. Your devices keep it and hand it on when you allow one more device. The project also gets a recovery sheet of its own: six words on paper that open the project and its backups, even when all your devices are gone. The program can make a decrypted copy of a project or backup for you. With the six words this also works without Quillbinder, using compatible OpenPGP tools such as GnuPG, which comes with Gpg4win.
 - **Stay in control:** Work offline without mandatory accounts or online activation. Enable internet functions only when you want them.
 
 ### Optional AI, on your own computer
@@ -76,7 +78,9 @@ Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen
 
 **Nutzt du eine Testversion mit derselben Versionsnummer?** Lade die oben verlinkte Vollversion herunter und starte die Installation. Die Update-Suche bietet nur Versionen mit einer höheren Nummer an.
 
-**Teilst du Projekte mit Live Sync?** Aktualisiere alle deine Geräte. Ein Gerät mit 0.110 oder älter wird mit einer Meldung abgewiesen, behält, was es hat, und nimmt nach dem Aktualisieren wieder teil.
+**Teilst du Projekte mit Live Sync?** Aktualisiere alle deine Geräte. Ein verschlüsseltes Projekt mit eigenem Schlüssel braucht 0.113 auf jedem Gerät; alle anderen Projekte gehen mit 0.112 wie bisher. Ein Gerät mit 0.110 oder älter wird mit einer Meldung abgewiesen, behält, was es hat, und nimmt nach dem Aktualisieren wieder teil.
+
+**Hast du verschlüsselte Projekte aus einer früheren Version?** Sie öffnen sich wie bisher. **Umstellen...** unter **Datei > Einstellungen > Verschlüsselung** gibt einem solchen Projekt einen eigenen Schlüssel und ein eigenes Wiederherstellungsblatt. Vorher wird eine Sicherung gemacht, und die alte Fassung bleibt, bis du sie löschst.
 
 ### Plane deine Geschichte
 
@@ -103,7 +107,7 @@ Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen
 ### Schütze dein Werk
 
 - **Speichern und wiederherstellen:** Automatisches Speichern, Schnappschüsse und Sicherungen beim Schließen eines Projekts helfen, dein Werk zu schützen. Die neuesten 25 Sicherungen bleiben erhalten, dazu 30 Tage lang die letzte jedes Tages. Ein mit Live Sync geteiltes Projekt wird außerdem stündlich gesichert, wenn sich etwas geändert hat.
-- **Halte private Texte privat:** Verschlüssele Quillbinder-Projekte und Sicherungen auf Wunsch mit dem OpenPGP-Standard (AES-256). Verwalte Schlüssel und Passphrasen mit Schlüsselspeicher, PIN oder Wallet. Mit deinem privaten Schlüssel oder Wiederherstellungsschlüssel und der jeweiligen Passphrase kannst du Dateien und Sicherungen auch ohne Quillbinder mit kompatiblen OpenPGP-Werkzeugen wie GnuPG oder Gpg4win/Kleopatra entschlüsseln.
+- **Halte private Texte privat:** Verschlüssele Quillbinder-Projekte und Sicherungen auf Wunsch mit dem OpenPGP-Standard (AES-256). Jedes Projekt, das du verschlüsselst, bekommt einen eigenen Schlüssel. Deine Geräte bewahren ihn auf und geben ihn weiter, wenn du ein weiteres Gerät zulässt. Das Projekt bekommt auch ein eigenes Wiederherstellungsblatt: sechs Wörter auf Papier, die das Projekt und seine Sicherungen öffnen, auch wenn alle deine Geräte weg sind. Das Programm kann dir eine entschlüsselte Kopie eines Projekts oder einer Sicherung machen. Mit den sechs Wörtern geht das auch ohne Quillbinder, mit kompatiblen OpenPGP-Werkzeugen wie GnuPG, das bei Gpg4win dabei ist.
 - **Behalte die Kontrolle:** Arbeite offline ohne verpflichtende Konten oder Online-Aktivierung. Aktiviere Internetfunktionen nur, wenn du sie nutzen möchtest.
 
 ### Optionale KI auf deinem eigenen Rechner
