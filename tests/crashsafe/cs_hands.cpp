@@ -3434,16 +3434,18 @@ void caseAW11()
                 outsideSteps(steps, 60000 + int(steps.size()) * 2000);
                 bool came = waitFor([&] { return text().trimmed() == first; }, 4000);
                 // (2026-12-29: on a busy tablet the finger rested so long that the keyboard gave the first letter's accent instead. Then the letters
-                // are tapped once more; anything else that is wrong counts)
+                // are tapped once more, twice at the most; anything else that is wrong counts. 2026-12-30: a key of the first row gives its
+                // digit then, "atta8n" for "attain", run 52662459041; the words have no digits)
                 const auto plain = [](const QString &t) {
+                    const QString row = QStringLiteral("qwertyuiop"), digits = QStringLiteral("1234567890");
                     QString l;
                     for (const QChar c : t.trimmed().normalized(QString::NormalizationForm_D))
                         if (!c.isMark())
-                            l += c;
+                            l += digits.contains(c) ? row[digits.indexOf(c)] : c;
                     return l;
                 };
-                if (!came && plain(text()) == first) {
-                    note(who + QStringLiteral("a letter came with an accent (\"%1\"): the finger rested too long; tapped once more").arg(text()));
+                for (int again = 0; again < 2 && !came && plain(text()) == first; ++again) {
+                    note(who + QStringLiteral("a letter came with an accent or as its key's digit (\"%1\"): the finger rested too long; tapped once more").arg(text()));
                     clear();
                     outsideSteps(steps, 60000 + int(steps.size()) * 2000);
                     came = waitFor([&] { return text().trimmed() == first; }, 4000);
