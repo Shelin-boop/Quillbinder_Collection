@@ -127,6 +127,8 @@ public:
         QDateTime last;          // when the sharing wrote into the folder the last time
     };
     EarlierSharing earlierSharing(const QString &folder) const;
+    // 0.114.0: what another program did in the folder of the project, in words for the writer; "" = nothing, or it was asked for already
+    QString takeFolderNote(const QString &uuid);
     // The writer says that nobody shares it any more: the folder "livesync" is moved to livesync-local/earlier/<date and time> (nothing is deleted,
     // no other file is touched), and the project can be shared anew. False with *error: nothing was moved. Not for a paired host.
     bool putEarlierSharingAside(const QString &folder, QString *error = nullptr);
@@ -404,6 +406,7 @@ signals:
     void editAsked(const QString &uuid, const QString &resource, const QString &askerName);
     void editAskEnded(const QString &uuid, const QString &resource);
     void unknownHostRefused(const QString &projectTitle);
+    void folderTouched(const QString &uuid); // 0.114.0: takeFolderNote() has something
     // Live Sync over the internet: switched on or off, online at a server or not
     void wanChanged();
     // a connection to a device of a shared project found no direct path: no sync with it, and the writer gets the help window
@@ -475,6 +478,9 @@ private:
     QString nameOfMember(const QString &uuid, const QString &device) const;
     VersionSite usedSite(const QString &uuid) const;
     void noteCount(const Proj *p);
+    // 0.114.0: another program wrote into the folder of a shared project (KnownFiles.h): the writer is told, in plain words
+    void tellStrangers(const QString &uuid, const KnownFiles::Strangers &found);
+    bool lookForStrangers(Proj *p, const QStringList &docs);
     struct Kept;
     QList<Kept> keptParts(const QString &uuid, const QString &onlyId = QString()) const;
     void completeLedger(Proj *p);
@@ -614,6 +620,7 @@ private:
     void windowLeft(const QString &uuid);
     void windowAttach(Window *w, const QJsonObject &m);
     void windowSubmit(Window *w, const QJsonObject &m);
+    void windowRead(Window *w, const QString &uuid, const QJsonObject &files);
     void windowJob(Window *w, const QJsonObject &m);
     void windowLive(Window *w, const QJsonObject &m);                                   // 0.105.0 (item 250)
     void hostLive(Proj *p, const QString &device, net::Link *link, const QJsonObject &m); // 0.105.0 (item 250)

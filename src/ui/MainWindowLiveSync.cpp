@@ -89,13 +89,16 @@ bool MainWindow::liveSyncRunning() const
     return s && s->isRunning();
 }
 
+// the folder of the list of the projects that this device shares or has joined (registry.json)
+QString MainWindow::liveSyncListDir() const { return liveSyncService() ? liveSyncService()->dir() : ui::liveSyncDir(); }
+
 bool MainWindow::liveSyncShared(const QString &projectFile, bool *hostedHere, QString *hostName) const
 {
     if (hostedHere)
         *hostedHere = false;
     if (hostName)
         hostName->clear();
-    const QString dir = liveSyncService() ? liveSyncService()->dir() : ui::liveSyncDir();
+    const QString dir = liveSyncListDir();
     if (!QFileInfo::exists(dir + QStringLiteral("/registry.json")))
         return false;
     collab::Registry reg(dir);

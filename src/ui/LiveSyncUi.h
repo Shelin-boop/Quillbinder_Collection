@@ -114,6 +114,7 @@ protected:
     bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
+    void lookAtFolder();
     void updatePlace();
     void refreshButton();
     void refreshMenu();
