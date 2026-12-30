@@ -7,6 +7,7 @@
 //              open and closed, connected and away
 //   host       the same in the folder of the device that shares
 //   before     the first start of this version with a project that was shared before it
+//   off        what the device's own program wrote is never moved aside: written while Live Sync was off, or not noted because the power failed
 //   encrypted  an encrypted project
 //   window     the program's own window: the question, and what it says
 //
@@ -747,6 +748,80 @@ static void testBefore(const QString &tmp)
     check(s->ready(60000) && answered(*s, *s->C, Keep::Standing) && waitFor([&] { return s->same(&why); }), QS("(answered)"), why);
 }
 
+// ================================================================ the writer's own files, which Live Sync did not note
+
+// Nothing that this device's own program wrote may be moved aside as a sync program's file: what was written while Live Sync was off, and what the program did not
+// note any more because the power failed.
+static void testOff(const QString &tmp)
+{
+    std::printf("== written while Live Sync was off, or not noted any more\n");
+    auto s = makeTwo(tmp, QS("Off"));
+    check(bool(s), QS("two devices share a project"));
+    if (!s)
+        return;
+    QString why;
+    const QString sheet = QS("/objects/characters/7d1f3c52-0a4e-4b7e-9d0c-51c2f0a1b2c3.json"), noteA = QS("/tooldata/sticky-notes/harbor.json"), noteB = QS("/tooldata/sticky-notes/harbor-2.json"),
+                  planA = QS("/settings/plan.json"), planB = QS("/settings/plan-2.json");
+    const auto both = [&](const QString &path, const QByteArray &words) { return readAll(s->folderH + path).contains(words) && readAll(s->folderC + path).contains(words); };
+
+    // 1. the device that shares has Live Sync switched off, and its program is a program as any other (MainWindow::openProject)
+    s->H->stop();
+    check(HostSession::recordOfflineBase(s->folderH, &why), QS("(Live Sync is switched off)"), why);
+    QString made;
+    {
+        auto p = Project::open(s->folderH, &why);
+        made = p->model()->createItem(p->draft(), -1, ItemType::Text, QS("The Quay"))->id;
+        p->docs()->text(made)->setPlainText(QS("Quay."));
+        p->save(&why);
+    }
+    put(s->folderH + sheet, R"({"id":"7d1f3c52-0a4e-4b7e-9d0c-51c2f0a1b2c3","name":"The Pilot"})");
+    put(s->folderH + noteA, R"({"text":"harbor"})");
+    put(s->folderH + noteB, R"({"text":"the other side"})");
+    put(s->folderH + planA, R"({"plan":"by day"})");
+    put(s->folderH + planB, R"({"plan":"by night"})");
+    put(s->folderH + QS("/content/") + s->one + QS("/text-LAPTOP.md"), "First, on a laptop.\n");
+    s->H->start();
+    check(waitFor([&] { return both(sheet, "The Pilot") && both(noteA, "harbor") && both(noteB, "the other side") && both(planA, "by day") && both(planB, "by night") && s->bothHave(made, "Quay."); }, 60000),
+          QS("a character sheet, notes and settings with names alike, and a document written while Live Sync was off stay and reach the other device"), kept(s->folderH).join('|'));
+    check(waitFor([&] { return s->same(&why); }) && kept(s->folderH).size() == 1 && kept(s->folderH).first().contains(QLatin1String("text-LAPTOP")) && s->questions() == 0,
+          QS("... and only the copy that a sync program put beside a text is moved aside"), kept(s->folderH).join('|') + why);
+
+    // 2. the program ends, and its last lines in the list are not on the drive (the power failed)
+    for (Dev *d : {s->H.get(), s->C.get()}) {
+        const bool host = d == s->H.get();
+        const QString list = Registry(d->dir).knownFiles(s->uuid), who = host ? QS("the device that shares") : QS("the device that joined");
+        check(s->ready(60000), QS("(connected)"));
+        d->stop();
+        const QByteArray all = readAll(list + QS(".json")), log = readAll(list + QS(".log"));
+        d->start();
+        check(s->ready(60000), QS("(connected again)"));
+        const QString n = host ? QS("-h") : QS("-c"), sheet2 = QS("/objects/characters/pilot%1.json").arg(n), plan2 = QS("/settings/plan%1.json").arg(n);
+        QString doc;
+        {
+            Win w;
+            check(w.open(*s->H, s->folderH), QS("(a window)"), w.error);
+            doc = w.p->model()->createItem(w.p->draft(), -1, ItemType::Text, QS("The Mole"))->id;
+            w.p->docs()->text(doc)->setPlainText(QS("Mole."));
+            w.p->save(&why);
+            check(safesave::writeFile(s->folderH + sheet2, "{\"name\":\"The Mate\"}", &why) && safesave::writeFile(s->folderH + plan2, "{\"plan\":\"tide\"}", &why), QS("(two files are written by the program)"), why);
+            w.p->save(&why);
+            check(waitFor([&] { return both(sheet2, "The Mate") && both(plan2, "tide") && s->bothHave(doc, "Mole."); }, 30000), QS("(both devices have them)"));
+        }
+        check(s->ready(60000) && waitFor([&] { return s->same(&why); }), QS("(the same on both)"), why);
+        d->stop();
+        put(list + QS(".json"), all);
+        if (log.isEmpty())
+            QFile::remove(list + QS(".log"));
+        else
+            put(list + QS(".log"), log);
+        d->start();
+        check(s->ready(60000) && waitFor([&] { return s->same(&why) && both(sheet2, "The Mate") && both(plan2, "tide") && s->bothHave(doc, "Mole."); }, 60000) && s->questions() == 0,
+              QS("%1 lost the last lines of its list: every file stays, or comes back").arg(who), why + QLatin1Char(' ') + kept(s->folderH).join('|') + QLatin1Char(' ') + kept(s->folderC).join('|'));
+        if (host)
+            check(kept(s->folderH).size() == 1, QS("... and nothing is moved aside there"), kept(s->folderH).join('|'));
+    }
+}
+
 // ================================================================ encrypted
 
 static void testEncrypted(const QString &tmp)
@@ -1062,6 +1137,8 @@ int main(int argc, char **argv)
             testHost(tmp + QS("/host"));
         if (want("before"))
             testBefore(tmp + QS("/before"));
+        if (want("off"))
+            testOff(tmp + QS("/off"));
         if (want("encrypted"))
             testEncrypted(tmp + QS("/encrypted"));
         if (want("window"))

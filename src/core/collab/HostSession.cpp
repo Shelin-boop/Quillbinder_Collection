@@ -446,13 +446,6 @@ bool HostSession::compareAtStart(QString *error)
     // (nothing is known yet; or the whole folder was put back, which start() has dealt with; or the session goes on after a failed save)
     if (m_known->isNew() || back || m_started)
         return follow();
-    Manifest here;
-    KnownFiles::Strangers found;
-    if (!m_known->look(m_folder, m_folder + QStringLiteral("/livesync/hashes.json"), {}, &here, &found)) {
-        if (error)
-            *error = QStringLiteral("the project's files cannot be read now");
-        return false;
-    }
     // What this device itself wrote and did not note any more (the program ended just then): the commits since, and a job on a document's snapshots.
     QSet<QString> own;
     QStringList ownTrees;
@@ -469,17 +462,26 @@ bool HostSession::compareAtStart(QString *error)
     // what was another one then already is not.
     const bool wasOff = QFileInfo::exists(offlineBasePath(m_folder));
     const QJsonObject base = wasOff ? QJsonDocument::fromJson(vault::readOrEmpty(offlineBasePath(m_folder))).object().value(QStringLiteral("files")).toObject() : QJsonObject();
-    const auto explained = [&](const QString &path) {
+    const auto mine = [&](const QString &path, const QString &sha) {
         const PathInfo info = classify(path);
         if (own.contains(path) || std::any_of(ownTrees.begin(), ownTrees.end(), [&](const QString &t) { return path.startsWith(t); }))
             return true;
         if (!job.isEmpty() && (info.kind == PathKind::Index || info.id == jobOn))
             return true;
-        const ManifestEntry *e = here.find(path);
-        return wasOff && base.value(path).toObject().value(QStringLiteral("sha")).toString() != (e ? e->sha256 : QString());
+        return wasOff && base.value(path).toObject().value(QStringLiteral("sha")).toString() != sha;
     };
+    Manifest here;
+    KnownFiles::Strangers found;
+    if (!m_known->look(m_folder, m_folder + QStringLiteral("/livesync/hashes.json"), {}, &here, &found, mine)) {
+        if (error)
+            *error = QStringLiteral("the project's files cannot be read now");
+        return false;
+    }
     for (QStringList *l : {&found.older, &found.other, &found.gone})
-        l->removeIf(explained);
+        l->removeIf([&](const QString &path) {
+            const ManifestEntry *e = here.find(path);
+            return mine(path, e ? e->sha256 : QString());
+        });
     if (!found.aside.isEmpty()) // (they are no files of the project any more)
         m_manifest.entries.removeIf([&](const ManifestEntry &e) { return !here.find(e.path); });
     if (!found.isEmpty() && !takeStrangers(found, here, error))

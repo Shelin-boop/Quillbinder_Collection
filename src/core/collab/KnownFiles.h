@@ -19,6 +19,7 @@
 #include <QSet>
 #include <QString>
 #include <QStringList>
+#include <functional>
 
 namespace qb {
 namespace collab {
@@ -60,7 +61,9 @@ public:
     // Looks what is in the folder now (`here`), or in the folders of these documents alone. Two kinds of files are moved aside first, since they are no files
     // of the project: a copy that the sync program put beside a file ("text-LAPTOP.rtf"; Live Sync took it for a picture of the document), and the files of a
     // document that the project does not have. False when a file cannot be read now: nothing is said then.
-    bool look(const QString &folder, const QString &hashes, const QStringList &docs, Manifest *here, Strangers *found) const;
+    // `mine`: whether this device's own program wrote the file and the list only does not say so (it is asked for unknown ones). Such a file stays where it is.
+    using Mine = std::function<bool(const QString &path, const QString &sha)>;
+    bool look(const QString &folder, const QString &hashes, const QStringList &docs, Manifest *here, Strangers *found, const Mine &mine = {}) const;
     // `only`: these files alone (they may not be there)
     Strangers compare(const Manifest &here, const QStringList &only = {}) const;
     // What was found is told and dealt with: these files count as known from here on.

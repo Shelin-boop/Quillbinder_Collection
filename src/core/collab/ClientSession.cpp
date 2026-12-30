@@ -190,7 +190,14 @@ bool ClientSession::lookForStrangers(const QStringList &docs)
         return false;
     if (found.isEmpty()) {
         emit strangersFound(found);
-        return false; // (what was moved aside was never a part of the project)
+        // What was moved aside was never a part of the project, as far as the list says. The host's list of files has the last word: a file that this device
+        // did not note any more before the power failed comes back.
+        m_compare = Compare::Changed;
+        QString err;
+        saveReplicaState(m_ready, &err);
+        if (m_link && (m_state == State::Ready || m_state == State::Syncing))
+            startFullSync();
+        return false;
     }
     if (!takeStrangers(found, here))
         return false; // (nothing is changed: the next look finds them again)

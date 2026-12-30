@@ -212,6 +212,18 @@ KnownFiles::Strangers KnownFiles::compare(const Manifest &here, const QStringLis
 }
 
 namespace {
+// The project file, a text, notes, a mind map, a document's file: the program gives them their names itself, so "text-LAPTOP.rtf" beside a "text.rtf" is never one of
+// its own. (Of a picture, an object, a tool's data, or a file in settings nobody can say that: "notes-2.json" beside "notes.json" may be the writer's.)
+bool hasFixedName(PathKind k)
+{
+    return k == PathKind::Index || k == PathKind::Text || k == PathKind::Notes || k == PathKind::MindMap || k == PathKind::MediaFile;
+}
+// the files that are nothing without a document in the binder; the ids of the others (objects, a tool's data) are not in it
+bool belongsToDocument(PathKind k)
+{
+    return k == PathKind::Text || k == PathKind::Notes || k == PathKind::MindMap || k == PathKind::MediaFile || k == PathKind::DocPicture;
+}
+
 // moves the file into settings/conflicts, under its own name ("" = that did not work)
 QString moveAside(const QString &folder, const QString &path)
 {
@@ -233,7 +245,7 @@ QString KnownFiles::keep(const QString &folder, const QString &path)
     return syncsafe::keepCopy(folder + QLatin1Char('/') + path, folder + QStringLiteral("/settings"), what);
 }
 
-bool KnownFiles::look(const QString &folder, const QString &hashes, const QStringList &docs, Manifest *here, Strangers *found) const
+bool KnownFiles::look(const QString &folder, const QString &hashes, const QStringList &docs, Manifest *here, Strangers *found, const Mine &mine) const
 {
     *found = Strangers();
     *here = Manifest();
@@ -274,10 +286,20 @@ bool KnownFiles::look(const QString &folder, const QString &hashes, const QStrin
         const qsizetype slash = path.lastIndexOf(QLatin1Char('/'));
         const QString place = path.left(slash + 1), name = path.mid(slash + 1);
         const QStringList beside = below(place);
-        bool aside = std::any_of(beside.begin(), beside.end(), [&](const QString &p) {
-            return p.indexOf(QLatin1Char('/'), place.size()) < 0 && !now(p).isEmpty() && syncsafe::isCopyNameOf(name, p.mid(place.size()));
-        });
-        if (!aside && !info.id.isEmpty()) {
+        bool aside = false, fixed = false;
+        for (const QString &p : beside)
+            if (p.indexOf(QLatin1Char('/'), place.size()) < 0 && !now(p).isEmpty() && syncsafe::isCopyNameOf(name, p.mid(place.size()))) {
+                aside = true;
+                fixed = fixed || hasFixedName(classify(p).kind);
+            }
+        if (info.kind == PathKind::ToolData) // (a tool names its files as it likes, "old-passages.json" beside "old.json": a copy more loses nothing)
+            aside = false;
+        if (!fixed && mine) {
+            const ManifestEntry *e = here->find(path);
+            if (mine(path, e ? e->sha256 : QString()))
+                continue;
+        }
+        if (!aside && (belongsToDocument(info.kind) || info.kind == PathKind::Conflict)) {
             if (!index) {
                 QByteArray b;
                 if (const QString n = syncsafe::projectFileIn(folder); n.isEmpty() || !vault::readFile(folder + QLatin1Char('/') + n, &b))
