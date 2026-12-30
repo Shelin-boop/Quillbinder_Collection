@@ -78,6 +78,8 @@ struct AreaSum {
 
 // The file of the project that a sync program's copy was made of ("" when rel is no such copy): content/<id>/text-Laptop-safeBackup-0001.md -> content/<id>/text.md
 QString originalOf(const QString &rel);
+// A file's path below this folder. The folder may be the root of a drive ("Z:/"), which keeps its slash
+QString relativeTo(const QString &folder, const QString &file);
 
 struct Problem {
     enum Kind { Unreadable, TextMissing, Unlisted, PictureMissing, Unfinished };

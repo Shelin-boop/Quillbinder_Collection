@@ -443,8 +443,7 @@ void MainWindow::decryptProject()
 // Project > Check and Clean Up (0.114.0): it only looks (ui/ProjectCheckDialog.h)
 void MainWindow::checkProject()
 {
-    const QString chosen = AppSettings::instance().backupDir;
-    ProjectCheckDialog dlg(m_project.get(), chosen.trimmed().isEmpty() ? backup::defaultDirectory() : chosen, this, [this] { manualSave(); });
+    ProjectCheckDialog dlg(m_project.get(), AppSettings::instance().backupDir, this, [this] { manualSave(); });
     connect(&dlg, &ProjectCheckDialog::showDocument, this, &MainWindow::toolShowDocument);
     dlg.exec();
 }

@@ -2,6 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0114c (0.114.0: Check and Clean Up, the part that only looks)
+
+- `qb_v0114c_tests` (xvfb, `QB_V0114C_PART=sentences|hidden|untouched|copies|trial|rubbish|window`, about a minute in all; side by side each with a `HOME` of its own). "hidden" makes four projects with a history by chance (passages taken out, moved, reworded, documents deleted;
+  Markdown, RTF, encrypted) and wants every missing sentence in the list and no other; it prints its seed, `QB_V0114C_SEED=<n>` makes the same once more. "untouched" compares name, size, date, and checksum of every file and listens to the folders meanwhile, so that a lock that is
+  there for a moment only is noticed. "trial" is a copy of a project that was encrypted before 0.113, changed over, got new words, and is shared, on a device without access. "window" runs itself once in each language. "large" (by hand) measures the time.
+
 ## v0113k, v0113u, v0113c, v0113d, v0113s, v0113n (0.113.0: a key for every project)
 
 - `qb_v0113k_tests` (no screen): the files of the keys, the words, the line of signatures from the recovery key, letting in and taking away, a folder somebody else wrote into, backups opened with the sheet alone (also with `gpg`,

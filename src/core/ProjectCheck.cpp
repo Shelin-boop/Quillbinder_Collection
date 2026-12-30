@@ -50,6 +50,7 @@ constexpr int kMostFolders = 4000;     // a whole drive that somebody chose
 constexpr int kMostCopies = 2000;
 constexpr int kKeptSnapshots = 3;      // "the newest three of each document"
 constexpr qint64 kLargest = qint64(1) << 30; // an encrypted backup is decrypted in memory
+constexpr qint64 kPart = 1024 * 1024;
 constexpr qint64 kReadWhole = 256 * 1024 * 1024; // a backup up to this size is read at once, and its file is closed again
 
 QString say(const char *text) { return QCoreApplication::translate("qb::projectcheck", text); }
@@ -553,6 +554,8 @@ QList<Piece> piecesOf(const QString &rel, const QByteArray &data) { return piece
 // ---------------------------------------------------------------------------------------------------------------------
 // a sync program's copies
 
+QString relativeTo(const QString &folder, const QString &file) { return file.mid(folder.size() + (folder.endsWith(QLatin1Char('/')) ? 0 : 1)); }
+
 QString originalOf(const QString &rel)
 {
     const QString name = baseName(rel), at = rel.left(rel.size() - name.size());
@@ -780,13 +783,13 @@ public:
         QStringList l;
         QDirIterator it(m_dir, QDir::Files | QDir::Hidden | QDir::System | QDir::NoSymLinks, QDirIterator::Subdirectories);
         while (it.hasNext())
-            l << it.next().mid(m_dir.size() + 1);
+            l << relativeTo(m_dir, it.next());
         l.sort();
         return l;
     }
     bool read(const QString &name, QByteArray *data, QString *why) const override
     {
-        QFile f(m_dir + QLatin1Char('/') + name);
+        QFile f(QDir(m_dir).filePath(name));
         if (!f.open(QIODevice::ReadOnly)) {
             *why = f.errorString();
             return false;
@@ -798,7 +801,7 @@ public:
         }
         return true;
     }
-    QDateTime changed(const QString &name) const override { return QFileInfo(m_dir + QLatin1Char('/') + name).lastModified(); }
+    QDateTime changed(const QString &name) const override { return QFileInfo(QDir(m_dir).filePath(name)).lastModified(); }
 
 private:
     QString m_dir;
@@ -843,6 +846,14 @@ struct Unit { // one version of one text, and what of it the project does not ha
     QVector<bool> line;       // ... in a line of its own
 };
 
+// One name for one place: the same folder can be written with a short name, in other capital letters, through a link, or by the letter of a mapped drive
+QString place(const QString &path)
+{
+    const QFileInfo fi(path);
+    const QString real = fi.canonicalFilePath();
+    return real.isEmpty() ? QDir::cleanPath(fi.absoluteFilePath()) : real;
+}
+
 class Looker
 {
 public:
@@ -862,6 +873,7 @@ private:
     void collectCopies();
     void otherCopies();
     void addFolder(const QString &folder, bool deep);
+    bool isTheProject(const QString &dir) const;
     void addBackup(const QString &file, const QString &folder);
     void compareCopy(Copy &c);
     std::shared_ptr<Tree> treeOf(Copy &c, QString *index);
@@ -890,7 +902,8 @@ private:
     QList<Unit> m_units;
     QHash<QByteArray, QList<int>> m_seen; // a version of a text that was read before -> its units (none: nothing in it is missing)
     QHash<QByteArray, int> m_lost;        // a picture or a file that the project does not have -> its place in lostFiles; -1: it has it
-    QSet<QString> m_byThemselves;           // backups that were found already
+    QSet<QString> m_byThemselves;         // backups and folders that were found already
+    QSet<QString> m_otherIds;             // the IDs in the names of other projects' backups
 };
 
 bool Looker::open(QByteArray &data, QString *why, crypto::Error *kind) const
@@ -1300,10 +1313,10 @@ bool isBackupFile(const QString &name)
 void Looker::addBackup(const QString &file, const QString &folder)
 {
     const QFileInfo fi(file);
-    const QString path = QDir::cleanPath(fi.absoluteFilePath());
-    if (!fi.isFile() || m_byThemselves.contains(path) || m_r.copies.size() >= kMostCopies)
+    const QString path = QDir::cleanPath(fi.absoluteFilePath()), where = place(path);
+    if (!fi.isFile() || m_byThemselves.contains(where) || m_r.copies.size() >= kMostCopies)
         return;
-    m_byThemselves << path;
+    m_byThemselves << where;
     Copy c;
     c.path = path;
     c.folder = folder;
@@ -1325,25 +1338,42 @@ QString indexIn(const QString &folder)
     const QStringList l = QDir(folder).entryList({QStringLiteral("*.qbx")}, QDir::Files | QDir::Hidden, QDir::Name);
     for (const QString &n : l)
         if (originalOf(n).isEmpty())
-            return folder + QLatin1Char('/') + n;
+            return QDir(folder).filePath(n);
     return QString();
+}
+
+// The open project itself, also when the folder has another name here (a network folder that is reached in two ways)
+bool Looker::isTheProject(const QString &dir) const
+{
+    if (place(dir) == place(m_o.folder))
+        return true;
+    const auto bytes = [](const QString &file) {
+        QFile f(file);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    };
+    const auto run = [&](const QString &folder) { // which run of the program has it open
+        for (const QByteArray &l : bytes(folder + QLatin1String("/settings/lock")).split('\n'))
+            if (l.startsWith("instance="))
+                return l;
+        return QByteArray();
+    };
+    const QByteArray here = run(m_o.folder);
+    return !here.isEmpty() && run(dir) == here && bytes(indexIn(dir)) == bytes(indexIn(m_o.folder));
 }
 
 void Looker::addFolder(const QString &folder, bool deep)
 {
     const QString start = QDir::cleanPath(QFileInfo(folder).absoluteFilePath());
-    const QString own = QDir::cleanPath(QFileInfo(m_o.folder).absoluteFilePath());
     QList<QPair<QString, int>> todo{{start, 0}};
     for (int n = 0; !todo.isEmpty() && n < kMostFolders; ++n) {
         const auto [dir, depth] = todo.takeFirst();
-        if (dir == own)
-            continue;
         if (!go(Step::Copies, 0, 0, dir))
             return;
         if (!indexIn(dir).isEmpty()) {
-            if (m_byThemselves.contains(dir))
+            const QString where = place(dir);
+            if (m_byThemselves.contains(where) || isTheProject(dir))
                 continue;
-            m_byThemselves << dir;
+            m_byThemselves << where;
             Copy c;
             c.path = dir;
             c.folder = start;
@@ -1392,9 +1422,9 @@ void Looker::collectCopies()
             addFolder(o, true);
     }
     // other folders with this project beside it
-    const QString own = QDir::cleanPath(QFileInfo(m_o.folder).absoluteFilePath()), at = QFileInfo(own).absolutePath();
+    const QString at = QFileInfo(QDir::cleanPath(QFileInfo(m_o.folder).absoluteFilePath())).absolutePath();
     for (const QFileInfo &e : QDir(at).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDir::Name))
-        if (!m_r.stopped && e.absoluteFilePath() != own && !indexIn(e.absoluteFilePath()).isEmpty())
+        if (!m_r.stopped && !indexIn(e.absoluteFilePath()).isEmpty())
             addFolder(e.absoluteFilePath(), false);
     std::stable_sort(m_r.copies.begin(), m_r.copies.end(), [](const Copy &a, const Copy &b) { return a.when > b.when; });
 }
@@ -1445,7 +1475,13 @@ std::shared_ptr<Tree> Looker::treeOf(Copy &c, QString *index)
         QFile f(c.path);
         if (!f.open(QIODevice::ReadOnly))
             return no(Copy::Damaged, f.errorString());
-        data = f.readAll();
+        // (in parts: over a slow network the button Stop works meanwhile)
+        data.reserve(f.size());
+        for (QByteArray part = f.read(kPart); !part.isEmpty(); part = f.read(kPart)) {
+            data += part;
+            if (!go(Step::Compare, -1, 0, c.path))
+                return std::shared_ptr<Tree>();
+        }
         if (f.error() != QFileDevice::NoError || data.size() != f.size())
             return no(Copy::Damaged, f.error() != QFileDevice::NoError ? f.errorString() : say(QT_TRANSLATE_NOOP("qb::projectcheck", "It could not be read to its end.")));
     }
@@ -1467,10 +1503,11 @@ std::shared_ptr<Tree> Looker::treeOf(Copy &c, QString *index)
         return no(Copy::Damaged, zip->errorString());
     QString top;
     for (const QString &n : zip->fileNames()) {
-        if (n.count(QLatin1Char('/')) == 1 && n.endsWith(QLatin1String(".qbx"), Qt::CaseInsensitive) && originalOf(baseName(n)).isEmpty()) {
-            top = n.section(QLatin1Char('/'), 0, 0) + QLatin1Char('/');
+        // (the project's folder, or beside a .scriv the working copy: "<title> - working copy of Quillbinder/<name>/")
+        const int depth = int(n.count(QLatin1Char('/')));
+        if ((depth == 1 || depth == 2) && n.endsWith(QLatin1String(".qbx"), Qt::CaseInsensitive) && originalOf(baseName(n)).isEmpty() && (top.isEmpty() || depth < top.count(QLatin1Char('/')))) {
+            top = n.left(n.size() - baseName(n).size());
             *index = baseName(n);
-            break;
         }
     }
     if (top.isEmpty())
@@ -1485,8 +1522,14 @@ void Looker::compareCopy(Copy &c)
     const QRegularExpressionMatch m = named.match(QFileInfo(c.path).fileName());
     const QString id = m.captured(2);
     const bool byName = m.hasMatch() && id == m_o.projectId;
+    if (c.backup && !byName && m_otherIds.contains(id)) {
+        c.state = Copy::Other;
+        return;
+    }
     QString index;
     const std::shared_ptr<Tree> tree = treeOf(c, &index);
+    if (m_r.stopped)
+        return;
     if (!tree) {
         // (one that cannot be opened: another project's, when its name has another ID)
         if (c.backup && !byName && !id.isEmpty())
@@ -1513,6 +1556,8 @@ void Looker::compareCopy(Copy &c)
     }
     if (!sameProject(data)) {
         c.state = Copy::Other;
+        if (c.backup && !byName && !id.isEmpty())
+            m_otherIds << id; // (one ID is one project: its other backups need not be read)
         return;
     }
     c.ofOld = c.backup && !c.synced && (!byName || m.captured(1) + QStringLiteral(" #") + id != m_o.nameStart);
@@ -1524,13 +1569,15 @@ void Looker::compareTree(const Tree &t, Copy &c)
     c.state = Copy::Compared;
     c.fontBytes = 0;
     const From from = c.backup ? From::Backup : From::ProjectCopy;
-    int failed = 0;
+    int failed = 0, texts = 0, named = 0; // texts that were recognized, and files that are called like one
     const QStringList files = t.files();
     int n = 0;
     for (const QString &rel : files) {
         if (++n % 50 == 0 && !go(Step::Compare, -1, 0, c.path))
             return;
         const Role r = roleOf(rel);
+        const QString is = baseName(rel).section(QLatin1Char('.'), 0, 0);
+        named += is == QLatin1String("text") || is == QLatin1String("notes") ? 1 : 0;
         if (r.area == Area::Fonts) {
             QByteArray raw;
             QString why;
@@ -1584,12 +1631,16 @@ void Looker::compareTree(const Tree &t, Copy &c)
         }
         bool bad = false;
         ++c.texts;
+        texts += r.area == Area::Texts || r.area == Area::Trash ? 1 : 0;
         c.differing += compareFile(r, rel, raw, from, c.path, when, &bad);
         failed += bad ? 1 : 0;
     }
     if (failed > 0) {
         c.state = Copy::Damaged;
         c.reason = say(QT_TRANSLATE_NOOP("qb::projectcheck", "%1 of its files could not be read. The others were compared.")).arg(failed);
+    } else if (texts == 0 && named > 0) { // (a second lock: a copy in which nothing was compared never counts as compared)
+        c.state = Copy::Damaged;
+        c.reason = say(QT_TRANSLATE_NOOP("qb::projectcheck", "None of its texts was recognized."));
     } else {
         c.reason.clear();
     }
@@ -1618,7 +1669,7 @@ void Looker::otherCopies()
     }
     for (Copy &c : m_r.copies)
         if (c.state == Copy::Compared && c.rule == Copy::Unread)
-            c.rule = Copy::CouldGo; // (another copy of the folder, a sync program's copy, an incomplete backup: all of it was compared)
+            c.rule = c.backup ? Copy::CouldGo : Copy::Stays; // (a sync program's copy, an incomplete backup: all of it was compared. A folder may be a project that somebody works in)
 }
 
 void Looker::finish()
