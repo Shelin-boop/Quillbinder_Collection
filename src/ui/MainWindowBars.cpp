@@ -548,7 +548,7 @@ void MainWindow::createMenus()
                           [](QAction *ac) { return ac->objectName() == QLatin1String("tool:text-statistics.show"); });
     for (QAction *ac : projectTools)
         proj->addAction(ac);
-    add(proj, {"history", "", "emptyTrash", "deleteSnapshots"});
+    add(proj, {"history", "", "emptyTrash", "deleteSnapshots", "checkProject"});
     connect(proj, &QMenu::aboutToShow, this, &MainWindow::updateSnapshotAction);
 
     // ---- Documents
