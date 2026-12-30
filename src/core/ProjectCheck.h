@@ -60,6 +60,7 @@ enum class Area {
     Fonts,
     FontsUnused,
     KeptAside,    // settings/conflicts: other versions of a text, kept before a save
+    KeptFiles,    // ... and pictures, PDFs, and other files among the old copies that the project has nowhere else: nobody can compare them by sentences, so they stay
     SyncCopies,   // copies that a sync program made ("...-safeBackup-0001", "conflicted copy")
     SpareCopies,  // earlier versions of the project file
     Leftovers,    // damaged project files put aside, files of a save that was cut off

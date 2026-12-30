@@ -35,6 +35,8 @@ Backups were three times as large once a project was encrypted, ten times once i
 - **Shared projects** (`authority.json`, `livesync-replica.json`, or a follower): only files of the kinds DeviceLocal and Unknown, and backups. Before anything moves, `Follower::isWithHost()` has to say that the host confirmed everything that was written here: this device's copy may be made anew from the host's at any time, and what is only here is gone then.
 - **The backup before**: `isWhole()` compares it file by file with the project's folder; fonts that lie beside it count when they are there, whole. A shared project may change meanwhile, so it tries three times.
 - **Fonts beside the backups**: `backup::fonts::unneeded()` looks into what lies aside, too; `deleteForGood()` calls `fonts::cleanUp()`.
+- **Files that are no texts among the old copies** (`settings/conflicts` since a sync program's files are moved there, copies of pictures, `isText()`): compared by their bytes, never cut into sentences. One that the project has elsewhere may go. One that it has nowhere else is
+  `Area::KeptFiles` and stays, and only because it stays may its bytes count when a backup is asked whether it is the only place of a file.
 - **What stays whatever is ticked**: a file that could not be read, a backup that waits, a backup that was not compared to its end, `.scriv`, everything of Live Sync's own state.
 - Switches of test builds: `QB_TEST_CLEANUP_FAILS=<part of a name>`, `QB_TEST_CLEANUP_COPIES` (as on another drive), `QB_TEST_CLEANUP_CRASH=<files>`.
 - Not built yet: files of a shared project that belong to all devices (snapshots, unused pictures): Delete Old Snapshots... stays for them. A text that is damaged is not repaired from a backup by itself.

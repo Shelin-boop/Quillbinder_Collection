@@ -449,6 +449,7 @@ AreaText checkparts::textOf(const pc::AreaSum &s, const pc::Result &r)
     case pc::Area::Fonts: return {ProjectCheckDialog::tr("Fonts"), stays, ProjectCheckDialog::tr("They travel with the project, so that every device shows the same text.")};
     case pc::Area::FontsUnused: return {ProjectCheckDialog::tr("Fonts that no text uses"), goes, ProjectCheckDialog::tr("No text, style, or setting of the project names them any more.")};
     case pc::Area::KeptAside: return {ProjectCheckDialog::tr("Other versions that were kept aside"), goes, ProjectCheckDialog::tr("When a file was changed elsewhere, Quillbinder kept the other version before it saved its own. Everything in them that the project does not have is in the list of old passages.")};
+    case pc::Area::KeptFiles: return {ProjectCheckDialog::tr("Pictures and other files that were kept aside"), stays, ProjectCheckDialog::tr("They are old copies, too, and the project has these files nowhere else. That is why they stay. For example:") + QLatin1Char(' ') + s.list.mid(0, 5).join(QStringLiteral(", "))};
     case pc::Area::SyncCopies: return {ProjectCheckDialog::tr("Copies made by a sync program"), goes, ProjectCheckDialog::tr("OneDrive, Dropbox, and others put such copies beside a file that was changed on two devices. Quillbinder does not use them. They were compared, too.")};
     case pc::Area::SpareCopies: return {ProjectCheckDialog::tr("Spare copies of the project file"), stays, ProjectCheckDialog::tr("The last three, in case the project file is damaged.")};
     case pc::Area::Leftovers: return {ProjectCheckDialog::tr("Leftovers of interrupted work"), goes, ProjectCheckDialog::tr("Damaged project files that were put aside, and files of a save that was cut off.")};
@@ -817,7 +818,7 @@ void ProjectCheckDialog::askForMore()
 QString ProjectCheckDialog::numbers() const
 {
     // (in English whatever language the window has: they are read by those who work on Quillbinder)
-    static const char *const areas[] = {"texts", "trash", "unlisted", "research", "pictures", "pictures unused", "snapshots", "objects", "objects empty", "fonts", "fonts unused", "kept aside", "sync copies",
+    static const char *const areas[] = {"texts", "trash", "unlisted", "research", "pictures", "pictures unused", "snapshots", "objects", "objects empty", "fonts", "fonts unused", "kept aside", "files only there", "sync copies",
                                         "spare copies", "leftovers", "layouts", "layouts old", "live sync kept", "live sync", "questions", "old passages", "project", "unknown"};
     static const char *const states[] = {"compared", "no key", "damaged", "too large", "other project", "no project"};
     static const char *const kinds[] = {"text", "notes", "comments", "titles", "synopses", "objects", "mind maps", "names", "tool data"};

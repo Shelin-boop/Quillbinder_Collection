@@ -69,6 +69,9 @@ bool isPicture(const QString &rel)
 
 QByteArray sha(const QByteArray &data) { return QCryptographicHash::hash(data, QCryptographicHash::Sha256); }
 
+// Whether an old copy is a text (what the program writes is RTF or UTF-8): a PDF or a recording must not be cut into sentences
+bool isText(const QByteArray &data) { return rtf::looksLikeRtf(data) || (!data.startsWith("%PDF") && !data.contains('\0') && QUtf8StringView(data).isValidUtf8()); }
+
 // the time in a name: "... 2026-12-30 15-35-02 ..." (a backup, a kept copy), "20261230-153502.md" (a snapshot)
 QDateTime timeIn(const QString &name)
 {
@@ -961,6 +964,7 @@ private:
     int compareFile(const Role &role, const QString &rel, const QByteArray &raw, From from, const QString &copy, const QDateTime &when, bool *failed = nullptr);
     bool sameProject(const QByteArray &index) const;
     void areaOf(Area a, const QString &rel, qint64 bytes, bool thing);
+    void moveTo(Area a, Area from, const QString &rel, qint64 bytes);
     void collection(const QString &rel, const QByteArray &data);
     void lost(const Role &r, const QByteArray &raw, const QByteArray &plain, const QString &name, const QString &copy, const QDateTime &when);
     void putAside(const QString &place);
@@ -1032,6 +1036,19 @@ void Looker::areaOf(Area a, const QString &rel, qint64 bytes, bool thing)
     it->bytes += bytes;
     it->things += thing ? 1 : 0;
     it->list << rel;
+}
+
+void Looker::moveTo(Area a, Area from, const QString &rel, qint64 bytes)
+{
+    const auto it = std::find_if(m_r.areas.begin(), m_r.areas.end(), [from](const AreaSum &s) { return s.area == from; });
+    if (it == m_r.areas.end() || !it->list.removeOne(rel))
+        return;
+    --it->files;
+    --it->things;
+    it->bytes -= bytes;
+    if (it->files == 0)
+        m_r.areas.erase(it);
+    areaOf(a, rel, bytes, true);
 }
 
 void Looker::collection(const QString &rel, const QByteArray &data)
@@ -1143,6 +1160,12 @@ void Looker::project()
     }
     const QStringList files = m_files;
     QStringList pictureFiles, fontFiles, unlisted;
+    struct CopyOfFile {
+        Area area;
+        QString rel;
+        QByteArray raw, plain;
+    };
+    QList<CopyOfFile> copiesOfFiles;
     QHash<QString, QStringList> snapshots; // document -> its snapshots, oldest first
     for (const QString &rel : files) {
         if (!go(Step::Project, done++, int(files.size()), rel))
@@ -1177,8 +1200,11 @@ void Looker::project()
         if (r.is == Role::Live && withText.contains(r.id) && r.what == What::Text)
             withText[r.id] << rel;
         const bool needed = r.is == Role::Live || r.is == Role::Snapshot || r.is == Role::File || r.is == Role::Old || r.is == Role::Collected || rel.endsWith(QLatin1String("/index.json"));
-        if (!needed)
+        if (!needed) {
+            if (r.area == Area::LiveSyncKept && baseName(rel) != QLatin1String("label.txt")) // (not a text that Live Sync put there: nobody read it, so it stays)
+                moveTo(Area::KeptFiles, r.area, rel, size);
             continue;
+        }
         QByteArray raw;
         QString why;
         const bool inUse = r.is != Role::Old && r.is != Role::Snapshot && r.area != Area::SyncCopies && r.area != Area::KeptAside;
@@ -1191,8 +1217,11 @@ void Looker::project()
             m_r.problems << Problem{Problem::Unreadable, rel, m_titles.value(r.id), why, inUse};
             continue;
         }
-        if (r.is == Role::File) {
-            m_fileHashes << sha(raw) << sha(data);
+        if (r.is == Role::File || (r.is == Role::Old && !isText(data))) {
+            if (couldGo(r.area)) // (one that may go is no proof that the project has it: below)
+                copiesOfFiles << CopyOfFile{r.area, rel, sha(raw), sha(data)};
+            else
+                m_fileHashes << sha(raw) << sha(data);
             continue;
         }
         if (r.is == Role::Collected && r.area == Area::Collection) {
@@ -1238,6 +1267,12 @@ void Looker::project()
                 areaOf(empty ? Area::ObjectsEmpty : Area::Objects, rel, size, r.id != QLatin1String("schema"));
         }
     }
+    // pictures, PDFs, and other files among the old copies: those that the project has elsewhere as well may go, the others stay
+    for (const CopyOfFile &c : std::as_const(copiesOfFiles))
+        if (!m_fileHashes.contains(c.raw) && !m_fileHashes.contains(c.plain)) {
+            moveTo(Area::KeptFiles, c.area, c.rel, m_sizes.value(c.rel));
+            m_fileHashes << c.raw << c.plain;
+        }
     // documents whose text is not there
     for (auto it = withText.cbegin(); it != withText.cend(); ++it)
         if (it.value().isEmpty())
@@ -1341,6 +1376,10 @@ int Looker::compareFile(const Role &role, const QString &rel, const QByteArray &
     if (!open(data, &why)) {
         if (failed)
             *failed = true;
+        return 0;
+    }
+    if (role.is == Role::Old && !isText(data)) { // (a PDF or a recording among the old copies)
+        lost(role, raw, data, baseName(rel), copy, when);
         return 0;
     }
     QList<int> made;

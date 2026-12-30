@@ -1681,6 +1681,24 @@ static void limits(const QString &w)
                     of.insert(x.text.trimmed(), f.what);
         check(of.value(QS("Only the copy with a computer's name has this."), What::Title) == What::Text && of.value(QS("Only the moved safe backup has this."), What::Title) == What::Notes,
               QS("a sync program's copies in settings/conflicts belong to their document, as its text and its notes"), QStringList(of.keys()).join(QLatin1Char('\n')));
+        // pictures and other files among them are no texts: one that the project has elsewhere may go, the others stay, and no old backup counts for them
+        const QString there = s.p->settingsDir() + QS("/conflicts/content-%1-").arg(s.id);
+        put(s.folder + QS("/content/%1/file.png").arg(s.id), "\x89PNG\r\n\x1a\nthe heron");
+        put(there + QS("images-heron.png"), "\x89PNG\r\n\x1a\nthe heron");
+        put(there + QS("images-weir.png"), "\x89PNG\r\n\x1a\nthe weir");
+        put(there + QS("file-OLD-LAPTOP.pdf"), "%PDF-1.7\nThis sentence stands in a PDF and nowhere else.\n");
+        put(there + QS("file.mp3"), QByteArray("ID3\x04\0\0 A sentence in a recording.", 33));
+        const QString old = backUpAs(s.p.get(), s.backups, QDateTime::currentDateTime().addDays(-400));
+        const check_::Result files = check_::look(o);
+        const check_::AreaSum *stay = files.area(Area::KeptFiles), *go = files.area(Area::KeptAside);
+        check(stay && stay->files == 3 && go && std::count_if(go->list.begin(), go->list.end(), [](const QString &f) { return f.endsWith(QS("images-heron.png")); }) == 1 && !check_::couldGo(Area::KeptFiles),
+              QS("a picture, a PDF, and a recording that only settings/conflicts has are named and stay"), stay ? stay->list.join(QLatin1Char('\n')) : QString());
+        check(std::none_of(files.findings.begin(), files.findings.end(), [](const check_::Finding &f) { return std::any_of(f.passages.begin(), f.passages.end(), [](const auto &x) { return x.text.contains(QS("PDF")) || x.text.contains(QS("recording")); }); }),
+              QS("... and nobody reads them as texts"));
+        const clean_::Outcome swept = clean_::cleanUp(s.p.get(), o, files, everything(s, files));
+        check(swept.ok && !QFileInfo::exists(old) && !QFileInfo::exists(there + QS("images-heron.png")) && QFileInfo::exists(there + QS("images-weir.png")) && QFileInfo::exists(there + QS("file-OLD-LAPTOP.pdf")) && QFileInfo::exists(there + QS("file.mp3")),
+              QS("... after a cleanup of everything, too"), swept.error);
+        check(clean_::undo(s.p.get(), swept.first).ok, QS("(... and back)"));
         // files that went by hand after the look: the others go, and come back, and nothing is reported as missing
         QStringList mine;
         for (const check_::Copy &c : r.copies)
