@@ -63,6 +63,7 @@
 #include <QTest>
 #include <QTextDocument>
 #include <QThread>
+#include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
 #include <QtEndian>
@@ -714,11 +715,21 @@ int main(int argc, char **argv)
         const QString textOf = callString(tool, "recordingFile");
         check(started && QFileInfo::exists(textOf.left(textOf.size() - 4) + QStringLiteral(".wav")) && !QFileInfo::exists(textOf),
               QStringLiteral("0.100.0: without a model a recording works (a sound file, no text)"), textOf);
-        bool wrote = true;
+        bool wrote = true, optionsSeen = false;
+        QTimer options;   // (0.114.0: File > Options, where the model is downloaded, is modal: this looks at it and closes it)
+        QObject::connect(&options, &QTimer::timeout, [&optionsSeen] {
+            if (auto *d = qobject_cast<OptionsDialog *>(QApplication::activeModalWidget())) {
+                optionsSeen = true;
+                d->reject();
+            }
+        });
+        options.start(200);
         QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, wrote),
                                   Q_ARG(QString, textOf.left(textOf.size() - 4) + QStringLiteral(".wav")));
-        check(!wrote && callString(tool, "lastError").contains(QLatin1String("No speech model")),
-              QStringLiteral("... Transcribe without the model says so (and opens the download window)"), callString(tool, "lastError"));
+        settle(500);
+        options.stop();
+        check(!wrote && optionsSeen && callString(tool, "lastError").contains(QLatin1String("not downloaded")),
+              QStringLiteral("... Transcribe without the model says so and opens File > Options, where it is downloaded"), callString(tool, "lastError"));
         QFile::remove(textOf.left(textOf.size() - 4) + QStringLiteral(".wav"));
         // the model of the program's catalog, as if downloaded (a file with the catalog's size and a model's description)
         const QString modelFile = speechtest::installCatalogModel();
