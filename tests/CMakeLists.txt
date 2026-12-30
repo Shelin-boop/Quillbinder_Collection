@@ -964,6 +964,11 @@ target_link_libraries(qb_v0113s_tests PRIVATE qbui Qt6::Test)
 add_executable(qb_v0112n_tests v0112n_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0112n_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0112n_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+# 0.114.0 (the icons beside Live Sync's state keep their place while its word changes) (xvfb-run -a ./qb_v0114s_tests /tmp/shots)
+add_executable(qb_v0114s_tests v0114s_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0114s_tests PRIVATE qbui Qt6::Test)
+
 # 0.111.0 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
 add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1101l_tests PRIVATE qbui Qt6::Test Qt6::Network)

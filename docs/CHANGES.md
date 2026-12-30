@@ -3,6 +3,11 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Windows 0.114.0 beta
+
+- **The icons beside the state of Live Sync keep their place.** They moved whenever the word in front of them changed, for example from *Everything sent* to *Sending changes...*, at every pause while you write. The word has a fixed place now. Where the binder is too narrow
+  for a long word, it ends in "...", and the tool tip shows it whole.
+
 ## Windows 0.113.0 beta
 
 - **Every encrypted project has a key of its own.** Somebody who gets the key to one project cannot read your others. Your devices keep the keys by themselves; there is no passphrase to type and no key folder to carry on a USB stick
