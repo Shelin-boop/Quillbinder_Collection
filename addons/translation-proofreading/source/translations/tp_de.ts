@@ -263,10 +263,6 @@
         <translation>Hy-MT3 7B ist das Standardmodell: Es übersetzt am besten und tut sonst nichts. Hy-MT3 7B small ist fast so gut, braucht weniger Speicher und ist langsamer: das Standardmodell auf einem Computer mit 8 GB. Ein Text zum Korrekturlesen geht an das Qwen3-Modell, das Sie heruntergeladen haben. Qwen3 1.7B und Qwen3 4B übersetzen und lesen Korrektur und treffen den Sinn öfter nicht. Es ist immer nur ein Modell geladen.</translation>
     </message>
     <message>
-        <source>Downloading: %1 of %2 MB</source>
-        <translation>Wird heruntergeladen: %1 von %2 MB</translation>
-    </message>
-    <message>
         <source>%1&lt;br&gt;%2 MB to download, about %3 MB of memory while working. License: &lt;a href=&quot;%4&quot;&gt;%5&lt;/a&gt;%6.</source>
         <translation>%1&lt;br&gt;%2 MB herunterzuladen, etwa %3 MB Arbeitsspeicher bei der Arbeit. Lizenz: &lt;a href=&quot;%4&quot;&gt;%5&lt;/a&gt;%6.</translation>
     </message>
@@ -280,19 +276,7 @@
     </message>
     <message>
         <source>Download</source>
-        <translation>Herunterladen</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Entfernen</translation>
-    </message>
-    <message>
-        <source>From Folder...</source>
-        <translation>Aus Ordner...</translation>
-    </message>
-    <message>
-        <source>Use the model&apos;s files from a folder (for a computer without internet): the files of the release &quot;%1&quot; of Quillbinder&apos;s repository.</source>
-        <translation>Die Dateien des Modells aus einem Ordner verwenden (für einen Computer ohne Internet): die Dateien des Releases „%1“ im Repository von Quillbinder.</translation>
+        <translation>Download</translation>
     </message>
     <message>
         <source>It translates.</source>
@@ -337,14 +321,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>Accept and Download</source>
         <translation>Akzeptieren und herunterladen</translation>
-    </message>
-    <message>
-        <source>Folder with the model&apos;s files</source>
-        <translation>Ordner mit den Dateien des Modells</translation>
-    </message>
-    <message>
-        <source>The model could not be taken from the folder: %1</source>
-        <translation>Das Modell konnte nicht aus dem Ordner übernommen werden: %1</translation>
     </message>
     <message>
         <source>Model</source>
@@ -422,16 +398,8 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Prozessorkerne und Entladen: Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle.</translation>
     </message>
     <message>
-        <source>Use the model&apos;s files from a folder (for a computer without internet): %1, from %2</source>
-        <translation>Die Dateien des Modells aus einem Ordner verwenden (für einen Computer ohne Internet): %1, von %2</translation>
-    </message>
-    <message>
         <source>Hy-MT3 needs the AI engine 1.4 or later.</source>
         <translation>Hy-MT3 braucht die KI-Engine 1.4 oder neuer.</translation>
-    </message>
-    <message>
-        <source>The model&apos;s files are checked and copied...</source>
-        <translation>Die Dateien des Modells werden geprüft und kopiert...</translation>
     </message>
     <message>
         <source>Translation server</source>
@@ -456,6 +424,22 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>No server is set up.</source>
         <translation>Es ist kein Server eingerichtet.</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>The chosen model only translates. For proofreading: %1, %2.</source>
+        <translation>Das gewählte Modell übersetzt nur. Zum Korrekturlesen: %1, %2.</translation>
+    </message>
+    <message>
+        <source>%1: %2 of %3 MB</source>
+        <translation>%1: %2 von %3 MB</translation>
+    </message>
+    <message>
+        <source>Every model and dictionary is also in File &gt; Options &gt; General &gt; AI Models: there you can remove it or take its files from a folder, for a computer without internet.</source>
+        <translation>Jedes Modell und Wörterbuch steht auch unter Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle: Dort können Sie es entfernen oder seine Dateien aus einem Ordner übernehmen, für einen Computer ohne Internet.</translation>
     </message>
 </context>
 <context>
@@ -803,10 +787,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>Im Inspektor öffnen</translation>
     </message>
     <message>
-        <source>The add-on&apos;s engine is missing (install the add-on again).</source>
-        <translation>Die Engine der Erweiterung fehlt (installieren Sie die Erweiterung erneut).</translation>
-    </message>
-    <message>
         <source>Cannot load the engine: %1</source>
         <translation>Die Engine kann nicht geladen werden: %1</translation>
     </message>
@@ -837,14 +817,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>%1 is not downloaded yet: File &gt; Options &gt; Translation Helper. Until then %2 does the work.</source>
         <translation>%1 ist noch nicht heruntergeladen: Datei &gt; Einstellungen &gt; Übersetzungshelfer. Bis dahin arbeitet %2.</translation>
-    </message>
-    <message>
-        <source>%1 needs the AI engine 1.4 or later: install it in File &gt; Options &gt; Translation Helper. Until then %2 does the work.</source>
-        <translation>%1 braucht die KI-Engine 1.4 oder neuer: Installieren Sie sie unter Datei &gt; Einstellungen &gt; Übersetzungshelfer. Bis dahin arbeitet %2.</translation>
-    </message>
-    <message>
-        <source>%1 needs the AI engine 1.4 or later: install it in File &gt; Options &gt; Translation Helper.</source>
-        <translation>%1 braucht die KI-Engine 1.4 oder neuer: Installieren Sie sie unter Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
     </message>
     <message>
         <source>CoEdIT (%1)</source>
@@ -903,12 +875,28 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <translation>- Hy-MT3 läuft in der KI-Engine des Programms: llama.cpp und ggml (MIT).</translation>
     </message>
     <message>
-        <source>This model needs the AI engine 1.4 or later: install it in File &gt; Options &gt; Translation Helper.</source>
-        <translation>Dieses Modell braucht die KI-Engine 1.4 oder neuer: Installieren Sie sie unter Datei &gt; Einstellungen &gt; Übersetzungshelfer.</translation>
-    </message>
-    <message>
         <source>%1 on %2</source>
         <translation>%1 auf %2</translation>
+    </message>
+    <message>
+        <source>This model needs the AI engine 1.4 or later, a part of Quillbinder: Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts it back.</source>
+        <translation>Dieses Modell braucht die KI-Engine 1.4 oder neuer, einen Teil von Quillbinder: Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt sie wieder her.</translation>
+    </message>
+    <message>
+        <source>Dictionary</source>
+        <translation>Wörterbuch</translation>
+    </message>
+    <message>
+        <source>The engine of the Translation Helper is missing. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts it back.</source>
+        <translation>Die Engine des Übersetzungshelfers fehlt. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt sie wieder her.</translation>
+    </message>
+    <message>
+        <source>%1 needs the AI engine 1.4 or later, a part of Quillbinder: Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts it back. Until then %2 does the work.</source>
+        <translation>%1 braucht die KI-Engine 1.4 oder neuer, einen Teil von Quillbinder: Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt sie wieder her. Bis dahin arbeitet %2.</translation>
+    </message>
+    <message>
+        <source>%1 needs the AI engine 1.4 or later, a part of Quillbinder: Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts it back.</source>
+        <translation>%1 braucht die KI-Engine 1.4 oder neuer, einen Teil von Quillbinder: Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt sie wieder her.</translation>
     </message>
 </context>
 <context>

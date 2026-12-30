@@ -1,4 +1,4 @@
-// 0.100.0 (item 135, AU-08): the model menus (ui/AiModelForm.*), the download window (ui/AiModelWindow.*), the figures behind them
+// 0.100.0 (item 135, AU-08): the model menus (ui/AiModelForm.*), the list of all models (ui/AiModelList.*; until 0.113 the download window), the figures behind them
 // (core/AiModelInfo.*) and downloads that go on where they stopped (ui/AiDownloads.*).
 //
 //  - The form lists every model of the catalog, downloaded or not (not downloaded ones say so), shows a menu only where the
@@ -16,7 +16,8 @@
 #include "core/SystemMemory.h"
 #include "ui/AiDownloads.h"
 #include "ui/AiModelForm.h"
-#include "ui/AiModelWindow.h"
+#include "ui/AiDownloadRow.h"
+#include "ui/AiModelList.h"
 #include "ui/AppSettings.h"
 #include "ui/OptionsDialog.h"
 #include "ui/Theme.h"
@@ -333,19 +334,12 @@ int main(int argc, char **argv)
     server.listen(QHostAddress::LocalHost);
     qputenv("QB_AI_MODEL_SOURCE", QStringLiteral("http://127.0.0.1:%1/").arg(server.serverPort()).toUtf8());
 
-    // ---------------------------------------------------------------- the release of this system's parts
-    // (the engines are in the program's own release: release.yml names its tag so)
+    // ---------------------------------------------------------------- the release this program came with
     {
         const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
         const QString want = QStringLiteral("v" QB_APP_VERSION) + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
-        const QString asset = QStringLiteral("ai-engine.qbpkg");
-        const QByteArray source = qgetenv("QB_AI_ENGINE_SOURCE");
-        qunsetenv("QB_AI_ENGINE_SOURCE");
-        const QString address = ai::engineAddress(ai::aiEngineId());
-        if (!source.isEmpty())
-            qputenv("QB_AI_ENGINE_SOURCE", source);
-        check(ai::releaseTag() == want && address == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + want + QLatin1Char('/') + asset,
-              QStringLiteral("the engines come from the program's own release (the release workflow's tag)"), address);
+        check(ai::releaseTag() == want,
+              QStringLiteral("the tag of the program's own release (the release workflow's)"), ai::releaseTag());
     }
 
     // ---------------------------------------------------------------- the figures
@@ -395,9 +389,6 @@ int main(int argc, char **argv)
                 }
             }
         }
-        for (QWidget *w : QApplication::topLevelWidgets())
-            if (w->objectName() == QLatin1String("aiModelWindow"))
-                w->close();
         QSet<QString> want;
         for (const ai::CatalogModel &m : ai::Catalog::builtIn().ofKinds({QStringLiteral("tts")}))
             want << m.id;
@@ -412,69 +403,64 @@ int main(int argc, char **argv)
         check(!form->rowVisible(AiModelForm::Row::Language) && !form->rowVisible(AiModelForm::Row::Size),
               QStringLiteral("a function with one language and one size shows neither menu"));
         form->setModel(QStringLiteral("t-qwen-small"));
-        check(form->rowVisible(AiModelForm::Row::Language) && form->rowVisible(AiModelForm::Row::Size)
+        // (0.114.0: the language menu is shown only where the language changes which models are offered; here both sizes know both)
+        check(!form->rowVisible(AiModelForm::Row::Language) && form->rowVisible(AiModelForm::Row::Size)
                   && form->entries(AiModelForm::Row::Size).size() == 2,
-              QStringLiteral("two languages and two sizes: both menus are shown"), form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')));
+              QStringLiteral("two sizes that know the same languages: only the size menu is shown"), form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')));
+        form->setAutomaticEngine(true);
+        form->setModel(QStringLiteral("auto"));
+        form->choose(AiModelForm::Row::Engine, 0);
+        check(form->rowVisible(AiModelForm::Row::Language) && form->entries(AiModelForm::Row::Language).size() == 2,
+              QStringLiteral("the engine chosen automatically, one of them for English only: the language menu is shown"),
+              form->entries(AiModelForm::Row::Language).join(QLatin1Char('|')));
+        form->setAutomaticEngine(false);
+        form->setModel(QStringLiteral("t-qwen-small"));
         shot(&page, QStringLiteral("form-tts"));
 
-        // choosing a model that is not downloaded opens the window with that model; an installed one does not
-        auto windowShown = [] {
+        // 0.114.0: choosing a model that is not downloaded opens no window: the line below says so and downloads it
+        auto windows = [] {
+            int n = 0;
             for (QWidget *w : QApplication::topLevelWidgets())
-                if (w->objectName() == QLatin1String("aiModelWindow") && w->isVisible())
-                    return qobject_cast<AiModelWindow *>(w);
-            return static_cast<AiModelWindow *>(nullptr);
+                n += w->isVisible();
+            return n;
         };
-        QStringList chosen, missing;
+        const int before = windows();
+        QStringList chosen;
         QObject::connect(form, &AiModelForm::modelChosen, [&](const QString &id) { chosen << id; });
-        QObject::connect(form, &AiModelForm::missingModelChosen, [&](const QString &id) { missing << id; });
+        auto *button = form->findChild<QPushButton *>(QStringLiteral("aiRowDownload"));
         form->setModel(QStringLiteral("t-qwen-small"));
+        check(button && button->isVisibleTo(form) && button->isEnabled() && form->row()->missing() == QStringList({QStringLiteral("t-qwen-small")}),
+              QStringLiteral("a model that is not downloaded: the line has one button, Download"), button ? button->text() : QString());
         form->choose(AiModelForm::Row::Size, 1);   // the 20 GB one (sorted by memory)
-        AiModelWindow *win = windowShown();
-        check(win && win->selectedModel() == QLatin1String("t-qwen-large") && missing == QStringList({QStringLiteral("t-qwen-large")}),
-              QStringLiteral("choosing a model that is not downloaded opens the download window on that model"),
-              win ? win->selectedModel() : QStringLiteral("no window"));
-        if (win) {
-            shot(win, QStringLiteral("window-tts"));
-            win->close();
-        }
+        check(windows() == before && chosen == QStringList({QStringLiteral("t-qwen-large")}) && button && !button->isEnabled()
+                  && form->stateText().contains(QLatin1String("not"), Qt::CaseInsensitive),
+              QStringLiteral("choosing a model that does not fit opens no window; the line says so and Download is off"), form->stateText());
+        check(!form->findChild<QPushButton *>(QStringLiteral("aiFormAll")), QStringLiteral("... and there is no button \"All Models...\" any more"));
         QTest::qWait(30);
         installByHand(QStringLiteral("t-qwen-small"));
         form->refresh();
         check(!form->entries(AiModelForm::Row::Size).value(0).contains(QLatin1String("not downloaded"))
                   && form->entries(AiModelForm::Row::Size).value(1).contains(QLatin1String("not downloaded")),
               QStringLiteral("after the download the entry loses its mark (the state is read again)"), form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')));
-        missing.clear();
         form->choose(AiModelForm::Row::Size, 0);
-        check(chosen.last() == QLatin1String("t-qwen-small") && missing.isEmpty() && !windowShown(),
-              QStringLiteral("choosing a downloaded model opens no window"));
+        check(chosen.last() == QLatin1String("t-qwen-small") && form->row()->missing().isEmpty() && button && !button->isVisibleTo(form),
+              QStringLiteral("a downloaded model: nothing to download, the button is gone"));
         check(form->stateText().contains(QLatin1String("downloaded")) && form->stateText().contains(QLatin1String("Fits")),
               QStringLiteral("the line under the menus tells the state and whether the model fits"), form->stateText());
 
-        // the button "All Models..." opens the window with every function
-        auto *all = form->findChild<QPushButton *>(QStringLiteral("aiFormAll"));
-        if (all)
-            all->click();
-        win = windowShown();
-        QStringList ids = win ? win->modelIds() : QStringList();
-        check(win && win->kinds().isEmpty() && ids.size() == ai::Catalog::builtIn().models.size(),
-              QStringLiteral("\"All Models...\" opens the window with the models of all functions"), QString::number(ids.size()));
-        if (win) {
-            shot(win, QStringLiteral("window-all"));
-            win->close();
-        }
         ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("t-qwen-small")));
     }
 
-    // ---------------------------------------------------------------- the window: fits, remove, download
-    std::printf("---- the download window\n");
+    // ---------------------------------------------------------------- the list: fits, remove, download
+    std::printf("---- the list of all models\n");
     {
-        AiModelWindow win({});
+        AiModelList win({});
         win.setConfirmRemove(false);
         win.show();
         QTest::qWaitFor([&] { return win.rowText(QStringLiteral("t-qwen-small"), 4) == QLatin1String("Fits") && win.rowText(QStringLiteral("t-qwen-large"), 4) == QLatin1String("Does not fit"); }, 5000); // (405: waits for the state, at most 5 s)
         check(win.rowText(QStringLiteral("t-qwen-small"), 4) == QLatin1String("Fits")
                   && win.rowText(QStringLiteral("t-qwen-large"), 4) == QLatin1String("Does not fit"),
-              QStringLiteral("the window tells per model whether it fits this computer"),
+              QStringLiteral("the list tells per model whether it fits this computer"),
               win.rowText(QStringLiteral("t-qwen-small"), 4) + QLatin1Char('/') + win.rowText(QStringLiteral("t-qwen-large"), 4));
         check(win.rowText(QStringLiteral("t-qwen-small"), 3) == QLatin1String("4,200 MB") || win.rowText(QStringLiteral("t-qwen-small"), 3).contains(QLatin1String("4")),
               QStringLiteral("the memory a model needs is shown"), win.rowText(QStringLiteral("t-qwen-small"), 3));
@@ -519,7 +505,7 @@ int main(int argc, char **argv)
         check(names == QStringList({QStringLiteral("old-other"), QStringLiteral("old-voice-model")}) && oldSize == 124456,
               QStringLiteral("folders of models that are not in the catalog are offered with their size; a catalog model's folder is not"),
               names.join(QLatin1Char(',')) + QLatin1Char(' ') + QString::number(oldSize));
-        AiModelWindow win({QStringLiteral("handwriting")});
+        AiModelList win({QStringLiteral("handwriting")});
         win.setConfirmRemove(false);   // (the question before removing leftovers is checked by qb_v0100o_tests)
         win.show();
         QTest::qWaitFor([&] { return win.leftoverCount() == 2; }, 5000); // (405: waits for the state, at most 5 s)
@@ -549,7 +535,7 @@ int main(int argc, char **argv)
             r.label = QStringLiteral("old-transcription.bin");
             return QList<ai::RemovedFile>{r};
         });
-        AiModelWindow win2({});
+        AiModelList win2({});
         win2.setConfirmRemove(false);
         win2.show();
         check(win2.leftoverCount() == 1 && win2.findChild<QTreeWidget *>(QStringLiteral("aiWindowLeftoverList"))->topLevelItem(0)->text(1) == QLatin1String("1 MB"),
@@ -681,75 +667,30 @@ int main(int argc, char **argv)
     std::printf("---- the pages\n");
     {
         OptionsDialog dlg;
-        auto *button = dlg.findChild<QPushButton *>(QStringLiteral("optAiAllModels"));
-        check(button != nullptr, QStringLiteral("File > Options > General > AI Models has the \"All Models...\" button"));
-        auto *summary = dlg.findChild<QLabel *>(QStringLiteral("optAiModelsSummary"));
-        check(summary && summary->text().contains(QLatin1String(" of ")), QStringLiteral("and tells how many models are downloaded"), summary ? summary->text() : QString());
+        auto *list = dlg.findChild<AiModelList *>(QStringLiteral("aiModelList"));
+        check(list && list->kinds().isEmpty() && list->modelIds().size() >= ai::Catalog::builtIn().models.size(),
+              QStringLiteral("File > Options > General > AI Models holds the list itself, with the models of all functions"), list ? QString::number(list->modelIds().size()) : QString());
+        check(!dlg.findChild<QWidget *>(QStringLiteral("optAiAllModels")) && !dlg.findChild<QWidget *>(QStringLiteral("optAiModelsSummary")),
+              QStringLiteral("... and no button that opens a window for it"));
         dlg.setModal(true);   // as File > Options is opened
         dlg.show();
-        if (button)
-            button->click();
-        AiModelWindow *w = nullptr;
-        for (QWidget *t : QApplication::topLevelWidgets())
-            if (t->objectName() == QLatin1String("aiModelWindow") && t->isVisible())
-                w = qobject_cast<AiModelWindow *>(t);
-        check(w && w->kinds().isEmpty() && w->windowModality() == Qt::WindowModal,
-              QStringLiteral("it opens the window with all functions; the Options window (modal) is blocked by it, not the other way round"));
-        if (w) {
-            shot(w, QStringLiteral("window-from-options"));
-            w->close();
-        }
+        OptionsDialog::showAiModels(nullptr, QStringLiteral("t-whisper"));
+        check(OptionsDialog::shown() == &dlg && list && list->isVisible() && list->selectedModel() == QLatin1String("t-whisper"),
+              QStringLiteral("a tool that sends the writer to the models (options open) shows the page with that model selected"),
+              list ? list->selectedModel() : QString());
+        shot(&dlg, QStringLiteral("options-ai-models"));
+        dlg.close();
     }
     {
-        // the install dialog of Handwriting: the engine line and the menus
+        // Handwriting's page: the engine line (hidden while the engine is in order) and one line for the model and the word list
         handwriting::OnnxRecognizer *r = handwriting::installOnnxRecognizer(nullptr);
-        bool seen = false, rowsOk = false;
-        QTimer::singleShot(300, [&] {
-            if (QWidget *m = QApplication::activeModalWidget()) {
-                if (auto *form = m->findChild<AiModelForm *>(QStringLiteral("hwModelForm"))) {
-                    seen = true;
-                    rowsOk = form->entries(AiModelForm::Row::Engine).size() == 2 && m->findChild<QWidget *>(QStringLiteral("hwEngineBar")) != nullptr;
-                    shot(m, QStringLiteral("handwriting-install"));
-                }
-                m->close();
-            }
-        });
-        handwriting::Recognizer::installer().install(nullptr);
-        check(seen && rowsOk, QStringLiteral("the Handwriting install dialog has the engine line and the model menus (line model, word list)"));
+        OptionsDialog dlg;
+        auto *page = dlg.findChild<QWidget *>(QStringLiteral("handwritingPage"));
+        auto *row = page ? page->findChild<AiDownloadRow *>() : nullptr;
+        check(row && !row->models().isEmpty() && page->findChild<QWidget *>(QStringLiteral("aiEngineBar")) && !dlg.findChild<QWidget *>(QStringLiteral("hwInstall")),
+              QStringLiteral("the page Handwriting downloads what it needs itself: no window \"Install Handwriting\""), row ? row->text() : QString());
         handwriting::Recognizer::setCurrent(nullptr);
         delete r;
-    }
-
-    {
-        // Android 0.100.0 (the tablet's system test, S-J10): the window opened from a dialog closes when the dialog ends,
-        // while the dialog is whole (as its child it was hidden in the dialog's destruction, and Android gave the focus back
-        // to the dialog half gone: a crash)
-        auto *owner = new QDialog;
-        owner->resize(400, 300);
-        owner->show();
-        QTest::qWait(200);
-        QPointer<AiModelWindow> mw = AiModelWindow::open({QStringLiteral("tts")}, owner);
-        QTest::qWait(200);
-        const bool shown = mw && mw->isVisible() && mw->parentWidget() == owner;
-        struct CloseSpy : QObject {
-            bool closed = false;
-            bool eventFilter(QObject *, QEvent *e) override
-            {
-                closed = closed || e->type() == QEvent::Close;
-                return false;
-            }
-        } spy;
-        if (mw)
-            mw->installEventFilter(&spy);
-        owner->reject();
-        // (closed, not only hidden with the dialog: without the fix it was destroyed later as the dialog's child)
-        const bool closedAtEnd = spy.closed && (!mw || !mw->isVisible());
-        if (mw)
-            mw->removeEventFilter(&spy);
-        delete owner;
-        QTest::qWaitFor([&] { return shown && closedAtEnd && !mw; }, 5000); // (405: waits for the state, at most 5 s)
-        check(shown && closedAtEnd && !mw, QStringLiteral("a model window opened from a dialog closes when the dialog ends, before the dialog goes"),
-              QStringLiteral("shown %1, closed at the end %2").arg(shown).arg(closedAtEnd));
     }
 
     std::printf("\n%d failure(s)\n", failures);

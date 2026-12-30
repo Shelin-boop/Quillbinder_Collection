@@ -158,7 +158,7 @@ QString modelId();
 bool modelUsable(QString *why = nullptr, const ai::Catalog &catalog = ai::Catalog::builtIn());
 // a model of an older version that is gone from the catalog (the Pocket TTS of 0.99.0, Qwen3-TTS 1.7B Q4, Kokoro)
 bool isRetiredModel(const QString &id);
-// The files that models of older versions that are gone left on the disk, to be offered for removal by the download window: path, size
+// The files that models of older versions that are gone left on the disk, to be offered for removal under the list of the AI models: path, size
 // and the model they belong to. Empty when there are none. Only files below the models folder.
 struct RemovedFile {
     QString path;

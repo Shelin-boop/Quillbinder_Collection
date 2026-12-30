@@ -20,7 +20,6 @@
 #include "core/Zip.h"
 #include "ui/AppSettings.h"
 #include "ui/MainWindow.h"
-#include "ui/AiModelWindow.h"
 #include "ui/OptionsDialog.h"
 #include "ui/PronunciationDialog.h"
 #include "ui/PronunciationPage.h"
@@ -491,11 +490,11 @@ int main(int argc, char **argv)
     settle(400);
     readaloud::Controller *ctl = w.readAloud();
     {
-        // the removed models' files reach the download window's list (the provider of P3 in P6's window)
+        // the removed models' files reach the list of all models
         writeFile(ai::modelDir(QStringLiteral("pocket-tts-en")) + QStringLiteral("/pocket-tts.gguf"), QByteArray(100, 'p'));
         const QList<ai::RemovedFile> list = ai::removedModelFiles();
         check(list.size() == 1 && list[0].size == 100 && list[0].label.contains(QLatin1String("pocket-tts-en")),
-              QStringLiteral("the files that removed models left are in the download window's list (P3's list wired into P6's window)"), QString::number(list.size()));
+              QStringLiteral("the files that removed models left are in the list of all models"), QString::number(list.size()));
         QDir(ai::modelDir(QStringLiteral("pocket-tts-en"))).removeRecursively();
     }
     {
@@ -676,20 +675,20 @@ int main(int argc, char **argv)
         hl->setCurrentIndex(hl->findData(QStringLiteral("de")));
         check(hint->toPlainText().contains(QLatin1String("sch")) && PronunciationDialog::hintFor(QStringLiteral("xx")).size() > 50, QStringLiteral("the German hint speaks of German spellings; another language gets the general hint"));
         shot(&dlg, QStringLiteral("pronunciation-dialog"));
-        // no model installed: struck through, the click opens the download window
+        // no model installed: struck through, the click opens File > Options > Read Aloud, where it is downloaded (0.114.0)
         check(!modelUsable() && play->font().strikeOut() && dlg.playStruckThrough(), QStringLiteral("no Read Aloud model installed: Play is struck through"));
-        const int before = QApplication::topLevelWidgets().size();
+        QString section;
+        QTimer::singleShot(600, &dlg, [&section] {
+            if (OptionsDialog *open = OptionsDialog::shown()) {
+                if (auto *p = open->findChild<ReadAloudPage *>(); p && p->isVisible())
+                    section = open->windowTitle() + QStringLiteral(", Read Aloud");
+                shot(open, QStringLiteral("play-opens-options"));
+                open->reject();
+            }
+        });
         play->click();
         settle(300);
-        AiModelWindow *win = nullptr;
-        for (QWidget *t : QApplication::topLevelWidgets())
-            if (auto *m = qobject_cast<AiModelWindow *>(t))
-                win = m;
-        check(win && win->isVisible() && QApplication::topLevelWidgets().size() >= before, QStringLiteral("... and a click on it opens the download window"));
-        if (win) {
-            shot(win, QStringLiteral("play-opens-download"));
-            win->close();
-        }
+        check(!section.isEmpty() && !OptionsDialog::shown(), QStringLiteral("... and a click on it opens File > Options with the page Read Aloud"), section);
         // the model installed: not struck through, Play reads the respelling (the project's list is not applied to it)
         install(kQwen);
         settle(100);

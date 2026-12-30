@@ -57,7 +57,7 @@ README.md                               v0211 v050 v060 v0930e
 RELEASE_HANDOVER.md                     -
 SECURITY.md                             v0930e
 .claude/                                -
-docs/CHANGES.md                         v0100k v050 v060 v0903
+docs/CHANGES.md                         v0100k v050 v060 v0903 verlines
 docs/building.md                        -
 docs/design-decisions.md                v0930e
 docs/dev-notes/                         -

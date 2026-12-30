@@ -129,8 +129,8 @@ void MainWindow::createMediaMenu(QMenu *nav)
         else
             m->addAction(a.value(QLatin1String(k)));
     }
-    // without the add-on: say so, and where to get it
-    m_mediaMissing = new QAction(tr("Audio and video need the add-on \"Media Playback\""), m);
+    // without this part of the program: say so, and where it is switched on
+    m_mediaMissing = new QAction(tr("Audio and video need the part \"Media Playback\" (Add-on Manager)"), m);
     m_mediaMissing->setEnabled(false);
     m->addSeparator();
     m->addAction(m_mediaMissing);

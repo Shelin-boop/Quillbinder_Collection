@@ -160,7 +160,7 @@ int main(int argc, char **argv)
         check(folders, QStringLiteral("every part has its add-on folder (the packages are built from them)"));
         const bool stay = !addons::isBuiltin(QStringLiteral("media-extra-formats")) && !addons::isBuiltin(QStringLiteral("ai-engine"))
                           && !addons::isBuiltin(QStringLiteral("handwriting-engine")) && !addons::isBuiltin(QStringLiteral("transcription-model"));
-        check(stay, QStringLiteral("what stays an add-on: the extra formats, the two engine packages, the transcription model"));
+        check(stay, QStringLiteral("not in that list: the extra formats, the engines, the transcription model (they come beside it: addons::bundledIds())"));
         // 0.108.0 (the user, 2026-12-17): English and German only: no dictionary add-on of another language is left
         check(QDir(kSource + QStringLiteral("/addons")).entryList({QStringLiteral("dictionary-*")}, QDir::Dirs).isEmpty(),
               QStringLiteral("no spelling dictionary add-ons any more (English and German come from the system)"));

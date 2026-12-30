@@ -33,7 +33,7 @@ public:
     void download(const QString &id) { startDownload(id); }
 
     // The question before the download of a model (or the dictionary) whose license needs a yes, over `parent`; asked once, the yes
-    // is kept. True: go on. (2.2: also for the program's window "All AI Models".)
+    // is kept. True: go on. (2.2: also for the program's list of all AI models.)
     static bool acceptLicense(TranslateTool *tool, const QString &id, QWidget *parent);
 
 private slots:
@@ -43,20 +43,32 @@ private:
     struct Row {
         QRadioButton *choose = nullptr;
         QLabel *state = nullptr;
+    };
+    // 2.4: one line for the download of what is still missing: what it is, one button (Stop while it runs), the progress. Removing and
+    // the files from a folder are in the program's list of all AI models (File > Options > General > AI Models)
+    struct Line {
+        QWidget *widget = nullptr;
+        QLabel *text = nullptr;
+        QPushButton *button = nullptr;
         QProgressBar *bar = nullptr;
-        QPushButton *download = nullptr, *remove = nullptr, *folder = nullptr;
+        QString message;   // the end of a download that failed, until the next one ...
+        QString messageOf; // ... of this model (another one chosen has its own line)
     };
     // exactly these models; `choosable`: one of them is chosen (a radio button each), as the setting `key`
     QWidget *modelGroup(const QString &key, const QString &title, const QString &intro, const QStringList &ids, bool choosable);
+    Line makeLine(QWidget *parent, const QString &name);
+    void refreshLine(Line &line, bool dictionaries);
+    QString missingModel(bool *forProofreading = nullptr) const;
+    QString missingDictionary() const;
     QString chosenHere() const;
     bool onlyTranslator() const;
     QString workOf(const QString &id) const;
     void startDownload(const QString &id);
-    void fromFolder(const QString &id);
 
     TranslateTool *m_tool;
     QPointer<QWidget> m_w;
     QMultiHash<QString, Row> m_rows;   // by model id (1.1: a chat model has a row in both groups)
+    Line m_modelLine, m_dictionaryLine;
     QHash<QString, QButtonGroup *> m_groups;
     QCheckBox *m_noDash = nullptr, *m_american = nullptr, *m_curly = nullptr, *m_ellipsis = nullptr;
     QPlainTextEdit *m_replacements = nullptr;
@@ -71,7 +83,7 @@ private:
     QCheckBox *m_useServer = nullptr;
     QLabel *m_serverText = nullptr;
     QLabel *m_engineText = nullptr;
-    QString m_progressOf;   // 2.2: the download whose progress is shown (it may have been started in "All AI Models")
+    QString m_progressOf;   // 2.2: the download whose progress is shown (it may have been started in the program's list)
 };
 
 } // namespace tp

@@ -1,6 +1,6 @@
 # Developer Guide: Updates and Add-ons
 
-This guide is for people who build {{APP}} or write extensions for it. It explains how program updates and add-ons work, how they are made and checked, and which tools in the source tree do the work. Writers do not need it: they install packages with **Help > Add-ons and Updates > Install Update or Add-on** (manual, section 17).
+This guide is for people who build {{APP}} or write extensions for it. It explains how program updates and add-ons work, how they are made and checked, and which tools in the source tree do the work. Writers do not need it: a new version is a new AppImage, and an add-on is installed with **Help > Add-ons and Updates > Add-on Manager > Install From File** (manual, section 17).
 
 This copy belongs to program version {{VERSION}}, runtime `{{RUNTIME}}`. The source tree has the same text in `docs/developer-guide.md`; what each version brought is in `docs/CHANGES.md`.
 
@@ -64,7 +64,9 @@ The AppImage cannot be changed, so the program built into it acts as a **loader*
 1. At start it reads `state.json`. If a newer program version is active and was built for the same runtime, it starts that binary in its place (`exec`), with the AppImage's libraries and plugins.
 2. Every such start is counted in `attempts`. The new version calls `launcher::confirmStart()` once its window is up, which sets the counter back to 0.
 3. After **two starts in a row** that did not get that far, the loader switches the update off and the built-in version runs again, with a message for the user. Nothing in the projects changes.
-4. **Help > Add-ons and Updates > Add-on Manager** lists every program version (`addons::coreVersions()`); the user can go back to an earlier one or remove one. `quillbinder --versions` prints the same list.
+4. `quillbinder --versions` lists every program version (`addons::coreVersions()`).
+
+Since 0.107.0 a new version is a whole AppImage, and since 0.114.0 the program's windows no longer take update packages of this kind; the AppImage's own program removes those that are not newer than itself (`addons::pruneOldVersions()`, at the start).
 
 ---
 
@@ -198,7 +200,7 @@ Example: a bundle of a program update and an add-on
 3. Build the update package (`packaging/linux/build-update.sh`).
 4. Run the end-to-end check with the real AppImage (`packaging/linux/e2e-appimage.sh`; the AppImage 0.40.0 alpha and earlier packages are on the branch `assets` of the repository; `packaging/linux/e2e-old-version.sh` checks that an older AppImage keeps the objects of a project).
 5. Commit on a branch, open a pull request, merge it; put the package on the branch `assets` as well.
-6. The user installs the package with **Help > Add-ons and Updates > Install Update or Add-on**.
+6. The user installs the package with **Help > Add-ons and Updates > Add-on Manager > Install From File**.
 7. A release (0.50): merge the version's pull request into `main`; a version on `main` that has no release yet (or a tag `v<version>-<label>` pushed from a computer, for example `v0.50.0-alpha`) starts `.github/workflows/release.yml`, which builds everything on GitHub in a clean Ubuntu 24.04, checks the AppImage, collects the third-party source code and publishes the release with the AppImage, the program update, the add-ons, the checksums and the list of source files; the source files go into the release "Third-party source code" (added once, never removed). Releases and tags cannot be made from a Claude Code session; the workflow makes both with GitHub's own token.
 
 ---
@@ -250,7 +252,7 @@ Audio and video are played by a plugin of the add-on *Media Playback* that imple
 
 ### Adding compile formats
 
-**File > Options > Extras > Add-ons and Plugins > Open My Plugin Folder** opens *~/.local/share/{{APP}}/plugins*. Two kinds of plugins go there (or into the `plugins` folder of an add-on package):
+**Help > Troubleshooting and Development > Open Plugin Folder** opens *~/.local/share/{{APP}}/plugins*. Two kinds of plugins go there (or into the `plugins` folder of an add-on package):
 
 - **Command plugins**: a small `.json` file that tells {{APP}} to run a converter program (such as LibreOffice or Pandoc) on the Word file it has just written. Copy one of the bundled examples and change the program and arguments. The keys are `id`, `name`, `extension`, `input` (`docx` or `md`), `program` or `programs`, `arguments` (with `{input}`, `{inputbase}`, `{outdir}`, `{output}`, `{tmpdir}`, `{title}`, `{author}`), `output`, and `timeout`.
 - **Qt plugins**: a shared library (`.so`) built against Qt 6 that implements the `ExporterInterface` from the header *ExporterApi.h* in the source code. It receives the compiled manuscript as a simple model of paragraphs, formatted runs, footnotes, and comments. The Markdown exporter in the source code is a complete example. Version 0.3 extended the model with fonts and paragraph formatting (interface 1.1); a plugin built for an earlier version is not loaded until it is built again.

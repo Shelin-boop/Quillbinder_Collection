@@ -2,7 +2,7 @@
   "id": "ai-engine",
   "name": "AI Engine",
   "version": "1.4",
-  "description": "The engine of the AI functions that run on this computer: speech recognition, reading aloud, changing the speed of speech, and translating with Hy-MT3 7B. It is installed from the settings page of a function that needs it (Read Aloud, Speech Transcription, Translation Helper) and loaded only while such a function is used. It holds no models: they are downloaded on those pages. Nothing is sent anywhere.",
+  "description": "The engine of the AI functions that run on this computer: speech recognition, reading aloud, changing the speed of speech, and translating with Hy-MT3 7B. It comes with the program and is loaded only while a function that needs it is used (Read Aloud, Speech Transcription, Translation Helper). It holds no models: they are downloaded in File > Options. Nothing is sent anywhere.",
   "author": "Quillbinder",
   "minApp": "0.100.0",
   "whatsNew": [

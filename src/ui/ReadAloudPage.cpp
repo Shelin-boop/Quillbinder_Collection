@@ -408,7 +408,8 @@ void ReadAloudPage::showState()
     const QList<ai::Device> devices = engine.knownDevices();
     const Settings now = shown();
     if (!engine.isInstalled()) {
-        m_state->setText(tr("The AI engine is missing. Quillbinder puts it back by itself."));
+        // (what is wrong with it, missing or switched off, and what helps stands in the engine's own line above)
+        m_state->setText(tr("Read Aloud can read as soon as the AI engine is there."));
     } else if (!engine.isPrepared()) {
         m_state->setText(tr("Checking the AI engine ..."));
     } else if (!resolveModel(now, devices, true)) {

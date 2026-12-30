@@ -7,7 +7,8 @@ Since Android 0.94.0 (to-do item 105) the page is two pages:
   - index.html: each system's card has the button for the full version, then the program alone and the program
     update (Android has neither: a new version is a new APK), and one link to the add-ons page;
   - addons/index.html (the folder addons/ of the site): every add-on of each system on its own (name, one line,
-    size), the other files (the audio and video package, the Windows zip files) and the official add-ons.
+    size), the other files (the audio and video package, the Windows zip files) and the official add-ons that are not
+    parts of the program (0.114.0; none so far).
 (From 0.90.2 to 0.94.0 the cards listed all of it.)
 
 Since 2026-12-25 (the writer's wish) the programs for a computer of the writer's own that serves the other devices have one card,
@@ -37,7 +38,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-INSTALL = "Help &gt; Add-ons and Updates &gt; Install Update or Add-on"
+INSTALL = "Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Install From File"
 
 
 def cmake_var(name):
@@ -606,7 +607,7 @@ def page(files, tag, also=(), addon_bytes=0):
 %(cards)s
   </div>
   <p class="small">%(share)s</p>
-%(server)s%(legal)s  <p class="more"><a href="addons/">Add-ons and other files</a> (each add-on on its own, the official add-ons) &middot;
+%(server)s%(legal)s  <p class="more"><a href="addons/">Add-ons and other files</a> (only when you need one of them on its own) &middot;
   <a href="%(release)s">All files of this version</a> (the symbols for crash reports, checksums) &middot;
   <a href="%(home)s/releases">Earlier versions</a> &middot; <a href="%(home)s">Source code</a> &middot;
   <a href="%(home)s/issues/new/choose">Report a problem or propose a function</a></p>
@@ -617,7 +618,8 @@ def page(files, tag, also=(), addon_bytes=0):
 
 def addons_page(files, tag, also=()):
     """The add-ons page (addons/index.html, item 105): per system each add-on on its own and the other files, then the
-    official add-ons."""
+    official add-ons. (0.114.0: only those that are not parts of the program: their old packages, such as Translation Helper 1.6 with
+    its eleven languages, are not for the program of today.)"""
     home = cmake_var("APP_HOMEPAGE") or "https://github.com/Shelin-boop/Quillbinder_Collection"
     shown = shown_of(tag)
     full, more, extra, addon_of, tag_of = gather(files, tag, also)
@@ -641,7 +643,7 @@ def addons_page(files, tag, also=()):
         if extra[key]:
             parts.append('<h3>Other files</h3>\n      <ul class="others">%s\n      </ul>' % rows_html(key, extra[key], url))
         if not parts:
-            parts.append('<p class="later">%s</p>' % ("No add-on packages of their own in this version." if full[key] else "Comes later."))
+            parts.append('<p class="later">%s</p>' % ("Every part comes with the program: there is nothing else to download." if full[key] else "Comes later."))
         sections.append('    <section class="system" data-system="%s" id="%s">\n      <h2>%s <span>%s</span></h2>\n      %s\n    </section>'
                         % (key, key, html.escape(name), html.escape(detail), "\n      ".join(parts)))
     body = ("""  <h1>Quillbinder: add-ons and other files</h1>
@@ -652,7 +654,7 @@ def addons_page(files, tag, also=()):
 %(official)s  <p class="more"><a href="../">Back to the downloads</a> &middot;
   <a href="%(release)s">All files of this version</a> (the symbols for crash reports, checksums) &middot;
   <a href="%(home)s/releases">Earlier versions</a></p>
-""" % {"shown": html.escape(shown), "sections": "\n".join(sections), "official": addons_section(official_addons(), home),
+""" % {"shown": html.escape(shown), "sections": "\n".join(sections), "official": addons_section([a for a in official_addons() if not a["builtin"]], home),
        "release": html.escape("%s/releases/tag/%s" % (home, tag)), "home": html.escape(home)}) + note()
     return document("Quillbinder Add-ons", body)
 

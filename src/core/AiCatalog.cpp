@@ -310,18 +310,5 @@ QString releaseTag()
     return QStringLiteral("v" QB_APP_VERSION) + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
 }
 
-QString engineAsset(const QString &engineId)
-{
-    return engineId + QStringLiteral(".qbpkg");
-}
-
-QString engineAddress(const QString &engineId)
-{
-    const QString source = QB_TEST_ENV("QB_AI_ENGINE_SOURCE");
-    if (!source.isEmpty())
-        return fromSource(source, engineAsset(engineId));
-    return QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + releaseTag() + QLatin1Char('/') + engineAsset(engineId);
-}
-
 } // namespace ai
 } // namespace qb
