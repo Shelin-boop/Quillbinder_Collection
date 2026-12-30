@@ -8,7 +8,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   file before and after the look, on a tablet the program's data folder as well. The window runs in a second process for each language.
 - `v0114s` (about 25 s on a PC): the state's button and the network icons (`LiveSyncPlace`) in all states, English and German, at every third pixel of the binder's width, in the editor's footer, and with a larger font.
   Without the fix (the button as wide as the word of the moment) the place checks fail.
-- **A-W12** (`cs_hands.cpp`, a Lenovo Idea Tab Pro's screen): the window of **Check and Clean Up...** opened from the menu bar with a finger, a pen, and a mouse, wide and upright, English and German: a look, its four pages, a passage found with the on-screen keyboard, another folder added.
+- **A-W12** (`cs_hands.cpp`, a 12-inch tablet's screen): the window of **Check and Clean Up...** with a finger, wide, in English, and with a pen, upright, in German: a look, its four pages, a passage found with the on-screen keyboard, another folder added.
 
 ## v0114t, and A-W11's pictures (Android 0.114.0)
 

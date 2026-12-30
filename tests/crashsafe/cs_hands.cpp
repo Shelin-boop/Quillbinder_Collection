@@ -3902,7 +3902,7 @@ void caseAW11()
 }
 
 // ================================================================ A-W12 Check and Clean Up by hand
-// (Android 0.114.0) Project > Check and Clean Up... on the screen of a Lenovo Idea Tab Pro: with a finger, wide, in English, and with a pen, upright, in
+// (Android 0.114.0) Project > Check and Clean Up... on the screen of a 12-inch tablet: with a finger, wide, in English, and with a pen, upright, in
 // German. The window before the look, another folder, the look, its four pages by a tap on each, a passage that stands only in a backup found with
 // the on-screen keyboard open. (That the command itself takes a finger, a pen and a mouse is with every other one in A-T, A-P and A-X.)
 void caseAW12()
