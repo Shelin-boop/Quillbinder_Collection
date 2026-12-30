@@ -82,6 +82,7 @@ public:
     bool lastCount(const QString &uuid, qint64 *epoch, qint64 *seq) const;
     // the notes kept beside the registry for this project go (it was left, or is joined anew)
     void forgetState(const QString &uuid) const;
+    QString knownFiles(const QString &uuid) const { return m_dir + QStringLiteral("/files-") + uuid; } // 0.114.0: for KnownFiles, without an ending
 
     static QString newUuid();
     // the form newUuid makes (36 characters: lower-case hex digits and four dashes). A project id is used in folder and file names,

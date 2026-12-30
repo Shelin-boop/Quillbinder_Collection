@@ -114,6 +114,8 @@ protected:
     bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
+    void lookAtFolder();
+    bool m_folderWaits = false; // (Android) what lookAtFolder() has to say waits until the app is in front
     void updatePlace();
     void refreshButton();
     void refreshMenu();

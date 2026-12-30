@@ -394,6 +394,8 @@ HostBackup::HostBackup(const Config &config, QObject *parent) : QObject(parent),
     connect(m_cfg.host, &HostSession::changedOnDisk, this, [this] {
         ServiceScope scope;
         QString err;
+        if (m_cfg.host->lookForStrangers()) // (0.114.0: another program wrote there: that is told, and not as the newest state)
+            return;
         if (m_cfg.host->m_broken || !m_cfg.host->m_acceptCommits || !publishChanges(newId(), QString(), &err))
             std::fprintf(stderr, "Live Sync: files changed in the project's folder could not be told to the other devices: %s\n", qPrintable(err));
     }, Qt::QueuedConnection);
@@ -830,6 +832,7 @@ HostBackup::JobResult HostBackup::runSnapshotJob(const QString &deviceId, const 
     }
     const QString opId = m.value(QStringLiteral("opId")).toString();
     QString err;
+    host->lookForStrangers(); // (0.114.0: publishChanges tells every file that is another one now; what a sync program wrote is no work of this job)
     p->docs()->reload(doc); // the host's Project follows what the commits wrote on disk
     // a mark that tells the next start that a job's files may lack their commit
     markPending(opId, doc);
@@ -908,6 +911,7 @@ bool HostBackup::keepProtectiveSnapshot(const QString &resource, const QString &
             *error = handedOverNow();
         return false;
     }
+    m_cfg.host->lookForStrangers(); // (0.114.0: as above)
     const QString opId = newId();
     markPending(opId, doc);
     QString err;

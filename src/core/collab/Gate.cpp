@@ -4,7 +4,9 @@
 #include "core/crypto/Vault.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QMutexLocker>
 #include <QSaveFile>
@@ -19,6 +21,13 @@ namespace collab {
 
 Follower::Follower() = default;
 Follower::~Follower() { gate().detach(this); }
+
+void Follower::noteRead(const QString &path, const QByteArray &bytes)
+{
+    const QString relative = QDir(m_folder).relativeFilePath(path);
+    if (const PathKind k = classify(relative).kind; k == PathKind::Text || k == PathKind::Notes || k == PathKind::MindMap)
+        fileWasRead(relative, QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex()));
+}
 
 int Follower::refusedCount() const
 {
@@ -115,6 +124,13 @@ void Gate::detach(Follower *f)
     QMutexLocker l(&m_lock);
     m_followers.removeAll(f);
     m_count.store(int(m_followers.size()));
+}
+
+void Gate::tellRead(const QString &path) const
+{
+    const Decision d = decide(path);
+    if (QFile f(path); d.follower && f.open(QIODevice::ReadOnly))
+        d.follower->noteRead(path, f.readAll());
 }
 
 Follower *Gate::followerOfFolder(const QString &projectFolder) const

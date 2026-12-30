@@ -20,6 +20,7 @@
 #include "ui/ProjectQuestions.h"
 #include "ui/QuestionsDialog.h"
 #include "ui/PutOnServerDialog.h"
+#include "ui/SharedFolder.h"
 #include "ui/WindowCare.h"
 
 #include <QAction>
@@ -372,6 +373,11 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
         box->setModal(false);
         box->show();
     });
+    connect(&c, &LiveSyncControl::folderTouched, this, &LiveSyncUi::lookAtFolder, Qt::QueuedConnection); // 0.114.0
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this] {
+        if (m_folderWaits)
+            lookAtFolder();
+    }, Qt::QueuedConnection);
     refresh();
 }
 
@@ -443,6 +449,21 @@ void LiveSyncUi::setProject(Project *project)
     m_project = project;
     m_docId.clear();
     refresh();
+    if (project)
+        QTimer::singleShot(0, this, &LiveSyncUi::lookAtFolder);
+}
+
+// 0.114.0: the folder of the shared project lies in a sync program's, or such a program changed something in it
+void LiveSyncUi::lookAtFolder()
+{
+    // (Android) a window that opens while another app is in front is seen by nobody: it comes when this app is there again
+    if (QGuiApplication::applicationState() != Qt::ApplicationActive) {
+        m_folderWaits = true;
+        return;
+    }
+    m_folderWaits = false;
+    if (const QString uuid = projectUuid(); !uuid.isEmpty())
+        tellSyncedFolder(m_window, m_project->folderPath(), m_project->title(), uuid, liveSyncControl().takeFolderNote(uuid));
 }
 
 void LiveSyncUi::setSelectedDocument(const QString &docId)
@@ -725,7 +746,7 @@ void LiveSyncUi::refreshMarks()
 
 void LiveSyncUi::share()
 {
-    if (!m_project || !readyForUse(m_window) || !earlierSharingFlow(m_window, m_project->folderPath()) || !m_project)
+    if (!m_project || !readyForUse(m_window) || !syncedFolderFlow(m_window, m_project->folderPath()) || !m_project || !earlierSharingFlow(m_window, m_project->folderPath()) || !m_project)
         return;
     QString error;
     if (!liveSyncControl().shareProject(m_project->folderPath(), &error)) {

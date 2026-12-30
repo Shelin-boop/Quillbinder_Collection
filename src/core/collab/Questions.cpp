@@ -5,6 +5,7 @@
 #include "core/Project.h"
 #include "core/SafeSave.h"
 #include "core/Snapshots.h"
+#include "core/SyncSafety.h"
 #include "core/collab/OpApply.h"
 #include "core/collab/PathClass.h"
 #include "core/crypto/Vault.h"
@@ -38,8 +39,8 @@ QString xmlOf(const QDomElement &e)
 
 QString indexFileIn(const QString &folder)
 {
-    const QStringList l = QDir(folder).entryList({QStringLiteral("*.qbx")}, QDir::Files, QDir::Name);
-    return l.isEmpty() ? QString() : folder + QLatin1Char('/') + l.first();
+    const QString n = syncsafe::projectFileIn(folder);
+    return n.isEmpty() ? QString() : folder + QLatin1Char('/') + n;
 }
 
 void setInner(QDomDocument &d, QDomElement e, const QString &name, const QString &text)

@@ -12,6 +12,7 @@
 //                                                      (0.111.0): the "n" of the last message below that the window had taken in when the
 //                                                      change was made
 //     W_SEEN       {uuid, seen}                        (0.111.0) the window needs no older state than this one any more
+//     W_READ       {uuid, files: {path: sha256}}       (0.114.0) the window has read these files just now, with this content
 //     W_LOCK, W_UNLOCK {uuid, resources[]}             explicit locks (the editor's first key)
 //     W_ASK, W_CANCEL_ASK, W_TAKEOVER {uuid, resource} edit requests
 //     W_ANSWER     {uuid, resource, handOver, asker}   the holder's answer to a request
@@ -56,7 +57,8 @@ namespace local {
 
 constexpr const char *ATTACH = "W_ATTACH", *DETACH = "W_DETACH", *SUBMIT = "W_SUBMIT", *LOCK = "W_LOCK", *UNLOCK = "W_UNLOCK",
                      *ASK = "W_ASK", *CANCEL_ASK = "W_CANCEL_ASK", *TAKEOVER = "W_TAKEOVER", *ANSWER = "W_ANSWER",
-                     *ACTION = "W_ACTION", *PING = "W_PING", *JOB = "W_JOB", *STOP = "W_STOP", *SEEN = "W_SEEN";
+                     *ACTION = "W_ACTION", *PING = "W_PING", *JOB = "W_JOB", *STOP = "W_STOP", *SEEN = "W_SEEN",
+                     *READ = "W_READ";
 constexpr const char *ATTACHED = "W_ATTACHED", *SUBMITTED = "W_SUBMITTED", *STATE = "W_STATE", *EVENT = "W_EVENT",
                      *REPLACED = "W_REPLACED", *ENDED = "W_ENDED", *RESULT = "W_RESULT", *LOCK_EVT = "W_LOCK_EVT", *EDIT_EVT = "W_EDIT_EVT",
                      *PONG = "W_PONG", *QUIT = "W_QUIT", *JOB_RESULT = "W_JOB_RESULT";

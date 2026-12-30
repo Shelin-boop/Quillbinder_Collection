@@ -220,7 +220,8 @@ QString Project::resolveProjectFile(const QString &path)
                 return QDir(path).filePath(f);
         QString newest;
         QDateTime newestTime;
-        for (const QString &f : files) {
+        const QStringList own = syncsafe::withoutCopies(files); // (0.114.0: a copy is often the newer one of the two)
+        for (const QString &f : own) {
             const QDateTime t = QFileInfo(QDir(path).filePath(f)).lastModified();
             if (newest.isEmpty() || t > newestTime) {
                 newest = f;

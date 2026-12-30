@@ -172,13 +172,16 @@ static int keyDeviceMain()
                 waits.append(QJsonObject{{QS("uuid"), w.uuid}, {QS("state"), int(w.state)}, {QS("text"), w.text}, {QS("sheet"), w.sheet}});
             for (const KeyAccess::Code &x : k->codes())
                 codes.append(QJsonObject{{QS("device"), x.device}, {QS("name"), x.name}, {QS("code"), x.code}, {QS("asked"), x.asked}});
+            QJsonArray questions;
+            for (const Conflict &q : s->questions(uuid))
+                questions.append(q.path + QS(": standing ") + q.standing.device.left(4) + QLatin1Char(' ') + QString::number(q.standing.at) + QS(", other ") + q.other.device.left(4) + QLatin1Char(' ') + QString::number(q.other.at));
             const Service::Sealing se = s->sealing(uuid);
             RegistryEntry e;
             s->registry()->find(uuid, &e);
             return {{QS("client"), cs ? int(cs->state()) : -1}, {QS("failure"), cs ? cs->failure() : QString()}, {QS("ready"), cs && cs->state() == ClientSession::State::Ready && cs->replicaReady()},
                     {QS("needs"), cs && cs->needsKey()}, {QS("pending"), cs && cs->hasPending()}, {QS("hosting"), s->isHosting(uuid)}, {QS("peers"), h ? h->joinedCount() : 0},
                     {QS("sealed"), se.complete && !se.running}, {QS("sealing"), se.running}, {QS("problem"), se.problem}, {QS("infoOk"), i.ok}, {QS("devices"), devices},
-                    {QS("current"), i.current}, {QS("here"), pk::rightWord(i.here)}, {QS("asks"), asks}, {QS("waits"), waits}, {QS("codes"), codes}, {QS("log"), QJsonArray::fromStringList(log)},
+                    {QS("current"), i.current}, {QS("here"), pk::rightWord(i.here)}, {QS("asks"), asks}, {QS("waits"), waits}, {QS("codes"), codes}, {QS("questions"), questions}, {QS("log"), QJsonArray::fromStringList(log)},
                     {QS("role"), e.access.value(device).toString()}, {QS("trouble"), s->statusModel()->project(uuid).problemText}, {QS("fileMarker"), crypto::settingsOf(folder).recipients.writer}};
         }
         if (what == QLatin1String("letin"))

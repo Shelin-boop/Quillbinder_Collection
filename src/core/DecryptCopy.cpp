@@ -6,6 +6,7 @@
 #include "core/OldVersion.h"
 #include "core/PathSafety.h"
 #include "core/Project.h"
+#include "core/SyncSafety.h"
 #include "core/Zip.h"
 #include "core/crypto/OpenPgp.h"
 #include "core/crypto/KeyFolder.h"
@@ -47,8 +48,8 @@ QByteArray small(const QString &path)
 // the project file of the folder ("" when it has none)
 QString indexOf(const QString &folder)
 {
-    const QStringList l = QDir(folder).entryList({QStringLiteral("*.qbx")}, QDir::Files | QDir::Hidden, QDir::Name);
-    return l.isEmpty() ? QString() : folder + QLatin1Char('/') + l.first();
+    const QString n = syncsafe::projectFileIn(folder);
+    return n.isEmpty() ? QString() : folder + QLatin1Char('/') + n;
 }
 
 bool isProject(const QString &folder) { return QFileInfo::exists(crypto::markerPath(folder)) || !indexOf(folder).isEmpty(); }

@@ -916,6 +916,9 @@ target_compile_definitions(qb_v0114b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_S
 # 0.114.0: Project > Check and Clean Up..., the part that only looks (./qb_v0114c_tests /tmp/shots)
 add_executable(qb_v0114c_tests v0114c_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0114c_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
+# 0.114.0: a shared project in a folder that a sync program keeps in step as well (./qb_v0114f_tests /tmp/shots)
+add_executable(qb_v0114f_tests v0114f_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0114f_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport Qt6::GuiPrivate)   # (the app put away and back)
 
 # 0.114.0 (point 6, Read Aloud: missing voices come by themselves, the first language, the speed line) (./qb_v0114r_tests /tmp/shots)
 add_executable(qb_v0114r_tests v0114r_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)

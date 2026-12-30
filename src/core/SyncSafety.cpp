@@ -15,6 +15,7 @@
 #include <QUrl>
 #include <QUuid>
 #include <QtCore/qcoreapplication_platform.h>
+#include <algorithm>
 
 namespace qb {
 namespace syncsafe {
@@ -187,6 +188,29 @@ QString keepCopy(const QString &file, const QString &settingsDir, const QString 
     // 0.81.0 (audit of 0.80.0, F-07): copied through a synced temporary file (QFile::copy does not sync, so after a
     // power failure the replacement could be on the disk while the kept copy was empty)
     return safesave::copyFile(file, target) ? target : QString();
+}
+
+bool isCopyNameOf(const QString &name, const QString &of)
+{
+    const qsizetype a = name.lastIndexOf(QLatin1Char('.')), b = of.lastIndexOf(QLatin1Char('.'));
+    return b > 0 && a > b && name.startsWith(of.left(b)) && !name.at(b).isLetterOrNumber() && name.mid(a).compare(of.mid(b), Qt::CaseInsensitive) == 0;
+}
+
+QStringList withoutCopies(const QStringList &names)
+{
+    QStringList l;
+    for (const QString &n : names)
+        if (std::none_of(names.cbegin(), names.cend(), [&](const QString &of) { return isCopyNameOf(n, of); }))
+            l << n;
+    return l;
+}
+
+QString projectFileIn(const QString &folder)
+{
+    const QDir dir(folder);
+    const QStringList l = dir.entryList({QStringLiteral("*.qbx")}, QDir::Files | QDir::Hidden, QDir::Name);
+    const QString own = dir.dirName() + QStringLiteral(".qbx");
+    return l.contains(own) ? own : withoutCopies(l).value(0);
 }
 
 // ---------------------------------------------------------------- the lock

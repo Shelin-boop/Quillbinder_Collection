@@ -58,6 +58,15 @@ bool changedSince(const Stamp &before, const QString &path);
 // could not be made). what: a readable name ("Chapter 3 text", "project file").
 QString keepCopy(const QString &file, const QString &settingsDir, const QString &what);
 
+// 0.114.0: `name` is what a sync program calls another computer's version of `of` when it puts it beside it ("text-LAPTOP.rtf", "Novel (Desk's conflicted
+// copy).qbx"): the same beginning, then no letter or digit (both names without a folder).
+bool isCopyNameOf(const QString &name, const QString &of);
+// The names without those that are such copies of another one in the list.
+QStringList withoutCopies(const QStringList &names);
+// The name of the project file in a folder ("" when there is none): the one named like the folder, else the first that is no copy of another one.
+// "Novel-LAPTOP.qbx" stands before "Novel.qbx" in every sorted list, and was taken for the project's file wherever the first one was taken.
+QString projectFileIn(const QString &folder);
+
 // ---------------------------------------------------------------- the lock
 
 // The first line stays "<host> <pid>" as versions before 0.64 wrote and read it (they see the
