@@ -5,6 +5,10 @@ Manual in the program) describes every function.
 
 ## Windows 0.114.0 beta
 
+- **The program finds the sentences that stand only in an old copy.** **Project > Check and Clean Up...** compares the open project with its snapshots, its backups, and everything that was put aside, and lists each passage that is nowhere in the project any more, with the
+  document and the day. You never have to look through old copies by hand. A passage that you moved, or only wrote in other words, is not in the way.
+- **You see what takes up space, in the project and beside it.** The same window lists pictures that no text shows, copies made by a sync program, old window layouts, and every backup of the project, also those with an earlier title, from another device, or from before
+  the encryption, which the normal clean-up never counts. It also says which files cannot be read. **It only looks and changes nothing.** You can let it look in another folder, too, for example the one on your NAS.
 - **The icons beside the state of Live Sync keep their place.** They moved whenever the word in front of them changed, for example from *Everything sent* to *Sending changes...*, at every pause while you write. The word has a fixed place now. Where the binder is too narrow
   for a long word, it ends in "...", and the tool tip shows it whole.
 

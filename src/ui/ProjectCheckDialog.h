@@ -3,6 +3,7 @@
 // found: what takes up space, whether every file can be read, and which texts stand only in an old copy. There is no button in it that changes anything.
 #include "core/ProjectCheck.h"
 
+#include <QSet>
 #include <QDialog>
 
 #include <functional>
@@ -27,6 +28,7 @@ class ProjectCheckDialog : public QDialog
 {
     Q_OBJECT
 public:
+    // backupFolder: the one that is chosen (empty: the standard one)
     // before: called before the files are read (the window saves the project)
     explicit ProjectCheckDialog(Project *project, const QString &backupFolder, QWidget *parent = nullptr, std::function<void()> before = {});
     ~ProjectCheckDialog() override;
@@ -39,6 +41,7 @@ public:
     bool openMore(const QString &keyFile, const QString &passphrase, QString *why);
     const projectcheck::Result &result() const { return m_result; }
     QString numbers() const;              // the numbers alone: no text, no title, no name of a file or a folder
+    bool saveNumbers(const QString &file, QString *why) const;
 
     void reject() override;
 
@@ -59,22 +62,24 @@ private:
 
     Project *m_project;
     QString m_backupFolder;
+    bool m_standardFolder = false;
     std::function<void()> m_before;
     QStringList m_places;
+    QSet<QString> m_single; // those that are one backup and not a folder
     QList<std::shared_ptr<crypto::KeyRing>> m_rings;
     projectcheck::Result m_result;
     bool m_running = false, m_stop = false;
 
     QStackedWidget *m_pages = nullptr;
     QListWidget *m_where = nullptr;
-    QLabel *m_said = nullptr, *m_doing = nullptr, *m_head = nullptr, *m_what = nullptr, *m_passageHead = nullptr, *m_copiesHead = nullptr, *m_problemsHead = nullptr;
+    QLabel *m_said = nullptr, *m_doing = nullptr, *m_head = nullptr, *m_what = nullptr, *m_passageHead = nullptr, *m_copiesHead = nullptr, *m_problemsHead = nullptr, *m_copyWhat = nullptr;
     QProgressBar *m_bar = nullptr;
     QTabWidget *m_tabs = nullptr;
     QTreeWidget *m_areas = nullptr, *m_findings = nullptr, *m_copies = nullptr, *m_problems = nullptr;
     QTextBrowser *m_text = nullptr;
     QLineEdit *m_search = nullptr;
     QCheckBox *m_onlyNew = nullptr, *m_snapshotsToo = nullptr;
-    QPushButton *m_add = nullptr, *m_take = nullptr, *m_look = nullptr, *m_again = nullptr, *m_copyNumbers = nullptr, *m_more = nullptr, *m_goTo = nullptr, *m_close = nullptr;
+    QPushButton *m_add = nullptr, *m_take = nullptr, *m_look = nullptr, *m_again = nullptr, *m_copyNumbers = nullptr, *m_saveNumbers = nullptr, *m_more = nullptr, *m_goTo = nullptr, *m_close = nullptr;
 };
 
 } // namespace qb

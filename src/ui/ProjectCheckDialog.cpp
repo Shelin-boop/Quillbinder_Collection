@@ -13,6 +13,8 @@
 #include <QClipboard>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -62,7 +64,8 @@ QPushButton *button(const QString &t, QWidget *parent, const char *name)
     return b;
 }
 
-QString amount(qint64 bytes) { return QLocale().formattedDataSize(bytes, bytes < 1000 * 1000 ? 0 : 1, QLocale::DataSizeSIFormat); }
+// (what is smaller than 1 kB counts as 1 kB: "bytes" has no German word in Qt)
+QString amount(qint64 b) { const qint64 bytes = b > 0 ? qMax<qint64>(b, 1000) : 0; return bytes == 0 ? QStringLiteral("0 kB") : QLocale().formattedDataSize(bytes, bytes < 1000 * 1000 ? 0 : 1, QLocale::DataSizeSIFormat); }
 
 QString day(const QDateTime &t) { return t.toString(QStringLiteral("yyyy-MM-dd HH:mm")); }
 
@@ -90,8 +93,12 @@ void fit(QTreeWidget *t, int most)
 } // namespace
 
 ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFolder, QWidget *parent, std::function<void()> before)
-    : QDialog(parent), m_project(project), m_backupFolder(backupFolder), m_before(std::move(before))
+    : QDialog(parent), m_project(project), m_backupFolder(backupFolder.trimmed()), m_before(std::move(before))
 {
+    if (m_backupFolder.isEmpty()) {
+        m_standardFolder = true;
+        m_backupFolder = backup::defaultDirectory();
+    }
     setObjectName(QStringLiteral("projectCheckDialog"));
     setWindowTitle(tr("Check and Clean Up"));
     auto *outer = new QVBoxLayout(this);
@@ -203,6 +210,10 @@ ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFo
     cv->addWidget(m_copiesHead);
     m_copies = table(copies, "checkCopies", {tr("From"), tr("Size"), tr("Fonts in it"), tr("Other sentences"), tr("Suggestion"), tr("Name")});
     cv->addWidget(m_copies, 1);
+    m_copyWhat = text(QString(), copies, "checkCopyWhat");
+    m_copyWhat->setMinimumHeight(3 * fontMetrics().lineSpacing());
+    m_copyWhat->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    cv->addWidget(m_copyWhat);
     auto *mh = new QHBoxLayout;
     m_more = button(tr("&Open More Backups..."), copies, "checkMore");
     m_more->setToolTip(tr("For backups whose key is not on this device: the six words of the recovery sheet, or the key file from before version 0.113"));
@@ -224,6 +235,9 @@ ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFo
     m_copyNumbers = buttons->addButton(tr("Copy the &Numbers"), QDialogButtonBox::ActionRole);
     m_copyNumbers->setObjectName(QStringLiteral("checkCopyNumbers"));
     m_copyNumbers->setToolTip(tr("Copies the numbers of this list as text: sizes, counts, and dates, but no title, no name, and no sentence of yours"));
+    m_saveNumbers = buttons->addButton(tr("&Save the Numbers..."), QDialogButtonBox::ActionRole);
+    m_saveNumbers->setObjectName(QStringLiteral("checkSaveNumbers"));
+    m_saveNumbers->setToolTip(tr("Saves the same numbers as a small text file"));
     m_again = buttons->addButton(tr("Look &Again..."), QDialogButtonBox::ActionRole);
     m_again->setObjectName(QStringLiteral("checkAgain"));
     m_look = buttons->addButton(tr("&Look"), QDialogButtonBox::ActionRole);
@@ -251,15 +265,27 @@ ProjectCheckDialog::ProjectCheckDialog(Project *project, const QString &backupFo
     });
     connect(m_close, &QPushButton::clicked, this, &QDialog::reject);
     connect(m_copyNumbers, &QPushButton::clicked, this, [this] { QApplication::clipboard()->setText(numbers()); });
+    connect(m_saveNumbers, &QPushButton::clicked, this, [this] {
+        const QString name = QStringLiteral("Quillbinder numbers %1.txt").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH-mm")));
+        const QString file = QFileDialog::getSaveFileName(this, tr("Save the Numbers"), QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).filePath(name), tr("Text files (*.txt)"));
+        QString why;
+        if (!file.isEmpty() && !saveNumbers(file, &why))
+            QMessageBox::warning(this, tr("Save the Numbers"), tr("The file could not be written: %1").arg(why));
+    });
     connect(m_more, &QPushButton::clicked, this, &ProjectCheckDialog::askForMore);
     connect(m_areas, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *i) { m_what->setText(i ? i->data(0, Qt::ToolTipRole).toString() : QString()); });
+    connect(m_copies, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *i) { m_copyWhat->setText(i ? i->data(0, Qt::ToolTipRole).toString() : QString()); });
     connect(m_findings, &QTreeWidget::currentItemChanged, this, [this] { showPassage(); });
     connect(m_search, &QLineEdit::textChanged, this, [this] { showPassages(); });
     connect(m_onlyNew, &QCheckBox::toggled, this, [this] { showPassages(); });
     connect(m_snapshotsToo, &QCheckBox::toggled, this, [this] { showPassages(); });
     connect(m_goTo, &QPushButton::clicked, this, [this] {
-        if (const QTreeWidgetItem *i = m_findings->currentItem())
-            emit showDocument(m_result.findings.at(i->data(0, kRow).toInt()).id);
+        const QTreeWidgetItem *i = m_findings->currentItem();
+        if (!i)
+            return;
+        emit showDocument(m_result.findings.at(i->data(0, kRow).toInt()).id);
+        raise(); // (the main window came to the front; this one still holds it)
+        activateWindow();
     });
     showPlaces();
     setRunning(false);
@@ -271,8 +297,11 @@ ProjectCheckDialog::~ProjectCheckDialog() = default;
 void ProjectCheckDialog::addPlace(const QString &path)
 {
     const QString p = QDir::cleanPath(path);
-    if (!m_places.contains(p) && p != QDir::cleanPath(m_backupFolder))
+    if (!m_places.contains(p) && p != QDir::cleanPath(m_backupFolder)) {
         m_places << p;
+        if (QFileInfo(p).isFile())
+            m_single << p;
+    }
     showPlaces();
 }
 
@@ -280,9 +309,9 @@ void ProjectCheckDialog::showPlaces()
 {
     m_where->clear();
     m_where->addItem(tr("The project: %1").arg(QDir::toNativeSeparators(m_project->folderPath())));
-    m_where->addItem(m_backupFolder.isEmpty() ? tr("No folder for backups is chosen on this device.") : tr("The folder for backups: %1").arg(QDir::toNativeSeparators(m_backupFolder)));
+    m_where->addItem((m_standardFolder ? tr("The folder for backups (the standard one, because no other is chosen): %1") : tr("The folder for backups: %1")).arg(QDir::toNativeSeparators(m_backupFolder)));
     for (const QString &p : std::as_const(m_places))
-        m_where->addItem(QFileInfo(p).isFile() ? tr("The backup: %1").arg(QDir::toNativeSeparators(p)) : tr("The folder: %1").arg(QDir::toNativeSeparators(p)));
+        m_where->addItem(m_single.contains(p) ? tr("The backup: %1").arg(QDir::toNativeSeparators(p)) : tr("The folder: %1").arg(QDir::toNativeSeparators(p)));
     m_take->setEnabled(false);
 }
 
@@ -299,6 +328,7 @@ void ProjectCheckDialog::setRunning(bool on)
     m_look->setVisible(!found);
     m_again->setVisible(found);
     m_copyNumbers->setVisible(found);
+    m_saveNumbers->setVisible(found);
     m_doing->setVisible(on);
     m_bar->setVisible(on);
     m_close->setText(on ? tr("Stop") : tr("Close"));
@@ -412,7 +442,7 @@ AreaText textOf(const pc::AreaSum &s, const pc::Result &r)
     case pc::Area::LayoutsOld: return {ProjectCheckDialog::tr("Window layouts not used for a year"), goes, ProjectCheckDialog::tr("Of computers that have not opened the project for a year.")};
     case pc::Area::LiveSyncKept: return {ProjectCheckDialog::tr("Texts that Live Sync kept"), goes, ProjectCheckDialog::tr("Live Sync keeps a text before another device takes a document over. They were compared, too.")};
     case pc::Area::LiveSync: return {ProjectCheckDialog::tr("The state of Live Sync"), stays, ProjectCheckDialog::tr("What the devices agreed on, and what is still on its way. It is never touched.")};
-    case pc::Area::Questions: return {ProjectCheckDialog::tr("Questions about texts changed on two devices"), ProjectCheckDialog::tr("Answer them"), ProjectCheckDialog::tr("They wait for your answer. A cleanup waits, too, until they are answered.")};
+    case pc::Area::Questions: return {ProjectCheckDialog::tr("Questions about texts changed on two devices"), ProjectCheckDialog::tr("Answer them"), ProjectCheckDialog::tr("They wait for your answer.")};
     case pc::Area::Project: return {ProjectCheckDialog::tr("Project file, settings, and keys"), stays, ProjectCheckDialog::tr("Quillbinder needs them.")};
     case pc::Area::Unknown:
     case pc::Area::Count: break;
@@ -454,7 +484,7 @@ QString stateOf(const pc::Copy &c)
 {
     switch (c.state) {
     case pc::Copy::Compared: return c.rule == pc::Copy::Stays ? ProjectCheckDialog::tr("Stays") : ProjectCheckDialog::tr("Could go");
-    case pc::Copy::NoKey: return ProjectCheckDialog::tr("Not opened: its key is not here");
+    case pc::Copy::NoKey: return c.otherId ? ProjectCheckDialog::tr("Not opened, perhaps of another project") : ProjectCheckDialog::tr("Not opened: its key is not here");
     case pc::Copy::Damaged: return c.texts > 0 ? ProjectCheckDialog::tr("Partly damaged, stays") : ProjectCheckDialog::tr("Not opened: damaged");
     case pc::Copy::TooLarge: return ProjectCheckDialog::tr("Not opened: too large");
     case pc::Copy::Other: return ProjectCheckDialog::tr("Of another project, not compared");
@@ -485,7 +515,8 @@ void ProjectCheckDialog::showOverview()
             bytes += c.bytes;
         }
     QStringList l;
-    l << tr("The project takes %1. %2 of it could go.").arg(amount(r.bytes), amount(r.freeInProject()));
+    l << (r.freeInProject() > 0 ? tr("The project takes %1. %2 of it could go.").arg(amount(r.bytes), amount(r.freeInProject()))
+                                : tr("The project takes %1. Nothing in it could go.").arg(amount(r.bytes)));
     l << (compared > 0 ? tr("Its backups and other copies: %1, together %2. %3 of it could go.").arg(compared).arg(amount(bytes), amount(r.freeInBackups()))
                        : tr("No backup or other copy of this project was found and opened."));
     int fresh = 0, words = 0;
@@ -495,7 +526,7 @@ void ProjectCheckDialog::showOverview()
             words += f.newWords;
         }
     l << (r.findings.isEmpty() ? tr("Every sentence of the old copies is still in the project.")
-          : fresh > 0          ? tr("Sentences that the project does not have any more: in %1 old texts, about %2 words. They are under \"Old Passages\".").arg(fresh).arg(QLocale().toString(words))
+          : fresh > 0          ? tr("Old texts with sentences that the project does not have any more: %1, together about %2 words. They are under \"Old Passages\".").arg(fresh).arg(QLocale().toString(words))
                                : tr("Only earlier wordings of sentences that are still there were found. They are under \"Old Passages\"."));
     l << (r.problems.isEmpty() ? tr("Every file of the project can be read.") : tr("Something is not in order: %1. Look under \"Files\".").arg(r.problems.size()));
     if (r.syncFolder)
@@ -599,19 +630,21 @@ void ProjectCheckDialog::showCopies()
         if (!c.reason.isEmpty())
             tip << c.reason;
         if (!c.backup)
-            tip << tr("A folder with the whole project");
+            tip << tr("A folder with the whole project. Only you know whether you still need it.");
         if (c.synced)
             tip << tr("A copy that a sync program made of a backup");
         if (c.ofOld)
             tip << tr("Its name is not one that the clean-up of the backups knows (an earlier title, or from before the project was encrypted), so nothing ever clears it away.");
         if (c.backup && !c.encrypted && crypto::backupsEncrypted(m_project))
             tip << tr("It is not encrypted: anybody who has the file can read it.");
+        i->setData(0, kRow, int(&c - r.copies.constData()));
         for (int k = 0; k < m_copies->columnCount(); ++k)
             i->setToolTip(k, tip.join(QLatin1Char('\n')));
         for (int k : {1, 2, 3})
             i->setTextAlignment(k, Qt::AlignRight | Qt::AlignVCenter);
     }
     fit(m_copies, 300);
+    m_copies->setCurrentItem(m_copies->topLevelItem(0));
     QStringList l;
     l << tr("Suggested to stay in each folder: the newest ten backups, the last one of each day for 30 days, of each month for a year, and of each year for good. The others (%1) could go, but only after their old passages are kept in the project.").arg(could);
     if (closed > 0)
@@ -648,20 +681,29 @@ void ProjectCheckDialog::showProblems()
         i->setToolTip(3, p.reason);
     }
     fit(m_problems, 300);
-    m_problemsHead->setText(m_result.problems.isEmpty() ? tr("Every file of the project can be read: %1 files, %2 documents, %3 words in the texts, %4 snapshots.")
+    m_problemsHead->setText(m_result.problems.isEmpty() ? tr("Every file of the project can be read. Files: %1, documents: %2, words in the texts: %3, snapshots: %4.")
                                                               .arg(QLocale().toString(m_result.files), QLocale().toString(m_result.documents), QLocale().toString(m_result.words), QLocale().toString(m_result.snapshots))
-                                                        : tr("These files need a look. As long as something is not in order, a project is not cleaned up. A snapshot or a backup may have the file in good order."));
+                                                        : tr("These files need a look. A snapshot or a backup may have the file in good order."));
     m_tabs->setTabText(3, m_result.problems.isEmpty() ? tr("Files") : tr("Files (%1)").arg(m_result.problems.size()));
 }
 
 // ---- backups that this device has no key for
 
+// (the chosen one; else the newest that is surely the project's; else the newest)
 const pc::Copy *ProjectCheckDialog::closedCopy() const
 {
+    if (const QTreeWidgetItem *i = m_copies->currentItem())
+        if (const int row = i->data(0, kRow).toInt(); row < m_result.copies.size() && m_result.copies.at(row).state == pc::Copy::NoKey)
+            return &m_result.copies.at(row);
+    const pc::Copy *found = nullptr;
     for (const pc::Copy &c : m_result.copies)
-        if (c.backup && c.state == pc::Copy::NoKey)
-            return &c;
-    return nullptr;
+        if (c.state == pc::Copy::NoKey) {
+            if (!c.otherId)
+                return &c;
+            if (!found)
+                found = &c;
+        }
+    return found;
 }
 
 bool ProjectCheckDialog::openMore(const QString &words, QString *why)
@@ -747,8 +789,11 @@ QString ProjectCheckDialog::numbers() const
     l << QString() << QStringLiteral("Project's folder: area, files, things, bytes");
     for (const pc::AreaSum &s : r.areas)
         l << QStringLiteral("  %1, %2, %3, %4").arg(QLatin1String(areas[int(s.area)])).arg(s.files).arg(s.things).arg(s.bytes);
-    l << QString() << QStringLiteral("Copies: date, bytes, of it fonts, texts, other sentences, state, stays, encrypted, notes");
+    l << QString() << QStringLiteral("Copies: folder, date, bytes, of it fonts, texts, other sentences, state, suggestion, encrypted, notes");
+    QStringList folders;
     for (const pc::Copy &c : r.copies) {
+        if (!folders.contains(c.folder))
+            folders << c.folder;
         QStringList notes;
         if (!c.backup)
             notes << QStringLiteral("folder");
@@ -760,8 +805,10 @@ QString ProjectCheckDialog::numbers() const
             notes << QStringLiteral("other device");
         if (c.incomplete)
             notes << QStringLiteral("incomplete");
-        l << QStringLiteral("  %1, %2, %3, %4, %5, %6, %7, %8, %9").arg(day(c.when)).arg(c.bytes).arg(c.fontBytes).arg(c.texts).arg(c.differing).arg(QLatin1String(states[int(c.state)]))
-                 .arg(c.rule == pc::Copy::Stays ? 1 : 0).arg(c.encrypted ? 1 : 0).arg(notes.join(QLatin1Char('+')));
+        if (c.otherId)
+            notes << QStringLiteral("other id");
+        l << QStringLiteral("  %1, ").arg(folders.indexOf(c.folder) + 1) + QStringLiteral("%1, %2, %3, %4, %5, %6, %7, %8, %9").arg(day(c.when)).arg(c.bytes).arg(c.fontBytes).arg(c.texts).arg(c.differing).arg(QLatin1String(states[int(c.state)]))
+                 .arg(c.rule == pc::Copy::Stays ? QStringLiteral("stays") : c.rule == pc::Copy::CouldGo ? QStringLiteral("could go") : QStringLiteral("stays unread")).arg(c.encrypted ? 1 : 0).arg(notes.join(QLatin1Char('+')));
     }
     l << QStringLiteral("Fonts beside the backups: %1 bytes").arg(r.backupFontFolders);
     int count[9] = {}, words[9] = {}, fresh[9] = {}, inSnapshots = 0, gone = 0;
@@ -789,6 +836,15 @@ QString ProjectCheckDialog::numbers() const
         if (wrong[i] > 0)
             l << QStringLiteral("  %1: %2").arg(QLatin1String(problems[i])).arg(wrong[i]);
     return l.join(QLatin1Char('\n')) + QLatin1Char('\n');
+}
+
+bool ProjectCheckDialog::saveNumbers(const QString &file, QString *why) const
+{
+    QSaveFile f(file);
+    if (f.open(QIODevice::WriteOnly) && f.write(numbers().toUtf8()) >= 0 && f.commit())
+        return true;
+    *why = f.errorString();
+    return false;
 }
 
 } // namespace qb

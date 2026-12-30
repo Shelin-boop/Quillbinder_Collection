@@ -35,5 +35,9 @@ bool removeLink(const QString &path);
 // (nothing, a file) is left alone and counts as done.
 bool removeTree(const QString &dir);
 
+// The one name of a file or folder that is there: links and junctions followed, and the letter of a mapped drive or of subst
+// replaced by the place it stands for (Qt's canonicalFilePath() follows neither). Only for comparing; "" when nothing is there.
+QString realPath(const QString &path);
+
 } // namespace pathsafety
 } // namespace qb

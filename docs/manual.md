@@ -1556,6 +1556,21 @@ Large projects (more than 4 GB, for example with audio and video) are backed up 
 
 **To restore a backup by hand** (for example on another computer): open the backup folder, unpack the ZIP file (right-click > Extract), and open the project in it with **File > Open Project**.
 
+### Check and Clean Up
+
+**Project > Check and Clean Up...** (since 0.114.0, below Delete Old Snapshots) looks through the open project, its snapshots, everything that {{APP}} or a sync program put aside, and its backups. **It only looks: nothing is changed, moved, or deleted, neither in the project nor in the backups.** It answers three questions: which sentences stand only in an old copy, what takes up space, and whether every file of the project can be read.
+
+The first page names the places it looks into: the project and your backup folder. **Look in Another Folder, Too...** adds one more, for example the folder with the backups on your NAS, or a drive with old copies of the project. That folder is only read, and it does not become your backup folder. **Look** starts. A large project with many backups takes from some seconds to some minutes, longer when the backups lie on a network drive or online only in a cloud (then the cloud's program downloads them); **Stop** ends it at any time.
+
+- **Overview** lists what lies in the project's folder, with number and size, and what of it could go: pictures that no text shows any more, fonts that nothing uses, copies made by a sync program, leftovers of interrupted work, window layouts that no computer has used for a year. Click a line to read what it is. Texts, notes, mind maps, objects, and research files always stay.
+- **Old Passages** is the list of sentences that stand in a backup, a snapshot, or another old copy, and nowhere in the project any more, neither in another document nor in the Trash. Each entry names the document, the day on which the project last had the passage, and the newest copy that has it. A passage that you moved to another document is not in the list, nor one in which only spaces or quotation marks changed. At first the list shows only passages without anything like them in the project; an earlier wording of a sentence that is still there is hidden, because it is a guess that it is one. Clear **Only passages without anything like them in the project** to see these, too. You can search in the passages, copy a text from the lower part, and open the document with **Show the Document**.
+- **Backups and Copies** lists every backup of this project, also those with an earlier title, from another device, or from before the project was encrypted, which the normal clean-up never counts. For each it says how many sentences it has that the project does not have, and whether it would stay by this rule: the newest ten, the last one of each day for 30 days, of each month for a year, and of each year for good. A backup that cannot be opened stays, and the list says why. When its key is not on this device, **Open More Backups...** asks for the six words of the recovery sheet, or for the key file from before 0.113 with its passphrase.
+- **Files** names every file of the project that cannot be read, that is missing, or that no document of the binder belongs to.
+
+**Copy the Numbers** and **Save the Numbers...** give you the sizes, counts, and dates as text, for example for a question about {{APP}}. No title, no file name, and no sentence of yours is in it.
+
+A project in Scrivener format is looked through in its working copy, and so are its backups; the *.scriv* itself is not touched.
+
 ### Encrypted projects and backups
 
 **What it is.** Under **File > Options > Encryption**, {{APP}} can lock the files of a project and its backups, so that only your own devices, and those that you let in, open them. The format is OpenPGP, which GnuPG, Gpg4win, and Kleopatra know as well. It is off until you switch it on for a project. **Help > Encryption of Projects** explains it on one page, and its button **Decrypt a Project...** makes a readable copy. (Encryption came with 0.99.0; since 0.113.0 every project has a key of its own.)
