@@ -994,7 +994,8 @@ static void testSyncedHost(const QString &tmp)
     desk.start();
     check(both(p.doc, QS("The gulls slept. The tide came in.")) && questionsOf(copy) == 0, QS("an older text while the PC does not run: the tablet brings the newer one back"), shown);
     check(isIn(tablet, p.uuid, 60000), QS("... and is connected as before"), shown);
-    // it runs, and its window opens the project
+    // it runs, and its window opens the project (a window of this test never gives a text up by itself, as the program does after five seconds: the tablet closes it)
+    tablet.run("close");
     putFile(fileOf(p.folder, p.doc2), old2);
     write(desk, p.folder, p.doc, QS("The gulls slept. The tide came in. Nobody saw it."));
     check(both(p.doc2, QS("The boats lay still.")) && both(p.doc, QS("The gulls slept. The tide came in. Nobody saw it.")) && questionsOf(copy) == 0,
