@@ -44,7 +44,7 @@ See the complete feature overview in [English](docs/index.html) or [Deutsch](doc
 - **Import** from Word, LibreOffice, Markdown, and web pages; Scrivener 3 projects can be imported or worked on directly
 
 **Keep it safe**
-- **Automatic saving, backups, and snapshots**. **Check and Clean Up** lists every passage that stands only in an old copy.
+- **Automatic saving, backups, and snapshots**. **Check and Clean Up** lists every passage that stands only in an old copy, and makes the project and its backups small again.
 - **Standard OpenPGP encryption** for Quillbinder-format projects and backups (AES-256). Every project that you encrypt gets a key and a recovery sheet of its own. The six words on the sheet open the project and its backups, also without Quillbinder, with compatible tools such as GnuPG, which comes with Gpg4win.
 - **No file-format lock-in:** unencrypted manuscript files are ordinary Markdown or RTF; encrypted files can be decrypted independently. Keep your recovery sheets safe.
 

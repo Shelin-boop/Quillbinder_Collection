@@ -1563,7 +1563,7 @@ Große Projekte (mehr als 4 GB, zum Beispiel mit Audio und Video) werden ebenfal
 
 ### Prüfen und aufräumen
 
-**Projekt > Prüfen und aufräumen...** (seit 0.114.0, unter „Alte Momentaufnahmen löschen“) sieht das offene Projekt durch, seine Momentaufnahmen, alles, was {{APP}} oder ein Sync-Programm beiseitegelegt hat, und seine Sicherungen. **Es wird nur nachgesehen: Nichts wird geändert, verschoben oder gelöscht, weder im Projekt noch in den Sicherungen.** Das beantwortet drei Fragen: welche Sätze nur noch in einer alten Kopie stehen, was Platz belegt und ob sich jede Datei des Projekts lesen lässt.
+**Projekt > Prüfen und aufräumen...** (seit 0.114.0, unter „Alte Momentaufnahmen löschen“) sieht das offene Projekt durch, seine Momentaufnahmen, alles, was {{APP}} oder ein Sync-Programm beiseitegelegt hat, und seine Sicherungen. **Zuerst wird nur nachgesehen: Nichts wird geändert, verschoben oder gelöscht, weder im Projekt noch in den Sicherungen.** Das beantwortet drei Fragen: welche Sätze nur noch in einer alten Kopie stehen, was Platz belegt und ob sich jede Datei des Projekts lesen lässt.
 
 Die erste Seite nennt die Orte, an denen nachgesehen wird: das Projekt und Ihr Sicherungsordner. **Auch in einem anderen Ordner nachsehen...** nimmt einen weiteren dazu, zum Beispiel den Ordner mit den Sicherungen auf Ihrem NAS oder ein Laufwerk mit alten Kopien des Projekts. Dieser Ordner wird nur gelesen und wird nicht zu Ihrem Sicherungsordner. **Nachsehen** beginnt. Ein großes Projekt mit vielen Sicherungen braucht einige Sekunden bis einige Minuten, länger, wenn die Sicherungen auf einem Netzlaufwerk liegen oder nur online in einer Cloud (dann lädt das Programm der Cloud sie herunter); **Anhalten** beendet es jederzeit.
 
@@ -1574,7 +1574,22 @@ Die erste Seite nennt die Orte, an denen nachgesehen wird: das Projekt und Ihr S
 
 **Zahlen kopieren** und **Zahlen speichern...** geben Ihnen die Größen, Anzahlen und Daten als Text, zum Beispiel für eine Frage zu {{APP}}. Kein Titel, kein Dateiname und keiner Ihrer Sätze steht darin.
 
-Bei einem Projekt im Scrivener-Format wird in seiner Arbeitskopie nachgesehen und ebenso in seinen Sicherungen; die *.scriv* selbst wird nicht angerührt.
+**Aufräumen...** führt zu der Seite, auf der Sie auswählen, was gehen soll. Einen Haken hat alles, was weg könnte: Bilder und Schriften, die nichts verwendet, Kopien eines Synchronisierungsprogramms, andere Fassungen, die beiseitegelegt wurden, Reste, alte Fensteraufteilungen und die Sicherungen, die nach der Regel oben nicht bleiben. Für die Momentaufnahmen gibt es drei Möglichkeiten: Alle bleiben, die neuesten drei jedes Dokuments und die mit eigenem Titel bleiben, oder keine bleibt. **Nur die neuesten drei dieses Ordners bleiben** ist für einen Computer gedacht, dessen Projekt auch auf Ihrem NAS liegt. Eine Sicherung, die als einzige ein Bild oder eine andere Datei hat, bekommt keinen Haken, und die Liste sagt es. Auch ein Bild, eine PDF-Datei oder eine Aufnahme unter den beiseitegelegten Fassungen bleibt, wenn das Projekt sie sonst nirgends hat. Nichts geschieht, bevor Sie dort auf **Aufräumen...** drücken und die Frage bejahen. Danach geht {{APP}} in dieser Reihenfolge vor:
+
+1. Es macht eine Sicherung, liest sie und vergleicht sie Datei für Datei mit dem Projekt.
+2. Jeder Satz, der nur in einer alten Kopie steht, kommt in die eigene Sammlung des Projekts, **Alte Textstellen**. Sie wird vom Laufwerk noch einmal gelesen, bevor irgendetwas anderes geschieht.
+3. Die Dateien kommen in einen Ordner neben den Sicherungen, *Quillbinder put aside #...*. Gelöscht wird nichts. Eine Datei, die ein anderes Programm geöffnet hat, bleibt, wo sie ist, und das Fenster nennt sie.
+4. Das Projekt und alles, was beiseitegelegt wurde, wird noch einmal gelesen. Steht ein einziger Satz weder im Projekt noch in der Sammlung oder lässt sich eine Datei nicht lesen, kommen alle Dateien von selbst zurück.
+
+**Anhalten** bringt jederzeit alles zurück. Endet das Programm oder der Computer mittendrin, holt das nächste Öffnen des Projekts die Dateien zurück und sagt es Ihnen.
+
+**Früheres Aufräumen...** zählt auf, was beiseitegelegt wurde. **Aufräumen rückgängig machen...** bringt alles dorthin zurück, wo es war; eine Datei, die inzwischen an ihrer Stelle liegt, wird nicht überschrieben. **Endgültig löschen...** macht den Platz auf dem Laufwerk frei. Bevor {{APP}} löscht, liest es die Dateien noch einmal und hebt jeden Satz auf, den nur sie haben. Nach 30 Tagen fragt {{APP}}, ob Sie sie noch brauchen; ohne eine Antwort wird nichts gelöscht.
+
+Die Textstellen der Sammlung bleiben in der Liste **Alte Textstellen**, wo Sie darin suchen können. **In ein neues Dokument übernehmen** macht aus einer Textstelle ein Dokument im Ordner Recherche. **Aus der Sammlung löschen...** nimmt eine endgültig heraus; ein späteres Aufräumen bringt sie nicht zurück. Die Sammlung gehört zum Projekt: Sie wird mit ihm verschlüsselt und kommt mit Live Sync auf Ihre anderen Geräte.
+
+**Ein geteiltes Projekt** (mit Live Sync oder auf Ihrem NAS): Seine Texte, Bilder und Momentaufnahmen gehören allen Geräten und bleiben. Gehen kann, was nur zu diesem Computer gehört: seine Sicherungen, beiseitegelegte andere Fassungen, Kopien der Projektdatei von einem Synchronisierungsprogramm, Reste. Die Sammlung muss zuerst auf dem Gerät sein, bei dem das Projekt liegt; solange dieses Gerät nicht erreichbar ist, wird nichts beiseitegelegt. Ein geteiltes Projekt, das außerdem im Ordner eines Synchronisierungsprogramms liegt, wird nicht aufgeräumt: Nehmen Sie es zuerst aus diesem Ordner heraus.
+
+Bei einem Projekt im Scrivener-Format wird in seiner Arbeitskopie nachgesehen und ebenso in seinen Sicherungen; die *.scriv* selbst wird nicht angerührt, und seine Bilder und Momentaufnahmen bleiben.
 
 ### Verschlüsselte Projekte und Sicherungen
 

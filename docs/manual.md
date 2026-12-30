@@ -1563,7 +1563,7 @@ Large projects (more than 4 GB, for example with audio and video) are backed up 
 
 ### Check and Clean Up
 
-**Project > Check and Clean Up...** (since 0.114.0, below Delete Old Snapshots) looks through the open project, its snapshots, everything that {{APP}} or a sync program put aside, and its backups. **It only looks: nothing is changed, moved, or deleted, neither in the project nor in the backups.** It answers three questions: which sentences stand only in an old copy, what takes up space, and whether every file of the project can be read.
+**Project > Check and Clean Up...** (since 0.114.0, below Delete Old Snapshots) looks through the open project, its snapshots, everything that {{APP}} or a sync program put aside, and its backups. **First it only looks: nothing is changed, moved, or deleted, neither in the project nor in the backups.** It answers three questions: which sentences stand only in an old copy, what takes up space, and whether every file of the project can be read.
 
 The first page names the places it looks into: the project and your backup folder. **Look in Another Folder, Too...** adds one more, for example the folder with the backups on your NAS, or a drive with old copies of the project. That folder is only read, and it does not become your backup folder. **Look** starts. A large project with many backups takes from some seconds to some minutes, longer when the backups lie on a network drive or online only in a cloud (then the cloud's program downloads them); **Stop** ends it at any time.
 
@@ -1574,7 +1574,22 @@ The first page names the places it looks into: the project and your backup folde
 
 **Copy the Numbers** and **Save the Numbers...** give you the sizes, counts, and dates as text, for example for a question about {{APP}}. No title, no file name, and no sentence of yours is in it.
 
-A project in Scrivener format is looked through in its working copy, and so are its backups; the *.scriv* itself is not touched.
+**Clean Up...** leads to the page where you choose what goes. It has a tick wherever something could go: pictures and fonts that nothing uses, copies made by a sync program, other versions that were kept aside, leftovers, old window layouts, and the backups that the rule above does not keep. For the snapshots there are three choices: all stay, the newest three of each document and those with a title of your own stay, or none stays. **Only the Newest Three of This Folder Stay** is for a computer whose project also lies on your NAS. A backup that is the only place of a picture or another file has no tick, and the list says so. A picture, a PDF, or a recording among the versions kept aside stays, too, when the project has it nowhere else. Nothing happens before you press **Clean Up...** there and say yes to the question. Then {{APP}} goes on in this order:
+
+1. It makes a backup, reads it, and compares it with the project, file by file.
+2. Every sentence that stands only in an old copy goes into the project's own collection, **Old Passages**. It is read again from the drive before anything else happens.
+3. The files go into a folder beside the backups, *Quillbinder put aside #...*. Nothing is deleted. A file that another program has open stays where it is, and the window names it.
+4. The project and everything that was put aside is read once more. If a single sentence is neither in the project nor in the collection, or a file cannot be read, all files go back by themselves.
+
+**Stop** brings everything back at any time. When the program or the computer stops in the middle, the next opening of the project brings the files back and says so.
+
+**Earlier Cleanups...** lists what was put aside. **Undo the Cleanup...** brings it all back to where it was; a file that has taken its place meanwhile is not written over. **Delete for Good...** makes the space on the drive free. Before it deletes, {{APP}} reads the files once more and keeps every sentence that only they have. After 30 days {{APP}} asks whether you still need them; without an answer nothing is deleted.
+
+The passages of the collection stay in the list **Old Passages**, where you can search them. **Put It Into a New Document** makes a document of a passage in the Research folder. **Delete From the Collection...** takes one away for good; a later cleanup does not bring it back. The collection is part of the project: it is encrypted with it, and it goes to your other devices with Live Sync.
+
+**A shared project** (Live Sync, or a project on your NAS): its texts, pictures, and snapshots belong to all devices and stay. What goes is what belongs to this computer alone: its backups, other versions kept aside, copies of the project file made by a sync program, leftovers. The collection has to be on the device that hosts the project first; while that device cannot be reached, nothing is put aside. A shared project that also lies in the folder of a sync program is not cleaned up: take it out of that folder first.
+
+A project in Scrivener format is looked through in its working copy, and so are its backups; the *.scriv* itself is not touched, and its pictures and snapshots stay.
 
 ### Encrypted projects and backups
 

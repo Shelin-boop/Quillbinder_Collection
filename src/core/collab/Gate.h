@@ -50,6 +50,8 @@ public:
     // (0.111.0) what was captured and is kept nowhere yet (the service could not take it: a full disk): for the question when the
     // project closes, and as files under `dir` for the emergency copy
     virtual bool hasUnsent() const { return false; }
+    // (0.114.0) the host has everything that was written here, and it can be reached now (Check and Clean Up... puts nothing aside before that)
+    virtual bool isWithHost() const { return !isReadOnly(); }
     virtual void writeUnsent(const QString &dir, CopyTally *tally) const { Q_UNUSED(dir); Q_UNUSED(tally); }
 
     // writes the gate refused (a path of no class) and which

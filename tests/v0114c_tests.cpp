@@ -1,4 +1,4 @@
-// 0.114.0, Project > Check and Clean Up..., the part that only looks (core/ProjectCheck.h, ui/ProjectCheckDialog.h).
+// 0.114.0, Project > Check and Clean Up...: the part that only looks (core/ProjectCheck.h), and the part that puts files aside (core/ProjectCleanup.h).
 //
 //   sentences  how texts are cut into sentences and compared, what a file of a project says, the names of sync programs' copies, the rule for backups
 //   hidden     a project with a history by chance: passages were taken out, moved, reworded, documents deleted, and its backups, snapshots, and copies lie
@@ -7,15 +7,24 @@
 //   copies     backups of other projects, of an earlier title, without a key, damaged, cut off, made by a sync program; other copies of the folder
 //   trial      a copy of a project that was encrypted before 0.113, changed over, and shared, on a device that has no access: the six words, the old key file
 //   rubbish    pictures, fonts, layouts, and leftovers that nothing uses, and those that something does; files that are not in order
-//   window     the window, in English and German
+//   window     the window, in English and German: looking, choosing, cleaning up, the way back, deleting for good, what the program asks when it opens a project
+//   trouble    a cleanup of a small project, plain and encrypted; Stop at many moments, a full disk, files that change or go meanwhile: everything goes back
+//   limits     what must not go: the last copy of a picture, what nobody can read, a missing text, what is shared with other devices
+//   fonts      a font beside the backups stays as long as a backup that lies aside needs it
+//   crash      the program ends without a word at many moments; the next opening brings the files back
+//   held       (Windows) files that another program has open, paths of more than 260 characters, a backup folder with two names, the root of a drive
 //   xvfb-run -a ./qb_v0114c_tests /tmp/shots       (QB_V0114C_PART=...: one part; QB_V0114C_SEED=<n>: the same project once more)
 // Exit code = number of failed checks.
 static const char *kSuite = "v0114c";
 #include "keys_window_fixture.h"
 
 #include "core/DecryptCopy.h"
+#include "core/BackupFonts.h"
+#include "core/FontFile.h"
+#include "core/OldPassages.h"
 #include "core/OldVersion.h"
 #include "core/ProjectCheck.h"
+#include "core/ProjectCleanup.h"
 #include "core/SafeSave.h"
 #include "core/Snapshots.h"
 #include "core/Zip.h"
@@ -28,8 +37,12 @@ static const char *kSuite = "v0114c";
 #include <QAction>
 #include <QClipboard>
 #include <QFileSystemWatcher>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QCryptographicHash>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QProcess>
 #include <QRandomGenerator>
 #include <QTabWidget>
@@ -37,7 +50,17 @@ static const char *kSuite = "v0114c";
 
 #include <algorithm>
 
+#ifdef Q_OS_WIN
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#undef far
+#undef small
+#endif
+
 namespace check_ = qb::projectcheck;
+namespace clean_ = qb::cleanup;
 using check_::Area;
 using check_::What;
 
@@ -277,6 +300,150 @@ static QSet<QString> sentencesIn(const check_::Result &r)
     return s;
 }
 
+// the bytes of every file below a folder, by their names there
+static QMap<QString, QByteArray> bytesBelow(const QString &folder)
+{
+    QMap<QString, QByteArray> m;
+    QDirIterator it(folder, QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        const QString f = it.next();
+        m.insert(f.mid(folder.size() + 1), QCryptographicHash::hash(bytes(f), QCryptographicHash::Sha256));
+    }
+    return m;
+}
+
+// The sentences of the collection "Old Passages", read without the program's own code for it
+static QSet<QString> collected(const QString &projectFolder)
+{
+    QSet<QString> s;
+    const QDir d(projectFolder + QS("/tooldata/old-passages"));
+    for (const QString &n : d.entryList({QS("*.json")}, QDir::Files)) {
+        QByteArray data;
+        QString why;
+        if (!vault::readFile(d.filePath(n), &data, &why))
+            continue;
+        const QJsonObject o = QJsonDocument::fromJson(data).object();
+        for (const QJsonValue &p : o.value(QS("passages")).toArray())
+            for (const QJsonValue &t : p.toObject().value(QS("texts")).toArray())
+                for (const QJsonValue &x : t.toObject().value(QS("sentences")).toArray())
+                    s << check_::compared(x.toString());
+    }
+    return s;
+}
+
+// what differs between two states of a folder: "+" new, "-" gone, "*" another content
+static QStringList differs(const QMap<QString, QByteArray> &a, const QMap<QString, QByteArray> &b, const QStringList &but = {})
+{
+    QStringList l;
+    const auto left = [&](const QString &f) { return std::any_of(but.begin(), but.end(), [&](const QString &x) { return f.contains(x); }); };
+    for (auto it = a.cbegin(); it != a.cend(); ++it)
+        if (!b.contains(it.key()) && !left(it.key()))
+            l << QS("-") + it.key();
+        else if (b.value(it.key()) != it.value() && !left(it.key()))
+            l << QS("*") + it.key();
+    for (auto it = b.cbegin(); it != b.cend(); ++it)
+        if (!a.contains(it.key()) && !left(it.key()))
+            l << QS("+") + it.key();
+    return l;
+}
+
+// Whether each text of the project is what the test knows of it. "" when it is
+static QString textsDiffer(Project *p, const Story &now)
+{
+    for (const QString &id : now.ids) {
+        QByteArray text, notes;
+        QString why;
+        if (!vault::readFile(p->docs()->textPath(id), &text, &why) || !vault::readFile(p->docs()->notesPath(id), &notes, &why))
+            return id + QS(": ") + why;
+        const auto plain = [&](const QByteArray &data, const QString &file) {
+            QString s;
+            for (const check_::Piece &x : check_::piecesOf(file, data))
+                s += x.text;
+            return s.simplified();
+        };
+        for (const auto &[is, has] : {qMakePair(plain(text, QS("content/%1/text.md").arg(id)), now.texts.value(id).join(QLatin1Char(' ')).simplified()), qMakePair(plain(notes, QS("content/%1/notes.md").arg(id)), now.notes.value(id).join(QLatin1Char(' ')).simplified())}) {
+            int at = 0;
+            while (at < is.size() && at < has.size() && is.at(at) == has.at(at))
+                ++at;
+            if (is != has)
+                return QS("%1: %2 | %3").arg(id, is.mid(qMax(0, at - 30), 90), has.mid(qMax(0, at - 30), 90));
+        }
+        if (!p->item(id) || p->item(id)->title != now.titles.value(id) || p->item(id)->synopsis != now.synopses.value(id))
+            return id + QS(": another title or synopsis");
+    }
+    return QString();
+}
+
+// The cleanup of a project with such a history: everything that can go goes. Then the way back, or for good
+static void tidy(Project *p, const QString &under, const QString &backups, Story &now, const QSet<QString> &gone)
+{
+    const check_::Options o = optionsOf(p, backups);
+    const check_::Result before = check_::look(o);
+    clean_::Wanted w = clean_::suggested(p, before);
+    w.snapshots = clean_::Wanted::None;
+    // (harder than the rule: every backup goes, those of the last days as well)
+    w.backups.clear();
+    for (const check_::Copy &c : before.copies)
+        if (c.backup)
+            w.backups << c.path;
+    const QMap<QString, QByteArray> was = bytesBelow(under);
+    const QList<clean_::Thing> things = clean_::thingsOf(p, before, w);
+    const clean_::Outcome out = clean_::cleanUp(p, o, before, w);
+    check(out.ok && out.error.isEmpty() && out.moved.left.isEmpty() && out.moved.files == things.size() && things.size() >= 8, QS("... cleaned up: %1 files put aside").arg(things.size()), out.error + out.moved.left.join(QLatin1Char('\n')));
+    QSet<QString> has = collected(p->folderPath());
+    QSet<QString> missed = gone - has;
+    check(missed.isEmpty() && out.after.findings.isEmpty(), QS("... every sentence that only an old copy had is in the collection (%1)").arg(has.size()), QStringList(missed.values()).mid(0, 5).join(QLatin1Char('\n')));
+    check((has & now.sentences()).isEmpty(), QS("... and none that is in the project"));
+    QString wrong = textsDiffer(p, now);
+    check(wrong.isEmpty(), QS("... the project's own texts, titles, and synopses are what they were"), wrong);
+    QMap<QString, QByteArray> is = bytesBelow(under);
+    QStringList l;
+    for (const clean_::Thing &t : things) {
+        const QString rel = t.path.mid(under.size() + 1);
+        if (is.contains(rel))
+            l << rel;
+        else if (std::none_of(is.keyBegin(), is.keyEnd(), [&](const QString &f) { return f.contains(QS("Quillbinder put aside #")) && f.endsWith(QLatin1Char('/') + t.rel) && is.value(f) == was.value(rel); }))
+            l << QS("not aside: ") + rel;
+    }
+    check(l.isEmpty(), QS("... each of them lies aside, byte for byte, and nowhere else"), l.join(QLatin1Char('\n')));
+    const check_::Result again = check_::look(o);
+    check(again.ok && again.findings.isEmpty() && again.kept.size() == out.passages && std::none_of(again.copies.begin(), again.copies.end(), [](const check_::Copy &c) { return c.aside; }),
+          QS("... looked at once more, nothing is missing, and what was put aside is no backup any more"), QS("%1 %2").arg(again.kept.size()).arg(out.passages));
+    if (dice->bounded(2) == 0) {
+        const clean_::Report back = clean_::undo(p, out.first);
+        const QStringList d = differs(was, bytesBelow(under), {QS("/tooldata/old-passages/"), QFileInfo(out.backup).fileName(), QS("/index.json"), QS(".quillbinder/The Weir.qbx"), QS("/settings/")});
+        QStringList settings;
+        for (auto it = was.cbegin(); it != was.cend(); ++it)
+            if (it.key().contains(QS("/settings/conflicts/")) && bytesBelow(under).value(it.key()) != it.value())
+                settings << it.key();
+        check(back.ok && back.files == things.size() && d.isEmpty() && settings.isEmpty(), QS("Undo: everything is where it was, byte for byte"), back.left.join(QLatin1Char('\n')) + (d + settings).join(QLatin1Char('\n')));
+        check(QDir(backups).entryList({QS("Quillbinder put aside*")}, QDir::Dirs).isEmpty() && clean_::noted(p->folderPath()).isEmpty(), QS("... and the folder where it lay is gone"));
+        const check_::Result r = check_::look(o);
+        QStringList titles = r.snapshotTitles.values();
+        titles.removeAll(QS("Before the storm"));
+        check(r.snapshots == before.snapshots && titles.isEmpty(), QS("... the snapshots have their titles again (%1)").arg(r.snapshots));
+        return;
+    }
+    // a passage that was in the project goes now: only what lies aside has it (the newest backup is taken away for the test)
+    const QString id = now.ids.first();
+    const QString last = now.texts[id].takeLast();
+    setText(p, id, false, now.texts[id]);
+    QString err;
+    p->save(&err);
+    QFile::remove(out.backup);
+    const clean_::Outcome end = clean_::deleteAside(p, o, out.first);
+    has = collected(p->folderPath());
+    QStringList lost;
+    for (const QString &s : check_::sentencesOf(last))
+        if (const QString c = check_::compared(s); !has.contains(c) && !now.sentences().contains(c))
+            lost << c;
+    check(end.ok && end.moved.files == things.size() && lost.isEmpty(), QS("Delete for good: a passage that went out of the project since then is kept before"), end.error + lost.join(QLatin1Char('\n')));
+    missed = gone - has;
+    check(missed.isEmpty() && QDir(backups).entryList({QS("Quillbinder put aside*")}, QDir::Dirs).isEmpty(), QS("... and everything that was put aside is gone, and every sentence of it is kept"));
+    wrong = textsDiffer(p, now);
+    check(wrong.isEmpty(), QS("... the project's texts are what they were"), wrong);
+}
+
 static void history(const QString &under, const QString &name, StorageFormat format, bool sealed)
 {
     const QString backups = under + QS("/backups");
@@ -447,6 +614,7 @@ static void history(const QString &under, const QString &name, StorageFormat for
         for (const QString &x : t)
             words += int(x.split(QLatin1Char(' '), Qt::SkipEmptyParts).size());
     check(r.documents >= now.texts.size() && qAbs(r.words - words) <= words / 100, QS("... it counts the words of the texts (%1)").arg(r.words), QString::number(words));
+    tidy(p.get(), under, backups, now, gone);
 }
 
 static void hidden(const QString &w)
@@ -962,7 +1130,7 @@ static void rubbish(const QString &w)
         return;
     }
     const check_::Result r = check_::look(optionsOf(p.get(), QString()));
-    check(r.ok && count(r, Area::Pictures) == 2 && count(r, Area::PicturesUnused) == 1 && r.area(Area::PicturesUnused)->examples.first().endsWith(QFileInfo(unused).fileName()),
+    check(r.ok && count(r, Area::Pictures) == 2 && count(r, Area::PicturesUnused) == 1 && r.area(Area::PicturesUnused)->list.first().endsWith(QFileInfo(unused).fileName()),
           QS("the picture that nothing names could go; the ones of a text and of a snapshot stay"), QS("%1 %2").arg(count(r, Area::Pictures)).arg(count(r, Area::PicturesUnused)));
     check(r.snapshots == 6 && r.thinSnapshots == 2, QS("of six snapshots two could go: the newest three stay, and the one with a title of its own"), QS("%1 %2").arg(r.snapshots).arg(r.thinSnapshots));
     check(count(r, Area::LayoutsOld) == 1 && count(r, Area::Leftovers) == 1 && count(r, Area::SyncCopies) == 1 && count(r, Area::ObjectsEmpty) == 1 && count(r, Area::Unknown) == 1,
@@ -1036,6 +1204,179 @@ static void large(const QString &w)
     const check_::Result r = check_::look(optionsOf(p.get(), w + QS("/backups")));
     std::printf("      %d words, %d files, %lld kB; %lld backups; %lld ms; %lld old texts\n", r.words, r.files, (long long)r.bytes / 1000, (long long)r.copies.size(), (long long)t.elapsed(), (long long)r.findings.size());
     check(r.ok && r.words > 400000 && r.copies.size() == 25, QS("a large book"));
+}
+
+static QStringList zips(const QString &folder) { return QDir(folder).entryList({QS("*.zip")}, QDir::Files); }
+
+// the pages after the look, with the buttons
+static void cleanInWindow(ProjectCheckDialog *d, MainWindow *win, const QString &lang, const QString &backups)
+{
+    const auto press = [&](const char *name) {
+        auto *b = d->findChild<QPushButton *>(QString::fromLatin1(name));
+        check(b && b->isVisible() && b->isEnabled(), QS("(the button %1 can be pressed)").arg(QString::fromLatin1(name)));
+        if (b)
+            b->click();
+        QTest::qWait(80);
+    };
+    const auto whole = [&](const char *name, const QString &what) {
+        shot(d, lang + QString::fromLatin1(name));
+        check(cutTexts(d).isEmpty(), QS("%1: no text is cut off").arg(what), cutTexts(d).join(QLatin1Char('\n')));
+    };
+    const auto labelOf = [&](const char *name) { return d->findChild<QLabel *>(QString::fromLatin1(name))->text(); };
+    const QStringList before = zips(backups);
+    press("checkCleanUp");
+    auto *tree = d->findChild<QTreeWidget *>(QS("cleanBackups"));
+    const auto ticked = [&] {
+        int n = 0;
+        for (int i = 0; tree->topLevelItem(0) && i < tree->topLevelItem(0)->childCount(); ++i)
+            n += tree->topLevelItem(0)->child(i)->checkState(0) == Qt::Checked ? 1 : 0;
+        return n;
+    };
+    whole("6-choose", QS("the page with what goes"));
+    if (lang.startsWith(QLatin1String("de-"))) { // (a program with an older translation file would show English here)
+        QStringList english;
+        for (const char *n : {"cleanStart", "cleanNewestThree", "cleanSuggested", "checkEarlier", "checkCleanUp"})
+            if (auto *b = d->findChild<QPushButton *>(QString::fromLatin1(n)); !b || QRegularExpression(QS("Clean|Newest|Suggest|Earlier")).match(b->text().remove(QLatin1Char('&'))).hasMatch())
+                english << QString::fromLatin1(n);
+        for (const char *n : {"cleanSum", "cleanHead"})
+            if (auto *l = d->findChild<QLabel *>(QString::fromLatin1(n)); !l || QRegularExpression(QS("\\b(Files|This|Before|sentence)\\b")).match(l->text()).hasMatch())
+                english << QString::fromLatin1(n);
+        check(english.isEmpty(), QS("the page is in German"), english.join(QLatin1Char('\n')));
+    }
+    const int suggested = ticked();
+    const qint64 rule = std::count_if(d->result().copies.begin(), d->result().copies.end(), [](const check_::Copy &c) { return c.rule == check_::Copy::CouldGo; });
+    check(tree->topLevelItemCount() == 1 && suggested == rule && suggested > 0, QS("the ticks are the suggestion (%1 of %2 backups)").arg(suggested).arg(before.size()));
+    press("cleanNewestThree");
+    check(ticked() == before.size() - 3, QS("... only the newest three stay"), QString::number(ticked()));
+    press("cleanSuggested");
+    check(ticked() == suggested, QS("... and the suggestion comes back"));
+    // Cancel is what Enter does
+    next(QS("cleanQuestion"), [&](QWidget *q) {
+        shot(q, lang + QS("7-question"));
+        QTest::keyClick(q, Qt::Key_Return);
+    });
+    press("cleanStart");
+    check(zips(backups) == before && !QDir(backups).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(), QS("the question is asked first, and Enter is Cancel: nothing happens"));
+    press("cleanNewestThree");
+    next(QS("cleanQuestion"), [&](QWidget *q) { q->findChild<QPushButton *>(QS("yes"))->click(); });
+    press("cleanStart");
+    const QStringList after = zips(backups);
+    whole("8-done", QS("the page after the cleanup"));
+    check(after.size() == 4 && d->findChild<QTreeWidget *>(QS("cleanList"))->topLevelItemCount() == 1, QS("the cleanup: the newest three backups and the one that was just made stay"), QString::number(after.size()) + labelOf("cleanReport"));
+    const QSet<QString> has = collected(win->project()->folderPath());
+    check(has.contains(QS("Marta counted the boats, and none came back.")), QS("... and what stood only in the old ones is in the project's collection"));
+    // the collection in the window
+    press("checkBack");
+    d->findChild<QTabWidget *>(QS("checkTabs"))->setCurrentIndex(1);
+    auto *findings = d->findChild<QTreeWidget *>(QS("checkFindings"));
+    auto *search = d->findChild<QLineEdit *>(QS("checkSearch"));
+    search->setText(QS("none came back"));
+    check(findings->topLevelItemCount() == 1, QS("the window shows the passages of the collection"), QString::number(findings->topLevelItemCount()));
+    whole("9-collection", QS("the page \"Old Passages\" after the cleanup"));
+    const int documents = int(win->project()->research()->children.size());
+    press("checkToNew");
+    const BinderItem *made = win->project()->research()->children.isEmpty() ? nullptr : win->project()->research()->children.last();
+    check(int(win->project()->research()->children.size()) == documents + 1 && made && win->project()->docs()->text(made->id)->toPlainText().contains(QS("Marta counted the boats, and none came back.")), QS("a passage goes into a document of its own"));
+    next(QS("cleanDropQuestion"), [&](QWidget *q) { QTest::keyClick(q, Qt::Key_Return); });
+    press("checkDrop");
+    check(findings->topLevelItemCount() == 1, QS("deleting it from the collection asks first, and Enter is Cancel"));
+    next(QS("cleanDropQuestion"), [&](QWidget *q) { q->findChild<QPushButton *>(QS("yes"))->click(); });
+    press("checkDrop");
+    check(findings->topLevelItemCount() == 0 && !collected(win->project()->folderPath()).contains(QS("Marta counted the boats, and none came back.")), QS("... then it is gone"));
+    search->clear();
+    // the way back
+    press("checkEarlier");
+    next(QS("cleanUndoQuestion"), [&](QWidget *q) {
+        shot(q, lang + QS("10-undo"));
+        q->findChild<QPushButton *>(QS("yes"))->click();
+    });
+    press("cleanUndo");
+    whole("11-undone", QS("the page after the undo"));
+    QStringList all = zips(backups);
+    check(std::all_of(before.begin(), before.end(), [&](const QString &x) { return all.contains(x); }) && !d->findChild<QPushButton *>(QS("cleanUndo"))->isEnabled(), QS("Undo the Cleanup... brings every backup back"), labelOf("cleanReport"));
+    // once more, and for good
+    press("checkBack");
+    press("checkLook");
+    press("checkCleanUp");
+    press("cleanNewestThree");
+    next(QS("cleanQuestion"), [&](QWidget *q) { q->findChild<QPushButton *>(QS("yes"))->click(); });
+    press("cleanStart");
+    next(QS("cleanDeleteQuestion"), [&](QWidget *q) {
+        shot(q, lang + QS("12-delete"));
+        QTest::keyClick(q, Qt::Key_Return);
+    });
+    press("cleanDelete");
+    check(d->findChild<QTreeWidget *>(QS("cleanList"))->topLevelItemCount() == 1, QS("deleting for good asks first, and Enter is Cancel"));
+    next(QS("cleanDeleteQuestion"), [&](QWidget *q) { q->findChild<QPushButton *>(QS("yes"))->click(); });
+    press("cleanDelete");
+    check(d->findChild<QTreeWidget *>(QS("cleanList"))->topLevelItemCount() == 0 && QDir(backups).entryList(QDir::Dirs | QDir::NoDotAndDotDot).filter(QS("put aside")).isEmpty() && zips(backups).size() == 4, QS("... then the files are gone for good, and those that stay are there"), labelOf("cleanReport"));
+}
+
+// what the program does when a project opens: a cleanup that was cut off, and one that is older than 30 days
+static void atOpening(const QString &index, const QString &backups, bool german)
+{
+    QString err;
+    const QString lang = german ? QS("de-") : QS("en-");
+    QStringList before;
+    {
+        auto p = Project::open(index, &err);
+        const check_::Options o = optionsOf(p.get(), backups);
+        const check_::Result r = check_::look(o);
+        clean_::Wanted w;
+        for (const check_::Copy &c : r.copies)
+            w.backups << c.path;
+        before = zips(backups);
+        QString first;
+        const clean_::Report moved = clean_::putAside(p->folderPath(), o.projectId, backups, clean_::thingsOf(p.get(), r, w), QDateTime::currentDateTime(), &first);
+        check(moved.ok && zips(backups).isEmpty() && clean_::cutOff(p->folderPath()).first == first, QS("(a cleanup is cut off after its files were moved)"), moved.error);
+    }
+    {
+        QString said;
+        next(QS("openNotice"), [&](QWidget *x) {
+            shot(x, lang + QS("13-cut-off"));
+            said = static_cast<QMessageBox *>(x)->text();
+            x->close();
+        });
+        Window win;
+        win.openProject(index);
+        until([&] { return !said.isEmpty() && !QApplication::activeModalWidget(); });
+        check(zips(backups) == before && !said.isEmpty() && clean_::noted(QFileInfo(index).absolutePath()).isEmpty(), QS("the next start brings everything back, and says so"), said);
+    }
+    QString first;
+    {
+        auto p = Project::open(index, &err);
+        const check_::Options o = optionsOf(p.get(), backups);
+        const check_::Result r = check_::look(o);
+        clean_::Wanted w;
+        w.backups << r.copies.last().path;
+        const clean_::Outcome out = clean_::cleanUp(p.get(), o, r, w);
+        first = out.first;
+        check(out.ok && clean_::keepLonger(first, QDateTime::currentDateTime().addDays(-31), &err), QS("(a cleanup that is 31 days old)"), out.error + err);
+    }
+    for (const bool look : {true, false}) {
+        bool asked = false, shownThere = false;
+        next(QS("oldCleanupQuestion"), [&](QWidget *x) {
+            asked = true;
+            if (look) {
+                shot(x, lang + QS("14-old"));
+                next(QS("projectCheckDialog"), [&](QWidget *y) {
+                    shownThere = y->findChild<QTreeWidget *>(QS("cleanList"))->isVisible() && y->findChild<QTreeWidget *>(QS("cleanList"))->topLevelItemCount() == 1;
+                    shot(y, lang + QS("15-earlier"));
+                    static_cast<QDialog *>(y)->reject();
+                });
+                x->findChild<QPushButton *>(QS("oldCleanupLook"))->click();
+            } else {
+                QTest::keyClick(x, Qt::Key_Return);
+            }
+        });
+        Window win;
+        win.openProject(index);
+        until([&] { return asked && !QApplication::activeModalWidget(); });
+        if (look)
+            check(asked && shownThere, QS("after 30 days the program asks, and leads to what was put aside"));
+    }
+    check(clean_::overdue(QFileInfo(index).absolutePath(), QDateTime::currentDateTime()).first.isEmpty() && clean_::overdue(QFileInfo(index).absolutePath(), QDateTime::currentDateTime().addDays(31)).first == first && clean_::readPlace(first).files.size() == 1,
+          QS("Enter keeps it another 30 days, and nothing is deleted"));
 }
 
 static void windowIn(const QString &w, bool german)
@@ -1113,6 +1454,7 @@ static void windowIn(const QString &w, bool german)
             QString why;
             check(d->saveNumbers(saved, &why) && QString::fromUtf8(bytes(saved)).section(QLatin1Char('\n'), 1) == numbers.section(QLatin1Char('\n'), 1), QS("... and saved as a text file"), why);
             check(!d->saveNumbers(w + QS("/not there/numbers.txt"), &why) && !why.isEmpty(), QS("... with the reason when that does not work"));
+            cleanInWindow(d, &win, lang, backups);
             d->close();
         });
         a->trigger();
@@ -1120,6 +1462,7 @@ static void windowIn(const QString &w, bool german)
         a = win.findChild<QAction *>(QS("checkProject"));
         check(a && !a->isEnabled(), QS("without a project the command is off"));
     }
+    atOpening(index, backups, german);
 }
 
 // (a program has one language as long as it runs)
@@ -1144,10 +1487,602 @@ static void window(const QString &)
 static void windowEnglish(const QString &w) { windowIn(w, false); }
 static void windowGerman(const QString &w) { windowIn(w, true); }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// putting files aside, when something goes wrong
+
+struct Small { // a small project with a little of everything that can go
+    QString index, folder, backups, id; // id: the document
+    std::unique_ptr<Project> p;
+};
+
+static Small small(const QString &w, bool sealed = false)
+{
+    Small s;
+    QString err;
+    s.backups = w + QS("/backups");
+    s.index = make(w + QS("/projects"), QS("The Weir"), QS("The heron waited. The water rose. Nobody came."));
+    s.folder = QFileInfo(s.index).absolutePath();
+    if (sealed) {
+        const pk::Created made = pk::create(QS("K7T2M"), QS("The Weir"));
+        check(made.ok && pk::writeFiles(s.folder, made.files, &err) && encryptFolder(s.folder, made.recipients, {}, &err, made.set), QS("(it is encrypted)"), made.error + err);
+        s.index = s.folder + QLatin1Char('/') + QDir(s.folder).entryList({QS("*.qbx")}, QDir::Files).value(0);
+    }
+    s.p = Project::open(s.index, &err);
+    if (!s.p) {
+        check(false, QS("(it opens)"), err);
+        return s;
+    }
+    s.id = s.p->draft()->children.last()->id;
+    const auto write = [&](const QString &text) {
+        setText(s.p.get(), s.id, false, {text});
+        s.p->save(&err);
+    };
+    const QDateTime now = QDateTime::currentDateTime();
+    for (int i = 0; i < 5; ++i) {
+        write(QS("The heron waited. Only the snapshot of day %1 has this.").arg(i));
+        snapshots::take(s.p.get(), s.id, i == 1 ? QS("For my sister") : QS("Saved"), &err);
+        write(QS("The heron waited. Only the backup of day %1 has this.").arg(i));
+        backUpAs(s.p.get(), s.backups, now.addDays(-700 + 30 * i));
+    }
+    write(QS("The heron waited. It left."));
+    const QString text = s.p->docs()->textPath(s.id), notes = s.p->docs()->notesPath(s.id);
+    const auto kept = [&](const QString &rel, const QByteArray &data) { // (as the project's files are: encrypted when they are)
+        QDir().mkpath(QFileInfo(s.folder + rel).absolutePath());
+        QString why;
+        check(safesave::writeFile(s.folder + rel, data, &why), QS("(a file)"), why);
+    };
+    kept(QS("/content/%1/text-Workshop-safeBackup-0001.md").arg(s.id), "Only the sync copy has this.");
+    kept(QS("/settings/conflicts/content-%1-notes (other version 2026-12-01 10-00-00).md").arg(s.id), "Only what was kept aside has this.");
+    // (a sync program's copies that the program moved there, 0.114.0: SyncSafety.cpp)
+    kept(QS("/settings/conflicts/content-%1-text-OLD-LAPTOP.md").arg(s.id), "Only the copy with a computer's name has this.");
+    kept(QS("/settings/conflicts/content-%1-notes-Workshop-safeBackup-0003.md").arg(s.id), "Only the moved safe backup has this.");
+    kept(QS("/settings/spare-copy-Workshop-safeBackup-0001.qbx"), bytes(s.index).startsWith("<") ? bytes(s.index) : QByteArray("<QuillbinderProject/>"));
+    kept(QS("/content/%1/images/unused.png").arg(s.id), "\x89PNG\r\n\x1a\nabc");
+    return s;
+}
+
+static clean_::Wanted everything(const Small &s, const check_::Result &r)
+{
+    clean_::Wanted w;
+    w.areas = clean_::areasThatMayGo(s.p.get());
+    w.snapshots = clean_::Wanted::None;
+    for (const check_::Copy &c : r.copies)
+        if (c.backup)
+            w.backups << c.path;
+    return w;
+}
+
+static const QStringList &onlyOld() // the sentences that "small" has only in its old copies
+{
+    static QStringList l;
+    if (l.isEmpty()) {
+        l << QS("Only the sync copy has this.") << QS("Only what was kept aside has this.") << QS("Only the copy with a computer's name has this.") << QS("Only the moved safe backup has this.");
+        for (int i = 0; i < 5; ++i)
+            l << QS("Only the snapshot of day %1 has this.").arg(i) << QS("Only the backup of day %1 has this.").arg(i);
+    }
+    return l;
+}
+
+// the folder as it was, but for the collection and the backups that were made since
+static QStringList changed(const QMap<QString, QByteArray> &was, const QString &w)
+{
+    QStringList l;
+    for (const QString &x : differs(was, bytesBelow(w), {QS("/index.json"), QS("/settings/backup-id.txt"), QS("/settings/lock"), QS("/settings/look.json"), QS("/settings/spare-copy.qbx"), QS("/settings/spare-copy-2.qbx"), QS("/settings/spare-copy-3.qbx")}))
+        if (!x.startsWith(QS("+")) || x.contains(QS("put aside")))
+            if (!x.endsWith(QS(".quillbinder/The Weir.qbx")))
+                l << x;
+    return l;
+}
+
+static void trouble(const QString &w)
+{
+    {
+        // some files cannot be moved: another program has them open, the network drive is read only
+        Small s = small(w + QS("/cannot"));
+        const check_::Options o = optionsOf(s.p.get(), s.backups);
+        const check_::Result before = check_::look(o);
+        const QMap<QString, QByteArray> was = bytesBelow(w + QS("/cannot"));
+        const QString name = QFileInfo(before.copies.last().path).fileName();
+        qputenv("QB_TEST_CLEANUP_FAILS", name.toUtf8());
+        const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, before, everything(s, before));
+        qunsetenv("QB_TEST_CLEANUP_FAILS");
+        check(out.ok && out.moved.left.size() == 1 && out.moved.left.first().contains(name) && QFileInfo::exists(before.copies.last().path), QS("a file that cannot be moved stays where it is and is named, the others go"), out.error + out.moved.left.join(QLatin1Char('\n')));
+        const QSet<QString> has = collected(s.folder);
+        check(std::all_of(onlyOld().begin(), onlyOld().end(), [&](const QString &x) { return has.contains(x); }), QS("... every sentence is in the collection"));
+        // a second file with the old name stands in the way of the way back
+        const QString inTheWay = QFileInfo(before.copies.first().path).absoluteFilePath();
+        put(inTheWay, "something else");
+        const clean_::Report back = clean_::undo(s.p.get(), out.first);
+        check(!back.ok && back.left.size() == 1 && back.left.first().contains(QFileInfo(inTheWay).fileName()) && bytes(inTheWay) == "something else", QS("Undo writes over nothing: a file with the same name stays, and the one that was put aside, too"), back.left.join(QLatin1Char('\n')));
+        const QList<clean_::Aside> l = clean_::asidesIn(s.backups, o.projectId);
+        check(l.size() == 1 && l.first().files.size() == 1 && l.first().state == clean_::Aside::Done, QS("... and is still in the list of what lies aside"));
+        QFile::remove(inTheWay);
+        check(clean_::undo(s.p.get(), out.first).ok && changed(was, w + QS("/cannot")).isEmpty(), QS("... once it is out of the way, everything is back"), changed(was, w + QS("/cannot")).join(QLatin1Char('\n')));
+    }
+    {
+        // the collection cannot be written: nothing moves
+        Small s = small(w + QS("/collection"));
+        const check_::Options o = optionsOf(s.p.get(), s.backups);
+        const check_::Result before = check_::look(o);
+        const QMap<QString, QByteArray> was = bytesBelow(w + QS("/collection"));
+        for (const char *what : {"1|No space left on device|old-passages", "1|No space left on device|list.json", "1|No space left on device|cleanups.json"}) {
+            qputenv("QB_TEST_WRITE_FAILS", what);
+            const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, before, everything(s, before));
+            qunsetenv("QB_TEST_WRITE_FAILS");
+            const QStringList l = changed(was, w + QS("/collection"));
+            check(!out.ok && out.error.contains(QS("No space left")) && l.isEmpty(), QS("a full disk (%1): nothing was moved").arg(QString::fromLatin1(what).section(QLatin1Char('|'), 2)), out.error + l.join(QLatin1Char('\n')));
+        }
+    }
+    {
+        // what was put aside is damaged there, or a file of the project goes meanwhile: everything goes back
+        Small s = small(w + QS("/damaged"));
+        const check_::Options o = optionsOf(s.p.get(), s.backups);
+        for (const bool own : {false, true}) {
+            const check_::Result before = check_::look(o);
+            const QMap<QString, QByteArray> was = bytesBelow(w + QS("/damaged"));
+            bool done = false;
+            QString hit;
+            QByteArray had;
+            clean_::Steps steps;
+            steps.progress = [&](clean_::Stage stage, int, int, const QString &) {
+                if (stage == clean_::Stage::Count && !done) {
+                    done = true;
+                    const QString aside = clean_::asidesIn(s.backups, o.projectId).value(0).place;
+                    hit = own ? s.folder + QS("/content/%1/keep.dat").arg(s.id) : aside + QS("/backups/") + QDir(aside + QS("/backups")).entryList(QDir::Files).value(0);
+                    had = bytes(hit);
+                    if (own)
+                        QFile::remove(hit);
+                    else
+                        put(hit, had.left(had.size() / 2));
+                }
+                if (stage == clean_::Stage::Back && !had.isEmpty() && !own && !QFileInfo::exists(hit + QS(".x"))) { // (so that the bytes can be compared below)
+                    put(hit, had);
+                    had.clear();
+                }
+                return true;
+            };
+            if (own) {
+                put(s.folder + QS("/content/%1/keep.dat").arg(s.id), "\x89PNG\r\n\x1a\nxyz");
+                setText(s.p.get(), s.id, false, {QS("The heron waited. It left.")});
+            }
+            const check_::Result first = own ? check_::look(o) : before;
+            const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, first, everything(s, first), steps);
+            const QStringList l = changed(was, w + QS("/damaged"));
+            check(done && !out.ok && out.back && !out.error.isEmpty() && l.isEmpty(), own ? QS("a file of the project is missing at the end: everything goes back") : QS("a backup that was put aside cannot be read there: everything goes back"), out.error + l.join(QLatin1Char('\n')));
+        }
+    }
+    {
+        // Stop, at every step
+        Small s = small(w + QS("/stop"));
+        const check_::Options o = optionsOf(s.p.get(), s.backups);
+        int bad = 0, stops = 0;
+        QString why;
+        QSet<int> stages;
+        // (-5 to -1: at the first step of each stage, some have only one, and once the collection has everything, that stage does not come any more; then at
+        // more and more steps of the whole)
+        const int stageOf[] = {int(clean_::Stage::Backup), int(clean_::Stage::ReadBackup), int(clean_::Stage::Keep), int(clean_::Stage::Move), int(clean_::Stage::Count)};
+        for (int at = -5; at < 400; at += at < 0 ? (at == -1 ? 2 : 1) : 1 + at / 6) {
+            const check_::Result before = check_::look(o);
+            const QMap<QString, QByteArray> was = bytesBelow(w + QS("/stop"));
+            int n = 0;
+            bool stopped = false;
+            clean_::Stage last = clean_::Stage::Backup;
+            clean_::Steps steps;
+            steps.progress = [&](clean_::Stage stage, int, int, const QString &) {
+                ++n;
+                if (at < 0 ? int(stage) == stageOf[at + 5] : n == at)
+                    last = stage, stopped = true;
+                return !stopped;
+            };
+            const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, before, everything(s, before), steps);
+            if (!stopped) { // (it went through)
+                check(out.ok, QS("(the whole of it takes %1 steps)").arg(n), out.error);
+                check(clean_::undo(s.p.get(), out.first).ok, QS("(... and back)"));
+                break;
+            }
+            ++stops;
+            stages << int(last);
+            const QStringList l = changed(was, w + QS("/stop"));
+            if (out.ok || !l.isEmpty() || !clean_::noted(s.folder).isEmpty() || !clean_::asidesIn(s.backups, o.projectId).isEmpty()) {
+                ++bad;
+                why = QS("at %1 (%2): ").arg(at).arg(int(last)) + out.error + QLatin1Char('\n') + l.join(QLatin1Char('\n'));
+            }
+        }
+        check(bad == 0 && stops > 15 && stages.size() == 5, QS("Stop at %1 different moments, in the backup, the collection, the moving, and the counting: everything is where it was").arg(stops), why + QS(" %1 stages").arg(stages.size()));
+    }
+    {
+        // on another drive the files are copied, compared, and only then do the originals go
+        Small s = small(w + QS("/copied"), true);
+        const check_::Options o = optionsOf(s.p.get(), s.backups);
+        const check_::Result before = check_::look(o);
+        const QMap<QString, QByteArray> was = bytesBelow(w + QS("/copied"));
+        qputenv("QB_TEST_CLEANUP_COPIES", "1");
+        const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, before, everything(s, before));
+        const clean_::Aside a = clean_::readPlace(out.first);
+        const bool sealed = std::none_of(a.files.begin(), a.files.end(), [&](const clean_::Aside::File &f) { return bytes(out.first + (f.project ? QS("/project/") : QS("/backups/")) + f.rel).contains("Only "); });
+        const clean_::Report back = clean_::undo(s.p.get(), out.first);
+        qunsetenv("QB_TEST_CLEANUP_COPIES");
+        check(out.ok && a.files.size() == out.moved.files && sealed && back.ok && changed(was, w + QS("/copied")).isEmpty(), QS("on another drive: copied there and back, byte for byte, and encrypted files stay encrypted"),
+              out.error + back.left.join(QLatin1Char('\n')) + changed(was, w + QS("/copied")).join(QLatin1Char('\n')));
+        const QSet<QString> has = collected(s.folder);
+        const bool closed = !bytes(s.folder + QS("/") + oldpassages::folderName() + QS("/") + oldpassages::namesIn(s.folder).value(0)).contains("Only ");
+        check(std::all_of(onlyOld().begin(), onlyOld().end(), [&](const QString &x) { return has.contains(x); }) && closed, QS("... the collection of an encrypted project is encrypted, and has every sentence"));
+    }
+}
+
+// what never goes, and what is told
+static void limits(const QString &w)
+{
+    QString err;
+    {
+        // a sync program's copies that were moved to settings/conflicts belong to their document
+        Small s = small(w + QS("/moved"));
+        const check_::Options o = optionsOf(s.p.get(), s.backups);
+        const check_::Result r = check_::look(o);
+        QHash<QString, What> of;
+        for (const check_::Finding &f : r.findings)
+            for (const auto &x : f.passages)
+                if (f.id == s.id)
+                    of.insert(x.text.trimmed(), f.what);
+        check(of.value(QS("Only the copy with a computer's name has this."), What::Title) == What::Text && of.value(QS("Only the moved safe backup has this."), What::Title) == What::Notes,
+              QS("a sync program's copies in settings/conflicts belong to their document, as its text and its notes"), QStringList(of.keys()).join(QLatin1Char('\n')));
+        // pictures and other files among them are no texts: one that the project has elsewhere may go, the others stay, and no old backup counts for them
+        const QString there = s.p->settingsDir() + QS("/conflicts/content-%1-").arg(s.id);
+        put(s.folder + QS("/content/%1/file.png").arg(s.id), "\x89PNG\r\n\x1a\nthe heron");
+        put(there + QS("images-heron.png"), "\x89PNG\r\n\x1a\nthe heron");
+        put(there + QS("images-weir.png"), "\x89PNG\r\n\x1a\nthe weir");
+        put(there + QS("file-OLD-LAPTOP.pdf"), "%PDF-1.7\nThis sentence stands in a PDF and nowhere else.\n");
+        put(there + QS("file.mp3"), QByteArray("ID3\x04\0\0 A sentence in a recording.", 33));
+        const QString old = backUpAs(s.p.get(), s.backups, QDateTime::currentDateTime().addDays(-400));
+        const check_::Result files = check_::look(o);
+        const check_::AreaSum *stay = files.area(Area::KeptFiles), *go = files.area(Area::KeptAside);
+        check(stay && stay->files == 3 && go && std::count_if(go->list.begin(), go->list.end(), [](const QString &f) { return f.endsWith(QS("images-heron.png")); }) == 1 && !check_::couldGo(Area::KeptFiles),
+              QS("a picture, a PDF, and a recording that only settings/conflicts has are named and stay"), stay ? stay->list.join(QLatin1Char('\n')) : QString());
+        check(std::none_of(files.findings.begin(), files.findings.end(), [](const check_::Finding &f) { return std::any_of(f.passages.begin(), f.passages.end(), [](const auto &x) { return x.text.contains(QS("PDF")) || x.text.contains(QS("recording")); }); }),
+              QS("... and nobody reads them as texts"));
+        const clean_::Outcome swept = clean_::cleanUp(s.p.get(), o, files, everything(s, files));
+        check(swept.ok && !QFileInfo::exists(old) && !QFileInfo::exists(there + QS("images-heron.png")) && QFileInfo::exists(there + QS("images-weir.png")) && QFileInfo::exists(there + QS("file-OLD-LAPTOP.pdf")) && QFileInfo::exists(there + QS("file.mp3")),
+              QS("... after a cleanup of everything, too"), swept.error);
+        check(clean_::undo(s.p.get(), swept.first).ok, QS("(... and back)"));
+        // files that went by hand after the look: the others go, and come back, and nothing is reported as missing
+        QStringList mine;
+        for (const check_::Copy &c : r.copies)
+            if (c.backup)
+                mine << c.path;
+        clean_::Wanted one, two;
+        one.backups = {mine.value(0)};
+        two.backups = {mine.value(0), mine.value(1)};
+        const QByteArray had = bytes(mine.value(0));
+        QFile::remove(mine.value(0));
+        const clean_::Outcome none = clean_::cleanUp(s.p.get(), o, r, one);
+        const QStringList left = QDir(s.backups).entryList({QS("Quillbinder put aside*")});
+        check(!none.ok && none.first.isEmpty() && none.error.count(QLatin1Char('\n')) == 0 && !none.error.isEmpty() && left.isEmpty() && clean_::noted(s.folder).isEmpty(), QS("the only file that was chosen is gone: it says so, and leaves no empty folder"), none.error + QLatin1Char('\n') + left.join(QLatin1Char('\n')));
+        const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, r, two);
+        check(out.ok && out.moved.files == 1 && out.moved.left.size() == 1 && clean_::readPlace(out.first).files.size() == 1, QS("one of two is gone: the other one goes, and the list names only that"), out.error);
+        const clean_::Report back = clean_::undo(s.p.get(), out.first);
+        check(back.ok && back.left.isEmpty() && QFileInfo::exists(mine.value(1)), QS("... and it comes back without a complaint"), back.error + back.left.join(QLatin1Char('\n')));
+        put(mine.value(0), had);
+    }
+    {
+        Small s = small(w + QS("/files"));
+        const QString picture = s.folder + QS("/content/%1/images/heron.png").arg(s.id);
+        put(picture, "\x89PNG\r\n\x1a\nthe heron");
+        QStringList both;
+        for (int i = 0; i < 2; ++i)
+            both << backUpAs(s.p.get(), s.backups, QDateTime::currentDateTime().addDays(-500 + i));
+        QFile::remove(picture);
+        const check_::Options o = optionsOf(s.p.get(), s.backups);
+        const check_::Result r = check_::look(o);
+        QHash<QString, int> keeps;
+        const clean_::Wanted all = everything(s, r);
+        const QHash<QString, int> only = clean_::onlyPlaceOfFiles(r, all.backups);
+        qint64 size = 0;
+        check(only == QHash<QString, int>{{both.last(), 1}} && clean_::lostWith(r, all.backups, &size) == 1 && size > 0, QS("of the backups with a picture that is nowhere else, the newest one should stay"), QStringList(only.keys()).join(QLatin1Char('\n')));
+        check(clean_::onlyPlaceOfFiles(r, {both.first()}).isEmpty() && clean_::lostWith(r, {both.first()}) == 0, QS("... the older one can go"));
+        const clean_::Wanted w2 = clean_::suggested(s.p.get(), r, &keeps);
+        check(!w2.backups.contains(both.last()) && clean_::lostWith(r, w2.backups) == 0, QS("... and the suggestion never takes the last copy of a picture"));
+        // the writer wants it all the same: it is told when it comes to deleting
+        const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, r, all);
+        check(out.ok && clean_::readPlace(out.first).lost == 1, QS("a cleanup that takes it knows of the picture"), out.error);
+        // what cannot be read stays, and nothing is done while a text of the project is damaged
+        const QString old = s.folder + QS("/content/%1/text-Attic-safeBackup-0002.rtf").arg(s.id);
+        put(old, "{\\rtf1 cut off");
+        const check_::Result again = check_::look(o);
+        const QList<clean_::Thing> things = clean_::thingsOf(s.p.get(), again, everything(s, again));
+        check(clean_::whyNot(s.p.get(), again).isEmpty() && std::none_of(things.begin(), things.end(), [&](const clean_::Thing &t) { return t.path == old; }), QS("a copy that cannot be read stays where it is"), clean_::whyNot(s.p.get(), again));
+        QFile::remove(old);
+        s.p->save(&err);
+        const QString text = s.p->docs()->textPath(s.id);
+        const QByteArray had = bytes(text);
+        QFile::remove(text);
+        const check_::Result bad = check_::look(o);
+        const QMap<QString, QByteArray> was = bytesBelow(w + QS("/files"));
+        const clean_::Outcome no = clean_::cleanUp(s.p.get(), o, bad, everything(s, bad));
+        check(!no.ok && !no.error.isEmpty() && differs(was, bytesBelow(w + QS("/files")), {}).isEmpty(), QS("while a text of the project is missing nothing is cleaned up"), no.error);
+        put(text, had);
+    }
+    {
+        // shared with other devices: only what belongs to this device goes
+        Small s = small(w + QS("/shared"));
+        put(s.folder + QS("/livesync/authority.json"), "{}");
+        const check_::Options o = optionsOf(s.p.get(), s.backups);
+        const check_::Result r = check_::look(o);
+        clean_::Wanted all = everything(s, r);
+        for (int i = 0; i < int(Area::Count); ++i)
+            all.areas << Area(i);
+        QStringList l;
+        int backups = 0;
+        for (const clean_::Thing &t : clean_::thingsOf(s.p.get(), r, all)) {
+            backups += t.project ? 0 : 1;
+            if (t.project && !t.rel.startsWith(QS("settings/")))
+                l << t.rel;
+        }
+        check(l.isEmpty() && backups == 5 && !clean_::snapshotsMayGo(s.p.get()), QS("of a shared project no text, picture, or snapshot goes, only this device's own files and backups"), l.join(QLatin1Char('\n')));
+        const QMap<QString, QByteArray> was = bytesBelow(w + QS("/shared"));
+        const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, r, all);
+        const QSet<QString> has = collected(s.folder);
+        check(out.ok && has.contains(QS("Only the backup of day 3 has this.")) && has.contains(QS("Only what was kept aside has this.")), QS("... and the collection has every sentence first"), out.error);
+        check(clean_::undo(s.p.get(), out.first).ok && changed(was, w + QS("/shared")).isEmpty(), QS("... and back"), changed(was, w + QS("/shared")).join(QLatin1Char('\n')));
+    }
+    {
+        // deleted from the collection: it stays away, unless it was in the project again later
+        Small s = small(w + QS("/dropped"));
+        const check_::Options o = optionsOf(s.p.get(), s.backups);
+        const check_::Result r = check_::look(o);
+        clean_::Wanted one;
+        one.areas << Area::KeptAside;
+        const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, r, one);
+        const auto entry = [&](const check_::Result &x, const QList<check_::Finding> &l) {
+            Q_UNUSED(x)
+            return std::find_if(l.begin(), l.end(), [&](const check_::Finding &f) { return std::any_of(f.passages.begin(), f.passages.end(), [](const check_::Passage &p) { return p.text.contains(QS("backup of day 2")); }); });
+        };
+        const auto at = entry(out.after, out.after.kept);
+        check(out.ok && at != out.after.kept.end() && oldpassages::drop(s.folder, *at, QDateTime::currentDateTime(), &err), QS("a passage is deleted from the collection"), out.error + err);
+        const check_::Result next = check_::look(o);
+        check(entry(next, next.kept) == next.kept.end() && entry(next, next.findings) == next.findings.end(), QS("... and does not come back from the backup that still has it"));
+        QTest::qWait(1100);
+        setText(s.p.get(), s.id, false, {QS("The heron waited. Only the backup of day 2 has this.")});
+        s.p->save(&err);
+        backUpAs(s.p.get(), s.backups, QDateTime::currentDateTime().addSecs(5));
+        setText(s.p.get(), s.id, false, {QS("The heron waited. It left.")});
+        s.p->save(&err);
+        const check_::Result later = check_::look(o);
+        check(entry(later, later.findings) != later.findings.end(), QS("... but when the writer wrote it once more, a later copy brings it back"));
+    }
+}
+
+// the fonts beside the backups (core/BackupFonts.h)
+static void fonts(const QString &w)
+{
+    namespace bf = backup::fonts;
+    Small s = small(w);
+    const auto age = [](const QString &file) {
+        QFile f(file);
+        return f.open(QIODevice::ReadWrite) && f.setFileTime(QDateTime::currentDateTime().addDays(-60), QFileDevice::FileModificationTime);
+    };
+    const auto font = [&](const char *name) {
+        const QByteArray b = bytes(QStringLiteral(QB_TEST_SOURCE_DIR) + QS("/tests/fonts/source-serif-4/") + QLatin1String(name));
+        const QString file = s.folder + QS("/fonts/") + fontfile::nameFor(b);
+        QDir().mkpath(s.folder + QS("/fonts"));
+        put(file, b);
+        return file;
+    };
+    const QString id = backup::projectId(s.p.get()), home = s.backups + QLatin1Char('/') + bf::folderName(id);
+    const auto stored = [&] { return QDir(home).entryList({QS("*.ttf")}, QDir::Files); };
+    const QString roman = font("SourceSerif4Variable-Roman.ttf");
+    const QString old = backUpAs(s.p.get(), s.backups, QDateTime::currentDateTime().addDays(-90));
+    QFile::remove(roman);
+    font("SourceSerif4Variable-Italic.ttf");
+    backUpAs(s.p.get(), s.backups, QDateTime::currentDateTime().addDays(-2));
+    for (const QString &f : stored())
+        age(home + QLatin1Char('/') + f);
+    const QByteArray oldBytes = bytes(old);
+    check(stored().size() == 2 && bf::listOf(old).state == bf::List::State::Beside, QS("(two fonts beside the backups, one of them only for an old backup)"), stored().join(QLatin1Char(' ')));
+    const check_::Options o = optionsOf(s.p.get(), s.backups);
+    for (const bool good : {false, true}) {
+        const check_::Result r = check_::look(o);
+        clean_::Wanted one;
+        one.backups << old;
+        const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, r, one);
+        check(out.ok && !QFileInfo::exists(old), QS("a backup whose fonts lie beside it goes aside; the new one is compared with the project, with its fonts"), out.error);
+        check(bf::unneeded(s.backups, id).isEmpty() && bf::cleanUp(s.backups, id) == 0 && stored().size() == 2, QS("... its font stays as long as it can come back"));
+        if (!good) {
+            const clean_::Report back = clean_::undo(s.p.get(), out.first);
+            check(back.ok && bytes(old) == oldBytes && bf::allThere(s.backups, bf::listOf(old)), QS("... it comes back whole, with its font"), back.left.join(QLatin1Char('\n')));
+        } else {
+            const clean_::Outcome gone = clean_::deleteAside(s.p.get(), o, out.first);
+            check(gone.ok && stored().size() == 1, QS("... and the font goes when the backup is deleted for good; the other one stays"), gone.error + stored().join(QLatin1Char(' ')));
+        }
+    }
+}
+
+// (the program that crashes: started by the part below, in the same home)
+// The program ends without a word (Windows: _exit() still lets every DLL say goodbye)
+[[noreturn]] static void endNow(int code)
+{
+#ifdef Q_OS_WIN
+    ::TerminateProcess(::GetCurrentProcess(), UINT(code));
+#endif
+    _exit(code);
+}
+
+static void crashChild(const QString &)
+{
+    const QStringList a = qEnvironmentVariable("QB_V0114C_CHILD").split(QLatin1Char('|'));
+    QString err;
+    Small s;
+    s.index = a.value(0);
+    s.backups = a.value(1);
+    s.folder = QFileInfo(s.index).absolutePath();
+    s.p = Project::open(s.index, &err);
+    if (!s.p)
+        endNow(3);
+    const check_::Options o = optionsOf(s.p.get(), s.backups);
+    const check_::Result before = check_::look(o);
+    const int at = a.value(2).toInt();
+    int n = 0;
+    clean_::Steps steps;
+    steps.progress = [&](clean_::Stage stage, int, int, const QString &) {
+        if (stage != clean_::Stage::Backup && stage != clean_::Stage::ReadBackup && ++n == at)
+            endNow(77);
+        return true;
+    };
+    const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, before, everything(s, before), steps);
+    endNow(out.ok ? 0 : 4);
+}
+
+static void crash(const QString &w)
+{
+    Small s = small(w);
+    const QString id = backup::projectId(s.p.get());
+    int crashes = 0, bad = 0, moving = 0;
+    QString why;
+    for (int at = 1; at < 400; at += 1 + at / 5) {
+        s.p->save(&why);
+        s.p.reset(); // (the other program opens it)
+        const QMap<QString, QByteArray> was = bytesBelow(w);
+        QProcess c;
+        QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
+        e.insert(QS("QB_V0114C_PART"), QS("crash-child"));
+        e.insert(QS("QB_V0114C_HOME"), ownHome);
+        e.insert(QS("QB_V0114C_CHILD"), QStringList{s.index, s.backups, QString::number(at)}.join(QLatin1Char('|')));
+        c.setProcessEnvironment(e);
+        c.start(QCoreApplication::applicationFilePath(), {outDir});
+        c.waitForFinished(60000);
+        QFile::remove(s.folder + QS("/settings/lock"));
+        s.p = Project::open(s.index, &why);
+        if (!s.p) {
+            check(false, QS("(it opens after the crash)"), why);
+            return;
+        }
+        if (c.exitCode() == 0) {
+            const QList<clean_::Noted> l = clean_::noted(s.folder);
+            check(l.size() == 1 && !l.first().moving && clean_::cutOff(s.folder).first.isEmpty() && clean_::undo(s.p.get(), l.value(0).first).ok, QS("(without a crash it goes through, and back)"));
+            break;
+        }
+        ++crashes;
+        if (c.exitCode() != 77) {
+            ++bad;
+            why = QS("at %1: exit %2 %3").arg(at).arg(c.exitCode()).arg(QString::fromUtf8(c.readAllStandardOutput() + c.readAllStandardError()).right(600));
+            break;
+        }
+        const clean_::Noted n = clean_::cutOff(s.folder);
+        if (!n.first.isEmpty()) {
+            ++moving;
+            const clean_::Report r = clean_::undo(s.p.get(), n.first);
+            if (!r.ok)
+                why = r.left.join(QLatin1Char('\n'));
+        }
+        const QStringList l = changed(was, w);
+        if (!l.isEmpty() || !clean_::noted(s.folder).isEmpty() || !clean_::asidesIn(s.backups, id).isEmpty()) {
+            ++bad;
+            why = QS("at %1: ").arg(at) + why + l.join(QLatin1Char('\n'));
+            break;
+        }
+    }
+    check(crashes > 12 && moving > 6 && bad == 0, QS("the program ends without a word at %1 different moments, %2 of them after files were moved: the next start puts everything back").arg(crashes).arg(moving), why);
+    const check_::Result r = check_::look(optionsOf(s.p.get(), s.backups));
+    check(r.ok && r.snapshots == 5 && r.snapshotTitles.values().contains(QS("For my sister")), QS("... the snapshots have their titles"), QStringList(r.snapshotTitles.values()).join(QLatin1Char('|')));
+}
+
+#ifdef Q_OS_WIN
+// as a sync program, a virus scanner, or a preview has a file open: others may read it, and nobody can rename, change, or delete it
+static HANDLE holdOpen(const QString &path)
+{
+    return ::CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(path).utf16()), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+}
+
+static void held(const QString &w)
+{
+    const auto allKept = [](const QString &folder) {
+        const QSet<QString> has = collected(folder);
+        return std::all_of(onlyOld().begin(), onlyOld().end(), [&](const QString &x) { return has.contains(x); });
+    };
+    {
+        Small s = small(w + QS("/open"));
+        const check_::Options o = optionsOf(s.p.get(), s.backups);
+        const check_::Result before = check_::look(o);
+        const QMap<QString, QByteArray> was = bytesBelow(w + QS("/open"));
+        const QString zip = before.copies.last().path, own = s.folder + QS("/content/%1/images/unused.png").arg(s.id);
+        HANDLE h[] = {holdOpen(zip), holdOpen(own)};
+        check(h[0] != INVALID_HANDLE_VALUE && h[1] != INVALID_HANDLE_VALUE, QS("(a backup and a picture are open in another program)"));
+        const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, before, everything(s, before));
+        for (HANDLE x : h)
+            ::CloseHandle(x);
+        const clean_::Aside a = clean_::readPlace(out.first);
+        check(out.ok && out.moved.left.size() == 2 && QFileInfo::exists(zip) && QFileInfo::exists(own) && a.files.size() == out.moved.files && out.moved.files > 8 && allKept(s.folder),
+              QS("what another program has open stays where it is and is named, the others go"), out.error + out.moved.left.join(QLatin1Char('\n')));
+        check(std::none_of(a.files.begin(), a.files.end(), [&](const clean_::Aside::File &f) { return own.endsWith(f.rel) || zip.endsWith(QLatin1Char('/') + f.rel); }) && !QFileInfo::exists(out.first + QS("/backups/") + QFileInfo(zip).fileName()),
+              QS("... and no copy of it lies aside"));
+        // one of them is open when all of it is to come back
+        const QString one = out.first + QS("/backups/") + QDir(out.first + QS("/backups")).entryList(QDir::Files).value(0);
+        h[0] = holdOpen(one);
+        const clean_::Report part = clean_::undo(s.p.get(), out.first);
+        const QList<clean_::Aside> l = clean_::asidesIn(s.backups, o.projectId);
+        check(h[0] != INVALID_HANDLE_VALUE && !part.ok && part.left.size() == 1 && l.size() == 1 && l.first().files.size() == 1 && bytes(one).size() == l.first().files.first().bytes,
+              QS("Undo while one of them is open: the others are back, and this one is still in the list"), part.error + part.left.join(QLatin1Char('\n')));
+        // ... or to be deleted
+        const clean_::Outcome gone = clean_::deleteAside(s.p.get(), o, out.first);
+        check(!gone.ok && QFileInfo::exists(one) && clean_::asidesIn(s.backups, o.projectId).size() == 1, QS("Delete for Good while it is open: it is still there, and in the list"), gone.error);
+        ::CloseHandle(h[0]);
+        const clean_::Report rest = clean_::undo(s.p.get(), out.first);
+        const QStringList c = changed(was, w + QS("/open"));
+        check(rest.ok && c.isEmpty() && clean_::noted(s.folder).isEmpty() && clean_::asidesIn(s.backups, o.projectId).isEmpty(), QS("... once it is closed, everything is back"), rest.left.join(QLatin1Char('\n')) + c.join(QLatin1Char('\n')));
+    }
+    {
+        // paths of more than 260 characters
+        QString deep = w;
+        for (int i = 0; i < 3; ++i)
+            deep += QLatin1Char('/') + QString(50, QLatin1Char('a' + i));
+        Small s = small(deep);
+        const check_::Options o = optionsOf(s.p.get(), s.backups);
+        const check_::Result before = check_::look(o);
+        const QMap<QString, QByteArray> was = bytesBelow(deep);
+        const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, before, everything(s, before));
+        const clean_::Aside a = clean_::readPlace(out.first);
+        const bool longer = std::any_of(a.files.begin(), a.files.end(), [&](const clean_::Aside::File &f) { return (out.first + QS("/project/") + f.rel).size() > 260; });
+        const clean_::Report back = clean_::undo(s.p.get(), out.first);
+        QStringList c = changed(was, deep);
+        check(out.ok && out.moved.left.isEmpty() && longer && back.ok && c.isEmpty(), QS("paths of more than 260 characters: put aside, and back"), out.error + out.moved.left.join(QLatin1Char('\n')) + back.left.join(QLatin1Char('\n')) + c.join(QLatin1Char('\n')));
+        const check_::Result again = check_::look(o);
+        const clean_::Outcome second = clean_::cleanUp(s.p.get(), o, again, everything(s, again));
+        const clean_::Outcome gone = clean_::deleteAside(s.p.get(), o, second.first);
+        check(second.ok && gone.ok && !QFileInfo::exists(QFileInfo(second.first).absolutePath()) && allKept(s.folder), QS("... and deleted for good, with their folder"), second.error + gone.error);
+    }
+    {
+        // the backup folder has two names: the letter of a drive (a mapped network folder), and its path; in other capital letters as well
+        Small s = small(w + QS("/Two Names"));
+        QString drive;
+        for (char l = 'Q'; l <= 'Y' && drive.isEmpty(); ++l)
+            if (!QFileInfo::exists(QLatin1Char(l) + QS(":/")))
+                drive = QLatin1Char(l) + QS(":");
+        const bool made = QProcess::execute(QS("subst"), {drive, QDir::toNativeSeparators(s.backups)}) == 0;
+        check(made && QFileInfo::exists(drive + QLatin1Char('/')), QS("(a drive %1 for the backup folder)").arg(drive));
+        const QMap<QString, QByteArray> was = bytesBelow(w + QS("/Two Names"));
+        check_::Options o = optionsOf(s.p.get(), drive + QLatin1Char('/'));
+        o.others = {s.backups.toUpper(), s.backups};
+        const check_::Result before = check_::look(o);
+        const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, before, everything(s, before));
+        const QList<clean_::Aside> l = clean_::asidesOf(s.folder, o.projectId, {s.backups, drive + QLatin1Char('/'), s.backups.toUpper()});
+        const clean_::Aside a = clean_::readPlace(out.first);
+        check(out.ok && a.others.isEmpty() && a.files.size() == out.moved.files && out.first.startsWith(drive + QLatin1Char('/')) && l.size() == 1 && l.first().files.size() == a.files.size() && !l.first().place.contains(QLatin1Char('?')),
+              QS("the backup folder is the root of a drive and has a second name: one cleanup, one list"), out.error + QS(" %1 %2 %3 %4 ").arg(l.size()).arg(a.files.size()).arg(out.moved.files).arg(a.others.size()) + out.first);
+        QProcess::execute(QS("subst"), {drive, QS("/D")});
+        // the drive is not there any more: the way back goes by the other name, and the program does not ask about it later
+        check(clean_::noted(s.folder.toUpper()).size() == 1, QS("the project's folder in capital letters is the same project"));
+        const clean_::Report back = clean_::undo(s.p.get(), clean_::asidesOf(s.folder, o.projectId, {s.backups}).value(0).place);
+        const QStringList c = changed(was, w + QS("/Two Names"));
+        check(back.ok && c.isEmpty(), QS("... Undo by its other name brings everything back"), back.error + back.left.join(QLatin1Char('\n')) + c.join(QLatin1Char('\n')));
+        const QList<clean_::Noted> n = clean_::noted(s.folder);
+        check(n.isEmpty(), QS("... and nothing is left in the list of this device"), n.value(0).first);
+    }
+}
+#endif
+
 int main(int argc, char **argv)
 {
     QTemporaryDir own;
-    const QString home = ownHome = own.path();
+    const QString home = ownHome = qEnvironmentVariable("QB_V0114C_HOME", own.path());
     qputenv("HOME", home.toUtf8());
     qputenv("XDG_CONFIG_HOME", (home + QS("/config")).toUtf8());
     qputenv("XDG_DATA_HOME", (home + QS("/data")).toUtf8());
@@ -1177,9 +2112,13 @@ int main(int argc, char **argv)
     }
     pk::setOwnCard(QS("dev-pc"), QS("Workstation"), {});
     const QString only = qEnvironmentVariable("QB_V0114C_PART");
-    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"sentences", sentences}, {"hidden", hidden}, {"untouched", untouched}, {"copies", copies}, {"trial", trial}, {"rubbish", rubbish}, {"window", window}, {"large", large}, {"window-en", windowEnglish}, {"window-de", windowGerman}};
+    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"sentences", sentences}, {"hidden", hidden}, {"untouched", untouched}, {"copies", copies}, {"trial", trial}, {"rubbish", rubbish}, {"window", window}, {"large", large}, {"trouble", trouble}, {"limits", limits}, {"fonts", fonts}, {"crash", crash}, {"crash-child", crashChild},
+#ifdef Q_OS_WIN
+        {"held", held},
+#endif
+        {"window-en", windowEnglish}, {"window-de", windowGerman}};
     for (const auto &p : parts)
-        if ((only.isEmpty() && !QByteArray(p.name).startsWith("window-") && QByteArray(p.name) != "large") || only.split(QLatin1Char(',')).contains(QLatin1String(p.name))) {
+        if ((only.isEmpty() && !QByteArray(p.name).startsWith("window-") && QByteArray(p.name) != "large" && QByteArray(p.name) != "crash-child") || only.split(QLatin1Char(',')).contains(QLatin1String(p.name))) {
             QTemporaryDir w;
             p.run(w.path());
             for (const pk::Kept &k : pk::kept())
