@@ -10,6 +10,11 @@ Manual in the program) describes every function.
 <!-- 0.114 point 3: sync programs -->
 
 <!-- 0.114 point 4: smaller backups -->
+- **Encrypted projects and their backups are much smaller.** Their files are packed before they are encrypted. A test project of 5.4 MB in a backup takes 2.2 MB now, about as much as without encryption. Files from before are opened as ever and get smaller when they are
+  saved the next time. Version 0.113 reads the new files, too.
+- **The fonts of a project lie once beside its backups, and not in every one of them.** They are in the folder *Quillbinder fonts #K7T2M* (with the project's ID) in the backup folder, encrypted when the project is. **Restore From Backup** and **Decrypt a Project...** put them back. **Back Up To...**
+  still has everything in one file.
+- **No backup is made by itself when nothing has changed since the last one.** It is made all the same when that last one is gone, damaged, or incomplete. **Back Up Now** always makes one.
 
 <!-- 0.114 point 5: old options -->
 

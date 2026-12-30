@@ -7,7 +7,10 @@
 #include <QByteArray>
 #include <QDateTime>
 #include <QFile>
+#include <QHash>
 #include <QList>
+#include <QPair>
+#include <QSet>
 #include <QString>
 #include <atomic>
 #include <QStringList>
@@ -26,6 +29,20 @@ public:
                  const QDateTime &time = QDateTime::currentDateTime());
     // A file from disk, read and compressed in pieces (any size; Zip64 above 4 GiB).
     bool addFileFromDisk(const QString &name, const QString &path, bool compress = true);
+    // 0.114.0: the files of a folder that addDirectory packs, as (name in the ZIP file, path), in its order; `skipped` gets the links that lead nowhere
+    static QList<QPair<QString, QString>> filesOf(const QString &diskDir, const QString &prefix, QStringList *skipped = nullptr);
+    // 0.114.0: names in the ZIP file that addDirectory passes over (the fonts that lie beside the backups: BackupFonts.h)
+    void leaveOut(const QSet<QString> &names) { m_leftOut = names; }
+    // 0.114.0: a short text at the very end of the file (the comment of the end record): at most 65,535 bytes. Every reader passes over it
+    bool setComment(const QByteArray &comment);
+    // 0.114.0: what was written: name in the ZIP file, size, CRC-32
+    struct Written {
+        quint64 size = 0;
+        quint32 crc = 0;
+    };
+    QHash<QString, Written> written() const;
+    // the same two of a file as it is now (false: it cannot be read whole)
+    static bool lookAt(const QString &path, Written *now);
     // recursive. 0.112.0: small files are read and packed by several threads side by side and written in their order by the caller's
     bool addDirectory(const QString &diskDir, const QString &prefix);
     // 0.70.0 (audit A U-06): bytes read so far are added to *bytes; addDirectory stops when *cancel turns true
@@ -62,6 +79,8 @@ private:
     QByteArray m_in, m_out; // addFileFromDisk's, kept from file to file (0.112.0)
     std::unique_ptr<QIODevice> m_file;
     QList<Entry> m_entries;
+    QSet<QString> m_leftOut;
+    QByteArray m_comment;
     QString m_error;
     QStringList m_skipped;
     bool m_closed = false;
@@ -100,6 +119,10 @@ public:
     bool cancelled() const { return m_cancelled; }
     // the unpacked size of all entries
     quint64 totalSize() const;
+    // 0.114.0: the comment at the end of the file ("" when there is none, or the end is not whole)
+    QByteArray comment() const { return m_comment; }
+    // ... of a file, without reading its table of contents. ok: false when the file could not be read or is no whole ZIP file
+    static QByteArray commentOf(const QString &path, bool *ok = nullptr);
 
 private:
     struct Entry {
@@ -118,6 +141,7 @@ private:
     QByteArray m_data;
     qint64 m_size = 0;
     QList<Entry> m_entries;
+    QByteArray m_comment;
     bool m_valid = false;
     QString m_error;
     std::atomic<qint64> *m_bytes = nullptr;

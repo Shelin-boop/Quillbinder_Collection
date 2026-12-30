@@ -4829,6 +4829,34 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>the ZIP file could not be written</source>
         <translation>die ZIP-Datei konnte nicht geschrieben werden</translation>
     </message>
+    <message>
+        <source>the copy differs from the font</source>
+        <translation>die Kopie weicht von der Schrift ab</translation>
+    </message>
+    <message>
+        <source>FONTS OF THE BACKUPS OF PROJECT #%1</source>
+        <translation>SCHRIFTEN DER SICHERUNGEN DES PROJEKTS #%1</translation>
+    </message>
+    <message>
+        <source>The backups beside this folder with #%1 in their names leave the fonts of the project out and take them from here, so that the same font files do not lie in every backup.</source>
+        <translation>Die Sicherungen neben diesem Ordner, in deren Namen #%1 steht, lassen die Schriften des Projekts weg und holen sie von hier, damit nicht in jeder Sicherung dieselben Schriftdateien liegen.</translation>
+    </message>
+    <message>
+        <source>Please do not delete this folder. A backup without it still has every text, but not its fonts. Copy it along when you copy a backup to another place, or make a backup that has everything in one file: File &gt; Back Up &gt; Back Up To...</source>
+        <translation>Bitte löschen Sie diesen Ordner nicht. Eine Sicherung ohne ihn enthält noch jeden Text, aber ihre Schriften nicht. Kopieren Sie ihn mit, wenn Sie eine Sicherung an einen anderen Ort kopieren, oder legen Sie eine Sicherung an, die alles in einer Datei hat: Datei &gt; Sichern &gt; Sichern nach...</translation>
+    </message>
+    <message>
+        <source>%1 takes away by itself what no backup needs any more.</source>
+        <translation>Was keine Sicherung mehr braucht, entfernt %1 von selbst.</translation>
+    </message>
+    <message>
+        <source>The fonts of this project are encrypted, like its other files. Restore From Backup and Help &gt; Encryption of Projects &gt; Decrypt a Project... decrypt them with the rest.</source>
+        <translation>Die Schriften dieses Projekts sind verschlüsselt wie seine anderen Dateien. Aus Sicherung wiederherstellen und Hilfe &gt; Verschlüsselung von Projekten &gt; Ein Projekt entschlüsseln... entschlüsseln sie mit dem Rest.</translation>
+    </message>
+    <message>
+        <source>Every text of the backup is there, but these fonts are not: %1. They belong into the folder &quot;%2&quot; beside the backup. The texts keep the names of their fonts and show in them again on a device that has them.</source>
+        <translation>Alle Texte der Sicherung sind da, aber diese Schriften nicht: %1. Sie gehören in den Ordner „%2“ neben der Sicherung. Die Texte behalten die Namen ihrer Schriften und erscheinen wieder darin auf einem Gerät, das sie hat.</translation>
+    </message>
 </context>
 <context>
     <name>RegionPicker</name>
@@ -26104,6 +26132,10 @@ Wiederherstellungsblatt: %2</translation>
         <source>4. The files in this folder are encrypted themselves, each on its own and with the same key. The commands below decrypt all of them into a new folder: change the two folders at their beginning, then paste them all at once, on Windows into the window PowerShell, on Linux into a terminal. The texts are in the folder &quot;content&quot; then; contents-by-title.txt says which one is which.</source>
         <translation>4. Die Dateien in diesem Ordner sind selbst verschlüsselt, jede für sich und mit demselben Schlüssel. Die Befehle unten entschlüsseln sie alle in einen neuen Ordner: Ändern Sie die beiden Ordner am Anfang, und fügen Sie dann alles auf einmal ein, unter Windows in das Fenster PowerShell, unter Linux in ein Terminal. Die Texte liegen danach im Ordner „content“; contents-by-title.txt sagt, welcher welcher ist.</translation>
     </message>
+    <message>
+        <source>The fonts of the project are not in this backup: they lie beside it, in the folder &quot;%1&quot;, encrypted with the same key. The texts are whole without them. Quillbinder puts them back by itself.</source>
+        <translation>Die Schriften des Projekts sind nicht in dieser Sicherung: Sie liegen daneben, im Ordner „%1“, mit demselben Schlüssel verschlüsselt. Die Texte sind auch ohne sie vollständig. Quillbinder holt sie von selbst zurück.</translation>
+    </message>
 </context>
 <context>
     <name>qb::crypto::keyfolder</name>
@@ -32141,6 +32173,10 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
     <message>
         <source>There is no project in it.</source>
         <translation>Darin ist kein Projekt.</translation>
+    </message>
+    <message>
+        <source>the font %1 is not in the folder &quot;%2&quot; beside the backup; no text is missing</source>
+        <translation>die Schrift %1 ist nicht im Ordner „%2“ neben der Sicherung; es fehlt kein Text</translation>
     </message>
 </context>
 <context>

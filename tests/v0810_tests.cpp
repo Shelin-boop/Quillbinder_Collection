@@ -805,9 +805,15 @@ static void windowChecks(const QString &W)
     // ================================================================ S-03: the backup a signal kept from being made
     {
         w.saveForTermination(); // what a SIGTERM runs (then the program ends: here the window closes its project)
+        // (0.114.0: the closing of this window makes that backup, and a second one of the same files is not made any more. A program that was ended
+        // by a signal has made none: so it goes)
+        const QStringList before = backup::backupsFor(w.project(), AppSettings::instance().backupDir);
         w.closeProject();
         settle(300);
         auto again = Project::open(projectFile, &err);
+        for (const QString &made : backup::backupsFor(again.get(), AppSettings::instance().backupDir))
+            if (!before.contains(made))
+                QFile::remove(made);
         w.adoptProject(std::move(again));
         settle(600);
         const QString due = w.lastDueBackup();

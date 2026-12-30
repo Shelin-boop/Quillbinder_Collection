@@ -1004,6 +1004,8 @@ static void windowChecks(const QString &H, const QString &shots)
     check(w.manualSave() && zipsOf(dir).size() == 1, QStringLiteral("with room again the backup is made"));
     sys->free = GB;
     waitNextSecond();
+    w.project()->draft()->children.first()->synopsis = QStringLiteral("Something new"); // (0.114.0: without a change no backup is due)
+    w.project()->markIndexDirty();
     check(w.closeProject() && w.backupDriveFullTold() == 2 && zipsOf(dir).size() == 1, QStringLiteral("... and a warning comes again when the drive is nearly full again"));
     // the backup the host makes by itself reaches the window through the same words
     backup::tellFullDrive(QStringLiteral("words"));

@@ -2,6 +2,25 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.114.0: small backups (suite `v0114b`)
+
+Backups were three times as large once a project was encrypted, ten times once its fonts went through Live Sync, and two equal ones could be made a minute apart. Three causes, three changes.
+
+- **Packed before it is encrypted** (`KeyRing::runEncrypt`, ZLIB level 6, as GnuPG does by itself). Up to 0.113 the library got "Uncompressed", without a reason written down anywhere; the ZIP file around encrypted files cannot pack them any more. `worthPacking()` decides by
+  the content and not by the name (the ring has none): three pieces of 16 KB, from the beginning, the middle and the end, must lose a twentieth of their size with zlib's level 1. So a picture whose beginning is readable (its colors, a preview) stays as it is. Every reader since 0.99.0
+  opens packed messages (`decrypt()` has had its limit against ones that grow without end since then), so old and new files lie side by side, no project is changed over, and a file gets smaller with its next save. Measured: a project of 320 scenes 5.40 -> 2.17 MB, a backup 0.72 -> 0.40 s,
+  all texts read 450 -> 340 ms, one scene saved 21 -> 16 ms.
+- **The fonts beside the backups** (`core/BackupFonts.h`, which has the form and the rules). Why the list is in the ZIP file's comment: it is read without a key and without the table of contents (the clean-up reads it for every backup), the readers of all versions pass over it, and nothing strange lies in
+  a project that an older version restores. Around an encrypted backup the list names the files only (a checksum of encrypted bytes tells nothing); the paths and the fonts' names are in the comment of the inner ZIP file. A `.zip.gpg` (before 0.113) has no place for it, so the clean-up treats it as unknown and deletes
+  nothing. A backup that waits always has its fonts inside: `pack()` runs a second time when the first one could not be put in place or the fonts were gone afterward (`res.again`).
+- **What is looked at each time**: a font in the folder by size and time, by its content when these changed or after 30 days (`work/notes/fonts-<ID>.json` in the work folder, never in the backup folder). A damaged one is written again from the project.
+- **When a font goes**: `unneeded()`: no backup with "#<ID>" in its name lists it, in the backup folder or a folder in it, all of them could be read, and the font is older than 30 days (`kYoungDays`: another device's backup may still be on its way through a sync program). `backupProject` asks once a day.
+- **Nothing has changed** (`sameAsLast` in `backupProject`; only when the caller gives `unchanged`: closing, opening, a manual save). `work/notes/last-<ID>.json` (file names only as checksums: the project may be encrypted, the note is not) has the size and the CRC-32 of every file as the last complete backup packed it, the times, and the SHA-256 of the finished backup. The same files
+  with the same content, that backup in the folder with the same bytes, the same fonts beside it: none is made. A file whose size and time are the same is not read; its time counts only when it was more than 3 s old at the backup (a drive with coarse times). `settings/ui*.json` and `settings/spare-copy*.qbx` do not count
+  (every opening writes them). A backup that waits writes no note, so the next one is made.
+- **An older version**: its clean-up counts only files named as backups, so it never touches the folder; it restores a new backup without the fonts and without a word. Tried by hand with the program built from 0.113.0: `QB_V0114B_LEAVE=<folder>` lets the suite leave projects and backups, the commands of `v0113k` of the old build open, restore, and write them (every text the same, a restored backup without its two fonts, three backups of its own with only the newest kept: the fonts folder as before).
+- Switches of test builds: `QB_TEST_FONT_COPY_FAILS=<part of the path>`, `QB_TEST_FONTS_GONE`.
+
 ## 0.112.0: backups read and packed side by side (suite `v0112b`)
 
 - **Why.** A backup of 3 MB took 5 s on the writer's Windows PC. Measured on GitHub's Windows Server 2025 with the scanner on (912 files, 3.2 MB, saving
