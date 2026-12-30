@@ -424,6 +424,7 @@ private:
     void showDeveloperGuide();
     // additions of 0.18 (MainWindowExtras.cpp)
     void chooseCompareFile();
+    void checkProject(); // 0.114.0: Project > Check and Clean Up
     // writing tools (MainWindowTools.cpp)
     void createToolActions();                     // "tool:<key>" for every command of the loaded tools
     QList<QAction *> toolActionsAt(const QString &place) const;
