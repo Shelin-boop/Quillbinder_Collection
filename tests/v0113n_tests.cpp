@@ -10,12 +10,23 @@
 //              aside first, takes the new keys, and encrypts everything once more; the ticked tablet goes on; the page deletes the old version
 //   leftlive,  a project that the PC shared before Live Sync (or the whole program) was set up anew: Put on the Server is refused, and the way around it
 //   leftall    (the folder "livesync" is moved out of the project) keeps every text. A known defect: the repair changes these two parts
+//   leftcopy   the same project saved as a new one takes "livesync" along and is refused as well; one restored from a backup is not
+//   leftwindow the look, the options, the labels, and the window's places of the project stay when "livesync" is moved out
+//   leftswitches  the switches and the sync server of Live Sync stay, too; what ends with the sharing (its own sync server, the devices' rights, the answer
+//              about the fonts); and a known defect: OK in File > Options, "This project", puts the switches back to what they were when the project was opened
 //   ./qb_v0113n_tests /tmp/shots        (QB_V0113N_PART=<puton|off|...>[,...] runs those parts)
 static const char *kSuite = "v0113n";
 #include "keys_here_fixture.h"
 #include "nas_locks_fixture.h"
 
+#include "core/SettingsLayer.h"
 #include "ui/AppSettings.h"
+#include "ui/LiveSyncControl.h"
+#include "ui/OptionsDialog.h"
+#include "ui/ProjectLook.h"
+
+#include <QCheckBox>
+#include <QLineEdit>
 
 static bool letInAt(Browser &b, Server &s, Far &d)
 {
@@ -479,6 +490,257 @@ static void leftoverOf(const QString &tmp, bool all)
               && waitFor([&] { return desk.text(p.folder, p.doc2).contains(QLatin1String("on the tablet")); }, 30000),
           QS("what the tablet writes comes to the PC"), [&] { return dump(desk.state(uuid, p.folder)); });
 }
+static void testLeftoverCopy(const QString &tmp)
+{
+    std::printf("== copies of a project that this PC shared before Live Sync was set up anew\n");
+    Nas n(tmp);
+    Far desk(tmp, QS("Desk"));
+    check(n.start(), QS("the server runs"), [&] { return n.s.log; });
+    const Shared p = shared(desk, QS("My Novel"));
+    const auto opens = [&](const QString &folder) { return desk.text(folder, p.doc).contains(QLatin1String("counted the ships")) && desk.text(folder, p.doc2).contains(QLatin1String("second chapter")); };
+    desk.end();
+    QDir(desk.home + QS("/Desk")).removeRecursively();
+    QDir(desk.home + QS("/identity")).removeRecursively();
+    {
+        QFile f(desk.home + QS("/store"));
+        QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+        f.close();
+        o.remove(net::DeviceIdentity::keyEntry());
+        check(f.open(QIODevice::WriteOnly) && f.write(QJsonDocument(o).toJson()) > 0, QS("(the key of Live Sync goes)"));
+    }
+    const QString live = p.folder + QS("/livesync");
+    for (const QString &f : filesOf(live)) { // (an older one that the writer renamed)
+        QDir().mkpath(QFileInfo(live + QS(".old/") + f).absolutePath());
+        QFile::copy(live + QLatin1Char('/') + f, live + QS(".old/") + f);
+    }
+    desk.start();
+    check(letInAt(n.b, n.s, desk) && n.lock({desk.id}) && waitFor([&] { return is(desk.run("server"), "open"); }), QS("the PC, set up anew, is let in at the server, and the locks are open"), [&] { return n.says(); });
+
+    const QJsonObject c = desk.run("copy", {{QS("folder"), p.folder}, {QS("name"), QS("My Novel Again")}}), b = desk.run("restore", {{QS("folder"), p.folder}});
+    const QString copy = text(c, "folder"), back = text(b, "folder");
+    check(is(c, "ok") && opens(copy), QS("the project is saved as a new one, with a key of its own, and its texts are there"), dump(c));
+    check(is(b, "ok") && opens(back), QS("a backup of the project is restored as a new project, and its texts are there"), dump(b));
+    check(QFileInfo::exists(copy + QS("/livesync/authority.json")) && !QFileInfo::exists(back + QS("/livesync")) && !QFileInfo::exists(back + QS("/livesync-local")),
+          QS("the new project got the folder \"livesync\" with it, the restored one did not"));
+    QJsonObject r = put(desk, copy);
+    check(!is(r, "ok") && text(r, "error").contains(QLatin1String("Another device shares this project from this same folder")), QS("the new project is refused as well"), dump(r));
+    r = put(desk, back);
+    check(is(r, "ok") && n.hosts(QS("My Novel")) && opens(back), QS("the restored one goes on the server, and its texts are there"), [&] { return dump(r) + n.says(); });
+    desk.end();
+    check(QDir().rename(copy + QS("/livesync"), tmp + QS("/aside")) && QDir().rename(copy + QS("/livesync.old"), tmp + QS("/aside.old")), QS("\"livesync\" and \"livesync.old\" are moved out of the new project"));
+    desk.start();
+    check(opens(copy) && !QFileInfo::exists(copy + QS("/livesync")), QS("it opens, its texts are there, and \"livesync\" does not come back by opening"));
+    waitFor([&] { return is(desk.run("server"), "open"); });
+    r = put(desk, copy);
+    check(is(r, "ok") && n.hosts(QS("My Novel Again")) && opens(copy), QS("now it goes on the server, too"), [&] { return dump(r) + n.says(); });
+}
+// every file of a project as the program reads it, without what belongs to Live Sync
+static QMap<QString, QByteArray> insideOf(const QString &folder)
+{
+    const vault::Scope scope(folder);
+    QMap<QString, QByteArray> m;
+    for (const QString &f : filesOf(folder)) {
+        QByteArray b;
+        if (f.startsWith(QLatin1String("livesync")) || f == QLatin1String("settings/lock"))
+            continue;
+        m.insert(f, vault::readFile(folder + QLatin1Char('/') + f, &b) ? b : QByteArray("(cannot be read)"));
+    }
+    return m;
+}
+static QStringList differ(const QMap<QString, QByteArray> &a, const QMap<QString, QByteArray> &b)
+{
+    QStringList l;
+    for (auto it = a.begin(); it != a.end(); ++it)
+        if (!b.contains(it.key()))
+            l << QS("-") + it.key();
+        else if (b.value(it.key()) != it.value())
+            l << QS("~") + it.key();
+    for (auto it = b.begin(); it != b.end(); ++it)
+        if (!a.contains(it.key()))
+            l << QS("+") + it.key();
+    return l;
+}
+// What a writer has set up in a project: its look, its labels, where the window stands
+static void testLeftoverWindow(const QString &tmp)
+{
+    std::printf("== the settings of the project, in the window\n");
+    Nas n(tmp);
+    AppSettings::instance().backupDir = tmp + QS("/backups");
+    QString err;
+    check(n.start(), QS("the server runs"), [&] { return n.s.log; });
+    const Made m = makeProject(tmp + QS("/mine"), QS("My Novel"));
+    const pk::Created made = pk::create(QS("K7T2M"), QS("My Novel"));
+    check(made.ok && pk::writeFiles(m.folder, made.files, &err) && crypto::encryptFolder(m.folder, made.recipients, {}, &err, made.set), QS("a project with keys of its own"), err);
+    const QString file = m.folder + QS("/My Novel.qbx");
+    look::Values mine;
+    mine.theme = QS("dark");
+    mine.colors.insert(QS("editorPaper"), QColor(QS("#d1d495")));
+    mine.fonts.insert(QS("binder"), QS("DejaVu Serif|13||"));
+    mine.editorWidth = 713;
+    mine.border = 37;
+    const auto options = [] { return settingslayer::projectValues().value(QS("editing/quoteStyle")).toString() == QLatin1String("de"); }; // (File > Options, "This project")
+    const auto sameLook = [&] { return look::active().toJson() == mine.toJson() && options(); };
+    const auto label = [](Project *p) { return p && std::any_of(p->labels.begin(), p->labels.end(), [](const Label &l) { return l.name == QLatin1String("The Harbor"); }); };
+    {
+        const vault::Scope scope(m.folder);
+        crypto::accessFor(m.folder);
+        const QString ini = settingslayer::fileFor(m.folder + QS("/settings"));
+        QDir().mkpath(m.folder + QS("/settings"));
+        QSettings own(ini, settingslayer::formatFor(ini));
+        own.setValue(QS("editing/quoteStyle"), QS("de"));
+        own.sync();
+        check(own.status() == QSettings::NoError && !readAll(ini).contains("quoteStyle"), QS("the project has an option of its own, in an encrypted file"));
+    }
+    {
+        Here first(tmp, QS("Desk"));
+        check(first.w->openProject(file), QS("it is open in the window"));
+        look::write(first.w->project(), mine, &err);
+        Label l = first.w->project()->labels.isEmpty() ? Label() : first.w->project()->labels.first();
+        l.id = 77;
+        l.name = QS("The Harbor");
+        first.w->project()->labels << l;
+        first.w->project()->uiState.insert(QS("testPlace"), QS("Chapter Two"));
+        first.w->project()->markUiStateDirty();
+        first.w->project()->markIndexDirty();
+        check(first.w->project()->save(&err), QS("a look of its own, a label, and a place in the window are set"), err);
+        first.w->closeProject();
+        check(!first.dev.svc->shareProject(m.folder, &err).isEmpty() && first.w->openProject(file) && sameLook() && label(first.w->project()), QS("the PC shares it, and it is open as a shared one"), err);
+        pause(2500);
+        first.w->closeProject();
+        pause(500);
+    }
+    const QMap<QString, QByteArray> before = insideOf(m.folder);
+    std::printf("      %s\n", qPrintable(QStringList(before.keys()).join(QLatin1Char(' '))));
+    check(!before.values().contains("(cannot be read)"), QS("(every file can be read)"));
+    Here pc(tmp, QS("DeskAnew"));
+    check(letIn(n.b, n.s, pc.dev, &err) && n.lock({pc.dev.id->deviceId()}) && n.isOpen() && waitFor([&] { return pc.dev.svc->vaultOf(pc.dev.serverId()).open; }), QS("set up anew, the PC is let in at the server"), [&] { return err + n.says(); });
+    check(pc.w->openProject(file) && sameLook() && label(pc.w->project()) && pc.w->project()->uiState.value(QS("testPlace")) == QS("Chapter Two"), QS("the project opens with its settings"));
+    check(!putOn(pc.dev, m.folder, &err) && err.contains(QLatin1String("Another device shares this project")), QS("... and is refused"), err);
+    pc.w->closeProject();
+    const QMap<QString, QByteArray> closed = insideOf(m.folder);
+    check(QDir().rename(m.folder + QS("/livesync"), tmp + QS("/aside")), QS("\"livesync\" is moved out"));
+    check(insideOf(m.folder) == closed, QS("no other file of the project is another one"));
+    check(pc.w->openProject(file) && sameLook() && label(pc.w->project()) && pc.w->project()->uiState.value(QS("testPlace")) == QS("Chapter Two"), QS("the project opens with its look, its options, its label, and its place in the window"));
+    check(putOn(pc.dev, m.folder, &err) && n.hosts(QS("My Novel")), QS("it is put on the server while it is open"), [&] { return err + n.says(); });
+    pause(3000);
+    check(pc.w->project() && sameLook() && label(pc.w->project()) && pc.w->project()->uiState.value(QS("testPlace")) == QS("Chapter Two"), QS("... and the window still has all of it"),
+          pc.w->project() ? QString::fromUtf8(QJsonDocument(look::active().toJson()).toJson(QJsonDocument::Compact)) : QS("no project"));
+    pc.w->closeProject();
+    check(pc.w->openProject(file) && sameLook() && label(pc.w->project()) && pc.w->project()->uiState.value(QS("testPlace")) == QS("Chapter Two"), QS("... after closing and opening it, too"));
+    pc.w->closeProject();
+    {
+        auto p = Project::open(file, &err);
+        auto c = p ? scrivener::copyAsQuillbinder(p.get(), tmp + QS("/mine"), QS("My Novel Again"), &err) : nullptr;
+        const QString to = c ? c->folderPath() : QString(), index = c ? c->indexPath() : QString();
+        c.reset();
+        p.reset();
+        const pk::Created k = pk::create(QS("M4N8P"), QS("My Novel Again"));
+        check(!to.isEmpty() && crypto::changeKeys(to, k.recipients, k.files, {}, &err, k.set) && pc.w->openProject(index), QS("saved as a new project with a key of its own, it opens"), err);
+        check(sameLook() && label(pc.w->project()) && pc.w->project()->uiState.value(QS("testPlace")) == QS("Chapter Two"), QS("... with its look, its options, its label, and its place in the window"));
+        pc.w->closeProject();
+    }
+    std::printf("      before and after everything: %s\n", qPrintable(differ(before, insideOf(m.folder)).join(QLatin1Char(' '))));
+}
+// Live Sync's own switches and servers: which of them are this program's, and which belong to the sharing that ends when "livesync" is moved out
+static void testLeftoverSwitches(const QString &tmp)
+{
+    std::printf("== the switches and servers of Live Sync\n");
+    Nas n(tmp);
+    AppSettings::instance().backupDir = tmp + QS("/backups");
+    QString err;
+    check(n.start(), QS("the server runs"), [&] { return n.s.log; });
+    const Made m = makeProject(tmp + QS("/mine"), QS("My Novel"));
+    const pk::Created made = pk::create(QS("K7T2M"), QS("My Novel"));
+    check(made.ok && pk::writeFiles(m.folder, made.files, &err) && crypto::encryptFolder(m.folder, made.recipients, {}, &err, made.set), QS("a project with keys of its own"), err);
+    const QString file = m.folder + QS("/My Novel.qbx");
+    const auto inFile = [](const char *key) { return settingslayer::programValues().value(QS("livesync/") + QLatin1String(key)).toString(); };
+    const auto switches = [&] {
+        QStringList l;
+        for (const char *k : {"enabled", "deviceName", "keepHosting", "wanOn", "wanKeep", "wanOfficial", "wanServer", "wanPins", "coopColor"})
+            l << QLatin1String(k) + QLatin1Char('=') + (QLatin1String(k) == QLatin1String("wanPins") ? livesync::prefWanPin(QS("sync.example")) : inFile(k));
+        return l.join(QLatin1Char(' '));
+    };
+    const auto set = [] {
+        livesync::setPrefEnabled(true);
+        livesync::setPrefDeviceName(QS("Workstation"));
+        livesync::setPrefKeepHosting(true);
+        livesync::setPrefWanOn(true);
+        livesync::setPrefWanKeep(true);
+        livesync::setPrefWanServer(QS("sync.example"));
+        livesync::setPrefWanPin(QS("sync.example"), QS("aa11"));
+        QSettings().setValue(QS("livesync/coopColor"), QS("#336699"));
+    };
+    set();
+    const QString all = switches(), tablet = QString(40, QLatin1Char('a'));
+    QString first;
+    {
+        Here before(tmp, QS("Desk"));
+        first = before.dev.svc->shareProject(m.folder, &err);
+        check(!first.isEmpty() && before.dev.svc->setProjectServer(first, QS("own.example"), QS("bb22"), &err) && before.ctl.projectServer(first).host == QLatin1String("own.example"), QS("the project is shared, with a sync server of its own"), err);
+        before.dev.svc->setAccess(first, tablet, Role::Reader);
+        QSettings().setValue(QS("livesync/fonts/") + first, QS("send"));
+        pause(500);
+    }
+    Here pc(tmp, QS("DeskAnew"));
+    check(letIn(n.b, n.s, pc.dev, &err) && n.lock({pc.dev.id->deviceId()}) && n.isOpen() && waitFor([&] { return pc.dev.svc->vaultOf(pc.dev.serverId()).open; }), QS("the PC, set up anew, is let in at the server"), [&] { return err + n.says(); });
+    RegistryEntry e;
+    check(QDir().rename(m.folder + QS("/livesync"), tmp + QS("/aside")), QS("\"livesync\" is moved out"));
+    check(pc.w->openProject(file) && waitFor([&] { return pc.dev.svc->vaultOf(pc.dev.serverId()).open; }) && putOn(pc.dev, m.folder, &err) && n.hosts(QS("My Novel")), QS("the project goes on the server"), [&] { return err + n.says(); });
+    check(pc.dev.svc->registry()->findByFolder(m.folder, &e) && e.uuid != first, QS("it is a new sharing"));
+    check(switches() == all, QS("every switch and the server of File > Options > Live Sync are as before"), all + QS(" | ") + switches());
+    std::printf("      %s\n", qPrintable(switches()));
+    check(e.wanHost.isEmpty() && !pc.ctl.projectServer(e.uuid).isSet(), QS("known: the project's own sync server is not taken along"), e.wanHost);
+    check(!e.access.contains(tablet), QS("known: nor is the list of the devices with their rights"), dump(e.access));
+    check(QSettings().value(QS("livesync/fonts/") + e.uuid).toString().isEmpty(), QS("known: nor is the answer about the fonts"));
+
+    // the options window, in "This project"
+    pause(500);
+    {
+        const vault::Scope scope(m.folder);
+        QSettings().setValue(QS("editing/quoteStyle"), QS("en"));
+        settingslayer::sync();
+    }
+    check(settingslayer::active(), QS("(the project's options are in use)"));
+    for (const bool here : {false, true}) {
+        set();
+        pc.w->closeProject();
+        check(pc.w->openProject(file), QS("the project is opened anew"));
+        OptionsDialog::setNextScope(here ? OptionsDialog::ThisProject : OptionsDialog::AllProjects);
+        OptionsDialog dlg(pc.w);
+        dlg.show();
+        auto *keep = in<QCheckBox>(&dlg, "liveSyncKeep"), *wanKeep = in<QCheckBox>(&dlg, "liveSyncWanKeep");
+        auto *server = in<QLineEdit>(&dlg, "liveSyncWanServer");
+        const QString shown = QS("%1 %2 %3").arg(keep && keep->isChecked()).arg(wanKeep && wanKeep->isChecked()).arg(server ? server->text() : QString());
+        check(shown == QLatin1String("1 1 sync.example"), QS("Options, \"%1\": Live Sync shows what is set").arg(here ? QS("This project") : QS("All projects")), shown);
+        keep->setChecked(false);
+        wanKeep->setChecked(false);
+        server->setText(QS("other.example"));
+        emit server->editingFinished();
+        const QString now = switches();
+        dlg.apply();
+        dlg.accept();
+        if (here) // (the repair turns this round)
+            check(now != switches() && inFile("wanServer") == QLatin1String("sync.example") && inFile("keepHosting") == QLatin1String("true"), QS("known defect: ... and OK puts back what it was when the project was opened"), now + QS(" | ") + switches());
+        else
+            check(now == switches() && inFile("wanServer") == QLatin1String("other.example") && inFile("keepHosting") == QLatin1String("false"), QS("... and OK keeps what was changed there"), now + QS(" | ") + switches());
+    }
+    // switched outside the options window, then OK in "This project"
+    set();
+    pc.w->closeProject();
+    check(pc.w->openProject(file), QS("the project is opened anew"));
+    livesync::setPrefWanOn(false);
+    livesync::setPrefWanServer(QS("third.example"));
+    {
+        const QString now = switches();
+        OptionsDialog::setNextScope(OptionsDialog::ThisProject);
+        OptionsDialog dlg(pc.w);
+        dlg.show();
+        dlg.apply();
+        dlg.accept();
+        check(now != switches() && inFile("wanServer") == QLatin1String("sync.example"), QS("known defect: OK in \"This project\" puts back what was switched elsewhere, too"), now + QS(" | ") + switches());
+    }
+    pc.w->closeProject();
+}
 static void testLeftoverLive(const QString &tmp)
 {
     std::printf("== a project that this PC shared before Live Sync was set up anew\n");
@@ -518,7 +780,7 @@ int main(int argc, char **argv)
     }
     const QStringList parts = qEnvironmentVariable("QB_V0113N_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
     const QList<QPair<QString, void (*)(const QString &)>> all{{QS("puton"), testPutOn}, {QS("off"), testOff}, {QS("mixed"), testMixed}, {QS("emergency"), testEmergency}, {QS("over"), testOver},
-                                                                      {QS("leftlive"), testLeftoverLive}, {QS("leftall"), testLeftoverAll}};
+                                                                      {QS("leftlive"), testLeftoverLive}, {QS("leftall"), testLeftoverAll}, {QS("leftcopy"), testLeftoverCopy}, {QS("leftwindow"), testLeftoverWindow}, {QS("leftswitches"), testLeftoverSwitches}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;

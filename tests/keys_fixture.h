@@ -3,14 +3,17 @@
 // folder, and what they do with a shared project. main() hands over to keyDeviceMain() when QB_TEST_DEVICE is set. (Out of v0113s_tests.cpp.)
 #include "nas_fixture.h"
 
+#include "core/Backup.h"
 #include "core/collab/Authority.h"
 #include "core/collab/HostSession.h"
 #include "core/collab/KeyAccess.h"
 #include "core/collab/PathClass.h"
 #include "core/collab/Reseal.h"
 #include "core/crypto/KeyStore.h"
+#include "core/crypto/ProjectCrypto.h"
 #include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
+#include "import/ScrivenerFormat.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -190,6 +193,23 @@ static int keyDeviceMain()
             const pk::Opened o = pk::openWithWords(folder, arg("words"));
             err = o.error;
             return said(o.ok && pk::writeFiles(folder, o.files, &err));
+        }
+        if (what == QLatin1String("copy")) { // Export > Quillbinder Project (as File > Save As): the copy gets keys of its own (ui::ownKeysForCopy)
+            auto p = Project::open(folder, &err);
+            auto copy = p ? scrivener::copyAsQuillbinder(p.get(), home + QS("/mine"), arg("name"), &err) : nullptr;
+            const QString to = copy ? copy->folderPath() : QString();
+            copy.reset();
+            const pk::Created made = pk::create(QS("M4N8P"), arg("name"));
+            const bool ok = !to.isEmpty() && made.ok && crypto::changeKeys(to, made.recipients, made.files, {}, &err, made.set);
+            return {{QS("ok"), ok}, {QS("folder"), to}, {QS("error"), err}};
+        }
+        if (what == QLatin1String("restore")) { // Back Up To..., and Restore From Backup...
+            auto p = Project::open(folder, &err);
+            QString zip, file;
+            const bool made = p && backup::backupProject(p.get(), home + QS("/backups"), 0, &zip, &err);
+            p.reset();
+            const bool ok = made && !backup::restore(zip, home + QS("/restored"), &file, &err).isEmpty();
+            return {{QS("ok"), ok}, {QS("folder"), QFileInfo(file).absolutePath()}, {QS("error"), err}};
         }
         if (what == QLatin1String("newwords")) { // New Recovery Words...
             const pk::Changed made = pk::newWords(folder, &err);
