@@ -8,7 +8,9 @@
 #include "ui/EncryptionGuide.h"
 #include "ui/NasGuide.h"
 #include "ui/ObjectsUi.h"
+#include "ui/ProjectCheckDialog.h"
 #include "AppInfo.h"
+#include "core/Backup.h"
 #include "core/IconCatalog.h"
 #include "core/ItemIcons.h"
 #include "core/Project.h"
@@ -439,6 +441,15 @@ void MainWindow::decryptProject()
         openProject(copy);
         encryptionguide::close(); // (it is often where the button was, and would lie over the project)
     }
+}
+
+// Project > Check and Clean Up (0.114.0): it only looks (ui/ProjectCheckDialog.h)
+void MainWindow::checkProject()
+{
+    const QString chosen = AppSettings::instance().backupDir;
+    ProjectCheckDialog dlg(m_project.get(), chosen.trimmed().isEmpty() ? backup::defaultDirectory() : chosen, this, [this] { manualSave(); });
+    connect(&dlg, &ProjectCheckDialog::showDocument, this, &MainWindow::toolShowDocument);
+    dlg.exec();
 }
 
 void MainWindow::chooseCompareFile()

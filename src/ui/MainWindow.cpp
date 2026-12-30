@@ -1914,6 +1914,9 @@ void MainWindow::createActions()
     // Project > Delete Old Snapshots (0.61.1)
     connect(act(QStringLiteral("deleteSnapshots"), tr("&Delete Old Snapshots…"), QStringLiteral("edit-clear")), &QAction::triggered,
             this, withProject([this] { deleteOldSnapshots(true); }));
+    // Project > Check and Clean Up (0.114.0)
+    connect(act(QStringLiteral("checkProject"), tr("&Check and Clean Up..."), QStringLiteral("edit-find")), &QAction::triggered, this,
+            withProject([this] { checkProject(); }));
     connect(act(QStringLiteral("showProjectFolder"), tr("Show Project in &File Manager"), QStringLiteral("folder-open")),
             &QAction::triggered, this, withProject([this] { QDesktopServices::openUrl(QUrl::fromLocalFile(m_project->displayFolder())); }));
 
@@ -2815,7 +2818,7 @@ void MainWindow::updateActions()
                 ac->setEnabled(has);
     for (const char *k : {"save", "saveTemplate", "backupNow", "backupTo", "importFiles", "importWebPage", "importSplit", "exportFiles",
                           "compile", "closeProject", "newText", "newFolder", "projectSettings", "settingsExport", "settingsImport", "targets", "keywords",
-                          "statistics", "history", "emptyTrash", "deleteSnapshots", "showProjectFolder", "projectSearch", "projectReplace", "findFormat",
+                          "statistics", "history", "emptyTrash", "deleteSnapshots", "checkProject", "showProjectFolder", "projectSearch", "projectReplace", "findFormat",
                           "findFormatNext", "findFormatPrev", "trash", "duplicate",
                           "rename", "openOther", "quickRef", "split", "splitTitle", "merge", "toFolder", "toText", "group", "sheetToObject",
                           "includeCompile", "snapshot", "snapshotTitle", "bookmark", "reveal", "lock", "composition",
