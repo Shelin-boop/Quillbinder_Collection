@@ -6,6 +6,8 @@
 #include <QTimer>
 
 #include "core/Project.h"
+#include "core/collab/KeyAccess.h"
+#include "ui/AccessAsk.h"
 #include "ui/BinderPanel.h"
 #include "ui/EditorPane.h"
 #include "ui/Inspector.h"
@@ -191,6 +193,9 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     m_invite->setObjectName(QStringLiteral("lsInvite"));
     m_server = m_menu->addAction(tr("Put on the Server..."));
     m_server->setObjectName(QStringLiteral("lsPutOnServer"));
+    m_access = m_menu->addAction(tr("Access to Projects..."));
+    m_access->setObjectName(QStringLiteral("lsAccess"));
+    m_access->setToolTip(tr("A device wants to open an encrypted project, or this one waits to be let in."));
     m_menu->addSeparator();
     m_backup = m_menu->addAction(tr("Request Backup"));
     m_backup->setObjectName(QStringLiteral("lsRequestBackup"));
@@ -232,6 +237,7 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
         if (m_project && readyForUse(m_window))
             showPutOnServerDialog(m_window, m_project->folderPath(), m_project->title());
     });
+    connect(m_access, &QAction::triggered, this, [this] { showAccess(); });
     connect(m_backup, &QAction::triggered, this, [this] { liveSyncControl().actions()->requestBackup(projectUuid()); });
     connect(m_transfer, &QAction::triggered, this, [this] { transferHostingFlow(m_window, projectUuid()); });
     connect(m_hosted, &QAction::triggered, this, [this] {
@@ -305,6 +311,7 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     });
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, standing, Qt::QueuedConnection);
     QTimer::singleShot(0, this, standing);
+    watchAccess();
     connect(&c, &LiveSyncControl::foundUnknownHostRefused, this, [this](const QString &title) {
         auto *box = new QMessageBox(QMessageBox::Warning, tr("Live Sync"),
                                     tr("An unknown device tried to take over hosting of \"%1\". It was refused.").arg(title), QMessageBox::Ok,
@@ -448,7 +455,7 @@ void LiveSyncUi::refreshButton()
         else if (const QString last = lastActiveText(p); !last.isEmpty())
             tip += QLatin1Char('\n') + last;
         if (!p.problemText.isEmpty())
-            tip += QLatin1Char('\n') + p.problemText;
+            tip += QLatin1Char('\n') + problemSentence(p.problemText);
         tip += QLatin1Char('\n') + backupText(p.backup);
     } else if (c.waiting()) {
         tip += QLatin1Char('\n') + tr("It starts when you open a shared project or use it.");
@@ -492,6 +499,95 @@ void LiveSyncUi::refreshQuestionMarks()
     m_binder->setQuestionMarks(tips);
 }
 
+void LiveSyncUi::watchAccess()
+{
+    // (Android) a window that opens while another app is in front is seen by nobody: a question waits until this app is there again
+    const auto inFront = [this] { return m_window->isVisible() && QGuiApplication::applicationState() == Qt::ApplicationActive; };
+    LiveSyncControl &c = liveSyncControl();
+    collab::KeyAccess *k = c.keys();
+    if (!k)
+        return;
+    connect(k, &collab::KeyAccess::asked, this, [this, inFront](const QString &uuid, const QString &device) {
+        if (!inFront())
+            return;
+        m_askSeen.insert(uuid + QLatin1Char('|') + device);
+        showAccessQuestion(m_window, uuid, device);
+    });
+    connect(k, &collab::KeyAccess::asksChanged, this, [this, k] {
+        refreshMenu();
+        QSet<QString> now;
+        for (const collab::KeyAccess::Ask &a : k->asks())
+            now.insert(a.uuid + QLatin1Char('|') + a.device);
+        m_askSeen.intersect(now);
+    });
+    connect(&c, &LiveSyncControl::joinFinished, this, [](const QString &uuid, bool ok, const QString &folder) {
+        if (ok)
+            accessWaitOver(uuid, folder);
+    });
+    // a device that waits: its window comes up by itself once for each thing that it says (Android: what came while another app was in front
+    // is said at the return)
+    const auto newWaits = [this, inFront] {
+        const collab::KeyAccess *now = liveSyncControl().keys();
+        if (!now || !inFront())
+            return;
+        for (const collab::KeyAccess::Wait &w : now->waits())
+            if (m_waitSeen.value(w.uuid, -1) != int(w.state)) {
+                m_waitSeen.insert(w.uuid, int(w.state));
+                showWait(w.uuid);
+            }
+    };
+    connect(k, &collab::KeyAccess::waitChanged, this, [this, k, newWaits](const QString &uuid) {
+        refreshMenu();
+        newWaits();
+        if (!k->waitsFor(uuid))
+            m_waitSeen.remove(uuid);
+    });
+    connect(k, &collab::KeyAccess::codeReady, this, [this, k, inFront](const QString &uuid, const QString &device) {
+        for (const collab::KeyAccess::Code &x : k->codes())
+            if (x.uuid == uuid && x.device == device && inFront()) {
+                if (x.asked)
+                    showAccessQuestion(m_window, uuid, device);
+                else
+                    showWait(uuid);
+            }
+    });
+    // (questions from before there was a window, and, on Android, from the time in which another app was in front)
+    const auto standing = [this, inFront, newWaits] {
+        collab::KeyAccess *now = liveSyncControl().keys();
+        if (!now || !inFront())
+            return;
+        // (once: a question that was answered with Later does not come up at every return, it is in the menu)
+        for (const collab::KeyAccess::Ask &a : now->asks())
+            if (const QString key = a.uuid + QLatin1Char('|') + a.device; !m_askSeen.contains(key)) {
+                m_askSeen.insert(key);
+                showAccessQuestion(m_window, a.uuid, a.device);
+            }
+        newWaits();
+        for (const collab::KeyAccess::Code &x : now->codes()) // (six digits that the other device has shown meanwhile)
+            if (!x.asked)
+                showWait(x.uuid);
+    };
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, standing, Qt::QueuedConnection);
+    QTimer::singleShot(0, this, standing);
+}
+
+void LiveSyncUi::showWait(const QString &uuid)
+{
+    if (accessui::WaitDialog *d = showAccessWait(m_window, uuid))
+        connect(d, &accessui::WaitDialog::openProject, this, &LiveSyncUi::openProjectRequested, Qt::UniqueConnection);
+}
+
+void LiveSyncUi::showAccess()
+{
+    collab::KeyAccess *k = liveSyncControl().keys();
+    if (!k)
+        return;
+    for (const collab::KeyAccess::Wait &w : k->waits())
+        showWait(w.uuid);
+    for (const collab::KeyAccess::Ask &a : k->asks())
+        showAccessQuestion(m_window, a.uuid, a.device);
+}
+
 void LiveSyncUi::refreshMenu()
 {
     LiveSyncControl &c = liveSyncControl();
@@ -518,6 +614,10 @@ void LiveSyncUi::refreshMenu()
     m_invite->setEnabled(on && shared && p.thisDeviceHosts() && c.wanEnabled());
     // 0.111.0: with a paired server, on the device that hosts the project (or will, when it is not shared yet)
     m_server->setEnabled(on && own && (!shared || p.thisDeviceHosts()) && !c.servers().isEmpty());
+    collab::KeyAccess *keys = c.keys(); // 0.113.0
+    const bool questions = on && keys && (!keys->asks().isEmpty() || !keys->waits().isEmpty());
+    m_access->setVisible(questions);
+    m_access->setEnabled(questions); // (in this order: an action that is hidden cannot be enabled)
     m_backup->setEnabled(on && shared);
     m_transfer->setEnabled(canTransfer);
     m_hosted->setEnabled(on && (hosted > 0 || c.waiting()));

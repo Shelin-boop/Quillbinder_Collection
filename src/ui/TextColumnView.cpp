@@ -182,6 +182,8 @@ void TextColumnView::setItems(const QList<BinderItem *> &items, bool combined)
         connect(ed, &TextEditor::linkActivated, this, &TextColumnView::linkActivated);
         connect(ed, &TextEditor::noteClicked, this, &TextColumnView::noteClicked);
         connect(ed, &QTextEdit::cursorPositionChanged, this, [this, ed] {
+            if (ed->isReadAgain())
+                return;
             if (ed == activeEditor() && pageView())
                 emit pagesChanged(); // the page of the cursor
             if (ed->hasFocus()) {

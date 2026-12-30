@@ -245,8 +245,8 @@ static void menus(MainWindow &w)
           QStringLiteral("Help > Troubleshooting and Development holds the four commands (0.108.0: This Computer was the portable program's)"),
           tt.join(QStringLiteral(" | ")));
     const int helpEntries = texts(help).size();
-    // 0.104.0 (item 235): Uninstall... at the end on Linux and Windows
-    const int helpMost = 13;
+    // 0.104.0 (item 235): Uninstall... at the end on Linux and Windows; 0.113.0: Encryption of Projects, which the writer asked for in Help
+    const int helpMost = 14;
     check(helpEntries <= helpMost, QStringLiteral("Help has %1 entries (18 before)").arg(helpEntries));
     for (const char *k : {"installPackage", "docLink", "objectLink", "hyperlink", "addonManager", "updateCheckAuto", "updateCheckNow", "pluginFolder",
                           "developerGuide", "crashReports", "systemInfo", "installFonts", "fontFolder", "noSplit"})

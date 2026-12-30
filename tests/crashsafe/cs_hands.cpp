@@ -15,13 +15,20 @@
 #include "cs.h"
 #include "cs_plat.h"
 
+#include "android/Mobile.h"
+#include "core/Backup.h"
 #include "core/DocumentStore.h"
 #include "core/FontFile.h"
 #include "core/PrintSettings.h"
 #include "core/ProjectPapers.h"
 #include "core/collab/Reconcile.h"
+#include "core/crypto/KeyFolder.h"
+#include "core/crypto/OpenPgp.h"
+#include "core/crypto/ProjectKeys.h"
+#include "core/crypto/ProjectSwitches.h"
 #include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
+#include "ui/ChangeOver.h"
 #include "ui/CompileDialog.h"
 #include "ui/Corkboard.h"
 #include "ui/Inspector.h"
@@ -38,6 +45,7 @@
 #include "ui/ProjectQuestions.h"
 #include "ui/PutOnServerDialog.h"
 #include "ui/QuestionsDialog.h"
+#include "ui/RecoverySheet.h"
 #include "ui/StartDialog.h"
 #include "ui/StyleDialogs.h"
 #include "ui/TextColumnView.h"
@@ -73,6 +81,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLineF>
+#include <QListView>
 #include <QListWidget>
 #include <QLoggingCategory>
 #include <QMenu>
@@ -91,7 +100,10 @@
 #include <QStyleOptionSlider>
 #include <QStyleOptionSpinBox>
 #include <QTabBar>
+#include <QTextBlock>
+#include <QTextBrowser>
 #include <QTextCursor>
+#include <QUrl>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
@@ -1987,6 +1999,14 @@ void passOverRound(MainWindow *w, Hand &hand)
         // second one on closed just before the tap, A-P06 of 2026-12-23)
         settle(1300);
         check(third->isVisible(), QStringLiteral("... also a second later"), hand.way());
+        // (the same beside all menus: A-P24 of 2026-12-30, "Blue TV" of Change Icon > TV. A mouse there closes them, as on a PC)
+        const QPoint corner(w->width() - 80, w->height() - 80);
+        const QRect beside(corner, QSize(30, 30)), there(w->mapToGlobal(corner), beside.size());
+        if (hand.tool() == Tool::Pen && !there.intersects(first->geometry()) && !there.intersects(second->geometry()) && !there.intersects(third->geometry())) {
+            hand.comeNear(w, beside);
+            settle(1300);
+            check(second->isVisible() && third->isVisible(), QStringLiteral("... and while the pen is beside all menus for a second"), hand.way());
+        }
         bool ran = false;
         const QObject guard;
         QObject::connect(now, &QAction::triggered, &guard, [&] { ran = true; });
@@ -3255,6 +3275,608 @@ void caseAW10()
     settle(1500);
     leaveWindowsOpen(false);
     finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W11 a key for every project, by hand
+// (Android 0.113.0) What a writer does with a recovery sheet on a tablet, on the screen of a Lenovo Idea Tab Pro: with a finger, wide, in English, and
+// with a pen, upright, in German (the longer texts). The sheet, two of its words typed with the on-screen keyboard, all six of them in Test the Words...,
+// the list of the devices, a project of before 0.113 changed over. Each window is wholly on the screen, and above the keyboard while one writes in it: the
+// keyboard of a tablet covers about half of the screen, and the buttons were behind it.
+namespace {
+namespace pk = qb::crypto::projectkeys;
+
+// Does `fn` with the next window of this name ("": a message box) once it stands on the screen. Such a window holds whoever opened it, so this has to be
+// there before it is asked for; and it must not be opened by a tap of the hand, which would wait below it (Hand::give).
+class NextWindow : public QObject
+{
+public:
+    NextWindow(const QString &name, std::function<void(QDialog *)> fn) : m_name(name), m_fn(std::move(fn))
+    {
+        m_timer.setInterval(100);
+        QObject::connect(&m_timer, &QTimer::timeout, this, [this] { look(); });
+        m_timer.start();
+    }
+    bool came() const { return m_came; }
+    bool done() const { return m_done; }
+
+private:
+    void look()
+    {
+        for (QWidget *w : QApplication::topLevelWidgets()) {
+            auto *d = qobject_cast<QDialog *>(w);
+            if (!d || !d->isVisible() || (m_name.isEmpty() ? !qobject_cast<QMessageBox *>(w) || !w->objectName().isEmpty() : w->objectName() != m_name && !w->inherits(m_name.toLatin1().constData())))
+                continue;
+            m_timer.stop();
+            m_came = true;
+            const QPointer<QDialog> there(d);
+            settle(1300);
+            if (there)
+                m_fn(there);
+            if (there && there->isVisible())
+                there->reject(); // (a step that failed leaves no window behind that would hold the case)
+            m_done = true;
+            return;
+        }
+    }
+    QString m_name;
+    std::function<void(QDialog *)> m_fn;
+    QTimer m_timer;
+    bool m_came = false, m_done = false;
+};
+
+// a project with a few texts; `keys`: encrypted with them, as before 0.113
+QString smallProject(const QString &under, const QString &title, const qb::crypto::Recipients *keys = nullptr)
+{
+    QDir().mkpath(under);
+    QString err;
+    auto p = Project::create(under, title, &err);
+    if (!p) {
+        check(false, QStringLiteral("(a project for this round)"), err);
+        return QString();
+    }
+    for (int i = 1; i <= 4; ++i) {
+        BinderItem *t = p->model()->createItem(p->draft(), -1, ItemType::Text, QStringLiteral("Chapter %1").arg(i));
+        QTextCursor(p->docs()->text(t->id)).insertText(QStringLiteral("Chapter %1. The lighthouse keeper counted the ships again, and again there was one too many.").arg(i));
+    }
+    p->save(&err);
+    const QString index = p->indexPath(), folder = p->folderPath();
+    p.reset();
+    if (keys)
+        check(qb::crypto::encryptFolder(folder, *keys, {}, &err), QStringLiteral("(a project that was encrypted before 0.113)"), err);
+    return index;
+}
+
+bool wholeText(MainWindow *w)
+{
+    Project *p = w->project();
+    int n = 0;
+    for (BinderItem *t : p ? p->draft()->children : decltype(p->draft()->children)())
+        n += p->docs()->text(t->id)->toPlainText().contains(QLatin1String("The lighthouse keeper counted"));
+    return n >= 4;
+}
+} // namespace
+
+void caseAW11()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    noKeyboardAttached(true);
+    qputenv("QB_LS_PORT", "0");
+    qputenv("QB_LS_NO_DISCOVERY", "1");
+    qputenv("QB_TEST_KEYSTORE", "memory");
+    pk::setOwnCard(QStringLiteral("dev-tablet"), QStringLiteral("Lenovo Idea Tab Pro"), {});
+    AppSettings &as = AppSettings::instance();
+    as.backupOnClose = as.backupOnOpen = as.backupOnManualSave = false;
+    as.backupDir = ctx().work + QStringLiteral("/aw11-backups");
+    // the one key for everything, as writers had it before
+    crypto::KeyRing &ring = crypto::KeyRing::device();
+    const QByteArray pass = "the writer's passphrase";
+    const crypto::Recipients oldKeys{ring.createKey(QStringLiteral("Quillbinder key"), pass), ring.createKey(QStringLiteral("Quillbinder recovery key"), "the recovery words"), {}};
+    ring.removeKey(oldKeys.recovery, true);
+    ring.unlock(oldKeys.writer, pass);
+    crypto::KeyStore::system().write(crypto::KeyStore::passphraseEntry(oldKeys.writer), pass);
+    ring.save(crypto::KeyRing::deviceDir());
+    crypto::keyfolder::setRoles(crypto::keyfolder::Roles{oldKeys.writer, oldKeys.recovery});
+
+    MainWindow *w = openWindow(smallProject(ctx().work + QStringLiteral("/aw11-0"), QStringLiteral("The Lighthouse Keeper and the Twelfth Ship")));
+    if (!w || !w->project())
+        return;
+    settle(800);
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    for (const auto &[tool, way] : {std::pair(Tool::Finger, 0), std::pair(Tool::Pen, 1)}) {
+        Hand hand(tool, seed);
+        QTranslator german, ofQt; // (for this round alone: they leave the program with it)
+        if (way) {
+            check(german.load(QStringLiteral(":/translations/quillbinder_de.qm")) && ofQt.load(QStringLiteral(":/translations/qt_de.qm")), QStringLiteral("(the German texts are there)"));
+            QCoreApplication::installTranslator(&german);
+            QCoreApplication::installTranslator(&ofQt);
+        }
+        const QString who = QStringLiteral("%1, %2: ").arg(nameOf(tool), way ? QStringLiteral("upright, German") : QStringLiteral("wide"));
+        const QString tag = QStringLiteral("%1-%2").arg(nameOf(tool), way ? QStringLiteral("upright") : QStringLiteral("wide"));
+        const bool wide = way == 0;
+        const auto picture = [&](const char *name) { outsideSteps({QStringLiteral("screen %1-%2").arg(QLatin1String(name), tag)}, 60000); };
+        const auto whole = [&](QWidget *d, const QString &what) {
+            QStringList bad;
+            // (Android gives a new window its place a moment later)
+            waitFor([&] { bad = notWhole(d); return bad.isEmpty(); }, 5000);
+            check(bad.isEmpty(), who + what + QStringLiteral(" is wholly on the screen, nothing cut off"), bad.mid(0, 6).join(QLatin1String("; ")));
+        };
+        const auto tap = [&](QWidget *b, const char *name) {
+            hand.begin(tag + QLatin1Char(' ') + QLatin1String(name));
+            hand.tap(b, b->rect());
+        };
+        // a field is tapped, the keyboard comes, and the whole window stands above it
+        const auto write = [&](QDialog *d, QWidget *field, const char *name, const QString &what) {
+            const auto open = [] { return QGuiApplication::inputMethod()->isVisible() && QGuiApplication::inputMethod()->keyboardRectangle().height() > 100; };
+            hand.begin(tag + QLatin1Char(' ') + QLatin1String(name));
+            hand.setBrief(true); // (a finger that rests in an empty field asks for its menu, and the keyboard closes for that)
+            hand.tap(field, field->rect());
+            hand.setBrief(false);
+            check(waitFor([&] { return open() && field->hasFocus(); }, 10000), who + what + QStringLiteral(" opens the on-screen keyboard with a tap into its field"), hand.way());
+            waitFor([&] { return d->frameGeometry().bottom() < plat::droid::keyboardEdge(d); }, 4000);
+            settle(800);
+            const QRect f = d->frameGeometry();
+            check(open() && f.bottom() < plat::droid::keyboardEdge(d) && f.top() >= 0, who + what + QStringLiteral(" stands above the keyboard with its buttons"),
+                  QStringLiteral("window %1 to %2, keyboard at %3").arg(f.top()).arg(f.bottom()).arg(plat::droid::keyboardEdge(d)));
+        };
+        // Words with a space between them. `letters`: that many of them on the on-screen keyboard itself (known only for the tablet held wide), the others
+        // as the keys of a keyboard
+        const auto type = [&](const QStringList &words, int letters, const std::function<QString()> &text, const std::function<void()> &clear) {
+            const QString wanted = words.join(QLatin1Char(' '));
+            QStringList steps;
+            const auto keys = [&](qsizetype from) {
+                for (qsizetype i = from; i < words.size(); ++i) {
+                    if (i > 0)
+                        steps << QStringLiteral("input keyevent 62"); // (the space)
+                    steps << QStringLiteral("input text %1").arg(words[i]);
+                }
+            };
+            if (wide && letters > 0) {
+                const QString first = words.mid(0, letters).join(QLatin1Char(' '));
+                for (const QChar c : first) {
+                    const QPoint p = keyFor(w, c);
+                    steps << QStringLiteral("input touchscreen swipe %1 %2 %1 %2 70").arg(p.x()).arg(p.y());
+                }
+                outsideSteps(steps, 60000 + int(steps.size()) * 2000);
+                bool came = waitFor([&] { return text().trimmed() == first; }, 4000);
+                // (2026-12-29: on a busy tablet the finger rested so long that the keyboard gave the first letter's accent instead. Then the letters
+                // are tapped once more, twice at the most; anything else that is wrong counts. 2026-12-30: a key of the first row gives its
+                // digit then, "atta8n" for "attain", run 52662459041; the words have no digits)
+                const auto plain = [](const QString &t) {
+                    const QString row = QStringLiteral("qwertyuiop"), digits = QStringLiteral("1234567890");
+                    QString l;
+                    for (const QChar c : t.trimmed().normalized(QString::NormalizationForm_D))
+                        if (!c.isMark())
+                            l += digits.contains(c) ? row[digits.indexOf(c)] : c;
+                    return l;
+                };
+                for (int again = 0; again < 2 && !came && plain(text()) == first; ++again) {
+                    note(who + QStringLiteral("a letter came with an accent or as its key's digit (\"%1\"): the finger rested too long; tapped once more").arg(text()));
+                    clear();
+                    outsideSteps(steps, 60000 + int(steps.size()) * 2000);
+                    came = waitFor([&] { return text().trimmed() == first; }, 4000);
+                }
+                steps.clear();
+                check(came, who + QStringLiteral("letters tapped on the on-screen keyboard come in as they are"), QStringLiteral("%1 letters meant, \"%2\" came for \"%3\"").arg(first.size()).arg(text(), first));
+                if (came) {
+                    keys(letters);
+                } else {
+                    clear();
+                    keys(0);
+                }
+            } else {
+                keys(0);
+            }
+            if (!steps.isEmpty())
+                outsideSteps(steps, 60000 + int(steps.size()) * 2000);
+            return waitFor([&] { return text().simplified() == wanted; }, 6000);
+        };
+        // the recovery sheet as a writer uses it: the words are read, two of them typed. Its words
+        const auto sheet = [&](QDialog *d, const char *name) {
+            const QString what = QStringLiteral("the recovery sheet (%1)").arg(QLatin1String(name));
+            whole(d, what);
+            picture(name);
+            QStringList words;
+            for (int i = 1; i <= 6; ++i)
+                if (const auto *l = d->findChild<QLabel *>(QStringLiteral("sheetWord%1").arg(i)))
+                    words << l->text();
+            auto *a = d->findChild<QLineEdit *>(QStringLiteral("sheetAskA")), *b = d->findChild<QLineEdit *>(QStringLiteral("sheetAskB"));
+            const auto asked = [&](const char *label) { return words.value(d->findChild<QLabel *>(QLatin1String(label))->text().remove(QRegularExpression(QStringLiteral("[^0-9]"))).toInt() - 1); };
+            check(words.size() == 6 && a && b, who + what + QStringLiteral(" has six words"), words.join(QLatin1Char(' ')));
+            if (words.size() != 6 || !a || !b)
+                return QString();
+            tap(d->findChild<QPushButton *>(QStringLiteral("sheetNext")), "sheetNext");
+            check(waitFor([&] { return a->isVisible(); }, 3000), who + what + QStringLiteral(": a tap on \"I Have the Words on Paper\" goes on"), hand.way());
+            settle(800);
+            write(d, a, "sheetAskA", what);
+            const bool first = type({asked("sheetAskALabel")}, 1, [&] { return a->text(); }, [&] { a->clear(); });
+            tap(b, "sheetAskB");
+            waitFor([&] { return b->hasFocus(); }, 3000);
+            const bool second = type({asked("sheetAskBLabel")}, 0, [&] { return b->text(); }, [&] { b->clear(); });
+            check(first && second, who + what + QStringLiteral(" takes the two words"), QStringLiteral("\"%1\", \"%2\"").arg(a->text(), b->text()));
+            picture(wide ? "typed" : "typed-de");
+            // Enter on the keyboard is Finish; with a pen the button itself, the keyboard still open
+            const QPointer<QDialog> there(d);
+            if (wide)
+                outsideSteps({QStringLiteral("input keyevent 66")}, 30000);
+            else
+                tap(d->findChild<QPushButton *>(QStringLiteral("sheetDone")), "sheetDone");
+            check(waitFor([&] { return !there || !there->isVisible(); }, 5000), who + what + (wide ? QStringLiteral(" is finished with Enter") : QStringLiteral(" is finished with a tap on its button")), hand.way());
+            return words.join(QLatin1Char(' '));
+        };
+
+        // the window for files and folders: a tap on the tablet's Download folder at its side, then on the file `name` ("": the folder itself is chosen), then on
+        // its button
+        const QString downloads = QStringLiteral("/storage/emulated/0/Download");
+        const auto pick = [&](QDialog *d, const QString &name, const char *shows) {
+            auto *fd = static_cast<QFileDialog *>(d);
+            const auto rowOf = [](const QAbstractItemView *v, const QString &text) {
+                for (int i = 0; v && v->model() && i < v->model()->rowCount(v->rootIndex()); ++i)
+                    if (const QModelIndex at = v->model()->index(i, 0, v->rootIndex()); at.data().toString() == text)
+                        return at;
+                return QModelIndex();
+            };
+            const QString what = name.isEmpty() ? QStringLiteral("the folder") : QStringLiteral("the file");
+            check(d->screen()->availableGeometry().contains(d->frameGeometry()), who + QStringLiteral("the window for choosing %1 is wholly on the screen").arg(what));
+            auto *side = d->findChild<QListView *>(QStringLiteral("sidebar"));
+            const QModelIndex place = rowOf(side, QStringLiteral("Download"));
+            check(place.isValid(), who + QStringLiteral("... and has the tablet's Download folder at its side"));
+            if (!place.isValid()) {
+                picture(shows);
+                return;
+            }
+            hand.begin(tag + QStringLiteral(" download"));
+            hand.tap(side->viewport(), side->visualRect(place) & side->viewport()->rect());
+            check(waitFor([&] { return QFileInfo(fd->directory().absolutePath()).canonicalFilePath() == QFileInfo(downloads).canonicalFilePath(); }, 4000),
+                  who + QStringLiteral("... where a tap leads"), hand.way() + fd->directory().absolutePath());
+            const QPointer<QDialog> there(d);
+            QPushButton *open = d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Open);
+            if (!name.isEmpty()) {
+                QAbstractItemView *view = nullptr;
+                for (const char *kind : {"treeView", "listView"})
+                    if (auto *v = d->findChild<QAbstractItemView *>(QLatin1String(kind)); v && v->isVisible())
+                        view = v;
+                check(waitFor([&] { return rowOf(view, name).isValid(); }, 6000), who + QStringLiteral("the backup is in its list"), name);
+                if (rowOf(view, name).isValid())
+                    view->scrollTo(rowOf(view, name));
+                settle(500);
+                picture(shows);
+                const QModelIndex row = rowOf(view, name);
+                if (!row.isValid())
+                    return;
+                hand.begin(tag + QStringLiteral(" backup"));
+                hand.tap(view->viewport(), view->visualRect(row) & view->viewport()->rect());
+                check(waitFor([&] { return !there || !there->isVisible() || (open && open->isEnabled()); }, 3000), who + QStringLiteral("a tap chooses it"), hand.way());
+            } else {
+                check(waitFor([&] { return open && open->isEnabled(); }, 3000), who + QStringLiteral("... and that folder can be chosen"));
+                settle(500);
+                picture(shows);
+            }
+            if (there && there->isVisible() && open)
+                tap(open, "fileOpen");
+            check(waitFor([&] { return !there || !there->isVisible(); }, 4000), who + QStringLiteral("... and its button takes %1").arg(what), hand.way());
+        };
+
+        heartbeat();
+        outsideSteps({QStringLiteral("rotate %1").arg(way)}, 30000);
+        waitFor([w, way] { const QSize s = w->screen()->size(); return way ? s.height() > s.width() : s.width() > s.height(); }, 10000);
+        settle(2000);
+        if (way) {
+            w->closeProject();
+            check(w->openProject(smallProject(ctx().work + QStringLiteral("/aw11-1"), QStringLiteral("Der Leuchtturmwärter und das zwölfte Schiff"))), who + QStringLiteral("(a project of its own)"));
+            settle(800);
+        }
+        const QString folder = w->project()->folderPath();
+
+        step(who + QStringLiteral("File > Options > Encryption, and the sheet"));
+        QString words;
+        {
+            const QPointer<OptionsDialog> od = new OptionsDialog(w);
+            od->showSection(OptionsDialog::SEncryption);
+            od->show();
+            settle(1500);
+            QStringList bad;
+            if (!od->screen()->availableGeometry().contains(od->frameGeometry()))
+                bad << QStringLiteral("the window is beyond the screen");
+            for (const char *name : {"encProject", "encTest", "encNewWords", "encDevices"}) {
+                auto *c = od->findChild<QAbstractButton *>(QLatin1String(name));
+                if (!c || !c->isVisible() || c->visibleRegion().boundingRect() != c->rect() || c->width() + 1 < c->sizeHint().width())
+                    bad << QStringLiteral("%1 is not in full sight").arg(QLatin1String(name));
+            }
+            check(bad.isEmpty(), who + QStringLiteral("the page shows its switch and its buttons in full"), bad.join(QLatin1String("; ")));
+            picture("options");
+            auto *box = od->findChild<QCheckBox *>(QStringLiteral("encProject"));
+            hand.begin(tag + QStringLiteral(" encProject"));
+            check(tickByHand(hand, box) && box->isChecked(), who + QStringLiteral("a tap ticks \"Encrypted project\""), hand.way());
+            NextWindow next(QStringLiteral("recoverySheet"), [&](QDialog *d) { words = sheet(d, "sheet"); });
+            od->accept();
+            check(next.came(), who + QStringLiteral("OK shows the recovery sheet"));
+            delete od;
+        }
+        check(waitFor([&] { return w->project() && w->project()->isEncrypted() && !QApplication::activeModalWidget(); }, 120000) && wholeText(w), who + QStringLiteral("the project is encrypted and open"));
+        check(pk::wordsOpen(pk::projectFileOf(folder), words), who + QStringLiteral("... and the words on the sheet are the right ones"));
+        settle(800);
+
+        step(who + QStringLiteral("Test the Words..."));
+        {
+            const QPointer<OptionsDialog> od = new OptionsDialog(w);
+            od->showSection(OptionsDialog::SEncryption);
+            od->show();
+            settle(1500);
+            picture("options-after");
+            bool right = false;
+            NextWindow next(QStringLiteral("recoveryWords"), [&](QDialog *d) {
+                auto *edit = d->findChild<QPlainTextEdit *>(QStringLiteral("wordsEdit"));
+                auto *go = d->findChild<QPushButton *>(QStringLiteral("wordsGo"));
+                auto *said = d->findChild<QLabel *>(QStringLiteral("wordsSaid"));
+                write(d, edit, "wordsEdit", QStringLiteral("the window for the six words"));
+                // a word that none of the program's words is: the line below says so, in sight
+                type({QStringLiteral("hosre")}, 0, [&] { return edit->toPlainText(); }, [&] { edit->clear(); });
+                outsideSteps({QStringLiteral("input keyevent 62")}, 30000);
+                check(waitFor([&] { return said->text().contains(QLatin1String("hosre")); }, 3000), who + QStringLiteral("a mistyped word is named while one writes"), said->text());
+                picture("words-mistyped");
+                edit->clear();
+                const bool all = type(words.split(QLatin1Char(' ')), 2, [&] { return edit->toPlainText(); }, [&] { edit->clear(); });
+                check(all && go->isEnabled() && said->text().isEmpty(), who + QStringLiteral("the six words are taken as they are typed"), edit->toPlainText() + QStringLiteral(" / ") + said->text());
+                picture("words");
+                const QPointer<QDialog> there(d);
+                tap(go, "wordsGo");
+                check(waitFor([&] { return !there || !there->isVisible(); }, 8000), who + QStringLiteral("a tap on the button, with the keyboard open, tests them"), hand.way() + (said ? said->text() : QString()));
+            });
+            NextWindow box(QString(), [&](QDialog *d) {
+                right = next.came();
+                whole(d, QStringLiteral("the answer"));
+                picture("words-right");
+                auto *ok = static_cast<QMessageBox *>(d)->button(QMessageBox::Ok);
+                const QPointer<QDialog> there(d);
+                tap(ok, "wordsRight");
+                check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("... and OK closes it"), hand.way());
+            });
+            od->findChild<QPushButton *>(QStringLiteral("encTest"))->click();
+            check(right, who + QStringLiteral("the program says that the words are right"));
+            delete od;
+        }
+        QGuiApplication::inputMethod()->hide();
+        settle(1200);
+
+        step(who + QStringLiteral("Devices..."));
+        {
+            crypto::KeyRing others;
+            crypto::Error e = crypto::Error::None;
+            QString why, editor;
+            for (const auto &[device, name, r] : {std::tuple("dev-pc", way ? QStringLiteral("Arbeitszimmer-PC") : QStringLiteral("Workstation"), pk::Right::Own),
+                                                  std::tuple("dev-editor", way ? QStringLiteral("Laptop meiner Lektorin") : QStringLiteral("Laptop of my editor"), pk::Right::Reader)}) {
+                const QString f = others.createProgramKey(QStringLiteral("Quillbinder device key"), "x", crypto::KeyRing::Passphrase::Random, &e);
+                crypto::ServerKey card;
+                card.device = QLatin1String(device);
+                card.name = name;
+                card.fingerprint = f;
+                card.publicKey = others.exportPublicKey(f);
+                card.proof = "proof";
+                check(pk::writeFiles(folder, pk::letIn(folder, card, r, &why), &why), QStringLiteral("(a device has access)"), why);
+                editor = f;
+            }
+            NextWindow next(QStringLiteral("projectAccess"), [&](QDialog *d) {
+                whole(d, QStringLiteral("the list of the devices"));
+                auto *list = d->findChild<QTreeWidget *>(QStringLiteral("accessList"));
+                auto *lets = d->findChild<QCheckBox *>(QStringLiteral("accessLetsIn"));
+                QTreeWidgetItem *it = nullptr;
+                for (int i = 0; i < list->topLevelItemCount(); ++i)
+                    if (list->topLevelItem(i)->text(0).startsWith(QLatin1String("Laptop")))
+                        it = list->topLevelItem(i);
+                check(it && list->topLevelItemCount() == 3, who + QStringLiteral("three devices are in it"));
+                if (!it)
+                    return;
+                const QRect r = list->visualItemRect(it);
+                hand.begin(tag + QStringLiteral(" device"));
+                hand.tap(list->viewport(), r.adjusted(4, 2, -r.width() / 2, -2));
+                check(waitFor([&] { return list->currentItem() == it && lets->isEnabled(); }, 2500), who + QStringLiteral("a tap chooses a device"), hand.way());
+                hand.begin(tag + QStringLiteral(" accessLetsIn"));
+                check(tickByHand(hand, lets) && pk::read(folder).find(editor) && pk::read(folder).find(editor)->right == pk::Right::LetsIn, who + QStringLiteral("... and \"May let in others\" takes a tap"), hand.way());
+                settle(500);
+                whole(d, QStringLiteral("the list after it"));
+                picture("devices");
+                NextWindow ask(QStringLiteral("accessRemoveAsk"), [&](QDialog *q) {
+                    whole(q, QStringLiteral("the question before a device is removed"));
+                    picture("remove");
+                    auto *no = static_cast<QMessageBox *>(q)->button(QMessageBox::Cancel);
+                    const QPointer<QDialog> there(q);
+                    tap(no, "accessRemoveAsk");
+                    check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("... and Cancel takes a tap"), hand.way());
+                });
+                d->findChild<QPushButton *>(QStringLiteral("accessRemove"))->click();
+                check(ask.came() && pk::read(folder).devices.size() == 3, who + QStringLiteral("Remove... asks first"));
+                auto *close = d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Close);
+                const QPointer<QDialog> there(d);
+                tap(close, "accessClose");
+                check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("Close closes the list"), hand.way());
+            });
+            crypto::projectSwitches().showAccess();
+            check(waitFor([&] { return next.done(); }, 90000), who + QStringLiteral("the list opens"));
+        }
+        settle(800);
+
+        step(who + QStringLiteral("a sheet that takes the place of another one"));
+        {
+            sheetui::Sheet s;
+            s.title = w->project()->title();
+            s.id = QStringLiteral("K7T2M");
+            s.number = QStringLiteral("3F7A-21C0");
+            s.words = QStringLiteral("abacus abdomen abdominal abide abiding ability");
+            s.device = QStringLiteral("Lenovo Idea Tab Pro");
+            s.date = QStringLiteral("2026-12-29");
+            s.replaces = QStringLiteral("90BD-5E11");
+            NextWindow next(QStringLiteral("recoverySheet"), [&](QDialog *d) {
+                whole(d, QStringLiteral("the longest sheet"));
+                picture("sheet-new");
+                const QPointer<QDialog> there(d);
+                tap(d->findChild<QPushButton *>(QStringLiteral("sheetCancel")), "sheetCancel");
+                check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("... and Cancel takes a tap"), hand.way());
+            });
+            check(!sheetui::confirm(w, s) && next.came(), who + QStringLiteral("a new sheet can be turned away"));
+        }
+        settle(500);
+
+        step(who + QStringLiteral("Change Over..."));
+        QString wordsNow; // (of the project that is open from here on)
+        {
+            const QString old = smallProject(ctx().work + QStringLiteral("/aw11-old-%1").arg(way), way ? QStringLiteral("Das Haus am Ende der Mole") : QStringLiteral("The House at the End of the Pier"), &oldKeys);
+            check(w->closeProject() && w->openProject(old) && w->project()->isEncrypted(), who + QStringLiteral("a project of before opens with its old key"));
+            const QString place = w->project() ? w->project()->folderPath() : QString();
+            settle(800);
+            NextWindow next(QStringLiteral("changeOver"), [&](QDialog *d) {
+                whole(d, QStringLiteral("the window Change Over"));
+                picture("change-over");
+                auto *go = d->findChild<QPushButton *>(QStringLiteral("changeOverGo"));
+                check(go && go->isEnabled(), who + QStringLiteral("... is ready"));
+                NextWindow s(QStringLiteral("recoverySheet"), [&](QDialog *q) { wordsNow = sheet(q, "sheet-old"); });
+                if (go)
+                    go->click(); // (it comes back when everything is done)
+                auto *close = d->findChild<QPushButton *>(QStringLiteral("changeOverClose"));
+                check(s.came() && close->isVisible(), who + QStringLiteral("it shows the sheet, and then what was done"));
+                settle(800);
+                whole(d, QStringLiteral("its last page"));
+                picture("change-over-done");
+                const QPointer<QDialog> there(d);
+                tap(close, "changeOverClose");
+                check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("... and Close takes a tap"), hand.way());
+            });
+            check(changeover::run(w), who + QStringLiteral("the project is changed over"));
+            const crypto::ProjectSettings now = crypto::settingsOf(place);
+            check(!now.keySet.isEmpty() && now.converting.isEmpty() && w->project() && wholeText(w), who + QStringLiteral("... and has keys of its own and every text"));
+        }
+        QGuiApplication::inputMethod()->hide();
+        settle(800);
+
+        step(who + QStringLiteral("Restore From Backup..., Another Backup File..."));
+        {
+            // as a backup of another device comes to a tablet, by a cable or out of a cloud: into the shared Download folder, not into the program's backups
+            QString made, err;
+            check(w->project() && backup::backupProject(w->project(), ctx().work + QStringLiteral("/aw11-from-%1").arg(way), 3, &made, &err), who + QStringLiteral("(a backup)"), err);
+            const QString name = QFileInfo(made).fileName(), file = downloads + QLatin1Char('/') + name;
+            QDir().mkpath(downloads);
+            QFile::remove(file);
+            check(QFile::copy(made, file), who + QStringLiteral("(... which lies in the Download folder)"), file);
+            const QByteArray quiet = qgetenv("QB_NO_DIALOGS");
+            qunsetenv("QB_NO_DIALOGS"); // (what was restored is said in a window: it belongs to this)
+            NextWindow list(QStringLiteral("restoreBackupDialog"), [&](QDialog *d) {
+                whole(d, QStringLiteral("the list of the backups"));
+                picture("restore");
+                const QPointer<QDialog> there(d);
+                tap(d->findChild<QPushButton *>(QStringLiteral("restoreBackupOther")), "restoreBackupOther");
+                check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("\"Another Backup File...\" takes a tap"), hand.way());
+            });
+            NextWindow files(QStringLiteral("QFileDialog"), [&](QDialog *d) { pick(d, name, "restore-files"); });
+            NextWindow result(QStringLiteral("restoreResult"), [&](QDialog *d) {
+                whole(d, QStringLiteral("what was restored"));
+                picture("restore-done");
+                const QPointer<QDialog> there(d);
+                tap(static_cast<QMessageBox *>(d)->defaultButton(), "restoreResult");
+                check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("... and it is opened with a tap"), hand.way());
+            });
+            w->findChild<QAction *>(QStringLiteral("restoreBackup"))->trigger();
+            if (!quiet.isEmpty())
+                qputenv("QB_NO_DIALOGS", quiet);
+            check(list.came() && files.came() && result.came() && w->project() && w->project()->folderPath() == QFileInfo(w->lastRestoredProject()).absolutePath() && w->project()->isEncrypted() && wholeText(w),
+                  who + QStringLiteral("a backup out of the Download folder is restored and open, with every text"), w->lastRestoreText());
+            QFile::remove(file);
+        }
+        settle(800);
+
+        step(who + QStringLiteral("Help > Encryption of Projects, Decrypt a Project..."));
+        {
+            // a backup that came from another device, on a tablet that has no access to the project
+            QString made, err;
+            check(w->project() && backup::backupProject(w->project(), ctx().work + QStringLiteral("/aw11-read-%1").arg(way), 3, &made, &err), who + QStringLiteral("(a backup)"), err);
+            const QString name = QFileInfo(made).fileName(), file = downloads + QLatin1Char('/') + name;
+            QFile::remove(file);
+            check(QFile::copy(made, file), who + QStringLiteral("(... which lies in the Download folder)"), file);
+            const crypto::Recipients keys = w->project() ? crypto::settingsOf(w->project()->folderPath()).recipients : crypto::Recipients{};
+            w->closeProject();
+            for (const pk::Kept &k : pk::kept())
+                pk::forget(k.set);
+            crypto::KeyRing::device().removeKey(keys.writer, true);
+            crypto::KeyRing::device().removeKey(keys.recovery, true);
+            w->findChild<QAction *>(QStringLiteral("encryptionGuide"))->trigger();
+            settle(1500);
+            auto *page = w->findChild<QTextBrowser *>(QStringLiteral("encryptionGuide"));
+            const QPointer<QWidget> window = page ? page->window() : nullptr;
+            check(window && window->isVisible() && window->screen()->availableGeometry().contains(window->frameGeometry()), who + QStringLiteral("the guide to encryption is open, wholly on the screen"));
+            if (page && window) {
+                bool there = false; // the button for it is on the first page that one sees
+                for (QTextBlock b = page->document()->begin(); b.isValid(); b = b.next())
+                    for (auto it = b.begin(); !it.atEnd(); ++it)
+                        if (it.fragment().charFormat().anchorHref() == QLatin1String("qb-do:decrypt")) {
+                            QTextCursor c(page->document());
+                            c.setPosition(it.fragment().position() + 3);
+                            there = there || page->viewport()->rect().contains(page->cursorRect(c));
+                        }
+                check(there, who + QStringLiteral("... with \"Decrypt a Project...\" in sight"));
+                picture("guide");
+                NextWindow next(QStringLiteral("decryptCopyDialog"), [&](QDialog *d) {
+                    const QString what = QStringLiteral("the window Decrypt a Project");
+                    whole(d, what);
+                    picture("decrypt");
+                    auto *edit = d->findChild<QLineEdit *>(QStringLiteral("decryptWords"));
+                    auto *go = d->findChild<QPushButton *>(QStringLiteral("decryptGo"));
+                    auto *where = d->findChild<QLineEdit *>(QStringLiteral("decryptPlace"));
+                    check(!where->text().isEmpty() && QFileInfo(where->text()).isWritable() && where->text() == QDir::toNativeSeparators(AppSettings::instance().lastProjectDir),
+                          who + QStringLiteral("... offers the folder of the projects for the copy"), where->text());
+                    NextWindow files(QStringLiteral("QFileDialog"), [&](QDialog *f) { pick(f, name, "decrypt-files"); });
+                    d->findChild<QPushButton *>(QStringLiteral("decryptChooseFile"))->click();
+                    check(files.came() && edit->isVisible() && !go->isEnabled(), who + QStringLiteral("the backup is chosen, and it asks for the six words"), d->findChild<QLabel *>(QStringLiteral("decryptWhat"))->text());
+                    NextWindow place(QStringLiteral("QFileDialog"), [&](QDialog *f) { pick(f, QString(), "decrypt-place"); });
+                    d->findChild<QPushButton *>(QStringLiteral("decryptChoosePlace"))->click();
+                    check(place.came() && QFileInfo(where->text()).canonicalFilePath() == QFileInfo(downloads).canonicalFilePath(), who + QStringLiteral("the copy goes into the folder that was chosen"), where->text());
+                    settle(500);
+                    whole(d, what + QStringLiteral(" with everything chosen"));
+                    picture("decrypt-chosen");
+                    if (!edit->isVisible())
+                        return;
+                    write(d, edit, "decryptWords", what);
+                    const bool all = type(wordsNow.split(QLatin1Char(' ')), 1, [&] { return edit->text(); }, [&] { edit->clear(); });
+                    const auto sees = [](const QWidget *x) { return x->visibleRegion().boundingRect().height() >= x->height() - 1; };
+                    check(all && go->isEnabled() && sees(edit) && sees(go), who + QStringLiteral("the six words are typed in sight, with the button below them"), edit->text());
+                    picture("decrypt-words");
+                    tap(go, "decryptGo");
+                    auto *done = d->findChild<QLabel *>(QStringLiteral("decryptDone"));
+                    check(waitFor([&] { return done->isVisible(); }, 90000), who + QStringLiteral("a tap on the button, with the keyboard open, makes the copy"),
+                          hand.way() + d->findChild<QLabel *>(QStringLiteral("decryptSaid"))->text());
+                    settle(1800);
+                    whole(d, QStringLiteral("what was done"));
+                    picture("decrypt-done");
+                    const QPointer<QDialog> still(d);
+                    tap(d->findChild<QPushButton *>(QStringLiteral("decryptOpenProject")), "decryptOpenProject");
+                    check(waitFor([&] { return !still || !still->isVisible(); }, 4000), who + QStringLiteral("... and \"Open the Copy\" takes a tap"), hand.way());
+                });
+                emit page->anchorClicked(QUrl(QStringLiteral("qb-do:decrypt")));
+                const QString copy = w->project() ? w->project()->folderPath() : QString();
+                check(next.came() && w->project() && !w->project()->isEncrypted() && wholeText(w) && QFileInfo(QFileInfo(copy).absolutePath()).canonicalFilePath() == QFileInfo(downloads).canonicalFilePath(),
+                      who + QStringLiteral("the readable copy is open, with every text"), copy);
+                check(!window || !window->isVisible(), who + QStringLiteral("... and the guide does not lie over it any more"));
+                settle(500);
+                picture("decrypt-opened");
+                if (window)
+                    window->close();
+                w->closeProject();
+                if (copy.contains(QLatin1String("/Download/")))
+                    QDir(copy).removeRecursively();
+            }
+            QFile::remove(file);
+        }
+        QGuiApplication::inputMethod()->hide();
+        settle(800);
+        hand.leave();
+        QCoreApplication::removeTranslator(&german);
+        QCoreApplication::removeTranslator(&ofQt);
+    }
+    noKeyboardAttached(false);
+    outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 30000);
+    settle(1500);
+    leaveWindowsOpen(false);
+    w->closeProject();
     dropWindow(w);
 }
 

@@ -74,7 +74,7 @@ v0100c v0100i v0100j v0990n v0990b
 v060 v0100e v0100h v0100r v0700 v0902 v0904 v0913 w2 w3 v040 v050 v0940b v0401 m10 m12 v061 v0100g v0100l v0990h v0990m w4c
 m14 v0990l
 v0111r v0111q v0111b v0111f v0111i v1101l
-v0112n v0112p v0112h v0112r v0112b v0112g"
+v0112n v0112p v0112h v0112r v0112b v0112g v0113k v0113u v0113c v0113d v0113s"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
 if [ "$MODE" = build ]; then
@@ -320,6 +320,24 @@ for s in ${ONLY:-$SUITES}; do
   i=$((i + 1))
 done
 mkdir -p "$OUT/st-logs"
+# (0.113.0) v0113s has up to five devices, each a process of its own, and one of them has the screen: Android's freezer of cached apps would stop the
+# others ten seconds later (as in android-system-test.sh, no_freezer; a new setting counts from the framework's next start)
+case " $list " in
+  *" v0113s "*)
+    "$ADB" shell settings put global cached_apps_freezer disabled > /dev/null 2>&1
+    "$ADB" shell device_config put activity_manager_native_boot use_freezer false > /dev/null 2>&1
+    freezer() { "$ADB" shell dumpsys activity settings 2>/dev/null | tr -d '\r' | grep -m1 -i 'use_freezer' | sed 's/^ *//'; }
+    FREEZER=$(freezer)
+    case "$FREEZER" in
+      *true*)
+        "$ADB" shell stop > /dev/null 2>&1; sleep 3; "$ADB" shell start > /dev/null 2>&1
+        for _ in $(seq 1 60); do [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
+        sleep 15
+        "$ADB" shell input keyevent 82 > /dev/null 2>&1
+        FREEZER="after the framework's restart: $(freezer)" ;;
+    esac
+    say "the freezer of cached apps: ${FREEZER:-not shown}" ;;
+esac
 # 1.0 (item 164): the suites wan1, wan2 (card N3) and wan3 (card N4) need a relay: libqbwan's test relay (built with the app) runs here on the
 # runner, bound to 127.0.0.1, which the emulator reaches as 10.0.2.2; a suite gets its line (address, pin, secret, ports) as
 # QB_WAN_TEST_RELAY
@@ -373,7 +391,9 @@ for s in $list; do
     # (F1) a suite that needs longer on an emulated tablet than the others: v0641 (the compile of a long text with a long table,
     # 517 s in the run of 4e24a5b; the run of a48b1ce stopped it at 600 s in its last section)
     limit=$LIMIT
-    case "$s" in v0641) limit=$((LIMIT * 2)) ;; esac
+    # (0.113.0) v0113k starts a second process for each step of a device, v0113s has up to four devices at a time
+    # (v0113k: 515 s on one emulated tablet and 1002 s on the next, both 2026-12-29, the same checks)
+    case "$s" in v0641|v0113s) limit=$((LIMIT * 2)) ;; v0113k) limit=$((LIMIT * 3)) ;; esac
     while [ $t -lt "$limit" ]; do
       [ "$("$ADB" shell "test -f $DEV/results/$lib.rc && echo y" 2>/dev/null | tr -d '\r')" = y ] && break
       # (N2) the app counts as ended only after two empty answers of pidof in a row: once adb answered nothing while v0211 still
@@ -442,6 +462,10 @@ for s in $list; do
     [ -s "$OUT/st-logs/$s-logcat.txt" ] || "$ADB" logcat -d 2>/dev/null \
       | grep -E -i "qt|quillbinder|libqb|AndroidRuntime|ActivityManager|lowmemorykiller|lmkd|linker|DEBUG|ANR|Application Error|AppErrors" | grep -v "nativeloader: Load" | tail -400 | cut -c1-300 \
       > "$OUT/st-logs/$s-logcat.txt"
+    # (Android 0.113.0) when its second processes were started and ended, from the suite's start (v0113s: one was lost, and the lines above began
+    # long after it)
+    { echo "---- second processes"; "$ADB" logcat -d 2>/dev/null | grep -E "START u0 .*ChildActivity|Start proc [0-9]+:$PKG|Process $PKG[^ ]* .*died" \
+        | tail -250 | cut -c1-200; } >> "$OUT/st-logs/$s-logcat.txt"
     # which window has the tablet's focus now (a message of Android's stays when the suite has ended)
     "$ADB" shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -4 | tr -d '\r' >> "$OUT/st-logs/$s-logcat.txt"
     [ "$s" = qb_tests ] || "$ADB" pull "$DEV/results/shots-$s" "$OUT/st-logs/$s-shots" > /dev/null 2>&1 || true

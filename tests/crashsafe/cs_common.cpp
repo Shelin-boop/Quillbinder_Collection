@@ -2231,6 +2231,7 @@ int verifyCase(const QString &caseDir)
     int before = ctx().failures;
     // F1 (item 159, A-C01): after a planned crash this is the app's next start (the crash guard reads Android's record)
     plannedCrashStart(caseDir);
+    verifyDecryptCut(caseDir);
     // G1, G2: reports in this home
     QStringList reports;
     for (const QFileInfo &fi : QDir(crash::reportDir()).entryInfoList(QDir::Files))

@@ -240,6 +240,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-F01"), QStringLiteral("The tablet's folders for projects, backups and add-ons"), 90, 90, QString(), caseAF01, true},
         {QStringLiteral("A-A01"), QStringLiteral("Add-ons on Android: the translation add-on installed, loaded, translating"), 240, 360, QStringLiteral("T"), caseAA01, false},
         {QStringLiteral("A-K01"), QStringLiteral("Killed while typing"), 90, 120, QStringLiteral("K"), caseAK01, true},
+        {QStringLiteral("A-K02"), QStringLiteral("Ended by Android in the middle of Decrypt a Project..., and what the next start does with the unfinished copy"), 180, 180, QStringLiteral("K"), caseAK02, false},
         {QStringLiteral("A-H01"), QStringLiteral("Put away while typing, then ended by Android"), 90, 120, QStringLiteral("H"), caseAH01, true},
         // F1 (item 159, cs_android2.cpp)
         {QStringLiteral("A-U01"), QStringLiteral("The small interface: Full, Small, Automatic, kept at a new start"), 60, 60, QString(), caseAU01, false},
@@ -258,10 +259,11 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-W04"), QStringLiteral("The tablet turned: the menu bar and the toolbars in full, with Shelin's profile too"), 330, 330, QStringLiteral("OW"), caseAW04, false},
         {QStringLiteral("A-W05"), QStringLiteral("Every entry of the View menu with a finger, on a Lenovo Idea Tab Pro's screen: what the screen shows"), 1500, 1500, QStringLiteral("OD"), caseAW05, false},
         {QStringLiteral("A-W06"), QStringLiteral("Enter on the on-screen keyboard: a paragraph, a heading, a list"), 150, 150, QStringLiteral("OW"), caseAW06, false},
-        {QStringLiteral("A-W07"), QStringLiteral("Words on the on-screen keyboard: marked, written, undone, deleted; a script's list and the quick search"), 330, 330, QStringLiteral("OW"), caseAW07, false},
+        {QStringLiteral("A-W07"), QStringLiteral("Words on the on-screen keyboard: marked, written, undone, deleted, while another device writes; a script's list and the quick search"), 420, 420, QStringLiteral("OW"), caseAW07, false},
         {QStringLiteral("A-W08"), QStringLiteral("A window that opens is on the screen: again and again, and put right when Android has it hidden or behind"), 480, 480, QStringLiteral("OD"), caseAW08, false},
         {QStringLiteral("A-W09"), QStringLiteral("What was changed on two devices, answered with a finger and a pen, wide and upright; the Fonts window, Put on the Server, a server's questions"), 270, 270, QStringLiteral("OD"), caseAW09, false},
         {QStringLiteral("A-W10"), QStringLiteral("The papers of a project with a finger and a pen, wide and upright (German): a new project, Paper Size and Margins, Options, Print Settings, Compile, a format's page"), 330, 330, QStringLiteral("OD"), caseAW10, false},
+        {QStringLiteral("A-W11"), QStringLiteral("A key for every project with a finger and a pen, wide and upright (German): the recovery sheet, the six words with the on-screen keyboard, Devices, Change Over, a backup out of the Download folder, a readable copy of it"), 660, 660, QStringLiteral("OD"), caseAW11, false},
         {QStringLiteral("A-F02"), QStringLiteral("Focus mode with a finger, a pen and a mouse: the whole screen, its control bar, Exit"), 240, 240, QStringLiteral("OD"), focusCase, false},
         // Windows 0.106.0 (items 299, 300, 305, 306)
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},

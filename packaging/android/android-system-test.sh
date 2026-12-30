@@ -683,8 +683,17 @@ run_app() { # <seconds> <log file on the device> <arguments...>
   # with "END verify" (~5 cases a shard in the full run of 2026-12-16). Android's "Status: ok" counts as the start; the app
   # counts as ended after two empty answers of pidof in a row (an answer adb lost does not end a running case)
   grep -q '^Status: ok' /tmp/qbst-start.txt && seen=1
+  # (2026-12-30, U-13 of run 52662459041) a case that ends just as it has stopped a recording leaves the stop of the app's service open, and
+  # Android starts an empty process of the app a second later to hand it over: that one is not the case. Another process than the
+  # one of the start, and the case's log has its last line: the case has ended
+  local pids="" first=""
   while [ $t -lt "$limit" ]; do
-    if [ -n "$(alive)" ]; then seen=1; misses=0
+    pids=$(alive); [ -z "$first" ] && first=${pids%% *}
+    if [ -n "$pids" ] && [[ " $pids " != *" $first "* ]] && "$ADB" shell tail -n 1 "$log" < /dev/null 2>/dev/null | grep -q '^END '; then
+      echo "$(basename "$(dirname "$log")") the case has ended; Android started the app anew by itself (process $pids, the case's was $first)" >> "$OUT/st-outside.log"
+      "$ADB" shell am force-stop "$PKG" < /dev/null > /dev/null 2>&1; seen=1; break
+    fi
+    if [ -n "$pids" ]; then seen=1; misses=0
     elif [ $seen -eq 1 ] || [ $t -ge 20 ]; then misses=$((misses + 1)); [ $misses -ge 2 ] && break; fi
     # (Android 0.106.0, item 341) S-F12's host: its join code goes onto the pre-release wan-peer as invite-<word>.txt while the case
     # runs, as wan-peer.yml does on Linux; the guest (the Linux program on a computer elsewhere) reads it there. Android 0.109.1 (item
@@ -871,10 +880,14 @@ run_case() {
   for f in case.log verify.log facts.json subcases.txt; do "$ADB" pull "$DEV/results/$name/$f" "$OUT/st-logs/$name/$f" > /dev/null 2>&1; done
   # Android 0.93.2 (to-do item 35): the program's own log lines of the case (the paste's "clipboard: ...", the
   # keyboard's "keyboard: ...", the tablet's "qb.tablet" lines), as Android's log has them
-  "$ADB" logcat -d -v time 2>/dev/null | grep -E "clipboard: |keyboard: |qb\.tablet|files: |handles: |crash guard: " | tail -60 | cut -c1-400 > "$OUT/st-logs/$name/program-log.txt"
+  "$ADB" logcat -d -v time 2>/dev/null | grep -E "clipboard: |keyboard: |qb\.tablet|files: |handles: |crash guard: " | tail -200 | cut -c1-400 > "$OUT/st-logs/$name/program-log.txt"
   [ -s "$OUT/st-logs/$name/program-log.txt" ] || rm -f "$OUT/st-logs/$name/program-log.txt"
   # (Android 0.109.2) what the program heard of fingers, pen and windows, for the cases of a hand
   case "$id" in A-[TPX]*|A-F02|A-W0*) "$ADB" logcat -d -v time 2>/dev/null | grep -E "fingers: |pen: |windows: |tablet: " | tail -4000 | cut -c1-260 > "$OUT/st-logs/$name/hand-log.txt" ;; esac
+  # (Android 0.113.0) who opened and closed the on-screen keyboard, and why: Android's own words (a keyboard that closed under a tap, A-W07)
+  case "$id" in A-W*) { "$ADB" logcat -d -v time 2>/dev/null | tr -d '\r' | grep -E "ImeTracker|InsetsController|InputMethodManager|QtInputDelegate|keyboard: |fingers: " | tail -1500 | cut -c1-260
+                        "$ADB" shell dumpsys input_method < /dev/null 2>/dev/null | tr -d '\r' | grep -iA400 -E "ImeTracker|ShowHideHistory" | head -900 | cut -c1-260
+                      } > "$OUT/st-logs/$name/ime-log.txt" ;; esac
   # (Android 0.106.0, items 341 to 344) the case's second processes (tests/android/childrun.h): what Android said about starting
   # them, and each slot's files (arguments, exit code, output); with the case's own program.log
   "$ADB" logcat -d -v time 2>/dev/null | grep -E "ChildActivity|:child[1-5]|qbchild|START u0 .*$PKG|Start proc [0-9]+:$PKG|Process $PKG|libqbchild|avc: denied.*$PKG|test (mouse|pointer|scroll|key|keys|sender)" \

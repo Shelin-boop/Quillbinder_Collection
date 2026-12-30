@@ -162,7 +162,8 @@ if [ -n "$pid" ]; then
   # ---- A: the tablet's shared folders (android/MobileFiles.cpp). The first start asks for Android's "All files
   # access": a tap on the window's first button opens Android's own page. The switch on that page is set from here
   # (appops, as a finger on it would), and Back returns to the program, whose window sees the access and closes by
-  # itself. From then on projects and backups go to Documents/Quillbinder.
+  # itself. From then on projects and backups go to "Documents/Quillbinder Test": a
+  # trial build has a folder of its own beside the released app's Documents/Quillbinder (Android 0.113.0).
   # (Run 19 pressed Enter instead: the window, shown right after the main window, did not get the key, and the Back
   # key then put the whole app away, with the window still open, for all later steps.)
   shot "a1-question"
@@ -204,8 +205,8 @@ if [ -n "$pid" ]; then
   # the first start's windows: Enter presses the default button of each
   for s in 1 2; do key 66; sleep 8; step "enter-$s" "Enter in the first start's windows"; done
   shot "s0-project"
-  "$ADB" shell ls -la /sdcard/Documents/Quillbinder > "$OUT/emu-shared-folder.txt" 2>&1
-  say "  the tablet's Documents/Quillbinder after the first start: $(tr -d '\r' < "$OUT/emu-shared-folder.txt" | awk 'NR > 1 && $NF != "." && $NF != ".." { for (i = 8; i <= NF; i++) printf "%s ", $i; printf "| " }' | cut -c1-240)"
+  "$ADB" shell "ls -la '/sdcard/Documents/Quillbinder Test'" > "$OUT/emu-shared-folder.txt" 2>&1
+  say "  the tablet's Documents/Quillbinder Test after the first start: $(tr -d '\r' < "$OUT/emu-shared-folder.txt" | awk 'NR > 1 && $NF != "." && $NF != ".." { for (i = 8; i <= NF; i++) printf "%s ", $i; printf "| " }' | cut -c1-240)"
 
   # ---- B: the toolbar rows at other screen sizes (Android gives the running app's window the new size; the
   # emulated tablet counts one unit per pixel, so these are the program's own units). Before the first tap into the
@@ -388,15 +389,15 @@ if [ -n "$pid" ]; then
     step "M2" "a word selected by a long press, then a tap on it: menus asked for so far $(( $(menus) - n0 ))"
     close_menu
   fi
-  # K: a backup (Ctrl+Shift+B is File > Back Up > Back Up Now): it must arrive in Documents/Quillbinder/Backups.
+  # K: a backup (Ctrl+Shift+B is File > Back Up > Back Up Now): it must arrive in "Documents/Quillbinder Test/Backups".
   # Since 0.94.0 (to-do item 85) the program tells where it saved it in the message line under the binder, which
   # closes by itself (before: a window with OK, which, left open, took every later touch and key: run 45563156002).
   # (adb's "input keycombination" exists from Android 13 on: on an older tablet K makes no backup and says so)
   [ "$API" -ge 33 ] || say "  K: Android $API has no key combinations from adb: no backup is asked for"
   # (the picture k1 after 3 seconds shows the message line; the list of the folder is read once it has gone)
   "$ADB" shell input keycombination 113 59 30 > /dev/null 2>&1; sleep 3; shot "k1-backup"
-  sleep 6; "$ADB" shell ls -la /sdcard/Documents/Quillbinder/Backups > "$OUT/emu-backups.txt" 2>&1
-  step "K" "Back Up Now: zip files in the tablet's Documents/Quillbinder/Backups: $(grep -c '\.zip' "$OUT/emu-backups.txt")"
+  sleep 6; "$ADB" shell "ls -la '/sdcard/Documents/Quillbinder Test/Backups'" > "$OUT/emu-backups.txt" 2>&1
+  step "K" "Back Up Now: zip files in the tablet's Documents/Quillbinder Test/Backups: $(grep -c '\.zip' "$OUT/emu-backups.txt")"
   # nothing to close (Esc only in case a window of an error stands open)
   key 111; sleep 1; shot "k2-closed"
   # P: put away by Android. A word is typed and Home pressed at once (before the program's own autosave, which
@@ -405,7 +406,7 @@ if [ -n "$pid" ]; then
   "$ADB" shell "input text zanzibarquay; input keyevent 3" > /dev/null 2>&1
   sleep 6; shot "p1-home"
   "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 7; shot "p0-typed"
-  found=$("$ADB" shell "grep -rl zanzibarquay /sdcard/Documents/Quillbinder 2>/dev/null | head -2" | tr -d '\r' | tr '\n' ' ')
+  found=$("$ADB" shell "grep -rl zanzibarquay '/sdcard/Documents/Quillbinder Test' 2>/dev/null | head -2" | tr -d '\r' | tr '\n' ' ')
   say "  P: a typed word, then Home at once: the word is on the shared storage in: ${found:-NO FILE}"
   "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 7; shot "p2-back"
   step "P" "Home, then the app again: in front: $(front)"
@@ -524,7 +525,10 @@ if [ -n "$pid" ]; then
 fi
 # what the program wrote on the device (the app's own folders; "run-as" does not work on a release build)
 "$ADB" shell ls -R "/sdcard/Android/data/$PKG" > "$OUT/emu-files.txt" 2>&1
-"$ADB" shell ls -R /sdcard/Documents/Quillbinder 2>&1 | head -150 >> "$OUT/emu-shared-folder.txt"
+"$ADB" shell "ls -R '/sdcard/Documents/Quillbinder Test'" 2>&1 | head -150 >> "$OUT/emu-shared-folder.txt"
+# (0.113.0) a trial build stands beside the released app and leaves its folder alone
+released=$("$ADB" shell "ls -A /sdcard/Documents/Quillbinder 2>/dev/null | wc -l" | tr -d '\r ')
+[ "${released:-0}" = 0 ] && say "the released app's folder Documents/Quillbinder: nothing in it" || say "THE TRIAL BUILD WROTE INTO THE RELEASED APP'S FOLDER Documents/Quillbinder ($released entries)"
 
 # ---- the log: the program's own lines, Qt's, and crashes
 "$ADB" logcat -d -v time > /tmp/emu-logcat-all.txt 2>/dev/null

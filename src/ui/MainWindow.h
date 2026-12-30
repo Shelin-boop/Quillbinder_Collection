@@ -164,8 +164,12 @@ public:
     QString lastChangeKeptAside() const { return m_lastChangeKeptAside; }
     // 0.70.0 (audit A U-05): File > Back Up > Restore From Backup (a list of this project's backups); the file
     // restored and opened (the checks call restoreBackupFile; lastRestoredProject() names what was opened)
+    // 0.113.0: without a project, or with "Another Backup File...", a backup from anywhere (restoreOtherBackup asks for the file)
     void restoreBackup();
+    void restoreOtherBackup();
     bool restoreBackupFile(const QString &zip);
+    // 0.113.0: Help > Encryption of Projects > Decrypt a Project... (ui/DecryptCopyDialog.h), with the project that is open chosen already
+    void decryptProject();
     // 0.99.0 (item 113): why an encrypted project gets no copy in Scrivener format
     static QString encryptedScrivenerText();
     // 0.93.0: File > Back Up > Move Old Backups Into the Backup Folder (the backups of the project's own folder of

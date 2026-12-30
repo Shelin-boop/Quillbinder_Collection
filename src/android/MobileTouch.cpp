@@ -108,6 +108,7 @@ constexpr int kNewMenu = 700;       // ms after a menu has come: its window may 
 constexpr int kShowing = 50;         // ms until it is asked again whether a window has been shown
 constexpr int kPenLift = 14;         // a pen that has just tapped in a menu moves this far before it points at something else there
 constexpr int kMenuMoves = 8;        // Qt's menus take no click before the mouse has moved more than six times in them
+constexpr int kMenuAway = 700;       // ms that the pointer has to be away from a submenu and its entry before Qt's timer closes the submenu
 
 bool fromFinger(const QMouseEvent *me)
 {
@@ -650,6 +651,12 @@ protected:
                 return false;
             if (e->type() != QEvent::MouseMove && me->buttons() && !fromFinger(me))
                 m_pen = fromPen(me);
+            if (e->type() == QEvent::MouseMove && qobject_cast<QMenu *>(QApplication::activePopupWidget())) {
+                if (inPlace(me->globalPosition().toPoint()))
+                    m_away.invalidate();
+                else if (!m_away.isValid())
+                    m_away.start();
+            }
             if (stillAsking(static_cast<QWidget *>(o), me) || justLifted(me) || passesOver(me) || slipsOnLine(static_cast<QWidget *>(o), me)
                 || overCutLine(static_cast<QWidget *>(o), me) || whileListComes(me))
                 return true;
@@ -672,12 +679,24 @@ protected:
             // (a menu whose submenu the pointer has left closes it after a second. It hears of the pointer being in a menu of that
             // submenu only when a mouse comes in from one to the other, not when a pen or a finger comes down there: the menus
             // from the second one on went away under the hand. And a pen that only passes over the first menu at the end of that second closed
-            // the others just before its tap)
+            // the others just before its tap. Nor does a pen beside all menus close anything, it only comes from there or is taken away)
             if (auto *menu = qobject_cast<QMenu *>(o); menu && menu->isVisible()) {
                 auto &sloppy = QMenuPrivate::get(menu)->sloppyState;
+                if (!sloppy.isTimerId(static_cast<QTimerEvent *>(e)->timerId()))
+                    return false;
                 const QPoint at = QGuiApplicationPrivate::lastCursorPosition.toPoint();
-                if (sloppy.isTimerId(static_cast<QTimerEvent *>(e)->timerId()) && (isBelow(menuAt(at), menu) || passesAt(at))) {
+                const QMenu *here = menuAt(at);
+                if (isBelow(here, menu) || passesAt(at) || (m_pen && !here)) {
                     sloppy.stopTimer();
+                    return true;
+                }
+                // (Android 0.113.0, A-P24 and A-P01 of 2026-12-30, A-X07 before) Qt's second runs from the tap that opened the submenu, and on and on
+                // while the pointer rests on its entry. Where it ended just as the pointer was on its way over the next entry, the submenu closed, or that
+                // entry's came in its place, and the tap chose from the wrong one. It has to end with the pointer away for a while
+                if (!inPlace(at) && (!m_away.isValid() || m_away.elapsed() < kMenuAway)) {
+                    if (!m_away.isValid())
+                        m_away.start();
+                    sloppy.startTimer();
                     return true;
                 }
             }
@@ -695,6 +714,7 @@ protected:
             if (o->isWidgetType() && static_cast<QWidget *>(o)->windowType() == Qt::Popup) {
                 m_pointer.newest = static_cast<QWidget *>(o)->windowHandle();
                 m_pointer.since.start();
+                m_away.invalidate();
             }
             // (Android 0.109.0, A-I01) Qt leaves selecting with the mouse off in the text edits of an Android program (so
             // that a finger scrolls rather than selects); here this filter takes the fingers, and a mouse drag selects, as on
@@ -1016,6 +1036,13 @@ private:
             return false;
         const QMenu *menu = menuAt(global), *next = menu ? openedFrom(menu) : nullptr;
         return next && openedFrom(next);
+    }
+
+    // Is the pointer where an open submenu stays open: in the front one of the menus, or on the entry that the next one was opened from?
+    static bool inPlace(const QPoint &global)
+    {
+        const QMenu *menu = menuAt(global), *next = menu ? openedFrom(menu) : nullptr;
+        return menu && (!next || menu->actionAt(menu->mapFromGlobal(global)) == next->menuAction());
     }
 
     // the list of a box, or a menu
@@ -1597,6 +1624,7 @@ private:
     bool m_choice = false;    // the finger is on a box with a list to choose from
     QPointer<QComboBox> m_penChoice;
     QElapsedTimer m_onArrow; // since the pointer came to the arrow of a long list
+    QElapsedTimer m_away;    // since the pointer left the front one of the open menus and the entry it was opened from; not valid while it is there
     bool m_onLine = false; // a pen or a mouse is down on a line of a list and has not gone far
     QPointF m_onLineAt;
     bool m_asking = false;    // the right button is down since before its menu opened

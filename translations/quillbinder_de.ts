@@ -4923,6 +4923,14 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>%1: a Word 6.0 or 95 file is read through LibreOffice, which a tablet does not have. Save it as .docx on a computer, then add that file.</source>
         <translation>%1: Eine Datei aus Word 6.0 oder 95 wird über LibreOffice gelesen, das ein Tablet nicht hat. Speichern Sie sie auf einem Computer als .docx und fügen Sie dann diese Datei hinzu.</translation>
     </message>
+    <message>
+        <source>the files in the project&apos;s folder &quot;keys&quot; are missing</source>
+        <translation>die Dateien im Ordner „keys“ des Projekts fehlen</translation>
+    </message>
+    <message>
+        <source>the ZIP file could not be written</source>
+        <translation>die ZIP-Datei konnte nicht geschrieben werden</translation>
+    </message>
 </context>
 <context>
     <name>RegionPicker</name>
@@ -9054,14 +9062,6 @@ Seiten (250 Wörter): %5</translation>
         <translation>Die Sicherungen eines verschlüsselten Projekts sind immer verschlüsselt.</translation>
     </message>
     <message>
-        <source>Encryption locks the files of a project and its backups with your key, in the OpenPGP format that Kleopatra, Gpg4win and GnuPG open without Quillbinder (see the manual&apos;s page on opening your files without Quillbinder).</source>
-        <translation>Die Verschlüsselung sperrt die Dateien eines Projekts und seiner Sicherungen mit Ihrem Schlüssel, im OpenPGP-Format, das Kleopatra, Gpg4win und GnuPG auch ohne Quillbinder öffnen (siehe die Seite des Handbuchs über das Öffnen Ihrer Dateien ohne Quillbinder).</translation>
-    </message>
-    <message>
-        <source>Keys on this device</source>
-        <translation>Schlüssel auf diesem Gerät</translation>
-    </message>
-    <message>
         <source>Key</source>
         <translation>Schlüssel</translation>
     </message>
@@ -9072,10 +9072,6 @@ Seiten (250 Wörter): %5</translation>
     <message>
         <source>Here</source>
         <translation>Hier</translation>
-    </message>
-    <message>
-        <source>Create Keys...</source>
-        <translation>Schlüssel erstellen...</translation>
     </message>
     <message>
         <source>Import Keys...</source>
@@ -9134,16 +9130,8 @@ Seiten (250 Wörter): %5</translation>
         <translation>nur öffentlicher Teil</translation>
     </message>
     <message>
-        <source>This device has no keys yet. Create Keys makes your key and a recovery key; on another device, use Import Keys with the key folder.</source>
-        <translation>Auf diesem Gerät gibt es noch keine Schlüssel. „Schlüssel erstellen“ erzeugt Ihren Schlüssel und einen Wiederherstellungsschlüssel; auf einem anderen Gerät verwenden Sie „Schlüssel importieren“ mit dem Schlüsselordner.</translation>
-    </message>
-    <message>
         <source>No project is open: the two switches belong to the open project.</source>
         <translation>Kein Projekt ist geöffnet: Die beiden Schalter gehören zum geöffneten Projekt.</translation>
-    </message>
-    <message>
-        <source>Create or import keys first: the switches need your key and the recovery key.</source>
-        <translation>Erstellen oder importieren Sie zuerst Schlüssel: Die Schalter brauchen Ihren Schlüssel und den Wiederherstellungsschlüssel.</translation>
     </message>
     <message>
         <source>A project in Scrivener&apos;s format cannot be encrypted: Scrivener could not open its files. Its backups can be encrypted; that switch belongs to each computer, so switch it on on every computer that makes backups of the project.</source>
@@ -9198,10 +9186,6 @@ Seiten (250 Wörter): %5</translation>
         <translation>Der Schlüssel ist als Ihr Schlüssel auf diesem Gerät.</translation>
     </message>
     <message>
-        <source>There is no recovery key yet: import its public file (recovery-key-public.asc) with Import a Key File, or make a new pair with Create Keys.</source>
-        <translation>Es gibt noch keinen Wiederherstellungsschlüssel: Importieren Sie seine öffentliche Datei (recovery-key-public.asc) mit „Schlüsseldatei importieren“, oder erstellen Sie mit „Schlüssel erstellen“ ein neues Paar.</translation>
-    </message>
-    <message>
         <source>The key is on this device as the recovery key.</source>
         <translation>Der Schlüssel ist als Wiederherstellungsschlüssel auf diesem Gerät.</translation>
     </message>
@@ -9222,10 +9206,6 @@ Seiten (250 Wörter): %5</translation>
         <translation>Schlüssel exportieren</translation>
     </message>
     <message>
-        <source>The keys are in the folder %1. It holds your key (locked by your passphrase), the public parts and a README.txt. The recovery key&apos;s secret part is only in the folder that Create Keys made.</source>
-        <translation>Die Schlüssel liegen im Ordner %1. Er enthält Ihren Schlüssel (durch Ihre Passphrase gesperrt), die öffentlichen Teile und eine README.txt. Der geheime Teil des Wiederherstellungsschlüssels liegt nur im Ordner, den „Schlüssel erstellen“ angelegt hat.</translation>
-    </message>
-    <message>
         <source>Forget the passphrase</source>
         <translation>Passphrase vergessen</translation>
     </message>
@@ -9244,6 +9224,140 @@ Seiten (250 Wörter): %5</translation>
     <message>
         <source>Key of a server</source>
         <translation>Schlüssel eines Servers</translation>
+    </message>
+    <message>
+        <source>Encryption locks the files of a project and its backups. Every project has a key of its own; your devices keep it by themselves. The six words on its recovery sheet open the project when no device is left. The files are in the OpenPGP format, which GnuPG and Kleopatra open without Quillbinder (see the manual).</source>
+        <translation>Die Verschlüsselung sperrt die Dateien eines Projekts und seine Sicherungen. Jedes Projekt hat einen eigenen Schlüssel; Ihre Geräte bewahren ihn von selbst auf. Die sechs Wörter auf seinem Wiederherstellungsblatt öffnen das Projekt, wenn kein Gerät mehr da ist. Die Dateien haben das OpenPGP-Format, das GnuPG und Kleopatra ohne Quillbinder öffnen (siehe Handbuch).</translation>
+    </message>
+    <message>
+        <source>It still uses your one key for everything. Change it over, and it gets a key and a sheet of its own.</source>
+        <translation>Es verwendet noch Ihren einen Schlüssel für alles. Umgestellt hat es einen eigenen und ein eigenes Blatt.</translation>
+    </message>
+    <message>
+        <source>Change Over...</source>
+        <translation>Umstellen...</translation>
+    </message>
+    <message>
+        <source>Encrypted projects on this device</source>
+        <translation>Verschlüsselte Projekte auf diesem Gerät</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Projekt</translation>
+    </message>
+    <message>
+        <source>Recovery sheet</source>
+        <translation>Wiederherstellungsblatt</translation>
+    </message>
+    <message>
+        <source>Made</source>
+        <translation>Erstellt</translation>
+    </message>
+    <message>
+        <source>Words tested</source>
+        <translation>Wörter geprüft</translation>
+    </message>
+    <message>
+        <source>None yet. Tick &quot;Encrypted project&quot; above.</source>
+        <translation>Noch keine. Setzen Sie oben den Haken bei „Verschlüsseltes Projekt“.</translation>
+    </message>
+    <message>
+        <source>Test the Words...</source>
+        <translation>Wörter prüfen...</translation>
+    </message>
+    <message>
+        <source>New Recovery Words...</source>
+        <translation>Neue Wiederherstellungswörter...</translation>
+    </message>
+    <message>
+        <source>Devices...</source>
+        <translation>Geräte...</translation>
+    </message>
+    <message>
+        <source>Delete the Old Version...</source>
+        <translation>Alte Fassung löschen...</translation>
+    </message>
+    <message>
+        <source>Your key from before version 0.113</source>
+        <translation>Ihr Schlüssel aus der Zeit vor Version 0.113</translation>
+    </message>
+    <message>
+        <source>None on this device. Projects and backups that were encrypted before version 0.113 need it: Import Keys takes it from the key folder on your USB stick.</source>
+        <translation>Keiner auf diesem Gerät. Projekte und Sicherungen, die vor Version 0.113 verschlüsselt wurden, brauchen ihn: „Schlüssel importieren“ holt ihn aus dem Schlüsselordner auf Ihrem USB-Stick.</translation>
+    </message>
+    <message>
+        <source>no sheet of its own</source>
+        <translation>kein eigenes Blatt</translation>
+    </message>
+    <message>
+        <source>This project was encrypted before version 0.113, with your one key for everything. It opens as before.</source>
+        <translation>Dieses Projekt wurde vor Version 0.113 verschlüsselt, mit Ihrem einen Schlüssel für alles. Es öffnet sich wie bisher.</translation>
+    </message>
+    <message>
+        <source>at the project&apos;s owner</source>
+        <translation>beim Besitzer des Projekts</translation>
+    </message>
+    <message>
+        <source>never</source>
+        <translation>nie</translation>
+    </message>
+    <message>
+        <source>%1
+The sheet was made on %2.</source>
+        <translation>%1
+Das Blatt wurde am %2 erstellt.</translation>
+    </message>
+    <message>
+        <source>Open the project first.</source>
+        <translation>Öffnen Sie zuerst das Projekt.</translation>
+    </message>
+    <message>
+        <source>Delete the Old Version</source>
+        <translation>Alte Fassung löschen</translation>
+    </message>
+    <message>
+        <source>The old version was not deleted, because the project itself does not open here just now: %1</source>
+        <translation>Die alte Fassung wurde nicht gelöscht, weil sich das Projekt selbst hier gerade nicht öffnen lässt: %1</translation>
+    </message>
+    <message>
+        <source>Delete the old version of “%1” for good?
+
+%2
+
+Do this when you have opened the project and everything is there. The project itself and its backups stay.</source>
+        <translation>Die alte Fassung von „%1“ endgültig löschen?
+
+%2
+
+Tun Sie das, wenn Sie das Projekt geöffnet haben und alles da ist. Das Projekt selbst und seine Sicherungen bleiben.</translation>
+    </message>
+    <message>
+        <source>Test the Words</source>
+        <translation>Wörter prüfen</translation>
+    </message>
+    <message>
+        <source>Type the words of the recovery sheet of “%1”. Quillbinder says whether they are right. Nothing is changed.</source>
+        <translation>Geben Sie die Wörter vom Wiederherstellungsblatt von „%1“ ein. Quillbinder sagt, ob sie richtig sind. Es wird nichts geändert.</translation>
+    </message>
+    <message>
+        <source>Test</source>
+        <translation>Prüfen</translation>
+    </message>
+    <message>
+        <source>These are not the words of sheet %1. Compare the number on your sheet, and each word.</source>
+        <translation>Das sind nicht die Wörter von Blatt %1. Vergleichen Sie die Nummer auf Ihrem Blatt und jedes Wort.</translation>
+    </message>
+    <message>
+        <source>The words are right: sheet %1 opens “%2” and its backups.</source>
+        <translation>Die Wörter sind richtig: Blatt %1 öffnet „%2“ und seine Sicherungen.</translation>
+    </message>
+    <message>
+        <source>There is no recovery key yet: import its public file (recovery-key-public.asc) with Import a Key File.</source>
+        <translation>Es gibt noch keinen Wiederherstellungsschlüssel: Importieren Sie seine öffentliche Datei (recovery-key-public.asc) mit „Schlüsseldatei importieren“.</translation>
+    </message>
+    <message>
+        <source>The keys are in the folder %1. It holds your key (locked by your passphrase), the public parts and a README.txt. The recovery key&apos;s secret part is only in the key folder that you made with them.</source>
+        <translation>Die Schlüssel liegen im Ordner %1. Er enthält Ihren Schlüssel (durch Ihre Passphrase gesperrt), die öffentlichen Teile und eine README.txt. Der geheime Teil des Wiederherstellungsschlüssels liegt nur in dem Schlüsselordner, den Sie damals mit den Schlüsseln angelegt haben.</translation>
     </message>
 </context>
 <context>
@@ -13188,10 +13302,6 @@ Der Inhalt wird so gut wie möglich gelesen angezeigt und kann nicht bearbeitet 
         <translation>Papier&amp;format und Ränder…</translation>
     </message>
     <message>
-        <source>The paper of this project, for the pages on the screen, printing, and compiled files</source>
-        <translation>Das Papier dieses Projekts, für die Seiten auf dem Bildschirm, das Drucken und kompilierte Dateien</translation>
-    </message>
-    <message>
         <source>Close Project</source>
         <translation>Projekt schließen</translation>
     </message>
@@ -16029,6 +16139,30 @@ Wenn Sie hier daran arbeiten, können beim Speichern Teile davon verloren gehen.
     <message>
         <source>The kept version of &quot;%1&quot; cannot be read.</source>
         <translation>Die aufbewahrte Version von „%1“ kann nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>Another Backup File...</source>
+        <translation>Andere Sicherungsdatei...</translation>
+    </message>
+    <message>
+        <source>Choose a Backup</source>
+        <translation>Eine Sicherung wählen</translation>
+    </message>
+    <message>
+        <source>Backups (*.zip *.zip.gpg)</source>
+        <translation>Sicherungen (*.zip *.zip.gpg)</translation>
+    </message>
+    <message>
+        <source>Open it now?</source>
+        <translation>Jetzt öffnen?</translation>
+    </message>
+    <message>
+        <source>&amp;Encryption of Projects</source>
+        <translation>&amp;Verschlüsselung von Projekten</translation>
+    </message>
+    <message>
+        <source>How encryption protects your projects, what to do when something is lost, and how to decrypt a project or a backup</source>
+        <translation>Wie Verschlüsselung Ihre Projekte schützt, was zu tun ist, wenn etwas verloren geht, und wie Sie ein Projekt oder eine Sicherung entschlüsseln</translation>
     </message>
 </context>
 <context>
@@ -21345,6 +21479,10 @@ Die Kopie ist vollständig: %2 von %2 Dateien wurden geschrieben, mit der Projek
         <source>temporary file of an earlier save</source>
         <translation>temporäre Datei eines früheren Speicherns</translation>
     </message>
+    <message>
+        <source>This project got new keys, and some of its files still have the old ones. This is finished at the next opening.</source>
+        <translation>Dieses Projekt hat neue Schlüssel bekommen, und einige seiner Dateien haben noch die alten. Beim nächsten Öffnen wird das beendet.</translation>
+    </message>
 </context>
 <context>
     <name>qb::ProjectFonts</name>
@@ -24839,6 +24977,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>This encrypted project is on a server. That needs Quillbinder 0.112 or newer on every device.</source>
         <translation>Dieses verschlüsselte Projekt liegt auf einem Server. Dafür braucht jedes Gerät Quillbinder 0.112 oder neuer.</translation>
     </message>
+    <message>
+        <source>This encrypted project has keys of its own. That needs Quillbinder 0.113 or newer on every device.</source>
+        <translation>Dieses verschlüsselte Projekt hat eigene Schlüssel. Dafür braucht jedes Gerät Quillbinder 0.113 oder neuer.</translation>
+    </message>
 </context>
 <context>
     <name>qb::collab::Follower</name>
@@ -24970,6 +25112,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>This project is encrypted, and the server&apos;s locks for encrypted projects are closed. The server&apos;s page says which lock is missing. Try again when they are open.</source>
         <translation>Dieses Projekt ist verschlüsselt, und die Schlösser des Servers für verschlüsselte Projekte sind zu. Die Seite des Servers sagt, welches Schloss fehlt. Versuchen Sie es noch einmal, wenn sie offen sind.</translation>
+    </message>
+    <message>
+        <source>This project was encrypted before every project had a key of its own, so the server hosts it only for the devices that are ticked in its locks, and this one is not. Open the server&apos;s page in a browser, choose Change the Locks..., and tick it. Or give the project a key of its own: File &gt; Options &gt; Encryption, Change Over...</source>
+        <translation>Dieses Projekt wurde verschlüsselt, bevor jedes Projekt einen eigenen Schlüssel hatte. Der Server hostet es deshalb nur für die Geräte, die in seinen Schlössern einen Haken haben, und dieses hat keinen. Öffnen Sie die Seite des Servers in einem Browser, wählen Sie „Schlösser ändern...“, und setzen Sie den Haken. Oder geben Sie dem Projekt einen eigenen Schlüssel: Datei &gt; Einstellungen &gt; Verschlüsselung, „Umstellen...“</translation>
     </message>
 </context>
 <context>
@@ -25261,6 +25407,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>&quot;%1&quot; has another key for encrypted projects now, and this device does not use it. If you have set up its locks anew, remove &quot;%1&quot; from the devices of Live Sync and pair it again.</source>
         <translation>„%1“ hat jetzt einen anderen Schlüssel für verschlüsselte Projekte, und dieses Gerät verwendet ihn nicht. Wenn Sie seine Schlösser neu eingerichtet haben, entfernen Sie „%1“ aus den Geräten von Live Sync, und koppeln Sie den Server neu.</translation>
+    </message>
+    <message>
+        <source>this device has no access to the encrypted project yet</source>
+        <translation>dieses Gerät hat noch keinen Zugang zu dem verschlüsselten Projekt</translation>
     </message>
 </context>
 <context>
@@ -25669,6 +25819,162 @@ Importieren Sie Ihren Schlüssel auf diesem Gerät, um das Projekt hier zu öffn
     <message>
         <source>This project is on a server. Take it off the server first: on the server&apos;s page choose Transfer Hosting... and this device, then set the server to None in Hosted Projects... (in the menu of the Live Sync button).</source>
         <translation>Dieses Projekt liegt auf einem Server. Nehmen Sie es zuerst vom Server: Wählen Sie auf der Seite des Servers „Hosting übertragen...“ und dieses Gerät, und setzen Sie den Server danach unter „Gehostete Projekte...“ (im Menü der Schaltfläche „Live Sync“) auf „Kein Zugriff“.</translation>
+    </message>
+    <message>
+        <source>The project is not encrypted.</source>
+        <translation>Das Projekt ist nicht verschlüsselt.</translation>
+    </message>
+    <message>
+        <source>This device has access to the project, but its own key cannot be used now, because the key store of this device (%1) does not answer. Nothing in the project was changed. Try again, or type the six words of the project&apos;s recovery sheet.</source>
+        <translation>Dieses Gerät hat Zugang zu dem Projekt, aber sein eigener Schlüssel lässt sich gerade nicht verwenden, weil der Schlüsselspeicher dieses Geräts (%1) nicht antwortet. Im Projekt wurde nichts geändert. Versuchen Sie es noch einmal, oder geben Sie die sechs Wörter vom Wiederherstellungsblatt des Projekts ein.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted with a key of its own, and this device has no access to it. Nothing in the project was changed.
+
+A device that has access can let this one in: choose Join a Project... in the menu of the Live Sync button here. Or type the six words of the project&apos;s recovery sheet (project #%1, sheet %2).</source>
+        <translation>Dieses Projekt ist mit einem eigenen Schlüssel verschlüsselt, und dieses Gerät hat keinen Zugang dazu. Im Projekt wurde nichts geändert.
+
+Ein Gerät, das Zugang hat, kann dieses hier einlassen: Wählen Sie hier „Einem Projekt beitreten...“ im Menü der Live-Sync-Schaltfläche. Oder geben Sie die sechs Wörter vom Wiederherstellungsblatt des Projekts ein (Projekt #%1, Blatt %2).</translation>
+    </message>
+    <message>
+        <source>The files with the keys in this project&apos;s folder belong to another project. Nothing was changed. Restore the project from a backup, or get the folder back as it was from your sync program&apos;s version history.</source>
+        <translation>Die Dateien mit den Schlüsseln im Ordner dieses Projekts gehören zu einem anderen Projekt. Es wurde nichts geändert. Stellen Sie das Projekt aus einer Sicherung wieder her, oder holen Sie den Ordner aus dem Versionsverlauf Ihres Sync-Programms so zurück, wie er war.</translation>
+    </message>
+    <message>
+        <source>This device has no access to the project.</source>
+        <translation>Dieses Gerät hat keinen Zugang zu dem Projekt.</translation>
+    </message>
+    <message>
+        <source>The folder %1 could not be made.</source>
+        <translation>Der Ordner %1 konnte nicht angelegt werden.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s key could not be kept: %1</source>
+        <translation>Der Schlüssel dieses Geräts konnte nicht gespeichert werden: %1</translation>
+    </message>
+    <message>
+        <source>the key store of this device does not answer</source>
+        <translation>der Schlüsselspeicher dieses Geräts antwortet nicht</translation>
+    </message>
+    <message>
+        <source>the key store of this device does not have the passphrase of this device&apos;s key any more</source>
+        <translation>der Schlüsselspeicher dieses Geräts hat die Passphrase zum Schlüssel dieses Geräts nicht mehr</translation>
+    </message>
+    <message>
+        <source>This device&apos;s key cannot be used: %1</source>
+        <translation>Der Schlüssel dieses Geräts lässt sich nicht verwenden: %1</translation>
+    </message>
+    <message>
+        <source>The files with the keys of this project (in its folder &quot;keys&quot;) are missing or damaged.</source>
+        <translation>Die Dateien mit den Schlüsseln dieses Projekts (in seinem Ordner „keys“) fehlen oder sind beschädigt.</translation>
+    </message>
+    <message>
+        <source>This device has access only to earlier versions of the project: its key was changed since, and nobody let this device in again.</source>
+        <translation>Dieses Gerät hat nur Zugang zu früheren Fassungen des Projekts: Der Schlüssel wurde seither geändert, und niemand hat dieses Gerät wieder eingelassen.</translation>
+    </message>
+    <message>
+        <source>The files with the keys in this folder belong to another project.</source>
+        <translation>Die Dateien mit den Schlüsseln in diesem Ordner gehören zu einem anderen Projekt.</translation>
+    </message>
+    <message>
+        <source>These are not the words of this project.</source>
+        <translation>Das sind nicht die Wörter dieses Projekts.</translation>
+    </message>
+    <message>
+        <source>The files with the keys of this project (in its folder &quot;keys&quot;) are missing or damaged. A backup of the project has them, too.</source>
+        <translation>Die Dateien mit den Schlüsseln dieses Projekts (in seinem Ordner „keys“) fehlen oder sind beschädigt. Eine Sicherung des Projekts enthält sie auch.</translation>
+    </message>
+    <message>
+        <source>The words are right, but the files with the keys of this project were changed by somebody or something else. Restore the project from a backup; the same words open it.</source>
+        <translation>Die Wörter sind richtig, aber die Dateien mit den Schlüsseln dieses Projekts wurden von jemand oder etwas anderem geändert. Stellen Sie das Projekt aus einer Sicherung wieder her; dieselben Wörter öffnen sie.</translation>
+    </message>
+    <message>
+        <source>This device may not let others into the project. Only the devices of the project&apos;s owner can, and those that got the permission.</source>
+        <translation>Dieses Gerät darf andere nicht in das Projekt einlassen. Das können nur die Geräte des Besitzers und die, denen es erlaubt wurde.</translation>
+    </message>
+    <message>
+        <source>This device has access already.</source>
+        <translation>Dieses Gerät hat schon Zugang.</translation>
+    </message>
+    <message>
+        <source>The owner of the project took the access away from this device. Only the owner can give it again.</source>
+        <translation>Der Besitzer des Projekts hat diesem Gerät den Zugang entzogen. Nur der Besitzer kann ihn wieder geben.</translation>
+    </message>
+    <message>
+        <source>This device does not have the project&apos;s present key.</source>
+        <translation>Dieses Gerät hat den jetzigen Schlüssel des Projekts nicht.</translation>
+    </message>
+    <message>
+        <source>Only a device of the project&apos;s owner can change this.</source>
+        <translation>Das kann nur ein Gerät des Besitzers ändern.</translation>
+    </message>
+    <message>
+        <source>A change of the project&apos;s keys was cut off. A device of the project&apos;s owner has to open the project once to finish it.</source>
+        <translation>Eine Änderung an den Schlüsseln des Projekts wurde unterbrochen. Ein Gerät des Besitzers muss das Projekt einmal öffnen, um sie zu beenden.</translation>
+    </message>
+    <message>
+        <source>A device cannot take the access away from itself.</source>
+        <translation>Ein Gerät kann sich den Zugang nicht selbst entziehen.</translation>
+    </message>
+    <message>
+        <source>Only a device of the project&apos;s owner can take access away.</source>
+        <translation>Nur ein Gerät des Besitzers kann den Zugang entziehen.</translation>
+    </message>
+    <message>
+        <source>Only a device of the project&apos;s owner can make new recovery words.</source>
+        <translation>Nur ein Gerät des Besitzers kann neue Wiederherstellungswörter machen.</translation>
+    </message>
+    <message>
+        <source>The answer is not the access for this device.</source>
+        <translation>Die Antwort ist nicht der Zugang für dieses Gerät.</translation>
+    </message>
+    <message>
+        <source>This device knows the project with other keys.</source>
+        <translation>Dieses Gerät kennt das Projekt mit anderen Schlüsseln.</translation>
+    </message>
+    <message>
+        <source>The access was not given by somebody who may give it.</source>
+        <translation>Der Zugang kam nicht von jemandem, der ihn geben darf.</translation>
+    </message>
+    <message>
+        <source>A BACKUP OF AN ENCRYPTED QUILLBINDER PROJECT</source>
+        <translation>SICHERUNG EINES VERSCHLÜSSELTEN QUILLBINDER-PROJEKTS</translation>
+    </message>
+    <message>
+        <source>Project: #%1
+Recovery sheet: %2</source>
+        <translation>Projekt: #%1
+Wiederherstellungsblatt: %2</translation>
+    </message>
+    <message>
+        <source>Without Quillbinder, with GnuPG (Windows: Gpg4win and Kleopatra; Linux: the gpg command): unpack this ZIP file first.</source>
+        <translation>Ohne Quillbinder, mit GnuPG (Windows: Gpg4win und Kleopatra; Linux: der Befehl gpg): Entpacken Sie zuerst diese ZIP-Datei.</translation>
+    </message>
+    <message>
+        <source>1. gpg --import %1
+   It asks for a passphrase: type the six words, in small letters, with one space between them.
+2. gpg --output backup.zip --decrypt %2
+3. Unpack backup.zip. It holds the project&apos;s folder.</source>
+        <translation>1. gpg --import %1
+   Es fragt nach einer Passphrase: Geben Sie die sechs Wörter ein, kleingeschrieben und mit je einem Leerzeichen dazwischen.
+2. gpg --output backup.zip --decrypt %2
+3. Entpacken Sie backup.zip. Darin ist der Ordner des Projekts.</translation>
+    </message>
+    <message>
+        <source>The file %1 opens nothing without the words. Nobody can open this backup without the words or a device that has access: there is no other way in.</source>
+        <translation>Die Datei %1 öffnet ohne die Wörter nichts. Niemand kann diese Sicherung ohne die Wörter oder ein Gerät mit Zugang öffnen: Es gibt keinen anderen Weg hinein.</translation>
+    </message>
+    <message>
+        <source>With Quillbinder: choose File &gt; Back Up &gt; Restore From Backup..., press Another Backup File... if a list comes up, and choose this ZIP file. On a device that has access to the project it opens by itself. On any other device Quillbinder asks for the six words of the recovery sheet with the number above.</source>
+        <translation>Mit Quillbinder: Wählen Sie Datei &gt; Sichern &gt; Aus Sicherung wiederherstellen..., drücken Sie „Andere Sicherungsdatei...“, falls eine Liste erscheint, und wählen Sie diese ZIP-Datei. Auf einem Gerät, das Zugang zu dem Projekt hat, öffnet sie sich von selbst. Auf jedem anderen Gerät fragt Quillbinder nach den sechs Wörtern vom Wiederherstellungsblatt mit der Nummer oben.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s key is being made ready just now. Try again in a moment.</source>
+        <translation>Der Schlüssel dieses Geräts wird gerade vorbereitet. Versuchen Sie es gleich noch einmal.</translation>
+    </message>
+    <message>
+        <source>4. The files in this folder are encrypted themselves, each on its own and with the same key. The commands below decrypt all of them into a new folder: change the two folders at their beginning, then paste them all at once, on Windows into the window PowerShell, on Linux into a terminal. The texts are in the folder &quot;content&quot; then; contents-by-title.txt says which one is which.</source>
+        <translation>4. Die Dateien in diesem Ordner sind selbst verschlüsselt, jede für sich und mit demselben Schlüssel. Die Befehle unten entschlüsseln sie alle in einen neuen Ordner: Ändern Sie die beiden Ordner am Anfang, und fügen Sie dann alles auf einmal ein, unter Windows in das Fenster PowerShell, unter Linux in ein Terminal. Die Texte liegen danach im Ordner „content“; contents-by-title.txt sagt, welcher welcher ist.</translation>
     </message>
 </context>
 <context>
@@ -26386,6 +26692,10 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <source>Refuse</source>
         <translation>Ablehnen</translation>
     </message>
+    <message>
+        <source>Say whose device it is first.</source>
+        <translation>Geben Sie zuerst an, wessen Gerät es ist.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::DraftsDialog</name>
@@ -26894,6 +27204,26 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>The join did not finish (%1).</source>
         <translation>Der Beitritt wurde nicht abgeschlossen (%1).</translation>
+    </message>
+    <message>
+        <source>This device has no access to the shared project any more. Its copy here stays as it is, and you can read it. To write in the project again, choose Join a Project... in the menu of the Live Sync button and ask for access.</source>
+        <translation>Dieses Gerät hat keinen Zugang mehr zu dem geteilten Projekt. Die Kopie hier bleibt, wie sie ist, und Sie können sie lesen. Um wieder in dem Projekt zu schreiben, wählen Sie im Menü der Schaltfläche „Live Sync“ „Einem Projekt beitreten...“ und bitten Sie um Zugang.</translation>
+    </message>
+    <message>
+        <source>The host does not share this project any more. The copy on this device stays as it is.</source>
+        <translation>Der Host teilt dieses Projekt nicht mehr. Die Kopie auf diesem Gerät bleibt, wie sie ist.</translation>
+    </message>
+    <message>
+        <source>This device could not save what came from the host. %1</source>
+        <translation>Dieses Gerät konnte nicht speichern, was vom Host kam. %1</translation>
+    </message>
+    <message>
+        <source>Live Sync stopped because something the host sent was not right (%1).</source>
+        <translation>Live Sync wurde angehalten, weil etwas, das der Host gesendet hat, nicht richtig war (%1).</translation>
+    </message>
+    <message>
+        <source>This device has too little free space for what came from the host. Make some room, and try again.</source>
+        <translation>Dieses Gerät hat zu wenig freien Speicherplatz für das, was vom Host kam. Schaffen Sie etwas Platz, und versuchen Sie es noch einmal.</translation>
     </message>
 </context>
 <context>
@@ -27500,6 +27830,14 @@ Zustand: %3</translation>
         <source>Changed on two devices (%1). Select it to choose which version stays.</source>
         <translation>Auf zwei Geräten geändert (%1). Wählen Sie es aus, um zu entscheiden, welche Version bleibt.</translation>
     </message>
+    <message>
+        <source>Access to Projects...</source>
+        <translation>Zugang zu Projekten...</translation>
+    </message>
+    <message>
+        <source>A device wants to open an encrypted project, or this one waits to be let in.</source>
+        <translation>Ein Gerät möchte ein verschlüsseltes Projekt öffnen, oder dieses hier wartet auf Einlass.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::PairingDialog</name>
@@ -27673,6 +28011,10 @@ Zustand: %3</translation>
     <message>
         <source>The project is being encrypted for the server&apos;s key, too...</source>
         <translation>Das Projekt wird auch für den Schlüssel des Servers verschlüsselt...</translation>
+    </message>
+    <message>
+        <source>The project stays encrypted on the server, which can read it only while its locks are open. Every device that has access to the project can open and change it. When another device wants in, one of yours is asked.</source>
+        <translation>Das Projekt bleibt auf dem Server verschlüsselt; er kann es nur lesen, solange seine Schlösser offen sind. Jedes Gerät, das Zugang zu dem Projekt hat, kann es öffnen und ändern. Möchte ein weiteres Gerät Zugang, wird eines Ihrer Geräte gefragt.</translation>
     </message>
 </context>
 <context>
@@ -27848,6 +28190,10 @@ Zustand: %3</translation>
     <message>
         <source>The server&apos;s locks for encrypted projects were closed meanwhile, so it did not take the project yet. It does so by itself when they are open again and Quillbinder runs on this device.</source>
         <translation>Die Schlösser des Servers für verschlüsselte Projekte wurden inzwischen geschlossen, daher hat er das Projekt noch nicht übernommen. Er tut es von selbst, wenn sie wieder offen sind und Quillbinder auf diesem Gerät läuft.</translation>
+    </message>
+    <message>
+        <source>Waiting for one of the project&apos;s devices to let this one in...</source>
+        <translation>Warten, bis eines der Geräte des Projekts dieses hier einlässt...</translation>
     </message>
 </context>
 <context>
@@ -29200,6 +29546,78 @@ Zustand: %3</translation>
     <message>
         <source>Stop waiting</source>
         <translation>Nicht mehr warten</translation>
+    </message>
+    <message>
+        <source>These are not the words of sheet %1. Compare the number on your sheet, and each word.</source>
+        <translation>Das sind nicht die Wörter von Blatt %1. Vergleichen Sie die Nummer auf Ihrem Blatt und jedes Wort.</translation>
+    </message>
+    <message>
+        <source>Open the Project</source>
+        <translation>Projekt öffnen</translation>
+    </message>
+    <message>
+        <source>The project is open until Quillbinder is closed. Then the words are asked for again, because this device cannot keep its access: %1</source>
+        <translation>Das Projekt ist geöffnet, bis Quillbinder geschlossen wird. Danach wird wieder nach den Wörtern gefragt, weil dieses Gerät seinen Zugang nicht speichern kann: %1</translation>
+    </message>
+    <message>
+        <source>This device opens the project from now on, but its access could not be written into the project&apos;s folder: %1</source>
+        <translation>Dieses Gerät öffnet das Projekt von jetzt an, aber sein Zugang konnte nicht in den Ordner des Projekts geschrieben werden: %1</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+        <source>Type the Words...</source>
+        <translation>Wörter eingeben...</translation>
+    </message>
+    <message>
+        <source>The words of the project&apos;s recovery sheet open it without this device&apos;s key.</source>
+        <translation>Die Wörter vom Wiederherstellungsblatt des Projekts öffnen es ohne den Schlüssel dieses Geräts.</translation>
+    </message>
+    <message>
+        <source>%1 is encrypted, and this device has no access to its project (#%2). The six words of the project&apos;s recovery sheet open it. The restored project then opens on this device by itself.</source>
+        <translation>%1 ist verschlüsselt, und dieses Gerät hat keinen Zugang zu dem Projekt (#%2). Die sechs Wörter vom Wiederherstellungsblatt des Projekts öffnen die Sicherung. Das wiederhergestellte Projekt öffnet sich dann auf diesem Gerät von selbst.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Wiederherstellen</translation>
+    </message>
+    <message>
+        <source>Change Over</source>
+        <translation>Umstellen</translation>
+    </message>
+    <message>
+        <source>This project was being changed over to a key of its own when that was cut off. Some of its files still need your old key: enter its passphrase, and Quillbinder finishes the change.</source>
+        <translation>Dieses Projekt wurde gerade auf einen eigenen Schlüssel umgestellt, als das unterbrochen wurde. Einige seiner Dateien brauchen noch Ihren alten Schlüssel: Geben Sie seine Passphrase ein, und Quillbinder beendet die Umstellung.</translation>
+    </message>
+    <message>
+        <source>Nothing was encrypted, because no place was chosen for this device&apos;s key.</source>
+        <translation>Es wurde nichts verschlüsselt, weil kein Ort für den Schlüssel dieses Geräts gewählt wurde.</translation>
+    </message>
+    <message>
+        <source>Nothing was encrypted, because the recovery sheet was not finished.</source>
+        <translation>Es wurde nichts verschlüsselt, weil das Wiederherstellungsblatt nicht fertiggestellt wurde.</translation>
+    </message>
+    <message>
+        <source>Encrypting the project&apos;s files with the new key...</source>
+        <translation>Die Dateien des Projekts werden mit dem neuen Schlüssel verschlüsselt...</translation>
+    </message>
+    <message>
+        <source>This project is shared with Live Sync, and this device is not connected to the device that hosts it. Try again when it is. Nothing was changed.</source>
+        <translation>Dieses Projekt ist über Live Sync geteilt, und dieses Gerät ist nicht mit dem Gerät verbunden, das es hostet. Versuchen Sie es noch einmal, wenn es verbunden ist. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>New Recovery Words</source>
+        <translation>Neue Wiederherstellungswörter</translation>
+    </message>
+    <message>
+        <source>The old sheet (%1) stays the right one as long as the list in File &gt; Options &gt; Encryption shows its number.</source>
+        <translation>Das alte Blatt (%1) bleibt das richtige, solange die Liste unter Datei &gt; Einstellungen &gt; Verschlüsselung seine Nummer zeigt.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: the old sheet (%1) stays the right one.</source>
+        <translation>Es wurde nichts geändert: Das alte Blatt (%1) bleibt das richtige.</translation>
     </message>
 </context>
 <context>
@@ -30573,6 +30991,10 @@ Zustand: %3</translation>
         <source>The server&apos;s locks are opened with your key.</source>
         <translation>Die Schlösser des Servers werden mit Ihrem Schlüssel geöffnet.</translation>
     </message>
+    <message>
+        <source>This device&apos;s key cannot be used just now, because the place where the program keeps its keys (the system&apos;s key store, or your Quillbinder PIN) did not answer.</source>
+        <translation>Der Schlüssel dieses Geräts lässt sich gerade nicht verwenden, weil der Ort, an dem das Programm seine Schlüssel aufbewahrt (der Schlüsselspeicher des Systems oder Ihre Quillbinder-PIN), nicht geantwortet hat.</translation>
+    </message>
 </context>
 <context>
     <name>qb::nasguide</name>
@@ -30603,6 +31025,956 @@ Zustand: %3</translation>
     <message>
         <source>Search this guide (Ctrl+F)</source>
         <translation>In dieser Anleitung suchen (Strg+F)</translation>
+    </message>
+</context>
+<context>
+    <name>RecoverySheet</name>
+    <message>
+        <source>%1, on %2</source>
+        <translation>%1, auf %2</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Projekt</translation>
+    </message>
+    <message>
+        <source>Sheet</source>
+        <translation>Blatt</translation>
+    </message>
+    <message>
+        <source>Made</source>
+        <translation>Erstellt</translation>
+    </message>
+    <message>
+        <source>Replaces sheet</source>
+        <translation>Ersetzt Blatt</translation>
+    </message>
+    <message>
+        <source>Recovery Sheet</source>
+        <translation>Wiederherstellungsblatt</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>I Have the Words on Paper</source>
+        <translation>Ich habe die Wörter auf Papier</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Fertigstellen</translation>
+    </message>
+    <message>
+        <source>Word %1:</source>
+        <translation>Wort %1:</translation>
+    </message>
+    <message>
+        <source>Whoever has the words and a copy of the project can read it: keep the sheet away from your devices and your backups.</source>
+        <translation>Wer die Wörter und eine Kopie des Projekts hat, kann es lesen: Bewahren Sie das Blatt nicht bei Ihren Geräten und nicht bei Ihren Sicherungen auf.</translation>
+    </message>
+    <message>
+        <source>Whoever has the words and a copy of the project can read it: keep the sheet away from your devices and your backups. Keep the old sheet, too, as long as you keep backups from before: it opens those.</source>
+        <translation>Wer die Wörter und eine Kopie des Projekts hat, kann es lesen: Bewahren Sie das Blatt nicht bei Ihren Geräten und nicht bei Ihren Sicherungen auf. Behalten Sie auch das alte Blatt, solange Sie Sicherungen von vorher behalten: Es öffnet jene.</translation>
+    </message>
+    <message>
+        <source>Type two of the words from your paper. This makes sure that it says what it has to. Until then nothing is changed in the project.</source>
+        <translation>Tippen Sie zwei der Wörter von Ihrem Papier ab. So ist sicher, dass dort das Richtige steht. Bis dahin wird im Projekt nichts geändert.</translation>
+    </message>
+    <message>
+        <source>Word %1 is not the one on the sheet. Go back to look at the sheet again.</source>
+        <translation>Wort %1 ist nicht das auf dem Blatt. Gehen Sie zurück, um das Blatt noch einmal anzusehen.</translation>
+    </message>
+    <message>
+        <source>Words %1 and %2 are not the ones on the sheet. Go back to look at the sheet again.</source>
+        <translation>Die Wörter %1 und %2 sind nicht die auf dem Blatt. Gehen Sie zurück, um das Blatt noch einmal anzusehen.</translation>
+    </message>
+    <message>
+        <source>The six words of sheet %1, with spaces between them:</source>
+        <translation>Die sechs Wörter von Blatt %1, mit Leerzeichen dazwischen:</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not one of the words that Quillbinder uses. Look at the sheet again.</source>
+        <translation>„%1“ gehört nicht zu den Wörtern, die Quillbinder verwendet. Sehen Sie noch einmal auf das Blatt.</translation>
+    </message>
+    <message>
+        <source>These are not among the words that Quillbinder uses: %1. Look at the sheet again.</source>
+        <translation>Diese gehören nicht zu den Wörtern, die Quillbinder verwendet: %1. Sehen Sie noch einmal auf das Blatt.</translation>
+    </message>
+    <message>
+        <source>These six words open this project and every backup of it, also when none of your devices is left. Write them down on paper together with the number of the sheet. They are shown only now, and Quillbinder keeps them nowhere.</source>
+        <translation>Diese sechs Wörter öffnen dieses Projekt und jede seiner Sicherungen, auch wenn keines Ihrer Geräte mehr da ist. Schreiben Sie sie zusammen mit der Nummer des Blatts auf Papier. Sie werden nur jetzt angezeigt, und Quillbinder speichert sie nirgends.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::accessui::AskDialog</name>
+    <message>
+        <source>Open an Encrypted Project</source>
+        <translation>Verschlüsseltes Projekt öffnen</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Erlauben</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>Ablehnen</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Später</translation>
+    </message>
+    <message>
+        <source>The device goes on waiting. The question is in the menu of the Live Sync button: Access to Projects...</source>
+        <translation>Das Gerät wartet weiter. Die Frage steht im Menü der Live-Sync-Schaltfläche: „Zugang zu Projekten...“</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; wants to open the encrypted project &quot;%2&quot;. Allow it?</source>
+        <translation>„%1“ möchte das verschlüsselte Projekt „%2“ öffnen. Erlauben Sie das?</translation>
+    </message>
+    <message>
+        <source>The access of this device was taken away before.</source>
+        <translation>Diesem Gerät wurde der Zugang schon einmal entzogen.</translation>
+    </message>
+    <message>
+        <source>It gets the key of this project alone, by itself. No other project opens with it.</source>
+        <translation>Es bekommt von selbst nur den Schlüssel dieses Projekts. Kein anderes Projekt lässt sich damit öffnen.</translation>
+    </message>
+    <message>
+        <source>Say whose device it is first.</source>
+        <translation>Geben Sie zuerst an, wessen Gerät es ist.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Letting &quot;%1&quot; in...</source>
+        <translation>„%1“ wird eingelassen...</translation>
+    </message>
+    <message>
+        <source>This did not work. Try it again.</source>
+        <translation>Das hat nicht geklappt. Versuchen Sie es noch einmal.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::accessui::Dialog</name>
+    <message>
+        <source>one of your own</source>
+        <translation>Ihr eigenes</translation>
+    </message>
+    <message>
+        <source>somebody else&apos;s, may let in others</source>
+        <translation>von jemand anderem, darf andere einlassen</translation>
+    </message>
+    <message>
+        <source>somebody else&apos;s</source>
+        <translation>von jemand anderem</translation>
+    </message>
+    <message>
+        <source>server</source>
+        <translation>Server</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>keines</translation>
+    </message>
+    <message>
+        <source>Devices of “%1”</source>
+        <translation>Geräte von „%1“</translation>
+    </message>
+    <message>
+        <source>These devices open the project. To let in one more, choose Join a Project... there, in the menu of its Live Sync button: the question then comes up here.</source>
+        <translation>Diese Geräte öffnen das Projekt. Um noch eines einzulassen, wählen Sie dort „Einem Projekt beitreten...“ im Menü der Live-Sync-Schaltfläche: Dann kommt hier die Frage.</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Gerät</translation>
+    </message>
+    <message>
+        <source>Whose</source>
+        <translation>Wessen</translation>
+    </message>
+    <message>
+        <source>Let in</source>
+        <translation>Eingelassen</translation>
+    </message>
+    <message>
+        <source>By</source>
+        <translation>Durch</translation>
+    </message>
+    <message>
+        <source>May let in others</source>
+        <translation>Darf andere einlassen</translation>
+    </message>
+    <message>
+        <source>Remove...</source>
+        <translation>Entfernen...</translation>
+    </message>
+    <message>
+        <source>Answer...</source>
+        <translation>Antworten...</translation>
+    </message>
+    <message>
+        <source>(no name)</source>
+        <translation>(kein Name)</translation>
+    </message>
+    <message>
+        <source>%1 (this device)</source>
+        <translation>%1 (dieses Gerät)</translation>
+    </message>
+    <message>
+        <source>the recovery sheet</source>
+        <translation>das Wiederherstellungsblatt</translation>
+    </message>
+    <message>
+        <source>Only a device of the project&apos;s owner can change this list.</source>
+        <translation>Nur ein Gerät des Besitzers kann diese Liste ändern.</translation>
+    </message>
+    <message>
+        <source>Removing a device gives the project a new key, and its files are encrypted once more. What the device has read or copied before stays with it. The recovery sheet stays valid.</source>
+        <translation>Wird ein Gerät entfernt, bekommt das Projekt einen neuen Schlüssel, und seine Dateien werden noch einmal verschlüsselt. Was das Gerät vorher gelesen oder kopiert hat, bleibt bei ihm. Das Wiederherstellungsblatt gilt weiter.</translation>
+    </message>
+    <message>
+        <source>Waiting to be let in: %1</source>
+        <translation>Wartet auf Einlass: %1</translation>
+    </message>
+    <message>
+        <source>Your own devices always may.</source>
+        <translation>Ihre eigenen Geräte dürfen es immer.</translation>
+    </message>
+    <message>
+        <source>A device cannot take the access away from itself. Do it on another of your devices.</source>
+        <translation>Ein Gerät kann sich den Zugang nicht selbst entziehen. Tun Sie das auf einem anderen Ihrer Geräte.</translation>
+    </message>
+    <message>
+        <source>Remove a Device</source>
+        <translation>Gerät entfernen</translation>
+    </message>
+    <message>
+        <source>Take the access to this project away from “%1”?
+
+The project gets a new key, and its files are encrypted once more. Your other devices get the new key by themselves. What “%1” has read or copied before stays with it.</source>
+        <translation>„%1“ den Zugang zu diesem Projekt entziehen?
+
+Das Projekt bekommt einen neuen Schlüssel, und seine Dateien werden noch einmal verschlüsselt. Ihre anderen Geräte bekommen den neuen Schlüssel von selbst. Was „%1“ vorher gelesen oder kopiert hat, bleibt dort.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>This could not be changed.</source>
+        <translation>Das konnte nicht geändert werden.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::accessui::DigitsBox</name>
+    <message>
+        <source>Codes Match</source>
+        <translation>Codes stimmen überein</translation>
+    </message>
+    <message>
+        <source>They Differ</source>
+        <translation>Sie unterscheiden sich</translation>
+    </message>
+    <message>
+        <source>Now press Codes Match on the other device, too.</source>
+        <translation>Drücken Sie jetzt auch auf dem anderen Gerät auf „Codes stimmen überein“.</translation>
+    </message>
+    <message>
+        <source>This device and &quot;%1&quot; do not know each other yet. Compare these digits once with those that &quot;%1&quot; shows now, and press Codes Match on both only if they are the same.</source>
+        <translation>Dieses Gerät und „%1“ kennen sich noch nicht. Vergleichen Sie diese Ziffern einmal mit denen, die „%1“ jetzt zeigt, und drücken Sie nur dann auf beiden auf „Codes stimmen überein“, wenn sie gleich sind.</translation>
+    </message>
+    <message>
+        <source>Six digits: %1</source>
+        <translation>Sechs Ziffern: %1</translation>
+    </message>
+    <message>
+        <source>The digits were not the same on both devices, or one of them was closed. Nobody was let in. If they really differed, somebody may be in between: pair the two devices with each other in your own network instead.</source>
+        <translation>Die Ziffern waren nicht auf beiden Geräten gleich, oder eines der Fenster wurde geschlossen. Es wurde niemand eingelassen. Wenn sie sich wirklich unterschieden, ist vielleicht jemand dazwischen: Koppeln Sie die beiden Geräte dann in Ihrem eigenen Netzwerk miteinander.</translation>
+    </message>
+    <message>
+        <source>The connection ended before the digits were confirmed on both devices. Nobody was let in. Try it again when both are at hand.</source>
+        <translation>Die Verbindung endete, bevor die Ziffern auf beiden Geräten bestätigt waren. Es wurde niemand eingelassen. Versuchen Sie es noch einmal, wenn beide zur Hand sind.</translation>
+    </message>
+    <message>
+        <source>The two devices could not compare digits (%1). Try it again.</source>
+        <translation>Die beiden Geräte konnten keine Ziffern vergleichen (%1). Versuchen Sie es noch einmal.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::accessui::WaitDialog</name>
+    <message>
+        <source>Open an Encrypted Project</source>
+        <translation>Verschlüsseltes Projekt öffnen</translation>
+    </message>
+    <message>
+        <source>Type the Six Words...</source>
+        <translation>Die sechs Wörter eingeben...</translation>
+    </message>
+    <message>
+        <source>The words of the project&apos;s recovery sheet open it without another device.</source>
+        <translation>Die Wörter vom Wiederherstellungsblatt des Projekts öffnen es ohne ein anderes Gerät.</translation>
+    </message>
+    <message>
+        <source>Ask Again</source>
+        <translation>Noch einmal fragen</translation>
+    </message>
+    <message>
+        <source>Open the Project</source>
+        <translation>Projekt öffnen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>This device has access to &quot;%1&quot; now. The project is being copied...</source>
+        <translation>Dieses Gerät hat jetzt Zugang zu „%1“. Das Projekt wird kopiert...</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is on this device now.</source>
+        <translation>„%1“ ist jetzt auf diesem Gerät.</translation>
+    </message>
+    <message>
+        <source>If none of them is at hand: the six words of recovery sheet %1 open it, too.</source>
+        <translation>Wenn keines davon zur Hand ist: Die sechs Wörter vom Wiederherstellungsblatt %1 öffnen es auch.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is encrypted with a key of its own. One of the devices that open it has to let this one in: the question is shown there.</source>
+        <translation>„%1“ ist mit einem eigenen Schlüssel verschlüsselt. Eines der Geräte, die es öffnen, muss dieses hier einlassen: Die Frage erscheint dort.</translation>
+    </message>
+    <message>
+        <source>The question whether this device may open &quot;%1&quot; was answered with no.</source>
+        <translation>Die Frage, ob dieses Gerät „%1“ öffnen darf, wurde mit Nein beantwortet.</translation>
+    </message>
+    <message>
+        <source>You can ask again after a moment.</source>
+        <translation>Sie können nach kurzer Zeit noch einmal fragen.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; let this device into &quot;%2&quot;, but the two devices do not know each other. Ask again: then both show six digits to compare.</source>
+        <translation>„%1“ hat dieses Gerät in „%2“ eingelassen, aber die beiden Geräte kennen sich nicht. Fragen Sie noch einmal: Dann zeigen beide sechs Ziffern zum Vergleichen.</translation>
+    </message>
+    <message>
+        <source>This device cannot open &quot;%1&quot; yet. %2</source>
+        <translation>Dieses Gerät kann „%1“ noch nicht öffnen. %2</translation>
+    </message>
+    <message>
+        <source>Type the six words of the recovery sheet of &quot;%1&quot;. This device is then one of your own for this project.</source>
+        <translation>Geben Sie die sechs Wörter vom Wiederherstellungsblatt von „%1“ ein. Dieses Gerät gilt dann für dieses Projekt als eines Ihrer eigenen.</translation>
+    </message>
+    <message>
+        <source>These are not the words of sheet %1. Compare the number on your sheet, and each word.</source>
+        <translation>Das sind nicht die Wörter von Blatt %1. Vergleichen Sie die Nummer auf Ihrem Blatt und jedes Wort.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::accessui::WhoseBox</name>
+    <message>
+        <source>It is one of my own devices</source>
+        <translation>Es ist eines meiner eigenen Geräte</translation>
+    </message>
+    <message>
+        <source>It may let in other devices and take their access away, as this one.</source>
+        <translation>Es darf andere Geräte einlassen und ihnen den Zugang entziehen, wie dieses hier.</translation>
+    </message>
+    <message>
+        <source>It is somebody else&apos;s device</source>
+        <translation>Es ist das Gerät von jemand anderem</translation>
+    </message>
+    <message>
+        <source>It may let in others</source>
+        <translation>Es darf andere einlassen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::changeover::Window</name>
+    <message>
+        <source>One of the two has a file that the other one does not have: %1</source>
+        <translation>Eine der beiden Fassungen hat eine Datei, die der anderen fehlt: %1</translation>
+    </message>
+    <message>
+        <source>It was stopped.</source>
+        <translation>Es wurde abgebrochen.</translation>
+    </message>
+    <message>
+        <source>The file %1 could not be read: %2</source>
+        <translation>Die Datei %1 konnte nicht gelesen werden: %2</translation>
+    </message>
+    <message>
+        <source>The file %1 is not the same.</source>
+        <translation>Die Datei %1 ist nicht dieselbe.</translation>
+    </message>
+    <message>
+        <source>Change Over “%1”</source>
+        <translation>„%1“ umstellen</translation>
+    </message>
+    <message>
+        <source>This project was encrypted before version 0.113, with the one key that you have for everything. It opens with it as before, and you need not change it. After the change it has a key and a recovery sheet of its own: whoever can open it can open no other project with that.</source>
+        <translation>Dieses Projekt wurde vor Version 0.113 verschlüsselt, mit dem einen Schlüssel, den Sie für alles haben. Es öffnet sich damit wie bisher, und Sie müssen es nicht umstellen. Nach der Umstellung hat es einen eigenen Schlüssel und ein eigenes Wiederherstellungsblatt: Wer es öffnen kann, kann damit kein anderes Projekt öffnen.</translation>
+    </message>
+    <message>
+        <source>The project is shared. All of its devices get the new key at the same moment. Each of them has to be on now, with Quillbinder 0.113 or later. A device that you take off the list gets no access: it asks for it when it comes back.</source>
+        <translation>Das Projekt ist geteilt. Alle seine Geräte bekommen den neuen Schlüssel im selben Moment. Jedes davon muss jetzt eingeschaltet sein, mit Quillbinder 0.113 oder neuer. Ein Gerät, das Sie von der Liste nehmen, bekommt keinen Zugang: Es fragt danach, wenn es wiederkommt.</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Gerät</translation>
+    </message>
+    <message>
+        <source>Whose</source>
+        <translation>Wessen</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Zustand</translation>
+    </message>
+    <message>
+        <source>Keep the USB stick with your keys and the paper with your recovery passphrase. They open every backup that was made before the change.</source>
+        <translation>Behalten Sie den USB-Stick mit Ihren Schlüsseln und das Papier mit Ihrer Wiederherstellungs-Passphrase. Sie öffnen jede Sicherung, die vor der Umstellung erstellt wurde.</translation>
+    </message>
+    <message>
+        <source>Change Over</source>
+        <translation>Umstellen</translation>
+    </message>
+    <message>
+        <source>The project is not open any more.</source>
+        <translation>Das Projekt ist nicht mehr geöffnet.</translation>
+    </message>
+    <message>
+        <source>The key of this project is not on this device: it was let in by a Quillbinder server. Change the project over on a device that has your keys.</source>
+        <translation>Der Schlüssel dieses Projekts ist nicht auf diesem Gerät: Es wurde von einem Quillbinder-Server eingelassen. Stellen Sie das Projekt auf einem Gerät um, das Ihre Schlüssel hat.</translation>
+    </message>
+    <message>
+        <source>This project is shared with Live Sync, and only its backups are encrypted. Choose Stop Sharing in the menu of the Live Sync button first, change it over, and share it again.</source>
+        <translation>Dieses Projekt ist über Live Sync geteilt, und nur seine Sicherungen sind verschlüsselt. Wählen Sie zuerst „Teilen beenden“ im Menü der Live-Sync-Schaltfläche, stellen Sie es um, und teilen Sie es dann wieder.</translation>
+    </message>
+    <message>
+        <source>one of your own</source>
+        <translation>Ihr eigenes</translation>
+    </message>
+    <message>
+        <source>somebody else&apos;s</source>
+        <translation>von jemand anderem</translation>
+    </message>
+    <message>
+        <source>(no name)</source>
+        <translation>(kein Name)</translation>
+    </message>
+    <message>
+        <source>server</source>
+        <translation>Server</translation>
+    </message>
+    <message>
+        <source>taken off the list</source>
+        <translation>von der Liste genommen</translation>
+    </message>
+    <message>
+        <source>ready</source>
+        <translation>bereit</translation>
+    </message>
+    <message>
+        <source>still sending its changes</source>
+        <translation>schickt noch seine Änderungen</translation>
+    </message>
+    <message>
+        <source>connected, but its Quillbinder is older than 0.113 (or it is just answering)</source>
+        <translation>verbunden, aber sein Quillbinder ist älter als 0.113 (oder es antwortet gerade erst)</translation>
+    </message>
+    <message>
+        <source>not there: open the project on it, or take it off the list</source>
+        <translation>nicht da: Öffnen Sie das Projekt darauf, oder nehmen Sie es von der Liste</translation>
+    </message>
+    <message>
+        <source>Every device is ready.</source>
+        <translation>Alle Geräte sind bereit.</translation>
+    </message>
+    <message>
+        <source>One device is not ready yet.</source>
+        <translation>Ein Gerät ist noch nicht bereit.</translation>
+    </message>
+    <message>
+        <source>%1 devices are not ready yet.</source>
+        <translation>%1 Geräte sind noch nicht bereit.</translation>
+    </message>
+    <message>
+        <source>The backup could not be made.</source>
+        <translation>Die Sicherung konnte nicht erstellt werden.</translation>
+    </message>
+    <message>
+        <source>There is no room to try out the backup: %1</source>
+        <translation>Es ist kein Platz, um die Sicherung auszuprobieren: %1</translation>
+    </message>
+    <message>
+        <source>The backup could not be opened.</source>
+        <translation>Die Sicherung konnte nicht geöffnet werden.</translation>
+    </message>
+    <message>
+        <source>The backup is not the same as the project. %1</source>
+        <translation>Die Sicherung stimmt nicht mit dem Projekt überein. %1</translation>
+    </message>
+    <message>
+        <source>The old key signs the new one, so that every device that knows the project with the old key goes by the new one. Enter its passphrase.</source>
+        <translation>Der alte Schlüssel unterschreibt den neuen, damit jedes Gerät, das das Projekt mit dem alten Schlüssel kennt, dem neuen folgt. Geben Sie seine Passphrase ein.</translation>
+    </message>
+    <message>
+        <source>The project was not changed over. It has its old key still, and everything is as it was.</source>
+        <translation>Das Projekt wurde nicht umgestellt. Es hat noch seinen alten Schlüssel, und alles ist, wie es war.</translation>
+    </message>
+    <message>
+        <source>This device still has changes that are not with the others. Try again when the Live Sync button says that everything is up to date.</source>
+        <translation>Dieses Gerät hat noch Änderungen, die nicht bei den anderen sind. Versuchen Sie es noch einmal, wenn die Live-Sync-Schaltfläche meldet, dass alles auf dem neuesten Stand ist.</translation>
+    </message>
+    <message>
+        <source>The old version is put aside</source>
+        <translation>Die alte Fassung wird beiseitegelegt</translation>
+    </message>
+    <message>
+        <source>A backup is made, opened, and compared</source>
+        <translation>Eine Sicherung wird erstellt, geöffnet und verglichen</translation>
+    </message>
+    <message>
+        <source>The server puts its copy of the old version aside</source>
+        <translation>Der Server legt seine Kopie der alten Fassung beiseite</translation>
+    </message>
+    <message>
+        <source>The server could not put the old version aside: %1</source>
+        <translation>Der Server konnte die alte Fassung nicht beiseitelegen: %1</translation>
+    </message>
+    <message>
+        <source>The recovery sheet</source>
+        <translation>Das Wiederherstellungsblatt</translation>
+    </message>
+    <message>
+        <source>Every file is encrypted with the new key, and compared</source>
+        <translation>Jede Datei wird mit dem neuen Schlüssel verschlüsselt und verglichen</translation>
+    </message>
+    <message>
+        <source>The project gets its new key</source>
+        <translation>Das Projekt bekommt seinen neuen Schlüssel</translation>
+    </message>
+    <message>
+        <source>Encrypting the project&apos;s files with the new key...</source>
+        <translation>Die Dateien des Projekts werden mit dem neuen Schlüssel verschlüsselt...</translation>
+    </message>
+    <message>
+        <source>The new version is compared with the old one</source>
+        <translation>Die neue Fassung wird mit der alten verglichen</translation>
+    </message>
+    <message>
+        <source>The project has its new key, but it is not the same as the old version. %1
+
+Nothing is lost: the old version is complete, in the folder
+%2
+
+Keep it, and go on writing in the old version until you know what the difference is.</source>
+        <translation>Das Projekt hat seinen neuen Schlüssel, aber es stimmt nicht mit der alten Fassung überein. %1
+
+Es ist nichts verloren: Die alte Fassung ist vollständig, im Ordner
+%2
+
+Behalten Sie sie, und schreiben Sie in der alten Fassung weiter, bis Sie wissen, worin der Unterschied besteht.</translation>
+    </message>
+    <message>
+        <source>The change is not finished. %1
+
+Nothing is lost: the old version is complete, in the folder
+%2
+
+Quillbinder goes on with the change when you open the project the next time.</source>
+        <translation>Die Umstellung ist nicht fertig. %1
+
+Es ist nichts verloren: Die alte Fassung ist vollständig, im Ordner
+%2
+
+Quillbinder macht mit der Umstellung weiter, wenn Sie das Projekt das nächste Mal öffnen.</translation>
+    </message>
+    <message>
+        <source>The project has a key and a recovery sheet (%1) of its own now.</source>
+        <translation>Das Projekt hat jetzt einen eigenen Schlüssel und ein eigenes Wiederherstellungsblatt (%1).</translation>
+    </message>
+    <message>
+        <source>Before: %1 documents with text, %2 words
+Now: %3 documents with text, %4 words</source>
+        <translation>Vorher: %1 Dokumente mit Text, %2 Wörter
+Jetzt: %3 Dokumente mit Text, %4 Wörter</translation>
+    </message>
+    <message>
+        <source>The files are being encrypted with the new key in the background, by the device that hosts the project. Everybody can go on writing.</source>
+        <translation>Die Dateien werden im Hintergrund mit dem neuen Schlüssel verschlüsselt, von dem Gerät, das das Projekt hostet. Alle können weiterschreiben.</translation>
+    </message>
+    <message>
+        <source>Open a few of your texts now, and look whether everything is there. The old version is still there as well:
+%1
+Delete it when you are sure, under File &gt; Options &gt; Encryption.</source>
+        <translation>Öffnen Sie jetzt einige Ihrer Texte, und sehen Sie nach, ob alles da ist. Die alte Fassung gibt es auch noch:
+%1
+Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Verschlüsselung.</translation>
+    </message>
+    <message>
+        <source>The server keeps one, too: it is deleted on the server&apos;s page.</source>
+        <translation>Auch der Server hat noch eine: Sie wird auf der Seite des Servers gelöscht.</translation>
+    </message>
+    <message>
+        <source>The backup of the old version is in this folder:
+%1</source>
+        <translation>Die Sicherung der alten Fassung liegt in diesem Ordner:
+%1</translation>
+    </message>
+    <message>
+        <source>Backups from before the change open with your old keys: keep the USB stick and the paper.</source>
+        <translation>Sicherungen aus der Zeit vor der Umstellung öffnen sich mit Ihren alten Schlüsseln: Behalten Sie den USB-Stick und das Papier.</translation>
+    </message>
+    <message>
+        <source>1. The old version is put aside, as a complete copy of the project&apos;s folder (%1 MB). A backup is made of it, opened, and compared.
+2. You write the recovery sheet down on paper, and type two of its words.
+3. Every file is encrypted with the new key, and compared with the old one.
+4. You look whether everything is there. The old version stays until you delete it yourself.</source>
+        <translation>1. Die alte Fassung wird beiseitegelegt, als vollständige Kopie des Projektordners (%1 MB). Davon wird eine Sicherung erstellt, geöffnet und verglichen.
+2. Sie schreiben das Wiederherstellungsblatt auf Papier ab und geben zwei seiner Wörter ein.
+3. Jede Datei wird mit dem neuen Schlüssel verschlüsselt und mit der alten verglichen.
+4. Sie sehen nach, ob alles da ist. Die alte Fassung bleibt, bis Sie sie selbst löschen.</translation>
+    </message>
+    <message>
+        <source>1. A backup is made, opened, and compared.
+2. You write the recovery sheet down on paper, and type two of its words.
+3. The next backups are encrypted with the new key. The project&apos;s files are not encrypted, and stay as they are.</source>
+        <translation>1. Eine Sicherung wird erstellt, geöffnet und verglichen.
+2. Sie schreiben das Wiederherstellungsblatt auf Papier ab und geben zwei seiner Wörter ein.
+3. Die nächsten Sicherungen werden mit dem neuen Schlüssel verschlüsselt. Die Dateien des Projekts sind nicht verschlüsselt und bleiben, wie sie sind.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::KeyAccess</name>
+    <message>
+        <source>This device does not host the project just now.</source>
+        <translation>Dieses Gerät hostet das Projekt gerade nicht.</translation>
+    </message>
+    <message>
+        <source>The keys of the project have been changed meanwhile, or this device may not change them. Try again.</source>
+        <translation>Die Schlüssel des Projekts wurden inzwischen geändert, oder dieses Gerät darf sie nicht ändern. Versuchen Sie es noch einmal.</translation>
+    </message>
+    <message>
+        <source>This device is not connected to the device that hosts the project. Try again when it is.</source>
+        <translation>Dieses Gerät ist nicht mit dem Gerät verbunden, das das Projekt hostet. Versuchen Sie es noch einmal, wenn es verbunden ist.</translation>
+    </message>
+    <message>
+        <source>This question has been answered already.</source>
+        <translation>Diese Frage wurde schon beantwortet.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is not connected now. The two devices do not know each other yet, so both have to be there to compare six digits.</source>
+        <translation>„%1“ ist gerade nicht verbunden. Die beiden Geräte kennen sich noch nicht, deshalb müssen beide da sein, um sechs Ziffern zu vergleichen.</translation>
+    </message>
+    <message>
+        <source>The key that came is not the one of that device.</source>
+        <translation>Der Schlüssel, der ankam, ist nicht der jenes Geräts.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; hosts the project now. Give the hosting to another device first (Live Sync &gt; Hosted Projects...), then take the access away.</source>
+        <translation>„%1“ hostet das Projekt gerade. Übertragen Sie das Hosting zuerst auf ein anderes Gerät (Live Sync &gt; „Gehostete Projekte...“), und entziehen Sie dann den Zugang.</translation>
+    </message>
+    <message>
+        <source>This device keeps no old version.</source>
+        <translation>Dieses Gerät bewahrt keine alte Fassung auf.</translation>
+    </message>
+    <message>
+        <source>another device</source>
+        <translation>ein anderes Gerät</translation>
+    </message>
+    <message>
+        <source>The device that hosts the project cannot be reached now.</source>
+        <translation>Das Gerät, das das Projekt hostet, ist jetzt nicht erreichbar.</translation>
+    </message>
+    <message>
+        <source>The connection to the device that hosts the project ended before it answered. Look whether the change is there when it is connected again.</source>
+        <translation>Die Verbindung zu dem Gerät, das das Projekt hostet, endete, bevor es antwortete. Sehen Sie nach, ob die Änderung da ist, wenn es wieder verbunden ist.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::oldversion</name>
+    <message>
+        <source>The copy of the file %1 is not the same as the file.</source>
+        <translation>Die Kopie der Datei %1 stimmt nicht mit der Datei überein.</translation>
+    </message>
+    <message>
+        <source>%1 (old version %2)</source>
+        <translation>%1 (alte Fassung %2)</translation>
+    </message>
+    <message>
+        <source>There is a file or folder with the name of the copy already: %1</source>
+        <translation>Es gibt schon eine Datei oder einen Ordner mit dem Namen der Kopie: %1</translation>
+    </message>
+    <message>
+        <source>There is nothing to copy.</source>
+        <translation>Es gibt nichts zu kopieren.</translation>
+    </message>
+    <message>
+        <source>There is not enough space for a copy of the project (%1 MB are needed).</source>
+        <translation>Für eine Kopie des Projekts ist nicht genug Platz (%1 MB werden gebraucht).</translation>
+    </message>
+    <message>
+        <source>It was stopped.</source>
+        <translation>Es wurde abgebrochen.</translation>
+    </message>
+    <message>
+        <source>The project changed again and again while it was copied. Stop writing on every device for a moment, and try again.</source>
+        <translation>Das Projekt änderte sich immer wieder, während es kopiert wurde. Hören Sie auf allen Geräten einen Moment auf zu schreiben, und versuchen Sie es noch einmal.</translation>
+    </message>
+    <message>
+        <source>The copy could not get its name: %1</source>
+        <translation>Die Kopie konnte ihren Namen nicht bekommen: %1</translation>
+    </message>
+    <message>
+        <source>%1 is not the old version of an encrypted project. Nothing was deleted.</source>
+        <translation>%1 ist nicht die alte Fassung eines verschlüsselten Projekts. Es wurde nichts gelöscht.</translation>
+    </message>
+    <message>
+        <source>%1 could not be deleted completely.</source>
+        <translation>%1 konnte nicht vollständig gelöscht werden.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::DecryptCopyDialog</name>
+    <message>
+        <source>Decrypt a Project</source>
+        <translation>Ein Projekt entschlüsseln</translation>
+    </message>
+    <message>
+        <source>This makes a copy of an encrypted project that everybody can read. The project itself stays encrypted, and nothing in it changes.</source>
+        <translation>Damit entsteht eine Kopie eines verschlüsselten Projekts, die jeder lesen kann. Das Projekt selbst bleibt verschlüsselt, und nichts darin ändert sich.</translation>
+    </message>
+    <message>
+        <source>1. The project</source>
+        <translation>1. Das Projekt</translation>
+    </message>
+    <message>
+        <source>Choose the project&apos;s folder, or a backup of it. A folder with several projects or backups in it will do, too.</source>
+        <translation>Wählen Sie den Ordner des Projekts oder eine Sicherung davon. Auch ein Ordner, in dem mehrere Projekte oder Sicherungen liegen, ist recht.</translation>
+    </message>
+    <message>
+        <source>Nothing chosen yet</source>
+        <translation>Noch nichts gewählt</translation>
+    </message>
+    <message>
+        <source>Choose a &amp;Folder...</source>
+        <translation>Einen &amp;Ordner wählen...</translation>
+    </message>
+    <message>
+        <source>Choose a &amp;Backup...</source>
+        <translation>Eine &amp;Sicherung wählen...</translation>
+    </message>
+    <message>
+        <source>2. What opens it</source>
+        <translation>2. Was es öffnet</translation>
+    </message>
+    <message>
+        <source>Choose the &amp;Key File...</source>
+        <translation>&amp;Schlüsseldatei wählen...</translation>
+    </message>
+    <message>
+        <source>The passphrase of this key</source>
+        <translation>Die Passphrase dieses Schlüssels</translation>
+    </message>
+    <message>
+        <source>3. Where the copy goes</source>
+        <translation>3. Wohin die Kopie kommt</translation>
+    </message>
+    <message>
+        <source>Choose a &amp;Place...</source>
+        <translation>Einen Or&amp;t wählen...</translation>
+    </message>
+    <message>
+        <source>The copy is a new folder there. Whoever can open this folder can read your texts, so do not choose one that others or a cloud service see.</source>
+        <translation>Die Kopie ist dort ein neuer Ordner. Wer ihn öffnen kann, kann Ihre Texte lesen. Wählen Sie also keinen Ort, den andere oder ein Cloud-Dienst sehen.</translation>
+    </message>
+    <message>
+        <source>Show the &amp;Folder</source>
+        <translation>&amp;Ordner zeigen</translation>
+    </message>
+    <message>
+        <source>&amp;Open the Copy</source>
+        <translation>Kopie ö&amp;ffnen</translation>
+    </message>
+    <message>
+        <source>&amp;Decrypt</source>
+        <translation>&amp;Entschlüsseln</translation>
+    </message>
+    <message>
+        <source>Choose the Project&apos;s Folder</source>
+        <translation>Den Ordner des Projekts wählen</translation>
+    </message>
+    <message>
+        <source>Choose a Backup</source>
+        <translation>Eine Sicherung wählen</translation>
+    </message>
+    <message>
+        <source>Backups (*.zip *.zip.gpg)</source>
+        <translation>Sicherungen (*.zip *.zip.gpg)</translation>
+    </message>
+    <message>
+        <source>Choose the Key File</source>
+        <translation>Die Schlüsseldatei wählen</translation>
+    </message>
+    <message>
+        <source>Key files (*.asc *.gpg *.pgp *.key)</source>
+        <translation>Schlüsseldateien (*.asc *.gpg *.pgp *.key)</translation>
+    </message>
+    <message>
+        <source>Where Should the Copy Go?</source>
+        <translation>Wohin soll die Kopie?</translation>
+    </message>
+    <message>
+        <source>Backup: %1</source>
+        <translation>Sicherung: %1</translation>
+    </message>
+    <message>
+        <source>Project: %1</source>
+        <translation>Projekt: %1</translation>
+    </message>
+    <message>
+        <source>First choose a project.</source>
+        <translation>Wählen Sie zuerst ein Projekt.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; opens with the key that this device has. There is nothing to type.</source>
+        <translation>„%1“ öffnet sich mit dem Schlüssel, den dieses Gerät hat. Es ist nichts einzugeben.</translation>
+    </message>
+    <message>
+        <source>This device has no access to &quot;%1&quot;. The six words of its recovery sheet open it.</source>
+        <translation>Dieses Gerät hat keinen Zugang zu „%1“. Die sechs Wörter vom Wiederherstellungsblatt öffnen es.</translation>
+    </message>
+    <message>
+        <source>The six words, with spaces between them:</source>
+        <translation>Die sechs Wörter, mit Leerzeichen dazwischen:</translation>
+    </message>
+    <message>
+        <source>The six words of sheet %1, with spaces between them:</source>
+        <translation>Die sechs Wörter von Blatt %1, mit Leerzeichen dazwischen:</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; was encrypted before version 0.113, and its key is not on this device. The file with the secret key from your folder &quot;Quillbinder Keys&quot; opens it, and the passphrase of this key.</source>
+        <translation>„%1“ wurde vor Version 0.113 verschlüsselt, und der Schlüssel dafür ist nicht auf diesem Gerät. Die Datei mit dem geheimen Schlüssel aus Ihrem Ordner „Quillbinder Keys“ öffnet es, zusammen mit der Passphrase dieses Schlüssels.</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Anhalten</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>The copy is ready:
+%1</source>
+        <translation>Die Kopie ist fertig:
+%1</translation>
+    </message>
+    <message>
+        <source>The copy is ready, but not complete:
+%1</source>
+        <translation>Die Kopie ist fertig, aber nicht vollständig:
+%1</translation>
+    </message>
+    <message>
+        <source>Files: %1.</source>
+        <translation>Dateien: %1.</translation>
+    </message>
+    <message>
+        <source>These files could not be decrypted and are missing in the copy. In the project they are still there. A backup may have them in good order:</source>
+        <translation>Diese Dateien ließen sich nicht entschlüsseln und fehlen in der Kopie. Im Projekt sind sie noch da. Vielleicht hat eine Sicherung sie unbeschädigt:</translation>
+    </message>
+    <message>
+        <source>Quillbinder opens the copy like every other project. To read it without Quillbinder, open &quot;contents-by-title.txt&quot; in it: the list says which text is in which file, and any text editor opens these files.</source>
+        <translation>Quillbinder öffnet die Kopie wie jedes andere Projekt. Um sie ohne Quillbinder zu lesen, öffnen Sie darin „contents-by-title.txt“: Die Liste sagt, welcher Text in welcher Datei steht, und jeder Texteditor öffnet diese Dateien.</translation>
+    </message>
+    <message>
+        <source>The copy is not encrypted. Delete it when you do not need it any more.</source>
+        <translation>Die Kopie ist nicht verschlüsselt. Löschen Sie sie, wenn Sie sie nicht mehr brauchen.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::decryptcopy</name>
+    <message>
+        <source>%1 (decrypted)</source>
+        <translation>%1 (entschlüsselt)</translation>
+    </message>
+    <message>
+        <source>There is no such file or folder.</source>
+        <translation>Diese Datei oder diesen Ordner gibt es nicht.</translation>
+    </message>
+    <message>
+        <source>This file is no encrypted backup. An ordinary backup can be read as it is: it is a ZIP file.</source>
+        <translation>Diese Datei ist keine verschlüsselte Sicherung. Eine gewöhnliche Sicherung lässt sich lesen, wie sie ist: Sie ist eine ZIP-Datei.</translation>
+    </message>
+    <message>
+        <source>This project is not encrypted. Its files can be read as they are.</source>
+        <translation>Dieses Projekt ist nicht verschlüsselt. Seine Dateien lassen sich lesen, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>This file is no encrypted backup, and it does not lie in a project&apos;s folder.</source>
+        <translation>Diese Datei ist keine verschlüsselte Sicherung, und sie liegt nicht im Ordner eines Projekts.</translation>
+    </message>
+    <message>
+        <source>There is no encrypted project and no encrypted backup in this folder.</source>
+        <translation>In diesem Ordner gibt es kein verschlüsseltes Projekt und keine verschlüsselte Sicherung.</translation>
+    </message>
+    <message>
+        <source>The files with the keys of this project (in its folder &quot;keys&quot;) are missing or damaged. Choose a backup of the project instead: the same words open it.</source>
+        <translation>Die Dateien mit den Schlüsseln dieses Projekts (in seinem Ordner „keys“) fehlen oder sind beschädigt. Wählen Sie stattdessen eine Sicherung des Projekts: Dieselben Wörter öffnen sie.</translation>
+    </message>
+    <message>
+        <source>The passphrase is right, but this project was encrypted with another key.</source>
+        <translation>Die Passphrase stimmt, aber dieses Projekt wurde mit einem anderen Schlüssel verschlüsselt.</translation>
+    </message>
+    <message>
+        <source>There is no secret key in it. The file is called &quot;%1&quot; and lies in your folder &quot;Quillbinder Keys&quot;.</source>
+        <translation>Darin ist kein geheimer Schlüssel. Die Datei heißt „%1“ und liegt in Ihrem Ordner „Quillbinder Keys“.</translation>
+    </message>
+    <message>
+        <source>It was stopped. There is no copy.</source>
+        <translation>Es wurde angehalten. Es gibt keine Kopie.</translation>
+    </message>
+    <message>
+        <source>The folder for the copy is not there: %1</source>
+        <translation>Der Ordner für die Kopie ist nicht da: %1</translation>
+    </message>
+    <message>
+        <source>This folder belongs to a project. Choose another place for the copy.</source>
+        <translation>Dieser Ordner gehört zu einem Projekt. Wählen Sie einen anderen Ort für die Kopie.</translation>
+    </message>
+    <message>
+        <source>There is not enough space for the copy (%1 MB are needed).</source>
+        <translation>Der Platz reicht für die Kopie nicht aus (%1 MB werden gebraucht).</translation>
+    </message>
+    <message>
+        <source>Nothing can be written into this folder: %1</source>
+        <translation>In diesen Ordner lässt sich nichts schreiben: %1</translation>
+    </message>
+    <message>
+        <source>There is no project in it.</source>
+        <translation>Darin ist kein Projekt.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::encryptionguide</name>
+    <message>
+        <source>Encryption of Projects</source>
+        <translation>Verschlüsselung von Projekten</translation>
+    </message>
+    <message>
+        <source>Search this guide (Ctrl+F)</source>
+        <translation>In dieser Anleitung suchen (Strg+F)</translation>
+    </message>
+    <message>
+        <source>The commands are on the clipboard. Change the two folders in them before you press Enter.</source>
+        <translation>Die Befehle sind in der Zwischenablage. Ändern Sie die beiden Ordner darin, bevor Sie die Eingabetaste drücken.</translation>
     </message>
 </context>
 </TS>

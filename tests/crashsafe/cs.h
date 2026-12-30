@@ -260,6 +260,8 @@ void caseSZ08();
 void caseAF01();
 void caseAA01();
 void caseAK01();
+void caseAK02();
+void verifyDecryptCut(const QString &caseDir); // the check after A-K02, in the app's next start
 void caseAH01();
 // (Android 0.106.0, item 346) steps done from outside by the script (cs_android2.cpp's outside()): true when the script answered
 bool outsideSteps(const QStringList &steps, int waitMs);
@@ -286,6 +288,11 @@ void handsCase(int tool, int part, int parts);
 void focusCase();
 void caseAW09();   // (Android 0.111.0) what was changed on two devices, answered by hand
 void caseAW10();   // (Android 0.112.0) the papers of a project, set by hand
+void caseAW11();   // (Android 0.113.0) a key for every project: its windows, by hand
+// (cs_android2.cpp) the program is told that the emulated tablet has no keyboard of its own, so that it asks for the on-screen one; and where that one has a
+// letter or the space, for a tap from outside (English, the tablet lying)
+void noKeyboardAttached(bool none);
+QPoint keyFor(qb::MainWindow *w, QChar c);
 void caseAW08();   // (Android 0.109.2) a window that opens is on the screen
 void caseAR02();   // (Android 0.106.0, item 162)
 void caseAI01();   // (Android 0.106.0, item 34)

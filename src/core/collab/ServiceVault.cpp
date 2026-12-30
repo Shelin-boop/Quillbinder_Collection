@@ -9,6 +9,7 @@
 #include "core/crypto/KeyFolder.h"
 #include "core/crypto/OpenPgp.h"
 #include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
 
 #include <QJsonArray>
@@ -18,6 +19,7 @@ namespace qb {
 namespace collab {
 
 using net::TlsLink;
+namespace pk = crypto::projectkeys;
 
 namespace {
 constexpr qint64 kNotHeardMs = 60000, kMostPauseMs = 300000;
@@ -45,6 +47,7 @@ Service::VaultInfo Service::vaultOf(const QString &server) const
     const VaultState s = m_vaults.value(server);
     v.heard = s.heard;
     v.open = s.open;
+    v.ticked = s.ticked;
     return v;
 }
 
@@ -74,6 +77,7 @@ QJsonObject Service::vaultAnswer(TlsLink *link, const QJsonObject &vault)
     s.heardAt = m_clock ? m_clock->now() : 0;
     s.pause = kNotHeardMs;
     s.open = vault.value(QStringLiteral("open")).toBool();
+    s.ticked = vault.value(QStringLiteral("ticked")).toBool(true);
     bool atHome = false;
     if (const auto *tcp = qobject_cast<const net::TcpStream *>(link->stream())) // (over the internet: another kind of stream)
         atHome = serverlocks::isAtHome(tcp->socket()->localAddress(), tcp->socket()->peerAddress());
@@ -96,11 +100,16 @@ QJsonObject Service::vaultAnswer(TlsLink *link, const QJsonObject &vault)
         o.insert(QStringLiteral("answers"), answers);
     if (const QString peer = vaultOf(id).peer; !peer.isEmpty())
         o.insert(QStringLiteral("knows"), peer);
+    // 0.113.0: which key is this device's own, so that the server asks for it anew when it is another one
+    if (const QString own = pk::deviceKey().fingerprint; !own.isEmpty())
+        o.insert(QStringLiteral("deviceKey"), own);
     return o;
 }
 
 QJsonObject Service::vaultAnswerOne(const net::PeerRecord &server, bool atHome, const QJsonObject &ask, VaultState *s)
 {
+    if (pk::deviceKeyBusy()) // (another question waits for the key store just now: no answer yet, and the server asks again)
+        return {};
     const QString kind = ask.value(QStringLiteral("kind")).toString(), nonce = ask.value(QStringLiteral("nonce")).toString();
     QJsonObject o{{QStringLiteral("kind"), kind}, {QStringLiteral("nonce"), nonce}};
     const auto with = [&o](const char *state) {
@@ -110,9 +119,18 @@ QJsonObject Service::vaultAnswerOne(const net::PeerRecord &server, bool atHome, 
     if (kind == QLatin1String("keys")) {
         const crypto::keyfolder::Roles roles = crypto::keyfolder::roles();
         const QJsonObject writer = roles.complete() ? keyJson(roles.mine) : QJsonObject(), recovery = roles.complete() ? keyJson(roles.recovery) : QJsonObject();
-        if (writer.isEmpty() || recovery.isEmpty())
+        QJsonObject keys;
+        if (!writer.isEmpty() && !recovery.isEmpty())
+            keys = {{QStringLiteral("writer"), writer}, {QStringLiteral("recovery"), recovery}};
+        // 0.113.0: the device's own key opens the locks. It is made here when there is none yet; only its public part is told, so it may be locked now.
+        if (pk::deviceKey().fingerprint.isEmpty())
+            pk::readyDeviceKey();
+        if (const QString own = pk::deviceKey().fingerprint; !own.isEmpty())
+            if (const QJsonObject device = keyJson(own); !device.isEmpty())
+                keys.insert(QStringLiteral("device"), device);
+        if (keys.isEmpty())
             return with("nokey");
-        o.insert(QStringLiteral("keys"), QJsonObject{{QStringLiteral("writer"), writer}, {QStringLiteral("recovery"), recovery}});
+        o.insert(QStringLiteral("keys"), keys);
         return with("given");
     }
     const bool emergency = kind == QLatin1String("emergency");
@@ -135,6 +153,7 @@ QJsonObject Service::vaultAnswerOne(const net::PeerRecord &server, bool atHome, 
         return with("asking");
     };
     bool has = false, open = false;
+    const bool own = !writer.isEmpty() && writer == pk::deviceKey().fingerprint; // 0.113.0
     {
         std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
         has = crypto::KeyRing::device().hasSecret(writer);
@@ -152,7 +171,9 @@ QJsonObject Service::vaultAnswerOne(const net::PeerRecord &server, bool atHome, 
         return with("asking");
     if (!t.allowed && (emergency || !atHome))
         return askWriter(QString());
-    if (!crypto::unlockWithKept(writer))
+    if (own && !open && t.toldLocked) // (the key store did not answer; it is tried again when the writer presses the button of the question)
+        return with("locked");
+    if (own ? !pk::readyDeviceKey() : !crypto::unlockWithKept(writer))
         return t.toldLocked ? with("locked") : (t.toldLocked = true, askWriter(writer));
     const QByteArray message = ask.value(QStringLiteral("message")).toString().toLatin1();
     QByteArray text;
@@ -161,7 +182,7 @@ QJsonObject Service::vaultAnswerOne(const net::PeerRecord &server, bool atHome, 
         std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
         text = crypto::KeyRing::device().decrypt(message, &e, kMostMessage);
     }
-    if (!open)
+    if (!open && !own)
         vault::lockWhenIdle(writer);
     QByteArray secret = serverlocks::fromText(emergency ? serverlocks::Purpose::Emergency : serverlocks::Purpose::Share, text, ask.value(QStringLiteral("id")).toString(), id);
     crypto::wipe(text);

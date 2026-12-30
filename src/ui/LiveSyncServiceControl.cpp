@@ -7,6 +7,7 @@
 #include "core/crypto/KeyStore.h"
 #include "core/crypto/ProjectCrypto.h"
 #include "core/collab/Authority.h"
+#include "core/collab/KeyAccess.h"
 #include "core/collab/net/PeerStore.h"
 #include "ui/AppSettings.h"
 #include "ui/LiveSyncWallet.h"
@@ -227,6 +228,12 @@ void ServiceControl::wire()
             followJoin(uuid, folderOrReason);
         else
             emit joinFinished(uuid, false, askReasonText(folderOrReason));
+    });
+    // 0.113.0: a device that waited for access to an encrypted project has it now: the copy is followed to its end (also after a new start)
+    connect(m_svc->keyAccess(), &collab::KeyAccess::waitChanged, this, [this](const QString &uuid) {
+        collab::RegistryEntry e;
+        if (!m_svc->keyAccess()->waitsFor(uuid) && !m_joins.contains(uuid) && m_svc->clientSession(uuid) && m_svc->registry()->find(uuid, &e))
+            followJoin(uuid, e.folder);
     });
     connect(m_svc, &Service::codeJoinStep, this, [this](const QString &step) {
         if (step == QLatin1String("CONNECTING"))
@@ -653,7 +660,7 @@ void ServiceControl::followJoin(const QString &uuid, const QString &folder)
             emit joinFinished(uuid, true, folder);
             break;
         case JoinStep::Failed:
-            emit joinFinished(uuid, false, st.problemText.isEmpty() ? tr("The host did not let this device in.") : st.problemText);
+            emit joinFinished(uuid, false, st.problemText.isEmpty() ? tr("The host did not let this device in.") : problemSentence(st.problemText));
             break;
         case JoinStep::NeverStarted:
             emit joinFinished(uuid, false, tr("The copy did not start. Try joining again."));
@@ -662,6 +669,11 @@ void ServiceControl::followJoin(const QString &uuid, const QString &folder)
             emit joinFinished(uuid, false, tr("The host cannot be reached any more. Try joining again later."));
             break;
         case JoinStep::Wait:
+            if (c && c->needsKey()) { // 0.113.0: an encrypted project with a key of its own: the other device's writer is asked
+                since->restart();
+                emit joinProgress(uuid, 10, tr("Waiting for one of the project's devices to let this one in..."));
+                return;
+            }
             // (the bar moves on slowly and stops short of the end: a large project over the internet may take many minutes)
             emit joinProgress(uuid, int(qMin<qint64>(90, 10 + waited / 1000)), tr("Copying the project..."));
             return;

@@ -79,10 +79,18 @@ bool takeArguments(int slot, std::vector<std::string> &lines)
     std::ifstream file(dir + "/args.used");
     std::string line;
     while (std::getline(file, line)) {
-        while (!line.empty() && line.back() == '\r')
-            line.pop_back();
-        if (!line.empty())
-            lines.push_back(line);
+        // (0.113.0) an argument as the launcher wrote it (childlauncher.cpp, onOneLine): it may be empty ("\e") or hold line breaks
+        std::string arg;
+        for (std::size_t i = 0; i < line.size(); ++i) {
+            if (line[i] != '\\' || i + 1 == line.size()) {
+                arg += line[i];
+                continue;
+            }
+            const char c = line[++i];
+            if (c != 'e')
+                arg += c == 'n' ? '\n' : c == 'r' ? '\r' : c;
+        }
+        lines.push_back(arg);
     }
     writeFile(dir + "/pid", std::to_string(::getpid()) + "\n");
     // a launcher ended from outside (QProcess::kill): its child ends with it, as a program started by it would
@@ -93,6 +101,14 @@ bool takeArguments(int slot, std::vector<std::string> &lines)
                 ::usleep(100000);
             ::kill(::getpid(), SIGKILL);
         }).detach();
+    // (0.113.0) what the test writes to it: the pipe that the launcher made (QB_CHILD_STDIN=1). Opening it waits for the launcher's end.
+    if (::access((dir + "/in").c_str(), F_OK) == 0) {
+        const int in = ::open((dir + "/in").c_str(), O_RDONLY);
+        if (in > 0) {
+            ::dup2(in, 0);
+            ::close(in);
+        }
+    }
     // what it prints: into its slot's files (standard output, error output), which the launcher passes on to its own (line by line,
     // so that nothing waits in a buffer)
     if (std::freopen((dir + "/out.log").c_str(), "a", stdout))
@@ -137,6 +153,14 @@ void end(int slot, int rc)
 {
     std::fflush(stdout);
     std::fflush(stderr);
+    // (0.113.0) A device of v0113s takes its window off Android's list as it ends. Android starts the activity of a process that is gone once more
+    // when the windows above it close, and that came into the way of the slot's next second process (childlauncher.cpp).
+    if (qEnvironmentVariableIsSet("QB_CHILD_STDIN")) {
+        const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+        if (activity.isValid() && QNativeInterface::QAndroidApplication::isActivityContext())
+            activity.callMethod<void>("finishAndRemoveTask");
+        QJniEnvironment().checkAndClearExceptions();
+    }
     writeFile(slotDir(slot) + "/rc", std::to_string(rc) + "\n");
     ::_exit(rc);
 }

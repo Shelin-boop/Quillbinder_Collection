@@ -3,6 +3,54 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.113.0 beta (Android)
+
+- **Every encrypted project has a key of its own.** Somebody who gets the key to one project cannot read your others. Your devices keep the keys by themselves; there is no passphrase to type and no key folder to carry on a USB stick
+  any more. Tick **Encrypted project** under **File > Options > Encryption**, and that is all, except for the sheet:
+- **Every encrypted project has a recovery sheet of its own.** It is one page that you write by hand, with the project's name and number and six words that the program chooses. (On a PC it can be printed. A tablet can print only into a PDF file, and there the words would lie readable in a folder.) The words open the project and every backup of it, also when all your devices are gone, and
+  they are kept nowhere else. Before anything is encrypted, you type two of them back. There is no general recovery key any more. The list under **File > Options > Encryption** shows for every project when its sheet was made and when you last tested its words.
+  **Test the Words...** says whether a sheet is right without changing anything. **New Recovery Words...** makes a new sheet when the old one is lost or somebody has seen it.
+- **Every device that uses such a project needs 0.113.** A project that you have not changed over works with 0.112 as before.
+- **Letting in one more device needs no copying of keys.** Choose **Join a Project...** on the tablet, and the PC asks whether the tablet may open this project. Press **Allow**, and the key goes over by itself, at home or over the internet. Two devices that have never
+  met show the same six digits first. A device without Live Sync asks for the six words once.
+- **Projects from before 0.113 open as before.** When you want to give one a key and a sheet of its own, press **Change Over...**. {{APP}} puts a complete copy of the old version aside, makes a backup and opens it again, encrypts every
+  file anew, and compares every file with the old version. At the end it names the folder with the backup. The old version stays until you delete it yourself. Keep your USB stick and your paper for the old backups.
+- **A backup from anywhere can be opened, with nothing but its sheet.** **File > Back Up > Restore From Backup...** has the button **Another Backup File...** for a backup that is not in its list, and it also works when no project is open. The program
+  asks for the six words when the device has no access to the project.
+- **Help > Encryption of Projects explains it all on one page, and it can decrypt a project for you.** **Decrypt a Project...** makes a copy of an encrypted project or backup that everybody can read. You choose the project's folder, or a backup,
+  and where the copy goes; the program finds the files by itself. On a device without access, the six words open it, and for a project from before 0.113 its key file and passphrase. The project itself stays as it is. When Android ends {{APP}} in the
+  middle of it, the next start takes the unfinished copy away. The page and the README in every
+  encrypted backup also have the commands that decrypt a whole project on a computer, without {{APP}}.
+- **The line that you write in is no longer behind the on-screen keyboard.** {{APP}} took the keyboard to begin lower on the screen than it does, by the height of the tablet's status bar. So the last line above the keyboard, often the one
+  that you were writing, and the last words of a list of suggestions could be hidden.
+- **Only your own devices let others in.** For somebody else's device you can tick **May let in others**. **Devices...** shows who has access to a project, and **Remove** takes it away: the project gets a new key, your other devices get it by themselves, and
+  your sheets stay valid. What a device has already read or copied, nobody can take back.
+- **The NAS server is one device among others.** It gets the keys only of the projects that you put on it, and only while its locks are open. **Put on the Server...** does not encrypt the files anew any more. When a project leaves the server, it gets
+  a new key. A tick on the page **Change the Locks...** now only means that this device may open the locks.
+- **A window that you write in stands above the on-screen keyboard.** The keyboard covers about half of a tablet's screen, and in small windows (the six words, a passphrase, a name) the buttons were behind it. Such a window now goes up
+  as a whole, with its buttons, when there is room for it. A taller window with a page that scrolls gets lower while the keyboard is open.
+- **The program goes on while it decrypts a backup.** With a large backup it stood still until that was done, behind an empty window, and the window stayed in front until the whole work was over. In **Change Over...** the **Cancel** was behind it.
+  Now the window says what happens, and goes as soon as the backup is decrypted.
+- **The menus and the toolbars stay on the screen while the on-screen keyboard is open.** With a text of about ten lines, a tap into the text moved the whole window up, and its upper part was gone until you closed the keyboard. When you came
+  back into the text from a field in the lower half of the screen, the line that you write in could be hidden.
+- **The document's notes are no longer behind the on-screen keyboard.** With the tablet held wide, the notes in the inspector and the lower one of two editors lay behind the keyboard, and you did not see what you wrote. Now the window goes up for
+  them, and it comes down again when you go back to the text or close the keyboard.
+- **A tap is no longer lost while the window comes down.** When you wrote in a field for which the window had gone up, and then tapped somewhere else, the window came down under your finger, and the tap did nothing or chose the wrong thing.
+- **A submenu no longer closes just before your tap.** With the pen or the mouse, a submenu could close by itself about a second after it had opened, when the pointer was just passing beside the menus or over the next entry. The tap then did
+  nothing, or the next entry's submenu had come in its place and the tap chose from that one. An old fault; it touched no text.
+- **A question about a project's access comes only while {{APP}} is in front.** One that comes while you use another app is asked when you come back. After **Later** it waits in the menu of the Live Sync button.
+- **A project goes back to the server by itself, also when you wrote just before it stopped.** When the server stopped within two seconds after a change in an encrypted project, your device went on as the host, and the project did not go
+  back to the server until you wrote something. No text was lost by it.
+- **A device whose access was taken away reads why it cannot write any more.** It showed only the word NO_ACCESS above the text. The other reasons for which a shared project stops are sentences now, too. A device that still has 0.112 reads that a project with a key of its own needs 0.113.
+- **A device can join a shared project also when the system does not tell the free space of its drive.** Such a drive was taken for a full one. When there really is too little room, the line above the text says so now.
+- **In a shared document the cursor stays where you put it.** When another device had just written in a document and you went on writing there, your letters landed at the end of the text and not at the cursor. The cursor, the selection, and the view stay at the same words now, also
+  when the other device put something in or took something out before them. No text was lost by it.
+- **A letter typed in the moment in which a device meets a new host stays.** The host refused the document then, because it did not know the device yet.
+- **A connection that ends at the wrong moment no longer ends the program.** That could happen while {{APP}} waited for the tablet's key store at the first need of its key. No text was lost by it.
+- **A hand-over of hosting that did not come about no longer stops the next ones.** When a device was switched off just as it was to host a project, every later hand-over was refused: **Transfer Hosting...** did
+  nothing, and a project did not go back to the server by itself. No text was lost by it. (Linux 0.112.1.)
+- **A device that reads a project of the server with a key of its own keeps it when the project leaves the server.** (Linux 0.112.1.)
+
 ## 0.112.0 beta (Android)
 
 - **Encrypted projects can go on your NAS.** The server hosts them and backs them up like the others, and they stay encrypted there. It can read them

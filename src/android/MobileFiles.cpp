@@ -99,7 +99,13 @@ bool insideOne(const QString &path, const QStringList &roots)
 
 Folders foldersIn(const QString &documents)
 {
-    const QString base = clean(documents) + QLatin1String("/" QB_APP_NAME);
+    // (Android 0.113.0) A test version stands beside the released app ("Quillbinder Test", its id ends with .trial) and has a folder of its own as
+    // well: nothing that is tried in it lies among the writer's projects and backups
+    static const bool trial = [] {
+        const QJniObject context(QNativeInterface::QAndroidApplication::context());
+        return context.isValid() && context.callObjectMethod("getPackageName", "()Ljava/lang/String;").toString().endsWith(QLatin1String(".trial"));
+    }();
+    const QString base = clean(documents) + (trial ? QLatin1String("/" QB_APP_NAME " Test") : QLatin1String("/" QB_APP_NAME));
     return {base, base + QStringLiteral("/Backups"), base + QStringLiteral("/Exports"), base + QStringLiteral("/Scratch Pad"),
             base + QStringLiteral("/Transcriptions")};
 }

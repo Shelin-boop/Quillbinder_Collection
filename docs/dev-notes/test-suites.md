@@ -2,6 +2,35 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## A case that had ended and still counted as hanging (Android 0.113.0, 2026-12-30)
+
+- U-13 (run 52662459041) wrote `END U-13` with 0 failures and was stopped after 670 s as "HUNG". Its process had ended; it had stopped a recording just before, so the stop of `RecordService` was still open, and Android started an empty process of the
+  app a second later to hand it over (children-log.txt: "Start proc ... for service"; the stacks show no thread of the program). `run_app` in `android-system-test.sh` now takes a case as ended when the case's own process is gone and its log has the last line.
+
+## v0113k, v0113u, v0113c, v0113d, v0113s, and A-W11: a key for every project, on a tablet (Android 0.113.0)
+
+- `v0113k` (the keys and files, 26 s on a PC), `v0113u` (the windows of the sheet, the words, the devices, copies), `v0113c` (Change Over...), and `v0113s` (up to five devices that let each other in, change a project over and take a device
+  away; each device but the first is a process of its own). `v0113n` needs the server's program and stays with Linux.
+- `v0113d` (`QB_V0113D_PART=here|elsewhere|gnupg|guide`; about 40 s on a PC): **Help > Encryption of Projects** and **Decrypt a Project...** (`core/DecryptCopy.h`): the copy has the bytes from before the encryption, and the project stays the same to
+  the byte; "elsewhere" is a second process without access, and one that ends itself in the middle (on a tablet it leaves no exit code; `child(..., true)`). "gnupg" runs the guide's commands with `gpg`, which a tablet does not have: there it says so and goes on. It compares the English and the German guide, so a sentence for the tablet goes into both.
+- **A second process that is spoken to**: `v0113s` tells its devices what to do through their standard input, which an app's process does not have. `QB_CHILD_STDIN=1` (`tests/android/childlauncher.cpp`, `childrun.cpp`): what the
+  suite writes goes through a FIFO in the child's folder, its end, too. An app has five second processes, one of them for A-L01, so a suite can have four at a time.
+- **Its arguments** go through a file with one line for each. An empty argument was left out and one with a line break became two, so `v0113k` failed on a tablet alone (words typed over several lines, "new words" without a sheet, 2026-12-29);
+  the launcher writes them with `\e`, `\n`, `\r`, and `\\` now. Android lost a start of a second process after others had just ended (`v0113s`, "slot 1 did not start within 60 s", every check of the part failed after it): the launcher asks once more after 10, 25, and 40 s, with the arguments, which were taken already.
+  In the next run the new process had said that it was there and was gone before the suite spoke to it, without a message. The cause, as far as the cure shows it (run 52549870386, 308 checks clean, no start lost): Android starts the activity of a process that has ended once more when
+  the windows above it close; it takes the arguments, and Qt ends the process when the new activity comes into it as well. So a device that is spoken to takes its window off Android's list as it ends (`finishAndRemoveTask`,
+  `childrun.cpp`, `end`), and the launcher starts one again that ended before anything was said to it, three times at most. A failed suite's `<suite>-logcat.txt` lists the starts and ends of all second processes at its end.
+- A device that is to answer has to be in front (`Far` calls `ChildActivity.toFront` for the suite's own app after each start), because questions come only there. `otherAppInFront(true)` plays another app in front of the suite.
+- Waits in `nas_fixture.h` go by `QB_ST_TIME_FACTOR`; `v0113s` has twice the time limit, `v0113k` three times (515 s on one emulated tablet, 1002 s on the next). While `v0113s` is on a tablet's list, Android's freezer of cached apps is off.
+- **A-W11** (`cs_hands.cpp`, limit 11 min, a Lenovo Idea Tab Pro's screen): the sheet with two of its words typed, **Test the Words...** with all six, **Devices...**, a sheet that takes the place of another one, **Change Over...**; with a finger on the
+  tablet held wide, with a pen on the tablet held upright and in German. The on-screen keyboard is open while the words are typed, a few letters are tapped on the keyboard itself (`keyFor`, known for the
+  tablet held wide; once more when a finger that rested too long on a busy tablet gave a letter with an accent or, in the first row, its digit), and the whole window has to stand above it (`MobileRoom.cpp`; `v0109c` has the same with a stand-in keyboard). At the end a backup is chosen out of the tablet's Download folder (**Another Backup File...**), by hand in the file window, and restored.
+  Then the same project is taken from the device (`pk::forget`, `KeyRing::removeKey`), and **Decrypt a Project...** in the guide under Help makes a readable copy of its backup: the backup and the place by hand in the file windows, the six words, the button above the
+  keyboard, **Open the Copy**.
+- **A-K02** (`cs_process.cpp`): the program starts with an unfinished "... (decrypted).part" of an earlier end and takes it away, and nothing else; then the script kills the app (`kill -9`) while it decrypts, and the app's next start (`--verify`) finds
+  the readable files and the note, and takes both away.
+- Seen on Windows in the complete suites (2026-12-29), never in a part alone: every part of `v0113c` and `v0113s` needs its own backup folder and its own USB stick (`useBackups`, `writersKeys`), because the parts run in one process. `v0113s`, part `meanwhile`: another device opens its copy again and again while the project is changed over. Part `restarted`: after the change-over the devices start again, with nobody to unlock the old key.
+
 ## v0112g (0.112.0: the guide for the NAS server and encryption)
 
 - `qb_v0112g_tests` (xvfb; a few seconds): both texts have the same chapters, every button of the program that they name is in the program in that
@@ -249,10 +278,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - A window that shows progress is not waited for from the timer that found it: that timer runs inside the work it shows (A-T24 of run 51227316457).
 - A-W04 compares the menu bar and the first toolbar as the program draws them with Android's picture of the screen.
 - A-W06 types Enter on Android's own on-screen keyboard and notes how it comes (a key, or a text of one line break). A-W07 taps into a bold word, taps
-  on one with a comment (the comment gets the keyboard), then brings the cursor into it, waits each time until the keyboard marks the word, writes, undoes, deletes (also with a held Backspace) and saves meanwhile; then it writes with
-  a script's list and the quick search's list open, and looks whether the line at the cursor stands above the keyboard. Both know the
+  on one with a comment (the comment gets the keyboard), then brings the cursor into it, waits each time until the keyboard marks the word, writes, undoes, deletes (also with a held Backspace) and saves meanwhile; then another device's words come in
+  (0.113.0) while the keyboard marks a word, in the middle of a word, and while the letters wait for the document; the window must
+  not have moved then (`windowUp()`), nor when a finger comes back from the notes in the
+  lower half of the screen, for which it must have gone up; then it writes with
+  a script's list and the quick search's list open, and looks whether the line at the cursor stands above the keyboard; at the end a finger comes from the notes into the binder while the window is up. Both know the
   places of the keys on the emulator's keyboard (`onKeyboard()`, `keyFor()`); a key that is not found fails the case: look at its picture after a
-  new system image. (A-W06 first took the keyboard's pixels for units, tapped beside the screen, and passed without having typed anything.)
+  new system image. A digit in the place of a letter of the first row is a key held too long by a busy emulator and counts as that letter in A-W07. (A-W06 first took the keyboard's pixels for units, tapped beside the screen, and passed without having typed anything.)
 - A-W08 opens the Fonts window of a style for a minute and asks Android each time whether its view can be seen and tapped (`TestWindow.stateOf()`); then
   it takes a window off the screen on purpose (`spoil()`: hidden, behind, without its size) and looks whether the program brings it back
   (`MobileShown.cpp`), shows it again (the picture of the screen) and gives it taps. New menus and windows are told nothing (`hold()`, `lose()`, `letGo()`: Android's
@@ -282,6 +314,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   a `QTextEdit`, a `QPlainTextEdit`, a mind map note and a `QLineEdit` against a plain string (a second argument sets the rounds; 5,000 were
   run once). Without `MobileWords.cpp` 28 checks fail. The line at the cursor above the keyboard, with a stand-in for the keyboard's place
   (`mobile::setKeyboardTopForTest()`): 7 checks fail without `MobileRoom.cpp`.
+- (Android 0.113.0) At the end the menus: a menu taller than the screen (so that the pen's press waits, as in Change Icon) with submenus. The pointer leaves the entry 890, 930, 970, 1010, and 1050 ms after its tap, beside the menus or over the
+  next entry, and comes into the submenu 60 ms later: the submenu is there, and the tap reaches its entry. Without `kMenuAway` 7 of 16 checks fail. The moves come as a mouse's, as Android tells a pen above the glass, and only the presses as a pen's;
+  a round in which a busy tablet was away for more than 500 ms is done again. In the system test the pen waits beside three open menus (`passOverRound`).
 
 ## v1000b (Android 0.109.2: the personal dictionary, names that look alike)
 

@@ -134,6 +134,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check("an APK-only release: Android's block names the APK and no engine package, other add-ons stay",
           r.returncode == 0 and str(((block.get("program") or {}).get("apk") or {}).get("url", "")).endswith("/" + name)
           and not any(str(i).endswith("-engine") for i in ids) and "other-addon" in ids, (r.returncode, r.stderr[-300:], ids))
+    # (0.113.0) "what's new" in the update window are the bold beginnings of this version's points in docs/CHANGES.md: each has
+    # to say something by itself (0.112.0 had "The token." and "While the locks are closed,." there)
+    news = (block.get("program") or {}).get("whatsNew") or []
+    with open(os.path.join(ROOT, "docs", "CHANGES.md"), encoding="utf-8") as f:
+        section = re.search(r"^## %s\b.*?$(.*?)(?=^## |\Z)" % re.escape(andr), f.read(), re.M | re.S)
+    starts = re.findall(r"^- \*\*(.+?)\*\*", section.group(1), re.M) if section else []
+    halves = [s for s in starts if len(s.split()) < 4 or not s.endswith(".") or s.endswith("...")]
+    check("what is new in the update file: every line is a whole sentence", len(news) >= 1 and not halves, (news, halves))
     # (Android 0.109.0, item 369; the release of 2026-12-21 stopped at it) English and German are inside the APK: no dictionary
     # add-on in Android's block, neither one the Android block before named nor one of Linux's; Linux's other add-ons stay
     check("... and no dictionary add-on, neither Android's earlier one nor Linux's; Linux's template stays",

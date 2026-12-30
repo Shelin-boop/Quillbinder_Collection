@@ -4,6 +4,8 @@
 #include "cs.h"
 
 #include "core/CrashGuard.h"
+#include "core/DecryptCopy.h"
+#include "core/Paths.h"
 #include "core/SettingsLayer.h"
 #include "core/SyncSafety.h"
 #include "ui/AppSettings.h"
@@ -1753,6 +1755,92 @@ void caseX12()
                                QStringLiteral("mkdir snapshots EACCES 0"), QStringLiteral("open snapshots EACCES 0")};
     twoComputers({QStringLiteral("X-12"), false, rules, false, false});
     twoComputers({QStringLiteral("X-12s"), true, rules, false, false});
+}
+
+// ================================================================ A-K02 Android ends the app in the middle of Decrypt a Project... (0.113.0)
+// The unfinished copy ("... (decrypted).part") can be read by everybody, so the next start takes it away (core/DecryptCopy.h, sweepLeftovers()). First the
+// program's own start with a copy that an earlier end left (src/main.cpp calls it); then the app itself is killed from outside while it decrypts, and the app's
+// next start (--verify, a new process) looks at what is left.
+namespace {
+
+QStringList unfinishedCopies(const QString &in)
+{
+    return QDir(in).entryList({QStringLiteral("*.part")}, QDir::Dirs | QDir::NoDotAndDotDot);
+}
+
+QStringList decryptNotes(const QString &data)
+{
+    return QDir(data + QStringLiteral("/backup-work")).entryList({QStringLiteral("decrypting-*.txt")}, QDir::Files);
+}
+
+int filesUnder(const QString &dir)
+{
+    int n = 0;
+    for (QDirIterator it(dir, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories); it.hasNext(); ++n)
+        it.next();
+    return n;
+}
+
+} // namespace
+
+void caseAK02()
+{
+    step(QStringLiteral("the program starts, and an earlier end left an unfinished copy"));
+    const QString data = ctx().dir + QStringLiteral("/data-of-the-program/Quillbinder"), place = ctx().dir + QStringLiteral("/place");
+    const QString part = place + QStringLiteral("/Left (decrypted).part"), mark = QStringLiteral("decrypting-0123456789.txt");
+    QDir().mkpath(data + QStringLiteral("/backup-work"));
+    QDir().mkpath(part + QStringLiteral("/copy"));
+    QDir().mkpath(place + QStringLiteral("/Mine (decrypted).part"));
+    writeText(data + QStringLiteral("/backup-work/") + mark, part.toUtf8());
+    writeText(part + QLatin1Char('/') + mark, "Quillbinder");
+    writeText(part + QStringLiteral("/copy/text.txt"), "a text that everybody can read");
+    writeText(place + QStringLiteral("/Mine (decrypted).part/letter.txt"), "a folder of the writer's");
+    QProcess *proc = startWith({}, {{QStringLiteral("QB_DATA_DIR"), data}});
+    const bool gone = waitFor([&] { return !QFileInfo::exists(part) && decryptNotes(data).isEmpty(); }, 90000);
+    check(gone, QStringLiteral("the program's start takes it away, with its note"), unfinishedCopies(place).join(QLatin1Char(' ')) + QLatin1Char('/') + decryptNotes(data).join(QLatin1Char(' ')));
+    check(filesUnder(place + QStringLiteral("/Mine (decrypted).part")) == 1, QStringLiteral("a folder of the writer's with such a name stays"));
+    waitUp(proc);
+    endProgram(proc);
+
+    step(QStringLiteral("Android ends the app in the middle of Decrypt a Project..."));
+    const QString path = fixtureCopy(QStringLiteral("fx1-qb")), out = ctx().dir + QStringLiteral("/decrypted");
+    QDir().mkpath(out);
+    QString err;
+    if (!encryptFixtureAt(path))
+        return;
+    const QList<decryptcopy::Source> found = decryptcopy::find(QFileInfo(path).absolutePath(), &err);
+    check(found.size() == 1, QStringLiteral("(the encrypted project is found)"), err);
+    if (found.size() != 1)
+        return;
+    writeText(ctx().dir + QStringLiteral("/decrypt-cut.txt"), out.toUtf8());
+    bool told = false;
+    const decryptcopy::Result r = decryptcopy::make(found.first(), nullptr, out, [&](int done, int total) {
+        if (total > 1 && done == total - 1 && !told) {
+            told = true;
+            writeText(ctx().dir + QStringLiteral("/kill-now"), "decrypting");
+            note(QStringLiteral("kill-now written at file %1 of %2").arg(done).arg(total));
+            settle(60000); // (the script ends the app meanwhile)
+        }
+        return !told;
+    });
+    // still here: no script ended the app
+    QFile::remove(ctx().dir + QStringLiteral("/decrypt-cut.txt"));
+    check(told, QStringLiteral("(it decrypted until the last file)"), r.error);
+    note(QStringLiteral("(the app was not ended from outside: not on a tablet, or the script did not act)"));
+}
+
+void verifyDecryptCut(const QString &caseDir)
+{
+    const QString file = caseDir + QStringLiteral("/decrypt-cut.txt");
+    if (!QFileInfo::exists(file))
+        return;
+    const QString out = readText(file).trimmed();
+    const QStringList left = unfinishedCopies(out);
+    check(left.size() == 1 && filesUnder(out + QLatin1Char('/') + left.value(0) + QStringLiteral("/copy")) > 2 && decryptNotes(dataDir()).size() == 1,
+          QStringLiteral("(Android ended the app: an unfinished copy with files is left, and the note about it)"), left.join(QLatin1Char(' ')) + QLatin1Char('/') + decryptNotes(dataDir()).join(QLatin1Char(' ')));
+    decryptcopy::sweepLeftovers();
+    check(filesUnder(out) == 0 && unfinishedCopies(out).isEmpty(), QStringLiteral("the next start takes the unfinished copy away"), unfinishedCopies(out).join(QLatin1Char(' ')));
+    check(decryptNotes(dataDir()).isEmpty(), QStringLiteral("... and its note"));
 }
 
 } // namespace cs

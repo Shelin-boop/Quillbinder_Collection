@@ -2677,6 +2677,7 @@ QWidget *OptionsDialog::backupSection()
 QWidget *OptionsDialog::encryptionSection()
 {
     m_encryption = new EncryptionPage;
+    connect(m_encryption, &EncryptionPage::leaveWanted, this, &OptionsDialog::accept); // (as OK: what was changed is kept)
     return m_encryption;
 }
 

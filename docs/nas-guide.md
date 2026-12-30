@@ -6,7 +6,7 @@ This guide goes step by step from an empty NAS to encrypted projects that only y
 |:---|:---|
 | your projects on your NAS, with their backups | chapters 1 to 3 |
 | to bring a server you already have up to date | chapter 4 |
-| your projects locked, so that only your key opens them | chapter 5 |
+| your projects locked, so that only your devices open them | chapter 5 |
 | encrypted projects on the NAS as well | chapters 5 and 6 |
 | a small board that opens the lock of the NAS while it is plugged in | chapter 7 |
 | to know what to do when something is lost | chapter 9 |
@@ -16,8 +16,8 @@ This guide goes step by step from an empty NAS to encrypted projects that only y
 **What you need**
 
 - **For the server:** a NAS with an Intel or AMD processor (x86-64) that can run Docker containers, for example a UGREEN DXP2800 or larger. A NAS with an ARM processor (UGREEN's DH models, for example) cannot run it.
-- **On every device:** {{APP}} with the same first two version numbers as the server (this guide belongs to {{VERSION}}). An encrypted project on the server needs 0.112 or newer on every device that uses it.
-- **For encryption:** a USB stick, a sheet of paper, and a pen.
+- **On every device:** {{APP}} with the same first two version numbers as the server (this guide belongs to {{VERSION}}). A project that was encrypted with 0.113 opens only in 0.113 or newer, so bring all devices up to date that use it.
+- **For encryption:** a sheet of paper and a pen, or a printer.
 - **For the token,** if you want one: a board with the chip ESP32-C3, a USB cable that carries data, a USB charger, and a computer for half an hour.
 
 **Five words that come up often**
@@ -101,7 +101,7 @@ Do this once for each computer and each tablet.
 4. If it does not appear, press **Connect by Address...** and type the address that the server's page shows.
 5. The page and the device both show six digits. If they are the same, press **They Match** on the page and **Codes Match** on the device. If they differ, press **They Do Not Match**, and try once more.
 
-A device that is let in can open and change every project on the server. Let in your own devices only.
+A device that is let in can open and change every project on the server that is not encrypted. Of an encrypted one it sees only the title, until one of your devices lets it into the project (5.3). Let in your own devices only.
 
 ### 3.2 Put a project on the server
 
@@ -128,53 +128,45 @@ The server makes a backup every hour in which something was changed, and keeps t
 Your folders, your devices, and your projects stay as they are. Nothing has to be converted.
 
 1. Bring {{APP}} up to date on your devices. The server and the devices should have the same first two version numbers.
-2. In the Docker app, choose **Project**, open the compose text of `quillbinder`, and change the number at the end of the line `image:`, for example from `0.111` to `0.112`.
+2. In the Docker app, choose **Project**, open the compose text of `quillbinder`, and change the number at the end of the line `image:`, for example from `0.112` to `0.113`.
 3. **From 0.111 to 0.112:** also take over the two new lines `ulimits:` and `memlock: -1`, with the same spaces in front of them as in the new text ([Copy the Compose Text](qb-copy:compose)). They stand between `stop_grace_period` and `volumes`. With them the NAS never writes the server's keys from its memory to a disk. Without them everything works as well; the server's page then shows a note.
 4. Press **Deploy** again.
 5. **If the NAS cannot fetch the new image,** bring it there as a file first, as in 2.5.
 
-Corrections within the same two numbers (0.112.1, for example) need no change of the text: the UGREEN Docker app offers them under **Project**.
+Corrections within the same two numbers (0.113.1, for example) need no change of the text: the UGREEN Docker app offers them under **Project**.
 
 ## 5. Encryption on your devices
 
-An encrypted project can be read only with your key. Somebody who has your laptop, your backup, or your NAS then sees only locked files. **There is no back door: when both keys or both passphrases are lost, the text is lost.** So take ten quiet minutes for this chapter.
+An encrypted project opens only on the devices that you let in. Somebody who has your laptop's disk, your backup, or your NAS sees only locked files. Every project has a key of its own, and your devices keep and pass on these keys by themselves: there is no passphrase to type and no USB stick to carry. For the day when all devices are gone, every project has a **recovery sheet** with six words. **There is no back door: when all your devices and the sheet are lost, the text is lost.** (**Help > Encryption of Projects** explains more, and has the button that decrypts a project.)
 
-### 5.1 Make your keys
-
-Do this **once, on one device**.
-
-1. Plug in a USB stick.
-2. Open **File > Options > Encryption** and press **Create Keys...**.
-3. **Your passphrase:** take the six words that are suggested, or type a passphrase of your own. This is the passphrase you use every day; {{APP}} can remember it on this device.
-4. **Where to keep the keys:** choose the USB stick. {{APP}} writes a folder there whose name begins with *Quillbinder Keys*.
-5. **The recovery passphrase:** six other words appear. **Write them on paper now.** They are shown only this once and are saved nowhere.
-6. Type the two words that are asked for. {{APP}} reads the files back and opens a test file with each key.
-7. **A second copy:** put a copy of the folder on a second stick, if you have one.
-
-### 5.2 Keep them safe
-
-There are two keys, and either one opens your projects:
-
-- **your key,** with your passphrase, for every day;
-- **the recovery key,** with the six words on paper, for the day when the first one is lost or its passphrase is forgotten.
-
-Both keys are in the folder on the USB stick. Keep the stick and the paper in **two different places:** the stick alone opens nothing, and the paper alone opens nothing. Do not keep the folder on the NAS, and do not photograph the paper.
-
-### 5.3 Bring your key to your other devices
-
-Do **not** press Create Keys there: that would make other keys, and they do not fit.
-
-1. Plug the USB stick into the other device.
-2. Open **File > Options > Encryption**, press **Import Keys...**, and choose the folder *Quillbinder Keys...* on the stick.
-3. Type your passphrase once.
-4. Take the stick out again and put it back in its place.
-
-### 5.4 Encrypt a project
+### 5.1 Encrypt a project
 
 1. Open the project, and look at the button **Live Sync**: the project must not be shared at this moment, and {{APP}} refuses the next step while it is. If it is on the server already, read 5.5 first.
-2. Open **File > Options > Encryption** and tick **Encrypted project**. {{APP}} closes the project, encrypts every file, and opens it again. With many pictures or sounds that takes a while.
+2. Open **File > Options > Encryption**, tick **Encrypted project**, and press **OK**. The first time, {{APP}} may ask where this device should keep its keys; the first answer is right for most people.
+3. The **recovery sheet** appears, with a number and six words. Write everything on paper by hand (a PC can print the sheet as well, a tablet cannot). The words are shown only this once and are saved nowhere.
+4. Press **I Have the Words on Paper**, and type the two words that are asked for. Now {{APP}} encrypts every file. With many pictures or sounds that takes a while.
 
 From now on its backups are encrypted, too. If you want only the backups encrypted, tick **Encrypted backups** instead. The backups that you made earlier stay readable for everyone; delete them by hand if they should not be.
+
+### 5.2 Keep the sheet safe
+
+Each project has a sheet of its own; the number on it tells you which one belongs to which project (**File > Options > Encryption** has the list). Keep the paper where you keep other important papers, not beside the computer and not on the NAS, and do not photograph it. Whoever has the sheet **and** a copy of the project or a backup can read the project.
+
+**Test the Words...** on the same page tells you whether the words on your paper are right.
+
+### 5.3 Let your other devices into the project
+
+1. On the other device, press the button **Live Sync**, choose **Join a Project...**, choose the project, and press **Join**.
+2. A device that opens the project already asks you whether the other one may open it. Say that it is **one of my own devices**, and press **Allow**.
+3. If the two devices have never been paired with each other, both show six digits first. Press **Codes Match** on both only if they are the same.
+
+The new device opens this project from now on, and no other one. None of your devices is at hand? Choose **Type the Six Words...** on the new one, and type the words of the project's sheet.
+
+### 5.4 Somebody else in your project
+
+It is the same as in 5.3, but say that it is **somebody else's device**. It can then let in nobody else, unless you tick **It may let in others**.
+
+**File > Options > Encryption > Devices...** shows who can open the project. **Remove...** takes the access away; what that device has read or copied before stays on it.
 
 ### 5.5 A project that is on the server already
 
@@ -184,21 +176,29 @@ It has to come off the server first, because the copies there and on your other 
 2. On the server's page, press **Transfer Hosting...** for this project, and choose the device on which you want to encrypt it.
 3. On this device, press the button **Live Sync**, choose **Hosted Projects...**, and set the server to **None** under **Access**. A little later, the project is gone from the server's page.
 4. Choose **Stop Sharing** in the menu of the same button. Your other devices keep their copies as projects of their own. (A device that was not connected at this moment does not know about it: choose **Leave** there.)
-5. Encrypt the project as in 5.4.
+5. Encrypt the project as in 5.1.
 6. Set up the locks of the server (chapter 6), and put the project on the server again (6.4).
-7. On your other devices, bring your key there (5.3), and join the project again (3.3).
+7. On your other devices, join the project again (5.3).
 
 **The old copies are not encrypted, and nothing deletes them for you.** When you see that the new, encrypted project is complete on every device, delete the old ones by hand: the old project on each of your other devices, and on the NAS the old backups of this project in the folder `backups` and its old copy in `data/projects`. Stop the container for the last one. The folders there have long numbers as names; the project with its title is inside.
+
+### 5.6 A project from before 0.113
+
+It opens as before, with your one key and its passphrase, and you can leave it like that. To give it a key and a sheet of its own, open it on the device that has your key, choose **File > Options > Encryption**, and press **Change Over...**. That works while the project is on the server, too. All its devices have to be on for it, with {{APP}} 0.113 or newer.
+
+{{APP}} puts a complete copy of the old version aside first, and makes a backup. Afterward it shows how many documents and words there were before and are now. Look at a few of your texts, and then press **Delete the Old Version...** on the same page; the server's page has the same button for its own copy.
+
+**Keep the USB stick and the paper with your old recovery passphrase** for as long as you keep backups from before the change: only the old keys open them.
 
 ## 6. The locks of the server
 
 ### 6.1 Which locks to choose
 
-The server has to read a project in order to host it, so it needs a key for your encrypted projects. It keeps that key locked up, and it can open the lock only while something is there that is **not on the NAS**. You choose what that is:
+The server has to read a project in order to host it, so it is let into your encrypted projects like a device, with a key of its own. It keeps that key locked up, and it can open the lock only while something is there that is **not on the NAS**. You choose what that is:
 
 | Lock | What has to be there | Good to know |
 |:---|:---|:---|
-| **Your own devices** | One of your devices with your key, once after every start of the server | Nothing to buy. After a power cut the server waits until you start {{APP}} somewhere in your home network. |
+| **Your own devices** | Any one of the devices that you tick on the server's page, once after every start of the server | Nothing to buy, and none of your devices has to stay on. After a power cut the server waits until you start {{APP}} on one of them, and that can be the tablet. |
 | **A key file on another device** | A small file in a folder of another device: a router with a USB stick, a second NAS, a PC that is always on | The server looks once a minute. When the file is gone for ten minutes, the encrypted projects are closed. |
 | **A token (ESP32)** | A small board on a USB charger, anywhere in your home network | As the key file, and nobody has to know that it exists. You make it yourself (chapter 7). |
 
@@ -217,22 +217,39 @@ The locks protect a NAS that is switched off, stolen, or copied. They do not pro
 
 ### 6.3 Set up the locks
 
-1. Start {{APP}} on a device that was let in (3.1) and has your key (chapter 5).
+1. Start {{APP}} on each device that should work with your encrypted projects. It has to be let in (3.1).
 2. On the server's page, under **Encrypted Projects**, press **Set Up Locks...**.
 3. Tick the locks you want. **Your own devices** is ticked at first; take the tick away if you do not want this lock.
 4. For the key file, see 6.2. For the token, see chapter 7: it has to be paired on this page, with **Look for a Token**.
-5. Under **Your key**, your key should be listed. If it is not, look at the page **File > Options > Live Sync** on your device, and press **Start Now** there if you see this button.
+5. Under **Your devices**, tick **every device** that may open the locks: the PC, the laptop, and the tablet. Each one does it with its own key. If a device cannot be ticked yet, the page says why; mostly it helps to look at the page **File > Options > Live Sync** on that device and to press **Start Now** there if you see this button.
 6. Press **Set Up the Locks**. The server looks at the key file and asks the token once, and then says that the locks are set up and open.
+
+**A device without a tick** cannot open the locks. It can still write in an encrypted project when one of your devices has let it in there (5.3). You can change the ticks at any time with **Change the Locks...**.
+
+**Projects that were encrypted before 0.113,** and that you have not changed over (5.6), are for the ticked devices alone. When you change the ticks, the server encrypts them once more.
 
 ### 6.4 Put an encrypted project on the server
 
-This is the same as in 3.2: open the project, press the button **Live Sync**, and choose **Put on the Server...**. {{APP}} first encrypts every file for the server's key as well, which takes a while with many pictures, sounds, or videos. The project stays encrypted on your devices and on the NAS.
+This is the same as in 3.2: open the project, press the button **Live Sync**, and choose **Put on the Server...**. The server gets the key of this one project, and nothing has to be encrypted anew. The project stays encrypted on your devices and on the NAS. (With a project from before 0.113, {{APP}} first encrypts every file for the server's key as well, which takes a while with many pictures, sounds, or videos.)
 
-On the other devices, bring your key there first (5.3), then choose **Join a Project...**. In the lists of devices, the server now appears a second time, with "(encrypted)" behind its name. That is right.
+On the other devices, choose **Join a Project...**. The first time, one of your devices that already open the project asks you whether you allow it (5.3). In the lists of devices, the server now appears a second time, with "(encrypted)" behind its name. That is right.
 
 ### 6.5 What happens while the locks are closed
 
 The server cannot read the encrypted projects then, and leaves them alone. You can go on writing on your devices, and they keep each other up to date. When the locks are open again, the server catches up by itself. Its page says which lock is missing. Projects that are not encrypted are not touched by any of this.
+
+### 6.6 On the road, with the PC switched off
+
+None of your devices has to stay on for the others. You can switch the PC off, take the tablet with you, and write there:
+
+- **With a VPN to your home** (many routers offer one, and so do most NAS systems), the tablet reaches the server as if it were at home. If the locks have closed in the meantime, for example after a power cut, the tablet asks you, and you tap **Allow**.
+- **Without a VPN**, the tablet writes in its own copy. What you wrote goes to the server as soon as you are at home again.
+
+Never open the ports of the server in your router. A VPN is the way in from outside.
+
+### 6.7 If you set up the locks with 0.112.0
+
+Those locks know one key only. They work as before after the update. So that your other devices can open them, too, press **Change the Locks...** once, tick the devices, and press **Change the Locks**.
 
 ## 7. The token: a small board as a lock
 
@@ -307,22 +324,23 @@ Take a project that you made for this, not your novel.
 1. **Is it on the server?** Write a sentence on one device, and look for it on the other one.
 2. **Does the lock close?** Pull out the token, or take the key file away. After ten to eleven minutes, the server's page says that the encrypted projects are closed. You can go on writing on your device.
 3. **Does it open again?** Plug the token in again, or put the file back. Within one or two minutes, the page says that they are open.
-4. **What happens after a power cut?** Restart the container in the Docker app (**Container**, `quillbinder-server`, restart). With the token or the key file, the server opens by itself; with **Your own devices**, one of your devices has to run {{APP}} for a moment.
-5. **Can you get your text back?** Copy a backup from the NAS to your computer, restore it, and open it. For an encrypted one, {{APP}} may ask for your passphrase.
-6. **Does the paper work?** On a day with time, take the USB stick and the paper, import the file *recovery-key-secret.asc* with **Import a Key File...**, and type the six words. It is better to find a mistake now.
+4. **What happens after a power cut?** Restart the container in the Docker app (**Container**, `quillbinder-server`, restart). With the token or the key file, the server opens by itself; with **Your own devices**, one of the devices that you ticked has to run {{APP}} for a moment. Try it with the tablet alone, with the PC switched off.
+5. **Can you get your text back?** Copy a backup from the NAS to your computer, restore it, and open it. For an encrypted one, try it on a device that has no access to the project: {{APP}} then asks for the six words of its sheet.
+6. **Does the paper work?** Take the sheet, open **File > Options > Encryption**, choose the project in the list, press **Test the Words...**, and type the six words. It is better to find a mistake now.
 
 ## 9. When something is lost
 
 | What is gone | What to do |
 |:---|:---|
 | The token broke, and you have a spare | Plug in the spare one. Then buy a new spare. |
-| The only token, or the key file for good | On the server's page, press **Emergency Opening...** and **Ask My Devices**. On one of your devices with your key, press **Allow**. The server is open until it starts the next time. Set up new locks in that time, with **Change the Locks...**. |
+| The only token, or the key file for good | On the server's page, press **Emergency Opening...** and **Ask My Devices**. On one of the devices that you ticked, press **Allow**. The server is open until it starts the next time. Set up new locks in that time, with **Change the Locks...**. |
 | The token was stolen | On the server's page, open **Change the Locks...**, press **Take Off the List** for it, and press **Change the Locks**. Change the password of your Wi-Fi as well. |
 | The NAS was stolen | Delete the key file, hold **BOOT** on every token for ten seconds, and remove the server on each device (**File > Options > Live Sync**, choose it, **Remove**). Your devices have complete copies, and you can go on writing. Projects that were **not** encrypted can be read by the thief. |
 | The NAS broke | Nothing of your text is lost: your devices have complete copies and go on without the server. If the two folders can still be read, copy them to the new NAS and start the server there with the same compose text. If not, set up a new server (chapter 2), remove the old one on each device, let the devices in, and put the projects on it again. |
-| One of your devices was stolen | On the server's page, press **Remove...** for this device. On your other devices, remove it under **File > Options > Live Sync**. |
-| Your passphrase, or your key | Take the USB stick and the paper: the recovery key opens everything (**Import a Key File...**, *recovery-key-secret.asc*). |
-| Both keys, or both passphrases | Nobody can open the encrypted text any more. This is why the stick, the paper, and the second copy matter. |
+| One of your devices was stolen | On the server's page, press **Remove...** for this device. Then open **Change the Locks...**, and press **Change the Locks** at the end of that page: its key opens no lock there any more. On one of your other devices, take its access to each encrypted project away (**File > Options > Encryption > Devices...**, **Remove...**), and remove it under **File > Options > Live Sync**. |
+| The recovery sheet of a project, or somebody has seen it | On a device that opens the project: **File > Options > Encryption > New Recovery Words...**, and write the new sheet. The old words open none of the backups made from then on. |
+| All your devices | The six words open every backup, on any computer: **File > Back Up > Restore From Backup...**, **Another Backup File...**. |
+| All your devices and the sheet | Nobody can open the encrypted text any more. This is why the paper matters. |
 
 Press **Allow** for an Emergency Opening only if you have just asked for it yourself.
 
@@ -348,7 +366,11 @@ Press **Allow** for an Emergency Opening only if you have just asked for it your
 
 **"Put on the Server..." is gray.** Live Sync has to be on, a server has to be paired with this device, and the project must not be hosted by another device.
 
-**The encrypted projects stay closed.** The page says under **Encrypted Projects** which lock is missing. For **Your own devices**: start {{APP}} on a device that has your key, in your home network, and press **Start Now** on the page **File > Options > Live Sync** if you see this button. If your key is locked, {{APP}} asks for the passphrase.
+**The encrypted projects stay closed.** The page says under **Encrypted Projects** which lock is missing. For **Your own devices**, it names the devices: start {{APP}} on any one of them, in your home network, and press **Start Now** on the page **File > Options > Live Sync** if you see this button.
+
+**A device does not list the encrypted projects.** Look at the server's page first: they are listed only while the locks are open. {{APP}} on the device has to be 0.113 or newer. A project from before 0.113 that you have not changed over needs a tick for the device (6.3).
+
+**A device waits to be let into an encrypted project.** Start {{APP}} on a device that opens the project already: the question comes up there. If you closed it, you find it in the menu of the button **Live Sync**, under **Access to Projects...**. If no such device is at hand, choose **Type the Six Words...** on the new one.
 
 **The key file is not found.** Open the same address on a computer, with the same user name. If you can see the file there, look at the message on the server's page: it says whether the device does not answer, the password is wrong, or the file is not there.
 
@@ -358,4 +380,4 @@ Press **Allow** for an Emergency Opening only if you have just asked for it your
 
 ## 11. What was tried, and what was not
 
-By 2026-12-28, this was tried on a real UGREEN NAS with a real board: starting the server, the token's own page for the Wi-Fi (7.3), pairing the token, putting an encrypted project on the server, its closing ten minutes after the token was pulled out, and its opening after the token was plugged in again. Not tried on real devices yet: spare tokens, and a restart of the server while the token is there; they were tried in a test setup only. Other makes of NAS and other boards were not tried at all.
+By 2026-12-29, this was tried on a real UGREEN NAS with a real board: starting the server, the token's own page for the Wi-Fi (7.3), pairing the token, putting an encrypted project on the server, its closing ten minutes after the token was pulled out, and its opening after the token was plugged in again. Not tried on real devices yet: spare tokens, and a restart of the server while the token is there; they were tried in a test setup only. The same is true of the new keys of 0.113 (chapter 5) and of the tablet alone with the server (6.6). Other makes of NAS and other boards were not tried at all.

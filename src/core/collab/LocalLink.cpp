@@ -97,6 +97,7 @@ void LocalLink::onReadyRead()
 {
     if (!m_sock)
         return;
+    const Busy busy(this);
     const QList<Frame> frames = m_reader.feed(m_sock->readAll());
     if (m_reader.error() != net::FrameError::None) {
         close(net::frameErrorCode(m_reader.error()));
@@ -114,6 +115,7 @@ void LocalLink::onGone()
 {
     if (m_state == State::Closed)
         return;
+    const Busy busy(this);
     setState(State::Closed);
     emit closed(code);
 }

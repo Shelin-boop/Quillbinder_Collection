@@ -356,7 +356,7 @@ void caseSA05()
     writeText(crash::reportDir() + QStringLiteral("/crash-2026-11-09-10-00-00-1234.txt"), "Quillbinder crash report (planted by the system test)\nsignal 11\n");
     QStringList seen;
     for (const QString &a : {QStringLiteral("manual"), QStringLiteral("quickStart"), QStringLiteral("placeholders"), QStringLiteral("keyboardShortcuts"), QStringLiteral("addonManager"),
-                             QStringLiteral("mindMapHelp"), QStringLiteral("nasGuide"), QStringLiteral("developerGuide"), QStringLiteral("systemInfo"), QStringLiteral("crashReports"), QStringLiteral("licenses"),
+                             QStringLiteral("mindMapHelp"), QStringLiteral("nasGuide"), QStringLiteral("encryptionGuide"), QStringLiteral("developerGuide"), QStringLiteral("systemInfo"), QStringLiteral("crashReports"), QStringLiteral("licenses"),
                              QStringLiteral("about")}) {
         ScopedWaiter waiter(QDialog::staticMetaObject.className());
         withModal<QDialog>(500, [a, &seen](QDialog *d) {

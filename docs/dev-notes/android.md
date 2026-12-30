@@ -2,6 +2,49 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.113.0 beta: a key for every project, and what is Android's own (2026-12-29)
+
+- Taken over from Linux (ee7fe8c3) as one patch, with Linux's late-10 to late-12; how the parts work: `live-sync.md`, the section "0.113.0". The manual, the guides, and the welcome project have the texts of 0.113 since Linux f0ac26f2 (not in test version 1); a tablet's say that the sheet is written by hand.
+- **The recovery sheet is written by hand.** A tablet's `QPrintDialog` knows one printer, "Print to File (PDF)": the six words would lie readable in a folder of the tablet, and in whatever copies that folder. So `RecoverySheet.cpp` has no
+  Print... here, and its texts do not speak of printing. Android's own print service (`PrintManager`) reaches real printers; nothing in the program uses it yet.
+- The fields for the words have `Qt::ImhSensitiveData`, so that a keyboard app is asked not to learn them (Qt's description of the hint; not checked with a keyboard app). **Not built:** Android's list of recent apps and a screenshot can show
+  the six words while the sheet is open (`FLAG_SECURE` would prevent both).
+- **Questions about access need an app in front**, like the server's (0.112.0): `LiveSyncUi::watchAccess`. The window of the device that waits, too. A question that was put off with **Later** does not come up again at every return
+  (`m_askSeen`); it stays in the menu.
+- **A small window goes up above the on-screen keyboard** (`MobileRoom.cpp`, `lift`): the keyboard is about 450 units high (measured on an emulated tablet of 1280 x 800 units), and an Idea Tab Pro held wide has 920. Qt keeps the field in sight and nothing else, so **Test**, and the line that names a
+  mistyped word, were behind it. It does not go down again when the keyboard closes: the tap on its button closes the keyboard, and the button would leave from under the finger. A window taller than the room stays where it is.
+  Except one with the property `qbShrinks` (a dialog whose page is in a `QScrollArea`; so far **Decrypt a Project...**): it gets the room's height, the field in sight, and its own height again 700 ms after the keyboard has closed, so not under the tap that closed it.
+- **Where the keyboard begins** (`keyboardTop`, since 0.109.2 wrong by the status bar, 24 units on the emulated tablets): Qt's coordinates start below the status bar, `QScreen::geometry()` has the height of the whole screen. The screen's height less
+  the keyboard's was too low, so the text's view ended behind the keyboard, and so did the buttons of a lifted window. Seen in the pictures of A-W11 and A-W07, not in their checks, which reckoned in the same way. The rectangle's own
+  top is in Qt's coordinates (three measurements, wide and upright: 682, 1722, 656 pixels, the keyboard in the pictures 48 lower). The checks count from the screen's lower edge in pixels now (`plat::droid::keyboardEdge`).
+- **The window went up for a short text** (found by A-W07, run 52607039855; read in the code: since 0.109.2). Qt chooses by the field's height (below, 0.109.2, "The keyboard lies over the window"; the same in 6.12.1, read in the compiled classes: a height up
+  to the place where the keyboard begins gives `ADJUST_PAN`), and the editor is as tall as its text: longer than what is left of its view above the keyboard and lower than the room above it, about 8 to 14 lines on the emulated tablet. A tap calls
+  `QInputMethod::show()`, the only moment at which Android's side is told of the field, and Android moved the window up by 143 units, for the end of the text. While the view ends above the keyboard, Qt is told of a field as tall as the screen (`fieldForQt()`,
+  given by `Room::look()` and `Handles::tellPlace()`, because `QWidget` tells the real height at every change; in `look()` after the view has got its new end, which changes the editor's height: before it, run 52611733089 failed as without the repair). A small field
+  is told as it is, and the window goes up for it as before. After that the keyboard's rectangle can stay the one of the moved window: `keyboardTop()` keeps the highest place the open keyboard had in a window of that
+  size. Checks: v0109c, A-W07.
+- **The document's notes lay behind the keyboard** (found by A-W07, run 52614999383, a tablet held wide; read in the code: in all released versions). They begin below the place where the keyboard begins and are 307 units high: too tall for Qt to have the window
+  moved (in Qt's code a third of the screen's height, 267 units here, or what was above the keyboard when Qt measured it; the first one fits what was seen), and too low for `Room` to shorten. The lower one of two editors with a long text was the same case ("Not
+  solved" below, 0.109.2). `Room::look()` calls such a view `Behind`: it gets the height that fits above the keyboard, and Qt is told of the lower end of that part, not higher than Qt's limit (`movedFor()`), so that Android moves the window up for it. `Room` reckons
+  with the place that the keyboard has before the window goes up, so nothing changes back and forth. Checks: v0109c, A-W07.
+- **A tap while the window comes down was lost** (found by A-W07, run 52619158287; why: run 52624614471 with Android's own log of its keyboard). `QApplication` gives the focus to what a finger comes down on at once (`TouchBegin`), and `QWidget::focusOutEvent()` closes
+  the keyboard when a text field loses it. So the window that was up for a field goes back to its place while the finger is on the glass, and the finger, which has not moved, goes up in another place of the window: the tap was taken for a swipe, or went to the wrong
+  thing. `PenActivity.touchDispatched()` gives every touch the places of the moment when it began: the distance that the window has gone since is added (`View.getLocationOnScreen()`, which knows of Android's move). Between two text fields the
+  keyboard closes at the press and opens again at the tap, as before.
+- `Room::look()` looks once more 600 ms after the keyboard has opened or closed: in run 52624614471 the notes stayed behind it, and no line of the log said that `Room` had found the keyboard's place (why is not known; it says so in the log now, "begins at").
+- **A submenu closed, or another one came, just before the tap** (`MobileTouch.cpp`, case `QEvent::Timer`; A-P24 and A-P01 of run 52662459041 with the pen, seed 604336, A-X07 under 0.112.0 with the mouse; in all released versions, no text touched).
+  Qt gives a submenu that the pointer has left a second (`QMenuSloppyState`, 1000 ms), but its timer runs from the lift's moves after the tap that opened the submenu, and on and on while the pointer rests on its entry. When it ended just as the pointer
+  passed beside the menus or over the next entry, Qt closed the submenu (A-P24: "Blue TV" of Change Icon > TV did nothing) or put the next entry's in its place 17 ms later (A-P01: "Blue Way-Station" was chosen for "Green TV"). Now the timer counts
+  only when the pointer has been away from the front menu and from the entry that it was opened from for `kMenuAway` (700 ms); else it begins again. A pen beside all menus closes nothing: it only comes from there, or is taken away. A mouse there closes
+  them after 1 to 2 s (1 s before), and a pointer that rests on another entry gets that entry's submenu as before. Checks: `v0109c` at five moments around Qt's second, `passOverRound` in the pen's cases (`cs_hands.cpp`).
+- **A backup from anywhere** (from Linux f14d7317): the program's file windows are Qt's own on a tablet (`AA_DontUseNativeDialogs`), so **Another Backup File...** gets a path, not an address of Android's file picker (`content://`), and with the
+  access to the shared folders it can be read. `MobileFiles.cpp` puts the Download folder at the side of the window. Without an open project the restored one goes into the shared folder for projects, which the start makes.
+- **Decrypt a Project...** (from Linux 45e41ca7) offers the folder of the projects for the copy: `QStandardPaths::DocumentsLocation` lies inside the app on a tablet, where no other app can read the copy. The guide's sentences for a tablet (`docs/encryption-guide.md`, both
+  languages): the sheet is written by hand, a backup from elsewhere lies in *Download*, and the commands for GnuPG need a computer.
+- **A test version has a folder of its own**: "Documents/Quillbinder Test" (`foldersIn`, by the id's end `.trial`), beside the released app's Documents/Quillbinder. Before, a test version with the access to the shared folders used the same
+  one, so it had to be kept inside the app, and there it cannot read a backup that lies in the Download folder. The start check on the emulated tablet says when the released app's folder was touched.
+- Back to Linux from Windows, taken over as well: a folder's rename is tried again (`OldVersion.cpp`), the ZIP reader is closed before a rename (`Backup.cpp`); both are for Windows and change nothing here.
+
 ## Android 0.112.0 beta: encrypted projects on a server, and what is Android's own (2026-12-27)
 
 - Taken over from Linux's branch (931efa5a, then 84da5198 and cf8ff67e) as patches; how the parts work: `live-sync.md`, the section "0.112.0". The server itself is Linux's.
@@ -24,6 +67,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   The program's part (`MobileTouch.cpp`, `MobileCare.cpp`) is that of 0.111.0. Not repeated with plain Qt 6.12.1 menus of the same places on Linux (left
   and right, every pixel of the edge, pauses up to 1200 ms, a menu that scrolls); the cause is not known. A fault's line "the program was given" now
   has the times, and the moves, timers, "entered" and "left" of the menus before one went: read that first when it comes again.
+  **It came again with the pen, the cause is known, and it is repaired in 0.113.0** (`MobileTouch.cpp`, `kMenuAway`; section 0.113.0 above).
 
 ## Android 0.111.0 beta: Linux 0.111.0 taken over, and what is Android's own (2026-12-26)
 
@@ -261,7 +305,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   keyboard: `ADJUST_PAN`, Android moves the window up for it; a taller one: `ADJUST_RESIZE`, so nothing, and the line at the cursor was behind the
   keyboard. `Room` gives the view that scrolls the text (`TextColumnView`, or the field itself) a lower viewport margin of what the keyboard covers.
   The view's size stays (no change of the least sizes, so the window cannot grow), and what goes by the viewport's height is right by itself. Then
-  `QInputMethod::show()` once more: Qt measures the field again and does not move the window for it. Not solved: the lower one of two editors
+  `QInputMethod::show()` once more: Qt measures the field again and does not move the window for it. Not solved (until 0.113.0, see there): the lower one of two editors
   above each other in a wide window, which is behind the keyboard as a whole. Checks: v0109c (stand-in for the keyboard's place; 7 fail
   without it), A-W07.
 - **A list that opens while one writes** (`suggestionList()`, same file; the quick search and a script's list, `QCompleter`). `QAndroidPlatformScreen::topVisibleWindow()`

@@ -154,11 +154,12 @@ static void texts()
         check(wrong.isEmpty(), QStringLiteral("the %1 names of buttons and fields %2 are the real ones, in both languages").arg(words.size()).arg(where), wrong.join(QStringLiteral("; ")));
     };
     pairs({"Turn on Live Sync", "Pair a Device", "Pair With Selected Device", "Connect by Address", "Codes Match", "Put on the Server", "Join a Project", "Join", "Hosted Projects",
-           "Stop Sharing", "Leave", "Access", "None", "Everything sent", "Up to date", "Start Now", "Remove", "Allow", "Create Keys", "Import Keys", "Import a Key File", "Encrypted project", "Encrypted backups"},
+           "Stop Sharing", "Leave", "Access", "None", "Everything sent", "Up to date", "Start Now", "Remove", "Allow", "Encrypted project", "Encrypted backups", "I Have the Words on Paper", "Test the Words",
+           "Type the Six Words", "Access to Projects", "Change Over", "Delete the Old Version", "It may let in others"},
           app, QStringLiteral("in the program"));
     if (!server.isEmpty()) // (the server and its texts are in the Linux line)
         pairs({"Let a Device In", "They Match", "They Do Not Match", "Transfer Hosting", "Encrypted Projects", "Set Up Locks", "Set Up the Locks", "Change the Locks", "Your own devices",
-           "A key file on another device", "A token (ESP32)", "Download a New Key File", "Address of the file", "Your key", "Look for a Token", "Look for a Spare Token", "Take Off the List",
+           "A key file on another device", "A token (ESP32)", "Download a New Key File", "Address of the file", "Your devices", "Look for a Token", "Look for a Spare Token", "Take Off the List",
            "Emergency Opening", "Ask My Devices", "Remove"},
           server, QStringLiteral("on the server's page"));
 

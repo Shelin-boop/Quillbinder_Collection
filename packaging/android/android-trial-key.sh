@@ -9,7 +9,7 @@
 # Android installs an APK over an installed one only when both are signed with the same key. A kept key is named by
 # QB_ANDROID_TRIAL_KEYSTORE (a PKCS #12 file), QB_ANDROID_TRIAL_KEYSTORE_PASS and QB_ANDROID_TRIAL_KEYSTORE_ALIAS
 # (default qbtrial). Without them a key is made for this run alone: such a trial build cannot be installed over the
-# one before (remove that one from the tablet first; its files in Documents/Quillbinder stay).
+# one before (remove that one from the tablet first; its files in "Documents/Quillbinder Test" stay).
 if [ -n "${QB_ANDROID_TRIAL_KEYSTORE:-}" ] && [ -f "${QB_ANDROID_TRIAL_KEYSTORE:-}" ]; then
   export QT_ANDROID_KEYSTORE_PATH="$QB_ANDROID_TRIAL_KEYSTORE"
   export QT_ANDROID_KEYSTORE_ALIAS="${QB_ANDROID_TRIAL_KEYSTORE_ALIAS:-qbtrial}"

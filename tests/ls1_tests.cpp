@@ -862,6 +862,46 @@ static void testTls(const QString &tmp)
 
 // ---------------------------------------------------------------------------------------------------------------------
 // the listener frees the links that closed and closes those that say nothing (second audit, AU-19)
+// (0.113.0) What came in is worked on while the link is on the stack, and that work can run an event loop (the system's key store waits for its
+// password). The other end goes meanwhile: the link stays until its work is done, and is freed then. (Without that: a crash, found with a device that
+// was updated from 0.112.0.)
+static void testBusyLink(const QString &tmp)
+{
+    Rig rig;
+    PeerStore srvPeers(tmp + QStringLiteral("/b-srv")), cliPeers(tmp + QStringLiteral("/b-cli"));
+    PeerRecord rc, rs;
+    rc.pin = rig.cli->pin();
+    rc.name = QStringLiteral("c");
+    rs.pin = rig.srv->pin();
+    rs.name = QStringLiteral("s");
+    PeerRecord::makeKeys(rs, rc);
+    srvPeers.add(rc);
+    cliPeers.add(rs);
+    TlsServer server(rig.srv.get(), TrustPolicy::paired(&srvPeers));
+    server.listen(QHostAddress::LocalHost, 0);
+    TlsEnd s, c;
+    std::unique_ptr<TlsLink> cl(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), rig.cli.get(), TrustPolicy::paired(&cliPeers)));
+    c.watch(cl.get());
+    if (!nextServerLink(server, s) || !waitFor([&] { return s.ready() && c.ready(); })) {
+        check(false, QStringLiteral("two paired devices are connected (busy links)"));
+        return;
+    }
+    bool gone = false, closedMeanwhile = false, thereAfterwards = false, worked = false;
+    QObject::connect(s.link, &QObject::destroyed, [&] { gone = true; });
+    QObject::connect(s.link, &Link::frameReceived, s.link, [&](const Frame &) {
+        cl->close();
+        closedMeanwhile = waitFor([&] { return s.closed; });
+        QEventLoop loop;
+        QTimer::singleShot(400, &loop, &QEventLoop::quit);
+        loop.exec();
+        thereAfterwards = !gone;
+        worked = true;
+    });
+    c.link->sendJson({{QStringLiteral("t"), QStringLiteral("PING")}});
+    check(waitFor([&] { return worked; }) && closedMeanwhile && thereAfterwards, QStringLiteral("a link that the other end closes in the middle of its work stays until that is done"));
+    check(waitFor([&] { return gone; }), QStringLiteral("... and is freed then"));
+}
+
 static void testListenerFrees(const QString &tmp)
 {
     Rig rig;
@@ -1236,6 +1276,7 @@ int main(int argc, char **argv)
     if (DeviceIdentity::available()) {
         testTls(tmp);
         testListenerFrees(tmp);
+        testBusyLink(tmp);
         testPairing(tmp);
     }
     std::printf("\n%d failure(s)\n", failures);

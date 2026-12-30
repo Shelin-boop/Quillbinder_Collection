@@ -3,6 +3,7 @@
 // if(ANDROID)); the Linux and Windows programs do not contain it. On a desktop it is built only into the test program
 // qb_mobile_tests (CMake option QB_MOBILE_PREVIEW, off unless asked for), which checks it in windows of a tablet's size.
 
+#include <QRectF>
 #include <QString>
 #include <QStringList>
 #include <functional>
@@ -78,10 +79,14 @@ void suggestionList(QWidget *list);
 // The tests' stand-ins for Qt's part for Android: "nothing is held" and "read the text again" (false: not now). Empty: the real ones.
 void setKeyboardForTest(std::function<void()> commit, std::function<bool()> reset);
 // The line one writes in stays above the on-screen keyboard (android/MobileRoom.cpp, Android 0.109.2; installCare() calls it): while the
-// keyboard lies over the view of the text, the view ends where the keyboard begins.
+// keyboard lies over the view of the text, the view ends where the keyboard begins. (Android 0.113.0) A dialog that one writes in goes up
+// above the keyboard as a whole, with its buttons, when there is room for it.
 void followKeyboardRoom();
-// Where the on-screen keyboard begins, on the screen, in the program's units; INT_MAX while none is open.
+// Where the on-screen keyboard begins, in Qt's coordinates (they start below the status bar) and the program's units; INT_MAX while none is open.
 int keyboardTop(const QWidget *near);
+// (Android 0.113.0) Where the field with the keyboard is, for Qt: as it is; a tall one while the view it scrolls in ends above the keyboard; or the part of it
+// for which the window is to go up.
+QRectF fieldForQt(const QWidget *field);
 void setKeyboardTopForTest(std::function<int()> top); // (a stand-in; empty: the real one)
 // A window or a menu that the program opened is on the screen (android/MobileShown.cpp and WindowOnScreen.java, Android 0.109.2; the filter of
 // installCare() calls it): Android is asked a moment later; a hidden view is told again what got lost, one behind the others or without a size is put right.
@@ -96,7 +101,7 @@ void fitToolbars(QMainWindow *window);
 
 // ---- Where the writer's work is kept (android/MobileFiles.cpp)
 
-// The folders the program proposes on a tablet, inside the tablet's shared Documents folder.
+// The folders the program proposes on a tablet, inside the tablet's shared Documents folder. (A test version: "Quillbinder Test" for "Quillbinder".)
 struct Folders
 {
     QString projects; // <Documents>/Quillbinder: new projects, the welcome project, where Open Project starts
