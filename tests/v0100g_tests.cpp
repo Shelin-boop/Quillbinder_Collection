@@ -22,6 +22,7 @@
 #include "tools/ToolApi.h"
 #include "ui/AiDownloads.h"
 #include "ui/AppSettings.h"
+#include "ui/Commands.h"
 #include "ui/MainWindow.h"
 #include "ui/OptionsDialog.h"
 #include "ui/Theme.h"
@@ -339,6 +340,12 @@ int main(int argc, char **argv)
     (void)QTest::qWaitForWindowActive(&w, 2000);
     check(w.adoptProject(std::move(proj)), QStringLiteral("(project open)"));
     settle(500);
+    {
+        // 0.114.0: Transcription Model sits in no menu any more (File > Options > General > AI Models has it); the list of the shortcuts has it with Options
+        const commands::Command *model = commands::find(QStringLiteral("tool:transcription-model.show")), *options = commands::find(QStringLiteral("options"));
+        check(model && options && model->category == options->category, QStringLiteral("File > Options > Keyboard lists Transcription Model with Options, not under Other"),
+              model ? model->category : QStringLiteral("not listed"));
+    }
     {
         QStringList texts;
         for (const tools::Command &c : ti->commands())

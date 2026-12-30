@@ -406,8 +406,14 @@ MainWindow::MainWindow()
     createMenus();
     commands::addFromMenuBar(menuBar());
     for (QAction *ac : actions()) // commands that sit in no menu
-        if (!ac->objectName().isEmpty() && !commands::find(ac->objectName()))
-            commands::add(ac, tr("Other"));
+        if (!ac->objectName().isEmpty() && !commands::find(ac->objectName())) {
+            // (0.114.0) a writing tool's command in File > Options > General > AI Models is listed with Options, not under "Other"
+            const commands::Command *options = ac->property("qbToolPlace").toString() == QLatin1String("ai-models") ? commands::find(QStringLiteral("options")) : nullptr;
+            if (options)
+                commands::add(ac, options->category, options->label());
+            else
+                commands::add(ac, tr("Other"));
+        }
     createToolBars();
     createFormatBar();
     createIconBar();
