@@ -16067,8 +16067,8 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Er macht Vorschläge zum Übersetzen zwischen Englisch und Deutsch und für Rechtschreibung und Grammatik in beiden. Seine Übersetzungen sind nicht genau: Prüfen Sie jede einzelne, was Kenntnisse beider Sprachen voraussetzt.</translation>
     </message>
     <message>
-        <source>&amp;Check and Clean Up...</source>
-        <translation>&amp;Prüfen und aufräumen...</translation>
+        <source>&amp;Check and Clean Up…</source>
+        <translation>&amp;Prüfen und aufräumen…</translation>
     </message>
 </context>
 <context>
