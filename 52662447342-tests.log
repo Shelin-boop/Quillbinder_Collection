@@ -1,0 +1,11 @@
+suites: v0211 v050 v060 v0930e v0100k v0903 handover verlines 
+(sound server: qbnull)
+v0211 rc=0 pass=90 fail=0 time=37s 0 failure(s)
+v050 rc=0 pass=46 fail=0 time=25s 0 failure(s)
+v060 rc=0 pass=25 fail=0 time=2s 0 failure(s)
+v0903 rc=0 pass=39 fail=0 time=26s 0 failure(s)
+v0930e rc=0 pass=38 fail=0 time=18s 0 failure(s)
+v0100k rc=0 pass=39 fail=0 time=0s 0 failure(s)
+verlines rc=0 pass=21 fail=0 time=0s 0 failure(s)
+handover rc=0 pass=47 fail=0 time=1s 0 failure(s)
+all suites passed

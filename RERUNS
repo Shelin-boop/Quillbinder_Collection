@@ -17,3 +17,4 @@ sha=3c29a2e439cfe5db757b0f9f4d66edc058f8e714 status=done kind=suites all=no fail
 sha=56f916e5d91a1c7b86c0e9bd290f64926f900cbd status=done kind=suites all=no failed=0 failedcases= cases=syncserver,v060,v0902,v0904,v0940b,v0940d,v1100t,server run=52458577409 branch=claude/project-thread-0n30sx
 sha=56f916e5d91a1c7b86c0e9bd290f64926f900cbd status=done kind=suites all=no failed=0 failedcases= cases=syncserver,v060,v0902,v0904,v0940b,v0940d,v1100t,server run=52456529858 branch=claude/project-thread-0n30sx
 sha=f4297fb99b9adbc77856c045f407b3988cf70945 status=done kind=suites all=no failed=0 failedcases= cases=v0100k,server run=52518509710 branch=claude/project-thread-7w1t16
+sha=d75f4db40169ce2b63d6acb0f76d14b78a7ecc2d status=done kind=suites all=no failed=0 failedcases= cases=handover,v0100k,v0211,v050,v060,v0903,v0930e,verlines,server run=52662447342 branch=claude/project-thread-cpeobe
