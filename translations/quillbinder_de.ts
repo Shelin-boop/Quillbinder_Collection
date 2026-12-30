@@ -373,6 +373,34 @@
         <source>Not connected. You can go on writing: your changes stay on this device and are brought together with the others when the devices meet again.</source>
         <translation>Nicht verbunden. Sie können weiterschreiben: Ihre Änderungen bleiben auf diesem Gerät und werden mit den anderen zusammengeführt, wenn sich die Geräte wieder treffen.</translation>
     </message>
+    <message>
+        <source>This Project Was Shared Before</source>
+        <translation>Dieses Projekt wurde schon einmal geteilt</translation>
+    </message>
+    <message>
+        <source>A device named %1 shared this project from this same folder, the last time on %2. This device has the same name, so it was most likely this device itself, before Live Sync was set up anew.</source>
+        <translation>Ein Gerät mit dem Namen %1 hat dieses Projekt aus demselben Ordner geteilt, zuletzt am %2. Dieses Gerät heißt genauso. Sehr wahrscheinlich war es also dieses Gerät selbst, bevor Live Sync neu eingerichtet wurde.</translation>
+    </message>
+    <message>
+        <source>%1 shared this project from this same folder, the last time on %2. That may have been this device itself, before Live Sync was set up anew.</source>
+        <translation>%1 hat dieses Projekt aus demselben Ordner geteilt, zuletzt am %2. Das kann dieses Gerät selbst gewesen sein, bevor Live Sync neu eingerichtet wurde.</translation>
+    </message>
+    <message>
+        <source>If nobody shares it from this folder any more, press It Is Not Shared Any More. What Live Sync kept here for the earlier sharing is put aside, and the project is shared anew. No text is changed or deleted. The other devices join it once more.</source>
+        <translation>Wenn es niemand mehr aus diesem Ordner teilt, drücken Sie „Es wird nicht mehr geteilt“. Was Live Sync hier für das frühere Teilen aufbewahrt hat, wird beiseitegelegt, und das Projekt wird neu geteilt. Kein Text wird geändert oder gelöscht. Die anderen Geräte treten ihm noch einmal bei.</translation>
+    </message>
+    <message>
+        <source>If another device still shares it (from a cloud or network folder, for example), press Cancel. Join the project with Join a Project..., or choose Stop Sharing on that device first.</source>
+        <translation>Wenn ein anderes Gerät es noch teilt (zum Beispiel aus einem Cloud- oder Netzwerkordner), drücken Sie „Abbrechen“. Treten Sie dem Projekt mit „Einem Projekt beitreten...“ bei oder wählen Sie zuerst auf dem anderen Gerät „Teilen beenden“.</translation>
+    </message>
+    <message>
+        <source>It Is Not Shared Any More</source>
+        <translation>Es wird nicht mehr geteilt</translation>
+    </message>
+    <message>
+        <source>Another device</source>
+        <translation>Ein anderes Gerät</translation>
+    </message>
 </context>
 <context>
     <name>LiveSyncWallet</name>
@@ -4832,6 +4860,34 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>The AI engine is missing (or could not be loaded). Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts it back.</source>
         <translation>Die KI-Engine fehlt (oder konnte nicht geladen werden). Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt sie wieder her.</translation>
+    </message>
+    <message>
+        <source>the copy differs from the font</source>
+        <translation>die Kopie weicht von der Schrift ab</translation>
+    </message>
+    <message>
+        <source>FONTS OF THE BACKUPS OF PROJECT #%1</source>
+        <translation>SCHRIFTEN DER SICHERUNGEN DES PROJEKTS #%1</translation>
+    </message>
+    <message>
+        <source>The backups beside this folder with #%1 in their names leave the fonts of the project out and take them from here, so that the same font files do not lie in every backup.</source>
+        <translation>Die Sicherungen neben diesem Ordner, in deren Namen #%1 steht, lassen die Schriften des Projekts weg und holen sie von hier, damit nicht in jeder Sicherung dieselben Schriftdateien liegen.</translation>
+    </message>
+    <message>
+        <source>Please do not delete this folder. A backup without it still has every text, but not its fonts. Copy it along when you copy a backup to another place, or make a backup that has everything in one file: File &gt; Back Up &gt; Back Up To...</source>
+        <translation>Bitte löschen Sie diesen Ordner nicht. Eine Sicherung ohne ihn enthält noch jeden Text, aber ihre Schriften nicht. Kopieren Sie ihn mit, wenn Sie eine Sicherung an einen anderen Ort kopieren, oder legen Sie eine Sicherung an, die alles in einer Datei hat: Datei &gt; Sichern &gt; Sichern nach...</translation>
+    </message>
+    <message>
+        <source>%1 takes away by itself what no backup needs any more.</source>
+        <translation>Was keine Sicherung mehr braucht, entfernt %1 von selbst.</translation>
+    </message>
+    <message>
+        <source>The fonts of this project are encrypted, like its other files. Restore From Backup and Help &gt; Encryption of Projects &gt; Decrypt a Project... decrypt them with the rest.</source>
+        <translation>Die Schriften dieses Projekts sind verschlüsselt wie seine anderen Dateien. Aus Sicherung wiederherstellen und Hilfe &gt; Verschlüsselung von Projekten &gt; Ein Projekt entschlüsseln... entschlüsseln sie mit dem Rest.</translation>
+    </message>
+    <message>
+        <source>Every text of the backup is there, but these fonts are not: %1. They belong into the folder &quot;%2&quot; beside the backup. The texts keep the names of their fonts and show in them again on a device that has them.</source>
+        <translation>Alle Texte der Sicherung sind da, aber diese Schriften nicht: %1. Sie gehören in den Ordner „%2“ neben der Sicherung. Die Texte behalten die Namen ihrer Schriften und erscheinen wieder darin auf einem Gerät, das sie hat.</translation>
     </message>
 </context>
 <context>
@@ -25093,10 +25149,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Nur Projekte im eigenen Format von Quillbinder können geteilt werden.</translation>
     </message>
     <message>
-        <source>Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder &quot;livesync&quot; in the project&apos;s folder.</source>
-        <translation>Ein anderes Gerät teilt dieses Projekt aus demselben Ordner (zum Beispiel einem Cloud- oder Netzwerkordner). Treten Sie ihm mit „Einem Projekt beitreten...“ bei oder wählen Sie zuerst auf diesem Gerät „Teilen beenden“. Wenn kein Gerät es mehr teilt, löschen Sie den Ordner „livesync“ im Ordner des Projekts.</translation>
-    </message>
-    <message>
         <source>The other device sent a project that cannot be joined.</source>
         <translation>Das andere Gerät hat ein Projekt gesendet, dem nicht beigetreten werden kann.</translation>
     </message>
@@ -25335,6 +25387,30 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>this device has no access to the encrypted project yet</source>
         <translation>dieses Gerät hat noch keinen Zugang zu dem verschlüsselten Projekt</translation>
+    </message>
+    <message>
+        <source>Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first.</source>
+        <translation>Ein anderes Gerät teilt dieses Projekt aus demselben Ordner (zum Beispiel einem Cloud- oder Netzwerkordner). Treten Sie ihm mit „Einem Projekt beitreten...“ bei oder wählen Sie zuerst auf diesem Gerät „Teilen beenden“.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first. If that device does not exist any more, remove it under File &gt; Options &gt; Live Sync.</source>
+        <translation>„%1“ teilt dieses Projekt aus demselben Ordner (zum Beispiel einem Cloud- oder Netzwerkordner). Treten Sie ihm mit „Einem Projekt beitreten...“ bei oder wählen Sie zuerst auf diesem Gerät „Teilen beenden“. Wenn es das Gerät nicht mehr gibt, entfernen Sie es unter Datei &gt; Einstellungen &gt; Live Sync.</translation>
+    </message>
+    <message>
+        <source>The project is encrypted, and its key is not unlocked on this device. Open the project first.</source>
+        <translation>Das Projekt ist verschlüsselt, und sein Schlüssel ist auf diesem Gerät nicht entsperrt. Öffnen Sie zuerst das Projekt.</translation>
+    </message>
+    <message>
+        <source>The folder %1 cannot be made.</source>
+        <translation>Der Ordner %1 kann nicht angelegt werden.</translation>
+    </message>
+    <message>
+        <source>The folder %1 cannot be moved. Another program may have it open. Nothing was changed; try again in a moment.</source>
+        <translation>Der Ordner %1 kann nicht verschoben werden. Vielleicht hat ihn ein anderes Programm geöffnet. Es wurde nichts geändert; versuchen Sie es gleich noch einmal.</translation>
+    </message>
+    <message>
+        <source>Another device</source>
+        <translation>Ein anderes Gerät</translation>
     </message>
 </context>
 <context>
@@ -25899,6 +25975,10 @@ Wiederherstellungsblatt: %2</translation>
     <message>
         <source>4. The files in this folder are encrypted themselves, each on its own and with the same key. The commands below decrypt all of them into a new folder: change the two folders at their beginning, then paste them all at once, on Windows into the window PowerShell, on Linux into a terminal. The texts are in the folder &quot;content&quot; then; contents-by-title.txt says which one is which.</source>
         <translation>4. Die Dateien in diesem Ordner sind selbst verschlüsselt, jede für sich und mit demselben Schlüssel. Die Befehle unten entschlüsseln sie alle in einen neuen Ordner: Ändern Sie die beiden Ordner am Anfang, und fügen Sie dann alles auf einmal ein, unter Windows in das Fenster PowerShell, unter Linux in ein Terminal. Die Texte liegen danach im Ordner „content“; contents-by-title.txt sagt, welcher welcher ist.</translation>
+    </message>
+    <message>
+        <source>The fonts of the project are not in this backup: they lie beside it, in the folder &quot;%1&quot;, encrypted with the same key. The texts are whole without them. Quillbinder puts them back by itself.</source>
+        <translation>Die Schriften des Projekts sind nicht in dieser Sicherung: Sie liegen daneben, im Ordner „%1“, mit demselben Schlüssel verschlüsselt. Die Texte sind auch ohne sie vollständig. Quillbinder holt sie von selbst zurück.</translation>
     </message>
 </context>
 <context>
@@ -31926,6 +32006,10 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
         <source>There is no project in it.</source>
         <translation>Darin ist kein Projekt.</translation>
     </message>
+    <message>
+        <source>the font %1 is not in the folder &quot;%2&quot; beside the backup; no text is missing</source>
+        <translation>die Schrift %1 ist nicht im Ordner „%2“ neben der Sicherung; es fehlt kein Text</translation>
+    </message>
 </context>
 <context>
     <name>qb::encryptionguide</name>
@@ -32696,6 +32780,10 @@ Die Datei mit dem geheimen Schlüssel öffnet sie. Sie heißt „my-key-secret.a
     <message>
         <source>None of its texts was recognized.</source>
         <translation>Keiner ihrer Texte wurde erkannt.</translation>
+    </message>
+    <message>
+        <source>Recovery draft</source>
+        <translation>Wiederherstellungsentwurf</translation>
     </message>
 </context>
 </TS>

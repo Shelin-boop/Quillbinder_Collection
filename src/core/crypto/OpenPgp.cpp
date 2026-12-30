@@ -17,6 +17,7 @@
 #include <cstring>
 #include <utility>
 #include <vector>
+#include <zlib.h>
 
 #ifdef QB_HAVE_RNP
 #include <rnp/rnp.h>
@@ -586,6 +587,75 @@ bool sourceRead(void *ctx, void *buf, size_t len, size_t *read)
 
 void sourceClose(void *) {}
 
+// 0.114.0: whether a file is packed before it is encrypted. Encrypted bytes look random and pack no more, so until 0.113 an encrypted project
+// and its backups took two to three times the room of the readable ones. What does not get smaller (a picture, a recording, a ZIP file) is
+// left as it is: packing it took time for nothing. Told from the content, not from the name: up to three pieces, from the beginning, the
+// middle and the end, must lose a twentieth of their size together.
+constexpr qint64 kTryPiece = 16 * 1024;
+constexpr qint64 kTooSmallToPack = 128;
+
+bool getsSmaller(const QList<QByteArray> &pieces)
+{
+    qint64 before = 0, after = 0;
+    for (const QByteArray &p : pieces) {
+        QByteArray out(qsizetype(compressBound(uLong(p.size()))), Qt::Uninitialized);
+        uLongf n = uLongf(out.size());
+        if (compress2(reinterpret_cast<Bytef *>(out.data()), &n, reinterpret_cast<const Bytef *>(p.constData()), uLong(p.size()), 1) != Z_OK)
+            return false;
+        wipe(out);
+        before += p.size();
+        after += qint64(n);
+    }
+    return after < before - before / 20;
+}
+
+bool worthPacking(const QByteArray &plain)
+{
+    const qint64 n = plain.size();
+    if (n < kTooSmallToPack)
+        return false;
+    QList<QByteArray> pieces;
+    const auto piece = [&](qint64 at, qint64 len) { pieces << QByteArray::fromRawData(plain.constData() + at, qsizetype(len)); };
+    if (n <= 3 * kTryPiece) {
+        piece(0, n);
+    } else {
+        piece(0, kTryPiece);
+        piece((n - kTryPiece) / 2, kTryPiece);
+        piece(n - kTryPiece, kTryPiece);
+    }
+    return getsSmaller(pieces);
+}
+
+// (the device stands where it stood; one that cannot go back is not packed)
+bool worthPacking(QIODevice &plain)
+{
+    if (plain.isSequential())
+        return false;
+    const qint64 from = plain.pos(), n = plain.size() - from;
+    if (n < kTooSmallToPack)
+        return false;
+    QList<QByteArray> pieces;
+    bool ok = true;
+    const auto piece = [&](qint64 at, qint64 len) {
+        ok = ok && plain.seek(from + at);
+        if (ok)
+            pieces << plain.read(len);
+        ok = ok && pieces.last().size() == len;
+    };
+    if (n <= 3 * kTryPiece) {
+        piece(0, n);
+    } else {
+        piece(0, kTryPiece);
+        piece((n - kTryPiece) / 2, kTryPiece);
+        piece(n - kTryPiece, kTryPiece);
+    }
+    const bool back = plain.seek(from);
+    const bool pack = ok && back && getsSmaller(pieces);
+    for (QByteArray &p : pieces)
+        wipe(p);
+    return pack;
+}
+
 // the password provider of a ring: never gives a passphrase (keys are unlocked with unlock()), but notes that one
 // was asked for, which tells a locked key from a missing one
 struct Asked {
@@ -643,7 +713,7 @@ struct KeyRing::Private {
         return r;
     }
     // the encryption itself, from input to output (both made by the caller)
-    Error runEncrypt(rnp_input_t in, rnp_output_t out, const QStringList &recipients, bool armored)
+    Error runEncrypt(rnp_input_t in, rnp_output_t out, const QStringList &recipients, bool armored, bool pack)
     {
         if (recipients.isEmpty())
             return Error::NoRecipient;
@@ -677,7 +747,7 @@ struct KeyRing::Private {
             if (r == RNP_SUCCESS)
                 r = rnp_op_encrypt_set_aead(op, "None"); // SEIPD version 1 with MDC
             if (r == RNP_SUCCESS)
-                r = rnp_op_encrypt_set_compression(op, "Uncompressed", 0);
+                r = pack ? rnp_op_encrypt_set_compression(op, "ZLIB", 6) : rnp_op_encrypt_set_compression(op, "Uncompressed", 0);
             if (r == RNP_SUCCESS)
                 r = rnp_op_encrypt_set_armor(op, armored);
             if (r == RNP_SUCCESS)
@@ -1395,7 +1465,7 @@ QByteArray KeyRing::encrypt(const QByteArray &plain, const QStringList &recipien
     rnp_output_t out = nullptr;
     rnp_input_from_memory(&in, reinterpret_cast<const uint8_t *>(plain.constData()), size_t(plain.size()), false);
     rnp_output_to_callback(&out, sinkWrite, sinkClose, &sink);
-    const Error e = d->runEncrypt(in, out, recipients, armored);
+    const Error e = d->runEncrypt(in, out, recipients, armored, worthPacking(plain));
     rnp_output_finish(out);
     rnp_output_destroy(out);
     rnp_input_destroy(in);
@@ -1421,6 +1491,7 @@ Error KeyRing::encryptFrom(QIODevice &plain, const QString &target, const QStrin
     QSaveFile to(target);
     if (!to.open(QIODevice::WriteOnly))
         return Error::Io;
+    const bool pack = worthPacking(plain);
     Source src;
     src.file = &plain;
     Sink sink;
@@ -1429,7 +1500,7 @@ Error KeyRing::encryptFrom(QIODevice &plain, const QString &target, const QStrin
     rnp_output_t out = nullptr;
     rnp_input_from_callback(&in, sourceRead, sourceClose, &src);
     rnp_output_to_callback(&out, sinkWrite, sinkClose, &sink);
-    Error e = d->runEncrypt(in, out, recipients, false);
+    Error e = d->runEncrypt(in, out, recipients, false, pack);
     rnp_output_finish(out);
     rnp_output_destroy(out);
     rnp_input_destroy(in);

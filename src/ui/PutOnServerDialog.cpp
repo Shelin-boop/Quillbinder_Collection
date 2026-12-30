@@ -2,6 +2,7 @@
 
 #include "core/crypto/ProjectCrypto.h"
 #include "ui/HintLabel.h"
+#include "ui/LiveSyncDialogs.h"
 
 #include <QComboBox>
 #include <QHBoxLayout>
@@ -149,6 +150,12 @@ void PutOnServerDialog::begin()
 {
     m_result.clear();
     m_done = false;
+    const QPointer<PutOnServerDialog> here(this);
+    const QString folder = m_folder;
+    if (!earlierSharingFlow(this, folder)) // 0.114.0
+        return;
+    if (!here || folder != m_folder) // (the window was closed, or shows another project meanwhile)
+        return;
     QString why;
     if (!liveSyncControl().putOnServer(m_folder, serverId(), &why))
         m_result = why;

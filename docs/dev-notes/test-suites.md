@@ -29,7 +29,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   Linux; Windows' own PowerShell 5.1 is not tried).
 - `qb_v0113s_tests` (xvfb, `QB_V0113S_PART=letin|words|digits|again|road|away|askwindow|waitwindow|over|overhosted|meanwhile|late|slow|restarted`): Live Sync. Each device is a process of its own (`tests/keys_fixture.h`), because a process has one key ring; the
   parts with windows make this process one of the devices (`tests/keys_here_fixture.h`).
-- `qb_v0113n_tests` (xvfb, `QB_V0113N_PART=puton|off|mixed|emergency|over`): the same with the real server program and its locks. The restarts wait a minute for the hosting to come back, so a part takes up to four minutes.
+- `qb_v0113n_tests` (xvfb, `QB_V0113N_PART=puton|off|mixed|emergency|over|leftlive|leftall|leftcopy|leftwho|leftwindow|leftswitches`): the same with the real server program and its locks. The restarts wait a minute for the hosting to come back, so a part takes up to four minutes.
 - By hand, run the parts side by side, each with a `HOME` and an `XDG_RUNTIME_DIR` of its own.
 
 ## S-E05 runs without `MALLOC_PERTURB_` (0.112.1, 2026-12-29)

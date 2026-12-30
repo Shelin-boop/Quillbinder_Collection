@@ -137,7 +137,8 @@ public:
     Error changePassphrase(const QString &fingerprint, const QByteArray &oldPassphrase, const QByteArray &newPassphrase);
 
     // encrypts to the given primary keys (each must be in the ring, the writer's and the recovery key): SEIPD v1 with
-    // MDC, AES-256, uncompressed, binary (armored: ASCII armor, for texts shown or mailed)
+    // MDC, AES-256, binary (armored: ASCII armor, for texts shown or mailed). 0.114.0: packed first (ZLIB, as GnuPG does by itself) when that
+    // makes it smaller; every version has read packed files since 0.99.0
     QByteArray encrypt(const QByteArray &plain, const QStringList &recipients, Error *error = nullptr,
                        bool armored = false) const;
     // the same from file to file; the target is written safely (whole or not at all)
