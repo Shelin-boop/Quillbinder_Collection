@@ -301,7 +301,7 @@ void HandwritingPage::refreshInstall()
     if (missing.isEmpty())
         text = tr("Downloaded: the model that reads your lines, and the word lists of your languages.");
     else if (missing.contains(m_models->models().value(0)))
-        text = tr("Not downloaded yet. Writing by hand needs the model that reads your lines and the word lists of your languages.");
+        text = tr("Not downloaded yet: the model that reads your lines, and the word lists of your languages.");
     else
         text = tr("Downloaded, but the word list of a language below is missing. Without it, fewer mistakes are found.");
     m_models->setText(text);

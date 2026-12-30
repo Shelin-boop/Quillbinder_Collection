@@ -42,6 +42,7 @@ private slots:
 private:
     struct Row {
         QRadioButton *choose = nullptr;
+        QLabel *state = nullptr;
     };
     // 2.4: one line for the download of what is still missing: what it is, one button (Stop while it runs), the progress. Removing and
     // the files from a folder are in the program's list of all AI models (File > Options > General > AI Models)

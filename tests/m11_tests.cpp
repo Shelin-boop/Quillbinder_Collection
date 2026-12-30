@@ -283,7 +283,7 @@ static int runWithoutAddon()
     {
         OptionsDialog dlg(&w, OptionsDialog::Behaviors);
         auto *backend = dlg.findChild<QComboBox *>(QStringLiteral("mediaBackend"));
-        check(backend && !backend->isEnabled(), QStringLiteral("Options > Behaviors > Playback: decoding is not available without the add-on"));
+        check(!backend || !backend->isVisibleTo(&dlg), QStringLiteral("Options > Behaviors > Playback: no choice of the decoding"));
     }
     w.close();
     delete f.w;
@@ -304,18 +304,8 @@ static int runGStreamer()
     MediaView *v = f.pane0->media();
     f.pane0->showItems({f.media.value(QStringLiteral("red.mp4"))});
     media::EngineInterface *e = playback::engine();
-    QString gstNote;
-    bool gstListed = false;
-    if (e)
-        for (const media::Backend &b : e->backends())
-            if (b.id == QLatin1String("gstreamer")) {
-                gstListed = true;
-                if (!b.available)
-                    gstNote = b.note;
-            }
-    Q_UNUSED(gstListed)
-    check(!gstNote.isEmpty() && gstNote.contains(QLatin1String("0.80.0")),
-          QStringLiteral("GStreamer is listed as no longer available, with the reason"), gstNote);
+    check(e && e->backends().size() == 1 && e->backends().first().id == QLatin1String("ffmpeg"),
+          QStringLiteral("a choice of GStreamer from before 0.80.0 is saved; only the built-in FFmpeg is there (0.114.0: GStreamer is no longer listed)"));
     check(e && e->isStarted() && e->startedBackend() == QLatin1String("ffmpeg"),
           QStringLiteral("the saved choice gives way to the built-in FFmpeg"), e ? e->description() : QString());
     v->play();
@@ -489,7 +479,7 @@ int main(int argc, char **argv)
                   && files.contains(QStringLiteral("media/qtplugins/multimedia/libffmpegmediaplugin.so"))
                   && !files.contains(QStringLiteral("media/lib/fallback/libva.so.2")) && files.contains(QStringLiteral("media/licenses/README.txt"))
                   && info.manifest.runtime == QLatin1String(QB_RUNTIME_ID),
-              QStringLiteral("the add-on brings its plugin, the player, Qt Multimedia 6.12 with Qt Quick, FFmpeg 9.0 and the licences, "
+              QStringLiteral("the add-on brings its plugin, the player, Qt Multimedia 6.12 with Qt Quick, FFmpeg 9.1 and the licences, "
                              "and names the runtime it was built for"));
         // 0.50: Media Playback decodes free formats only; this suite plays H.264, AAC and MPEG-4 too, so it
         // installs the separate add-on with the full FFmpeg as well (qb_v050_tests checks the free set alone)
@@ -504,9 +494,7 @@ int main(int argc, char **argv)
         return failures + 1;
     {
         const QList<media::Backend> b = engine->backends();
-        check(b.size() == 2 && b[0].id == QLatin1String("ffmpeg") && b[0].available && b[1].id == QLatin1String("gstreamer")
-                  && !b[1].available,
-              QStringLiteral("two ways of decoding listed: the built-in FFmpeg (available) and GStreamer (no longer available, 0.80.0)"));
+        check(b.size() == 1 && b[0].id == QLatin1String("ffmpeg") && b[0].available, QStringLiteral("one way of decoding: the built-in FFmpeg"));
         check(!engine->isStarted() && !mapsContain(kQtMultimedia),
               QStringLiteral("Qt Multimedia is not loaded before the first audio or video file"));
     }
@@ -974,8 +962,8 @@ int main(int argc, char **argv)
         auto *remember = dlg.findChild<QCheckBox *>(QStringLiteral("mediaRemember"));
         auto *backend = dlg.findChild<QComboBox *>(QStringLiteral("mediaBackend"));
         auto *group = dlg.findChild<QGroupBox *>(QStringLiteral("playbackGroup"));
-        check(rewind && skip && remember && backend && backend->count() == 2 && backend->currentData().toString() == QLatin1String("ffmpeg"),
-              QStringLiteral("Options > Behaviors > Playback: rewind seconds, skip seconds, continue where paused, decoding"));
+        check(rewind && skip && remember && (!backend || !backend->isVisibleTo(&dlg)),
+              QStringLiteral("Options > Behaviors > Playback: rewind seconds, skip seconds, continue where paused; no menu Decoding with one way to decode (0.114.0)"));
         if (group) {
             dlg.show();
             settle(200);

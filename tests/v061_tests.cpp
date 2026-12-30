@@ -379,7 +379,7 @@ int main(int argc, char **argv)
         QString err;
         bool restart = false;
         const bool ok = info.isValid() && addons::install(pkg, &log, &err, &restart);
-        check(ok && info.manifest.minApp == QLatin1String("0.100.0") && info.manifest.version == QLatin1String("1.11"),
+        check(ok && info.manifest.minApp == QLatin1String("0.114.0") && info.manifest.version == QLatin1String("1.12"),
               QStringLiteral("the add-on package installs as 1.11 and needs 0.100.0 (the tool interface 1.4, the one model, the model check)"),
               info.error + err + QLatin1String(" minApp ") + info.manifest.minApp);
         const QString dir = addons::contentDirs(QStringLiteral("speech")).value(0);

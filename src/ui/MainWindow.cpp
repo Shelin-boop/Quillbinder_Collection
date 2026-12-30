@@ -5827,10 +5827,8 @@ void MainWindow::showAddonManager()
 {
     AddonManagerDialog dlg(this);
     connect(&dlg, &AddonManagerDialog::contentChanged, this, [] { AppSettings::instance().notifyChanged(); });
-    const int r = dlg.exec();
-    if (r == 2) { // an update was installed and the user chose to restart
-        restartApplication();
-    } else if (dlg.restartRequested()) {
+    dlg.exec();
+    if (dlg.restartRequested()) {
         if (ask::question(this, tr("Add-on Manager"),
                                   tr("The changes take effect after a restart. Restart %1 now?").arg(QLatin1String(QB_APP_NAME)), QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes)
             == QMessageBox::Yes)

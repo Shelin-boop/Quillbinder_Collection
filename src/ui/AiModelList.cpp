@@ -232,9 +232,8 @@ AiModelList::AiModelList(const QStringList &kinds, QWidget *parent) : QWidget(pa
     m_leftBox = new QGroupBox(tr("Files of removed models"), this);
     m_leftBox->setObjectName(QStringLiteral("aiWindowLeftovers"));
     auto *leftLay = new QVBoxLayout(m_leftBox);
-    auto *leftText = new QLabel(tr("Models that this version of Quillbinder no longer offers left these files on the disk. "
-                                   "Quillbinder no longer uses them. Tick the ones to remove; a file you put there yourself "
-                                   "cannot be downloaded again."), m_leftBox);
+    auto *leftText = new QLabel(tr("Quillbinder no longer uses these files. Tick the ones to remove."), m_leftBox);
+    leftText->setToolTip(tr("They belong to models that this version of Quillbinder no longer offers. A file you put there yourself cannot be downloaded again."));
     leftText->setWordWrap(true);
     leftLay->addWidget(leftText);
     m_left = new QTreeWidget(m_leftBox);

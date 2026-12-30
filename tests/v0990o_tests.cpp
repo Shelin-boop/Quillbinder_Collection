@@ -367,26 +367,12 @@ static void testNoEngine()
     check(!Recognizer::installed() && !HandwritingController::recognizerReady(), QStringLiteral("the controller sees no recognizer ready"));
     Recognizer::setCurrent(nullptr);
 
-    // the installer: registered by installOnnxRecognizer, with the status and the dialog of the engine, the model and the lists
+    // what the page downloads: the line model, and the word lists of the two languages (0.114.0: no dialog of its own any more)
     OnnxRecognizer *r = installOnnxRecognizer(nullptr);
-    const Recognizer::Installer &inst = Recognizer::installer();
-    check(inst.install && inst.status && inst.remove, QStringLiteral("the install part is set: Install, status, Remove"));
-    check(inst.status().contains(QStringLiteral("Not installed")), QStringLiteral("the status without an engine says so"), inst.status());
-    bool dialogSeen = false;
-    QStringList kinds;
-    QTimer::singleShot(300, [&] {
-        if (QWidget *m = QApplication::activeModalWidget()) {
-            if (auto *panel = m->findChild<AiModelForm *>(QStringLiteral("hwModelForm"))) {
-                dialogSeen = true;
-                kinds = panel->kinds();
-                m->grab().save(outDir + QStringLiteral("/hw2-install.png"));
-            }
-            m->close();
-        }
-    });
-    inst.install(nullptr);
-    check(dialogSeen && kinds == QStringList({QStringLiteral("handwriting"), QStringLiteral("wordlist")}) && !(dialogSeen && kinds.isEmpty()),
-          QStringLiteral("Install opens the model menus of the handwriting engine: the line model and the word lists"), kinds.join(QLatin1Char(',')));
+    check(r && Recognizer::current() == r, QStringLiteral("the recognizer is set by installOnnxRecognizer"));
+    const QStringList wanted = modelsFor(QStringLiteral("en"), QStringLiteral("de"));
+    check(wanted.size() == 3 && wanted.contains(QStringLiteral("wordlist-en")) && wanted.contains(QStringLiteral("wordlist-de")) && modelsFor(QStringLiteral("en"), QStringLiteral("en")).size() == 2,
+          QStringLiteral("the models of the page Handwriting: the line model and the word list of each language chosen"), wanted.join(QLatin1Char(',')));
     Recognizer::setCurrent(nullptr);
     delete r;
     check(Recognizer::current() == nullptr, QStringLiteral("the recognizer is gone with its owner"));

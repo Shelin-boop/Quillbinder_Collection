@@ -47,9 +47,9 @@ void AiEngineBar::refresh()
     AiDownloads &d = AiDownloads::instance();
     QString text;
     if (there && !p.enabled) {
-        text = hand    ? tr("The handwriting engine is switched off. Its tick is under Help > Add-ons and Updates > Add-on Manager.")
-               : voice ? tr("The engine of the small voices is switched off. Its tick is under Help > Add-ons and Updates > Add-on Manager.")
-                       : tr("The AI engine is switched off. Its tick is under Help > Add-ons and Updates > Add-on Manager.");
+        text = hand    ? tr("The handwriting engine is switched off. Its tick is in the Add-on Manager (menu Help).")
+               : voice ? tr("The engine of the small voices is switched off. Its tick is in the Add-on Manager (menu Help).")
+                       : tr("The AI engine is switched off. Its tick is in the Add-on Manager (menu Help).");
     } else if (!there) {
         const bool possible = !addons::bundledFolder().isEmpty() && !tried().contains(tryKey(m_engine));
         if (!d.puttingBack(m_engine) && possible) {
@@ -62,9 +62,9 @@ void AiEngineBar::refresh()
                    : voice ? tr("The engine of the small voices is missing or damaged. It is being put back in place...")
                            : tr("The AI engine is missing or damaged. It is being put back in place...");
         else
-            text = hand    ? tr("The handwriting engine is missing. Help > Add-ons and Updates > Add-on Manager > Repair Parts puts it back.")
-                   : voice ? tr("The engine of the small voices is missing. Help > Add-ons and Updates > Add-on Manager > Repair Parts puts it back.")
-                           : tr("The AI engine is missing. Help > Add-ons and Updates > Add-on Manager > Repair Parts puts it back.");
+            text = hand    ? tr("The handwriting engine is missing. Repair Parts in the Add-on Manager (menu Help) puts it back.")
+                   : voice ? tr("The small voices' engine is missing. Repair Parts in the Add-on Manager (menu Help) puts it back.")
+                           : tr("The AI engine is missing. Repair Parts in the Add-on Manager (menu Help) puts it back.");
         if (!d.puttingBack(m_engine) && !m_problem.isEmpty())
             text += QLatin1Char('\n') + m_problem;
     } else if (!hand && !voice && ai::Engine::instance().restartNeeded()) {

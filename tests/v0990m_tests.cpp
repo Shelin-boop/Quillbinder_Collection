@@ -195,7 +195,7 @@ int main(int argc, char **argv)
         return failures ? failures : 1;
     auto *ti = dynamic_cast<tools::ToolInterface *>(tool);
     auto *tm = qobject_cast<tools::ToolModels *>(tool);
-    check(ti && ti->version() == QLatin1String("1.11") && tm && toolhost::host().apiVersion() >= 140,
+    check(ti && ti->version() == QLatin1String("1.12") && tm && toolhost::host().apiVersion() >= 140,
           QStringLiteral("version 1.11; it answers the program's model registry (ToolModels); the program offers interface 1.4"),
           ti ? ti->version() : QString());
 
