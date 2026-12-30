@@ -320,6 +320,8 @@ static void voices()
               QStringLiteral("... and it says so"), p.state());
         check(p.speed() == QLatin1String("Not measured yet: the voices are missing.") && !p.measure()->isEnabled(),
               QStringLiteral("the speed line says why nothing is measured"), p.speed());
+        const auto *cancel = p.w->findChild<QPushButton *>(QStringLiteral("aiRowCancel"));
+        check(cancel && cancel->isVisible(), QStringLiteral("... with a Cancel button from the start, before the server has answered"));
         p.shot(QStringLiteral("voices-coming"));
         server->release();
         check(waitFor([&] { return p.state() == QLatin1String("Ready: press Play on the Read Aloud toolbar."); }), QStringLiteral("they are there: Ready"), p.state());
@@ -356,6 +358,8 @@ static void voices()
         QTest::qWait(400);
         check(server->log.size() == 1, QStringLiteral("... and is not tried over and over"), server->log.join(QLatin1Char(' ')));
         check(p.measure()->isEnabled() && p.measure()->isVisible(), QStringLiteral("... Measure can be pressed"));
+        const auto *rowMessage = p.w->findChild<QLabel *>(QStringLiteral("aiRowMessage"));
+        check(rowMessage && rowMessage->text().isEmpty(), QStringLiteral("... the reason stands on the page once, not twice"), rowMessage ? rowMessage->text() : QString());
         p.shot(QStringLiteral("voices-failed"));
         server->refused.clear();
         server->held = {QStringLiteral("voices-en.zip")};

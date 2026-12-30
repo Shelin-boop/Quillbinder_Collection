@@ -67,6 +67,7 @@ AiDownloadRow::AiDownloadRow(QWidget *parent) : QWidget(parent)
         AiDownloads::instance().cancel();
     });
     AiDownloads &d = AiDownloads::instance();
+    connect(&d, &AiDownloads::started, this, &AiDownloadRow::refresh);   // (Cancel from the start: a server may take its time to answer)
     connect(&d, &AiDownloads::progress, this, &AiDownloadRow::onProgress);
     connect(&d, &AiDownloads::finished, this, &AiDownloadRow::onFinished);
     connect(&d, &AiDownloads::changed, this, &AiDownloadRow::refresh);
@@ -221,7 +222,8 @@ void AiDownloadRow::onFinished(const QString &what, bool ok, const QString &mess
     }
     m_progress->setRange(0, 1000);
     m_progress->setValue(0);
-    setMessage(message);
+    // (what comes along with a model, Read Aloud's voices: their page tells itself why they are missing, not twice)
+    setMessage(ok || m_models.contains(what) ? message : QString());
     refresh();
     if (!ok) {
         m_queue.clear();
