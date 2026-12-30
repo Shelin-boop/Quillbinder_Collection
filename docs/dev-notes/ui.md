@@ -2,6 +2,17 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.114.0: Read Aloud fetches its voices, and the speed line (suite `v0114r`)
+- **What went wrong** (the writer's PC, 2026-12-30: "Not measured yet.", "Voice not installed yet."): the packs of Qwen3-TTS came only after the model's own download, for the language of the settings, and when the language was changed on the page. With nothing
+  saved, `effectiveLanguage()` took `QLocale()`, the computer's number format. English chosen on the page and then the model downloaded: only the German packs came, and nothing ever fetched the English ones.
+- **Packs**: `AiDownloads::ensureReadAloudPacks(language, again)`. `again` is for something the writer did (page opened, model or language chosen, Measure, Play); without it a language whose download failed or was stopped is left alone (`m_packProblems`), so
+  nothing asks the server in a loop. While another download runs, the language asked for last waits (`m_packsNext`). `voicesState()` and `voicesText()` are what the page and Play say. The page asks on its first `showEvent`, not when it is made: File > Options
+  makes all pages. It does not ask on `changed()`: a pack removed by hand would come back at once.
+- **First language**: `language::install()` tells `readaloud::setProgramLanguage()`. `Settings::load()` keeps the old language once (`readaloud/firstLanguage`) for somebody who could read in it.
+- **Speed**: `ReadingSpeed` (the middle ratio, weighted by length) and `learnSpeed()` (when a reading may change the figure; the doubt after a first slow reading is `readaloud/measured/<id>/<device>-doubt`). `Session::testOwed()` is a test that a reading
+  ended or refused; the page takes it up in `takeUpTest()`. After a reading that failed nothing is owed: the test would stand in the way of the next Play.
+- **Play during a speed test**: Qwen3-TTS cannot be stopped while it takes in the voice's clip (half a minute and more on four processor cores), so a reading waits four times `kBusyMs` for a test, and `kBusyMs` for anything else.
+
 ## 0.112.0: the guide for the NAS server and encryption (`ui/NasGuide`, suite `v0112g`)
 - Text: `docs/nas-guide.md` and `docs/i18n/de/nas-guide.md`, the same headings in both. It says what to press, so it names buttons of the program, of the
   server's page, and of the token's page: **a change of one of those texts, of the compose text, of the ports, or of the sketch's lights belongs into the

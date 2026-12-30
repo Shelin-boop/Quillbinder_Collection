@@ -2,6 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0114r (0.114.0: Read Aloud's voices and speed)
+
+- `qb_v0114r_tests` (xvfb, about 20 s): the fake libqbai and a download server of its own (what it was asked for, what it refuses, what it answers later); nothing is asked from the internet. The figures of a reading (`learnSpeed`), the first language with German numbers and an update,
+  the voices (page opened, language changed, failed, stopped, beside another download, after the model, Play), the speed line, a reading that measures, the German program.
+- With the real engine and model it was tried by hand (2026-12-30, four processor cores, nothing saved, German number format, English program): the English voices come when the page is opened.
+
 ## v0113k, v0113u, v0113c, v0113d, v0113s, v0113n (0.113.0: a key for every project)
 
 - `qb_v0113k_tests` (no screen): the files of the keys, the words, the line of signatures from the recovery key, letting in and taking away, a folder somebody else wrote into, backups opened with the sheet alone (also with `gpg`,
