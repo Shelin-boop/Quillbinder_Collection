@@ -604,9 +604,9 @@ jobs:
             echo "2. At the first start Quillbinder asks for access to the tablet's files: it keeps projects, backups and exports in"
             echo "   **Documents/Quillbinder**, where other apps and your computer can reach them. The button opens Android's page"
             echo "   \"All files access\": switch it on for Quillbinder and go back."
-            echo "3. Add-ons for Android are installed with **Help > Add-ons and Updates > Install Update or Add-on**; a new version of the app always"
-            echo "   comes as a new APK, which installs over the old one and keeps your settings. **Help > Check for Updates Now**"
-            echo "   tells you when there is one and opens its download in the browser."
+            echo "3. Add-ons for Android are installed with **Help > Add-ons and Updates > Add-on Manager > Install From File**; a new version of the app always"
+            echo "   comes as a new APK, which installs over the old one and keeps your settings. **Help > Add-ons and Updates > Check for"
+            echo "   Updates Now** tells you when there is one and opens its download in the browser."
             echo "4. The APK is the full version: Translation Helper, Speech Transcription, Media Playback and the engines of Read Aloud,"
             echo "   Speech Transcription and Handwriting come with the app (installed at its first start). Their models and voices"
             echo "   download only when you choose them in their settings; they run on the tablet's own processor, and their speed"
@@ -620,7 +620,7 @@ jobs:
               f=${f#./}
               case "$f" in
                 *)
-                  echo "| $f | an add-on for **Help > Add-ons and Updates > Install Update or Add-on** |" ;;
+                  echo "| $f | an add-on for **Help > Add-ons and Updates > Add-on Manager > Install From File** |" ;;
               esac
             done
             echo

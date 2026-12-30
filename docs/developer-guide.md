@@ -45,7 +45,7 @@ A `.qbpkg` is a ZIP archive:
 
 ## 3. What happens when a package is installed
 
-`addons::install()` in `src/core/Addons.cpp` does this (**Help > Add-ons and Updates > Install Update or Add-on**; on the tablet the file window opens in the Download folder):
+`addons::install()` in `src/core/Addons.cpp` does this (**Help > Add-ons and Updates > Add-on Manager > Install From File**; on the tablet the file window opens in the Download folder):
 
 1. **Inspect.** The manifest is read; every file of `payload/` must be listed, with the right size and SHA-256 sum. A cut-off or changed package is refused, and so is a signature that does not match.
 2. **Fit.** An add-on with a `minApp` above the running version is refused. An add-on with libraries must name the tablet's `platform` and the APK's `runtime` (`APP_RUNTIME` in `CMakeLists.txt`, now `{{RUNTIME}}`); a package of kind `core` or for another system is refused with the reason.
