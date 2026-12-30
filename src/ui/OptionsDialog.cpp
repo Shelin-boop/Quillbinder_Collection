@@ -964,7 +964,7 @@ QWidget *OptionsDialog::generalSection()
     m_deviceName = new QLineEdit(s.deviceName, saving);
     m_deviceName->setObjectName(QStringLiteral("optDeviceName"));
     m_deviceName->setMaxLength(64);
-    m_deviceName->setPlaceholderText(QSysInfo::machineHostName());
+    m_deviceName->setPlaceholderText(syncsafe::systemName());
     f->addRow(tr("Name of this computer in shared folders:"), m_deviceName);
     f->addRow(hint(tr("A project in a synced folder (Dropbox, Nextcloud, Syncthing ...) holds a lock while it is open "
                       "here, and the copies of versions changed elsewhere are named after the computer. Empty: the "

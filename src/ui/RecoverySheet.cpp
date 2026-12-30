@@ -47,6 +47,7 @@ public:
     Dialog(QWidget *parent, const Sheet &sheet) : QDialog(parent), m_sheet(sheet)
     {
         setObjectName(QStringLiteral("recoverySheet"));
+        setProperty("qbSecret", true); // (Android: mobile::keepOutOfPictures, like every "qbSecret")
         setWindowTitle(say(QT_TRANSLATE_NOOP("RecoverySheet", "Recovery Sheet")));
         auto *v = new QVBoxLayout(this);
         m_pages = new QStackedWidget(this);
@@ -248,6 +249,7 @@ bool askWords(QWidget *parent, const QString &title, const QString &text, const 
     }
     QDialog dlg(parent);
     dlg.setObjectName(QStringLiteral("recoveryWords"));
+    dlg.setProperty("qbSecret", true);
     dlg.setWindowTitle(title);
     auto *v = new QVBoxLayout(&dlg);
     v->addWidget(lines(text, &dlg, "wordsText"));

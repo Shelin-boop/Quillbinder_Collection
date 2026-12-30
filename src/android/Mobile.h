@@ -91,6 +91,10 @@ void setKeyboardTopForTest(std::function<int()> top); // (a stand-in; empty: the
 // A window or a menu that the program opened is on the screen (android/MobileShown.cpp and WindowOnScreen.java, Android 0.109.2; the filter of
 // installCare() calls it): Android is asked a moment later; a hidden view is told again what got lost, one behind the others or without a size is put right.
 void seeThatItShows(QWidget *window);
+// The words of a recovery sheet are in no picture of the screen (android/MobileSecret.cpp, Android 0.114.0; the filter of installCare() calls it when a
+// widget with the property `qbSecret` is shown): while such a widget is in sight, Android takes no screenshot of the program and records nothing of it,
+// and its list of recent apps shows an empty page.
+void keepOutOfPictures(QWidget *w);
 
 // Toolbars that fit the window's width (android/MobileBars.cpp). Call once for the main window, after it is shown.
 // A row whose toolbars need more room than the window is wide hands its last toolbars to the next row (a third row

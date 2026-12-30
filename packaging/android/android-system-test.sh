@@ -592,6 +592,13 @@ outside_steps() {
                     "$ADB" shell "screencap -p $WATCH_DIR/screen-${step#screen }.png; chmod 666 $WATCH_DIR/screen-${step#screen }.png" < /dev/null > /dev/null 2>&1
                     "$ADB" pull "$WATCH_DIR/screen-${step#screen }.png" "$OUT/st-shots/$(basename "$WATCH_DIR")-${step#screen }.png" < /dev/null > /dev/null 2>&1
                   fi ;;
+      # (Android 0.114.0, A-W11) a picture of Android's list of recent apps, opened from the program; then the program in front again
+      "recents "*) if [[ "${step#recents }" =~ ^[a-z0-9-]{1,40}$ ]]; then
+                     "$ADB" shell input keyevent 187 < /dev/null > /dev/null 2>&1; sleep 4
+                     "$ADB" shell "screencap -p $WATCH_DIR/screen-${step#recents }.png; chmod 666 $WATCH_DIR/screen-${step#recents }.png" < /dev/null > /dev/null 2>&1
+                     "$ADB" pull "$WATCH_DIR/screen-${step#recents }.png" "$OUT/st-shots/$(basename "$WATCH_DIR")-${step#recents }.png" < /dev/null > /dev/null 2>&1
+                     "$ADB" shell am start -n "$ACT" < /dev/null >> "$OUT/st-outside.log" 2>&1; sleep 3
+                   fi ;;
       # (Android 0.112.0, A-L02) an address in a VPN: an interface as Android makes it for one ("tun" and a number)
       "vpn on") "$ADB" shell "ip tuntap add dev tun9 mode tun || ip link add tun9 type dummy; ip addr add 10.77.0.2/24 dev tun9; ip link set tun9 up; ip addr show tun9" < /dev/null >> "$OUT/st-outside.log" 2>&1; sleep 1 ;;
       "vpn off") "$ADB" shell "ip link delete tun9" < /dev/null >> "$OUT/st-outside.log" 2>&1 ;;

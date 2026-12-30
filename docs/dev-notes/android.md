@@ -2,6 +2,16 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.114.0 beta: the tablet's name, and the words in no picture of the screen (2026-12-30)
+
+- **The name**: `QSysInfo::machineHostName()` is "localhost" on Android, and an app gets no better name without asking Android's settings. `syncsafe::systemName()` ("Android Device") takes its place everywhere, and `syncsafe::givenName()` takes a kept
+  "localhost" (`app/deviceName`, `livesync/deviceName`, `livesync/device.json`) for no name at all, so it changes with the first start; the device's key and id stay. The others learn it with the next presence message (`Service::applyDeviceName`).
+  `syncsafe::machineKey()` still uses the host's name when Android tells no machine id; it was not touched, because lock files and files of the window's state are named by it.
+- **The words of a recovery sheet**: a widget with the property `qbSecret` (the sheet, the windows for the six words, the old wizard's words) puts `FLAG_SECURE` on the app's window from its show event on, before its view is made, and `MobileSecret.cpp`
+  takes it back when none of them has been in sight for two looks (400 to 800 ms), so that the last picture with the words is gone from the screen. The flag is for the whole window of the app: Qt's dialogs are views in it. With the
+  app put away the flag stays, so Android keeps an empty picture for the list of recent apps. Android 9 to 11: not known whether Android hides the views of an app whose window got the flag later (the emulated tablets have Android 16).
+- A new window that shows a secret needs the property and nothing else; Linux and Windows do not read it.
+
 ## Android 0.113.0 beta: a key for every project, and what is Android's own (2026-12-29)
 
 - Taken over from Linux (ee7fe8c3) as one patch, with Linux's late-10 to late-12; how the parts work: `live-sync.md`, the section "0.113.0". The manual, the guides, and the welcome project have the texts of 0.113 since Linux f0ac26f2 (not in test version 1); a tablet's say that the sheet is written by hand.

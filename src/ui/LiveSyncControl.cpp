@@ -2,6 +2,7 @@
 
 #include <QRegularExpression>
 
+#include "core/SyncSafety.h"
 #include "core/TestSwitches.h"
 #include "core/crypto/KeyStore.h"
 
@@ -72,8 +73,8 @@ void setPrefTryAgain(bool on)
 }
 QString prefDeviceName()
 {
-    const QString n = prefs().value(kGroup + QStringLiteral("deviceName")).toString().trimmed();
-    return n.isEmpty() ? QSysInfo::machineHostName() : n;
+    const QString n = syncsafe::givenName(prefs().value(kGroup + QStringLiteral("deviceName")).toString());
+    return n.isEmpty() ? syncsafe::systemName() : n;
 }
 void setPrefDeviceName(const QString &name)
 {

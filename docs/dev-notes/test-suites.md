@@ -2,6 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0114t, and A-W11's pictures (Android 0.114.0)
+
+- `v0114t` (a few seconds): the tablet's name with settings and a `device.json` as 0.113.0 wrote them, and Android's flag of the app's window while each window with the six words is open, and after it.
+- **A-W11** looks at Android's own pictures (`screencap`): the sheet and the windows for the words are one black area there, and the page of the options after them is not. The pictures of those windows for the eye are the program's own drawing (`shot`).
+  `recents-sheet-...` and `recents-options-...` show Android's list of recent apps (the script's step `recents <name>`): the first with an empty page, the second with the options. They are looked at, no check reads them.
+
 ## A case that had ended and still counted as hanging (Android 0.113.0, 2026-12-30)
 
 - U-13 (run 52662459041) wrote `END U-13` with 0 failures and was stopped after 670 s as "HUNG". Its process had ended; it had stopped a recording just before, so the stop of `RecordService` was still open, and Android started an empty process of the

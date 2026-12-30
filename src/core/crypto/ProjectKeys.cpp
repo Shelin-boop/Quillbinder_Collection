@@ -3,6 +3,7 @@
 
 #include "core/SafeSave.h"
 #include "core/SaveBatch.h"
+#include "core/SyncSafety.h"
 #include "core/crypto/Passphrase.h"
 #include "core/crypto/Vault.h"
 
@@ -1000,7 +1001,7 @@ ServerKey ownCard()
     }
     ServerKey c;
     c.device = own.device;
-    c.name = own.name.isEmpty() ? QSysInfo::machineHostName() : own.name;
+    c.name = own.name.isEmpty() ? syncsafe::systemName() : own.name;
     c.proof = own.provenFor == k.fingerprint ? own.proof : QByteArray();
     c.fingerprint = k.fingerprint;
     c.publicKey = k.publicKey;

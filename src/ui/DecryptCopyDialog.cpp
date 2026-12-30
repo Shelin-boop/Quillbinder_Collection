@@ -118,6 +118,7 @@ DecryptCopyDialog::DecryptCopyDialog(QWidget *parent, std::function<void(const Q
     m_wordsText = text(QString(), words, "decryptWordsText");
     m_words = new QLineEdit(words);
     m_words->setObjectName(QStringLiteral("decryptWords"));
+    m_words->setProperty("qbSecret", true); // (Android: mobile::keepOutOfPictures)
     m_words->setInputMethodHints(Qt::ImhSensitiveData | Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
     m_wordsText->setBuddy(m_words);
     wov->addWidget(m_wordsText);

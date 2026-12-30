@@ -1008,6 +1008,11 @@ add_executable(qb_wan3_tests wan3_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_wan3_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_wan3_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
 
+# Android 0.114.0: a tablet's name without one of the writer's own, and the words of a recovery sheet in no picture of the screen
+# (./qb_v0114t_tests /tmp/shots)
+add_executable(qb_v0114t_tests v0114t_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0114t_tests PRIVATE qbui Qt6::Test)
+
 # 0.100.0 (item 131): every test program starts with the C locale as its default (tests/test_locale.cpp), so that the
 # number formats the checks compare do not follow the computer's LANG. Keep this block last: it takes every program above.
 get_property(QB_TEST_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)

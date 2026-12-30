@@ -504,6 +504,8 @@ public:
                 suggestionList(static_cast<QWidget *>(o));
             break;
         case QEvent::Show:
+            if (o->isWidgetType() && o->property("qbSecret").toBool())
+                keepOutOfPictures(static_cast<QWidget *>(o));
             if (auto *stack = qobject_cast<QStackedWidget *>(o))
                 slimStack(stack);
             if (auto *menu = qobject_cast<QMenu *>(o)) {

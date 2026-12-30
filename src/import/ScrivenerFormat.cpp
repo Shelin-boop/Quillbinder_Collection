@@ -2013,7 +2013,7 @@ QByteArray buildScrivx(Project *p, const QByteArray &existing, const QString &id
     if (!root.hasAttribute(QStringLiteral("Identifier")))
         root.setAttribute(QStringLiteral("Identifier"), identifier);
     root.setAttribute(QStringLiteral("Version"), QStringLiteral("2.0"));
-    root.setAttribute(QStringLiteral("Device"), QStringLiteral(QB_APP_NAME " " QB_APP_VERSION " (%1)").arg(QSysInfo::machineHostName()));
+    root.setAttribute(QStringLiteral("Device"), QStringLiteral(QB_APP_NAME " " QB_APP_VERSION " (%1)").arg(syncsafe::systemName()));
     root.setAttribute(QStringLiteral("Modified"), dateText(QDateTime::currentDateTime()));
     root.setAttribute(QStringLiteral("ModID"), QUuid::createUuid().toString(QUuid::WithoutBraces).toUpper());
 

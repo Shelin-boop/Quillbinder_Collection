@@ -23,9 +23,26 @@ static QString &ownDeviceName()
     return name;
 }
 
+static bool namesNothing(const QString &name)
+{
+    return name.isEmpty() || name.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0 || name.startsWith(QLatin1String("localhost."), Qt::CaseInsensitive);
+}
+
+QString systemName()
+{
+    const QString h = QSysInfo::machineHostName();
+    return namesNothing(h) ? QStringLiteral("Android Device") : h;
+}
+
+QString givenName(const QString &kept)
+{
+    const QString n = kept.trimmed();
+    return namesNothing(n) ? QString() : n;
+}
+
 void setDeviceName(const QString &name)
 {
-    QString n = name.simplified();
+    QString n = givenName(name.simplified());
     // one line of the lock file; at most 64 characters
     n.remove(QLatin1Char('\n'));
     ownDeviceName() = n.left(64);
@@ -38,8 +55,7 @@ QString deviceName()
         return env;
     if (!ownDeviceName().isEmpty())
         return ownDeviceName();
-    const QString h = QSysInfo::machineHostName();
-    return h.isEmpty() ? QStringLiteral("this-computer") : h;
+    return systemName();
 }
 
 QString machineKey()

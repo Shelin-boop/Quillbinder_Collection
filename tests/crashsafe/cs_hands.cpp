@@ -95,6 +95,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QScreen>
+#include <QSet>
 #include <QSlider>
 #include <QStyleOptionComboBox>
 #include <QStyleOptionSlider>
@@ -3397,6 +3398,22 @@ void caseAW11()
         const QString tag = QStringLiteral("%1-%2").arg(nameOf(tool), way ? QStringLiteral("upright") : QStringLiteral("wide"));
         const bool wide = way == 0;
         const auto picture = [&](const char *name) { outsideSteps({QStringLiteral("screen %1-%2").arg(QLatin1String(name), tag)}, 60000); };
+        // (Android 0.114.0) the six words are in no picture that Android takes of the screen: the window is one black area there. The run's picture of it,
+        // to be looked at, is the program's own drawing
+        const auto colorsOf = [&](QWidget *d, const char *name) {
+            const QImage all = screenPicture(QStringLiteral("%1-%2").arg(QLatin1String(name), tag));
+            const QRect part = QRect(plat::droid::onScreen(d, d->mapToGlobal(QPoint(0, 0))), plat::droid::onScreen(d, d->mapToGlobal(QPoint(d->width() - 1, d->height() - 1)))) & all.rect();
+            QSet<QRgb> colors;
+            for (int y = part.top(); y <= part.bottom(); ++y)
+                for (int x = part.left(); x <= part.right(); ++x)
+                    colors << (all.pixel(x, y) & 0xffffff);
+            return colors;
+        };
+        const auto hidden = [&](QWidget *d, const char *name, const QString &what) {
+            shot(d, QStringLiteral("%1-%2").arg(QLatin1String(name), tag));
+            const QSet<QRgb> colors = colorsOf(d, QByteArray(name).append("-screen").constData());
+            check(colors == QSet<QRgb>{0}, who + what + QStringLiteral(" is in no picture of the screen"), QStringLiteral("%1 colors").arg(colors.size()));
+        };
         const auto whole = [&](QWidget *d, const QString &what) {
             QStringList bad;
             // (Android gives a new window its place a moment later)
@@ -3477,7 +3494,9 @@ void caseAW11()
         const auto sheet = [&](QDialog *d, const char *name) {
             const QString what = QStringLiteral("the recovery sheet (%1)").arg(QLatin1String(name));
             whole(d, what);
-            picture(name);
+            hidden(d, name, what);
+            if (QLatin1String(name) == QLatin1String("sheet")) // (looked at by eye as well)
+                outsideSteps({QStringLiteral("recents recents-sheet-%1").arg(tag)}, 60000);
             QStringList words;
             for (int i = 1; i <= 6; ++i)
                 if (const auto *l = d->findChild<QLabel *>(QStringLiteral("sheetWord%1").arg(i)))
@@ -3496,7 +3515,7 @@ void caseAW11()
             waitFor([&] { return b->hasFocus(); }, 3000);
             const bool second = type({asked("sheetAskBLabel")}, 0, [&] { return b->text(); }, [&] { b->clear(); });
             check(first && second, who + what + QStringLiteral(" takes the two words"), QStringLiteral("\"%1\", \"%2\"").arg(a->text(), b->text()));
-            picture(wide ? "typed" : "typed-de");
+            hidden(d, wide ? "typed" : "typed-de", what + QStringLiteral(" with two words typed"));
             // Enter on the keyboard is Finish; with a pen the button itself, the keyboard still open
             const QPointer<QDialog> there(d);
             if (wide)
@@ -3605,7 +3624,8 @@ void caseAW11()
             od->showSection(OptionsDialog::SEncryption);
             od->show();
             settle(1500);
-            picture("options-after");
+            check(colorsOf(od, "options-after").size() > 20, who + QStringLiteral("the sheet is closed: the program can be photographed again"));
+            outsideSteps({QStringLiteral("recents recents-options-%1").arg(tag)}, 60000);
             bool right = false;
             NextWindow next(QStringLiteral("recoveryWords"), [&](QDialog *d) {
                 auto *edit = d->findChild<QPlainTextEdit *>(QStringLiteral("wordsEdit"));
@@ -3616,11 +3636,11 @@ void caseAW11()
                 type({QStringLiteral("hosre")}, 0, [&] { return edit->toPlainText(); }, [&] { edit->clear(); });
                 outsideSteps({QStringLiteral("input keyevent 62")}, 30000);
                 check(waitFor([&] { return said->text().contains(QLatin1String("hosre")); }, 3000), who + QStringLiteral("a mistyped word is named while one writes"), said->text());
-                picture("words-mistyped");
+                shot(d, QStringLiteral("words-mistyped-%1").arg(tag));
                 edit->clear();
                 const bool all = type(words.split(QLatin1Char(' ')), 2, [&] { return edit->toPlainText(); }, [&] { edit->clear(); });
                 check(all && go->isEnabled() && said->text().isEmpty(), who + QStringLiteral("the six words are taken as they are typed"), edit->toPlainText() + QStringLiteral(" / ") + said->text());
-                picture("words");
+                hidden(d, "words", QStringLiteral("the window for the six words"));
                 const QPointer<QDialog> there(d);
                 tap(go, "wordsGo");
                 check(waitFor([&] { return !there || !there->isVisible(); }, 8000), who + QStringLiteral("a tap on the button, with the keyboard open, tests them"), hand.way() + (said ? said->text() : QString()));
@@ -3710,7 +3730,7 @@ void caseAW11()
             s.replaces = QStringLiteral("90BD-5E11");
             NextWindow next(QStringLiteral("recoverySheet"), [&](QDialog *d) {
                 whole(d, QStringLiteral("the longest sheet"));
-                picture("sheet-new");
+                shot(d, QStringLiteral("sheet-new-%1").arg(tag));
                 const QPointer<QDialog> there(d);
                 tap(d->findChild<QPushButton *>(QStringLiteral("sheetCancel")), "sheetCancel");
                 check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("... and Cancel takes a tap"), hand.way());
@@ -3839,7 +3859,7 @@ void caseAW11()
                     const bool all = type(wordsNow.split(QLatin1Char(' ')), 1, [&] { return edit->text(); }, [&] { edit->clear(); });
                     const auto sees = [](const QWidget *x) { return x->visibleRegion().boundingRect().height() >= x->height() - 1; };
                     check(all && go->isEnabled() && sees(edit) && sees(go), who + QStringLiteral("the six words are typed in sight, with the button below them"), edit->text());
-                    picture("decrypt-words");
+                    hidden(d, "decrypt-words", what + QStringLiteral(" with the words typed"));
                     tap(go, "decryptGo");
                     auto *done = d->findChild<QLabel *>(QStringLiteral("decryptDone"));
                     check(waitFor([&] { return done->isVisible(); }, 90000), who + QStringLiteral("a tap on the button, with the keyboard open, makes the copy"),

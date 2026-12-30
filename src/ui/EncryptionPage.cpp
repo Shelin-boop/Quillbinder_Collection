@@ -234,6 +234,7 @@ QWizardPage *KeyWizard::makePassphrasePage()
     v->addWidget(prop);
     auto *words = new QLabel(p);
     words->setObjectName(QStringLiteral("wizWords"));
+    words->setProperty("qbSecret", true); // (Android: mobile::keepOutOfPictures)
     words->setFont(encui::bigFont(p));
     words->setWordWrap(true);
     words->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -390,6 +391,7 @@ QWizardPage *KeyWizard::makeRecoveryPage()
     auto *v = new QVBoxLayout(p);
     auto *words = new QLabel(p);
     words->setObjectName(QStringLiteral("wizRecoveryWords"));
+    words->setProperty("qbSecret", true);
     words->setFont(encui::bigFont(p));
     words->setWordWrap(true);
     words->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -424,6 +426,8 @@ QWizardPage *KeyWizard::makeCheckPage()
     a->setObjectName(QStringLiteral("wizWord1"));
     auto *b = new QLineEdit(p);
     b->setObjectName(QStringLiteral("wizWord2"));
+    a->setProperty("qbSecret", true);
+    b->setProperty("qbSecret", true);
     auto *la = new QLabel(p);
     la->setObjectName(QStringLiteral("wizWord1Label"));
     auto *lb = new QLabel(p);

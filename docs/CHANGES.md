@@ -3,6 +3,28 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.114.0 beta (Android)
+
+<!-- 0.114 points 1 and 2: Put on the Server, Save As, switches -->
+
+<!-- 0.114 point 3: sync programs -->
+
+<!-- 0.114 point 4: smaller backups -->
+
+<!-- 0.114 point 5: old options -->
+
+<!-- 0.114 point 6: Read Aloud -->
+
+<!-- 0.114 point 7: steady icons -->
+
+<!-- 0.114 point 9: Check and Clean Up -->
+
+<!-- 0.114 points 8 and 10: Android's own -->
+- **The six words of a recovery sheet are in no picture of the screen.** While the sheet is open, or a window in which you type its words, Android makes no screenshot and no recording of {{APP}}, and the list of recent apps shows an empty page in its
+  place. When the window is closed, everything is as before.
+- **A tablet is called "Android Device" and no longer "localhost".** Android gives every device the name "localhost", and your other devices and the NAS server showed that name. A tablet that is still called "localhost" gets the new name by itself; a name
+  that you typed stays. You can change it under **File > Options > Live Sync > This device's name**, for example when you have two tablets.
+
 ## 0.113.0 beta (Android)
 
 - **Every encrypted project has a key of its own.** Somebody who gets the key to one project cannot read your others. Your devices keep the keys by themselves; there is no passphrase to type and no key folder to carry on a USB stick

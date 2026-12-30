@@ -18,6 +18,10 @@
 namespace qb {
 namespace syncsafe {
 
+// (Android 0.114.0) The name that this device has without one of the writer's own. Android calls every device "localhost" and tells an app no better
+// name, so it is "Android Device" there. An "localhost" that earlier versions kept in their settings is no name of the writer's (givenName: "" then).
+QString systemName();
+QString givenName(const QString &kept);
 // The name of this computer in lock files and in the names of kept copies.
 QString deviceName();
 // A name of the writer's own for this computer (File > Options > Saving, 0.64.1, audit D-3); "" = the
