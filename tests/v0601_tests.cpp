@@ -378,7 +378,7 @@ static QImage grabOf(TextEditor *e)
 static void invisiblesChecks(MainWindow &w, Project *p, BinderItem *doc, BinderItem *folder)
 {
     QAction *inv = byKey(&w, QStringLiteral("showInvisibles"));
-    check(inv && inv->isCheckable() && !inv->isChecked() && menuNeighbor(inv, -1) == QLatin1String("showFormatBar") /* (0.99.0: Show Format Bar follows Show Ruler) */
+    check(inv && inv->isCheckable() && !inv->isChecked() && menuNeighbor(inv, -1) == QLatin1String("showRuler")
               && !inv->icon().isNull(),
           QStringLiteral("View > Text Editing > Show Invisibles after Show Ruler, a switch, off at first, with an icon"),
           inv ? menuNeighbor(inv, -1) : QStringLiteral("no command"));
