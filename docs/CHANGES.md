@@ -33,6 +33,7 @@ Manual in the program) describes every function.
 - **The message about new parts after an update is gone.** The window still comes when a part could not be installed, or when an update did not start.
 - **Some commands moved, and some went.** **Transcription Model...** is with the AI models now. **Show Format Bar** is only under **View > Toolbars**. **Move Old Backups Into the Backup Folder...** is in the menu only when there are such backups. The page **Extras > Add-ons and Plugins** is gone, and
   what it told is in **System Information**. The menu **Playback > Decoding**, which offered one choice, is gone.
+- **Speech Transcription stays in the menu when it is switched off.** **Edit > Writing Tools > Speech Transcription...** then says so and leads to the Add-on Manager, as the Translation Helper does. On a tablet the command was simply gone.
 - **Texts say what is true today.** The program, the manual, the quick start guide and the welcome project no longer speak of eleven languages, of add-ons that you have to install, or of buttons that are gone. The manual names the sound and video formats that a tablet plays.
 
 <!-- 0.114 point 6: Read Aloud -->
