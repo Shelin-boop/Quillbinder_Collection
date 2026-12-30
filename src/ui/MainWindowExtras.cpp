@@ -437,7 +437,11 @@ void MainWindow::checkProject()
 {
     const QString chosen = AppSettings::instance().backupDir;
     ProjectCheckDialog dlg(m_project.get(), chosen.trimmed().isEmpty() ? backup::defaultDirectory() : chosen, this, [this] { manualSave(); });
-    connect(&dlg, &ProjectCheckDialog::showDocument, this, &MainWindow::toolShowDocument);
+    connect(&dlg, &ProjectCheckDialog::showDocument, this, [this, &dlg](const QString &id) {
+        toolShowDocument(id);
+        dlg.raise(); // (it brought this window to the front; on a tablet that is above the dialog, which holds this window)
+        dlg.activateWindow();
+    });
     dlg.exec();
 }
 

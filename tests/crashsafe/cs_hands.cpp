@@ -41,6 +41,7 @@
 #include "ui/Outliner.h"
 #include "ui/PageDialogs.h"
 #include "ui/PrintDialogs.h"
+#include "ui/ProjectCheckDialog.h"
 #include "ui/ProjectFontsDialog.h"
 #include "ui/ProjectQuestions.h"
 #include "ui/PutOnServerDialog.h"
@@ -3886,6 +3887,146 @@ void caseAW11()
             }
             QFile::remove(file);
         }
+        QGuiApplication::inputMethod()->hide();
+        settle(800);
+        hand.leave();
+        QCoreApplication::removeTranslator(&german);
+        QCoreApplication::removeTranslator(&ofQt);
+    }
+    noKeyboardAttached(false);
+    outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 30000);
+    settle(1500);
+    leaveWindowsOpen(false);
+    w->closeProject();
+    dropWindow(w);
+}
+
+// ================================================================ A-W12 Check and Clean Up by hand
+// (Android 0.114.0) Project > Check and Clean Up... on the screen of a Lenovo Idea Tab Pro: with a finger, wide, in English, and with a pen, upright, in
+// German. The window before the look, another folder, the look, its four pages by a tap on each, a passage that stands only in a backup found with
+// the on-screen keyboard open. (That the command itself takes a finger, a pen and a mouse is with every other one in A-T, A-P and A-X.)
+void caseAW12()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    noKeyboardAttached(true);
+    AppSettings &as = AppSettings::instance();
+    as.backupOnClose = as.backupOnOpen = as.backupOnManualSave = false;
+    const QString lost = QStringLiteral("Marta counted the boats, and none came back.");
+    MainWindow *w = nullptr;
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    for (const auto &[tool, way] : {std::pair(Tool::Finger, 0), std::pair(Tool::Pen, 1)}) {
+        Hand hand(tool, seed);
+        QTranslator german, ofQt;
+        if (way) {
+            check(german.load(QStringLiteral(":/translations/quillbinder_de.qm")) && ofQt.load(QStringLiteral(":/translations/qt_de.qm")), QStringLiteral("(the German texts are there)"));
+            QCoreApplication::installTranslator(&german);
+            QCoreApplication::installTranslator(&ofQt);
+        }
+        const QString who = QStringLiteral("%1, %2: ").arg(nameOf(tool), way ? QStringLiteral("upright, German") : QStringLiteral("wide"));
+        const QString tag = QStringLiteral("%1-%2").arg(nameOf(tool), way ? QStringLiteral("upright") : QStringLiteral("wide"));
+        const auto picture = [&](const char *name) { outsideSteps({QStringLiteral("screen %1-%2").arg(QLatin1String(name), tag)}, 60000); };
+        const auto whole = [&](QWidget *d, const QString &what) {
+            QStringList bad;
+            waitFor([&] { bad = notWhole(d); return bad.isEmpty(); }, 5000);
+            check(bad.isEmpty(), who + what + QStringLiteral(" is wholly on the screen, nothing cut off"), bad.mid(0, 6).join(QLatin1String("; ")));
+        };
+        const auto tap = [&](QWidget *b, const QRect &r, const char *name) {
+            hand.begin(tag + QLatin1Char(' ') + QLatin1String(name));
+            hand.tap(b, r);
+        };
+        heartbeat();
+        outsideSteps({QStringLiteral("rotate %1").arg(way)}, 30000);
+
+        // a project whose backup has a passage that the project has no more, and a folder with an older one
+        const QString at = ctx().work + QStringLiteral("/aw12-%1").arg(way), older = at + QStringLiteral("/an old drive");
+        as.backupDir = at + QStringLiteral("/backups");
+        const QString index = smallProject(at, way ? QStringLiteral("Der Leuchtturmwärter und das zwölfte Schiff") : QStringLiteral("The Lighthouse Keeper and the Twelfth Ship"));
+        if (!w)
+            w = openWindow(index);
+        else
+            check(w->closeProject() && w->openProject(index), who + QStringLiteral("(a project of its own)"));
+        if (!w || !w->project())
+            return;
+        waitFor([w, way] { const QSize s = w->screen()->size(); return way ? s.height() > s.width() : s.width() > s.height(); }, 10000);
+        settle(2000);
+        Project *p = w->project();
+        QString err;
+        QTextDocument *text = p->docs()->text(p->draft()->children.first()->id);
+        const QString before = text->toPlainText();
+        QTextCursor(text).insertText(lost + QLatin1Char('\n'));
+        check(p->save(&err) && backup::backupProject(p, as.backupDir, 0, nullptr, &err) && backup::backupProject(p, older, 0, nullptr, &err), who + QStringLiteral("(two backups)"), err);
+        QTextCursor all(text);
+        all.select(QTextCursor::Document);
+        all.insertText(before);
+        check(p->save(&err) && !text->toPlainText().contains(lost), who + QStringLiteral("(... and a passage that goes after them)"), err);
+
+        showDoc(w, p->draft()->children.last());
+
+        step(who + QStringLiteral("Project > Check and Clean Up..."));
+        NextWindow next(QStringLiteral("projectCheckDialog"), [&](QDialog *x) {
+            auto *d = static_cast<ProjectCheckDialog *>(x);
+            whole(d, QStringLiteral("the window"));
+            picture("check-start");
+            NextWindow files(QStringLiteral("QFileDialog"), [&](QDialog *f) {
+                check(f->screen()->availableGeometry().contains(f->frameGeometry()), who + QStringLiteral("the window for choosing a folder is wholly on the screen"));
+                picture("check-folder");
+            });
+            d->findChild<QPushButton *>(QStringLiteral("checkAddFolder"))->click();
+            check(files.came() && d->places().isEmpty(), who + QStringLiteral("another folder can be chosen, and nothing is added when that is canceled"));
+            d->addPlace(older);
+            settle(400);
+            tap(d->findChild<QPushButton *>(QStringLiteral("checkLook")), d->findChild<QPushButton *>(QStringLiteral("checkLook"))->rect(), "checkLook");
+            check(waitFor([&] { return d->result().ok; }, 90000), who + QStringLiteral("a tap on the button looks"), hand.way() + d->findChild<QLabel *>(QStringLiteral("checkSaid"))->text());
+            if (!d->result().ok)
+                return;
+            check(d->result().copies.size() == 2, who + QStringLiteral("... at the backup and at the one in the other folder"), QString::number(d->result().copies.size()));
+            settle(800);
+            auto *tabs = d->findChild<QTabWidget *>(QStringLiteral("checkTabs"));
+            const char *pages[] = {"overview", "passages", "copies", "files"};
+            check(tabs->count() == 4, who + QStringLiteral("it has four pages"));
+            for (const int i : {1, 2, 3, 0}) { // (the first one is there already)
+                tap(tabs->tabBar(), tabs->tabBar()->tabRect(i), pages[i]);
+                check(waitFor([&] { return tabs->currentIndex() == i; }, 3000), who + QStringLiteral("a tap opens the page \"%1\"").arg(tabs->tabText(i)), hand.way());
+                settle(500);
+                whole(d, QStringLiteral("the page \"%1\"").arg(tabs->tabText(i)));
+                picture(QByteArray("check-").append(pages[i]).constData());
+            }
+            tabs->setCurrentIndex(1);
+            settle(500);
+            auto *search = d->findChild<QLineEdit *>(QStringLiteral("checkSearch"));
+            auto *findings = d->findChild<QTreeWidget *>(QStringLiteral("checkFindings"));
+            auto *passage = d->findChild<QTextBrowser *>(QStringLiteral("checkText"));
+            check(findings->topLevelItemCount() == 1 && passage->toPlainText().contains(lost), who + QStringLiteral("the passage that only the backups have is there"), passage->toPlainText());
+            hand.setBrief(true); // (a finger that rests in an empty field asks for its menu)
+            tap(search, search->rect(), "checkSearch");
+            hand.setBrief(false);
+            check(waitFor([&] { return QGuiApplication::inputMethod()->isVisible() && search->hasFocus(); }, 10000), who + QStringLiteral("a tap into the search opens the on-screen keyboard"), hand.way());
+            settle(1500);
+            const auto sees = [&](QWidget *x) { return x->mapToGlobal(QPoint(0, x->height() - 1)).y() < plat::droid::keyboardEdge(d) && x->mapToGlobal(QPoint(0, 0)).y() >= 0; };
+            check(sees(search), who + QStringLiteral("... and the field stands above it"), QStringLiteral("window %1 to %2, keyboard at %3").arg(d->frameGeometry().top()).arg(d->frameGeometry().bottom()).arg(plat::droid::keyboardEdge(d)));
+            outsideSteps({QStringLiteral("input text zzz")}, 30000);
+            check(waitFor([&] { return search->text() == QLatin1String("zzz") && findings->topLevelItemCount() == 0; }, 6000), who + QStringLiteral("words that no passage has: the list is empty"), search->text());
+            search->clear();
+            outsideSteps({QStringLiteral("input text Marta")}, 30000);
+            check(waitFor([&] { return search->text() == QLatin1String("Marta") && findings->topLevelItemCount() == 1; }, 6000), who + QStringLiteral("a word of the passage finds it"), search->text());
+            picture("check-search");
+            QGuiApplication::inputMethod()->hide();
+            settle(1800);
+            whole(d, QStringLiteral("the window after the keyboard"));
+            auto *show = d->findChild<QPushButton *>(QStringLiteral("checkGoTo"));
+            tap(show, show->rect(), "checkGoTo");
+            check(waitFor([&] { return visiblePane(w)->currentItem() == p->draft()->children.first(); }, 4000), who + QStringLiteral("a tap shows the document in the editor"), hand.way());
+            settle(800);
+            whole(d, QStringLiteral("the window, still in front of it,"));
+            auto *close = d->findChild<QPushButton *>(QStringLiteral("checkClose"));
+            const QPointer<QDialog> there(d);
+            tap(close, close->rect(), "checkClose");
+            check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("Close takes a tap"), hand.way());
+        });
+        w->findChild<QAction *>(QStringLiteral("checkProject"))->trigger();
+        check(next.came(), who + QStringLiteral("the command opens its window"));
         QGuiApplication::inputMethod()->hide();
         settle(800);
         hand.leave();
