@@ -392,8 +392,11 @@ std::unique_ptr<Project> Project::open(const QString &path, QString *error, coll
     // ui state (before the document store, which takes zoom and page view from it): this
     // computer's own file, else the one of versions before 0.64
     // (0.81.0: by the computer's key; 0.64 to 0.80 by its name)
+    // (Android 0.114.0: up to 0.113.0 all tablets had one key; that file stays, another tablet may still need it)
+    const QString allTablets = QDir(p->settingsDir()).filePath(QStringLiteral("ui-%1.json").arg(syncsafe::sharedMachineKey()));
     const QString uiFile = QFileInfo::exists(p->uiStateFile())      ? p->uiStateFile()
                            : QFileInfo::exists(p->oldUiStateFile()) ? p->oldUiStateFile()
+                           : QFileInfo::exists(allTablets)          ? allTablets
                                                                      : QDir(p->settingsDir()).filePath(QStringLiteral("ui.json"));
     QByteArray uiBytes;
     if (vault::readFile(uiFile, &uiBytes))

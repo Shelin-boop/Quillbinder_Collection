@@ -299,7 +299,7 @@ bool finishConversion(QWidget *parent, const QString &projectFolder, QString *er
     if (s.converting.isEmpty() && s.keySet.isEmpty())
         return true;
     const QDateTime since = QDateTime::fromString(s.convertingSince, Qt::ISODate);
-    const bool mine = s.convertingDevice == syncsafe::machineKey();
+    const bool mine = syncsafe::fromHere(s.convertingDevice, since);
     if (!s.converting.isEmpty() && !mine && since.isValid() && since.secsTo(QDateTime::currentDateTimeUtc()) < savebatch::kOtherSaveWait)
         return true; // another computer is at it (its files may still be arriving): it finishes it
     // a change-over from the key of before 0.113 that was cut off: what is not done yet opens with that key alone

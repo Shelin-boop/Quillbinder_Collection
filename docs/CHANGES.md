@@ -19,7 +19,9 @@ Manual in the program) describes every function.
 
 <!-- 0.114 point 9: Check and Clean Up -->
 
-<!-- 0.114 points 8 and 10: Android's own -->
+<!-- 0.114 points 8 and 10, and the lock of point 3: Android's own -->
+- **Two tablets notice each other in a synced folder.** When a project lies in a folder that a sync program such as OneDrive or Syncthing carries, {{APP}} warns you when it is open on another device. Between two tablets there was no such warning, because
+  they could not tell each other's lock from their own. Projects shared by Live Sync or on the NAS server were not affected.
 - **The six words of a recovery sheet are in no picture of the screen.** While the sheet is open, or a window in which you type its words, Android makes no screenshot and no recording of {{APP}}, and the list of recent apps shows an empty page in its
   place. When the window is closed, everything is as before.
 - **A tablet is called "Android Device" and no longer "localhost".** Android gives every device the name "localhost", and your other devices and the NAS server showed that name. A tablet that is still called "localhost" gets the new name by itself; a name

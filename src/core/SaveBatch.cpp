@@ -937,7 +937,7 @@ Recovery recover(const QString &folder, const QString &journal, const QString &s
             QDateTime began = QDateTime::fromString(root.value(QStringLiteral("time")).toString(), Qt::ISODate);
             if (!began.isValid())
                 began = QFileInfo(journal).lastModified();
-            if (began.secsTo(QDateTime::currentDateTimeUtc()) < kOtherSaveWait) { // also when that computer's clock is ahead
+            if (!syncsafe::fromHere(key, began) && began.secsTo(QDateTime::currentDateTimeUtc()) < kOtherSaveWait) { // also when that computer's clock is ahead
                 r.otherDevice = root.value(QStringLiteral("device")).toString();
                 r.otherSince = began.toLocalTime().toString(QStringLiteral("yyyy-MM-dd HH:mm"));
                 return r; // nothing touched, not even staged files without a journal: they may be that save's

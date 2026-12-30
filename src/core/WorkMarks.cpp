@@ -58,11 +58,13 @@ QList<Entry> others(const QString &lockFile, qint64 staleAfterSecs)
         const QJsonObject o = QJsonDocument::fromJson(bytes).object();
         Entry e;
         e.key = o.value(QStringLiteral("key")).toString();
-        if (e.key.isEmpty() || e.key == syncsafe::machineKey())
+        if (e.key.isEmpty())
             continue;
         e.device = o.value(QStringLiteral("device")).toString().left(200);
         e.opened = QDateTime::fromString(o.value(QStringLiteral("opened")).toString(), Qt::ISODate);
         e.alive = QDateTime::fromString(o.value(QStringLiteral("alive")).toString(), Qt::ISODate);
+        if (syncsafe::fromHere(e.key, e.alive))
+            continue;
         if (lock.exists && lock.key == e.key && lock.alive.isValid() && (!e.alive.isValid() || lock.alive > e.alive))
             e.alive = lock.alive;
         if (!e.alive.isValid() || e.alive.secsTo(now) > staleAfterSecs)

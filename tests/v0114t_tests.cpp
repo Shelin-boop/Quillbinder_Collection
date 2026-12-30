@@ -2,10 +2,14 @@
 // Android 0.114.0, what is the tablet's own (./qb_v0114t_tests /tmp/shots; exit code = number of failed checks):
 //   - a tablet without a name of the writer's own is "Android Device", not "localhost", also where an earlier version kept "localhost"; a name that the
 //     writer gave stays
+//   - a tablet has a code of its own in lock files: another tablet that has the project open in a synced folder is another device; what this tablet
+//     left behind with 0.113.0, when all tablets had one code, does not keep it out
 //   - the recovery sheet, and every window in which its words are typed, is in no screenshot and not in the list of recent apps (Android's flag for the
 //     app's window is on while they are in sight, and off again afterwards; the case A-W11 of the system test looks at the screen itself)
 #include "android/Mobile.h"
+#include "core/Project.h"
 #include "core/SyncSafety.h"
+#include "core/WorkMarks.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/crypto/KeyStore.h"
 #include "ui/AppSettings.h"
@@ -16,9 +20,12 @@
 #include "ui/Theme.h"
 
 #include <QApplication>
+#include <QCryptographicHash>
+#include <QDateTime>
 #include <QDialog>
 #include <QFile>
 #include <QJniObject>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLineEdit>
@@ -119,6 +126,78 @@ static void names(const QString &W)
     kept(QStringLiteral("Tablet in the Kitchen"));
     const auto named = collab::net::DeviceIdentity::loadOrCreate(dir, keys, &why);
     check(named && named->name() == QLatin1String("Tablet in the Kitchen") && named->deviceId() == id, QStringLiteral("... and one with a name keeps it"), named ? named->name() : why);
+}
+
+// ================================================================ the code of the tablet in lock files
+// Up to 0.113.0 all tablets had the same one, so a tablet took the lock of another one for its own left-over lock and opened the project without a word.
+static void locks(const QString &W)
+{
+    std::printf("== a tablet's own code in lock files\n");
+    using namespace syncsafe;
+    const QString before = QString::fromLatin1(QCryptographicHash::hash("quillbinder-lock:" + QSysInfo::machineHostName().toUtf8(), QCryptographicHash::Sha256).toHex().left(16));
+    check(sharedMachineKey() == before, QStringLiteral("(the code of 0.113.0 is known)"), sharedMachineKey() + QLatin1String(" / ") + before);
+    check(machineKey().size() == 16 && machineKey() != before, QStringLiteral("a tablet has a code of its own"), machineKey());
+    const QDateTime now = QDateTime::currentDateTimeUtc(), earlier = now.addDays(-2); // (the test's app was installed a moment ago)
+    const auto dead = [](qint64) { return false; };
+    const QString file = W + QStringLiteral("/lock");
+    const auto lock = [&](const QString &key, const QDateTime &alive) {
+        QFile f(file);
+        if (f.open(QIODevice::WriteOnly))
+            f.write(QStringLiteral("localhost 4711\ndevice=localhost\nkey=%1\ninstance=another-one\nopened=%2\nalive=%2\n").arg(key, alive.toString(Qt::ISODate)).toUtf8());
+        f.close();
+        return readLock(file);
+    };
+    const qint64 days = 10 * 24 * 3600;
+    check(judge(lock(machineKey(), now), 900, dead) == LockState::LeftOverHere, QStringLiteral("a lock that this tablet left behind does not keep it out"));
+    check(judge(lock(before, earlier), 900, dead) == LockState::LeftOverHere && judge(lock(before, earlier), days, dead) == LockState::LeftOverHere,
+          QStringLiteral("... nor one that it left behind with 0.113.0, before it got this version"));
+    check(judge(lock(before, now), 900, dead) == LockState::OtherDevice, QStringLiteral("a tablet that still has 0.113.0 and has the project open is another device"));
+    check(judge(lock(QStringLiteral("0123456789abcdef"), now), 900, dead) == LockState::OtherDevice, QStringLiteral("... and so is one with this version"));
+    check(judge(lock(QStringLiteral("0123456789abcdef"), earlier), 900, dead) == LockState::OtherDeviceStale, QStringLiteral("a lock of another tablet that was not renewed is left over"));
+
+    // the list of documents that the other tablet writes in
+    const auto marks = [&](const QString &key, const QDateTime &alive) {
+        const QString own = W + QStringLiteral("/lock-work-%1.json").arg(key);
+        QFile f(own);
+        if (f.open(QIODevice::WriteOnly))
+            f.write(QJsonDocument(QJsonObject{{QStringLiteral("format"), 1}, {QStringLiteral("device"), QStringLiteral("localhost")}, {QStringLiteral("key"), key},
+                                              {QStringLiteral("opened"), alive.toString(Qt::ISODate)}, {QStringLiteral("alive"), alive.toString(Qt::ISODate)},
+                                              {QStringLiteral("docs"), QJsonArray{QStringLiteral("doc-1")}}}).toJson());
+        f.close();
+        const qsizetype n = workmarks::others(file, days).size();
+        QFile::remove(own);
+        return n;
+    };
+    QFile::remove(file);
+    check(marks(before, now) == 1 && marks(QStringLiteral("0123456789abcdef"), now) == 1, QStringLiteral("what another tablet writes in is known here"));
+    check(marks(machineKey(), now) == 0 && marks(before, earlier) == 0, QStringLiteral("... and this tablet's own list is not taken for another's"));
+
+    // the project opens with the window's state of 0.113.0, and a save that 0.113.0 did not finish is finished at once
+    QString err;
+    auto p = Project::create(W, QStringLiteral("Two Tablets"), &err);
+    if (!p || !p->save(&err)) {
+        check(false, QStringLiteral("(a project)"), err);
+        return;
+    }
+    const QString index = p->indexPath(), settings = p->settingsDir(), own = p->uiStateFile(), all = settings + QStringLiteral("/ui-%1.json").arg(before);
+    p.reset();
+    QFile::remove(own);
+    {
+        QFile f(all);
+        if (f.open(QIODevice::WriteOnly))
+            f.write("{\"qbTestKey\": \"of 0.113\"}");
+    }
+    p = Project::open(index, &err);
+    check(p && p->uiState.value(QStringLiteral("qbTestKey")).toString() == QLatin1String("of 0.113"), QStringLiteral("a project keeps the look that it had with 0.113.0"), err);
+    if (p) {
+        p->uiState.insert(QStringLiteral("qbTestKey"), QStringLiteral("own"));
+        p->markUiStateDirty();
+        p->save(&err);
+        p.reset();
+    }
+    p = Project::open(index, &err);
+    check(p && QFile::exists(own) && QFile::exists(all) && p->uiState.value(QStringLiteral("qbTestKey")).toString() == QLatin1String("own"),
+          QStringLiteral("... and has a file of its own from then on; the old one stays for a tablet that needs it"), err);
 }
 
 // ================================================================ the words in no picture
@@ -244,6 +323,7 @@ int main(int argc, char **argv)
     theme::apply();
     mobile::installCare();
     names(W.path());
+    locks(W.path());
     pictures(W.path());
     std::printf("\n%d failure(s)\n", failures);
     return failures;

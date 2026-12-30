@@ -30,6 +30,12 @@ void setDeviceName(const QString &name);
 // This computer in a lock without its name (0.64.1): a hash of the system's machine id, so that two
 // computers the writer gave the same name are still told apart; it says nothing about the computer.
 QString machineKey();
+// (Android 0.114.0) Up to 0.113.0 every tablet had the same code, made from "localhost": Android has no machine id where Qt looks for it. Now it is the
+// tablet's own (Settings.Secure.ANDROID_ID, which Android makes for this app on this device).
+QString sharedMachineKey();
+// Is what carries this code and was written at this time from this device? The code of before is, when it was written before this tablet got the version
+// that it runs: it may be this tablet's, as it was taken to be then. What was written with it later is from a tablet that still has 0.113 or older.
+bool fromHere(const QString &key, const QDateTime &when);
 QString userName();
 // One per running program (a new one at every start).
 QString instanceId();
