@@ -815,10 +815,14 @@ static void testOff(const QString &tmp)
         else
             put(list + QS(".log"), log);
         d->start();
+        Win w;
+        check(s->ready(60000) && w.open(*d, host ? s->folderH : s->folderC), QS("(a window is opened there)"), w.error);
         check(s->ready(60000) && waitFor([&] { return s->same(&why) && both(sheet2, "The Mate") && both(plan2, "tide") && s->bothHave(doc, "Mole."); }, 60000) && s->questions() == 0,
               QS("%1 lost the last lines of its list: every file stays, or comes back").arg(who), why + QLatin1Char(' ') + kept(s->folderH).join('|') + QLatin1Char(' ') + kept(s->folderC).join('|'));
         if (host)
             check(kept(s->folderH).size() == 1, QS("... and nothing is moved aside there"), kept(s->folderH).join('|'));
+        else
+            check(kept(s->folderC).join('|').contains(QLatin1String("settings-plan-c.json")), QS("... also one that was taken for a sync program's copy: the host has it"), kept(s->folderC).join('|'));
     }
 }
 
