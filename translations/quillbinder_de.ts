@@ -6169,8 +6169,8 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Audio und Video können hier nicht abgespielt werden: %1</translation>
     </message>
     <message>
-        <source>Not installed: audio and video files open with the desktop&apos;s default application.</source>
-        <translation>Nicht installiert: Audio- und Videodateien werden mit der Standardanwendung des Desktops geöffnet.</translation>
+        <source>The part &quot;Media Playback&quot; is switched off or missing: audio and video files open with the desktop&apos;s default application.</source>
+        <translation>Der Teil „Medienwiedergabe“ ist ausgeschaltet oder fehlt: Audio- und Videodateien werden mit der Standardanwendung des Desktops geöffnet.</translation>
     </message>
     <message>
         <source>%1 %2</source>
