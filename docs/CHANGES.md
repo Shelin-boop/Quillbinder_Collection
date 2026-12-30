@@ -9,7 +9,7 @@ Manual in the program) describes every function.
   any more. Tick **Encrypted project** under **File > Options > Encryption**, and that is all, except for the sheet:
 - **Every encrypted project has a recovery sheet of its own.** It is one page that you write by hand, with the project's name and number and six words that the program chooses. (On a PC it can be printed. A tablet can print only into a PDF file, and there the words would lie readable in a folder.) The words open the project and every backup of it, also when all your devices are gone, and
   they are kept nowhere else. Before anything is encrypted, you type two of them back. There is no general recovery key any more. The list under **File > Options > Encryption** shows for every project when its sheet was made and when you last tested its words.
-- **Test the Words...** says whether a sheet is right without changing anything. **New Recovery Words...** makes a new sheet when the old one is lost or somebody has seen it.
+  **Test the Words...** says whether a sheet is right without changing anything. **New Recovery Words...** makes a new sheet when the old one is lost or somebody has seen it.
 - **Letting in one more device needs no copying of keys.** Choose **Join a Project...** on the tablet, and the PC asks whether the tablet may open this project. Press **Allow**, and the key goes over by itself, at home or over the internet. Two devices that have never
   met show the same six digits first. A device without Live Sync asks for the six words once.
 - **Only your own devices let others in.** For somebody else's device you can tick **May let in others**. **Devices...** shows who has access to a project, and **Remove** takes it away: the project gets a new key, your other devices get it by themselves, and
@@ -47,7 +47,7 @@ Manual in the program) describes every function.
 - **A connection that ends at the wrong moment no longer ends the program.** That could happen while {{APP}} waited for the tablet's key store at the first need of its key. No text was lost by it.
 - **A hand-over of hosting that did not come about no longer stops the next ones.** When a device was switched off just as it was to host a project, every later hand-over was refused: **Transfer Hosting...** did
   nothing, and a project did not go back to the server by itself. No text was lost by it. (Linux 0.112.1.)
-- **A device that reads a project of the server with a key of its own keeps it** when the project leaves the server. (Linux 0.112.1.)
+- **A device that reads a project of the server with a key of its own keeps it when the project leaves the server.** (Linux 0.112.1.)
 
 ## 0.112.0 beta (Android)
 
