@@ -543,7 +543,7 @@ void MainWindow::createMenus()
     add(proj, {"", "projectSettings", "settingsExport", "settingsImport", "", "targets", "keywords", "objectTemplates", "statistics"});
     for (QAction *ac : toolActionsAt(QStringLiteral("project")))
         proj->addAction(ac);
-    add(proj, {"history", "", "emptyTrash", "deleteSnapshots"});
+    add(proj, {"history", "", "emptyTrash", "deleteSnapshots", "checkProject"});
     connect(proj, &QMenu::aboutToShow, this, &MainWindow::updateSnapshotAction);
 
     // ---- Documents

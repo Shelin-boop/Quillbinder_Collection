@@ -6409,6 +6409,34 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <source>Not every file of %1 is in this folder. Missing: %2</source>
         <translation>Nicht jede Datei von %1 ist in diesem Ordner. Es fehlt: %2</translation>
     </message>
+    <message>
+        <source>German</source>
+        <translation>Deutsch</translation>
+    </message>
+    <message>
+        <source>English</source>
+        <translation>Englisch</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are being downloaded. Read Aloud can read as soon as they are there.</source>
+        <translation>Die Stimmen für %1 werden heruntergeladen. Vorlesen kann lesen, sobald sie da sind.</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are missing. Their download begins after the one that is running now.</source>
+        <translation>Die Stimmen für %1 fehlen. Ihr Download beginnt nach dem, der gerade läuft.</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are missing: their download was stopped.</source>
+        <translation>Die Stimmen für %1 fehlen: Ihr Download wurde abgebrochen.</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are missing. %2</source>
+        <translation>Die Stimmen für %1 fehlen. %2</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are missing.</source>
+        <translation>Die Stimmen für %1 fehlen.</translation>
+    </message>
 </context>
 <context>
     <name>qb::AiEngineBar</name>
@@ -15981,6 +16009,10 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>It gives suggestions for translating between English and German and for spelling and grammar in both. Its translations are not precise: check each one, which needs a working knowledge of both languages.</source>
         <translation>Er macht Vorschläge zum Übersetzen zwischen Englisch und Deutsch und für Rechtschreibung und Grammatik in beiden. Seine Übersetzungen sind nicht genau: Prüfen Sie jede einzelne, was Kenntnisse beider Sprachen voraussetzt.</translation>
+    </message>
+    <message>
+        <source>&amp;Check and Clean Up...</source>
+        <translation>&amp;Prüfen und aufräumen...</translation>
     </message>
 </context>
 <context>
@@ -28545,6 +28577,10 @@ Zustand: %3</translation>
         <source>Voice Paused</source>
         <translation>Stimme pausiert</translation>
     </message>
+    <message>
+        <source>The voices are there: press Play.</source>
+        <translation>Die Stimmen sind da: Drücken Sie auf Wiedergabe.</translation>
+    </message>
 </context>
 <context>
     <name>qb::readaloud::ReadAloudPage</name>
@@ -28801,10 +28837,6 @@ Zustand: %3</translation>
         <translation>Derselbe Text wird jedes Mal gleich gelesen (ein fester Startwert)</translation>
     </message>
     <message>
-        <source>The engine is not installed yet: install it above, then the model.</source>
-        <translation>Die Engine ist noch nicht installiert: Installieren Sie sie oben, dann das Modell.</translation>
-    </message>
-    <message>
         <source>The model is not installed yet: download it above.</source>
         <translation>Das Modell ist noch nicht installiert: Laden Sie es oben herunter.</translation>
     </message>
@@ -28860,6 +28892,30 @@ Zustand: %3</translation>
         <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Its models and voices are downloaded only when you choose them. The sound is only played, never saved.</source>
         <translation>Vorlesen liest den markierten Text (oder ab der Cursorposition bis zum Ende) mit einem Sprachmodell auf diesem Computer vor. Seine Modelle und Stimmen werden nur heruntergeladen, wenn Sie sie wählen. Der Ton wird nur abgespielt, nie gespeichert.</translation>
     </message>
+    <message>
+        <source>Measure</source>
+        <translation>Messen</translation>
+    </message>
+    <message>
+        <source>Measures how fast the model speaks on this device, with a short test sentence</source>
+        <translation>Misst mit einem kurzen Testsatz, wie schnell das Modell auf diesem Gerät spricht</translation>
+    </message>
+    <message>
+        <source>Read Aloud can read as soon as the AI engine is there.</source>
+        <translation>Vorlesen kann lesen, sobald die KI-Engine da ist.</translation>
+    </message>
+    <message>
+        <source>Not measured yet: the voices are missing.</source>
+        <translation>Noch nicht gemessen: Die Stimmen fehlen.</translation>
+    </message>
+    <message>
+        <source>Not measured yet: %1</source>
+        <translation>Noch nicht gemessen: %1</translation>
+    </message>
+    <message>
+        <source>Press Measure to download them.</source>
+        <translation>Drücken Sie auf „Messen“, um sie herunterzuladen.</translation>
+    </message>
 </context>
 <context>
     <name>qb::readaloud::Session</name>
@@ -28886,6 +28942,10 @@ Zustand: %3</translation>
     <message>
         <source>The AI engine is missing.</source>
         <translation>Die KI-Engine fehlt.</translation>
+    </message>
+    <message>
+        <source>Read Aloud is reading or paused. Press Stop first.</source>
+        <translation>Vorlesen liest gerade oder ist pausiert. Drücken Sie zuerst auf Stopp.</translation>
     </message>
 </context>
 <context>
@@ -31880,6 +31940,762 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
     <message>
         <source>The commands are on the clipboard. Change the two folders in them before you press Enter.</source>
         <translation>Die Befehle sind in der Zwischenablage. Ändern Sie die beiden Ordner darin, bevor Sie die Eingabetaste drücken.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::ProjectCheckDialog</name>
+    <message>
+        <source>Check and Clean Up</source>
+        <translation>Prüfen und aufräumen</translation>
+    </message>
+    <message>
+        <source>Quillbinder reads the whole project, its snapshots, everything that was kept aside, and its backups. Then it shows you:</source>
+        <translation>Quillbinder liest das ganze Projekt, seine Momentaufnahmen, alles beiseite Gelegte und die Sicherungen. Danach zeigt es Ihnen:</translation>
+    </message>
+    <message>
+        <source>- which sentences stand only in an old copy and no longer in the project,
+- what takes up space that nobody needs any more,
+- whether every file of the project can be read.</source>
+        <translation>- welche Sätze nur noch in einer alten Kopie stehen und nicht mehr im Projekt,
+- was Platz belegt, den niemand mehr braucht,
+- ob sich jede Datei des Projekts lesen lässt.</translation>
+    </message>
+    <message>
+        <source>It only looks. Nothing is changed, moved, or deleted, neither in the project nor in the backups.</source>
+        <translation>Es wird nur nachgesehen. Nichts wird geändert, verschoben oder gelöscht, weder im Projekt noch in den Sicherungen.</translation>
+    </message>
+    <message>
+        <source>It looks here:</source>
+        <translation>Nachgesehen wird hier:</translation>
+    </message>
+    <message>
+        <source>Look in Another &amp;Folder, Too...</source>
+        <translation>Auch in einem anderen &amp;Ordner nachsehen...</translation>
+    </message>
+    <message>
+        <source>&amp;Remove From the List</source>
+        <translation>Von der Liste &amp;entfernen</translation>
+    </message>
+    <message>
+        <source>For example, the folder with the backups on your NAS, or a drive with old copies of the project. It is only read, and it does not become the folder for backups.</source>
+        <translation>Zum Beispiel im Ordner mit den Sicherungen auf Ihrem NAS oder auf einem Laufwerk mit alten Kopien des Projekts. Der Ordner wird nur gelesen und wird nicht zum Sicherungsordner.</translation>
+    </message>
+    <message>
+        <source>In the project&apos;s folder</source>
+        <translation>Im Projektordner</translation>
+    </message>
+    <message>
+        <source>Number</source>
+        <translation>Anzahl</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Größe</translation>
+    </message>
+    <message>
+        <source>Suggestion</source>
+        <translation>Vorschlag</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Überblick</translation>
+    </message>
+    <message>
+        <source>Search in these passages</source>
+        <translation>In diesen Textstellen suchen</translation>
+    </message>
+    <message>
+        <source>Only passages without anything like them in the project</source>
+        <translation>Nur Textstellen, zu denen es im Projekt nichts Ähnliches gibt</translation>
+    </message>
+    <message>
+        <source>The others are most likely an earlier wording of a sentence that is still there. This is a guess, so they are hidden and not left out.</source>
+        <translation>Die anderen sind sehr wahrscheinlich die frühere Fassung eines Satzes, der noch da ist. Das ist eine Vermutung, darum sind sie nur ausgeblendet und nicht weggelassen.</translation>
+    </message>
+    <message>
+        <source>Also those that a snapshot of the project still has</source>
+        <translation>Auch solche, die in einer Momentaufnahme des Projekts noch stehen</translation>
+    </message>
+    <message>
+        <source>Document</source>
+        <translation>Dokument</translation>
+    </message>
+    <message>
+        <source>Last in the project</source>
+        <translation>Zuletzt im Projekt</translation>
+    </message>
+    <message>
+        <source>Words</source>
+        <translation>Wörter</translation>
+    </message>
+    <message>
+        <source>Newest copy that has it</source>
+        <translation>Neueste Kopie, in der es steht</translation>
+    </message>
+    <message>
+        <source>Show the &amp;Document</source>
+        <translation>&amp;Dokument anzeigen</translation>
+    </message>
+    <message>
+        <source>Opens the document as it is now in the editor behind this window</source>
+        <translation>Öffnet das Dokument, wie es jetzt ist, im Editor hinter diesem Fenster</translation>
+    </message>
+    <message>
+        <source>Old Passages</source>
+        <translation>Alte Textstellen</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>Vom</translation>
+    </message>
+    <message>
+        <source>Fonts in it</source>
+        <translation>Schriften darin</translation>
+    </message>
+    <message>
+        <source>Other sentences</source>
+        <translation>Andere Sätze</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>&amp;Open More Backups...</source>
+        <translation>Weitere Sicherungen ö&amp;ffnen...</translation>
+    </message>
+    <message>
+        <source>For backups whose key is not on this device: the six words of the recovery sheet, or the key file from before version 0.113</source>
+        <translation>Für Sicherungen, deren Schlüssel nicht auf diesem Gerät ist: die sechs Wörter vom Wiederherstellungsblatt oder die Schlüsseldatei aus der Zeit vor Version 0.113</translation>
+    </message>
+    <message>
+        <source>Backups and Copies</source>
+        <translation>Sicherungen und Kopien</translation>
+    </message>
+    <message>
+        <source>What</source>
+        <translation>Was</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Datei</translation>
+    </message>
+    <message>
+        <source>Reason</source>
+        <translation>Grund</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Dateien</translation>
+    </message>
+    <message>
+        <source>Copy the &amp;Numbers</source>
+        <translation>&amp;Zahlen kopieren</translation>
+    </message>
+    <message>
+        <source>Copies the numbers of this list as text: sizes, counts, and dates, but no title, no name, and no sentence of yours</source>
+        <translation>Kopiert die Zahlen dieser Liste als Text: Größen, Anzahlen und Daten, aber keinen Titel, keinen Namen und keinen Ihrer Sätze</translation>
+    </message>
+    <message>
+        <source>Look &amp;Again...</source>
+        <translation>&amp;Noch einmal nachsehen...</translation>
+    </message>
+    <message>
+        <source>&amp;Look</source>
+        <translation>&amp;Nachsehen</translation>
+    </message>
+    <message>
+        <source>Look in Another Folder, Too</source>
+        <translation>Auch in einem anderen Ordner nachsehen</translation>
+    </message>
+    <message>
+        <source>The project: %1</source>
+        <translation>Das Projekt: %1</translation>
+    </message>
+    <message>
+        <source>The folder for backups: %1</source>
+        <translation>Der Sicherungsordner: %1</translation>
+    </message>
+    <message>
+        <source>The backup: %1</source>
+        <translation>Die Sicherung: %1</translation>
+    </message>
+    <message>
+        <source>The folder: %1</source>
+        <translation>Der Ordner: %1</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Anhalten</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Stopping...</source>
+        <translation>Wird angehalten...</translation>
+    </message>
+    <message>
+        <source>Reading the project...</source>
+        <translation>Das Projekt wird gelesen...</translation>
+    </message>
+    <message>
+        <source>Looking for backups and copies...</source>
+        <translation>Sicherungen und Kopien werden gesucht...</translation>
+    </message>
+    <message>
+        <source>Comparing copy %1 of %2: %3</source>
+        <translation>Kopie %1 von %2 wird verglichen: %3</translation>
+    </message>
+    <message>
+        <source>Comparing the snapshots and what was kept aside...</source>
+        <translation>Die Momentaufnahmen und alles beiseite Gelegte werden verglichen...</translation>
+    </message>
+    <message>
+        <source>It was stopped before the end.</source>
+        <translation>Es wurde vor dem Ende angehalten.</translation>
+    </message>
+    <message>
+        <source>Stays</source>
+        <translation>Bleibt</translation>
+    </message>
+    <message>
+        <source>Could go</source>
+        <translation>Könnte weg</translation>
+    </message>
+    <message>
+        <source>Texts, notes, and mind maps</source>
+        <translation>Texte, Notizen und Mindmaps</translation>
+    </message>
+    <message>
+        <source>The documents of the binder. They always stay.</source>
+        <translation>Die Dokumente des Binders. Sie bleiben immer.</translation>
+    </message>
+    <message>
+        <source>Documents in the Trash</source>
+        <translation>Dokumente im Papierkorb</translation>
+    </message>
+    <message>
+        <source>They stay until you empty the Trash.</source>
+        <translation>Sie bleiben, bis Sie den Papierkorb leeren.</translation>
+    </message>
+    <message>
+        <source>Texts that the binder does not list</source>
+        <translation>Texte, die nicht im Binder stehen</translation>
+    </message>
+    <message>
+        <source>Look at them</source>
+        <translation>Bitte ansehen</translation>
+    </message>
+    <message>
+        <source>The files are there, but no document of the binder belongs to them. They would come back as documents, in the folder &quot;Recovered Documents&quot;.</source>
+        <translation>Die Dateien sind da, aber kein Dokument des Binders gehört dazu. Sie kämen als Dokumente zurück, im Ordner „Wiederhergestellte Dokumente“.</translation>
+    </message>
+    <message>
+        <source>Research files</source>
+        <translation>Dateien der Recherche</translation>
+    </message>
+    <message>
+        <source>Pictures, PDFs, recordings, and other files that you imported.</source>
+        <translation>Bilder, PDFs, Aufnahmen und andere Dateien, die Sie importiert haben.</translation>
+    </message>
+    <message>
+        <source>Pictures in texts</source>
+        <translation>Bilder in Texten</translation>
+    </message>
+    <message>
+        <source>A text, a card, an object, or a snapshot uses them.</source>
+        <translation>Ein Text, eine Karte, ein Objekt oder eine Momentaufnahme verwendet sie.</translation>
+    </message>
+    <message>
+        <source>Pictures that nothing uses</source>
+        <translation>Bilder, die nirgends verwendet werden</translation>
+    </message>
+    <message>
+        <source>They were in a text once. No text, card, object, or snapshot names them any more.</source>
+        <translation>Sie standen einmal in einem Text. Kein Text, keine Karte, kein Objekt und keine Momentaufnahme nennt sie noch.</translation>
+    </message>
+    <message>
+        <source>Snapshots</source>
+        <translation>Momentaufnahmen</translation>
+    </message>
+    <message>
+        <source>Ask: %1 could go</source>
+        <translation>Nachfragen: %1 könnten weg</translation>
+    </message>
+    <message>
+        <source>When only the newest three of each document and those with a title of your own stay, %1 of them could go (%2).</source>
+        <translation>Wenn nur die neuesten drei jedes Dokuments und die mit einem eigenen Titel bleiben, könnten %1 davon weg (%2).</translation>
+    </message>
+    <message>
+        <source>No document has so many that some could go.</source>
+        <translation>Kein Dokument hat so viele, dass einige weg könnten.</translation>
+    </message>
+    <message>
+        <source>Objects</source>
+        <translation>Objekte</translation>
+    </message>
+    <message>
+        <source>Characters, locations, and the other objects.</source>
+        <translation>Figuren, Schauplätze und die anderen Objekte.</translation>
+    </message>
+    <message>
+        <source>Objects with nothing in them</source>
+        <translation>Leere Objekte</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <translation>Nachfragen</translation>
+    </message>
+    <message>
+        <source>Objects without a name and without any text.</source>
+        <translation>Objekte ohne Namen und ohne jeden Text.</translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation>Schriften</translation>
+    </message>
+    <message>
+        <source>They travel with the project, so that every device shows the same text.</source>
+        <translation>Sie reisen mit dem Projekt, damit jedes Gerät den Text gleich zeigt.</translation>
+    </message>
+    <message>
+        <source>Fonts that no text uses</source>
+        <translation>Schriften, die kein Text verwendet</translation>
+    </message>
+    <message>
+        <source>No text, style, or setting of the project names them any more.</source>
+        <translation>Kein Text, kein Stil und keine Einstellung des Projekts nennt sie noch.</translation>
+    </message>
+    <message>
+        <source>Other versions that were kept aside</source>
+        <translation>Andere Fassungen, die beiseitegelegt wurden</translation>
+    </message>
+    <message>
+        <source>When a file was changed elsewhere, Quillbinder kept the other version before it saved its own. Everything in them that the project does not have is in the list of old passages.</source>
+        <translation>Wurde eine Datei anderswo geändert, hat Quillbinder die andere Fassung aufgehoben, bevor es die eigene gespeichert hat. Alles darin, was das Projekt nicht hat, steht in der Liste der alten Textstellen.</translation>
+    </message>
+    <message>
+        <source>Copies made by a sync program</source>
+        <translation>Kopien eines Synchronisierungsprogramms</translation>
+    </message>
+    <message>
+        <source>OneDrive, Dropbox, and others put such copies beside a file that was changed on two devices. Quillbinder does not use them. They were compared, too.</source>
+        <translation>OneDrive, Dropbox und andere legen solche Kopien neben eine Datei, die auf zwei Geräten geändert wurde. Quillbinder verwendet sie nicht. Auch sie wurden verglichen.</translation>
+    </message>
+    <message>
+        <source>Spare copies of the project file</source>
+        <translation>Ersatzkopien der Projektdatei</translation>
+    </message>
+    <message>
+        <source>The last three, in case the project file is damaged.</source>
+        <translation>Die letzten drei, für den Fall, dass die Projektdatei beschädigt ist.</translation>
+    </message>
+    <message>
+        <source>Leftovers of interrupted work</source>
+        <translation>Reste unterbrochener Arbeit</translation>
+    </message>
+    <message>
+        <source>Damaged project files that were put aside, and files of a save that was cut off.</source>
+        <translation>Beschädigte Projektdateien, die beiseitegelegt wurden, und Dateien eines abgebrochenen Speicherns.</translation>
+    </message>
+    <message>
+        <source>Window layouts</source>
+        <translation>Fensteraufteilungen</translation>
+    </message>
+    <message>
+        <source>How the window looked, one small file for each computer.</source>
+        <translation>Wie das Fenster aussah, eine kleine Datei für jeden Computer.</translation>
+    </message>
+    <message>
+        <source>Window layouts not used for a year</source>
+        <translation>Fensteraufteilungen, seit einem Jahr nicht verwendet</translation>
+    </message>
+    <message>
+        <source>Of computers that have not opened the project for a year.</source>
+        <translation>Von Computern, die das Projekt seit einem Jahr nicht geöffnet haben.</translation>
+    </message>
+    <message>
+        <source>Texts that Live Sync kept</source>
+        <translation>Texte, die Live Sync aufgehoben hat</translation>
+    </message>
+    <message>
+        <source>Live Sync keeps a text before another device takes a document over. They were compared, too.</source>
+        <translation>Live Sync hebt einen Text auf, bevor ein anderes Gerät ein Dokument übernimmt. Auch sie wurden verglichen.</translation>
+    </message>
+    <message>
+        <source>The state of Live Sync</source>
+        <translation>Der Stand von Live Sync</translation>
+    </message>
+    <message>
+        <source>What the devices agreed on, and what is still on its way. It is never touched.</source>
+        <translation>Worauf sich die Geräte geeinigt haben und was noch unterwegs ist. Er wird nie angerührt.</translation>
+    </message>
+    <message>
+        <source>Questions about texts changed on two devices</source>
+        <translation>Fragen zu Texten, die auf zwei Geräten geändert wurden</translation>
+    </message>
+    <message>
+        <source>Answer them</source>
+        <translation>Bitte beantworten</translation>
+    </message>
+    <message>
+        <source>They wait for your answer.</source>
+        <translation>Sie warten auf Ihre Antwort.</translation>
+    </message>
+    <message>
+        <source>Not opened, perhaps of another project</source>
+        <translation>Nicht geöffnet, vielleicht von einem anderen Projekt</translation>
+    </message>
+    <message>
+        <source>Old texts with sentences that the project does not have any more: %1, together about %2 words. They are under &quot;Old Passages&quot;.</source>
+        <translation>Alte Texte mit Sätzen, die das Projekt nicht mehr hat: %1, zusammen etwa %2 Wörter. Sie stehen unter „Alte Textstellen“.</translation>
+    </message>
+    <message>
+        <source>A folder with the whole project. Only you know whether you still need it.</source>
+        <translation>Ein Ordner mit dem ganzen Projekt. Nur Sie wissen, ob Sie ihn noch brauchen.</translation>
+    </message>
+    <message>
+        <source>Every file of the project can be read. Files: %1, documents: %2, words in the texts: %3, snapshots: %4.</source>
+        <translation>Jede Datei des Projekts lässt sich lesen. Dateien: %1, Dokumente: %2, Wörter in den Texten: %3, Momentaufnahmen: %4.</translation>
+    </message>
+    <message>
+        <source>These files need a look. A snapshot or a backup may have the file in good order.</source>
+        <translation>Diese Dateien sollten Sie sich ansehen. Vielleicht ist die Datei in einer Momentaufnahme oder Sicherung noch in Ordnung.</translation>
+    </message>
+    <message>
+        <source>Project file, settings, and keys</source>
+        <translation>Projektdatei, Einstellungen und Schlüssel</translation>
+    </message>
+    <message>
+        <source>&amp;Save the Numbers...</source>
+        <translation>Zahlen &amp;speichern...</translation>
+    </message>
+    <message>
+        <source>Saves the same numbers as a small text file</source>
+        <translation>Speichert dieselben Zahlen als kleine Textdatei</translation>
+    </message>
+    <message>
+        <source>Save the Numbers</source>
+        <translation>Zahlen speichern</translation>
+    </message>
+    <message>
+        <source>Text files (*.txt)</source>
+        <translation>Textdateien (*.txt)</translation>
+    </message>
+    <message>
+        <source>The file could not be written: %1</source>
+        <translation>Die Datei ließ sich nicht schreiben: %1</translation>
+    </message>
+    <message>
+        <source>The folder for backups (the standard one, because no other is chosen): %1</source>
+        <translation>Der Sicherungsordner (der übliche, weil kein anderer gewählt ist): %1</translation>
+    </message>
+    <message>
+        <source>Quillbinder needs them.</source>
+        <translation>Quillbinder braucht sie.</translation>
+    </message>
+    <message>
+        <source>Files that are not Quillbinder&apos;s</source>
+        <translation>Dateien, die nicht von Quillbinder sind</translation>
+    </message>
+    <message>
+        <source>Something else put them into the project&apos;s folder. They stay. For example:</source>
+        <translation>Etwas anderes hat sie in den Projektordner gelegt. Sie bleiben. Zum Beispiel:</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Text</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation>Notizen</translation>
+    </message>
+    <message>
+        <source>Comments and footnotes</source>
+        <translation>Kommentare und Fußnoten</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation>Titel</translation>
+    </message>
+    <message>
+        <source>Synopsis</source>
+        <translation>Synopse</translation>
+    </message>
+    <message>
+        <source>Object</source>
+        <translation>Objekt</translation>
+    </message>
+    <message>
+        <source>Mind map</source>
+        <translation>Mindmap</translation>
+    </message>
+    <message>
+        <source>Labels, keywords, and names</source>
+        <translation>Etiketten, Stichwörter und Namen</translation>
+    </message>
+    <message>
+        <source>Data of a writing tool</source>
+        <translation>Daten eines Schreibwerkzeugs</translation>
+    </message>
+    <message>
+        <source>Snapshot</source>
+        <translation>Momentaufnahme</translation>
+    </message>
+    <message>
+        <source>Kept aside</source>
+        <translation>Beiseitegelegt</translation>
+    </message>
+    <message>
+        <source>Copy made by a sync program</source>
+        <translation>Kopie eines Synchronisierungsprogramms</translation>
+    </message>
+    <message>
+        <source>Spare copy</source>
+        <translation>Ersatzkopie</translation>
+    </message>
+    <message>
+        <source>Kept by Live Sync</source>
+        <translation>Von Live Sync aufgehoben</translation>
+    </message>
+    <message>
+        <source>Other copy: %1</source>
+        <translation>Andere Kopie: %1</translation>
+    </message>
+    <message>
+        <source>Backup: %1</source>
+        <translation>Sicherung: %1</translation>
+    </message>
+    <message>
+        <source>Not opened: its key is not here</source>
+        <translation>Nicht geöffnet: Der Schlüssel fehlt hier</translation>
+    </message>
+    <message>
+        <source>Partly damaged, stays</source>
+        <translation>Teilweise beschädigt, bleibt</translation>
+    </message>
+    <message>
+        <source>Not opened: damaged</source>
+        <translation>Nicht geöffnet: beschädigt</translation>
+    </message>
+    <message>
+        <source>Not opened: too large</source>
+        <translation>Nicht geöffnet: zu groß</translation>
+    </message>
+    <message>
+        <source>Of another project, not compared</source>
+        <translation>Von einem anderen Projekt, nicht verglichen</translation>
+    </message>
+    <message>
+        <source>No Quillbinder project in it</source>
+        <translation>Kein Quillbinder-Projekt darin</translation>
+    </message>
+    <message>
+        <source>The project takes %1. %2 of it could go.</source>
+        <translation>Das Projekt belegt %1. Davon könnten %2 weg.</translation>
+    </message>
+    <message>
+        <source>The project takes %1. Nothing in it could go.</source>
+        <translation>Das Projekt belegt %1. Davon könnte nichts weg.</translation>
+    </message>
+    <message>
+        <source>Its backups and other copies: %1, together %2. %3 of it could go.</source>
+        <translation>Seine Sicherungen und anderen Kopien: %1, zusammen %2. Davon könnten %3 weg.</translation>
+    </message>
+    <message>
+        <source>No backup or other copy of this project was found and opened.</source>
+        <translation>Es wurde keine Sicherung oder andere Kopie dieses Projekts gefunden und geöffnet.</translation>
+    </message>
+    <message>
+        <source>Every sentence of the old copies is still in the project.</source>
+        <translation>Jeder Satz der alten Kopien steht noch im Projekt.</translation>
+    </message>
+    <message>
+        <source>Only earlier wordings of sentences that are still there were found. They are under &quot;Old Passages&quot;.</source>
+        <translation>Gefunden wurden nur frühere Fassungen von Sätzen, die noch da sind. Sie stehen unter „Alte Textstellen“.</translation>
+    </message>
+    <message>
+        <source>Every file of the project can be read.</source>
+        <translation>Jede Datei des Projekts lässt sich lesen.</translation>
+    </message>
+    <message>
+        <source>Something is not in order: %1. Look under &quot;Files&quot;.</source>
+        <translation>Etwas ist nicht in Ordnung: %1. Sehen Sie unter „Dateien“ nach.</translation>
+    </message>
+    <message>
+        <source>The project lies in the folder of a sync program.</source>
+        <translation>Das Projekt liegt im Ordner eines Synchronisierungsprogramms.</translation>
+    </message>
+    <message>
+        <source>Project notes</source>
+        <translation>Projektnotizen</translation>
+    </message>
+    <message>
+        <source>(without a title)</source>
+        <translation>(ohne Titel)</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>[deleted]</source>
+        <translation>[gelöscht]</translation>
+    </message>
+    <message>
+        <source>[Trash]</source>
+        <translation>[Papierkorb]</translation>
+    </message>
+    <message>
+        <source>These sentences stand in an old copy and nowhere in the project any more, neither in another document nor in the Trash. Shown: %1, with %2 words. Not shown: %3.</source>
+        <translation>Diese Sätze stehen in einer alten Kopie und nirgends mehr im Projekt, weder in einem anderen Dokument noch im Papierkorb. Gezeigt: %1, mit %2 Wörtern. Nicht gezeigt: %3.</translation>
+    </message>
+    <message>
+        <source>Old Passages (%1)</source>
+        <translation>Alte Textstellen (%1)</translation>
+    </message>
+    <message>
+        <source>the document is not in the project any more</source>
+        <translation>das Dokument ist nicht mehr im Projekt</translation>
+    </message>
+    <message>
+        <source>a snapshot of the project still has all of it</source>
+        <translation>in einer Momentaufnahme des Projekts steht noch alles davon</translation>
+    </message>
+    <message>
+        <source>(Something like it is in the project.)</source>
+        <translation>(Etwas Ähnliches steht im Projekt.)</translation>
+    </message>
+    <message>
+        <source>A copy that a sync program made of a backup</source>
+        <translation>Eine Kopie, die ein Synchronisierungsprogramm von einer Sicherung gemacht hat</translation>
+    </message>
+    <message>
+        <source>Its name is not one that the clean-up of the backups knows (an earlier title, or from before the project was encrypted), so nothing ever clears it away.</source>
+        <translation>Ihren Namen kennt das Aufräumen der Sicherungen nicht (ein früherer Titel oder aus der Zeit vor der Verschlüsselung des Projekts), darum räumt nichts sie je weg.</translation>
+    </message>
+    <message>
+        <source>It is not encrypted: anybody who has the file can read it.</source>
+        <translation>Sie ist nicht verschlüsselt: Wer die Datei hat, kann sie lesen.</translation>
+    </message>
+    <message>
+        <source>Suggested to stay in each folder: the newest ten backups, the last one of each day for 30 days, of each month for a year, and of each year for good. The others (%1) could go, but only after their old passages are kept in the project.</source>
+        <translation>In jedem Ordner sollen bleiben: die neuesten zehn Sicherungen, die letzte jedes Tages 30 Tage lang, jedes Monats ein Jahr lang und jedes Jahres für immer. Die anderen (%1) könnten weg, aber erst, wenn ihre alten Textstellen im Projekt aufgehoben sind.</translation>
+    </message>
+    <message>
+        <source>Not opened: %1. They stay as they are.</source>
+        <translation>Nicht geöffnet: %1. Sie bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>Backups of other projects, not compared: %1.</source>
+        <translation>Sicherungen anderer Projekte, nicht verglichen: %1.</translation>
+    </message>
+    <message>
+        <source>The fonts beside the backups take %1.</source>
+        <translation>Die Schriften neben den Sicherungen belegen %1.</translation>
+    </message>
+    <message>
+        <source>Pictures and other files that only an old copy has: %1, together %2.</source>
+        <translation>Bilder und andere Dateien, die nur eine alte Kopie hat: %1, zusammen %2.</translation>
+    </message>
+    <message>
+        <source>Backups and Copies (%1)</source>
+        <translation>Sicherungen und Kopien (%1)</translation>
+    </message>
+    <message>
+        <source>Cannot be read</source>
+        <translation>Nicht lesbar</translation>
+    </message>
+    <message>
+        <source>The text is missing</source>
+        <translation>Der Text fehlt</translation>
+    </message>
+    <message>
+        <source>Not in the binder</source>
+        <translation>Nicht im Binder</translation>
+    </message>
+    <message>
+        <source>The picture is missing</source>
+        <translation>Das Bild fehlt</translation>
+    </message>
+    <message>
+        <source>A save was cut off</source>
+        <translation>Ein Speichern wurde abgebrochen</translation>
+    </message>
+    <message>
+        <source>Files (%1)</source>
+        <translation>Dateien (%1)</translation>
+    </message>
+    <message>
+        <source>Open More Backups</source>
+        <translation>Weitere Sicherungen öffnen</translation>
+    </message>
+    <message>
+        <source>The six words of the recovery sheet for this backup:
+%1</source>
+        <translation>Die sechs Wörter vom Wiederherstellungsblatt für diese Sicherung:
+%1</translation>
+    </message>
+    <message>
+        <source>The six words of sheet %1, for this backup:
+%2</source>
+        <translation>Die sechs Wörter von Blatt %1, für diese Sicherung:
+%2</translation>
+    </message>
+    <message>
+        <source>This backup was encrypted before version 0.113:
+%1
+
+The file with the secret key opens it. It is called &quot;my-key-secret.asc&quot; and lies in your folder &quot;Quillbinder Keys&quot;. Choose it next, then type its passphrase.</source>
+        <translation>Diese Sicherung wurde vor Version 0.113 verschlüsselt:
+%1
+
+Die Datei mit dem geheimen Schlüssel öffnet sie. Sie heißt „my-key-secret.asc“ und liegt in Ihrem Ordner „Quillbinder Keys“. Wählen Sie sie als Nächstes aus, und geben Sie dann ihre Passphrase ein.</translation>
+    </message>
+    <message>
+        <source>Choose the Key File</source>
+        <translation>Schlüsseldatei auswählen</translation>
+    </message>
+    <message>
+        <source>Key files (*.asc *.gpg *.pgp *.key)</source>
+        <translation>Schlüsseldateien (*.asc *.gpg *.pgp *.key)</translation>
+    </message>
+    <message>
+        <source>The passphrase of this key:</source>
+        <translation>Die Passphrase dieses Schlüssels:</translation>
+    </message>
+</context>
+<context>
+    <name>qb::projectcheck</name>
+    <message>
+        <source>It could not be read to its end.</source>
+        <translation>Sie ließ sich nicht bis zum Ende lesen.</translation>
+    </message>
+    <message>
+        <source>It is damaged.</source>
+        <translation>Sie ist beschädigt.</translation>
+    </message>
+    <message>
+        <source>The project file could not be read.</source>
+        <translation>Die Projektdatei ließ sich nicht lesen.</translation>
+    </message>
+    <message>
+        <source>It is too large to be decrypted in memory. Help &gt; Encryption of Projects can make a decrypted copy of it, and that copy can be looked at.</source>
+        <translation>Sie ist zu groß, um im Arbeitsspeicher entschlüsselt zu werden. Hilfe &gt; Verschlüsselung von Projekten kann eine entschlüsselte Kopie davon machen, und in dieser Kopie lässt sich nachsehen.</translation>
+    </message>
+    <message>
+        <source>There is no Quillbinder project in it.</source>
+        <translation>Darin ist kein Quillbinder-Projekt.</translation>
+    </message>
+    <message>
+        <source>%1 of its files could not be read. The others were compared.</source>
+        <translation>%1 ihrer Dateien ließen sich nicht lesen. Die anderen wurden verglichen.</translation>
+    </message>
+    <message>
+        <source>None of its texts was recognized.</source>
+        <translation>Keiner ihrer Texte wurde erkannt.</translation>
     </message>
 </context>
 </TS>
