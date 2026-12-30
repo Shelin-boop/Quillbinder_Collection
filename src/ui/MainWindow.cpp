@@ -23,6 +23,7 @@
 #include "ui/ManualWindow.h"
 #include "ui/BarDock.h"
 #include "ui/GripBar.h"
+#include "ui/SharedFolder.h"
 #include "ui/SideBar.h"
 #include "ui/ToolbarConfig.h"
 #include "ui/UndoNames.h"
@@ -3542,6 +3543,16 @@ bool MainWindow::openProject(const QString &path)
     const QString folder = QFileInfo(file).absolutePath();
     if (!ui::unlockForFolder(this, folder, tr("Open Project")))
         return false;
+    if (!liveShared && !hostedOffline) {
+        // 0.114.0: the folder of a shared project that was moved or copied by hand
+        QString other;
+        switch (livesync::askElsewhere(this, liveSyncListDir(), folder, &other)) {
+        case livesync::OpenAs::Cancel: return false;
+        case livesync::OpenAs::Shared: return openProject(folder);
+        case livesync::OpenAs::OtherFolder: return openProject(other);
+        case livesync::OpenAs::Here: break;
+        }
+    }
     QString conversionNote;
     if (!ui::finishConversion(this, folder, &conversionNote, liveShared || hostedOffline) && !conversionNote.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
         QMessageBox box(QMessageBox::Warning, tr("Open Project"), conversionNote, QMessageBox::Ok, this);

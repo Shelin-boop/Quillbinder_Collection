@@ -174,6 +174,8 @@ public:
         QDateTime last;
     };
     virtual EarlierSharing earlierSharing(const QString &folder) const { Q_UNUSED(folder) return EarlierSharing(); }
+    // 0.114.0: what another program (a sync program) did in the folder of a shared project, once; "" = nothing
+    virtual QString takeFolderNote(const QString &uuid) { Q_UNUSED(uuid) return QString(); }
     // ... what it left is put aside in the project's folder
     virtual bool putEarlierSharingAside(const QString &folder, QString *error) { Q_UNUSED(folder) Q_UNUSED(error) return true; }
     virtual QList<RemoteProject> remoteProjects() const { return {}; }
@@ -298,6 +300,7 @@ signals:
     void editAsked(const QString &uuid, const QString &resource, const QString &askerName);
     void editAskEnded(const QString &uuid, const QString &resource);
     void foundUnknownHostRefused(const QString &projectTitle);   // "An unknown device tried to take over hosting ..."
+    void folderTouched(const QString &uuid);                     // 0.114.0: takeFolderNote() has something
     // Live Sync over the internet: switched on or off, online at the server or not
     void wanChanged();
     // a connection to a device found no direct path: the help window

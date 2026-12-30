@@ -229,6 +229,7 @@ void Handover::tryPrepare()
     if (b->seq() > m_pend.seq || b->stateHash() != m_pend.hash) {
         abortTarget(m_pend.from, m_pend.epoch, QStringLiteral("other state"));
         reset();
+        b->lookAtFiles(); // (else every handover after this one would end like it)
         return;
     }
     const AuthorityRecord before = r;

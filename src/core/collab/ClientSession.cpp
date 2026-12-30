@@ -12,6 +12,7 @@
 #include "core/crypto/Vault.h"
 
 #include <QDir>
+#include <QDirIterator>
 #include <QDomDocument>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -107,7 +108,15 @@ bool ClientSession::open(QString *error)
         if (!m_cfg.loopback) {
             m_versions.load(o.value(QStringLiteral("versions")).toObject(), m_cfg.usedSite);
             m_versioned = o.value(QStringLiteral("versioned")).toBool() && !m_versions.isLost();
+            m_compare = Compare(qBound(0, o.value(QStringLiteral("compare")).toInt(), int(Compare::First)));
         }
+    }
+    if (m_cfg.known && !m_cfg.loopback && m_ready) {
+        // (a folder that knows less of the host than this device has had here was put back as a whole, with its own list of the versions)
+        if (m_cfg.known->isNew())
+            m_compare = Compare::First;
+        else if (m_compare == Compare::No && (m_cfg.known->epoch() > m_epoch || (m_cfg.known->epoch() == m_epoch && m_cfg.known->seq() > m_seq)))
+            m_compare = Compare::Changed;
     }
     m_outbox->blobs().dropStalePartials(0); // LIVESYNC-1: plain leftovers of an earlier version in a sealed folder go
     if (!m_outbox->load(error))
@@ -155,12 +164,72 @@ bool ClientSession::saveReplicaState(bool ready, QString *error)
     if (!m_cfg.loopback) {
         o.insert(QStringLiteral("versions"), m_versions.state());
         o.insert(QStringLiteral("versioned"), m_versioned);
+        if (m_compare != Compare::No)
+            o.insert(QStringLiteral("compare"), int(m_compare));
     }
     const QByteArray b = QJsonDocument(o).toJson(QJsonDocument::Compact);
     QDir().mkpath(QFileInfo(statePath()).absolutePath());
     if (!safesave::writeFile(statePath(), b, error))
         return false;
     m_ready = ready;
+    if (m_cfg.known && !m_cfg.loopback && !m_cfg.known->isNew())
+        m_cfg.known->stateIs(m_epoch, m_seq);
+    return true;
+}
+
+// ---------------------------------------------------------------- 0.114.0: another program wrote into the folder (KnownFiles.h)
+
+bool ClientSession::lookForStrangers(const QStringList &docs)
+{
+    // (a full copy that is on its way compares everything by itself, and what is compared at the next connection needs no look before)
+    if (!m_cfg.known || m_cfg.known->isNew() || m_cfg.loopback || m_cfg.own || !m_ready || m_full || m_compare != Compare::No)
+        return false;
+    Manifest here;
+    KnownFiles::Strangers found;
+    if (!m_cfg.known->look(m_cfg.folder, localDir(m_cfg.folder) + QStringLiteral("/hashes.json"), docs, &here, &found) || (found.isEmpty() && found.aside.isEmpty()))
+        return false;
+    if (found.isEmpty()) {
+        emit strangersFound(found);
+        // What was moved aside was never a part of the project, as far as the list says. The host's list of files has the last word: a file that this device
+        // did not note any more before the power failed comes back.
+        m_compare = Compare::Changed;
+        QString err;
+        saveReplicaState(m_ready, &err);
+        if (m_link && (m_state == State::Ready || m_state == State::Syncing))
+            startFullSync();
+        return false;
+    }
+    if (!takeStrangers(found, here))
+        return false; // (nothing is changed: the next look finds them again)
+    if (m_link && (m_state == State::Ready || m_state == State::Syncing))
+        startFullSync();
+    return true;
+}
+
+// The versions of these files say from now on that they are not what the host sent; the host's list of files does the rest (onManifest).
+bool ClientSession::takeStrangers(const KnownFiles::Strangers &found, const Manifest &here)
+{
+    QString err;
+    for (const QString &path : found.other) // (a question will show it. The copy is for the case that none can be asked: a device that only reads)
+        if (KnownFiles::keep(m_cfg.folder, path).isEmpty())
+            return false;
+    if (m_versioned) {
+        if (!m_versions.tidy(&err))
+            return false;
+        VersionStore marked = m_versions;
+        marked.setApart(KnownFiles::keysOf(found.older + found.gone, m_cfg.folder, m_versions.all()), KnownFiles::keysOf(found.other, m_cfg.folder, m_versions.all()),
+                        m_cfg.deviceId, m_cfg.clock ? m_cfg.clock->wallMs() : 0);
+        std::swap(m_versions, marked);
+        const Compare before = std::exchange(m_compare, Compare::Changed);
+        if (!saveReplicaState(m_ready, &err)) {
+            m_versions = marked;
+            m_compare = before;
+            return false;
+        }
+        emit counted(m_versions.site());
+    }
+    m_cfg.known->take(found, here);
+    emit strangersFound(found);
     return true;
 }
 
@@ -455,7 +524,7 @@ void ClientSession::onJoined(const QJsonObject &m)
         if (older < 0 && at < m_seq && (usedEpoch == m_revsEpoch ? m_seq <= used : usedEpoch > m_revsEpoch))
             older = at;
     }
-    if (!m_ready || epochDiffers || older >= 0 || (!m_versioned && !m_cfg.loopback)) { // (0.111.0: a copy of before the versions)
+    if (!m_ready || epochDiffers || older >= 0 || m_compare != Compare::No || (!m_versioned && !m_cfg.loopback)) { // (0.111.0: a copy of before the versions)
         if ((m_ready || m_wasHosts) && older >= 0 && !m_cfg.loopback && m_olderHead < 0 && !m_versioned) {
             m_olderHead = older;
             QString err;
@@ -608,11 +677,51 @@ void ClientSession::onManifest(const QJsonObject &m)
     }
     Manifest local;
     QString err;
-    if (!Manifest::scan(m_cfg.folder, localDir(m_cfg.folder) + QStringLiteral("/hashes.json"), {}, &local, &err)) {
-        fail(QStringLiteral("STORAGE_FAILED"), err);
+    const QString hashes = localDir(m_cfg.folder) + QStringLiteral("/hashes.json");
+    KnownFiles::Strangers found;
+    KnownFiles *known = m_ready ? m_cfg.known : nullptr;
+    const bool first = known && known->isNew();
+    if (!(known && !first ? known->look(m_cfg.folder, hashes, {}, &local, &found) : Manifest::scan(m_cfg.folder, hashes, {}, &local, &err))) {
+        fail(QStringLiteral("STORAGE_FAILED"), err.isEmpty() ? QStringLiteral("the copy's files cannot be read now") : err);
         return;
     }
     m_plan = compare(m_target, local);
+    if (known && m_versioned) {
+        // 0.114.0: what another program put into this folder, and the host does not have, is a question and never just replaced
+        const VersionMap &here = m_versions.all();
+        const auto isKeys = [](const QString &p) { return p == crypto::markerName() || crypto::projectkeys::isKeyFile(p); };
+        if (first && std::none_of(m_plan.fetch.begin(), m_plan.fetch.end(), isKeys)) { // (with other keys every file is another one, and has the same content)
+            for (const QString &path : std::as_const(m_plan.fetch)) {
+                const PathInfo info = classify(path);
+                const VersionVector v = here.vector(fileKey(path));
+                if (local.find(path) && info.kind != PathKind::Index && info.capturable() && KnownFiles::counts(path) && !v.isEmpty()
+                    && v.comparedTo(m_versionsThere.vector(fileKey(path))) == VersionVector::Order::Equal)
+                    found.other << path;
+            }
+            for (const QString &path : std::as_const(m_plan.remove)) // (a file that no version was ever counted for)
+                if (classify(path).capturable() && KnownFiles::counts(path) && !here.has(fileKey(path)) && KnownFiles::keep(m_cfg.folder, path).isEmpty()) {
+                    fail(QStringLiteral("STORAGE_FAILED"), QStringLiteral("a file that another program wrote could not be kept"));
+                    return;
+                }
+        } else if (!first) {
+            const QSet<QString> differ(m_plan.fetch.begin(), m_plan.fetch.end()), more(m_plan.remove.begin(), m_plan.remove.end());
+            found.other.removeIf([&](const QString &p) { return (!differ.contains(p) && !more.contains(p)) || !classify(p).capturable(); });
+        }
+        found.older.clear(); // (these are replaced now; nothing of them is lost)
+        found.gone.clear();
+        if (!found.other.isEmpty()) {
+            if (first)
+                known->follow(local);
+            if (!takeStrangers(found, local)) {
+                fail(QStringLiteral("STORAGE_FAILED"), QStringLiteral("a file that another program wrote could not be kept"));
+                return;
+            }
+            stopForMeeting(false);
+            return;
+        }
+        if (!found.aside.isEmpty())
+            emit strangersFound(found);
+    }
     QSet<QString> seen;
     for (const QString &path : m_plan.fetch) {
         const QString h = m_target.find(path)->sha256;
@@ -750,6 +859,9 @@ bool ClientSession::becomeCopy(Became *out, QString *error)
         files.append(object({{QStringLiteral("path"), path}, {QStringLiteral("kind"), QStringLiteral("remove")}}));
     if (!placeFiles(files, error))
         return false;
+    if (m_cfg.known)
+        m_cfg.known->follow(there);
+    m_compare = Compare::No;
     m_versions = own->versions();
     if (!m_versions.replaceAll(m_meeting->versions(), error))
         return false; // (the files are the host's already: the next meeting finds nothing new here)
@@ -910,10 +1022,54 @@ bool ClientSession::placeFiles(const QJsonArray &files, QString *error)
             trees << path;
     }
     QString err;
+    KnownFiles *known = m_cfg.known && !m_cfg.known->isNew() ? m_cfg.known : nullptr; // (a new list is made when the copy is complete: placeFullSync)
+    if (known) {
+        // 0.114.0: a content that did not come from Live Sync is kept before it is replaced or removed
+        const auto keeps = [&](const QString &path, const QString &sha) {
+            return sha.isEmpty() || !KnownFiles::counts(path) || known->isOwn(path, sha) || !KnownFiles::keep(m_cfg.folder, path).isEmpty();
+        };
+        bool kept = true;
+        for (const QJsonValue &v : std::as_const(inOrder)) {
+            const QJsonObject f = v.toObject();
+            const QString path = f.value(QStringLiteral("path")).toString(), hash = f.value(QStringLiteral("hash")).toString();
+            if (f.value(QStringLiteral("kind")).toString() != QLatin1String("put"))
+                continue;
+            const QString before = QString::fromLatin1(batch.before(m_cfg.folder + QLatin1Char('/') + path));
+            kept = kept && (before == hash || keeps(path, before));
+            known->comes(path, hash);
+        }
+        QStringList going = removes;
+        for (const QString &t : std::as_const(trees)) {
+            QDirIterator it(m_cfg.folder + QLatin1Char('/') + t, QDir::Files | QDir::Hidden | QDir::NoSymLinks, QDirIterator::Subdirectories);
+            while (it.hasNext())
+                going << QDir(m_cfg.folder).relativeFilePath(it.next());
+        }
+        for (const QString &path : std::as_const(going))
+            kept = kept && keeps(path, Manifest::fileSha256(m_cfg.folder + QLatin1Char('/') + path, nullptr));
+        if (!kept) {
+            batch.drop();
+            if (error)
+                *error = QStringLiteral("a file that another program wrote could not be kept");
+            return false;
+        }
+        known->write();
+    }
     if (!batch.commit(&err)) {
         if (error)
             *error = err;
         return false;
+    }
+    if (known) {
+        for (const QJsonValue &v : std::as_const(inOrder)) {
+            const QJsonObject f = v.toObject();
+            if (f.value(QStringLiteral("kind")).toString() == QLatin1String("put"))
+                known->is(f.value(QStringLiteral("path")).toString(), f.value(QStringLiteral("hash")).toString());
+        }
+        for (const QString &r : std::as_const(removes))
+            known->is(r, QString());
+        for (const QString &t : std::as_const(trees))
+            for (const QString &path : known->below(t + QLatin1Char('/')))
+                known->is(path, QString());
     }
     for (const QString &r : removes) {
         safesave::removeFile(m_cfg.folder + QLatin1Char('/') + r);
@@ -955,6 +1111,9 @@ void ClientSession::placeFullSync()
         fail(QStringLiteral("STORAGE_FAILED"), err);
         return;
     }
+    if (m_cfg.known && !m_cfg.loopback)
+        m_cfg.known->follow(m_target);
+    m_compare = Compare::No;
     m_olderHead = -1;
     m_wasHosts = false;
     for (const QString &path : m_plan.fetch) {

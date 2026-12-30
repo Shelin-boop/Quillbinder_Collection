@@ -46,11 +46,17 @@ protected:
         if (m_read)
             m_read();
     }
+    void fileWasRead(const QString &relativePath, const QString &sha256) override
+    {
+        if (m_fileRead)
+            m_fileRead(relativePath, sha256);
+    }
 
 private:
     friend class ServiceClient;
     QSet<QString> m_mine;
     std::function<void()> m_read;
+    std::function<void(const QString &, const QString &)> m_fileRead;
     std::function<bool()> m_unsent, m_withHost;
     std::function<void(const QString &, CopyTally *)> m_writeUnsent;
 };
@@ -245,7 +251,9 @@ private:
     QList<Change> m_unsent;
     QString m_sentId;
     bool m_refused = false;
-    QTimer m_again, m_flushSoon;
+    void tellRead();
+    QJsonObject m_filesRead; // 0.114.0: path -> SHA-256, not told yet
+    QTimer m_again, m_flushSoon, m_readSoon;
     // The project file this window's own is compared with: as it was read, with the operations of the commits it was told since
     // (put in when it is needed), and then with what it handed over itself. The file in the folder is no measure: it can be newer
     // than what this window has taken in, and the difference would undo what the other device changed.
