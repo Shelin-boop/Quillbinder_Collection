@@ -2,7 +2,7 @@
 //  - Navigate > Inspect has short names; Appearance and View name the same switch alike; the Search button's menu shows
 //    the Find command itself; no entry starts with a lower-case letter; one capitals rule;
 //  - Format > Style lists the style list's styles (at most 25 entries, also with more styles); the item right-click menu
-//    leaves out what cannot act; Edit > Select is gone; Show Format Bar is also in View > Text Editing; View > Toolbars and
+//    leaves out what cannot act; Edit > Select is gone; Show Format Bar has one place, View > Toolbars (0.114.0); View > Toolbars and
 //    the toolbars' right-click menu have the same groups;
 //  - the menus go three levels deep at most (the mind map's Format > Note Style lists the styles right in the menu);
 //  - the "..." only on commands that ask first; every command has an Alt letter; Find Command skips the menus that
@@ -453,11 +453,11 @@ static void shapes(MainWindow &w, Project *p, BinderPanel *binder)
         binder->select({d1}, true);
         settle(200);
     }
-    // View > Text Editing: Show Format Bar after Show Ruler
+    // View > Text Editing: Show Format Bar is not there any more (0.114.0: one place for it, View > Toolbars)
     {
         const QStringList te = texts(subMenu(topMenu(w, QStringLiteral("View")), QStringLiteral("Text Editing")));
         const int ruler = int(te.indexOf(QStringLiteral("Show Ruler")));
-        check(ruler >= 0 && te.value(ruler + 1) == QLatin1String("Show Format Bar"), QStringLiteral("View > Text Editing: Show Format Bar follows Show Ruler"), te.join(QStringLiteral(" | ")));
+        check(ruler >= 0 && !te.contains(QStringLiteral("Show Format Bar")), QStringLiteral("View > Text Editing: Show Ruler, and no second Show Format Bar"), te.join(QStringLiteral(" | ")));
     }
     // View > Toolbars and the toolbars' right-click menu: the same groups
     {

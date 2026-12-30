@@ -1758,7 +1758,7 @@ Steht die **Engine** auf **Automatisch**, nimmt das Programm das größte Modell
 
 ### Handschrift
 
-**Handschrift** lässt Sie mit einem Stift oder einem Finger schreiben und die Tinte in Text lesen. Sie ist auf jedem System in {{APP}} eingebaut. Sie braucht ein Handschriftmodell (**Datei > Einstellungen > Handschrift** lädt es herunter); bis eines da ist, öffnet die erste Benutzung der Schaltfläche diese Seite. Für Russisch gibt es noch kein Modell.
+**Handschrift** lässt Sie mit einem Stift oder einem Finger schreiben und die Tinte in Text lesen. Sie ist auf jedem System in {{APP}} eingebaut. Sie braucht ein Handschriftmodell, das Sie unter **Datei > Einstellungen > Handschrift** herunterladen (die Engine ist ein Teil des Programms); bis es eines gibt, öffnet die erste Benutzung der Schaltfläche diese Seite. Für Russisch gibt es noch kein Modell.
 
 **Die Schaltfläche.** Die Schaltfläche ist von Anfang an sichtbar; **Ansicht > Symbolleisten > Handschrift-Schaltfläche** und **Datei > Einstellungen > Handschrift** schalten sie aus und ein. Sie sitzt in der Leiste „Werkzeuge“ und hat vier Ansichten: einen ausgegrauten Stift (aus), einen Stift auf einer Seite (Editor), einen Stift auf dem Seitenbereich (Inspektor) und einen Stift über beiden (beide). **Ein Tippen** wechselt zwischen aus und dem Modus, den Sie zuletzt verwendet haben; **ein langes Drücken** (ein Rechtsklick oder Drücken und Halten) öffnet die vier Möglichkeiten: Aus, Editor, Inspektor, Beide. Der Modus wird für dieses Gerät behalten, nicht im Projekt.
 

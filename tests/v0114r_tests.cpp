@@ -176,7 +176,7 @@ struct Page {
     void choose(const QString &lang) { language()->setCurrentIndex(language()->findData(lang)); }
     QPushButton *measure() const { return w->findChild<QPushButton *>(QStringLiteral("raMeasure")); }
     QPushButton *cancel() const { return w->findChild<QPushButton *>(QStringLiteral("raSpeedCancel")); }
-    void shot(const QString &name) const { w->grab().save(outDir + QLatin1Char('/') + name + QStringLiteral(".png")); }
+    void shot(const QString &name) const { QTest::qWait(60); w->grab().save(outDir + QLatin1Char('/') + name + QStringLiteral(".png")); }
 };
 
 static bool idle() { return !AiDownloads::instance().busy() && Session::shared().state() == Session::Idle && !Session::shared().measuring(); }

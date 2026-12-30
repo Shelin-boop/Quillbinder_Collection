@@ -1,5 +1,5 @@
 kind: fixed
-areas: tablet, runtime
+areas: behavior
 files: src/android/MobileStart.cpp
 suites: v0114o
 state: finished

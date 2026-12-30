@@ -15807,10 +15807,6 @@ Wenn Sie hier daran arbeiten, können beim Speichern Teile davon verloren gehen.
         <translation>Wie Verschlüsselung Ihre Projekte schützt, was zu tun ist, wenn etwas verloren geht, und wie Sie ein Projekt oder eine Sicherung entschlüsseln</translation>
     </message>
     <message>
-        <source>&amp;Check and Clean Up...</source>
-        <translation>&amp;Prüfen und aufräumen...</translation>
-    </message>
-    <message>
         <source>Audio and video need the part &quot;Media Playback&quot; (Add-on Manager)</source>
         <translation>Audio und Video brauchen den Teil „Media Playback“ (Erweiterungsverwaltung)</translation>
     </message>
@@ -15833,6 +15829,10 @@ Wenn Sie hier daran arbeiten, können beim Speichern Teile davon verloren gehen.
     <message>
         <source>It gives suggestions for translating between English and German and for spelling and grammar in both. Its translations are not precise: check each one, which needs a working knowledge of both languages.</source>
         <translation>Er macht Vorschläge zum Übersetzen zwischen Englisch und Deutsch und für Rechtschreibung und Grammatik in beiden. Seine Übersetzungen sind nicht genau: Prüfen Sie jede einzelne, was Kenntnisse beider Sprachen voraussetzt.</translation>
+    </message>
+    <message>
+        <source>&amp;Check and Clean Up…</source>
+        <translation>&amp;Prüfen und aufräumen…</translation>
     </message>
 </context>
 <context>
