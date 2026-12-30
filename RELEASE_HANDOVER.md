@@ -1,27 +1,42 @@
-# Quillbinder 0.112.1 beta (Linux)
+# Quillbinder 0.113.0 beta (Linux)
 
 | | |
 |---|---|
-| Version | 0.112.1 beta |
+| Version | 0.113.0 beta |
 | Release | tested |
-| Tag | v0.112.1-beta |
-| Source commit | a45ba3572d1bd90edf3494bf4d752dd486d9312c, 2026-12-29 12:28 UTC |
-| Previous release | v0.112.0-beta, 932e2f51d1e28b195d48b825215dc33807006398 |
-| Commits | 5 |
+| Tag | v0.113.0-beta |
+| Source commit | 1289943213608b3a2c7795d32ad7bee2b218592c, 2026-12-30 04:02 UTC |
+| Previous release | v0.112.1-beta, a45ba3572d1bd90edf3494bf4d752dd486d9312c |
+| Commits | 3 |
 
 ## 1 Functionality
 
 ### Added
-None.
+- **change-over-old-projects** (verified): Change Over... gives a project that was encrypted before 0.113 a key and a recovery sheet of its own. The old version is put aside as a complete copy and compared to the last byte, and stays until the writer deletes it. Files: `src/ui/ChangeOver.cpp`, `src/ui/ChangeOver.h`, `src/core/OldVersion.cpp`, `src/core/OldVersion.h`, `src/core/collab/KeyAccess.cpp`, `nas-server/src/NasServer.cpp`, `src/core/crypto/ProjectKeys.cpp`, `src/core/collab/Service.cpp`, `src/core/collab/Authority.cpp`. Suites: v0113c, v0113s, v0113n, ls4, ls5.
+- **help-encryption-of-projects** (verified): Help > Encryption of Projects, below the guide to the NAS server, explains encryption on one page and has the button Decrypt a Project..., which makes a readable copy of an encrypted project or backup at a place the writer chooses. The writer chooses only the folder or the backup, and the device's own key, the six words of the recovery sheet, or the key file with its passphrase open it. The page and the README in every encrypted backup have the commands that decrypt a whole project with GnuPG alone, on Windows and on Linux. Files: `src/core/DecryptCopy.cpp`, `src/core/DecryptCopy.h`, `src/ui/DecryptCopyDialog.cpp`, `src/ui/DecryptCopyDialog.h`, `src/ui/EncryptionGuide.cpp`, `src/ui/EncryptionGuide.h`, `src/ui/MainWindow.h`, `src/ui/MainWindowBars.cpp`, `src/ui/MainWindowExtras.cpp`, `src/ui/RecoverySheet.cpp`, `src/ui/RecoverySheet.h`, `src/core/OldVersion.cpp`, `src/core/OldVersion.h`, `src/core/crypto/ProjectKeys.cpp`, `src/core/crypto/ProjectKeys.h`, `docs/encryption-guide.md`, `docs/i18n/de/encryption-guide.md`, `docs/manual.md`, `docs/i18n/de/manual.md`, `resources/resources.qrc`, `translations/quillbinder_de.ts`, `translations/quillbinder_de.qm`. Suites: v0113d, v0113k, v0113u, v0112g, v0940b, m13, ls3.
+- **key-for-every-project** (verified): Every encrypted project has a key and a recovery sheet with six words of its own; the locked key lies in the project and in every backup. File > Options > Encryption lists the sheets, tests the words, and makes new ones. The key wizard and the everyday passphrase are gone from the program; keys from before stay for old projects and backups. Files: `src/core/crypto/ProjectKeys.cpp`, `src/core/crypto/ProjectKeys.h`, `src/core/crypto/ProjectCrypto.cpp`, `src/core/crypto/OpenPgp.cpp`, `src/core/crypto/Vault.cpp`, `src/core/Backup.cpp`, `src/core/Zip.cpp`, `src/ui/RecoverySheet.cpp`, `src/ui/EncryptionPage.cpp`, `src/ui/ProjectCryptoUi.cpp`, `src/ui/ProjectAccess.cpp`, `src/ui/SecretPlace.cpp`. Suites: v0113k, v0113u, v0990f.
+- **project-keys-live-sync** (verified): A device that joins an encrypted project asks for access, and one of the devices of its owner allows it; the key goes over encrypted, at home and over the internet. Taking a device away gives the project a new key, which the others get by themselves. Files: `src/core/collab/KeyAccess.cpp`, `src/core/collab/KeyAccess.h`, `src/core/collab/HostSession.cpp`, `src/core/collab/ClientSession.cpp`, `src/core/collab/Service.cpp`, `src/ui/AccessAsk.cpp`, `src/ui/LiveSyncDialogs.cpp`, `src/ui/LiveSyncUi.cpp`. Suites: v0113s, ls3, ls4.
+- **restore-a-backup-from-anywhere** (verified): File > Back Up > Restore From Backup... takes a backup from anywhere now (Another Backup File...), also when no project is open: a device that has nothing but the backup and the recovery sheet could not choose the file before. The project goes beside the open one, or into the folder for new projects. Files: `src/ui/MainWindow.cpp`, `src/ui/StartDialog.cpp`, `src/ui/RecoverySheet.cpp`, `src/core/crypto/ProjectKeys.cpp`, `src/core/Backup.cpp`. Suites: v0113u, v0930, v0930c, v0700, m13.
 
 ### Changed
-- **download-page-docker-image** (verified): On the download page, the Docker image of the server for a NAS has a button of its own under "Servers", right above the sync server, with the steps to import it. Before, it was only a link at the end of the folded steps. Files: `tools/download-page.py`. Suites: syncserver, v1100t.
-- **nas-every-allowed-device** (verified): On the server's page you tick every device that may work with your encrypted projects; each of them opens the lock "Your own devices" and reads the projects with its own key, and none has to stay on. Before, the locks knew one key only. Locks from 0.112.0 go on as they are until you change them, and devices with 0.112.0 work with the new server. Files: `nas-server/src/*`, `nas-server/resources/page.js`, `src/core/collab/Service.h`, `src/core/collab/Service.cpp`, `src/core/collab/Authority.h`, `src/core/collab/Authority.cpp`, `src/core/crypto/ProjectCrypto.h`, `src/core/crypto/ProjectCrypto.cpp`. Suites: v0112n, v0112t.
+- **change-over-names-its-backup** (verified): At its end, Change Over... names the folder in which the backup of the old version is; without a backup folder of the writer's choice that is the program's own one. This last page is as tall as its text needs, also with large letters and long names of folders. Files: `src/ui/ChangeOver.cpp`, `translations/quillbinder_de.ts`, `translations/quillbinder_de.qm`. Suites: v0113c, v0113s.
+- **project-keys-server** (verified): The server for a NAS is one device among others: it gets the keys only of the projects put on it, and putting one on it encrypts nothing anew. A tick on its page means that a device may open the locks, and no longer that it reads every project. Files: `nas-server/src/`, `src/core/collab/PutOnServer.cpp`, `src/core/collab/ServiceVault.cpp`, `src/core/collab/ServerLocks.h`. Suites: v0113n, v0112n, v0112t.
+- **texts-for-the-new-keys** (verified): The user manual, the guide to the NAS server and encryption, the quick start, and the welcome project describe a key for every project, a key for every device, and the recovery sheet; the way with one key on a USB stick is described only for projects from before 0.113. The compose text names the server's image 0.113. Files: `docs/manual.md`, `docs/i18n/de/manual.md`, `docs/nas-guide.md`, `docs/i18n/de/nas-guide.md`, `docs/quick-start.md`, `docs/design-decisions.md`, `docs/i18n/de/quick-start.md`, `resources/welcome/docs/00-welcome.md`, `resources/welcome/docs/11-where-next.md`, `resources/welcome/docs/19-encryption.md`, `resources/welcome/docs/20-nas-server.md`, `resources/welcome/outline.json`, `resources/welcome/i18n/`, `nas-server/compose.yaml`, `nas-server/compose-de.yaml`. Suites: v0112g, v040, v0950g, v0940d, v0950f, v0930e, m13.
 
 ### Fixed
-- **hand-over-can-be-tried-again** (verified): A hand-over of hosting that did not come about, for example because the other device was switched off just then, no longer makes the host refuse every later one. Transfer Hosting works again afterward, and a project goes back to the first device in the order by itself. Files: `src/core/collab/Handover.cpp`. Suites: ls6.
-- **nas-finds-devices-after-restarts** (verified): The server keeps the last known address of a device that did not call between two starts. Before, it forgot it, and after the next start it did not ask that device for the lock. Files: `nas-server/src/NasServer.cpp`. Suites: v0112n.
-- **removed-device-gives-project-back** (verified): A device that is removed on the server's page, or whose tick for the encrypted projects goes, while it still hosts a project in the first minute after a start of the server gives the project back first; the page says so. Before, it went on as the host for the other devices, without the server. Files: `nas-server/src/NasServer.h`, `nas-server/src/NasServer.cpp`, `nas-server/src/SetupPage.cpp`, `src/core/collab/Service.h`, `src/core/collab/Service.cpp`. Suites: v0111n, v0112n.
+- **a-copy-opens-while-it-is-changed-over** (verified): On a slow device the copy of a shared project did not open for some seconds while the project was changed over on another device. Opening it takes the device's access from the folder by itself now, and Live Sync tries again when it could not take it at once. Files: `src/core/crypto/ProjectKeys.cpp`, `src/core/crypto/ProjectKeys.h`, `src/core/collab/Service.cpp`, `src/core/collab/ClientSession.cpp`. Suites: v0113s, v0113k, ls4.
+- **a-device-let-in-may-write-at-once** (verified): A device that had just been let into an encrypted project could stay read-only ("this device has no access to the encrypted project yet") until it connected again, although the project was open on it. The host said once more what the device needs at the moment in which the device joined with its new key; that word counts no longer, and a device that has its access does not get it. Files: `src/core/collab/ClientSession.cpp`, `src/core/collab/ClientSession.h`, `src/core/collab/HostSession.cpp`, `src/core/collab/HostSession.h`, `src/core/collab/KeyAccess.cpp`. Suites: ls4, v0113s, v0113k.
+- **change-over-keeps-every-device** (verified): Change Over left out every other device without saying so when the copy of the old version and the backup before it took longer than twelve seconds, which is every large project. Each device then had to ask for access, and a server was not asked to keep the old version. Which devices get the new key is settled now at the moment the button is pressed. Files: `src/ui/ChangeOver.cpp`. Suites: v0113s, v0113c.
+- **commands-and-stopped-change-over** (verified): The commands of Help > Encryption of Projects that decrypt a project with GnuPG alone work also when the project's folder is typed with a slash at its end. When Change Over... is stopped and its copy of the old version cannot be deleted at once, for example because a virus scanner reads it, the program tries again for five seconds and otherwise names the folder that stayed. Files: `src/core/crypto/ProjectKeys.cpp`, `src/core/OldVersion.cpp`, `src/ui/ChangeOver.cpp`. Suites: v0113c, v0113d, v0113k.
+- **decrypt-window-small-things** (verified): Open the Copy, at the end of Decrypt a Project..., closes the page Help > Encryption of Projects, which lay over the opened project. The windows that ask for a backup file begin in the writer's documents while the folder for backups is not there yet, as on a new device. Files: `src/core/Backup.cpp`, `src/core/Backup.h`, `src/ui/DecryptCopyDialog.cpp`, `src/ui/EncryptionGuide.cpp`, `src/ui/EncryptionGuide.h`, `src/ui/MainWindow.cpp`, `src/ui/MainWindowExtras.cpp`. Suites: v0113d, v0113u.
+- **decrypting-window-goes-at-once** (verified): While a backup is decrypted for longer than 0.7 s, its progress window has its text and a moving bar, and the program goes on; before, the window stayed empty and the program stood still. The window goes as soon as that is done, and no longer stands before the other windows until the whole job is over (Change Over, whose Cancel was behind it). Files: `src/ui/MainWindow.cpp`. Suites: v0113c.
+- **hand-over-writes-first** (verified): When the hosting of an encrypted project was handed over within two seconds after a change, the word counts were written after the state had been named, the two devices had different project files, and the project did not go back by itself. The host now writes and tells everything first. Files: `src/core/collab/HostSession.cpp`, `src/core/collab/ProjectHostBackend.cpp`, `src/core/collab/Handover.cpp`, `src/core/collab/Service.cpp`. Suites: ls8, ls6, v0113n.
+- **links-and-waiting-devices** (verified): A device that was updated from 0.112.0 could crash at its first start while its key was being made and the system's key store took its time; a connection stays now until its work is done, and the key is made once. The hosting of a project does not change its place while two devices compare the six digits, and a device that waits for access takes new recovery words without connecting again. One text in File > Options > Encryption is shorter. Files: `src/core/collab/net/Link.h`, `src/core/collab/net/TlsLink.cpp`, `src/core/collab/net/MemLink.cpp`, `src/core/collab/LocalLink.cpp`, `src/core/collab/HostSession.cpp`, `src/core/collab/HostSession.h`, `src/core/collab/KeyAccess.cpp`, `src/core/collab/KeyAccess.h`, `src/core/collab/Authority.cpp`, `src/core/collab/Service.cpp`, `src/core/collab/ServiceVault.cpp`, `src/core/crypto/ProjectKeys.cpp`, `src/core/crypto/ProjectKeys.h`, `src/core/crypto/KeyStore.cpp`, `src/ui/EncryptionPage.cpp`. Suites: ls1, v0113k, v0113s, v0100l, v0113c.
+- **live-sync-and-free-space** (verified): A device joined no shared project on a drive of which the system does not tell the free space, as if the drive were full; such a drive is used now. When a device really has too little space, the line above the text says so, and no longer that something the host sent was not right. Files: `src/core/collab/Blobs.cpp`, `src/core/collab/HostSession.cpp`, `src/ui/LiveSyncControl.cpp`, `translations/quillbinder_de.ts`, `translations/quillbinder_de.qm`. Suites: ls4, ls7.
+- **lock-asked-while-joining** (verified): A document that was asked for in the moment between greeting a host and joining the project was refused, and what was typed just then did not come into the text. The request now waits until the host has taken the device in. Files: `src/core/collab/ClientSession.cpp`. Suites: ls4.
+- **place-kept-when-read-again** (verified): In a shared project, whoever went on writing in a document in which another device had just written, typed at the end of the document and not where the cursor was: the text is read from its file again then (emptied and filled), and the cursor, the selection, and the view did not go back to their place. They stay at the same words now, also when something was put in or taken out before them, and in both halves of a split editor. An old fault (since Live Sync is there); no text was lost by it. Files: `src/ui/TextEditor.cpp`, `src/ui/TextEditor.h`, `src/ui/TextColumnView.cpp`. Suites: v0106b.
+- **problems-of-a-shared-project-in-sentences** (verified): A device whose access to a shared project was taken away showed "NO_ACCESS:" above the text; this and the other reasons for which a shared project stops are sentences now, also the one with which a host refuses a device that is too old, there even in 0.112. Put on the Server says for a project with a key of its own who can open it, and the list of devices in the window Change Over says in full what to do with a device that is not there. Files: `src/ui/LiveSyncControl.cpp`, `src/ui/LiveSyncTab.cpp`, `src/ui/LiveSyncUi.cpp`, `src/ui/LiveSyncServiceControl.cpp`, `src/ui/PutOnServerDialog.cpp`, `src/ui/ChangeOver.cpp`, `src/core/collab/proto/Messages.cpp`, `src/core/collab/ClientSession.cpp`. Suites: ls4, ls7, v0112n, v0113s, wan3, v0700.
+- **unfinished-decrypted-copy-goes** (verified): When the program was ended in the middle of decrypting a project (the power, or Android when it needs the memory), a folder with readable texts, its name with ".part" at the end, stayed in the chosen place. It is noted in the program's work folder now, and the next start takes it away. Only a folder with the note's own mark in it is removed, and the note of a drive that is not there is kept for 90 days. Files: `src/core/DecryptCopy.cpp`, `src/core/DecryptCopy.h`, `src/main.cpp`. Suites: v0113d.
 
 ### Removed
 None.
@@ -29,23 +44,54 @@ None.
 ## 2 UI, behavior, file formats, interfaces, protocols
 
 ### UI
-- **nas-every-allowed-device** (verified): On the server's page you tick every device that may work with your encrypted projects; each of them opens the lock "Your own devices" and reads the projects with its own key, and none has to stay on. Before, the locks knew one key only. Locks from 0.112.0 go on as they are until you change them, and devices with 0.112.0 work with the new server.
-- **removed-device-gives-project-back** (verified): A device that is removed on the server's page, or whose tick for the encrypted projects goes, while it still hosts a project in the first minute after a start of the server gives the project back first; the page says so. Before, it went on as the host for the other devices, without the server.
+- **change-over-names-its-backup** (verified): At its end, Change Over... names the folder in which the backup of the old version is; without a backup folder of the writer's choice that is the program's own one. This last page is as tall as its text needs, also with large letters and long names of folders.
+- **change-over-old-projects** (verified): Change Over... gives a project that was encrypted before 0.113 a key and a recovery sheet of its own. The old version is put aside as a complete copy and compared to the last byte, and stays until the writer deletes it.
+- **commands-and-stopped-change-over** (verified): The commands of Help > Encryption of Projects that decrypt a project with GnuPG alone work also when the project's folder is typed with a slash at its end. When Change Over... is stopped and its copy of the old version cannot be deleted at once, for example because a virus scanner reads it, the program tries again for five seconds and otherwise names the folder that stayed.
+- **decrypt-window-small-things** (verified): Open the Copy, at the end of Decrypt a Project..., closes the page Help > Encryption of Projects, which lay over the opened project. The windows that ask for a backup file begin in the writer's documents while the folder for backups is not there yet, as on a new device.
+- **decrypting-window-goes-at-once** (verified): While a backup is decrypted for longer than 0.7 s, its progress window has its text and a moving bar, and the program goes on; before, the window stayed empty and the program stood still. The window goes as soon as that is done, and no longer stands before the other windows until the whole job is over (Change Over, whose Cancel was behind it).
+- **help-encryption-of-projects** (verified): Help > Encryption of Projects, below the guide to the NAS server, explains encryption on one page and has the button Decrypt a Project..., which makes a readable copy of an encrypted project or backup at a place the writer chooses. The writer chooses only the folder or the backup, and the device's own key, the six words of the recovery sheet, or the key file with its passphrase open it. The page and the README in every encrypted backup have the commands that decrypt a whole project with GnuPG alone, on Windows and on Linux.
+- **key-for-every-project** (verified): Every encrypted project has a key and a recovery sheet with six words of its own; the locked key lies in the project and in every backup. File > Options > Encryption lists the sheets, tests the words, and makes new ones. The key wizard and the everyday passphrase are gone from the program; keys from before stay for old projects and backups.
+- **links-and-waiting-devices** (verified): A device that was updated from 0.112.0 could crash at its first start while its key was being made and the system's key store took its time; a connection stays now until its work is done, and the key is made once. The hosting of a project does not change its place while two devices compare the six digits, and a device that waits for access takes new recovery words without connecting again. One text in File > Options > Encryption is shorter.
+- **live-sync-and-free-space** (verified): A device joined no shared project on a drive of which the system does not tell the free space, as if the drive were full; such a drive is used now. When a device really has too little space, the line above the text says so, and no longer that something the host sent was not right.
+- **place-kept-when-read-again** (verified): In a shared project, whoever went on writing in a document in which another device had just written, typed at the end of the document and not where the cursor was: the text is read from its file again then (emptied and filled), and the cursor, the selection, and the view did not go back to their place. They stay at the same words now, also when something was put in or taken out before them, and in both halves of a split editor. An old fault (since Live Sync is there); no text was lost by it.
+- **problems-of-a-shared-project-in-sentences** (verified): A device whose access to a shared project was taken away showed "NO_ACCESS:" above the text; this and the other reasons for which a shared project stops are sentences now, also the one with which a host refuses a device that is too old, there even in 0.112. Put on the Server says for a project with a key of its own who can open it, and the list of devices in the window Change Over says in full what to do with a device that is not there.
+- **project-keys-live-sync** (verified): A device that joins an encrypted project asks for access, and one of the devices of its owner allows it; the key goes over encrypted, at home and over the internet. Taking a device away gives the project a new key, which the others get by themselves.
+- **project-keys-server** (verified): The server for a NAS is one device among others: it gets the keys only of the projects put on it, and putting one on it encrypts nothing anew. A tick on its page means that a device may open the locks, and no longer that it reads every project.
+- **restore-a-backup-from-anywhere** (verified): File > Back Up > Restore From Backup... takes a backup from anywhere now (Another Backup File...), also when no project is open: a device that has nothing but the backup and the recovery sheet could not choose the file before. The project goes beside the open one, or into the folder for new projects.
 
 ### Behavior
-- **hand-over-can-be-tried-again** (verified): A hand-over of hosting that did not come about, for example because the other device was switched off just then, no longer makes the host refuse every later one. Transfer Hosting works again afterward, and a project goes back to the first device in the order by itself.
-- **nas-every-allowed-device** (verified): On the server's page you tick every device that may work with your encrypted projects; each of them opens the lock "Your own devices" and reads the projects with its own key, and none has to stay on. Before, the locks knew one key only. Locks from 0.112.0 go on as they are until you change them, and devices with 0.112.0 work with the new server.
-- **nas-finds-devices-after-restarts** (verified): The server keeps the last known address of a device that did not call between two starts. Before, it forgot it, and after the next start it did not ask that device for the lock.
-- **removed-device-gives-project-back** (verified): A device that is removed on the server's page, or whose tick for the encrypted projects goes, while it still hosts a project in the first minute after a start of the server gives the project back first; the page says so. Before, it went on as the host for the other devices, without the server.
+- **a-copy-opens-while-it-is-changed-over** (verified): On a slow device the copy of a shared project did not open for some seconds while the project was changed over on another device. Opening it takes the device's access from the folder by itself now, and Live Sync tries again when it could not take it at once.
+- **a-device-let-in-may-write-at-once** (verified): A device that had just been let into an encrypted project could stay read-only ("this device has no access to the encrypted project yet") until it connected again, although the project was open on it. The host said once more what the device needs at the moment in which the device joined with its new key; that word counts no longer, and a device that has its access does not get it.
+- **change-over-keeps-every-device** (verified): Change Over left out every other device without saying so when the copy of the old version and the backup before it took longer than twelve seconds, which is every large project. Each device then had to ask for access, and a server was not asked to keep the old version. Which devices get the new key is settled now at the moment the button is pressed.
+- **change-over-old-projects** (verified): Change Over... gives a project that was encrypted before 0.113 a key and a recovery sheet of its own. The old version is put aside as a complete copy and compared to the last byte, and stays until the writer deletes it.
+- **commands-and-stopped-change-over** (verified): The commands of Help > Encryption of Projects that decrypt a project with GnuPG alone work also when the project's folder is typed with a slash at its end. When Change Over... is stopped and its copy of the old version cannot be deleted at once, for example because a virus scanner reads it, the program tries again for five seconds and otherwise names the folder that stayed.
+- **hand-over-writes-first** (verified): When the hosting of an encrypted project was handed over within two seconds after a change, the word counts were written after the state had been named, the two devices had different project files, and the project did not go back by itself. The host now writes and tells everything first.
+- **help-encryption-of-projects** (verified): Help > Encryption of Projects, below the guide to the NAS server, explains encryption on one page and has the button Decrypt a Project..., which makes a readable copy of an encrypted project or backup at a place the writer chooses. The writer chooses only the folder or the backup, and the device's own key, the six words of the recovery sheet, or the key file with its passphrase open it. The page and the README in every encrypted backup have the commands that decrypt a whole project with GnuPG alone, on Windows and on Linux.
+- **key-for-every-project** (verified): Every encrypted project has a key and a recovery sheet with six words of its own; the locked key lies in the project and in every backup. File > Options > Encryption lists the sheets, tests the words, and makes new ones. The key wizard and the everyday passphrase are gone from the program; keys from before stay for old projects and backups.
+- **links-and-waiting-devices** (verified): A device that was updated from 0.112.0 could crash at its first start while its key was being made and the system's key store took its time; a connection stays now until its work is done, and the key is made once. The hosting of a project does not change its place while two devices compare the six digits, and a device that waits for access takes new recovery words without connecting again. One text in File > Options > Encryption is shorter.
+- **live-sync-and-free-space** (verified): A device joined no shared project on a drive of which the system does not tell the free space, as if the drive were full; such a drive is used now. When a device really has too little space, the line above the text says so, and no longer that something the host sent was not right.
+- **lock-asked-while-joining** (verified): A document that was asked for in the moment between greeting a host and joining the project was refused, and what was typed just then did not come into the text. The request now waits until the host has taken the device in.
+- **place-kept-when-read-again** (verified): In a shared project, whoever went on writing in a document in which another device had just written, typed at the end of the document and not where the cursor was: the text is read from its file again then (emptied and filled), and the cursor, the selection, and the view did not go back to their place. They stay at the same words now, also when something was put in or taken out before them, and in both halves of a split editor. An old fault (since Live Sync is there); no text was lost by it.
+- **project-keys-live-sync** (verified): A device that joins an encrypted project asks for access, and one of the devices of its owner allows it; the key goes over encrypted, at home and over the internet. Taking a device away gives the project a new key, which the others get by themselves.
+- **project-keys-server** (verified): The server for a NAS is one device among others: it gets the keys only of the projects put on it, and putting one on it encrypts nothing anew. A tick on its page means that a device may open the locks, and no longer that it reads every project.
+- **restore-a-backup-from-anywhere** (verified): File > Back Up > Restore From Backup... takes a backup from anywhere now (Another Backup File...), also when no project is open: a device that has nothing but the backup and the recovery sheet could not choose the file before. The project goes beside the open one, or into the folder for new projects.
+- **unfinished-decrypted-copy-goes** (verified): When the program was ended in the middle of decrypting a project (the power, or Android when it needs the memory), a folder with readable texts, its name with ".part" at the end, stayed in the chosen place. It is noted in the program's work folder now, and the next start takes it away. Only a folder with the note's own mark in it is removed, and the note of a drive that is not there is kept for 90 days.
 
 ### File formats
-- **nas-every-allowed-device** (verified): On the server's page you tick every device that may work with your encrypted projects; each of them opens the lock "Your own devices" and reads the projects with its own key, and none has to stay on. Before, the locks knew one key only. Locks from 0.112.0 go on as they are until you change them, and devices with 0.112.0 work with the new server.
+- **change-over-old-projects** (verified): Change Over... gives a project that was encrypted before 0.113 a key and a recovery sheet of its own. The old version is put aside as a complete copy and compared to the last byte, and stays until the writer deletes it.
+- **key-for-every-project** (verified): Every encrypted project has a key and a recovery sheet with six words of its own; the locked key lies in the project and in every backup. File > Options > Encryption lists the sheets, tests the words, and makes new ones. The key wizard and the everyday passphrase are gone from the program; keys from before stay for old projects and backups.
 
 ### Interfaces
-None.
+- **help-encryption-of-projects** (verified): Help > Encryption of Projects, below the guide to the NAS server, explains encryption on one page and has the button Decrypt a Project..., which makes a readable copy of an encrypted project or backup at a place the writer chooses. The writer chooses only the folder or the backup, and the device's own key, the six words of the recovery sheet, or the key file with its passphrase open it. The page and the README in every encrypted backup have the commands that decrypt a whole project with GnuPG alone, on Windows and on Linux.
 
 ### Protocols
-None.
+- **a-device-let-in-may-write-at-once** (verified): A device that had just been let into an encrypted project could stay read-only ("this device has no access to the encrypted project yet") until it connected again, although the project was open on it. The host said once more what the device needs at the moment in which the device joined with its new key; that word counts no longer, and a device that has its access does not get it.
+- **change-over-old-projects** (verified): Change Over... gives a project that was encrypted before 0.113 a key and a recovery sheet of its own. The old version is put aside as a complete copy and compared to the last byte, and stays until the writer deletes it.
+- **key-for-every-project** (verified): Every encrypted project has a key and a recovery sheet with six words of its own; the locked key lies in the project and in every backup. File > Options > Encryption lists the sheets, tests the words, and makes new ones. The key wizard and the everyday passphrase are gone from the program; keys from before stay for old projects and backups.
+- **links-and-waiting-devices** (verified): A device that was updated from 0.112.0 could crash at its first start while its key was being made and the system's key store took its time; a connection stays now until its work is done, and the key is made once. The hosting of a project does not change its place while two devices compare the six digits, and a device that waits for access takes new recovery words without connecting again. One text in File > Options > Encryption is shorter.
+- **problems-of-a-shared-project-in-sentences** (verified): A device whose access to a shared project was taken away showed "NO_ACCESS:" above the text; this and the other reasons for which a shared project stops are sentences now, also the one with which a host refuses a device that is too old, there even in 0.112. Put on the Server says for a project with a key of its own who can open it, and the list of devices in the window Change Over says in full what to do with a device that is not there.
+- **project-keys-live-sync** (verified): A device that joins an encrypted project asks for access, and one of the devices of its owner allows it; the key goes over encrypted, at home and over the internet. Taking a device away gives the project a new key, which the others get by themselves.
+- **project-keys-server** (verified): The server for a NAS is one device among others: it gets the keys only of the projects put on it, and putting one on it encrypts nothing anew. A tick on its page means that a device may open the locks, and no longer that it reads every project.
 
 ## 3 Dependencies
 
@@ -53,10 +99,10 @@ None.
 
 ## 4 Test cases
 
-- Added: none
-- Changed: ls6, syncserver, v0111n, v0112g, v0112n, v0112t
+- Added: v0113c, v0113d, v0113k, v0113n, v0113s, v0113u
+- Changed: ls1, ls3, ls4, ls6, ls7, ls8, m13, v0106b, v0112g, v0112n, v0112t, v0940b, v0990f, verlines
 - Removed: none
-- Other test files changed: `tests/check-counts.txt`, `tests/nas_locks_fixture.h`
+- Other test files changed: `tests/CMakeLists.txt`, `tests/check-counts.txt`, `tests/crashsafe/cs_enc099.cpp`, `tests/crashsafe/cs_faults.cpp`, `tests/crashsafe/cs_livesync.cpp`, `tests/crashsafe/cs_sys_rest.cpp`, `tests/keys_fixture.h`, `tests/keys_here_fixture.h`, `tests/keys_window_fixture.h`, `tests/nas_fixture.h`, `tests/nas_locks_fixture.h`
 
 ## 5 Test results
 
@@ -69,15 +115,15 @@ None.
 | fixes | passed | 35 checks |
 | fuzz | passed | 15 checks |
 | handover | passed | 47 checks |
-| ls1 | passed | 172 checks |
+| ls1 | passed | 174 checks |
 | ls10 | passed | 193 checks |
 | ls2 | passed | 90 checks |
 | ls3 | passed | 139 checks |
-| ls4 | passed | 290 checks |
+| ls4 | passed | 299 checks |
 | ls5 | passed | 289 checks |
 | ls6 | passed | 229 checks |
-| ls7 | passed | 230 checks |
-| ls8 | passed | 151 checks |
+| ls7 | passed | 238 checks |
+| ls8 | passed | 156 checks |
 | ls9 | passed | 113 checks |
 | lsr | passed | 131 checks |
 | lsroute | passed | 15 checks |
@@ -134,7 +180,7 @@ None.
 | v0105a | passed | 83 checks |
 | v0105b | passed | 29 checks |
 | v0106a | passed | 93 checks |
-| v0106b | passed | 83 checks |
+| v0106b | passed | 92 checks |
 | v0106c | passed | 9 checks |
 | v0106w | passed | 34 checks |
 | v0108a | passed | 71 checks |
@@ -150,10 +196,16 @@ None.
 | v0112b | passed | 42 checks |
 | v0112g | passed | 54 checks |
 | v0112h | passed | 76 checks |
-| v0112n | passed | 417 checks |
+| v0112n | passed | 418 checks |
 | v0112p | passed | 63 checks |
 | v0112r | passed | 17 checks |
 | v0112t | passed | 116 checks |
+| v0113c | passed | 55 checks |
+| v0113d | passed | 121 checks |
+| v0113k | passed | 121 checks |
+| v0113n | passed | 112 checks |
+| v0113s | passed | 269 checks |
+| v0113u | passed | 63 checks |
 | v017 | passed | 131 checks |
 | v018 | passed | 56 checks |
 | v019 | passed | 61 checks |
@@ -215,7 +267,7 @@ None.
 | v0990c | passed | 33 checks |
 | v0990d | passed | 82 checks |
 | v0990e | passed | 106 checks |
-| v0990f | passed | 238 checks |
+| v0990f | passed | 239 checks |
 | v0990g | passed | 61 checks |
 | v0990h | passed | 117 checks |
 | v0990j | passed | 161 checks |
@@ -230,7 +282,7 @@ None.
 | v1100t | passed | 215 checks |
 | v1100z | passed | 46 checks |
 | v1101l | passed | 203 checks |
-| verlines | passed | 20 checks |
+| verlines | passed | 21 checks |
 | w2 | passed | 21 checks |
 | w3 | passed | 10 checks |
 | w4c | passed | 5 checks |
@@ -242,14 +294,30 @@ None.
 ## 6 Coverage gaps
 
 - File without an entry: `CMakeLists.txt`
-- File without an entry: `docs/i18n/de/manual.md`
-- File without an entry: `docs/i18n/de/nas-guide.md`
-- File without an entry: `docs/manual.md`
-- File without an entry: `docs/nas-guide.md`
-- File without an entry: `resources/welcome/docs/20-nas-server.md`
-- File without an entry: `resources/welcome/i18n/de/docs/20-nas-server.md`
-- File without an entry: `src/core/collab/Reseal.h`
-- File without an entry: `src/core/collab/ServerLocks.h`
+- File without an entry: `src/core/Project.cpp`
+- File without an entry: `src/core/Zip.h`
+- File without an entry: `src/core/collab/Authority.h`
+- File without an entry: `src/core/collab/PathClass.cpp`
+- File without an entry: `src/core/collab/ProjectHostBackend.h`
+- File without an entry: `src/core/collab/PutOnServer.h`
+- File without an entry: `src/core/collab/Service.h`
+- File without an entry: `src/core/collab/proto/Messages.h`
+- File without an entry: `src/core/crypto/OpenPgp.h`
+- File without an entry: `src/core/crypto/ProjectCrypto.h`
+- File without an entry: `src/core/crypto/ProjectSwitches.h`
+- File without an entry: `src/core/crypto/Vault.h`
+- File without an entry: `src/ui/AccessAsk.h`
+- File without an entry: `src/ui/EncryptionPage.h`
+- File without an entry: `src/ui/LiveSyncControl.h`
+- File without an entry: `src/ui/LiveSyncDialogs.h`
+- File without an entry: `src/ui/LiveSyncServiceControl.h`
+- File without an entry: `src/ui/LiveSyncStatusWindow.cpp`
+- File without an entry: `src/ui/LiveSyncUi.h`
+- File without an entry: `src/ui/MainWindowFormat.cpp`
+- File without an entry: `src/ui/OptionsDialog.cpp`
+- File without an entry: `src/ui/ProjectAccess.h`
+- File without an entry: `src/ui/ProjectCryptoUi.h`
+- File without an entry: `src/ui/StartDialog.h`
 
 ## 7 Known defects
 
@@ -257,12 +325,28 @@ None.
 
 ## 8 Changes without description
 
-- `CMakeLists.txt` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
-- `docs/i18n/de/manual.md` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
-- `docs/i18n/de/nas-guide.md` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
-- `docs/manual.md` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
-- `docs/nas-guide.md` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
-- `resources/welcome/docs/20-nas-server.md` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
-- `resources/welcome/i18n/de/docs/20-nas-server.md` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
-- `src/core/collab/Reseal.h` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
-- `src/core/collab/ServerLocks.h` (changed): f4297fb9 System test S-E05: without MALLOC_PERTURB_, glibc wrote 57 MB at every growth of a text there [skip ci]
+- `CMakeLists.txt` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/core/Project.cpp` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/core/Zip.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/core/collab/Authority.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/core/collab/PathClass.cpp` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/core/collab/ProjectHostBackend.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/core/collab/PutOnServer.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/core/collab/Service.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/core/collab/proto/Messages.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/core/crypto/OpenPgp.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/core/crypto/ProjectCrypto.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/core/crypto/ProjectSwitches.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/core/crypto/Vault.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/ui/AccessAsk.h` (added): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/ui/EncryptionPage.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/ui/LiveSyncControl.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/ui/LiveSyncDialogs.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/ui/LiveSyncServiceControl.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/ui/LiveSyncStatusWindow.cpp` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/ui/LiveSyncUi.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/ui/MainWindowFormat.cpp` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/ui/OptionsDialog.cpp` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/ui/ProjectAccess.h` (added): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/ui/ProjectCryptoUi.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `src/ui/StartDialog.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
