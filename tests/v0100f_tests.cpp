@@ -403,9 +403,18 @@ int main(int argc, char **argv)
         check(!form->rowVisible(AiModelForm::Row::Language) && !form->rowVisible(AiModelForm::Row::Size),
               QStringLiteral("a function with one language and one size shows neither menu"));
         form->setModel(QStringLiteral("t-qwen-small"));
-        check(form->rowVisible(AiModelForm::Row::Language) && form->rowVisible(AiModelForm::Row::Size)
+        // (0.114.0: the language menu is shown only where the language changes which models are offered; here both sizes know both)
+        check(!form->rowVisible(AiModelForm::Row::Language) && form->rowVisible(AiModelForm::Row::Size)
                   && form->entries(AiModelForm::Row::Size).size() == 2,
-              QStringLiteral("two languages and two sizes: both menus are shown"), form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')));
+              QStringLiteral("two sizes that know the same languages: only the size menu is shown"), form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')));
+        form->setAutomaticEngine(true);
+        form->setModel(QStringLiteral("auto"));
+        form->choose(AiModelForm::Row::Engine, 0);
+        check(form->rowVisible(AiModelForm::Row::Language) && form->entries(AiModelForm::Row::Language).size() == 2,
+              QStringLiteral("the engine chosen automatically, one of them for English only: the language menu is shown"),
+              form->entries(AiModelForm::Row::Language).join(QLatin1Char('|')));
+        form->setAutomaticEngine(false);
+        form->setModel(QStringLiteral("t-qwen-small"));
         shot(&page, QStringLiteral("form-tts"));
 
         // 0.114.0: choosing a model that is not downloaded opens no window: the line below says so and downloads it
