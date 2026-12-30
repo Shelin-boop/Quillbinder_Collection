@@ -22,6 +22,8 @@ Manual in the program) describes every function.
 - **A reading measures the speed by the way, from its second sentence on.** With **Automatic** the program chooses the voice model by this figure. One slow moment does not change the choice: it takes two clearly slower readings in a row.
 
 <!-- 0.114 point 7: steady icons -->
+- **The icons beside the state of Live Sync keep their place.** They moved whenever the word in front of them changed, for example from *Everything sent* to *Sending changes...*, at every pause while you write. The word has a fixed place now. Where the binder is too
+  narrow for a long word, it ends in "...", and the tool tip shows it whole.
 
 <!-- 0.114 point 9: Check and Clean Up -->
 
