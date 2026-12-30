@@ -44,7 +44,7 @@
 
 **Keep it safe**
 - **Automatic saving, backups, and snapshots**
-- **Encryption** of projects and backups with a key that only you have
+- **Encryption** of projects and backups, every project with a key of its own, and six words on paper for the day when all devices are gone
 - **Plain files**: your texts can be read without Quillbinder, unless you encrypt them
 
 **Make it yours**

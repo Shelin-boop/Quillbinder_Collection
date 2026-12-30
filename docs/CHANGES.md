@@ -10,12 +10,9 @@ Manual in the program) describes every function.
 - **Every encrypted project has a recovery sheet of its own.** It is one page that you write by hand, with the project's name and number and six words that the program chooses. (On a PC it can be printed. A tablet can print only into a PDF file, and there the words would lie readable in a folder.) The words open the project and every backup of it, also when all your devices are gone, and
   they are kept nowhere else. Before anything is encrypted, you type two of them back. There is no general recovery key any more. The list under **File > Options > Encryption** shows for every project when its sheet was made and when you last tested its words.
   **Test the Words...** says whether a sheet is right without changing anything. **New Recovery Words...** makes a new sheet when the old one is lost or somebody has seen it.
+- **Every device that uses such a project needs 0.113.** A project that you have not changed over works with 0.112 as before.
 - **Letting in one more device needs no copying of keys.** Choose **Join a Project...** on the tablet, and the PC asks whether the tablet may open this project. Press **Allow**, and the key goes over by itself, at home or over the internet. Two devices that have never
   met show the same six digits first. A device without Live Sync asks for the six words once.
-- **Only your own devices let others in.** For somebody else's device you can tick **May let in others**. **Devices...** shows who has access to a project, and **Remove** takes it away: the project gets a new key, your other devices get it by themselves, and
-  your sheets stay valid. What a device has already read or copied, nobody can take back.
-- **The NAS server is one device among others.** It gets the keys only of the projects that you put on it, and only while its locks are open. **Put on the Server...** does not encrypt the files anew any more. When a project leaves the server, it gets
-  a new key. A tick on the page **Change the Locks...** now only means that this device may open the locks.
 - **Projects from before 0.113 open as before.** When you want to give one a key and a sheet of its own, press **Change Over...**. {{APP}} puts a complete copy of the old version aside, makes a backup and opens it again, encrypts every
   file anew, and compares every file with the old version. At the end it names the folder with the backup. The old version stays until you delete it yourself. Keep your USB stick and your paper for the old backups.
 - **A backup from anywhere can be opened, with nothing but its sheet.** **File > Back Up > Restore From Backup...** has the button **Another Backup File...** for a backup that is not in its list, and it also works when no project is open. The program
@@ -24,13 +21,16 @@ Manual in the program) describes every function.
   and where the copy goes; the program finds the files by itself. On a device without access, the six words open it, and for a project from before 0.113 its key file and passphrase. The project itself stays as it is. When Android ends {{APP}} in the
   middle of it, the next start takes the unfinished copy away. The page and the README in every
   encrypted backup also have the commands that decrypt a whole project on a computer, without {{APP}}.
-- **Every device that uses such a project needs 0.113.** A project that you have not changed over works with 0.112 as before.
+- **The line that you write in is no longer behind the on-screen keyboard.** {{APP}} took the keyboard to begin lower on the screen than it does, by the height of the tablet's status bar. So the last line above the keyboard, often the one
+  that you were writing, and the last words of a list of suggestions could be hidden.
+- **Only your own devices let others in.** For somebody else's device you can tick **May let in others**. **Devices...** shows who has access to a project, and **Remove** takes it away: the project gets a new key, your other devices get it by themselves, and
+  your sheets stay valid. What a device has already read or copied, nobody can take back.
+- **The NAS server is one device among others.** It gets the keys only of the projects that you put on it, and only while its locks are open. **Put on the Server...** does not encrypt the files anew any more. When a project leaves the server, it gets
+  a new key. A tick on the page **Change the Locks...** now only means that this device may open the locks.
 - **A window that you write in stands above the on-screen keyboard.** The keyboard covers about half of a tablet's screen, and in small windows (the six words, a passphrase, a name) the buttons were behind it. Such a window now goes up
   as a whole, with its buttons, when there is room for it. A taller window with a page that scrolls gets lower while the keyboard is open.
 - **The program goes on while it decrypts a backup.** With a large backup it stood still until that was done, behind an empty window, and the window stayed in front until the whole work was over. In **Change Over...** the **Cancel** was behind it.
   Now the window says what happens, and goes as soon as the backup is decrypted.
-- **The line that you write in is no longer behind the on-screen keyboard.** {{APP}} took the keyboard to begin lower on the screen than it does, by the height of the tablet's status bar. So the last line above the keyboard, often the one
-  that you were writing, and the last words of a list of suggestions could be hidden.
 - **The menus and the toolbars stay on the screen while the on-screen keyboard is open.** With a text of about ten lines, a tap into the text moved the whole window up, and its upper part was gone until you closed the keyboard. When you came
   back into the text from a field in the lower half of the screen, the line that you write in could be hidden.
 - **The document's notes are no longer behind the on-screen keyboard.** With the tablet held wide, the notes in the inspector and the lower one of two editors lay behind the keyboard, and you did not see what you wrote. Now the window goes up for
