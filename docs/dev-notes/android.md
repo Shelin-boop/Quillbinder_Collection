@@ -62,6 +62,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   The program's part (`MobileTouch.cpp`, `MobileCare.cpp`) is that of 0.111.0. Not repeated with plain Qt 6.12.1 menus of the same places on Linux (left
   and right, every pixel of the edge, pauses up to 1200 ms, a menu that scrolls); the cause is not known. A fault's line "the program was given" now
   has the times, and the moves, timers, "entered" and "left" of the menus before one went: read that first when it comes again.
+  **It came again with the pen, and the cause is known** (A-P24 of run 52662459041, seed 604336: card > Change Icon > TV > Blue TV; in all released
+  versions; no text touched). The menu "Change Icon" hears that the pointer left it as soon as its submenu "TV" is shown (1211 ms), so Qt begins its second there
+  (`QMenuSloppyState`, 1000 ms). The pen's next stop was in "TV"; then the hand went round it and came back from the right. When the second was over (2265 ms), the
+  pen hovered 15 points beside "TV", on no menu at all. `MobileTouch.cpp` (case `QEvent::Timer`) keeps the submenu open only when the pointer is in a menu
+  below, or passes over the first of three (`passesAt`), so Qt closed "TV", 170 ms before the tap. A mouse on the very edge of a menu (A-X07 above) fits
+  the same second. **To repair in the next version**: the second counts from the moment the pointer really left all the menus, so the timer begins again when
+  the pointer was in one of them within the last second; a check in `v0109c` (tap opens the submenu, hover into it, out of it at 990 ms, back) and A-P24 with that seed.
 
 ## Android 0.111.0 beta: Linux 0.111.0 taken over, and what is Android's own (2026-12-26)
 
