@@ -141,9 +141,13 @@ struct FrozenView {
 // 0.111.0: *full: see FullDrive. The free space is looked at before anything is packed (with the size of the project) and again
 // before the finished file goes into the backup folder. When that folder's drive is nearly full and the work folder's is not, the
 // backup is made and waits there (*waiting), as for a folder out of reach; else none is made. Where::AsChosen: only whether it fits.
+// 0.114.0: `unchanged` given: a backup that the program makes by itself. None is made when the project is as it was at the last complete one of this
+// device, that one is still in the folder, and it is whole; then *unchanged is true, *outPath is that one, and the result is true. How the project is shown
+// (settings/ui-*.json) and the copies of the project file from each opening count as no change.
+// 0.114.0: the fonts of the project lie once beside the backups of the backup folder (BackupFonts.h).
 bool backupProject(Project *p, const QString &dir, int keep, QString *outPath, QString *error,
                    Where where = Where::BackupFolder, bool *waiting = nullptr, QStringList *cleanupNotes = nullptr,
-                   const FrozenView *frozen = nullptr, FullDrive *full = nullptr);
+                   const FrozenView *frozen = nullptr, FullDrive *full = nullptr, bool *unchanged = nullptr);
 // The backups in dir that carry this project's title, oldest first: those in the program's own name form, and other
 // files that begin "<title> bak " (a sync program's copy of a backup), which Restore From Backup offers too.
 QStringList backupsFor(const Project *p, const QString &dir);
@@ -193,8 +197,10 @@ bool takeDue(const QString &projectFile);
 // (*kind Locked, NoSecretKey, Damaged ... when it cannot be decrypted; nothing is written then)
 // 0.113.0: the backup of a project with a key of its own is an ordinary ZIP file: a README, the locked recovery key and the locked backup
 // (lockedBackup()). words: the six words of the project's recovery sheet, for a device that has no access; it has from then on.
+// 0.114.0: the fonts that lie beside the backup come back with it (BackupFonts.h), also from `alsoIn`, the backup folder of the options, when the
+// backup was copied to another place alone. *fontNote: which ones are nowhere ("" when all are there). No text depends on them.
 QString restore(const QString &zipFile, const QString &intoParent, QString *projectFile, QString *error,
-                crypto::Error *kind = nullptr, const QString &words = QString());
+                crypto::Error *kind = nullptr, const QString &words = QString(), QString *fontNote = nullptr, const QString &alsoIn = QString());
 struct Locked {
     bool is = false;
     QStringList keyIds;     // of the keys that open it
