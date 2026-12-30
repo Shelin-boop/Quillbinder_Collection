@@ -4028,6 +4028,33 @@ void caseAW12()
             check(waitFor([&] { return visiblePane(w)->currentItem() == p->draft()->children.first(); }, 4000), who + QStringLiteral("a tap shows the document in the editor"), hand.way());
             settle(800);
             whole(d, QStringLiteral("the window, still in front of it,"));
+            // the writer goes to another app while it looks: Android stops the window's thread, the look goes on or waits, and its result
+            // is there when the program is in front again (many copies of the older backup, so that it takes a while)
+            if (!way) {
+                const QFileInfoList zips = QDir(older).entryInfoList({QStringLiteral("*.zip")}, QDir::Files);
+                int copies = 0;
+                for (int i = 1; !zips.isEmpty() && i <= 60; ++i) {
+                    const QString into = older + QStringLiteral("/%1").arg(i);
+                    copies += QDir().mkpath(into) && QFile::copy(zips.first().filePath(), into + QLatin1Char('/') + zips.first().fileName()) ? 1 : 0;
+                }
+                auto *look = d->findChild<QPushButton *>(QStringLiteral("checkLook")), *stop = d->findChild<QPushButton *>(QStringLiteral("checkClose"));
+                const QString closes = stop->text();
+                d->findChild<QPushButton *>(QStringLiteral("checkAgain"))->click();
+                bool running = false, away = false;
+                const auto seen = QObject::connect(qApp, &QGuiApplication::applicationStateChanged, d, [&away](Qt::ApplicationState st) { away = away || st != Qt::ApplicationActive; });
+                QTimer::singleShot(0, d, [&] {
+                    running = !look->isEnabled() && stop->text() != closes;
+                    outsideSteps({QStringLiteral("recents check-away")}, 60000);
+                });
+                look->click(); // (it comes back when the look is over)
+                QObject::disconnect(seen);
+                check(copies == 60 && running && away, who + QStringLiteral("(another app comes in front while the program looks)"),
+                      QStringLiteral("%1 copies, looking: %2, away: %3").arg(copies).arg(running).arg(away));
+                check(waitFor([&] { return look->isHidden() && stop->text() == closes; }, 90000) && d->result().ok && d->result().copies.size() == 62,
+                      who + QStringLiteral("... back in the program, the look has its result"), d->findChild<QLabel *>(QStringLiteral("checkSaid"))->text() + QString::number(d->result().copies.size()));
+                settle(800);
+                whole(d, QStringLiteral("the window with the new result"));
+            }
             auto *close = d->findChild<QPushButton *>(QStringLiteral("checkClose"));
             const QPointer<QDialog> there(d);
             tap(close, close->rect(), "checkClose");

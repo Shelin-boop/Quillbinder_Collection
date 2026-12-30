@@ -15,7 +15,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   the folders meanwhile, so that a lock that is there for a moment only is noticed. "trial" is a copy of a project that was encrypted before 0.113, changed over, got new words, and is shared, on a device without access. The window runs in a second process for each language. "large" (by hand) measures the time.
 - `v0114s` (about 25 s on a PC): the state's button and the network icons (`LiveSyncPlace`) in all states, English and German, at every third pixel of the binder's width, in the editor's footer, and with a larger font.
   Without the fix (the button as wide as the word of the moment) the place checks fail.
-- **A-W12** (`cs_hands.cpp`, a 12-inch tablet's screen): the window of **Check and Clean Up...** with a finger, wide, in English, and with a pen, upright, in German: a look, its four pages, a passage found with the on-screen keyboard, another folder added, the place for the numbers.
+- **A-W12** (`cs_hands.cpp`, a 12-inch tablet's screen): the window of **Check and Clean Up...** with a finger, wide, in English, and with a pen, upright, in German: a look, its four pages, a passage found with the on-screen keyboard, another folder added, the place for the numbers, and (wide) Android's list of recent apps in front while the program looks through 62 backups: it has its result when it is in front again.
 
 ## v0114t, and A-W11's pictures (Android 0.114.0)
 
