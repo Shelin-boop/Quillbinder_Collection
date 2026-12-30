@@ -32946,6 +32946,10 @@ Die Datei mit dem geheimen Schlüssel öffnet sie. Sie heißt „my-key-secret.a
 <context>
     <name>qb::projectcheck</name>
     <message>
+        <source>Recovery draft</source>
+        <translation>Wiederherstellungsentwurf</translation>
+    </message>
+    <message>
         <source>It could not be read to its end.</source>
         <translation>Sie ließ sich nicht bis zum Ende lesen.</translation>
     </message>

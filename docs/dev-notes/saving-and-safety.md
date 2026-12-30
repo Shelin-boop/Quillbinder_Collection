@@ -17,6 +17,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **The numbers** (`numbers()`) are made to be sent: no title, no file name, no path, no text. Keep it so; the suite looks for them.
 - Measured here (four processors): 435,000 words in 900 texts, encrypted, with 25 backups: 5.5 s (`QB_V0114C_PART=large`). Not measured: a real NAS, a tablet.
 - A folder below a sync program that holds files "online only": reading downloads them (told in the manual).
+- `livesync-local/earlier/<date and time>/` (what the repair of "Put on the Server" puts aside) is read like `livesync/`: the texts in its `protective`
+  are compared and count as "Texts that Live Sync kept", everything else in it stays. The text and notes of a recovery draft
+  (`livesync-local/recovery/<id>/`) are compared as well, and a draft never goes.
 
 ## 0.112.0: backups read and packed side by side (suite `v0112b`)
 
