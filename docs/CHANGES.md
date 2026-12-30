@@ -3,6 +3,22 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.114.0 beta
+
+<!-- 0.114 points 1 and 2: Put on the Server, Save As, switches -->
+
+<!-- 0.114 point 3: sync programs -->
+
+<!-- 0.114 point 4: smaller backups -->
+
+<!-- 0.114 point 5: old options -->
+
+<!-- 0.114 point 6: Read Aloud -->
+
+<!-- 0.114 point 7: steady icons -->
+
+<!-- 0.114 point 9: Check and Clean Up -->
+
 ## 0.113.0 beta
 
 - **Every encrypted project has a key of its own.** Somebody who gets the key to one project cannot read your others. Your devices keep the keys by themselves; there is no passphrase to type and no key folder to carry on a USB stick
