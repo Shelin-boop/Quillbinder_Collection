@@ -521,7 +521,7 @@ void ProjectCheckDialog::showOverview()
             words += f.newWords;
         }
     l << (r.findings.isEmpty() ? tr("Every sentence of the old copies is still in the project.")
-          : fresh > 0          ? tr("Sentences that the project does not have any more: in %1 old texts, about %2 words. They are under \"Old Passages\".").arg(fresh).arg(QLocale().toString(words))
+          : fresh > 0          ? tr("Old texts with sentences that the project does not have any more: %1, together about %2 words. They are under \"Old Passages\".").arg(fresh).arg(QLocale().toString(words))
                                : tr("Only earlier wordings of sentences that are still there were found. They are under \"Old Passages\"."));
     l << (r.problems.isEmpty() ? tr("Every file of the project can be read.") : tr("Something is not in order: %1. Look under \"Files\".").arg(r.problems.size()));
     if (r.syncFolder)
@@ -674,7 +674,7 @@ void ProjectCheckDialog::showProblems()
         i->setToolTip(3, p.reason);
     }
     fit(m_problems, 300);
-    m_problemsHead->setText(m_result.problems.isEmpty() ? tr("Every file of the project can be read: %1 files, %2 documents, %3 words in the texts, %4 snapshots.")
+    m_problemsHead->setText(m_result.problems.isEmpty() ? tr("Every file of the project can be read. Files: %1, documents: %2, words in the texts: %3, snapshots: %4.")
                                                               .arg(QLocale().toString(m_result.files), QLocale().toString(m_result.documents), QLocale().toString(m_result.words), QLocale().toString(m_result.snapshots))
                                                         : tr("These files need a look. A snapshot or a backup may have the file in good order."));
     m_tabs->setTabText(3, m_result.problems.isEmpty() ? tr("Files") : tr("Files (%1)").arg(m_result.problems.size()));
@@ -773,7 +773,7 @@ QString ProjectCheckDialog::numbers() const
     l << QString() << QStringLiteral("Project's folder: area, files, things, bytes");
     for (const pc::AreaSum &s : r.areas)
         l << QStringLiteral("  %1, %2, %3, %4").arg(QLatin1String(areas[int(s.area)])).arg(s.files).arg(s.things).arg(s.bytes);
-    l << QString() << QStringLiteral("Copies: folder, date, bytes, of it fonts, texts, other sentences, state, stays, encrypted, notes");
+    l << QString() << QStringLiteral("Copies: folder, date, bytes, of it fonts, texts, other sentences, state, suggestion, encrypted, notes");
     QStringList folders;
     for (const pc::Copy &c : r.copies) {
         if (!folders.contains(c.folder))
@@ -790,7 +790,7 @@ QString ProjectCheckDialog::numbers() const
         if (c.incomplete)
             notes << QStringLiteral("incomplete");
         l << QStringLiteral("  %1, ").arg(folders.indexOf(c.folder) + 1) + QStringLiteral("%1, %2, %3, %4, %5, %6, %7, %8, %9").arg(day(c.when)).arg(c.bytes).arg(c.fontBytes).arg(c.texts).arg(c.differing).arg(QLatin1String(states[int(c.state)]))
-                 .arg(c.rule == pc::Copy::Stays ? 1 : 0).arg(c.encrypted ? 1 : 0).arg(notes.join(QLatin1Char('+')));
+                 .arg(c.rule == pc::Copy::Stays ? QStringLiteral("stays") : c.rule == pc::Copy::CouldGo ? QStringLiteral("could go") : QStringLiteral("stays unread")).arg(c.encrypted ? 1 : 0).arg(notes.join(QLatin1Char('+')));
     }
     l << QStringLiteral("Fonts beside the backups: %1 bytes").arg(r.backupFontFolders);
     int count[9] = {}, words[9] = {}, fresh[9] = {}, inSnapshots = 0, gone = 0;

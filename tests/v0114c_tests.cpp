@@ -212,6 +212,7 @@ static QString paragraph() { QStringList l; for (int n = 3 + dice->bounded(4); n
 struct Story { // what the test knows of the project, apart from the program
     QMap<QString, QStringList> texts, notes; // document -> paragraphs
     QMap<QString, QString> synopses, titles;
+    QStringList ids; // in the order in which they were made (the ids themselves are others in every run)
     QStringList everything() const
     {
         QStringList l;
@@ -289,6 +290,7 @@ static void history(const QString &under, const QString &name, StorageFormat for
     Story now;
     const auto add = [&] {
         BinderItem *t = p->model()->createItem(p->draft(), -1, ItemType::Text, sentence(3));
+        now.ids << t->id;
         now.titles[t->id] = t->title;
         for (int i = 4 + dice->bounded(6); i > 0; --i)
             now.texts[t->id] << paragraph();
@@ -317,11 +319,12 @@ static void history(const QString &under, const QString &name, StorageFormat for
         }
     }
     QSet<QString> ever;      // every sentence that lies in an old copy
+    QMap<QString, QSet<QString>> beside; // ... in the snapshots and sync copies of a document: they go with it when the Trash is emptied
     QSet<QString> removed;   // passages taken out as a whole: they have to be shown as new
     QDateTime day = QDateTime::currentDateTime().addDays(-40);
     for (int step = 0; step < 14; ++step) {
         day = day.addDays(2).addSecs(dice->bounded(3000));
-        const QStringList ids = now.texts.keys();
+        const QStringList ids = now.ids;
         const QString a = ids.at(dice->bounded(int(ids.size()))), b = ids.at(dice->bounded(int(ids.size())));
         // where the state of now goes: a backup, a snapshot, a copy that a sync program or a save put aside, or a copy of the folder
         const QString ending = p->docs()->extension();
@@ -336,14 +339,14 @@ static void history(const QString &under, const QString &name, StorageFormat for
             if (snapshots::take(p.get(), a, QS("Before the storm"), &err)) {
                 for (const QString &t : std::as_const(now.texts[a]))
                     for (const QString &s : check_::sentencesOf(t))
-                        ever << check_::compared(s);
+                        beside[a] << check_::compared(s);
             }
             break;
         case 3:
             put(p->contentDir(a) + QS("/text-Workshop-safeBackup-0001") + QS(".") + QFileInfo(file).suffix(), bytes(file));
             for (const QString &t : std::as_const(now.texts[a]))
                 for (const QString &s : check_::sentencesOf(t))
-                    ever << check_::compared(s);
+                    beside[a] << check_::compared(s);
             break;
         case 4: {
             const QString nf = p->docs()->notesPath(a);
@@ -402,6 +405,8 @@ static void history(const QString &under, const QString &name, StorageFormat for
             now.notes.remove(a);
             now.synopses.remove(a);
             now.titles.remove(a);
+            now.ids.removeAll(a);
+            beside.remove(a);
             add();
             break;
         }
@@ -415,6 +420,9 @@ static void history(const QString &under, const QString &name, StorageFormat for
         read += c.state == check_::Copy::Compared ? 1 : 0;
     check(read == r.copies.size() && read == 8, QS("... all of its %1 backups and copies were compared").arg(r.copies.size()));
     const QSet<QString> have = now.sentences(), found = sentencesIn(r);
+    for (const QSet<QString> &s : std::as_const(beside))
+        ever |= s;
+    ever.remove(QString());
     const QSet<QString> gone = ever - have;
     const QSet<QString> missed = gone - found, tooMuch = found - gone;
     check(gone.size() > 10 && missed.isEmpty(), QS("... each of the %1 sentences that only an old copy has was found").arg(gone.size()), QStringList(missed.values()).mid(0, 5).join(QLatin1Char('\n')));
@@ -557,6 +565,23 @@ static const check_::Copy *copyOf(const check_::Result &r, const QString &path)
 
 static void copies(const QString &w)
 {
+    {
+        // what is hidden at first as an earlier wording, and what is not
+        QString err;
+        auto p = Project::open(make(w + QS("/words"), QS("Words"), QS("There were eleven letters in the box, and one of them was for her. Mara lit the lamp at five, as every evening. The box was made of oak, and somebody had burned a ship into its lid.")), &err);
+        backUpAs(p.get(), w + QS("/words/backups"), QDateTime::currentDateTime().addDays(-2));
+        setText(p.get(), p->draft()->children.last()->id, false, {QS("There were eleven letters in the box. Mara lit the lamp at five, as she did every evening.")});
+        p->save(&err);
+        QStringList shown, hidden;
+        for (const check_::Finding &f : check_::look(optionsOf(p.get(), w + QS("/words/backups"))).findings)
+            for (const check_::Passage &x : f.passages)
+                (x.similar ? hidden : shown) << x.text;
+        check(shown.join(QLatin1Char('|')).contains(QS("one of them was for her")) && shown.join(QLatin1Char('|')).contains(QS("burned a ship")), QS("a sentence that lost its second half is shown, not hidden as an earlier wording"), hidden.join(QLatin1Char('|')));
+        setText(p.get(), p->draft()->children.last()->id, false, {QS("There were eleven letters in the box, and one of them was for her. Mara lit the lamp at five, as she did every evening. The box was made of oak, and somebody had burned a ship into its lid.")});
+        p->save(&err);
+        const check_::Result r = check_::look(optionsOf(p.get(), w + QS("/words/backups")));
+        check(r.findings.size() == 1 && r.findings.first().newWords == 0 && r.findings.first().passages.size() == 1, QS("... one that only got two more words is an earlier wording"), QStringList(sentencesIn(r).values()).join(QLatin1Char('|')));
+    }
     const QDateTime now = QDateTime::currentDateTime();
     const QString backups = w + QS("/backups");
     QString err;

@@ -724,7 +724,7 @@ public:
             best << qMakePair(it.value(), it.key());
         std::sort(best.begin(), best.end(), [](const auto &a, const auto &b) { return a.first != b.first ? a.first > b.first : a.second < b.second; });
         for (int i = 0; i < qMin(5, int(best.size())); ++i)
-            if (2 * common(w, m_all.at(best.at(i).second)) >= w.size())
+            if (3 * common(w, m_all.at(best.at(i).second)) >= 2 * w.size()) // (two thirds: a sentence that lost its second half is not hidden)
                 return true;
         return false;
     }
@@ -1699,7 +1699,7 @@ void Looker::finish()
                 close += m_similar.has(c) ? n : 0;
                 inSnapshots = inSnapshots && m_snap.contains(c);
             }
-            p.similar = 3 * close >= 2 * p.words;
+            p.similar = close == p.words; // (one sentence that nothing is like, and the whole passage is shown)
             f.words += p.words;
             f.newWords += p.similar ? 0 : p.words;
             f.passages << p;

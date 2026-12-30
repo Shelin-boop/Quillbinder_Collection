@@ -32565,8 +32565,16 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
         <translation>Sie warten auf Ihre Antwort.</translation>
     </message>
     <message>
+        <source>Old texts with sentences that the project does not have any more: %1, together about %2 words. They are under &quot;Old Passages&quot;.</source>
+        <translation>Alte Texte mit Sätzen, die das Projekt nicht mehr hat: %1, zusammen etwa %2 Wörter. Sie stehen unter „Alte Textstellen“.</translation>
+    </message>
+    <message>
         <source>A folder with the whole project. Only you know whether you still need it.</source>
         <translation>Ein Ordner mit dem ganzen Projekt. Nur Sie wissen, ob Sie ihn noch brauchen.</translation>
+    </message>
+    <message>
+        <source>Every file of the project can be read. Files: %1, documents: %2, words in the texts: %3, snapshots: %4.</source>
+        <translation>Jede Datei des Projekts lässt sich lesen. Dateien: %1, Dokumente: %2, Wörter in den Texten: %3, Momentaufnahmen: %4.</translation>
     </message>
     <message>
         <source>These files need a look. A snapshot or a backup may have the file in good order.</source>
@@ -32721,10 +32729,6 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
         <translation>Jeder Satz der alten Kopien steht noch im Projekt.</translation>
     </message>
     <message>
-        <source>Sentences that the project does not have any more: in %1 old texts, about %2 words. They are under &quot;Old Passages&quot;.</source>
-        <translation>Sätze, die das Projekt nicht mehr hat: in %1 alten Texten, etwa %2 Wörter. Sie stehen unter „Alte Textstellen“.</translation>
-    </message>
-    <message>
         <source>Only earlier wordings of sentences that are still there were found. They are under &quot;Old Passages&quot;.</source>
         <translation>Gefunden wurden nur frühere Fassungen von Sätzen, die noch da sind. Sie stehen unter „Alte Textstellen“.</translation>
     </message>
@@ -32835,10 +32839,6 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
     <message>
         <source>A save was cut off</source>
         <translation>Ein Speichern wurde abgebrochen</translation>
-    </message>
-    <message>
-        <source>Every file of the project can be read: %1 files, %2 documents, %3 words in the texts, %4 snapshots.</source>
-        <translation>Jede Datei des Projekts lässt sich lesen: %1 Dateien, %2 Dokumente, %3 Wörter in den Texten, %4 Momentaufnahmen.</translation>
     </message>
     <message>
         <source>Files (%1)</source>
