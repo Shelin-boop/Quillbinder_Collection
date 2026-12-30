@@ -12,10 +12,13 @@
 // (chooseEngine()). With a small voice (Pocket TTS, Phonon) the controls it cannot do (emotion, expression) are hidden (controlsFor()); the
 // small voices' models appear only under the engine choice (the form's size menu), never as voices of Qwen3-TTS.
 //
+// 0.114.0: the page fetches the voices of the language it shows when a Qwen3-TTS model is there and they are missing (fetchVoices()), and
+// says so (raState); the speed line says why nothing is measured; a test that a reading ended is taken up again.
+//
 // What the preset buttons do is kept at once (presets are per computer, core/ReadAloudPresets.h); the language, the preset chosen and
 // the values of the controls are kept by OK and Apply of the Options window (apply()). Kept per device (readaloud::Config).
 // Object names: readAloudPage, raLanguage, raDevice, raSpeed (the measured speed), raPresets, raPresetName, raPresetAdd, raPresetSave,
-// raPresetCopy, raPresetRemove, raPresetHide, raShowHidden, raVoice, raEmotion, raExpression, raSpeedSlider, raPitch, raSentencePause,
+// raMeasure, raSpeedCancel, raState, raPresetCopy, raPresetRemove, raPresetHide, raShowHidden, raVoice, raEmotion, raExpression, raSpeedSlider, raPitch, raSentencePause,
 // raParagraphPause, raInnerPause, raLively, raSameReading, raAvailability, raEngineReason.
 #include "core/ReadAloud.h"
 #include "core/ReadAloudPresets.h"
@@ -46,7 +49,7 @@ public:
     void apply();                    // the widgets -> the settings
     Settings shown() const;
     bool controlsMatchPreset(const Settings &shownValues) const;          // what the widgets show now
-    // the speed test of the model shown (also started when the choice changes)
+    // the speed test of the model shown (also started when the choice changes, and by the button "Measure")
     void measure();
 
     // the presets list
@@ -61,8 +64,15 @@ public:
     static const QList<double> &livelySteps();       // temperatures; 0 = the engine's default
     static const QList<double> &innerPauseSteps();   // factors of the gaps inside a sentence
 
+protected:
+    void showEvent(QShowEvent *event) override;
+
 private:
     void fill();                     // the lists, after an install or a change of language
+    void showState();                // what is missing before a text can be read
+    QString voiceProblem() const;    // why the model that reads has no voice of the language ("": it has)
+    void fetchVoices(bool again);    // the voices and styles of the language shown, when they are missing
+    void takeUpTest();               // a speed test that a reading ended or refused, when nothing is read
     void fillPresets();
     void loadControls(const Settings &s);
     void showReadouts();
@@ -78,6 +88,7 @@ private:
 
     QComboBox *m_language = nullptr, *m_device = nullptr, *m_voice = nullptr;
     QPushButton *m_speedCancel = nullptr;   // 0.103.0 (item 207): ends the speed test
+    QPushButton *m_measure = nullptr;       // 0.114.0: starts it
     QLabel *m_speed = nullptr, *m_state = nullptr, *m_availability = nullptr, *m_engineReason = nullptr;
     QFormLayout *m_readingForm = nullptr;
     AiEngineBar *m_engineBar = nullptr;
@@ -94,7 +105,9 @@ private:
     QString m_presetId;
     bool m_filling = false;
     bool m_engineWait = false;   // (STF4b) the AI engine is loaded in a work thread; the page fills again then
-    QString m_measuring;
+    bool m_measureLater = false;            // 0.114.0: asked for while the engine was being loaded
+    bool m_opened = false;
+    QString m_refused;                      // why the last speed test could not begin
 };
 
 } // namespace readaloud

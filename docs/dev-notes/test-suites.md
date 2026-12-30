@@ -2,6 +2,22 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0114r (0.114.0: Read Aloud's voices and speed)
+
+- `qb_v0114r_tests` (xvfb, about 20 s): the fake libqbai and a download server of its own (what it was asked for, what it refuses, what it answers later); nothing is asked from the internet. The figures of a reading (`learnSpeed`), the first language with German numbers and an update,
+  the voices (page opened, language changed, failed, stopped, beside another download, after the model, Play), the speed line, a reading that measures, the German program.
+- With the real engine and model it was tried by hand (2026-12-30, four processor cores, nothing saved, German number format, English program): the English voices come when the page is opened.
+## v0114c (0.114.0: Check and Clean Up, the part that only looks)
+
+- `qb_v0114c_tests` (xvfb, `QB_V0114C_PART=sentences|hidden|untouched|copies|trial|rubbish|window`, about a minute in all; side by side each with a `HOME` of its own). "hidden" makes four projects with a history by chance (passages taken out, moved, reworded, documents deleted;
+  Markdown, RTF, encrypted) and wants every missing sentence in the list and no other; it prints its seed, `QB_V0114C_SEED=<n>` makes the same once more. "untouched" compares name, size, date, and checksum of every file and listens to the folders meanwhile, so that a lock that is
+  there for a moment only is noticed. "trial" is a copy of a project that was encrypted before 0.113, changed over, got new words, and is shared, on a device without access. "window" runs itself once in each language. "large" (by hand) measures the time.
+
+## v0114s (0.114.0: the icons beside Live Sync's state keep their place)
+
+- `qb_v0114s_tests` (xvfb; about 25 s): the state's button and the network icons (`LiveSyncPlace`) in all states, English and German, in a wide, a middling and a narrow binder, at every third pixel of its width, in the editor's footer, and with a larger font.
+  Without the fix (the button as wide as the word of the moment): the place checks fail.
+
 ## v0113k, v0113u, v0113c, v0113d, v0113s, v0113n (0.113.0: a key for every project)
 
 - `qb_v0113k_tests` (no screen): the files of the keys, the words, the line of signatures from the recovery key, letting in and taking away, a folder somebody else wrote into, backups opened with the sheet alone (also with `gpg`,

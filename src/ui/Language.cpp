@@ -1,4 +1,5 @@
 #include "ui/Language.h"
+#include "core/ReadAloud.h"
 #include "core/TestSwitches.h"
 
 #include <QCoreApplication>
@@ -190,6 +191,7 @@ QString englishPlural(const QString &source, int n)
 void install()
 {
     const QString code = configured();
+    readaloud::setProgramLanguage(QStringLiteral("en"));   // (0.114.0: what Read Aloud starts with)
     if (code == QLatin1String("en")) {
         applyNumbers(grouped());
         return;
@@ -198,6 +200,7 @@ void install()
     if (t->load(QStringLiteral(":/translations/quillbinder_%1.qm").arg(code))) {
         QCoreApplication::installTranslator(t);
         activeCode() = code;
+        readaloud::setProgramLanguage(code);
         applyNumbers(grouped());
         // the texts of Qt's own buttons and dialogs that the program shows (translations/qt_de.ts)
         auto *q = new QTranslator(QCoreApplication::instance());

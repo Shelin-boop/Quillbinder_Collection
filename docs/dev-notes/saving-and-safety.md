@@ -21,6 +21,22 @@ Backups were three times as large once a project was encrypted, ten times once i
 - **An older version**: its clean-up counts only files named as backups, so it never touches the folder; it restores a new backup without the fonts and without a word. Tried by hand with the program built from 0.113.0: `QB_V0114B_LEAVE=<folder>` lets the suite leave projects and backups, the commands of `v0113k` of the old build open, restore, and write them (every text the same, a restored backup without its two fonts, three backups of its own with only the newest kept: the fonts folder as before).
 - Switches of test builds: `QB_TEST_FONT_COPY_FAILS=<part of the path>`, `QB_TEST_FONTS_GONE`.
 
+## 0.114.0: Project > Check and Clean Up..., the part that only looks (suite `v0114c`)
+
+- **Two files, nothing written.** `core/ProjectCheck` reads and compares (`look()`, in a thread of its own), `ui/ProjectCheckDialog` shows it. Backups and folders are opened read only, no lock and no work file beside them; an encrypted backup is decrypted in memory
+  only (up to 1 GB, else it is named as too large). A backup of up to 256 MB is read at once, in parts of 1 MB, and its file closed before it is looked at: Stop works over a slow network, and no other program finds it open.
+- **Sentences, not files.** `sentencesOf()` cuts, `compared()` takes away what does not count (spaces, quotation marks, dashes, marks of Markdown and RTF). A sentence is missing when none of the project's texts, notes, comments, titles, synopses, objects, mind maps, names, or
+  tool data has it, also not in the Trash or in another document. The newest copy that has it gives the day. Snapshots do not count as "the project has it"; the list says when one has all of it.
+- **"An earlier wording" is a guess** (`Similar`: three words in a row in common, then two thirds of the words in the same order; a passage counts as one only when each of its sentences does). It only sorts and hides, and the box in the window shows them. Never let it decide what may go.
+- **Whose backup it is**: by the Draft's id and at least half of the smaller one's documents, never by the name. Names with an earlier title, without an ID, of another device, of a sync program are found so. One foreign ID is looked into once; the others with it are skipped.
+  One that cannot be opened and has another ID is "perhaps of another project", never "of another project": a device that joined can have had an ID of its own.
+- **One place has one name** (`place()`, the canonical path): a mapped drive, a short name, or a link would else list the project as a copy of itself. Where no path tells it, the lock's `instance=` does.
+- **A copy in which not one text was recognized is "damaged", never "compared"** (a root such as "Z:/" keeps its slash in `cleanPath`: `relativeTo()`). Whatever is not compared to its end stays: `Copy::Unread`. A whole project folder always stays: somebody may work in it.
+- **Suggestion for backups** (`keptByRule`), each folder on its own: the newest ten, the last of each day for 30 days, of each month for a year, of each year for good. It is not the rule of the automatic clean-up.
+- **The numbers** (`numbers()`) are made to be sent: no title, no file name, no path, no text. Keep it so; the suite looks for them.
+- Measured here (four processors): 435,000 words in 900 texts, encrypted, with 25 backups: 5.5 s (`QB_V0114C_PART=large`). Not measured: a real NAS, a tablet.
+- A folder below a sync program that holds files "online only": reading downloads them (told in the manual).
+
 ## 0.112.0: backups read and packed side by side (suite `v0112b`)
 
 - **Why.** A backup of 3 MB took 5 s on the writer's Windows PC. Measured on GitHub's Windows Server 2025 with the scanner on (912 files, 3.2 MB, saving
