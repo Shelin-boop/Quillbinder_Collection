@@ -23,14 +23,6 @@ static QPointer<Recognizer> &currentPointer()
 Recognizer *Recognizer::current() { return currentPointer().data(); }
 void Recognizer::setCurrent(Recognizer *recognizer) { currentPointer() = recognizer; }
 
-static Recognizer::Installer &installerRef()
-{
-    static Recognizer::Installer i;
-    return i;
-}
-void Recognizer::setInstaller(const Installer &installer) { installerRef() = installer; }
-const Recognizer::Installer &Recognizer::installer() { return installerRef(); }
-
 QStringList modelLanguages()
 {
     // the program's languages (0.108.0, the user, 2026-12-17: English and German only)

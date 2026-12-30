@@ -1,6 +1,6 @@
 # Developer Guide: Updates and Add-ons
 
-This guide is for people who build {{APP}} or write extensions for it. It explains how add-ons work on Quillbinder for Android, how they are made and checked, and which tools in the source tree do the work. (This is the Android line's guide: since Android 0.109.0 its source holds Android alone; the Linux and Windows lines have guides of their own.) Writers do not need it: they install packages with **Help > Add-ons and Updates > Install Update or Add-on** (manual, section 17).
+This guide is for people who build {{APP}} or write extensions for it. It explains how add-ons work on Quillbinder for Android, how they are made and checked, and which tools in the source tree do the work. (This is the Android line's guide: since Android 0.109.0 its source holds Android alone; the Linux and Windows lines have guides of their own.) Writers do not need it: a new version is a new APK, and an add-on is installed with **Help > Add-ons and Updates > Add-on Manager > Install From File** (manual, section 17).
 
 This copy belongs to program version {{VERSION}}, runtime `{{RUNTIME}}`. The source tree has the same text in `docs/developer-guide.md`; what each version brought is in `docs/CHANGES.md`.
 
@@ -216,7 +216,7 @@ Audio and video are played by a plugin of the add-on *Media Playback* that imple
 
 ### Adding compile formats
 
-**File > Options > Extras > Add-ons and Plugins** names the folder *plugins* in the program's data folder. Two kinds of plugins go there (or into the `plugins` folder of an add-on package):
+**Help > Troubleshooting and Development > Open Plugin Folder** opens the folder *plugins* in the program's data folder. Two kinds of plugins go there (or into the `plugins` folder of an add-on package):
 
 - **Command plugins**: a small `.json` file that tells {{APP}} to run a converter program (such as LibreOffice or Pandoc) on the Word file it has just written; a tablet runs no program outside the app, so these do nothing there. Copy one of the bundled examples and change the program and arguments. The keys are `id`, `name`, `extension`, `input` (`docx` or `md`), `program` or `programs`, `arguments` (with `{input}`, `{inputbase}`, `{outdir}`, `{output}`, `{tmpdir}`, `{title}`, `{author}`), `output`, and `timeout`.
 - **Qt plugins**: a shared library (`.so`) built for the tablet against the APK's Qt for Android (section 7) that implements the `ExporterInterface` from the header *ExporterApi.h* in the source code. It receives the compiled manuscript as a simple model of paragraphs, formatted runs, footnotes, and comments. The Markdown exporter in the source code is a complete example. Version 0.3 extended the model with fonts and paragraph formatting (interface 1.1); a plugin built for an earlier version is not loaded until it is built again.

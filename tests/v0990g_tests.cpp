@@ -641,7 +641,7 @@ static void audit(MainWindow &w)
         check(a && !a->text().endsWith(QChar(0x2026)) && !a->text().endsWith(QLatin1String("...")),
               QStringLiteral("%1 only shows something: no \"…\"").arg(QLatin1String(k)), a ? a->text() : QStringLiteral("(no such command)"));
     }
-    for (const char *k : {"installPackage"}) {
+    for (const char *k : {"importFiles"}) {
         QAction *a = act(w, k);
         check(a && a->text().endsWith(QChar(0x2026)), QStringLiteral("%1 asks first: \"…\"").arg(QLatin1String(k)), a ? a->text() : QString());
     }

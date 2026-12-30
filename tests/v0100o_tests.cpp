@@ -12,7 +12,7 @@
 #include "core/Zip.h"
 #include "ui/AiDownloads.h"
 #include "ui/AiEngineBar.h"
-#include "ui/AiModelWindow.h"
+#include "ui/AiModelList.h"
 #include "ui/AiModelForm.h"
 #include "ui/ReadAloudController.h"
 #include "ui/ReadAloudPage.h"
@@ -300,7 +300,7 @@ int main(int argc, char **argv)
         const QString root = ai::modelsRoot();
         writeFile(root + QStringLiteral("/old-a/a.bin"), QByteArray(2000, 'a'));
         writeFile(root + QStringLiteral("/old-b/b.bin"), QByteArray(3000, 'b'));
-        AiModelWindow win({});
+        AiModelList win({});
         win.show();
         QTest::qWaitFor([&] { return win.leftoverCount() == 2 && win.leftoverTicked().size() == 2; }, 5000); // (405: waits for the state, at most 5 s)
         check(win.leftoverCount() == 2 && win.leftoverTicked().size() == 2, QStringLiteral("both rows are listed and ticked"),
@@ -417,28 +417,8 @@ int main(int argc, char **argv)
         ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("t-dl")));
     }
 
-    // ---------------------------------------------------------------- MODELS-6
-    std::printf("---- the engine package is fetched into a private folder\n");
-    {
-        QTemporaryDir victimDir;
-        const QString victim = victimDir.path() + QStringLiteral("/precious.txt");
-        writeFile(victim, QByteArray("do not touch"));
-        const QString planted = QDir::tempPath() + QStringLiteral("/quillbinder-engine-%1").arg(QCoreApplication::applicationPid());
-        QDir().mkpath(planted);
-        const bool linked = QFile::link(victim, planted + QLatin1Char('/') + ai::engineAsset(QStringLiteral("ai-engine")));
-        server.files.insert(ai::engineAsset(QStringLiteral("ai-engine")), QByteArray("this is not a package"));
-        const QStringList beforeDirs = QDir(QDir::tempPath()).entryList({QStringLiteral("quillbinder-engine-*")}, QDir::Dirs);
-        QSignalSpy spy(&dl, &AiDownloads::finished);
-        dl.installEngine(QStringLiteral("ai-engine"));
-        bool ok = true;
-        QString msg;
-        check(finishedOk(spy, &ok, &msg) && !ok, QStringLiteral("(the package is not a package: the install fails)"), msg);
-        check(linked && readFile(victim) == QByteArray("do not touch"), QStringLiteral("a link planted in the old, predictable folder is not followed (MODELS-6)"),
-              QString::fromLatin1(readFile(victim)));
-        check(QDir(QDir::tempPath()).entryList({QStringLiteral("quillbinder-engine-*")}, QDir::Dirs) == beforeDirs,
-              QStringLiteral("the private folder is removed afterwards"));
-        QDir(planted).removeRecursively();
-    }
+    // MODELS-6 (the engine package fetched into a private folder): no engine is downloaded any more since 0.114.0; the program puts a
+    // missing one back from its own files (tests/v0114o_tests.cpp)
 
     // ---------------------------------------------------------------- MODELS-8
     std::printf("---- the window answers while a kept part is hashed\n");
@@ -471,13 +451,13 @@ int main(int argc, char **argv)
     std::printf("---- a removal reaches everybody\n");
     {
         installByHand(QStringLiteral("t-dl"), served);
-        AiModelWindow win({QStringLiteral("asr")});
+        AiModelList win({QStringLiteral("asr")});
         win.setConfirmRemove(false);
         win.show();
         win.selectModel(QStringLiteral("t-dl"));
         QTest::qWaitFor([&] { return win.rowText(QStringLiteral("t-dl"), 5) == QLatin1String("Downloaded"); }, 5000); // (405: waits for the state, at most 5 s)
         check(win.rowText(QStringLiteral("t-dl"), 5) == QLatin1String("Downloaded"), QStringLiteral("(the window shows the model as downloaded)"));
-        AiModelWindow other({QStringLiteral("asr")});   // a second window of the same kinds (as another page's window)
+        AiModelList other({QStringLiteral("asr")});   // a second window of the same kinds (as another page's window)
         other.show();
         QSignalSpy spy(&dl, &AiDownloads::changed);
         win.removeSelected();
@@ -486,33 +466,7 @@ int main(int argc, char **argv)
               other.rowText(QStringLiteral("t-dl"), 5));
     }
 
-    // ---------------------------------------------------------------- MODELS-11
-    std::printf("---- the engine line\n");
-    {
-        AiEngineBar bar(QStringLiteral("ai-engine"));
-        bar.show();
-        QSignalSpy spy(&dl, &AiDownloads::finished);
-        dl.download(QStringLiteral("t-big"));   // another job runs: the buttons are off, and the line says why
-        bar.refresh();
-        auto *install = bar.findChild<QPushButton *>(QStringLiteral("aiInstallEngine"));
-        check(install && !install->isEnabled() && bar.message().contains(QLatin1String("Another download is running")),
-              QStringLiteral("while another download runs the buttons are off and the line says why (MODELS-11)"), bar.message());
-        dl.cancel();
-        finishedOk(spy);
-        QTest::qWaitFor([&] { return install && install->isEnabled(); }, 5000); // (405: waits for the state, at most 5 s)
-        check(install && install->isEnabled(), QStringLiteral("they come back when that download has ended"));
-        // the engine's own download shows progress and Cancel
-        server.files.insert(ai::engineAsset(QStringLiteral("ai-engine")), QByteArray("this is not a package"));
-        bar.installEngine();
-        auto *prog = bar.findChild<QProgressBar *>(QStringLiteral("aiEngineProgress"));
-        auto *cancel = bar.findChild<QPushButton *>(QStringLiteral("aiEngineCancel"));
-        check(prog && cancel && !prog->isHidden() && !cancel->isHidden(), QStringLiteral("while the engine comes in the line shows the progress and a Cancel button"));
-        spy.clear();
-        finishedOk(spy);
-        QTest::qWaitFor([&] { return prog && prog->isHidden() && cancel->isHidden(); }, 5000); // (405: waits for the state, at most 5 s)
-        check(prog && prog->isHidden() && cancel->isHidden(), QStringLiteral("and they go when it is done"));
-        ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("t-big")));
-    }
+    // MODELS-11 (the engine line and its buttons): the line has no buttons since 0.114.0 (tests/v0114o_tests.cpp)
 
     // ---------------------------------------------------------------- MODELS-7
     std::printf("---- the catalog's addresses\n");

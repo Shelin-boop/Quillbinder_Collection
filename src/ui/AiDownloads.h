@@ -1,14 +1,16 @@
 #pragma once
-// 0.99.0: installing an engine package and downloading the catalog's models (core/AiCatalog.h), the part with the network.
+// 0.99.0: downloading the catalog's models (core/AiCatalog.h), the part with the network; since 0.114.0 also putting an engine of the
+// program back in place, which needs none.
 //
-// Network only by an explicit action of the writer (a button of ui/AiInstallPanel.h), as Translation Helper's model download
-// (the precedent): no network object is made before the first download, nothing is asked from a server, the addresses are
-// built from the release tags (ai::engineAddress, ai::fileAddress). One job at a time.
+// Network only by an explicit action of the writer (a Download button: ui/AiDownloadRow.h, ui/AiModelList.h), as Translation Helper's
+// model download (the precedent): no network object is made before the first download, nothing is asked from a server, the addresses
+// are built from the release tags (ai::fileAddress). One job at a time.
 //
-//  - The engine: this version's package from the project's release (or a file the writer chose, for a computer without a
-//    connection), checked as the package installer checks every add-on (its signature, the add-on key's certificate, the
-//    SHA-256 of every file) and installed with it. A download must be signed by the project; a file the writer chose may
-//    be unsigned after the writer's yes (as Help > Add-ons and Updates > Install Update or Add-on allows).
+//  - An engine (0.114.0, cleanup of old options): the engines are parts of the program. One that is missing or damaged is installed
+//    from the program's own folder (addons::putBundledBack()), in a thread of its own, without the network and beside a download.
+//    Until 0.113 a button asked the project's release for a package that is no longer there since 0.107.0 (the answer: 404).
+//  - A model from a folder (0.114.0, "From Folder..."): the files of a model that lie somewhere already (another computer's
+//    download, for a computer without a connection) are copied in, each checked as after a download (its size, its SHA-256).
 //  - A voice pack (Read Aloud): downloaded as a model (the zip, checked), then unpacked into read-aloud-voices/<lang>/ by
 //    readaloud::installVoicePack; a Qwen model's download is followed by the pack of the Read Aloud language. 0.114.0: the packs belong
 //    to the Qwen model that the writer downloaded: the ones of the language that the Read Aloud page shows, or that Play reads in, are
@@ -28,10 +30,8 @@
 #include <QVariant>
 #include <QPointer>
 #include <QString>
-#include <QTemporaryDir>
 #include <atomic>
 #include <functional>
-#include <memory>
 
 class QNetworkAccessManager;
 class QNetworkReply;
@@ -50,15 +50,16 @@ public:
     explicit AiDownloads(QObject *parent = nullptr);   // the program uses instance(); the tests may make their own
     ~AiDownloads() override;
 
-    // ---- the engine packages ("ai-engine", "handwriting-engine")
+    // ---- the engines ("ai-engine", "handwriting-engine", "voice-engine"): puts one back from the program's own folder. The answer
+    // comes with finished(engineId, ...); a second call while it runs is not a second job.
     void installEngine(const QString &engineId);
-    // An engine package from a file: true when installed; the package must be that engine's. allowUnsigned: the writer said
-    // yes to an unsigned package (a package whose signature does not fit is never installed).
-    static bool installEngineFile(const QString &engineId, const QString &file, bool allowUnsigned, QString *error,
-                                  bool *unsignedPackage = nullptr);
+    bool puttingBack(const QString &engineId) const { return m_engines.contains(engineId); }
 
     // ---- models of the catalog
     void download(const QString &modelId);
+    // The files of the model, by their names in the model's folder or on the release, from `folder` (a file in parts: as one file or
+    // as its parts); progress, checking and Cancel as with a download, the answer comes with finished().
+    void importFolder(const QString &modelId, const QString &folder);
     // 0.99.0: the voice pack of a language (catalog kind "voicepack", core/ReadAloud.h) when a Qwen model is installed and the
     // pack is published but not installed: starts its download. False when nothing was started (no Qwen model, installed
     // already, not published yet, or another job is running).
@@ -97,7 +98,7 @@ public:
     bool hasNetwork() const { return m_net != nullptr; }
 
 signals:
-    // `what`: the engine's id or the model's id
+    // `what`: the model's id (finished() also: the engine's id)
     void started(const QString &what);   // 0.114.0: a model's download has begun (a server may take its time until the first progress())
     void progress(const QString &what, qint64 done, qint64 total);
     void finished(const QString &what, bool ok, const QString &message);
@@ -117,10 +118,10 @@ private:
         qint64 wholeSize = 0;
         QString wholeSha256;
         QString finalName;       // the file's name in the model's folder
-        qint64 limit = 0;        // 0.100.0 (audit BUILTIN-6): more than this is not the file (a dictionary: twice its size and a little); 0: the engine limit
     };
     QNetworkReply *get(const QString &url, qint64 resumeFrom = 0);
     void nextPiece();
+    void modelComplete();        // every file is there and checked: the marker, a pack is unpacked, finish()
     void finish(bool ok, const QString &message);
     bool placeFile(const Piece &p, QString *error, const QString &wholeHex = QString());
     // MODELS-8: the hashing runs in a thread; `done` runs in this object's thread (unless the object is gone). `work` may only use what
@@ -132,11 +133,11 @@ private:
 
     QNetworkAccessManager *m_net = nullptr;
     QPointer<QNetworkReply> m_reply;
-    QString m_job;               // the model or engine being fetched
-    bool m_engineJob = false;
+    QString m_job;               // the model being fetched
+    bool m_fetching = false;     // from the network, not from a folder
+    QHash<QString, QPointer<QThread>> m_engines;   // the engines that are put back at the moment
     QList<Piece> m_pieces;
     QFile m_file;
-    std::unique_ptr<QTemporaryDir> m_engineDir;   // the engine package is fetched into a folder of its own (audit MODELS-6)
     QCryptographicHash m_hash{QCryptographicHash::Sha256};
     qint64 m_pieceDone = 0;
     qint64 m_doneBefore = 0, m_total = 0;

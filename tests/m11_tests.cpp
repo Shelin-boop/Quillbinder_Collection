@@ -284,7 +284,7 @@ static int runWithoutAddon()
     {
         OptionsDialog dlg(&w, OptionsDialog::Behaviors);
         auto *backend = dlg.findChild<QComboBox *>(QStringLiteral("mediaBackend"));
-        check(backend && !backend->isEnabled(), QStringLiteral("Options > Behaviors > Playback: decoding is not available without the add-on"));
+        check(!backend || !backend->isVisibleTo(&dlg), QStringLiteral("Options > Behaviors > Playback: no choice of the decoding"));
     }
     w.close();
     delete f.w;
@@ -305,19 +305,8 @@ static int runGStreamer()
     MediaView *v = f.pane0->media();
     f.pane0->showItems({f.media.value(QStringLiteral("red.mp4"))});
     media::EngineInterface *e = playback::engine();
-    QString gstNote;
-    bool gstListed = false;
-    if (e)
-        for (const media::Backend &b : e->backends())
-            if (b.id == QLatin1String("gstreamer")) {
-                gstListed = true;
-                if (!b.available)
-                    gstNote = b.note;
-            }
-    // (Android 0.109.0) Qt's build for Android has no GStreamer: the tablet lists FFmpeg alone, and a choice of GStreamer (from a computer's
-    // settings or profile) is not offered there
-    Q_UNUSED(gstNote)
-    check(!gstListed, QStringLiteral("GStreamer is not listed on the tablet (Qt's build for Android has none)"));
+    check(e && e->backends().size() == 1 && e->backends().first().id == QLatin1String("ffmpeg"),
+          QStringLiteral("a choice of GStreamer from before 0.80.0 is saved; only the built-in FFmpeg is there (Qt's build for Android has no GStreamer; 0.114.0: no system lists it any more)"));
     check(e && e->isStarted() && e->startedBackend() == QLatin1String("ffmpeg"),
           QStringLiteral("the saved choice gives way to the built-in FFmpeg"), e ? e->description() : QString());
     v->play();
@@ -977,9 +966,8 @@ int main(int argc, char **argv)
         auto *remember = dlg.findChild<QCheckBox *>(QStringLiteral("mediaRemember"));
         auto *backend = dlg.findChild<QComboBox *>(QStringLiteral("mediaBackend"));
         auto *group = dlg.findChild<QGroupBox *>(QStringLiteral("playbackGroup"));
-        // (Android 0.109.0) the tablet has one way of decoding (FFmpeg with the tablet's decoders; above), so the list holds that one
-        check(rewind && skip && remember && backend && backend->count() == 1 && backend->currentData().toString() == QLatin1String("ffmpeg"),
-              QStringLiteral("Options > Behaviors > Playback: rewind seconds, skip seconds, continue where paused, decoding"));
+        check(rewind && skip && remember && (!backend || !backend->isVisibleTo(&dlg)),
+              QStringLiteral("Options > Behaviors > Playback: rewind seconds, skip seconds, continue where paused; no menu Decoding with one way to decode (0.114.0)"));
         if (group) {
             dlg.show();
             settle(200);

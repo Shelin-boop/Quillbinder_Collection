@@ -100,14 +100,11 @@ bool removeModel(const CatalogModel &m, QString *error = nullptr);
 // why the model cannot be downloaded here (not published yet, too large for this computer's memory, no room on the disk), or ""
 QString downloadProblem(const CatalogModel &m);
 
-// ---- addresses (built from the release tags; the test switches QB_AI_MODEL_SOURCE and QB_AI_ENGINE_SOURCE name a folder
-// or an address ending in "/" instead)
+// ---- addresses (built from the release tags; the test switch QB_AI_MODEL_SOURCE names a folder or an address ending in "/" instead).
+// 0.114.0: the engines have none any more: they are parts of the program (core/Addons.h, bundledIds())
 QString fileAddress(const CatalogModel &m, const CatalogFile &f);
 // the tag of this program's release: "v<version>-<label>" ("v<version>" without a label)
 QString releaseTag();
-// the engine package's file on the release of this version: "ai-engine.qbpkg" (Linux), "ai-engine-windows.qbpkg" (Windows)
-QString engineAsset(const QString &engineId);
-QString engineAddress(const QString &engineId);
 
 } // namespace ai
 } // namespace qb

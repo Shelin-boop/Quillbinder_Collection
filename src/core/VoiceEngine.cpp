@@ -33,7 +33,7 @@ bool voiceEngineUsable(QString *why)
 {
     if (voiceLibrary().isEmpty()) {
         if (why)
-            *why = QCoreApplication::translate("qb::ai", "The engine of the small voices is not installed.");
+            *why = QCoreApplication::translate("qb::ai", "The engine of the small voices is missing.");
         return false;
     }
     if (why)
@@ -72,7 +72,7 @@ bool VoiceEngine::ensureLoaded(QString *error)
         lib->unload();
         delete lib;
         return failed(QCoreApplication::translate("qb::ai", "The installed engine of the small voices is older than this version of "
-                                                            "Quillbinder needs. Install it again from the settings page."));
+                                                            "Quillbinder needs. Help > Add-ons and Updates > Add-on Manager > Repair Parts puts the right one back."));
     }
     m_lib = lib;
     m_api = api;

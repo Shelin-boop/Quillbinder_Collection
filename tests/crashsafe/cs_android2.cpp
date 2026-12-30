@@ -2390,7 +2390,7 @@ void caseAW05()
 }
 
 // ================================================================ A-R02 real models on the tablet's processor
-// (Android 0.106.0, item 162) the engine packages of this build installed as Install the Engine installs them, then Speech
+// (Android 0.106.0, item 162) the engine packages of this build put in place as the program does with the ones it carries (0.114.0), then Speech
 // Transcription with Whisper Large v3 Turbo and Read Aloud with Pocket TTS's English voice on the emulated tablet's processor. The
 // times are noted, not judged (an emulated processor is no tablet's); the words and the reading are checked. The script puts the
 // packages into <build>/addons-dist/engines and the models into <build>/models/<id> (android-system-test.sh, fetch_models).
@@ -2419,18 +2419,20 @@ void caseAR02()
     const QString engines = ctx().buildDir + QStringLiteral("/addons-dist/engines");
     const QString aiPkg = engines + QStringLiteral("/ai-engine-android-x86_64.qbpkg");
     const QString voicePkg = engines + QStringLiteral("/voice-engine-android-x86_64.qbpkg");
-    step(QStringLiteral("the engine packages, installed as Install the Engine installs them"));
+    step(QStringLiteral("the engines, put in place as at the first start"));
     check(QFileInfo::exists(aiPkg) && QFileInfo::exists(voicePkg), QStringLiteral("(this build's engine packages are on the tablet)"),
           QDir(engines).entryList(QDir::Files).join(QLatin1String(", ")));
     QStringList log;
     QString err;
-    bool restart = false;
+    qputenv("QB_BUNDLED_ADDONS", engines.toUtf8()); // (in place of the folder in the APK)
     QElapsedTimer t;
     t.start();
-    const bool aiOk = addons::install(aiPkg, &log, &err, &restart);
+    const bool aiOk = addons::putBundledBack({QStringLiteral("ai-engine")}, &log, &err);
     check(aiOk, QStringLiteral("the AI engine's package installs on the tablet"), err);
-    const bool voiceOk = addons::install(voicePkg, &log, &err, &restart);
+    const bool voiceOk = addons::putBundledBack({QStringLiteral("voice-engine")}, &log, &err);
     check(voiceOk, QStringLiteral("the voice engine's package installs on the tablet"), err);
+    check(addons::isPart(QStringLiteral("ai-engine")) && addons::isIntact(QStringLiteral("ai-engine")) && addons::isIntact(QStringLiteral("voice-engine")),
+          QStringLiteral("both are parts of the program with all their files"));
     fact(QStringLiteral("A-R02 install"), QStringLiteral("%1 ms").arg(t.elapsed()));
     ai::Engine::instance().packageChanged();
     QString why;

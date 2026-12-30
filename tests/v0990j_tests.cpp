@@ -12,6 +12,7 @@
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
 #include "core/crypto/Vault.h"
+#include "ui/AiDownloadRow.h"
 #include "ui/AppSettings.h"
 #include "ui/ToolbarConfig.h"
 #include "ui/BinderPanel.h"
@@ -509,9 +510,9 @@ int main(int argc, char **argv)
         check(hw->mode() == Mode::Off && hw->settingsRequests() == before + 1,
               QStringLiteral("no recognizer installed: a tap opens the settings and the mode stays off"));
     }
-    // the real window: File > Options > Handwriting, with the install slot
+    // the real window: File > Options > Handwriting, with the line that downloads what it needs (0.114.0)
     {
-        bool shownPage = false, slot = false, installEnabled = false, ruGrey = false;
+        bool shownPage = false, line = false, ruGrey = false;
         QString ruText;
         QTimer::singleShot(400, [&] {
             auto *d = qobject_cast<OptionsDialog *>(QApplication::activeModalWidget());
@@ -520,9 +521,9 @@ int main(int argc, char **argv)
             auto *page = d->findChild<HandwritingPage *>();
             shownPage = page && page->isVisible();
             if (page) {
-                slot = page->findChild<QWidget *>(QStringLiteral("hwInstallSlot")) != nullptr;
-                auto *inst = page->findChild<QPushButton *>(QStringLiteral("hwInstall"));
-                installEnabled = inst && inst->text() == QLatin1String("Install") && inst->isEnabled();
+                auto *row = page->findChild<AiDownloadRow *>();
+                auto *get = page->findChild<QPushButton *>(QStringLiteral("aiRowDownload"));
+                line = row && !row->missing().isEmpty() && get && get->isVisible() && get->isEnabled() && !page->findChild<QWidget *>(QStringLiteral("hwInstall"));
                 auto *main = page->findChild<QComboBox *>(QStringLiteral("hwMainLanguage"));
                 // (0.108.0: English and German only, both with a model, none greyed)
                 for (int i = 0; main && i < main->count(); ++i)
@@ -534,28 +535,9 @@ int main(int argc, char **argv)
         });
         hw->setMode(Mode::Both);   // still no recognizer: opens File > Options > Handwriting
         check(shownPage, QStringLiteral("the first use opens File > Options > Handwriting"));
-        check(slot && installEnabled, QStringLiteral("the install slot with its Install button is there (the installer of the recognizer is connected since part 2)"));
+        check(line, QStringLiteral("the page itself has the Download button for the model (no window \"Install Handwriting\" any more)"));
         check(ruGrey, QStringLiteral("the languages: English and German, no other"), ruText);
         check(hw->mode() == Mode::Off, QStringLiteral("... and the mode is still off"));
-    }
-    // an installer that is connected: the button calls it
-    {
-        bool called = false;
-        Recognizer::Installer inst;
-        inst.install = [&](QWidget *) { called = true; };
-        inst.status = [] { return QStringLiteral("Not installed (test)"); };
-        Recognizer::setInstaller(inst);
-        OptionsDialog dlg(&w);
-        dlg.showSection(OptionsDialog::SGeneral, QStringLiteral("Handwriting"));
-        dlg.show();
-        settle(200);
-        auto *page = dlg.findChild<HandwritingPage *>();
-        auto *ib = page ? page->findChild<QPushButton *>(QStringLiteral("hwInstall")) : nullptr;
-        check(ib && ib->isEnabled(), QStringLiteral("with an installer set, the Install button is enabled"));
-        if (ib)
-            ib->click();
-        check(called, QStringLiteral("... and it calls the installer's function"));
-        Recognizer::setInstaller({});
     }
     Recognizer::setCurrent(&fake);
 

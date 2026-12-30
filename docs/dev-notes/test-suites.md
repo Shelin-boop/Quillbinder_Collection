@@ -2,6 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0114o (0.114.0, on a tablet: one place for the models, the engines as parts, what is gone)
+
+- Linux's suite with one part of Android's own, `firstStart`, in place of the program updates of the old kind: `installFullAddons` with a folder in place of the APK's, Transcription Model as a part, and the names in `android-ci.sh`. The other parts: a missing, a
+  damaged and an unreadable engine, the Add-on Manager, the list of the models, the line with one button, and the words that no text may have any more (the program, the manual, the quick start, the welcome project).
+- `android-emulator.sh` takes the AI engine's files away and starts the app again ("the AI engine ... put back" or "FAIL: THE AI ENGINE ..."); the system test's `cs_android2.cpp` (A-R02) and `cs_new0100b.cpp` do it through `putBundledBack`.
+
 ## v0114b and v0114a (0.114.0, on a tablet: small backups; a project that was shared before a new setup)
 
 - `v0114b` (`QB_V0114B_PART=packing|beside|trouble|cleaning|unchanged`): Linux's suite; only the look with another ZIP program is left out. "unchanged" opens and closes the program's window about twenty times.

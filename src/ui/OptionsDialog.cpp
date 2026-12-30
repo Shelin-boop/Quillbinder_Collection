@@ -5,7 +5,7 @@
 #include "ui/PronunciationPage.h"
 #include "ui/ReadAloudPage.h"
 #include "ui/AboutDialog.h"
-#include "ui/AiModelWindow.h"
+#include "ui/AiModelList.h"
 #include "ui/ToolAiModels.h"
 #include "ui/EncryptionPage.h"
 #include "ui/LiveSyncPage.h"
@@ -431,6 +431,30 @@ void OptionsDialog::showSetting(const SettingHit &hit)
 
 void OptionsDialog::setNextScope(int scope) { s_nextScope = scope; }
 
+void OptionsDialog::showAiModels(QWidget *parent, const QString &select)
+{
+    const auto show = [select](OptionsDialog &dlg) {
+        dlg.showSection(SGeneral, tr("AI Models"));
+        if (auto *list = dlg.findChild<AiModelList *>(QStringLiteral("aiModelList")); list && !select.isEmpty())
+            list->selectModel(select);
+    };
+    if (OptionsDialog *open = shown()) {
+        show(*open);
+        open->raise();
+        open->activateWindow();
+        return;
+    }
+    run(parent, show);
+}
+
+OptionsDialog *OptionsDialog::shown()
+{
+    for (QWidget *w : QApplication::topLevelWidgets())
+        if (auto *open = qobject_cast<OptionsDialog *>(w); open && open->isVisible())
+            return open;
+    return nullptr;
+}
+
 int OptionsDialog::projectValueCount() { return int(settingslayer::projectValues().size()); }
 
 int OptionsDialog::run(QWidget *parent, const std::function<void(OptionsDialog &)> &setup, int page)
@@ -614,7 +638,7 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
     lay->addWidget(m_stack, 1);
     // number fields and lists as wide as their contents (a form would stretch them over the page)
     for (QWidget *w : m_stack->findChildren<QWidget *>()) {
-        if (m_keyboard->isAncestorOf(w) || w->objectName() == QLatin1String("themeCombo"))
+        if (m_keyboard->isAncestorOf(w) || w->objectName() == QLatin1String("themeCombo") || w->property("qbOwnWidth").toBool())
             continue;
         if (qobject_cast<QAbstractSpinBox *>(w) || qobject_cast<QComboBox *>(w))
             w->setSizePolicy(QSizePolicy::Fixed, w->sizePolicy().verticalPolicy());
@@ -682,7 +706,7 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
     // the pages of 0.20 -> the sections
     const int map[] = {SGeneral, SAppearance, SEditing, SBehaviors, SKeyboard, SBackup, SExtras};
     const int section = map[qBound(0, page, 6)];
-    showSection(section, page == Plugins ? tr("Add-ons and Plugins") : QString());
+    showSection(section);
     markStorage();
     updateScopeInfo();
     condenseHints(m_stack);
@@ -1003,6 +1027,12 @@ QWidget *OptionsDialog::generalSection()
     // 0.99.0: AI Models: one place for the cores and the time unused of every AI function, and the memory in use
     {
         QWidget *ai = page(&f);
+        // 0.114.0: the list itself (until 0.113 a line "x of y models are downloaded" and a button that opened a window with it)
+        auto *models = new AiModelList({}, ai);
+        auto *modelsBox = new QGroupBox(tr("Models, voices and dictionaries"), ai);
+        auto *modelsLay = new QVBoxLayout(modelsBox);
+        modelsLay->addWidget(models);
+        f->addRow(modelsBox);
         const int cores = qMax(1, QThread::idealThreadCount());
         const int defThreads = modelmem::ModelMemory::defaultThreads(cores);
         m_aiThreads = new QSpinBox(ai);
@@ -1041,30 +1071,6 @@ QWidget *OptionsDialog::generalSection()
         f->addRow(m_aiSaving);
         // 0.100.0 (item 143): the memory rules and the cores' default are in Help > About, tab AI models
         f->addRow(QString(), aboutdialog::detailsLink(aboutdialog::partGeneral(), ai));
-        // 0.100.0 (item 135): the models of every function in one window (size, memory, whether each fits this computer,
-        // download and removal); the pages of the functions choose a model with drop-down lists
-        auto *modelsLabel = new QLabel(ai);
-        modelsLabel->setObjectName(QStringLiteral("optAiModelsSummary"));
-        modelsLabel->setWordWrap(true);
-        auto summary = [modelsLabel] {
-            const AiModelWindow::Counts c = AiModelWindow::counts();   // (0.111.0, issue #104: with the models of the add-ons)
-            modelsLabel->setText(tr("%1 of %2 models are downloaded.").arg(c.downloaded).arg(c.all));
-        };
-        summary();
-        connect(&ToolAiModels::instance(), &ToolAiModels::changed, modelsLabel, summary);   // (on the add-on's own page, too)
-        auto *allModels = new QPushButton(tr("All Models..."), ai);
-        allModels->setObjectName(QStringLiteral("optAiAllModels"));
-        allModels->setToolTip(tr("Opens the window with the models of all functions: size on disk, memory, whether they fit "
-                                 "this computer, download and removal"));
-        connect(allModels, &QPushButton::clicked, ai, [ai, summary] {
-            AiModelWindow *w = AiModelWindow::open({}, ai);
-            QObject::disconnect(w, &AiModelWindow::changed, ai, nullptr);
-            connect(w, &AiModelWindow::changed, ai, summary);
-        });
-        auto *modelsRow = new QHBoxLayout;
-        modelsRow->addWidget(modelsLabel, 1);
-        modelsRow->addWidget(allModels);
-        f->addRow(tr("Models:"), modelsRow);
         m_aiMemory = new QLabel(ai);
         m_aiMemory->setObjectName(QStringLiteral("optAiMemory"));
         m_aiMemory->setTextFormat(Qt::PlainText);
@@ -1654,6 +1660,12 @@ QWidget *OptionsDialog::behaviorsSection()
     m_mediaRemember->setObjectName(QStringLiteral("mediaRemember"));
     m_mediaRemember->setChecked(s.mediaRememberPosition);
     f->addRow(m_mediaRemember);
+    // 0.114.0: the choice of what decodes is a row only where there is one: on Linux (and Android) FFmpeg does it, and the row had one
+    // entry that could be chosen; Windows has Media Foundation as well
+    int ways = 0;
+    if (media::EngineInterface *e = playback::engine())
+        for (const media::Backend &b : e->backends())
+            ways += b.available ? 1 : 0;
     m_mediaBackend = new QComboBox(pb);
     m_mediaBackend->setObjectName(QStringLiteral("mediaBackend"));
     auto *engineNote = hint(QString(), pb);
@@ -1683,7 +1695,10 @@ QWidget *OptionsDialog::behaviorsSection()
         m_mediaBackend->setEnabled(false);
         engineNote->setText(playback::status());
     }
-    f->addRow(tr("Decoding:"), m_mediaBackend);
+    if (ways > 1)
+        f->addRow(tr("Decoding:"), m_mediaBackend);
+    else
+        m_mediaBackend->hide();
     f->addRow(engineNote);
     f->addRow(hint(tr("\"Pause and rewind\" must be switched on in the footer bar of the player."), pb));
     pages.append({tr("Playback"), pb});
@@ -2595,7 +2610,7 @@ QWidget *OptionsDialog::sharingSection()
     QWidget *conv = page(&f);
     m_docConverter = new QComboBox(conv);
     m_docConverter->setObjectName(QStringLiteral("optDocConverter"));
-    m_docConverter->addItem(tr("The program's own reader (add-on \"Word 97-2003 Import\")"), QStringLiteral("builtin"));
+    m_docConverter->addItem(tr("The program's own reader (Word 97-2003 Import)"), QStringLiteral("builtin"));
     m_docConverter->addItem(tr("LibreOffice (when installed)"), QStringLiteral("libreoffice"));
     m_docConverter->setCurrentIndex(qMax(0, m_docConverter->findData(s.docConverter)));
     f->addRow(tr("Import .doc files (Word 97-2003) via:"), m_docConverter);
@@ -2815,55 +2830,6 @@ QWidget *OptionsDialog::extrasSection()
                       "Colors; \"Use for New Projects\" there makes them the templates of new projects."),
                    obj));
     pages.append({tr("Objects"), obj});
-
-    // Add-ons and Plugins (the Plugins page of 0.20)
-    {
-        auto *w = new QWidget;
-        auto *l = new QVBoxLayout(w);
-        auto *view = new QTextBrowser(w);
-        auto &pm = compile::PluginManager::instance();
-        QString html = QStringLiteral("<h3>%1</h3><ul>").arg(tr("Compile formats"));
-        for (ExporterInterface *e : pm.exporters())
-            html += QStringLiteral("<li>%1 <i>(.%2)</i></li>").arg(e->name().toHtmlEscaped(), e->fileExtension());
-        html += QStringLiteral("</ul>");
-        if (!pm.tools().isEmpty()) {
-            html += QStringLiteral("<h3>%1</h3><ul>").arg(tr("Writing tools (Edit > Writing Tools)"));
-            for (tools::ToolInterface *t : pm.tools())
-                html += QStringLiteral("<li>%1</li>").arg(t->name().toHtmlEscaped());
-            html += QStringLiteral("</ul>");
-        }
-        if (!pm.unavailable().isEmpty()) {
-            html += QStringLiteral("<h3>%1</h3><ul>").arg(tr("Installed but not usable"));
-            for (const QString &u : pm.unavailable())
-                html += QStringLiteral("<li>%1</li>").arg(u.toHtmlEscaped());
-            html += QStringLiteral("</ul>");
-        }
-        html += QStringLiteral("<h3>%1</h3><p>%2</p><ul>").arg(tr("Adding formats"),
-                                                               tr("Put plugin files (.so libraries or .json command "
-                                                                  "descriptions) into one of these folders and restart:"));
-        for (const QString &d : pm.searchDirs())
-            html += QStringLiteral("<li><code>%1</code></li>").arg(d.toHtmlEscaped());
-        html += QStringLiteral("</ul>");
-        if (!pm.messages().isEmpty()) {
-            html += QStringLiteral("<h3>%1</h3><pre>").arg(tr("Log"));
-            html += pm.messages().join(QLatin1Char('\n')).toHtmlEscaped();
-            html += QStringLiteral("</pre>");
-        }
-        view->setHtml(html);
-        l->addWidget(view, 1);
-        auto *row = new QHBoxLayout;
-        auto *open = new QPushButton(tr("Open My Plugin Folder"), w);
-        row->addWidget(open);
-        row->addStretch(1);
-        l->addLayout(row);
-        l->addWidget(hint(tr("Add-ons are installed with Help > Add-ons and Updates > Install Update or Add-on and switched on and off in Help > Add-ons and Updates > Add-on Manager."), w));
-        connect(open, &QPushButton::clicked, this, [] {
-            const QString d = compile::PluginManager::instance().userPluginDir();
-            QDir().mkpath(d);
-            QDesktopServices::openUrl(QUrl::fromLocalFile(d));
-        });
-        pages.append({tr("Add-ons and Plugins"), w});
-    }
 
     // Crash Reports
     QWidget *cr = page(&f);

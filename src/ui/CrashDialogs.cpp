@@ -4,6 +4,7 @@
 #include "ui/HintLabel.h"
 #include "ui/Ask.h"
 #include "AppInfo.h"
+#include "compile/PluginManager.h"
 #include "core/Addons.h"
 #include "core/BinderItem.h"
 #include "core/Launcher.h"
@@ -486,6 +487,21 @@ QString text(const Project *project)
     for (const addons::Installed &a : addons::installedAddons())
         ads << QStringLiteral("%1 %2 (%3)").arg(a.manifest.name, a.manifest.version, a.enabled ? QStringLiteral("on") : QStringLiteral("off"));
     t << QStringLiteral("  Add-ons: %1").arg(ads.isEmpty() ? QStringLiteral("none") : ads.join(QLatin1String("; ")));
+    // 0.114.0: what the page Extras > Add-ons and Plugins of the options said: the compile formats, those that need another program
+    // that is not here, and where plug-in files are looked for
+    const compile::PluginManager &pm = compile::PluginManager::instance();
+    QStringList formats;
+    for (const ExporterInterface *e : pm.exporters())
+        formats << QStringLiteral("%1 (.%2)").arg(e->name(), e->fileExtension());
+    t << QStringLiteral("  Compile formats: %1").arg(formats.isEmpty() ? QStringLiteral("none") : formats.join(QLatin1String("; ")));
+    if (!pm.unavailable().isEmpty())
+        t << QStringLiteral("  Installed but not usable: %1").arg(pm.unavailable().join(QLatin1String("; ")));
+    QStringList dirs;
+    for (const QString &d : pm.searchDirs())
+        dirs << home(d);
+    t << QStringLiteral("  Plug-in folders: %1").arg(dirs.join(QLatin1String("; ")));
+    for (const QString &m : pm.messages())
+        t << QStringLiteral("  Plug-in message: %1").arg(m);
     t << QStringLiteral("  Started: %1").arg(g_started.toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")));
     t << QStringLiteral("  Process: %1").arg(QCoreApplication::applicationPid());
     // 0.94.0: the memory the program holds now (its resident size; the add-ons' models are freed after a while without use)

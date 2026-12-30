@@ -4734,7 +4734,7 @@ void caseSF14()
     }
     if (plat::isAndroid) {
         // (Android 0.109.0) the AI engine and the voice engine are packages on the tablet, in the app's own folder, which every
-        // program of the app shares: installed as Install the Engine installs them (as A-R02 does; the script puts them on the
+        // program of the app shares: installed from their packages here (the app carries them; the script puts them on the
         // tablet for this case); without them Play opens File > Options
         QStringList log, found;
         QString err;

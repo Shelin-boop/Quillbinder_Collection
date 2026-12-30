@@ -18,6 +18,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   takes it back when none of them has been in sight for two looks (400 to 800 ms), so that the last picture with the words is gone from the screen. The flag is for the whole window of the app: Qt's dialogs are views in it. With the
   app put away the flag stays, so Android keeps an empty picture for the list of recent apps. Android 9 to 11: not known whether Android hides the views of an app whose window got the flag later (the emulated tablets have Android 16).
 - A new window that shows a secret needs the property and nothing else; Linux and Windows do not read it.
+- **Parts put back out of the APK** (Linux's cleanup of old options; how it works: `runtime-and-addons.md`, 0.114.0). `bundledFolder()` is `assets:/full-addons`, or `QB_BUNDLED_ADDONS`. A package in an asset cannot be opened as a file, so
+  `bundledPackage(id)` looks by the file's name (`<id>.qbpkg`, `<id>-android-*.qbpkg`), and `putBundledBack` copies the package to a temporary folder first (its own message when there is no room). The first start of a version still goes through
+  `mobile::installFullAddons` (one mark for each version); every later start compares the files' sizes (`bundledDue`) and writes one line "parts out of the app: ...; missing: ..." into the log. `QB_AI_ENGINE_BUNDLED` and `QB_AI_ENGINE_SOURCE` are gone.
+- **Transcription Model is in the APK** (`assets/full-addons/transcription-model.qbpkg`, made by `android-ci.sh`; its library was there since 0.100.0). Before, no package of it for Android was published, so the folder that says that it is
+  switched on never existed and a model file of one's own could not be used on a tablet (read in the code).
+- **What the Add-on Manager lists on a tablet**: only parts with a package. The writing tools without one, the importers, and the library of Live Sync over the internet are libraries inside the APK and cannot be switched off there. The app
+  has no *Extra Video and Audio Formats*: `QtPlayer.cpp` says of a format without a decoder that it has to be converted, and names no part.
 
 ## Android 0.113.0 beta: a key for every project, and what is Android's own (2026-12-29)
 

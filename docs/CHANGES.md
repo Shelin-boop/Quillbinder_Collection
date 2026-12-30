@@ -21,6 +21,18 @@ Manual in the program) describes every function.
 - **No backup is made by itself when nothing has changed since the last one.** It is made all the same when that last one is gone, damaged, or incomplete. **Back Up Now** always makes one.
 
 <!-- 0.114 point 5: old options -->
+- **There is one place for the AI models and voices.** **File > Options > General > AI Models** has the whole list: the models of Speech, Read Aloud, Handwriting and the Translation Helper, their voices and dictionaries, with **Download**, **From Folder...** and **Remove**.
+  The page of each function has one line with one button **Download**, and the progress is shown there. The extra windows "AI Models", "All AI Models" and "Install Handwriting" are gone, and with them the window that could open behind the options, where nothing could be pressed.
+- **The engines of the AI functions are parts of the program.** There is no **Install the Engine**, **Install Again** or **Install from File...** any more. When an engine is missing or damaged, the app puts it back by itself, from its own files and without a
+  connection. **Repair Parts** in the Add-on Manager includes the engines, too.
+- **The Add-on Manager shows what counts.** It has one list, **Parts of the Program**, with a tick for each, and a second one only when you have add-ons by others. **Open Folder** and the menu command **Install Update or Add-on...** are gone; **Install From File...** in the Add-on
+  Manager installs an add-on that somebody else made.
+- **A model file of your own for speech transcription can be used on a tablet.** The part that this needs, **Transcription Model**, was missing in the app until now. It is with the AI models: **Transcription Model...**.
+- **The message about a sound or video file that a tablet cannot play tells what helps.** It named an add-on that no tablet can use. Now it says that the file has to be converted.
+- **The message about new parts after an update is gone.** The window still comes when a part could not be installed, or when an update did not start.
+- **Some commands moved, and some went.** **Transcription Model...** is with the AI models now. **Show Format Bar** is only under **View > Toolbars**. **Move Old Backups Into the Backup Folder...** is in the menu only when there are such backups. The page **Extras > Add-ons and Plugins** is gone, and
+  what it told is in **System Information**. The menu **Playback > Decoding**, which offered one choice, is gone.
+- **Texts say what is true today.** The program, the manual, the quick start guide and the welcome project no longer speak of eleven languages, of add-ons that you have to install, or of buttons that are gone. The manual names the sound and video formats that a tablet plays.
 
 <!-- 0.114 point 6: Read Aloud -->
 - **Read Aloud fetches missing voices by itself.** The voices of Qwen3-TTS are a small download of their own for each language, and they came only for one language, right after the model. When they were missing, nothing was read and no speed was measured, and the page

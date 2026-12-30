@@ -273,17 +273,13 @@ int main(int argc, char **argv)
                   && page.contains(QLatin1String("data-system=\"android\"")),
               QStringLiteral("the download page: a button for each system's full version in the release, \"Comes later\" for the others"),
               page.left(1500));
-        // 0.93.0: the page lists the official add-ons (from official-addons/*.json); since Android 0.94.0 (to-do item 105)
-        // on the add-ons page (the site's folder addons/), which the download page links to
+        // 0.93.0: the official add-ons on the add-ons page (from official-addons/*.json); 0.114.0: not those that are parts of the
+        // program, whose old packages of their own (Translation Helper 1.6, eleven languages) are not for the program of today
         const QString addonsPage = QString::fromUtf8(readAll(site.path() + QStringLiteral("/addons/index.html")));
-        check(page.contains(QLatin1String("href=\"addons/\"")) && !page.contains(QLatin1String("id=\"official-addons\""))
-                  && addonsPage.contains(QLatin1String("id=\"official-addons\"")) && addonsPage.contains(QLatin1String("data-addon=\"translation-proofreading\""))
-                  && addonsPage.contains(QLatin1String("<b>Translation Helper</b>")) && addonsPage.contains(QLatin1String("for Android"))
-                  && !addonsPage.contains(QLatin1String("for Linux"))   // (Android 0.109.1, item 371: with no add-on release given, only what the app carries; suite dlpage)
-                  && addonsPage.contains(QLatin1String("must not be sold")) && addonsPage.contains(QLatin1String("CC BY-NC 4.0"))
-                  && addonsPage.contains(QLatin1String("blob/main/official-addons/translation-proofreading.json")),
-              QStringLiteral("the add-ons page lists the official add-ons: name, one line, the systems, the license note for data, a link to the entry"),
-              addonsPage.mid(addonsPage.indexOf(QLatin1String("official-addons")), 800));
+        check(page.contains(QLatin1String("href=\"addons/\"")) && !page.contains(QLatin1String("id=\"official-addons\"")) && !addonsPage.isEmpty()
+                  && !addonsPage.contains(QLatin1String("Translation Helper")) && !addonsPage.contains(QLatin1String("eleven languages"))
+                  && !addonsPage.contains(QLatin1String("id=\"official-addons\"")),
+              QStringLiteral("the add-ons page does not offer the parts of the program as add-ons of their own"), addonsPage.left(1200));
         QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release-android.yml")));
         const qsizetype job = wf.indexOf(QLatin1String("\n  download-page:\n"));
         // (0.108.0: up to the next job, the job handover of item 367, which may write)

@@ -311,26 +311,5 @@ QString releaseTag()
     return QStringLiteral("v" QB_APP_VERSION "-android") + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
 }
 
-QString engineAsset(const QString &engineId)
-{
-    // Android 0.100.0: a spelling dictionary has no libraries (one file for every tablet); the engine packages are built
-    // per kind of processor (-x86_64: the emulated tablets of the checks)
-    if (engineId.startsWith(QLatin1String("dictionary-")))
-        return engineId + QStringLiteral("-android.qbpkg");
-#if defined(Q_PROCESSOR_X86_64)
-    return engineId + QStringLiteral("-android-x86_64.qbpkg");
-#else
-    return engineId + QStringLiteral("-android-arm64.qbpkg");
-#endif
-}
-
-QString engineAddress(const QString &engineId)
-{
-    const QString source = QB_TEST_ENV("QB_AI_ENGINE_SOURCE");
-    if (!source.isEmpty())
-        return fromSource(source, engineAsset(engineId));
-    return QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + releaseTag() + QLatin1Char('/') + engineAsset(engineId);
-}
-
 } // namespace ai
 } // namespace qb

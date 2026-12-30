@@ -198,6 +198,16 @@ void startTablet(QMainWindow *window)
     });
     for (const QString &line : compile::PluginManager::instance().messages())
         qCInfo(lcStart, "tablet: plug-ins: %s", qPrintable(line));
+    // 0.114.0: the engines and "Transcription Model" are parts of the app and come out of the APK (addons::bundledIds())
+    {
+        QStringList carried;
+        for (const QString &id : addons::bundledIds())
+            if (!addons::bundledPackage(id).isEmpty())
+                carried << id;
+        const QStringList missing = addons::bundledMissing();
+        qCInfo(lcStart, "tablet: parts out of the app: %s; missing: %s", qPrintable(carried.isEmpty() ? QStringLiteral("none") : carried.join(QLatin1Char(' '))),
+               qPrintable(missing.isEmpty() ? QStringLiteral("none") : missing.join(QLatin1Char(' '))));
+    }
     // Android 0.94.0 (to-do item 79): the shortcuts by the keyboard's layout, read from the input method's language at
     // the first start (src/ui/KeyboardLayoutSystem.cpp); the start check shows what a tablet reports
     qCInfo(lcStart, "tablet: keyboard layout from the input method: %s (language %s); the shortcut set kept: %s",

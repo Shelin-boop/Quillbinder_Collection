@@ -148,9 +148,10 @@ QString spellLanguageFor(const QString &locale);
 // missing there or differ in size. Returns how many files it copied, -1 when one could not be copied.
 int copyDictionaries(const QString &from, const QString &to);
 
-// Android 0.92.0: installs the add-on packages of `from` (inside the APK: "assets:/full-addons", the translator) once
+// Android 0.92.0: installs the packages of `from` (inside the APK: "assets:/full-addons", the engines and "Transcription Model") once
 // per version, as the full version on Linux and Windows does (addons::installBundled), before the program loads its
-// plug-ins. Returns how many packages it installed, 0 when there was nothing to do, -1 when one failed.
+// plug-ins. Returns how many packages it installed, 0 when there was nothing to do, -1 when one failed. (0.114.0) One that is there with
+// this version's files is left alone; what is missing or damaged at a later start is put back by addons::putBundledBack() (main.cpp).
 int installFullAddons(const QString &from);
 
 // Saves the open project in full (texts, mind maps), as the program does on the way to another program. False when

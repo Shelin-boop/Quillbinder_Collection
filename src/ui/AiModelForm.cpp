@@ -4,14 +4,14 @@
 #include "core/AiCatalog.h"
 #include "core/AiModelInfo.h"
 #include "ui/AiDownloads.h"
-#include "ui/AiModelWindow.h"
+#include "ui/AiDownloadRow.h"
+#include "core/ReadAloud.h"
 
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
-#include <QPushButton>
 #include <QVBoxLayout>
 #include <algorithm>
 
@@ -72,30 +72,29 @@ AiModelForm::AiModelForm(const QStringList &kinds, QWidget *parent) : QWidget(pa
         h->setContentsMargins(0, 0, 0, 0);
         auto *l = new QLabel(label, *row);
         l->setMinimumWidth(80);
+        l->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
         *box = new QComboBox(*row);
         (*box)->setObjectName(QLatin1String(name));
-        (*box)->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        // as wide as its longest line where there is room, never wider; in a narrow window down to 12 characters
+        (*box)->setSizeAdjustPolicy(QComboBox::AdjustToContents);
         (*box)->setMinimumContentsLength(12);
-        (*box)->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        (*box)->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+        (*box)->setProperty("qbOwnWidth", true);   // (File > Options makes the other lists as wide as their contents, without a way back)
         l->setBuddy(*box);
         h->addWidget(l);
         h->addWidget(*box, 1);
+        h->addStretch(0);
         lay->addWidget(*row);
     };
     makeRow(tr("Engine:"), "aiFormEngine", &m_engine, &m_engineRow);
     makeRow(tr("Language:"), "aiFormLanguage", &m_language, &m_languageRow);
     makeRow(tr("Size:"), "aiFormSize", &m_size, &m_sizeRow);
-    auto *bottom = new QHBoxLayout;
-    m_state = new QLabel(this);
-    m_state->setObjectName(QStringLiteral("aiFormState"));
-    m_state->setWordWrap(true);
-    m_all = new QPushButton(tr("All Models..."), this);
-    m_all->setObjectName(QStringLiteral("aiFormAll"));
-    m_all->setToolTip(tr("Opens the window with the models of all functions: their size, whether they fit this computer, "
-                         "download and removal"));
-    bottom->addWidget(m_state, 1);
-    bottom->addWidget(m_all, 0, Qt::AlignTop);
-    lay->addLayout(bottom);
+    m_size->setMinimumContentsLength(26); // ("Pocket TTS, English, 244 MB" was cut after the language; the page stays below 480 px, v0100t)
+    m_row = new AiDownloadRow(this);
+    m_row->label()->setObjectName(QStringLiteral("aiFormState"));
+    if (m_kinds.contains(QStringLiteral("tts")))
+        m_row->setCompanions({QStringLiteral("voicepack"), QStringLiteral("stylepack")});
+    lay->addWidget(m_row);
 
     connect(m_engine, &QComboBox::activated, this, [this] {
         if (m_filling)
@@ -118,17 +117,14 @@ AiModelForm::AiModelForm(const QStringList &kinds, QWidget *parent) : QWidget(pa
             emit sizeChosen(model());
         chosen();
     });
-    connect(m_all, &QPushButton::clicked, this, [this] { AiModelWindow::open({}, this, model()); });
     connect(&AiDownloads::instance(), &AiDownloads::changed, this, &AiModelForm::refresh);
     refresh();
 }
 
-void AiModelForm::setAllModelsButton(bool on) { m_all->setVisible(on); }
-
 void AiModelForm::setLanguageRowAllowed(bool on)
 {
     m_languageAllowed = on;
-    m_languageRow->setVisible(on && m_language->count() > 1);
+    m_languageRow->setVisible(on && m_languageMatters);
 }
 
 void AiModelForm::setAutomaticEngine(bool on)
@@ -170,7 +166,7 @@ QStringList AiModelForm::entries(Row r) const
     return out;
 }
 
-QString AiModelForm::stateText() const { return m_state->text(); }
+QString AiModelForm::stateText() const { return m_row->text(); }
 
 void AiModelForm::choose(Row r, int index)
 {
@@ -253,7 +249,13 @@ void AiModelForm::fillLanguages(const QString &want)
     if (at < 0)   // the program's own language when the function has it
         at = m_language->findData(QLocale().name().section(QLatin1Char('_'), 0, 0));
     m_language->setCurrentIndex(at >= 0 ? at : 0);
-    m_languageRow->setVisible(m_languageAllowed && m_language->count() > 1);
+    // (0.114.0) a menu only where the choice makes a difference: the one speech model knows every language of the list
+    m_languageMatters = false;
+    for (const ai::CatalogModel &m : ai::Catalog::builtIn().ofKinds(m_kinds))
+        if (engine == QLatin1String("auto") || engineKey(m) == engine)
+            for (const QString &c : std::as_const(codes))
+                m_languageMatters = m_languageMatters || !offers(m, c);
+    m_languageRow->setVisible(m_languageAllowed && m_languageMatters);
 }
 
 void AiModelForm::fillSizes(const QString &wantModel)
@@ -282,15 +284,23 @@ void AiModelForm::showState()
 {
     const ai::CatalogModel *m = ai::Catalog::builtIn().model(model());
     if (!m) {
-        m_state->setText(tr("The catalog has no models for this function yet."));
+        m_row->setModels({});
+        m_row->setText(tr("The catalog has no models for this function yet."));
         return;
     }
     const ai::Fit fit = ai::fitsThisComputer(*m);
-    const QString full = QStringLiteral("%1: %2. %3")
-                             .arg(m->title, ai::isInstalled(*m) ? tr("downloaded") : tr("not downloaded (choose it to download)"), fit.text);
+    const QString full = QStringLiteral("%1: %2. %3").arg(m->title, ai::isInstalled(*m) ? tr("downloaded") : tr("not downloaded yet"), fit.text);
     // 0.100.0 (item 143): one short line; the whole text is the tool tip
-    m_state->setText(aboutdialog::oneLine(full));
-    m_state->setToolTip(full);
+    m_row->setModels({m->id});
+    m_row->setText(aboutdialog::oneLine(full));
+    m_row->label()->setToolTip(full);
+    qint64 extra = 0;
+    if (m->engine == QLatin1String("qwen3-tts") && !ai::isInstalled(*m)) { // the voices of the Read Aloud language follow the model
+        const ai::CatalogModel *pack = readaloud::voicePackModel(readaloud::effectiveLanguage(readaloud::Config::instance().get()));
+        if (pack && pack->published() && !ai::isInstalled(*pack))
+            extra = pack->downloadBytes();
+    }
+    m_row->setExtraBytes(extra);
 }
 
 void AiModelForm::chosen()
@@ -300,12 +310,6 @@ void AiModelForm::chosen()
     if (id.isEmpty())
         return;
     emit modelChosen(id);
-    const ai::CatalogModel *m = ai::Catalog::builtIn().model(id);
-    if (m && !ai::isInstalled(*m)) {
-        emit missingModelChosen(id);
-        if (m_opens)
-            AiModelWindow::open(m_kinds, this, id);
-    }
 }
 
 } // namespace qb

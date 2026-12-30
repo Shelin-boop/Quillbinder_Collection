@@ -107,8 +107,8 @@ void caseAF01()
         return;
     if (onTablet()) {
         check(action(w, QStringLiteral("filesOnTablet")) != nullptr, QStringLiteral("File > Files on This Tablet is there"));
-        check(action(w, QStringLiteral("installPackage")) && action(w, QStringLiteral("installPackage"))->isVisible(),
-              QStringLiteral("Help > Add-ons and Updates > Install Update or Add-on is offered (add-ons, 0.91.3)"));
+        check(action(w, QStringLiteral("addonManager")) && action(w, QStringLiteral("addonManager"))->isVisible() && !action(w, QStringLiteral("installPackage")),
+              QStringLiteral("Help > Add-ons and Updates > Add-on Manager is offered (add-ons by others: Install From File there, 0.114.0)"));
         // a backup by the command lands in the shared backup folder
         const QStringList before = QDir(s.backupDir).entryList(QDir::Files);
         answerBoxLater(800, QMessageBox::Ok);

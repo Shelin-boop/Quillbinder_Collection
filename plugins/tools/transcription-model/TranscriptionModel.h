@@ -128,7 +128,7 @@ public:
     static constexpr const char *kId = "transcription-model";
     QString id() const override { return QString::fromLatin1(kId); }
     QString name() const override { return tr("Transcription Model"); }
-    QString version() const override { return QStringLiteral("1.0"); }
+    QString version() const override { return QStringLiteral("1.1"); }
     QList<qb::tools::Command> commands() const override;
     void setHost(qb::tools::ToolHost *host) override { m_host = host; }
     void run(const QString &key) override;

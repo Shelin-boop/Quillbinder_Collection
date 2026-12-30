@@ -67,7 +67,8 @@ class OptionsDialog : public QDialog
     Q_OBJECT
 public:
     // The pages of 0.20 (callers and tests open the dialog with these); each one
-    // is now a section of the icon row (Plugins: Extras > Add-ons and Plugins).
+    // is now a section of the icon row (Plugins: Extras; its page "Add-ons and Plugins" went with 0.114.0: Help > Troubleshooting and
+    // Development > System Information).
     enum Page { General = 0, Appearance, Editing, Behaviors, Keyboard, Backup, Plugins };
     // The sections of the icon row, in Scrivener's order plus Extras.
     enum Section { SGeneral = 0, SEditing, SBehaviors, SAppearance, SCorrections, SKeyboard, SSharing, SBackup, SEncryption, SLiveSync, SReadAloud, SExtras, SectionCount };
@@ -82,6 +83,10 @@ public:
     int optionScope() const { return m_optScope; }
     // Opens the window (setup may choose a section), again after a change of scope.
     static int run(QWidget *parent, const std::function<void(OptionsDialog &)> &setup = {}, int page = 0);
+    // 0.114.0: General > AI Models, the one place of the models, voices and dictionaries, at the model `select` when one is named: in the
+    // options that are open already (never a second window over or behind them), else in a new window over `parent`.
+    static void showAiModels(QWidget *parent, const QString &select = QString());
+    static OptionsDialog *shown();   // the options that are open now (null: none)
     // The scope the next window opens with (-1: this project when one is open and its
     // settings come first, else all projects).
     static void setNextScope(int scope);

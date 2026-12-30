@@ -366,14 +366,12 @@ TranslateTool::TranslateTool()
         }
     });
     connect(this, &TranslateTool::settingsChangedSignal, this, &TranslateTool::updateCommandState);
-    // 2.2: what the program's window "All AI Models" hears of the store (nothing of the dictionary's download)
+    // 2.2: what the program's list of all AI models hears of the store
     connect(&m_store, &ModelStore::progress, this, [this](const QString &id, qint64 done, qint64 total) {
-        if (aiModel(id))
-            emit progress(id, done, total);
+        emit progress(id, done, total);
     });
     connect(&m_store, &ModelStore::finished, this, [this](const QString &id, bool ok, const QString &message) {
-        if (aiModel(id))
-            emit finished(id, ok, message);
+        emit finished(id, ok, message);
     });
     connect(&m_store, &ModelStore::changed, this, &TranslateTool::changed);
 }
@@ -726,9 +724,9 @@ QString TranslateTool::missingForChosen() const
                          .arg(m->title, QString::number(m->sizeMB / 1000.0, 'f', 1), now->title)
                    : tr("%1 is not downloaded yet: File > Options > Translation Helper. Until then %2 does the work.").arg(m->title, now->title);
     if (m->type == QLatin1String("gguf") && !languageEngineInstalled())
-        return now && now != m ? tr("%1 needs the AI engine 1.4 or later: install it in File > Options > Translation Helper. Until then %2 does "
+        return now && now != m ? tr("%1 needs the AI engine 1.4 or later, a part of Quillbinder: Help > Add-ons and Updates > Add-on Manager > Repair Parts puts it back. Until then %2 does "
                                     "the work.").arg(m->title, now->title)
-                               : tr("%1 needs the AI engine 1.4 or later: install it in File > Options > Translation Helper.").arg(m->title);
+                               : tr("%1 needs the AI engine 1.4 or later, a part of Quillbinder: Help > Add-ons and Updates > Add-on Manager > Repair Parts puts it back.").arg(m->title);
     return QString();
 }
 
@@ -944,7 +942,7 @@ EngineInterface *TranslateTool::engine(QString *error)
     const QString dir = addonDir();
     const QString lib = dir + QStringLiteral("/libqb-tp-engine.so");
     if (dir.isEmpty() || !QFileInfo::exists(lib))
-        return fail(tr("The add-on's engine is missing (install the add-on again)."));
+        return fail(tr("The engine of the Translation Helper is missing. Help > Add-ons and Updates > Add-on Manager > Repair Parts puts it back."));
     void *h = dlopen(QFile::encodeName(lib).constData(), RTLD_NOW | RTLD_LOCAL);
     if (!h)
         return fail(tr("Cannot load the engine: %1").arg(QString::fromLocal8Bit(dlerror())));
@@ -955,7 +953,7 @@ EngineInterface *TranslateTool::engine(QString *error)
     m_engine = new EngineChoice(create(), new LanguageEngine([this](QString *why) -> const qbai_api * {
         const qbai_api *api = hostHasRegistry() ? m_host->aiEngine(4) : nullptr;
         if (!api && why)
-            *why = tr("This model needs the AI engine 1.4 or later: install it in File > Options > Translation Helper.");
+            *why = tr("This model needs the AI engine 1.4 or later, a part of Quillbinder: Help > Add-ons and Updates > Add-on Manager > Repair Parts puts it back.");
         return api;
     }), new LanguageEngine([this](QString *) -> const qbai_api * { return hostHasServer() ? m_host->translationServerEngine(4) : nullptr; }));
     return wrapped();
@@ -984,7 +982,7 @@ bool TranslateTool::unloadModel(const QString &id)
     return true;
 }
 
-// ---- 2.2: the models in the program's window "All AI Models" (tool interface 1.8)
+// ---- 2.2: the models in the program's list of all AI models (tool interface 1.8; 2.4: 1.9)
 
 QStringList TranslateTool::modelOrder()
 {
@@ -1008,35 +1006,62 @@ QList<AiModel> TranslateTool::aiModels() const
             ids << m.id;
     if (!m_host)
         ids.clear();   // (the store has no folder yet)
-    const Machine machine = Machine::now();
     QList<AiModel> out;
-    for (const QString &id : std::as_const(ids)) {
-        const CatalogModel &m = *m_store.model(id);
-        AiModel a;
-        a.id = m.id;
-        a.title = m.title;
-        a.function = name();
-        a.summary = QCoreApplication::translate("tp::Catalog", m.summary.toUtf8().constData());
-        a.credit = m.credit;
-        a.license = m.license;
-        a.licenseUrl = m.licenseUrl;
-        for (const CatalogFile &f : m.files)
-            a.diskBytes += f.size;
-        a.memoryBytes = qint64(m.memoryMB) * 1024 * 1024;
-        a.installed = m_store.isInstalled(id);
-        const bool downloading = m_store.busyWith() == id;
-        a.partial = !a.installed && !downloading && !QDir(m_store.modelsDir() + QLatin1Char('/') + id).isEmpty(QDir::Files | QDir::Hidden);
-        a.tooLarge = memoryProblem(m, machine, false);
-        a.problem = a.installed || downloading ? QString() : m_store.downloadProblem(id);
-        out << a;
-    }
+    for (const QString &id : std::as_const(ids))
+        out << described(*m_store.model(id), name());
     return out;
+}
+
+QList<AiModel> TranslateTool::aiData() const
+{
+    QList<AiModel> out;
+    if (m_host)
+        for (const CatalogModel &m : m_store.models())
+            if (!aiModel(m.id))
+                out << described(m, tr("Dictionary"));
+    return out;
+}
+
+AiModel TranslateTool::described(const CatalogModel &m, const QString &function) const
+{
+    AiModel a;
+    a.id = m.id;
+    a.title = m.title;
+    a.function = function;
+    a.summary = QCoreApplication::translate("tp::Catalog", m.summary.toUtf8().constData());
+    a.credit = m.credit;
+    a.license = m.license;
+    a.licenseUrl = m.licenseUrl;
+    for (const CatalogFile &f : m.files)
+        a.diskBytes += f.size;
+    a.memoryBytes = qint64(m.memoryMB) * 1024 * 1024;
+    a.installed = m_store.isInstalled(m.id);
+    const bool downloading = m_store.busyWith() == m.id;
+    a.partial = !a.installed && !downloading && !QDir(m_store.modelsDir() + QLatin1Char('/') + m.id).isEmpty(QDir::Files | QDir::Hidden);
+    a.tooLarge = m.memoryMB > 0 ? memoryProblem(m, Machine::now(), false) : QString();
+    a.problem = a.installed || downloading ? QString() : m_store.downloadProblem(m.id);
+    return a;
+}
+
+bool TranslateTool::importAiModel(const QString &id, const QString &folder, QString *why)
+{
+    if (!m_host || !m_store.model(id)) {
+        if (why)
+            *why = ModelStore::tr("Unknown model.");
+        return false;
+    }
+    if (m_store.busy()) {
+        if (why)
+            *why = tr("Another download of the Translation Helper is running.");
+        return false;
+    }
+    return OptionsPage::acceptLicense(this, id, m_host->window()) && m_store.importInBackground(id, folder, why);
 }
 
 bool TranslateTool::downloadAiModel(const QString &id, QWidget *parent, QString *why)
 {
     QString reason;
-    if (!m_host || !aiModel(id))
+    if (!m_host || !m_store.model(id))
         reason = ModelStore::tr("Unknown model.");
     else if (m_store.busy())
         reason = tr("Another download of the Translation Helper is running.");
@@ -1052,7 +1077,7 @@ bool TranslateTool::downloadAiModel(const QString &id, QWidget *parent, QString 
 
 QString TranslateTool::downloadingAiModel() const
 {
-    return aiModel(m_store.busyWith()) ? m_store.busyWith() : QString();
+    return m_store.busyWith();
 }
 
 void TranslateTool::cancelAiModelDownload()
@@ -1063,7 +1088,7 @@ void TranslateTool::cancelAiModelDownload()
 
 bool TranslateTool::removeAiModel(const QString &id, QString *why)
 {
-    if (m_host && aiModel(id))
+    if (m_host && m_store.model(id))
         return m_store.remove(id, why);
     if (why)
         *why = ModelStore::tr("Unknown model.");

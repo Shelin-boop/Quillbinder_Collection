@@ -2,6 +2,30 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.114.0: the engines as parts, one place for the models (`src/core/Addons.*`, `src/ui/AiModelList.*`; tool interface 1.9)
+
+- **Why** (the writer, 2026-12-30): the program's options still had the ways of the time when everything was an add-on to download. Install the
+  Engine and Install Again asked for packages that are not published any more since 0.107.0 (404); a model window opened behind the modal options.
+- **Bundled parts** (`addons::bundledIds`): `ai-engine`, `handwriting-engine`, `media-extra-formats`, `transcription-model`, `voice-engine`; their
+  packages lie in the AppImage under `usr/share/quillbinder/full-addons` (`bundledFolder`, for the checks `QB_BUNDLED_ADDONS`). A package is found by
+  the id in its manifest, never by its file name. `isPart` is true for them once this program installed them: a tick, no Remove.
+- **Put back**: `isIntact` compares every file of the installed manifest with its size (not its checksum: this runs at each start). `bundledMissing`
+  lists what this copy of the program carries and does not have in order; `bundledDue` is the same, but empty after two failed tries in one version;
+  `putBundledBack` installs them and keeps the state on/off. Called by `main.cpp` at the start, by `AiEngineBar` when its page opens
+  (`AiDownloads::installEngine`, in a thread) and by `repairParts`. An installed part is replaced only when its **version number** differs: a new
+  engine needs a new number in its manifest.
+- **`AiEngineBar`** has no button and is hidden while the engine is in order; **`AiDownloadRow`** is the one line with one button of a function's page
+  (several models one after the other, progress, Cancel, the reason of a failure); **`AiModelList`** is the list in the options.
+  `OptionsDialog::showAiModels(parent, model)` turns the open options to it, or opens them: never a second window.
+- **Tool interface 1.9**: `ToolModelFiles` (IID `org.quillbinder.ToolModelFiles/1.9`), beside `ToolModelStore`: `aiData()` names what is no AI model (the
+  dictionary), `importAiModel(id, folder)` takes the files of a model from a folder; its end comes with `finished`. A `Command` with the
+  place `ai-models` gets a button below the list and is in no menu (Transcription Model...). `ToolHost::apiVersion()` says 190.
+- **From a folder**: `AiDownloads::importFolder` takes a file under its own name or under the name of its release asset, checks size and SHA-256 and copies it;
+  nothing in the folder is changed.
+- **Updates of the old kind** (a `.qbpkg` with the program, up to 0.106): the windows refuse them, and `pruneOldVersions` removes those in `core/`
+  that are not newer than the program (only as the AppImage's own program, only folders whose names are versions). `Launcher` still knows how to start one.
+- **Not published any more**: `tools/download-page.py` lists only official add-ons that are not parts of the program.
+
 ## 0.111.0: the models of add-ons in "All AI Models" (issue #104; tool interface 1.8, `src/ui/ToolAiModels.*`)
 
 - **Why**: the window and the line "x of y models are downloaded" read `core/AiCatalog` only; the Translation Helper keeps its models itself

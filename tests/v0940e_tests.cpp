@@ -276,8 +276,8 @@ static void missingAddons(MainWindow &w)
     tr->trigger();
     settle(300);
     timer->stop();
-    check(boxSeen && text.contains(QStringLiteral("Translation Helper")) && text.contains(QStringLiteral("not installed")),
-          QStringLiteral("it shows a notice that the add-on is not installed"), text);
+    check(boxSeen && text.contains(QStringLiteral("Translation Helper")) && text.contains(QStringLiteral("is missing")),
+          QStringLiteral("it shows a notice that this part of the program is missing"), text);
     check(managerSeen, QStringLiteral("... and its button opens the Add-on Manager"));
     // Speech Transcription: the notice only where the add-on is not loaded
     const bool speechThere = compile::PluginManager::instance().tool(QStringLiteral("speech-transcription")) != nullptr;

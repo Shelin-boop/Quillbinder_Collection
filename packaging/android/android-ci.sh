@@ -236,6 +236,11 @@ for id in format-paperback-a5 scriptwriting-pack template-memoir themes-extra; d
   rm -rf "$st"; mkdir -p "$st"; cp addons/$id/manifest.json "$st/"; cp -r addons/$id/payload "$st/"
   python3 -I tools/make-package.py addon "$st" "$ASSETS/builtin-addons/$id.qbpkg" >> "$OUT/parts.log" 2>&1 && pmade="$pmade $id"
 done
+# ---- "Transcription Model" (0.114.0: a part of the program, with the engines in assets/full-addons). Its library is one of the APK's
+# writing tools; the package has its data folder, which is there as long as the part is switched on, so it is the same file on every tablet
+mkdir -p "$ASSETS/full-addons"
+python3 -I tools/make-package.py addon addons/transcription-model "$ASSETS/full-addons/transcription-model.qbpkg" >> "$OUT/parts.log" 2>&1 \
+  && pmade="$pmade transcription-model"
 say "parts in the APK: $(ls "$ASSETS/builtin-addons" | tr '\n' ' ') (data parts:$pmade)"
 
 # ---- 1.0 (item 164): libqbwan, the WAN library of Live Sync over the internet (engines/qbwan, Rust over iroh 1.x), built
@@ -305,9 +310,9 @@ say "program library: $(basename "$lib") $(stat -c %s "$lib") bytes"
 
 # ---- the engine packages (Android 0.100.0): libqbai built against the packs (Android 0.106.0: libqbvoice from above in place of
 # libqbkokoro), and packed by packaging/android/android-engines.sh into results/addons. Android 0.109.0 (items 354 and 355): the APK
-# is the full version, so they go inside it, into assets/full-addons under the names the program looks for (ai::engineAsset),
-# installed at the first start of a version (mobile::installFullAddons) and again from there by "Install the Engine"; the APK's
-# signature covers them, and the release has no engine files of its own
+# is the full version, so they go inside it, into assets/full-addons under the names the program looks for (addons::bundledPackage),
+# installed at the first start of a version (mobile::installFullAddons) and put back from there when one is missing or damaged; the
+# APK's signature covers them, and the release has no engine files of its own
 # ---- Speech Transcription (Android 0.100.0): a part of the program, as on Linux and Windows; its tool and its engine
 # (Qt Multimedia's microphone; the recognition runs in the AI engine) as a package of their own in assets/builtin-addons.
 # The APK carries Qt Multimedia (CMakeLists.txt). The library needs the APK's runtime, so it is built here, unsigned in
@@ -485,6 +490,8 @@ if [ -n "${QB_AI_ENGINE_DIR:-}" ]; then
       && ok "the engine $e is in the APK (assets/full-addons)" || bad "the engine $e is missing in the APK"
   done
 fi
+grep -q "assets/full-addons/transcription-model.qbpkg" "$OUT/apk-files.txt" \
+  && ok "the part transcription-model is in the APK (assets/full-addons)" || bad "the part transcription-model is missing in the APK"
 # (Android 0.109.0, item 369) English and German only: no dictionary add-on is made
 ls "$OUT/addons"/dictionary-*.qbpkg > /dev/null 2>&1 && bad "a dictionary add-on was made (the app has English and German only)" \
   || ok "no dictionary add-ons (English and German are inside the APK)"

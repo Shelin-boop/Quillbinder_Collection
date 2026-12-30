@@ -74,7 +74,7 @@ model is downloaded, it works without any internet connection.
    [the Quillbinder releases](https://github.com/Shelin-boop/Quillbinder_Collection/releases) ("Translation and Proofreading ...
    (official add-on)", for Windows "... for Windows (official add-on)"); or a test build from the pre-release **test**
    (Linux) or **test-windows** (Windows) of this repository.
-2. In Quillbinder (0.91.3 or later): **File > Install Update or Add-on**, choose the file. The official add-on is shown
+2. In Quillbinder (0.91.3 or later): **Help > Add-ons and Updates > Add-on Manager > Install From File**, choose the file. The official add-on is shown
    as signed with the project's add-on key; a test build is not signed, and Quillbinder warns before installing it.
    Restart Quillbinder.
 3. **File > Options > Translation Helper**: download a proofreading model and the translation model (see below). They are
