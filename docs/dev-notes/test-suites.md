@@ -2,6 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0114b and v0114a (0.114.0, on a tablet: small backups; a project that was shared before a new setup)
+
+- `v0114b` (`QB_V0114B_PART=packing|beside|trouble|cleaning|unchanged`): Linux's suite; only the look with another ZIP program is left out. "unchanged" opens and closes the program's window about twenty times.
+- `v0114a` (`QB_V0114A_PART=who|window|copies|switches`): what Linux checks in `v0113n` (parts `left...`) with the real server program, without it: another device's folder, the window **This Project Was Shared Before** in English and German
+  (its pictures; at most 800 units wide, so that it fits a tablet held upright), copies that are shared by nobody, and Live Sync's switches while the options show "This project".
+
 ## v0114r (0.114.0: Read Aloud's voices and speed)
 
 - `v0114r` (about 20 s on a PC): the fake engine and a download server of its own (what it was asked for, what it refuses, what it answers later); nothing is asked from the internet. The figures of a reading (`learnSpeed`), the first language with German numbers and an update,

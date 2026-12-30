@@ -560,6 +560,19 @@ bool ServiceControl::shareProject(const QString &folder, QString *error)
     return !uuid.isEmpty();
 }
 
+LiveSyncControl::EarlierSharing ServiceControl::earlierSharing(const QString &folder) const
+{
+    const Service::EarlierSharing s = m_svc->earlierSharing(folder);
+    EarlierSharing e;
+    e.there = s.there && !s.paired;
+    e.sameName = s.sameName;
+    e.hostName = s.hostName;
+    e.last = s.last;
+    return e;
+}
+
+bool ServiceControl::putEarlierSharingAside(const QString &folder, QString *error) { return m_svc->putEarlierSharingAside(folder, error); }
+
 QList<RemoteProject> ServiceControl::remoteProjects() const
 {
     // asking the paired devices is done in the background when the list is read and is some seconds old

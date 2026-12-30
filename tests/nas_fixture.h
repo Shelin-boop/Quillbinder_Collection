@@ -226,13 +226,15 @@ struct Server {
                 a << QStringLiteral("-e") << k + QLatin1Char('=') + e.value(k);
         return a << imageName();
     }
+    // (QB_TEST_NAS_PROGRAM: the server of another version)
+    static QString program() { return qEnvironmentVariable("QB_TEST_NAS_PROGRAM", QStringLiteral(QB_NAS_SERVER)); }
     // the container's health check, asked at once
     int health()
     {
         QProcess h;
         h.setProcessEnvironment(environment());
         if (imageName().isEmpty())
-            h.start(QStringLiteral(QB_NAS_SERVER), {QStringLiteral("--health")});
+            h.start(program(), {QStringLiteral("--health")});
         else
             h.start(QStringLiteral("docker"), {QStringLiteral("exec"), box, QStringLiteral("/opt/quillbinder-server/bin/quillbinder-server"), QStringLiteral("--health")});
         waitFor([&] { return h.state() == QProcess::NotRunning; });
@@ -256,7 +258,7 @@ struct Server {
         proc->setProcessEnvironment(environment());
         proc->setProcessChannelMode(QProcess::MergedChannels);
         if (imageName().isEmpty())
-            proc->start(QStringLiteral(QB_NAS_SERVER), {QStringLiteral("--data"), data, QStringLiteral("--backups"), backups});
+            proc->start(program(), {QStringLiteral("--data"), data, QStringLiteral("--backups"), backups});
         else
             proc->start(QStringLiteral("docker"), containerArguments());
         proc->waitForStarted(5000);

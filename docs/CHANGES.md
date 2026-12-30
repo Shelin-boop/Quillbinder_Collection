@@ -6,10 +6,19 @@ Manual in the program) describes every function.
 ## 0.114.0 beta (Android)
 
 <!-- 0.114 points 1 and 2: Put on the Server, Save As, switches -->
+- **A project can be shared and put on the server again after you set up a device anew.** {{APP}} took the device's own earlier setup for another device and refused with "Another device shares this project from this same folder". Now it asks: the window
+  names the device and the day, and **It Is Not Shared Any More** puts aside what the earlier sharing left in the project's folder. No text is changed or deleted. Setting up everything once more was no help, because the mark lies in each project's own folder.
+- **A project that you save under a new name is shared by nobody.** **Save As** and the copies under **File > Export** took the marks of Live Sync along, so the new project was refused in the same way.
+- **The switches and the sync server of Live Sync stay as you set them.** When **File > Options** was set to **This project**, **OK** put them back to what they were when the project was opened.
 
 <!-- 0.114 point 3: sync programs -->
 
 <!-- 0.114 point 4: smaller backups -->
+- **Encrypted projects and their backups are much smaller.** Their files are packed before they are encrypted. A test project of 5.4 MB in a backup takes 2.2 MB now, about as much as without encryption. Files from before are opened as ever and get smaller when they are
+  saved the next time. Version 0.113 reads the new files, too.
+- **The fonts of a project lie once beside its backups, and not in every one of them.** They are in the folder *Quillbinder fonts #K7T2M* (with the project's ID) in the backup folder, encrypted when the project is. **Restore From Backup** and **Decrypt a Project...** put them back. **Back Up To...**
+  still has everything in one file.
+- **No backup is made by itself when nothing has changed since the last one.** It is made all the same when that last one is gone, damaged, or incomplete. **Back Up Now** always makes one.
 
 <!-- 0.114 point 5: old options -->
 

@@ -5,6 +5,21 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.114.0: a folder that an earlier sharing left its marks in (2026-12-30)
+- **What happened:** `livesync/authority.json` names the host by its device id, a hash of the key in the system's key store. A device that is set up anew has another id and no `registry.json`, so it took its own
+  earlier self for another device, and `Service::shareProject` refused. The message told the writer to delete the folder. Setting everything up once more made it no better, and Save As took the folder along.
+- **Now** `Service::earlierSharing(folder)` says who it was (the name out of `membership.json`), when it wrote last, whether that device has this one's name, whether it is paired with this one, and whether the file cannot be read because the
+  project's key is locked. `shareProject` still refuses by itself; the two commands ask first (`livesync::earlierSharingFlow`), and `putEarlierSharingAside` moves the folder `livesync` as a whole to `livesync-local/earlier/<date and time>`
+  (one rename: all of it or nothing; `livesync-local` is never sent, never in a backup, and never in a copy).
+- **A paired host is never put aside:** two hosts in one folder would write over each other. The writer removes that device first if it does not exist any more.
+- **What is not carried over,** on purpose: the devices' rights. They are in a file that everybody who reaches the folder can write, and the window for them opens by itself after sharing. The project's own sync server was in the
+  registry that is gone.
+- **Before,** a locked project let the sharing through without the check, because the file could not be read. It says now that the project has to be opened first.
+- **Save As** (`scrivener::saveAsQuillbinder`, `copyAsQuillbinder`, `convertToScrivener`) leaves `livesync`, `livesync-local`, and `livesync-replica.json` behind. What was not sent yet is in the text's own files as well, so the new project has it.
+- **The switches of Live Sync** are written into the program's settings file at once (`prefs()` in `ui/LiveSyncControl.cpp`), while the options window in "This project" works on a merged copy (`core/SettingsLayer.h`). OK wrote every
+  program-only key of that copy back when it differed, so the older value won. `takeProjectValues()` takes only what the window itself changed since it was opened (or since Apply).
+- Checks on a tablet: `v0114a`. On Linux, with the server: `v0113n`, parts `leftlive`, `leftall`, `leftcopy`, `leftwho`, `leftwindow`, `leftswitches`. With a device or a server of 0.113: `QB_TEST_DEVICE_PROGRAM_TABLET` (its `qb_v0113n_tests`) and `QB_TEST_NAS_PROGRAM` (its `quillbinder-server`).
+
 ## 0.113.0: a key for every project (2026-12-29)
 - **The writer's wish:** whoever has the key to one project must not be able to look into the others; the key goes to one more device by itself when a device with access allows it; each device has a key of its own;
   no general recovery key ("single point of failure"). How the keys work: the heads of `src/core/crypto/ProjectKeys.h` and `src/core/collab/KeyAccess.h`. The files of a project keep their format: the project's key takes the

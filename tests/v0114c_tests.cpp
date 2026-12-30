@@ -501,6 +501,7 @@ static void untouched(const QString &w)
         // (the watch itself: it hears of a file that is there for a moment only)
         QDir().mkpath(w + QS("/watched/below"));
         Watch x({w + QS("/watched")});
+        QTest::qWait(30); // (a folder's date in whole milliseconds)
         put(w + QS("/watched/below/a.lock"), "x");
         QFile::remove(w + QS("/watched/below/a.lock"));
         check(!x.heard().isEmpty(), QS("(a lock file that comes and goes would be noticed)"));
@@ -515,6 +516,11 @@ static void untouched(const QString &w)
         put(folder + QS("/livesync/authority.json"), R"({"host":"another-device","uuid":"0b0e2f0e-7a0f-4a0c-9f53-6d8f3b6a2f11","name":"The Weir"})");
         put(folder + QS("/livesync/state.json"), "{}");
         put(folder + QS("/livesync/protective/%1/1798620000000-7/text.md").arg(QS("someid")), "Only Live Sync has this one.");
+        // ... and what the repair of a sharing that is not there any more put aside, and a recovery draft
+        put(folder + QS("/livesync-local/earlier/2026-12-30-181500/authority.json"), "{}");
+        put(folder + QS("/livesync-local/earlier/2026-12-30-181500/protective/%1/1798610000000-3/text.md").arg(QS("someid")), "Only the earlier sharing has this one.");
+        put(folder + QS("/livesync-local/recovery/d1/draft.json"), "{}");
+        put(folder + QS("/livesync-local/recovery/d1/text"), "Only the draft has this one.");
         if (sealed) {
             const pk::Created made = pk::create(QS("K7T2M"), QS("The Weir"));
             check(made.ok && pk::writeFiles(folder, made.files, &err) && encryptFolder(folder, made.recipients, {}, &err, made.set), QS("(it is encrypted)"), made.error + err);
@@ -552,7 +558,16 @@ static void untouched(const QString &w)
         check(heard.isEmpty(), QS("... no lock and no other file was there even for a moment"), heard.join(QLatin1Char('\n')));
         check(home.isEmpty(), QS("... nothing new lies in the folders of the program either"), home.join(QLatin1Char('\n')));
         const check_::AreaSum *kept = r.area(Area::LiveSyncKept), *state = r.area(Area::LiveSync);
-        check(kept && kept->files == 1 && state && state->files >= 2 && !check_::couldGo(Area::LiveSync), QS("... the state of Live Sync stays, a text that it kept is listed"));
+        check(kept && kept->files == 2 && state && state->files >= 5 && !check_::couldGo(Area::LiveSync), QS("... the state of Live Sync stays, the texts that it kept are listed, also those of an earlier sharing"));
+        const auto whenOf = [&](const QString &sentence) {
+            for (const check_::Finding &f : r.findings)
+                for (const check_::Passage &x : f.passages)
+                    if (x.text == sentence)
+                        return f.when.toMSecsSinceEpoch();
+            return qint64(-1);
+        };
+        check(whenOf(QS("Only Live Sync has this one.")) == 1798620000000 && whenOf(QS("Only the earlier sharing has this one.")) == 1798610000000 && whenOf(QS("Only the draft has this one.")) > 0,
+              QS("... with their time, and so is the text of a recovery draft"), QS("%1 %2 %3").arg(whenOf(QS("Only Live Sync has this one."))).arg(whenOf(QS("Only the earlier sharing has this one."))).arg(whenOf(QS("Only the draft has this one."))));
         // stopped in the middle
         int steps = 0;
         const check_::Result cut = check_::look(o, [&](check_::Step, int, int, const QString &) { return ++steps < 5; });
@@ -569,6 +584,9 @@ static const check_::Copy *copyOf(const check_::Result &r, const QString &path)
             return &c;
     return nullptr;
 }
+
+// a second name for a folder
+static bool secondName(const QString &folder, const QString &name) { return QFile::link(folder, name); }
 
 static void copies(const QString &w)
 {
@@ -702,15 +720,14 @@ static void copies(const QString &w)
     r = dlg.result();
     check(opened && is(locked, check_::Copy::Compared) && sentencesIn(r).contains(QS("Only the locked backup has this.")), QS("... the six words of its sheet do, and its sentence is found"), why + detail(locked));
     // a sentence that only the folder itself could have added twice: the project and the backups under a second name (a link; on Windows a mapped drive)
-    QFile::link(w + QS("/projects"), w + QS("/another name"));
-    QFile::link(backups, w + QS("/another name for the backups"));
     {
+        check(secondName(w + QS("/projects"), w + QS("/another name")) && secondName(backups, w + QS("/another name for the backups")), QS("(a second name for the project's folder and for the backups)"));
         check_::Options two = optionsOf(p.get(), backups);
         two.others = {w + QS("/another name"), w + QS("/another name for the backups")};
         const check_::Result x = check_::look(two);
         QStringList twice;
         for (const check_::Copy &c : x.copies)
-            if (c.path.contains(QS("another name")) && (c.backup || QFileInfo(c.path).canonicalFilePath() == QFileInfo(p->folderPath()).canonicalFilePath()))
+            if (c.path.contains(QS("another name")) && (c.backup || QFileInfo(c.path).fileName() == QFileInfo(p->folderPath()).fileName()))
                 twice << c.path;
         check(x.ok && twice.isEmpty() && x.copies.size() >= r.copies.size(), QS("the project and its backups under a second name are not copies of themselves"), twice.join(QLatin1Char('\n')));
         // the same where no path tells it (one network folder, reached in two ways): the project that this run of the program has open

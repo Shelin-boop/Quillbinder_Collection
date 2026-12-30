@@ -424,7 +424,12 @@ bool copyMarkerFirst(const QString &from, const QString &to)
     return safesave::copyChecked(QDir(from).filePath(marker), QDir(to).filePath(marker));
 }
 
-// (0.92.0: *failedFile names the file that could not be copied)
+// 0.114.0: a project that is saved as a new one is shared by nobody. It took the folders of Live Sync along until then: the new project counted as
+// shared by another device ("Put on the Server" and "Share This Project..." refused it). What was not sent yet, the recovery drafts, and the older
+// versions in them belong to the original, which keeps them; the text itself, with everything unsaved, is in the new project.
+const QStringList kSharing{QStringLiteral("livesync"), QStringLiteral("livesync-local"), QStringLiteral("livesync-replica.json")};
+
+// `skipRelative`: files and folders that stay behind (0.92.0: *failedFile names the file that could not be copied)
 bool copyDir(const QString &from, const QString &to, const QStringList &skipRelative = {}, QString *failedFile = nullptr)
 {
     QDir src(from);
@@ -435,7 +440,7 @@ bool copyDir(const QString &from, const QString &to, const QStringList &skipRela
     while (it.hasNext()) {
         const QString path = it.next();
         const QString rel = src.relativeFilePath(path);
-        if (skipRelative.contains(rel))
+        if (std::any_of(skipRelative.begin(), skipRelative.end(), [&rel](const QString &s) { return rel == s || (rel.startsWith(s) && rel.at(s.size()) == QLatin1Char('/')); }))
             continue;
         const QString target = QDir(to).filePath(rel);
         if (it.fileInfo().isDir()) {
@@ -4275,7 +4280,7 @@ std::unique_ptr<Project> convertToScrivener(Project *p, const QString &scrivDirI
     const QString wcDir = workingCopiesDir() + QLatin1Char('/') + keyFor(identifier, scrivDir);
     const QString target = wcDir + QLatin1Char('/') + QFileInfo(p->folderPath()).fileName();
     qb::pathsafety::removeTree(target);
-    if (!copyDir(p->folderPath(), target, {QStringLiteral("settings/lock"), QStringLiteral("settings/scrivener-sync.json")})) {
+    if (!copyDir(p->folderPath(), target, QStringList{QStringLiteral("settings/lock"), QStringLiteral("settings/scrivener-sync.json")} + kSharing)) {
         if (error)
             *error = QObject::tr("Cannot copy the project to %1").arg(target);
         return nullptr;
@@ -4332,8 +4337,8 @@ std::unique_ptr<Project> copyAsQuillbinder(Project *p, const QString &parentDir,
         return nullptr;
     }
     vault::Scope keepEncrypted(target); // 0.99.0 (H1): the copy of an encrypted project stays encrypted
-    if (!copyDir(p->folderPath(), target, {QStringLiteral("settings/lock"), QStringLiteral("settings/scrivener-sync.json"),
-                                           oldIndex})) {
+    if (!copyDir(p->folderPath(), target, QStringList{QStringLiteral("settings/lock"), QStringLiteral("settings/scrivener-sync.json"),
+                                                      oldIndex} + kSharing)) {
         if (error)
             *error = QObject::tr("Cannot copy the project to %1").arg(target);
         return nullptr;
@@ -4374,8 +4379,8 @@ std::unique_ptr<Project> saveAsQuillbinder(Project *p, const QString &parentDir,
         return nullptr;
     }
     vault::Scope keepEncrypted(target); // 0.99.0 (H1): the copy of an encrypted project stays encrypted
-    if (!copyDir(p->folderPath(), target, {QStringLiteral("settings/lock"), QStringLiteral("settings/scrivener-sync.json"),
-                                           QStringLiteral("settings/journal.json"), oldIndex})) {
+    if (!copyDir(p->folderPath(), target, QStringList{QStringLiteral("settings/lock"), QStringLiteral("settings/scrivener-sync.json"),
+                                                      QStringLiteral("settings/journal.json"), oldIndex} + kSharing)) {
         if (error)
             *error = QObject::tr("Cannot copy the project to %1").arg(QDir::toNativeSeparators(target));
         qb::pathsafety::removeTree(target);

@@ -5,14 +5,17 @@
 #include "qbtest_child.h"
 #include "test_program.h"
 
+#include "core/Backup.h"
 #include "core/collab/Authority.h"
 #include "core/collab/HostSession.h"
 #include "core/collab/KeyAccess.h"
 #include "core/collab/PathClass.h"
 #include "core/collab/Reseal.h"
 #include "core/crypto/KeyStore.h"
+#include "core/crypto/ProjectCrypto.h"
 #include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
+#include "import/ScrivenerFormat.h"
 
 #include <QJniObject>
 #include <QJsonArray>
@@ -141,6 +144,12 @@ static int keyDeviceMain()
             c.value(QS("on")).toBool() ? qputenv("QB_TEST_AWAY", "1") : qunsetenv("QB_TEST_AWAY");
         if (what == QLatin1String("share"))
             return {{QS("uuid"), s->shareProject(folder, &err)}, {QS("error"), err}};
+        if (what == QLatin1String("earlier")) { // what an earlier sharing left in the folder (0.114.0)
+            const Service::EarlierSharing e = s->earlierSharing(folder);
+            return {{QS("there"), e.there}, {QS("locked"), e.locked}, {QS("paired"), e.paired}, {QS("sameName"), e.sameName}, {QS("host"), e.hostId}, {QS("name"), e.hostName}, {QS("last"), double(e.last.toMSecsSinceEpoch())}};
+        }
+        if (what == QLatin1String("aside")) // "It Is Not Shared Any More"
+            return said(s->putEarlierSharingAside(folder, &err));
         if (what == QLatin1String("role"))
             s->setAccess(uuid, device, arg("role") == QLatin1String("editor") ? Role::Editor : arg("role") == QLatin1String("reader") ? Role::Reader : Role::None);
         if (what == QLatin1String("join"))
@@ -189,6 +198,28 @@ static int keyDeviceMain()
                 return {{QS("ok"), false}, {QS("error"), QS("no such device")}};
             const QString f = d->card.fingerprint;
             return said(what == QLatin1String("away") ? k->takeAway(uuid, {f}, &err) : k->setRight(uuid, f, rightOf(arg("right")), &err));
+        }
+        if (what == QLatin1String("openwords")) { // the project is opened with the six words of its sheet
+            const pk::Opened o = pk::openWithWords(folder, arg("words"));
+            err = o.error;
+            return said(o.ok && pk::writeFiles(folder, o.files, &err));
+        }
+        if (what == QLatin1String("copy")) { // Export > Quillbinder Project (as File > Save As): the copy gets keys of its own (ui::ownKeysForCopy)
+            auto p = Project::open(folder, &err);
+            auto copy = p ? scrivener::copyAsQuillbinder(p.get(), home + QS("/mine"), arg("name"), &err) : nullptr;
+            const QString to = copy ? copy->folderPath() : QString();
+            copy.reset();
+            const pk::Created made = pk::create(QS("M4N8P"), arg("name"));
+            const bool ok = !to.isEmpty() && made.ok && crypto::changeKeys(to, made.recipients, made.files, {}, &err, made.set);
+            return {{QS("ok"), ok}, {QS("folder"), to}, {QS("error"), err}};
+        }
+        if (what == QLatin1String("restore")) { // Back Up To..., and Restore From Backup...
+            auto p = Project::open(folder, &err);
+            QString zip, file;
+            const bool made = p && backup::backupProject(p.get(), home + QS("/backups"), 0, &zip, &err);
+            p.reset();
+            const bool ok = made && !backup::restore(zip, home + QS("/restored"), &file, &err).isEmpty();
+            return {{QS("ok"), ok}, {QS("folder"), QFileInfo(file).absolutePath()}, {QS("error"), err}};
         }
         if (what == QLatin1String("newwords")) { // New Recovery Words...
             const pk::Changed made = pk::newWords(folder, &err);

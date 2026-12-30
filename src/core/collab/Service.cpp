@@ -641,17 +641,76 @@ static void makeReadyToShare(const QString &folder)
     removeSharingFiles(folder);
 }
 
-// the device that shares this very folder as its host, "" when there is none (or the file cannot be read): a folder that two devices
-// reach (in a cloud or on a network drive) can be one device's hosted project when the other one wants to share it
-static QString hostOfFolder(const QString &folder)
+// A folder that two devices reach (in a cloud or on a network drive) can be one device's hosted project when the other one wants to share it
+Service::EarlierSharing Service::earlierSharing(const QString &folder) const
 {
-    if (QFileInfo::exists(folder + QStringLiteral("/livesync-replica.json")))
-        return QString(); // (this device's own copy of a project it had joined, never the host's folder)
-    const vault::Scope scope(folder);
+    EarlierSharing s;
+    const QString file = Project::resolveProjectFile(folder), dir = file.isEmpty() ? QString() : QFileInfo(file).absolutePath();
+    const QString live = dir + QStringLiteral("/livesync"), authority = live + QStringLiteral("/authority.json");
+    // (livesync-replica.json: this device's own copy of a project it had joined, never the host's folder)
+    if (dir.isEmpty() || !m_registry || !m_id || m_registry->findByFolder(dir) || QFileInfo::exists(dir + QStringLiteral("/livesync-replica.json")) || !QFileInfo::exists(authority))
+        return s;
+    const vault::Scope scope(dir);
     QByteArray raw;
-    if (!vault::readFile(folder + QStringLiteral("/livesync/authority.json"), &raw))
-        return QString();
-    return QJsonDocument::fromJson(raw).object().value(QStringLiteral("host")).toString();
+    crypto::Error kind = crypto::Error::None;
+    if (!vault::readFile(authority, &raw, nullptr, &kind)) {
+        s.locked = kind == crypto::Error::Locked || kind == crypto::Error::NoSecretKey;
+        return s;
+    }
+    s.hostId = QJsonDocument::fromJson(raw).object().value(QStringLiteral("host")).toString();
+    if (s.hostId.isEmpty() || s.hostId == m_id->deviceId())
+        return s;
+    s.there = true;
+    Membership members;
+    if (vault::readFile(live + QStringLiteral("/membership.json"), &raw) && Membership::fromJson(QJsonDocument::fromJson(raw).object(), &members))
+        if (const Member *m = members.find(s.hostId))
+            s.hostName = m->name.trimmed();
+    const QList<net::PeerRecord> peers = m_peers ? m_peers->peers() : QList<net::PeerRecord>();
+    s.paired = std::any_of(peers.begin(), peers.end(), [&](const net::PeerRecord &r) { return r.deviceId() == s.hostId; });
+    s.sameName = !s.hostName.isEmpty() && s.hostName == (m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName);
+    for (const char *n : {"/authority.json", "/membership.json", "/state.json", "/log"})
+        if (const QFileInfo fi(live + QLatin1String(n)); fi.exists())
+            s.last = s.last.isValid() ? qMax(s.last, fi.lastModified()) : fi.lastModified();
+    return s;
+}
+
+bool Service::putEarlierSharingAside(const QString &folder, QString *error)
+{
+    const auto fail = [&](const QString &why) {
+        if (error)
+            *error = why;
+        return false;
+    };
+    const EarlierSharing s = earlierSharing(folder);
+    if (s.locked || s.paired)
+        return fail(sharedElsewhereText(s));
+    if (!s.there)
+        return true; // (nothing is in the way)
+    const QString dir = QFileInfo(Project::resolveProjectFile(folder)).absolutePath(), aside = dir + QStringLiteral("/livesync-local/earlier");
+    const QString stamp = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd-HHmmss"));
+    QString to = aside + QLatin1Char('/') + stamp;
+    for (int n = 2; QFileInfo::exists(to); ++n)
+        to = aside + QLatin1Char('/') + stamp + QStringLiteral("-%1").arg(n);
+    if (!QDir().mkpath(aside))
+        return fail(tr("The folder %1 cannot be made.").arg(QDir::toNativeSeparators(aside)));
+    // (another program, a sync program for example, may have a file of it open for a moment)
+    for (int n = 0; !QDir().rename(dir + QStringLiteral("/livesync"), to); ++n) {
+        if (n >= 10)
+            return fail(tr("The folder %1 cannot be moved. Another program may have it open. Nothing was changed; try again in a moment.").arg(QDir::toNativeSeparators(dir + QStringLiteral("/livesync"))));
+        QThread::msleep(100);
+    }
+    return true;
+}
+
+QString Service::sharedElsewhereText(const EarlierSharing &s)
+{
+    if (s.locked)
+        return tr("The project is encrypted, and its key is not unlocked on this device. Open the project first.");
+    if (s.paired)
+        return tr("\"%1\" shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that "
+                  "device first. If that device does not exist any more, remove it under File > Options > Live Sync.").arg(s.hostName.isEmpty() ? tr("Another device") : s.hostName);
+    return tr("Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on "
+              "that device first.");
 }
 
 static bool writeHostState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs, const QJsonArray &setBacks,
@@ -2149,11 +2208,8 @@ QString Service::shareProject(const QString &folder, QString *error)
     RegistryEntry known;
     if (m_registry->findByFolder(dir, &known))
         return known.uuid;
-    const QString host = hostOfFolder(dir);
-    if (!host.isEmpty() && host != m_id->deviceId())
-        return fail(tr("Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a "
-                       "Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder "
-                       "\"livesync\" in the project's folder."));
+    if (const EarlierSharing s = earlierSharing(dir); s.there || s.locked) // (0.114.0: the windows ask the writer first, and have it put aside)
+        return fail(sharedElsewhereText(s));
     RegistryEntry e;
     e.uuid = Registry::newUuid();
     e.host = true;
