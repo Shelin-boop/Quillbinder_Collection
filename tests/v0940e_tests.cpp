@@ -282,10 +282,8 @@ static void missingAddons(MainWindow &w)
     // Speech Transcription: the notice only where the add-on is not loaded
     const bool speechThere = compile::PluginManager::instance().tool(QStringLiteral("speech-transcription")) != nullptr;
     QAction *sp = byKey(&w, QStringLiteral("missingSpeech"));
-    // (Android: Speech Transcription is a part of the program, installed from its own package; the tablet has no entry for a
-    // missing one)
-    (void)speechThere;
-    check(sp == nullptr, QStringLiteral("Speech Transcription has no notice entry on Android (a part of the program there)"));
+    // (Android 0.114.0: the same as on Linux; the part has a package of its own and can be switched off in the Add-on Manager)
+    check(speechThere ? sp == nullptr : sp != nullptr, QStringLiteral("the same for Speech Transcription: a notice only while the part is missing"));
 }
 
 // ---------------------------------------------------------------- item 74

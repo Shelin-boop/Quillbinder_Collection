@@ -759,9 +759,8 @@ void ProjectCheckDialog::askForMore()
         ask.setProperty("qbSecret", true); // (Android: the words are in no picture of the screen, mobile::keepOutOfPictures)
         ask.setWindowTitle(tr("Open More Backups"));
         ask.setLabelText(s.sheet.isEmpty() ? tr("The six words of the recovery sheet for this backup:\n%1").arg(name) : tr("The six words of sheet %1, for this backup:\n%2").arg(s.sheet, name));
-        ask.setTextValue(QString()); // (makes its field)
-        if (auto *field = ask.findChild<QLineEdit *>())
-            field->setInputMethodHints(Qt::ImhSensitiveData | Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
+        // (the keyboard on the screen keeps no word of them; set at the window, which gives its field its own hints when it is shown)
+        ask.setInputMethodHints(Qt::ImhSensitiveData | Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
         ok = ask.exec() == QDialog::Accepted;
         const QString words = ask.textValue();
         if (!ok)
