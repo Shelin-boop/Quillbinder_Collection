@@ -3650,11 +3650,16 @@ bool MainWindow::openProject(const QString &path)
     // object files that could not be read (0.20): they stay as they are, the writer is told
     if (m_project && !m_project->objects()->warnings().isEmpty())
         notice += (notice.isEmpty() ? QString() : QStringLiteral("\n\n")) + m_project->objects()->warnings().join(QLatin1Char('\n'));
+    if (m_project)
+        if (const QString told = bringBackCutOffCleanup(); !told.isEmpty())
+            notice += (notice.isEmpty() ? QString() : QStringLiteral("\n\n")) + told;
     if (!notice.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
         QMessageBox box(QMessageBox::Information, tr("Open Project"), notice, QMessageBox::Ok, this);
         box.setObjectName(QStringLiteral("openNotice"));
         box.exec();
     }
+    if (m_project && !QB_TEST_ENV_SET("QB_NO_DIALOGS"))
+        askAboutOldCleanup();
     return true;
 }
 

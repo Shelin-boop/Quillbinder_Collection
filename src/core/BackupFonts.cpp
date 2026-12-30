@@ -3,6 +3,7 @@
 #include "AppInfo.h"
 #include "core/FontFile.h"
 #include "core/PathSafety.h"
+#include "core/ProjectCheck.h"
 #include "core/SafeSave.h"
 #include "core/TestSwitches.h"
 #include "core/Zip.h"
@@ -11,6 +12,7 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -415,6 +417,11 @@ QStringList unneeded(const QString &backupFolder, const QString &projectId, QStr
     for (const QFileInfo &d : QDir(backupFolder).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden))
         if (!isFolderName(d.fileName()))
             dirs << d.absoluteFilePath();
+    // ... and those that a cleanup put aside (core/ProjectCleanup.h): they may come back
+    for (const QFileInfo &d : QDir(backupFolder).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
+        if (projectcheck::isAsideFolder(d.fileName()))
+            for (QDirIterator it(d.absoluteFilePath(), QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDirIterator::Subdirectories); it.hasNext();)
+                dirs << it.next();
     QSet<QString> needed;
     for (const QString &dir : std::as_const(dirs)) {
         for (const QFileInfo &fi : QDir(dir).entryInfoList(QDir::Files | QDir::Hidden)) {

@@ -4,4 +4,4 @@ files: src/core/ProjectCheck.h, src/core/ProjectCheck.cpp, src/ui/ProjectCheckDi
 suites: v0114c, m13
 state: finished
 
-Project > Check and Clean Up... looks through the project, its snapshots, everything put aside, and its backups, and lists the sentences that stand only in an old copy, what takes up space, and files that cannot be read. It only looks and changes nothing; the part that puts files aside is not in it yet.
+Project > Check and Clean Up... looks through the project, its snapshots, everything put aside, and its backups, and lists the sentences that stand only in an old copy, what takes up space, and files that cannot be read. This part only looks and changes nothing.
