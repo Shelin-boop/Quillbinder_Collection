@@ -986,6 +986,7 @@ static const AuditEntry kAudit[] = {
     {"src/import/ScrivenerImporter.cpp", "outside", "makes a new project from a .scriv"},
     {"src/text/RtfIO.cpp", "outside", "an image encoded in memory"},
     {"src/text/Script.cpp", "outside", "removes leftover files of the program's own fonts/scripts"},
+    {"src/ui/ProjectCheckDialog.cpp", "outside", "0.114.0: Project > Check and Clean Up... writes one file, the numbers that the writer saves, where the writer says; nothing of the project"},
     {"src/ui/AiDownloads.cpp", "outside", "model downloads in the data folder"},
     {"src/ui/AppMenuEntry.cpp", "outside", "the desktop menu entry"},
     {"src/ui/ChangeOver.cpp", "outside", "0.113.0: the backup of the old version, unpacked in the program's work folder to compare it, and removed again; what changes in a shared project is one commit of the host (HostSession::changePlain)"},

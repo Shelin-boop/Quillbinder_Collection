@@ -33021,5 +33021,9 @@ Die Datei mit dem geheimen Schlüssel öffnet sie. Sie heißt „my-key-secret.a
         <source>None of its texts was recognized.</source>
         <translation>Keiner ihrer Texte wurde erkannt.</translation>
     </message>
+    <message>
+        <source>Recovery draft</source>
+        <translation>Wiederherstellungsentwurf</translation>
+    </message>
 </context>
 </TS>
