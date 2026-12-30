@@ -96,7 +96,7 @@ Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen
 - **Halte Ideen fest:** Ergänze Kommentare, Fußnoten, Anmerkungen, Haftnotizen und Lesezeichen. Nutze Notizblock und Namensgenerator für Ideen und Referenzen.
 - **Arbeite auf deine Weise:** Nutze Seitenansicht, Zoom, Schreibmaschinenmodus, Fokusmodus und Vollbild. Teile den Editor, zeige mit zusätzlichen Ansichten bis zu vier Dokumente an oder öffne Schnellreferenzen. Nutze bei Bedarf die kompakte, touchfreundliche Oberfläche.
 - **Finde und verbessere deinen Text:** Prüfe die Rechtschreibung beim Schreiben, suche schnell oder im gesamten Projekt, ersetze Text, suche nach Formatierungen und wechsle zwischen hervorgehobenen Treffern.
-- **Verfolge deinen Fortschritt und schreibe Skripte:** Setze Wortziele, sieh Textstatistiken ein, speichere Schnappschüsse und nutze Skriptformate für Film, Bühne und Comics. Spiele Audio- und Videoreferenzen im Binder ab.
+- **Verfolge deinen Fortschritt und schreibe Skripte:** Setze Wortziele, sieh Textstatistiken ein, speichere Momentaufnahmen und nutze Skriptformate für Film, Bühne und Comics. Spiele Audio- und Videoreferenzen im Binder ab.
 
 ### Mach ein Buch daraus
 
@@ -106,7 +106,7 @@ Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen
 
 ### Schütze dein Werk
 
-- **Speichern und wiederherstellen:** Automatisches Speichern, Schnappschüsse und Sicherungen beim Schließen eines Projekts helfen, dein Werk zu schützen. Die neuesten 25 Sicherungen bleiben erhalten, dazu 30 Tage lang die letzte jedes Tages. Ein mit Live Sync geteiltes Projekt wird außerdem stündlich gesichert, wenn sich etwas geändert hat. „Prüfen und aufräumen“ vergleicht dein Projekt mit seinen Schnappschüssen und Sicherungen und zeigt jede Textstelle, die nur noch in einer alten Kopie steht.
+- **Speichern und wiederherstellen:** Automatisches Speichern, Momentaufnahmen und Sicherungen beim Schließen eines Projekts helfen, dein Werk zu schützen. Die neuesten 25 Sicherungen bleiben erhalten, dazu 30 Tage lang die letzte jedes Tages. Ein mit Live Sync geteiltes Projekt wird außerdem stündlich gesichert, wenn sich etwas geändert hat. „Prüfen und aufräumen“ vergleicht dein Projekt mit seinen Momentaufnahmen und Sicherungen und zeigt jede Textstelle, die nur noch in einer alten Kopie steht.
 - **Halte private Texte privat:** Verschlüssele Quillbinder-Projekte und Sicherungen auf Wunsch mit dem OpenPGP-Standard (AES-256). Jedes Projekt, das du verschlüsselst, bekommt einen eigenen Schlüssel. Deine Geräte bewahren ihn auf und geben ihn weiter, wenn du ein weiteres Gerät zulässt. Das Projekt bekommt auch ein eigenes Wiederherstellungsblatt: sechs Wörter auf Papier, die das Projekt und seine Sicherungen öffnen, auch wenn alle deine Geräte weg sind. Das Programm kann dir eine entschlüsselte Kopie eines Projekts oder einer Sicherung machen. Mit den sechs Wörtern geht das auch ohne Quillbinder, mit kompatiblen OpenPGP-Werkzeugen wie GnuPG, das bei Gpg4win dabei ist.
 - **Behalte die Kontrolle:** Arbeite offline ohne verpflichtende Konten oder Online-Aktivierung. Aktiviere Internetfunktionen nur, wenn du sie nutzen möchtest.
 
