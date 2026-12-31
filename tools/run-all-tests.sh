@@ -355,6 +355,7 @@ runx v0113c $B/tests/qb_v0113c_tests $B/tests/qb_v0113c_tests "$OUT/shots-v0113c
 runx v0113d $B/tests/qb_v0113d_tests $B/tests/qb_v0113d_tests "$OUT/shots-v0113d"
 runx v0113s $B/tests/qb_v0113s_tests $B/tests/qb_v0113s_tests "$OUT/shots-v0113s"
 runx v0113n $B/tests/qb_v0113n_tests $B/tests/qb_v0113n_tests "$OUT/shots-v0113n"
+runx v0115h $B/tests/qb_v0115h_tests $B/tests/qb_v0115h_tests "$OUT/shots-v0115h"
 runx v0114b $B/tests/qb_v0114b_tests $B/tests/qb_v0114b_tests "$OUT/shots-v0114b"
 runx v0114e $B/tests/qb_v0114e_tests $B/tests/qb_v0114e_tests "$OUT/shots-v0114e"
 runx v0114r $B/tests/qb_v0114r_tests $B/tests/qb_v0114r_tests "$OUT/shots-v0114r"

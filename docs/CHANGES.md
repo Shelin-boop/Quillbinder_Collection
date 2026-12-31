@@ -6,6 +6,10 @@ Manual in the program) describes every function.
 ## 0.115.0 beta
 
 <!-- 0.115 part: hosting back to the NAS, closing without the question -->
+- **The NAS server gets a project back also when a file in the project's folder was changed from outside.** After an update to 0.114, one foreign or older file in the folder, for example a copy made by OneDrive, was enough: the PC kept hosting for good, and the
+  server only followed. Now the two compare their files, a text that differs becomes a question with both versions, and the server hosts again. It needs {{APP}} 0.115 on the server. No text was lost by it.
+- **Closing {{APP}} hands the project over to your server without a question.** When the PC hosts a project and your NAS server is connected, the server takes the hosting over at that moment, with the last words you typed, and your other devices go on at once.
+  The question "Close and Stop Hosting" comes only when no server is connected, or when it does not answer.
 
 <!-- 0.115 part: the locks of the NAS server -->
 

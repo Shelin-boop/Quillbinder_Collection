@@ -82,6 +82,9 @@ public:
     // 0.114.0: looks whether another program wrote into the folder (a sync program), everywhere or in the folders of these documents. What it put there
     // is never the next version of the text: an older state gives way to the host's, one that nobody knows becomes a question. True when there was something.
     bool lookForStrangers(const QStringList &docs = {});
+    // 0.115.0: the host cannot hand the project over, because this copy has other files than the host has at the same number. A look as above comes first; when
+    // that finds nothing, it is the host's folder that another program wrote into, and the host does not know it. Everything is compared once more then.
+    void compareAll();
 
     State state() const { return m_state; }
     QString failure() const { return m_failure; }
@@ -330,7 +333,8 @@ private:
     bool isNeededNow(const QString &hash) const;
     void applyEvents();
     bool placeFiles(const QJsonArray &files, QString *error);
-    bool takeStrangers(const KnownFiles::Strangers &found, const Manifest &here);
+    // `there` (0.115.0): the host's versions, where they are known: what is newer there is not set apart
+    bool takeStrangers(const KnownFiles::Strangers &found, const Manifest &here, const VersionMap &there = {});
     void checkSyncDone();
     void tellHave();
     qint64 m_haveTold = -1;
@@ -449,7 +453,8 @@ private:
     bool m_wasHosts = false; // (0.111.0) the files are those this device had as the host: a whole project, although it is no copy of the new host's yet
     // 0.114.0: the folder is compared with the host's list of files at the next connection. Changed: another program wrote into it. First: nothing is known
     // yet of what Live Sync put there (a copy of an earlier version), so a file with the host's version and another content is one that nobody knows.
-    enum class Compare { No, Changed, First };
+    // (Unlike, 0.115.0: other files at the same number, compareAll. An earlier version reads it as First)
+    enum class Compare { No, Changed, First, Unlike };
     Compare m_compare = Compare::No;
     qint64 m_olderHead = -1; // the host's state is older than this copy: its number (what the copy has is kept before it is replaced)
     QJsonArray m_setBacks;
