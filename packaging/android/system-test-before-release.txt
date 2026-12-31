@@ -4,7 +4,7 @@
 #   - every case named here has to pass on the software that is released, and so has each case that is new or was changed since the
 #     last complete run, and each that failed on this software in any run, whether it stands here or not;
 #   - the suites (android-tests.sh) are always complete, and what did not run is named on the release's page.
-# Start: android-system-test.yml, kind "system", cases "release". Up to 64 cases go to 16 tablets, four on each.
+# Start: android-system-test.yml, kind "system", cases "release". They are shared among up to 16 tablets.
 #
 # <cases, separated by spaces> | what of this version they test
 version: 0.115.0
