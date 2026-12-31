@@ -20,12 +20,19 @@ QString nameOf(Purpose p)
         : p == Purpose::Change ? QStringLiteral("quillbinder server change of the locks")
                                : QStringLiteral("quillbinder server emergency opening");
 }
+// (nothing may be missing in the question without a word: a device that calls itself " ", or the last ones of very many)
 QStringList namesIn(const QJsonObject &o, const char *name)
 {
     QStringList l;
-    for (const QJsonValue &v : o.value(QLatin1String(name)).toArray())
-        if (const QString s = v.toString().simplified().left(100); !s.isEmpty() && l.size() < 20)
-            l << s;
+    const QJsonArray a = o.value(QLatin1String(name)).toArray();
+    for (const QJsonValue &v : a) {
+        if (l.size() == 20) {
+            l << QLatin1Char('+') + QString::number(a.size() - l.size());
+            break;
+        }
+        const QString s = v.toString().simplified().left(100);
+        l << (s.isEmpty() ? QStringLiteral("?") : s);
+    }
     return l;
 }
 QByteArray b64(const QJsonObject &o, const char *name) { return QByteArray::fromBase64(o.value(QLatin1String(name)).toString().toLatin1()); }

@@ -284,6 +284,16 @@ static void testKeys(const QString &tmp)
 
 static void testWindows(const QString &tmp)
 {
+    {
+        serverlocks::LockChange c;
+        c.locks << QS("devices");
+        c.added << QS("  ") << QS("Desk\nTablet");
+        for (int i = 0; i < 30; ++i)
+            c.removed << QS("Device %1").arg(i);
+        const auto r = serverlocks::LockChange::fromJson(c.toJson());
+        check(r.added == QStringList{QS("?"), QS("Desk Tablet")}, QS("a device without a name is not left out of the question"), [&] { return r.added.join(QLatin1Char('|')); });
+        check(r.removed.size() == 21 && r.removed.last() == QLatin1String("+10"), QS("... and of very many it says how many more there are"), [&] { return r.removed.join(QLatin1Char('|')); });
+    }
     std::printf("== the question in the program\n");
     using namespace qb::livesync;
     FakeLiveSyncControl fake;

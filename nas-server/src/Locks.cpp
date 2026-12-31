@@ -947,8 +947,8 @@ void Locks::askForChange()
     // (by the keys: a device that has a new one could not open the locks until now)
     const QList<LockBox::Allowed> now = m_box.allowed();
     const auto nameOf = [this](const LockBox::Allowed &a) {
-        const QStringList l = namesOf(a);
-        return l.isEmpty() ? a.key().name + QLatin1Char(' ') + a.key().fingerprint.left(16) : l.join(QStringLiteral(", "));
+        const QString name = namesOf(a).join(QStringLiteral(", ")).simplified();
+        return name.isEmpty() ? a.key().name + QLatin1Char(' ') + a.key().fingerprint.left(16) : name;
     };
     const auto has = [](const QList<LockBox::Allowed> &l, const LockBox::Allowed &a) {
         return std::any_of(l.begin(), l.end(), [&](const LockBox::Allowed &x) { return sameKey(x, {a.writer, a.recovery, a.own}); });
