@@ -24,9 +24,10 @@ public:
     explicit HandToServer(Service *service, QObject *parent = nullptr);
     ~HandToServer() override;
 
-    // the server that could host this project of ours at once: connected, allowed to host, its copy complete ("" = none); `name`: as the writer knows it
-    static QString serverFor(const Service &service, const QString &uuid, QString *name = nullptr);
-    // the projects that this device hosts and that have such a server
+    // the server that could host this project of ours at once: connected, allowed to host, its copy complete ("" = none); `name`: as the writer knows it.
+    // With `complete` false also one that has not said (yet) that its copy is complete: it was connected a moment ago, or is comparing
+    static QString serverFor(const Service &service, const QString &uuid, QString *name = nullptr, bool complete = true);
+    // the projects that this device hosts and that have a server connected, or that are just being handed over (by this device itself: Authority::checkHandback)
     static QStringList projects(const Service &service);
 
     // begins with these projects; `finished` comes in any case, also when there is nothing to do (one turn later)
@@ -34,10 +35,10 @@ public:
     // gives up: what is not decided yet stays with this device
     void stop();
     bool isRunning() const { return m_running; }
-    // those that a server hosts now, and those that stayed here
+    // those that another device hosts now, and those that stayed here
     QStringList handed() const { return m_handed; }
     QStringList left() const { return m_left; }
-    // the server that was asked last, as the writer knows it
+    // the server that is waited for, as the writer knows it
     QString serverName() const { return m_name; }
 
     // how long all of it may take
@@ -47,17 +48,15 @@ signals:
     void finished();
 
 private:
-    static QString find(const Service &service, const QString &uuid, bool complete, QString *name);
     void tick();
     void end();
     QPointer<Service> m_svc;
     QStringList m_left, m_handed;
-    QHash<QString, QString> m_to; // project -> the server that was asked
+    QHash<QString, qint64> m_tried; // project -> when its server was asked last (ms since the begin)
     QString m_name;
     QTimer m_timer;
     QElapsedTimer m_since;
     qint64 m_patienceMs = 20000;
-    int m_ticks = 0;
     bool m_running = false;
 };
 

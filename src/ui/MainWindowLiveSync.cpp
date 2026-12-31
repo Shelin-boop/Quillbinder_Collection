@@ -279,7 +279,7 @@ bool MainWindow::liveSyncHandToServer(QString *notTaken)
     const QString own = m_liveSync && m_project ? m_liveSync->client()->uuid() : QString();
     // first everything of this window goes to the service: what the server takes over is what the writer sees
     if (projects.contains(own)) {
-        collab::HandToServer::serverFor(*svc, own, notTaken);
+        collab::HandToServer::serverFor(*svc, own, notTaken, false);
         QString err;
         bool saved = mindmaps::saveAll(m_project.get(), &err) && m_project->save(&err);
         for (int round = 0; saved && round < 10; ++round) {
