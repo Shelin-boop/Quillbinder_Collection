@@ -4357,10 +4357,19 @@ void caseAW13()
             tap(b, b->rect(), QLatin1String(name) + QStringLiteral(" and the text"));
             waitFor([&] { return open(); }, 2500);
             const QRect paper = e->viewport()->rect();
-            hand.setBrief(true); // (a finger that rests where there is no word asks for the text's menu, and the next tap would only close that)
-            tap(e->viewport(), QRect(paper.width() / 3, paper.height() / 3, paper.width() / 4, 60), QStringLiteral("the text"));
-            hand.setBrief(false);
+            const QRect blank(paper.width() / 3, paper.height() / 3, paper.width() / 4, 60);
+            hand.setBrief(true);
+            tap(e->viewport(), blank, QStringLiteral("the text"));
             check(waitFor([&] { return !open(); }, 2500), who + QStringLiteral("a tap into the text closes them, too"), hand.way());
+            // (a finger that rests where there is no word asks for the text's menu, and the next tap would only close that. While the colors close, an emulated
+            // tablet is so busy that a tap of 80 ms lasts half a second: runs 53017222054 and 53023742546)
+            for (int i = 0; i < 3 && waitFor([] { return QApplication::activePopupWidget() != nullptr; }, 1500); ++i) {
+                note(QStringLiteral("  the tap was a long one on this machine, and the text's menu came; once more"));
+                QApplication::activePopupWidget()->close();
+                settle(1500);
+                tap(e->viewport(), blank, QStringLiteral("the text, once more"));
+            }
+            hand.setBrief(false);
             waitFor([] { return QGuiApplication::inputMethod()->isVisible(); }, 6000);
             settle(1200);
             tap(b, b->rect(), QLatin1String(name) + QStringLiteral(" and a word"));
