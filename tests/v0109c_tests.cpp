@@ -442,7 +442,7 @@ struct MenuHand
         static QStringList l;
         return l;
     }
-    bool open(const QPoint &at, int group, bool pen)
+    bool open(const QPoint &at, int group, bool pen, int within = 3000)
     {
         ran.clear();
         heard().clear();
@@ -450,11 +450,11 @@ struct MenuHand
         QElapsedTimer t;
         t.start();
         top.popup(at);
-        if (!QTest::qWaitFor([this] { return top.isVisible() && top.windowHandle() && top.windowHandle()->isExposed(); }, 3000)) {
+        if (!QTest::qWaitFor([this] { return top.isVisible() && top.windowHandle() && top.windowHandle()->isExposed(); }, within)) {
             // (run 52924199503: it was shown, nothing hid it, and it could not be drawn; whether it comes later or not at all says whose fault that is)
             const bool late = QTest::qWaitFor([this] { return top.isVisible() && top.windowHandle() && top.windowHandle()->isExposed(); }, 20000);
-            how = QStringLiteral("the menu did not come within 3 s, %1: %2; Qt: %3")
-                      .arg(late ? QStringLiteral("but after %1 ms").arg(t.elapsed()) : QStringLiteral("nor within 23 s"), watch.said(), SurfaceLog::take());
+            how = QStringLiteral("the menu did not come in time, %1: %2; Qt: %3")
+                      .arg(late ? QStringLiteral("but after %1 ms").arg(t.elapsed()) : QStringLiteral("nor in the 20 s after that"), watch.said(), SurfaceLog::take());
             return false;
         }
         const QRect came = top.geometry();
@@ -1377,7 +1377,9 @@ int main(int argc, char **argv)
         MenuHand m(&under);
         m.point(place, QEvent::MouseButtonPress, true);
         m.point(place, QEvent::MouseButtonRelease, true);
-        if (!m.open(place, 1, true))
+        // (the first menu of all waits for the first surface of its kind, which an emulated tablet without a graphics chip makes in 1.4 to 3.7 s: run 53023740028
+        // has the times. Every later one comes in less than 0.4 s)
+        if (!m.open(place, 1, true, i == 0 ? 15000 : 3000))
             went << QStringLiteral("window %1: %2").arg(i + 1).arg(m.how);
         came << QString::number(m.cameAfter);
         m.close();

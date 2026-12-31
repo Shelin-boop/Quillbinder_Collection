@@ -16,7 +16,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   meanwhile (`sendPostedEvents` for Qt's input context alone). A new question of a test to Android's thread has to do the same. The program itself never waits for Android's thread in this way.
 - **Join a Project did not say what is wrong with a copy that cannot be opened** (`v0115j`, run 53006863638, on the tablet alone; new in 0.115.0). A list without a current line takes its first one when it gets the focus, and does not select it. A tablet's window has the focus as soon as it is shown, so
   the line was current before `choose()` came, only the selection changed then, and nothing listened to that. The same happens on a PC when the first line is clicked. The window listens to `itemSelectionChanged`, too, now (`LiveSyncDialogs.cpp`, Linux's file). Check: v0115j.
-- The script beside the emulated tablet takes small letters, digits, and spaces for `input text`: a period is `input keyevent 56`. A finger that rests on a blank line asks for the text's menu, and the next tap only closes that: `Hand::setBrief(true)` for a tap that is to be a tap.
+- The script beside the emulated tablet takes small letters, digits, and spaces for `input text`: a period is `input keyevent 56`. A finger that rests on a blank line asks for the text's menu, and the next tap only closes that. A short tap can become a long one on a busy emulated tablet: while the
+  colors closed, one of 80 ms lasted half a second. A-W13 looks for the menu, closes it, and taps once more.
+- **The first menu of `v0109c`** (see 0.114.0, "Open"): run 53023740028 has the answer. It came after 3745 ms, and the suite had waited 3 s: until 3.3 s no window of the program could be drawn, because the first surface for a menu was being made. The first one has 15 s now, every later one 3 s as before.
 
 ## Android 0.114.0: the patches of RNP, and packs of their own run
 
