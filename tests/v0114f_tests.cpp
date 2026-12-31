@@ -65,14 +65,13 @@
 #include <QTemporaryDir>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QThread>
 #include <QTimer>
 
 #include <atomic>
-#include <chrono>
 #include <cstdio>
 #include <functional>
 #include <memory>
-#include <thread>
 
 using namespace qb;
 using namespace qb::collab;
@@ -1099,24 +1098,24 @@ struct Cloud {
     QMap<QString, QByteArray> files;
     std::atomic<bool> stop{false};
     std::atomic<int> back{0};
-    std::thread t;
+    std::unique_ptr<QThread> t;
     Cloud(const QMap<QString, QByteArray> &f, const QString &work) : files(f)
     {
         QDir().mkpath(work);
-        t = std::thread([this, work] {
+        t.reset(QThread::create([this, work] {
             while (!stop) {
                 for (auto it = files.cbegin(); it != files.cend() && !stop; ++it)
                     if (!QFileInfo::exists(it.key()) && put(work + QS("/part"), it.value()) && QFile::rename(work + QS("/part"), it.key()))
                         ++back;
-                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+                QThread::msleep(2);
             }
-        });
+        }));
+        t->start();
     }
     int end()
     {
         stop = true;
-        if (t.joinable())
-            t.join();
+        t->wait();
         return back;
     }
     ~Cloud() { end(); }
