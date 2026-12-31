@@ -4,9 +4,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## v0114f (0.114.0: a shared project in the folder of a sync program)
 
-- `qb_v0114f_tests` (xvfb, `QB_V0114F_PART=names|list|joined|host|before|off|encrypted|window`, about a minute and a half in all): two devices in one program, each with a service that is stopped and started like the program itself; `put` writes a file as a sync program does, with an old
+- `qb_v0114f_tests` (xvfb, `QB_V0114F_PART=names|list|joined|host|before|off|encrypted|window|cleaned`, about a minute and a half in all): two devices in one program, each with a service that is stopped and started like the program itself; `put` writes a file as a sync program does, with an old
   time. An older, an unknown, and a missing file, copies beside the files, and an older project file come while the window is closed, open, away from the other device, and while the program does not run, on the device that joined and on the one that shares. "before" takes the
   list away, as at the first start of 0.114. "off" is what the device's own program wrote while Live Sync was off, and what the list lost with its last lines. "window" is the program's own window: OneDrive in the path, the question, a folder that was moved, copied, or is not known.
+  "cleaned" (0.115.0) is Check and Clean Up below OneDrive, on both devices: `Cloud` is a thread that puts back at once whatever goes.
 - Not in it: a sync program itself, and Windows, where such a program can hold a file open.
 
 ## v0114r (0.114.0: Read Aloud's voices and speed)
