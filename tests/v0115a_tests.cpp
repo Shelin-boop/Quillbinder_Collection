@@ -388,7 +388,7 @@ static void throughARelay(const QString &tmp)
     std::printf("== a test relay that knows one login\n");
     QString bin = qEnvironmentVariable("QB_WAN_TESTRELAY");
     if (bin.isEmpty())
-        bin = QStringLiteral(QB_TEST_QBWAN_DIR "/bin/qbwan-testrelay");
+        bin = QStringLiteral(QB_TEST_QBWAN_DIR "/bin/qbwan-testrelay.exe");
     QProcess relay;
     relay.setProcessChannelMode(QProcess::ForwardedErrorChannel);
     relay.start(bin, {QStringLiteral("--secret"), kKey});
@@ -504,7 +504,7 @@ int main(int argc, char **argv)
     theme::apply();
     QTemporaryDir tmp;
 
-    qputenv("QB_WAN_LIB", QB_TEST_QBWAN_DIR "/lib/" QBWAN_LIBRARY_LINUX);
+    qputenv("QB_WAN_LIB", QB_TEST_QBWAN_DIR "/lib/" QBWAN_LIBRARY_WINDOWS);
     QString err;
     const bool tls = net::DeviceIdentity::available() && net::TlsLink::available();
     if (const QString given = qEnvironmentVariable("QB_SYNC_SERVER_LOGIN"); !given.isEmpty()) {

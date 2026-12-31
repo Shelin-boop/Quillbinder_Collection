@@ -5,6 +5,7 @@
 //   damaged   files of the copy are damaged, or its project file is: nothing in the folder is deleted, unsent text becomes a recovery draft, a new copy
 //   nokey     a copy whose files no key on this device opens; one that waits until a device lets it in
 //   windows   the list, the button, and the questions, in English and German
+//   drive     Windows only: the copy lies on a drive that is not connected
 //   xvfb-run -a ./qb_v0115j_tests /tmp/shots        (QB_V0115J_PART=<gone|damaged|...>[,...] runs those parts)
 static const char *kSuite = "v0115j";
 #include "keys_here_fixture.h"
@@ -14,6 +15,7 @@ static const char *kSuite = "v0115j";
 
 #include <QCryptographicHash>
 #include <QMessageBox>
+#include <QProcess>
 #include <QTranslator>
 
 // a project of the PC without encryption, shared
@@ -335,6 +337,53 @@ static void testWindows(const QString &)
     setLiveSyncControl(nullptr);
 }
 
+// Windows only: the copy lies on a stick (a letter of its own), and the stick is not connected. It is no reason to leave the project: with the stick it goes on.
+static void testDrive(const QString &tmp)
+{
+    std::printf("== the drive of the copy is not connected\n");
+    Here tablet(tmp, QS("Tablet"));
+    Far desk(tmp, QS("Desk"));
+    check(tablet.pair(desk), QS("this program and a PC are paired"));
+    const Shared ferry = plain(desk, QS("Night Ferry"));
+    const QString copy = joined(tablet, desk, ferry), root = tmp + QS("/stick");
+    check(whole(tablet, ferry.uuid), QS("a project is joined"));
+    tablet.dev.svc->stop();
+    QString drive;
+    for (char l = 'Q'; l <= 'Y' && drive.isEmpty(); ++l)
+        if (!QFileInfo::exists(QLatin1Char(l) + QS(":/")))
+            drive = QLatin1Char(l) + QS(":");
+    const auto stick = [&](bool in) {
+        return QProcess::execute(QS("subst"), {drive, in ? QDir::toNativeSeparators(root) : QS("/D")}) == 0 && QFileInfo::exists(drive + QLatin1Char('/')) == in;
+    };
+    const QString there = drive + QS("/Night Ferry.quillbinder");
+    QString err;
+    {
+        Registry reg(tmp + QS("/Tablet"));
+        RegistryEntry e;
+        const bool ok = QDir().mkpath(root) && QDir().rename(copy, root + QS("/Night Ferry.quillbinder")) && stick(true) && QFileInfo(there).isDir() && reg.find(ferry.uuid, &e);
+        check(ok, QS("(its copy is on the stick %1)").arg(drive));
+        if (!ok)
+            return;
+        e.folder = there;
+        reg.upsert(e);
+    }
+    check(tablet.dev.svc->start(&err) && whole(tablet, ferry.uuid) && broken(tablet).isEmpty(), QS("the copy on the stick is used"), err);
+    tablet.dev.svc->stop();
+    check(stick(false) && tablet.dev.svc->start(&err) && broken(tablet) == QStringList{QS("Night Ferry 0")}, QS("without the stick its folder is not there"), broken(tablet).join(QLatin1Char('|')));
+    tablet.dev.svc->setPeerAddress(desk.id, QS("127.0.0.1"), quint16(desk.port));
+    const Told t = opened(tablet, there, nullptr, QS("drive"));
+    check(t.text.contains(QDir::toNativeSeparators(there)) && t.text.contains(QLatin1String("on a drive that is not connected")), QS("... the program says so"), t.text);
+    const QString asked = leave(t.join, false);
+    check(asked.contains(QDir::toNativeSeparators(there)) && asked.contains(QLatin1String("connect the drive")), QS("... and the question before leaving, too"), asked);
+    t.join->close();
+    desk.run("write", {{QS("folder"), ferry.folder}, {QS("doc"), ferry.doc2}, {QS("text"), QS("Written while the stick was away.")}});
+    check(stick(true) && openHere(tablet, there), QS("the stick is connected: the project opens"));
+    check(waitFor([&] { return tablet.w->project() && tablet.w->project()->docs()->text(ferry.doc2)->toPlainText().contains(QS("stick was away")); }) && broken(tablet).isEmpty(), QS("... and follows the PC again"), broken(tablet).join(QLatin1Char('|')));
+    tablet.w->closeProject();
+    tablet.dev.svc->stop();
+    stick(false);
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -365,7 +414,7 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList parts = qEnvironmentVariable("QB_V0115J_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    const QList<QPair<QString, void (*)(const QString &)>> tests{{QS("gone"), testGone}, {QS("damaged"), testDamaged}, {QS("nokey"), testNoKey}, {QS("windows"), testWindows}};
+    const QList<QPair<QString, void (*)(const QString &)>> tests{{QS("gone"), testGone}, {QS("damaged"), testDamaged}, {QS("nokey"), testNoKey}, {QS("windows"), testWindows}, {QS("drive"), testDrive}};
     for (const auto &[name, run] : tests)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;
