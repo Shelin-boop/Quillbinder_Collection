@@ -1,0 +1,28 @@
+Quillbinder's own change of RNP 0.18.1 (found on 2026-12-31): an intact message was reported as damaged ("mdc was not validated",
+RNP_ERROR_BAD_STATE) when the data inside its encrypted packet is an exact multiple of the input cache (32768 bytes), one size in
+32768. encrypted_src_read_cfb() checks the MDC when fewer than 22 bytes are left; with exactly the MDC left it waits for one more
+read, and nobody reads on once the packets inside are complete. encrypted_src_finish() reads what is left now, so that the MDC is
+checked, as it is in every other message. GnuPG reads these messages. tools/get-crypto.sh applies it after the fix of
+CVE-2026-144690; the suite v0114e has such messages. RNP's license: BSD-2-Clause (packaging/linux/licenses/crypto-rnp.txt).
+
+diff --git a/src/librepgp/stream-parse.cpp b/src/librepgp/stream-parse.cpp
+index 32d399a..f5e786a 100644
+--- a/src/librepgp/stream-parse.cpp
++++ b/src/librepgp/stream-parse.cpp
+@@ -799,6 +799,16 @@ encrypted_src_finish(pgp_source_t *src)
+ {
+     pgp_source_encrypted_param_t *param = (pgp_source_encrypted_param_t *) src->param;
+ 
++    /* The packets inside may have been read to their end without a read of the last bytes: when the
++     * data ends together with a block of the input cache, the MDC behind it is read by nobody, and
++     * an intact message was reported as damaged. Read what is left, so that the MDC is checked. */
++    if ((param->auth_type == rnp::AuthType::MDC) && !param->auth_validated) {
++        uint8_t left[64];
++        size_t  read = 0;
++        while (!src->eof_ && src->read(left, sizeof(left), &read) && read) {
++        }
++    }
++
+     /* report to the handler that decryption is finished */
+     if (param->handler->on_decryption_done) {
+         bool validated = (param->auth_type != rnp::AuthType::None) && param->auth_validated;

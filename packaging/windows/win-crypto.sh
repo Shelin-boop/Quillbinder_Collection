@@ -63,14 +63,20 @@ test "$(git -C "$WORK/rnp" ls-tree HEAD src/libsexpp | awk '{print $3}')" = "$SE
 rm -rf "$WORK/rnp/src/libsexpp"
 cp -a "$WORK/sexpp" "$WORK/rnp/src/libsexpp"
 rm -rf "$WORK/rnp/src/libsexpp/.git"
-# Windows 0.104.0 (item 194): RNP's fix of CVE-2026-144690, the patch that tools/get-crypto.sh applies on Linux (0.19.0 is not
-# released); the patch and the files it changes with LF line ends (the runner's checkout may give either), applied by git without
-# any line end conversion
-RNP_PATCH="$WORK/rnp-cve.patch"
-tr -d '\r' < "$ROOT/tools/crypto-patches/rnp-0.18.1-cve-2026-144690.patch" > "$RNP_PATCH"
-for f in $(sed -n 's|^+++ b/||p' "$RNP_PATCH" | tr -d '\r'); do sed -i 's/\r$//' "$WORK/rnp/$f"; done
-git -c core.autocrlf=false -C "$WORK/rnp" apply "$RNP_PATCH" || { echo "win-crypto: RNP's patch did not apply" >&2; exit 1; }
-echo "win-crypto: RNP patched ($(sed -n 's|^+++ b/||p' "$RNP_PATCH" | tr '\n' ' '))"
+# The patches of tools/crypto-patches that tools/get-crypto.sh applies on Linux, too: Windows 0.104.0 (item 194) RNP's fix of CVE-2026-144690 (0.19.0 is
+# not released), Windows 0.114.0 a message of certain sizes (one in 32768) that was whole and read as damaged. Each with the SHA-256 of its text: a pack is
+# known by this script alone, so a patch that changes has to change it. The patches and the files they change with LF line ends (the runner's checkout may
+# give either), applied by git without any line end conversion
+RNP_PATCHES="rnp-0.18.1-cve-2026-144690 e9358e59c8b5b188330fb6c5b2080ee2e8adc3142b14c868fc80e68870797e6c
+rnp-0.18.1-end-of-message 1ae390af633c67bc3258f4af724896b368778e67f458e0eb7bca822ad7f4b190"
+while read -r name sum; do
+    p="$WORK/$name.patch"
+    tr -d '\r' < "$ROOT/tools/crypto-patches/$name.patch" > "$p"
+    [ "$(sha256sum < "$p" | cut -d' ' -f1)" = "$sum" ] || { echo "win-crypto: tools/crypto-patches/$name.patch is not the one that this script names" >&2; exit 1; }
+    for f in $(sed -n 's|^+++ b/||p' "$p"); do sed -i 's/\r$//' "$WORK/rnp/$f"; done
+    git -c core.autocrlf=false -C "$WORK/rnp" apply "$p" || { echo "win-crypto: RNP's patch $name did not apply" >&2; exit 1; }
+    echo "win-crypto: RNP patched: $name ($(sed -n 's|^+++ b/||p' "$p" | tr '\n' ' '))"
+done <<< "$RNP_PATCHES"
 
 PY=$(command -v python3 || command -v python)
 P=$(cygpath -m "$PREFIX")
