@@ -11,6 +11,9 @@
 #include "core/Snapshots.h"
 #include "core/collab/Gate.h"
 #include "core/collab/PathClass.h"
+#include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
+#include "core/crypto/Vault.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -43,6 +46,13 @@ QDateTime timeOf(const QJsonValue &v) { return QDateTime::fromString(v.toString(
 bool shared(const Project *p)
 {
     return p->isFollower() || QFileInfo::exists(p->folderPath() + QLatin1String("/livesync/authority.json")) || QFileInfo::exists(p->folderPath() + QLatin1String("/livesync-replica.json"));
+}
+
+// Of a shared project: the devices have it in common
+bool ofAllDevices(const QString &rel)
+{
+    const collab::PathKind kind = collab::classify(rel).kind;
+    return kind != collab::PathKind::DeviceLocal && kind != collab::PathKind::Unknown;
 }
 
 } // namespace
@@ -133,9 +143,7 @@ QList<Thing> thingsOf(const Project *p, const pc::Result &r, const Wanted &w)
     const auto add = [&](const QString &rel, bool snapshot) {
         if (unread.contains(rel) || !r.state.contains(rel))
             return;
-        // (what the devices of a shared project have in common stays)
-        const collab::PathKind kind = collab::classify(rel).kind;
-        if (limited && kind != collab::PathKind::DeviceLocal && kind != collab::PathKind::Unknown)
+        if (limited && ofAllDevices(rel))
             return;
         Thing t;
         t.folder = p->folderPath();
@@ -194,11 +202,12 @@ bool writeList(const Aside &a, QString *error)
         QJsonObject o{{QStringLiteral("project"), f.project}, {QStringLiteral("file"), f.rel}, {QStringLiteral("bytes"), f.bytes}};
         if (f.snapshot) {
             o.insert(QStringLiteral("snapshot"), true);
-            o.insert(QStringLiteral("title"), f.title);
+            if (!f.title.isEmpty())
+                o.insert(QStringLiteral("title"), f.title);
         }
         files << o;
     }
-    const QJsonObject o{{QStringLiteral("format"), 1},
+    QJsonObject o{{QStringLiteral("format"), 1},
                         {QStringLiteral("state"), QLatin1String(states[int(a.state)])},
                         {QStringLiteral("project"), a.projectId},
                         {QStringLiteral("device"), a.device},
@@ -209,6 +218,10 @@ bool writeList(const Aside &a, QString *error)
                         {QStringLiteral("main"), a.main},
                         {QStringLiteral("lost"), a.lost},
                         {QStringLiteral("files"), files}};
+    if (a.encrypted)
+        o.insert(QStringLiteral("encrypted"), true);
+    if (!a.titles.isEmpty())
+        o.insert(QStringLiteral("titles"), QString::fromLatin1(a.titles.toBase64()));
     return safesave::writeFile(listOf(a.place), QJsonDocument(o).toJson(), error);
 }
 
@@ -247,6 +260,8 @@ Aside readPlace(const QString &place, QString *why)
         a.others << v.toString();
     a.main = o.value(QStringLiteral("main")).toString();
     a.lost = o.value(QStringLiteral("lost")).toInt();
+    a.encrypted = o.value(QStringLiteral("encrypted")).toBool();
+    a.titles = QByteArray::fromBase64(o.value(QStringLiteral("titles")).toString().toLatin1());
     for (const QJsonValue &v : o.value(QStringLiteral("files")).toArray()) {
         const QJsonObject x = v.toObject();
         Aside::File e;
@@ -271,11 +286,15 @@ Aside readPlace(const QString &place, QString *why)
 namespace {
 
 QString notesFile() { return dataDir() + QLatin1String("/cleanups.json"); }
+QString clean(const QString &folder) { return QDir::cleanPath(QFileInfo(folder).absoluteFilePath()); }
+// One name for one place, only for comparing: a folder can be reached through a link
 QString place(const QString &folder)
 {
     const QString real = QFileInfo(folder).canonicalFilePath();
-    return real.isEmpty() ? QDir::cleanPath(QFileInfo(folder).absoluteFilePath()) : real;
+    return real.isEmpty() ? clean(folder) : real;
 }
+// (the disk is asked only when the names differ: a network drive that is away can take long to answer)
+bool samePlace(const QString &a, const QString &b) { return clean(a) == clean(b) || place(a) == place(b); }
 
 QList<Noted> readNotes(bool *damaged = nullptr)
 {
@@ -301,7 +320,8 @@ QList<Noted> readNotes(bool *damaged = nullptr)
     return l;
 }
 
-// One cleanup in the list, or out of it
+// One cleanup in the list, or out of it. (Its folder's name is its time: the backup folder may have another name now than when it was put aside, such as a link
+// that is not there any more)
 bool note(const Noted &x, bool there, QString *error)
 {
     QDir().mkpath(dataDir());
@@ -312,7 +332,7 @@ bool note(const Noted &x, bool there, QString *error)
     QList<Noted> l = readNotes(&damaged);
     if (damaged) // (kept beside it, as with every list that cannot be read)
         QFile::copy(notesFile(), notesFile() + QStringLiteral(".damaged-%1").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"))));
-    l.erase(std::remove_if(l.begin(), l.end(), [&](const Noted &n) { return n.first == x.first; }), l.end());
+    l.erase(std::remove_if(l.begin(), l.end(), [&](const Noted &n) { return n.projectId == x.projectId && QFileInfo(n.first).fileName() == QFileInfo(x.first).fileName(); }), l.end());
     if (there)
         l << x;
     QJsonArray a;
@@ -329,23 +349,23 @@ QList<Noted> noted(const QString &projectFolder)
 {
     QList<Noted> l;
     for (const Noted &n : readNotes())
-        if (place(n.project) == place(projectFolder))
+        if (samePlace(n.project, projectFolder))
             l << n;
     return l;
 }
 
 Noted cutOff(const QString &projectFolder)
 {
-    for (const Noted &n : noted(projectFolder))
-        if (n.moving)
+    for (const Noted &n : readNotes())
+        if (n.moving && samePlace(n.project, projectFolder))
             return n;
     return Noted();
 }
 
 Noted overdue(const QString &projectFolder, const QDateTime &now)
 {
-    for (const Noted &n : noted(projectFolder))
-        if (!n.moving && n.until.isValid() && n.until <= now)
+    for (const Noted &n : readNotes())
+        if (!n.moving && n.until.isValid() && n.until <= now && samePlace(n.project, projectFolder))
             return n;
     return Noted();
 }
@@ -362,13 +382,17 @@ QList<Aside> asidesIn(const QString &folder, const QString &projectId)
 
 QList<Aside> asidesOf(const QString &projectFolder, const QString &projectId, const QStringList &folders)
 {
-    QStringList l;
+    QStringList l, seen; // (each folder once, by the name the writer knows)
+    const auto add = [&](const QString &folder) {
+        if (const QString d = place(folder); !seen.contains(d)) {
+            seen << d;
+            l << clean(folder);
+        }
+    };
     for (const QString &f : folders)
-        if (const QString d = place(f); !l.contains(d))
-            l << d;
+        add(f);
     for (const Noted &n : noted(projectFolder))
-        if (const QString d = place(QFileInfo(QFileInfo(n.first).absolutePath()).absolutePath()); !l.contains(d))
-            l << d;
+        add(QFileInfo(QFileInfo(n.first).absolutePath()).absolutePath());
     QList<Aside> all;
     for (const QString &d : std::as_const(l))
         all += asidesIn(d, projectId);
@@ -467,6 +491,139 @@ bool move(const QString &from, const QString &to, QString *why)
     return true;
 }
 
+// The key IDs that a file of this project is encrypted to now
+QSet<QString> keyIdsAt(const vault::Place &p)
+{
+    std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+    QSet<QString> l;
+    for (const QString &f : p.recipients)
+        l << crypto::KeyRing::device().key(f).encryptionFingerprint.right(16).toUpper();
+    return l;
+}
+
+// The key that a cleanup's files are encrypted to, when this device can open it: the project's key of today and its earlier ones are open anyway, but the
+// project may have been decrypted, or encrypted anew, since then. In the window's thread: a key store may ask
+void openKeysOf(const Aside &a)
+{
+    QByteArray head = a.titles.left(16 * 1024);
+    for (int i = 0; a.encrypted && head.isEmpty() && i < a.files.size(); ++i)
+        if (QFile f(partOf(a.place, a.files.at(i))); a.files.at(i).project && f.open(QIODevice::ReadOnly))
+            if (const QByteArray x = f.read(16 * 1024); vault::isSealedData(x))
+                head = x;
+    if (const QStringList ids = crypto::messageKeyIdsIn(head); !ids.isEmpty() && !crypto::unlockForKeyIds(ids))
+        crypto::projectkeys::openForKeyIds(ids);
+}
+
+bool opened(QByteArray &data, QString *why)
+{
+    crypto::Error e = crypto::Error::None;
+    std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+    const QByteArray plain = crypto::KeyRing::device().decrypt(data, &e, qint64(4) << 30);
+    if (e != crypto::Error::None)
+        *why = crypto::errorText(e);
+    else
+        data = plain;
+    return e == crypto::Error::None;
+}
+
+// A file of the project comes back: as it is, or, when the project was encrypted, decrypted, or given other keys meanwhile, as its files are now. Else a
+// decrypted project could not read it any more, an encrypted one had a readable file in it, and a device that was let in later had no key for it
+bool moveBack(const Aside &a, const QString &from, const QString &to, QString *why)
+{
+    const vault::Place there = vault::placeOf(to);
+    QFile in(from);
+    if (!in.open(QIODevice::ReadOnly)) {
+        *why = in.errorString();
+        return false;
+    }
+    const QByteArray head = in.peek(16 * 1024);
+    const bool was = a.encrypted && vault::isSealedData(head);
+    bool same = was == there.seals() || (a.encrypted && !was); // (a file that was not encrypted in an encrypted project: another program's)
+    if (same && was) {
+        const QStringList ids = crypto::messageKeyIdsIn(head);
+        same = QSet<QString>(ids.begin(), ids.end()) == keyIdsAt(there);
+    }
+    if (same) {
+        in.close();
+        return move(from, to, why);
+    }
+    QByteArray plain = in.readAll();
+    const bool read = in.error() == QFileDevice::NoError && plain.size() == in.size();
+    in.close();
+    if (!read) {
+        *why = in.errorString();
+        return false;
+    }
+    if (was && !opened(plain, why))
+        return false;
+    QByteArray data;
+    if (QFileInfo::exists(to)) { // (cut off after the copy, or another file)
+        if (!vault::readFile(to, &data) || data != plain) {
+            *why = say(QT_TRANSLATE_NOOP("qb::cleanup", "there is another file with this name"));
+            return false;
+        }
+    } else {
+        data = plain;
+        if (!vault::seal(to, data, why))
+            return false;
+        QSaveFile out(to);
+        if (!QDir().mkpath(QFileInfo(to).absolutePath()) || !out.open(QIODevice::WriteOnly) || safesave::writeRaw(out, data) != data.size() || !safesave::commit(out)) {
+            *why = out.errorString();
+            return false;
+        }
+        if (QByteArray back; !vault::readFile(to, &back) || back != plain) {
+            QFile::remove(to);
+            *why = say(QT_TRANSLATE_NOOP("qb::cleanup", "its copy is not the same"));
+            return false;
+        }
+        const QDateTime changed = QFileInfo(from).lastModified();
+        if (QFile f(to); f.open(QIODevice::ReadWrite | QIODevice::ExistingOnly))
+            f.setFileTime(changed, QFileDevice::FileModificationTime);
+    }
+    QFile original(from);
+    if (!original.remove()) {
+        *why = original.errorString();
+        return false;
+    }
+    return true;
+}
+
+// The titles of the snapshots of an encrypted project, out of the list and into one encrypted piece of it
+bool sealTitles(Aside &a, const QString &projectFolder, QString *why)
+{
+    const QString as = projectFolder + QLatin1String("/snapshots/titles.json"); // (encrypted as a file there would be; none is written)
+    a.encrypted = vault::placeOf(as).reads();
+    if (!vault::seals(as))
+        return true;
+    QJsonObject titles;
+    for (Aside::File &f : a.files)
+        if (!f.title.isEmpty()) {
+            titles.insert(f.rel, f.title);
+            f.title.clear();
+        }
+    if (titles.isEmpty())
+        return true;
+    QByteArray data = QJsonDocument(titles).toJson(QJsonDocument::Compact);
+    if (!vault::seal(as, data, why))
+        return false;
+    a.titles = data;
+    return true;
+}
+
+bool openTitles(Aside &a, QString *why)
+{
+    if (a.titles.isEmpty())
+        return true;
+    QByteArray data = a.titles;
+    if (!opened(data, why))
+        return false;
+    const QJsonObject titles = QJsonDocument::fromJson(data).object();
+    for (Aside::File &f : a.files)
+        if (f.title.isEmpty())
+            f.title = titles.value(f.rel).toString();
+    return true;
+}
+
 // The folders of a place that have nothing in them any more
 void removeEmpty(const QString &dir)
 {
@@ -509,12 +666,24 @@ Report putAside(const QString &projectFolder, const QString &projectId, const QS
         return no(say(QT_TRANSLATE_NOOP("qb::cleanup", "Nothing was chosen.")));
     // the places: beside the backups for what lies in the project, and in its own folder for each backup, so that it only gets another name there
     QMap<QString, QList<Thing>> folders;
-    const QString home = QDir::cleanPath(QFileInfo(main).absoluteFilePath());
-    for (const Thing &t : things)
-        folders[t.project ? home : QDir::cleanPath(QFileInfo(t.folder).absoluteFilePath())] << t;
+    const QString home = clean(main);
+    QHash<QString, QString> names{{home, home}}; // (a folder with two names is one place: it has one list)
+    for (const Thing &t : things) {
+        QString &at = names[t.project ? home : clean(t.folder)];
+        if (at.isEmpty()) {
+            at = clean(t.folder);
+            for (auto it = folders.cbegin(); it != folders.cend(); ++it)
+                if (samePlace(it.key(), at))
+                    at = it.key();
+            if (samePlace(home, at))
+                at = home;
+        }
+        folders[at] << t;
+    }
     if (!folders.contains(home))
         folders.insert(home, {}); // (it names the others)
     QList<Aside> places;
+    QHash<QString, QList<Thing>> thingsAt; // the same as the files of its list
     const QString name = now.toString(QStringLiteral("yyyy-MM-dd HH-mm-ss"));
     for (auto it = folders.cbegin(); it != folders.cend(); ++it) {
         Aside a;
@@ -536,6 +705,7 @@ Report putAside(const QString &projectFolder, const QString &projectId, const QS
             f.title = t.title;
             a.files << f;
         }
+        thingsAt.insert(a.place, it.value());
         if (it.key() == home)
             places.prepend(a);
         else
@@ -550,8 +720,12 @@ Report putAside(const QString &projectFolder, const QString &projectId, const QS
         for (const Aside &a : std::as_const(places))
             endPlace(a.place);
     };
-    for (const Aside &a : std::as_const(places)) {
+    for (Aside &a : places) {
         QString why;
+        if (!sealTitles(a, projectFolder, &why)) {
+            forget();
+            return no(why);
+        }
         if (!QDir().mkpath(a.place) || !writeList(a, &why)) {
             forget();
             return no(say(QT_TRANSLATE_NOOP("qb::cleanup", "The folder %1 could not be made or written: %2")).arg(shown(a.place), why));
@@ -578,14 +752,16 @@ Report putAside(const QString &projectFolder, const QString &projectId, const QS
     bool stop = false;
     for (Aside &a : places) {
         QList<Aside::File> there;
-        for (const Aside::File &f : std::as_const(a.files)) {
+        const QList<Thing> own = thingsAt.value(a.place);
+        for (qsizetype i = 0; i < a.files.size(); ++i) {
+            const Aside::File &f = a.files.at(i);
+            const Thing &t = own.at(i);
             const QString from = f.project ? projectFolder + QLatin1Char('/') + f.rel : QDir(folderOf(a.place)).filePath(f.rel);
             if (stop || (progress && !progress(done, int(things.size()), from))) {
                 stop = true;
                 break;
             }
             ++done;
-            const Thing &t = *std::find_if(things.begin(), things.end(), [&](const Thing &x) { return x.project == f.project && x.rel == f.rel && (f.project || QDir::cleanPath(QFileInfo(x.folder).absoluteFilePath()) == folderOf(a.place)); });
             const QFileInfo fi(from);
             QString reason;
             if (!fi.exists())
@@ -674,7 +850,7 @@ bool keepLonger(const QString &first, const QDateTime &now, QString *error)
     return true;
 }
 
-Report putBack(const QString &first, const QString &projectFolder, const Progress &progress)
+Report putBack(const QString &first, const QString &projectFolder, const Progress &progress, bool shared)
 {
     Report r;
     QString why;
@@ -716,6 +892,11 @@ Report putBack(const QString &first, const QString &projectFolder, const Progres
                 continue;
             }
             ++done;
+            if (shared && f.project && ofAllDevices(f.rel) && QFileInfo::exists(from)) {
+                stay << f;
+                ++r.waiting;
+                continue;
+            }
             QString reason;
             if (!QFileInfo::exists(from)) {
                 if (!QFileInfo::exists(to))
@@ -724,7 +905,7 @@ Report putBack(const QString &first, const QString &projectFolder, const Progres
                 QFile::remove(from);
                 ++r.files;
                 r.bytes += f.bytes;
-            } else if (move(from, to, &reason)) {
+            } else if (f.project ? moveBack(a, from, to, &reason) : move(from, to, &reason)) {
                 ++r.files;
                 r.bytes += f.bytes;
             } else {
@@ -1016,6 +1197,16 @@ pc::Result settled(Project *p, const pc::Options &o, const Steps &s, int *passag
 
 } // namespace
 
+int waitsForSharing(const Project *p, const QString &first)
+{
+    int n = 0;
+    if (shared(p))
+        for (const QString &x : placesOf(first))
+            for (const Aside::File &f : readPlace(x).files)
+                n += f.project && ofAllDevices(f.rel) ? 1 : 0;
+    return n;
+}
+
 QStringList placesOf(const QString &first)
 {
     const Aside a = readPlace(first);
@@ -1040,13 +1231,23 @@ Report undo(Project *p, const QString &first, const Steps &s)
 {
     Report r;
     QList<Aside::File> files;
-    for (const QString &x : placesOf(first))
-        files += readPlace(x).files;
+    QString why;
+    for (const QString &x : placesOf(first)) {
+        Aside a = readPlace(x);
+        openKeysOf(a);
+        openTitles(a, &why);
+        files += a.files;
+    }
     const QString folder = p->folderPath();
+    const bool isShared = shared(p);
     run(s, [&] {
-        r = putBack(first, folder, [&](int done, int total, const QString &what) { return !s.progress || s.progress(Stage::Back, done, total, what); });
+        r = putBack(first, folder, [&](int done, int total, const QString &what) { return !s.progress || s.progress(Stage::Back, done, total, what); }, isShared);
     });
     rememberSnapshots(p, files);
+    if (!why.isEmpty()) {
+        r.ok = false;
+        r.left << say(QT_TRANSLATE_NOOP("qb::cleanup", "The titles of the snapshots: %1")).arg(why);
+    }
     return r;
 }
 

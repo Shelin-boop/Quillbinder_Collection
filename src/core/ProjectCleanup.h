@@ -12,7 +12,11 @@
 //   5. putBack() is the way back at any time. Deleting for good is a step of its own that the writer asks for; before it, 1 and 3 are done again, because the
 //      project may have lost a sentence since then.
 //
-// Files that belong to a shared project as a whole (texts, pictures, snapshots, fonts) stay when the project is shared: mayGo().
+// Files that belong to a shared project as a whole (texts, pictures, snapshots, fonts) stay when the project is shared: mayGo(). Were they put aside
+// before it was shared, they do not come back while it is (waitsForSharing): the host gives each file out, and does not know what turns up in a folder.
+//
+// In an encrypted project the titles of the snapshots stand only in encrypted files; so they are encrypted in list.json, too. And the project may have been
+// encrypted, decrypted, or given other keys since the cleanup: a file that comes back is written as the project's files are now.
 #include "core/ProjectCheck.h"
 
 #include <QSet>
@@ -67,9 +71,11 @@ struct Aside {
         QString rel;
         qint64 bytes = 0;
         bool snapshot = false;
-        QString title;
+        QString title;  // (of an encrypted project: only in `titles`)
     };
     QList<File> files;
+    bool encrypted = false; // the project was encrypted
+    QByteArray titles;  // ... and then these are the titles of its snapshots, encrypted with its keys
     int lost = 0;       // pictures and other files in the backups among them that no other copy of the project had
     qint64 bytes() const;
     bool isValid() const { return !place.isEmpty(); }
@@ -81,6 +87,7 @@ struct Report {
     bool ok = false;
     QString error;        // why nothing (or not everything) was done
     QStringList left;     // "<file>: <why>": what stayed where it was
+    int waiting = 0;      // (putBack) files of all devices, which stay aside while the project is shared: no fault
     int files = 0;
     qint64 bytes = 0;
 };
@@ -93,7 +100,10 @@ Report putAside(const QString &projectFolder, const QString &projectId, const QS
 // After everything was counted again: from "moving" to "put aside until <time>"
 bool settle(const QString &first, int lost, QString *error);
 // Everything back to where it was, as far as its place is free. When all of it is back, the folder goes. Files that are not back are in `left`, and stay aside
-Report putBack(const QString &first, const QString &projectFolder, const Progress &progress = {});
+// shared: ... and what belongs to all devices of the shared project stays aside, too (Report::waiting)
+Report putBack(const QString &first, const QString &projectFolder, const Progress &progress = {}, bool shared = false);
+// How many files of this cleanup do not come back as long as the project is shared
+int waitsForSharing(const Project *p, const QString &first);
 // Deletes for good what one cleanup put aside: only the files in its lists, and only with the size they had. checked: a look with this cleanup among its
 // Options::aside, which found nothing that is not kept and could read every file; nothing is deleted without it
 Report deleteForGood(const QString &first, const projectcheck::Result &checked, const Progress &progress = {});

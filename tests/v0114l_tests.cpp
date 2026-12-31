@@ -4,7 +4,8 @@
 //              snapshots stay; and back
 //   away       the server is out of reach: nothing is put aside, and the program says why
 //   handed     the server is switched off in order: the PC hosts the project, and cleans up
-//   QB_V0114L_PART=<served|away|handed>[,...] ./qb_v0114l_tests /tmp/shots
+//   sharedSince  cleaned up alone, shared afterward, then undone: what all devices have in common stays aside
+//   QB_V0114L_PART=<served|away|handed|sharedSince>[,...] ./qb_v0114l_tests /tmp/shots
 static const char *kSuite = "v0114l";
 #include "keys_here_fixture.h"
 #include "nas_locks_fixture.h"
@@ -83,7 +84,8 @@ struct Served {
     Nas n;
     QString folder, backups, uuid, doc;
     std::unique_ptr<Here> pc;
-    explicit Served(const QString &tmp) : n(tmp), backups(tmp + QS("/backups"))
+    // alone: what happens to it before it is shared
+    explicit Served(const QString &tmp, const std::function<void(Served &)> &alone = {}) : n(tmp), backups(tmp + QS("/backups"))
     {
         QString err;
         AppSettings::instance().backupDir = backups;
@@ -119,6 +121,8 @@ struct Served {
         write(QS("The lighthouse keeper counted the ships, and one was missing."));
         QDir().mkpath(folder + QS("/settings/conflicts"));
         check(safesave::writeFile(folder + QS("/settings/conflicts/content-%1-notes (other version 2026-12-01 10-00-00).md").arg(doc), "Only what was kept aside has this.", &err), QS("(a file that was kept aside)"), err);
+        if (alone)
+            alone(*this);
         pc->menu("lsPutOnServer")->trigger();
         auto *d = top<livesync::PutOnServerDialog>("putOnServerDialog");
         click(d, "putButton");
@@ -247,6 +251,57 @@ static void handed(const QString &tmp)
     check(x.n.start() && x.n.isOpen(60000) && waitFor([&] { return passagesOf(x.n.copy(x.uuid)) == passagesOf(x.folder); }, 90000), QS("the server is there again, and gets the collection"), [&] { return x.n.says(); });
 }
 
+// Cleaned up alone, put on the server afterward, and then undone: what all devices have in common does not turn up here behind the host's back
+static void sharedSince(const QString &tmp)
+{
+    std::printf("== cleaned up before it was shared\n");
+    clean_::Outcome out;
+    Served x(tmp, [&](Served &s) {
+        Project *p = s.pc->w->project();
+        QString err;
+        QDir().mkpath(s.folder + QS("/content/%1/images").arg(s.doc));
+        check(safesave::writeFile(s.folder + QS("/content/%1/images/unused.png").arg(s.doc), "\x89PNG\r\n\x1a\nabc", &err), QS("(a picture that no text shows)"), err);
+        const check_::Options o = check_::optionsFor(p, s.backups);
+        const check_::Result r = check_::look(o);
+        out = clean_::cleanUp(p, o, r, everything(p, r));
+        check(out.ok && filesOf(s.folder).filter(QRegularExpression(QS("^snapshots/.*\\.(md|rtf)$"))).isEmpty(), QS("a cleanup while the project belongs to this device alone: the snapshot goes, too"), out.error);
+    });
+    Project *p = x.pc->w->project();
+    if (!p || !out.ok)
+        return;
+    const auto common = [](const QString &folder) {
+        QMap<QString, QByteArray> m = bytesOf(folder);
+        for (auto it = m.begin(); it != m.end();)
+            it = it.key().startsWith(QLatin1String("content/")) || it.key().startsWith(QLatin1String("snapshots/")) ? std::next(it) : m.erase(it);
+        return m;
+    };
+    const QString there = x.n.copy(x.uuid);
+    const QMap<QString, QByteArray> was = common(x.folder);
+    check(!was.isEmpty() && common(there) == was, QS("(the server has the same texts)"), QStringList(common(there).keys()).join(QLatin1Char(' ')));
+    const int waits = clean_::waitsForSharing(p, out.first);
+    ProjectCheckDialog d(p, x.backups, x.pc->w, [&] { x.pc->w->manualSave(); });
+    d.show();
+    d.showCleanups();
+    pause(200);
+    shot(&d, QS("3-shared-since"));
+    check(waits == 2 && says(&d, "cleanWhat").contains(QLatin1String("The project is shared now")) && in<QPushButton>(&d, "cleanUndo")->isEnabled(), QS("the window says that two files stay aside"), QString::number(waits) + says(&d, "cleanWhat"));
+    const clean_::Report half = d.undo(out.first);
+    pause(200);
+    shot(&d, QS("4-undone"));
+    check(half.ok && half.waiting == waits && x.zips().size() == 4 && says(&d, "cleanReport").contains(QLatin1String("The project is shared now")), QS("Undo the Cleanup... brings the backups back, and says what stays aside"), half.error + half.left.join(QLatin1Char('\n')) + says(&d, "cleanReport"));
+    check(!in<QPushButton>(&d, "cleanUndo")->isEnabled(), QS("... and has nothing more to do as long as the project is shared"));
+    d.close();
+    pause(3000);
+    check(common(x.folder) == was && common(there) == was, QS("... nothing turned up among the files of all devices, neither here nor on the server"));
+    // and everybody goes on writing
+    QTextCursor c(p->docs()->text(x.doc));
+    c.movePosition(QTextCursor::End);
+    c.insertText(QS(" The fog came later."));
+    x.pc->w->manualSave();
+    const QString text = QDir(x.folder).relativeFilePath(p->docs()->textPath(x.doc));
+    check(waitFor([&] { return readAll(there + QLatin1Char('/') + text) != was.value(text) && readAll(there + QLatin1Char('/') + text) == readAll(x.folder + QLatin1Char('/') + text); }, 30000), QS("... and what is written afterward reaches the server"), [&] { return x.n.says(); });
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -274,7 +329,7 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList parts = qEnvironmentVariable("QB_V0114L_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("served"), served}, {QS("away"), away}, {QS("handed"), handed}};
+    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("served"), served}, {QS("away"), away}, {QS("handed"), handed}, {QS("sharedSince"), sharedSince}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;

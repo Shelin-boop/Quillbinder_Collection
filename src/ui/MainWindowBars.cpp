@@ -265,7 +265,7 @@ void MainWindow::createMenus()
     cmp->setObjectName(QStringLiteral("compareMenu"));
     add(cmp, {"compareFile", "", "compareByChapter", "compareStepByStep"});
     // 0.112.0: the paper stands beside what uses it (before: View > Text Editing)
-    add(file, {"compile", "", "pageSetup", "printSettings", "printPreview", "print", "", "showProjectFolder", "convertFile", "",
+    add(file, {"compile", "", "pageSetup", "printSettings", "printPreview", "print", "", "showProjectFolder", "checkOtherProject", "convertFile", "",
                "options", "", "quit"});
 
     // ---- Edit

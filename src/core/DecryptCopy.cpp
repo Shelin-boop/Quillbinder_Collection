@@ -73,7 +73,7 @@ void readSheet(Source &s)
         crypto::KeyRing ring;
         if (const crypto::ImportReport r = ring.importKeys(key); r.imported.size() == 1) {
             s.sheet = pk::sheetNumber(r.imported.first());
-            s.id = ring.key(r.imported.first()).userId.section(QLatin1Char('#'), 1);
+            s.id = pk::projectIdIn(ring.key(r.imported.first()).userId);
             return;
         }
     }

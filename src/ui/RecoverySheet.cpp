@@ -79,6 +79,8 @@ QString frontHtml(const Sheet &s)
                 .arg(QStringLiteral("<tr><td><table width=\"100%\" cellpadding=\"9\">%1</table></td></tr>").arg(grid));
     const QStringList text = {
         say(QT_TRANSLATE_NOOP("RecoverySheet", "These words open the project and every backup of it, on any device, also when none of your devices is left.")),
+        say(QT_TRANSLATE_NOOP("RecoverySheet", "Another program that opens it, such as Kleopatra, asks for a password or a passphrase. That is these six words: all in one line, in small letters, with one "
+                              "space between them.")),
         say(QT_TRANSLATE_NOOP("RecoverySheet", "Whoever has this sheet and a copy of the project can read it. Keep the sheet away from your devices, and away from the backups.")),
         say(QT_TRANSLATE_NOOP("RecoverySheet", "Quillbinder keeps the words nowhere and cannot show them again. If the sheet is lost, a device that opens the project can make new "
                               "words: File > Options > Encryption, New Recovery Words...")),
@@ -107,7 +109,7 @@ QString backHtml(const Sheet &s)
            + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "You need GnuPG, a free program for encrypted files (on Windows: Gpg4win). Unpack the backup. It holds three files, and one of them, "
                                         "README.txt, explains the steps. In short:")))
            + command(QStringLiteral("gpg --import %1").arg(crypto::projectkeys::recoveryKeyName()))
-           + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "The passphrase it asks for is the six words, in small letters, with one space between them.")))
+           + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "When it asks for a password or a passphrase, type the six words: all in one line, in small letters, with one space between them.")))
            + command(QStringLiteral("gpg --output backup.zip --decrypt %1").arg(crypto::projectkeys::lockedBackupName()))
            + para(say(QT_TRANSLATE_NOOP("RecoverySheet", "Unpack backup.zip. If the files in it are encrypted themselves, the same command opens each of them; the texts are in the folder "
                                         "\"content\". The files of the project's own folder open in the same way.")))
