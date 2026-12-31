@@ -59,6 +59,9 @@ struct Ctx {
 Ctx &ctx();
 
 void check(bool ok, const QString &what, const QString &detail = QString());
+// a speed goal (the user, 2026-12-31: one that is missed by a little does not hold up a release): missed, it is a line "GOAL" of the log and
+// a word in the run's summary, no failure. What the writer would notice, or a text that is lost, is a check() with its own hard limit beside it
+void goal(bool ok, const QString &what, const QString &detail = QString());
 void note(const QString &s);
 void fact(const QString &key, const QJsonValue &v);   // an observation for the report
 void step(const QString &s);                          // crash::note + a line in the log

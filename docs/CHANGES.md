@@ -3,6 +3,24 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.115.0 beta (Android)
+
+<!-- 0.115 part: hosting back to the NAS, closing without the question -->
+
+<!-- 0.115 part: the locks of the NAS server -->
+
+<!-- 0.115 part: the connecting server, its login, the official server and the legal notice -->
+
+<!-- 0.115 part: Check and Clean Up in a OneDrive folder, the moved Windows copy -->
+
+<!-- 0.115 part: leaving a joined project, snapshot titles -->
+
+<!-- 0.115 part: the format bar -->
+
+<!-- 0.115 part: the list of encrypted projects, the recovery sheet -->
+
+<!-- 0.115 part: Word's table of contents -->
+
 ## 0.114.0 beta (Android)
 
 - **Encrypted projects and their backups are much smaller.** Their files are packed before they are encrypted. A test project of 5.4 MB in a backup takes 2.2 MB now, about as much as without encryption. Files from before are opened as ever and get smaller when they are saved the next

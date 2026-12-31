@@ -22,7 +22,7 @@ newer than the complete one, or with the test corrected since.
 the tested commit counts as well as today's, so that a longer list never vouches for a change made together with it.
 
     tools/release-gate.py --kind suites|system --full <FULL> [--reruns <RERUNS>] [--need key=value]...
-                          [--plan [--running "<sha> ..."] | --runs]
+                          [--before <file> --version <x.y.z>] [--plan [--running "<sha> ..."] | --runs] [--notes <file>]
     tools/release-gate.py --same-software <sha>
 
 Without --plan: exit code 0 and one line that says how it passed; 1 and "::error title=Not tested::..." when it did not.
@@ -30,6 +30,13 @@ Without --plan: exit code 0 and one line that says how it passed; 1 and "::error
 commits of complete runs that are still going, which then count as passed (what they find is still asked for at the end).
 --runs prints the ids of the runs that vouch for this source, the complete one first (exit code 1 when it did not pass).
 --same-software: 0 when this source and the commit <sha> hold the same software, 1 (and the files) when not.
+--before (the system test; the user, 2026-12-31): the file packaging/android/system-test-before-release.txt says for one version, and for
+no other, which cases have to run before its release when the complete system test runs after it. It counts only when the complete run
+does not vouch for this source already. Every case of the file has to have passed in a run of named tests of the same software, with the
+test as it is now, and so have, whether the file names them or not,
+  - the cases whose own text changed, or that are new, since the newest complete run of any version, and
+  - the cases that failed on this software in any run, a complete one that found faults included.
+--notes adds one paragraph in plain words to a file, for the release's page: what ran before the release, and what did not.
 --need adds what a run's line must hold (profile=full, apis=36). The commits are compared in the git repository of the current
 folder; each is fetched from origin first unless --no-fetch is given.
 """
@@ -43,6 +50,7 @@ import sys
 LIST = "tests/test-only-files.txt"
 CASE_LIST = "tests/crashsafe/cs_list.cpp"
 CASE_FOLDER = "tests/crashsafe/"
+BEFORE = "packaging/android/system-test-before-release.txt"
 SUITE_TARGETS = "tests/CMakeLists.txt"
 
 
@@ -85,6 +93,19 @@ def rule_of(path, rules):
 def suite_name(target):
     """The runner's name of a test program: qb_v0403_tests is v0403, qb_tests stays qb_tests."""
     return "qb_tests" if target == "qb_tests" else re.sub(r"^qb_(\w+)_tests$", r"\1", target)
+
+
+def parse_before(text):
+    """packaging/android/system-test-before-release.txt -> (the version it is for, [(its cases, what of the version they test)])."""
+    version, groups = "", []
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line.startswith("version:"):
+            version = line[len("version:"):].strip()
+        elif line:
+            cases, _, why = line.partition("|")
+            groups.append((cases.split(), why.strip()))
+    return version, groups
 
 
 class Source:
@@ -194,6 +215,17 @@ class Source:
         found = re.findall(r'\{QStringLiteral\("([A-Z]+-[A-Za-z0-9]+)"\).*, (\w+), (?:true|false)\}', self.show(sha, CASE_LIST))
         return dict(found)
 
+    def all_cases(self, sha):
+        """{case id: its title} of the whole system test, with the ones the list makes by itself: every menu with a finger, a pen and a
+        mouse (withHands), as many parts of each as kParts says."""
+        text = self.show(sha, CASE_LIST)
+        cases = dict(re.findall(r'^\s*\{QStringLiteral\("([A-Z]+-[A-Za-z0-9]+)"\), QStringLiteral\("((?:[^"\\]|\\.)*)"\)', text, re.M))
+        parts = re.search(r"\bkParts = (\d+);", text)
+        for tool, title in re.findall(r"\{QLatin1Char\('([A-Z])'\), QStringLiteral\(\"([^\"]*)\"\)\}", text) if parts else []:
+            for n in range(1, int(parts.group(1)) + 1):
+                cases[f"A-{tool}{n:02d}"] = f"{title}, part {n} of {parts.group(1)}"
+        return {i: title.replace('\\"', '"') for i, title in cases.items()}
+
     def changed_cases(self, a, b, path):
         """(the cases whose own text changed, whether text of several cases changed too). A case's own text: its line of the list,
         its function, and a helper of the same file that no other case uses."""
@@ -236,21 +268,50 @@ class Source:
         return [i for i, function in listed.items() if function in own], common
 
 
+def lacking(n, kind, needs, extra=()):
+    """What a run's line does not hold of what it must hold; None when it holds everything."""
+    return next((need for need in ["status=done", "kind=" + kind, *extra, *needs] if n.get(need.split("=", 1)[0]) != need.split("=", 1)[1]), None)
+
+
+def named(n):
+    """The failed tests of a run by name; none when one of them is not known by its name."""
+    failed = names(n.get("failedcases")) if n["failed"] != "0" else []
+    return [] if any(f.startswith("missing-") for f in failed) else failed
+
+
+def later(a, b):   # by the runs' numbers, which grow; a run without a number counts as later
+    x, y = a.get("run", ""), b.get("run", "")
+    return not (x.isdigit() and y.isdigit()) or int(x) > int(y)
+
+
+def passes(reruns_text, needed, full, kind, needs, src, head):
+    """{test: the run of named tests it passed in, "" when its newest run failed} of the needed tests, on the same software and with the
+    test as it is now. full: the complete run (its notes) whose failures are asked for, or None."""
+    good = {}
+    for line in reruns_text.splitlines():
+        r = notes(line)
+        if not r or lacking(r, kind, needs) or not r.get("failed", "").isdigit():
+            continue
+        bad = named(r)
+        if r["failed"] != "0" and not bad:
+            continue
+        mine = set(names(r.get("cases"))) & set(needed)
+        if not mine or src.software_changes(r.get("sha", ""), head) != []:
+            continue
+        since, _ = src.corrected(r["sha"], head, kind, set())
+        if full and not later(r, full):   # a pass from before the complete run does not undo a failure in it, unless the test was another
+            mine -= set(named(full)) - set(src.corrected(full["sha"], r["sha"], kind, set())[0])
+        for t in mine:
+            if t in bad:
+                good[t] = ""
+            elif t not in since:
+                good[t] = r.get("run", "?")
+    return good
+
+
 def judge(full_text, reruns_text, kind, needs, src, head="HEAD", running=""):
     """-> (state, names, the sentence): "passed" with the runs that vouch for the source, "open" with the tests that still have to
     run, or "all" with none."""
-    def lacks(n, extra):
-        return next((need for need in ["status=done", "kind=" + kind] + extra + needs
-                     if n.get(need.split("=", 1)[0]) != need.split("=", 1)[1]), None)
-
-    def named(n):   # the failed tests by name; none when one of them is not known by its name
-        failed = names(n.get("failedcases")) if n["failed"] != "0" else []
-        return [] if any(f.startswith("missing-") for f in failed) else failed
-
-    def later(a, b):   # by the runs' numbers, which grow; a run without a number counts as later
-        x, y = a.get("run", ""), b.get("run", "")
-        return not (x.isdigit() and y.isdigit()) or int(x) > int(y)
-
     why, full = "", None
     lines = [line for line in full_text.splitlines() if line.strip()]
     for sha in running.split():
@@ -258,7 +319,7 @@ def judge(full_text, reruns_text, kind, needs, src, head="HEAD", running=""):
     for line in reversed(lines):
         n = notes(line)
         run, reason = n.get("run", "?"), ""
-        missing = lacks(n, ["all=yes"])
+        missing = lacking(n, kind, needs, ["all=yes"])
         software = None if missing else src.software_changes(n.get("sha", ""), head)
         if missing:
             reason = f'the full {kind} run {run} lacks "{missing}": {line.strip()}'
@@ -278,28 +339,9 @@ def judge(full_text, reruns_text, kind, needs, src, head="HEAD", running=""):
     if full is None:
         return "all", [], why or f"no full {kind} run is on record (FULL)"
 
-    ran = set(names(full.get("ran")))
-    corrected, shared = src.corrected(full["sha"], head, kind, ran)
+    corrected, shared = src.corrected(full["sha"], head, kind, set(names(full.get("ran"))))
     needed = list(dict.fromkeys(named(full) + corrected))
-    good = {}   # test: the run it passed in, "" when its newest run failed
-    for line in reruns_text.splitlines():
-        r = notes(line)
-        if not r or lacks(r, []) or not r.get("failed", "").isdigit():
-            continue
-        bad = named(r)
-        if r["failed"] != "0" and not bad:
-            continue
-        mine = set(names(r.get("cases"))) & set(needed)
-        if not mine or src.software_changes(r.get("sha", ""), head) != []:
-            continue
-        since, _ = src.corrected(r["sha"], head, kind, set())
-        if not later(r, full):   # a pass from before the complete run does not undo a failure in it, unless the test was another
-            mine -= set(named(full)) - set(src.corrected(full["sha"], r["sha"], kind, set())[0])
-        for t in mine:
-            if t in bad:
-                good[t] = ""
-            elif t not in since:
-                good[t] = r.get("run", "?")
+    good = passes(reruns_text, needed, full, kind, needs, src, head)
     left = [t for t in needed if not good.get(t)]
     run, sha = full.get("run", "?").replace("still-going", "that is still going"), full["sha"][:12]
     if left:
@@ -313,6 +355,72 @@ def judge(full_text, reruns_text, kind, needs, src, head="HEAD", running=""):
     if shared:
         text += f"; changed test files of several tests, for the next full run: {', '.join(shared)}"
     return "passed", [run] + [good[t] for t in needed], text
+
+
+def judge_before(before_text, version, full_text, reruns_text, needs, src, head="HEAD"):
+    """The system test when the complete one runs after the release (--before) -> (state, names, the sentence, the cases that passed):
+    "passed" and "open" as judge() says them; "no" when the file does not speak for this version or this software."""
+    kind = "system"
+    meant, groups = parse_before(before_text)
+    if not version or meant != version:
+        return "no", [], f"{BEFORE} is for version {meant or '(none)'}, this is {version or '(no version given)'}: the complete system test has to run", []
+    every = src.all_cases(src.commit(head))
+    wanted = list(dict.fromkeys(c for cases, _ in groups for c in cases))
+    unknown = [c for c in wanted if c not in every]
+    if unknown or not wanted:
+        return "no", [], f"{BEFORE} names {'cases that are not there: ' + ' '.join(unknown) if unknown else 'no case'}", []
+    # a complete run of this very software that found faults is not passed over: what it names has to pass
+    fulls = [n for n in map(notes, full_text.splitlines()) if n and not lacking(n, kind, needs, ["all=yes"])]
+    here = next((n for n in reversed(fulls) if src.software_changes(n.get("sha", ""), head) == []), None)
+    if here and here.get("failed") != "0" and not named(here):
+        return "no", [], f"the full system run {here.get('run', '?')} of this software had failures that it does not name: it must run again", []
+    failed = named(here) if here else []
+    for r in map(notes, reruns_text.splitlines()):
+        if r and not lacking(r, kind, needs) and r.get("failed", "0") != "0" and src.software_changes(r.get("sha", ""), head) == []:
+            failed += named(r)
+    # what is new in the test itself belongs to the changes of this version
+    last = next((n for n in reversed(fulls) if src.commit(n.get("sha", ""))), None)
+    changed = src.corrected(last["sha"], head, kind, set(names(last.get("ran"))))[0] if last else []
+    needed = list(dict.fromkeys(wanted + [c for c in failed + changed if c in every]))
+    good = passes(reruns_text, needed, here, kind, needs, src, head)
+    left = [c for c in needed if not good.get(c)]
+    if left:
+        more = [c for c in left if c not in wanted]
+        return "open", left, (f"before the release of {version} still to run: {' '.join(left)}"
+                              + (f" (not in the file, but changed or failed: {' '.join(more)})" if more else "")), []
+    runs = list(dict.fromkeys(good[c] for c in needed))
+    return "passed", runs, (f"SHORTER SYSTEM TEST for {version}: {len(needed)} of {len(every)} cases ran on this software and passed (run "
+                            f"{', '.join(runs)}); {len(every) - len(needed)} did not run; the complete system test has to run after the release"), needed
+
+
+def missed_goals(reruns_text, full_text, runs):
+    """The cases of the runs that vouch for the source which kept every limit and missed a speed goal ("slow=" of a run's line)."""
+    lines = [notes(line) for line in (full_text + "\n" + reruns_text).splitlines()]
+    return list(dict.fromkeys(c for n in lines if n and n.get("run") in runs for c in names(n.get("slow"))))
+
+
+def tested_text(kind, count, every, ran, slow):
+    """The paragraph for the release's page (--notes): what ran before the release, and what did not."""
+    out = []
+    if kind == "suites":
+        out.append(f"- **Test groups:** all {count} ran on emulated Android 16 tablets and passed.")
+    elif len(ran) == len(every):
+        out.append(f"- **System test:** complete, all {len(every)} cases ran on emulated Android 16 tablets and passed.")
+    else:
+        rest = [c for c in every if c not in ran]
+        out.append(f"- **System test, a shorter one before this release:** {len(ran)} of {len(every)} cases ran on emulated Android 16 tablets and passed, "
+                   f"those that test what this version changed. **{len(rest)} cases did not run on this version before it was published.** The complete "
+                   "system test runs after the release; a fault that it finds is repaired in the next version.")
+        for title, cases in ((f"The {len(ran)} cases that ran", [c for c in every if c in ran]), (f"The {len(rest)} cases that did not run", rest)):
+            hands = [c for c in cases if re.fullmatch(r"A-[TPX]\d\d", c)]
+            out += ["", f"  <details><summary>{title}</summary>", ""]
+            out += [f"  - {c}: {every[c]}" for c in cases if c not in hands]
+            if hands:
+                out.append(f"  - {', '.join(hands)}: every menu and what it opens, with a finger (T), a pen (P), and a mouse (X); each number is one part of 24")
+            out += ["", "  </details>"]
+    if slow:
+        out.append(f"- **Speed:** every limit was kept; a speed goal was missed in {', '.join(slow)}.")
+    return "\n".join(out) + "\n"
 
 
 def read(path):
@@ -330,6 +438,9 @@ def main(argv):
     ap.add_argument("--need", action="append", default=[])
     ap.add_argument("--plan", action="store_true")
     ap.add_argument("--running", default="")
+    ap.add_argument("--before", default="", metavar="FILE")
+    ap.add_argument("--version", default="")
+    ap.add_argument("--notes", default="", metavar="FILE")
     ap.add_argument("--runs", action="store_true")
     ap.add_argument("--same-software", default="", metavar="SHA")
     ap.add_argument("--no-fetch", action="store_true")
@@ -346,12 +457,27 @@ def main(argv):
         ap.error("--kind and --full are needed")
     if any("=" not in n for n in a.need):
         ap.error("--need takes key=value")
-    state, found, why = judge(read(a.full), read(a.reruns), a.kind, a.need, src, running=a.running if a.plan else "")
+    if a.before and a.kind != "system":
+        ap.error("--before is for the system test")
+    full, reruns = read(a.full), read(a.reruns)
+    state, found, why = judge(full, reruns, a.kind, a.need, src, running=a.running if a.plan else "")
+    ran = None   # the cases that ran, when they were not all
+    if a.before and state != "passed":
+        shorter = judge_before(read(a.before), a.version, full, reruns, a.need, src)
+        if shorter[0] == "no":
+            why += "; " + shorter[2]
+        else:
+            state, found, why, ran = shorter
     if a.plan:
         print(why, file=sys.stderr)
         print({"passed": "none", "all": "all"}.get(state) or " ".join(found))
         return 0
     if state == "passed":
+        if a.notes:
+            every = src.all_cases(src.commit("HEAD")) if a.kind == "system" else {}
+            count = next((len(names(n.get("ran"))) for n in map(notes, full.splitlines()) if n and n.get("run") == found[0]), 0)
+            with open(a.notes, "a", encoding="utf-8") as fh:
+                fh.write(tested_text(a.kind, count, every, list(every) if ran is None else ran, missed_goals(reruns, full, found)))
         print("\n".join(dict.fromkeys(found)) if a.runs else why)
         return 0
     print("::error title=Not tested::" + why)

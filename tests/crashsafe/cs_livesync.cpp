@@ -2813,9 +2813,9 @@ void caseSF09()
     const int apart = keys.value(QStringLiteral("keysHalf")).toInt(-1);
     const bool slow = apart > 118;
     fact(QStringLiteral("S-F09 arrival: the goal here"), slow ? QStringLiteral("0.75 s: the tablet does not keep step with the typing") : QStringLiteral("0.5 s"));
-    check(all && sorted.at(sorted.size() / 2) <= (slow ? 750 : 500),
-          QStringLiteral("... half of them or more within 0.5 s, or 0.75 s on a machine too slow for the typing (the goal; from Desk's key to Laptop's editor, timed on the tablets)"),
-          QStringLiteral("%1 (each off by %2 ms at most); half of the keys came %3 ms apart or less").arg(shown.join(QStringLiteral(", "))).arg(off).arg(apart));
+    goal(all && sorted.at(sorted.size() / 2) <= (slow ? 750 : 500),
+         QStringLiteral("... half of them or more within 0.5 s, or 0.75 s on a machine too slow for the typing (the goal; from Desk's key to Laptop's editor, timed on the tablets)"),
+         QStringLiteral("%1 (each off by %2 ms at most); half of the keys came %3 ms apart or less").arg(shown.join(QStringLiteral(", "))).arg(off).arg(apart));
     // 0.106.0 (item 253): Laptop's word count follows the live text it shows (at most once a second), with no save in between
     int liveWords = -1, shownWords = -2;
     waitFor([&] {

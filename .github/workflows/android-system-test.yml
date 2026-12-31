@@ -20,6 +20,10 @@
 # tools/release-gate.py). "all" runs every one, whatever is on record. A complete run that is still going goes on then; only a new
 # complete run ends the older ones of its kind.
 #
+# 2026-12-31 (the user): a version can go out with a shorter system test: "release" runs the cases that
+# packaging/android/system-test-before-release.txt names for this version (and those that changed or failed), the complete one runs
+# after the release. The commit status stays "pending" until then.
+#
 # S0 of the 1.0 process (2026-12-05): a push to a work branch (linux/..., win/..., android/..., all/...) runs the full
 # test's suites here on six tablets (kind: suites, whatever the run file says); the job "finish" sets the commit status
 # "android/suites" ("android/system-test" for a system test), read by the sessions' test command.
@@ -45,7 +49,7 @@ on:
         options: [suites, system]
         default: suites
       cases:
-        description: "open: what still has to run (all, when the software changed); or cases (or suites) by name, separated by spaces, up to 8 on one tablet, more on several; or all (suites on 6 tablets, the system test on 16)"
+        description: "open: what still has to run (all, when the software changed); release: the cases of the shorter system test before this version's release (packaging/android/system-test-before-release.txt); or cases (or suites) by name, separated by spaces, up to 8 on one tablet, more on several; or all (suites on 6 tablets, the system test on 16)"
         type: string
         default: "open"
 
@@ -91,14 +95,27 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] || [[ "$GITHUB_REF" == refs/heads/android-wan-peer/* ]]; then
             cases=
           else
-            if [ -z "$cases" ] || [ "$cases" = open ]; then
+            before=()
+            if [ "$cases" = release ]; then
+              [ "$KIND" = system ] || { echo "::error title=Nothing to run::\"release\" is for the system test; the suites run complete"; exit 1; }
+              version=$(sed -n 's/^set(APP_VERSION_ANDROID *"\(.*\)")/\1/p' CMakeLists.txt)
+              before=(--before packaging/android/system-test-before-release.txt --version "$version")
+            fi
+            if [ -z "$cases" ] || [ "$cases" = open ] || [ "$cases" = release ]; then
               rel=android-st; [ "$KIND" = suites ] && rel=android-suites
               mkdir -p gate
               tools/ci-branch.sh get "$rel" FULL gate
               tools/ci-branch.sh get "$rel" RERUNS gate
-              going=$(tools/ci-branch.sh going android-system-test.yml "$title" || true)
+              # (a complete run that is still going says nothing yet about the cases a release waits for)
+              going=
+              [ "$cases" = release ] || going=$(tools/ci-branch.sh going android-system-test.yml "$title" || true)
+              asked=$cases
               cases=$(python3 -I tools/release-gate.py --kind "$KIND" --full gate/FULL --reruns gate/RERUNS --need profile=full --need apis=36 \
-                        --plan --running "$going")
+                        "${before[@]}" --plan --running "$going")
+              # the shorter test never turns into the complete one by itself: its file is for another version then, or names a case that is not there
+              if [ "$asked" = release ] && [ "$cases" = all ]; then
+                echo "::error title=No shorter system test::packaging/android/system-test-before-release.txt does not speak for this version (see above)"; exit 1
+              fi
             fi
             echo "to run: $cases"
             case "$cases" in
@@ -549,7 +566,7 @@ jobs:
           # (2026-12-23) by name, and what no tablet came to: a run that lost one leaves only that open
           joined=$(python3 -I packaging/android/android-test-join.py sums --tablets "$shards" --versions "$(echo "$apis" | wc -w)")
           get() { echo "$joined" | sed -n "s/^$1=//p"; }
-          n=$(get failed); seen=$(get tablets); ended=$(get ended); failedcases=$(get failedcases); ran=$(get ran)
+          n=$(get failed); seen=$(get tablets); ended=$(get ended); failedcases=$(get failedcases); ran=$(get ran); slow=$(get slow)
           names=$(echo "$failedcases" | tr ',' ' ')
           [ "$CASES" = success ] || [ "$n" -gt 0 ] || [ "$(get known)" = yes ] || n=1
           profile=$(sed -n 's/^profile: *//p' packaging/android/system-test-run.txt | head -1)
@@ -560,8 +577,9 @@ jobs:
           tools/ci-branch.sh notes "$REL" "$line" || echo "the notes could not be written"
           # (Android 0.109.1, item 403) the record the release's gate reads (tools/release-gate.py): a full run in FULL (the last ten
           # stay), a run of named cases in RERUNS, with the cases it ran
-          if [ "$all" = yes ]; then record="$line ran=$ran"
-          else record="sha=$GITHUB_SHA status=done kind=${kind:-system} profile=${profile:-quick} all=no apis=${apis// /,} failed=$n failedcases=$failedcases cases=$ran run=$GITHUB_RUN_ID"; fi
+          # (2026-12-31) slow: the cases that kept every limit and missed a speed goal, for the release's page
+          if [ "$all" = yes ]; then record="$line slow=$slow ran=$ran"
+          else record="sha=$GITHUB_SHA status=done kind=${kind:-system} profile=${profile:-quick} all=no apis=${apis// /,} failed=$n failedcases=$failedcases slow=$slow cases=$ran run=$GITHUB_RUN_ID"; fi
           tools/ci-branch.sh record "$REL" "$record" || echo "the record could not be written"
           if [ "$n" -ne 0 ]; then status failure "$n failed${names:+: $names}"
           elif [ "$all" = yes ] || [[ "$GITHUB_REF" == refs/heads/android-wan-peer/* ]]; then status success "$seen tablets, 0 failed"

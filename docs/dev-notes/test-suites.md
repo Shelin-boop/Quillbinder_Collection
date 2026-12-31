@@ -2,6 +2,19 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## A shorter system test before a release, the complete one after it (Android 0.115.0, the user, 2026-12-31)
+
+- **What was agreed** for Android 0.115.0: before the release all suites, and of the system test only the cases that touch what the version changes; the complete system test (2 to 3 hours) runs after the release, and a fault it finds is repaired in the next version. Linux and Windows run the
+  complete test before. It holds for one version at a time: another one needs the user's word again.
+- **The file** `packaging/android/system-test-before-release.txt`: the version, and lines "cases | what of this version they test". Start: `android-system-test.yml`, kind `system`, cases `release` (`plan` puts the names in; 74 cases take about 20 minutes on 16 tablets after the build). A list
+  for a version that is not this one's opens nothing, and "release" ends with an error instead of running everything.
+- **The gate** (`tools/release-gate.py --before <file> --version <x.y.z>`, `judge_before`) asks first whether the complete test vouches for the source. If not, each case of the file has to have passed on the same software, and so has, by itself, each case that is new or whose text changed since the newest
+  complete run of any version, and each that failed on this software in any run. So a failure is not got rid of by taking its name out of the file, and a complete run that found faults is not passed over. The suites have no shorter way.
+- **Said openly**: `--notes` writes what ran and what did not, case by case with its title, and `release-android.yml` puts it on the release's page ("What was tested"). After the complete run the same command says "complete": the page is brought up to date with it.
+- **Speed goals** (`cs::goal`, the user, 2026-12-31): a goal that is missed while every limit is kept is a line "GOAL" of the case's log and of the tablet's summary, `slow=` in the run's record, and a sentence on the release's page, and no failure. S-F09's 0.5 s (0.75 s) is one; its 1.5 s for each word, the
+  limits of the typing gate (G7), and every check of the text stay failures.
+- The suite `relgate` checks it, also that the system test knows 72 parts of the hands and every case of the list by its title.
+
 ## v0114f (0.114.0: a shared project in the folder of a sync program)
 
 - `qb_v0114f_tests` (`QB_V0114F_PART=names|list|joined|host|before|off|encrypted|window`, about a minute and a half in all): two devices in one program, each with a service that is stopped and started like the program itself; `put` writes a file as a sync program does, with an old

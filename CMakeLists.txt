@@ -13,7 +13,7 @@ set(APP_ID   "quillbinder")
 # packages and AppInfo.h see one number. A word after the number ("beta"; empty for a normal release) is shown in Help > About
 # and System Information and is never part of version comparisons. The user, 2026-12-22: no rc after 0.109.2 rc4, only beta and
 # stable, as on Linux and Windows; 1.0.0 is the first stable version.
-set(APP_VERSION_ANDROID "0.114.0")
+set(APP_VERSION_ANDROID "0.115.0")
 set(APP_VERSION_LABEL_ANDROID "beta")
 set(APP_VERSION "${APP_VERSION_ANDROID}")
 set(APP_VERSION_LABEL "${APP_VERSION_LABEL_ANDROID}")

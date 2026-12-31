@@ -326,6 +326,94 @@ check("--same-software: exit 0 for a commit that differs in tests only", r.retur
 r = command("--same-software", other)
 check("--same-software: exit 1 and the files for one that differs in the program", r.returncode == 1 and "src/app.cpp" in r.stdout, r.stdout + r.stderr)
 
+# ================================================================ the shorter system test before a release (the user, 2026-12-31)
+print("== a shorter system test before the release of one version (--before)")
+HANDS = """static std::vector<Case> withHands(std::vector<Case> list)
+{
+    constexpr int kParts = 2;
+    const struct { QChar id; QString title; } tools[] = {
+        {QLatin1Char('T'), QStringLiteral("Every menu, with a finger")},
+        {QLatin1Char('X'), QStringLiteral("Every menu, with a mouse")},
+    };
+}
+"""
+BEFORE = "# why\nversion: 1.2.0\nS-A01 A-T02 | the bar  # a note\n"
+back()
+tested = commit("the version before", tests__crashsafe__cs_list_dot_cpp=HANDS + CASES)
+RANALL = "ran=S-A01,S-A02,S-B01e,A-T01,A-T02,A-X01,A-X02"
+new = commit("the next version", src__app_dot_cpp="int main() { return 5; }\n")
+old_full = full(tested, kind="system", ran=RANALL, run=20)
+src = rg.Source(fetch=False)
+check("every case of the system test is known, the ones the list makes by itself too, each with its title",
+      src.all_cases(new) == {"S-A01": "One, with a word like cases (true)", "S-A02": "Two", "S-B01e": "Three", "A-T01": "Every menu, with a finger, part 1 of 2",
+                             "A-T02": "Every menu, with a finger, part 2 of 2", "A-X01": "Every menu, with a mouse, part 1 of 2", "A-X02": "Every menu, with a mouse, part 2 of 2"},
+      src.all_cases(new))
+
+
+def before(reruns="", fulls=old_full, text=BEFORE, version="1.2.0"):
+    return rg.judge_before(text, version, fulls, reruns, ["profile=full"], rg.Source(fetch=False))
+
+
+sys_run = lambda sha, cases, failed="", run=21: some(sha, cases, failed, run, kind="system")
+r = before()
+check("nothing ran on this version yet: the file's cases are open, no other", r[:2] == ("open", ["S-A01", "A-T02"]), r)
+r = before(sys_run(new, "S-A01,A-T02"))
+check("they passed on this software: the release may go, the sentence says how much did not run", r[0] == "passed" and r[1] == ["21"] and r[3] == ["S-A01", "A-T02"]
+      and "2 of 7 cases ran" in r[2] and "5 did not run" in r[2] and "SHORTER" in r[2], r)
+r = before(sys_run(new, "S-A01") + "\n" + sys_run(new, "A-T02", run=22))
+check("... also in two runs", r[0] == "passed" and r[1] == ["21", "22"], r)
+r = before(sys_run(tested, "S-A01,A-T02"))
+check("... not when they passed on the software before", r[:2] == ("open", ["S-A01", "A-T02"]), r)
+r = before(sys_run(new, "S-A01,A-T02").replace("profile=full", "profile=quick"))
+check("... nor in another profile", r[:2] == ("open", ["S-A01", "A-T02"]), r)
+r = before(sys_run(new, "S-A01,A-T02", failed="A-T02"))
+check("one failed: it stays open", r[:2] == ("open", ["A-T02"]), r)
+r = before(sys_run(new, "S-A01,A-T02", failed="A-T02") + "\n" + sys_run(new, "A-T02", run=22))
+check("... until it passes again alone", r[0] == "passed", r)
+r = before(sys_run(new, "S-A01,A-T02") + "\n" + sys_run(new, "S-A02", failed="S-A02", run=22))
+check("a case that failed on this software counts, though the file does not name it", r[:2] == ("open", ["S-A02"]) and "not in the file" in r[2], r)
+r = before(sys_run(new, "S-A01,A-T02"), fulls=old_full + "\n" + full(new, "S-B01e", kind="system", ran=RANALL, run=23))
+check("a complete run of this software that found a fault is not passed over", r[:2] == ("open", ["S-B01e"]), r)
+r = before(sys_run(new, "S-A01,A-T02"), fulls=old_full + "\n" + full(new, "missing-tablets:1", kind="system", ran=RANALL, run=23))
+check("... one with failures that it cannot name closes this way", r[0] == "no" and "must run again" in r[2], r)
+r = before(sys_run(new, "S-A01,A-T02"), version="1.3.0")
+check("the file counts for its own version alone", r[0] == "no" and "is for version 1.2.0, this is 1.3.0" in r[2], r)
+check("... without a version, or without a file, there is no shorter test", before(version="")[0] == "no" and before(text="")[0] == "no" and before(text="version: 1.2.0\n")[0] == "no")
+r = before(text=BEFORE + "S-X99 | x\n")
+check("a case that is not there is named, and nothing is let through", r[0] == "no" and "S-X99" in r[2], r)
+fixed = commit("a case changed with the version", tests__crashsafe__cs_a_dot_cpp=FIRST.replace("common(2) == 2", "common(2) == 3"))
+r = before(sys_run(fixed, "S-A01,A-T02"))
+check("a case that is new or was changed since the last complete run belongs to it by itself", r[:2] == ("open", ["S-A02"]), r)
+r = before(sys_run(new, "S-A02") + "\n" + sys_run(fixed, "S-A01,A-T02", run=22))
+check("... and has to pass as it is now", r[:2] == ("open", ["S-A02"]), r)
+r = before(sys_run(fixed, "S-A01,A-T02,S-A02", run=22))
+check("... then the release may go", r[0] == "passed" and len(r[3]) == 3, r)
+commit("the file", **{"packaging__android__system-test-before-release_dot_txt": BEFORE, "tests__test-only-files_dot_txt": LIST + "packaging/android/system-test-before-release.txt -\n"})
+ready = git("rev-parse", "HEAD")
+for name, text in (("BFULL", old_full + "\n"), ("BRERUNS", sys_run(ready, "S-A01,A-T02,S-A02", run=22).replace(" run=", " slow=S-A01 run=") + "\n"),
+                   ("BWHOLE", old_full + "\n" + full(ready, kind="system", ran=RANALL, run=24) + "\n")):
+    with open(os.path.join(tmp, name), "w") as fh:
+        fh.write(text)
+BF, BR, BW, NOTE = (os.path.join(tmp, n) for n in ("BFULL", "BRERUNS", "BWHOLE", "note.md"))
+way = ("--before", rg.BEFORE, "--version", "1.2.0")
+r = command("--kind", "system", "--full", BF, "--reruns", N, "--plan", *way)
+check("the command line: --plan says which cases the release waits for", r.returncode == 0 and r.stdout == "S-A01 A-T02 S-A02\n", r.stdout + r.stderr)
+r = command("--kind", "system", "--full", BF, "--reruns", BR)
+check("... without --before the release waits for the complete test", r.returncode == 1 and "the software changed" in r.stdout, r.stdout + r.stderr)
+r = command("--kind", "system", "--full", BF, "--reruns", N, *way)
+check("... with it, for the cases that did not run", r.returncode == 1 and "::error title=Not tested::" in r.stdout and "S-A01 A-T02 S-A02" in r.stdout, r.stdout + r.stderr)
+r = command("--kind", "system", "--full", BF, "--reruns", BR, "--notes", NOTE, *way)
+said = open(NOTE).read() if os.path.exists(NOTE) else ""
+check("... passed: the note for the release's page names what ran, what did not, and a speed goal that was missed", r.returncode == 0 and "3 of 7 cases ran" in said
+      and "**4 cases did not run on this version before it was published.**" in said and "The 3 cases that ran" in said and "- S-A02: Two" in said
+      and "The 4 cases that did not run" in said and "- S-B01e: Three" in said and "A-T01, A-X01, A-X02:" in said and "goal was missed in S-A01" in said, r.stdout + r.stderr + said)
+r = command("--kind", "system", "--full", BW, "--reruns", N, "--notes", NOTE + "2", *way)
+said = open(NOTE + "2").read() if os.path.exists(NOTE + "2") else ""
+check("... after the complete test the note says so, with the same command", r.returncode == 0 and "complete, all 7 cases" in said and "did not run" not in said, r.stdout + r.stderr + said)
+r = command("--kind", "suites", "--full", F, "--reruns", R, *way)
+check("... for the suites there is no shorter way", r.returncode == 2, r.stdout + r.stderr)
+back()
+
 # ================================================================ the records on the branches (tools/ci-branch.sh)
 print("== the records on the ci/ branches")
 os.chdir(here)
@@ -434,6 +522,17 @@ harness = "".join(read(rg.CASE_FOLDER + f) for f in sorted(os.listdir(folder)) i
 lost = [i for i in ids if i not in listed or not re.search(r"^\w[^\n;]*\b%s\s*\([^;{]*\n?\{" % listed[i], harness, re.M)]
 check("the system test's list: the function of every case is found", len(ids) > 200 and not lost, lost[:10])
 
+with open(os.path.join(ROOT, rg.CASE_LIST), encoding="utf-8") as fh:
+    rg_src = rg.Source(fetch=False)
+    rg_src.show = lambda sha, path, text=fh.read(): text
+known = rg_src.all_cases("the working tree")
+hands = [c for c in known if re.fullmatch(r"A-[TPX]\d\d", c)]
+check("the shorter test knows every case of the list, 24 parts each with a finger, a pen, and a mouse among them",
+      len(hands) == 72 and set(ids) <= set(known) and len(known) == len(ids) + 72 and all(known.values()), (len(hands), len(ids), len(known)))
+version, groups = rg.parse_before(read(rg.BEFORE))
+wrong = [c for cases, _ in groups for c in cases if c not in known]
+check("the file of the shorter test names cases that are there, and for each group what it tests", not wrong and all(cases and why for cases, why in groups), wrong or groups)
+
 print("== what the tablets left, joined (packaging/android/android-test-join.py)")
 spec = importlib.util.spec_from_file_location("test_join", os.path.join(ROOT, "packaging", "android", "android-test-join.py"))
 tj = importlib.util.module_from_spec(spec)
@@ -463,6 +562,8 @@ j = tj.join([CASES_0, "list=S-A01,S-A02,S-B01,A-T01\nclean  S-B01  Three  (passe
 check("a tablet that ended in the middle: the case it was at", (j["failed"], j["failedcases"]) == (1, "A-T01"), j)
 j = tj.join([CASES_0, "list=S-A01,S-A02,S-B01,A-T01\nclean  S-B01  Three  (passed 7; 9 s)\nclean  A-T01  Four  (passed 7; 9 s)\n"], 2)
 check("... after its last case: every case has passed", (j["failed"], j["failedcases"], j["known"]) == (0, "", "yes"), j)
+j = tj.join([CASES_0.replace("clean  S-A01@second", "GOAL  S-A01  words within 0.5 s 0.56 s\nclean  S-A01@second"), CASES_1], 2)
+check("a speed goal that was missed is named and is no failure", (j["slow"], j["failedcases"]) == ("S-A01", "S-B01,A-T01"), j)
 sts, tss = read("packaging/android/android-system-test.sh"), read("packaging/android/android-tests.sh")
 r = subprocess.run(["bash", "-c", "SUITES='a b\nc'; ONLY=''; say() { echo \"$*\"; }\n" + re.search(r'^say "list=.*$', tss, re.M).group(0)], capture_output=True, text=True)
 check("android-tests.sh writes the run's list", r.stdout == "list=a,b,c\n", r.stdout + r.stderr)
@@ -483,6 +584,12 @@ check("403: the release workflow has no \"untested\" input", not re.search(r"^\s
 check("403: the release's gate is tools/release-gate.py for the suites and the system test, on Android 16",
       "release-gate.py --full gate/android-suites/FULL --reruns gate/android-suites/RERUNS --kind suites --need profile=full --need apis=36" in rel
       and "release-gate.py --full gate/android-st/FULL --reruns gate/android-st/RERUNS --kind system --need profile=full --need apis=36" in rel)
+check("the release takes a shorter system test only through the gate and this version's file, and its page says what ran",
+      '--before packaging/android/system-test-before-release.txt --version "$VERSION" --notes gate/tested.md' in rel and rel.count("--before ") == 1
+      and "tested: ${{ steps.v.outputs.tested }}" in rel and "TESTED: ${{ needs.version.outputs.tested }}" in rel and 'printf \'%s\\n\' "$TESTED"' in rel)
+check("... the test workflow runs those cases with \"release\", for the system test alone, and never the complete test in their place",
+      '[ "$cases" = release ] || going=' in st and '"release\\" is for the system test' in st and 'if [ "$asked" = release ] && [ "$cases" = all ]; then' in st
+      and "slow=$slow" in st)
 for name, text in (("release-android.yml", rel), ("android-system-test.yml", st), ("android.yml", ci), ("android-system-test.sh", sh)):
     pre = [m.group(0) for m in re.finditer(r"gh release (create|edit|upload|view|download|delete|delete-asset) (android-ci|android-st|android-suites|android-wan|wan-peer|\"\$REL[A-Z_]*\")", text)]
     check(f"386: {name} writes and reads no pre-release of the test runs", not pre, pre)
