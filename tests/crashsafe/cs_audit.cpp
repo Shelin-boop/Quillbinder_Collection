@@ -1027,9 +1027,12 @@ void caseSA07()
             };
             const QString before = installedSet();
             bool warned = false, seen = false, installDefault = false;
+            QString refusal;
             ScopedWaiter waiter(QDialog::staticMetaObject.className());
-            withModal<QDialog>(300, [answer, &warned, &seen, &installDefault](QDialog *d) {
+            withModal<QDialog>(300, [answer, &warned, &seen, &installDefault, &refusal](QDialog *d) {
                 seen = true;
+                if (auto *box = qobject_cast<QMessageBox *>(d))
+                    refusal = box->text();
                 if (auto *l = d->findChild<QLabel *>(QStringLiteral("addonCodeWarning")))
                     warned = l->isVisible() || !l->isHidden();
                 for (QPushButton *b : d->findChildren<QPushButton *>())
@@ -1053,6 +1056,11 @@ void caseSA07()
                 wrong << QStringLiteral("%1: no install window").arg(pr.first);
                 break;
             }
+            if (pr.first == QLatin1String("a program update")) { // 0.114.0: the updates of the old kind are refused with the reason, before any question
+                if (!refusal.contains(QLatin1String("no longer used")) || ok || installedSet() != before)
+                    wrong << QStringLiteral("%1: not refused with its reason: %2").arg(pr.first, refusal);
+                continue;
+            }
             if (warned != pr.second)
                 wrong << QStringLiteral("%1: warning %2").arg(pr.first, warned ? QStringLiteral("shown") : QStringLiteral("missing"));
             if (answer == 0 && (ok || installedSet() != before))
@@ -1063,7 +1071,7 @@ void caseSA07()
                 fact(QStringLiteral("S-A07 %1: Install is the default button").arg(pr.first), installDefault);
         }
     }
-    check(wrong.isEmpty(), QStringLiteral("the warning shows for every package with program code and never without; Cancel installs nothing (0.64.1)"),
+    check(wrong.isEmpty(), QStringLiteral("the warning shows for every package with program code and never without; Cancel installs nothing (0.64.1); an update of the old kind is refused"),
           wrong.join(QLatin1String("; ")));
     closeDialogsLater(300);
     settle(500);
