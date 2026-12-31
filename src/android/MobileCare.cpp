@@ -658,17 +658,19 @@ private:
             p->close();
             return true;
         }
+        // (Android 0.115.0) the colors of the format bar's buttons: a window like a help text, no popup for Qt. They go together with the help
+        // text that a pen has brought up over them
+        for (QWidget *w : QApplication::topLevelWidgets())
+            if (auto *colors = qobject_cast<ColorPickPopup *>(w); colors && colors->isVisible()) {
+                qCInfo(lcCare, "tablet: Back closes %s", qPrintable(colors->objectName()));
+                QToolTip::hideText();
+                colors->hide();
+                return true;
+            }
         if (QToolTip::isVisible()) {
             QToolTip::hideText();
             return true;
         }
-        // (Android 0.115.0) the colors of the format bar's buttons: a window like a help text, no popup for Qt
-        for (QWidget *w : QApplication::topLevelWidgets())
-            if (auto *colors = qobject_cast<ColorPickPopup *>(w); colors && colors->isVisible()) {
-                qCInfo(lcCare, "tablet: Back closes %s", qPrintable(colors->objectName()));
-                colors->hide();
-                return true;
-            }
         QWidget *front = QApplication::activeModalWidget();
         if (!front) {
             QWidget *a = QApplication::activeWindow();

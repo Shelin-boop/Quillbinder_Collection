@@ -2,18 +2,21 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
-## Android 0.115.0: a small field in a tall window, and the height of a window whose text wraps (2026-12-31)
+## Android 0.115.0: the height of a window whose text wraps, the colors of the format bar, and a test that held the tablet up (2026-12-31)
 
-- **A field in the lower half of the options stood behind the on-screen keyboard until the first letter was typed** (found by the new case A-W14, run 53006866243, a tablet held wide; the code was the same in 0.114.0). The window is too tall to be lifted, so Android has to move all of the
-  program up (`ADJUST_PAN`). It looked for the field before the keyboard was open and did not look again when it came: 5 s later the window had not moved, and at the next field it went up by what the first one had needed. `Room::upFor()` calls `QInputMethod::show()` once more when the
-  keyboard is open, and a second time 600 ms later: Qt places Android's invisible field again, and Android looks again. Only for a small field that ends below the keyboard's beginning (`goesUpFor`), not while a finger is down. Checks: v0109c for the choice, A-W14 with the real keyboard.
-- **Lines cut in half in a window with a long text** (A-W09, the same run, upright: the question about other locks of a server, with long names). `QWidget::adjustSize()` reckons the height for the width that the window asks for, and gives it two thirds of the screen's width at the most
+- **Lines cut in half in a window with a long text** (A-W09, run 53006866243, upright: the question about other locks of a server, with long names). `QWidget::adjustSize()` reckons the height for the width that the window asks for, and gives it two thirds of the screen's width at the most
   afterwards: 624 units were wanted, 613 given, and the text needed a line more. `roomForTexts()` in `MobileCare.cpp` gives a dialog the height that its layout needs at the width that it has, when it is shown and when the tablet is turned; also when a Close row was added to it. A PC's screen is
   wide enough for all of these windows. A window that calls `adjustSize()` later gets the short height again. Checks: v0109c, v0112n, A-W09.
-- **The colors of the format bar** (A-W13, the same run). (1) Android's Back put the program away while they were open: their window has the type `Qt::ToolTip`, so it is no popup for Qt and no window for `closeTop()`, which looks for it now. (2) The second tap did not always close them: a tap brings
-  the button an `Enter` first, the wait for a resting mouse (350 ms) began, ended after the click, and "opened" the colors again, as if the mouse had done it, so the next tap counted as the first one. The wait does nothing now when they are open. The same happens with a mouse that clicks
-  sooner than that, on a PC, too (`ColorPickButton.cpp` is Linux's file). Checks: v0109c, v0115b, A-W13.
-- The script beside the emulated tablet takes small letters, digits, and spaces for `input text`: a period is `input keyevent 56`.
+- **The colors of the format bar** (A-W13, the same run and 53017222054). (1) Android's Back put the program away while they were open: their window has the type `Qt::ToolTip`, so it is no popup for Qt and no window for `closeTop()`, which looks for it now, before the help texts: a pen that is
+  still above the button brings the button's help text up over the colors, and Back closed that alone. (2) The second tap did not always close them: a tap brings the button an `Enter` first, the wait for a resting mouse (350 ms) began, ended after the click, and "opened" the colors again, as if the
+  mouse had done it, so the next tap counted as the first one. The wait does nothing now when they are open. The same happens with a mouse that clicks sooner than that, on a PC, too. (3) A pen lifts beside the button now and then, and what it passes over there was a "leave": the colors closed after
+  450 ms, as they do for a mouse. What a tap with a pen or a finger has opened stays now until the next tap (`pointerGone()`). `ColorPickButton.*` are Linux's files. Checks: v0109c, v0115b, A-W13.
+- **A test that held the tablet up** (A-W14, both runs). `plat::droid::keyboardEdge()` asks Android where Qt's view stands, and the program's thread stood still until the answer came. While the on-screen keyboard opens, it asks Qt for the text at the cursor, and Android's thread stands still until the
+  program's thread has answered: both waited for four seconds (the times in `ime-log.txt` are exactly 4.0 and 8.0 s apart), and the test went on with the window's place of before. So it said that a field stood behind the keyboard that the picture shows above it. `windowFacts()` answers the keyboard's questions
+  meanwhile (`sendPostedEvents` for Qt's input context alone). A new question of a test to Android's thread has to do the same. The program itself never waits for Android's thread in this way.
+- **Join a Project did not say what is wrong with a copy that cannot be opened** (`v0115j`, run 53006863638, on the tablet alone; new in 0.115.0). A list without a current line takes its first one when it gets the focus, and does not select it. A tablet's window has the focus as soon as it is shown, so
+  the line was current before `choose()` came, only the selection changed then, and nothing listened to that. The same happens on a PC when the first line is clicked. The window listens to `itemSelectionChanged`, too, now (`LiveSyncDialogs.cpp`, Linux's file). Check: v0115j.
+- The script beside the emulated tablet takes small letters, digits, and spaces for `input text`: a period is `input keyevent 56`. A finger that rests on a blank line asks for the text's menu, and the next tap only closes that: `Hand::setBrief(true)` for a tap that is to be a tap.
 
 ## Android 0.114.0: the patches of RNP, and packs of their own run
 

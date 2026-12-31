@@ -4357,7 +4357,9 @@ void caseAW13()
             tap(b, b->rect(), QLatin1String(name) + QStringLiteral(" and the text"));
             waitFor([&] { return open(); }, 2500);
             const QRect paper = e->viewport()->rect();
+            hand.setBrief(true); // (a finger that rests where there is no word asks for the text's menu, and the next tap would only close that)
             tap(e->viewport(), QRect(paper.width() / 3, paper.height() / 3, paper.width() / 4, 60), QStringLiteral("the text"));
+            hand.setBrief(false);
             check(waitFor([&] { return !open(); }, 2500), who + QStringLiteral("a tap into the text closes them, too"), hand.way());
             waitFor([] { return QGuiApplication::inputMethod()->isVisible(); }, 6000);
             settle(1200);
@@ -4374,10 +4376,15 @@ void caseAW13()
         // Android's Back closes the colors and nothing else
         if (auto *b = w->findChild<ColorPickButton *>(QStringLiteral("textColorButton")); b && b->isVisible()) {
             tap(b, b->rect(), QStringLiteral("back"));
-            waitFor([&] { return b->popup() && b->popup()->isVisible(); }, 2500);
+            const bool there = waitFor([&] { return b->popup() && b->popup()->isVisible(); }, 2500);
+            settle(1200); // (a pen that is still above the button brings its help text up over the colors: Back closes both)
+            const bool tip = QToolTip::isVisible();
             outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
-            check(waitFor([&] { return !b->popup() || !b->popup()->isVisible(); }, 3000) && w->isVisible() && QGuiApplication::applicationState() == Qt::ApplicationActive,
-                  who + QStringLiteral("Android's Back closes the colors, and the program stays in front"));
+            const bool closed = waitFor([&] { return (!b->popup() || !b->popup()->isVisible()) && !QToolTip::isVisible(); }, 3000);
+            check(there && closed && w->isVisible() && QGuiApplication::applicationState() == Qt::ApplicationActive,
+                  who + QStringLiteral("Android's Back closes the colors, and the program stays in front"),
+                  QStringLiteral("opened: %1, with the help text: %2, closed: %3, in front: %4; %5").arg(there).arg(tip).arg(closed)
+                      .arg(QGuiApplication::applicationState() == Qt::ApplicationActive).arg(hand.way()));
         }
         settle(800);
         // a button at the very edge, where a wide window has no room to its right
@@ -4459,7 +4466,7 @@ void caseAW14()
             const auto above = [&] {
                 return f->visibleRegion().boundingRect().height() + 2 >= f->height() && f->mapToGlobal(QPoint(0, f->height() - 1)).y() < plat::droid::keyboardEdge(d);
             };
-            // (a window as tall as the options stays, and Android moves the whole program up for the field; until Android 0.115.0 with the first letter only)
+            // (a window as tall as the options stays, and Android moves the whole program up for the field)
             const auto places = [&] { return QStringLiteral("the field ends at %1, the keyboard begins at %2").arg(f->mapToGlobal(QPoint(0, f->height() - 1)).y()).arg(plat::droid::keyboardEdge(d)); };
             check(waitFor(above, 5000), who + QStringLiteral("... and the field stands above it before a letter is typed"), places());
             settle(500);
@@ -4486,6 +4493,7 @@ void caseAW14()
 
         step(who + QStringLiteral("File > Options > Live Sync"));
         const QString host = way ? QStringLiteral("ships.example.org") : QStringLiteral("sync.example.org");
+        livesync::setPrefWanServer(QString()); // (the first hand's login is kept: the fields are empty again for the second one)
         {
             const QPointer<OptionsDialog> od = new OptionsDialog(w);
             od->showSection(OptionsDialog::SLiveSync);
@@ -4512,7 +4520,7 @@ void caseAW14()
             outsideSteps({QStringLiteral("input keyevent 66")}, 30000);
             check(waitFor([&] { return livesync::prefWanUser(host) == QLatin1String("anna") && secret->text().isEmpty(); }, 30000) && od->isVisible() && livesync::prefWanServer() == host,
                   who + QStringLiteral("Enter keeps the login and leaves the options open"), livesync::prefWanServer() + QLatin1Char(' ') + livesync::prefWanUser(host));
-            check(livesync::programWanServer().secret == key, who + QStringLiteral("... with the key that belongs to it"));
+            check(livesync::wanSecret(host) == key, who + QStringLiteral("... with the key that belongs to it"), QStringLiteral("%1 characters").arg(livesync::wanSecret(host).size()));
             QGuiApplication::inputMethod()->hide();
             waitFor([&] { return !keyboard(); }, 5000);
             settle(800);
@@ -4522,7 +4530,7 @@ void caseAW14()
             hand.begin(tag + QStringLiteral(" ok"));
             hand.tap(ok, ok->rect());
             check(waitFor([&] { return !there || !there->isVisible(); }, 5000), who + QStringLiteral("OK closes the options"), hand.way());
-            check(livesync::prefWanUser(host) == QLatin1String("anna") && livesync::programWanServer().secret == key && !livesync::liveSyncControl().wanEnabled(), who + QStringLiteral("... the login stays, and nothing goes online"));
+            check(livesync::prefWanUser(host) == QLatin1String("anna") && livesync::wanSecret(host) == key && !livesync::liveSyncControl().wanEnabled(), who + QStringLiteral("... the login stays, and nothing goes online"));
             delete od;
         }
         settle(800);

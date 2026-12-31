@@ -649,16 +649,23 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
     v->addLayout(row);
 
     LiveSyncControl &c = liveSyncControl();
-    connect(m_tree, &QTreeWidget::currentItemChanged, this, [this](const QTreeWidgetItem *now) {
+    const auto changed = [this] { // the choice changed: the old reason is no longer about it
+        const bool had = !m_joinError.isEmpty();
+        m_joinError.clear();
+        if (m_progress->isHidden() && (had || m_aboutCopy || !aboutCopy().isEmpty()))
+            m_note->setText(aboutCopy());
+        m_aboutCopy = !aboutCopy().isEmpty();
+    };
+    connect(m_tree, &QTreeWidget::currentItemChanged, this, [this, changed](const QTreeWidgetItem *now) {
         chosen();
         // (a list without a current line takes its first one when it gets the focus, and does not select it: that is nobody's choice, and what the window just said stays)
-        if (!m_rebuilding && (!now || now->isSelected())) { // the choice changed: the old reason is no longer about it
-            const bool had = !m_joinError.isEmpty();
-            m_joinError.clear();
-            if (m_progress->isHidden() && (had || m_aboutCopy || !aboutCopy().isEmpty()))
-                m_note->setText(aboutCopy());
-            m_aboutCopy = !aboutCopy().isEmpty();
-        }
+        if (!m_rebuilding && (!now || now->isSelected()))
+            changed();
+    });
+    // (that first line is the current one already when it is chosen then: only the selection changes)
+    connect(m_tree, &QTreeWidget::itemSelectionChanged, this, [this, changed] {
+        if (const QTreeWidgetItem *now = m_tree->currentItem(); !m_rebuilding && now && now->isSelected())
+            changed();
     });
     connect(m_join, &QPushButton::clicked, this, [&c, this] {
         QTreeWidgetItem *it = m_tree->currentItem();

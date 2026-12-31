@@ -13,6 +13,7 @@ static const char *kSuite = "v0115j";
 #include "ui/AccessAsk.h"
 
 #include <QCryptographicHash>
+#include <QItemSelectionModel>
 #include <QMessageBox>
 #include <QTranslator>
 
@@ -155,6 +156,15 @@ static void testGone(const QString &tmp)
           QS("the Join window has the copy in its list, and it is chosen; the other one is not there"), r ? r->text(0) : QString());
     check(in<QPushButton>(t.join, "joinButton")->text() == QLatin1String("Leave...") && in<QPushButton>(t.join, "joinButton")->isEnabled(), QS("the button says Leave..."));
     shot(t.join, QS("join-gone"));
+    // (a list that gets the focus has its first line as the current one, and nobody has chosen it; on a tablet that came before the program chose the line)
+    if (auto *tree = in<QTreeWidget>(t.join, "joinTree"); tree && r) {
+        tree->selectionModel()->clear();
+        tree->selectionModel()->setCurrentIndex(tree->model()->index(0, 0), QItemSelectionModel::NoUpdate);
+        const QString unchosen = r->isSelected() ? QS("(selected)") : says(t.join, "joinNote");
+        tree->selectionModel()->select(tree->model()->index(0, 0), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+        check(unchosen.isEmpty() && tree->currentItem() == r && r->isSelected() && says(t.join, "joinNote").contains(QLatin1String("folder of this device's copy is not there")),
+              QS("... and says what is wrong with it, also when the list had the focus before the line was chosen"), unchosen + QLatin1Char('|') + says(t.join, "joinNote"));
+    }
     const QString asked = leave(t.join, false);
     check(asked.contains(QDir::toNativeSeparators(copy)) && asked.contains(QLatin1String("drive that is not connected")) && broken(tablet).size() == 1 && rowOf(t.join, ferry.uuid), QS("it asks first, and a no leaves everything as it is"), asked);
     leave(t.join, true);

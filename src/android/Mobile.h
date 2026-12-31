@@ -87,8 +87,6 @@ int keyboardTop(const QWidget *near);
 // (Android 0.113.0) Where the field with the keyboard is, for Qt: as it is; a tall one while the view it scrolls in ends above the keyboard; or the part of it
 // for which the window is to go up.
 QRectF fieldForQt(const QWidget *field);
-// (Android 0.115.0) A small field that the open keyboard lies over: Android moves all of the program up for it, once it is asked to look again.
-bool goesUpFor(const QWidget *field);
 void setKeyboardTopForTest(std::function<int()> top); // (a stand-in; empty: the real one)
 // A window or a menu that the program opened is on the screen (android/MobileShown.cpp and WindowOnScreen.java, Android 0.109.2; the filter of
 // installCare() calls it): Android is asked a moment later; a hidden view is told again what got lost, one behind the others or without a size is put right.

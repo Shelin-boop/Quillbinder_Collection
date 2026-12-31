@@ -63,6 +63,7 @@
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QToolTip>
 #include <QVBoxLayout>
 #include <QWindow>
 #include <qpa/qwindowsysteminterface.h>
@@ -638,6 +639,16 @@ int main(int argc, char **argv)
             QTest::mouseClick(button, Qt::LeftButton);
             settle(200);
             check(button->popup() && button->popup()->isVisible(), QStringLiteral("... and the button opens them again"));
+            // (a pen that rests above the button brings its help text up as well)
+            QToolTip::showText(button->mapToGlobal(QPoint(4, 4)), button->toolTip(), button);
+            settle(100);
+            const bool both = QToolTip::isVisible() && button->popup() && button->popup()->isVisible();
+            QCoreApplication::sendEvent(w.windowHandle(), &back);
+            QCoreApplication::sendEvent(w.windowHandle(), &up);
+            settle(600); // (a help text goes a moment later)
+            check(both && !button->popup()->isVisible() && !QToolTip::isVisible(), QStringLiteral("... and Back closes them together with the button's help text"),
+                  QStringLiteral("%1 before, the colors %2 now").arg(both ? QStringLiteral("both open") : QStringLiteral("not both open"),
+                                                                     button->popup() && button->popup()->isVisible() ? QStringLiteral("open") : QStringLiteral("closed")));
             button->hidePopup();
         } else {
             check(rtf, QStringLiteral("(the button for the text color is there)"));
@@ -1016,35 +1027,6 @@ int main(int argc, char **argv)
             check(dlg.pos() == up && clicks == 1, in + QStringLiteral("a tap on the button closes the keyboard, and the button does not move away under the finger"),
                   QStringLiteral("%1 clicks, at %2, before %3").arg(clicks).arg(dlg.y()).arg(up.y()));
         }
-        mobile::setKeyboardTopForTest({});
-        dlg.close();
-        settle(200);
-    }
-
-    // ================================================================ (Android 0.115.0) a small field in a tall window that stays where it is: Android is asked to look again (A-W14 has the real keyboard)
-    {
-        const QString in = QStringLiteral("a window taller than the room, a field of one line: ");
-        QDialog dlg;
-        dlg.setObjectName(QStringLiteral("tallWindow"));
-        auto *rows = new QVBoxLayout(&dlg);
-        auto *high = new QLineEdit(&dlg), *low = new QLineEdit(&dlg);
-        rows->addWidget(high);
-        rows->addStretch(1);
-        rows->addWidget(low);
-        const QRect all = dlg.screen()->availableGeometry();
-        const int top = all.top() + all.height() / 2;
-        dlg.resize(400, all.height() * 3 / 4);
-        dlg.show();
-        settle(300);
-        dlg.move(all.center() - QPoint(dlg.width(), dlg.height()) / 2);
-        dlg.activateWindow();
-        low->setFocus();
-        settle(300);
-        check(!mobile::goesUpFor(low), in + QStringLiteral("nothing is over it while no keyboard is open"));
-        mobile::setKeyboardTopForTest([top] { return top; });
-        settle(300);
-        check(mobile::goesUpFor(low) && !mobile::goesUpFor(high), in + QStringLiteral("the keyboard lies over the lower field and not over the upper one"),
-              QStringLiteral("keyboard at %1, the fields end at %2 and %3").arg(top).arg(high->mapToGlobal(QPoint(0, high->height())).y()).arg(low->mapToGlobal(QPoint(0, low->height())).y()));
         mobile::setKeyboardTopForTest({});
         dlg.close();
         settle(200);

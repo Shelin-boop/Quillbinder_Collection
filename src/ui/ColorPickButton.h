@@ -33,6 +33,7 @@ public:
     ColorPickPopup *popup() const { return m_popup; }
     void showPopup();
     void hidePopup();
+    void pointerGone();                     // closes the colors, unless the mouse is on them or on the button, or a tap opened them
     // the six colors of the popup (0.95.0: File > Options > Appearance > Standard Colors; the standard ones at first)
     static QList<QPair<QString, QColor>> palette(Kind kind = TextColor);
 
@@ -43,6 +44,7 @@ signals:
 protected:
     void enterEvent(QEnterEvent *e) override;
     void leaveEvent(QEvent *e) override;
+    void mousePressEvent(QMouseEvent *e) override;
     void changeEvent(QEvent *e) override;              // another theme: the symbol gets its color
     bool eventFilter(QObject *o, QEvent *e) override;  // a press or a key elsewhere closes the window (a finger has no "leave")
 
@@ -53,6 +55,7 @@ private:
     Shown m_shown = Shown::Nothing;
     QColor m_shownColor;
     bool m_byClick = false;                 // the window was opened by a click: the next click closes it
+    bool m_byHand = false;                  // ... with a pen or a finger
     QPointer<ColorPickPopup> m_popup;
     QTimer m_showTimer, m_hideTimer;
 };

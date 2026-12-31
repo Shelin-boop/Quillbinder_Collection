@@ -767,10 +767,7 @@ struct WinFacts {
 WinFacts windowFacts()
 {
     WinFacts f;
-    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
-    f.raw = QJniObject::callStaticObjectMethod("io/github/shelin_boop/quillbinder/TestWindow", "facts",
-                                               "(Landroid/app/Activity;)Ljava/lang/String;", activity.object())
-                .toString();
+    f.raw = plat::droid::windowFacts();
     const QStringList p = f.raw.split(QLatin1Char(' '));
     if (f.raw.startsWith(QLatin1String("error")) || p.size() < 18)
         return f;

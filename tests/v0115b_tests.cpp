@@ -26,10 +26,13 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QCursor>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QIcon>
 #include <QInputMethodEvent>
+#include <QMouseEvent>
+#include <QPointer>
 #include <QPointingDevice>
 #include <QStyleFactory>
 #include <QTabletEvent>
@@ -315,11 +318,31 @@ int main(int argc, char **argv)
         const QPointF p = QRectF(at->rect()).center();
         QTabletEvent down(QEvent::TabletPress, &stylus, p, at->mapToGlobal(p), 0.5, 0, 0, 0, 0, 0, Qt::NoModifier, Qt::LeftButton, Qt::LeftButton);
         QCoreApplication::sendEvent(at, &down);
-        QTest::mouseClick(at, Qt::LeftButton);
+        // (the mouse's events that Qt makes of it name the pen)
+        QMouseEvent press(QEvent::MouseButtonPress, p, at->mapToGlobal(p), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier, &stylus);
+        QMouseEvent release(QEvent::MouseButtonRelease, p, at->mapToGlobal(p), Qt::LeftButton, Qt::NoButton, Qt::NoModifier, &stylus);
+        const QPointer<QWidget> there(at);
+        QCoreApplication::sendEvent(at, &press);
+        if (there)
+            QCoreApplication::sendEvent(at, &release);
         settle();
     };
+    // the pointer goes away from the button and is on neither of them any more
+    const auto away = [&] {
+        QCursor::setPos(e->viewport()->mapToGlobal(e->viewport()->rect().bottomLeft() - QPoint(-5, 5)));
+        settle();
+        QEvent leave(QEvent::Leave);
+        QCoreApplication::sendEvent(text, &leave);
+        settle(800);
+    };
+    QTest::mouseClick(text, Qt::LeftButton);
+    settle();
+    away();
+    check(!text->popup()->isVisible(), QS("A mouse that goes away from the button closes the colors after a moment"));
     pen(text);
     check(text->popup()->isVisible(), QS("A tap with a pen opens the colors"));
+    away();
+    check(text->popup()->isVisible(), QS("... and they stay open when the pen lifts beside the button"));
     pen(text);
     check(!text->popup()->isVisible(), QS("... a second one closes them"));
     pen(text);

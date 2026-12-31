@@ -25,9 +25,13 @@
 #include <QPoint>
 #include <QRegularExpression>
 #include <QScreen>
+#include <QThread>
 #include <QWindow>
 #include <QtMath>
 #include <QtCore/qcoreapplication_platform.h>
+#include <private/qguiapplication_p.h>
+#include <qpa/qplatforminputcontext.h>
+#include <qpa/qplatformintegration.h>
 
 #include <algorithm>
 
@@ -280,6 +284,28 @@ bool mouse(const QStringList &steps)
     return ok;
 }
 
+// While the program's thread waits for Android's, Android's may be waiting for the program's: the on-screen keyboard asks Qt for the text at the
+// cursor, and Qt answers in the program's thread. Both stood still until the four seconds were over, and the window's place was the old one
+// (A-W14, 2026-12-31). So the keyboard's questions, and nothing else, are answered here while the answer is on its way.
+QString windowFacts()
+{
+    constexpr auto kTest = "io/github/shelin_boop/quillbinder/TestWindow";
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    QJniObject::callStaticMethod<void>(kTest, "factsStart", "(Landroid/app/Activity;)V", activity.object());
+    const QPlatformIntegration *platform = QGuiApplicationPrivate::platformIntegration();
+    QObject *keyboard = platform ? platform->inputContext() : nullptr;
+    QElapsedTimer t;
+    t.start();
+    while (t.elapsed() < 4000) {
+        if (const QString now = QJniObject::callStaticObjectMethod(kTest, "factsNow", "()Ljava/lang/String;").toString(); !now.isEmpty())
+            return now;
+        if (keyboard)
+            QCoreApplication::sendPostedEvents(keyboard, QEvent::MetaCall);
+        QThread::msleep(2);
+    }
+    return QStringLiteral("error: no answer from Android's UI thread");
+}
+
 namespace {
 // (Android 0.109.0) where Qt's coordinates start on the screen, in pixels: Qt's view of the largest shown window (TestWindow.java)
 // less that window's place in Qt's coordinates. The cases' points are Qt's, and Qt's coordinates start below Android's status bar:
@@ -295,10 +321,7 @@ QPoint qtOriginOnScreen()
             main = t;
     if (!main)
         return known;
-    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
-    const QString raw = QJniObject::callStaticObjectMethod("io/github/shelin_boop/quillbinder/TestWindow", "facts",
-                                                           "(Landroid/app/Activity;)Ljava/lang/String;", activity.object())
-                            .toString();
+    const QString raw = windowFacts();
     const QStringList p = raw.split(QLatin1Char(' '));
     if (raw.startsWith(QLatin1String("error")) || p.size() < 18 || p.at(14).toInt() <= 0)
         return known;
