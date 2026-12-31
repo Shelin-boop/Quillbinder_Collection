@@ -26,6 +26,7 @@ on:
       - 'tools/get-whisper.sh'
       - 'tools/get-translator-deps.sh'
       - 'tools/get-crypto.sh'
+      - 'tools/crypto-patches/**'
       - 'tools/get-onnxruntime.sh'
       - 'tools/get-ai-engine.sh'
       - 'tools/ai-engine/**'
