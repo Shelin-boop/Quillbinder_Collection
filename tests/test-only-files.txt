@@ -28,6 +28,7 @@ packaging/android/host-bridge.py                    -
 packaging/android/kcm-keys.py                       -
 packaging/android/system-test-run.txt               -
 packaging/android/system-test-skip.txt              -
+packaging/android/system-test-before-release.txt    -
 tools/ci-branch.sh                                  -
 tools/release-gate.py                               -
 tools/release-handover.py                           -

@@ -3,6 +3,40 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.115.0 beta (Android)
+
+- **The NAS server gets a project back also when a file in the project's folder was changed from outside.** After an update to 0.114, one foreign or older file in the folder, for example a copy made by OneDrive, was enough: the PC kept hosting for good, and the
+  server only followed. Now the two compare their files, a text that differs becomes a question with both versions, and the server hosts again. It needs {{APP}} 0.115 on the server. No text was lost by it.
+- **Closing {{APP}} hands the project over to your server without a question.** When your device hosts a project and your NAS server is connected, the server takes the hosting over at that moment, with the last words you typed, and your other devices go on at once.
+  The question "Close and Stop Hosting" comes only when no server is connected, or when it does not answer.
+- **Other locks for the encrypted projects on the NAS need a yes on one of your allowed devices.** Before, the password of the server's page was enough while the locks were open: somebody who knew it could let in a device of their own. Now the page waits after **Change the Locks**, and
+  {{APP}} asks on the devices that the locks allow so far; the question names every new device. A no, or no answer within ten minutes, changes nothing. The device that says yes needs version 0.115.
+- **You are not locked out when none of your allowed devices is left.** **No Allowed Device Is Left...** on the server's page sets the encrypted projects aside, with their locks and still encrypted, and you set up new locks with the devices that you have now. Nothing is deleted.
+- **A sync server for Live Sync over the internet can ask for a user name and a password.** Whoever sets the server up chooses: only people with a login, or everyone. The set-up on the server asks for it, and one short command each adds a person, gives a new
+  password, shuts a person out, or opens the server to everyone and closes it again (`sudo quillbinder-relay --add-user anna`). In {{APP}} the two fields **User name** and **Password** are under the server's address in **File > Options > Live Sync**; leave them empty for an open server. The
+  password itself is kept nowhere, neither on the server nor on your device.
+- **Servers and devices with a server code go on working as they are.** A server gets users only when you add them, and until you end its old code, both let devices in. A device with version 0.114 or older uses a server with logins by pasting the server code.
+- **The sync server is always typed in by hand.** The choice **QB official connecting server** and its **Legal Notice** are gone from the Live Sync page. The open server *quillbinder.net* stays, without a password: type its address into **Sync server**. A device that used it stays connected,
+  and has the address in the field.
+- **A project's own sync server takes the same three fields.** **Sync Server...** in the inspector's Live Sync tab has the choice **A server of its own**, for an address, a user name, and a password, or a server code.
+- **The Live Sync page says why a server refuses this device.** Before, the line changed to "does not answer" after 20 seconds, also when the server had asked for a login or refused it.
+- **Check and Clean Up works for a shared project in the folder of OneDrive or another sync program.** Version 0.114 refused with "Take it out of that folder first", also while that program was switched off. If the sync program brings back a file that was put aside, the **Overview** says so, no text is lost by it, and
+  the next cleanup takes the file away once more.
+- **A shared project can stay in the folder of a sync program.** No window warns about the place any more, and {{APP}} no longer advises you to move the project. A window still tells you when another program changed something in the project's folder.
+- **A joined project that cannot be opened any more can be left and joined again.** The folder of its copy was gone, its files were damaged, or no key on the device opened them: then the project could neither be opened nor joined once more. **Join a Project...** lists such a copy now, with
+  what is wrong with it and **Leave...**. Nothing in its folder is deleted, and what was not sent yet is kept as a recovery draft.
+- **A device that you allow later goes on in the copy that it has.** It concerns encrypted projects from before 0.113 on the NAS: a device that had joined such a project before you ticked it could not use its copy, and had to join a second time.
+- **Two snapshots that two devices take at the same moment both keep their titles.** When the devices were not connected with each other, one of the two titles was lost. The texts were always complete.
+- **The two color buttons of the format bar show the color of your text.** The bar under the letter *T* and under the pen shows the color at the cursor or of the selection. Before, it showed the color that the next click would apply, so black text could stand
+  beside a green bar. A click on a button opens the colors, with the one used last in front, also for a finger or a pen on a tablet. The buttons color the notes of a mind map, too, and follow a change of the theme at once.
+- **Projects that you are done with can be taken off the list of encrypted projects.** **File > Options > Encryption** has the button **Remove From the List...**. Only the entry goes: the project, its backups, and the key on this device stay, and the project
+  comes back into the list when you open it.
+- **The words of a recovery sheet are accepted as they come out of a PDF.** Some fonts join letters such as *ff* and *fi* into one sign, and a word copied from a sheet that a computer had saved as a PDF was then refused. {{APP}} accepts such words now. (A tablet
+  does not print the sheet; computers write every letter of new sheets by itself since 0.115.0.)
+- **The table of contents of a Word file names the chapters at once.** Word asks on opening whether it may update the fields. After **No** only a note stood there. Now the names of the chapters stand there, each a link to its place in the text, and the page numbers come with **Yes** as before.
+  The entries no longer have the indent of a paragraph, and the name of the book on its title page is no longer taken for a chapter.
+- **On a tablet held upright, a window with a long text shows every line.** In a question that names several devices, for example, lines could be cut off.
+
 ## 0.114.0 beta (Android)
 
 - **Encrypted projects and their backups are much smaller.** Their files are packed before they are encrypted. A test project of 5.4 MB in a backup takes 2.2 MB now, about as much as without encryption. Files from before are opened as ever and get smaller when they are saved the next

@@ -59,6 +59,9 @@ struct Ctx {
 Ctx &ctx();
 
 void check(bool ok, const QString &what, const QString &detail = QString());
+// a speed goal (the user, 2026-12-31: one that is missed by a little does not hold up a release): missed, it is a line "GOAL" of the log and
+// a word in the run's summary, no failure. What the writer would notice, or a text that is lost, is a check() with its own hard limit beside it
+void goal(bool ok, const QString &what, const QString &detail = QString());
 void note(const QString &s);
 void fact(const QString &key, const QJsonValue &v);   // an observation for the report
 void step(const QString &s);                          // crash::note + a line in the log
@@ -290,6 +293,8 @@ void caseAW09();   // (Android 0.111.0) what was changed on two devices, answere
 void caseAW10();   // (Android 0.112.0) the papers of a project, set by hand
 void caseAW11();   // (Android 0.113.0) a key for every project: its windows, by hand
 void caseAW12();   // (Android 0.114.0) Project > Check and Clean Up..., by hand
+void caseAW13();   // (Android 0.115.0) the color buttons of the format bar, by hand
+void caseAW14();   // (Android 0.115.0) the login of a sync server, by hand
 // (cs_android2.cpp) the program is told that the emulated tablet has no keyboard of its own, so that it asks for the on-screen one; and where that one has a
 // letter or the space, for a tap from outside (English, the tablet lying)
 void noKeyboardAttached(bool none);

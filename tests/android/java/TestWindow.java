@@ -19,26 +19,29 @@ import java.util.concurrent.TimeUnit;
 public class TestWindow {
     // One line: "<shown: left top right bottom> <all: left top right bottom> <window: width height x y> <Qt's view: x y width
     // height> <API level> <Qt's view's class>", in the screen's pixels; "error ..." when Android did not answer.
-    public static String facts(final Activity activity) {
-        final String[] out = {"error: no answer from Android's UI thread"};
-        final CountDownLatch done = new CountDownLatch(1);
-        activity.runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    out[0] = read(activity);
-                } catch (Throwable t) {
-                    out[0] = "error: " + t;
-                }
-                done.countDown();
+    // Asked for with factsStart() and fetched with factsNow(), "" until the answer is there: Android's thread may itself be waiting for the
+    // program's thread just then (the on-screen keyboard asks for the text at the cursor), and that one must not stand still meanwhile
+    // (cs_plat_android.cpp, windowFacts).
+    private static volatile String facts = "";
+    private static volatile int asked = 0;
+
+    public static void factsStart(final Activity activity) {
+        final int number = ++asked;
+        facts = "";
+        activity.runOnUiThread(() -> {
+            String now;
+            try {
+                now = read(activity);
+            } catch (Throwable t) {
+                now = "error: " + t;
             }
+            if (number == asked)
+                facts = now;
         });
-        try {
-            done.await(4, TimeUnit.SECONDS);
-        } catch (InterruptedException e) {
-            return "error: interrupted";
-        }
-        return out[0];
+    }
+
+    public static String factsNow() {
+        return facts;
     }
 
     /** A view of Qt's: "" when it can be seen and tapped, else what is wrong with it (WindowOnScreen.java, on Android's UI thread). */

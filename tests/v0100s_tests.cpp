@@ -100,7 +100,8 @@ static QJsonObject qwenEntry(const QString &id, int memoryMB)
                        {"files", QJsonArray{fileEntry(QStringLiteral("talker.gguf"), 2000), fileEntry(QStringLiteral("tok.gguf"), 500)}}};
 }
 static const char *const kBig = "qwen3-tts-1.7b-q8", *const kMiddle = "qwen3-tts-0.6b-q8";
-static QJsonObject testCatalog(int bigMB = 5000, int middleMB = 2500)
+// (the model that is really asked for here is a small one: with 2500 MB it did not fit when 38 % of an emulated tablet's 6 GB were in use, run 53023740028)
+static QJsonObject testCatalog(int bigMB = 5000, int middleMB = 1200)
 {
     return QJsonObject{{"format", 1}, {"release", "models-5"},
                        {"models", QJsonArray{qwenEntry(QLatin1String(kBig), bigMB), qwenEntry(QLatin1String(kMiddle), middleMB),

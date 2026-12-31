@@ -2,11 +2,61 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0115j, and A-W09's new questions (0.115.0: joined projects that do not open, the locks of the server)
+
+- `qb_v0115j_tests` (`QB_V0115J_PART=gone|damaged|nokey|windows`, about 20 s): this process is the tablet, with its main window; the PC is a process of its own. "windows" makes the pictures of the list and of the four questions, in both languages.
+  On a tablet the PC is a second process that is spoken to, as in `v0113s`; Android's freezer of cached apps is off for it.
+- **A-W09** has the server's question about other locks (`change`) twice, with **Don't Allow** and with **Allow**: it names every device and is the longest of them.
+- `qb_v0115n_tests` is in Linux's line only: it needs the real server program. It covers `src/core/collab/ServerLocks.*` and `ServiceVault.cpp`, which hold what a device does with the server's questions.
+
+## v0115t (0.115.0: the table of contents of a Word file)
+
+- `qb_v0115t_tests` (xvfb, about 5 s): the entries that stand in Word's field before an update (names, levels, links and their bookmarks, nothing beside them), the styles `TOC1` to `TOC6`, the outline levels (own styles in, the book's name on its title page out), one level only, no
+  contents, no heading; LibreOffice lays the file out and `pdftotext` reads where the lines begin. `compile_checks.cpp` (`wordProblems()`) refuses a link without its bookmark and a bookmark without its end. Not in it: an update by Word itself (done by hand with LibreOffice, 2026-12-31).
+
+## v0115a (0.115.0: the sync server's login)
+
+- `qb_v0115a_tests` (xvfb, about 15 s; the test relay beside the build, as wan2): the key of a login against one example, which `syncserver` holds the server's script to as well; a device of 0.114 that had chosen the official server; the page's fields (a name without a password, the key worked out while the page goes on, nothing of
+  the password in the settings, a code, an address without a login, Enter does not close the options); a project's own server; an invitation with and without a login of one's own; the test relay with one login (right, wrong, none); the German page.
+- **A-W14** (`cs_hands.cpp`, a 12-inch tablet's screen, limit 5 min): the three fields on the Live Sync page with a finger, wide, in English, and with a pen, upright, in German: typed with the on-screen keyboard, the field above it; Enter keeps the login and not the password; the window for a project's own server.
+- On a tablet the relay of `v0115a` runs beside it, started by `packaging/android/android-tests.sh` with the key of the suite's invented login.
+- By hand, with a real server: `QB_SYNC_SERVER_LOGIN='<address or address line>|<user>|<password>' qb_v0115a_tests /tmp/shots`. It goes online there with the login, and is refused with a wrong password.
+- `tests/server/relay-run.sh` (linux.yml, "server"): the users on a real systemd: the questions at a terminal (`script -qec`), add, new password, remove, the last user, `--remove-code`, `--public` and back, seven users in a row, a server of 0.114 that gets users.
+
+## The hosting goes back to the server, closing without a question (0.115.0)
+
+- `qb_v0115h_tests` is in Linux's line only: it needs the real server program. It covers `src/core/collab/HandToServer.*` and `ClientSession::compareAll`, which are the same files here.
+- `v0114f` has the part `unlike` since then: the same fault between two devices, with an older text, an unknown file beside a missing note, and an older project file.
+
+## v0115b, v0115k (0.115.0: the color buttons of the format bar; the list of encrypted projects and the recovery sheet)
+
+- `qb_v0115b_tests` (xvfb, about 10 s): what the bars of the two color buttons show (`ColorPickButton::setShown`, `MainWindow::updateColorButtons`, `BarState`) in the editor, in the text of an object, for the notes of a mind map, on a dark theme, and without a text;
+  a click opens the colors, the one used last in front; closed by a second click, Esc, a click into the text, or writing on, a pen's press that goes on to the bar behind the button, and words of an input method. A real finger and a real pen: A-W13.
+- `qb_v0115k_tests` (xvfb, `QB_V0115K_PART=list|letters`, about 25 s): **Remove From the List...** (no file of the project is touched, the access of the device stays, opening the project brings it back);
+  words with joined, wide, and unseen signs. (On Linux and Windows it also reads the sheet's PDF, which a tablet does not make.)
+- **A-W13** (`cs_hands.cpp`, a 12-inch tablet's screen, limit 5 min): the two color buttons with a finger, wide, in English, and with a pen, upright, in German: the small window stays open after the finger has gone, its colors are
+  large enough, a second tap, a tap into the text, a word from the on-screen keyboard, and Android's Back close it, and near the right edge of the screen it is whole.
+- **A-W11** has a step more: the five buttons below the list of the encrypted projects at their longest (German, upright, an old version still there), and **Remove From the List...** by hand.
+
+## A shorter system test before a release, the complete one after it (Android 0.115.0, the user, 2026-12-31)
+
+- **What was agreed** for Android 0.115.0: before the release all suites, and of the system test only the cases that touch what the version changes; the complete system test (2 to 3 hours) runs after the release, and a fault it finds is repaired in the next version. Linux and Windows run the
+  complete test before. It holds for one version at a time: another one needs the user's word again.
+- **The file** `packaging/android/system-test-before-release.txt`: the version, and lines "cases | what of this version they test". Start: `android-system-test.yml`, kind `system`, cases `release` (`plan` puts the names in; 74 cases take about 20 minutes on 16 tablets after the build). A list
+  for a version that is not this one's opens nothing, and "release" ends with an error instead of running everything.
+- **The gate** (`tools/release-gate.py --before <file> --version <x.y.z>`, `judge_before`) asks first whether the complete test vouches for the source. If not, each case of the file has to have passed on the same software, and so has, by itself, each case that is new or whose text changed since the newest
+  complete run of any version, and each that failed on this software in any run. So a failure is not got rid of by taking its name out of the file, and a complete run that found faults is not passed over. The suites have no shorter way.
+- **Said openly**: `--notes` writes what ran and what did not, case by case with its title, and `release-android.yml` puts it on the release's page ("What was tested"). After the complete run the same command says "complete": the page is brought up to date with it.
+- **Speed goals** (`cs::goal`, the user, 2026-12-31): a goal that is missed while every limit is kept is a line "GOAL" of the case's log and of the tablet's summary, `slow=` in the run's record, and a sentence on the release's page, and no failure. S-F09's 0.5 s (0.75 s) is one; its 1.5 s for each word, the
+  limits of the typing gate (G7), and every check of the text stay failures.
+- The suite `relgate` checks it, also that the system test knows 72 parts of the hands and every case of the list by its title.
+
 ## v0114f (0.114.0: a shared project in the folder of a sync program)
 
-- `qb_v0114f_tests` (`QB_V0114F_PART=names|list|joined|host|before|off|encrypted|window`, about a minute and a half in all): two devices in one program, each with a service that is stopped and started like the program itself; `put` writes a file as a sync program does, with an old
+- `qb_v0114f_tests` (`QB_V0114F_PART=names|list|joined|host|before|unlike|off|encrypted|window|cleaned`, about two minutes in all): two devices in one program, each with a service that is stopped and started like the program itself; `put` writes a file as a sync program does, with an old
   time. An older, an unknown, and a missing file, copies beside the files, and an older project file come while the window is closed, open, away from the other device, and while the program does not run, on the device that joined and on the one that shares. "before" takes the
   list away, as at the first start of 0.114. "off" is what the device's own program wrote while Live Sync was off, and what the list lost with its last lines. "window" is the program's own window: OneDrive in the path, the question, a folder that was moved, copied, or is not known.
+  "unlike" (0.115.0): the same number on both devices and other files. "cleaned" (0.115.0) is Check and Clean Up below OneDrive, on both devices: `Cloud` is a thread that puts back at once whatever goes.
 - On a tablet it also has the windows upright in English and German (`upright-....png`, at most 800 units wide), and the note that waits while another app is in front.
 - Not in it: a sync program itself, and Windows, where such a program can hold a file open.
 
@@ -549,7 +599,7 @@ the activity alias on and off, and a VIEW intent to the app that reaches the Joi
 `tests/wan2_tests.cpp`, on Linux, Windows and the Android suites' app (the runner starts the test relay for wan1 and wan2,
 `packaging/android/android-tests.sh`). In one process: the server code and the server field; the settings (WAN off at
 installation and after a start unless kept on, the secret in the key store and in no settings file, the official choice
-127.0.0.1); WAN off (two services in the local network, libqbwan not loaded); two services through the test relay
+of 0.100 to 0.114 read as its address); WAN off (two services in the local network, libqbwan not loaded); two services through the test relay
 (`Service::Config::wanOnly`: only `iroh:` addresses are dialed): the join over the internet, the link on the host's
 endpoint, the host's endpoint id from its presence kept as `hostWan`, edits both ways, the relay stopped during the session,
 the host's WAN off and on (the session joined again by itself); a device with `QBWAN_TEST_NO_DIRECT` (no data, the help
@@ -1691,13 +1741,13 @@ of every length come back, and no core file is written while it is unlocked (LIV
 
 `qb_v0100r_tests` (a window; packages made with `tools/make-package.py`; a local HTTP server that answers with more than a dictionary's size; `QB_REQUIRE_SIGNED` for the refusal of an unsigned package with a part's id): BUILTIN-11 and -1 (the set of the running version in either direction, the AppImage's pre-run fills in only, a newer folder follows another one, minApp at load), BUILTIN-10 (refusal, "replaces a part" note, a copy without the mark is no part and never keeps the real part out), BUILTIN-3 (only parts, named by their id), BUILTIN-4 (damaged file, Repair Parts, a failing part tried at the next start and then left), BUILTIN-12 (packed copies), BUILTIN-8 (the notice), BUILTIN-7 and -6 (switched-off dictionary, size limit with and without a Content-Length). The lock (BUILTIN-9) and the signed-list check of an update's folder (BUILTIN-3) need a real program update and are not run here; BUILTIN-5 was fixed by MODELS-6. `xvfb-run -a build/tests/qb_v0100r_tests /tmp/shots`.
 
-## v0104a (0.104.0: the spelling language, battery and energy-saving mode, Uninstall, the Legal Notice, the bottom row, profiles, the service's start)
+## v0104a (0.104.0: the spelling language, battery and energy-saving mode, Uninstall, the bottom row, profiles, the service's start)
 
 `qb_v0104a_tests` (a window; seconds; a folder of its own as the home folder, XDG's folders inside it): the spelling language of a first start
 (228); the source of power from folders in the form of /sys/class/power_supply, the battery warning (a loaded model on battery, unplugged
 while a model is loaded, once each time), the energy-saving mode (the processor whatever the choice, Read Aloud's small voice, the end when
 plugged in) through `QB_TEST_POWER` (233); Help > Uninstall's plan, its window and its run in the test's folders, the AppImage given by
-`QB_TEST_APPIMAGE` (235); the Legal Notice in English and German and its window, the official server's refusal (236, U2); the inspector's
+`QB_TEST_APPIMAGE` (235); (until 0.114 also the Legal Notice and the official server's refusal, 236); the inspector's
 bottom row under Shelin's Dark Theme and no Zoom list (230, 231); the built-in profile's toolbars and a version-1 profile file (234); the
 service's start through the program file and the loader, which does not count it as a start of an update (232); a superscript space before a
 comment through the Markdown form (Windows 0.104.0, the system test's S-E04: the letters and the comment keep superscript, the space comes

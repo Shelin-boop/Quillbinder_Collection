@@ -295,7 +295,12 @@ QJsonObject KeyAccess::check(const QString &uuid, const QString &device, const Q
 QJsonObject KeyAccess::gift(const QString &uuid, const QString &device) const
 {
     const QString folder = folderOf(uuid), card = m_cards.value(uuid).value(device).fingerprint;
-    if (card.isEmpty() || crypto::settingsOf(folder).keySet.isEmpty())
+    const crypto::ProjectSettings settings = crypto::settingsOf(folder);
+    // 0.115.0: a project of before 0.113 on a server. A device that has a copy of it from before it was allowed can take in nothing without the public keys
+    // in the marker, and so not the marker either (takeMarker)
+    if (QFile f(folder + QLatin1Char('/') + crypto::markerName()); settings.encryptedProject && settings.keySet.isEmpty() && !settings.recipients.servers.isEmpty() && f.open(QIODevice::ReadOnly))
+        return {{QStringLiteral("marker"), b64(f.read(kMostFile))}};
+    if (card.isEmpty() || settings.keySet.isEmpty())
         return {};
     return accessJson(pk::read(folder), folder, card);
 }
@@ -969,8 +974,39 @@ void KeyAccess::takeKeys(const QString &uuid, const QJsonObject &keys)
     m_needs.remove(uuid);
     if (m_waits.remove(uuid))
         emit waitChanged(uuid);
-    if (!keys.isEmpty())
+    if (const QByteArray marker = unb64(keys.value(QStringLiteral("marker"))); !marker.isEmpty() && !keys.contains(QStringLiteral("set")))
+        takeMarker(uuid, marker);
+    else if (!keys.isEmpty())
         take(uuid, keys, nullptr, nullptr);
+}
+
+// 0.115.0: This device joined a project of before 0.113 while nobody had allowed it to read it, and now the server encrypts the project to its key as well. Its
+// copy could take in nothing: what comes is encrypted for the copy's own marker, and this device does not have the owner's public keys. (The server ended such
+// a copy after three tries, and the device had to join the project anew.) The new marker names this device and has these keys, so it goes into the copy first.
+void KeyAccess::takeMarker(const QString &uuid, const QByteArray &marker)
+{
+    const QString folder = folderOf(uuid), place = s->m_cfg.dir + QStringLiteral("/waiting/") + uuid;
+    const crypto::ProjectSettings here = crypto::settingsOf(folder);
+    const auto has = [](const QStringList &keys, bool secret) {
+        std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+        const crypto::KeyRing &ring = crypto::KeyRing::device();
+        return secret ? std::any_of(keys.begin(), keys.end(), [&](const QString &f) { return ring.hasSecret(f); }) : std::all_of(keys.begin(), keys.end(), [&](const QString &f) { return ring.contains(f); });
+    };
+    // (a copy that has no marker yet gets it with its files, and one that works gets it as every other change)
+    if (!here.encryptedProject || !here.keySet.isEmpty() || !here.recipients.isComplete() || has(here.recipients.owners(), false))
+        return;
+    QDir(place).removeRecursively();
+    QDir().mkpath(place);
+    ServiceScope scope;
+    crypto::ProjectSettings there;
+    if (safesave::writeFile(place + QLatin1Char('/') + crypto::markerName(), marker, nullptr))
+        there = crypto::settingsOf(place);
+    QDir(place).removeRecursively();
+    if (!there.encryptedProject || there.unreadable || !there.keySet.isEmpty() || !there.recipients.isComplete() || !has(there.recipients.list(), true))
+        return;
+    if (safesave::writeFile(folder + QLatin1Char('/') + crypto::markerName(), marker, nullptr))
+        if (auto *p = s->m_projects.value(uuid))
+            s->refreshKeys(p);
 }
 
 void KeyAccess::wireClient(ClientSession *c, const QString &uuid)

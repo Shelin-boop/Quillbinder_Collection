@@ -2813,9 +2813,9 @@ void caseSF09()
     const int apart = keys.value(QStringLiteral("keysHalf")).toInt(-1);
     const bool slow = apart > 118;
     fact(QStringLiteral("S-F09 arrival: the goal here"), slow ? QStringLiteral("0.75 s: the tablet does not keep step with the typing") : QStringLiteral("0.5 s"));
-    check(all && sorted.at(sorted.size() / 2) <= (slow ? 750 : 500),
-          QStringLiteral("... half of them or more within 0.5 s, or 0.75 s on a machine too slow for the typing (the goal; from Desk's key to Laptop's editor, timed on the tablets)"),
-          QStringLiteral("%1 (each off by %2 ms at most); half of the keys came %3 ms apart or less").arg(shown.join(QStringLiteral(", "))).arg(off).arg(apart));
+    goal(all && sorted.at(sorted.size() / 2) <= (slow ? 750 : 500),
+         QStringLiteral("... half of them or more within 0.5 s, or 0.75 s on a machine too slow for the typing (the goal; from Desk's key to Laptop's editor, timed on the tablets)"),
+         QStringLiteral("%1 (each off by %2 ms at most); half of the keys came %3 ms apart or less").arg(shown.join(QStringLiteral(", "))).arg(off).arg(apart));
     // 0.106.0 (item 253): Laptop's word count follows the live text it shows (at most once a second), with no save in between
     int liveWords = -1, shownWords = -2;
     waitFor([&] {
@@ -4235,14 +4235,17 @@ QString inviteOf(const QString &nonce)
     return QString::fromUtf8(text).trimmed();
 }
 
-// sync over the internet on, through the official server: File > Options > Live Sync, as a writer does it
+// sync over the internet on, through the project's public server: File > Options > Live Sync, as a writer does it
 bool internetOn(Dev &d, QString *state)
 {
     trigger(d, QStringLiteral("options"));
     waitWindow(d, QStringLiteral("qb::OptionsDialog"));
     op(d, "pick", {{"name", "optionPages"}, {"text", "Live Sync"}});
     settle(600);
-    if (!op(d, "find", {{"name", "liveSyncWanOfficial"}}).value(QStringLiteral("checked")).toBool())
+    const QJsonObject choice = op(d, "find", {{"name", "liveSyncWanOfficial"}});
+    if (!ok(choice)) // 0.115.0: its address is typed in (a released program of before, S-F15, still has the choice)
+        op(d, "lineEdit", {{"name", "liveSyncWanServer"}, {"text", "quillbinder.net"}, {"enter", true}});
+    else if (!choice.value(QStringLiteral("checked")).toBool())
         click(d, QStringLiteral("liveSyncWanOfficial"));
     settle(400);
     if (!op(d, "find", {{"name", "liveSyncWanOn"}}).value(QStringLiteral("checked")).toBool()) {

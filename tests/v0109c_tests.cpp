@@ -11,9 +11,11 @@
 //   - (Android 0.113.0) a window one writes in goes up above the keyboard with its buttons, and none of them moves away under a finger
 //   - (Android 0.113.0) a text that is lower than the room above the keyboard is a tall field for Qt, or the window would go up at each tap into it;
 //     a view that lies behind the keyboard as a whole (a document's notes, the lower one of two editors) is a small one, so that the window goes up
+//   - (Android 0.115.0) a small field in a tall window that the keyboard lies over; a window whose texts need more height than Qt gave it
 //   - (Android 0.113.0) the menus under a pen and a mouse: a submenu stays open while the pointer is on its way into it, whenever Qt's second for it ends
 //   - 200 random rounds of such a keyboard against a text that is changed as Android's own fields change it
 #include "android/Mobile.h"
+#include "ui/ColorPickButton.h"
 #include "core/BinderItem.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
@@ -32,6 +34,7 @@
 #include <QApplication>
 #include <QCompleter>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -60,6 +63,7 @@
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QToolTip>
 #include <QVBoxLayout>
 #include <QWindow>
 #include <qpa/qwindowsysteminterface.h>
@@ -438,7 +442,7 @@ struct MenuHand
         static QStringList l;
         return l;
     }
-    bool open(const QPoint &at, int group, bool pen)
+    bool open(const QPoint &at, int group, bool pen, int within = 3000)
     {
         ran.clear();
         heard().clear();
@@ -446,11 +450,11 @@ struct MenuHand
         QElapsedTimer t;
         t.start();
         top.popup(at);
-        if (!QTest::qWaitFor([this] { return top.isVisible() && top.windowHandle() && top.windowHandle()->isExposed(); }, 3000)) {
+        if (!QTest::qWaitFor([this] { return top.isVisible() && top.windowHandle() && top.windowHandle()->isExposed(); }, within)) {
             // (run 52924199503: it was shown, nothing hid it, and it could not be drawn; whether it comes later or not at all says whose fault that is)
             const bool late = QTest::qWaitFor([this] { return top.isVisible() && top.windowHandle() && top.windowHandle()->isExposed(); }, 20000);
-            how = QStringLiteral("the menu did not come within 3 s, %1: %2; Qt: %3")
-                      .arg(late ? QStringLiteral("but after %1 ms").arg(t.elapsed()) : QStringLiteral("nor within 23 s"), watch.said(), SurfaceLog::take());
+            how = QStringLiteral("the menu did not come in time, %1: %2; Qt: %3")
+                      .arg(late ? QStringLiteral("but after %1 ms").arg(t.elapsed()) : QStringLiteral("nor in the 20 s after that"), watch.said(), SurfaceLog::take());
             return false;
         }
         const QRect came = top.geometry();
@@ -623,6 +627,32 @@ int main(int argc, char **argv)
         w.activateWindow();
         e->setFocus();
         settle(50);
+        if (auto *button = w.findChild<ColorPickButton *>(QStringLiteral("textColorButton")); button && !rtf) { // (Android 0.115.0) Android's Back closes the colors, it does not put the program away
+            QTest::mouseClick(button, Qt::LeftButton);
+            settle(200);
+            const bool open = button->popup() && button->popup()->isVisible();
+            QKeyEvent back(QEvent::KeyPress, Qt::Key_Back, Qt::NoModifier), up(QEvent::KeyRelease, Qt::Key_Back, Qt::NoModifier);
+            const bool taken = QCoreApplication::sendEvent(w.windowHandle(), &back);
+            QCoreApplication::sendEvent(w.windowHandle(), &up);
+            settle(100);
+            check(open && taken && !button->popup()->isVisible() && w.isVisible(), QStringLiteral("Android's Back closes the colors of the format bar and goes no further"));
+            QTest::mouseClick(button, Qt::LeftButton);
+            settle(200);
+            check(button->popup() && button->popup()->isVisible(), QStringLiteral("... and the button opens them again"));
+            // (a pen that rests above the button brings its help text up as well)
+            QToolTip::showText(button->mapToGlobal(QPoint(4, 4)), button->toolTip(), button);
+            settle(100);
+            const bool both = QToolTip::isVisible() && button->popup() && button->popup()->isVisible();
+            QCoreApplication::sendEvent(w.windowHandle(), &back);
+            QCoreApplication::sendEvent(w.windowHandle(), &up);
+            settle(600); // (a help text goes a moment later)
+            check(both && !button->popup()->isVisible() && !QToolTip::isVisible(), QStringLiteral("... and Back closes them together with the button's help text"),
+                  QStringLiteral("%1 before, the colors %2 now").arg(both ? QStringLiteral("both open") : QStringLiteral("not both open"),
+                                                                     button->popup() && button->popup()->isVisible() ? QStringLiteral("open") : QStringLiteral("closed")));
+            button->hidePopup();
+        } else {
+            check(rtf, QStringLiteral("(the button for the text color is there)"));
+        }
         QTextDocument *d = e->document();
         const auto cursorTo = [&](int anchor, int position) {
             QTextCursor c(d);
@@ -1002,6 +1032,45 @@ int main(int argc, char **argv)
         settle(200);
     }
 
+    // ================================================================ (Android 0.115.0) a window whose text wraps, and that wants more than two thirds of the screen's width: Qt makes it narrower, and it gets the height for that.
+    // The second one has no button, so it gets a Close row, and the room for that
+    for (const bool button : {true, false}) {
+        const QString in = button ? QStringLiteral("a window with a long text: ") : QStringLiteral("a window with a long text and no button: ");
+        QDialog dlg;
+        dlg.setObjectName(QStringLiteral("longText"));
+        auto *rows = new QVBoxLayout(&dlg);
+        const QRect all = dlg.screen()->geometry();
+        QStringList lines; // (of 65 to 130 letters: whatever the width, one of them needs one line more when it gets less)
+        for (int n = 13; n <= 26; ++n)
+            lines << QStringLiteral("ship ").repeated(n).trimmed();
+        QList<QLabel *> texts;
+        for (int i = 0; i < 2; ++i) {
+            auto *l = new QLabel(lines.mid(i * 7, 5).join(QLatin1Char('\n')), &dlg);
+            QFont f = l->font();
+            f.setPixelSize(qMax(8, all.width() / (button ? 50 : 100))); // (80 letters are wider than two thirds of this screen, or not)
+            l->setFont(f);
+            l->setWordWrap(true);
+            rows->addWidget(l);
+            texts << l;
+        }
+        if (button)
+            rows->addWidget(new QDialogButtonBox(QDialogButtonBox::Close, &dlg));
+        const int wanted = dlg.sizeHint().width();
+        dlg.show();
+        settle(300);
+        bool whole = true;
+        QStringList is;
+        for (const QLabel *l : texts) {
+            whole = whole && l->height() >= l->heightForWidth(l->width());
+            is << QStringLiteral("%1 of %2").arg(l->height()).arg(l->heightForWidth(l->width()));
+        }
+        const QString facts = QStringLiteral("the window wanted %1 of %2 and is %3 x %4; the texts: %5").arg(wanted).arg(all.width()).arg(dlg.width()).arg(dlg.height()).arg(is.join(QStringLiteral(", ")));
+        check((dlg.width() < wanted) == button && all.contains(dlg.frameGeometry()), in + (button ? QStringLiteral("(Qt makes it narrower than it wants to be)") : QStringLiteral("(it is as wide as it wants to be)")), facts);
+        check(whole && dlg.findChildren<QDialogButtonBox *>().size() == 1, in + QStringLiteral("no line of it is cut off"), facts);
+        dlg.close();
+        settle(200);
+    }
+
     // ================================================================ (Android 0.113.0) a field that lies behind the keyboard and is not small: a document's notes
     for (const int height : {290, 420}) {
         const QString in = QStringLiteral("a field %1 units high behind the keyboard: ").arg(height);
@@ -1308,7 +1377,9 @@ int main(int argc, char **argv)
         MenuHand m(&under);
         m.point(place, QEvent::MouseButtonPress, true);
         m.point(place, QEvent::MouseButtonRelease, true);
-        if (!m.open(place, 1, true))
+        // (the first menu of all waits for the first surface of its kind, which an emulated tablet without a graphics chip makes in 1.4 to 3.7 s: run 53023740028
+        // has the times. Every later one comes in less than 0.4 s)
+        if (!m.open(place, 1, true, i == 0 ? 15000 : 3000))
             went << QStringLiteral("window %1: %2").arg(i + 1).arg(m.how);
         came << QString::number(m.cameAfter);
         m.close();

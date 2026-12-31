@@ -199,7 +199,7 @@ private:
         const QStringList w = wordsOf(m_sheet);
         QStringList wrong;
         for (const auto &[edit, at] : {std::pair{m_a, m_askA}, std::pair{m_b, m_askB}})
-            if (edit->text().trimmed().compare(w.value(at), Qt::CaseInsensitive) != 0)
+            if (crypto::projectkeys::normalWords(edit->text()) != w.value(at))
                 wrong << QString::number(at + 1);
         if (wrong.isEmpty()) {
             accept();

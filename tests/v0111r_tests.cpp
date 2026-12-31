@@ -652,6 +652,19 @@ static void cases()
         check(ok2 && d[0].files.value(dir + QStringLiteral("20261226-120001.md")) == "a" && d[0].files.value(dir + QStringLiteral("20261226-120000.md")) == "b"
                   && o.value(QStringLiteral("20261226-120001.md")).toString() == QLatin1String("Tablet") && o.value(QStringLiteral("20261226-120000.md")).toString() == QLatin1String("Home"),
               "two snapshots of the same second: both", why + QString::fromUtf8(d[0].files.value(dir + QStringLiteral("index.json"))));
+        // 0.115.0: ... and with the same text: one file, and only one of the two titles was left
+        d[1].save({}, {{dir + QStringLiteral("20261226-130000.md"), "same"}, {dir + QStringLiteral("index.json"), "{\"20261226-130000.md\": \"Tablet\"}"}});
+        d[0].save({}, {{dir + QStringLiteral("20261226-130000.md"), "same"}, {dir + QStringLiteral("index.json"), "{\"20261226-130000.md\": \"Home\"}"}});
+        const bool ok3 = meet(d[1], d[0], &why);
+        o = QJsonDocument::fromJson(d[0].files.value(dir + QStringLiteral("index.json"))).object();
+        check(ok3 && d[0].files.value(dir + QStringLiteral("20261226-130001.md")) == "same" && d[0].files.value(dir + QStringLiteral("20261226-130000.md")) == "same"
+                  && o.value(QStringLiteral("20261226-130001.md")).toString() == QLatin1String("Tablet") && o.value(QStringLiteral("20261226-130000.md")).toString() == QLatin1String("Home"),
+              "two snapshots of the same second with the same text: both, each with its title", why + QString::fromUtf8(d[0].files.value(dir + QStringLiteral("index.json"))));
+        check(d[1].files.value(dir + QStringLiteral("20261226-130001.md")) == "same" && d[1].files.value(dir + QStringLiteral("index.json")) == d[0].files.value(dir + QStringLiteral("index.json")),
+              "... on the other device, too", QString::fromUtf8(d[1].files.value(dir + QStringLiteral("index.json"))));
+        d[1].save({}, {{dir + QStringLiteral("20261226-140000.md"), "same"}, {dir + QStringLiteral("index.json"), "{\"20261226-140000.md\": \"Both\"}"}});
+        d[0].save({}, {{dir + QStringLiteral("20261226-140000.md"), "same"}, {dir + QStringLiteral("index.json"), "{\"20261226-140000.md\": \"Both\"}"}});
+        check(meet(d[1], d[0], &why) && !d[0].files.contains(dir + QStringLiteral("20261226-140001.md")), "... with the same title as well: one snapshot", why);
     }
     {
         QList<Device> d = devices(2);

@@ -67,6 +67,7 @@ jobs:
       version: ${{ steps.v.outputs.version }}
       label: ${{ steps.v.outputs.label }}
       shown: ${{ steps.v.outputs.shown }}
+      tested: ${{ steps.v.outputs.tested }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -104,14 +105,21 @@ jobs:
           # the user, 2026-12-21: only the failing cases run again, no full reruns). The suites' run must have been a full one too.
           # 2026-12-23 (the user): a full run is needed again only when the software itself changed: a test that was corrected since
           # counts when it passed alone, as it is now (the same tool; what is not the software: tests/test-only-files.txt).
+          # 2026-12-31 (the user): a version that packaging/android/system-test-before-release.txt names goes out with a shorter system test,
+          # the cases of that file, and the complete one runs after the release. The suites are always complete. What ran and what did not
+          # stands on the release's page ("tested", by the gate itself).
           if [ "${{ inputs.page_only }}" != true ]; then
             for rel in android-suites android-st; do
               mkdir -p "gate/$rel"
               GH_REPO=$GITHUB_REPOSITORY tools/ci-branch.sh get "$rel" FULL "gate/$rel"
               GH_REPO=$GITHUB_REPOSITORY tools/ci-branch.sh get "$rel" RERUNS "gate/$rel"
             done
-            python3 -I tools/release-gate.py --full gate/android-suites/FULL --reruns gate/android-suites/RERUNS --kind suites --need profile=full --need apis=36
-            python3 -I tools/release-gate.py --full gate/android-st/FULL --reruns gate/android-st/RERUNS --kind system --need profile=full --need apis=36
+            python3 -I tools/release-gate.py --full gate/android-suites/FULL --reruns gate/android-suites/RERUNS --kind suites --need profile=full --need apis=36 \
+              --notes gate/tested.md
+            python3 -I tools/release-gate.py --full gate/android-st/FULL --reruns gate/android-st/RERUNS --kind system --need profile=full --need apis=36 \
+              --before packaging/android/system-test-before-release.txt --version "$VERSION" --notes gate/tested.md
+            { echo "tested<<QB_TESTED"; cat gate/tested.md; echo "QB_TESTED"; } >> "$GITHUB_OUTPUT"
+            cat gate/tested.md >> "$GITHUB_STEP_SUMMARY"
           fi
 
   build:
@@ -552,6 +560,7 @@ jobs:
       contents: write
     env:
       TAG: ${{ needs.version.outputs.tag }}
+      TESTED: ${{ needs.version.outputs.tested }}
       VERSION: ${{ needs.version.outputs.version }}
       LABEL: ${{ needs.version.outputs.label }}
       GH_TOKEN: ${{ github.token }}
@@ -624,6 +633,12 @@ jobs:
               esac
             done
             echo
+            if [ -n "$TESTED" ]; then
+              echo "## What was tested"
+              echo
+              printf '%s\n' "$TESTED"
+              echo
+            fi
             echo "## Checking the files"
             echo
             echo "The APK is signed with the project's Android key; Android shows its certificate's SHA-256 as"

@@ -990,6 +990,8 @@ run_case() {
     skipped=$((skipped + 1)); say "SKIP  $name  $title  ($(grep -m1 '^SKIP' "$log" | cut -c1-160))"
   else
     clean=$((clean + 1))
+    # (the user, 2026-12-31) a speed goal that was missed while every limit was kept (cs::goal): no failure, but the summary names the case
+    if grep -q '^GOAL  missed' "$log" 2>/dev/null; then say "GOAL  $name  $(grep -m1 -A1 '^GOAL  missed' "$log" | tr '\n' ' ' | cut -c14-400)"; fi
     if [ "$r" = killed ]; then say "clean  $name  $title  (ended as planned; passed ${pass:-0}, the check afterwards found what it looked for; $secs s)"
     else say "clean  $name  $title  (passed ${pass:-0}; $secs s)"; fi
   fi

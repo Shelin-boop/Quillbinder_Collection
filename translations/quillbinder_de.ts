@@ -210,28 +210,12 @@
         <translation>Das Zertifikat des Sync-Servers (%1) ist für seinen Namen nicht gültig. Fügen Sie seinen Servercode ein, der den Schlüssel-Fingerabdruck enthält.</translation>
     </message>
     <message>
-        <source>The official connecting server (%1) turned this device away. Try again later, or use a sync server of your own.</source>
-        <translation>Der offizielle Verbindungsserver (%1) hat dieses Gerät abgewiesen. Versuchen Sie es später erneut oder verwenden Sie einen eigenen Sync-Server.</translation>
-    </message>
-    <message>
         <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
         <translation>Der Sync-Server (%1) antwortet nicht. Prüfen Sie die Adresse und die Internetverbindung dieses Geräts, versuchen Sie es später erneut oder richten Sie einen eigenen Sync-Server ein.</translation>
     </message>
     <message>
         <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
         <translation>Der Sync-Server (%1) antwortet nicht. Versuchen Sie es später erneut oder richten Sie einen eigenen Sync-Server ein.</translation>
-    </message>
-    <message>
-        <source>Legal Notice</source>
-        <translation>Rechtlicher Hinweis</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
-        <translation>Der Sync-Server (%1) hat dieses Gerät abgewiesen: Es ist kein Geheimnis festgelegt. Fügen Sie den Servercode ein, den das Installationsskript ausgegeben hat.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) refused the secret. Paste the server code again.</source>
-        <translation>Der Sync-Server (%1) hat das Geheimnis abgelehnt. Fügen Sie den Servercode erneut ein.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -390,10 +374,6 @@
         <translation>Ein anderes Gerät</translation>
     </message>
     <message>
-        <source>The way out: wait until Live Sync says &quot;Everything sent&quot; and quit the program. Move the project&apos;s folder to a place that no other program keeps in step, and open it there. You are asked whether to go on sharing it from the new place.</source>
-        <translation>Der Ausweg: Warten Sie, bis Live Sync „Alles übertragen“ zeigt, und beenden Sie das Programm. Verschieben Sie den Ordner des Projekts an einen Ort, den kein anderes Programm abgleicht, und öffnen Sie es dort. Sie werden gefragt, ob es vom neuen Ort aus weiter geteilt wird.</translation>
-    </message>
-    <message>
         <source>The Folder of a Shared Project Was Moved</source>
         <translation>Der Ordner eines geteilten Projekts wurde verschoben</translation>
     </message>
@@ -460,32 +440,44 @@ Was Sie in dieser Kopie schreiben, erreicht die anderen Geräte nicht.</translat
         <translation>Der neue Ort konnte nicht vermerkt werden: %1</translation>
     </message>
     <message>
-        <source>The Project Lies in a Folder of %1</source>
-        <translation>Das Projekt liegt in einem Ordner von %1</translation>
-    </message>
-    <message>
-        <source>%1 keeps this folder in step with other computers, and Live Sync would do the same with the same files. An older file can come back that way, and copies with odd names gather in the project. Better quit the program, move the project&apos;s folder to a place that %1 does not look after, open it there, and share it then.</source>
-        <translation>%1 gleicht diesen Ordner mit anderen Computern ab, und Live Sync täte dasselbe mit denselben Dateien. So kann eine ältere Datei zurückkommen, und im Projekt sammeln sich Kopien mit seltsamen Namen. Besser: Beenden Sie das Programm, verschieben Sie den Ordner des Projekts an einen Ort, um den sich %1 nicht kümmert, öffnen Sie es dort und teilen Sie es dann.</translation>
-    </message>
-    <message>
-        <source>Share It Here Anyway</source>
-        <translation>Trotzdem hier teilen</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is shared with Live Sync, and its folder also lies in one that %2 keeps in step:
-%3
-Two programs that do the same with the same files get in each other&apos;s way. Live Sync keeps the newest text, but older files and copies with odd names can turn up in the folder.</source>
-        <translation>„%1“ wird mit Live Sync geteilt, und sein Ordner liegt zugleich in einem, den %2 abgleicht:
-%3
-Zwei Programme, die dasselbe mit denselben Dateien tun, kommen sich in die Quere. Live Sync behält den neuesten Text, aber im Ordner können ältere Dateien und Kopien mit seltsamen Namen auftauchen.</translation>
-    </message>
-    <message>
-        <source>A Shared Project in a Synced Folder</source>
-        <translation>Geteiltes Projekt in einem synchronisierten Ordner</translation>
-    </message>
-    <message>
         <source>Do not show this again for this project</source>
         <translation>Für dieses Projekt nicht mehr anzeigen</translation>
+    </message>
+    <message>
+        <source>Another Program Changed Files of This Project</source>
+        <translation>Ein anderes Programm hat Dateien dieses Projekts geändert</translation>
+    </message>
+    <message>
+        <source>The project can stay in this folder. Live Sync looks at every file there, and puts in order what another program changes.</source>
+        <translation>Das Projekt kann in diesem Ordner bleiben. Live Sync sieht dort alle Dateien an und bringt in Ordnung, was ein anderes Programm ändert.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) asks for a user name and a password. Type them in File &gt; Options &gt; Live Sync, or paste the server code there.</source>
+        <translation>Der Sync-Server (%1) verlangt einen Benutzernamen und ein Passwort. Geben Sie beides unter Datei &gt; Einstellungen &gt; Live Sync ein oder fügen Sie dort den Servercode ein.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) refused the login. Check the user name and the password in File &gt; Options &gt; Live Sync, or paste the server code there again.</source>
+        <translation>Der Sync-Server (%1) hat die Anmeldung abgelehnt. Prüfen Sie Benutzernamen und Passwort unter Datei &gt; Einstellungen &gt; Live Sync oder fügen Sie dort den Servercode noch einmal ein.</translation>
+    </message>
+    <message>
+        <source>Leave &quot;%1&quot;? The folder of this device&apos;s copy is not there any more:
+%2
+If it is on a drive that is not connected, press Cancel and connect the drive. After you have left the project, you can join it once more.</source>
+        <translation>„%1“ verlassen? Der Ordner der Kopie dieses Geräts ist nicht mehr da:
+%2
+Wenn er auf einem Laufwerk liegt, das nicht verbunden ist, drücken Sie „Abbrechen“ und verbinden Sie das Laufwerk. Nachdem Sie das Projekt verlassen haben, können Sie ihm noch einmal beitreten.</translation>
+    </message>
+    <message>
+        <source>Leave &quot;%1&quot;? This device waits until another one lets it in, and nothing of the project is here yet. You can join it once more later.</source>
+        <translation>„%1“ verlassen? Dieses Gerät wartet darauf, dass ein anderes es hereinlässt, und vom Projekt ist noch nichts hier. Sie können ihm später noch einmal beitreten.</translation>
+    </message>
+    <message>
+        <source>Leave &quot;%1&quot;? This device&apos;s copy cannot be opened. It stays as it is in its folder, and nothing is deleted:
+%2
+After you have left the project, you can join it once more. What you wrote here and did not send yet is not in the new copy.</source>
+        <translation>„%1“ verlassen? Die Kopie dieses Geräts lässt sich nicht öffnen. Sie bleibt, wie sie ist, in ihrem Ordner, und nichts wird gelöscht:
+%2
+Nachdem Sie das Projekt verlassen haben, können Sie ihm noch einmal beitreten. Was Sie hier geschrieben haben und was noch nicht gesendet wurde, ist in der neuen Kopie nicht enthalten.</translation>
     </message>
 </context>
 <context>
@@ -7182,20 +7174,20 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
 <context>
     <name>qb::ColorPickButton</name>
     <message>
-        <source>Text color: a click colors the selected text (or what you type next); rest the mouse here for other colors</source>
-        <translation>Textfarbe: Ein Klick färbt den ausgewählten Text (oder das, was Sie als Nächstes tippen); für andere Farben die Maus hier ruhen lassen</translation>
-    </message>
-    <message>
-        <source>Highlight: a click highlights the selected text (or what you type next); rest the mouse here for other colors</source>
-        <translation>Hervorhebung: Ein Klick hebt den ausgewählten Text hervor (oder das, was Sie als Nächstes tippen); für andere Farben die Maus hier ruhen lassen</translation>
-    </message>
-    <message>
         <source>Text Color</source>
         <translation>Textfarbe</translation>
     </message>
     <message>
         <source>Highlight Color</source>
         <translation>Hervorhebungsfarbe</translation>
+    </message>
+    <message>
+        <source>Text color: the bar shows the color at the cursor or of the selection; click here or rest the mouse for the colors</source>
+        <translation>Textfarbe: Der Balken zeigt die Farbe am Cursor oder der Auswahl; für die Farben hier klicken oder die Maus ruhen lassen</translation>
+    </message>
+    <message>
+        <source>Highlight: the bar shows the highlight at the cursor or of the selection; click here or rest the mouse for the colors</source>
+        <translation>Hervorhebung: Der Balken zeigt die Hervorhebung am Cursor oder der Auswahl; für die Farben hier klicken oder die Maus ruhen lassen</translation>
     </message>
 </context>
 <context>
@@ -7215,6 +7207,10 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
     <message>
         <source>Other color...</source>
         <translation>Andere Farbe...</translation>
+    </message>
+    <message>
+        <source>Used last</source>
+        <translation>Zuletzt benutzt</translation>
     </message>
 </context>
 <context>
@@ -9126,6 +9122,38 @@ Tun Sie das, wenn Sie das Projekt geöffnet haben und alles da ist. Das Projekt 
     <message>
         <source>The keys are in the folder %1. It holds your key (locked by your passphrase), the public parts and a README.txt. The recovery key&apos;s secret part is only in the key folder that you made with them.</source>
         <translation>Die Schlüssel liegen im Ordner %1. Er enthält Ihren Schlüssel (durch Ihre Passphrase gesperrt), die öffentlichen Teile und eine README.txt. Der geheime Teil des Wiederherstellungsschlüssels liegt nur in dem Schlüsselordner, den Sie damals mit den Schlüsseln angelegt haben.</translation>
+    </message>
+    <message>
+        <source>Remove From the List...</source>
+        <translation>Aus der Liste nehmen...</translation>
+    </message>
+    <message>
+        <source>Remove From the List</source>
+        <translation>Aus der Liste nehmen</translation>
+    </message>
+    <message>
+        <source>This project is open. Close it first.</source>
+        <translation>Dieses Projekt ist geöffnet. Schließen Sie es zuerst.</translation>
+    </message>
+    <message>
+        <source>Remove “%1” from this list?
+
+Only the entry goes. The project, its backups, and the key on this device stay, and this device opens them by itself as before. The project comes back into the list when you open it.</source>
+        <translation>„%1“ aus dieser Liste nehmen?
+
+Nur der Eintrag geht. Das Projekt, seine Sicherungen und der Schlüssel auf diesem Gerät bleiben, und dieses Gerät öffnet sie wie bisher von selbst. Das Projekt kommt in die Liste zurück, wenn Sie es öffnen.</translation>
+    </message>
+    <message>
+        <source>Keep recovery sheet %1 for as long as you keep a copy or a backup of the project: on another device only its six words open them.</source>
+        <translation>Bewahren Sie das Wiederherstellungsblatt %1 so lange auf, wie Sie eine Kopie oder eine Sicherung des Projekts haben: Auf einem anderen Gerät öffnen sie nur seine sechs Wörter.</translation>
+    </message>
+    <message>
+        <source>The recovery sheet of this project is with its owner.</source>
+        <translation>Das Wiederherstellungsblatt dieses Projekts hat sein Besitzer.</translation>
+    </message>
+    <message>
+        <source>The old version of the project, which is not encrypted with its new key, is still there: %1</source>
+        <translation>Die alte Fassung des Projekts, die nicht mit seinem neuen Schlüssel verschlüsselt ist, liegt noch hier: %1</translation>
     </message>
 </context>
 <context>
@@ -15975,6 +16003,34 @@ Ohne Ihr Wort wird nichts gelöscht.</translation>
     <message>
         <source>A cleanup of this project was cut off before its end. Files that are back where they were: %1. The project is shared now, and files that belong to all devices stay aside for as long as it is: %2. They lie in: %3</source>
         <translation>Ein Aufräumen dieses Projekts wurde vor dem Ende unterbrochen. Dateien, die wieder an ihrem Platz sind: %1. Das Projekt ist jetzt geteilt, und solange es das ist, bleiben die Dateien, die allen Geräten gehören, beiseitegelegt: %2. Sie liegen in: %3</translation>
+    </message>
+    <message>
+        <source>The server &quot;%1&quot; takes over the hosting, so that your other devices can go on. The program closes then.</source>
+        <translation>Der Server „%1“ übernimmt das Hosting, damit Ihre anderen Geräte weiterarbeiten können. Danach schließt sich das Programm.</translation>
+    </message>
+    <message>
+        <source>The server &quot;%1&quot; did not take over the hosting of this project now. Nothing is lost.</source>
+        <translation>Der Server „%1“ hat das Hosting dieses Projekts jetzt nicht übernommen. Es ist nichts verloren.</translation>
+    </message>
+    <message>
+        <source>This device cannot open its copy of &quot;%1&quot;.</source>
+        <translation>Dieses Gerät kann seine Kopie von „%1“ nicht öffnen.</translation>
+    </message>
+    <message>
+        <source>%1 shares the project, and this device has joined it. To get a new copy, press Join a Project..., choose the project in the list, press Leave... and then join it once more.</source>
+        <translation>%1 teilt das Projekt, und dieses Gerät ist ihm beigetreten. Für eine neue Kopie drücken Sie „Einem Projekt beitreten...“, wählen das Projekt in der Liste, drücken „Verlassen...“ und treten ihm dann noch einmal bei.</translation>
+    </message>
+    <message>
+        <source>Another device</source>
+        <translation>Ein anderes Gerät</translation>
+    </message>
+    <message>
+        <source>Nothing in the folder of this copy is deleted.</source>
+        <translation>Im Ordner dieser Kopie wird nichts gelöscht.</translation>
+    </message>
+    <message>
+        <source>Join a Project...</source>
+        <translation>Einem Projekt beitreten...</translation>
     </message>
 </context>
 <context>
@@ -25205,10 +25261,6 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>%1 kennt noch keine Server für verschlüsselte Projekte. Aktualisieren Sie Quillbinder dort zuerst.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; has another key for encrypted projects now, and this device does not use it. If you have set up its locks anew, remove &quot;%1&quot; from the devices of Live Sync and pair it again.</source>
-        <translation>„%1“ hat jetzt einen anderen Schlüssel für verschlüsselte Projekte, und dieses Gerät verwendet ihn nicht. Wenn Sie seine Schlösser neu eingerichtet haben, entfernen Sie „%1“ aus den Geräten von Live Sync, und koppeln Sie den Server neu.</translation>
-    </message>
-    <message>
         <source>this device has no access to the encrypted project yet</source>
         <translation>dieses Gerät hat noch keinen Zugang zu dem verschlüsselten Projekt</translation>
     </message>
@@ -25253,8 +25305,8 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Es sind keine Dateien des Projekts; sie liegen jetzt in seinem Ordner settings/conflicts.</translation>
     </message>
     <message>
-        <source>A shared project should not lie in a folder that another program keeps in step: Live Sync does that already.</source>
-        <translation>Ein geteiltes Projekt sollte nicht in einem Ordner liegen, den ein anderes Programm abgleicht: Das tut Live Sync schon.</translation>
+        <source>&quot;%1&quot; has another key for encrypted projects now, and this device does not use it. If you have set up its locks anew, remove &quot;%1&quot; from the devices of Live Sync and pair it again. If it was not you, somebody knows the password of its page.</source>
+        <translation>„%1“ hat jetzt einen anderen Schlüssel für verschlüsselte Projekte, und dieses Gerät verwendet ihn nicht. Wenn Sie seine Schlösser neu eingerichtet haben, entfernen Sie „%1“ aus den Geräten von Live Sync, und koppeln Sie den Server neu. Wenn Sie das nicht waren, kennt jemand das Passwort seiner Seite.</translation>
     </message>
 </context>
 <context>
@@ -26856,6 +26908,38 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <source>No shared projects found. The device that shares the project must be paired with this one and must give it access: there, in the menu of the Live Sync button, Hosted Projects... Or join with a code below.</source>
         <translation>Keine geteilten Projekte gefunden. Das Gerät, das das Projekt teilt, muss mit diesem Gerät gekoppelt sein und ihm Zugriff geben: dort im Menü der Schaltfläche Live Sync unter „Gehostete Projekte...“. Oder treten Sie unten mit einem Code bei.</translation>
     </message>
+    <message>
+        <source>%1 (cannot be opened)</source>
+        <translation>%1 (lässt sich nicht öffnen)</translation>
+    </message>
+    <message>
+        <source>%1 (waits for access)</source>
+        <translation>%1 (wartet auf Zugriff)</translation>
+    </message>
+    <message>
+        <source>Leave...</source>
+        <translation>Verlassen...</translation>
+    </message>
+    <message>
+        <source>You have left &quot;%1&quot;. It is listed here again when the other device can be reached: then you can join it once more.</source>
+        <translation>Sie haben „%1“ verlassen. Es steht wieder in dieser Liste, sobald das andere Gerät erreichbar ist: Dann können Sie ihm noch einmal beitreten.</translation>
+    </message>
+    <message>
+        <source>The folder of this device&apos;s copy is not there any more. Leave the project here, then you can join it once more.</source>
+        <translation>Der Ordner der Kopie dieses Geräts ist nicht mehr da. Verlassen Sie das Projekt hier, dann können Sie ihm noch einmal beitreten.</translation>
+    </message>
+    <message>
+        <source>No key on this device opens its copy. Leave the project here, then you can join it once more.</source>
+        <translation>Kein Schlüssel auf diesem Gerät öffnet seine Kopie. Verlassen Sie das Projekt hier, dann können Sie ihm noch einmal beitreten.</translation>
+    </message>
+    <message>
+        <source>The files of this device&apos;s copy are damaged. Leave the project here, then you can join it once more.</source>
+        <translation>Die Dateien der Kopie dieses Geräts sind beschädigt. Verlassen Sie das Projekt hier, dann können Sie ihm noch einmal beitreten.</translation>
+    </message>
+    <message>
+        <source>This device waits until another one lets it in: the question is shown there.</source>
+        <translation>Dieses Gerät wartet darauf, dass ein anderes es hereinlässt: Die Frage wird dort angezeigt.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncBars</name>
@@ -27169,10 +27253,6 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Sync-Server:</translation>
     </message>
     <message>
-        <source>A server of your own. A private server has a secret: paste its server code. A public one needs only its name.</source>
-        <translation>Ein eigener Server. Ein privater Server hat ein Geheimnis: Fügen Sie seinen Servercode ein. Bei einem öffentlichen genügt sein Name.</translation>
-    </message>
-    <message>
         <source>host name or IP address</source>
         <translation>Hostname oder IP-Adresse</translation>
     </message>
@@ -27183,26 +27263,6 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>Paste Server Code...</source>
         <translation>Servercode einfügen...</translation>
-    </message>
-    <message>
-        <source>The server code that the sync server&apos;s install script printed: it holds the server&apos;s address, its key fingerprint and its secret.</source>
-        <translation>Der Servercode, den das Installationsskript des Sync-Servers ausgegeben hat: Er enthält die Adresse des Servers, seinen Schlüssel-Fingerabdruck und sein Geheimnis.</translation>
-    </message>
-    <message>
-        <source>QB official connecting server</source>
-        <translation>Offizieller QB-Verbindungsserver</translation>
-    </message>
-    <message>
-        <source>The public server of the Quillbinder project (%1): it needs no code and no secret. It only helps your devices find each other; they connect only after an invitation, and it never carries project data.</source>
-        <translation>Der öffentliche Server des Quillbinder-Projekts (%1): Er braucht weder Code noch Geheimnis. Er hilft Ihren Geräten nur, sich zu finden; sie verbinden sich erst nach einer Einladung, und er überträgt nie Projektdaten.</translation>
-    </message>
-    <message>
-        <source>Legal Notice...</source>
-        <translation>Rechtlicher Hinweis...</translation>
-    </message>
-    <message>
-        <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
-        <translation>Was das Projekt zu seinem öffentlichen Verbindungsserver sagt: was er tut, was er speichert (nichts) und wer für Server verantwortlich ist, die andere betreiben.</translation>
     </message>
     <message>
         <source>How to set up a sync server of your own</source>
@@ -27309,14 +27369,6 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Aus.</translation>
     </message>
     <message>
-        <source>Off. Set a sync server first: paste its server code.</source>
-        <translation>Aus. Legen Sie zuerst einen Sync-Server fest: Fügen Sie seinen Servercode ein.</translation>
-    </message>
-    <message>
-        <source>No sync server is set: paste its server code.</source>
-        <translation>Es ist kein Sync-Server festgelegt: Fügen Sie seinen Servercode ein.</translation>
-    </message>
-    <message>
         <source>No direct connection to &quot;%1&quot; the last time.</source>
         <translation>Beim letzten Mal keine direkte Verbindung zu „%1“.</translation>
     </message>
@@ -27329,8 +27381,72 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Nie</translation>
     </message>
     <message>
-        <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer; a connected device that may host takes over after about 30 seconds. The same happens if this computer crashes or loses its connection.</source>
-        <translation>Ein: Wenn Sie %1 schließen, bleibt ein kleines Live-Sync-Fenster geöffnet (mit einem Symbol im Infobereich, wo Ihr System einen hat) und hält Ihre geteilten Projekte für die anderen Geräte erreichbar. Aus: Wenn Sie %1 schließen, endet das Hosting auf diesem Computer; ein verbundenes Gerät, das hosten darf, übernimmt nach etwa 30 Sekunden. Dasselbe geschieht, wenn dieser Computer abstürzt oder seine Verbindung verliert.</translation>
+        <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer. A Quillbinder server that is connected takes over at once; without one, a connected device that may host takes over after about 30 seconds, as it does if this computer crashes or loses its connection.</source>
+        <translation>Ein: Wenn Sie %1 schließen, bleibt ein kleines Live-Sync-Fenster geöffnet (mit einem Symbol im Infobereich, wo Ihr System einen hat) und hält Ihre geteilten Projekte für die anderen Geräte erreichbar. Aus: Wenn Sie %1 schließen, endet das Hosting auf diesem Computer. Ein verbundener Quillbinder-Server übernimmt sofort; ohne ihn übernimmt nach etwa 30 Sekunden ein verbundenes Gerät, das hosten darf, so wie es das tut, wenn dieser Computer abstürzt oder seine Verbindung verliert.</translation>
+    </message>
+    <message>
+        <source>The address of the sync server that helps your devices find each other: your own or one that somebody runs for you. A server code can be pasted here, too.</source>
+        <translation>Die Adresse des Sync-Servers, über den Ihre Geräte einander finden: Ihr eigener oder einer, den jemand für Sie betreibt. Auch ein Servercode lässt sich hier einfügen.</translation>
+    </message>
+    <message>
+        <source>The server code that the sync server&apos;s install script printed: it holds the server&apos;s address, its key fingerprint and what the server lets this device in by.</source>
+        <translation>Der Servercode, den das Installationsskript des Sync-Servers ausgegeben hat: Er enthält die Adresse des Servers, den Fingerabdruck seines Schlüssels und das, womit der Server dieses Gerät einlässt.</translation>
+    </message>
+    <message>
+        <source>only if the server asks for it</source>
+        <translation>nur wenn der Server ihn verlangt</translation>
+    </message>
+    <message>
+        <source>User name for the sync server</source>
+        <translation>Benutzername für den Sync-Server</translation>
+    </message>
+    <message>
+        <source>Some sync servers let in only people with a user name and a password; whoever runs the server gives you both. Leave the two fields empty for a server that is open to everyone, or when you pasted a server code.</source>
+        <translation>Manche Sync-Server lassen nur Personen mit Benutzernamen und Passwort ein; beides bekommen Sie von der Person, die den Server betreibt. Lassen Sie die beiden Felder leer, wenn der Server für alle offen ist oder Sie einen Servercode eingefügt haben.</translation>
+    </message>
+    <message>
+        <source>Password for the sync server</source>
+        <translation>Passwort für den Sync-Server</translation>
+    </message>
+    <message>
+        <source>The password is not kept: this device keeps only a key made from it, in the place for passwords and keys.</source>
+        <translation>Das Passwort wird nicht gespeichert: Dieses Gerät behält nur einen daraus gebildeten Schlüssel, am Ort für Passwörter und Schlüssel.</translation>
+    </message>
+    <message>
+        <source>User name:</source>
+        <translation>Benutzername:</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>Passwort:</translation>
+    </message>
+    <message>
+        <source>Off. Set a sync server first: type its address or paste its server code.</source>
+        <translation>Aus. Legen Sie zuerst einen Sync-Server fest: Geben Sie seine Adresse ein oder fügen Sie seinen Servercode ein.</translation>
+    </message>
+    <message>
+        <source>No sync server is set: type its address or paste its server code.</source>
+        <translation>Es ist kein Sync-Server festgelegt: Geben Sie seine Adresse ein oder fügen Sie seinen Servercode ein.</translation>
+    </message>
+    <message>
+        <source>kept</source>
+        <translation>gespeichert</translation>
+    </message>
+    <message>
+        <source>Type the user name as well.</source>
+        <translation>Geben Sie auch den Benutzernamen ein.</translation>
+    </message>
+    <message>
+        <source>This is not a user name of a sync server: it has only letters from a to z, digits, and . _ -</source>
+        <translation>Das ist kein Benutzername eines Sync-Servers: Er besteht nur aus Buchstaben von a bis z, Ziffern und . _ -</translation>
+    </message>
+    <message>
+        <source>Type the password for this user name as well.</source>
+        <translation>Geben Sie auch das Passwort zu diesem Benutzernamen ein.</translation>
+    </message>
+    <message>
+        <source>Setting up the login...</source>
+        <translation>Die Anmeldung wird eingerichtet...</translation>
     </message>
 </context>
 <context>
@@ -27388,24 +27504,12 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Der Sync-Server des Programms</translation>
     </message>
     <message>
-        <source>A server of its own (paste its server code)</source>
-        <translation>Ein eigener Server (Servercode einfügen)</translation>
-    </message>
-    <message>
         <source>Sync Server</source>
         <translation>Sync-Server</translation>
     </message>
     <message>
         <source>Over the internet, this project uses:</source>
         <translation>Über das Internet verwendet dieses Projekt:</translation>
-    </message>
-    <message>
-        <source>Paste Server Code</source>
-        <translation>Servercode einfügen</translation>
-    </message>
-    <message>
-        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
-        <translation>Der Servercode (er beginnt mit „qbserver1~“):</translation>
     </message>
     <message>
         <source>Sync server over the internet: %1 (this project&apos;s own).</source>
@@ -27535,6 +27639,10 @@ Zustand: %3</translation>
             <numerusform>Auf zwei Geräten geändert: %n, wartet auf Ihre Entscheidung.</numerusform>
             <numerusform>Auf zwei Geräten geändert: %n, warten auf Ihre Entscheidung.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>A server of its own</source>
+        <translation>Ein eigener Server</translation>
     </message>
 </context>
 <context>
@@ -29612,6 +29720,10 @@ Zustand: %3</translation>
         <source>Live Sync over the internet could not start: %1</source>
         <translation>Live Sync über das Internet konnte nicht gestartet werden: %1</translation>
     </message>
+    <message>
+        <source>The login could not be kept in the key store: %1</source>
+        <translation>Die Anmeldung konnte nicht im Schlüsselspeicher abgelegt werden: %1</translation>
+    </message>
 </context>
 <context>
     <name>qbmedia</name>
@@ -30838,6 +30950,46 @@ Zustand: %3</translation>
     <message>
         <source>This device&apos;s key cannot be used just now, because the place where the program keeps its keys (the system&apos;s key store, or your Quillbinder PIN) did not answer.</source>
         <translation>Der Schlüssel dieses Geräts lässt sich gerade nicht verwenden, weil der Ort, an dem das Programm seine Schlüssel aufbewahrt (der Schlüsselspeicher des Systems oder Ihre Quillbinder-PIN), nicht geantwortet hat.</translation>
+    </message>
+    <message>
+        <source>Change the Server&apos;s Locks</source>
+        <translation>Schlösser des Servers ändern</translation>
+    </message>
+    <message>
+        <source>On the page of the server &quot;%1&quot;, other locks were chosen for your encrypted projects. The server changes them only if you allow it here. Allow it?</source>
+        <translation>Auf der Seite des Servers „%1“ wurden andere Schlösser für Ihre verschlüsselten Projekte gewählt. Der Server ändert sie nur, wenn Sie es hier erlauben. Erlauben?</translation>
+    </message>
+    <message>
+        <source>a token (ESP32)</source>
+        <translation>ein Token (ESP32)</translation>
+    </message>
+    <message>
+        <source>your own devices</source>
+        <translation>Ihre eigenen Geräte</translation>
+    </message>
+    <message>
+        <source>a key file on another device</source>
+        <translation>eine Schlüsseldatei auf einem anderen Gerät</translation>
+    </message>
+    <message>
+        <source>Locks from then on: %1</source>
+        <translation>Schlösser ab dann: %1</translation>
+    </message>
+    <message>
+        <source>New devices that could open them: %1</source>
+        <translation>Neue Geräte, die sie öffnen könnten: %1</translation>
+    </message>
+    <message>
+        <source>Devices that go on: %1</source>
+        <translation>Geräte, für die alles bleibt: %1</translation>
+    </message>
+    <message>
+        <source>Devices that could not open them any more: %1</source>
+        <translation>Geräte, die sie nicht mehr öffnen könnten: %1</translation>
+    </message>
+    <message>
+        <source>Allow it only if you have just pressed the button on that page yourself, and if you know every new device. If it was not you, somebody knows the password of that page: choose Don&apos;t Allow, and set another password.</source>
+        <translation>Erlauben Sie es nur, wenn Sie gerade selbst auf dieser Seite auf die Schaltfläche geklickt haben und jedes neue Gerät kennen. Wenn Sie das nicht waren, kennt jemand das Passwort dieser Seite: Wählen Sie „Nicht erlauben“, und legen Sie ein anderes Passwort fest.</translation>
     </message>
 </context>
 <context>
@@ -32981,6 +33133,10 @@ Die Datei mit dem geheimen Schlüssel öffnet sie. Sie heißt „my-key-secret.a
         <source>Files that are back where they were: %1, together %2. The collection &quot;Old Passages&quot; stays.</source>
         <translation>Dateien, die wieder an ihrem Platz sind: %1, zusammen %2. Die Sammlung „Alte Textstellen“ bleibt.</translation>
     </message>
+    <message>
+        <source>Files of an earlier cleanup that are in their old places again: %1. A sync program can bring them back. No text is lost by it, and Clean Up... takes them away once more.</source>
+        <translation>Dateien eines früheren Aufräumens, die wieder an ihrem alten Platz liegen: %1. Ein Synchronisierungsprogramm kann sie zurückbringen. Text geht dadurch nicht verloren, und „Aufräumen...“ nimmt sie noch einmal weg.</translation>
+    </message>
 </context>
 <context>
     <name>qb::projectcheck</name>
@@ -33384,10 +33540,6 @@ Bitte ändern Sie in diesem Ordner nichts von Hand.
         <translation>Das Projekt wird geteilt und lässt sich hier gerade nicht ändern. Es muss verbunden sein.</translation>
     </message>
     <message>
-        <source>The project is shared with Live Sync, and it lies in the folder of a sync program as well. Take it out of that folder first.</source>
-        <translation>Das Projekt wird mit Live Sync geteilt und liegt außerdem im Ordner eines Synchronisierungsprogramms. Nehmen Sie es zuerst aus diesem Ordner heraus.</translation>
-    </message>
-    <message>
         <source>The backup could not be made.</source>
         <translation>Die Sicherung ließ sich nicht machen.</translation>
     </message>
@@ -33402,6 +33554,57 @@ Bitte ändern Sie in diesem Ordner nichts von Hand.
     <message>
         <source>The titles of the snapshots: %1</source>
         <translation>Die Titel der Momentaufnahmen: %1</translation>
+    </message>
+    <message>
+        <source>Not every file of the project can be read. Its folder belongs to a sync program, and some files may lie only on the internet now: start that program, let it finish, and look again. If that does not help, look under &quot;Files&quot;: a backup may be needed.</source>
+        <translation>Nicht alle Dateien des Projekts lassen sich lesen. Sein Ordner gehört zu einem Synchronisierungsprogramm, und manche Dateien liegen vielleicht gerade nur im Internet: Starten Sie dieses Programm, warten Sie, bis es fertig ist, und sehen Sie noch einmal nach. Hilft das nicht, sehen Sie unter „Dateien“ nach: Vielleicht wird eine Sicherung gebraucht.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::SyncServerDialog</name>
+    <message>
+        <source>Sync Server of This Project</source>
+        <translation>Sync-Server dieses Projekts</translation>
+    </message>
+    <message>
+        <source>host name, IP address, or server code</source>
+        <translation>Hostname, IP-Adresse oder Servercode</translation>
+    </message>
+    <message>
+        <source>only if the server asks for it</source>
+        <translation>nur wenn der Server ihn verlangt</translation>
+    </message>
+    <message>
+        <source>Sync server:</source>
+        <translation>Sync-Server:</translation>
+    </message>
+    <message>
+        <source>User name:</source>
+        <translation>Benutzername:</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>Passwort:</translation>
+    </message>
+    <message>
+        <source>Type the server&apos;s address, or paste its server code.</source>
+        <translation>Geben Sie die Adresse des Servers ein oder fügen Sie seinen Servercode ein.</translation>
+    </message>
+    <message>
+        <source>Type the user name as well.</source>
+        <translation>Geben Sie auch den Benutzernamen ein.</translation>
+    </message>
+    <message>
+        <source>This is not a user name of a sync server: it has only letters from a to z, digits, and . _ -</source>
+        <translation>Das ist kein Benutzername eines Sync-Servers: Er besteht nur aus Buchstaben von a bis z, Ziffern und . _ -</translation>
+    </message>
+    <message>
+        <source>Type the password for this user name as well.</source>
+        <translation>Geben Sie auch das Passwort zu diesem Benutzernamen ein.</translation>
+    </message>
+    <message>
+        <source>Setting up the login...</source>
+        <translation>Die Anmeldung wird eingerichtet...</translation>
     </message>
 </context>
 </TS>

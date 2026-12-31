@@ -596,6 +596,7 @@ Record recordOf(const QString &set)
     r.k.tested = text("tested");
     r.k.oldFolder = text("oldFolder");
     r.k.oldMade = text("oldMade");
+    r.k.offList = o.value(QStringLiteral("offList")).toBool();
     r.k.right = rightOf(text("right"));
     r.k.projectFile = text("projectFile").toUtf8();
     r.deviceFile = text("deviceFile").toUtf8();
@@ -621,6 +622,7 @@ bool keep(const Record &r, QString *error = nullptr)
         gone.insert(it.key(), it.value());
     const QJsonObject o{{QStringLiteral("format"), QLatin1String(kKeptFormat)},
                         {QStringLiteral("version"), 1},
+                        {QStringLiteral("offList"), r.k.offList},
                         {QStringLiteral("set"), r.k.set},
                         {QStringLiteral("project"), r.k.id},
                         {QStringLiteral("title"), r.k.title},
@@ -1437,7 +1439,10 @@ bool openForKeyIds(const QStringList &keyIds)
 
 QString normalWords(const QString &typed, QStringList *unknown)
 {
-    const QStringList l = typed.toLower().simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    // 0.115.0: words copied out of a PDF can hold one sign for "ff", "fi", or "fl" (and signs that nobody sees): the letters count
+    QString plain = typed.normalized(QString::NormalizationForm_KC);
+    plain.removeIf([](QChar c) { return c.category() == QChar::Other_Format; });
+    const QStringList l = plain.toLower().simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
     if (unknown) {
         static const QSet<QString> known(passphrase::words().begin(), passphrase::words().end());
         for (const QString &w : l)
@@ -2182,6 +2187,13 @@ void setPlace(const QString &set, const QString &title, const QString &folder)
             r.k.folder = folder;
         });
 }
+
+void setOffList(const QString &set, bool off)
+{
+    if (const Kept k = keptOf(set); !k.set.isEmpty() && k.offList != off)
+        edit(set, [&](Record &r) { r.k.offList = off; });
+}
+
 void forget(const QString &set)
 {
     if (isSetId(set))

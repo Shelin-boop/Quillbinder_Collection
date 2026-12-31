@@ -87,6 +87,8 @@ namespace droid {
 // "keydown ctrl|shift|alt", "keyup ..."): tests/android/java/TestInput.java; (Android 0.109.0) to the views of the window in
 // front, in the process that shows it (cs_plat_android.cpp)
 bool mouse(const QStringList &steps);
+// what Android says of the program's window (TestWindow.java, facts), "error ..." without an answer
+QString windowFacts();
 // (Android 0.109.2) a point of Qt's global coordinates in the screen's pixels (Qt's coordinates start below Android's status bar)
 QPoint onScreen(QWidget *of, const QPoint &global);
 // where Android's on-screen keyboard begins, as the screen shows it, in Qt's coordinates: its height, counted from the screen's lower edge in pixels

@@ -1880,9 +1880,32 @@ BarState TextEditor::barState() const
             return bf.lineHeight() / 100.0;
         return 0.0;
     };
+    // 0.115.0: the color as the text has it. (What the screen alone changes, dark or light letters on a highlight that hides
+    // them, is not a color of the text; a link shows the color it has on this paper.)
+    const QColor ink = palette().color(QPalette::Text);
+    const auto inkOf = [this, &ink](const QTextCharFormat &cf) {
+        if (!cf.hasProperty(QTextFormat::ForegroundBrush) || cf.foreground().style() != Qt::SolidPattern)
+            return ink;
+        const QColor own = cf.foreground().color();
+        if (cf.isAnchor() && own.rgb() == QColor(30, 90, 200).rgb()) {
+            const QColor paper = document()->property("qbPaper").value<QColor>();
+            const QColor link = theme::linkOn(paper.isValid() ? paper : theme::color(theme::Role::EditorPaper));
+            return link.isValid() ? link : own;
+        }
+        return own;
+    };
+    const auto highlightOf = [](const QTextCharFormat &cf) {
+        if (!cf.property(props::Highlight).toBool() || cf.background().style() != Qt::SolidPattern)
+            return QColor();
+        QColor h = cf.background().color();
+        h.setAlpha(255); // (as it is drawn)
+        return h;
+    };
     const QTextCursor c = textCursor();
     if (!c.hasSelection()) {
         const QTextCharFormat cf = currentCharFormat();
+        s.textColor = inkOf(cf);
+        s.highlight = highlightOf(cf);
         s.superscript = cf.verticalAlignment() == QTextCharFormat::AlignSuperScript;
         s.subscript = cf.verticalAlignment() == QTextCharFormat::AlignSubScript;
         s.family = fontFamilyAtCursor();
@@ -1906,10 +1929,15 @@ BarState TextEditor::barState() const
             const direct::CharSpec sp = direct::charSpec(cf);
             const QString fam = sp.family.isEmpty() ? projectFamily : sp.family;
             const double sz = sp.size > 0 ? sp.size : projectSize;
+            const QColor fg = inkOf(cf), hl = highlightOf(cf);
             if (!any) {
                 family = fam;
                 size = sz;
+                s.textColor = fg;
+                s.highlight = hl;
             }
+            s.textColorMixed = s.textColorMixed || fg.rgb() != s.textColor.rgb();
+            s.highlightMixed = s.highlightMixed || hl.isValid() != s.highlight.isValid() || hl.rgb() != s.highlight.rgb();
             sameFamily = sameFamily && fam.compare(family, Qt::CaseInsensitive) == 0;
             sameSize = sameSize && qAbs(sz - size) < 0.05;
             sup = sup && cf.verticalAlignment() == QTextCharFormat::AlignSuperScript;
@@ -1925,6 +1953,7 @@ BarState TextEditor::barState() const
     } else { // only pictures selected
         s.family = fontFamilyAtCursor();
         s.size = fontSizeAtCursor();
+        s.textColor = inkOf(currentCharFormat());
     }
     bool firstBlock = true;
     for (QTextBlock b = document()->findBlock(from); b.isValid() && (firstBlock || b.position() < to); b = b.next()) {

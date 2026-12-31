@@ -29,6 +29,7 @@
 #include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
 #include "ui/ChangeOver.h"
+#include "ui/ColorPickButton.h"
 #include "ui/CompileDialog.h"
 #include "ui/Corkboard.h"
 #include "ui/Inspector.h"
@@ -2972,8 +2973,16 @@ void caseAW09()
 
         // (Android 0.112.0) the questions of a Quillbinder server about its locks: the longest one with Don't Allow, the shorter with Allow
         step(who + QStringLiteral("a server asks this tablet to open its locks"));
-        for (const auto &[kind, key, choice] : {std::tuple("emergency", "0123456789ABCDEF", "vaultAskRefuse"), std::tuple("open", "", "vaultAskAllow")}) {
-            emit livesync::liveSyncControl().vaultAsked({QStringLiteral("no-server"), QStringLiteral("Quillbinder Server im Arbeitszimmer"), QLatin1String(kind), QLatin1String(key)});
+        // (Android 0.115.0) and the one about other locks, which names every device
+        collab::serverlocks::LockChange other;
+        other.locks = QStringList{QStringLiteral("token"), QStringLiteral("devices"), QStringLiteral("file")};
+        other.devices = QStringList{QStringLiteral("PC im Arbeitszimmer"), QStringLiteral("Android Device")};
+        other.added = QStringList{QStringLiteral("Laptop in the Kitchen"), QStringLiteral("The Old Tablet of the Lighthouse Keeper")};
+        other.removed = QStringList{QStringLiteral("PC of before 0.114")};
+        for (const auto &[kind, key, choice] : {std::tuple("change", "0123456789ABCDEF", "vaultAskRefuse"), std::tuple("change", "", "vaultAskAllow"), std::tuple("emergency", "0123456789ABCDEF", "vaultAskRefuse"),
+                                                std::tuple("open", "", "vaultAskAllow")}) {
+            emit livesync::liveSyncControl().vaultAsked({QStringLiteral("no-server"), QStringLiteral("Quillbinder Server im Arbeitszimmer"), QLatin1String(kind), QLatin1String(key),
+                                                         QLatin1String(kind) == QLatin1String("change") ? other : collab::serverlocks::LockChange()});
             QPointer<livesync::VaultAskDialog> asked;
             for (livesync::VaultAskDialog *d : w->findChildren<livesync::VaultAskDialog *>())
                 if (d->isVisible())
@@ -3602,7 +3611,7 @@ void caseAW11()
             QStringList bad;
             if (!od->screen()->availableGeometry().contains(od->frameGeometry()))
                 bad << QStringLiteral("the window is beyond the screen");
-            for (const char *name : {"encProject", "encTest", "encNewWords", "encDevices"}) {
+            for (const char *name : {"encProject", "encTest", "encNewWords", "encDevices", "encOffList"}) {
                 auto *c = od->findChild<QAbstractButton *>(QLatin1String(name));
                 if (!c || !c->isVisible() || c->visibleRegion().boundingRect() != c->rect() || c->width() + 1 < c->sizeHint().width())
                     bad << QStringLiteral("%1 is not in full sight").arg(QLatin1String(name));
@@ -3772,6 +3781,59 @@ void caseAW11()
         }
         QGuiApplication::inputMethod()->hide();
         settle(800);
+
+        // (Android 0.115.0) the row of buttons is at its longest here: the old version of the project that was changed over can be deleted, too
+        step(who + QStringLiteral("Remove From the List..."));
+        {
+            const QPointer<OptionsDialog> od = new OptionsDialog(w);
+            od->showSection(OptionsDialog::SEncryption);
+            od->show();
+            settle(1500);
+            auto *list = od->findChild<QTreeWidget *>(QStringLiteral("encProjectList"));
+            auto *off = od->findChild<QPushButton *>(QStringLiteral("encOffList"));
+            const QString nowOpen = w->project() ? crypto::settingsOf(w->project()->folderPath()).keySet : QString();
+            QTreeWidgetItem *open = nullptr, *other = nullptr;
+            for (int i = 0; i < list->topLevelItemCount(); ++i)
+                (list->topLevelItem(i)->data(0, Qt::UserRole).toString() == nowOpen ? open : other) = list->topLevelItem(i);
+            const int before = list->topLevelItemCount();
+            check(open && other, who + QStringLiteral("the list has the open project and another one"), QString::number(before));
+            if (open && other) {
+                const auto choose = [&](QTreeWidgetItem *it, const char *name) {
+                    list->scrollToItem(it);
+                    settle(200);
+                    const QRect r = list->visualItemRect(it) & list->viewport()->rect();
+                    hand.begin(tag + QLatin1Char(' ') + QLatin1String(name));
+                    hand.tap(list->viewport(), r.adjusted(4, 2, -r.width() / 2, -2));
+                    return waitFor([&] { return it->isSelected(); }, 2500);
+                };
+                check(choose(open, "encOpen") && !off->isEnabled(), who + QStringLiteral("a tap chooses the open project, which cannot be taken off"), hand.way());
+                settle(400);
+                QStringList bad;
+                if (!od->screen()->availableGeometry().contains(od->frameGeometry()))
+                    bad << QStringLiteral("the window is beyond the screen");
+                for (const char *name : {"encTest", "encNewWords", "encDevices", "encDeleteOld", "encOffList"}) {
+                    auto *c = od->findChild<QAbstractButton *>(QLatin1String(name));
+                    if (!c->isVisible() || c->visibleRegion().boundingRect() != c->rect() || c->width() + 1 < c->sizeHint().width())
+                        bad << QStringLiteral("%1 is not in full sight (%2,%3 %4x%5 in %6x%7)").arg(QLatin1String(name)).arg(c->x()).arg(c->y()).arg(c->width()).arg(c->height()).arg(od->width()).arg(od->height());
+                }
+                check(bad.isEmpty(), who + QStringLiteral("the five buttons below the list are in full sight"), bad.join(QLatin1String("; ")));
+                picture("options-five");
+                const QString set = other->data(0, Qt::UserRole).toString();
+                check(choose(other, "encOther") && off->isEnabled(), who + QStringLiteral("the other one can be taken off"), hand.way());
+                NextWindow ask(QString(), [&](QDialog *q) {
+                    whole(q, QStringLiteral("the question"));
+                    picture("off-the-list");
+                    auto *yes = static_cast<QMessageBox *>(q)->button(QMessageBox::Yes);
+                    const QPointer<QDialog> there(q);
+                    tap(yes, "offListYes");
+                    check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("... and Yes takes a tap"), hand.way());
+                });
+                off->click();
+                check(ask.came() && list->topLevelItemCount() == before - 1 && pk::hasAccess(set), who + QStringLiteral("the entry is gone, and the tablet keeps its access"));
+            }
+            delete od;
+        }
+        settle(500);
 
         step(who + QStringLiteral("Restore From Backup..., Another Backup File..."));
         {
@@ -4188,6 +4250,333 @@ void caseAW12()
     settle(1500);
     leaveWindowsOpen(false);
     w->closeProject();
+    dropWindow(w);
+}
+
+// ================================================================ A-W13 what 0.115.0 changed in the windows, by hand
+// (Android 0.115.0) On the screen of a 12-inch tablet, with a finger, wide, in English, and with a pen, upright, in German. The two color buttons of the
+// format bar: a tap opens their small window and it stays (a finger has no place above the glass that would keep it open), a tap on a color applies it, a
+// second tap on the button, a tap into the text, and a word from the on-screen keyboard close it; near the edge of the screen it is still whole.
+void caseAW13()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    noKeyboardAttached(true);
+    AppSettings &as = AppSettings::instance();
+    MainWindow *w = openWindow(smallProject(ctx().work + QStringLiteral("/aw13"), QStringLiteral("The Lighthouse Keeper and the Twelfth Ship")));
+    if (!w || !w->project())
+        return;
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    for (const auto &[tool, way] : {std::pair(Tool::Finger, 0), std::pair(Tool::Pen, 1)}) {
+        Hand hand(tool, seed);
+        QTranslator german, ofQt;
+        if (way) {
+            check(german.load(QStringLiteral(":/translations/quillbinder_de.qm")) && ofQt.load(QStringLiteral(":/translations/qt_de.qm")), QStringLiteral("(the German texts are there)"));
+            QCoreApplication::installTranslator(&german);
+            QCoreApplication::installTranslator(&ofQt);
+        }
+        const QString who = QStringLiteral("%1, %2: ").arg(nameOf(tool), way ? QStringLiteral("upright, German") : QStringLiteral("wide"));
+        const QString tag = QStringLiteral("%1-%2").arg(nameOf(tool), way ? QStringLiteral("upright") : QStringLiteral("wide"));
+        const auto picture = [&](const char *name) { outsideSteps({QStringLiteral("screen %1-%2").arg(QLatin1String(name), tag)}, 60000); };
+        const auto whole = [&](QWidget *d, const QString &what) {
+            QStringList bad;
+            waitFor([&] { bad = notWhole(d); return bad.isEmpty(); }, 5000);
+            check(bad.isEmpty(), who + what + QStringLiteral(" is wholly on the screen, nothing cut off"), bad.mid(0, 6).join(QLatin1String("; ")));
+        };
+        const auto tap = [&](QWidget *b, const QRect &r, const QString &name) {
+            hand.begin(tag + QLatin1Char(' ') + name);
+            hand.tap(b, r);
+        };
+        heartbeat();
+        outsideSteps({QStringLiteral("rotate %1").arg(way)}, 30000);
+        waitFor([w, way] { const QSize s = w->screen()->size(); return way ? s.height() > s.width() : s.width() > s.height(); }, 10000);
+        settle(2000);
+
+        step(who + QStringLiteral("the color buttons of the format bar"));
+        BinderItem *chapter = w->project()->draft()->children.at(way);
+        TextEditor *e = showDoc(w, chapter);
+        if (!e)
+            return;
+        const auto choose = [&](const QString &word) {
+            e->setFocus();
+            e->setTextCursor(e->document()->find(word));
+            settle(300);
+            return e->textCursor().selectedText() == word;
+        };
+        const auto formatOf = [&](const QString &word) { return e->document()->find(word).charFormat(); };
+        const QColor blue = ColorPickButton::palette().at(1).second;
+        for (const char *name : {"textColorButton", "highlightButton"}) {
+            auto *b = w->findChild<ColorPickButton *>(QLatin1String(name));
+            const bool text = b && b->kind() == ColorPickButton::TextColor;
+            const QString what = text ? QStringLiteral("text color") : QStringLiteral("highlight");
+            const QString word = text ? QStringLiteral("lighthouse") : QStringLiteral("ships");
+            const auto open = [&] { return b->popup() && b->popup()->isVisible(); };
+            check(b && b->isVisible() && b->visibleRegion().boundingRect() == b->rect(), who + QStringLiteral("(the button for the %1 is in sight)").arg(what));
+            if (!b || !b->isVisible())
+                continue;
+            check(choose(word) && b->isEnabled() && b->shown() == (text ? ColorPickButton::Shown::One : ColorPickButton::Shown::Nothing), who + QStringLiteral("the button for the %1 shows the ordinary color of a word").arg(what));
+            const QString before = e->document()->toHtml();
+            tap(b, b->rect(), QLatin1String(name));
+            check(waitFor([&] { return open(); }, 2500), who + QStringLiteral("a tap on the button for the %1 opens the colors").arg(what), hand.way());
+            // (a mouse that is on neither of them closes the window after half a second: a finger that has gone is on neither)
+            settle(2500);
+            check(open() && e->document()->toHtml() == before, who + QStringLiteral("... they stay open, and the text is as it was"));
+            if (!open())
+                continue;
+            whole(b->popup(), QStringLiteral("the window with the colors"));
+            QStringList small;
+            for (const QToolButton *s : b->popup()->findChildren<QToolButton *>())
+                if (s->width() < 32 || s->height() < 32)
+                    small << QStringLiteral("%1 %2x%3").arg(s->objectName()).arg(s->width()).arg(s->height());
+            check(small.isEmpty() && b->popup()->lastUsed(), who + QStringLiteral("... each large enough for a finger, the one used last in front"), small.join(QLatin1String("; ")));
+            picture(text ? "colors-text" : "colors-highlight");
+            tap(b, b->rect(), QLatin1String(name) + QStringLiteral(" again"));
+            check(waitFor([&] { return !open(); }, 2500), who + QStringLiteral("a second tap on the button closes them"), hand.way());
+            settle(900);
+            check(!open(), who + QStringLiteral("... for good"));
+            // a color
+            choose(word);
+            tap(b, b->rect(), QLatin1String(name) + QStringLiteral(" for blue"));
+            waitFor([&] { return open(); }, 2500);
+            if (open())
+                tap(b->popup()->swatches().at(1), b->popup()->swatches().at(1)->rect(), QStringLiteral("blue"));
+            check(waitFor([&] { return !open() && (text ? formatOf(word).foreground() : formatOf(word).background()).color() == blue; }, 2500) && b->shownColor() == blue,
+                  who + QStringLiteral("a tap on blue colors the word, and the button shows it"), hand.way() + b->shownColor().name());
+            picture(text ? "text-blue" : "highlight-blue");
+            // and away again
+            choose(word);
+            tap(b, b->rect(), QLatin1String(name) + QStringLiteral(" for none"));
+            waitFor([&] { return open(); }, 2500);
+            if (open())
+                tap(b->popup()->swatches().at(6), b->popup()->swatches().at(6)->rect(), QStringLiteral("none"));
+            check(waitFor([&] { return !open() && (text ? formatOf(word).foreground() : formatOf(word).background()).style() == Qt::NoBrush; }, 2500),
+                  who + QStringLiteral("a tap on the last one takes the color away"), hand.way());
+            check((text ? as.barTextColor : as.barHighlightColor) == blue, who + QStringLiteral("... and blue stays the color used last"));
+            // closed from the text: by a tap, and by a word from the on-screen keyboard
+            tap(b, b->rect(), QLatin1String(name) + QStringLiteral(" and the text"));
+            waitFor([&] { return open(); }, 2500);
+            const QRect paper = e->viewport()->rect();
+            const QRect blank(paper.width() / 3, paper.height() / 3, paper.width() / 4, 60);
+            hand.setBrief(true);
+            tap(e->viewport(), blank, QStringLiteral("the text"));
+            check(waitFor([&] { return !open(); }, 2500), who + QStringLiteral("a tap into the text closes them, too"), hand.way());
+            // (a finger that rests where there is no word asks for the text's menu, and the next tap would only close that. While the colors close, an emulated
+            // tablet is so busy that a tap of 80 ms lasts half a second: runs 53017222054 and 53023742546)
+            for (int i = 0; i < 3 && waitFor([] { return QApplication::activePopupWidget() != nullptr; }, 1500); ++i) {
+                note(QStringLiteral("  the tap was a long one on this machine, and the text's menu came; once more"));
+                QApplication::activePopupWidget()->close();
+                settle(1500);
+                tap(e->viewport(), blank, QStringLiteral("the text, once more"));
+            }
+            hand.setBrief(false);
+            waitFor([] { return QGuiApplication::inputMethod()->isVisible(); }, 6000);
+            settle(1200);
+            tap(b, b->rect(), QLatin1String(name) + QStringLiteral(" and a word"));
+            const bool there = waitFor([&] { return open(); }, 2500);
+            const qsizetype letters = e->toPlainText().size();
+            outsideSteps({QStringLiteral("input text z")}, 30000);
+            check(there && waitFor([&] { return !open() && e->toPlainText().size() == letters + 1; }, 5000), who + QStringLiteral("... and so does writing on; the letter is in the text"),
+                  QStringLiteral("the tap %1 them, now they are %2; %3 letters, before %4; %5").arg(there ? QStringLiteral("opened") : QStringLiteral("did not open"), open() ? QStringLiteral("open") : QStringLiteral("closed"))
+                      .arg(e->toPlainText().size()).arg(letters).arg(hand.way()));
+            QGuiApplication::inputMethod()->hide();
+            settle(1500);
+        }
+        // Android's Back closes the colors and nothing else
+        if (auto *b = w->findChild<ColorPickButton *>(QStringLiteral("textColorButton")); b && b->isVisible()) {
+            tap(b, b->rect(), QStringLiteral("back"));
+            const bool there = waitFor([&] { return b->popup() && b->popup()->isVisible(); }, 2500);
+            settle(1200); // (a pen that is still above the button brings its help text up over the colors: Back closes both)
+            const bool tip = QToolTip::isVisible();
+            outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+            const bool closed = waitFor([&] { return (!b->popup() || !b->popup()->isVisible()) && !QToolTip::isVisible(); }, 3000);
+            check(there && closed && w->isVisible() && QGuiApplication::applicationState() == Qt::ApplicationActive,
+                  who + QStringLiteral("Android's Back closes the colors, and the program stays in front"),
+                  QStringLiteral("opened: %1, with the help text: %2, closed: %3, in front: %4; %5").arg(there).arg(tip).arg(closed)
+                      .arg(QGuiApplication::applicationState() == Qt::ApplicationActive).arg(hand.way()));
+        }
+        settle(800);
+        // a button at the very edge, where a wide window has no room to its right
+        {
+            ColorPickButton edge(ColorPickButton::Highlight, w);
+            edge.setIconSize(QSize(24, 24));
+            edge.resize(34, 34);
+            edge.move(w->width() - edge.width() - 2, w->height() / 3);
+            edge.show();
+            edge.raise();
+            settle(400);
+            tap(&edge, edge.rect(), QStringLiteral("edge"));
+            check(waitFor([&] { return edge.popup() && edge.popup()->isVisible(); }, 2500), who + QStringLiteral("a button at the right edge opens the colors"), hand.way());
+            if (edge.popup())
+                whole(edge.popup(), QStringLiteral("the window of a button at the right edge"));
+            picture("colors-edge");
+            edge.hidePopup();
+        }
+        settle(500);
+        hand.leave();
+        QCoreApplication::removeTranslator(&german);
+        QCoreApplication::removeTranslator(&ofQt);
+    }
+    noKeyboardAttached(false);
+    outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 30000);
+    settle(1500);
+    leaveWindowsOpen(false);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W14 the login of a sync server, by hand
+// (Android 0.115.0) File > Options > Live Sync with a finger, wide, in English, and with a pen, upright, in German: the page needs no scrolling sideways, the
+// server's address, the user name, and the password are typed with the on-screen keyboard, the field in use stays above it, no capital letter and no word of the
+// keyboard's own comes in, Enter does not close the options, and the login is kept, the password nowhere. Then the window for a project's own server.
+// Nothing goes online: sync over the internet stays off.
+void caseAW14()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    noKeyboardAttached(true);
+    qputenv("QB_LS_PORT", "0");
+    qputenv("QB_LS_NO_DISCOVERY", "1");
+    qputenv("QB_TEST_KEYSTORE", "memory");
+    MainWindow *w = openWindow(smallProject(ctx().work + QStringLiteral("/aw14"), QStringLiteral("The Lighthouse Keeper and the Twelfth Ship")));
+    if (!w || !w->project())
+        return;
+    settle(800);
+    livesync::liveSyncControl().setEnabled(true);
+    check(waitFor([] { return livesync::liveSyncControl().enabled(); }, 20000) && !livesync::liveSyncControl().wanEnabled(), QStringLiteral("(Live Sync is on, not over the internet)"));
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    // (an invented login; its key is the one that tests/v0115a_tests.cpp and the server's own script work out as well)
+    const QStringList password{QStringLiteral("the"), QStringLiteral("weir"), QStringLiteral("at"), QStringLiteral("dusk")};
+    const QString key = QStringLiteral("bdc360a1e95ee7b192a1013f078cc04a9af3c07cd2b8c0e8a6d1d758be750ecb");
+    for (const auto &[tool, way] : {std::pair(Tool::Finger, 0), std::pair(Tool::Pen, 1)}) {
+        Hand hand(tool, seed);
+        QTranslator german, ofQt;
+        if (way) {
+            check(german.load(QStringLiteral(":/translations/quillbinder_de.qm")) && ofQt.load(QStringLiteral(":/translations/qt_de.qm")), QStringLiteral("(the German texts are there)"));
+            QCoreApplication::installTranslator(&german);
+            QCoreApplication::installTranslator(&ofQt);
+        }
+        const QString who = QStringLiteral("%1, %2: ").arg(nameOf(tool), way ? QStringLiteral("upright, German") : QStringLiteral("wide"));
+        const QString tag = QStringLiteral("%1-%2").arg(nameOf(tool), way ? QStringLiteral("upright") : QStringLiteral("wide"));
+        const auto picture = [&](const char *name) { outsideSteps({QStringLiteral("screen %1-%2").arg(QLatin1String(name), tag)}, 60000); };
+        const auto keyboard = [] { return QGuiApplication::inputMethod()->isVisible() && QGuiApplication::inputMethod()->keyboardRectangle().height() > 100; };
+        // a field is tapped, the keyboard is there, the field above it; then the words come from the keyboard
+        const auto fill = [&](QDialog *d, const char *name, const QStringList &words, const QString &what) {
+            auto *f = d->findChild<QLineEdit *>(QLatin1String(name));
+            check(f && f->isVisible() && f->isEnabled(), who + QStringLiteral("(the field for %1 is there)").arg(what));
+            if (!f)
+                return;
+            hand.begin(tag + QLatin1Char(' ') + QLatin1String(name));
+            hand.setBrief(true); // (a finger that rests in an empty field asks for its menu, and the keyboard closes for that)
+            hand.tap(f, f->rect() & f->visibleRegion().boundingRect());
+            hand.setBrief(false);
+            check(waitFor([&] { return f->hasFocus() && keyboard(); }, 10000), who + QStringLiteral("a tap into the field for %1 opens the on-screen keyboard").arg(what), hand.way());
+            const auto above = [&] {
+                return f->visibleRegion().boundingRect().height() + 2 >= f->height() && f->mapToGlobal(QPoint(0, f->height() - 1)).y() < plat::droid::keyboardEdge(d);
+            };
+            // (a window as tall as the options stays, and Android moves the whole program up for the field)
+            const auto places = [&] { return QStringLiteral("the field ends at %1, the keyboard begins at %2").arg(f->mapToGlobal(QPoint(0, f->height() - 1)).y()).arg(plat::droid::keyboardEdge(d)); };
+            check(waitFor(above, 5000), who + QStringLiteral("... and the field stands above it before a letter is typed"), places());
+            settle(500);
+            QStringList steps;
+            for (qsizetype i = 0; i < words.size(); ++i) {
+                if (i > 0)
+                    steps << QStringLiteral("input keyevent 62"); // (the space)
+                const QStringList parts = words[i].split(QLatin1Char('.')); // (the script takes letters, digits, and spaces alone)
+                for (qsizetype k = 0; k < parts.size(); ++k) {
+                    if (k > 0)
+                        steps << QStringLiteral("input keyevent 56"); // (the period)
+                    steps << QStringLiteral("input text %1").arg(parts[k]);
+                }
+            }
+            outsideSteps(steps, 60000 + int(steps.size()) * 2000);
+            const QString wanted = words.join(QLatin1Char(' '));
+            check(waitFor([&] { return f->text() == wanted; }, 6000), who + QStringLiteral("... %1 comes in as typed").arg(what), f->text());
+            check(waitFor(above, 5000), who + QStringLiteral("... and the field stands above the keyboard while one writes in it"), places());
+        };
+        heartbeat();
+        outsideSteps({QStringLiteral("rotate %1").arg(way)}, 30000);
+        waitFor([w, way] { const QSize s = w->screen()->size(); return way ? s.height() > s.width() : s.width() > s.height(); }, 10000);
+        settle(2000);
+
+        step(who + QStringLiteral("File > Options > Live Sync"));
+        const QString host = way ? QStringLiteral("ships.example.org") : QStringLiteral("sync.example.org");
+        livesync::setPrefWanServer(QString()); // (the first hand's login is kept: the fields are empty again for the second one)
+        {
+            const QPointer<OptionsDialog> od = new OptionsDialog(w);
+            od->showSection(OptionsDialog::SLiveSync);
+            od->show();
+            settle(1500);
+            auto *page = od->findChild<QWidget *>(QStringLiteral("liveSyncPage"));
+            auto *address = od->findChild<QLineEdit *>(QStringLiteral("liveSyncWanServer"));
+            QScrollArea *area = nullptr;
+            for (QWidget *p = page; p && !area; p = p->parentWidget())
+                area = qobject_cast<QScrollArea *>(p);
+            check(page && address && area && od->screen()->availableGeometry().contains(od->frameGeometry()), who + QStringLiteral("the page is there, its window wholly on the screen"));
+            if (!page || !address || !area)
+                return;
+            check(area->horizontalScrollBar()->maximum() == 0, who + QStringLiteral("... and needs no scrolling sideways"), QString::number(area->horizontalScrollBar()->maximum()));
+            area->ensureWidgetVisible(address, 0, 8); // (at the lower edge, where the keyboard comes)
+            settle(500);
+            picture("page");
+            fill(od, "liveSyncWanServer", {host}, QStringLiteral("the address"));
+            fill(od, "liveSyncWanUser", {QStringLiteral("anna")}, QStringLiteral("the user name"));
+            picture("keyboard");
+            fill(od, "liveSyncWanPassword", password, QStringLiteral("the password"));
+            auto *secret = od->findChild<QLineEdit *>(QStringLiteral("liveSyncWanPassword"));
+            check(secret->displayText() != secret->text() && !secret->text().isEmpty(), who + QStringLiteral("the password is not to be read"));
+            outsideSteps({QStringLiteral("input keyevent 66")}, 30000);
+            check(waitFor([&] { return livesync::prefWanUser(host) == QLatin1String("anna") && secret->text().isEmpty(); }, 30000) && od->isVisible() && livesync::prefWanServer() == host,
+                  who + QStringLiteral("Enter keeps the login and leaves the options open"), livesync::prefWanServer() + QLatin1Char(' ') + livesync::prefWanUser(host));
+            check(livesync::wanSecret(host) == key, who + QStringLiteral("... with the key that belongs to it"), QStringLiteral("%1 characters").arg(livesync::wanSecret(host).size()));
+            QGuiApplication::inputMethod()->hide();
+            waitFor([&] { return !keyboard(); }, 5000);
+            settle(800);
+            picture("kept");
+            auto *ok = od->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+            const QPointer<QDialog> there(od);
+            hand.begin(tag + QStringLiteral(" ok"));
+            hand.tap(ok, ok->rect());
+            check(waitFor([&] { return !there || !there->isVisible(); }, 5000), who + QStringLiteral("OK closes the options"), hand.way());
+            check(livesync::prefWanUser(host) == QLatin1String("anna") && livesync::wanSecret(host) == key && !livesync::liveSyncControl().wanEnabled(), who + QStringLiteral("... the login stays, and nothing goes online"));
+            delete od;
+        }
+        settle(800);
+
+        step(who + QStringLiteral("a project's own server"));
+        {
+            livesync::SyncServerDialog d(w);
+            d.setModal(true);
+            d.show();
+            settle(1500);
+            QStringList bad;
+            waitFor([&] { bad = notWhole(&d); return bad.isEmpty(); }, 5000);
+            check(bad.isEmpty(), who + QStringLiteral("the window for a project's own server is wholly on the screen, nothing cut off"), bad.mid(0, 6).join(QLatin1String("; ")));
+            picture("project-server");
+            fill(&d, "syncServerAddress", {host}, QStringLiteral("the address"));
+            check(d.frameGeometry().bottom() < plat::droid::keyboardEdge(&d) && d.frameGeometry().top() >= 0, who + QStringLiteral("... the window stands above the keyboard with its buttons"),
+                  QStringLiteral("window %1 to %2, keyboard at %3").arg(d.frameGeometry().top()).arg(d.frameGeometry().bottom()).arg(plat::droid::keyboardEdge(&d)));
+            outsideSteps({QStringLiteral("input keyevent 4")}, 30000); // (Back closes the keyboard first)
+            check(waitFor([&] { return !keyboard(); }, 5000) && d.isVisible(), who + QStringLiteral("Android's Back closes the keyboard, the window stays"));
+            settle(800);
+            outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+            check(waitFor([&] { return !d.isVisible(); }, 5000) && d.result() == QDialog::Rejected && w->isVisible(), who + QStringLiteral("... and once more closes the window, with nothing changed"));
+        }
+        settle(500);
+        hand.leave();
+        QCoreApplication::removeTranslator(&german);
+        QCoreApplication::removeTranslator(&ofQt);
+    }
+    for (const char *host : {"sync.example.org", "ships.example.org"})
+        livesync::forgetWanLogin(QLatin1String(host));
+    livesync::setPrefWanServer(QString());
+    livesync::liveSyncControl().setEnabled(false);
+    noKeyboardAttached(false);
+    outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 30000);
+    settle(1500);
+    leaveWindowsOpen(false);
+    finishProject(w);
     dropWindow(w);
 }
 

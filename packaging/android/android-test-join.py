@@ -11,6 +11,7 @@ Prints one line each, for the run's record that tools/release-gate.py reads:
                       came to; "missing-tablets:<n>" when they are not known by name (no tablet left the list, or the run had
                       several Android versions), and the whole run must be made again
   ran=<ids>           the suites or cases that came to an end
+  slow=<ids>          the cases that kept every limit and missed a speed goal (a line "GOAL" of a summary); they are no failures
   ended=<n>           how many the tablets counted
   tablets=<n>         the tablets that left a summary
   known=yes|no        whether the run's list is known, so that every test that did not pass has its name here
@@ -24,9 +25,11 @@ import sys
 SUITE = re.compile(r"^(\w+) rc=(\S+) pass=\d+ fail=(\d+) time=\S+ (.*)$")
 CASE = re.compile(r"^(clean|SKIP|FAILED|HUNG|ENDED EARLY|LEFT)  ([A-Z]+-[A-Za-z0-9]+)(@\S+)?  ")
 
+GOAL = re.compile(r"^GOAL  ([A-Z]+-[A-Za-z0-9]+)(@\S+)?  ")
+
 
 def join(texts, tablets, versions=1):
-    failed, ran, ended, count, every = [], [], 0, 0, []
+    failed, ran, slow, ended, count, every = [], [], [], 0, 0, []
     for text in texts:
         bad = []
         for line in text.splitlines():
@@ -41,6 +44,9 @@ def join(texts, tablets, versions=1):
                     ran.append(m[2])
                 if m[1] not in ("clean", "SKIP"):
                     bad.append(m[2])
+            m = GOAL.match(line)
+            if m:
+                slow.append(m[1])
             if line.startswith("list=") and not every:
                 every = [i for i in line[5:].split(",") if i]
         end = re.findall(r"^ended=(\d+)$", text, re.M)
@@ -59,7 +65,7 @@ def join(texts, tablets, versions=1):
         count = 0
     if not known and lost:
         failed.append(f"missing-tablets:{lost}")
-    return {"failed": count, "failedcases": ",".join(failed), "ran": ",".join(ran), "ended": ended, "tablets": len(texts),
+    return {"failed": count, "failedcases": ",".join(failed), "ran": ",".join(ran), "slow": ",".join(dict.fromkeys(slow)), "ended": ended, "tablets": len(texts),
             "known": "yes" if known else "no"}
 
 
