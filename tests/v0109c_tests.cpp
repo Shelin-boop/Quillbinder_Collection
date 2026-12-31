@@ -1256,14 +1256,14 @@ int main(int argc, char **argv)
     // ================================================================ the menus under a pen and a mouse
     // (A-P24 and A-P01 of 2026-12-30, A-X07 before: a submenu closed just before the tap, or the next entry's came in its place and took the tap)
     mobile::installTouch();
-    // the first menu right after a window has opened stays open (run 52882424120: it was hidden as soon as it was there)
+    // the first menu right after a window has opened stays open (runs 52873976398 and 52882424120: the first of all did not come; run 52887270230: all came)
     QStringList went;
     for (int i = 0; i < 8; ++i) {
         QWidget under;
         under.resize(1100, 700);
         under.show();
         QTest::qWaitFor([&] { return under.windowHandle() && under.windowHandle()->isExposed(); }, 3000);
-        settle(i % 2 ? 200 : 20);
+        settle(i % 2 ? 20 : 200); // (the very first one as in the runs where it was hidden)
         const QPoint place = under.mapToGlobal(QPoint(150, 120));
         MenuHand m(&under);
         m.point(place, QEvent::MouseButtonPress, true);

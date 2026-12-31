@@ -27,6 +27,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   switched on never existed and a model file of one's own could not be used on a tablet (read in the code).
 - **The interface 1.9 of a tool** (`Host::modelFiles`): came over from Linux with a `dynamic_cast<QObject *>`, which finds nothing across a plug-in's border here (see "Type information across libraries"), so the list of the AI models had no dictionary of the
   Translation Helper, and **From Folder** did not take its files (`v0111i` on the emulated tablet, run 52873976398; the PC build cannot find it). Never in a release. `tests/android_code_tests.py` reads the source for such a cast now: run it after every take-over from Linux.
+- **Open** (`v0109c`, runs 52873976398 and 52882424120): the first menu of the suite, 0.2 s after a new window, did not come within 3 s; every later one did. Run 52887270230: nine of nine came, and 49 runs on a PC build, too. The cause is not known; the menu code has not
+  changed since 0.113.0. `MenuWatch` in the suite writes down what hides such a menu when it happens again.
 - **What the Add-on Manager lists on a tablet**: only parts with a package. The writing tools without one, the importers, and the library of Live Sync over the internet are libraries inside the APK and cannot be switched off there. The app
   has no *Extra Video and Audio Formats*: `QtPlayer.cpp` says of a format without a decoder that it has to be converted, and names no part.
 
