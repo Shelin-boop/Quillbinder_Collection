@@ -473,12 +473,19 @@ void ClientSession::onJoined(const QJsonObject &m)
                                      o.value(QStringLiteral("session")).toString(), o.value(QStringLiteral("unreachable")).toBool()});
         }
     }
-    QStringList again;
+    QStringList again, needed;
+    for (const OutboxEntry &e : m_outbox->pending())
+        needed << resourcesOfUnits(e.units);
     for (auto it = m_held.begin(); it != m_held.end();) {
         if (mine.contains(it.key()))
             ++it;
         else {
-            again << it.key();
+            // (0.114.0: one that is given up is not asked for again, unless the outbox needs it. The grant came after the release otherwise, and this device
+            // took a lock for its own that the host had freed)
+            if (!m_releasing.contains(it.key()) || needed.contains(it.key()))
+                again << it.key();
+            else
+                m_releasing.removeAll(it.key());
             it = m_held.erase(it);
         }
     }
