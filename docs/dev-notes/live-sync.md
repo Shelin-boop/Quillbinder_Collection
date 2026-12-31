@@ -69,7 +69,10 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - **It is not tried for long:** 20 s in all, a new try every 2 s after one that was refused (the server has to compare first), given up at once when no server is connected any more. After 0.7 s a small window says what it waits for; *Cancel* there keeps the program open. When nothing came of it, the
   question of before comes, with the reason. Nothing can be lost in between: until this device has signed it hosts, `abort` brings it back, and from then on the proof is resent at the next start (0.99.0).
 - **Not changed:** a program that is ended by the system (log out, SIGTERM) saves only, and the vote decides as before. A service process of its own ("Keep hosting ...") goes on hosting. Closing the project with the program left open goes on hosting, too.
-- Checks: `v0114f`, part `unlike`; `v0115h`, parts `back`, `close`, `closekeys`.
+- **The moments in which the question still came** (seen first in a run on a machine under load, repaired the same day): (1) the server has said that it hosts, and `Service::followNewHost` changes this device's sessions one turn of the event loop later. When the clock of `HandToServer` was due in the same
+  round, it counted the project as handed over, and `isHosting()` was still true. (2) The hosting was on its way already (by itself after a minute, or from the server's page), and signed. (3) The server was connected again a moment ago, and had not said yet that its copy is complete. Now a project
+  counts as handed over only when `isHosting()` is false, `projects()` names those in (1) and (2), too, and a server without a complete copy is waited for, 5 s at the most (a first copy may take long). What was written while the hosting moved gets up to 5 s to reach the new host.
+- Checks: `v0114f`, part `unlike`; `v0115h`, parts `back`, `close`, `closekeys`, `closenow` (the three moments, each brought about on purpose).
 
 ## 0.114.0: another program writes into the folder of a shared project (2026-12-30)
 - **What happened:** a sync program (OneDrive, Dropbox ...) put an older text into the folder of a copy. The window read it, showed it as the newest, and what was typed next was captured with the version of the newer text as its base:
