@@ -140,8 +140,8 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     // 0.103.1 (item 223): what happens either way, and when this computer is gone
     m_keep->setToolTip(tr("On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) "
                           "and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this "
-                          "computer; a connected device that may host takes over after about 30 seconds. The same happens if this computer "
-                          "crashes or loses its connection.")
+                          "computer. A Quillbinder server that is connected takes over at once; without one, a connected device that may host takes over "
+                          "after about 30 seconds, as it does if this computer crashes or loses its connection.")
                            .arg(QStringLiteral(QB_APP_NAME)));
     v->addWidget(m_keep);
     m_keys = new QLabel(keyPlaceText(), this);
@@ -613,11 +613,10 @@ void LiveSyncPage::loginTyped()
             m_loginNote = tr("Type the password for this user name as well.");
         else
             m_wanUser->setModified(false);
-    } else if (password != m_working || name != m_workingName || host != m_workingHost) { // (Enter and leaving the field come one after the other)
+    } else if (m_loginNote = tr("Setting up the login..."); password != m_working || name != m_workingName || host != m_workingHost) { // (Enter and leaving the field come one after the other)
         m_working = password;
         m_workingName = name;
         m_workingHost = host;
-        m_loginNote = tr("Setting up the login...");
         // (kept also when the options are closed meanwhile: it takes a second or, on a tablet, several)
         QPointer<LiveSyncPage> page(this);
         workOutLogin(name, password, qApp, [page, host, name, password](const QString &key) {

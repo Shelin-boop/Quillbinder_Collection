@@ -7,6 +7,7 @@
 //              open and closed, connected and away
 //   host       the same in the folder of the device that shares
 //   before     the first start of this version with a project that was shared before it
+//   unlike     0.115.0: another program wrote into the sharing device's folder before that device had a list: no device could take the hosting over any more
 //   off        what the device's own program wrote is never moved aside: written while Live Sync was off, or not noted because the power failed
 //   encrypted  an encrypted project
 //   window     the program's own window: the question, and what it says
@@ -65,14 +66,13 @@
 #include <QTemporaryDir>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QThread>
 #include <QTimer>
 
 #include <atomic>
-#include <chrono>
 #include <cstdio>
 #include <functional>
 #include <memory>
-#include <thread>
 
 using namespace qb;
 using namespace qb::collab;
@@ -755,6 +755,103 @@ static void testBefore(const QString &tmp)
     check(s->ready(60000) && answered(*s, *s->C, Keep::Standing) && waitFor([&] { return s->same(&why); }), QS("(answered)"), why);
 }
 
+// ================================================================ 0.115.0: other files at the same number
+
+// The PC shares a project since a version without the list; a sync program changes a file while its program is updated. The PC's first list takes the files
+// as they are, so the numbers and the versions of both devices say the same, and the files do not. In 0.114.0 every handover ended with "other state" then:
+// a server never got its project back.
+static void testUnlike(const QString &tmp)
+{
+    std::printf("== a file of the sharing device is another one before its first list\n");
+    auto s = makeTwo(tmp, QS("Unlike"));
+    check(bool(s), QS("two devices share a project"));
+    if (!s)
+        return;
+    QString why;
+    Win w;
+    const QString notes = s->path(s->two, "notes.md"), strange = s->path(s->two, "images/drawing.png"), index = QS("/Unlike.qbx");
+    const auto unlikeBy = [&](const std::function<void()> &change) {
+        w.close();
+        check(waitFor([&] { return s->same(&why); }), QS("(both folders are the same)"), why);
+        s->H->stop();
+        KnownFiles::remove(Registry(s->H->dir).knownFiles(s->uuid));
+        change();
+        s->H->start();
+        check(s->ready(60000) && !s->same(), QS("(the program is updated, and the two have other files without knowing it)"));
+    };
+    // hands the hosting over as a host does by itself each minute: the first try finds the other files, the next one goes through
+    const auto handedOver = [&](Dev &from, Dev &to) {
+        for (int i = 0; i < 2; ++i) {
+            if (!waitFor([&] { return from.svc->transferHosting(s->uuid, to.deviceId(), &why); }, 30000))
+                return false;
+            const auto before = from.notices.size();
+            if (waitFor([&] { return to.svc->isHosting(s->uuid) || from.notices.size() > before; }, 30000) && to.svc->isHosting(s->uuid))
+                return true;
+            waitFor([&] { return s->same(); }, 30000);
+        }
+        return false;
+    };
+    const auto back = [&] {
+        const bool ok = handedOver(*s->C, *s->H) && s->ready(60000);
+        check(ok, QS("(and back)"), s->C->notices.join('|'));
+    };
+
+    // 1. an older text on the host
+    const QByteArray old = s->inH(s->one);
+    w.open(*s->C, s->folderC);
+    w.adds(s->one, QS(" Second."));
+    check(waitFor([&] { return s->bothHave(s->one, "Second."); }), QS("(a sentence)"));
+    unlikeBy([&] { put(s->folderH + s->path(s->one), old); });
+    check(s->inC(s->one).contains("Second."), QS("(the other device has the newer text)"));
+    check(handedOver(*s->H, *s->C), QS("an older text on the host: the other device takes the hosting over at the second try"), s->H->notices.join('|'));
+    check(waitFor([&] { return s->questions() == 1; }, 30000) && s->questionHolds("First. Second.", "First.", &why), QS("... and the two texts are a question: nobody can say which one is newer"), why);
+    check(answered(*s, *s->C, Keep::Both) && waitFor([&] { return s->same(&why); }), QS("(answered with both)"), why);
+    back();
+
+    // 2. a file more, and one less
+    w.open(*s->C, s->folderC);
+    if (w.p) {
+        w.p->docs()->notes(s->two)->setPlainText(QS("Ask about the oil."));
+        w.p->save(&why);
+    }
+    check(waitFor([&] { return readAll(s->folderH + notes).contains("oil"); }), QS("(a note)"));
+    unlikeBy([&] {
+        put(s->folderH + strange, "\x89PNG of nobody");
+        QFile::remove(s->folderH + notes);
+    });
+    check(handedOver(*s->H, *s->C), QS("a file that nobody knows, and a note that is gone on the host: the hosting goes over"), s->H->notices.join('|'));
+    check(waitFor([&] { return readAll(s->folderH + notes).contains("oil") && readAll(s->folderC + notes).contains("oil") && s->same(&why); }, 30000), QS("... the note is there again on both"), why);
+    check(readAll(s->folderC + strange).contains("of nobody") || keptHolds(s->folderH, "of nobody"), QS("... and the file is not lost"));
+    check(s->questions() == 0, QS("... and nobody is asked"));
+    back();
+
+    // 3. an older project file on the host
+    const QByteArray was = readAll(s->folderH + index);
+    w.open(*s->C, s->folderC);
+    QString made;
+    if (w.p) {
+        w.p->item(s->three)->title = QS("The Ship's Bell");
+        w.p->markIndexDirty();
+        w.p->save(&why);
+        made = w.p->model()->createItem(w.p->draft(), -1, ItemType::Text, QS("The Buoy"))->id;
+        w.p->docs()->text(made)->setPlainText(QS("Buoy."));
+        w.p->save(&why);
+    }
+    const auto whole = [&](const QString &folder) { const QByteArray i = readAll(folder + index); return i.contains("Ship") && i.contains("The Buoy") && readAll(folder + s->path(made)).contains("Buoy."); };
+    check(waitFor([&] { return whole(s->folderH) && whole(s->folderC); }), QS("(a title is changed, a document is new)"));
+    unlikeBy([&] { put(s->folderH + index, was); });
+    check(handedOver(*s->H, *s->C), QS("an older project file on the host: the hosting goes over"), s->H->notices.join('|'));
+    const auto buoy = [&](const QString &folder) { return readAll(folder + index).contains("The Buoy") && readAll(folder + s->path(made)).contains("Buoy."); };
+    check(waitFor([&] { return buoy(s->folderH) && buoy(s->folderC) && s->same(&why); }, 30000), QS("... the new document is there on both"), why);
+    const QList<Conflict> asked = questionsIn(s->folderH);
+    check(asked.size() == 1 && asked.first().kind == Conflict::Fields && (asked.first().element + QString::fromUtf8(readAll(s->folderH + index))).contains(QLatin1String("The Ship")), QS("... and the two titles are a question"),
+          [&] { QString t; for (const Conflict &q : asked) t += q.key + QLatin1Char(' ') + q.element + QLatin1Char('\n'); return t; }());
+    w.open(*s->C, s->folderC);
+    w.adds(s->one, QS(" Third."));
+    check(waitFor([&] { return s->bothHave(s->one, "Third."); }), QS("... and both go on"));
+    w.close();
+}
+
 // ================================================================ the writer's own files, which Live Sync did not note
 
 // Nothing that this device's own program wrote may be moved aside as a sync program's file: what was written while Live Sync was off, and what the program did not
@@ -1099,24 +1196,24 @@ struct Cloud {
     QMap<QString, QByteArray> files;
     std::atomic<bool> stop{false};
     std::atomic<int> back{0};
-    std::thread t;
+    std::unique_ptr<QThread> t;
     Cloud(const QMap<QString, QByteArray> &f, const QString &work) : files(f)
     {
         QDir().mkpath(work);
-        t = std::thread([this, work] {
+        t.reset(QThread::create([this, work] {
             while (!stop) {
                 for (auto it = files.cbegin(); it != files.cend() && !stop; ++it)
                     if (!QFileInfo::exists(it.key()) && put(work + QS("/part"), it.value()) && QFile::rename(work + QS("/part"), it.key()))
                         ++back;
-                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+                QThread::msleep(2);
             }
-        });
+        }));
+        t->start();
     }
     int end()
     {
         stop = true;
-        if (t.joinable())
-            t.join();
+        t->wait();
         return back;
     }
     ~Cloud() { end(); }
@@ -1281,6 +1378,8 @@ int main(int argc, char **argv)
             testHost(tmp + QS("/host"));
         if (want("before"))
             testBefore(tmp + QS("/before"));
+        if (want("unlike"))
+            testUnlike(tmp + QS("/unlike"));
         if (want("off"))
             testOff(tmp + QS("/off"));
         if (want("encrypted"))

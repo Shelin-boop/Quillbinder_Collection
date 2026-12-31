@@ -113,7 +113,7 @@ bool ClientSession::open(QString *error)
         if (!m_cfg.loopback) {
             m_versions.load(o.value(QStringLiteral("versions")).toObject(), m_cfg.usedSite);
             m_versioned = o.value(QStringLiteral("versioned")).toBool() && !m_versions.isLost();
-            m_compare = Compare(qBound(0, o.value(QStringLiteral("compare")).toInt(), int(Compare::First)));
+            m_compare = Compare(qBound(0, o.value(QStringLiteral("compare")).toInt(), int(Compare::Unlike)));
         }
     }
     if (m_cfg.known && !m_cfg.loopback && m_ready) {
@@ -211,8 +211,22 @@ bool ClientSession::lookForStrangers(const QStringList &docs)
     return true;
 }
 
+void ClientSession::compareAll()
+{
+    if (lookForStrangers() || !m_cfg.known || m_cfg.loopback || m_cfg.own || !m_ready || m_full || m_compare != Compare::No)
+        return;
+    m_compare = Compare::Unlike;
+    QString err;
+    if (!saveReplicaState(m_ready, &err)) {
+        m_compare = Compare::No; // (the next try of a handover, a minute later, comes here again)
+        return;
+    }
+    if (m_link && (m_state == State::Ready || m_state == State::Syncing))
+        startFullSync();
+}
+
 // The versions of these files say from now on that they are not what the host sent; the host's list of files does the rest (onManifest).
-bool ClientSession::takeStrangers(const KnownFiles::Strangers &found, const Manifest &here)
+bool ClientSession::takeStrangers(const KnownFiles::Strangers &found, const Manifest &here, const VersionMap &there)
 {
     QString err;
     for (const QString &path : found.other) // (a question will show it. The copy is for the case that none can be asked: a device that only reads)
@@ -222,8 +236,9 @@ bool ClientSession::takeStrangers(const KnownFiles::Strangers &found, const Mani
         if (!m_versions.tidy(&err))
             return false;
         VersionStore marked = m_versions;
-        marked.setApart(KnownFiles::keysOf(found.older + found.gone, m_cfg.folder, m_versions.all()), KnownFiles::keysOf(found.other, m_cfg.folder, m_versions.all()),
-                        m_cfg.deviceId, m_cfg.clock ? m_cfg.clock->wallMs() : 0);
+        QStringList other = KnownFiles::keysOf(found.other, m_cfg.folder, m_versions.all());
+        other.removeIf([&](const QString &k) { return m_versions.all().vector(k).comparedTo(there.vector(k)) == VersionVector::Order::Older; });
+        marked.setApart(KnownFiles::keysOf(found.older + found.gone, m_cfg.folder, m_versions.all()), other, m_cfg.deviceId, m_cfg.clock ? m_cfg.clock->wallMs() : 0);
         std::swap(m_versions, marked);
         const Compare before = std::exchange(m_compare, Compare::Changed);
         if (!saveReplicaState(m_ready, &err)) {
@@ -692,7 +707,7 @@ void ClientSession::onManifest(const QJsonObject &m)
     const QString hashes = localDir(m_cfg.folder) + QStringLiteral("/hashes.json");
     KnownFiles::Strangers found;
     KnownFiles *known = m_ready ? m_cfg.known : nullptr;
-    const bool first = known && known->isNew();
+    const bool first = known && known->isNew(), unlike = known && !first && m_compare == Compare::Unlike;
     if (!(known && !first ? known->look(m_cfg.folder, hashes, {}, &local, &found) : Manifest::scan(m_cfg.folder, hashes, {}, &local, &err))) {
         fail(QStringLiteral("STORAGE_FAILED"), err.isEmpty() ? QStringLiteral("the copy's files cannot be read now") : err);
         return;
@@ -715,6 +730,24 @@ void ClientSession::onManifest(const QJsonObject &m)
                     fail(QStringLiteral("STORAGE_FAILED"), QStringLiteral("a file that another program wrote could not be kept"));
                     return;
                 }
+        } else if (unlike) {
+            // 0.115.0: the versions say that the two have the same, and they do not: another program wrote into the host's folder before the host had a list of
+            // its files. Nobody can say which one is newer, so both are kept: a question for a text, and what only this copy has stays
+            const bool otherKeys = std::any_of(m_plan.fetch.begin(), m_plan.fetch.end(), isKeys);
+            for (const QStringList *l : {&m_plan.fetch, &m_plan.remove})
+                for (const QString &path : *l) {
+                    const PathInfo info = classify(path);
+                    const VersionVector v = here.vector(fileKey(path));
+                    if (!local.find(path) || !info.capturable() || !KnownFiles::counts(path) || found.other.contains(path)
+                        || (info.kind != PathKind::Index && !v.isEmpty() && v.comparedTo(m_versionsThere.vector(fileKey(path))) != VersionVector::Order::Equal))
+                        continue;
+                    if (!otherKeys)
+                        found.other << path;
+                    else if (KnownFiles::keep(m_cfg.folder, path).isEmpty()) { // (with other keys every file is another one: a copy is enough)
+                        fail(QStringLiteral("STORAGE_FAILED"), QStringLiteral("a file that another program wrote could not be kept"));
+                        return;
+                    }
+                }
         } else if (!first) {
             const QSet<QString> differ(m_plan.fetch.begin(), m_plan.fetch.end()), more(m_plan.remove.begin(), m_plan.remove.end());
             found.other.removeIf([&](const QString &p) { return (!differ.contains(p) && !more.contains(p)) || !classify(p).capturable(); });
@@ -724,7 +757,7 @@ void ClientSession::onManifest(const QJsonObject &m)
         if (!found.other.isEmpty()) {
             if (first)
                 known->follow(local);
-            if (!takeStrangers(found, local)) {
+            if (!takeStrangers(found, local, unlike ? m_versionsThere : VersionMap())) {
                 fail(QStringLiteral("STORAGE_FAILED"), QStringLiteral("a file that another program wrote could not be kept"));
                 return;
             }

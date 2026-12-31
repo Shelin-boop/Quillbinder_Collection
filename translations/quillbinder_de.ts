@@ -485,11 +485,11 @@ Nachdem Sie das Projekt verlassen haben, können Sie ihm noch einmal beitreten. 
     </message>
     <message>
         <source>The sync server (%1) asks for a user name and a password. Type them in File &gt; Options &gt; Live Sync, or paste the server code there.</source>
-        <translation>Der Sync-Server (%1) verlangt einen Benutzernamen und ein Passwort. Geben Sie beides unter Datei &gt; Optionen &gt; Live Sync ein oder fügen Sie dort den Servercode ein.</translation>
+        <translation>Der Sync-Server (%1) verlangt einen Benutzernamen und ein Passwort. Geben Sie beides unter Datei &gt; Einstellungen &gt; Live Sync ein oder fügen Sie dort den Servercode ein.</translation>
     </message>
     <message>
         <source>The sync server (%1) refused the login. Check the user name and the password in File &gt; Options &gt; Live Sync, or paste the server code there again.</source>
-        <translation>Der Sync-Server (%1) hat die Anmeldung abgelehnt. Prüfen Sie Benutzernamen und Passwort unter Datei &gt; Optionen &gt; Live Sync oder fügen Sie dort den Servercode noch einmal ein.</translation>
+        <translation>Der Sync-Server (%1) hat die Anmeldung abgelehnt. Prüfen Sie Benutzernamen und Passwort unter Datei &gt; Einstellungen &gt; Live Sync oder fügen Sie dort den Servercode noch einmal ein.</translation>
     </message>
 </context>
 <context>
@@ -16260,6 +16260,14 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <source>Join a Project...</source>
         <translation>Einem Projekt beitreten...</translation>
     </message>
+    <message>
+        <source>The server &quot;%1&quot; takes over the hosting, so that your other devices can go on. The program closes then.</source>
+        <translation>Der Server „%1“ übernimmt das Hosting, damit Ihre anderen Geräte weiterarbeiten können. Danach schließt sich das Programm.</translation>
+    </message>
+    <message>
+        <source>The server &quot;%1&quot; did not take over the hosting of this project now. Nothing is lost.</source>
+        <translation>Der Server „%1“ hat das Hosting dieses Projekts jetzt nicht übernommen. Es ist nichts verloren.</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -27712,10 +27720,6 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Nie</translation>
     </message>
     <message>
-        <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer; a connected device that may host takes over after about 30 seconds. The same happens if this computer crashes or loses its connection.</source>
-        <translation>Ein: Wenn Sie %1 schließen, bleibt ein kleines Live-Sync-Fenster geöffnet (mit einem Symbol im Infobereich, wo Ihr System einen hat) und hält Ihre geteilten Projekte für die anderen Geräte erreichbar. Aus: Wenn Sie %1 schließen, endet das Hosting auf diesem Computer; ein verbundenes Gerät, das hosten darf, übernimmt nach etwa 30 Sekunden. Dasselbe geschieht, wenn dieser Computer abstürzt oder seine Verbindung verliert.</translation>
-    </message>
-    <message>
         <source>The address of the sync server that helps your devices find each other: your own or one that somebody runs for you. A server code can be pasted here, too.</source>
         <translation>Die Adresse des Sync-Servers, über den Ihre Geräte einander finden: Ihr eigener oder einer, den jemand für Sie betreibt. Auch ein Servercode lässt sich hier einfügen.</translation>
     </message>
@@ -27778,6 +27782,10 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>Setting up the login...</source>
         <translation>Die Anmeldung wird eingerichtet...</translation>
+    </message>
+    <message>
+        <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer. A Quillbinder server that is connected takes over at once; without one, a connected device that may host takes over after about 30 seconds, as it does if this computer crashes or loses its connection.</source>
+        <translation>Ein: Wenn Sie %1 schließen, bleibt ein kleines Live-Sync-Fenster geöffnet (mit einem Symbol im Infobereich, wo Ihr System einen hat) und hält Ihre geteilten Projekte für die anderen Geräte erreichbar. Aus: Wenn Sie %1 schließen, endet das Hosting auf diesem Computer. Ein verbundener Quillbinder-Server übernimmt sofort; ohne ihn übernimmt nach etwa 30 Sekunden ein verbundenes Gerät, das hosten darf, so wie es das tut, wenn dieser Computer abstürzt oder seine Verbindung verliert.</translation>
     </message>
 </context>
 <context>

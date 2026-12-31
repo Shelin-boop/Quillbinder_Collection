@@ -819,7 +819,7 @@ public:
     void lookAtFiles() override
     {
         if (m_p->client && !m_p->client->isLoopback())
-            QTimer::singleShot(0, m_p->client.get(), [c = m_p->client.get()] { c->lookForStrangers({}); });
+            QTimer::singleShot(0, m_p->client.get(), [c = m_p->client.get()] { c->compareAll(); });
     }
     void setAcceptingLocks(bool on) override
     {
