@@ -11,6 +11,15 @@ Manual in the program) describes every function.
 
 <!-- 0.115 part: the connecting server, its login, the official server and the legal notice -->
 
+- **A sync server for Live Sync over the internet can ask for a user name and a password.** Whoever sets the server up chooses: only people with a login, or everyone. The set-up on the server asks for it, and one short command each adds a person, gives a new
+  password, shuts a person out, or opens the server to everyone and closes it again (`sudo quillbinder-relay --add-user anna`). In {{APP}} the two fields **User name** and **Password** are under the server's address in **File > Options > Live Sync**; leave them empty for an open server. The
+  password itself is kept nowhere, neither on the server nor on your device.
+- **Servers and devices with a server code go on working as they are.** A server gets users only when you add them, and until you end its old code, both let devices in. A device with version 0.114 or older uses a server with logins by pasting the server code.
+- **The sync server is always typed in by hand.** The choice **QB official connecting server** and its **Legal Notice** are gone from the Live Sync page. The open server *quillbinder.net* stays, without a password: type its address into **Sync server**. A device that used it stays connected,
+  and has the address in the field.
+- **A project's own sync server takes the same three fields.** **Sync Server...** in the inspector's Live Sync tab has the choice **A server of its own**, for an address, a user name, and a password, or a server code.
+- **The Live Sync page says why a server refuses this device.** When a server asked for a login or refused it, the line changed after 20 seconds to "does not answer".
+
 <!-- 0.115 part: Check and Clean Up in a OneDrive folder, the moved Windows copy -->
 
 - **Check and Clean Up works for a shared project in the folder of OneDrive or another sync program.** Version 0.114 refused with "Take it out of that folder first", also while that program was switched off. If the sync program brings back a file that was put aside, the **Overview** says so, no text is lost by it, and
