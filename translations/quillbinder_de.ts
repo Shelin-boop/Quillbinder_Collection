@@ -465,11 +465,11 @@ Was Sie in dieser Kopie schreiben, erreicht die anderen Geräte nicht.</translat
     </message>
     <message>
         <source>The sync server (%1) asks for a user name and a password. Type them in File &gt; Options &gt; Live Sync, or paste the server code there.</source>
-        <translation>Der Sync-Server (%1) verlangt einen Benutzernamen und ein Passwort. Geben Sie beides unter Datei &gt; Optionen &gt; Live Sync ein oder fügen Sie dort den Servercode ein.</translation>
+        <translation>Der Sync-Server (%1) verlangt einen Benutzernamen und ein Passwort. Geben Sie beides unter Datei &gt; Einstellungen &gt; Live Sync ein oder fügen Sie dort den Servercode ein.</translation>
     </message>
     <message>
         <source>The sync server (%1) refused the login. Check the user name and the password in File &gt; Options &gt; Live Sync, or paste the server code there again.</source>
-        <translation>Der Sync-Server (%1) hat die Anmeldung abgelehnt. Prüfen Sie Benutzernamen und Passwort unter Datei &gt; Optionen &gt; Live Sync oder fügen Sie dort den Servercode noch einmal ein.</translation>
+        <translation>Der Sync-Server (%1) hat die Anmeldung abgelehnt. Prüfen Sie Benutzernamen und Passwort unter Datei &gt; Einstellungen &gt; Live Sync oder fügen Sie dort den Servercode noch einmal ein.</translation>
     </message>
 </context>
 <context>

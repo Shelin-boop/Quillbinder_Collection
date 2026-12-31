@@ -47,6 +47,7 @@
 #include <QEventLoop>
 #include <QDateTime>
 #include <QFileInfo>
+#include <QLabel>
 #include <QMessageBox>
 #include <QProcess>
 #include <QProgressDialog>
@@ -277,7 +278,13 @@ bool MainWindow::liveSyncHandToServer(QString *notTaken)
     loop.exec(QEventLoop::ExcludeUserInputEvents);
     bool canceled = false;
     if (hand.isRunning()) {
-        QProgressDialog wait(tr("The server \"%1\" takes over the hosting, so that your other devices can go on. The program closes then.").arg(hand.serverName()), tr("Cancel"), 0, 0, this);
+        QProgressDialog wait(QString(), tr("Cancel"), 0, 0, this);
+        // (a line of its own does not wrap: in German it was wider than an upright tablet)
+        auto *text = new QLabel(tr("The server \"%1\" takes over the hosting, so that your other devices can go on. The program closes then.").arg(hand.serverName()));
+        text->setWordWrap(true);
+        text->setAlignment(Qt::AlignCenter);
+        text->setMinimumWidth(text->fontMetrics().averageCharWidth() * 50);
+        wait.setLabel(text);
         wait.setObjectName(QStringLiteral("handToServerWait"));
         wait.setWindowTitle(tr("Close"));
         if (auto *b = wait.findChild<QPushButton *>())
