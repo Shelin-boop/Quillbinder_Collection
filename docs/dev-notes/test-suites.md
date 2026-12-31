@@ -2,6 +2,16 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0115b, v0115k (0.115.0: the color buttons of the format bar; the list of encrypted projects and the recovery sheet)
+
+- `qb_v0115b_tests` (xvfb, about 10 s): what the bars of the two color buttons show (`ColorPickButton::setShown`, `MainWindow::updateColorButtons`, `BarState`) in the editor, in the text of an object, for the notes of a mind map, on a dark theme, and without a text;
+  a click opens the colors, the one used last in front; closed by a second click, Esc, a click into the text, or writing on, a pen's press that goes on to the bar behind the button, and words of an input method. A real finger and a real pen: A-W13.
+- `qb_v0115k_tests` (xvfb, `QB_V0115K_PART=list|letters`, about 25 s): **Remove From the List...** (no file of the project is touched, the access of the device stays, opening the project brings it back);
+  words with joined, wide, and unseen signs. (On Linux and Windows it also reads the sheet's PDF, which a tablet does not make.)
+- **A-W13** (`cs_hands.cpp`, a 12-inch tablet's screen, limit 5 min): the two color buttons with a finger, wide, in English, and with a pen, upright, in German: the small window stays open after the finger has gone, its colors are
+  large enough, a second tap, a tap into the text, a word from the on-screen keyboard, and Android's Back close it, and near the right edge of the screen it is whole.
+- **A-W11** has a step more: the five buttons below the list of the encrypted projects at their longest (German, upright, an old version still there), and **Remove From the List...** by hand.
+
 ## A shorter system test before a release, the complete one after it (Android 0.115.0, the user, 2026-12-31)
 
 - **What was agreed** for Android 0.115.0: before the release all suites, and of the system test only the cases that touch what the version changes; the complete system test (2 to 3 hours) runs after the release, and a fault it finds is repaired in the next version. Linux and Windows run the

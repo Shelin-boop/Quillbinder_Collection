@@ -642,7 +642,8 @@ EncryptionPage::EncryptionPage(QWidget *parent) : QWidget(parent)
     m_noProjects->setObjectName(QStringLiteral("encNoProjects"));
     m_noProjects->setWordWrap(true);
     ov->addWidget(m_noProjects);
-    auto *ownRow = new QHBoxLayout;
+    // (Android 0.115.0) two rows of buttons here and for the old key below: a tablet held upright is narrower than all of them side by side in German
+    auto *ownRow = new QHBoxLayout, *ownRow2 = new QHBoxLayout;
     button(ownRow, m_test, tr("Test the Words..."), "encTest", [this] { testWords(); });
     button(ownRow, m_newWords, tr("New Recovery Words..."), "encNewWords", [this] {
         if (qc::projectSwitches().newWords) {
@@ -656,9 +657,13 @@ EncryptionPage::EncryptionPage(QWidget *parent) : QWidget(parent)
             emit leaveWanted();
         }
     });
-    button(ownRow, m_deleteOld, tr("Delete the Old Version..."), "encDeleteOld", [this] { deleteOldVersion(); });
+    button(ownRow2, m_deleteOld, tr("Delete the Old Version..."), "encDeleteOld", [this] { deleteOldVersion(); });
+    // 0.115.0: projects that are done with pile up in the list
+    button(ownRow2, m_offList, tr("Remove From the List..."), "encOffList", [this] { removeFromList(); });
     ownRow->addStretch(1);
+    ownRow2->addStretch(1);
     ov->addLayout(ownRow);
+    ov->addLayout(ownRow2);
     connect(m_projects, &QTreeWidget::itemSelectionChanged, this, [this] { followSelection(); });
     v->addWidget(own);
 
@@ -681,13 +686,15 @@ EncryptionPage::EncryptionPage(QWidget *parent) : QWidget(parent)
     m_empty->setObjectName(QStringLiteral("encNoKeys"));
     m_empty->setWordWrap(true);
     kv->addWidget(m_empty);
-    auto *row = new QHBoxLayout;
+    auto *row = new QHBoxLayout, *row2 = new QHBoxLayout;
     button(row, m_import, tr("Import Keys..."), "encImport", [this] { importKeys(); });
     button(row, m_importFile, tr("Import a Key File..."), "encImportFile", [this] { importKeyFile(); });
-    button(row, m_export, tr("Export Keys..."), "encExport", [this] { exportKeys(); });
-    button(row, m_forget, tr("Forget the passphrase on this device"), "encForget", [this] { forgetPassphrase(); });
+    button(row2, m_export, tr("Export Keys..."), "encExport", [this] { exportKeys(); });
+    button(row2, m_forget, tr("Forget the passphrase on this device"), "encForget", [this] { forgetPassphrase(); });
     row->addStretch(1);
+    row2->addStretch(1);
     kv->addLayout(row);
+    kv->addLayout(row2);
     v->addWidget(keys);
     v->addStretch(1);
     refresh();
@@ -801,6 +808,7 @@ void EncryptionPage::refreshProjects()
         add({tr("The open project"), tr("no sheet of its own"), QString(), QString()}, QString(), true, true,
             tr("This project was encrypted before version 0.113, with your one key for everything. It opens as before."));
     QList<pk::Kept> all = pk::kept();
+    all.removeIf([&](const pk::Kept &k) { return k.offList && k.set != open.keySet; });
     std::sort(all.begin(), all.end(), [&](const pk::Kept &a, const pk::Kept &b) {
         if ((a.set == open.keySet) != (b.set == open.keySet))
             return a.set == open.keySet;
@@ -832,10 +840,43 @@ void EncryptionPage::followSelection()
     m_newWords->setToolTip(openFirst);
     m_devices->setEnabled(!set.isEmpty() && isOpen && qc::projectSwitches().showAccess);
     m_devices->setToolTip(openFirst);
+    m_offList->setEnabled(!set.isEmpty() && !isOpen);
+    m_offList->setToolTip(isOpen ? tr("This project is open. Close it first.") : QString());
     // the folder of before a project was changed over, for as long as it is there
     const QString old = set.isEmpty() ? QString() : pk::keptOf(set).oldFolder;
     m_deleteOld->setVisible(!old.isEmpty() && QFileInfo(old).isDir());
     m_deleteOld->setToolTip(QDir::toNativeSeparators(old));
+}
+
+// Only the entry goes. (Without what this device keeps of a project, its backups would ask for the six words here: that stays.)
+void EncryptionPage::removeFromList()
+{
+    QTreeWidgetItem *it = m_projects->selectedItems().value(0);
+    const pk::Kept k = it ? pk::keptOf(it->data(0, Qt::UserRole).toString()) : pk::Kept();
+    if (k.set.isEmpty() || it->data(0, Qt::UserRole + 1).toBool())
+        return;
+    const QString name = QStringLiteral("%1 (#%2)").arg(k.title.isEmpty() ? tr("Project") : k.title, k.id);
+    QString text = tr("Remove “%1” from this list?\n\nOnly the entry goes. The project, its backups, and the key on this device stay, and this device opens them by itself as before. "
+                      "The project comes back into the list when you open it.")
+                       .arg(name);
+    text += QStringLiteral("\n\n")
+            + (k.right == pk::Right::Own ? tr("Keep recovery sheet %1 for as long as you keep a copy or a backup of the project: on another device only its six words open them.").arg(k.sheet)
+                                         : tr("The recovery sheet of this project is with its owner."));
+    if (!k.oldFolder.isEmpty() && QFileInfo(k.oldFolder).isDir())
+        text += QStringLiteral("\n\n") + tr("The old version of the project, which is not encrypted with its new key, is still there: %1").arg(QDir::toNativeSeparators(k.oldFolder));
+    if (!encui::confirmBox(this, tr("Remove From the List"), text))
+        return;
+    const int row = m_projects->indexOfTopLevelItem(it);
+    pk::setOffList(k.set, true);
+    refreshProjects();
+    // the next one, so that several can go one after the other
+    if (const int n = m_projects->topLevelItemCount(); n > 0) {
+        m_projects->clearSelection();
+        QTreeWidgetItem *next = m_projects->topLevelItem(qMin(row, n - 1));
+        next->setSelected(true);
+        m_projects->setCurrentItem(next);
+        followSelection();
+    }
 }
 
 void EncryptionPage::deleteOldVersion()

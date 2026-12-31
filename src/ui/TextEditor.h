@@ -42,6 +42,9 @@ struct BarState {
     double size = 0;          // points; 0: mixed
     Qt::Alignment align;      // AlignLeft, AlignHCenter, AlignRight, AlignJustify; empty: mixed
     double lineSpacing = -1;  // factor; 0: not a proportional spacing; -1: mixed
+    // 0.115.0: the colors. The text color is always one (a text without a color of its own: the ink of this editor)
+    QColor textColor, highlight; // highlight invalid: none
+    bool textColorMixed = false, highlightMixed = false;
 };
 
 // Rich text editor used everywhere (main editor, combined text sections,

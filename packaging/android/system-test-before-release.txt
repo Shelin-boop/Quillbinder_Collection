@@ -8,7 +8,7 @@
 #
 # <cases, separated by spaces> | what of this version they test
 version: 0.115.0
-S-W02 S-W04 S-L03 S-V05 U-14 | the format bar shows the real colors of the marked text
+S-W02 S-W04 S-L03 S-V05 U-14 A-W13 | the format bar shows the real colors of the marked text
 S-Z01 S-Z02 S-Z03 S-Z04 S-Z05 S-Z06 S-Z07 S-Z08 A-W11 A-K02 A-E01 | the list of encrypted projects with Remove, the letters of the recovery sheet
 S-L02 S-A05 S-N02 U-05 U-07 U-08 U-26 | the options and menus: the server's login, the official server's choice and the legal notice gone
 S-C01 S-C02 S-C03 S-T04 C-10 | the table of contents in Word files

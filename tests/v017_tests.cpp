@@ -445,12 +445,16 @@ int main(int argc, char **argv)
             check(colorAtWord(e->document(), QStringLiteral("Redword")) == ColorPickButton::palette().at(0).second
                       && colorAtWord(e->document(), QStringLiteral("rocks")) != ColorPickButton::palette().at(0).second,
                   QStringLiteral("... without a selection the color applies to the text typed next (the rest stays)"));
-            // the button itself applies its color
+            // the color used last stands in front of the others (0.115.0: the button shows the color at the cursor, and a click on it
+            // opens the colors; before, the click applied the color of the button)
             selectWord(e, QStringLiteral("night"));
             textBtn->click();
             settle(100);
+            check(textBtn->popup()->isVisible() && textBtn->popup()->lastUsed(), QStringLiteral("... a click on the button opens the colors"));
+            textBtn->popup()->lastUsed()->click();
+            settle(100);
             check(colorAtWord(e->document(), QStringLiteral("night")) == ColorPickButton::palette().at(0).second,
-                  QStringLiteral("... a click on the button applies the color it shows"));
+                  QStringLiteral("... and the first one is the color used last"));
             // highlight
             selectWord(e, QStringLiteral("sea"));
             hiBtn->showPopup();
@@ -464,8 +468,8 @@ int main(int argc, char **argv)
             settle(100);
             check(!highlightedAt(e->document(), QStringLiteral("sea")), QStringLiteral("... \"No Highlight\" takes it away"));
             AppSettings::instance().load();
-            check(!AppSettings::instance().barHighlightColor.isValid() && !hiBtn->color().isValid(),
-                  QStringLiteral("... and is remembered as \"no highlight\" (not as black) for the next start"),
+            check(hiBtn->shown() == ColorPickButton::Shown::Nothing && AppSettings::instance().barHighlightColor == ColorPickButton::palette().at(3).second,
+                  QStringLiteral("... the button shows none, and the color used last (green) is kept for the next start (0.115.0; before: \"no highlight\")"),
                   AppSettings::instance().barHighlightColor.name());
             hiBtn->setColor(QColor(255, 221, 0));
             AppSettings::instance().barHighlightColor = QColor(255, 221, 0);

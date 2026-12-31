@@ -934,6 +934,14 @@ add_dependencies(qb_v0114r_tests qb-fake-qbai)
 add_executable(qb_v0114s_tests v0114s_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0114s_tests PRIVATE qbui Qt6::Test)
 
+# 0.115.0 (the color buttons of the format bar show the color at the cursor) (xvfb-run -a ./qb_v0115b_tests /tmp/shots)
+add_executable(qb_v0115b_tests v0115b_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0115b_tests PRIVATE qbui Qt6::Test)
+
+# 0.115.0 (Remove From the List... for encrypted projects; the recovery sheet without joined letters) (xvfb-run -a ./qb_v0115k_tests /tmp/shots)
+add_executable(qb_v0115k_tests v0115k_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0115k_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
+
 # 0.111.0 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
 add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1101l_tests PRIVATE qbui Qt6::Test Qt6::Network)

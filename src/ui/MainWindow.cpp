@@ -180,8 +180,6 @@
 
 namespace qb {
 
-static NoteFormatTarget *noteTargetNow(); // the mind map the format bar acts on (0.99.0)
-
 namespace {
 // A double click on the divider between the two editors makes them equally large.
 class SplitEqualizer : public QObject
@@ -664,6 +662,11 @@ MainWindow::MainWindow()
         // also while the keyboard is on the format bar (the size field) or in a popup
         if (qobject_cast<TextEditor *>(now) || qobject_cast<ObjectTextEdit *>(now)) {
             m_lastTextField = qobject_cast<QTextEdit *>(now);
+            // 0.115.0: the format bar follows the cursor in the text of an object, too
+            if (auto *o = qobject_cast<ObjectTextEdit *>(now)) {
+                connect(o, &QTextEdit::cursorPositionChanged, this, &MainWindow::updateFormatBar, Qt::UniqueConnection);
+                connect(o, &QTextEdit::selectionChanged, this, &MainWindow::updateFormatBar, Qt::UniqueConnection);
+            }
         } else {
             bool bar = false;
             for (QToolBar *one : m_bars)
@@ -2722,7 +2725,7 @@ TextEditor *MainWindow::editor() const
 // The mind map the format bar acts on (0.99.0): the one that has the keyboard, also while the keyboard is on a bar or in
 // a popup; any other text field takes it away.
 static QPointer<MindMapController> s_noteCtl;
-static NoteFormatTarget *noteTargetNow()
+NoteFormatTarget *noteTargetNow()
 {
     QWidget *f = QApplication::focusWidget();
     if (f) {
@@ -2957,6 +2960,7 @@ void MainWindow::updateFormatBar()
         a[QStringLiteral("alignRight")]->setChecked(st.align == 2);
         a[QStringLiteral("alignJustify")]->setChecked(st.align == 3);
         m_updatingUi = false;
+        updateColorButtons();
         return;
     }
     if (ObjectTextEdit *o = objectTextTarget()) {
@@ -2989,6 +2993,7 @@ void MainWindow::updateFormatBar()
         a[QStringLiteral("underline")]->setChecked(o->isOn(ObjectTextEdit::Toggle::Underline));
         a[QStringLiteral("strike")]->setChecked(o->isOn(ObjectTextEdit::Toggle::Strike));
         m_updatingUi = false;
+        updateColorButtons();
         return;
     }
     TextEditor *e = editor();
@@ -3036,6 +3041,7 @@ void MainWindow::updateFormatBar()
         if (m_lineCombo->isEditable())
             m_lineCombo->setEditText(QString());
         m_updatingUi = false;
+        updateColorButtons();
         return;
     }
     m_updatingUi = true;
@@ -3046,6 +3052,7 @@ void MainWindow::updateFormatBar()
     // the selection leaves its field empty. (0.40.1 to 0.40.2 showed only what was set by
     // hand; before 0.40.1 the character in front of the cursor decided.)
     const BarState st = e->barState();
+    updateColorButtons(&st);
     a[QStringLiteral("bold")]->setChecked(st.toggles.bold);
     a[QStringLiteral("italic")]->setChecked(st.toggles.italic);
     a[QStringLiteral("underline")]->setChecked(st.toggles.underline);

@@ -32,6 +32,7 @@
 #include "ui/IconDialogs.h"
 #include "ui/MainWindow.h"
 #include "ui/UndoNames.h"
+#include "ui/NoteFormatTarget.h"
 #include "ui/TextEditor.h"
 
 #include <QAction>
@@ -47,6 +48,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPointer>
+#include <QTextBlock>
 #include <QTextBrowser>
 #include <QToolBar>
 #include <QToolButton>
@@ -359,11 +361,16 @@ void MainWindow::createColorButtons()
         m_barButtons << b;
         connect(b, &ColorPickButton::applyColor, this, [this, b](const QColor &c) {
             AppSettings &st = AppSettings::instance();
-            if (b->kind() == ColorPickButton::TextColor)
-                st.barTextColor = c;
-            else
-                st.barHighlightColor = c;
-            st.save();
+            if (c.isValid()) { // the color used last is kept (0.115.0: taking a color away is not one)
+                (b->kind() == ColorPickButton::TextColor ? st.barTextColor : st.barHighlightColor) = c;
+                st.save();
+            }
+            if (NoteFormatTarget *nt = noteTargetNow()) { // 0.115.0: the notes of a mind map, as Format > Text Color (the button did nothing there)
+                if (b->kind() == ColorPickButton::TextColor)
+                    nt->noteFormatApply(c.isValid() ? QStringLiteral("textColor") : QStringLiteral("textColorAuto"), c);
+                updateFormatBar();
+                return;
+            }
             if (ObjectTextEdit *o = objectTextTarget()) {
                 // the text of an object (0.21.1)
                 if (b->kind() == ColorPickButton::TextColor)
@@ -384,6 +391,59 @@ void MainWindow::createColorButtons()
             e->setFocus();
             updateFormatBar();
         });
+    }
+}
+
+void MainWindow::updateColorButtons(const BarState *st)
+{
+    if (!m_textColorBtn || !m_highlightBtn)
+        return;
+    using Shown = ColorPickButton::Shown;
+    const auto one = [](const QColor &c, bool several = false) { return several ? Shown::Several : c.isValid() ? Shown::One : Shown::Nothing; };
+    QColor text, highlight;
+    bool textMixed = false, highlightMixed = false;
+    if (st) {
+        text = st->textColor;
+        highlight = st->highlight;
+        textMixed = st->textColorMixed;
+        highlightMixed = st->highlightMixed;
+    } else if (NoteFormatTarget *nt = noteTargetNow()) {
+        const NoteFormatState ns = nt->noteFormatState();
+        text = ns.shownColor;
+        textMixed = ns.textColorMixed;
+    } else if (ObjectTextEdit *o = objectTextTarget()) {
+        const QColor ink = o->palette().color(QPalette::Text), own = o->textColorAtCursor();
+        text = own.isValid() ? own : ink;
+        highlight = o->highlightAtCursor();
+        // a selection with several colors
+        const QTextCursor c = o->textCursor();
+        bool first = true;
+        for (QTextBlock b = o->document()->findBlock(c.selectionStart()); c.hasSelection() && b.isValid() && b.position() < c.selectionEnd(); b = b.next())
+            for (auto it = b.begin(); !it.atEnd(); ++it) {
+                const QTextFragment fr = it.fragment();
+                if (fr.position() + fr.length() <= c.selectionStart() || fr.position() >= c.selectionEnd())
+                    continue;
+                const QTextCharFormat f = fr.charFormat();
+                const QColor fg = f.hasProperty(QTextFormat::ForegroundBrush) && !f.isAnchor() ? f.foreground().color() : ink;
+                const QColor bg = f.hasProperty(QTextFormat::BackgroundBrush) ? f.background().color() : QColor();
+                if (first) {
+                    text = fg;
+                    highlight = bg;
+                    first = false;
+                }
+                textMixed = textMixed || fg != text;
+                highlightMixed = highlightMixed || bg != highlight;
+            }
+    }
+    m_textColorBtn->setShown(one(text, textMixed), text);
+    m_highlightBtn->setShown(one(highlight, highlightMixed), highlight);
+    // like the commands of the same name: only where there is a text to color
+    for (ColorPickButton *b : {m_textColorBtn, m_highlightBtn}) {
+        const QString key = b->kind() == ColorPickButton::TextColor ? QStringLiteral("textColor") : QStringLiteral("highlight");
+        const bool on = a[key]->isEnabled();
+        if (QAction *wa = m_barItems.value(key))
+            wa->setEnabled(on);
+        b->setEnabled(on);
     }
 }
 

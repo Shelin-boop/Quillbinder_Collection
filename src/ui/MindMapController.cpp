@@ -1849,6 +1849,7 @@ NoteFormatState MindMapController::noteFormatState() const
         if (firstNote) {
             st.size = n->fontSize;
             st.textColor = n->look.textColor;
+            st.shownColor = scene()->textColor(n->look);
             st.align = int(n->align);
             if (!scene()->editingNote()) {
                 st.bold = n->bold;
@@ -1871,7 +1872,7 @@ NoteFormatState MindMapController::noteFormatState() const
         }
         if (st.size != n->fontSize)
             st.size = 0;
-        if (st.textColor != n->look.textColor)
+        if (st.textColor != n->look.textColor || st.shownColor != scene()->textColor(n->look))
             st.textColorMixed = true;
         if (st.align != int(n->align))
             st.align = -1;
