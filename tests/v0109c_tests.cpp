@@ -35,6 +35,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QGraphicsScene>
 #include <QGraphicsView>
 #include <QIcon>
@@ -58,10 +59,13 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QVBoxLayout>
+#include <QWindow>
 #include <qpa/qwindowsysteminterface.h>
 
 #include <cstdio>
+#include <dlfcn.h>
 #include <functional>
+#include <unwind.h>
 #include <memory>
 
 using namespace qb;
@@ -74,7 +78,7 @@ static void check(bool ok, const QString &what, const QString &detail = QString(
     if (!ok) {
         ++failures;
         if (!detail.isEmpty())
-            std::printf("      %s\n", qPrintable(detail.left(1500)));
+            std::printf("      %s\n", qPrintable(detail.left(12000)));
     }
     std::fflush(stdout);
 }
@@ -285,6 +289,72 @@ static QString pieces(const QTextDocument *d)
 }
 
 // ================================================================ the menus under a pen and a mouse (android/MobileTouch.cpp)
+// What happens to a menu while it opens, with the times, and who hides it: the functions on the way there, as far as the libraries name them
+class MenuWatch : public QObject
+{
+public:
+    explicit MenuWatch(QWidget *menu)
+        : m_menu(menu)
+    {
+        m_time.start();
+        qApp->installEventFilter(this);
+        connect(qApp, &QGuiApplication::focusWindowChanged, this, [this](QWindow *w) { note(QStringLiteral("keys to ") + nameOf(w)); });
+        connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState s) { note(QStringLiteral("app state %1").arg(int(s))); });
+    }
+    QString said() const { return m_said.join(QStringLiteral(" | ")); }
+    void note(const QString &what)
+    {
+        if (m_said.size() < 40)
+            m_said << QStringLiteral("%1 ms: ").arg(m_time.elapsed()) + what;
+    }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        switch (e->type()) {
+        case QEvent::Show: case QEvent::Hide: case QEvent::Close:
+            if (o->isWidgetType() && static_cast<QWidget *>(o)->isWindow() && !o->inherits("QTipLabel")) {
+                const QString what = e->type() == QEvent::Show ? QStringLiteral("shown") : e->type() == QEvent::Hide ? QStringLiteral("hidden") : QStringLiteral("closed");
+                note((o == m_menu ? QStringLiteral("the menu") : QString::fromLatin1(o->metaObject()->className())) + QLatin1Char(' ') + what
+                     + (o == m_menu && e->type() == QEvent::Hide ? QStringLiteral(" by ") + way() : QString()));
+            }
+            break;
+        case QEvent::MouseButtonPress: case QEvent::MouseButtonRelease: case QEvent::ApplicationDeactivate: case QEvent::OrientationChange: case QEvent::WindowDeactivate:
+            if (o->isWindowType() || o == qApp)
+                note(QStringLiteral("event %1 to %2").arg(int(e->type())).arg(o == qApp ? QStringLiteral("the program") : nameOf(static_cast<QWindow *>(o))));
+            break;
+        default: break;
+        }
+        return false;
+    }
+
+private:
+    static QString nameOf(const QWindow *w) { return w ? w->objectName() : QStringLiteral("none"); }
+    static QString way()
+    {
+        struct Frames { void *at[60]; int n = 0; } f;
+        _Unwind_Backtrace([](_Unwind_Context *c, void *to) {
+            auto *f = static_cast<Frames *>(to);
+            if (f->n < 60)
+                f->at[f->n++] = reinterpret_cast<void *>(_Unwind_GetIP(c));
+            return f->n < 60 ? _URC_NO_REASON : _URC_END_OF_STACK;
+        }, &f);
+        QStringList l;
+        for (int i = 2; i < f.n; ++i) {
+            Dl_info d;
+            if (dladdr(f.at[i], &d) && d.dli_sname)
+                l << QString::fromLatin1(d.dli_sname).left(60);
+            else
+                l << QStringLiteral("%1+%2").arg(d.dli_fname ? QFileInfo(QString::fromLocal8Bit(d.dli_fname)).fileName() : QStringLiteral("?")).arg(quintptr(f.at[i]) - quintptr(d.dli_fbase), 0, 16);
+        }
+        return l.join(QStringLiteral(" < "));
+    }
+
+    QWidget *m_menu;
+    QElapsedTimer m_time;
+    QStringList m_said;
+};
+
 struct MenuHand
 {
     QMenu top{QStringLiteral("Groups")};
@@ -344,12 +414,14 @@ struct MenuHand
     {
         ran.clear();
         heard().clear();
-        how = QStringLiteral("the menu did not come");
+        MenuWatch watch(&top);
         QElapsedTimer t;
         t.start();
         top.popup(at);
-        if (!QTest::qWaitFor([this] { return top.isVisible() && top.windowHandle() && top.windowHandle()->isExposed(); }, 3000))
+        if (!QTest::qWaitFor([this] { return top.isVisible() && top.windowHandle() && top.windowHandle()->isExposed(); }, 3000)) {
+            how = QStringLiteral("the menu did not come: ") + watch.said();
             return false;
+        }
         const QRect came = top.geometry();
         const qint64 shown = t.elapsed();
         QTest::qWait(150);
@@ -370,7 +442,7 @@ struct MenuHand
         how = QStringLiteral("menu %1 after %2 ms, now %3 (%4), its entry at %5,%6, now at %7,%8, tapped after %9 ms")
                   .arg(place(came)).arg(shown).arg(place(top.geometry()), top.isVisible() ? QStringLiteral("open") : QStringLiteral("closed"))
                   .arg(row.x()).arg(row.y()).arg(in(&top, rows[group]).x()).arg(in(&top, rows[group]).y()).arg(tapped)
-              + QStringLiteral("; open: ") + open.join(QLatin1Char('+')) + QStringLiteral("; ") + heard().join(QStringLiteral(" | "));
+              + QStringLiteral("; open: ") + open.join(QLatin1Char('+')) + QStringLiteral("; ") + heard().join(QStringLiteral(" | ")) + QStringLiteral("; ") + watch.said();
         QTest::qWait(20);
         if (!pen)
             point(row, QEvent::MouseMove, pen);
@@ -1184,6 +1256,23 @@ int main(int argc, char **argv)
     // ================================================================ the menus under a pen and a mouse
     // (A-P24 and A-P01 of 2026-12-30, A-X07 before: a submenu closed just before the tap, or the next entry's came in its place and took the tap)
     mobile::installTouch();
+    // the first menu right after a window has opened stays open (run 52882424120: it was hidden as soon as it was there)
+    QStringList went;
+    for (int i = 0; i < 8; ++i) {
+        QWidget under;
+        under.resize(1100, 700);
+        under.show();
+        QTest::qWaitFor([&] { return under.windowHandle() && under.windowHandle()->isExposed(); }, 3000);
+        settle(i % 2 ? 200 : 20);
+        const QPoint place = under.mapToGlobal(QPoint(150, 120));
+        MenuHand m(&under);
+        m.point(place, QEvent::MouseButtonPress, true);
+        m.point(place, QEvent::MouseButtonRelease, true);
+        if (!m.open(place, 1, true))
+            went << QStringLiteral("window %1: %2").arg(i + 1).arg(m.how);
+        m.close();
+    }
+    check(went.isEmpty(), QStringLiteral("the first menu right after a window has opened stays, and its submenu opens"), went.join(QStringLiteral("\n      ")));
     {
         QWidget under;
         under.resize(1100, 700);
