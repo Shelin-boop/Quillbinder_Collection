@@ -870,7 +870,11 @@ bool makeRecovery(NewRecovery &r, const QString &id, QString *error)
     }
     QByteArray pass = r.words.toUtf8();
     Error e = Error::None;
-    r.fingerprint = r.ring.createProgramKey(QStringLiteral("Quillbinder recovery key #") + id, pass, KeyRing::Passphrase::Words, &e);
+    // 0.114.0 (a writer in Kleopatra: "what password, I only have six words"): GnuPG's window for the passphrase shows the key's name, and it is the only
+    // place in it that can say what is wanted. (Short enough for every library. Its beginning stays: EncryptionPage goes by it, and projectIdIn())
+    const QString name = QStringLiteral("Quillbinder recovery key #") + id;
+    const QString hint = QStringLiteral(" (") + say(QT_TRANSLATE_NOOP("qb::crypto", "password: the six words, with one space between them")) + QLatin1Char(')');
+    r.fingerprint = r.ring.createProgramKey((name + hint).toUtf8().size() < 128 ? name + hint : name, pass, KeyRing::Passphrase::Words, &e);
     if (e == Error::None)
         e = r.ring.unlockToSign(r.fingerprint, pass);
     wipe(pass);
@@ -2230,8 +2234,11 @@ QString backupReadme(const QString &id, const QString &sheet, const QString &loc
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "With Quillbinder: choose File > Back Up > Restore From Backup..., press Another Backup File... if a list comes up, and choose this ZIP file. On a device that has access to the project it opens by itself. On "
                                "any other device Quillbinder asks for the six words of the recovery sheet with the number above."));
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "Without Quillbinder, with GnuPG (Windows: Gpg4win and Kleopatra; Linux: the gpg command): unpack this ZIP file first."));
-    p << say(QT_TRANSLATE_NOOP("qb::crypto", "1. gpg --import %1\n   It asks for a passphrase: type the six words, in small letters, with one space between them.\n"
-                               "2. gpg --output backup.zip --decrypt %2\n3. Unpack backup.zip. It holds the project's folder.")).arg(recoveryKeyName(), locked);
+    p << say(QT_TRANSLATE_NOOP("qb::crypto", "THE PASSWORD IS THE SIX WORDS. When a window asks for a password or a passphrase, type the six words of the recovery sheet: all of them in one line, in small letters, "
+                               "with one space between them, like this:\n\n   word word word word word word"));
+    p << say(QT_TRANSLATE_NOOP("qb::crypto", "1. gpg --import %1\n   (Here it asks for the password: the six words.)\n"
+                               "2. gpg --output backup.zip --decrypt %2\n3. Unpack backup.zip. It holds the project's folder.\n\n"
+                               "In Kleopatra, File > Import... takes the place of 1, and File > Decrypt/Verify... that of 2.")).arg(recoveryKeyName(), locked);
     p << say(QT_TRANSLATE_NOOP("qb::crypto", "4. The files in this folder are encrypted themselves, each on its own and with the same key. The commands below decrypt all of them into a new folder: change the two folders at their beginning, "
                                "then paste them all at once, on Windows into the window PowerShell, on Linux into a terminal. The texts are in the folder \"content\" then; contents-by-title.txt says which one is which."));
     if (!fontsFolder.isEmpty()) // 0.114.0 (core/BackupFonts.h)
