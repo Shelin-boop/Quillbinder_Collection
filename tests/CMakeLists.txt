@@ -987,6 +987,9 @@ target_compile_definitions(qb_v0112n_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_S
 add_executable(qb_v0113n_tests v0113n_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0113n_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0113n_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+# 0.115.0: a joined project that cannot be opened is left in the Join window, and joined once more (xvfb-run -a ./qb_v0115j_tests /tmp/shots)
+add_executable(qb_v0115j_tests v0115j_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0115j_tests PRIVATE qbui Qt6::Test)
 
 # 0.114.0 (point 6, Read Aloud: missing voices come by themselves, the first language, the speed line) (xvfb-run -a ./qb_v0114r_tests /tmp/shots)
 add_executable(qb_v0114r_tests v0114r_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)

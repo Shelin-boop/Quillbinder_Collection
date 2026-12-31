@@ -180,7 +180,11 @@ int runLiveSyncService(int argc, char **argv)
     // 0.112.0: a server asks this device to open the locks of its encrypted projects
     QHash<QString, QPointer<livesync::VaultAskDialog>> vaultAsks;
     QObject::connect(&service, &collab::Service::vaultAsked, &window, [&](const QString &server, const QString &name, const QString &kind, const QString &needsKey) {
-        auto *d = new livesync::VaultAskDialog({server, name, kind, needsKey}, [&service, server, kind](bool allow) { service.answerVault(server, kind, allow); },
+        livesync::LiveSyncControl::VaultQuestion ask{server, name, kind, needsKey, {}};
+        for (const collab::Service::VaultQuestion &q : service.vaultQuestions()) // 0.115.0: what it is about
+            if (q.server == server && q.kind == kind)
+                ask.change = q.change;
+        auto *d = new livesync::VaultAskDialog(ask, [&service, server, kind](bool allow) { service.answerVault(server, kind, allow); },
                                                &livesync::VaultAskDialog::askPassphrase);
         vaultAsks.insert(server + QLatin1Char('|') + kind, d);
         d->show();

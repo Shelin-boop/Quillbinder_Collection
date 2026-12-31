@@ -228,7 +228,11 @@ void ServiceControl::wire()
     connect(m_svc, &Service::accessAskEnded, this, &LiveSyncControl::accessAskEnded);
     // 0.112.0: a server asks this device to open the locks of its encrypted projects
     connect(m_svc, &Service::vaultAsked, this, [this](const QString &server, const QString &name, const QString &kind, const QString &needsKey) {
-        emit vaultAsked({server, name, kind, needsKey});
+        VaultQuestion ask{server, name, kind, needsKey, {}};
+        for (const Service::VaultQuestion &q : m_svc->vaultQuestions()) // 0.115.0: what it is about
+            if (q.server == server && q.kind == kind)
+                ask.change = q.change;
+        emit vaultAsked(ask);
     });
     connect(m_svc, &Service::vaultAskEnded, this, &LiveSyncControl::vaultAskEnded);
     connect(m_svc, &Service::joinAskFinished, this, [this](bool ok, const QString &, const QString &uuid, const QString &folderOrReason) {
@@ -609,6 +613,31 @@ QList<RemoteProject> ServiceControl::remoteProjects() const
     return l;
 }
 
+QList<LiveSyncControl::CannotOpen> ServiceControl::cannotOpen() const
+{
+    QList<CannotOpen> l;
+    if (!m_svc->isRunning())
+        return l;
+    for (const Service::JoinedTrouble &t : m_svc->joinedTrouble()) {
+        CannotOpen c{t.uuid, t.title, t.folder, t.hostName, CannotOpen::Damaged};
+        switch (t.why) {
+        case Service::JoinedTrouble::Gone: c.why = CannotOpen::Gone; break;
+        case Service::JoinedTrouble::NoKey: c.why = CannotOpen::NoKey; break;
+        case Service::JoinedTrouble::Waiting: c.why = CannotOpen::Waiting; break;
+        case Service::JoinedTrouble::Damaged: break;
+        }
+        l << c;
+    }
+    return l;
+}
+
+void ServiceControl::leaveCopy(const QString &uuid)
+{
+    m_svc->stopSharing(uuid);
+    m_fetched.invalidate(); // (the project is offered again: the devices are asked now)
+    emit discoveredChanged();
+}
+
 void ServiceControl::join(const QString &deviceId, const QString &uuid)
 {
     Service::RemoteProject rp;
@@ -842,7 +871,7 @@ QList<LiveSyncControl::VaultQuestion> ServiceControl::vaultQuestions() const
 {
     QList<VaultQuestion> l;
     for (const Service::VaultQuestion &q : m_svc->vaultQuestions())
-        l.append({q.server, q.name, q.kind, q.needsKey});
+        l.append({q.server, q.name, q.kind, q.needsKey, q.change});
     return l;
 }
 

@@ -50,6 +50,8 @@ QString lastActiveText(const collab::ProjectStatus &p);
 QString offlineText(const collab::ProjectStatus &p);
 // Stop Sharing (host) or Leave (client): asks first, naming the devices online and the unconfirmed changes. True when done.
 bool stopSharingFlow(QWidget *parent, const QString &uuid);
+// 0.115.0: a copy of another device's project that cannot be opened here: asks, and leaves it. True: it is left, and the project can be joined once more
+bool leaveCopyFlow(QWidget *parent, const LiveSyncControl::CannotOpen &copy);
 // 0.114.0, before a project is shared or put on the server: the folder has the marks of a sharing that this device knows nothing of (its own one
 // of before Live Sync was set up anew, or another device's). The writer is asked, and what the sharing left is put aside. True: go on.
 bool earlierSharingFlow(QWidget *parent, const QString &folder);
@@ -104,7 +106,8 @@ private:
 
 // Join a Project: the paired hosts' shared projects; unpaired hosts only as "Pair first". 1.0 (card N4): and below them "Join
 // with a Code": a join code or link pasted (or opened, or read by the tablet's camera), for a host over the internet. 0.103.0 (item 214):
-// a paired device that can be reached and gave this one no access yet can be asked ("Ask to Join").
+// a paired device that can be reached and gave this one no access yet can be asked ("Ask to Join"). 0.115.0: this device's copies that cannot be
+// opened stand in the list, too, and can be left there.
 class JoinDialog : public QDialog
 {
     Q_OBJECT
@@ -112,6 +115,7 @@ public:
     explicit JoinDialog(QWidget *parent = nullptr);
     // a code or link to join with (a link that was opened): the field shows it; nothing starts before the writer's Join
     void setCode(const QString &codeOrLink);
+    void choose(const QString &uuid); // the project's row, when it has one
 signals:
     // the copy is whole: open this folder (the window that opened the dialog does)
     void openProject(const QString &folder);
@@ -119,6 +123,7 @@ signals:
 private:
     void refresh();
     void chosen();          // the choice in the list changed
+    QString aboutCopy() const;
     void ask(const QString &deviceId, const QString &name);
     void endAsk();          // the question is over
     void hideEvent(QHideEvent *e) override;
@@ -133,6 +138,8 @@ private:
     QLabel *m_codeNote = nullptr;
     QProgressBar *m_progress = nullptr;
     QLabel *m_note = nullptr;
+    QList<LiveSyncControl::CannotOpen> m_broken; // 0.115.0: those of the list
+    bool m_aboutCopy = false; // the note is about the chosen one of them
     QString m_joinError;     // LIVESYNC-9: why the last join failed; kept until a new join starts or the choice changes
     bool m_rebuilding = false; // the tree is being rebuilt: that is no choice of the writer
     QString m_listSignature; // what the list showed last: the timer rebuilds the tree only when it changed

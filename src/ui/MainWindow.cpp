@@ -3584,10 +3584,10 @@ bool MainWindow::openProject(const QString &path)
     const QString file = Project::resolveProjectFile(path);
     if (file.isEmpty() || !QFileInfo::exists(file)) {
         // item 190: a project on a drive that is not connected stays in the list of recent projects
-        QMessageBox::warning(this, tr("Open Project"),
-                             tr("No project was found at\n%1").arg(QDir::toNativeSeparators(path)) + QLatin1String("\n\n")
-                                 + tr("If it is on a drive that is not connected, connect the drive and try again. File > New Project > "
-                                      "Recent Projects can look for it elsewhere or take it off the list."));
+        cannotOpen(path.endsWith(QLatin1String(QB_PROJECT_FILE_SUFFIX)) && !QFileInfo(path).isDir() ? QFileInfo(path).absolutePath() : path,
+                   tr("No project was found at\n%1").arg(QDir::toNativeSeparators(path)) + QLatin1String("\n\n")
+                       + tr("If it is on a drive that is not connected, connect the drive and try again. File > New Project > "
+                            "Recent Projects can look for it elsewhere or take it off the list."));
         return false;
     }
     if (m_project && QFileInfo(m_project->indexPath()) == QFileInfo(file))
@@ -3610,8 +3610,12 @@ bool MainWindow::openProject(const QString &path)
     // writer is told that the key is not here (with Import Keys); nothing in the project is changed until then. A
     // conversion of its files that was cut off is finished first (the project opens also when that fails).
     const QString folder = QFileInfo(file).absolutePath();
-    if (!ui::unlockForFolder(this, folder, tr("Open Project")))
+    if (!ui::unlockForFolder(this, folder, tr("Open Project"))) {
+        const crypto::Access a = crypto::accessFor(folder); // (it has said why; a passphrase that was not given is no reason to leave a project)
+        if (liveShared && !liveHostedHere && (a == crypto::Access::NoSecretKey || a == crypto::Access::PublicKeyMissing || a == crypto::Access::MarkerDamaged))
+            cannotOpen(folder, QString());
         return false;
+    }
     if (!liveShared && !hostedOffline) {
         // 0.114.0: the folder of a shared project that was moved or copied by hand
         QString other;
@@ -3696,9 +3700,12 @@ bool MainWindow::openProject(const QString &path)
     }
     if (!p) {
         liveSyncEnd();
-        QMessageBox::warning(this, tr("Open Project"), err);
+        cannotOpen(folder, err);
         return false;
     }
+    if (liveShared && !liveHostedHere)
+        if (collab::RegistryEntry e; collab::Registry(liveSyncListDir()).findByFolder(folder, &e))
+            livesync::liveSyncControl().noteCannotOpen(e.uuid, false); // (0.115.0)
     QString notice = p->openNotice;
     if (!adoptProject(std::move(p))) {
         liveSyncEnd();

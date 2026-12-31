@@ -97,6 +97,8 @@ public:
     // Live Sync shares the project, also while Live Sync is turned off (0.103.1, item 222: whether this device hosts it, and the name
     // of the device that does)
     QString liveSyncListDir() const;
+    // 0.115.0: a project could not be opened: says why, and for a copy of another device's project also how it is left and joined once more
+    void cannotOpen(const QString &folder, const QString &why);
     bool liveSyncShared(const QString &projectFile, bool *hostedHere = nullptr, QString *hostName = nullptr) const;
     bool openProject(const QString &path);
     // a .scriv folder or its .scrivx (MainWindowFormat.cpp)
