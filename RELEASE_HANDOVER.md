@@ -1,97 +1,93 @@
-# Quillbinder 0.113.0 beta (Linux)
+# Quillbinder 0.114.0 beta (Linux)
 
 | | |
 |---|---|
-| Version | 0.113.0 beta |
+| Version | 0.114.0 beta |
 | Release | tested |
-| Tag | v0.113.0-beta |
-| Source commit | 1289943213608b3a2c7795d32ad7bee2b218592c, 2026-12-30 04:02 UTC |
-| Previous release | v0.112.1-beta, a45ba3572d1bd90edf3494bf4d752dd486d9312c |
-| Commits | 3 |
+| Tag | v0.114.0-beta |
+| Source commit | 02f836dd3d1fe786776e2f2bba5a0bc49f73e996, 2026-12-31 09:21 UTC |
+| Previous release | v0.113.0-beta, 1289943213608b3a2c7795d32ad7bee2b218592c |
+| Commits | 4 |
 
 ## 1 Functionality
 
 ### Added
-- **change-over-old-projects** (verified): Change Over... gives a project that was encrypted before 0.113 a key and a recovery sheet of its own. The old version is put aside as a complete copy and compared to the last byte, and stays until the writer deletes it. Files: `src/ui/ChangeOver.cpp`, `src/ui/ChangeOver.h`, `src/core/OldVersion.cpp`, `src/core/OldVersion.h`, `src/core/collab/KeyAccess.cpp`, `nas-server/src/NasServer.cpp`, `src/core/crypto/ProjectKeys.cpp`, `src/core/collab/Service.cpp`, `src/core/collab/Authority.cpp`. Suites: v0113c, v0113s, v0113n, ls4, ls5.
-- **help-encryption-of-projects** (verified): Help > Encryption of Projects, below the guide to the NAS server, explains encryption on one page and has the button Decrypt a Project..., which makes a readable copy of an encrypted project or backup at a place the writer chooses. The writer chooses only the folder or the backup, and the device's own key, the six words of the recovery sheet, or the key file with its passphrase open it. The page and the README in every encrypted backup have the commands that decrypt a whole project with GnuPG alone, on Windows and on Linux. Files: `src/core/DecryptCopy.cpp`, `src/core/DecryptCopy.h`, `src/ui/DecryptCopyDialog.cpp`, `src/ui/DecryptCopyDialog.h`, `src/ui/EncryptionGuide.cpp`, `src/ui/EncryptionGuide.h`, `src/ui/MainWindow.h`, `src/ui/MainWindowBars.cpp`, `src/ui/MainWindowExtras.cpp`, `src/ui/RecoverySheet.cpp`, `src/ui/RecoverySheet.h`, `src/core/OldVersion.cpp`, `src/core/OldVersion.h`, `src/core/crypto/ProjectKeys.cpp`, `src/core/crypto/ProjectKeys.h`, `docs/encryption-guide.md`, `docs/i18n/de/encryption-guide.md`, `docs/manual.md`, `docs/i18n/de/manual.md`, `resources/resources.qrc`, `translations/quillbinder_de.ts`, `translations/quillbinder_de.qm`. Suites: v0113d, v0113k, v0113u, v0112g, v0940b, m13, ls3.
-- **key-for-every-project** (verified): Every encrypted project has a key and a recovery sheet with six words of its own; the locked key lies in the project and in every backup. File > Options > Encryption lists the sheets, tests the words, and makes new ones. The key wizard and the everyday passphrase are gone from the program; keys from before stay for old projects and backups. Files: `src/core/crypto/ProjectKeys.cpp`, `src/core/crypto/ProjectKeys.h`, `src/core/crypto/ProjectCrypto.cpp`, `src/core/crypto/OpenPgp.cpp`, `src/core/crypto/Vault.cpp`, `src/core/Backup.cpp`, `src/core/Zip.cpp`, `src/ui/RecoverySheet.cpp`, `src/ui/EncryptionPage.cpp`, `src/ui/ProjectCryptoUi.cpp`, `src/ui/ProjectAccess.cpp`, `src/ui/SecretPlace.cpp`. Suites: v0113k, v0113u, v0990f.
-- **project-keys-live-sync** (verified): A device that joins an encrypted project asks for access, and one of the devices of its owner allows it; the key goes over encrypted, at home and over the internet. Taking a device away gives the project a new key, which the others get by themselves. Files: `src/core/collab/KeyAccess.cpp`, `src/core/collab/KeyAccess.h`, `src/core/collab/HostSession.cpp`, `src/core/collab/ClientSession.cpp`, `src/core/collab/Service.cpp`, `src/ui/AccessAsk.cpp`, `src/ui/LiveSyncDialogs.cpp`, `src/ui/LiveSyncUi.cpp`. Suites: v0113s, ls3, ls4.
-- **restore-a-backup-from-anywhere** (verified): File > Back Up > Restore From Backup... takes a backup from anywhere now (Another Backup File...), also when no project is open: a device that has nothing but the backup and the recovery sheet could not choose the file before. The project goes beside the open one, or into the folder for new projects. Files: `src/ui/MainWindow.cpp`, `src/ui/StartDialog.cpp`, `src/ui/RecoverySheet.cpp`, `src/core/crypto/ProjectKeys.cpp`, `src/core/Backup.cpp`. Suites: v0113u, v0930, v0930c, v0700, m13.
+- **check-and-clean-up-looks** (verified): Project > Check and Clean Up... looks through the project, its snapshots, everything put aside, and its backups, and lists the sentences that stand only in an old copy, what takes up space, and files that cannot be read. This part only looks and changes nothing. Files: `src/core/ProjectCheck.h`, `src/core/ProjectCheck.cpp`, `src/ui/ProjectCheckDialog.h`, `src/ui/ProjectCheckDialog.cpp`, `src/ui/MainWindow.cpp`, `src/ui/MainWindow.h`, `src/ui/MainWindowBars.cpp`, `src/ui/MainWindowExtras.cpp`. Suites: v0114c, m13.
+- **check-and-clean-up-puts-aside** (verified): The window of Project > Check and Clean Up has a second part now that puts old copies, unused files, and backups aside, after every sentence that stands only in them was written into the project's collection of old passages and read again; one missing sentence brings everything back. The way back works for 30 days, also when the project was encrypted, decrypted, or given other keys since; what belongs to all devices of a project that was shared since stays aside while it is shared. Files: `src/core/ProjectCleanup.h`, `src/core/ProjectCleanup.cpp`, `src/core/OldPassages.h`, `src/core/OldPassages.cpp`, `src/core/ProjectCheck.h`, `src/core/ProjectCheck.cpp`, `src/core/BackupFonts.cpp`, `src/core/Snapshots.h`, `src/core/Snapshots.cpp`, `src/core/collab/Gate.h`, `src/core/collab/ServiceClient.h`, `src/core/collab/ServiceClient.cpp`, `src/ui/ProjectCheckDialog.h`, `src/ui/ProjectCheckDialog.cpp`, `src/ui/ProjectCheckDialogClean.cpp`, `src/ui/ProjectCheckParts.h`, `src/ui/MainWindow.h`, `src/ui/MainWindow.cpp`, `src/ui/MainWindowExtras.cpp`. Suites: v0114c, v0114l, v0114b, ls3.
+- **check-without-opening-first** (verified): File > Check and Clean Up a Project..., and a button beside Open in the start window, start the check without opening the project first: the project is chosen there, an encrypted one asks for the six words when this device has no access to it, and the window for checking comes at once. Files: `src/ui/StartDialog.h`, `src/ui/StartDialog.cpp`, `src/ui/MainWindow.h`, `src/ui/MainWindow.cpp`, `src/ui/MainWindowBars.cpp`. Suites: v0114c, m13, v0990g.
+- **synced-folder-told** (verified): A window tells when a shared project lies in the folder of a sync program or such a program changed files in it, and how to get the project out of there. Share This Project and Put on the Server ask before they share a project in such a folder. Files: `src/ui/SharedFolder.cpp`, `src/ui/SharedFolder.h`, `src/ui/LiveSyncUi.cpp`, `src/ui/LiveSyncUi.h`, `src/ui/LiveSyncControl.h`, `src/ui/LiveSyncServiceControl.cpp`, `src/ui/LiveSyncServiceControl.h`, `src/ui/PutOnServerDialog.cpp`. Suites: v0114f.
 
 ### Changed
-- **change-over-names-its-backup** (verified): At its end, Change Over... names the folder in which the backup of the old version is; without a backup folder of the writer's choice that is the program's own one. This last page is as tall as its text needs, also with large letters and long names of folders. Files: `src/ui/ChangeOver.cpp`, `translations/quillbinder_de.ts`, `translations/quillbinder_de.qm`. Suites: v0113c, v0113s.
-- **project-keys-server** (verified): The server for a NAS is one device among others: it gets the keys only of the projects put on it, and putting one on it encrypts nothing anew. A tick on its page means that a device may open the locks, and no longer that it reads every project. Files: `nas-server/src/`, `src/core/collab/PutOnServer.cpp`, `src/core/collab/ServiceVault.cpp`, `src/core/collab/ServerLocks.h`. Suites: v0113n, v0112n, v0112t.
-- **texts-for-the-new-keys** (verified): The user manual, the guide to the NAS server and encryption, the quick start, and the welcome project describe a key for every project, a key for every device, and the recovery sheet; the way with one key on a USB stick is described only for projects from before 0.113. The compose text names the server's image 0.113. Files: `docs/manual.md`, `docs/i18n/de/manual.md`, `docs/nas-guide.md`, `docs/i18n/de/nas-guide.md`, `docs/quick-start.md`, `docs/design-decisions.md`, `docs/i18n/de/quick-start.md`, `resources/welcome/docs/00-welcome.md`, `resources/welcome/docs/11-where-next.md`, `resources/welcome/docs/19-encryption.md`, `resources/welcome/docs/20-nas-server.md`, `resources/welcome/outline.json`, `resources/welcome/i18n/`, `nas-server/compose.yaml`, `nas-server/compose-de.yaml`. Suites: v0112g, v040, v0950g, v0940d, v0950f, v0930e, m13.
+- **fonts-beside-backups** (verified): The fonts of a project lie once in the backup folder, in the folder Quillbinder fonts with the project's ID, and no longer in every backup. Restore From Backup and Decrypt a Project put them back; Back Up To and a backup that waits have them inside. Version 0.113 opens such a backup with every text and without the fonts. Files: `src/core/BackupFonts.cpp`, `src/core/BackupFonts.h`, `src/core/Backup.cpp`, `src/core/Backup.h`, `src/core/Zip.cpp`, `src/core/Zip.h`, `src/core/DecryptCopy.cpp`, `src/core/crypto/ProjectKeys.cpp`, `src/core/crypto/ProjectKeys.h`, `src/ui/MainWindow.cpp`. Suites: v0114b, v0111f, v0111b, v0113d.
+- **no-backup-without-a-change** (verified): When a project is closed, opened, or saved by hand, a backup is made only when something has changed since the last complete one of this device and that one is still there and whole. Back Up Now and Back Up To always make one. Files: `src/core/Backup.cpp`, `src/core/Backup.h`, `src/ui/MainWindow.cpp`. Suites: v0114b, v0111b.
+- **one-place-for-models-and-parts** (verified): The AI models, voices and dictionaries of every function are in one list under File > Options > General > AI Models, and the page of each function has one line with one Download button. The three engines are parts of the program and are put back from the program's own files when one is missing or damaged. The tool interface is 1.9 (ToolModelFiles: files of a model from a folder, what a model is). Files: `src/core/Addons.*`, `src/core/AiCatalog.*`, `src/core/AiEngine.cpp`, `src/core/VoiceEngine.cpp`, `src/main.cpp`, `src/ui/AddonDialogs.*`, `src/ui/AiDownloadRow.*`, `src/ui/AiDownloads.*`, `src/ui/AiEngineBar.*`, `src/ui/AiInstallPanel.*`, `src/ui/AiModelForm.*`, `src/ui/AiModelList.*`, `src/ui/ToolAiModels.*`, `src/ui/ToolHost.*`, `src/ui/OptionsDialog.*`, `src/ui/PronunciationDialog.*`, `src/ui/handwriting/`, `src/tools/ToolApi.h`, `plugins/tools/speech-transcription/`, `plugins/tools/transcription-model/`, `addons/translation-proofreading/`. Suites: v0114o, v0111i, v0100f, v0100g, v0100h, v0100j, v0100l, v0990h, translator.
+- **packed-before-encryption** (verified): The files of an encrypted project are packed before they are encrypted, when that makes them smaller. An encrypted project and its backups take about as much room as without encryption. Every version since 0.99.0 reads both kinds; a file from before is packed at its next save. Files: `src/core/crypto/OpenPgp.cpp`, `src/core/crypto/OpenPgp.h`. Suites: v0114b, v0990e, v0990f.
+- **six-words-are-the-password** (verified): The recovery sheet, the README of every encrypted backup, the guide under Help, and the manual say that the six words, with one space between them, are the password that Kleopatra or GnuPG asks for. The name of a new recovery key says it as well, because that name is the only text of ours in the window of those programs; the files stay readable for 0.113. Files: `src/core/crypto/ProjectKeys.h`, `src/core/crypto/ProjectKeys.cpp`, `src/core/Project.cpp`, `src/core/Backup.cpp`, `src/core/DecryptCopy.cpp`, `src/ui/RecoverySheet.cpp`. Suites: v0113d, v0113k, v0113u, v0114c.
 
 ### Fixed
-- **a-copy-opens-while-it-is-changed-over** (verified): On a slow device the copy of a shared project did not open for some seconds while the project was changed over on another device. Opening it takes the device's access from the folder by itself now, and Live Sync tries again when it could not take it at once. Files: `src/core/crypto/ProjectKeys.cpp`, `src/core/crypto/ProjectKeys.h`, `src/core/collab/Service.cpp`, `src/core/collab/ClientSession.cpp`. Suites: v0113s, v0113k, ls4.
-- **a-device-let-in-may-write-at-once** (verified): A device that had just been let into an encrypted project could stay read-only ("this device has no access to the encrypted project yet") until it connected again, although the project was open on it. The host said once more what the device needs at the moment in which the device joined with its new key; that word counts no longer, and a device that has its access does not get it. Files: `src/core/collab/ClientSession.cpp`, `src/core/collab/ClientSession.h`, `src/core/collab/HostSession.cpp`, `src/core/collab/HostSession.h`, `src/core/collab/KeyAccess.cpp`. Suites: ls4, v0113s, v0113k.
-- **change-over-keeps-every-device** (verified): Change Over left out every other device without saying so when the copy of the old version and the backup before it took longer than twelve seconds, which is every large project. Each device then had to ask for access, and a server was not asked to keep the old version. Which devices get the new key is settled now at the moment the button is pressed. Files: `src/ui/ChangeOver.cpp`. Suites: v0113s, v0113c.
-- **commands-and-stopped-change-over** (verified): The commands of Help > Encryption of Projects that decrypt a project with GnuPG alone work also when the project's folder is typed with a slash at its end. When Change Over... is stopped and its copy of the old version cannot be deleted at once, for example because a virus scanner reads it, the program tries again for five seconds and otherwise names the folder that stayed. Files: `src/core/crypto/ProjectKeys.cpp`, `src/core/OldVersion.cpp`, `src/ui/ChangeOver.cpp`. Suites: v0113c, v0113d, v0113k.
-- **decrypt-window-small-things** (verified): Open the Copy, at the end of Decrypt a Project..., closes the page Help > Encryption of Projects, which lay over the opened project. The windows that ask for a backup file begin in the writer's documents while the folder for backups is not there yet, as on a new device. Files: `src/core/Backup.cpp`, `src/core/Backup.h`, `src/ui/DecryptCopyDialog.cpp`, `src/ui/EncryptionGuide.cpp`, `src/ui/EncryptionGuide.h`, `src/ui/MainWindow.cpp`, `src/ui/MainWindowExtras.cpp`. Suites: v0113d, v0113u.
-- **decrypting-window-goes-at-once** (verified): While a backup is decrypted for longer than 0.7 s, its progress window has its text and a moving bar, and the program goes on; before, the window stayed empty and the program stood still. The window goes as soon as that is done, and no longer stands before the other windows until the whole job is over (Change Over, whose Cancel was behind it). Files: `src/ui/MainWindow.cpp`. Suites: v0113c.
-- **hand-over-writes-first** (verified): When the hosting of an encrypted project was handed over within two seconds after a change, the word counts were written after the state had been named, the two devices had different project files, and the project did not go back by itself. The host now writes and tells everything first. Files: `src/core/collab/HostSession.cpp`, `src/core/collab/ProjectHostBackend.cpp`, `src/core/collab/Handover.cpp`, `src/core/collab/Service.cpp`. Suites: ls8, ls6, v0113n.
-- **links-and-waiting-devices** (verified): A device that was updated from 0.112.0 could crash at its first start while its key was being made and the system's key store took its time; a connection stays now until its work is done, and the key is made once. The hosting of a project does not change its place while two devices compare the six digits, and a device that waits for access takes new recovery words without connecting again. One text in File > Options > Encryption is shorter. Files: `src/core/collab/net/Link.h`, `src/core/collab/net/TlsLink.cpp`, `src/core/collab/net/MemLink.cpp`, `src/core/collab/LocalLink.cpp`, `src/core/collab/HostSession.cpp`, `src/core/collab/HostSession.h`, `src/core/collab/KeyAccess.cpp`, `src/core/collab/KeyAccess.h`, `src/core/collab/Authority.cpp`, `src/core/collab/Service.cpp`, `src/core/collab/ServiceVault.cpp`, `src/core/crypto/ProjectKeys.cpp`, `src/core/crypto/ProjectKeys.h`, `src/core/crypto/KeyStore.cpp`, `src/ui/EncryptionPage.cpp`. Suites: ls1, v0113k, v0113s, v0100l, v0113c.
-- **live-sync-and-free-space** (verified): A device joined no shared project on a drive of which the system does not tell the free space, as if the drive were full; such a drive is used now. When a device really has too little space, the line above the text says so, and no longer that something the host sent was not right. Files: `src/core/collab/Blobs.cpp`, `src/core/collab/HostSession.cpp`, `src/ui/LiveSyncControl.cpp`, `translations/quillbinder_de.ts`, `translations/quillbinder_de.qm`. Suites: ls4, ls7.
-- **lock-asked-while-joining** (verified): A document that was asked for in the moment between greeting a host and joining the project was refused, and what was typed just then did not come into the text. The request now waits until the host has taken the device in. Files: `src/core/collab/ClientSession.cpp`. Suites: ls4.
-- **place-kept-when-read-again** (verified): In a shared project, whoever went on writing in a document in which another device had just written, typed at the end of the document and not where the cursor was: the text is read from its file again then (emptied and filled), and the cursor, the selection, and the view did not go back to their place. They stay at the same words now, also when something was put in or taken out before them, and in both halves of a split editor. An old fault (since Live Sync is there); no text was lost by it. Files: `src/ui/TextEditor.cpp`, `src/ui/TextEditor.h`, `src/ui/TextColumnView.cpp`. Suites: v0106b.
-- **problems-of-a-shared-project-in-sentences** (verified): A device whose access to a shared project was taken away showed "NO_ACCESS:" above the text; this and the other reasons for which a shared project stops are sentences now, also the one with which a host refuses a device that is too old, there even in 0.112. Put on the Server says for a project with a key of its own who can open it, and the list of devices in the window Change Over says in full what to do with a device that is not there. Files: `src/ui/LiveSyncControl.cpp`, `src/ui/LiveSyncTab.cpp`, `src/ui/LiveSyncUi.cpp`, `src/ui/LiveSyncServiceControl.cpp`, `src/ui/PutOnServerDialog.cpp`, `src/ui/ChangeOver.cpp`, `src/core/collab/proto/Messages.cpp`, `src/core/collab/ClientSession.cpp`. Suites: ls4, ls7, v0112n, v0113s, wan3, v0700.
-- **unfinished-decrypted-copy-goes** (verified): When the program was ended in the middle of decrypting a project (the power, or Android when it needs the memory), a folder with readable texts, its name with ".part" at the end, stayed in the chosen place. It is noted in the program's work folder now, and the next start takes it away. Only a folder with the note's own mark in it is removed, and the note of a drive that is not there is kept for 90 days. Files: `src/core/DecryptCopy.cpp`, `src/core/DecryptCopy.h`, `src/main.cpp`. Suites: v0113d.
+- **check-and-clean-up-earlier-sharing** (verified): Project > Check and Clean Up... also compares the texts that an earlier sharing left behind (livesync-local/earlier) and the texts of recovery drafts. Files: `src/core/ProjectCheck.cpp`. Suites: v0114c.
+- **full-drive-whole-copy** (verified): A device that ended in the middle of taking in changes and started again with a full drive counted as up to date with the versions of before, so a document made then became a draft. The versions are written first now, and the next connection compares everything again when that fails. Files: `src/core/collab/ClientSession.cpp`, `src/core/collab/ClientSession.h`. Suites: ls4, lsr.
+- **live-sync-icons-stay** (verified): The network icons beside the state of Live Sync, in the footer of the binder or the editor, keep their place when the word of the state changes. The room is that of the longest word; in a narrow binder a longer word ends in "..." and the tool tip shows it whole. Files: `src/ui/LiveSyncUi.cpp`, `src/ui/LiveSyncUi.h`, `src/core/collab/StatusModel.h`. Suites: v0114s, ls7.
+- **live-sync-switches-jump-back** (verified): OK or Apply in File > Options, set to "This project", put the switches and the sync server of Live Sync back to what they were when the project was opened. It takes only what was changed in the window itself. Files: `src/core/SettingsLayer.cpp`, `src/ui/LiveSyncControl.cpp`. Suites: v0113n, v062.
+- **lock-after-the-window** (verified): A document stayed "being edited on" a device whose project was closed within a few seconds after the connection to the other devices had come back, until the program there ended. A lock that comes after the last window is closed goes back at once now. Files: `src/core/collab/Service.cpp`, `src/core/collab/ClientSession.cpp`. Suites: ls4, ls10, v0113n.
+- **one-size-in-32768** (verified): An encrypted file of more than 32 kB whose size inside the encryption was an exact multiple of 32768 bytes was refused as damaged although it was intact, in every version since 0.99.0. The library is patched and reads it, and the program writes no file of that size any more, so earlier versions read every new one. Files: `src/core/crypto/OpenPgp.cpp`, `src/core/crypto/OpenPgp.h`, `src/core/collab/Reseal.cpp`. Suites: v0114e, v0114b, v0990e, v0112n.
+- **read-aloud-voices** (verified): Read Aloud fetches the voices of the language in use whenever they are missing, starts with the program's language, and says on its page what is missing and why no speed is measured. The button Measure starts the speed test, a reading measures the speed by itself from its second sentence on, and a test that a reading ended is taken up again. Files: `src/core/ReadAloud.cpp`, `src/core/ReadAloud.h`, `src/ui/ReadAloudPage.cpp`, `src/ui/ReadAloudPage.h`, `src/ui/ReadAloudController.cpp`, `src/ui/ReadAloudController.h`, `src/ui/AiDownloads.cpp`, `src/ui/AiDownloads.h`, `src/ui/Language.cpp`. Suites: v0114r, v0990n, v0990h, v0100s, v0100o.
+- **save-as-shared-by-nobody** (verified): A project saved under a new name, and a copy made under Export, left the marks of Live Sync's sharing in the new project, which was then refused as shared by another device. They stay with the original now; the text that was not sent yet is in both. Files: `src/import/ScrivenerFormat.cpp`. Suites: v0113n.
+- **shared-by-an-earlier-setup** (verified): After a device was set up anew, Share and Put on the Server refused a project that the same device shared before, and told the writer to delete a folder. They ask now: the window names the device and the day, and "It Is Not Shared Any More" moves what the earlier sharing left to livesync-local/earlier in the project's folder. A host that is paired with this device is never put aside. Files: `src/core/collab/Service.cpp`, `src/core/collab/Service.h`, `src/ui/LiveSyncDialogs.cpp`, `src/ui/LiveSyncUi.cpp`, `src/ui/PutOnServerDialog.cpp`, `src/ui/LiveSyncServiceControl.cpp`, `src/ui/LiveSyncControl.h`. Suites: v0113n, ls5, v0111n.
+- **shared-folder-moved** (verified): The folder of a shared project that was moved or copied by hand opened as a project of its own without a word, and nothing written there reached the other devices. The program asks now, and Go On Sharing From Here takes up the sharing at the new place. Files: `src/ui/SharedFolder.cpp`, `src/ui/SharedFolder.h`, `src/ui/MainWindow.cpp`, `src/ui/MainWindow.h`, `src/ui/MainWindowLiveSync.cpp`, `src/core/collab/Service.cpp`. Suites: v0114f.
+- **synced-folder-copies** (verified): A project no longer opens with a copy of its project file that a sync program put beside it, also when that copy is the newer file. In a shared project such copies are moved to the folder settings/conflicts, and the other devices do not get them. Files: `src/core/SyncSafety.cpp`, `src/core/SyncSafety.h`, `src/core/Project.cpp`, `src/core/DecryptCopy.cpp`. Suites: v0114f.
+- **synced-folder-older-text** (verified): An older text that a sync program such as OneDrive put into the folder of a shared project was taken for the newest one, and the next sentence replaced the newer text on every device. Live Sync now knows which files it wrote itself: the newest text stays or comes back, and a text that it does not know becomes a question with both versions. Files: `src/core/collab/KnownFiles.cpp`, `src/core/collab/KnownFiles.h`, `src/core/collab/ClientSession.cpp`, `src/core/collab/ClientSession.h`, `src/core/collab/ClientSettle.cpp`, `src/core/collab/HostSession.cpp`, `src/core/collab/HostSession.h`, `src/core/collab/HostBackup.cpp`, `src/core/collab/Versions.cpp`, `src/core/collab/Versions.h`, `src/core/collab/Service.cpp`, `src/core/collab/Service.h`, `src/core/collab/ServiceClient.cpp`, `src/core/collab/ServiceClient.h`, `src/core/collab/ServiceProtocol.h`, `src/core/collab/Gate.cpp`, `src/core/collab/Gate.h`, `src/core/collab/Registry.cpp`, `src/core/collab/Registry.h`, `src/core/collab/Questions.cpp`, `src/core/collab/Authority.h`, `src/core/collab/Handover.cpp`, `src/core/SaveBatch.cpp`, `src/core/SaveBatch.h`, `src/core/DocumentStore.cpp`, `src/core/MindMap.cpp`. Suites: v0114f, v0113n, ls4, ls5, v0111q.
 
 ### Removed
-None.
+- **old-options-and-menus-removed** (verified): Gone are the windows AI Models, All AI Models and Install Handwriting, the buttons that installed an engine, the command Install Update or Add-on, the versions of the program and Open Folder in the Add-on Manager, the notice about new parts after an update, the page Extras > Add-ons and Plugins, and the menu Decoding. Program updates of the old kind that lie on the disk are removed at the start. Files: `src/core/Addons.*`, `src/ui/AddonDialogs.*`, `src/ui/MainWindow.cpp`, `src/ui/MainWindowTools.cpp`, `src/ui/OptionsDialog.*`, `src/ui/CrashDialogs.cpp`, `plugins/media/MediaEngine.cpp`, `docs/manual.md`, `docs/i18n/de/manual.md`. Suites: v0114o, m11, m13, v021, v050, v0901, v0940b, v0940e.
 
 ## 2 UI, behavior, file formats, interfaces, protocols
 
 ### UI
-- **change-over-names-its-backup** (verified): At its end, Change Over... names the folder in which the backup of the old version is; without a backup folder of the writer's choice that is the program's own one. This last page is as tall as its text needs, also with large letters and long names of folders.
-- **change-over-old-projects** (verified): Change Over... gives a project that was encrypted before 0.113 a key and a recovery sheet of its own. The old version is put aside as a complete copy and compared to the last byte, and stays until the writer deletes it.
-- **commands-and-stopped-change-over** (verified): The commands of Help > Encryption of Projects that decrypt a project with GnuPG alone work also when the project's folder is typed with a slash at its end. When Change Over... is stopped and its copy of the old version cannot be deleted at once, for example because a virus scanner reads it, the program tries again for five seconds and otherwise names the folder that stayed.
-- **decrypt-window-small-things** (verified): Open the Copy, at the end of Decrypt a Project..., closes the page Help > Encryption of Projects, which lay over the opened project. The windows that ask for a backup file begin in the writer's documents while the folder for backups is not there yet, as on a new device.
-- **decrypting-window-goes-at-once** (verified): While a backup is decrypted for longer than 0.7 s, its progress window has its text and a moving bar, and the program goes on; before, the window stayed empty and the program stood still. The window goes as soon as that is done, and no longer stands before the other windows until the whole job is over (Change Over, whose Cancel was behind it).
-- **help-encryption-of-projects** (verified): Help > Encryption of Projects, below the guide to the NAS server, explains encryption on one page and has the button Decrypt a Project..., which makes a readable copy of an encrypted project or backup at a place the writer chooses. The writer chooses only the folder or the backup, and the device's own key, the six words of the recovery sheet, or the key file with its passphrase open it. The page and the README in every encrypted backup have the commands that decrypt a whole project with GnuPG alone, on Windows and on Linux.
-- **key-for-every-project** (verified): Every encrypted project has a key and a recovery sheet with six words of its own; the locked key lies in the project and in every backup. File > Options > Encryption lists the sheets, tests the words, and makes new ones. The key wizard and the everyday passphrase are gone from the program; keys from before stay for old projects and backups.
-- **links-and-waiting-devices** (verified): A device that was updated from 0.112.0 could crash at its first start while its key was being made and the system's key store took its time; a connection stays now until its work is done, and the key is made once. The hosting of a project does not change its place while two devices compare the six digits, and a device that waits for access takes new recovery words without connecting again. One text in File > Options > Encryption is shorter.
-- **live-sync-and-free-space** (verified): A device joined no shared project on a drive of which the system does not tell the free space, as if the drive were full; such a drive is used now. When a device really has too little space, the line above the text says so, and no longer that something the host sent was not right.
-- **place-kept-when-read-again** (verified): In a shared project, whoever went on writing in a document in which another device had just written, typed at the end of the document and not where the cursor was: the text is read from its file again then (emptied and filled), and the cursor, the selection, and the view did not go back to their place. They stay at the same words now, also when something was put in or taken out before them, and in both halves of a split editor. An old fault (since Live Sync is there); no text was lost by it.
-- **problems-of-a-shared-project-in-sentences** (verified): A device whose access to a shared project was taken away showed "NO_ACCESS:" above the text; this and the other reasons for which a shared project stops are sentences now, also the one with which a host refuses a device that is too old, there even in 0.112. Put on the Server says for a project with a key of its own who can open it, and the list of devices in the window Change Over says in full what to do with a device that is not there.
-- **project-keys-live-sync** (verified): A device that joins an encrypted project asks for access, and one of the devices of its owner allows it; the key goes over encrypted, at home and over the internet. Taking a device away gives the project a new key, which the others get by themselves.
-- **project-keys-server** (verified): The server for a NAS is one device among others: it gets the keys only of the projects put on it, and putting one on it encrypts nothing anew. A tick on its page means that a device may open the locks, and no longer that it reads every project.
-- **restore-a-backup-from-anywhere** (verified): File > Back Up > Restore From Backup... takes a backup from anywhere now (Another Backup File...), also when no project is open: a device that has nothing but the backup and the recovery sheet could not choose the file before. The project goes beside the open one, or into the folder for new projects.
+- **check-and-clean-up-looks** (verified): Project > Check and Clean Up... looks through the project, its snapshots, everything put aside, and its backups, and lists the sentences that stand only in an old copy, what takes up space, and files that cannot be read. This part only looks and changes nothing.
+- **check-and-clean-up-puts-aside** (verified): The window of Project > Check and Clean Up has a second part now that puts old copies, unused files, and backups aside, after every sentence that stands only in them was written into the project's collection of old passages and read again; one missing sentence brings everything back. The way back works for 30 days, also when the project was encrypted, decrypted, or given other keys since; what belongs to all devices of a project that was shared since stays aside while it is shared.
+- **check-without-opening-first** (verified): File > Check and Clean Up a Project..., and a button beside Open in the start window, start the check without opening the project first: the project is chosen there, an encrypted one asks for the six words when this device has no access to it, and the window for checking comes at once.
+- **live-sync-icons-stay** (verified): The network icons beside the state of Live Sync, in the footer of the binder or the editor, keep their place when the word of the state changes. The room is that of the longest word; in a narrow binder a longer word ends in "..." and the tool tip shows it whole.
+- **old-options-and-menus-removed** (verified): Gone are the windows AI Models, All AI Models and Install Handwriting, the buttons that installed an engine, the command Install Update or Add-on, the versions of the program and Open Folder in the Add-on Manager, the notice about new parts after an update, the page Extras > Add-ons and Plugins, and the menu Decoding. Program updates of the old kind that lie on the disk are removed at the start.
+- **one-place-for-models-and-parts** (verified): The AI models, voices and dictionaries of every function are in one list under File > Options > General > AI Models, and the page of each function has one line with one Download button. The three engines are parts of the program and are put back from the program's own files when one is missing or damaged. The tool interface is 1.9 (ToolModelFiles: files of a model from a folder, what a model is).
+- **read-aloud-voices** (verified): Read Aloud fetches the voices of the language in use whenever they are missing, starts with the program's language, and says on its page what is missing and why no speed is measured. The button Measure starts the speed test, a reading measures the speed by itself from its second sentence on, and a test that a reading ended is taken up again.
+- **shared-by-an-earlier-setup** (verified): After a device was set up anew, Share and Put on the Server refused a project that the same device shared before, and told the writer to delete a folder. They ask now: the window names the device and the day, and "It Is Not Shared Any More" moves what the earlier sharing left to livesync-local/earlier in the project's folder. A host that is paired with this device is never put aside.
+- **shared-folder-moved** (verified): The folder of a shared project that was moved or copied by hand opened as a project of its own without a word, and nothing written there reached the other devices. The program asks now, and Go On Sharing From Here takes up the sharing at the new place.
+- **six-words-are-the-password** (verified): The recovery sheet, the README of every encrypted backup, the guide under Help, and the manual say that the six words, with one space between them, are the password that Kleopatra or GnuPG asks for. The name of a new recovery key says it as well, because that name is the only text of ours in the window of those programs; the files stay readable for 0.113.
+- **synced-folder-told** (verified): A window tells when a shared project lies in the folder of a sync program or such a program changed files in it, and how to get the project out of there. Share This Project and Put on the Server ask before they share a project in such a folder.
 
 ### Behavior
-- **a-copy-opens-while-it-is-changed-over** (verified): On a slow device the copy of a shared project did not open for some seconds while the project was changed over on another device. Opening it takes the device's access from the folder by itself now, and Live Sync tries again when it could not take it at once.
-- **a-device-let-in-may-write-at-once** (verified): A device that had just been let into an encrypted project could stay read-only ("this device has no access to the encrypted project yet") until it connected again, although the project was open on it. The host said once more what the device needs at the moment in which the device joined with its new key; that word counts no longer, and a device that has its access does not get it.
-- **change-over-keeps-every-device** (verified): Change Over left out every other device without saying so when the copy of the old version and the backup before it took longer than twelve seconds, which is every large project. Each device then had to ask for access, and a server was not asked to keep the old version. Which devices get the new key is settled now at the moment the button is pressed.
-- **change-over-old-projects** (verified): Change Over... gives a project that was encrypted before 0.113 a key and a recovery sheet of its own. The old version is put aside as a complete copy and compared to the last byte, and stays until the writer deletes it.
-- **commands-and-stopped-change-over** (verified): The commands of Help > Encryption of Projects that decrypt a project with GnuPG alone work also when the project's folder is typed with a slash at its end. When Change Over... is stopped and its copy of the old version cannot be deleted at once, for example because a virus scanner reads it, the program tries again for five seconds and otherwise names the folder that stayed.
-- **hand-over-writes-first** (verified): When the hosting of an encrypted project was handed over within two seconds after a change, the word counts were written after the state had been named, the two devices had different project files, and the project did not go back by itself. The host now writes and tells everything first.
-- **help-encryption-of-projects** (verified): Help > Encryption of Projects, below the guide to the NAS server, explains encryption on one page and has the button Decrypt a Project..., which makes a readable copy of an encrypted project or backup at a place the writer chooses. The writer chooses only the folder or the backup, and the device's own key, the six words of the recovery sheet, or the key file with its passphrase open it. The page and the README in every encrypted backup have the commands that decrypt a whole project with GnuPG alone, on Windows and on Linux.
-- **key-for-every-project** (verified): Every encrypted project has a key and a recovery sheet with six words of its own; the locked key lies in the project and in every backup. File > Options > Encryption lists the sheets, tests the words, and makes new ones. The key wizard and the everyday passphrase are gone from the program; keys from before stay for old projects and backups.
-- **links-and-waiting-devices** (verified): A device that was updated from 0.112.0 could crash at its first start while its key was being made and the system's key store took its time; a connection stays now until its work is done, and the key is made once. The hosting of a project does not change its place while two devices compare the six digits, and a device that waits for access takes new recovery words without connecting again. One text in File > Options > Encryption is shorter.
-- **live-sync-and-free-space** (verified): A device joined no shared project on a drive of which the system does not tell the free space, as if the drive were full; such a drive is used now. When a device really has too little space, the line above the text says so, and no longer that something the host sent was not right.
-- **lock-asked-while-joining** (verified): A document that was asked for in the moment between greeting a host and joining the project was refused, and what was typed just then did not come into the text. The request now waits until the host has taken the device in.
-- **place-kept-when-read-again** (verified): In a shared project, whoever went on writing in a document in which another device had just written, typed at the end of the document and not where the cursor was: the text is read from its file again then (emptied and filled), and the cursor, the selection, and the view did not go back to their place. They stay at the same words now, also when something was put in or taken out before them, and in both halves of a split editor. An old fault (since Live Sync is there); no text was lost by it.
-- **project-keys-live-sync** (verified): A device that joins an encrypted project asks for access, and one of the devices of its owner allows it; the key goes over encrypted, at home and over the internet. Taking a device away gives the project a new key, which the others get by themselves.
-- **project-keys-server** (verified): The server for a NAS is one device among others: it gets the keys only of the projects put on it, and putting one on it encrypts nothing anew. A tick on its page means that a device may open the locks, and no longer that it reads every project.
-- **restore-a-backup-from-anywhere** (verified): File > Back Up > Restore From Backup... takes a backup from anywhere now (Another Backup File...), also when no project is open: a device that has nothing but the backup and the recovery sheet could not choose the file before. The project goes beside the open one, or into the folder for new projects.
-- **unfinished-decrypted-copy-goes** (verified): When the program was ended in the middle of decrypting a project (the power, or Android when it needs the memory), a folder with readable texts, its name with ".part" at the end, stayed in the chosen place. It is noted in the program's work folder now, and the next start takes it away. Only a folder with the note's own mark in it is removed, and the note of a drive that is not there is kept for 90 days.
+- **check-and-clean-up-earlier-sharing** (verified): Project > Check and Clean Up... also compares the texts that an earlier sharing left behind (livesync-local/earlier) and the texts of recovery drafts.
+- **check-and-clean-up-looks** (verified): Project > Check and Clean Up... looks through the project, its snapshots, everything put aside, and its backups, and lists the sentences that stand only in an old copy, what takes up space, and files that cannot be read. This part only looks and changes nothing.
+- **check-and-clean-up-puts-aside** (verified): The window of Project > Check and Clean Up has a second part now that puts old copies, unused files, and backups aside, after every sentence that stands only in them was written into the project's collection of old passages and read again; one missing sentence brings everything back. The way back works for 30 days, also when the project was encrypted, decrypted, or given other keys since; what belongs to all devices of a project that was shared since stays aside while it is shared.
+- **fonts-beside-backups** (verified): The fonts of a project lie once in the backup folder, in the folder Quillbinder fonts with the project's ID, and no longer in every backup. Restore From Backup and Decrypt a Project put them back; Back Up To and a backup that waits have them inside. Version 0.113 opens such a backup with every text and without the fonts.
+- **full-drive-whole-copy** (verified): A device that ended in the middle of taking in changes and started again with a full drive counted as up to date with the versions of before, so a document made then became a draft. The versions are written first now, and the next connection compares everything again when that fails.
+- **live-sync-switches-jump-back** (verified): OK or Apply in File > Options, set to "This project", put the switches and the sync server of Live Sync back to what they were when the project was opened. It takes only what was changed in the window itself.
+- **lock-after-the-window** (verified): A document stayed "being edited on" a device whose project was closed within a few seconds after the connection to the other devices had come back, until the program there ended. A lock that comes after the last window is closed goes back at once now.
+- **no-backup-without-a-change** (verified): When a project is closed, opened, or saved by hand, a backup is made only when something has changed since the last complete one of this device and that one is still there and whole. Back Up Now and Back Up To always make one.
+- **old-options-and-menus-removed** (verified): Gone are the windows AI Models, All AI Models and Install Handwriting, the buttons that installed an engine, the command Install Update or Add-on, the versions of the program and Open Folder in the Add-on Manager, the notice about new parts after an update, the page Extras > Add-ons and Plugins, and the menu Decoding. Program updates of the old kind that lie on the disk are removed at the start.
+- **one-place-for-models-and-parts** (verified): The AI models, voices and dictionaries of every function are in one list under File > Options > General > AI Models, and the page of each function has one line with one Download button. The three engines are parts of the program and are put back from the program's own files when one is missing or damaged. The tool interface is 1.9 (ToolModelFiles: files of a model from a folder, what a model is).
+- **one-size-in-32768** (verified): An encrypted file of more than 32 kB whose size inside the encryption was an exact multiple of 32768 bytes was refused as damaged although it was intact, in every version since 0.99.0. The library is patched and reads it, and the program writes no file of that size any more, so earlier versions read every new one.
+- **packed-before-encryption** (verified): The files of an encrypted project are packed before they are encrypted, when that makes them smaller. An encrypted project and its backups take about as much room as without encryption. Every version since 0.99.0 reads both kinds; a file from before is packed at its next save.
+- **read-aloud-voices** (verified): Read Aloud fetches the voices of the language in use whenever they are missing, starts with the program's language, and says on its page what is missing and why no speed is measured. The button Measure starts the speed test, a reading measures the speed by itself from its second sentence on, and a test that a reading ended is taken up again.
+- **save-as-shared-by-nobody** (verified): A project saved under a new name, and a copy made under Export, left the marks of Live Sync's sharing in the new project, which was then refused as shared by another device. They stay with the original now; the text that was not sent yet is in both.
+- **shared-by-an-earlier-setup** (verified): After a device was set up anew, Share and Put on the Server refused a project that the same device shared before, and told the writer to delete a folder. They ask now: the window names the device and the day, and "It Is Not Shared Any More" moves what the earlier sharing left to livesync-local/earlier in the project's folder. A host that is paired with this device is never put aside.
+- **shared-folder-moved** (verified): The folder of a shared project that was moved or copied by hand opened as a project of its own without a word, and nothing written there reached the other devices. The program asks now, and Go On Sharing From Here takes up the sharing at the new place.
+- **synced-folder-copies** (verified): A project no longer opens with a copy of its project file that a sync program put beside it, also when that copy is the newer file. In a shared project such copies are moved to the folder settings/conflicts, and the other devices do not get them.
+- **synced-folder-older-text** (verified): An older text that a sync program such as OneDrive put into the folder of a shared project was taken for the newest one, and the next sentence replaced the newer text on every device. Live Sync now knows which files it wrote itself: the newest text stays or comes back, and a text that it does not know becomes a question with both versions.
+- **synced-folder-told** (verified): A window tells when a shared project lies in the folder of a sync program or such a program changed files in it, and how to get the project out of there. Share This Project and Put on the Server ask before they share a project in such a folder.
 
 ### File formats
-- **change-over-old-projects** (verified): Change Over... gives a project that was encrypted before 0.113 a key and a recovery sheet of its own. The old version is put aside as a complete copy and compared to the last byte, and stays until the writer deletes it.
-- **key-for-every-project** (verified): Every encrypted project has a key and a recovery sheet with six words of its own; the locked key lies in the project and in every backup. File > Options > Encryption lists the sheets, tests the words, and makes new ones. The key wizard and the everyday passphrase are gone from the program; keys from before stay for old projects and backups.
+- **check-and-clean-up-puts-aside** (verified): The window of Project > Check and Clean Up has a second part now that puts old copies, unused files, and backups aside, after every sentence that stands only in them was written into the project's collection of old passages and read again; one missing sentence brings everything back. The way back works for 30 days, also when the project was encrypted, decrypted, or given other keys since; what belongs to all devices of a project that was shared since stays aside while it is shared.
+- **fonts-beside-backups** (verified): The fonts of a project lie once in the backup folder, in the folder Quillbinder fonts with the project's ID, and no longer in every backup. Restore From Backup and Decrypt a Project put them back; Back Up To and a backup that waits have them inside. Version 0.113 opens such a backup with every text and without the fonts.
+- **packed-before-encryption** (verified): The files of an encrypted project are packed before they are encrypted, when that makes them smaller. An encrypted project and its backups take about as much room as without encryption. Every version since 0.99.0 reads both kinds; a file from before is packed at its next save.
+- **six-words-are-the-password** (verified): The recovery sheet, the README of every encrypted backup, the guide under Help, and the manual say that the six words, with one space between them, are the password that Kleopatra or GnuPG asks for. The name of a new recovery key says it as well, because that name is the only text of ours in the window of those programs; the files stay readable for 0.113.
 
 ### Interfaces
-- **help-encryption-of-projects** (verified): Help > Encryption of Projects, below the guide to the NAS server, explains encryption on one page and has the button Decrypt a Project..., which makes a readable copy of an encrypted project or backup at a place the writer chooses. The writer chooses only the folder or the backup, and the device's own key, the six words of the recovery sheet, or the key file with its passphrase open it. The page and the README in every encrypted backup have the commands that decrypt a whole project with GnuPG alone, on Windows and on Linux.
+- **one-place-for-models-and-parts** (verified): The AI models, voices and dictionaries of every function are in one list under File > Options > General > AI Models, and the page of each function has one line with one Download button. The three engines are parts of the program and are put back from the program's own files when one is missing or damaged. The tool interface is 1.9 (ToolModelFiles: files of a model from a folder, what a model is).
 
 ### Protocols
-- **a-device-let-in-may-write-at-once** (verified): A device that had just been let into an encrypted project could stay read-only ("this device has no access to the encrypted project yet") until it connected again, although the project was open on it. The host said once more what the device needs at the moment in which the device joined with its new key; that word counts no longer, and a device that has its access does not get it.
-- **change-over-old-projects** (verified): Change Over... gives a project that was encrypted before 0.113 a key and a recovery sheet of its own. The old version is put aside as a complete copy and compared to the last byte, and stays until the writer deletes it.
-- **key-for-every-project** (verified): Every encrypted project has a key and a recovery sheet with six words of its own; the locked key lies in the project and in every backup. File > Options > Encryption lists the sheets, tests the words, and makes new ones. The key wizard and the everyday passphrase are gone from the program; keys from before stay for old projects and backups.
-- **links-and-waiting-devices** (verified): A device that was updated from 0.112.0 could crash at its first start while its key was being made and the system's key store took its time; a connection stays now until its work is done, and the key is made once. The hosting of a project does not change its place while two devices compare the six digits, and a device that waits for access takes new recovery words without connecting again. One text in File > Options > Encryption is shorter.
-- **problems-of-a-shared-project-in-sentences** (verified): A device whose access to a shared project was taken away showed "NO_ACCESS:" above the text; this and the other reasons for which a shared project stops are sentences now, also the one with which a host refuses a device that is too old, there even in 0.112. Put on the Server says for a project with a key of its own who can open it, and the list of devices in the window Change Over says in full what to do with a device that is not there.
-- **project-keys-live-sync** (verified): A device that joins an encrypted project asks for access, and one of the devices of its owner allows it; the key goes over encrypted, at home and over the internet. Taking a device away gives the project a new key, which the others get by themselves.
-- **project-keys-server** (verified): The server for a NAS is one device among others: it gets the keys only of the projects put on it, and putting one on it encrypts nothing anew. A tick on its page means that a device may open the locks, and no longer that it reads every project.
+- **synced-folder-older-text** (verified): An older text that a sync program such as OneDrive put into the folder of a shared project was taken for the newest one, and the next sentence replaced the newer text on every device. Live Sync now knows which files it wrote itself: the newest text stays or comes back, and a text that it does not know becomes a question with both versions.
 
 ## 3 Dependencies
 
@@ -99,10 +95,10 @@ None.
 
 ## 4 Test cases
 
-- Added: v0113c, v0113d, v0113k, v0113n, v0113s, v0113u
-- Changed: ls1, ls3, ls4, ls6, ls7, ls8, m13, v0106b, v0112g, v0112n, v0112t, v0940b, v0990f, verlines
+- Added: v0114b, v0114c, v0114e, v0114f, v0114l, v0114o, v0114r, v0114s
+- Changed: addonentry, ls10, ls3, ls4, m11, m13, translator, v0100f, v0100g, v0100h, v0100j, v0100k, v0100l, v0100o, v0100p, v0100r, v0111b, v0111f, v0111i, v0113d, v0113k, v0113n, v0113u, v021, v050, v060, v0601, v061, v0810, v0901, v0920, v0930c, v0940b, v0940e, v0990b, v0990g, v0990h, v0990j, v0990m, v0990o
 - Removed: none
-- Other test files changed: `tests/CMakeLists.txt`, `tests/check-counts.txt`, `tests/crashsafe/cs_enc099.cpp`, `tests/crashsafe/cs_faults.cpp`, `tests/crashsafe/cs_livesync.cpp`, `tests/crashsafe/cs_sys_rest.cpp`, `tests/keys_fixture.h`, `tests/keys_here_fixture.h`, `tests/keys_window_fixture.h`, `tests/nas_fixture.h`, `tests/nas_locks_fixture.h`
+- Other test files changed: `tests/CMakeLists.txt`, `tests/check-counts.txt`, `tests/crashsafe/cs_audit.cpp`, `tests/crashsafe/cs_list.cpp`, `tests/crashsafe/cs_new0100.cpp`, `tests/crashsafe/cs_new0100b.cpp`, `tests/crashsafe/cs_new099c.cpp`, `tests/keys_fixture.h`, `tests/nas_fixture.h`, `tests/test-only-files.txt`
 
 ## 5 Test results
 
@@ -116,10 +112,10 @@ None.
 | fuzz | passed | 15 checks |
 | handover | passed | 47 checks |
 | ls1 | passed | 174 checks |
-| ls10 | passed | 193 checks |
+| ls10 | passed | 204 checks |
 | ls2 | passed | 90 checks |
 | ls3 | passed | 139 checks |
-| ls4 | passed | 299 checks |
+| ls4 | passed | 316 checks |
 | ls5 | passed | 289 checks |
 | ls6 | passed | 229 checks |
 | ls7 | passed | 238 checks |
@@ -151,25 +147,25 @@ None.
 | storyarc | passed | 53 checks |
 | stshard | passed | 38 checks |
 | syncserver | passed | 56 checks |
-| translator | passed | 114 checks |
+| translator | passed | 120 checks |
 | ui | passed | 180 checks |
 | v0100a | passed | 49 checks |
 | v0100b | passed | 37 checks |
 | v0100c | passed | 121 checks |
 | v0100d | passed | 14 checks |
 | v0100e | passed | 85 checks |
-| v0100f | passed | 60 checks |
-| v0100g | passed | 55 checks |
+| v0100f | passed | 61 checks |
+| v0100g | passed | 56 checks |
 | v0100h | passed | 34 checks |
 | v0100i | passed | 72 checks |
 | v0100j | passed | 95 checks |
 | v0100k | passed | 39 checks |
 | v0100l | passed | 27 checks |
 | v0100n | passed | 37 checks |
-| v0100o | passed | 66 checks |
+| v0100o | passed | 59 checks |
 | v0100p | passed | 38 checks |
 | v0100q | passed | 13 checks |
-| v0100r | passed | 22 checks |
+| v0100r | passed | 21 checks |
 | v0100s | passed | 33 checks |
 | v0100t | passed | 39 checks |
 | v0100u | passed | 36 checks |
@@ -189,7 +185,7 @@ None.
 | v0109b | passed | 34 checks |
 | v0111b | passed | 110 checks |
 | v0111f | passed | 147 checks |
-| v0111i | passed | 50 checks |
+| v0111i | passed | 53 checks |
 | v0111n | passed | 155 checks |
 | v0111q | passed | 82 checks |
 | v0111r | passed | 76 checks |
@@ -201,11 +197,19 @@ None.
 | v0112r | passed | 17 checks |
 | v0112t | passed | 116 checks |
 | v0113c | passed | 55 checks |
-| v0113d | passed | 121 checks |
-| v0113k | passed | 121 checks |
-| v0113n | passed | 112 checks |
+| v0113d | passed | 123 checks |
+| v0113k | passed | 122 checks |
+| v0113n | passed | 262 checks |
 | v0113s | passed | 269 checks |
-| v0113u | passed | 63 checks |
+| v0113u | passed | 64 checks |
+| v0114b | passed | 104 checks |
+| v0114c | passed | 516 checks |
+| v0114e | passed | 71 checks |
+| v0114f | passed | 153 checks |
+| v0114l | passed | 69 checks |
+| v0114o | passed | 47 checks |
+| v0114r | passed | 82 checks |
+| v0114s | passed | 65 checks |
 | v017 | passed | 131 checks |
 | v018 | passed | 56 checks |
 | v019 | passed | 61 checks |
@@ -253,7 +257,7 @@ None.
 | v0930f | passed | 50 checks |
 | v0931 | passed | 30 checks |
 | v0940a | passed | 38 checks |
-| v0940b | passed | 87 checks |
+| v0940b | passed | 86 checks |
 | v0940c | passed | 49 checks |
 | v0940d | passed | 100 checks |
 | v0940e | passed | 90 checks |
@@ -269,13 +273,13 @@ None.
 | v0990e | passed | 106 checks |
 | v0990f | passed | 239 checks |
 | v0990g | passed | 61 checks |
-| v0990h | passed | 117 checks |
-| v0990j | passed | 161 checks |
+| v0990h | passed | 112 checks |
+| v0990j | passed | 159 checks |
 | v0990k | passed | 82 checks |
 | v0990l | passed | 215 checks |
 | v0990m | passed | 39 checks |
 | v0990n | passed | 131 checks |
-| v0990o | passed | 63 checks |
+| v0990o | passed | 62 checks |
 | v1000a | passed | 43 checks |
 | v1000b | passed | 49 checks |
 | v1100a | passed | 39 checks |
@@ -294,30 +298,42 @@ None.
 ## 6 Coverage gaps
 
 - File without an entry: `CMakeLists.txt`
-- File without an entry: `src/core/Project.cpp`
-- File without an entry: `src/core/Zip.h`
-- File without an entry: `src/core/collab/Authority.h`
-- File without an entry: `src/core/collab/PathClass.cpp`
-- File without an entry: `src/core/collab/ProjectHostBackend.h`
-- File without an entry: `src/core/collab/PutOnServer.h`
-- File without an entry: `src/core/collab/Service.h`
-- File without an entry: `src/core/collab/proto/Messages.h`
-- File without an entry: `src/core/crypto/OpenPgp.h`
-- File without an entry: `src/core/crypto/ProjectCrypto.h`
-- File without an entry: `src/core/crypto/ProjectSwitches.h`
-- File without an entry: `src/core/crypto/Vault.h`
-- File without an entry: `src/ui/AccessAsk.h`
-- File without an entry: `src/ui/EncryptionPage.h`
-- File without an entry: `src/ui/LiveSyncControl.h`
+- File without an entry: `THIRD-PARTY.md`
+- File without an entry: `addons/ai-engine/manifest.json`
+- File without an entry: `addons/handwriting-engine/manifest.json`
+- File without an entry: `addons/media-extra-formats/manifest.json`
+- File without an entry: `addons/media-playback/manifest.json`
+- File without an entry: `addons/speech-transcription/manifest.json`
+- File without an entry: `addons/speech-transcription/stage.sh`
+- File without an entry: `addons/transcription-model/manifest.json`
+- File without an entry: `addons/voice-engine/manifest.json`
+- File without an entry: `docs/developer-guide.md`
+- File without an entry: `docs/encryption-guide.md`
+- File without an entry: `docs/i18n/de/encryption-guide.md`
+- File without an entry: `docs/i18n/de/quick-start.md`
+- File without an entry: `docs/quick-start.md`
+- File without an entry: `nas-server/compose-de.yaml`
+- File without an entry: `nas-server/compose.yaml`
+- File without an entry: `packaging/linux/build-addons.sh`
+- File without an entry: `packaging/linux/build-full-appimage.sh`
+- File without an entry: `plugins/media/MediaEngine.h`
+- File without an entry: `plugins/media/impl/QtPlayer.cpp`
+- File without an entry: `plugins/tools/name-generator/NameGenerator.cpp`
+- File without an entry: `resources/licenses/index.json`
+- File without an entry: `resources/welcome/docs/09-updates.md`
+- File without an entry: `resources/welcome/i18n/de/docs/09-updates.md`
+- File without an entry: `src/core/AiModelInfo.h`
+- File without an entry: `src/import/FileImporter.cpp`
+- File without an entry: `src/ui/AboutDialog.cpp`
+- File without an entry: `src/ui/AiModelWindow.cpp`
+- File without an entry: `src/ui/AiModelWindow.h`
+- File without an entry: `src/ui/FullInstallWindow.cpp`
 - File without an entry: `src/ui/LiveSyncDialogs.h`
-- File without an entry: `src/ui/LiveSyncServiceControl.h`
-- File without an entry: `src/ui/LiveSyncStatusWindow.cpp`
-- File without an entry: `src/ui/LiveSyncUi.h`
-- File without an entry: `src/ui/MainWindowFormat.cpp`
-- File without an entry: `src/ui/OptionsDialog.cpp`
-- File without an entry: `src/ui/ProjectAccess.h`
-- File without an entry: `src/ui/ProjectCryptoUi.h`
-- File without an entry: `src/ui/StartDialog.h`
+- File without an entry: `src/ui/MainWindowMedia.cpp`
+- File without an entry: `src/ui/MainWindowReadAloud.cpp`
+- File without an entry: `src/ui/MediaPlayback.cpp`
+- File without an entry: `translations/quillbinder_de.qm`
+- File without an entry: `translations/quillbinder_de.ts`
 
 ## 7 Known defects
 
@@ -325,28 +341,40 @@ None.
 
 ## 8 Changes without description
 
-- `CMakeLists.txt` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/core/Project.cpp` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/core/Zip.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/core/collab/Authority.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/core/collab/PathClass.cpp` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/core/collab/ProjectHostBackend.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/core/collab/PutOnServer.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/core/collab/Service.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/core/collab/proto/Messages.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/core/crypto/OpenPgp.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/core/crypto/ProjectCrypto.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/core/crypto/ProjectSwitches.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/core/crypto/Vault.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/ui/AccessAsk.h` (added): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/ui/EncryptionPage.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/ui/LiveSyncControl.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/ui/LiveSyncDialogs.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/ui/LiveSyncServiceControl.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/ui/LiveSyncStatusWindow.cpp` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/ui/LiveSyncUi.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/ui/MainWindowFormat.cpp` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/ui/OptionsDialog.cpp` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/ui/ProjectAccess.h` (added): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/ui/ProjectCryptoUi.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
-- `src/ui/StartDialog.h` (changed): d75f4db4 What is new in 0.113.0: the points begin with whole sentences, the most important ones first [skip ci]
+- `CMakeLists.txt` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `THIRD-PARTY.md` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `addons/ai-engine/manifest.json` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `addons/handwriting-engine/manifest.json` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `addons/media-extra-formats/manifest.json` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `addons/media-playback/manifest.json` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `addons/speech-transcription/manifest.json` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `addons/speech-transcription/stage.sh` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `addons/transcription-model/manifest.json` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `addons/voice-engine/manifest.json` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `docs/developer-guide.md` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `docs/encryption-guide.md` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `docs/i18n/de/encryption-guide.md` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `docs/i18n/de/quick-start.md` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `docs/quick-start.md` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `nas-server/compose-de.yaml` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `nas-server/compose.yaml` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `packaging/linux/build-addons.sh` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `packaging/linux/build-full-appimage.sh` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `plugins/media/MediaEngine.h` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `plugins/media/impl/QtPlayer.cpp` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `plugins/tools/name-generator/NameGenerator.cpp` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `resources/licenses/index.json` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `resources/welcome/docs/09-updates.md` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `resources/welcome/i18n/de/docs/09-updates.md` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `src/core/AiModelInfo.h` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `src/import/FileImporter.cpp` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `src/ui/AboutDialog.cpp` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `src/ui/AiModelWindow.cpp` (removed): no commit found
+- `src/ui/AiModelWindow.h` (removed): no commit found
+- `src/ui/FullInstallWindow.cpp` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `src/ui/LiveSyncDialogs.h` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `src/ui/MainWindowMedia.cpp` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `src/ui/MainWindowReadAloud.cpp` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `src/ui/MediaPlayback.cpp` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `translations/quillbinder_de.qm` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
+- `translations/quillbinder_de.ts` (changed): 5d123a2e An encrypted file of one rare size is no longer called damaged (suite v0114e)
