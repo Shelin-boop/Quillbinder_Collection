@@ -1030,7 +1030,13 @@ static void testSyncedHost(const QString &tmp)
     // it runs, and its window opens the project (a window of this test never gives a text up by itself, as the program does after five seconds: the tablet closes it)
     tablet.run("close");
     putFile(fileOf(p.folder, p.doc2), old2);
-    write(desk, p.folder, p.doc, QS("The gulls slept. The tide came in. Nobody saw it."));
+    // (Windows: the word that the tablet's window is closed can be on its way for a moment)
+    QJsonObject wrote;
+    waitFor([&] {
+        wrote = desk.run("write", {{QS("folder"), p.folder}, {QS("doc"), p.doc}, {QS("text"), QS("The gulls slept. The tide came in. Nobody saw it.")}});
+        return is(wrote, "ok") || !text(wrote, "error").contains(QLatin1String("LOCK_HELD"));
+    }, 20000);
+    check(is(wrote, "ok"), QS("the PC's window writes, once the tablet's is closed"), [&] { return dump(wrote); });
     check(both(p.doc2, QS("The boats lay still.")) && both(p.doc, QS("The gulls slept. The tide came in. Nobody saw it.")) && questionsOf(copy) == 0,
           QS("an older text while the PC runs: the tablet brings the newer one back, and what the PC wrote meanwhile is there, too"), shown);
     // a text that nobody knows

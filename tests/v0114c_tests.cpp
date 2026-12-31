@@ -386,7 +386,7 @@ static QString textsDiffer(Project *p, const Story &now)
 }
 
 // The cleanup of a project with such a history: everything that can go goes. Then the way back, or for good
-static void tidy(Project *p, const QString &under, const QString &backups, Story &now, const QSet<QString> &gone)
+static void tidy(Project *p, const QString &under, const QString &backups, Story &now, const QSet<QString> &gone, const QSet<QString> &ever)
 {
     const check_::Options o = optionsOf(p, backups);
     const check_::Result before = check_::look(o);
@@ -435,9 +435,24 @@ static void tidy(Project *p, const QString &under, const QString &backups, Story
         check(r.snapshots == before.snapshots && titles.isEmpty(), QS("... the snapshots have their titles again (%1)").arg(r.snapshots));
         return;
     }
-    // a passage that was in the project goes now: only what lies aside has it (the newest backup is taken away for the test)
-    const QString id = now.ids.first();
-    const QString last = now.texts[id].takeLast();
+    // a passage that was in the project goes now: only what lies aside has it (the newest backup is taken away for the test). It is one that an
+    // old copy has: what was written after the last of them lies in no file that was put aside, and nothing can keep it
+    QString id, last;
+    for (const QString &d : std::as_const(now.ids)) {
+        for (int i = int(now.texts[d].size()) - 1; i >= 0 && id.isEmpty() && now.texts[d].size() > 1; --i) {
+            const QStringList l = check_::sentencesOf(now.texts[d].at(i));
+            if (std::all_of(l.begin(), l.end(), [&](const QString &x) { const QString c = check_::compared(x); return c.isEmpty() || ever.contains(c); })) {
+                id = d;
+                last = now.texts[d].takeAt(i);
+            }
+        }
+        if (!id.isEmpty())
+            break;
+    }
+    if (id.isEmpty()) {
+        check(false, QS("(a passage that an old copy has, too)"));
+        return;
+    }
     setText(p, id, false, now.texts[id]);
     QString err;
     p->save(&err);
@@ -625,7 +640,7 @@ static void history(const QString &under, const QString &name, StorageFormat for
         for (const QString &x : t)
             words += int(x.split(QLatin1Char(' '), Qt::SkipEmptyParts).size());
     check(r.documents >= now.texts.size() && qAbs(r.words - words) <= words / 100, QS("... it counts the words of the texts (%1)").arg(r.words), QString::number(words));
-    tidy(p.get(), under, backups, now, gone);
+    tidy(p.get(), under, backups, now, gone, ever);
 }
 
 static void hidden(const QString &w)

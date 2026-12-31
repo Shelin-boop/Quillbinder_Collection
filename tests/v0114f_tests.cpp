@@ -1193,7 +1193,9 @@ static void testHeld(const QString &tmp)
 
 int main(int argc, char **argv)
 {
-    setvbuf(stdout, nullptr, _IOLBF, 0);
+    // (Windows 0.100.0) MSVC's C library takes _IOLBF as full buffering with a size of 2 or more: a size of 0 ended the program at
+    // its first line (invalid parameter, 0xC0000409); unbuffered lines come out as they are written
+    setvbuf(stdout, nullptr, _IONBF, 0);
     QTemporaryDir home;
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
     qputenv("QB_DATA_DIR", (home.path() + QLatin1String("/data/Quillbinder")).toUtf8()); // (Windows: the program's data lie beside the program, and other suites leave a device's key there)

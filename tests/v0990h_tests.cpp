@@ -888,7 +888,9 @@ int main(int argc, char **argv)
                   && e.loadedFrom() == lib && !e.restartNeeded(),
               QStringLiteral("the program finds the installed engine's libqbai and loads it"), lib + QLatin1Char(' ') + why);
         const Done again = waitFinished(d, [&] { d.installEngine(ai::aiEngineId()); });
-        check(again.ok && e.restartNeeded(), QStringLiteral("put back while it is loaded: the new one is used after a restart"), again.message);
+        // (Windows 0.114.0) nobody can replace a library that is loaded: nothing is moved, the reason is told, and the next start puts it back
+        check(!again.ok && again.message.contains(QLatin1String("It is repaired at the next start of the program")) && ai::package(ai::aiEngineId()).usable() && e.loadedFrom() == lib && QFileInfo::exists(lib),
+              QStringLiteral("put back while it is loaded: it says that the next start does it, and what is there stays and goes on"), again.message);
         QFile::copy(other, own + QStringLiteral("/hw.qbpkg"));
         const Done hand = waitFinished(d, [&] { d.installEngine(ai::handwritingEngineId()); });
         check(hand.ok && ai::onnxRuntimeLibrary() == addons::addonsRoot() + QStringLiteral("/handwriting-engine/engine/lib/" QB_TEST_ORT ""),
