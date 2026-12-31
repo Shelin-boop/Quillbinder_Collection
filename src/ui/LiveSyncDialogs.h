@@ -11,6 +11,7 @@
 
 #include <functional>
 
+class QDialogButtonBox;
 class QLabel;
 class QListWidget;
 class QProgressBar;
@@ -34,6 +35,7 @@ struct DialogHooks {
     std::function<bool(QWidget *parent, const QString &title, const QString &text, const QString &action)> confirm;
     std::function<QString(QWidget *parent, const QString &title, const QString &label)> inputText;       // "" = canceled
     std::function<QString(QWidget *parent, const QString &title, const QString &label, const QStringList &items)> pickItem; // "" = canceled
+    std::function<bool(QWidget *parent, collab::WanServer *server, QString *user)> syncServer; // 0.115.0 (false = canceled)
 };
 DialogHooks &dialogHooks();
 bool confirmAction(QWidget *parent, const QString &title, const QString &text, const QString &action);
@@ -292,11 +294,28 @@ QString serverSilentText(const QString &server);
 // server's state, its own addresses, whether one is a public IPv4 or IPv6 address) and the steps for the rest. HTML.
 QString wanHelpText(const WanInfo &info, const QString &device);
 
-// 0.104.0 (item 236): the Legal Notice of the project's public connecting server, in English or, when the program's language is
-// German ("de"), in German (resources/legal); shown by Legal Notice... beside "QB official connecting server" (a window of its own,
-// object names legalNoticeDialog, legalNoticeText).
-QString connectingServerNotice(const QString &language);
-void showConnectingServerNotice(QWidget *parent);
+// 0.115.0: a project's own sync server: its address or its server code, and the login of one that asks for it. False when canceled;
+// `user` is the login's name ("" without one, or when a server code holds the login)
+bool askSyncServer(QWidget *parent, collab::WanServer *server, QString *user);
+class SyncServerDialog : public QDialog
+{
+    Q_OBJECT
+public:
+    explicit SyncServerDialog(QWidget *parent = nullptr);
+    collab::WanServer server() const { return m_result; }
+    QString user() const { return m_name; }
+    void accept() override; // checks what was typed and works out the login's key; closes when all is there
+
+private:
+    void say(const QString &note);
+    QLineEdit *m_address = nullptr;
+    QLineEdit *m_user = nullptr;
+    QLineEdit *m_password = nullptr;
+    QLabel *m_note = nullptr;
+    QDialogButtonBox *m_box = nullptr;
+    collab::WanServer m_result;
+    QString m_name;
+};
 // "No Direct Connection": the help window (one; it does not block); `device` names the device no direct path was found to
 // ("" when the writer opens it from the options)
 class WanHelpDialog : public QDialog

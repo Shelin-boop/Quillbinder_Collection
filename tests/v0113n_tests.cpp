@@ -774,8 +774,8 @@ static void testLeftoverSwitches(const QString &tmp)
     const auto inFile = [](const char *key) { return settingslayer::programValues().value(QS("livesync/") + QLatin1String(key)).toString(); };
     const auto switches = [&] {
         QStringList l;
-        for (const char *k : {"enabled", "deviceName", "keepHosting", "wanOn", "wanKeep", "wanOfficial", "wanServer", "wanPins", "coopColor"})
-            l << QLatin1String(k) + QLatin1Char('=') + (QLatin1String(k) == QLatin1String("wanPins") ? livesync::prefWanPin(QS("sync.example")) : inFile(k));
+        for (const char *k : {"enabled", "deviceName", "keepHosting", "wanOn", "wanKeep", "wanServer", "wanPins", "wanUsers", "coopColor"})
+            l << QLatin1String(k) + QLatin1Char('=') + (QLatin1String(k) == QLatin1String("wanPins") ? livesync::prefWanPin(QS("sync.example")) : QLatin1String(k) == QLatin1String("wanUsers") ? livesync::prefWanUser(QS("sync.example")) : inFile(k));
         return l.join(QLatin1Char(' '));
     };
     const auto set = [] {
@@ -786,6 +786,7 @@ static void testLeftoverSwitches(const QString &tmp)
         livesync::setPrefWanKeep(true);
         livesync::setPrefWanServer(QS("sync.example"));
         livesync::setPrefWanPin(QS("sync.example"), QS("aa11"));
+        livesync::setPrefWanUser(QS("sync.example"), QS("anna"));
         QSettings().setValue(QS("livesync/coopColor"), QS("#336699"));
     };
     set();

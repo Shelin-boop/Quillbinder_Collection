@@ -930,7 +930,6 @@ static void serverCheck()
     setLiveSyncControl(&fake);
     fake.on = true;
     fake.wanOn = true;
-    setPrefWanOfficial(false);
     setPrefWanServer(QStringLiteral("old.example.org"));
     fake.wan.on = true;
     fake.wan.relay = QBWAN_RELAY_CONNECTING;
@@ -976,11 +975,12 @@ static void serverCheck()
         livesync::LiveSyncPage page;
         page.show();
         settle(50);
-        auto *official = page.findChild<QRadioButton *>(QStringLiteral("liveSyncWanOfficial"));
-        if (official)
-            official->setChecked(true);
+        if (auto *field = page.findChild<QLineEdit *>(QStringLiteral("liveSyncWanServer"))) {
+            field->setText(QStringLiteral("other.example.org"));
+            emit field->editingFinished();
+        }
         settle(50);
-        check(page.serverCheck() == QLatin1String("checking"), QStringLiteral("the official server chosen: checked at once"));
+        check(page.serverCheck() == QLatin1String("checking"), QStringLiteral("another server typed in: checked at once"));
         settle(500);
         check(page.serverCheck() == QLatin1String("no answer"), QStringLiteral("still connecting after the time: no answer"));
     }
@@ -991,14 +991,14 @@ static void serverCheck()
         livesync::LiveSyncPage page;
         page.show();
         settle(50);
-        auto *own = page.findChild<QRadioButton *>(QStringLiteral("liveSyncWanOwn"));
-        if (own)
-            own->setChecked(true);
+        if (auto *field = page.findChild<QLineEdit *>(QStringLiteral("liveSyncWanServer"))) {
+            field->setText(QStringLiteral("third.example.org"));
+            emit field->editingFinished();
+        }
         settle(50);
         auto *guide = page.findChild<QLabel *>(QStringLiteral("liveSyncWanGuide"));
         check(page.serverCheck().isEmpty() && guide && !guide->isVisibleTo(&page), QStringLiteral("off: a server chosen is not checked"));
     }
-    setPrefWanOfficial(false);
     setPrefWanServer(QString());
     setLiveSyncControl(nullptr);
 }

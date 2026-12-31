@@ -390,7 +390,9 @@ def sync_server_part(home, f, t):
     return ("""    <div class="server" id="sync-server">
     <h3>Sync server <span>for a Linux server of your own: Debian 13, Ubuntu 24.04 or 26.04 (x86_64 or ARM64)</span></h3>
     <p>For Live Sync over the internet: it helps your devices find each other. Your text never goes through it, and it
-    keeps no addresses in its log.</p>
+    keeps no addresses in its log. The set-up asks who may use it: only people with a user name and a password, or everyone.</p>
+    <p>You can also use the open server <b>quillbinder.net</b> without setting up anything: in Quillbinder, open File &gt; Options &gt;
+    Live Sync and type this address into <b>Sync server</b>.</p>
     <a class="button" href="%(url)s">Download the sync server</a>
     <p class="file">%(file)s</p>
     <details><summary>How to install it</summary>
@@ -484,21 +486,6 @@ def servers_card(home, files, tag, also=()):
     <p class="later">Quillbinder works without them; get one only when you want what it does.</p>
 %s  </section>
 """ % parts)
-
-
-def legal_notice(root=ROOT):
-    """0.104.0 (item 236): the Legal Notice of the project's public connecting server, in English and German (the program's
-    resources/legal), folded below the servers' card; "" when the files are missing."""
-    parts = []
-    for lang, summary in (("en", "Legal Notice: the connecting server quillbinder.net"), ("de", "Rechtlicher Hinweis: der Verbindungsserver quillbinder.net")):
-        path = os.path.join(root, "resources", "legal", "connecting-server-notice.%s.md" % lang)
-        if not os.path.isfile(path):
-            return ""
-        paras = [p.strip() for p in open(path, encoding="utf-8").read().split("\n\n") if p.strip()]
-        paras = [p for p in paras if not p.startswith("# ")]
-        parts.append('    <details lang="%s"><summary>%s</summary>\n%s\n    </details>'
-                     % (lang, html.escape(summary), "\n".join("    <p>%s</p>" % html.escape(" ".join(p.split())) for p in paras)))
-    return '  <section class="system" id="legal-notice">\n%s\n  </section>\n' % "\n".join(parts)
 
 
 def document(title, body):
@@ -607,11 +594,11 @@ def page(files, tag, also=(), addon_bytes=0):
 %(cards)s
   </div>
   <p class="small">%(share)s</p>
-%(server)s%(legal)s  <p class="more"><a href="addons/">Add-ons and other files</a> (only when you need one of them on its own) &middot;
+%(server)s  <p class="more"><a href="addons/">Add-ons and other files</a> (only when you need one of them on its own) &middot;
   <a href="%(release)s">All files of this version</a> (the symbols for crash reports, checksums) &middot;
   <a href="%(home)s/releases">Earlier versions</a> &middot; <a href="%(home)s">Source code</a> &middot;
   <a href="%(home)s/issues/new/choose">Report a problem or propose a function</a></p>
-""" % {"cards": "\n".join(cards), "share": SHARE_NOTE, "server": servers_card(home, files, tag, also), "legal": legal_notice(), "release": html.escape("%s/releases/tag/%s" % (home, tag)),
+""" % {"cards": "\n".join(cards), "share": SHARE_NOTE, "server": servers_card(home, files, tag, also), "release": html.escape("%s/releases/tag/%s" % (home, tag)),
        "home": html.escape(home)}) + note()
     return document("Quillbinder Download", body)
 

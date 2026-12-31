@@ -5,9 +5,9 @@
 //
 // The sync server (item 165) only finds and connects: a device is online at it with its endpoint; another device dials it by
 // its endpoint id through the server, and iroh finds the direct path. Live Sync's link runs only over a direct path
-// (net/IrohLink.h). Which server: the program's setting (a host name or IP address, or "QB official connecting server",
-// which points at 127.0.0.1 until one exists), or a project's own where one is set; its key fingerprint (pin) and secret
-// come from the server code the install script prints, pasted once:
+// (net/IrohLink.h). Which server: the program's setting (a host name or IP address), or a project's own where one is set.
+// Its secret is the key of a user's login (0.115.0: wanLoginKey, from the user name and the password the writer types), or it
+// comes, with the server's key fingerprint (pin), from the server code the install script prints, pasted once:
 //     qbserver1~<host>~<fingerprint or ->~<secret>
 // The node keeps one endpoint per server, all with the device's one internet key (one endpoint id), and hands every
 // connection that came in and found its direct path to the listener (TlsServer::adopt).
@@ -26,7 +26,7 @@ namespace collab {
 struct WanServer {
     QString host;     // a host name or an IP address (IPv6 without brackets); "" = none set
     QString pin;      // the SHA-256 of the certificate's public key, 64 hex digits; "" = the ordinary roots (a domain)
-    QString secret;   // the server's secret (its shared token); "" = none
+    QString secret;   // what the server lets this device in by: a login's key or a server code's secret; "" = none
     int quicPort = 0; // 0: the default (7842)
     int port = 0;     // the relay's HTTPS port: 0 = 443 (a server's ports are fixed; another one only for a test relay)
     bool isSet() const { return !host.isEmpty(); }
@@ -40,9 +40,15 @@ struct WanServer {
     }
 };
 
-// the official server's address (the choice "QB official connecting server"): a public server, without a secret, with an
-// ordinary certificate (item 181)
+// the address of the project's public server. The program offers it nowhere by itself (0.115.0); the settings of a device that had
+// chosen it before are read as this address
 QString officialServerHost();
+// 0.115.0: a server's login. The user name as the server keeps it (small letters, no white space around it), "" when it cannot be one
+QString cleanLoginName(const QString &text);
+// The key of a login, which the server compares: PBKDF2 (HMAC-SHA-256, 600000 rounds, a salt made from the name), 64 hex digits; ""
+// without a name or a password. It takes about a second (several on a tablet): not on the interface's thread. The server's
+// install script works out the same key (login_key in packaging/server/install-relay.sh): change both or none.
+QString wanLoginKey(const QString &name, const QString &password);
 // A server code (qbserver1~<host>~<fingerprint or ->~<secret, or - for a public server>) as the install script prints it; false with a sentence for the
 // writer when it is not one
 bool parseServerCode(const QString &code, WanServer *out, QString *why = nullptr);

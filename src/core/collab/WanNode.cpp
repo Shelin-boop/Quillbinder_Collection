@@ -4,9 +4,11 @@
 #include "core/WanEngine.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QHostAddress>
-#include <QSet>
+#include <QPasswordDigestor>
 #include <QRegularExpression>
+#include <QSet>
 
 namespace qb {
 namespace collab {
@@ -21,6 +23,22 @@ QString WanServer::relayUrl() const
 }
 
 QString officialServerHost() { return QStringLiteral("quillbinder.net"); }
+
+QString cleanLoginName(const QString &text)
+{
+    const QString n = text.trimmed().toLower();
+    static const QRegularExpression rx(QStringLiteral("^[a-z0-9][a-z0-9._-]{0,31}$"));
+    return rx.match(n).hasMatch() ? n : QString();
+}
+
+QString wanLoginKey(const QString &name, const QString &password)
+{
+    const QString n = cleanLoginName(name);
+    if (n.isEmpty() || password.isEmpty())
+        return QString();
+    const QByteArray salt = QCryptographicHash::hash("quillbinder-login-1:" + n.toLatin1(), QCryptographicHash::Sha256).left(8);
+    return QString::fromLatin1(QPasswordDigestor::deriveKeyPbkdf2(QCryptographicHash::Sha256, password.toUtf8(), salt, 600000, 32).toHex());
+}
 
 QString cleanServerHost(const QString &text)
 {

@@ -8,8 +8,10 @@
 
 #include <QCoreApplication>
 #include <QMessageBox>
+#include <QPointer>
 #include <QSettings>
 #include <QSysInfo>
+#include <QThreadPool>
 
 #include <memory>
 
@@ -111,25 +113,33 @@ bool prefWanOn() { return flag("wanOn"); }
 void setPrefWanOn(bool on) { setFlag("wanOn", on); }
 bool prefWanKeep() { return flag("wanKeep"); }
 void setPrefWanKeep(bool on) { setFlag("wanKeep", on); }
-bool prefWanOfficial() { return flag("wanOfficial"); }
-void setPrefWanOfficial(bool on) { setFlag("wanOfficial", on); }
-QString prefWanServer() { return prefs().value(kGroup + QStringLiteral("wanServer")).toString(); }
-void setPrefWanServer(const QString &host) { setFlag("wanServer", host.trimmed()); }
-
-QString prefWanPin(const QString &host)
+QString prefWanServer()
 {
-    return prefs().value(kGroup + QStringLiteral("wanPins")).toMap().value(host.toLower()).toString();
+    if (flag("wanOfficial")) // (the choice "QB official connecting server" of 0.100 to 0.114)
+        return collab::officialServerHost();
+    return prefs().value(kGroup + QStringLiteral("wanServer")).toString();
+}
+void setPrefWanServer(const QString &host)
+{
+    prefs().remove(kGroup + QStringLiteral("wanOfficial"));
+    setFlag("wanServer", host.trimmed());
 }
 
-void setPrefWanPin(const QString &host, const QString &pin)
+static QString kept(const char *map, const QString &host) { return prefs().value(kGroup + QLatin1String(map)).toMap().value(host.toLower()).toString(); }
+static void keep(const char *map, const QString &host, const QString &value) // ("" = not kept any more)
 {
-    QVariantMap m = prefs().value(kGroup + QStringLiteral("wanPins")).toMap();
-    if (pin.isEmpty())
+    QVariantMap m = prefs().value(kGroup + QLatin1String(map)).toMap();
+    if (value.isEmpty())
         m.remove(host.toLower());
     else
-        m.insert(host.toLower(), pin.toLower());
-    setFlag("wanPins", m);
+        m.insert(host.toLower(), value);
+    setFlag(map, m);
 }
+
+QString prefWanPin(const QString &host) { return kept("wanPins", host); }
+void setPrefWanPin(const QString &host, const QString &pin) { keep("wanPins", host, pin.toLower()); }
+QString prefWanUser(const QString &host) { return kept("wanUsers", host); }
+void setPrefWanUser(const QString &host, const QString &user) { keep("wanUsers", host, user); }
 
 QString wanSecretEntry(const QString &host) { return QStringLiteral("Live Sync server secret ") + host.toLower(); }
 
@@ -153,10 +163,6 @@ bool setWanSecret(const QString &host, const QString &secret, QString *error)
 collab::WanServer programWanServer()
 {
     collab::WanServer s;
-    if (prefWanOfficial()) { // (item 181: a public server: no pin and no secret)
-        s.host = collab::officialServerHost();
-        return s;
-    }
     s.host = collab::cleanServerHost(prefWanServer());
     if (!s.host.isEmpty())
         s.pin = prefWanPin(s.host);
@@ -166,7 +172,7 @@ collab::WanServer programWanServer()
 collab::WanServer programWanServerToConnect()
 {
     collab::WanServer s = programWanServer();
-    if (s.isSet() && !prefWanOfficial())
+    if (s.isSet())
         s.secret = wanSecret(s.host);
     return s;
 }
@@ -177,15 +183,48 @@ bool applyServerCode(const QString &code, QString *why)
     if (!collab::parseServerCode(code, &s, why))
         return false;
     QString err;
-    if (!s.secret.isEmpty() && !setWanSecret(s.host, s.secret, &err)) { // (a public server's code has no secret)
-        if (why)
-            *why = QCoreApplication::translate("qb::wan", "The server's secret could not be kept in the key store: %1").arg(err);
-        return false;
+    if (!s.secret.isEmpty()) { // (the code of a public server, and the address line of one with logins, have none: a login kept here stays)
+        if (!setWanSecret(s.host, s.secret, &err)) {
+            if (why)
+                *why = QCoreApplication::translate("qb::wan", "The server's secret could not be kept in the key store: %1").arg(err);
+            return false;
+        }
+        setPrefWanUser(s.host, QString()); // (the code's login is used from now on, and it does not say whose it is)
     }
     setPrefWanServer(s.host);
     setPrefWanPin(s.host, s.pin);
-    setPrefWanOfficial(false);
     return true;
+}
+
+void workOutLogin(const QString &user, const QString &password, QObject *context, const std::function<void(const QString &key)> &done)
+{
+    QPointer<QObject> there(context);
+    QThreadPool::globalInstance()->start([user, password, there, done] {
+        const QString key = collab::wanLoginKey(user, password);
+        QMetaObject::invokeMethod(qApp, [there, done, key] {
+            if (there)
+                done(key);
+        });
+    });
+}
+
+bool keepWanLogin(const QString &host, const QString &user, const QString &key, QString *why)
+{
+    const QString name = collab::cleanLoginName(user);
+    QString err;
+    if (host.isEmpty() || name.isEmpty() || key.isEmpty() || !setWanSecret(host, key, &err)) {
+        if (why)
+            *why = QCoreApplication::translate("qb::wan", "The login could not be kept in the key store: %1").arg(err);
+        return false;
+    }
+    setPrefWanUser(host, name);
+    return true;
+}
+
+void forgetWanLogin(const QString &host)
+{
+    setWanSecret(host, QString());
+    setPrefWanUser(host, QString());
 }
 
 void resetWanAtStart()
