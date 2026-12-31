@@ -19,6 +19,7 @@ struct NoteFormatState {
     double size = 0;          // 0: mixed
     QColor textColor;         // invalid: automatic
     bool textColorMixed = false;
+    QColor shownColor;        // 0.115.0: the color the text is drawn in, also when it is automatic
     int align = -1;           // 0 left, 1 center, 2 right, 3 justified, -1 mixed
 };
 
@@ -36,5 +37,8 @@ public:
     // the target of the widget that has the keyboard (a mind map's view), or nullptr
     static NoteFormatTarget *forWidget(QWidget *focus);
 };
+
+// the mind map the format bar acts on just now, or nullptr (MainWindow.cpp)
+NoteFormatTarget *noteTargetNow();
 
 } // namespace qb

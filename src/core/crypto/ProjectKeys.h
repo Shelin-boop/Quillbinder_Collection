@@ -226,6 +226,9 @@ struct Kept {
     QByteArray projectFile; // the locked recovery key with it
     // the project was changed over from the key it had before 0.113: the folder with the old version, for as long as the writer keeps it, and the day
     QString oldFolder, oldMade;
+    // 0.115.0: the writer took the project off the list under File > Options > Encryption. Only the list goes by it: the access of this device stays, so
+    // that the project and its backups open as before
+    bool offList = false;
 };
 QList<Kept> kept();
 Kept keptOf(const QString &set);
@@ -233,6 +236,7 @@ void setConfirmed(const QString &set);
 void setTested(const QString &set);
 void setPlace(const QString &set, const QString &title, const QString &folder);
 void setOldVersion(const QString &set, const QString &folder); // ("": it was deleted)
+void setOffList(const QString &set, bool off); // (opening the project puts it back on the list)
 void forget(const QString &set);
 
 // ---- for a backup: the recovery key as a file of its own (armored, locked by the words), and the text that says how to open the backup
