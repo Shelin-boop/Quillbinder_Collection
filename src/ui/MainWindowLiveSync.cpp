@@ -48,6 +48,7 @@
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QProcess>
+#include <QPushButton>
 #include <QTextCursor>
 #include <QTimer>
 #include <QTextDocument>
@@ -91,6 +92,32 @@ bool MainWindow::liveSyncRunning() const
 
 // the folder of the list of the projects that this device shares or has joined (registry.json)
 QString MainWindow::liveSyncListDir() const { return liveSyncService() ? liveSyncService()->dir() : ui::liveSyncDir(); }
+
+void MainWindow::cannotOpen(const QString &folder, const QString &why)
+{
+    collab::RegistryEntry e;
+    const QString dir = liveSyncListDir();
+    const bool copy = m_liveSyncUi && QFileInfo::exists(dir + QStringLiteral("/registry.json")) && collab::Registry(dir).findByFolder(QDir::cleanPath(folder), &e) && !e.host && !e.stopped;
+    if (!copy) {
+        if (!why.isEmpty())
+            QMessageBox::warning(this, tr("Open Project"), why);
+        return;
+    }
+    livesync::liveSyncControl().noteCannotOpen(e.uuid, true);
+    QMessageBox box(QMessageBox::Warning, tr("Open Project"), why.isEmpty() ? tr("This device cannot open its copy of \"%1\".").arg(e.title) : why, QMessageBox::Close, this);
+    box.setObjectName(QStringLiteral("joinedCannotOpen"));
+    box.setTextFormat(Qt::PlainText);
+    box.setInformativeText(tr("%1 shares the project, and this device has joined it. To get a new copy, press Join a Project..., choose the project in the list, press Leave... and then join "
+                              "it once more.")
+                                   .arg(e.hostName.isEmpty() ? tr("Another device") : e.hostName)
+                               + (QFileInfo(folder).isDir() ? QLatin1Char(' ') + tr("Nothing in the folder of this copy is deleted.") : QString()));
+    QPushButton *join = box.addButton(tr("Join a Project..."), QMessageBox::ActionRole);
+    join->setObjectName(QStringLiteral("joinedCannotOpenJoin"));
+    box.setDefaultButton(QMessageBox::Close);
+    box.exec();
+    if (box.clickedButton() == join)
+        m_liveSyncUi->openJoin(e.uuid);
+}
 
 bool MainWindow::liveSyncShared(const QString &projectFile, bool *hostedHere, QString *hostName) const
 {
@@ -192,10 +219,11 @@ bool MainWindow::liveSyncBegin(const QString &projectFile)
     const collab::ServiceClient::Attached a = client->attach(folder, ui::liveSyncKeepHosting());
     if (!a.ok) {
         delete client;
-        QMessageBox::warning(this, tr("Open Project"),
-                             a.code == QLatin1String("NOT_SHARED")
-                                 ? tr("This folder is no longer shared by Live Sync on this device.")
-                                 : tr("Live Sync cannot take this project now: %1").arg(a.text.isEmpty() ? a.code : a.text));
+        const QString why = tr("Live Sync cannot take this project now: %1").arg(a.text.isEmpty() ? a.code : a.text);
+        if (a.code == QLatin1String("NOT_SHARED"))
+            QMessageBox::warning(this, tr("Open Project"), tr("This folder is no longer shared by Live Sync on this device."));
+        else
+            cannotOpen(folder, why); // (of a copy: with the way out, 0.115.0)
         return false;
     }
     m_liveSync = new LiveSyncGlue(this, client);

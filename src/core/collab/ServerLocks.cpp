@@ -4,6 +4,7 @@
 #include "core/collab/ServerKeys.h"
 #include "core/collab/net/DeviceIdentity.h"
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkInterface>
 #include <QRegularExpression>
@@ -13,7 +14,20 @@ namespace collab {
 namespace serverlocks {
 
 namespace {
-QString nameOf(Purpose p) { return p == Purpose::Share ? QStringLiteral("quillbinder server lock share") : QStringLiteral("quillbinder server emergency opening"); }
+QString nameOf(Purpose p)
+{
+    return p == Purpose::Share  ? QStringLiteral("quillbinder server lock share")
+        : p == Purpose::Change ? QStringLiteral("quillbinder server change of the locks")
+                               : QStringLiteral("quillbinder server emergency opening");
+}
+QStringList namesIn(const QJsonObject &o, const char *name)
+{
+    QStringList l;
+    for (const QJsonValue &v : o.value(QLatin1String(name)).toArray())
+        if (const QString s = v.toString().simplified().left(100); !s.isEmpty() && l.size() < 20)
+            l << s;
+    return l;
+}
 QByteArray b64(const QJsonObject &o, const char *name) { return QByteArray::fromBase64(o.value(QLatin1String(name)).toString().toLatin1()); }
 QString b64(const QByteArray &b) { return QString::fromLatin1(b.toBase64()); }
 } // namespace
@@ -33,6 +47,14 @@ QByteArray fromText(Purpose purpose, const QByteArray &text, const QString &lock
     const QByteArray s = b64(o, "secret");
     return s.size() == 32 ? s : QByteArray();
 }
+
+QJsonObject LockChange::toJson() const
+{
+    return {{QStringLiteral("locks"), QJsonArray::fromStringList(locks)}, {QStringLiteral("devices"), QJsonArray::fromStringList(devices)},
+            {QStringLiteral("added"), QJsonArray::fromStringList(added)}, {QStringLiteral("removed"), QJsonArray::fromStringList(removed)}};
+}
+
+LockChange LockChange::fromJson(const QJsonObject &o) { return {namesIn(o, "locks"), namesIn(o, "devices"), namesIn(o, "added"), namesIn(o, "removed")}; }
 
 QJsonObject VaultPeer::toJson() const
 {

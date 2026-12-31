@@ -72,6 +72,8 @@ private:
     NasServer *hostOf(const QString &project) const; // which of the two servers has it
     // ---- the encrypted projects (0.112.0)
     QString locks(const Session &s) const;            // their part of the page
+    QString changeAsked(const Session &s) const;      // 0.115.0: ... while the devices are asked for a yes to other locks
+    QString startOver(const Session &s, const QStringList &names) const; // ... and what to do when none of them (`names`) is left
     QString locksForm(const Session &s) const;        // the page /locks
     QString locksLive(const Session &s) const;        // ... and what changes on it
     HttpAnswer locksAction(const HttpRequest &r, Session &s);

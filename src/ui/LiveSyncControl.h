@@ -9,6 +9,7 @@
 // the result shows in the model's signals or in the signals below.
 #include "core/collab/StatusModel.h"
 #include "core/collab/JoinCode.h"
+#include "core/collab/ServerLocks.h"
 #include "core/collab/WanNode.h"
 
 #include <QDateTime>
@@ -180,6 +181,16 @@ public:
     virtual bool putEarlierSharingAside(const QString &folder, QString *error) { Q_UNUSED(folder) Q_UNUSED(error) return true; }
     virtual QList<RemoteProject> remoteProjects() const { return {}; }
     virtual void join(const QString &deviceId, const QString &uuid) { Q_UNUSED(deviceId) Q_UNUSED(uuid) }
+    // 0.115.0: the copies of other devices' projects that cannot be opened on this device (core/collab/Service.h: JoinedTrouble). The Join window lists
+    // them, so that they can be left and joined once more.
+    struct CannotOpen {
+        enum Why { Gone, NoKey, Damaged, Waiting };
+        QString uuid, title, folder, hostName;
+        Why why = Damaged;
+    };
+    virtual QList<CannotOpen> cannotOpen() const { return {}; }
+    virtual void noteCannotOpen(const QString &uuid, bool cannot) { Q_UNUSED(uuid) Q_UNUSED(cannot) }
+    virtual void leaveCopy(const QString &uuid) { actions()->stopSharing(uuid); }
 
     // ---- 0.103.0 (item 214): a paired device asks to join, without being paired again
     // the paired devices that can be reached now (id, name)
@@ -259,8 +270,9 @@ public:
     // ---- 0.112.0: a server asks this device to open the locks of its encrypted projects (Service::vaultAsked)
     struct VaultQuestion {
         QString server, name; // its id and its name
-        QString kind;         // "open" (this device is not at home) or "emergency"
+        QString kind;         // "open" (this device is not at home), "emergency", or "change" (0.115.0: other locks)
         QString needsKey;     // the key whose passphrase is needed for it ("" = none)
+        collab::serverlocks::LockChange change = {}; // of the kind "change": what they would be
     };
     virtual QList<VaultQuestion> vaultQuestions() const { return {}; }
     virtual void answerVault(const QString &server, const QString &kind, bool allow) { Q_UNUSED(server) Q_UNUSED(kind) Q_UNUSED(allow) }
@@ -451,6 +463,12 @@ public:
         return asideOk;
     }
     QList<RemoteProject> remoteProjects() const override { return remote; }
+    QList<CannotOpen> cannotOpen() const override { return broken; }
+    void leaveCopy(const QString &u) override
+    {
+        calls << QStringLiteral("leavecopy:") + u;
+        broken.removeIf([&u](const CannotOpen &c) { return c.uuid == u; });
+    }
     void join(const QString &d, const QString &u) override { calls << QStringLiteral("join:%1:%2").arg(d, u); }
     QList<QPair<QString, QString>> reachableHosts() const override { return hosts; }
     void askToJoin(const QString &d) override { calls << QStringLiteral("ask:") + d; }
@@ -543,6 +561,7 @@ public:
     int portNumber = 0;
     QList<DiscoveredDevice> found;
     QList<RemoteProject> remote;
+    QList<CannotOpen> broken;
     QList<QPair<QString, QString>> hosts, offers;
     bool waits = false, wakes = true;
     QHash<QString, QList<AccessEntry>> accessList;

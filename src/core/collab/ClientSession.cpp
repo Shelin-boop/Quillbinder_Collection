@@ -90,6 +90,11 @@ bool ClientSession::open(QString *error)
             return false;
         }
         const QJsonObject o = QJsonDocument::fromJson(raw).object();
+        if (o.isEmpty()) { // (0.115.0: damaged; before, it was taken for another project's)
+            if (error)
+                *error = QStringLiteral("the replica's state cannot be read");
+            return false;
+        }
         if (o.value(QStringLiteral("p")).toString() != m_cfg.uuid) {
             if (error)
                 *error = QStringLiteral("the folder holds a copy of another project");

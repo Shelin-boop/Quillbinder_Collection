@@ -499,6 +499,26 @@ Zwei Programme, die dasselbe mit denselben Dateien tun, kommen sich in die Quere
         <source>Do not show this again for this project</source>
         <translation>Für dieses Projekt nicht mehr anzeigen</translation>
     </message>
+    <message>
+        <source>Leave &quot;%1&quot;? The folder of this device&apos;s copy is not there any more:
+%2
+If it is on a drive that is not connected, press Cancel and connect the drive. After you have left the project, you can join it once more.</source>
+        <translation>„%1“ verlassen? Der Ordner der Kopie dieses Geräts ist nicht mehr da:
+%2
+Wenn er auf einem Laufwerk liegt, das nicht verbunden ist, drücken Sie „Abbrechen“ und verbinden Sie das Laufwerk. Nachdem Sie das Projekt verlassen haben, können Sie ihm noch einmal beitreten.</translation>
+    </message>
+    <message>
+        <source>Leave &quot;%1&quot;? This device waits until another one lets it in, and nothing of the project is here yet. You can join it once more later.</source>
+        <translation>„%1“ verlassen? Dieses Gerät wartet darauf, dass ein anderes es hereinlässt, und vom Projekt ist noch nichts hier. Sie können ihm später noch einmal beitreten.</translation>
+    </message>
+    <message>
+        <source>Leave &quot;%1&quot;? This device&apos;s copy cannot be opened. It stays as it is in its folder, and nothing is deleted:
+%2
+After you have left the project, you can join it once more. What you wrote here and did not send yet is not in the new copy.</source>
+        <translation>„%1“ verlassen? Die Kopie dieses Geräts lässt sich nicht öffnen. Sie bleibt, wie sie ist, in ihrem Ordner, und nichts wird gelöscht:
+%2
+Nachdem Sie das Projekt verlassen haben, können Sie ihm noch einmal beitreten. Was Sie hier geschrieben haben und was noch nicht gesendet wurde, ist in der neuen Kopie nicht enthalten.</translation>
+    </message>
 </context>
 <context>
     <name>LiveSyncWallet</name>
@@ -16212,6 +16232,26 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <source>A cleanup of this project was cut off before its end. Files that are back where they were: %1. The project is shared now, and files that belong to all devices stay aside for as long as it is: %2. They lie in: %3</source>
         <translation>Ein Aufräumen dieses Projekts wurde vor dem Ende unterbrochen. Dateien, die wieder an ihrem Platz sind: %1. Das Projekt ist jetzt geteilt, und solange es das ist, bleiben die Dateien, die allen Geräten gehören, beiseitegelegt: %2. Sie liegen in: %3</translation>
     </message>
+    <message>
+        <source>This device cannot open its copy of &quot;%1&quot;.</source>
+        <translation>Dieses Gerät kann seine Kopie von „%1“ nicht öffnen.</translation>
+    </message>
+    <message>
+        <source>%1 shares the project, and this device has joined it. To get a new copy, press Join a Project..., choose the project in the list, press Leave... and then join it once more.</source>
+        <translation>%1 teilt das Projekt, und dieses Gerät ist ihm beigetreten. Für eine neue Kopie drücken Sie „Einem Projekt beitreten...“, wählen das Projekt in der Liste, drücken „Verlassen...“ und treten ihm dann noch einmal bei.</translation>
+    </message>
+    <message>
+        <source>Another device</source>
+        <translation>Ein anderes Gerät</translation>
+    </message>
+    <message>
+        <source>Nothing in the folder of this copy is deleted.</source>
+        <translation>Im Ordner dieser Kopie wird nichts gelöscht.</translation>
+    </message>
+    <message>
+        <source>Join a Project...</source>
+        <translation>Einem Projekt beitreten...</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -25555,8 +25595,8 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>%1 kennt noch keine Server für verschlüsselte Projekte. Aktualisieren Sie Quillbinder dort zuerst.</translation>
     </message>
     <message>
-        <source>&quot;%1&quot; has another key for encrypted projects now, and this device does not use it. If you have set up its locks anew, remove &quot;%1&quot; from the devices of Live Sync and pair it again.</source>
-        <translation>„%1“ hat jetzt einen anderen Schlüssel für verschlüsselte Projekte, und dieses Gerät verwendet ihn nicht. Wenn Sie seine Schlösser neu eingerichtet haben, entfernen Sie „%1“ aus den Geräten von Live Sync, und koppeln Sie den Server neu.</translation>
+        <source>&quot;%1&quot; has another key for encrypted projects now, and this device does not use it. If you have set up its locks anew, remove &quot;%1&quot; from the devices of Live Sync and pair it again. If it was not you, somebody knows the password of its page.</source>
+        <translation>„%1“ hat jetzt einen anderen Schlüssel für verschlüsselte Projekte, und dieses Gerät verwendet ihn nicht. Wenn Sie seine Schlösser neu eingerichtet haben, entfernen Sie „%1“ aus den Geräten von Live Sync, und koppeln Sie den Server neu. Wenn Sie das nicht waren, kennt jemand das Passwort seiner Seite.</translation>
     </message>
     <message>
         <source>this device has no access to the encrypted project yet</source>
@@ -27194,6 +27234,38 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>No shared projects found. The device that shares the project must be paired with this one and must give it access: there, in the menu of the Live Sync button, Hosted Projects... Or join with a code below.</source>
         <translation>Keine geteilten Projekte gefunden. Das Gerät, das das Projekt teilt, muss mit diesem Gerät gekoppelt sein und ihm Zugriff geben: dort im Menü der Schaltfläche Live Sync unter „Gehostete Projekte...“. Oder treten Sie unten mit einem Code bei.</translation>
+    </message>
+    <message>
+        <source>%1 (cannot be opened)</source>
+        <translation>%1 (lässt sich nicht öffnen)</translation>
+    </message>
+    <message>
+        <source>%1 (waits for access)</source>
+        <translation>%1 (wartet auf Zugriff)</translation>
+    </message>
+    <message>
+        <source>Leave...</source>
+        <translation>Verlassen...</translation>
+    </message>
+    <message>
+        <source>You have left &quot;%1&quot;. It is listed here again when the other device can be reached: then you can join it once more.</source>
+        <translation>Sie haben „%1“ verlassen. Es steht wieder in dieser Liste, sobald das andere Gerät erreichbar ist: Dann können Sie ihm noch einmal beitreten.</translation>
+    </message>
+    <message>
+        <source>The folder of this device&apos;s copy is not there any more. Leave the project here, then you can join it once more.</source>
+        <translation>Der Ordner der Kopie dieses Geräts ist nicht mehr da. Verlassen Sie das Projekt hier, dann können Sie ihm noch einmal beitreten.</translation>
+    </message>
+    <message>
+        <source>No key on this device opens its copy. Leave the project here, then you can join it once more.</source>
+        <translation>Kein Schlüssel auf diesem Gerät öffnet seine Kopie. Verlassen Sie das Projekt hier, dann können Sie ihm noch einmal beitreten.</translation>
+    </message>
+    <message>
+        <source>The files of this device&apos;s copy are damaged. Leave the project here, then you can join it once more.</source>
+        <translation>Die Dateien der Kopie dieses Geräts sind beschädigt. Verlassen Sie das Projekt hier, dann können Sie ihm noch einmal beitreten.</translation>
+    </message>
+    <message>
+        <source>This device waits until another one lets it in: the question is shown there.</source>
+        <translation>Dieses Gerät wartet darauf, dass ein anderes es hereinlässt: Die Frage wird dort angezeigt.</translation>
     </message>
 </context>
 <context>
@@ -31165,6 +31237,46 @@ Zustand: %3</translation>
     <message>
         <source>This device&apos;s key cannot be used just now, because the place where the program keeps its keys (the system&apos;s key store, or your Quillbinder PIN) did not answer.</source>
         <translation>Der Schlüssel dieses Geräts lässt sich gerade nicht verwenden, weil der Ort, an dem das Programm seine Schlüssel aufbewahrt (der Schlüsselspeicher des Systems oder Ihre Quillbinder-PIN), nicht geantwortet hat.</translation>
+    </message>
+    <message>
+        <source>Change the Server&apos;s Locks</source>
+        <translation>Schlösser des Servers ändern</translation>
+    </message>
+    <message>
+        <source>On the page of the server &quot;%1&quot;, other locks were chosen for your encrypted projects. The server changes them only if you allow it here. Allow it?</source>
+        <translation>Auf der Seite des Servers „%1“ wurden andere Schlösser für Ihre verschlüsselten Projekte gewählt. Der Server ändert sie nur, wenn Sie es hier erlauben. Erlauben?</translation>
+    </message>
+    <message>
+        <source>a token (ESP32)</source>
+        <translation>ein Token (ESP32)</translation>
+    </message>
+    <message>
+        <source>your own devices</source>
+        <translation>Ihre eigenen Geräte</translation>
+    </message>
+    <message>
+        <source>a key file on another device</source>
+        <translation>eine Schlüsseldatei auf einem anderen Gerät</translation>
+    </message>
+    <message>
+        <source>Locks from then on: %1</source>
+        <translation>Schlösser ab dann: %1</translation>
+    </message>
+    <message>
+        <source>New devices that could open them: %1</source>
+        <translation>Neue Geräte, die sie öffnen könnten: %1</translation>
+    </message>
+    <message>
+        <source>Devices that go on: %1</source>
+        <translation>Geräte, für die alles bleibt: %1</translation>
+    </message>
+    <message>
+        <source>Devices that could not open them any more: %1</source>
+        <translation>Geräte, die sie nicht mehr öffnen könnten: %1</translation>
+    </message>
+    <message>
+        <source>Allow it only if you have just pressed the button on that page yourself, and if you know every new device. If it was not you, somebody knows the password of that page: choose Don&apos;t Allow, and set another password.</source>
+        <translation>Erlauben Sie es nur, wenn Sie gerade selbst auf dieser Seite auf die Schaltfläche geklickt haben und jedes neue Gerät kennen. Wenn Sie das nicht waren, kennt jemand das Passwort dieser Seite: Wählen Sie „Nicht erlauben“, und legen Sie ein anderes Passwort fest.</translation>
     </message>
 </context>
 <context>

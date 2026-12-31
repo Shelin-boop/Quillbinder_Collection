@@ -13,9 +13,11 @@ namespace ask {
 
 inline QMessageBox::StandardButton question(QWidget *parent, const QString &title, const QString &text,
                                             QMessageBox::StandardButtons buttons,
-                                            QMessageBox::StandardButton defaultButton, const QString &action = QString())
+                                            QMessageBox::StandardButton defaultButton, const QString &action = QString(),
+                                            Qt::TextFormat format = Qt::AutoText)
 {
     QMessageBox box(action.isEmpty() ? QMessageBox::Question : QMessageBox::Warning, title, text, buttons, parent);
+    box.setTextFormat(format);
     if (!action.isEmpty()) {
         if (QAbstractButton *b = box.button(QMessageBox::Yes))
             b->setText(action);
@@ -36,7 +38,8 @@ inline QMessageBox::StandardButton question(QWidget *parent, const QString &titl
 // Before a step that cannot be undone: true only when the button that names the step was pressed.
 inline bool confirm(QWidget *parent, const QString &title, const QString &text, const QString &action)
 {
-    return question(parent, title, text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No, action) == QMessageBox::Yes;
+    // (0.115.0: as plain text; a project whose title has a "<" in it lost the lines of the question)
+    return question(parent, title, text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No, action, Qt::PlainText) == QMessageBox::Yes;
 }
 
 } // namespace ask
