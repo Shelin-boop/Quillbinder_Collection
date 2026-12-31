@@ -5,6 +5,20 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.115.0: a login for the sync server, and no choice of its own for the official one (2026-12-31)
+- **One server file for everyone** (`packaging/server/install-relay.sh`): iroh-relay knows no users, but its `access.shared_token` takes a list, and a device shows one of the tokens. So a login is a token that both sides work out from the user name and the
+  password. No program of our own runs on the server, and the relay's wire is unchanged.
+- **The key of a login:** PBKDF2-HMAC-SHA-256, 600000 rounds, 32 bytes, as 64 lowercase hexadecimal digits; the salt is the first 8 bytes of SHA-256("quillbinder-login-1:" + user name in lowercase). The script does it with `openssl enc -pbkdf2 -P` (the same with 3.0 and 3.5), the program
+  with `QPasswordDigestor` (Qt Network, no new library): `collab::wanLoginKey`. It takes about a second on a PC, so it runs on a thread (`workOutLogin`). Both sides are held to one example (`v0115a`, `syncserver`). **Never change it:** every login of every server would stop working.
+- **What is kept.** Server: `/etc/quillbinder-relay/users` ("name key", root only) and the keys in `relay.toml`. Device: the key in the key store, in the entry of the server's secret ("Live Sync server secret <host>"), so everything that reads the secret works unchanged; the name in `livesync/wanUsers` (host to name).
+  No password anywhere. A stolen `users` file lets somebody into the server, as a stolen server code does; the password cannot be read from it, only guessed (hence at least 10 characters).
+- **The server code** of a user is `qbserver1~host~pin~<login key>`, so 0.100 to 0.114 can use such a server, too. `qbserver1~host~pin~-` is an address line without a login: a server without a domain name needs it, because its own certificate is pinned. `applyServerCode` leaves the login alone then.
+- **Invitations** carry the login key of the host as they carried the secret. A device that has a login of its own for that server keeps it (`joinWithCode`). Shutting out the host's user shuts out the devices that came by its invitations, too.
+- **A user who is removed** is refused at the next connection. The server starts anew for each change, so everybody connects anew at once; links between devices that stand already are direct and are not the server's.
+- `systemctl reset-failed` before each restart: systemd refuses the sixth start within ten seconds, and seven users in a row are quickly typed.
+- **The official server** is an address like any other: the setting `livesync/wanOfficial` of 0.100 to 0.114 is read as `quillbinder.net` (`prefWanServer`) and taken out with the first address that is typed. The Legal Notice (`resources/legal/`) is gone from the program and from the download page.
+- **The page's line:** NO_SECRET, DENIED, PIN, and CERT are answers of the server. `serverCheck` is "refused" then, and the line stays; before, the 20 seconds of 0.106.2 went on and said "does not answer".
+
 
 ## 0.114.0: another program writes into the folder of a shared project (2026-12-30)
 - **What happened:** a sync program (OneDrive, Dropbox ...) put an older text into the folder of a copy. The window read it, showed it as the newest, and what was typed next was captured with the version of the newer text as its base:
@@ -762,7 +776,7 @@ the event loop). Check: `ls4` lock rules.
   device has one endpoint id. `syncWanServers` keeps exactly those (on `projectsChanged` too).
 - **Settings** (`ui/LiveSyncControl.cpp`): `livesync/wanOn` (off at installation; `resetWanAtStart` in
   `ServiceControl::startIfEnabled` sets it off unless `livesync/wanKeep`), `livesync/wanServer` (the field),
-  `livesync/wanOfficial` (127.0.0.1 until an official server exists, decision 2.4.7), `livesync/wanPins` (host to pin); the
+  `livesync/wanUsers` (0.115.0: host to user name; `livesync/wanOfficial` is only read since then), `livesync/wanPins` (host to pin); the
   secret in the key store as "Live Sync server secret <host>" (`applyServerCode` takes `qbserver1~...`). The service
   process (`--live-sync-service`) switches WAN on when `wanOn` is set (the hand-over keeps it). `QB_WAN_TEST_FLAGS` (test
   builds) passes the library's test switches.

@@ -11,7 +11,6 @@ class QTimer;
 class QLabel;
 class QLineEdit;
 class QPushButton;
-class QRadioButton;
 class QToolButton;
 class QTreeWidget;
 
@@ -25,9 +24,10 @@ public:
     explicit LiveSyncPage(QWidget *parent = nullptr);
     void refresh();
     // 0.106.2 (item 280): the check of a sync server just chosen while sync over the internet is on: "" (none), "checking", "ok",
-    // "no answer" (then the line says to try again later or to set up a server of one's own, with the way to the guide)
+    // "refused" (0.115.0: it answers and does not let this device in), "no answer" (then the line says to try again later or to set up a server of one's own, with the way to the guide)
     QString serverCheck() const { return m_check; }
     static QString serverGuideUrl(); // the download page's part on the sync server (its guide is linked there)
+    bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
     QWidget *folded(const QString &title, const char *name, QWidget *body);
@@ -49,9 +49,15 @@ private:
     // 1.0 (card N3): Live Sync over the internet
     QCheckBox *m_wanOn = nullptr;
     QCheckBox *m_wanKeep = nullptr;
-    QRadioButton *m_wanOwn = nullptr;
-    QRadioButton *m_wanOfficial = nullptr;
     QLineEdit *m_wanServer = nullptr;
+    // 0.115.0: the login of a server that asks for one
+    QLineEdit *m_wanUser = nullptr;
+    QLineEdit *m_wanPassword = nullptr;
+    QString m_loginNote;                              // what is missing or going on, shown in the state's line
+    QString m_working, m_workingName, m_workingHost;  // the login whose key is being worked out
+    void addressTyped();
+    void takeCode(const QString &code);
+    void loginTyped();
     QPushButton *m_wanCode = nullptr;
     QLabel *m_wanState = nullptr;
     QPushButton *m_wanHelp = nullptr;

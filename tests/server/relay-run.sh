@@ -13,7 +13,8 @@
 # check; the printed fingerprint against the served certificate; the relay's handshake (as iroh's client does it) with
 # the secret allowed in under 5 s, without it and with a wrong one denied; the log filter (lines with an address never
 # reach the journal) and the relay's own journal; the update timer, the dry run and the update to the pinned version; a
-# second run that keeps secret and certificate; --new-secret; --uninstall. "ok" or "FAIL" per check, then
+# second run that keeps secret and certificate; --new-secret; users with a password (0.115.0: --add-user, --remove-user,
+# --remove-code, --list-users, the questions at a terminal); --uninstall. "ok" or "FAIL" per check, then
 # "<n> failure(s)"; exit 1 when a check failed. QB_RELAY_GITHUB_TOKEN (optional) only raises GitHub's request limit.
 set -uo pipefail
 target=${1:?ubuntu or debian}
@@ -204,6 +205,75 @@ check "... without the secret a device is turned away" test "${r%% *}" = denied
 r=$(client "$secret4")
 check "... with it, it gets in" test "${r%% *}" = allowed
 
+# ---------------------------------------------------------------- users with a password (0.115.0), beside and instead of the code
+relay=/usr/local/sbin/$NAME
+# the login key worked out by other means than the script's (and as Quillbinder does it): PBKDF2, HMAC-SHA-256, 600000 rounds
+key_of() { "$py" -I -c 'import hashlib,sys; n,p=(a.encode() for a in sys.argv[1:3]); print(hashlib.pbkdf2_hmac("sha256", p, hashlib.sha256(b"quillbinder-login-1:"+n).digest()[:8], 600000).hex())' "$1" "$2"; }
+on "printf 'the weir at dusk\n' | $relay --add-user Anna" > /tmp/relay-user1.log 2>&1; rc=$?
+[ "$rc" = 0 ] || tail -n 10 /tmp/relay-user1.log
+anna=$(key_of anna 'the weir at dusk')
+check "--add-user ends well; its server code holds the login key of the name and the password" \
+    test "$rc" = 0 -a "$(grep '^qbserver1~' /tmp/relay-user1.log | tail -1)" = "qbserver1~$host~$fp~$anna"
+check "... it says what to type: the address with the fingerprint and the name, and not the password" \
+    test -n "$(grep -F "Sync server:  qbserver1~$host~$fp~-" /tmp/relay-user1.log)" -a -n "$(grep -x '  User name:    anna' /tmp/relay-user1.log)" -a -z "$(grep 'the weir' /tmp/relay-user1.log)"
+r=$(client "$anna"); echo "      with anna's login: $r"
+check "... the user's login gets in" test "${r%% *}" = allowed
+r=$(client "$secret4")
+check "... the server code of before still does, too" test "${r%% *}" = allowed
+r=$(client "$(key_of anna 'the weir at dawn')")
+check "... another password does not" test "${r%% *}" = denied
+r=$(client -)
+check "... nor does a device without a login" test "${r%% *}" = denied
+check "the password is nowhere on the server, the list of users is root's (600)" on \
+    "! grep -rq 'the weir at dusk' /etc/$NAME /var/lib/$NAME /usr/local/lib/$NAME && test \"\$(stat -c '%a %U' /etc/$NAME/users)\" = '600 root' && test \"\$(stat -c '%a %U:%G' /etc/$NAME/relay.toml)\" = '640 root:qbrelay'"
+on "$relay --add-user a.b < /dev/null" > /tmp/relay-user2.log 2>&1; rc=$?
+made=$(sed -n 's/^  Password:     \([a-z0-9-]*\)$/\1/p' /tmp/relay-user2.log)
+check "a user without a password typed gets one the script makes (four groups of five signs), shown once" \
+    test "$rc" = 0 -a -n "$(echo "$made" | grep -E '^[a-z2-9]{5}(-[a-z2-9]{5}){3}$')"
+r=$(client "$(key_of a.b "$made")")
+check "... it gets in with it" test "${r%% *}" = allowed
+on "printf 'another good one\n' | $relay --add-user axb" > /tmp/relay-user3.log 2>&1
+check "--list-users names them all" test "$(on "$relay --list-users" | sed -n 's/^  //p' | tr '\n' ' ')" = "anna a.b axb "
+for bad in "short:needs at least" "gr\303\274ne wiesen:without accents" " with a space :begin or end"; do
+    out=$(on "printf '${bad%%:*}\n' | $relay --add-user ben 2>&1"); rc=$?
+    check "a password that would not do is refused (${bad##*:})" test "$rc" != 0 -a -n "$(echo "$out" | grep "${bad##*:}")"
+done
+out=$(on "$relay --add-user 'Jo Ann' < /dev/null 2>&1"); rc=$?
+check "a name with a space is refused" test "$rc" != 0 -a -n "$(echo "$out" | grep 'cannot be a user name')"
+check "... and nobody was added by them" test "$(on "$relay --list-users" | sed -n 's/^  //p' | tr '\n' ' ')" = "anna a.b axb "
+on "$relay --remove-user a.b" > /dev/null 2>&1; rc=$?
+r=$(client "$(key_of a.b "$made")"); r2=$(client "$(key_of axb 'another good one')")
+check "--remove-user shuts out that user and no other (a.b, not axb)" test "$rc" = 0 -a "${r%% *}" = denied -a "${r2%% *}" = allowed
+out=$(on "$relay --remove-user nobody 2>&1"); rc=$?
+check "... a name that is none is refused" test "$rc" != 0 -a -n "$(echo "$out" | grep 'there is no user')"
+on "$relay --remove-code" > /dev/null 2>&1; rc=$?
+r=$(client "$secret4"); r2=$(client "$anna")
+check "--remove-code ends the server code, the users stay" test "$rc" = 0 -a "${r%% *}" = denied -a "${r2%% *}" = allowed
+on "$relay --remove-user axb" > /dev/null 2>&1
+for i in 1 2 3 4 5 6 7; do on "printf 'one of many here\n' | $relay --add-user guest$i" > /dev/null 2>&1; done
+r=$(client "$(key_of guest7 'one of many here')")
+check "seven users added in a row: the relay runs on (systemd's limit of five starts in ten seconds)" test "${r%% *}" = allowed
+for i in 1 2 3 4 5 6 7; do on "$relay --remove-user guest$i" > /dev/null 2>&1; done
+out=$(on "$relay --remove-user anna 2>&1"); rc=$?
+r=$(client "$anna")
+check "the last user cannot be removed, with the reason: nobody could use the server then" test "$rc" != 0 -a -n "$(echo "$out" | grep 'the only user')" -a "${r%% *}" = allowed
+out=$(on "$relay --new-secret 2>&1"); rc=$?
+check "a server with users alone has no server code to renew" test "$rc" != 0 -a -n "$(echo "$out" | grep 'no server code')"
+on "bash $sdir/install-relay.sh" > /tmp/relay-user4.log 2>&1; rc=$?
+r=$(client "$anna")
+check "the set-up run again keeps the users, and prints no login" test "$rc" = 0 -a "${r%% *}" = allowed -a "$(grep '^qbserver1~' /tmp/relay-user4.log | tail -1)" = "qbserver1~$host~$fp~-"
+on "$relay --public" > /tmp/relay-user5.log 2>&1; rc=$?
+r=$(client -)
+check "--public opens a server with users to everyone" test "$rc" = 0 -a "${r%% *}" = allowed
+on "$relay --private" > /tmp/relay-user6.log 2>&1; rc=$?
+r=$(client -); r2=$(client "$anna")
+check "... and --private asks for the same logins again, without a server code" test "$rc" = 0 -a "${r%% *}" = denied -a "${r2%% *}" = allowed -a -z "$(on "grep 'the server code' /etc/$NAME/relay.toml")"
+on "printf 'a new one for anna\n' | $relay --add-user anna" > /dev/null 2>&1; rc=$?
+r=$(client "$anna"); r2=$(client "$(key_of anna 'a new one for anna')")
+check "--add-user with a known name: the new password gets in, the old one no longer" test "$rc" = 0 -a "${r%% *}" = denied -a "${r2%% *}" = allowed
+rj=$(on "journalctl --no-pager -o cat -u $NAME")
+check "the relay's journal holds no login key" test -z "$(echo "$rj" | grep -F -e "$anna" -e "$(key_of anna 'a new one for anna')")"
+
 # ---------------------------------------------------------------- the removal
 on "/usr/local/sbin/$NAME --uninstall" > /tmp/relay-uninstall.log 2>&1; rc=$?
 check "--uninstall ends well" test "$rc" = 0
@@ -212,6 +282,26 @@ check "... the program, settings, secret, certificate, state and user are gone" 
 fw=$(on "ufw status")
 check "... the relay's firewall rules are gone (the SSH rule stays)" test -z "$(echo "$fw" | grep -E "# $NAME\$")"
 check "... and port 443 is free" on "test -z \"\$(ss -Hltn 'sport = :443')\""
+
+# ---------------------------------------------------------------- the first set-up at a terminal asks who may use the server (0.115.0)
+at_terminal() { on "printf '$1' | script -qec 'bash $sdir/install-relay.sh $args' /dev/null" | tr -d '\r'; }
+at_terminal '3\n1\nBen Miller\nBen\nshort\nmill on the river\nmill on the rivet\nmill on the river\nmill on the river\n' > /tmp/relay-ask.log 2>&1
+code5=$(grep '^qbserver1~' /tmp/relay-ask.log | tail -1)
+IFS='~' read -r _ host5 fp5 _ <<< "$code5"
+client5() { "$py" "$here/relay_check.py" "$addr" 443 "$fp5" "$1"; }
+check "at a terminal the set-up asks who may use the server, then for a name and twice for the password" \
+    test -n "$(grep '1  only people with a user name and a password' /tmp/relay-ask.log)" -a "$code5" = "qbserver1~$host5~$fp5~$(key_of ben 'mill on the river')"
+[ -n "$code5" ] || tail -n 30 /tmp/relay-ask.log
+check "... it asks again after a choice, a name, or a password that will not do, and when the two passwords differ" \
+    test "$(grep -o 'Your choice' /tmp/relay-ask.log | wc -l)" = 2 -a -n "$(grep 'no spaces, no accents' /tmp/relay-ask.log)" -a -n "$(grep 'needs at least 10' /tmp/relay-ask.log)" -a -n "$(grep 'not the same' /tmp/relay-ask.log)"
+r=$(client5 "$(key_of ben 'mill on the river')"); r2=$(client5 -)
+check "... only the login gets in" test "${r%% *}" = allowed -a "${r2%% *}" = denied
+on "$relay --uninstall" > /dev/null 2>&1; rc=$?
+check "... --uninstall takes the users along" on "test $rc = 0 && ! test -e /etc/$NAME"
+at_terminal '2\n' > /tmp/relay-ask2.log 2>&1
+fp5=$(grep '^qbserver1~' /tmp/relay-ask2.log | tail -1 | cut -d'~' -f3)
+r=$(client5 -)
+check "... the answer 2 makes an open server, and no password is asked for" test "${r%% *}" = allowed -a -z "$(grep 'Password for' /tmp/relay-ask2.log)"
 
 if [ "$fails" != 0 ]; then
     echo "---- the set-up's output (last lines)"; tail -n 15 /tmp/relay-install.log

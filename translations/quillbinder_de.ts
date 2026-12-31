@@ -222,28 +222,12 @@
         <translation>Das Zertifikat des Sync-Servers (%1) ist für seinen Namen nicht gültig. Fügen Sie seinen Servercode ein, der den Schlüssel-Fingerabdruck enthält.</translation>
     </message>
     <message>
-        <source>The official connecting server (%1) turned this device away. Try again later, or use a sync server of your own.</source>
-        <translation>Der offizielle Verbindungsserver (%1) hat dieses Gerät abgewiesen. Versuchen Sie es später erneut oder verwenden Sie einen eigenen Sync-Server.</translation>
-    </message>
-    <message>
         <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection, try again later, or set up a sync server of your own.</source>
         <translation>Der Sync-Server (%1) antwortet nicht. Prüfen Sie die Adresse und die Internetverbindung dieses Geräts, versuchen Sie es später erneut oder richten Sie einen eigenen Sync-Server ein.</translation>
     </message>
     <message>
         <source>The sync server (%1) does not answer. Try again later, or set up a sync server of your own.</source>
         <translation>Der Sync-Server (%1) antwortet nicht. Versuchen Sie es später erneut oder richten Sie einen eigenen Sync-Server ein.</translation>
-    </message>
-    <message>
-        <source>Legal Notice</source>
-        <translation>Rechtlicher Hinweis</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
-        <translation>Der Sync-Server (%1) hat dieses Gerät abgewiesen: Es ist kein Geheimnis festgelegt. Fügen Sie den Servercode ein, den das Installationsskript ausgegeben hat.</translation>
-    </message>
-    <message>
-        <source>The sync server (%1) refused the secret. Paste the server code again.</source>
-        <translation>Der Sync-Server (%1) hat das Geheimnis abgelehnt. Fügen Sie den Servercode erneut ein.</translation>
     </message>
     <message>
         <source>The server at %1 is not a sync server this program knows.</source>
@@ -498,6 +482,14 @@ Zwei Programme, die dasselbe mit denselben Dateien tun, kommen sich in die Quere
     <message>
         <source>Do not show this again for this project</source>
         <translation>Für dieses Projekt nicht mehr anzeigen</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) asks for a user name and a password. Type them in File &gt; Options &gt; Live Sync, or paste the server code there.</source>
+        <translation>Der Sync-Server (%1) verlangt einen Benutzernamen und ein Passwort. Geben Sie beides unter Datei &gt; Optionen &gt; Live Sync ein oder fügen Sie dort den Servercode ein.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) refused the login. Check the user name and the password in File &gt; Options &gt; Live Sync, or paste the server code there again.</source>
+        <translation>Der Sync-Server (%1) hat die Anmeldung abgelehnt. Prüfen Sie Benutzernamen und Passwort unter Datei &gt; Optionen &gt; Live Sync oder fügen Sie dort den Servercode noch einmal ein.</translation>
     </message>
 </context>
 <context>
@@ -27508,10 +27500,6 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Sync-Server:</translation>
     </message>
     <message>
-        <source>A server of your own. A private server has a secret: paste its server code. A public one needs only its name.</source>
-        <translation>Ein eigener Server. Ein privater Server hat ein Geheimnis: Fügen Sie seinen Servercode ein. Bei einem öffentlichen genügt sein Name.</translation>
-    </message>
-    <message>
         <source>host name or IP address</source>
         <translation>Hostname oder IP-Adresse</translation>
     </message>
@@ -27522,26 +27510,6 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>Paste Server Code...</source>
         <translation>Servercode einfügen...</translation>
-    </message>
-    <message>
-        <source>The server code that the sync server&apos;s install script printed: it holds the server&apos;s address, its key fingerprint and its secret.</source>
-        <translation>Der Servercode, den das Installationsskript des Sync-Servers ausgegeben hat: Er enthält die Adresse des Servers, seinen Schlüssel-Fingerabdruck und sein Geheimnis.</translation>
-    </message>
-    <message>
-        <source>QB official connecting server</source>
-        <translation>Offizieller QB-Verbindungsserver</translation>
-    </message>
-    <message>
-        <source>The public server of the Quillbinder project (%1): it needs no code and no secret. It only helps your devices find each other; they connect only after an invitation, and it never carries project data.</source>
-        <translation>Der öffentliche Server des Quillbinder-Projekts (%1): Er braucht weder Code noch Geheimnis. Er hilft Ihren Geräten nur, sich zu finden; sie verbinden sich erst nach einer Einladung, und er überträgt nie Projektdaten.</translation>
-    </message>
-    <message>
-        <source>Legal Notice...</source>
-        <translation>Rechtlicher Hinweis...</translation>
-    </message>
-    <message>
-        <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
-        <translation>Was das Projekt zu seinem öffentlichen Verbindungsserver sagt: was er tut, was er speichert (nichts) und wer für Server verantwortlich ist, die andere betreiben.</translation>
     </message>
     <message>
         <source>How to set up a sync server of your own</source>
@@ -27648,14 +27616,6 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Aus.</translation>
     </message>
     <message>
-        <source>Off. Set a sync server first: paste its server code.</source>
-        <translation>Aus. Legen Sie zuerst einen Sync-Server fest: Fügen Sie seinen Servercode ein.</translation>
-    </message>
-    <message>
-        <source>No sync server is set: paste its server code.</source>
-        <translation>Es ist kein Sync-Server festgelegt: Fügen Sie seinen Servercode ein.</translation>
-    </message>
-    <message>
         <source>No direct connection to &quot;%1&quot; the last time.</source>
         <translation>Beim letzten Mal keine direkte Verbindung zu „%1“.</translation>
     </message>
@@ -27670,6 +27630,70 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer; a connected device that may host takes over after about 30 seconds. The same happens if this computer crashes or loses its connection.</source>
         <translation>Ein: Wenn Sie %1 schließen, bleibt ein kleines Live-Sync-Fenster geöffnet (mit einem Symbol im Infobereich, wo Ihr System einen hat) und hält Ihre geteilten Projekte für die anderen Geräte erreichbar. Aus: Wenn Sie %1 schließen, endet das Hosting auf diesem Computer; ein verbundenes Gerät, das hosten darf, übernimmt nach etwa 30 Sekunden. Dasselbe geschieht, wenn dieser Computer abstürzt oder seine Verbindung verliert.</translation>
+    </message>
+    <message>
+        <source>The address of the sync server that helps your devices find each other: your own or one that somebody runs for you. A server code can be pasted here, too.</source>
+        <translation>Die Adresse des Sync-Servers, über den Ihre Geräte einander finden: Ihr eigener oder einer, den jemand für Sie betreibt. Auch ein Servercode lässt sich hier einfügen.</translation>
+    </message>
+    <message>
+        <source>The server code that the sync server&apos;s install script printed: it holds the server&apos;s address, its key fingerprint and what the server lets this device in by.</source>
+        <translation>Der Servercode, den das Installationsskript des Sync-Servers ausgegeben hat: Er enthält die Adresse des Servers, den Fingerabdruck seines Schlüssels und das, womit der Server dieses Gerät einlässt.</translation>
+    </message>
+    <message>
+        <source>only if the server asks for it</source>
+        <translation>nur wenn der Server ihn verlangt</translation>
+    </message>
+    <message>
+        <source>User name for the sync server</source>
+        <translation>Benutzername für den Sync-Server</translation>
+    </message>
+    <message>
+        <source>Some sync servers let in only people with a user name and a password; whoever runs the server gives you both. Leave the two fields empty for a server that is open to everyone, or when you pasted a server code.</source>
+        <translation>Manche Sync-Server lassen nur Personen mit Benutzernamen und Passwort ein; beides bekommen Sie von der Person, die den Server betreibt. Lassen Sie die beiden Felder leer, wenn der Server für alle offen ist oder Sie einen Servercode eingefügt haben.</translation>
+    </message>
+    <message>
+        <source>Password for the sync server</source>
+        <translation>Passwort für den Sync-Server</translation>
+    </message>
+    <message>
+        <source>The password is not kept: this device keeps only a key made from it, in the place for passwords and keys.</source>
+        <translation>Das Passwort wird nicht gespeichert: Dieses Gerät behält nur einen daraus gebildeten Schlüssel, am Ort für Passwörter und Schlüssel.</translation>
+    </message>
+    <message>
+        <source>User name:</source>
+        <translation>Benutzername:</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>Passwort:</translation>
+    </message>
+    <message>
+        <source>Off. Set a sync server first: type its address or paste its server code.</source>
+        <translation>Aus. Legen Sie zuerst einen Sync-Server fest: Geben Sie seine Adresse ein oder fügen Sie seinen Servercode ein.</translation>
+    </message>
+    <message>
+        <source>No sync server is set: type its address or paste its server code.</source>
+        <translation>Es ist kein Sync-Server festgelegt: Geben Sie seine Adresse ein oder fügen Sie seinen Servercode ein.</translation>
+    </message>
+    <message>
+        <source>kept</source>
+        <translation>gespeichert</translation>
+    </message>
+    <message>
+        <source>Type the user name as well.</source>
+        <translation>Geben Sie auch den Benutzernamen ein.</translation>
+    </message>
+    <message>
+        <source>This is not a user name of a sync server: it has only letters from a to z, digits, and . _ -</source>
+        <translation>Das ist kein Benutzername eines Sync-Servers: Er besteht nur aus Buchstaben von a bis z, Ziffern und . _ -</translation>
+    </message>
+    <message>
+        <source>Type the password for this user name as well.</source>
+        <translation>Geben Sie auch das Passwort zu diesem Benutzernamen ein.</translation>
+    </message>
+    <message>
+        <source>Setting up the login...</source>
+        <translation>Die Anmeldung wird eingerichtet...</translation>
     </message>
 </context>
 <context>
@@ -27727,24 +27751,12 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Der Sync-Server des Programms</translation>
     </message>
     <message>
-        <source>A server of its own (paste its server code)</source>
-        <translation>Ein eigener Server (Servercode einfügen)</translation>
-    </message>
-    <message>
         <source>Sync Server</source>
         <translation>Sync-Server</translation>
     </message>
     <message>
         <source>Over the internet, this project uses:</source>
         <translation>Über das Internet verwendet dieses Projekt:</translation>
-    </message>
-    <message>
-        <source>Paste Server Code</source>
-        <translation>Servercode einfügen</translation>
-    </message>
-    <message>
-        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
-        <translation>Der Servercode (er beginnt mit „qbserver1~“):</translation>
     </message>
     <message>
         <source>Sync server over the internet: %1 (this project&apos;s own).</source>
@@ -27874,6 +27886,57 @@ Zustand: %3</translation>
             <numerusform>Auf zwei Geräten geändert: %n, wartet auf Ihre Entscheidung.</numerusform>
             <numerusform>Auf zwei Geräten geändert: %n, warten auf Ihre Entscheidung.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>A server of its own</source>
+        <translation>Ein eigener Server</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::SyncServerDialog</name>
+    <message>
+        <source>Sync Server of This Project</source>
+        <translation>Sync-Server dieses Projekts</translation>
+    </message>
+    <message>
+        <source>host name, IP address, or server code</source>
+        <translation>Hostname, IP-Adresse oder Servercode</translation>
+    </message>
+    <message>
+        <source>only if the server asks for it</source>
+        <translation>nur wenn der Server ihn verlangt</translation>
+    </message>
+    <message>
+        <source>Sync server:</source>
+        <translation>Sync-Server:</translation>
+    </message>
+    <message>
+        <source>User name:</source>
+        <translation>Benutzername:</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation>Passwort:</translation>
+    </message>
+    <message>
+        <source>Type the server&apos;s address, or paste its server code.</source>
+        <translation>Geben Sie die Adresse des Servers ein oder fügen Sie seinen Servercode ein.</translation>
+    </message>
+    <message>
+        <source>Type the user name as well.</source>
+        <translation>Geben Sie auch den Benutzernamen ein.</translation>
+    </message>
+    <message>
+        <source>This is not a user name of a sync server: it has only letters from a to z, digits, and . _ -</source>
+        <translation>Das ist kein Benutzername eines Sync-Servers: Er besteht nur aus Buchstaben von a bis z, Ziffern und . _ -</translation>
+    </message>
+    <message>
+        <source>Type the password for this user name as well.</source>
+        <translation>Geben Sie auch das Passwort zu diesem Benutzernamen ein.</translation>
+    </message>
+    <message>
+        <source>Setting up the login...</source>
+        <translation>Die Anmeldung wird eingerichtet...</translation>
     </message>
 </context>
 <context>
@@ -29950,6 +30013,10 @@ Zustand: %3</translation>
     <message>
         <source>Live Sync over the internet could not start: %1</source>
         <translation>Live Sync über das Internet konnte nicht gestartet werden: %1</translation>
+    </message>
+    <message>
+        <source>The login could not be kept in the key store: %1</source>
+        <translation>Die Anmeldung konnte nicht im Schlüsselspeicher abgelegt werden: %1</translation>
     </message>
 </context>
 <context>

@@ -2,7 +2,7 @@
 // Checked:
 //   - the server code (qbserver1~<host>~<fingerprint or ->~<secret>) and the server field: read, refused with a sentence
 //   - the settings: WAN off by default and off again at a start unless kept on; the server's secret in the key store, never
-//     in the settings file; its key fingerprint kept with its address; the official choice points at quillbinder.net
+//     in the settings file; its key fingerprint kept with its address; the choice of up to 0.114 is read as quillbinder.net
 //   - WAN off: two services sync in the local network and nothing of libqbwan is loaded
 //   - through a test relay (engines/qbwan/testrelay; on Android the runner starts it): two services online at it; a project
 //     shared by one and joined by the other over the internet only (the suite's switch: no local addresses), its link on a
@@ -373,10 +373,12 @@ static void testCodeAndSettings()
     QByteArray kept;
     check(crypto::KeyStore::system().read(wanSecretEntry(ps.host), &kept) == crypto::KeyStore::Status::Ok && kept == secret.toUtf8(),
           QStringLiteral("... it is in the key store as \"%1\"").arg(wanSecretEntry(ps.host)));
-    setPrefWanOfficial(true);
+    settings.setValue(QStringLiteral("livesync/wanOfficial"), true); // (the choice "QB official connecting server" of 0.100 to 0.114)
+    settings.sync();
     check(programWanServer().host == "quillbinder.net" && programWanServer().secret.isEmpty() && programWanServerToConnect().secret.isEmpty(),
-          QStringLiteral("\"QB official connecting server\" is quillbinder.net, a server without a secret"));
-    setPrefWanOfficial(false);
+          QStringLiteral("a device that had chosen the project's public server uses quillbinder.net, without a secret"));
+    setPrefWanServer(QStringLiteral("sync.example.org"));
+    check(programWanServer().host == "sync.example.org", QStringLiteral("... until an address is set"));
     setPrefWanOn(true);
     resetWanAtStart();
     const bool offAfter = !prefWanOn();
@@ -593,20 +595,13 @@ static void testScreens()
         if (wan)
             wan->click();
         check(fake.calls.contains(QStringLiteral("wan:1")) && fake.wanOn, QStringLiteral("it switches WAN on"), fake.calls.join(' '));
-        auto *official = page.findChild<QRadioButton *>(QStringLiteral("liveSyncWanOfficial"));
         auto *field = page.findChild<QLineEdit *>(QStringLiteral("liveSyncWanServer"));
         livesync::setPrefWanServer(QStringLiteral("sync.example.org"));
         page.refresh();
         check(field && field->text() == "sync.example.org" && field->isEnabled(), QStringLiteral("the server field shows the server"));
-        if (official)
-            official->click();
-        check(official && official->isChecked() && field && field->text().isEmpty() && !field->isEnabled() && livesync::prefWanOfficial() &&
-                  official->toolTip().contains(QStringLiteral("quillbinder.net")),
-              QStringLiteral("\"QB official connecting server\" blanks the field; its tool tip names the server"));
         fake.wan.on = true;
         fake.wan.server = QStringLiteral("sync.example.org");
         fake.wan.relay = QBWAN_OK;
-        livesync::setPrefWanOfficial(false);
         page.refresh();
         auto *state = page.findChild<QLabel *>(QStringLiteral("liveSyncWanState"));
         check(state && state->text().contains(QStringLiteral("Online at the sync server")), QStringLiteral("the state line"), state ? state->text() : QString());
