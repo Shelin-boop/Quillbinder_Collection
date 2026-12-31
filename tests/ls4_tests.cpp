@@ -1036,6 +1036,91 @@ static void testGapsAndReplay()
 
 // ---------------------------------------------------------------- 7. locks over the network
 
+// 0.114.0 (found with v0113n on Windows): a lock that is given up while this device greets a host that was started anew. It was asked for again, and the grant came
+// after the release: this device took a lock for its own that the host had freed. What is still to be sent for the document needs the lock, and it goes back then.
+static void testGivenUpBeforeTheWelcome()
+{
+    std::printf("== a lock is given up while the device greets a new host\n");
+    for (const bool unsent : {false, true}) {
+        const QString what = unsent ? QStringLiteral("(with a change to send) ") : QString();
+        World w("givenup");
+        w.startHost();
+        auto a = w.client("devA");
+        w.join(*a);
+        lockOn(w, *a, "doc:docA");
+        w.cut(*a);
+        const QString op = unsent ? commitText(*a, "docA", "written on the way\n") : QString();
+        w.host->stop();
+        w.host.reset();
+        w.startHost();
+        w.host->setRole(a->device, Role::Editor);
+        int given = 0;
+        const auto c = QObject::connect(a->s.get(), &ClientSession::stateChanged, [&](ClientSession::State s) {
+            if (s == ClientSession::State::Joining && !given++)
+                a->s->unlock({"doc:docA"});
+        });
+        w.link(*a);
+        const bool ready = waitFor([&] { return a->s->state() == ClientSession::State::Ready && !a->s->hasPending(); });
+        settle(300);
+        QObject::disconnect(c);
+        check(ready && given >= 1, what + QStringLiteral("the lock is given up on the way to the host"), QStringLiteral("%1 %2").arg(ready).arg(given));
+        if (unsent)
+            check(a->committedOps.contains(op), what + QStringLiteral("... what was written there reaches the host"));
+        check(!w.host->locks().find("doc:docA") && a->s->heldLocks().isEmpty(), what + QStringLiteral("... and the document is free, for the host and for this device"),
+              QStringLiteral("host %1, here %2").arg(w.host->locks().find("doc:docA") != nullptr).arg(a->s->heldLocks().join(QLatin1Char(' '))));
+        auto b = w.client("devB");
+        w.join(*b);
+        check(lockOn(w, *b, "doc:docA"), what + QStringLiteral("... another device writes there"), b->denied.join(QLatin1Char(' ')));
+    }
+}
+
+// 0.114.0: the drive of a device is full while its copy is made to match the host's
+static void testFullDriveAtTheFullCopy()
+{
+    std::printf("== a full drive while the copy is brought up as a whole\n");
+    for (const QByteArray &file : {QByteArrayLiteral("livesync-local/versions.json"), QByteArrayLiteral("livesync-replica.json")}) {
+        const bool versions = file.endsWith("versions.json");
+        World w("full");
+        w.startHost();
+        auto a = w.client("devA");
+        auto b = w.client("devB");
+        w.join(*a);
+        w.join(*b);
+        lockOn(w, *a, "doc:docA");
+        w.cut(*b);
+        for (int i = 1; i <= 3; ++i) {
+            commitText(*a, "docA", QByteArray("version ") + QByteArray::number(i));
+            waitCommitted(*a, i);
+        }
+        a->s->unlock({"doc:docA"});
+        QDir(w.hostFolder + "/livesync/log").removeRecursively(); // (no replay: the copy goes by the list of files)
+        int told = 0;
+        bool named = false;
+        QObject::connect(b->s.get(), &ClientSession::replicaReplaced, [&] {
+            ++told;
+            named = b->s->replacedFrom().contains("doc:docA") && (!b->s->replacedWhat().known || b->s->replacedWhat().paths.contains("content/docA/text.md"));
+        });
+        qputenv("QB_TEST_WRITE_FAILS", "28|No space left on device|devB/" + file);
+        w.link(*b);
+        check(waitFor([&] { return b->s->state() == ClientSession::State::Failed; }) && readFileBytes(b->folder + "/content/docA/text.md") == "version 3",
+              QStringLiteral("%1 does not fit any more: the text is there, and the device says that it cannot save").arg(QString::fromLatin1(file)));
+        if (versions)
+            check(b->s->seq() == 0 && told == 0, QStringLiteral("... the copy does not count as the newest one"), QStringLiteral("%1, %2").arg(b->s->seq()).arg(told));
+        else
+            check(b->s->seq() == 3 && told == 1 && named, QStringLiteral("... the open windows hear of the newer text all the same"), QStringLiteral("%1, %2").arg(b->s->seq()).arg(told));
+        qunsetenv("QB_TEST_WRITE_FAILS");
+        w.cut(*b);
+        w.link(*b);
+        check(waitFor([&] { return b->s->state() == ClientSession::State::Ready && b->s->seq() == 3; }) && treeHash(b->folder) == treeHash(w.hostFolder),
+              QStringLiteral("... with room again the copy is complete"), b->s->failure());
+        check(told == 1 && named, QStringLiteral("... and the windows were told once which text is another one"), QString::number(told));
+        lockOn(w, *b, "doc:docA");
+        commitText(*b, "docA", "written on the device afterwards");
+        check(waitCommitted(*b, 1) && b->drafts.isEmpty() && readFileBytes(w.hostFolder + "/content/docA/text.md") == "written on the device afterwards",
+              QStringLiteral("... what is written there next is taken by the host, and is no draft"), b->drafts.join(", "));
+    }
+}
+
 static void testLockRules()
 {
     std::printf("== lock rules\n");
@@ -1989,6 +2074,8 @@ int main(int argc, char **argv)
     testJoinAndCommit(tmp.path());
     testIdempotency();
     testGapsAndReplay();
+    testGivenUpBeforeTheWelcome();
+    testFullDriveAtTheFullCopy();
     testLockRules();
     testLeases();
     testSilence();

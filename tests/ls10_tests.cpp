@@ -49,6 +49,7 @@
 #include <QJsonDocument>
 #include <QLocalSocket>
 #include <QNetworkInterface>
+#include <QPointer>
 #include <QProcess>
 #include <QSslCertificate>
 #include <QSslKey>
@@ -245,9 +246,16 @@ struct Win {
     std::unique_ptr<ServiceClient> client;
     std::unique_ptr<Project> project;
     QString error;
+    QPointer<net::Link> atService; // the service's end of the connection
+    void close() const
+    {
+        if (atService)
+            atService->close();
+    }
     bool open(Service &svc, const QString &folder)
     {
         net::MemLink::Pair pr = net::MemLink::createPair(QByteArray(32, 'w'), QByteArray(32, 's'), nullptr);
+        atService = pr.a;
         svc.attachWindow(pr.a);
         client = std::make_unique<ServiceClient>(pr.b);
         const ServiceClient::Attached a = client->attach(folder, false);
@@ -612,6 +620,105 @@ static void testLocks(const QString &tmp)
     check(again, QStringLiteral("(the new host's service starts again)"), err2);
     check(again && t.C->svc->isHosting(t.uuid) && t.C->svc->hostSession(t.uuid)->inLockGrace(),
           QStringLiteral("a host that restarts gives the editors the grace again (its lock table was in memory only)"));
+}
+
+// ---------------------------------------------------------------- 0.114.0: a lock that comes when the last window is closed
+
+// (found on Windows by v0113n: the document was "being edited on ..." for every other device until the program ended)
+static void testLeftWindow(const QString &tmp)
+{
+    std::printf("== the last window is closed before the answer to its request is here\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
+        return;
+    Trio t;
+    if (!makeTrio(tmp + "/left", t)) {
+        check(false, QStringLiteral("three devices share a project (left)"));
+        return;
+    }
+    const QString one = "doc:" + t.m.ch1;
+    auto atHost = [&](const QString &device) {
+        HostSession *hs = t.H->svc->hostSession(t.uuid);
+        const Lock *l = hs ? hs->locks().find(one) : nullptr;
+        return l && l->owner.device == device;
+    };
+    auto free = [&] {
+        HostSession *hs = t.H->svc->hostSession(t.uuid);
+        return hs && !hs->locks().find(one) && !t.B->svc->clientSession(t.uuid)->holds(one);
+    };
+    auto otherWrites = [&] {
+        ClientSession *c = t.C->svc->clientSession(t.uuid);
+        c->lock({one});
+        const bool ok = waitFor([&] { return c->holds(one); }, 5000);
+        c->unlock({one});
+        return waitFor([&] { return !atHost(t.C->deviceId()); }, 5000) && ok;
+    };
+    auto window = [&](Win &w) { return w.open(*t.B->svc, t.replicaB) && waitFor([&] { return t.B->svc->clientSession(t.uuid)->state() == ClientSession::State::Ready; }); };
+    // the host has granted the lock, and the window is closed before this device hears of it
+    {
+        Win w;
+        check(window(w), QStringLiteral("(a window on B)"), w.error);
+        bool before = false;
+        const auto c = QObject::connect(t.H->svc->hostSession(t.uuid), &HostSession::locksChanged, [&] {
+            if (before || !atHost(t.B->deviceId()))
+                return;
+            before = !t.B->svc->clientSession(t.uuid)->holds(one);
+            w.close();
+        });
+        w.client->lock({one});
+        waitFor([&] { return before; }, 5000);
+        QObject::disconnect(c);
+        waitFor([] { return false; }, 1000);
+        check(before && free(), QStringLiteral("a lock that is granted when the last window is closed already goes back"),
+              QStringLiteral("before=%1 host=%2 here=%3").arg(before).arg(atHost(t.B->deviceId())).arg(t.B->svc->clientSession(t.uuid)->heldLocks().join(QLatin1Char(' '))));
+        check(otherWrites(), QStringLiteral("... and another device writes there"));
+    }
+    // the same with a document that is asked for while another device writes in it: that one gives it to the closed window
+    {
+        ClientSession *c = t.C->svc->clientSession(t.uuid);
+        c->lock({one});
+        Win w;
+        check(waitFor([&] { return c->holds(one); }) && window(w), QStringLiteral("(C writes there, B has a window)"), w.error);
+        bool asked = false;
+        const auto k = QObject::connect(c, &ClientSession::editAsked, c, [&] { asked = true; });
+        w.client->askToEdit(one);
+        const bool there = waitFor([&] { return asked; }, 5000);
+        QObject::disconnect(k);
+        w.close();
+        c->answerEdit(one, true);
+        waitFor([] { return false; }, 1000);
+        check(there && free(), QStringLiteral("a document that is handed over to a closed window goes back"),
+              QStringLiteral("asked=%1 host=%2 here=%3").arg(there).arg(atHost(t.B->deviceId())).arg(t.B->svc->clientSession(t.uuid)->heldLocks().join(QLatin1Char(' '))));
+        check(otherWrites(), QStringLiteral("... and another device writes there"));
+    }
+    // the connection ends before the answer is here, and the window is closed then: the host keeps the lock for this device
+    {
+        Win w;
+        check(window(w), QStringLiteral("(a window on B)"), w.error);
+        bool cut = false;
+        const auto c = QObject::connect(t.H->svc->hostSession(t.uuid), &HostSession::locksChanged, [&] {
+            if (cut || !atHost(t.B->deviceId()))
+                return;
+            cut = true;
+            t.B->svc->clientSession(t.uuid)->detach();
+            w.close();
+        });
+        w.client->lock({one});
+        waitFor([&] { return cut; }, 5000);
+        QObject::disconnect(c);
+        const bool again = waitFor([&] { return t.B->svc->clientSession(t.uuid)->state() == ClientSession::State::Ready; }, 30000);
+        waitFor([] { return false; }, 1000);
+        check(cut && again && free(), QStringLiteral("a lock whose answer was lost with the connection goes back, too"),
+              QStringLiteral("cut=%1 again=%2 host=%3 here=%4").arg(cut).arg(again).arg(atHost(t.B->deviceId())).arg(t.B->svc->clientSession(t.uuid)->heldLocks().join(QLatin1Char(' '))));
+    }
+    // a window that is opened again has its lock as always
+    {
+        Win w;
+        check(window(w) && w.lock(t.m.ch1), QStringLiteral("a new window writes there"), w.error);
+        waitFor([] { return false; }, 1000);
+        check(w.client->holds(one) && atHost(t.B->deviceId()), QStringLiteral("... and keeps the document"));
+        w.close();
+        check(waitFor(free, 5000), QStringLiteral("... until it is closed"));
+    }
 }
 
 // ---------------------------------------------------------------- Remove and access None take effect at once (second audit, AU-11)
@@ -1501,6 +1608,8 @@ int main(int argc, char **argv)
         testNames(tmp);
     if (want("locks"))
         testLocks(tmp);
+    if (want("left"))
+        testLeftWindow(tmp);
     if (want("revoke"))
         testRevoke(tmp);
     if (want("firstcall"))

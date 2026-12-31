@@ -1021,16 +1021,18 @@ static void testSyncedHost(const QString &tmp)
     write(tablet, copy, p.doc, QS("The gulls slept. The tide came in."));
     write(tablet, copy, p.doc2, QS("The boats lay still."));
     check(both(p.doc, QS("The gulls slept. The tide came in.")) && both(p.doc2, QS("The boats lay still.")), QS("(two texts are written on the tablet)"), shown);
-    // the PC's program does not run
+    // the PC's program does not run, for longer than the tablet waits (Service::Config::aloneMs: it goes on by itself, and asks for its locks again later)
     desk.end();
     putFile(fileOf(p.folder, p.doc), old);
+    pause(4500);
     desk.start();
     check(both(p.doc, QS("The gulls slept. The tide came in.")) && questionsOf(copy) == 0, QS("an older text while the PC does not run: the tablet brings the newer one back"), shown);
     check(isIn(tablet, p.uuid, 60000), QS("... and is connected as before"), shown);
     // it runs, and its window opens the project (a window of this test never gives a text up by itself, as the program does after five seconds: the tablet closes it)
     tablet.run("close");
     putFile(fileOf(p.folder, p.doc2), old2);
-    // (Windows: the word that the tablet's window is closed can be on its way for a moment)
+    // (0.114.0: the lock that the tablet asks for again is given a few seconds later, when its window is closed already, and goes back at once. Before, it
+    // stayed until the tablet's program ended)
     QJsonObject wrote;
     waitFor([&] {
         wrote = desk.run("write", {{QS("folder"), p.folder}, {QS("doc"), p.doc}, {QS("text"), QS("The gulls slept. The tide came in. Nobody saw it.")}});

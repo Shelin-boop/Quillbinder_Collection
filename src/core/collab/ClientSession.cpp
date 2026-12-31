@@ -473,12 +473,19 @@ void ClientSession::onJoined(const QJsonObject &m)
                                      o.value(QStringLiteral("session")).toString(), o.value(QStringLiteral("unreachable")).toBool()});
         }
     }
-    QStringList again;
+    QStringList again, needed;
+    for (const OutboxEntry &e : m_outbox->pending())
+        needed << resourcesOfUnits(e.units);
     for (auto it = m_held.begin(); it != m_held.end();) {
         if (mine.contains(it.key()))
             ++it;
         else {
-            again << it.key();
+            // (0.114.0: one that is given up is not asked for again, unless the outbox needs it. The grant came after the release otherwise, and this device
+            // took a lock for its own that the host had freed)
+            if (!m_releasing.contains(it.key()) || needed.contains(it.key()))
+                again << it.key();
+            else
+                m_releasing.removeAll(it.key());
             it = m_held.erase(it);
         }
     }
@@ -1111,6 +1118,21 @@ void ClientSession::placeFullSync()
         fail(QStringLiteral("STORAGE_FAILED"), err);
         return;
     }
+    noteReplaced();
+    // 0.114.0: the versions come before anything that says that this copy has the host's state. On a full drive the files were in place and the list of
+    // the versions did not fit any more. The copy then counted as the newest one, with the versions of before, for good: the host refused what was
+    // changed here meanwhile, and a document made then was only a draft in the end.
+    const QStringList placed = m_plan.fetch + m_plan.remove;
+    if (!m_cfg.loopback) {
+        if (!m_versions.replaceAll(m_versionsThere, &err)) {
+            m_untold += placed;
+            m_compare = qMax(m_compare, Compare::Changed); // (the next connection compares everything once more)
+            fail(QStringLiteral("STORAGE_FAILED"), err);
+            return;
+        }
+        m_versioned = true;
+        m_versionsThere = VersionMap();
+    }
     if (m_cfg.known && !m_cfg.loopback)
         m_cfg.known->follow(m_target);
     m_compare = Compare::No;
@@ -1121,32 +1143,29 @@ void ClientSession::placeFullSync()
         if (!m_outbox->referenced(h))
             m_outbox->blobs().remove(h);
     }
-    noteReplaced();
     QJsonArray ops;
     if (!before.isEmpty() || !after.isEmpty())
         for (const Op &op : diffIndex(before, after, &err))
             ops.append(toJson(op));
-    known = known && err.isEmpty();
-    m_replacedKeys = Newer::changedBy(known ? ops : QJsonArray{QJsonValue()}, m_plan.fetch + m_plan.remove, m_replacedFrom.keys(), m_cfg.folder);
+    known = known && err.isEmpty() && m_untold.isEmpty();
+    m_replacedKeys = Newer::changedBy(known ? ops : QJsonArray{QJsonValue()}, m_untold + placed, m_replacedFrom.keys(), m_cfg.folder);
     // (a copy that is made for the first time has nothing that a window could go on from)
-    m_replaced = Replaced{known && (m_ready || m_cfg.loopback), ops, m_plan.fetch + m_plan.remove};
+    m_replaced = Replaced{known && (m_ready || m_cfg.loopback), ops, m_untold + placed};
+    m_untold.clear();
     m_seq = m_target.seq;
     m_revs = m_target.revs;
     m_revsEpoch = m_target.epoch;
-    if (!m_cfg.loopback) {
-        if (!m_versions.replaceAll(m_versionsThere, &err)) {
-            fail(QStringLiteral("STORAGE_FAILED"), err);
-            return;
-        }
-        m_versioned = true;
-        m_versionsThere = VersionMap();
-    }
     m_head = qMax(m_head, m_seq);
     m_full = false;
     m_manifestHere = false;
     m_fullTries = 0;
     m_resyncAsked = false;
     if (!saveReplicaState(m_ready, &err)) {
+        // (0.114.0: the open windows hear of it all the same. This session goes on from the host's state, so what a window with the text of before wrote
+        // would count as written on top of the new one)
+        if (m_ready)
+            emit replicaReplaced();
+        m_replaced = Replaced();
         fail(QStringLiteral("STORAGE_FAILED"), err);
         return;
     }
@@ -1214,7 +1233,7 @@ void ClientSession::noteReplaced()
     const bool otherHost = m_revsEpoch != 0 && m_revsEpoch != m_target.epoch;
     // the same number and other files: two hosts counted on from the same state
     QSet<QString> same;
-    for (const QStringList &paths : {m_plan.fetch, m_plan.remove})
+    for (const QStringList &paths : {m_plan.fetch, m_plan.remove, m_untold})
         for (const QString &path : paths)
             for (const QString &r : resourcesOfPath(path)) {
                 if (m_replacedFrom.contains(r) || (!otherHost && m_ownRevs.contains(r + QLatin1Char('@') + QString::number(m_revs.value(r)))))
