@@ -17,6 +17,10 @@
 // mistyped, were behind the keyboard. Such a window goes up as a whole. It stays there when the keyboard closes: the tap on its button is what closes
 // it, and a button that moves away under the finger is not pressed. A window that is taller than the room and says of itself that its page scrolls (the
 // property "qbShrinks": Decrypt a Project...) gets the room's height, and its own again a moment after the keyboard has closed.
+//
+// (Android 0.115.0) A small field in a window that stays where it is (the options, the main window) is left to Android, which moves all of the program up for
+// it. But Android looked where the field was before the keyboard was there: a field in the lower half stood behind it until the first letter was typed. Now
+// Qt is asked for the keyboard once more when it is open, and Android looks again (upFor).
 #include "android/Mobile.h"
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
@@ -24,6 +28,7 @@
 #include <QAbstractScrollArea>
 #include <QApplication>
 #include <QDialog>
+#include <QElapsedTimer>
 #include <QGraphicsView>
 #include <QGuiApplication>
 #include <QInputMethod>
@@ -57,6 +62,14 @@ int movedFor(const QWidget *w)
 }
 
 std::function<int()> s_top; // (the tests' keyboard)
+
+int lowerEnd(const QWidget *field) { return field->mapToGlobal(QPoint(0, field->height())).y(); }
+
+// a field that Qt leaves to Android, as it stands without Android's move
+bool isBehind(const QWidget *field, int top)
+{
+    return field && top != kNoKeyboard && field->isVisible() && field->testAttribute(Qt::WA_InputMethodEnabled) && field->height() <= movedFor(field) && lowerEnd(field) > top;
+}
 
 struct Margins : QAbstractScrollArea // (the setter is protected)
 {
@@ -160,8 +173,11 @@ private:
             m_room = 0;
             m_place = Unknown;
         }
-        if (!view)
-            return tellField(field);
+        if (!view) {
+            tellField(field);
+            return upFor(field, top);
+        }
+        m_upFor = nullptr;
         const int height = heightOf(view);
         int room = qMax(0, endOf(view) - top);
         Place place = Above;
@@ -186,6 +202,26 @@ private:
         // (Qt measured the field before: it may have moved the window up for it, which is not needed any more, or not have moved it)
         if (again && !s_top && QGuiApplication::inputMethod()->isVisible())
             QGuiApplication::inputMethod()->show();
+    }
+
+    // Android looks once more where a small field is, now that the keyboard is open; and once more a moment later (it slides in)
+    void upFor(QWidget *field, int top)
+    {
+        if (field != m_upFor || top == kNoKeyboard) {
+            m_upFor = top == kNoKeyboard ? nullptr : field;
+            m_upAsked = 0;
+        }
+        if (m_upAsked >= 2 || !isBehind(field, top) || (m_upAsked > 0 && m_upSince.elapsed() < 500))
+            return;
+        if (s_top || !QGuiApplication::inputMethod()->isVisible())
+            return;
+        m_sure.start();
+        if (QGuiApplication::mouseButtons() != Qt::NoButton)
+            return;
+        ++m_upAsked;
+        m_upSince.start();
+        qCInfo(lcRoom, "keyboard: over the field %s, %d below where it begins: the window goes up for it", field->metaObject()->className(), lowerEnd(field) - top);
+        QGuiApplication::inputMethod()->show();
     }
 
     static void tellField(const QWidget *field)
@@ -286,6 +322,9 @@ private:
     QPointer<QDialog> m_shrunk; // the window that is less tall for as long as the keyboard is open
     QSize m_full;               // ... and its size without the keyboard
     int m_waited = 0; // for the end of a tap
+    QPointer<QWidget> m_upFor; // the small field behind the keyboard, and how often Android was asked to look
+    int m_upAsked = 0;
+    QElapsedTimer m_upSince;
     int m_saidTop = kNoKeyboard; // (for the log)
     const QWidget *m_saidField = nullptr; // (compared only, it may be gone)
     int m_room = 0; // how much of the view's lower end the keyboard has
@@ -338,6 +377,8 @@ QRectF fieldForQt(const QWidget *field)
 {
     return s_room ? s_room->fieldFor(field) : QRectF(field->rect());
 }
+
+bool goesUpFor(const QWidget *field) { return isBehind(field, field ? keyboardTop(field) : kNoKeyboard); }
 
 void followKeyboardRoom()
 {

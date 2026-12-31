@@ -11,6 +11,7 @@
 //   windows  the questions of a server in the program, and "Put on the Server" with an encrypted project; when Live Sync starts by itself
 // Built without QB_NAS_SERVER (a program that comes without the server) it has the parts base, reseal, apart, apart0, home, and windows.
 //   xvfb-run -a ./qb_v0112n_tests /tmp/shots        (QB_V0112N_PART=<base|reseal|...>[,...] runs those parts)
+#include "android/Mobile.h"
 #include "nas_fixture.h"
 
 #ifdef QB_NAS_SERVER
@@ -1394,6 +1395,20 @@ static void testWindows(const QString &tmp)
         const QString what = text(ask(), "vaultAskWhat");
         check(what.contains(QLatin1String("a token (ESP32), your own devices, a key file on another device")) && what.contains(QLatin1String("New devices that could open them: Phone <b>"))
                   && what.contains(QLatin1String("Devices that go on: Desk, Tablet")) && what.contains(QLatin1String("could not open them any more: Laptop")), QStringLiteral("... with everything that would change"), what);
+        const auto whole = [&](const char *name) { const QLabel *l = ask()->findChild<QLabel *>(QLatin1String(name)); return l && l->height() >= l->heightForWidth(l->width()); };
+        check(ask() && whole("vaultAskText") && whole("vaultAskWhat") && whole("vaultAskWhy"), QStringLiteral("... and no line of it is cut off"));
+        ask()->close();
+        // (long names: the window wants to be wider than Qt lets it be on a tablet held upright, A-W09)
+        LiveSyncControl::VaultQuestion more = q;
+        more.change.added = QStringList{QStringLiteral("Laptop in the Kitchen"), QStringLiteral("The Old Tablet of the Lighthouse Keeper")};
+        more.change.devices = QStringList{QStringLiteral("PC in the Study"), QStringLiteral("Android Device")};
+        more.change.removed = QStringList{QStringLiteral("PC of the Harbor Master"), QStringLiteral("The Phone That Fell into the Sea")};
+        emit fake.vaultAsked(more);
+        pause(300);
+        check(ask() && whole("vaultAskText") && whole("vaultAskWhat") && whole("vaultAskWhy"), QStringLiteral("... nor with many and long names"));
+        ask()->grab().save(outDir + QStringLiteral("/v0112n-ask-change-long.png")); // (as it stands on the screen)
+        ask()->close();
+        emit fake.vaultAsked(q);
         fake.calls.clear();
         if (ask())
             ask()->close(); // (as Android's Back does)
@@ -1480,6 +1495,7 @@ int main(int argc, char **argv)
     as.theme = QStringLiteral("light");
     as.save();
     theme::apply();
+    mobile::installCare(); // (as in the program: the windows are fitted to the tablet)
 
     const QStringList parts = qEnvironmentVariable("QB_V0112N_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
     const auto want = [&](const char *p) { return parts.isEmpty() || parts.contains(QLatin1String(p)); };

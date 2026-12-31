@@ -4458,10 +4458,9 @@ void caseAW14()
             const auto above = [&] {
                 return f->visibleRegion().boundingRect().height() + 2 >= f->height() && f->mapToGlobal(QPoint(0, f->height() - 1)).y() < plat::droid::keyboardEdge(d);
             };
-            // (a window as tall as the options stays, and Android moves the whole program up for the field. That comes with the first letter only, an old
-            // defect of the program: handover/field-behind-the-keyboard.md. With the letters in it the field has to be in sight)
+            // (a window as tall as the options stays, and Android moves the whole program up for the field; until Android 0.115.0 with the first letter only)
             const auto places = [&] { return QStringLiteral("the field ends at %1, the keyboard begins at %2").arg(f->mapToGlobal(QPoint(0, f->height() - 1)).y()).arg(plat::droid::keyboardEdge(d)); };
-            goal(waitFor(above, 5000), who + QStringLiteral("... and the field stands above it before a letter is typed"), places());
+            check(waitFor(above, 5000), who + QStringLiteral("... and the field stands above it before a letter is typed"), places());
             settle(500);
             QStringList steps;
             for (qsizetype i = 0; i < words.size(); ++i) {

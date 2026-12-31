@@ -1,7 +1,7 @@
-kind: defect
+kind: fixed
 areas: ui, behavior
-files: src/android/MobileRoom.cpp
-suites:
-state: unfinished
+files: src/android/MobileRoom.cpp, src/android/Mobile.h
+suites: v0109c
+state: finished
 
-On a tablet that is held wide, a field in the lower half of the options can stand behind the on-screen keyboard after the tap, until the first letter is typed; then the window goes up for it. Every letter arrives in the field. The code for it is the same as in 0.114.0; the repair is planned for 0.115.1.
+A field in the lower half of a tall window (the options on a tablet held wide) stands above the on-screen keyboard as soon as the keyboard is open. Before, Android looked for the field's place too early, and the field was behind the keyboard until the first letter was typed.

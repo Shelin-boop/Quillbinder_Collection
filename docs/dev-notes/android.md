@@ -2,6 +2,16 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.115.0: a small field in a tall window, and the height of a window whose text wraps (2026-12-31)
+
+- **A field in the lower half of the options stood behind the on-screen keyboard until the first letter was typed** (found by the new case A-W14, run 53006866243, a tablet held wide; the code was the same in 0.114.0). The window is too tall to be lifted, so Android has to move all of the
+  program up (`ADJUST_PAN`). It looked for the field before the keyboard was open and did not look again when it came: 5 s later the window had not moved, and at the next field it went up by what the first one had needed. `Room::upFor()` calls `QInputMethod::show()` once more when the
+  keyboard is open, and a second time 600 ms later: Qt places Android's invisible field again, and Android looks again. Only for a small field that ends below the keyboard's beginning (`goesUpFor`), not while a finger is down. Checks: v0109c for the choice, A-W14 with the real keyboard.
+- **Lines cut in half in a window with a long text** (A-W09, the same run, upright: the question about other locks of a server, with long names). `QWidget::adjustSize()` reckons the height for the width that the window asks for, and gives it two thirds of the screen's width at the most
+  afterwards: 624 units were wanted, 613 given, and the text needed a line more. `roomForTexts()` in `MobileCare.cpp` gives a dialog the height that its layout needs at the width that it has, when it is shown and when the tablet is turned; also when a Close row was added to it. A PC's screen is
+  wide enough for all of these windows. A window that calls `adjustSize()` later gets the short height again. Checks: v0109c, v0112n, A-W09.
+- The script beside the emulated tablet takes small letters, digits, and spaces for `input text`: a period is `input keyevent 56`.
+
 ## Android 0.114.0: the patches of RNP, and packs of their own run
 
 - `packaging/android/android-crypto.sh` read only the tags and commits from `tools/get-crypto.sh`, never its patches. So the fix of CVE-2026-144690 (0.102.0) was not in any APK until 0.114.0, although `security-watch.json` and `licenses-extra.json` said it. The script reads `RNP_PATCH` and

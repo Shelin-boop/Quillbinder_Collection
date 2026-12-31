@@ -385,6 +385,27 @@ bool keepsFilling(QWidget *w, const QRect &area)
     return true;
 }
 
+QString nameOf(const QWidget *w)
+{
+    if (!w)
+        return QStringLiteral("none");
+    return w->objectName().isEmpty() ? QString::fromLatin1(w->metaObject()->className()) : w->objectName();
+}
+
+// (Android 0.115.0) Qt gives a new window two thirds of the screen's width at the most, but has reckoned its height for the width that the window asked for
+// (QWidget::adjustSize). On a tablet held upright a text that wraps then needed a line more than there was room for, and lines were cut in half (the question about
+// other locks of a server). Also when the tablet is turned and the window gets narrower.
+void roomForTexts(QDialog *d, const QRect &area)
+{
+    const QLayout *l = d->layout();
+    const int need = l && l->hasHeightForWidth() ? l->totalMinimumHeightForWidth(d->width()) : 0;
+    if (d->height() >= need)
+        return;
+    qCInfo(lcCare, "windows: %s, %d wide, needs %d for its texts and had %d", qPrintable(nameOf(d)), d->width(), need, d->height());
+    d->resize(d->width(), need);
+    windowcare::fitInto(d, area);
+}
+
 void care(QWidget *w)
 {
     if (!w || !w->isWindow() || isMainWindow(w) || !isOurs(w))
@@ -405,13 +426,8 @@ void care(QWidget *w)
     if (keepsFilling(w, area))
         return;
     windowcare::fitInto(w, area);
-}
-
-QString nameOf(const QWidget *w)
-{
-    if (!w)
-        return QStringLiteral("none");
-    return w->objectName().isEmpty() ? QString::fromLatin1(w->metaObject()->className()) : w->objectName();
+    if (d)
+        roomForTexts(d, area);
 }
 
 // ---- to-do item 62 (Android 0.94.0): a new window stood at the top left of the screen with a keyboard attached
@@ -433,6 +449,8 @@ void bringForward(QWidget *w)
             p->setProperty(kPlaced, true);
         } else if (!p->property(kPlaced).toBool() && area.isValid()) {
             p->setProperty(kPlaced, true);
+            if (auto *d = qobject_cast<QDialog *>(p.data())) // (a Close row that care() gave it is there only now)
+                roomForTexts(d, area);
             const QRect frame = p->frameGeometry();
             QRect wanted = frame;
             wanted.moveCenter(area.center());

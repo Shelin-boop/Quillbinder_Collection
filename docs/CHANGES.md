@@ -35,6 +35,8 @@ Manual in the program) describes every function.
   does not print the sheet; computers write every letter of new sheets by itself since 0.115.0.)
 - **The table of contents of a Word file names the chapters at once.** Word asks on opening whether it may update the fields. After **No** only a note stood there. Now the names of the chapters stand there, each a link to its place in the text, and the page numbers come with **Yes** as before.
   The entries no longer have the indent of a paragraph, and the name of the book on its title page is no longer taken for a chapter.
+- **On a tablet, a field stands above the on-screen keyboard at once.** In a tall window such as **File > Options**, with the tablet held wide, a field in the lower half could be hidden behind the keyboard until the first letter was typed.
+- **On a tablet held upright, a window with a long text shows every line.** In a question that names several devices, for example, lines could be cut off.
 
 ## 0.114.0 beta (Android)
 

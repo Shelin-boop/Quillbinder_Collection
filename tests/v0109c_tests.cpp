@@ -11,6 +11,7 @@
 //   - (Android 0.113.0) a window one writes in goes up above the keyboard with its buttons, and none of them moves away under a finger
 //   - (Android 0.113.0) a text that is lower than the room above the keyboard is a tall field for Qt, or the window would go up at each tap into it;
 //     a view that lies behind the keyboard as a whole (a document's notes, the lower one of two editors) is a small one, so that the window goes up
+//   - (Android 0.115.0) a small field in a tall window that the keyboard lies over; a window whose texts need more height than Qt gave it
 //   - (Android 0.113.0) the menus under a pen and a mouse: a submenu stays open while the pointer is on its way into it, whenever Qt's second for it ends
 //   - 200 random rounds of such a keyboard against a text that is changed as Android's own fields change it
 #include "android/Mobile.h"
@@ -32,6 +33,7 @@
 #include <QApplication>
 #include <QCompleter>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -998,6 +1000,74 @@ int main(int argc, char **argv)
                   QStringLiteral("%1 clicks, at %2, before %3").arg(clicks).arg(dlg.y()).arg(up.y()));
         }
         mobile::setKeyboardTopForTest({});
+        dlg.close();
+        settle(200);
+    }
+
+    // ================================================================ (Android 0.115.0) a small field in a tall window that stays where it is: Android is asked to look again (A-W14 has the real keyboard)
+    {
+        const QString in = QStringLiteral("a window taller than the room, a field of one line: ");
+        QDialog dlg;
+        dlg.setObjectName(QStringLiteral("tallWindow"));
+        auto *rows = new QVBoxLayout(&dlg);
+        auto *high = new QLineEdit(&dlg), *low = new QLineEdit(&dlg);
+        rows->addWidget(high);
+        rows->addStretch(1);
+        rows->addWidget(low);
+        const QRect all = dlg.screen()->availableGeometry();
+        const int top = all.top() + all.height() / 2;
+        dlg.resize(400, all.height() * 3 / 4);
+        dlg.show();
+        settle(300);
+        dlg.move(all.center() - QPoint(dlg.width(), dlg.height()) / 2);
+        dlg.activateWindow();
+        low->setFocus();
+        settle(300);
+        check(!mobile::goesUpFor(low), in + QStringLiteral("nothing is over it while no keyboard is open"));
+        mobile::setKeyboardTopForTest([top] { return top; });
+        settle(300);
+        check(mobile::goesUpFor(low) && !mobile::goesUpFor(high), in + QStringLiteral("the keyboard lies over the lower field and not over the upper one"),
+              QStringLiteral("keyboard at %1, the fields end at %2 and %3").arg(top).arg(high->mapToGlobal(QPoint(0, high->height())).y()).arg(low->mapToGlobal(QPoint(0, low->height())).y()));
+        mobile::setKeyboardTopForTest({});
+        dlg.close();
+        settle(200);
+    }
+
+    // ================================================================ (Android 0.115.0) a window whose text wraps, and that wants more than two thirds of the screen's width: Qt makes it narrower, and it gets the height for that.
+    // The second one has no button, so it gets a Close row, and the room for that
+    for (const bool button : {true, false}) {
+        const QString in = button ? QStringLiteral("a window with a long text: ") : QStringLiteral("a window with a long text and no button: ");
+        QDialog dlg;
+        dlg.setObjectName(QStringLiteral("longText"));
+        auto *rows = new QVBoxLayout(&dlg);
+        const QRect all = dlg.screen()->geometry();
+        QStringList lines; // (of 65 to 130 letters: whatever the width, one of them needs one line more when it gets less)
+        for (int n = 13; n <= 26; ++n)
+            lines << QStringLiteral("ship ").repeated(n).trimmed();
+        QList<QLabel *> texts;
+        for (int i = 0; i < 2; ++i) {
+            auto *l = new QLabel(lines.mid(i * 7, 5).join(QLatin1Char('\n')), &dlg);
+            QFont f = l->font();
+            f.setPixelSize(qMax(8, all.width() / (button ? 50 : 100))); // (80 letters are wider than two thirds of this screen, or not)
+            l->setFont(f);
+            l->setWordWrap(true);
+            rows->addWidget(l);
+            texts << l;
+        }
+        if (button)
+            rows->addWidget(new QDialogButtonBox(QDialogButtonBox::Close, &dlg));
+        const int wanted = dlg.sizeHint().width();
+        dlg.show();
+        settle(300);
+        bool whole = true;
+        QStringList is;
+        for (const QLabel *l : texts) {
+            whole = whole && l->height() >= l->heightForWidth(l->width());
+            is << QStringLiteral("%1 of %2").arg(l->height()).arg(l->heightForWidth(l->width()));
+        }
+        const QString facts = QStringLiteral("the window wanted %1 of %2 and is %3 x %4; the texts: %5").arg(wanted).arg(all.width()).arg(dlg.width()).arg(dlg.height()).arg(is.join(QStringLiteral(", ")));
+        check((dlg.width() < wanted) == button && all.contains(dlg.frameGeometry()), in + (button ? QStringLiteral("(Qt makes it narrower than it wants to be)") : QStringLiteral("(it is as wide as it wants to be)")), facts);
+        check(whole && dlg.findChildren<QDialogButtonBox *>().size() == 1, in + QStringLiteral("no line of it is cut off"), facts);
         dlg.close();
         settle(200);
     }
