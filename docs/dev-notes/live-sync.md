@@ -6,6 +6,13 @@ why; the details of each part are in the header of its files and in `live-sync-a
 (`test-suites.md`).
 
 
+## 0.115.0: a shared project may lie in the folder of a sync program
+- **The writer's rule** (2026-12-31): compatible with OneDrive and the like "from the very beginning"; every function has to work there, shared or not. The program neither refuses nor sends the writer out of the folder.
+- **Gone:** the refusal of `cleanup::whyNot` by the folder's name; the question before Share and Put on the Server (`syncedFolderFlow`); the window that warned of the place alone and the way out in it; the last sentence of `Service::tellStrangers`. What stays is the window about what another program did (`tellFolderTouched`).
+- **Files of a cleanup that are back** (`cleanup::cameBack`): counted for the Overview by place and size, while the same file still lies aside. Nothing takes them away by itself: the writer may have put them there. The next cleanup offers them again, and `putBack` takes a file that is there already with the same bytes.
+- **A file that lies only on the internet** cannot be read while the sync program is off. `whyNot` says so then, in place of "a backup may be needed".
+- Checks: `v0114f`, part `cleaned` (both devices; the sync program brings the files back afterward, with an older text, and at once while the cleanup and its undo run). Not tried: OneDrive itself.
+
 ## 0.114.0: another program writes into the folder of a shared project (2026-12-30)
 - **What happened:** a sync program (OneDrive, Dropbox ...) put an older text into the folder of a copy. The window read it, showed it as the newest, and what was typed next was captured with the version of the newer text as its base:
   the host took it for the newest one, and the newer passage was gone on every device, without a question or a snapshot. On the host the same file was published as a change of its own at the next start. An older `.qbx` took titles, places, and new documents back.

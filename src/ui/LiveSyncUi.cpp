@@ -438,11 +438,11 @@ void LiveSyncUi::setProject(Project *project)
         QTimer::singleShot(0, this, &LiveSyncUi::lookAtFolder);
 }
 
-// 0.114.0: the folder of the shared project lies in a sync program's, or such a program changed something in it
+// 0.114.0: another program changed something in the folder of the shared project
 void LiveSyncUi::lookAtFolder()
 {
     if (const QString uuid = projectUuid(); !uuid.isEmpty())
-        tellSyncedFolder(m_window, m_project->folderPath(), m_project->title(), uuid, liveSyncControl().takeFolderNote(uuid));
+        tellFolderTouched(m_window, m_project->folderPath(), uuid, liveSyncControl().takeFolderNote(uuid));
 }
 
 void LiveSyncUi::setSelectedDocument(const QString &docId)
@@ -697,7 +697,7 @@ void LiveSyncUi::refreshMarks()
 
 void LiveSyncUi::share()
 {
-    if (!m_project || !readyForUse(m_window) || !syncedFolderFlow(m_window, m_project->folderPath()) || !m_project || !earlierSharingFlow(m_window, m_project->folderPath()) || !m_project)
+    if (!m_project || !readyForUse(m_window) || !m_project || !earlierSharingFlow(m_window, m_project->folderPath()) || !m_project)
         return;
     QString error;
     if (!liveSyncControl().shareProject(m_project->folderPath(), &error)) {

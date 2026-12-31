@@ -13,6 +13,10 @@ Manual in the program) describes every function.
 
 <!-- 0.115 part: Check and Clean Up in a OneDrive folder, the moved Windows copy -->
 
+- **Check and Clean Up works for a shared project in the folder of OneDrive or another sync program.** Version 0.114 refused with "Take it out of that folder first", also while that program was switched off. If the sync program brings back a file that was put aside, the **Overview** says so, no text is lost by it, and
+  the next cleanup takes the file away once more.
+- **A shared project can stay in the folder of a sync program.** No window warns about the place any more, and {{APP}} no longer advises you to move the project. A window still tells you when another program changed something in the project's folder.
+
 <!-- 0.115 part: leaving a joined project, snapshot titles -->
 
 <!-- 0.115 part: the format bar -->
