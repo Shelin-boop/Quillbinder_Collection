@@ -2,6 +2,14 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.114.0: the six words are the password that other programs ask for (suites `v0113d`, `v0113k`, `v0113u`)
+
+- A writer stood before Kleopatra's window: "what password, I only have six words". That window belongs to GnuPG (pinentry) and cannot be changed, but it shows the **name of the key**. So `makeRecovery()` puts the hint there: "Quillbinder recovery key #K7T2M (password: the six words, with one space between them)", in the program's language, and left out
+  when the name would get 128 bytes or more (long names are not tried). `v0113d`, part `gnupg`, has a stand-in for the window and reads what GnuPG tells it to show. Only keys made since 0.114.0 have it.
+- **The beginning of the name stays "Quillbinder recovery key #<ID>"**: `EncryptionPage` goes by it, and `projectkeys::projectIdIn()` takes the project's number out of it. 0.113 takes everything behind the "#" for the number; it only shows it, in the question for the words of a backup. Nothing else may go by a key's name.
+- (Android) There is no printed sheet, so the window with the words says it (`sheetPassword`). Its second page, with the two fields, can be made low (`qbShrinks`), so that it stands above the on-screen keyboard.
+- The same sentence stands on both sides of the recovery sheet, in the README of a backup and of an emergency copy, in the guide under Help, and in the manual.
+
 ## 0.114.0: small backups (suite `v0114b`)
 
 Backups were three times as large once a project was encrypted, ten times once its fonts went through Live Sync, and two equal ones could be made a minute apart. Three causes, three changes.
@@ -31,14 +39,22 @@ Backups were three times as large once a project was encrypted, ten times once i
   so that an old copy does not bring them back, and a copy that is newer than that does. The five letters: two devices may clean up in the same second.
 - **`list.json` first, then the first move.** Its state is "moving" until everything was read again. This device's own list, `<data>/cleanups.json`, says which project has a cleanup that is "moving" or older than 30 days, so opening a project never has to look into a folder on a network drive. `cutOff()` and `overdue()` are asked in
   `MainWindow::openProject`. The entry goes before the last `list.json` does.
+- **One backup folder, two names** (a link and its target; suite part `names`; the Windows line found both faults by reading): `putAside()` groups by the place and not by the name, else two lists get the same path and the second one replaces the first, so that Undo knows only a part of the files. This device's own list is compared by the project's number and
+  the cleanup's time (`note`). The disk is asked for a folder's real name only when the names differ (`samePlace`), and `cutOff()` and `overdue()` look at the state and the time before that: a network drive that is away answers slowly.
 - **Beside the backups, in the backup's own folder**: there a move is a rename. Files of the project go beside the backups; when that is another drive they are copied, read again, compared, and only then does the original go (`move`). Never over a file that is there.
 - **Shared projects** (`authority.json`, `livesync-replica.json`, or a follower): only files of the kinds DeviceLocal and Unknown, and backups. Before anything moves, `Follower::isWithHost()` has to say that the host confirmed everything that was written here: this device's copy may be made anew from the host's at any time, and what is only here is gone then.
+- **The project is not what it was when a cleanup is undone** (`moveBack`, `sealTitles`; suite part `later`). *Encrypted, decrypted, or with other keys since:* the bytes that lie aside are what the project's files were then. Moved back as they were, a decrypted project had snapshots that it could not read, an encrypted one
+  had readable files in it, and a device that was let in later had no key for them. So a file whose key IDs are not those of the project's files now is opened, written as they are now, read again, and only then does the one aside go. The key of a project that was decrypted since is opened before that, in the window's thread (`openKeysOf`).
+  *Shared since:* what the devices have in common (`ofAllDevices`, the same rule as for going) stays aside, `Report::waiting`: the host gives each file out and takes what it does not know for a sync program's. No fault: the list is in order, and Undo brings it when the project is not shared any more.
+- **The titles of the snapshots** are the writer's own words. For an encrypted project they stand in `list.json` only as `titles`, one encrypted message for all of them, never beside a file.
 - **The backup before**: `isWhole()` compares it file by file with the project's folder; fonts that lie beside it count when they are there, whole. A shared project may change meanwhile, so it tries three times.
 - **Fonts beside the backups**: `backup::fonts::unneeded()` looks into what lies aside, too; `deleteForGood()` calls `fonts::cleanUp()`.
 - **Files that are no texts among the old copies** (`settings/conflicts` since a sync program's files are moved there, copies of pictures, `isText()`): compared by their bytes, never cut into sentences. One that the project has elsewhere may go. One that it has nowhere else is
   `Area::KeptFiles` and stays, and only because it stays may its bytes count when a backup is asked whether it is the only place of a file.
 - **What stays whatever is ticked**: a file that could not be read, a backup that waits, a backup that was not compared to its end, `.scriv`, everything of Live Sync's own state.
 - Switches of test builds: `QB_TEST_CLEANUP_FAILS=<part of a name>`, `QB_TEST_CLEANUP_COPIES` (as on another drive), `QB_TEST_CLEANUP_CRASH=<files>`.
+- **Started without an open project**: File > Check and Clean Up a Project... (`checkOtherProject`) and the button in the start window are `StartDialog` with `Mode::Check` or `Action::Check`, then `openProject()` and `checkProject()`. The tool has no unlocking of its own: `openProject()` asks for the words, the key, or the lock as always, and the cleanup needs
+  the open project anyway (its lock, its saving, its backup).
 - Not built yet: files of a shared project that belong to all devices (snapshots, unused pictures): Delete Old Snapshots... stays for them. A text that is damaged is not repaired from a backup by itself.
 
 ## 0.114.0: Project > Check and Clean Up..., the part that only looks (suite `v0114c`)

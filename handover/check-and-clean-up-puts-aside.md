@@ -4,4 +4,4 @@ files: src/core/ProjectCleanup.h, src/core/ProjectCleanup.cpp, src/core/OldPassa
 suites: v0114c, v0114b, ls3
 state: finished
 
-The window of Project > Check and Clean Up has a second part now that puts old copies, unused files, and backups aside, after every sentence that stands only in them was written into the project's collection of old passages and read again; one missing sentence brings everything back. The way back works for 30 days. On a tablet its buttons stand in two rows, and a tap on the date of a backup sets its tick.
+The window of Project > Check and Clean Up has a second part now that puts old copies, unused files, and backups aside, after every sentence that stands only in them was written into the project's collection of old passages and read again; one missing sentence brings everything back. The way back works for 30 days, also when the project was encrypted, decrypted, or given other keys since; what belongs to all devices of a project that was shared since stays aside while it is shared. On a tablet its buttons stand in two rows, and a tap on the date of a backup sets its tick.

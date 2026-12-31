@@ -4141,6 +4141,41 @@ void caseAW12()
         check(next.came(), who + QStringLiteral("the command opens its window"));
         QGuiApplication::inputMethod()->hide();
         settle(800);
+
+        step(who + QStringLiteral("File > Check and Clean Up a Project..."));
+        {
+            check(w->closeProject(), who + QStringLiteral("(no project is open)"));
+            settle(500);
+            NextWindow choice(QStringLiteral("startDialog"), [&](QDialog *d) {
+                whole(d, QStringLiteral("the choice of a project"));
+                picture("check-which");
+                QListWidget *list = nullptr;
+                for (auto *l : d->findChildren<QListWidget *>())
+                    list = l->isVisible() ? l : list;
+                QListWidgetItem *it = nullptr;
+                for (int i = 0; list && i < list->count(); ++i)
+                    if (list->item(i)->data(Qt::UserRole).toString().startsWith(at + QLatin1Char('/')))
+                        it = list->item(i);
+                check(it, who + QStringLiteral("... the project is in it"));
+                if (!it)
+                    return;
+                tap(list->viewport(), list->visualItemRect(it), "project");
+                check(waitFor([&] { return list->currentItem() == it; }, 2500), who + QStringLiteral("a tap chooses it"), hand.way());
+                list->setCurrentItem(it);
+                auto *go = d->findChild<QPushButton *>(QStringLiteral("startCreate"));
+                const QPointer<QDialog> there(d);
+                tap(go, go->rect(), "startCreate");
+                check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("... and its button takes a tap"), hand.way());
+            });
+            NextWindow tool(QStringLiteral("projectCheckDialog"), [&](QDialog *d) {
+                check(w->project() && w->project()->folderPath().startsWith(at + QLatin1Char('/')), who + QStringLiteral("the project is open, and the window for checking is there"));
+                whole(d, QStringLiteral("the window for checking"));
+                d->reject();
+            });
+            w->findChild<QAction *>(QStringLiteral("checkOtherProject"))->trigger();
+            check(choice.came() && tool.came(), who + QStringLiteral("two windows, and nothing else to do"));
+        }
+        settle(800);
         hand.leave();
         QCoreApplication::removeTranslator(&german);
         QCoreApplication::removeTranslator(&ofQt);

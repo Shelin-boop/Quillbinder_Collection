@@ -7,9 +7,12 @@
 //   copies     backups of other projects, of an earlier title, without a key, damaged, cut off, made by a sync program; other copies of the folder
 //   trial      a copy of a project that was encrypted before 0.113, changed over, and shared, on a device that has no access: the six words, the old key file
 //   rubbish    pictures, fonts, layouts, and leftovers that nothing uses, and those that something does; files that are not in order
-//   window     the window, in English and German: looking, choosing, cleaning up, the way back, deleting for good, what the program asks when it opens a project
+//   window     the window, in English and German: looking, choosing, cleaning up, the way back, deleting for good, what the program asks when it opens a project;
+//              and started without an open project: the project is chosen, and an encrypted one asks for the six words
+//   later      the project was encrypted, decrypted, given other keys, or shared between the cleanup and its undo; no title can be read beside the backups
 //   trouble    a cleanup of a small project, plain and encrypted; Stop at many moments, a full disk, files that change or go meanwhile: everything goes back
 //   limits     what must not go: the last copy of a picture, what nobody can read, a missing text, what is shared with other devices
+//   names      a backup folder that a link leads to, and one folder under two names: one list, and nothing left behind after Undo
 //   fonts      a font beside the backups stays as long as a backup that lies aside needs it
 //   crash      the program ends without a word at many moments; the next opening brings the files back
 //   ./qb_v0114c_tests /tmp/shots       (QB_V0114C_PART=...: one part; QB_V0114C_SEED=<n>: the same project once more)
@@ -22,6 +25,7 @@ static const char *kSuite = "v0114c";
 #include "core/FontFile.h"
 #include "core/OldPassages.h"
 #include "core/OldVersion.h"
+#include "core/Paths.h"
 #include "core/ProjectCheck.h"
 #include "core/ProjectCleanup.h"
 #include "core/SafeSave.h"
@@ -291,14 +295,21 @@ static QSet<QString> sentencesIn(const check_::Result &r)
 }
 
 // the bytes of every file below a folder, by their names there
-static QMap<QString, QByteArray> bytesBelow(const QString &folder)
+static QMap<QString, QByteArray> contentsBelow(const QString &folder)
 {
     QMap<QString, QByteArray> m;
     QDirIterator it(folder, QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
     while (it.hasNext()) {
         const QString f = it.next();
-        m.insert(f.mid(folder.size() + 1), QCryptographicHash::hash(bytes(f), QCryptographicHash::Sha256));
+        m.insert(f.mid(folder.size() + 1), bytes(f));
     }
+    return m;
+}
+static QMap<QString, QByteArray> bytesBelow(const QString &folder) // (their checksums)
+{
+    QMap<QString, QByteArray> m = contentsBelow(folder);
+    for (QByteArray &b : m)
+        b = QCryptographicHash::hash(b, QCryptographicHash::Sha256);
     return m;
 }
 
@@ -1180,6 +1191,58 @@ static void large(const QString &w)
     check(r.ok && r.words > 400000 && r.copies.size() == 25, QS("a large book"));
 }
 
+struct Small { // a small project with a little of everything that can go
+    QString index, folder, backups, id, words; // id: the document; words: of its recovery sheet
+    std::unique_ptr<Project> p;
+};
+
+static Small small(const QString &w, bool sealed = false)
+{
+    Small s;
+    QString err;
+    s.backups = w + QS("/backups");
+    s.index = make(w + QS("/projects"), QS("The Weir"), QS("The heron waited. The water rose. Nobody came."));
+    s.folder = QFileInfo(s.index).absolutePath();
+    if (sealed) {
+        const pk::Created made = pk::create(QS("K7T2M"), QS("The Weir"));
+        check(made.ok && pk::writeFiles(s.folder, made.files, &err) && encryptFolder(s.folder, made.recipients, {}, &err, made.set), QS("(it is encrypted)"), made.error + err);
+        s.index = s.folder + QLatin1Char('/') + QDir(s.folder).entryList({QS("*.qbx")}, QDir::Files).value(0);
+        s.words = made.words;
+    }
+    s.p = Project::open(s.index, &err);
+    if (!s.p) {
+        check(false, QS("(it opens)"), err);
+        return s;
+    }
+    s.id = s.p->draft()->children.last()->id;
+    const auto write = [&](const QString &text) {
+        setText(s.p.get(), s.id, false, {text});
+        s.p->save(&err);
+    };
+    const QDateTime now = QDateTime::currentDateTime();
+    for (int i = 0; i < 5; ++i) {
+        write(QS("The heron waited. Only the snapshot of day %1 has this.").arg(i));
+        snapshots::take(s.p.get(), s.id, i == 1 ? QS("For my sister") : QS("Saved"), &err);
+        write(QS("The heron waited. Only the backup of day %1 has this.").arg(i));
+        backUpAs(s.p.get(), s.backups, now.addDays(-700 + 30 * i));
+    }
+    write(QS("The heron waited. It left."));
+    const QString text = s.p->docs()->textPath(s.id), notes = s.p->docs()->notesPath(s.id);
+    const auto kept = [&](const QString &rel, const QByteArray &data) { // (as the project's files are: encrypted when they are)
+        QDir().mkpath(QFileInfo(s.folder + rel).absolutePath());
+        QString why;
+        check(safesave::writeFile(s.folder + rel, data, &why), QS("(a file)"), why);
+    };
+    kept(QS("/content/%1/text-Workshop-safeBackup-0001.md").arg(s.id), "Only the sync copy has this.");
+    kept(QS("/settings/conflicts/content-%1-notes (other version 2026-12-01 10-00-00).md").arg(s.id), "Only what was kept aside has this.");
+    // (a sync program's copies that the program moved there, 0.114.0: SyncSafety.cpp)
+    kept(QS("/settings/conflicts/content-%1-text-OLD-LAPTOP.md").arg(s.id), "Only the copy with a computer's name has this.");
+    kept(QS("/settings/conflicts/content-%1-notes-Workshop-safeBackup-0003.md").arg(s.id), "Only the moved safe backup has this.");
+    kept(QS("/settings/spare-copy-Workshop-safeBackup-0001.qbx"), bytes(s.index).startsWith("<") ? bytes(s.index) : QByteArray("<QuillbinderProject/>"));
+    kept(QS("/content/%1/images/unused.png").arg(s.id), "\x89PNG\r\n\x1a\nabc");
+    return s;
+}
+
 static QStringList zips(const QString &folder) { return QDir(folder).entryList({QS("*.zip")}, QDir::Files); }
 
 // the pages after the look, with the buttons
@@ -1462,6 +1525,164 @@ static void windowIn(const QString &w, bool german)
     atOpening(index, backups, german);
 }
 
+// Without opening the project first (a writer's wish of 2026-12-31): the project is chosen, and the tool asks for what opens it
+static void fromOutside(const QString &w, bool german)
+{
+    language::install();
+    QString err;
+    const QString lang = german ? QS("de-") : QS("en-");
+    AppSettings &as = AppSettings::instance();
+    Small s = small(w + QS("/sealed"), true);
+    const QString sealed = s.index, folder = s.folder, words = s.words, id = s.id;
+    s.p.reset();
+    const QString plain = make(w + QS("/plain"), QS("The Attic"), QS("The stairs were steep."));
+    as.backupDir = s.backups;
+    as.recentProjects = QStringList{sealed, plain, w + QS("/gone/The Pier.quillbinder/The Pier.qbx")};
+    as.save();
+    Window win;
+    QAction *a = win.findChild<QAction *>(QS("checkOtherProject")), *inProject = win.findChild<QAction *>(QS("checkProject"));
+    check(a && a->isEnabled() && inProject && !inProject->isEnabled(), QS("File > Check and Clean Up a Project... is on without a project"));
+    if (!a)
+        return;
+    QStringList seen; // the windows that came, in their order
+    const auto choose = [&](const QString &path, const std::function<void(QWidget *)> &look = {}) {
+        next(QS("startDialog"), [&, path, look](QWidget *d) {
+            seen << QS("startDialog");
+            QTest::qWait(100);
+            for (auto *l : d->findChildren<QListWidget *>())
+                for (int i = 0; l->isVisible() && i < l->count(); ++i)
+                    if (l->item(i)->data(Qt::UserRole).toString() == path)
+                        l->setCurrentRow(i);
+            QTest::qWait(60);
+            if (look)
+                look(d);
+            d->findChild<QPushButton *>(QS("startCreate"))->click();
+        });
+    };
+    const auto tool = [&](const QString &shotName, const std::function<void(ProjectCheckDialog *)> &use = {}) {
+        next(QS("projectCheckDialog"), [&, shotName, use](QWidget *x) {
+            seen << QS("projectCheckDialog");
+            auto *d = static_cast<ProjectCheckDialog *>(x);
+            if (!shotName.isEmpty())
+                shot(d, lang + shotName);
+            if (use)
+                use(d);
+            d->reject();
+        });
+    };
+    const auto what = [](QWidget *d) {
+        QStringList l;
+        for (auto *x : d->findChildren<QLabel *>())
+            if (x->isVisible())
+                l << x->text();
+        return l.join(QLatin1Char('\n'));
+    };
+    const QString hasAccess = german ? QS("dieses Gerät hat Zugang") : QS("this device has access"), sixWords = german ? QS("sechs Wörter") : QS("six words");
+    // a device with access: two steps, and nothing is asked
+    QString said;
+    bool rest = false, looked = false, cut = false;
+    choose(sealed, [&](QWidget *d) {
+        said = what(d);
+        rest = d->findChild<QWidget *>(QS("projectName"))->isVisible() || d->findChild<QWidget *>(QS("projectPaper"))->isVisible() || d->findChild<QWidget *>(QS("startCheck"))->isVisible();
+        cut = !cutTexts(d).isEmpty();
+        shot(d, lang + QS("16-which"));
+        fits(d, QS("the choice of a project"));
+    });
+    tool(QString(), [&](ProjectCheckDialog *d) { looked = d->run() && d->result().findings.size() > 0; });
+    a->trigger();
+    check(seen == QStringList({QS("startDialog"), QS("projectCheckDialog")}) && looked && win.project() && win.project()->folderPath() == folder, QS("the project is chosen, and the window for checking comes at once"), seen.join(QLatin1Char(' ')) + err);
+    check(said.contains(hasAccess) && said.contains(german ? QS("Welches Projekt?") : QS("Which project?")) && !rest && !cut, QS("... the choice says what the project is, and shows nothing of new projects"), said);
+    // the project that is open: no second opening
+    seen.clear();
+    const Project *was = win.project();
+    choose(sealed);
+    tool(QString());
+    a->trigger();
+    check(seen.size() == 2 && win.project() == was, QS("the project that is open already stays open"));
+    // a device without access: the tool itself asks for the six words
+    win.closeProject();
+    const auto forgetKeys = [&] {
+        KeyRing &ring = KeyRing::device();
+        ring.lockAll();
+        for (const pk::Kept &k : pk::kept())
+            pk::forget(k.set);
+        for (const KeyInfo &k : ring.keys())
+            ring.removeKey(k.fingerprint, true);
+    };
+    forgetKeys();
+    win.openProject(plain);
+    was = win.project();
+    check(was && !win.project()->isFollower(), QS("(another project is open)"));
+    seen.clear();
+    choose(sealed, [&](QWidget *d) {
+        said = what(d);
+        shot(d, lang + QS("17-which-words"));
+        fits(d, QS("the choice of a project that asks for the words"));
+    });
+    next(QS("recoveryWords"), [&](QWidget *d) {
+        seen << QS("recoveryWords");
+        static_cast<QDialog *>(d)->reject();
+    });
+    a->trigger();
+    check(said.contains(sixWords) && seen == QStringList({QS("startDialog"), QS("recoveryWords")}) && win.project() == was, QS("without access it asks for the six words; Cancel leaves the open project as it is"), said + seen.join(QLatin1Char(' ')));
+    seen.clear();
+    looked = false;
+    choose(sealed);
+    next(QS("recoveryWords"), [&](QWidget *d) {
+        seen << QS("recoveryWords");
+        d->findChild<QPlainTextEdit *>(QS("wordsEdit"))->setPlainText(words);
+        shot(d, lang + QS("18-words"));
+        fits(d, QS("the question for the six words"));
+        d->findChild<QPushButton *>(QS("wordsGo"))->click();
+    });
+    tool(QS("19-then"), [&](ProjectCheckDialog *d) {
+        looked = d->run() && std::any_of(d->result().findings.begin(), d->result().findings.end(), [&](const check_::Finding &f) { return f.id == id; });
+    });
+    a->trigger();
+    check(seen == QStringList({QS("startDialog"), QS("recoveryWords"), QS("projectCheckDialog")}) && looked && win.project() && win.project()->folderPath() == folder, QS("the six words, and the window for checking comes; it reads the project and its backups"),
+          seen.join(QLatin1Char(' ')));
+    win.closeProject();
+    // the start window has the same button beside Open, for recent projects only
+    seen.clear();
+    bool on = false, off = true, gone = true;
+    next(QS("startDialog"), [&](QWidget *d) {
+        seen << QS("startDialog");
+        auto *b = d->findChild<QPushButton *>(QS("startCheck"));
+        auto *kinds = d->findChildren<QListWidget *>().value(0), *list = d->findChildren<QListWidget *>().value(1);
+        kinds->setCurrentRow(1);
+        QTest::qWait(60);
+        off = b->isVisible();
+        kinds->setCurrentRow(0);
+        list->setCurrentRow(2);
+        gone = b->isEnabled();
+        list->setCurrentRow(1);
+        QTest::qWait(60);
+        on = b->isVisible() && b->isEnabled();
+        shot(d, lang + QS("20-start"));
+        fits(d, QS("the start window"));
+        check(cutTexts(d).isEmpty(), QS("... and no text is cut off"), cutTexts(d).join(QLatin1Char('\n')));
+        b->click();
+    });
+    tool(QString());
+    win.showStartDialog(true);
+    check(on && !off && !gone && seen.size() == 2 && win.project() && win.project()->title() == QS("The Attic"), QS("the start window has the button, too: for a recent project that is there, and not for a new one"), QS("%1 %2 %3 ").arg(on).arg(off).arg(gone) + seen.join(QLatin1Char(' ')));
+    win.closeProject();
+    // nothing in the list yet
+    as.recentProjects.clear();
+    seen.clear();
+    bool can = true;
+    next(QS("startDialog"), [&](QWidget *d) {
+        said = what(d);
+        can = d->findChild<QPushButton *>(QS("startCreate"))->isEnabled();
+        static_cast<QDialog *>(d)->reject();
+    });
+    a->trigger();
+    check(!can && said.contains(german ? QS("noch kein Projekt") : QS("no project in this list yet")) && !win.project(), QS("without recent projects it says what to do"), said);
+}
+
+static void outsideEnglish(const QString &w) { fromOutside(w, false); }
+static void outsideGerman(const QString &w) { fromOutside(w, true); }
+
 // (a program has one language as long as it runs)
 static void window(const QString &)
 {
@@ -1469,7 +1690,7 @@ static void window(const QString &)
         QProcess p;
         QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
         e.insert(QS("QB_LANGUAGE"), code);
-        e.insert(QS("QB_V0114C_PART"), QS("window-") + code);
+        e.insert(QS("QB_V0114C_PART"), QS("window-%1,outside-%1").arg(code));
         QTemporaryDir home; // (Android: the second process takes its folders from these three, tests/android/childrun.h; its main() makes one more of its own)
         e.insert(QS("HOME"), home.path());
         qbtest::setDataHome(e, home.path() + QS("/data"));
@@ -1477,7 +1698,7 @@ static void window(const QString &)
         p.setProcessEnvironment(e);
         p.setProcessChannelMode(QProcess::MergedChannels);
         p.start(qbtest::selfProgram(), qbtest::selfArgs({outDir}));
-        const bool ended = p.waitForFinished(180000);
+        const bool ended = p.waitForFinished(400000);
         const QString said = QString::fromUtf8(p.readAll());
         std::printf("== %s\n%s", qPrintable(code), qPrintable(QString(said).replace(QRegularExpression(QS("\n\\d+ failure\\(s\\)\\n$")), QS("\n"))));
         if (!ended || p.exitStatus() != QProcess::NormalExit)
@@ -1490,57 +1711,6 @@ static void windowGerman(const QString &w) { windowIn(w, true); }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // putting files aside, when something goes wrong
-
-struct Small { // a small project with a little of everything that can go
-    QString index, folder, backups, id; // id: the document
-    std::unique_ptr<Project> p;
-};
-
-static Small small(const QString &w, bool sealed = false)
-{
-    Small s;
-    QString err;
-    s.backups = w + QS("/backups");
-    s.index = make(w + QS("/projects"), QS("The Weir"), QS("The heron waited. The water rose. Nobody came."));
-    s.folder = QFileInfo(s.index).absolutePath();
-    if (sealed) {
-        const pk::Created made = pk::create(QS("K7T2M"), QS("The Weir"));
-        check(made.ok && pk::writeFiles(s.folder, made.files, &err) && encryptFolder(s.folder, made.recipients, {}, &err, made.set), QS("(it is encrypted)"), made.error + err);
-        s.index = s.folder + QLatin1Char('/') + QDir(s.folder).entryList({QS("*.qbx")}, QDir::Files).value(0);
-    }
-    s.p = Project::open(s.index, &err);
-    if (!s.p) {
-        check(false, QS("(it opens)"), err);
-        return s;
-    }
-    s.id = s.p->draft()->children.last()->id;
-    const auto write = [&](const QString &text) {
-        setText(s.p.get(), s.id, false, {text});
-        s.p->save(&err);
-    };
-    const QDateTime now = QDateTime::currentDateTime();
-    for (int i = 0; i < 5; ++i) {
-        write(QS("The heron waited. Only the snapshot of day %1 has this.").arg(i));
-        snapshots::take(s.p.get(), s.id, i == 1 ? QS("For my sister") : QS("Saved"), &err);
-        write(QS("The heron waited. Only the backup of day %1 has this.").arg(i));
-        backUpAs(s.p.get(), s.backups, now.addDays(-700 + 30 * i));
-    }
-    write(QS("The heron waited. It left."));
-    const QString text = s.p->docs()->textPath(s.id), notes = s.p->docs()->notesPath(s.id);
-    const auto kept = [&](const QString &rel, const QByteArray &data) { // (as the project's files are: encrypted when they are)
-        QDir().mkpath(QFileInfo(s.folder + rel).absolutePath());
-        QString why;
-        check(safesave::writeFile(s.folder + rel, data, &why), QS("(a file)"), why);
-    };
-    kept(QS("/content/%1/text-Workshop-safeBackup-0001.md").arg(s.id), "Only the sync copy has this.");
-    kept(QS("/settings/conflicts/content-%1-notes (other version 2026-12-01 10-00-00).md").arg(s.id), "Only what was kept aside has this.");
-    // (a sync program's copies that the program moved there, 0.114.0: SyncSafety.cpp)
-    kept(QS("/settings/conflicts/content-%1-text-OLD-LAPTOP.md").arg(s.id), "Only the copy with a computer's name has this.");
-    kept(QS("/settings/conflicts/content-%1-notes-Workshop-safeBackup-0003.md").arg(s.id), "Only the moved safe backup has this.");
-    kept(QS("/settings/spare-copy-Workshop-safeBackup-0001.qbx"), bytes(s.index).startsWith("<") ? bytes(s.index) : QByteArray("<QuillbinderProject/>"));
-    kept(QS("/content/%1/images/unused.png").arg(s.id), "\x89PNG\r\n\x1a\nabc");
-    return s;
-}
 
 static clean_::Wanted everything(const Small &s, const check_::Result &r)
 {
@@ -1852,6 +2022,174 @@ static void limits(const QString &w)
     }
 }
 
+// A backup folder that has two names (0.114.0, found by reading): a link leads to it, and it may be put in the list by its own name, too
+static void names(const QString &w)
+{
+    const auto notes = [](const QString &id) { // (the parts before this one leave entries of their own)
+        const QJsonArray all = QJsonDocument::fromJson(bytes(dataDir() + QS("/cleanups.json"))).array();
+        return std::count_if(all.begin(), all.end(), [&](const QJsonValue &v) { return v.toObject().value(QS("id")).toString() == id; });
+    };
+    QString err;
+    for (const bool byLink : {true, false}) {
+        const QString what = byLink ? QS("(the link in the list of cleanups) ") : QS("(the folder itself in the list) ");
+        Small s = small(w + QS("/link-%1").arg(int(byLink)));
+        const QString link = w + QS("/link-%1/to the backups").arg(int(byLink)), id = backup::projectId(s.p.get());
+        check(secondName(s.backups, link), what + QS("(a link leads to the backups)"));
+        const check_::Options o = optionsOf(s.p.get(), link);
+        const check_::Result before = check_::look(o);
+        const auto was = bytesBelow(s.backups);
+        const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, before, everything(s, before));
+        check(out.ok && out.first.startsWith(link + QLatin1Char('/')) && notes(id) == 1, what + QS("the cleanup, with the backup folder behind a link"), out.error);
+        // as the window does it: the name comes from the list
+        const QList<clean_::Aside> list = clean_::asidesOf(s.folder, id, {byLink ? link : s.backups});
+        check(list.size() == 1 && list.first().place.startsWith((byLink ? link : s.backups) + QLatin1Char('/')), what + QS("it is in the list once, with the name that the writer knows"), list.isEmpty() ? QString() : list.first().place);
+        check(clean_::keepLonger(list.value(0).place, QDateTime::currentDateTime(), &err) && notes(id) == 1, what + QS("thirty more days: still one entry in this device's list"), err);
+        const clean_::Report back = clean_::undo(s.p.get(), list.value(0).place);
+        const QStringList other = differs(was, bytesBelow(s.backups));
+        check(back.ok && back.left.isEmpty() && std::none_of(other.begin(), other.end(), [](const QString &x) { return x.startsWith(QLatin1Char('-')) || x.contains(QS("put aside")); }), what + QS("every backup is back"), other.join(QLatin1Char('\n')));
+        check(notes(id) == 0 && clean_::noted(s.folder).isEmpty() && clean_::overdue(s.folder, QDateTime::currentDateTime().addDays(100)).first.isEmpty(), what + QS("... and nothing is left in this device's list, so nobody is asked about it later"));
+    }
+    // the backups by the one name, what lies in the project (beside the backups) by the other one
+    Small s = small(w + QS("/two"));
+    const QString link = w + QS("/two/to the backups");
+    secondName(s.backups, link);
+    const check_::Result r = check_::look(optionsOf(s.p.get(), link));
+    QList<clean_::Thing> things = clean_::thingsOf(s.p.get(), r, everything(s, r));
+    int ofProject = 0, own = 0, linked = 0;
+    for (clean_::Thing &t : things) {
+        if (t.project) {
+            ++ofProject;
+        } else if (own <= linked) {
+            t.folder = s.backups;
+            ++own;
+        } else {
+            ++linked;
+        }
+    }
+    const auto was = bytesBelow(w + QS("/two"));
+    QString first;
+    const clean_::Report out = clean_::putAside(s.folder, backup::projectId(s.p.get()), link, things, QDateTime::currentDateTime(), &first);
+    check(out.ok && out.left.isEmpty() && out.files == things.size() && ofProject > 3 && own > 1 && linked > 1, QS("one folder under two names: everything goes (%1 of the project, %2 and %3 backups)").arg(ofProject).arg(own).arg(linked), out.error + out.left.join(QLatin1Char('\n')));
+    check(clean_::placesOf(first).size() == 1 && clean_::readPlace(first).files.size() == things.size(), QS("... into one place, whose list names every file"), QS("%1 of %2").arg(clean_::readPlace(first).files.size()).arg(things.size()));
+    const clean_::Report back = clean_::putBack(first, s.folder);
+    const QStringList other = differs(was, bytesBelow(w + QS("/two")));
+    check(back.ok && back.files == things.size() && other.isEmpty(), QS("... and every one of them comes back, byte for byte"), QS("%1\n").arg(back.files) + other.join(QLatin1Char('\n')));
+}
+
+// The project is not what it was when it is undone: encrypted, decrypted, with other keys, shared (found by reading, 2026-12-31)
+static void later(const QString &w)
+{
+    enum { Same, Decrypted, Encrypted, NewKeys };
+    const char *const names[] = {"as it was", "decrypted since", "encrypted since", "with other keys since"};
+    for (const int how : {int(Same), int(Decrypted), int(Encrypted), int(NewKeys)}) {
+        const QString what = QS("(%1) ").arg(QString::fromLatin1(names[how]));
+        const QString dir = w + QS("/%1").arg(how);
+        const bool sealed = how != Encrypted;
+        QString err;
+        Small s = small(dir, sealed);
+        const check_::Options o = optionsOf(s.p.get(), s.backups);
+        const check_::Result before = check_::look(o);
+        const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, before, everything(s, before));
+        check(out.ok && before.snapshots == 5, what + QS("the cleanup"), out.error);
+        if (sealed) {
+            // (the writer's own words: the titles of the snapshots, and what stands in the files; the README and the folder's name are the program's)
+            QStringList told;
+            const QMap<QString, QByteArray> aside = contentsBelow(s.backups);
+            int lists = 0;
+            for (auto it = aside.cbegin(); it != aside.cend(); ++it) {
+                lists += it.key().endsWith(QS("/list.json")) ? 1 : 0;
+                const QByteArray titles = QByteArray::fromBase64(QJsonDocument::fromJson(it.value()).object().value(QS("titles")).toString().toLatin1());
+                for (const char *word : {"For my sister", "Saved", "Only ", "heron"})
+                    if (it.value().contains(word) || titles.contains(word))
+                        told << it.key() + QS(": ") + QLatin1String(word);
+            }
+            const QByteArray own = bytes(dataDir() + QS("/cleanups.json"));
+            check(lists == 1 && aside.size() > 12 && told.isEmpty() && !own.isEmpty() && !own.contains("For my sister"), what + QS("no title of a snapshot and no sentence can be read beside the backups"), told.join(QLatin1Char('\n')));
+        }
+        // the project is closed, and something happens to it
+        s.p.reset();
+        if (how == Decrypted) {
+            check(crypto::decryptFolder(s.folder, {}, &err), what + QS("(the project is decrypted)"), err);
+            KeyRing::device().lockAll(); // (as in the next run of the program: nothing opens this project's key by itself any more)
+        } else if (how == Encrypted) {
+            const pk::Created made = pk::create(QS("M3XQ8"), QS("The Weir"));
+            check(made.ok && pk::writeFiles(s.folder, made.files, &err) && encryptFolder(s.folder, made.recipients, {}, &err, made.set), what + QS("(the project is encrypted)"), made.error + err);
+        } else if (how == NewKeys) {
+            const pk::Changed c = pk::newWords(s.folder, &err);
+            check(c.ok && crypto::changeKeys(s.folder, c.recipients, c.files, {}, &err), what + QS("(it gets a new sheet)"), c.error + err);
+        }
+        s.index = s.folder + QLatin1Char('/') + QDir(s.folder).entryList({QS("*.qbx")}, QDir::Files).value(0);
+        s.p = Project::open(s.index, &err);
+        if (!s.p) {
+            check(false, what + QS("(it opens)"), err);
+            continue;
+        }
+        const clean_::Report back = clean_::undo(s.p.get(), out.first);
+        check(back.ok && back.waiting == 0 && back.files == out.moved.files && !QFileInfo::exists(out.first), what + QS("Undo brings every file back"), back.error + back.left.join(QLatin1Char('\n')));
+        const check_::Result after = check_::look(optionsOf(s.p.get(), s.backups));
+        check(after.ok && after.problems.isEmpty() && after.snapshots == 5 && after.snapshotTitles.values().contains(QS("For my sister")), what + QS("... the snapshots can be read, with their titles"),
+              after.error + QString::number(after.snapshots) + (after.problems.isEmpty() ? QString() : after.problems.first().file));
+        QStringList read;
+        for (const auto &x : snapshots::list(s.p.get(), s.id)) {
+            QTextDocument d;
+            if (snapshots::load(s.p.get(), x, &d, &err))
+                read << d.toPlainText();
+        }
+        check(read.size() == 5 && read.join(QLatin1Char(' ')).count(QS("Only the snapshot of day")) == 5, what + QS("... and opened"), read.join(QLatin1Char('|')) + err);
+        // each file is as the project's files are now
+        QStringList other;
+        const QStringList now = crypto::messageKeyIds(s.p->docs()->textPath(s.id));
+        const QMap<QString, QByteArray> files = contentsBelow(s.folder);
+        for (auto it = files.cbegin(); it != files.cend(); ++it) {
+            const QString rel = it.key().mid(it.key().indexOf(QLatin1String("content/")));
+            if (!(it.key().contains(QLatin1String("content/")) || it.key().contains(QLatin1String("snapshots/")) || it.key().contains(QLatin1String("conflicts/"))))
+                continue;
+            if (crypto::messageKeyIdsIn(it.value().left(16 * 1024)) != now || vault::isSealedData(it.value()) != (how != Decrypted))
+                other << rel;
+        }
+        if (how == Same) { // (what the program writes when it cannot save says what opens it, and what a "password" is)
+            s.p->markIndexDirty();
+            const auto rep = s.p->makeEmergencyCopy(dir + QS("/elsewhere"));
+            const QString note = QString::fromUtf8(bytes(rep.dir + QS("/README.txt")));
+            check(note.contains(QLatin1String("recovery-key-locked.asc")) && note.contains(QLatin1String("asks for a password or a passphrase, type the six words")), QS("a copy of what could not be saved: its note says that the six words are the password"), note);
+        }
+        check(other.isEmpty() && now.isEmpty() == (how == Decrypted), what + (how == Decrypted ? QS("... every file is plain, as the project is") : QS("... every file is encrypted, to the keys that the project has now")), other.join(QLatin1Char('\n')));
+    }
+    {
+        // cleaned up alone, and shared since: what all devices have in common does not turn up in the folder; what is this device's own comes back
+        Small s = small(w + QS("/shared"), true);
+        const check_::Options o = optionsOf(s.p.get(), s.backups);
+        const check_::Result before = check_::look(o);
+        const QMap<QString, QByteArray> was = bytesBelow(w + QS("/shared"));
+        const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, before, everything(s, before));
+        const auto common = [](const QString &rel) { return rel.startsWith(QS("content/")) || rel.startsWith(QS("snapshots/")) || rel.startsWith(QS("fonts/")); };
+        const QList<clean_::Aside::File> aside = clean_::readPlace(out.first).files;
+        const qint64 of = std::count_if(aside.begin(), aside.end(), [&](const clean_::Aside::File &f) { return f.project && common(f.rel); });
+        check(out.ok && of >= 7 && of < aside.size() && clean_::waitsForSharing(s.p.get(), out.first) == 0, QS("a cleanup before the project is shared takes snapshots and pictures, too"), out.error + QString::number(of));
+        put(s.folder + QS("/livesync/authority.json"), "{}");
+        const QMap<QString, QByteArray> shared = bytesBelow(s.folder);
+        check(clean_::waitsForSharing(s.p.get(), out.first) == of, QS("shared since: these wait"));
+        const clean_::Report half = clean_::undo(s.p.get(), out.first);
+        QStringList came;
+        const QMap<QString, QByteArray> then = bytesBelow(s.folder);
+        for (auto it = then.cbegin(); it != then.cend(); ++it)
+            if (shared.value(it.key()) != it.value() && (it.key().contains(QS("/content/")) || it.key().startsWith(QS("content/")) || it.key().contains(QS("snapshots/"))))
+                came << it.key();
+        const clean_::Aside rest = clean_::readPlace(out.first);
+        check(half.ok && half.waiting == of && half.left.isEmpty() && half.files == aside.size() - of && came.isEmpty() && zips(s.backups).size() == 6, QS("Undo: the backups and this device's own files are back, and nothing turns up among the files of all devices"),
+              half.error + half.left.join(QLatin1Char('\n')) + came.join(QLatin1Char('\n')));
+        check(rest.isValid() && rest.state == clean_::Aside::Done && rest.files.size() == of && clean_::cutOff(s.folder).first.isEmpty() && clean_::noted(s.folder).size() == 1, QS("... the others are still aside, in good order"), QString::number(rest.files.size()));
+        const clean_::Report again = clean_::undo(s.p.get(), out.first);
+        check(again.ok && again.files == 0 && again.waiting == of, QS("... once more changes nothing"));
+        QFile::remove(s.folder + QS("/livesync/authority.json"));
+        QDir().rmdir(s.folder + QS("/livesync"));
+        const clean_::Report whole = clean_::undo(s.p.get(), out.first);
+        const check_::Result after = check_::look(o);
+        check(whole.ok && whole.waiting == 0 && whole.files == of && changed(was, w + QS("/shared")).isEmpty() && after.snapshotTitles.values().contains(QS("For my sister")), QS("not shared any more: Undo brings them back as well, with their titles"),
+              whole.error + changed(was, w + QS("/shared")).join(QLatin1Char('\n')));
+    }
+}
+
 // the fonts beside the backups (core/BackupFonts.h)
 static void fonts(const QString &w)
 {
@@ -2008,9 +2346,9 @@ int main(int argc, char **argv)
     }
     pk::setOwnCard(QS("dev-pc"), QS("Workstation"), {});
     const QString only = qEnvironmentVariable("QB_V0114C_PART");
-    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"sentences", sentences}, {"hidden", hidden}, {"untouched", untouched}, {"copies", copies}, {"trial", trial}, {"rubbish", rubbish}, {"window", window}, {"large", large}, {"trouble", trouble}, {"limits", limits}, {"fonts", fonts}, {"crash", crash}, {"crash-child", crashChild}, {"window-en", windowEnglish}, {"window-de", windowGerman}};
+    const struct { const char *name; void (*run)(const QString &); } parts[] = {{"sentences", sentences}, {"hidden", hidden}, {"untouched", untouched}, {"copies", copies}, {"trial", trial}, {"rubbish", rubbish}, {"window", window}, {"large", large}, {"trouble", trouble}, {"limits", limits}, {"later", later}, {"names", names}, {"fonts", fonts}, {"crash", crash}, {"crash-child", crashChild}, {"window-en", windowEnglish}, {"window-de", windowGerman}, {"outside-en", outsideEnglish}, {"outside-de", outsideGerman}};
     for (const auto &p : parts)
-        if ((only.isEmpty() && !QByteArray(p.name).startsWith("window-") && QByteArray(p.name) != "large" && QByteArray(p.name) != "crash-child") || only.split(QLatin1Char(',')).contains(QLatin1String(p.name))) {
+        if ((only.isEmpty() && !QByteArray(p.name).startsWith("window-") && !QByteArray(p.name).startsWith("outside-") && QByteArray(p.name) != "large" && QByteArray(p.name) != "crash-child") || only.split(QLatin1Char(',')).contains(QLatin1String(p.name))) {
             QTemporaryDir w;
             p.run(w.path());
             for (const pk::Kept &k : pk::kept())

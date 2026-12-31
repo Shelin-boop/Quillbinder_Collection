@@ -143,7 +143,7 @@ public:
     void convertQuotes(bool typographic, const QString &style, QWidget *parent = nullptr);
     // Project > Delete Old Snapshots (0.61.1); ask: confirm first. Returns the snapshots deleted.
     int deleteOldSnapshots(bool ask = true);
-    void showStartDialog(bool recentFirst);
+    void showStartDialog(bool recentFirst, bool check = false);
     // Install a .qbpkg file (program update, add-on or bundle).
     void installPackage(const QString &file);
     // Message from the start-up loader (an update was switched off).

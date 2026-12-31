@@ -7,6 +7,7 @@
 #include "core/SafeSave.h"
 #include "core/SaveBatch.h"
 #include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
 #include "core/MindMap.h"
 #include "core/crypto/Vault.h"
 #include "core/PathSafety.h"
@@ -1206,8 +1207,12 @@ EmergencyReport Project::makeEmergencyCopy(const QString &parent)
                       .arg(copyName, QDir::toNativeSeparators(m_folder));
     }
     if (!m_vaultRecipients.isEmpty())
-        readme += tr("The project is encrypted, and so are the files of this copy (OpenPGP, to your key and the recovery "
-                     "key; only this note is plain): Kleopatra, Gpg4win or GnuPG decrypt them with your key.\n\n");
+        readme += tr("The project is encrypted, and so are the files of this copy (OpenPGP; only this note is plain). Kleopatra, "
+                     "Gpg4win, or GnuPG decrypt them with the project's recovery key: import it first, the file %1 in every "
+                     "encrypted backup of the project. When a window asks for a password or a passphrase, type the six words of "
+                     "the recovery sheet: all in one line, in small letters, with one space between them. (A project from before "
+                     "version 0.113 has your own key instead, with the passphrase that you chose.)\n\n")
+                      .arg(crypto::projectkeys::recoveryKeyName());
     if (rep.complete())
         readme += tr("This copy is complete: all %1 files were written.\n").arg(rep.tally.wanted);
     else
