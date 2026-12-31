@@ -399,6 +399,7 @@ private:
     QHash<QString, qint64> m_replacedFrom;
     Newer m_replacedKeys;
     Replaced m_replaced;
+    QStringList m_untold; // 0.114.0: files that the full copy replaced before the drive had no room to note it: told with the next one
     Manifest m_target;
     ManifestDiff m_plan;
     QStringList m_toFetch;   // hashes still to get

@@ -1037,6 +1037,53 @@ static void testGapsAndReplay()
 
 // ---------------------------------------------------------------- 7. locks over the network
 
+// 0.114.0: the drive of a device is full while its copy is made to match the host's
+static void testFullDriveAtTheFullCopy()
+{
+    std::printf("== a full drive while the copy is brought up as a whole\n");
+    for (const QByteArray &file : {QByteArrayLiteral("livesync-local/versions.json"), QByteArrayLiteral("livesync-replica.json")}) {
+        const bool versions = file.endsWith("versions.json");
+        World w("full");
+        w.startHost();
+        auto a = w.client("devA");
+        auto b = w.client("devB");
+        w.join(*a);
+        w.join(*b);
+        lockOn(w, *a, "doc:docA");
+        w.cut(*b);
+        for (int i = 1; i <= 3; ++i) {
+            commitText(*a, "docA", QByteArray("version ") + QByteArray::number(i));
+            waitCommitted(*a, i);
+        }
+        a->s->unlock({"doc:docA"});
+        QDir(w.hostFolder + "/livesync/log").removeRecursively(); // (no replay: the copy goes by the list of files)
+        int told = 0;
+        bool named = false;
+        QObject::connect(b->s.get(), &ClientSession::replicaReplaced, [&] {
+            ++told;
+            named = b->s->replacedFrom().contains("doc:docA") && (!b->s->replacedWhat().known || b->s->replacedWhat().paths.contains("content/docA/text.md"));
+        });
+        qputenv("QB_TEST_WRITE_FAILS", "28|No space left on device|devB/" + file);
+        w.link(*b);
+        check(waitFor([&] { return b->s->state() == ClientSession::State::Failed; }) && readFileBytes(b->folder + "/content/docA/text.md") == "version 3",
+              QStringLiteral("%1 does not fit any more: the text is there, and the device says that it cannot save").arg(QString::fromLatin1(file)));
+        if (versions)
+            check(b->s->seq() == 0 && told == 0, QStringLiteral("... the copy does not count as the newest one"), QStringLiteral("%1, %2").arg(b->s->seq()).arg(told));
+        else
+            check(b->s->seq() == 3 && told == 1 && named, QStringLiteral("... the open windows hear of the newer text all the same"), QStringLiteral("%1, %2").arg(b->s->seq()).arg(told));
+        qunsetenv("QB_TEST_WRITE_FAILS");
+        w.cut(*b);
+        w.link(*b);
+        check(waitFor([&] { return b->s->state() == ClientSession::State::Ready && b->s->seq() == 3; }) && treeHash(b->folder) == treeHash(w.hostFolder),
+              QStringLiteral("... with room again the copy is complete"), b->s->failure());
+        check(told == 1 && named, QStringLiteral("... and the windows were told once which text is another one"), QString::number(told));
+        lockOn(w, *b, "doc:docA");
+        commitText(*b, "docA", "written on the device afterwards");
+        check(waitCommitted(*b, 1) && b->drafts.isEmpty() && readFileBytes(w.hostFolder + "/content/docA/text.md") == "written on the device afterwards",
+              QStringLiteral("... what is written there next is taken by the host, and is no draft"), b->drafts.join(", "));
+    }
+}
+
 static void testLockRules()
 {
     std::printf("== lock rules\n");
@@ -1990,6 +2037,7 @@ int main(int argc, char **argv)
     testJoinAndCommit(tmp.path());
     testIdempotency();
     testGapsAndReplay();
+    testFullDriveAtTheFullCopy();
     testLockRules();
     testLeases();
     testSilence();
