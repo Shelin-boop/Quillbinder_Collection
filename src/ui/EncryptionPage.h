@@ -105,6 +105,7 @@ private:
     void followSelection();
     void testWords();
     void deleteOldVersion();
+    void removeFromList();   // 0.115.0
     void importKeys();
     void importKeyFile();
     void exportKeys();
@@ -120,7 +121,7 @@ private:
     QPushButton *m_devices = nullptr;
     QWidget *m_fromBefore = nullptr; // the line with Change Over...
     QPushButton *m_changeOver = nullptr;
-    QPushButton *m_deleteOld = nullptr;
+    QPushButton *m_deleteOld = nullptr, *m_offList = nullptr;
     // the writer's one key of before 0.113
     QTreeWidget *m_list = nullptr;
     QLabel *m_empty = nullptr;

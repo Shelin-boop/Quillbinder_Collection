@@ -109,6 +109,8 @@ A device that is let in can open and change every project on the server that is 
 
 From then on, the server hosts the project. You go on writing as before, and none of your other devices has to be switched on for that. Projects in Scrivener format cannot be put on a server; save them as a {{APP}} project first.
 
+While the server is switched off, or being updated, one of your devices hosts the project. The server gets it back by itself about a minute after it is there again, or at once when you close {{APP}} on that device.
+
 ### 3.3 Open the project on another device
 
 On the other device, press the button **Live Sync**, choose **Join a Project...**, choose the project in the list, and press **Join**. {{APP}} makes a complete copy on this device. After that you open it there like any other project. You can write without a connection, too; what you wrote is sent when the device reaches the server again.
@@ -222,7 +224,7 @@ The locks protect a NAS that is switched off, stolen, or copied. They do not pro
 5. Under **Your devices**, tick **every device** that may open the locks: the PC, the laptop, and the tablet. Each one does it with its own key. If a device cannot be ticked yet, the page says why; mostly it helps to look at the page **File > Options > Live Sync** on that device and to press **Start Now** there if you see this button.
 6. Press **Set Up the Locks**. The server looks at the key file and asks the token once, and then says that the locks are set up and open.
 
-**A device without a tick** cannot open the locks. It can still write in an encrypted project when one of your devices has let it in there (5.3). You can change the ticks at any time with **Change the Locks...**.
+**A device without a tick** cannot open the locks. It can still write in an encrypted project when one of your devices has let it in there (5.3). You can change the ticks at any time with **Change the Locks...** (6.8).
 
 **Projects that were encrypted before 0.113,** and that you have not changed over (5.6), are for the ticked devices alone. When you change the ticks, the server encrypts them once more.
 
@@ -248,6 +250,16 @@ Never open the ports of the server in your router. A VPN is the way in from outs
 ### 6.7 If you set up the locks with 0.112.0
 
 Those locks know one key only. They work as before after the update. So that your other devices can open them, too, press **Change the Locks...** once, tick the devices, and press **Change the Locks**.
+
+### 6.8 Change the locks
+
+1. On the server's page, press **Change the Locks...**. The locks have to be open for it.
+2. Change what you want, and press **Change the Locks** at the end of that page.
+3. The page now waits for a yes. Go to one of the devices that the locks allow **so far**: {{APP}} asks there. Read which devices are new, and press **Allow** if you have just done this yourself.
+
+The yes is there since 0.115.0. Before, the password of the page was enough: somebody who knew it could let in a device of their own and open the locks with it. If a question comes up that you did not cause, press **Don't Allow**, and set another password for the page (2.3).
+
+{{APP}} has to run on the device that you ask, with Live Sync switched on, and it has to be 0.115 or newer. The page says so when a version is too old.
 
 ## 7. The token: a small board as a lock
 
@@ -336,11 +348,12 @@ Take a project that you made for this, not your novel.
 | The NAS was stolen | Delete the key file, hold **BOOT** on every token for ten seconds, and remove the server on each device (**File > Options > Live Sync**, choose it, **Remove**). Your devices have complete copies, and you can go on writing. Projects that were **not** encrypted can be read by the thief. |
 | The NAS broke | Nothing of your text is lost: your devices have complete copies and go on without the server. If the two folders can still be read, copy them to the new NAS and start the server there with the same compose text. If not, set up a new server (chapter 2), remove the old one on each device, let the devices in, and put the projects on it again. |
 | One of your devices was stolen | On the server's page, press **Remove...** for this device. Then open **Change the Locks...**, and press **Change the Locks** at the end of that page: its key opens no lock there any more. On one of your other devices, take its access to each encrypted project away (**File > Options > Encryption > Devices...**, **Remove...**), and remove it under **File > Options > Live Sync**. |
+| Every device that the locks allow | On the server's page, open **No Allowed Device Is Left...**, and press **Set the Projects Aside**. Nothing is deleted. Then set up new locks with the devices that you have now. On each of them, remove the server (**File > Options > Live Sync**, **Remove**), pair it again, and put your encrypted projects on it once more. A project that is on none of them comes back out of its newest backup, with the six words of its sheet. |
 | The recovery sheet of a project, or somebody has seen it | On a device that opens the project: **File > Options > Encryption > New Recovery Words...**, and write the new sheet. The old words open none of the backups made from then on. |
 | All your devices | The six words open every backup, on any computer: **File > Back Up > Restore From Backup...**, **Another Backup File...**. |
 | All your devices and the sheet | Nobody can open the encrypted text any more. This is why the paper matters. |
 
-Press **Allow** for an Emergency Opening only if you have just asked for it yourself.
+Press **Allow** for an Emergency Opening, or for other locks, only if you have just asked for it yourself.
 
 ## 10. When something does not work
 
@@ -365,6 +378,10 @@ Press **Allow** for an Emergency Opening only if you have just asked for it your
 **"Put on the Server..." is gray.** Live Sync has to be on, a server has to be paired with this device, and the project must not be hosted by another device.
 
 **The encrypted projects stay closed.** The page says under **Encrypted Projects** which lock is missing. For **Your own devices**, it names the devices: start {{APP}} on any one of them, in your home network, and press **Start Now** on the page **File > Options > Live Sync** if you see this button.
+
+**The locks are not changed.** The page waits for a yes on one of the devices that the locks allow so far (6.8), and it says of each one what it does. If a device asks nothing within a minute, press **Start Now** there on the page **File > Options > Live Sync**, if you see this button. If none of these devices is left, see chapter 9.
+
+**A joined project does not open any more.** {{APP}} offers **Join a Project...** then. Choose the project in the list, press **Leave...**, and join it once more.
 
 **A device does not list the encrypted projects.** Look at the server's page first: they are listed only while the locks are open. {{APP}} on the device has to be 0.113 or newer. A project from before 0.113 that you have not changed over needs a tick for the device (6.3).
 

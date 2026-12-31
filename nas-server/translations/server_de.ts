@@ -27,6 +27,18 @@
         <source>The server is still making a copy of the old version.</source>
         <translation>Der Server macht noch eine Kopie der alten Fassung.</translation>
     </message>
+    <message>
+        <source>Somebody wanted to change the locks of the encrypted projects on this page, and &quot;%1&quot; said no. The locks are as they were. If it was not you, somebody knows the password of this page: set another one.</source>
+        <translation>Auf dieser Seite wollte jemand die Schlösser der verschlüsselten Projekte ändern, und „%1“ hat Nein gesagt. Die Schlösser sind, wie sie waren. Wenn Sie das nicht waren, kennt jemand das Passwort dieser Seite: Legen Sie ein anderes fest.</translation>
+    </message>
+    <message>
+        <source>The encrypted projects could not be set aside: %1</source>
+        <translation>Die verschlüsselten Projekte konnten nicht beiseitegelegt werden: %1</translation>
+    </message>
+    <message>
+        <source>The encrypted projects and their locks were set aside on this page. They are in the folder &quot;%1&quot; of the server's data folder, whole and still encrypted.</source>
+        <translation>Die verschlüsselten Projekte und ihre Schlösser wurden auf dieser Seite beiseitegelegt. Sie sind im Ordner „%1“ des Datenordners des Servers, vollständig und weiterhin verschlüsselt.</translation>
+    </message>
 </context>
 <context>
     <name>qbns::SetupPage</name>
@@ -789,6 +801,66 @@
     <message>
         <source>Delete the Old Version</source>
         <translation>Alte Fassung löschen</translation>
+    </message>
+    <message>
+        <source>has a version of Quillbinder that does not know this question. Update it to version 0.115 or later.</source>
+        <translation>hat eine Version von Quillbinder, die diese Frage nicht kennt. Aktualisieren Sie sie auf Version 0.115 oder neuer.</translation>
+    </message>
+    <message>
+        <source>has not answered yet</source>
+        <translation>hat noch nicht geantwortet</translation>
+    </message>
+    <message>
+        <source>Other locks were chosen, and nothing is changed yet: go to one of these devices, and press Allow there. Quillbinder has to run on it, with Live Sync switched on. If it asks nothing within a minute, press Start Now there on the page File &gt; Options &gt; Live Sync.</source>
+        <translation>Es wurden andere Schlösser gewählt, und noch ist nichts geändert: Gehen Sie an eines dieser Geräte, und drücken Sie dort auf „Erlauben“. Quillbinder muss dort laufen, mit eingeschaltetem Live Sync. Fragt es binnen einer Minute nichts, dann drücken Sie dort auf der Seite Datei &gt; Einstellungen &gt; Live Sync auf „Jetzt starten“.</translation>
+    </message>
+    <message>
+        <source>New devices that could open the locks then: %1</source>
+        <translation>Neue Geräte, die die Schlösser dann öffnen könnten: %1</translation>
+    </message>
+    <message>
+        <source>Do Not Change the Locks</source>
+        <translation>Schlösser nicht ändern</translation>
+    </message>
+    <message>
+        <source>No Allowed Device Is Left...</source>
+        <translation>Kein erlaubtes Gerät ist mehr da...</translation>
+    </message>
+    <message>
+        <source>Only for the case that every device that the locks allow is lost, broken, or was set up anew.</source>
+        <translation>Nur für den Fall, dass jedes Gerät, das die Schlösser erlauben, verloren, defekt oder neu eingerichtet ist.</translation>
+    </message>
+    <message>
+        <source>Only for the case that every device that the locks allow is lost, broken, or was set up anew: %1.</source>
+        <translation>Nur für den Fall, dass jedes Gerät, das die Schlösser erlauben, verloren, defekt oder neu eingerichtet ist: %1.</translation>
+    </message>
+    <message>
+        <source>The server then closes the encrypted projects and sets them aside, with their locks, in a folder beside them. Nothing is deleted, and nobody can read them there. After that, set up new locks with the devices that you have now.</source>
+        <translation>Der Server schließt dann die verschlüsselten Projekte und legt sie mit ihren Schlössern in einem Ordner daneben beiseite. Nichts wird gelöscht, und niemand kann sie dort lesen. Richten Sie danach neue Schlösser mit den Geräten ein, die Sie jetzt haben.</translation>
+    </message>
+    <message>
+        <source>Then, on each of your devices, remove this server from the devices of Live Sync, pair it again, and put the encrypted projects on it once more. For a project that is on none of your devices any more, restore its newest backup in Quillbinder: its six recovery words open it.</source>
+        <translation>Entfernen Sie dann auf jedem Ihrer Geräte diesen Server aus den Geräten von Live Sync, koppeln Sie ihn neu, und legen Sie die verschlüsselten Projekte noch einmal auf ihn. Ein Projekt, das auf keinem Ihrer Geräte mehr ist, stellen Sie in Quillbinder aus seiner neuesten Sicherung wieder her: Die sechs Wörter seines Wiederherstellungsblatts öffnen es.</translation>
+    </message>
+    <message>
+        <source>A change needs a yes: press the button, then Allow on one of the devices that the locks allow so far. The password of this page alone changes nothing.</source>
+        <translation>Eine Änderung braucht ein Ja: Drücken Sie auf die Schaltfläche und dann auf „Erlauben“ auf einem der Geräte, die die Schlösser bisher erlauben. Das Passwort dieser Seite allein ändert nichts.</translation>
+    </message>
+    <message>
+        <source>Set the Projects Aside</source>
+        <translation>Projekte beiseitelegen</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. A change needs a yes on one of the devices that the locks allow so far, and none of them is paired with this server any more. Go back to the page: No Allowed Device Is Left... there says what you can do.</source>
+        <translation>Es wurde nichts geändert. Eine Änderung braucht ein Ja auf einem der Geräte, die die Schlösser bisher erlauben, und keines davon ist noch mit diesem Server gekoppelt. Gehen Sie zurück zur Seite: „Kein erlaubtes Gerät ist mehr da...“ sagt dort, was Sie tun können.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; said no. The locks are as they were.</source>
+        <translation>„%1“ hat Nein gesagt. Die Schlösser sind, wie sie waren.</translation>
+    </message>
+    <message>
+        <source>None of the allowed devices has said yes in time. The locks are as they were. Try it again when one of them is at hand.</source>
+        <translation>Keines der erlaubten Geräte hat rechtzeitig Ja gesagt. Die Schlösser sind, wie sie waren. Versuchen Sie es noch einmal, wenn eines davon zur Hand ist.</translation>
     </message>
 </context>
 </TS>

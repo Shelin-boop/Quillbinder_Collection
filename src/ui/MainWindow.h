@@ -69,6 +69,7 @@ class ProjectQuestions;
 namespace handwriting { class HandwritingController; }
 namespace readaloud { class Controller; }
 class TextEditor;
+struct BarState;
 class CompositionWindow;
 class QuickRefWindow;
 class TargetLineEdit;
@@ -96,6 +97,8 @@ public:
     // Live Sync shares the project, also while Live Sync is turned off (0.103.1, item 222: whether this device hosts it, and the name
     // of the device that does)
     QString liveSyncListDir() const;
+    // 0.115.0: a project could not be opened: says why, and for a copy of another device's project also how it is left and joined once more
+    void cannotOpen(const QString &folder, const QString &why);
     bool liveSyncShared(const QString &projectFile, bool *hostedHere = nullptr, QString *hostName = nullptr) const;
     bool openProject(const QString &path);
     // a .scriv folder or its .scrivx (MainWindowFormat.cpp)
@@ -422,6 +425,8 @@ private:
     void reloadFromProfile(bool languageChanged);
     void chooseIconBar();
     void createColorButtons();
+    // 0.115.0: the two color buttons show what is at the cursor, like the rest of the format bar (st: the editor's state)
+    void updateColorButtons(const BarState *st = nullptr);
     void showDeveloperGuide();
     // additions of 0.18 (MainWindowExtras.cpp)
     void chooseCompareFile();
@@ -672,7 +677,9 @@ private:
     bool liveSyncWakeFor(const QString &projectFile); // 0.103.0 (item 212)
     collab::Follower *liveSyncFollower() const;
     void liveSyncAdopted();
-    bool liveSyncConfirmClose(); // the last window of a hosted project with devices online, hosting not kept: asks first
+    bool liveSyncConfirmClose(); // the last window of a hosted project, hosting not kept: a server takes over, or it asks first
+    bool liveSyncHandToServer(QString *notTaken); // 0.115.0
+    bool m_handingToServer = false;
     void liveSyncDraftAction(livesync::DraftAction *action); // Compare, Keep as Copy, Take Over of a recovery draft
     void liveSyncEnd();
     std::unique_ptr<QObject> liveSyncDetach();

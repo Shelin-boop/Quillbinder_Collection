@@ -73,10 +73,10 @@ QString placeLine(Place place)
 QStringList knownEntries()
 {
     QStringList l = {collab::net::DeviceIdentity::keyEntry(), wan::keyEntry(), translation::ServerLink::deviceKeyEntry()};
-    // the sync servers' secrets: the program's server, every server whose fingerprint is kept, the projects' own
+    // the sync servers' secrets: the program's server, every server whose fingerprint or login is kept, the projects' own
     QStringList hosts = {livesync::prefWanServer().toLower()};
     QSettings s;
-    hosts << s.value(QStringLiteral("livesync/wanPins")).toMap().keys();
+    hosts << s.value(QStringLiteral("livesync/wanPins")).toMap().keys() << s.value(QStringLiteral("livesync/wanUsers")).toMap().keys();
     const QString dir = collab::net::DeviceIdentity::standardDir();
     if (QFileInfo::exists(dir + QStringLiteral("/registry.json"))) {
         const collab::Registry reg(dir);

@@ -9,6 +9,7 @@
 // the result shows in the model's signals or in the signals below.
 #include "core/collab/StatusModel.h"
 #include "core/collab/JoinCode.h"
+#include "core/collab/ServerLocks.h"
 #include "core/collab/WanNode.h"
 
 #include <QDateTime>
@@ -136,7 +137,7 @@ public:
     virtual bool wanEnabled() const { return false; }
     virtual void setWanEnabled(bool on) { Q_UNUSED(on) }
     virtual WanInfo wanInfo() const { return WanInfo(); }
-    // the program's server settings changed (the field, the official choice, a pasted server code): used from now on
+    // the program's server settings changed (the address, the login, a pasted server code): used from now on
     virtual void wanSettingsChanged() {}
     // a project's own server ("" = the program's) and its key fingerprint
     virtual collab::WanServer projectServer(const QString &uuid) const { Q_UNUSED(uuid) return collab::WanServer(); }
@@ -180,6 +181,16 @@ public:
     virtual bool putEarlierSharingAside(const QString &folder, QString *error) { Q_UNUSED(folder) Q_UNUSED(error) return true; }
     virtual QList<RemoteProject> remoteProjects() const { return {}; }
     virtual void join(const QString &deviceId, const QString &uuid) { Q_UNUSED(deviceId) Q_UNUSED(uuid) }
+    // 0.115.0: the copies of other devices' projects that cannot be opened on this device (core/collab/Service.h: JoinedTrouble). The Join window lists
+    // them, so that they can be left and joined once more.
+    struct CannotOpen {
+        enum Why { Gone, NoKey, Damaged, Waiting };
+        QString uuid, title, folder, hostName;
+        Why why = Damaged;
+    };
+    virtual QList<CannotOpen> cannotOpen() const { return {}; }
+    virtual void noteCannotOpen(const QString &uuid, bool cannot) { Q_UNUSED(uuid) Q_UNUSED(cannot) }
+    virtual void leaveCopy(const QString &uuid) { actions()->stopSharing(uuid); }
 
     // ---- 0.103.0 (item 214): a paired device asks to join, without being paired again
     // the paired devices that can be reached now (id, name)
@@ -259,8 +270,9 @@ public:
     // ---- 0.112.0: a server asks this device to open the locks of its encrypted projects (Service::vaultAsked)
     struct VaultQuestion {
         QString server, name; // its id and its name
-        QString kind;         // "open" (this device is not at home) or "emergency"
+        QString kind;         // "open" (this device is not at home), "emergency", or "change" (0.115.0: other locks)
         QString needsKey;     // the key whose passphrase is needed for it ("" = none)
+        collab::serverlocks::LockChange change = {}; // of the kind "change": what they would be
     };
     virtual QList<VaultQuestion> vaultQuestions() const { return {}; }
     virtual void answerVault(const QString &server, const QString &kind, bool allow) { Q_UNUSED(server) Q_UNUSED(kind) Q_UNUSED(allow) }
@@ -363,19 +375,21 @@ bool prefKeepHosting();
 void setPrefKeepHosting(bool on);
 
 // 1.0 (card N3): the settings of Live Sync over the internet. WAN is off by default and off again when the program starts,
-// unless "keep it on after a restart" is set; the server is a host name or address (empty at installation) or the official
-// server (none exists yet: it points at 127.0.0.1). A server's key fingerprint is kept with its address; its secret in the
-// key store ("Live Sync server secret <host>"), never in a settings file.
+// unless "keep it on after a restart" is set; the server is a host name or address (empty at installation). A server's key
+// fingerprint and the user name of its login are kept with its address; its secret (the login's key, or that of a server code) in
+// the key store ("Live Sync server secret <host>"), never in a settings file. The password itself is kept nowhere.
 bool prefWanOn();
 void setPrefWanOn(bool on);
 bool prefWanKeep();
 void setPrefWanKeep(bool on);
-bool prefWanOfficial();
-void setPrefWanOfficial(bool on);
-QString prefWanServer();                   // the manual field ("" = none)
+// the server's address ("" = none). Up to 0.114 the project's public server was a choice of its own ("livesync/wanOfficial"): a device
+// that has it still reads as that server's address, and the old choice goes with the first address set here
+QString prefWanServer();
 void setPrefWanServer(const QString &host);
 QString prefWanPin(const QString &host);   // "" = none kept
 void setPrefWanPin(const QString &host, const QString &pin);
+QString prefWanUser(const QString &host);  // 0.115.0: the user name of the login kept for that server; "" = none (or a server code's)
+void setPrefWanUser(const QString &host, const QString &user);
 QString wanSecretEntry(const QString &host);
 QString wanSecret(const QString &host);    // "" = none kept
 bool setWanSecret(const QString &host, const QString &secret, QString *error = nullptr);
@@ -387,6 +401,12 @@ collab::WanServer programWanServer();
 collab::WanServer programWanServerToConnect();
 // takes a server code (the field becomes its host, the fingerprint and the secret are kept); false with a sentence
 bool applyServerCode(const QString &code, QString *why = nullptr);
+// 0.115.0: works out a login's key on a thread of its own and calls `done` with it in `context`'s thread (not when that is gone)
+void workOutLogin(const QString &user, const QString &password, QObject *context, const std::function<void(const QString &key)> &done);
+// keeps a login for a server: the name in the settings, the key in the key store; false with a sentence
+bool keepWanLogin(const QString &host, const QString &user, const QString &key, QString *why = nullptr);
+// forgets the login of a server (its key too)
+void forgetWanLogin(const QString &host);
 // called once when the program starts: WAN off unless it is to stay on after a restart
 void resetWanAtStart();
 
@@ -451,6 +471,12 @@ public:
         return asideOk;
     }
     QList<RemoteProject> remoteProjects() const override { return remote; }
+    QList<CannotOpen> cannotOpen() const override { return broken; }
+    void leaveCopy(const QString &u) override
+    {
+        calls << QStringLiteral("leavecopy:") + u;
+        broken.removeIf([&u](const CannotOpen &c) { return c.uuid == u; });
+    }
     void join(const QString &d, const QString &u) override { calls << QStringLiteral("join:%1:%2").arg(d, u); }
     QList<QPair<QString, QString>> reachableHosts() const override { return hosts; }
     void askToJoin(const QString &d) override { calls << QStringLiteral("ask:") + d; }
@@ -543,6 +569,7 @@ public:
     int portNumber = 0;
     QList<DiscoveredDevice> found;
     QList<RemoteProject> remote;
+    QList<CannotOpen> broken;
     QList<QPair<QString, QString>> hosts, offers;
     bool waits = false, wakes = true;
     QHash<QString, QList<AccessEntry>> accessList;

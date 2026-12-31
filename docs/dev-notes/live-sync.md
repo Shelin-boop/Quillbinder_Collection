@@ -5,6 +5,74 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.115.0: a login for the sync server, and no choice of its own for the official one (2026-12-31)
+- **One server file for everyone** (`packaging/server/install-relay.sh`): iroh-relay knows no users, but its `access.shared_token` takes a list, and a device shows one of the tokens. So a login is a token that both sides work out from the user name and the
+  password. No program of our own runs on the server, and the relay's wire is unchanged.
+- **The key of a login:** PBKDF2-HMAC-SHA-256, 600000 rounds, 32 bytes, as 64 lowercase hexadecimal digits; the salt is the first 8 bytes of SHA-256("quillbinder-login-1:" + user name in lowercase). The script does it with `openssl enc -pbkdf2 -P` (the same with 3.0 and 3.5), the program
+  with `QPasswordDigestor` (Qt Network, no new library): `collab::wanLoginKey`. It takes about a second on a PC, so it runs on a thread (`workOutLogin`). Both sides are held to one example (`v0115a`, `syncserver`). **Never change it:** every login of every server would stop working.
+- **What is kept.** Server: `/etc/quillbinder-relay/users` ("name key", root only) and the keys in `relay.toml`. Device: the key in the key store, in the entry of the server's secret ("Live Sync server secret <host>"), so everything that reads the secret works unchanged; the name in `livesync/wanUsers` (host to name).
+  No password anywhere. A stolen `users` file lets somebody into the server, as a stolen server code does; the password cannot be read from it, only guessed (hence at least 10 characters).
+- **The server code** of a user is `qbserver1~host~pin~<login key>`, so 0.100 to 0.114 can use such a server, too. `qbserver1~host~pin~-` is an address line without a login: a server without a domain name needs it, because its own certificate is pinned. `applyServerCode` leaves the login alone then.
+- **Invitations** carry the login key of the host as they carried the secret. A device that has a login of its own for that server keeps it (`joinWithCode`). Shutting out the host's user shuts out the devices that came by its invitations, too.
+- **A user who is removed** is refused at the next connection. The server starts anew for each change, so everybody connects anew at once; links between devices that stand already are direct and are not the server's.
+- `systemctl reset-failed` before each restart: systemd refuses the sixth start within ten seconds, and seven users in a row are quickly typed.
+- **The official server** is an address like any other: the setting `livesync/wanOfficial` of 0.100 to 0.114 is read as `quillbinder.net` (`prefWanServer`) and taken out with the first address that is typed. The Legal Notice (`resources/legal/`) is gone from the program and from the download page.
+- **The page's line:** NO_SECRET, DENIED, PIN, and CERT are answers of the server. `serverCheck` is "refused" then, and the line stays; before, the 20 seconds of 0.106.2 went on and said "does not answer".
+
+
+## 0.115.0: a shared project may lie in the folder of a sync program
+- **The writer's rule** (2026-12-31): compatible with OneDrive and the like "from the very beginning"; every function has to work there, shared or not. The program neither refuses nor sends the writer out of the folder.
+- **Gone:** the refusal of `cleanup::whyNot` by the folder's name; the question before Share and Put on the Server (`syncedFolderFlow`); the window that warned of the place alone and the way out in it; the last sentence of `Service::tellStrangers`. What stays is the window about what another program did (`tellFolderTouched`).
+- **Files of a cleanup that are back** (`cleanup::cameBack`): counted for the Overview by place and size, while the same file still lies aside. Nothing takes them away by itself: the writer may have put them there. The next cleanup offers them again, and `putBack` takes a file that is there already with the same bytes.
+- **A file that lies only on the internet** cannot be read while the sync program is off. `whyNot` says so then, in place of "a backup may be needed".
+- Checks: `v0114f`, part `cleaned` (both devices; the sync program brings the files back afterward, with an older text, and at once while the cleanup and its undo run). Not tried: OneDrive itself.
+
+## 0.115.0: the hosting goes back to the server, and Quillbinder is closed without a question (2026-12-31)
+- **What happened:** the PC hosted a project, the NAS server followed it, and a file in the PC's folder had changed from outside before the PC's first start of 0.114 (an older text, a copy made by a sync program). The host found that at its start, but with no `KnownFiles` list yet (`isNew()`) it
+  only followed the folder and told nobody. Both had the same number and other files: every hand-over ended with "other state", each minute, for good. `lookAtFiles` (0.114) did not help: it looks for files that Live Sync never wrote *there*, and on the server nothing was strange.
+- **Now** `ServiceHosting::lookAtFiles` calls `ClientSession::compareAll()`: first strange files here as before; when there are none, the state `Compare::Unlike` (saved, so that a restart goes on with it) and one full comparison with the host's list. A file whose versions are *equal* and whose
+  content is not becomes a question (`found.other`, as at the first start with an older sharing). A version that is newer on the host is taken without one (`takeStrangers`, `there`), and keys (`keys/`) are never a question: the copy goes to `settings/conflicts`. The next try goes through.
+- **Way out in 0.114.0** (tried with the real server): close the program on the host, wait a minute, open it again. The server takes over by the vote, and the PC compares as a copy. A server of 0.114 stays stuck with a PC of 0.115: the repair is in the device that follows.
+- **Closing the program** (`MainWindow::liveSyncConfirmClose`, `collab/HandToServer.h`): when this program hosts, without "Keep hosting ..." and with no other window of it, everything of the window is saved and given to the service first, then each hosted project with a connected server (`PeerRecord::server`, may
+  host, `copyComplete`) is handed over by the planned hand-over of `Handover.h`. The window closes then as that of a device that follows. A device that is no server is never chosen: a tablet is put away the next moment.
+- **It is not tried for long:** 20 s in all, a new try every 2 s after one that was refused (the server has to compare first), given up at once when no server is connected any more. After 0.7 s a small window says what it waits for; *Cancel* there keeps the program open. When nothing came of it, the
+  question of before comes, with the reason. Nothing can be lost in between: until this device has signed it hosts, `abort` brings it back, and from then on the proof is resent at the next start (0.99.0).
+- **Not changed:** a program that is ended by the system (log out, SIGTERM) saves only, and the vote decides as before. A service process of its own ("Keep hosting ...") goes on hosting. Closing the project with the program left open goes on hosting, too.
+- **The moments in which the question still came** (seen first in a run on a machine under load, repaired the same day): (1) the server has said that it hosts, and `Service::followNewHost` changes this device's sessions one turn of the event loop later. When the clock of `HandToServer` was due in the same
+  round, it counted the project as handed over, and `isHosting()` was still true. (2) The hosting was on its way already (by itself after a minute, or from the server's page), and signed. (3) The server was connected again a moment ago, and had not said yet that its copy is complete. Now a project
+  counts as handed over only when `isHosting()` is false, `projects()` names those in (1) and (2), too, and a server without a complete copy is waited for, 5 s at the most (a first copy may take long). What was written while the hosting moved gets up to 5 s to reach the new host.
+- Checks: `v0114f`, part `unlike`; `v0115h`, parts `back`, `close`, `closekeys`, `closenow` (the three moments, each brought about on purpose).
+
+## 0.115.0: other locks of the server need a yes (2026-12-31)
+- **The hole:** while the vault is open, the server could seal its key to any device. `POST /locks` did so at once, and the page's password was all it asked for: with it somebody could let in a device of their own, tick it, and read everything.
+- **The question** goes the way of the others (`ServerLocks.h`, *open* and *emergency*): kind `change`, `Purpose::Change`. It carries what the writer reads (`LockChange`: the locks, the devices that go on, `added`, `removed`) and a random secret that is encrypted to the keys of the devices
+  that the locks allow now (`LockBox::messageForChange`). A yes is this secret, opened with such a key; the page's password does not help to find it. Every choice makes a new secret, so a yes cannot count for another one. Asked are the devices in the file of the locks (`locks.json`), not those of the form, and only
+  while they are paired. One yes is enough; one no ends it.
+- **Over without a yes:** time (`askMs`, ten minutes), a stop of the server, closed locks, a new choice, **Do Not Change the Locks**. Nothing is written before the yes. No question for the first locks and for the state *lost* (nothing is open then, and what is there is set aside: `Locks::setUpWith`). An emergency opening is not a yes: a change in that time asks once more. A device that was removed from the server while the question stood is taken out of the choice.
+- **An older device program** does not know the kind and passes over it; the page says so by the version it sends (`knowsAsks`). An older server never asks a new device.
+- **Nobody left:** `Locks::startOver` closes the vault and renames `data/encrypted` to `data/encrypted <day time>`, in one step. It needs no yes on purpose: it opens nothing, and the devices have their own copies. The projects are not in the list of the server any more; the devices take the server off their list
+  (`removeDevice`) and pair again, because its second identity, which held the encrypted projects, is a new one.
+- Checks: `v0115n`; with the server of 0.114.0, 18 of the part `yes` fail. By hand: devices of 0.114.0 with the new server (`v0112n`, `QB_TEST_DEVICE_PROGRAM`), new devices with the server of 0.114.0.
+
+## 0.115.0: a copy without the owner's public keys (2026-12-31)
+- **What happened:** a project of before 0.113 (no `keySet`) on a server; the locks named no device (0.112.0) when a tablet joined. Its copy has a marker that names the owner's two keys and the server's, and none of their public parts, which 0.112.1 writes into the marker only with the readers. After the tick
+  the tablet could read, but not write (`livesync-replica.json could not be encrypted`), so not even its state; the server saw a copy that does not follow, ended it, and offered the project anew.
+- **Now** the host sends its marker with `JOINED` (`KeyAccess::gift`, the field `marker`, only for such a project on a server), and the device takes it (`takeMarker`) when an owner's key is missing in its ring and the new marker names a key of its own. `Service::takeOwnersKeys` puts the public parts into the ring. Why not with the
+  marker's own blob: a blob is stored encrypted, and that is what does not work yet. An older device passes over the field and goes the way of before; an older host does not send it.
+- Checks: `v0115n`, part `keys` (3 fail without it).
+
+## 0.115.0: a joined project that cannot be opened is left (2026-12-31)
+- **What happened:** a copy could be left only in the window that had it open. One that does not open stayed in `registry.json`, and `fetchRemoteProjects` passes over what is there: never offered again.
+- `Service::joinedTrouble()` lists the copies that are not hosted here and not left: *Gone* (no folder), *NoKey*, *Waiting* (`KeyAccess::waitsFor`), *Damaged* (the marker; the session could not begin, `Proj::problem`; or the program could not open it, `noteCannotOpen`, kept until the program ends). A passphrase that was not given,
+  or a key store that does not answer, is no reason. The Join window shows them (`LiveSyncControl::cannotOpen`).
+- `Service::stopSharing` leaves such a one as any other. New in it: what the outbox holds becomes drafts also when no session has it open, with the folder in the vault (else they would be written in plain text). A folder that is gone is not made again by reading its outbox (`stoppedOutboxOf`).
+- `MainWindow::cannotOpen` is the one place for "it does not open" and names the way for a copy.
+- Checks: `v0115j`.
+
+## 0.115.0: two snapshots of the same moment (2026-12-31)
+- **What happened** (`lsr`, seed 700044): two devices without a connection take a snapshot of the same document in the same hundredth of a second with the same text. The snapshot's file is byte for byte the same, so `Reconcile::oneFile` called it one snapshot, and of the two titles in `index.json` one stayed.
+- **Now** `Work::ownTitle` compares the titles first; when they differ, the two go the way of two snapshots of the same second: one is moved on by a second.
+- Checks: `v0111r`, and the seed in `lsprobe`.
 
 ## 0.114.0: another program writes into the folder of a shared project (2026-12-30)
 - **What happened:** a sync program (OneDrive, Dropbox ...) put an older text into the folder of a copy. The window read it, showed it as the newest, and what was typed next was captured with the version of the newer text as its base:
@@ -762,7 +830,7 @@ the event loop). Check: `ls4` lock rules.
   device has one endpoint id. `syncWanServers` keeps exactly those (on `projectsChanged` too).
 - **Settings** (`ui/LiveSyncControl.cpp`): `livesync/wanOn` (off at installation; `resetWanAtStart` in
   `ServiceControl::startIfEnabled` sets it off unless `livesync/wanKeep`), `livesync/wanServer` (the field),
-  `livesync/wanOfficial` (127.0.0.1 until an official server exists, decision 2.4.7), `livesync/wanPins` (host to pin); the
+  `livesync/wanUsers` (0.115.0: host to user name; `livesync/wanOfficial` is only read since then), `livesync/wanPins` (host to pin); the
   secret in the key store as "Live Sync server secret <host>" (`applyServerCode` takes `qbserver1~...`). The service
   process (`--live-sync-service`) switches WAN on when `wanOn` is set (the hand-over keeps it). `QB_WAN_TEST_FLAGS` (test
   builds) passes the library's test switches.

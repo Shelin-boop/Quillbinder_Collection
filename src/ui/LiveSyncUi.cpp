@@ -276,12 +276,7 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
 
     connect(m_share, &QAction::triggered, this, [this] { share(); });
     // (0.103.0, item 212: what the writer does with Live Sync starts it, if it has not started in this session yet)
-    connect(m_join, &QAction::triggered, this, [this] {
-        if (!readyForUse(m_window))
-            return;
-        JoinDialog *d = showJoinDialog(m_window);
-        connect(d, &JoinDialog::openProject, this, &LiveSyncUi::openProjectRequested, Qt::UniqueConnection);
-    });
+    connect(m_join, &QAction::triggered, this, [this] { openJoin(); });
     connect(m_invite, &QAction::triggered, this, [this] {
         if (readyForUse(m_window))
             showInviteDialog(m_window, projectUuid());
@@ -366,6 +361,16 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     refresh();
 }
 
+void LiveSyncUi::openJoin(const QString &uuid)
+{
+    if (!readyForUse(m_window))
+        return;
+    JoinDialog *d = showJoinDialog(m_window);
+    connect(d, &JoinDialog::openProject, this, &LiveSyncUi::openProjectRequested, Qt::UniqueConnection);
+    if (!uuid.isEmpty())
+        d->choose(uuid);
+}
+
 LiveSyncUi::~LiveSyncUi()
 {
     // the tab and the bars belong to the inspector and the window once installed; else to nobody
@@ -438,11 +443,11 @@ void LiveSyncUi::setProject(Project *project)
         QTimer::singleShot(0, this, &LiveSyncUi::lookAtFolder);
 }
 
-// 0.114.0: the folder of the shared project lies in a sync program's, or such a program changed something in it
+// 0.114.0: another program changed something in the folder of the shared project
 void LiveSyncUi::lookAtFolder()
 {
     if (const QString uuid = projectUuid(); !uuid.isEmpty())
-        tellSyncedFolder(m_window, m_project->folderPath(), m_project->title(), uuid, liveSyncControl().takeFolderNote(uuid));
+        tellFolderTouched(m_window, m_project->folderPath(), uuid, liveSyncControl().takeFolderNote(uuid));
 }
 
 void LiveSyncUi::setSelectedDocument(const QString &docId)
@@ -697,7 +702,7 @@ void LiveSyncUi::refreshMarks()
 
 void LiveSyncUi::share()
 {
-    if (!m_project || !readyForUse(m_window) || !syncedFolderFlow(m_window, m_project->folderPath()) || !m_project || !earlierSharingFlow(m_window, m_project->folderPath()) || !m_project)
+    if (!m_project || !readyForUse(m_window) || !m_project || !earlierSharingFlow(m_window, m_project->folderPath()) || !m_project)
         return;
     QString error;
     if (!liveSyncControl().shareProject(m_project->folderPath(), &error)) {

@@ -84,6 +84,8 @@ public:
     LiveSyncPlace *place() const { return m_place; }
     NetStatusIcons *netIcons() const;
     void installInspectorTab(Inspector *inspector);
+    // 0.115.0: Join a Project..., with this project chosen in its list ("" = none)
+    void openJoin(const QString &uuid = QString());
     void attachBinder(BinderPanel *binder);
     QWidget *bars() const;
 

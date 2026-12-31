@@ -142,6 +142,27 @@ struct LocksForm {
     }
 };
 
+// 0.115.0: other locks in place of open ones need a yes on a device that they allow. This one says it by itself ("yes" or "no"; "": the test answers),
+// and keeps what it was asked.
+struct Changes {
+    QString say = QStringLiteral("yes");
+    QJsonArray asked; // what every question told: the locks and the devices (LockChange)
+    int over = 0;     // questions that ended
+    void of(Service *svc)
+    {
+        QObject::connect(svc, &Service::vaultAsked, svc, [this, svc](const QString &server, const QString &, const QString &kind, const QString &) {
+            if (kind != QLatin1String("change"))
+                return;
+            for (const Service::VaultQuestion &q : svc->vaultQuestions())
+                if (q.kind == kind)
+                    asked.append(q.change.toJson());
+            if (!say.isEmpty())
+                svc->answerVault(server, kind, say == QLatin1String("yes"));
+        });
+        QObject::connect(svc, &Service::vaultAskEnded, svc, [this](const QString &, const QString &kind) { over += kind == QLatin1String("change"); });
+    }
+};
+
 // what the page says of the locks: "open", "closed" or ""
 static QString pageSays(const Browser &b)
 {
@@ -164,6 +185,8 @@ static int deviceMain()
     ring.save(crypto::KeyRing::deviceDir());
     crypto::keyfolder::setRoles(roles);
     Dev dev(home, name);
+    Changes changes;
+    changes.of(dev.svc.get());
     QStringList asked, notices;
     QObject::connect(dev.svc.get(), &Service::vaultAsked, dev.svc.get(), [&](const QString &, const QString &, const QString &kind, const QString &) { asked << kind; });
     QObject::connect(dev.svc.get(), &Service::notice, dev.svc.get(), [&](const QString &t) { notices << t; });
@@ -192,12 +215,14 @@ static int deviceMain()
             for (const Service::RemoteProject &r : dev.svc->remoteProjects())
                 remote.append(r.uuid);
             const Authority *a = uuid.isEmpty() ? nullptr : dev.svc->authority(uuid);
+            const ClientSession *session = uuid.isEmpty() ? nullptr : dev.svc->clientSession(uuid);
             const Service::VaultInfo v = dev.svc->vaultOf(dev.serverId());
             RegistryEntry e;
             dev.svc->registry()->find(uuid, &e);
             return {{QStringLiteral("remote"), remote}, {QStringLiteral("open"), v.open}, {QStringLiteral("peer"), v.peer}, {QStringLiteral("asked"), QJsonArray::fromStringList(asked)},
                     {QStringLiteral("notices"), QJsonArray::fromStringList(notices)}, {QStringLiteral("host"), a ? a->host() : QString()}, {QStringLiteral("hosting"), dev.svc->isHosting(uuid)},
-                    {QStringLiteral("hostNow"), e.hostName}, {QStringLiteral("at"), e.lastAddress + QLatin1Char(':') + QString::number(e.lastPort)}, {QStringLiteral("stopped"), e.stopped}};
+                    {QStringLiteral("hostNow"), e.hostName}, {QStringLiteral("at"), e.lastAddress + QLatin1Char(':') + QString::number(e.lastPort)}, {QStringLiteral("stopped"), e.stopped},
+                    {QStringLiteral("session"), session ? int(session->state()) : -1}, {QStringLiteral("problem"), session ? session->failure() : QString()}};
         }
         if (what == QLatin1String("fetch"))
             dev.svc->fetchRemoteProjects();
@@ -239,6 +264,11 @@ static int deviceMain()
         }
         if (what == QLatin1String("answer"))
             dev.svc->answerVault(dev.serverId(), c.value(QStringLiteral("kind")).toString(), c.value(QStringLiteral("allow")).toBool());
+        if (what == QLatin1String("changes")) { // 0.115.0: what it says to a change of the locks, and what it was asked
+            if (c.contains(QStringLiteral("say")))
+                changes.say = c.value(QStringLiteral("say")).toString();
+            return {{QStringLiteral("asked"), changes.asked}, {QStringLiteral("over"), changes.over}};
+        }
         if (what == QLatin1String("leave"))
             return {{QStringLiteral("ok"), dev.svc->stopSharing(uuid)}};
         if (what == QLatin1String("away"))

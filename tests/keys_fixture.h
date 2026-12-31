@@ -50,7 +50,11 @@ static int keyDeviceMain()
     QObject::connect(k, &KeyAccess::changed, k, [&](const QString &, bool ok, const QString &why) { log << (ok ? QS("changed yes") : QS("changed no ") + why); });
     QObject::connect(k, &KeyAccess::codeEnded, k, [&](const QString &, const QString &, bool same, const QString &why) { log << (same ? QS("code same") : QS("code no ") + why); });
     QObject::connect(s, &Service::notice, s, [&](const QString &t) { log << QS("notice ") + t; });
-    QObject::connect(s, &Service::vaultAsked, s, [&](const QString &, const QString &, const QString &kind, const QString &) { log << QS("server ") + kind; });
+    QObject::connect(s, &Service::vaultAsked, s, [&, s](const QString &server, const QString &, const QString &kind, const QString &) {
+        log << QS("server ") + kind;
+        if (kind == QLatin1String("change")) // (0.115.0: other locks need a yes)
+            s->answerVault(server, kind, true);
+    });
     std::map<QString, std::unique_ptr<Win>> wins;
     const auto answer = [&](const QJsonObject &c) -> QJsonObject {
         const auto arg = [&](const char *n) { return c.value(QLatin1String(n)).toString(); };
@@ -81,6 +85,10 @@ static int keyDeviceMain()
             err = made.error;
             const bool ok = made.ok && pk::writeFiles(m.folder, made.files, &err) && crypto::encryptFolder(m.folder, made.recipients, {}, &err, made.set);
             return {{QS("ok"), ok}, {QS("folder"), m.folder}, {QS("doc"), m.ch1}, {QS("doc2"), m.ch2}, {QS("words"), made.words}, {QS("error"), err}};
+        }
+        if (what == QLatin1String("plain")) { // a project without encryption
+            const Made m = makeProject(home + QS("/mine"), arg("name"));
+            return {{QS("ok"), !m.folder.isEmpty()}, {QS("folder"), m.folder}, {QS("doc"), m.ch1}, {QS("doc2"), m.ch2}};
         }
         if (what == QLatin1String("old")) { // a project as before 0.113: encrypted with the writer's keys, which this device gets now
             static const crypto::Recipients r = [] {
@@ -491,3 +499,11 @@ static void write(Far &d, const QString &folder, const QString &doc, const QStri
     const QJsonObject o = d.run("write", {{QS("folder"), folder}, {QS("doc"), doc}, {QS("text"), what}});
     check(is(o, "ok"), QS("%1 writes \"%2\"").arg(d.name, what), dump(o));
 }
+// a file as a sync program writes it, a document's text file, and how many questions a project has (out of v0113n_tests.cpp)
+static int questionsOf(const QString &folder) { return int(QDir(folder + QS("/conflicts")).entryList({QS("*.json")}, QDir::Files).size()); }
+static bool putFile(const QString &path, const QByteArray &data)
+{
+    QFile f(path);
+    return f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.flush() && f.setFileTime(QDateTime::currentDateTime().addSecs(-7200), QFileDevice::FileModificationTime);
+}
+static QString fileOf(const QString &folder, const QString &doc) { return folder + QS("/content/") + doc + QS("/text.md"); }

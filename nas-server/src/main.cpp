@@ -237,6 +237,8 @@ int main(int argc, char *argv[])
         lc.lookMs = QB_TEST_ENV("QB_TEST_NAS_LOOK_MS").toInt();
     if (QB_TEST_ENV_SET("QB_TEST_NAS_GONE_MS"))
         lc.goneMs = QB_TEST_ENV("QB_TEST_NAS_GONE_MS").toInt();
+    if (QB_TEST_ENV_SET("QB_TEST_NAS_ASK_MS"))
+        lc.askMs = QB_TEST_ENV("QB_TEST_NAS_ASK_MS").toInt();
     if (QB_TEST_ENV_SET("QB_TEST_NAS_TOKEN_PORT")) { // (a token on this computer: tests/token_board)
         lc.token.onlyLoopback = true;
         lc.token.tokenPort = quint16(QB_TEST_ENV("QB_TEST_NAS_TOKEN_PORT").toUInt());

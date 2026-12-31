@@ -14,9 +14,11 @@ your own (a rented virtual server is enough) that introduces your devices to eac
   says so).
 - **Your text never goes through it.** Each device may send the server at most 16 KiB a second (with short bursts up
   to 256 KiB): enough to find each other, far too little for a project's data, and Quillbinder never tries.
-- **Only your devices may use it.** The script makes a secret of 32 random bytes; a device without it is turned away.
-  The secret is part of the *server code* the script prints (see below). A *public* server (`--public`, see below) has
-  no secret.
+- **You decide who may use it.** The set-up asks: only people with a **user name and a password**, or everyone (an
+  *open* server). You can change your mind later, and add and remove people at any time, each with one short command
+  (see below). A device without a login is turned away.
+- **It keeps no password.** The server works a key out of the user name and the password (PBKDF2 with SHA-256, 600000
+  rounds) and keeps only that; so does the device. Quillbinder shows the server this key, never the password.
 - **It connects nobody by itself.** Devices that are online at the same server do not see each other: two devices
   connect only when one invites the other, with a code that is good once and for ten minutes.
 - **It keeps no addresses.** The server logs errors only, and the system's journal drops every log line that holds an
@@ -61,30 +63,70 @@ runs out):
 
     sudo ./quillbinder-sync-server-<version>/install-relay.sh --domain sync.example.org --contact you@example.org
 
-**A public server**, for everyone and without a secret (Quillbinder's own, quillbinder.net, is set up this way):
+**An open server**, for everyone and without a password (quillbinder.net is set up this way), without the question:
 
     sudo ./quillbinder-sync-server-<version>/install-relay.sh --domain sync.example.org --contact you@example.org --public
 
 Two DNS records point the domain at the server: an A record with its IPv4 address and an AAAA record with its IPv6
 address. Anyone who knows the address can then use the server to find a device, within the limits above; what may
-connect with what is decided by the invitations alone. Run the script with `--private` to make it private again (with
-a new secret). A server that runs for other people may be subject to your country's rules for public services.
+connect with what is decided by the invitations alone. To ask for a login there later, add the users first
+(`--add-user`), and then close it with `--private`. A server that runs for other people may be subject to your country's
+rules for public services.
 
-At the end the script prints the **server code**, one line such as
+The first time, the script asks who may use the server:
 
-    qbserver1~203.0.113.10~<fingerprint>~<secret>
+    Who may use this server?
+      1  only people with a user name and a password (you add and remove them at any time)
+      2  everyone (an open server, without a password)
 
-Paste it once into Quillbinder's Live Sync settings on the device that shares the project; the join code that device
-shows carries it to the others. The server code holds the secret: **keep it private, like a password.** (The code of a
-public server has `-` in the secret's place; there it is enough to type the domain name into the settings.)
+With 1 it asks for a user name (letters from a to z, digits, and `. _ -`) and a password of at least 10 characters. With
+only Enter instead of a password, it makes a good one and shows it, this once. (Started by another script, without a
+terminal to ask at, it asks nothing and makes a server code with a secret, as before 0.115.0.)
 
-Running the script again keeps the secret and the certificate (so your devices keep working) and brings its settings
-up to date. It also installs itself as `/usr/local/sbin/quillbinder-relay`.
+At the end the script prints what to type into Quillbinder, under *File > Options > Live Sync*, *Over the Internet*: the
+**sync server** (its domain name; without one, a whole line that holds the address and the server's fingerprint), the
+**user name** and the **password**. Below that it prints a **server code**, one line that holds all three:
+
+    qbserver1~203.0.113.10~<fingerprint>~<key>
+
+*Paste Server Code...* in the same place takes it, so that nothing has to be typed. It lets a device in as the password
+does: **keep it private, like a password.** The other devices of a project need none of this: the join code of the device
+that shares the project carries it to them. So whoever you invite to a project gets into the server with your login.
+
+Running the script again keeps the users, the server code and the certificate (so your devices keep working) and brings
+its settings up to date. It also installs itself as `/usr/local/sbin/quillbinder-relay`.
+
+## Who may use the server
+
+These commands work at any time. The server starts again after each of them, which takes a few seconds; devices come back
+by themselves, and those that are connected with each other already stay connected.
+
+    sudo quillbinder-relay --add-user anna        let anna in (it asks for a password)
+    sudo quillbinder-relay --remove-user anna     shut anna out
+    sudo quillbinder-relay --list-users           show the users
+    sudo quillbinder-relay --public               open the server to everyone
+    sudo quillbinder-relay --private              close it again: the same users as before
+
+- **A new password**: `--add-user` with the name of somebody who is there already. Devices with the old password are shut
+  out until the new one is typed in there.
+- **A lost tablet**: give its user a new password.
+- **One user for all of your own devices** is enough. A user of their own for each person lets you shut one person out
+  without a change for the others.
+- The last user cannot be removed, because nobody could use the server then. Open it to everyone, or uninstall it.
+
+**A server from before 0.115.0** has no users. It has one server code with a secret, the same for everybody, and it goes
+on working as it is, also after this script ran on it. Add users whenever you like; the old server code lets devices in
+beside them until you end it:
+
+    sudo quillbinder-relay --remove-code
+
+The logins also work with Quillbinder 0.114 and older, which have no fields for them: paste the server code there.
 
 ## Later
 
-- **The server code again**: run the script again; it prints it at the end.
-- **A new secret**, when a device with the old one should no longer get in (a lost tablet, for example):
+- **The server's address for Quillbinder, once more**: run the script again; it prints the address and the names of the
+  users at the end (no password: the server does not know it).
+- **A new server code**, for a server that has one instead of users, when a device with the old one should no longer get in:
 
       sudo quillbinder-relay --new-secret
 
@@ -92,7 +134,7 @@ up to date. It also installs itself as `/usr/local/sbin/quillbinder-relay`.
 - **The relay's update by hand**: `sudo quillbinder-relay --update` (`--dry-run` only tells what it would do).
 - **Its state**: `systemctl status quillbinder-relay`; errors: `journalctl -u quillbinder-relay`.
 - **Removing it**: `sudo quillbinder-relay --uninstall` removes the service, the relay program, its settings,
-  certificate, secret, user, timer and firewall rules. The firewall itself stays on with its SSH rule, and
+  certificate, logins, system user, timer and firewall rules. The firewall itself stays on with its SSH rule, and
   unattended-upgrades and the installed packages stay.
 
 ## What the script installs and where
@@ -100,7 +142,8 @@ up to date. It also installs itself as `/usr/local/sbin/quillbinder-relay`.
 | What | Where |
 |---|---|
 | the relay program (iroh-relay 1.x) and the old one after an update | `/usr/local/lib/quillbinder-relay/` |
-| its settings, with the secret (readable only by root and the service) | `/etc/quillbinder-relay/relay.toml` |
+| its settings, with the keys of the logins (readable only by root and the service) | `/etc/quillbinder-relay/relay.toml` |
+| the users and their keys (readable only by root) | `/etc/quillbinder-relay/users` |
 | the certificate and its key (without a domain name) | `/etc/quillbinder-relay/` |
 | Let's Encrypt's certificate (with a domain name) | `/var/lib/quillbinder-relay/acme/` |
 | the service and the daily update | `quillbinder-relay.service`, `quillbinder-relay-update.timer` |
@@ -113,9 +156,11 @@ with Rust's own tools, in a temporary folder that it removes afterwards.
 
 ## The server code
 
-`qbserver1~<address>~<fingerprint>~<secret>`: the format's version, the server's domain name or IP address (IPv6
+`qbserver1~<address>~<fingerprint>~<key>`: the format's version, the server's domain name or IP address (IPv6
 without brackets), the SHA-256 of the certificate's public key as 64 hexadecimal digits (`-` with a domain name, whose
-Let's Encrypt certificate changes), and the secret (43 characters of base64url; `-` for a public server).
+Let's Encrypt certificate changes), and what lets a device in: the key of a login (64 hexadecimal digits), the secret of a
+server without users (43 characters of base64url), or `-` (an open server, or a line that is typed together with a user
+name and a password).
 
 ## License
 

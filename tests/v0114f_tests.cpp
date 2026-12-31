@@ -7,17 +7,22 @@
 //              open and closed, connected and away
 //   host       the same in the folder of the device that shares
 //   before     the first start of this version with a project that was shared before it
+//   unlike     0.115.0: another program wrote into the sharing device's folder before that device had a list: no device could take the hosting over any more
 //   off        what the device's own program wrote is never moved aside: written while Live Sync was off, or not noted because the power failed
 //   encrypted  an encrypted project
 //   window     the program's own window: the question, and what it says
+//   cleaned    Check and Clean Up of a shared project below OneDrive (0.115.0): cleaned, undone, and everything that went brought back by the sync program, afterward or at once
 //
 //   xvfb-run -a ./qb_v0114f_tests /tmp/shots          (QB_V0114F_PART=<names|list|...>: that part alone)
 // Exit code = number of failed checks.
 #include "core/BinderItem.h"
+#include "core/Backup.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/MindMap.h"
 #include "core/Project.h"
+#include "core/ProjectCheck.h"
+#include "core/ProjectCleanup.h"
 #include "core/SafeSave.h"
 #include "core/Snapshots.h"
 #include "core/SyncSafety.h"
@@ -61,8 +66,10 @@
 #include <QTemporaryDir>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QThread>
 #include <QTimer>
 
+#include <atomic>
 #include <cstdio>
 #include <functional>
 #include <memory>
@@ -748,6 +755,103 @@ static void testBefore(const QString &tmp)
     check(s->ready(60000) && answered(*s, *s->C, Keep::Standing) && waitFor([&] { return s->same(&why); }), QS("(answered)"), why);
 }
 
+// ================================================================ 0.115.0: other files at the same number
+
+// The PC shares a project since a version without the list; a sync program changes a file while its program is updated. The PC's first list takes the files
+// as they are, so the numbers and the versions of both devices say the same, and the files do not. In 0.114.0 every handover ended with "other state" then:
+// a server never got its project back.
+static void testUnlike(const QString &tmp)
+{
+    std::printf("== a file of the sharing device is another one before its first list\n");
+    auto s = makeTwo(tmp, QS("Unlike"));
+    check(bool(s), QS("two devices share a project"));
+    if (!s)
+        return;
+    QString why;
+    Win w;
+    const QString notes = s->path(s->two, "notes.md"), strange = s->path(s->two, "images/drawing.png"), index = QS("/Unlike.qbx");
+    const auto unlikeBy = [&](const std::function<void()> &change) {
+        w.close();
+        check(waitFor([&] { return s->same(&why); }), QS("(both folders are the same)"), why);
+        s->H->stop();
+        KnownFiles::remove(Registry(s->H->dir).knownFiles(s->uuid));
+        change();
+        s->H->start();
+        check(s->ready(60000) && !s->same(), QS("(the program is updated, and the two have other files without knowing it)"));
+    };
+    // hands the hosting over as a host does by itself each minute: the first try finds the other files, the next one goes through
+    const auto handedOver = [&](Dev &from, Dev &to) {
+        for (int i = 0; i < 2; ++i) {
+            if (!waitFor([&] { return from.svc->transferHosting(s->uuid, to.deviceId(), &why); }, 30000))
+                return false;
+            const auto before = from.notices.size();
+            if (waitFor([&] { return to.svc->isHosting(s->uuid) || from.notices.size() > before; }, 30000) && to.svc->isHosting(s->uuid))
+                return true;
+            waitFor([&] { return s->same(); }, 30000);
+        }
+        return false;
+    };
+    const auto back = [&] {
+        const bool ok = handedOver(*s->C, *s->H) && s->ready(60000);
+        check(ok, QS("(and back)"), s->C->notices.join('|'));
+    };
+
+    // 1. an older text on the host
+    const QByteArray old = s->inH(s->one);
+    w.open(*s->C, s->folderC);
+    w.adds(s->one, QS(" Second."));
+    check(waitFor([&] { return s->bothHave(s->one, "Second."); }), QS("(a sentence)"));
+    unlikeBy([&] { put(s->folderH + s->path(s->one), old); });
+    check(s->inC(s->one).contains("Second."), QS("(the other device has the newer text)"));
+    check(handedOver(*s->H, *s->C), QS("an older text on the host: the other device takes the hosting over at the second try"), s->H->notices.join('|'));
+    check(waitFor([&] { return s->questions() == 1; }, 30000) && s->questionHolds("First. Second.", "First.", &why), QS("... and the two texts are a question: nobody can say which one is newer"), why);
+    check(answered(*s, *s->C, Keep::Both) && waitFor([&] { return s->same(&why); }), QS("(answered with both)"), why);
+    back();
+
+    // 2. a file more, and one less
+    w.open(*s->C, s->folderC);
+    if (w.p) {
+        w.p->docs()->notes(s->two)->setPlainText(QS("Ask about the oil."));
+        w.p->save(&why);
+    }
+    check(waitFor([&] { return readAll(s->folderH + notes).contains("oil"); }), QS("(a note)"));
+    unlikeBy([&] {
+        put(s->folderH + strange, "\x89PNG of nobody");
+        QFile::remove(s->folderH + notes);
+    });
+    check(handedOver(*s->H, *s->C), QS("a file that nobody knows, and a note that is gone on the host: the hosting goes over"), s->H->notices.join('|'));
+    check(waitFor([&] { return readAll(s->folderH + notes).contains("oil") && readAll(s->folderC + notes).contains("oil") && s->same(&why); }, 30000), QS("... the note is there again on both"), why);
+    check(readAll(s->folderC + strange).contains("of nobody") || keptHolds(s->folderH, "of nobody"), QS("... and the file is not lost"));
+    check(s->questions() == 0, QS("... and nobody is asked"));
+    back();
+
+    // 3. an older project file on the host
+    const QByteArray was = readAll(s->folderH + index);
+    w.open(*s->C, s->folderC);
+    QString made;
+    if (w.p) {
+        w.p->item(s->three)->title = QS("The Ship's Bell");
+        w.p->markIndexDirty();
+        w.p->save(&why);
+        made = w.p->model()->createItem(w.p->draft(), -1, ItemType::Text, QS("The Buoy"))->id;
+        w.p->docs()->text(made)->setPlainText(QS("Buoy."));
+        w.p->save(&why);
+    }
+    const auto whole = [&](const QString &folder) { const QByteArray i = readAll(folder + index); return i.contains("Ship") && i.contains("The Buoy") && readAll(folder + s->path(made)).contains("Buoy."); };
+    check(waitFor([&] { return whole(s->folderH) && whole(s->folderC); }), QS("(a title is changed, a document is new)"));
+    unlikeBy([&] { put(s->folderH + index, was); });
+    check(handedOver(*s->H, *s->C), QS("an older project file on the host: the hosting goes over"), s->H->notices.join('|'));
+    const auto buoy = [&](const QString &folder) { return readAll(folder + index).contains("The Buoy") && readAll(folder + s->path(made)).contains("Buoy."); };
+    check(waitFor([&] { return buoy(s->folderH) && buoy(s->folderC) && s->same(&why); }, 30000), QS("... the new document is there on both"), why);
+    const QList<Conflict> asked = questionsIn(s->folderH);
+    check(asked.size() == 1 && asked.first().kind == Conflict::Fields && (asked.first().element + QString::fromUtf8(readAll(s->folderH + index))).contains(QLatin1String("The Ship")), QS("... and the two titles are a question"),
+          [&] { QString t; for (const Conflict &q : asked) t += q.key + QLatin1Char(' ') + q.element + QLatin1Char('\n'); return t; }());
+    w.open(*s->C, s->folderC);
+    w.adds(s->one, QS(" Third."));
+    check(waitFor([&] { return s->bothHave(s->one, "Third."); }), QS("... and both go on"));
+    w.close();
+}
+
 // ================================================================ the writer's own files, which Live Sync did not note
 
 // Nothing that this device's own program wrote may be moved aside as a sync program's file: what was written while Live Sync was off, and what the program did not
@@ -974,31 +1078,8 @@ static void testWindow(const QString &tmp)
     // 1. a shared project in the folder of a sync program
     {
         Program pr(*s->H);
-        check(pr.w->openProject(s->folderH) && pr.isShared() && waitFor([&] { return pr.told(); }, 3000), QS("it is opened there: a window tells about OneDrive"));
-        QMessageBox *box = pr.told();
-        check(box && !box->isModal() && box->text().contains(QLatin1String("OneDrive")) && box->text().contains(QLatin1String("\"Harbor\"")) && box->informativeText().contains(QLatin1String("Everything sent"))
-                  && box->informativeText().contains(QLatin1String("go on sharing it from the new place")),
-              QS("... and how to get the project out of there; one can go on writing meanwhile"), box ? box->text() + box->informativeText() : QString());
-        if (box) {
-            shot(box, QS("folder-synced"));
-            box->checkBox()->setChecked(true);
-            box->button(QMessageBox::Ok)->click();
-        }
+        check(pr.w->openProject(s->folderH) && pr.isShared() && !waitFor([&] { return pr.told(); }, 700), QS("it is opened there: no window warns of OneDrive (0.115.0)"), pr.told() ? pr.told()->text() : QString());
         pr.w->closeProject();
-        check(pr.w->openProject(s->folderH) && !waitFor([&] { return pr.told(); }, 700), QS("\"Do not show this again\": it does not come again"));
-        pr.w->closeProject();
-        {
-            Answering a(QS("Cancel"), false, QS("folder-share-asked"));
-            check(!livesync::syncedFolderFlow(pr.w.get(), s->folderH) && a.asked && a.title.contains(QLatin1String("OneDrive")), QS("Share and Put on the Server ask before a project in such a folder is shared"), a.said);
-        }
-        {
-            Answering a(QS("Share It Here Anyway"));
-            check(livesync::syncedFolderFlow(pr.w.get(), s->folderH) && a.asked, QS("... and the writer can do it all the same"), a.said);
-        }
-        {
-            Answering a(QS("Cancel"));
-            check(livesync::syncedFolderFlow(pr.w.get(), s->folderC) && !a.asked, QS("... elsewhere nothing is asked"), a.said);
-        }
     }
     // 2. what such a program did, and the question
     {
@@ -1010,13 +1091,16 @@ static void testWindow(const QString &tmp)
         h.close();
         put(s->folderC + s->path(s->one), "First.\n");
         Program pr(*s->C);
-        check(pr.w->openProject(s->folderC) && waitFor([&] { return pr.told(); }, 5000) && pr.told()->text().contains(QLatin1String("They were older")) && !pr.told()->text().contains(QLatin1String("OneDrive keeps")),
-              QS("an older text lay there: the window says so, also when the place has no name that is known"), pr.told() ? pr.told()->text() : QString());
+        check(pr.w->openProject(s->folderC) && waitFor([&] { return pr.told(); }, 5000) && pr.told()->text().contains(QLatin1String("They were older")) && !pr.told()->isModal() && pr.told()->informativeText().contains(QLatin1String("The project can stay in this folder")),
+              QS("an older text lay there: a window says so, and that the project can stay where it is"), pr.told() ? pr.told()->text() : QString());
         check(waitFor([&] { return pr.text(s->one) == QLatin1String("First. Second."); }), QS("... and shows the newest text"), pr.text(s->one));
         if (pr.told()) {
             shot(pr.told(), QS("folder-changed"));
+            pr.told()->checkBox()->setChecked(true);
             pr.told()->button(QMessageBox::Ok)->click();
         }
+        livesync::tellFolderTouched(pr.w.get(), s->folderC, s->uuid, QS("Once more."));
+        check(!waitFor([&] { return pr.told() && pr.told()->isVisible(); }, 300), QS("\"Do not show this again\": it does not come again"));
         put(s->folderC + s->path(s->two), "Light, from a third computer.\n");
         pr.w->toolShowDocument(s->two);
         auto *questions = pr.w->findChild<ProjectQuestions *>();
@@ -1105,6 +1189,159 @@ static void testWindow(const QString &tmp)
     check(QDir().rename(moved, moved + QS("-2")) && livesync::elsewhere(s->C->dir, moved + QS("-2")) == Elsewhere::No, QS("the folder of a project that was left may be moved: nothing is asked"));
 }
 
+// ================================================================ Check and Clean Up in such a folder (0.115.0)
+
+// A sync program at work: whatever of `files` is gone is back a moment later, with its old bytes
+struct Cloud {
+    QMap<QString, QByteArray> files;
+    std::atomic<bool> stop{false};
+    std::atomic<int> back{0};
+    std::unique_ptr<QThread> t;
+    Cloud(const QMap<QString, QByteArray> &f, const QString &work) : files(f)
+    {
+        QDir().mkpath(work);
+        t.reset(QThread::create([this, work] {
+            while (!stop) {
+                for (auto it = files.cbegin(); it != files.cend() && !stop; ++it)
+                    if (!QFileInfo::exists(it.key()) && put(work + QS("/part"), it.value()) && QFile::rename(work + QS("/part"), it.key()))
+                        ++back;
+                QThread::msleep(2);
+            }
+        }));
+        t->start();
+    }
+    int end()
+    {
+        stop = true;
+        t->wait();
+        return back;
+    }
+    ~Cloud() { end(); }
+};
+
+// 0.114.0 refused a shared project by the name of its folder. Both devices have it below "OneDrive" here, and the sync program brings back everything that went
+static void testCleaned(const QString &tmp)
+{
+    std::printf("== a shared project below OneDrive is cleaned up\n");
+    auto s = makeTwo(tmp + QS("/OneDrive"), QS("Tide"));
+    check(bool(s), QS("two devices share a project; on both of them it lies below OneDrive"));
+    if (!s)
+        return;
+    QString why;
+    const auto collected = [](const QString &folder, const QByteArray &words) {
+        QDirIterator it(folder + QS("/tooldata/old-passages"), QDir::Files);
+        while (it.hasNext())
+            if (plainOf(it.next()).contains(words))
+                return true;
+        return false;
+    };
+    const auto below = [](const QString &folder) {
+        QMap<QString, QByteArray> m;
+        QDirIterator it(folder, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString f = it.next();
+            m.insert(f, readAll(f));
+        }
+        return m;
+    };
+    for (const bool host : {false, true}) {
+        Dev &d = host ? *s->H : *s->C;
+        const QString folder = host ? s->folderH : s->folderC, who = host ? QS("the host") : QS("the joined device");
+        const QByteArray mark = host ? "H" : "C";
+        // a sentence that only a backup has, one that only a version kept aside has, and a sync program's copy of the project file
+        Win w;
+        check(w.open(d, folder), QS("(%1: a window)").arg(who), w.error);
+        if (!w.p)
+            return;
+        w.adds(s->two, QS(" Only the backup of %1 has this.").arg(QString::fromLatin1(mark)));
+        const QByteArray gone = "Only the backup of " + mark + " has this.", aside = "Only the version kept aside on " + mark + " has this.";
+        check(waitFor([&] { return s->bothHave(s->two, gone); }), QS("(a sentence, on both devices)"));
+        const QByteArray older = readAll(folder + s->path(s->two));
+        QString zip;
+        check(backup::backupProject(w.p.get(), d.backups, 0, &zip, &why), QS("(a backup)"), why);
+        QTextCursor c(w.p->docs()->text(s->two));
+        c.select(QTextCursor::Document);
+        c.insertText(QS("Light. The newest words of %1.").arg(QString::fromLatin1(mark)));
+        w.p->save(&why);
+        const QByteArray newest = "The newest words of " + mark;
+        check(waitFor([&] { return s->bothHave(s->two, newest) && !s->inH(s->two).contains(gone) && !s->inC(s->two).contains(gone); }), QS("(it is deleted again, on both)"));
+        put(folder + QS("/settings/conflicts/content-%1-text (other version 2026-12-01 10-00-00).md").arg(s->one), aside);
+        put(folder + QS("/settings/spare-copy-Workshop-safeBackup-0001.qbx"), "<QuillbinderProject/>");
+
+        const projectcheck::Options o = projectcheck::optionsFor(w.p.get(), d.backups);
+        const projectcheck::Result r = projectcheck::look(o);
+        cleanup::Wanted all;
+        all.areas = cleanup::areasThatMayGo(w.p.get());
+        for (const projectcheck::Copy &x : r.copies)
+            if (x.backup)
+                all.backups << x.path;
+        check(r.ok && r.syncFolder && all.backups.size() >= 1 && cleanup::whyNot(w.p.get(), r).isEmpty(), QS("%1: the folder is a sync program's, and that does not stop the cleanup").arg(who), cleanup::whyNot(w.p.get(), r) + r.error);
+        const QMap<QString, QByteArray> was = below(folder), zips = below(d.backups);
+        // cleaned, and undone
+        cleanup::Outcome out = cleanup::cleanUp(w.p.get(), o, r, all);
+        check(out.ok && out.moved.files >= 3 && !QFileInfo::exists(zip), QS("%1: it is cleaned up").arg(who), out.error);
+        check(waitFor([&] { return collected(s->folderH, gone) && collected(s->folderH, aside) && collected(s->folderC, gone) && collected(s->folderC, aside); }), QS("... and both devices have every sentence in the collection"));
+        check(cleanup::undo(w.p.get(), out.first).ok && readAll(zip) == zips.value(zip) && readAll(folder + QS("/settings/spare-copy-Workshop-safeBackup-0001.qbx")) == "<QuillbinderProject/>", QS("... undone: the files are back, byte for byte"));
+        w.adds(s->one, QS(" After the undo on %1.").arg(QString::fromLatin1(mark)));
+        check(waitFor([&] { return s->bothHave(s->one, "After the undo on " + mark) && s->same(&why); }) && s->questions() == 0, QS("... and what is written then reaches the other device"), why);
+        // cleaned once more; then the sync program is switched on again: every file that went is back, and an older text with it
+        const projectcheck::Result r2 = projectcheck::look(o);
+        cleanup::Wanted all2 = all;
+        all2.backups.clear();
+        for (const projectcheck::Copy &x : r2.copies)
+            if (x.backup)
+                all2.backups << x.path;
+        out = cleanup::cleanUp(w.p.get(), o, r2, all2);
+        check(out.ok, QS("%1: it is cleaned up once more").arg(who), out.error);
+        w.close();
+        if (host)
+            d.stop();
+        int back = 0;
+        for (const auto &m : {was, zips})
+            for (auto it = m.cbegin(); it != m.cend(); ++it)
+                if (!QFileInfo::exists(it.key()))
+                    back += put(it.key(), it.value()) ? 1 : 0;
+        put(folder + s->path(s->two), older);
+        if (host) {
+            d.start();
+            check(s->ready(60000), QS("(the host is there again)"));
+        }
+        const QList<cleanup::Aside> asides = cleanup::asidesOf(folder, o.projectId, {d.backups});
+        check(asides.size() == 1 && cleanup::cameBack(asides, folder) == back, QS("%1: the window can say how many files came back").arg(who), QStringLiteral("%1 %2 %3").arg(asides.size()).arg(cleanup::cameBack(asides, folder)).arg(back));
+        check(back >= 3 && w.open(d, folder) && waitFor([&] { return w.text(s->two).contains(QString::fromLatin1(newest)); }), QS("%1: the files are back, with an older text: the newest one is shown").arg(who), QString::number(back) + w.error + w.text(s->two));
+        check(waitFor([&] { return s->bothHave(s->two, newest) && s->same(&why); }, 30000) && s->questions() == 0, QS("... and stands on both devices, without a question"), why);
+        check(collected(s->folderH, gone) && collected(s->folderC, gone) && collected(s->folderH, aside) && collected(s->folderC, aside), QS("... the collection is whole on both"));
+        w.adds(s->one, QS(" At the end on %1.").arg(QString::fromLatin1(mark)));
+        check(waitFor([&] { return s->bothHave(s->one, "At the end on " + mark) && s->bothHave(s->one, "After the undo on " + mark); }), QS("... and writing goes on"), QString::fromUtf8(s->inH(s->one)));
+        const projectcheck::Result r3 = projectcheck::look(o);
+        check(r3.ok && r3.findings.isEmpty() && cleanup::whyNot(w.p.get(), r3).isEmpty(), QS("... a new look finds no sentence that is not kept"), QString::number(r3.findings.size()) + r3.error);
+        const cleanup::Report u = cleanup::undo(w.p.get(), out.first);
+        check(u.ok && !QFileInfo::exists(out.first) && readAll(zip) == zips.value(zip) && waitFor([&] { return s->bothHave(s->two, newest); }), QS("... and an undo takes what is there already, and writes over nothing"), u.error + u.left.join('|'));
+        // the sync program works at the same time: what goes is back at once
+        const projectcheck::Result r4 = projectcheck::look(o);
+        cleanup::Wanted all4 = all;
+        all4.backups.clear();
+        for (const projectcheck::Copy &x : r4.copies)
+            if (x.backup)
+                all4.backups << x.path;
+        QMap<QString, QByteArray> going;
+        for (const cleanup::Thing &t : cleanup::thingsOf(w.p.get(), r4, all4))
+            going.insert(t.path, readAll(t.path));
+        {
+            Cloud cloud(going, tmp + QS("/cloud"));
+            out = cleanup::cleanUp(w.p.get(), o, r4, all4);
+            check(out.ok && out.moved.files == going.size() && going.size() >= 3 && waitFor([&] { return cloud.back >= going.size(); }), QS("%1: cleaned up while the sync program brings every file back at once").arg(who),
+                  out.error + out.moved.left.join('|') + QStringLiteral(" %1 of %2, %3 back").arg(out.moved.files).arg(going.size()).arg(int(cloud.back)));
+            check(cleanup::cameBack(cleanup::asidesOf(folder, o.projectId, {d.backups}), folder) == going.size() && cleanup::undo(w.p.get(), out.first).ok, QS("... and undone while it does"));
+        }
+        bool whole = true;
+        for (auto it = going.cbegin(); it != going.cend(); ++it)
+            whole = whole && readAll(it.key()) == it.value();
+        check(whole && cleanup::asidesOf(folder, o.projectId, {d.backups}).isEmpty() && s->bothHave(s->two, newest) && s->questions() == 0, QS("... every file is there as it was, and nothing lies aside any more"));
+        w.close();
+    }
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, nullptr, _IOLBF, 0);
@@ -1141,12 +1378,16 @@ int main(int argc, char **argv)
             testHost(tmp + QS("/host"));
         if (want("before"))
             testBefore(tmp + QS("/before"));
+        if (want("unlike"))
+            testUnlike(tmp + QS("/unlike"));
         if (want("off"))
             testOff(tmp + QS("/off"));
         if (want("encrypted"))
             testEncrypted(tmp + QS("/encrypted"));
         if (want("window"))
             testWindow(tmp + QS("/window"));
+        if (want("cleaned"))
+            testCleaned(tmp + QS("/cleaned"));
     } else {
         check(true, QS("(this build has no Botan TLS: skipped)"));
     }

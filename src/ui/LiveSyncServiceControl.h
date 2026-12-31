@@ -72,6 +72,9 @@ public:
     QString takeFolderNote(const QString &uuid) override { return m_svc ? m_svc->takeFolderNote(uuid) : QString(); }
     bool putEarlierSharingAside(const QString &folder, QString *error) override;
     QList<RemoteProject> remoteProjects() const override;
+    QList<CannotOpen> cannotOpen() const override;
+    void noteCannotOpen(const QString &uuid, bool cannot) override { m_svc->noteCannotOpen(uuid, cannot); }
+    void leaveCopy(const QString &uuid) override;
     void join(const QString &deviceId, const QString &uuid) override;
     QList<QPair<QString, QString>> reachableHosts() const override;
     void askToJoin(const QString &deviceId) override;

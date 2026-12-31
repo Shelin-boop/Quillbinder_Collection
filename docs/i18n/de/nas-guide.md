@@ -109,6 +109,8 @@ Ein eingelassenes Gerät kann jedes Projekt auf dem Server öffnen und ändern, 
 
 Von da an hostet der Server das Projekt. Sie schreiben weiter wie bisher, und dafür muss keines Ihrer anderen Geräte eingeschaltet sein. Projekte im Format von Scrivener können nicht auf einen Server gelegt werden; speichern Sie sie zuerst als Projekt von {{APP}}.
 
+Solange der Server ausgeschaltet ist oder aktualisiert wird, hostet eines Ihrer Geräte das Projekt. Der Server bekommt es von selbst zurück, etwa eine Minute nachdem er wieder da ist, oder sofort, wenn Sie {{APP}} auf diesem Gerät schließen.
+
 ### 3.3 Das Projekt auf einem anderen Gerät öffnen
 
 Drücken Sie auf dem anderen Gerät auf die Schaltfläche **Live Sync**, wählen Sie **Einem Projekt beitreten...**, wählen Sie das Projekt in der Liste und drücken Sie auf **Beitreten**. {{APP}} macht eine vollständige Kopie auf diesem Gerät. Danach öffnen Sie es dort wie jedes andere Projekt. Sie können auch ohne Verbindung schreiben; was Sie geschrieben haben, wird übertragen, sobald das Gerät den Server wieder erreicht.
@@ -222,7 +224,7 @@ Die Schlösser schützen ein NAS, das ausgeschaltet ist, gestohlen oder kopiert 
 5. Setzen Sie unter **Ihre Geräte** den Haken bei **jedem Gerät**, das die Schlösser öffnen darf: beim PC, beim Laptop und beim Tablet. Jedes tut es mit seinem eigenen Schlüssel. Lässt sich der Haken bei einem Gerät noch nicht setzen, dann sagt die Seite, warum; meistens hilft es, auf diesem Gerät auf die Seite **Datei > Einstellungen > Live Sync** zu sehen und dort auf **Jetzt starten** zu drücken, wenn Sie diese Schaltfläche sehen.
 6. Drücken Sie auf **Schlösser einrichten**. Der Server sieht nach der Schlüsseldatei und fragt das Token einmal; dann meldet er, dass die Schlösser eingerichtet und offen sind.
 
-**Ein Gerät ohne Haken** kann die Schlösser nicht öffnen. In einem verschlüsselten Projekt kann es trotzdem schreiben, wenn eines Ihrer Geräte es dort eingelassen hat (5.3). Mit **Schlösser ändern...** können Sie die Haken jederzeit ändern.
+**Ein Gerät ohne Haken** kann die Schlösser nicht öffnen. In einem verschlüsselten Projekt kann es trotzdem schreiben, wenn eines Ihrer Geräte es dort eingelassen hat (5.3). Mit **Schlösser ändern...** können Sie die Haken jederzeit ändern (6.8).
 
 **Projekte, die vor 0.113 verschlüsselt wurden** und die Sie nicht umgestellt haben (5.6), sind allein für die Geräte mit Haken. Ändern Sie die Haken, verschlüsselt der Server sie noch einmal.
 
@@ -248,6 +250,16 @@ Geben Sie die Ports des Servers in Ihrem Router niemals frei. Der Weg von außen
 ### 6.7 Wenn Sie die Schlösser mit 0.112.0 eingerichtet haben
 
 Diese Schlösser kennen nur einen Schlüssel. Nach der Aktualisierung gehen sie wie bisher. Damit auch Ihre anderen Geräte sie öffnen können, drücken Sie einmal auf **Schlösser ändern...**, setzen Sie die Haken bei den Geräten, und drücken Sie auf **Schlösser ändern**.
+
+### 6.8 Die Schlösser ändern
+
+1. Drücken Sie auf der Seite des Servers auf **Schlösser ändern...**. Die Schlösser müssen dafür offen sein.
+2. Ändern Sie, was Sie möchten, und drücken Sie am Ende jener Seite auf **Schlösser ändern**.
+3. Die Seite wartet jetzt auf ein Ja. Gehen Sie an eines der Geräte, die die Schlösser **bisher** erlauben: {{APP}} fragt dort. Lesen Sie, welche Geräte neu sind, und drücken Sie auf **Erlauben**, wenn Sie das gerade selbst getan haben.
+
+Dieses Ja gibt es seit 0.115.0. Vorher genügte das Passwort der Seite: Wer es kannte, konnte ein eigenes Gerät einlassen und damit die Schlösser öffnen. Kommt eine Frage, die Sie nicht ausgelöst haben, dann drücken Sie auf **Nicht erlauben** und legen ein anderes Passwort für die Seite fest (2.3).
+
+{{APP}} muss auf dem Gerät laufen, das fragt, mit eingeschaltetem Live Sync, und es muss 0.115 oder neuer sein. Die Seite sagt es, wenn eine Version zu alt ist.
 
 ## 7. Das Token: eine kleine Platine als Schloss
 
@@ -336,11 +348,12 @@ Nehmen Sie ein Projekt, das Sie dafür angelegt haben, nicht Ihren Roman.
 | Das NAS wurde gestohlen | Löschen Sie die Schlüsseldatei, halten Sie an jedem Token **BOOT** zehn Sekunden lang gedrückt, und entfernen Sie den Server auf jedem Gerät (**Datei > Einstellungen > Live Sync**, auswählen, **Entfernen**). Ihre Geräte haben vollständige Kopien, und Sie können weiterschreiben. Projekte, die **nicht** verschlüsselt waren, kann der Dieb lesen. |
 | Das NAS ist kaputt | Von Ihrem Text ist nichts verloren: Ihre Geräte haben vollständige Kopien und machen ohne den Server weiter. Lassen sich die beiden Ordner noch lesen, dann kopieren Sie sie auf das neue NAS und starten Sie den Server dort mit demselben Compose-Text. Wenn nicht, richten Sie einen neuen Server ein (Kapitel 2), entfernen Sie den alten auf jedem Gerät, lassen Sie die Geräte ein, und legen Sie die Projekte noch einmal auf den Server. |
 | Eines Ihrer Geräte wurde gestohlen | Drücken Sie auf der Seite des Servers bei diesem Gerät auf **Entfernen...**. Öffnen Sie dann **Schlösser ändern...**, und drücken Sie am Ende jener Seite auf **Schlösser ändern**: Sein Schlüssel öffnet dort kein Schloss mehr. Nehmen Sie ihm auf einem Ihrer anderen Geräte den Zugang zu jedem verschlüsselten Projekt (**Datei > Einstellungen > Verschlüsselung > Geräte...**, **Entfernen...**), und entfernen Sie es unter **Datei > Einstellungen > Live Sync**. |
+| Jedes Gerät, das die Schlösser erlauben | Öffnen Sie auf der Seite des Servers **Kein erlaubtes Gerät ist mehr da...**, und drücken Sie auf **Projekte beiseitelegen**. Nichts wird gelöscht. Richten Sie danach neue Schlösser mit den Geräten ein, die Sie jetzt haben. Entfernen Sie auf jedem davon den Server (**Datei > Einstellungen > Live Sync**, **Entfernen**), koppeln Sie ihn neu, und legen Sie Ihre verschlüsselten Projekte noch einmal auf ihn. Ein Projekt, das auf keinem davon ist, kommt aus seiner neuesten Sicherung zurück, mit den sechs Wörtern seines Blatts. |
 | Das Wiederherstellungsblatt eines Projekts, oder jemand hat es gesehen | Auf einem Gerät, das das Projekt öffnet: **Datei > Einstellungen > Verschlüsselung > Neue Wiederherstellungswörter...**, und schreiben Sie das neue Blatt. Die alten Wörter öffnen keine der Sicherungen, die von da an gemacht werden. |
 | Alle Ihre Geräte | Die sechs Wörter öffnen jede Sicherung, auf jedem Computer: **Datei > Sichern > Aus Sicherung wiederherstellen...**, **Andere Sicherungsdatei...**. |
 | Alle Ihre Geräte und das Blatt | Den verschlüsselten Text kann niemand mehr öffnen. Deshalb ist das Papier so wichtig. |
 
-Drücken Sie bei einer Notöffnung nur dann auf **Erlauben**, wenn Sie sie gerade selbst verlangt haben.
+Drücken Sie bei einer Notöffnung oder bei anderen Schlössern nur dann auf **Erlauben**, wenn Sie das gerade selbst verlangt haben.
 
 ## 10. Wenn etwas nicht geht
 
@@ -365,6 +378,10 @@ Drücken Sie bei einer Notöffnung nur dann auf **Erlauben**, wenn Sie sie gerad
 **„Auf den Server legen...“ ist grau.** Live Sync muss eingeschaltet sein, ein Server muss mit diesem Gerät gekoppelt sein, und das Projekt darf nicht von einem anderen Gerät gehostet werden.
 
 **Die verschlüsselten Projekte bleiben zu.** Die Seite sagt unter **Verschlüsselte Projekte**, welches Schloss fehlt. Bei **Ihre eigenen Geräte** nennt sie die Geräte: Starten Sie {{APP}} auf irgendeinem von ihnen, in Ihrem Heimnetz, und drücken Sie auf der Seite **Datei > Einstellungen > Live Sync** auf **Jetzt starten**, wenn Sie diese Schaltfläche sehen.
+
+**Die Schlösser werden nicht geändert.** Die Seite wartet auf ein Ja auf einem der Geräte, die die Schlösser bisher erlauben (6.8), und sie sagt bei jedem, was es tut. Fragt ein Gerät binnen einer Minute nichts, dann drücken Sie dort auf der Seite **Datei > Einstellungen > Live Sync** auf **Jetzt starten**, wenn Sie diese Schaltfläche sehen. Ist keines dieser Geräte mehr da, siehe Kapitel 9.
+
+**Ein beigetretenes Projekt lässt sich nicht mehr öffnen.** {{APP}} bietet dann **Einem Projekt beitreten...** an. Wählen Sie das Projekt in der Liste, drücken Sie auf **Verlassen...**, und treten Sie ihm noch einmal bei.
 
 **Ein Gerät zeigt die verschlüsselten Projekte nicht an.** Sehen Sie zuerst auf die Seite des Servers: Sie werden nur angezeigt, solange die Schlösser offen sind. {{APP}} muss auf dem Gerät 0.113 oder neuer sein. Ein Projekt aus der Zeit vor 0.113, das Sie nicht umgestellt haben, braucht einen Haken für das Gerät (6.3).
 

@@ -269,7 +269,7 @@ private:
         const QStringList w = wordsOf(m_sheet);
         QStringList wrong;
         for (const auto &[edit, at] : {std::pair{m_a, m_askA}, std::pair{m_b, m_askB}})
-            if (edit->text().trimmed().compare(w.value(at), Qt::CaseInsensitive) != 0)
+            if (crypto::projectkeys::normalWords(edit->text()) != w.value(at))
                 wrong << QString::number(at + 1);
         if (wrong.isEmpty()) {
             accept();
@@ -320,6 +320,10 @@ void paintPage(QPainter *painter, double width, double height, const Sheet &shee
     QTextDocument doc;
     QFont f = QApplication::font();
     f.setPixelSize(15);
+    // 0.115.0: every letter by itself. A font that joins "ff", "fi", or "fl" put one sign for both into a sheet that was saved as a PDF, and a word copied
+    // out of there, "affair" for example, was refused as a password by GnuPG and Kleopatra
+    for (const QFont::Tag &joins : {QFont::Tag("liga"), QFont::Tag("clig"), QFont::Tag("dlig"), QFont::Tag("hlig"), QFont::Tag("calt")})
+        f.setFeature(joins, 0);
     doc.setDefaultFont(f);
     doc.setDocumentMargin(0);
     doc.setHtml(page == 0 ? frontHtml(sheet) : backHtml(sheet));

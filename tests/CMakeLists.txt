@@ -774,11 +774,21 @@ if(TARGET qbnascore)
   target_link_libraries(qb_v0113n_tests PRIVATE qbnascore qbui Qt6::Test)
   target_compile_definitions(qb_v0113n_tests PRIVATE QB_NAS_SERVER="$<TARGET_FILE:quillbinder-server>" QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   add_dependencies(qb_v0113n_tests quillbinder-server)
+  # 0.115.0: the hosting goes back to that server, and Quillbinder is closed without a question (./qb_v0115h_tests /tmp/shots)
+  add_executable(qb_v0115h_tests v0115h_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+  target_link_libraries(qb_v0115h_tests PRIVATE qbnascore qbui Qt6::Test)
+  target_compile_definitions(qb_v0115h_tests PRIVATE QB_NAS_SERVER="$<TARGET_FILE:quillbinder-server>" QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+  add_dependencies(qb_v0115h_tests quillbinder-server)
   # 0.114.0: Check and Clean Up... for a project on that server (./qb_v0114l_tests /tmp/shots)
   add_executable(qb_v0114l_tests v0114l_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
   target_link_libraries(qb_v0114l_tests PRIVATE qbnascore qbui Qt6::Test)
   target_compile_definitions(qb_v0114l_tests PRIVATE QB_NAS_SERVER="$<TARGET_FILE:quillbinder-server>" QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   add_dependencies(qb_v0114l_tests quillbinder-server)
+  # 0.115.0: other locks of that server need a yes, and what helps when no allowed device is left (xvfb-run -a ./qb_v0115n_tests /tmp/shots)
+  add_executable(qb_v0115n_tests v0115n_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+  target_link_libraries(qb_v0115n_tests PRIVATE qbnascore qbui Qt6::Test)
+  target_compile_definitions(qb_v0115n_tests PRIVATE QB_NAS_SERVER="$<TARGET_FILE:quillbinder-server>" QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+  add_dependencies(qb_v0115n_tests quillbinder-server)
   # 0.112.0: the token, the lock on an ESP32 board: its own program (the Arduino sketch) on this computer, and the server that asks it
   # (xvfb-run -a ./qb_v0112t_tests /tmp/shots)
   add_executable(qb_token_board token_board/token_board.cpp)
@@ -974,6 +984,9 @@ target_link_libraries(qb_v0114f_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
 # ... and in Live Sync: each device a process of its own (./qb_v0113s_tests /tmp/shots)
 add_executable(qb_v0113s_tests v0113s_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0113s_tests PRIVATE qbui Qt6::Test)
+# 0.115.0: a joined project that cannot be opened is left in the Join window, and joined once more (xvfb-run -a ./qb_v0115j_tests /tmp/shots)
+add_executable(qb_v0115j_tests v0115j_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0115j_tests PRIVATE qbui Qt6::Test)
 
 # 0.114.0 (point 6, Read Aloud: missing voices come by themselves, the first language, the speed line) (xvfb-run -a ./qb_v0114r_tests /tmp/shots)
 add_executable(qb_v0114r_tests v0114r_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
@@ -984,6 +997,18 @@ add_dependencies(qb_v0114r_tests qb-fake-qbai)
 # 0.114.0 (the icons beside Live Sync's state keep their place while its word changes) (xvfb-run -a ./qb_v0114s_tests /tmp/shots)
 add_executable(qb_v0114s_tests v0114s_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0114s_tests PRIVATE qbui Qt6::Test)
+
+# 0.115.0 (the color buttons of the format bar show the color at the cursor) (xvfb-run -a ./qb_v0115b_tests /tmp/shots)
+add_executable(qb_v0115b_tests v0115b_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0115b_tests PRIVATE qbui Qt6::Test)
+
+# 0.115.0 (Remove From the List... for encrypted projects; the recovery sheet without joined letters) (xvfb-run -a ./qb_v0115k_tests /tmp/shots)
+add_executable(qb_v0115k_tests v0115k_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0115k_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
+
+# 0.115.0 (Word's table of contents: the names of the chapters with links before Word updates it) (xvfb-run -a ./qb_v0115t_tests /tmp/shots)
+add_executable(qb_v0115t_tests v0115t_tests.cpp)
+target_link_libraries(qb_v0115t_tests PRIVATE qbcore Qt6::Widgets Qt6::Xml)
 
 # 0.111.0 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
 add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})
@@ -1104,6 +1129,12 @@ target_compile_definitions(qb_wan2_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_D
 add_executable(qb_wan3_tests wan3_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_wan3_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_wan3_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
+
+# 0.115.0 (the login of a sync server: its key, the page, a project's own server, an invitation; the choice of the official server and
+# the Legal Notice are gone) (xvfb-run -a ./qb_v0115a_tests /tmp/shots; the test relay as for wan1)
+add_executable(qb_v0115a_tests v0115a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0115a_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0115a_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
 
 # 0.100.0 (item 131): every test program starts with the C locale as its default (tests/test_locale.cpp), so that the
 # number formats the checks compare do not follow the computer's LANG. Keep this block last: it takes every program above.
