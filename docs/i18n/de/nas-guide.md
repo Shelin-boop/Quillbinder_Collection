@@ -111,6 +111,8 @@ Ein eingelassenes Gerät kann jedes Projekt auf dem Server öffnen und ändern, 
 
 Von da an hostet der Server das Projekt. Sie schreiben weiter wie bisher, und dafür muss keines Ihrer anderen Geräte eingeschaltet sein. Projekte im Format von Scrivener können nicht auf einen Server gelegt werden; speichern Sie sie zuerst als Projekt von {{APP}}.
 
+Solange der Server ausgeschaltet ist oder aktualisiert wird, hostet eines Ihrer Geräte das Projekt. Der Server bekommt es von selbst zurück, etwa eine Minute nachdem er wieder da ist, oder sofort, wenn Sie {{APP}} auf diesem Gerät schließen.
+
 ### 3.3 Das Projekt auf einem anderen Gerät öffnen
 
 Drücken Sie auf dem anderen Gerät auf die Schaltfläche **Live Sync**, wählen Sie **Einem Projekt beitreten...**, wählen Sie das Projekt in der Liste und drücken Sie auf **Beitreten**. {{APP}} macht eine vollständige Kopie auf diesem Gerät. Danach öffnen Sie es dort wie jedes andere Projekt. Sie können auch ohne Verbindung schreiben; was Sie geschrieben haben, wird übertragen, sobald das Gerät den Server wieder erreicht.

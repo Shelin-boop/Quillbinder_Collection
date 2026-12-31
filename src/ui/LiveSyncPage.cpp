@@ -14,10 +14,13 @@
 #include "tools/QbWan.h"
 
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QSettings>
 #include <QTimer>
 #include <QIcon>
+#include <QKeyEvent>
 #include <QPixmap>
 #include <QColorDialog>
 #include <QGroupBox>
@@ -26,9 +29,8 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
-#include <QButtonGroup>
+#include <QPointer>
 #include <QPushButton>
-#include <QRadioButton>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
@@ -138,8 +140,8 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     // 0.103.1 (item 223): what happens either way, and when this computer is gone
     m_keep->setToolTip(tr("On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) "
                           "and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this "
-                          "computer; a connected device that may host takes over after about 30 seconds. The same happens if this computer "
-                          "crashes or loses its connection.")
+                          "computer. A Quillbinder server that is connected takes over at once; without one, a connected device that may host takes over "
+                          "after about 30 seconds, as it does if this computer crashes or loses its connection.")
                            .arg(QStringLiteral(QB_APP_NAME)));
     v->addWidget(m_keep);
     // (Android 0.106.0) an app leaves no program of its own behind on Android: the hosting ends with the app (a connected device that may
@@ -196,41 +198,46 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     m_wanKeep->setObjectName(QStringLiteral("liveSyncWanKeep"));
     m_wanKeep->setToolTip(tr("Off: sync over the internet is off again each time the program starts."));
     wv->addWidget(m_wanKeep);
-    auto *srow = new QHBoxLayout;
-    m_wanOwn = new QRadioButton(tr("Sync server:"), wan);
-    m_wanOwn->setObjectName(QStringLiteral("liveSyncWanOwn"));
-    m_wanOwn->setToolTip(tr("A server of your own. A private server has a secret: paste its server code. A public one needs only its name."));
+    // 0.115.0: the server's address is typed in (the choice of the project's own public server and its notice are gone); a server that
+    // asks for a login has two more fields
+    auto *grid = new QGridLayout;
     m_wanServer = new QLineEdit(wan);
     m_wanServer->setObjectName(QStringLiteral("liveSyncWanServer"));
     m_wanServer->setPlaceholderText(tr("host name or IP address"));
+    m_wanServer->setInputMethodHints(Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText); // (Android) the keyboard would begin with a capital and correct the name
     m_wanServer->setAccessibleName(tr("Sync server"));
+    m_wanServer->setToolTip(tr("The address of the sync server that helps your devices find each other: your own or one that somebody runs for you. "
+                               "A server code can be pasted here, too."));
     m_wanCode = new QPushButton(tr("Paste Server Code..."), wan);
     m_wanCode->setObjectName(QStringLiteral("liveSyncWanCode"));
     m_wanCode->setToolTip(tr("The server code that the sync server's install script printed: it holds the server's address, its "
-                             "key fingerprint and its secret."));
-    srow->addWidget(m_wanOwn);
-    srow->addWidget(m_wanServer, 1);
-    srow->addWidget(m_wanCode);
-    wv->addLayout(srow);
-    m_wanOfficial = new QRadioButton(tr("QB official connecting server"), wan);
-    m_wanOfficial->setObjectName(QStringLiteral("liveSyncWanOfficial"));
-    m_wanOfficial->setToolTip(tr("The public server of the Quillbinder project (%1): it needs no code and no secret. It only helps your "
-                                 "devices find each other; they connect only after an invitation, and it never carries project data.")
-                                  .arg(collab::officialServerHost()));
-    // 0.104.0 (item 236): the official server's Legal Notice beside it (always readable, also while Live Sync is off)
-    auto *orow = new QHBoxLayout;
-    orow->addWidget(m_wanOfficial);
-    orow->addStretch(1);
-    auto *notice = new QPushButton(tr("Legal Notice..."), wan);
-    notice->setObjectName(QStringLiteral("liveSyncLegalNotice"));
-    notice->setToolTip(tr("What the project says about its public connecting server: what it does, what it stores (nothing) and who "
-                          "is responsible for servers run by others."));
-    connect(notice, &QPushButton::clicked, this, [this] { showConnectingServerNotice(this); });
-    orow->addWidget(notice);
-    wv->addLayout(orow);
-    auto *group = new QButtonGroup(wan);
-    group->addButton(m_wanOwn);
-    group->addButton(m_wanOfficial);
+                             "key fingerprint and what the server lets this device in by."));
+    auto *serverLabel = new QLabel(tr("Sync server:"), wan);
+    serverLabel->setBuddy(m_wanServer);
+    grid->addWidget(serverLabel, 0, 0);
+    grid->addWidget(m_wanServer, 0, 1, 1, 2);
+    grid->addWidget(m_wanCode, 0, 3);
+    m_wanUser = new QLineEdit(wan);
+    m_wanUser->setObjectName(QStringLiteral("liveSyncWanUser"));
+    m_wanUser->setPlaceholderText(tr("only if the server asks for it"));
+    m_wanUser->setAccessibleName(tr("User name for the sync server"));
+    m_wanUser->setInputMethodHints(Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
+    m_wanUser->setToolTip(tr("Some sync servers let in only people with a user name and a password; whoever runs the server gives you both. Leave the "
+                             "two fields empty for a server that is open to everyone, or when you pasted a server code."));
+    m_wanPassword = new QLineEdit(wan);
+    m_wanPassword->setObjectName(QStringLiteral("liveSyncWanPassword"));
+    m_wanPassword->setEchoMode(QLineEdit::Password);
+    m_wanPassword->setAccessibleName(tr("Password for the sync server"));
+    m_wanPassword->setToolTip(tr("The password is not kept: this device keeps only a key made from it, in the place for passwords and keys."));
+    auto *userLabel = new QLabel(tr("User name:"), wan), *passwordLabel = new QLabel(tr("Password:"), wan);
+    userLabel->setBuddy(m_wanUser);
+    passwordLabel->setBuddy(m_wanPassword);
+    grid->addWidget(userLabel, 1, 0);
+    grid->addWidget(m_wanUser, 1, 1);
+    grid->addWidget(passwordLabel, 1, 2, Qt::AlignRight | Qt::AlignVCenter);
+    grid->addWidget(m_wanPassword, 1, 3);
+    grid->setColumnStretch(1, 1);
+    wv->addLayout(grid);
     m_wanState = new QLabel(wan);
     m_wanState->setObjectName(QStringLiteral("liveSyncWanState"));
     m_wanState->setWordWrap(true);
@@ -377,31 +384,15 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
         if (!m_loading)
             setPrefWanKeep(on);
     });
-    connect(m_wanOfficial, &QRadioButton::toggled, this, [this](bool official) {
-        if (m_loading)
-            return;
-        setPrefWanOfficial(official);
-        liveSyncControl().wanSettingsChanged();
-        serverChosen();
-    });
-    connect(m_wanServer, &QLineEdit::editingFinished, this, [this] {
-        if (m_loading || m_wanServer->text().trimmed() == prefWanServer())
-            return;
-        setPrefWanServer(m_wanServer->text());
-        liveSyncControl().wanSettingsChanged();
-        serverChosen();
-    });
+    connect(m_wanServer, &QLineEdit::editingFinished, this, &LiveSyncPage::addressTyped);
+    connect(m_wanUser, &QLineEdit::editingFinished, this, &LiveSyncPage::loginTyped);
+    connect(m_wanPassword, &QLineEdit::editingFinished, this, &LiveSyncPage::loginTyped);
+    for (QLineEdit *e : {m_wanServer, m_wanUser, m_wanPassword})
+        e->installEventFilter(this); // (Enter there does not close the options: the line below tells what the server says)
     connect(m_wanCode, &QPushButton::clicked, this, [this] {
         const QString code = inputText(this, tr("Paste Server Code"), tr("The server code (it starts with \"qbserver1~\"):"));
-        if (code.isEmpty())
-            return;
-        QString why;
-        if (!applyServerCode(code, &why)) {
-            m_wanState->setText(why);
-            return;
-        }
-        liveSyncControl().wanSettingsChanged();
-        serverChosen();
+        if (!code.isEmpty())
+            takeCode(code);
     });
     connect(m_wanHelp, &QPushButton::clicked, this, [this] { showWanHelp(window()); });
     connect(&c, &LiveSyncControl::wanChanged, this, &LiveSyncPage::refreshWan);
@@ -481,14 +472,16 @@ void LiveSyncPage::refreshWan()
     m_wanOn->setEnabled(sync);
     m_wanKeep->setChecked(prefWanKeep());
     m_wanKeep->setEnabled(sync);
-    const bool official = prefWanOfficial();
-    m_wanOfficial->setChecked(official);
-    m_wanOwn->setChecked(!official);
     if (!m_wanServer->hasFocus())
-        m_wanServer->setText(official ? QString() : prefWanServer()); // (the official choice blanks the field)
-    m_wanServer->setEnabled(sync && !official);
-    m_wanOwn->setEnabled(sync);
-    m_wanOfficial->setEnabled(sync);
+        m_wanServer->setText(prefWanServer());
+    m_wanServer->setEnabled(sync);
+    // (what is being typed stays: the fields show the login kept for this server only while nobody has changed them)
+    const QString user = prefWanUser(programWanServer().host);
+    if (!m_wanUser->hasFocus() && !m_wanUser->isModified())
+        m_wanUser->setText(user);
+    m_wanUser->setEnabled(sync);
+    m_wanPassword->setPlaceholderText(user.isEmpty() ? QString() : tr("kept"));
+    m_wanPassword->setEnabled(sync);
     m_wanCode->setEnabled(sync);
     QString state;
     if (!sync)
@@ -498,9 +491,9 @@ void LiveSyncPage::refreshWan()
     else if (!w.error.isEmpty())
         state = w.error;
     else if (!c.wanEnabled())
-        state = programWanServer().isSet() ? tr("Off.") : tr("Off. Set a sync server first: paste its server code.");
+        state = programWanServer().isSet() ? tr("Off.") : tr("Off. Set a sync server first: type its address or paste its server code.");
     else if (!programWanServer().isSet())
-        state = tr("No sync server is set: paste its server code.");
+        state = tr("No sync server is set: type its address or paste its server code.");
     else
         state = wanRelaySentence(w.relay, w.server);
     // 0.106.2 (item 280): a server chosen just now is checked: when it does not answer, the line says so with what to do, and the way
@@ -508,6 +501,10 @@ void LiveSyncPage::refreshWan()
     if (m_check == QLatin1String("checking") && sync && c.wanEnabled()) {
         if (w.relay == QBWAN_OK && w.error.isEmpty()) {
             m_check = QStringLiteral("ok");
+            m_checkTimer->stop();
+        } else if (w.relay == QBWAN_RELAY_NO_SECRET || w.relay == QBWAN_RELAY_DENIED || w.relay == QBWAN_RELAY_PIN || w.relay == QBWAN_RELAY_CERT) {
+            // 0.115.0: it answers, and says no: the line above says why (before, "does not answer" took its place after 20 seconds)
+            m_check = QStringLiteral("refused");
             m_checkTimer->stop();
         } else if (w.relay == QBWAN_RELAY_UNREACHABLE || w.relay == QBWAN_RELAY_PROTOCOL) {
             m_check = QStringLiteral("no answer");
@@ -523,6 +520,8 @@ void LiveSyncPage::refreshWan()
         m_check = QStringLiteral("ok"); // (it answers after all)
     if (c.wanEnabled() && !w.noDirect.isEmpty())
         state += QLatin1Char(' ') + tr("No direct connection to \"%1\" the last time.").arg(w.noDirect);
+    if (sync && !m_loginNote.isEmpty())
+        state = m_loginNote;
     m_wanState->setText(state);
     m_wanState->setProperty("qbServerCheck", m_check);
     m_wanGuide->setVisible(m_check == QLatin1String("no answer"));
@@ -538,6 +537,113 @@ void LiveSyncPage::serverChosen()
     } else {
         m_check.clear(); // (sync over the internet is off: the program stays offline, nothing is checked)
         m_checkTimer->stop();
+    }
+    refreshWan();
+}
+
+bool LiveSyncPage::eventFilter(QObject *o, QEvent *e)
+{
+    if (e->type() == QEvent::KeyPress && (o == m_wanServer || o == m_wanUser || o == m_wanPassword)) {
+        const int key = static_cast<QKeyEvent *>(e)->key();
+        if (key == Qt::Key_Return || key == Qt::Key_Enter) {
+            if (o == m_wanServer)
+                addressTyped();
+            else
+                loginTyped();
+            return true;
+        }
+    }
+    return QWidget::eventFilter(o, e);
+}
+
+void LiveSyncPage::addressTyped()
+{
+    const QString text = m_wanServer->text().trimmed();
+    if (m_loading || text == prefWanServer())
+        return;
+    if (text.startsWith(QLatin1String("qbserver1~"))) {
+        takeCode(text);
+        return;
+    }
+    setPrefWanServer(text);
+    liveSyncControl().wanSettingsChanged();
+    serverChosen();
+    loginTyped(); // (the login may have been typed first)
+}
+
+void LiveSyncPage::takeCode(const QString &code)
+{
+    QString why;
+    if (!applyServerCode(code, &why)) {
+        m_wanState->setText(why);
+        return;
+    }
+    // (a code with a login or a secret in it takes the place of what stood in the two fields; one without leaves them)
+    collab::WanServer s;
+    if (collab::parseServerCode(code, &s) && !s.secret.isEmpty()) {
+        m_wanUser->clear(); // (this resets "modified")
+        m_wanPassword->clear();
+    }
+    m_loginNote.clear();
+    m_wanServer->setText(prefWanServer());
+    liveSyncControl().wanSettingsChanged();
+    serverChosen();
+    loginTyped();
+}
+
+void LiveSyncPage::loginTyped()
+{
+    if (m_loading)
+        return;
+    const QString host = programWanServer().host, kept = prefWanUser(host);
+    const QString typed = m_wanUser->text().trimmed(), password = m_wanPassword->text();
+    const QString name = collab::cleanLoginName(typed);
+    m_loginNote.clear();
+    if (host.isEmpty()) {
+        // (the address comes first; the login is kept when it is there)
+    } else if (typed.isEmpty() && password.isEmpty()) {
+        m_wanUser->setModified(false);
+        if (!kept.isEmpty()) { // (the name was taken out: this server's login goes)
+            forgetWanLogin(host);
+            liveSyncControl().wanSettingsChanged();
+            serverChosen();
+            return;
+        }
+    } else if (typed.isEmpty()) {
+        m_loginNote = tr("Type the user name as well.");
+    } else if (name.isEmpty()) {
+        m_loginNote = tr("This is not a user name of a sync server: it has only letters from a to z, digits, and . _ -");
+    } else if (password.isEmpty()) {
+        if (name != kept)
+            m_loginNote = tr("Type the password for this user name as well.");
+        else
+            m_wanUser->setModified(false);
+    } else if (password != m_working || name != m_workingName || host != m_workingHost) { // (Enter and leaving the field come one after the other)
+        m_working = password;
+        m_workingName = name;
+        m_workingHost = host;
+        m_loginNote = tr("Setting up the login...");
+        // (kept also when the options are closed meanwhile: it takes a second or, on a tablet, several)
+        QPointer<LiveSyncPage> page(this);
+        workOutLogin(name, password, qApp, [page, host, name, password](const QString &key) {
+            if (page && (page->m_working != password || page->m_workingName != name || page->m_workingHost != host))
+                return; // (something else was typed meanwhile)
+            QString why;
+            const bool ok = keepWanLogin(host, name, key, &why);
+            if (page) {
+                page->m_working.clear();
+                page->m_loginNote = ok ? QString() : why;
+                if (ok && page->m_wanPassword->text() == password)
+                    page->m_wanPassword->clear();
+                if (ok && collab::cleanLoginName(page->m_wanUser->text()) == name)
+                    page->m_wanUser->setText(name); // (this resets "modified")
+            }
+            liveSyncControl().wanSettingsChanged();
+            if (page)
+                page->serverChosen();
+        });
+    } else { // (Enter, and then the field was left: the same login is still being worked out)
+        m_loginNote = tr("Setting up the login...");
     }
     refreshWan();
 }

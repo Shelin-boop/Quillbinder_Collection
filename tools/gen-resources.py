@@ -37,17 +37,14 @@ for dirpath, _, files in sorted(os.walk(i18n)):
         if f.endswith(".md"):
             rel = os.path.relpath(os.path.join(dirpath, f), os.path.join(ROOT, "docs"))
             entries.append(("docs/" + rel, "../docs/" + rel))
-# the welcome project (an outline with its Markdown files, src/core/OutlineProject.*) and
-# (0.104.0, item 236) the legal texts the program shows (resources/legal; its README.md is for the repository only).
+# the welcome project (an outline with its Markdown files, src/core/OutlineProject.*).
 # (Android 0.109.0, item 369 stage 3b) no license list here: the APK's own (resources/licenses-android) goes in at build
 # time under :/licenses/ (packaging/android/android-resources.py); the AppImage's list is the Linux line's
-for sub in ("welcome", "legal"):
+for sub in ("welcome",):
     base = os.path.join(RES, sub)
     for dirpath, _, files in sorted(os.walk(base)):
         for f in sorted(files):
-            if sub == "legal" and f == "README.md":
-                continue
-            # (Windows 0.106.0) the welcome project's notes on its pictures are for the repository only, as legal's README
+            # (Windows 0.106.0) the welcome project's notes on its pictures are for the repository only
             if sub == "welcome" and f.startswith("README"):
                 continue
             rel = os.path.relpath(os.path.join(dirpath, f), RES)

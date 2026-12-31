@@ -957,7 +957,6 @@ static void serverCheck()
     setLiveSyncControl(&fake);
     fake.on = true;
     fake.wanOn = true;
-    setPrefWanOfficial(false);
     setPrefWanServer(QStringLiteral("old.example.org"));
     fake.wan.on = true;
     fake.wan.relay = QBWAN_RELAY_CONNECTING;
@@ -1006,14 +1005,15 @@ static void serverCheck()
         page.resize(700, 1000);
         page.show();
         settle(300);
-        auto *official = page.findChild<QRadioButton *>(QStringLiteral("liveSyncWanOfficial"));
         QElapsedTimer clock;
         clock.start();
-        if (official)
-            official->setChecked(true);
+        if (auto *field = page.findChild<QLineEdit *>(QStringLiteral("liveSyncWanServer"))) {
+            field->setText(QStringLiteral("other.example.org"));
+            emit field->editingFinished();
+        }
         const QString first = page.serverCheck();
         const qint64 firstAt = clock.elapsed();
-        check(first == QLatin1String("checking"), QStringLiteral("the official server chosen: checked at once"),
+        check(first == QLatin1String("checking"), QStringLiteral("another server typed in: checked at once"),
               QStringLiteral("'%1' after %2 ms").arg(first).arg(firstAt));
         check(waitFor([&] { return page.serverCheck() == QLatin1String("no answer"); }, 15000),
               QStringLiteral("still connecting after the time: no answer"), page.serverCheck());
@@ -1025,14 +1025,14 @@ static void serverCheck()
         livesync::LiveSyncPage page;
         page.show();
         settle(50);
-        auto *own = page.findChild<QRadioButton *>(QStringLiteral("liveSyncWanOwn"));
-        if (own)
-            own->setChecked(true);
+        if (auto *field = page.findChild<QLineEdit *>(QStringLiteral("liveSyncWanServer"))) {
+            field->setText(QStringLiteral("third.example.org"));
+            emit field->editingFinished();
+        }
         settle(50);
         auto *guide = page.findChild<QLabel *>(QStringLiteral("liveSyncWanGuide"));
         check(page.serverCheck().isEmpty() && guide && !guide->isVisibleTo(&page), QStringLiteral("off: a server chosen is not checked"));
     }
-    setPrefWanOfficial(false);
     setPrefWanServer(QString());
     setLiveSyncControl(nullptr);
 }

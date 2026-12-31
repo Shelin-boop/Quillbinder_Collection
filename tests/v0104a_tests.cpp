@@ -3,10 +3,9 @@
 //   - 228: the spelling language of a first start follows the program's language
 //   - 233: the source of power (Linux's rule), the energy-saving mode, the battery warning, the processor and the small voice in the mode
 //   - 235: no Help > Uninstall on a tablet, and no code for one (Android 0.109.0); 244 (0.105.0): the invitation links' registration
-//   - 236: the connecting server's Legal Notice in English and German; U2: the official server's refusal no longer says "not open yet"
 //   - 230, 231: the inspector's bottom row in the window's color under a theme with other strips (Shelin's Dark Theme), no Zoom list
 //   - 234: the built-in profile's toolbars, and a profile file from before 0.104.0 de-cluttered when it is read
-// (229, the crash of the Options window: qb_v0100j_tests; 220, the cores: qb_v0990b_tests; 236's server script: sync_server_tests.py)
+// (229, the crash of the Options window: qb_v0100j_tests; 220, the cores: qb_v0990b_tests)
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
 #include "core/Launcher.h"
@@ -15,12 +14,10 @@
 #include "core/Power.h"
 #include "core/ReadAloud.h"
 #include "core/SettingsLayer.h"
-#include "core/collab/WanNode.h"
 #include "core/ProjectTypes.h"
 #include "text/MarkdownIO.h"
 #include "text/TextProps.h"
 #include "text/TextUtil.h"
-#include "tools/QbWan.h"
 #include "ui/AppSettings.h"
 #include "ui/BatteryWarning.h"
 #include "ui/Inspector.h"
@@ -48,8 +45,6 @@
 #include <QTest>
 #include <QTextCursor>
 #include <QTextDocument>
-#include <QTextBrowser>
-#include <QTimer>
 #include <cstdio>
 
 using namespace qb;
@@ -200,34 +195,6 @@ static void powerTests(const QString &tmp)
 }
 
 // ------------------------------------------------------------------ 235: uninstallTests() below readSource()
-
-// ------------------------------------------------------------------ 236, U2
-static void legalTests()
-{
-    std::printf("== 236: the connecting server's Legal Notice; U2\n");
-    const QString en = livesync::connectingServerNotice(QStringLiteral("en")), de = livesync::connectingServerNotice(QStringLiteral("de")),
-                  fr = livesync::connectingServerNotice(QStringLiteral("fr"));
-    check(en.startsWith(QLatin1String("# Legal Notice")) && en.contains(QLatin1String("The server stores none of this data"))
-              && de.startsWith(QLatin1String("# Rechtlicher Hinweis")) && de.contains(QLatin1String("Der Server speichert keine dieser Daten"))
-              && fr == en,
-          QStringLiteral("the Legal Notice in English, in German for the German program, in English for the others"));
-    QString shown;
-    QTimer::singleShot(400, [&shown] {
-        for (QWidget *w : QApplication::topLevelWidgets())
-            if (w->objectName() == QLatin1String("legalNoticeDialog") && w->isVisible()) {
-                if (auto *t = w->findChild<QTextBrowser *>(QStringLiteral("legalNoticeText")))
-                    shown = t->toPlainText();
-                shot(w, QStringLiteral("03-legal-notice"));
-                static_cast<QDialog *>(w)->reject();
-            }
-    });
-    livesync::showConnectingServerNotice(nullptr);
-    check(shown.contains(QLatin1String("non-commercial hobby project")) && !shown.contains(QLatin1String("# ")),
-          QStringLiteral("... its window shows the text (as formatted text)"), shown.left(200));
-    const QString refused = livesync::wanRelaySentence(QBWAN_RELAY_NO_SECRET, collab::officialServerHost());
-    check(!refused.contains(QLatin1String("not open to everyone")) && refused.contains(QLatin1String("turned this device away")),
-          QStringLiteral("U2: a refusal of the official server no longer says that it is not open yet"), refused);
-}
 
 // ------------------------------------------------------------------ 230, 231
 static void bottomRowTests()
@@ -408,7 +375,6 @@ int main(int argc, char **argv)
     theme::apply();
     spellingTests();
     powerTests(tmp.path());
-    legalTests();
     bottomRowTests();
     markdownSuperscriptTests();
     profileTests();

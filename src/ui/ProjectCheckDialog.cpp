@@ -567,6 +567,8 @@ void ProjectCheckDialog::showOverview()
     l << (r.problems.isEmpty() ? tr("Every file of the project can be read.") : tr("Something is not in order: %1. Look under \"Files\".").arg(r.problems.size()));
     if (r.syncFolder)
         l << tr("The project lies in the folder of a sync program.");
+    if (const int n = cleanup::cameBack(cleanup::asidesOf(m_project->folderPath(), m_projectId, {m_backupFolder}), m_project->folderPath()); n > 0) // 0.115.0
+        l << tr("Files of an earlier cleanup that are in their old places again: %1. A sync program can bring them back. No text is lost by it, and Clean Up... takes them away once more.").arg(n);
     m_head->setText(l.join(QLatin1Char('\n')));
     m_areas->clear();
     for (const pc::AreaSum &s : r.areas) {

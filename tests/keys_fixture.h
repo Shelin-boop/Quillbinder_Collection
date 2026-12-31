@@ -519,3 +519,11 @@ static void write(Far &d, const QString &folder, const QString &doc, const QStri
     const QJsonObject o = d.run("write", {{QS("folder"), folder}, {QS("doc"), doc}, {QS("text"), what}});
     check(is(o, "ok"), QS("%1 writes \"%2\"").arg(d.name, what), dump(o));
 }
+// a file as a sync program writes it, a document's text file, and how many questions a project has (out of v0113n_tests.cpp)
+static int questionsOf(const QString &folder) { return int(QDir(folder + QS("/conflicts")).entryList({QS("*.json")}, QDir::Files).size()); }
+static bool putFile(const QString &path, const QByteArray &data)
+{
+    QFile f(path);
+    return f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.flush() && f.setFileTime(QDateTime::currentDateTime().addSecs(-7200), QFileDevice::FileModificationTime);
+}
+static QString fileOf(const QString &folder, const QString &doc) { return folder + QS("/content/") + doc + QS("/text.md"); }

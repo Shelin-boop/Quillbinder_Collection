@@ -111,6 +111,8 @@ A device that is let in can open and change every project on the server that is 
 
 From then on, the server hosts the project. You go on writing as before, and none of your other devices has to be switched on for that. Projects in Scrivener format cannot be put on a server; save them as a {{APP}} project first.
 
+While the server is switched off, or being updated, one of your devices hosts the project. The server gets it back by itself about a minute after it is there again, or at once when you close {{APP}} on that device.
+
 ### 3.3 Open the project on another device
 
 On the other device, press the button **Live Sync**, choose **Join a Project...**, choose the project in the list, and press **Join**. {{APP}} makes a complete copy on this device. After that you open it there like any other project. You can write without a connection, too; what you wrote is sent when the device reaches the server again.

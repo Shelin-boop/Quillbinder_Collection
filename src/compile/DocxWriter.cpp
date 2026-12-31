@@ -15,6 +15,7 @@
 #include <QSaveFile>
 #include "core/SaveBatch.h"
 #include <QSet>
+#include <utility>
 
 namespace qb {
 namespace compile {
@@ -100,6 +101,16 @@ private:
     QSet<int> m_writtenComments;
     QList<int> m_repeatedComments;              // comments at a further place: numbers from m.comments.size() on
     int m_drawingId = 1;
+    // 0.115.0: the entries of the contents, and the places in the text that they lead to
+    struct TocEntry {
+        int level;
+        QString text, bookmark;
+    };
+    QList<TocEntry> m_toc;
+    QHash<int, int> m_tocOfPara; // paragraph of the manuscript -> its entry in m_toc
+    int m_placeOf = -1;          // the entry whose heading is being written
+    bool m_partOfHeading = false; // the paragraph is a heading of the contents, or a further line of one
+    void collectToc();
     int m_textAt = -1; // 0.112.0: the paragraph with which the text begins, after a section of its own for the pages before it
 
     QString runProps(const Run &r) const;
@@ -164,19 +175,46 @@ bool Builder::hasOwnStyle(const QString &name, bool character) const
     return false;
 }
 
-// The table of contents as a Word field (Word fills it in when the file is opened)
+// The headings that the contents name: the same ones, with the same words, as in the PDF and the e-book.
+void Builder::collectToc()
+{
+    if (!m.options.toc)
+        return;
+    const int levels = qBound(1, m.options.tocLevels, 6);
+    for (int i = 0; i < m.paragraphs.size(); ++i) {
+        const Paragraph &p = m.paragraphs.at(i);
+        if (p.outlineLevel < 1 || p.outlineLevel > levels || p.table >= 0 || p.figure || p.figureCaption)
+            continue;
+        const QString text = (p.tocText.isEmpty() ? p.plainText() : p.tocText).simplified();
+        if (text.isEmpty())
+            continue;
+        m_tocOfPara.insert(i, int(m_toc.size()));
+        m_toc.append({p.outlineLevel, text, QStringLiteral("_Toc%1").arg(115000001 + m_toc.size())});
+    }
+}
+
+// The table of contents as a Word field. Word asks on opening whether it may update the fields, and puts in the page numbers after
+// a Yes. 0.115.0: until then, and after a No, the names of the chapters stand there, each a link to its place in the text (before:
+// only a note). They have no page numbers, because only the word processor knows its pages.
 QString Builder::tocField(bool newPage) const
 {
     // (all values in one .arg(): the writer's title may have a "%2" in it)
-    return QStringLiteral("<w:p><w:pPr><w:pStyle w:val=\"TOCHeading\"/>%4</w:pPr><w:r><w:t xml:space=\"preserve\">%1</w:t></w:r></w:p>"
-                          "<w:p><w:r><w:fldChar w:fldCharType=\"begin\" w:dirty=\"true\"/></w:r>"
-                          "<w:r><w:instrText xml:space=\"preserve\"> TOC \\o \"1-%2\" \\h \\z \\u </w:instrText></w:r>"
-                          "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>"
-                          "<w:r><w:t xml:space=\"preserve\">%3</w:t></w:r>"
-                          "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>")
-        .arg(xmlEscape(m.options.tocTitle), QString::number(qBound(1, m.options.tocLevels, 6)),
-             xmlEscape(QObject::tr("The table of contents is filled in by Word (or: right-click, Update Field).")),
-             newPage ? QStringLiteral("<w:pageBreakBefore/>") : QString());
+    const QString begin = QStringLiteral("<w:r><w:fldChar w:fldCharType=\"begin\" w:dirty=\"true\"/></w:r>"
+                                         "<w:r><w:instrText xml:space=\"preserve\"> TOC \\o \"1-%1\" \\h \\z \\u </w:instrText></w:r>"
+                                         "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>")
+                              .arg(qBound(1, m.options.tocLevels, 6));
+    const QLatin1String end("<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>");
+    QString out = QStringLiteral("<w:p><w:pPr><w:pStyle w:val=\"TOCHeading\"/>%2</w:pPr><w:r><w:t xml:space=\"preserve\">%1</w:t></w:r></w:p>")
+                      .arg(xmlEscape(m.options.tocTitle), newPage ? QStringLiteral("<w:pageBreakBefore/>") : QString());
+    if (m_toc.isEmpty())
+        return out + QLatin1String("<w:p>") + begin + QLatin1String("<w:r><w:t xml:space=\"preserve\">")
+               + xmlEscape(QObject::tr("The table of contents is filled in by Word (or: right-click, Update Field).")) + QLatin1String("</w:t></w:r>") + end;
+    for (int i = 0; i < m_toc.size(); ++i)
+        out += QStringLiteral("<w:p><w:pPr><w:pStyle w:val=\"TOC%1\"/></w:pPr>%2<w:hyperlink w:anchor=\"%3\" w:history=\"1\">"
+                              "<w:r><w:t xml:space=\"preserve\">%4</w:t></w:r></w:hyperlink>%5")
+                   .arg(QString::number(m_toc[i].level), i == 0 ? begin : QString(), m_toc[i].bookmark, xmlEscape(m_toc[i].text),
+                        i + 1 == m_toc.size() ? QString(end) : QStringLiteral("</w:p>"));
+    return out;
 }
 
 // 0.112.0: how far the header stands from the upper edge and the footer from the lower edge. It was always 12.7 mm: with a
@@ -480,10 +518,22 @@ QString Builder::paragraph(const Paragraph &p, bool inFootnote)
         ppr += QLatin1String("<w:jc w:val=\"left\"/>"); // 0.64.1: a cell is not justified with the body text
     else if ((p.align & Qt::AlignLeft) && (p.style != Paragraph::Normal || (p.direct & Paragraph::DAlign)))
         ppr += QLatin1String("<w:jc w:val=\"left\"/>");
+    // 0.115.0: an update by the word processor lists the headings that the contents had before it: also one in a style of the
+    // writer's own, and not the book's name on its title page (the style Title has the level of a heading)
+    const bool byStyle = p.style == Paragraph::Heading1 || p.style == Paragraph::Heading2 || p.style == Paragraph::Heading3;
+    if (!inFootnote && !byStyle && p.outlineLevel > 0)
+        ppr += QStringLiteral("<w:outlineLvl w:val=\"%1\"/>").arg(qMin(p.outlineLevel, 9) - 1);
+    else if (!inFootnote && p.style == Paragraph::Title && !m_partOfHeading)
+        ppr += QLatin1String("<w:outlineLvl w:val=\"9\"/>");
     QString out = QLatin1String("<w:p>");
     if (!ppr.isEmpty())
         out += QLatin1String("<w:pPr>") + ppr + QLatin1String("</w:pPr>");
+    const int place = std::exchange(m_placeOf, -1); // the contents lead here
+    if (place >= 0)
+        out += QStringLiteral("<w:bookmarkStart w:id=\"%1\" w:name=\"%2\"/>").arg(QString::number(place + 1), m_toc[place].bookmark);
     out += runs(p.runs, inFootnote);
+    if (place >= 0)
+        out += QStringLiteral("<w:bookmarkEnd w:id=\"%1\"/>").arg(place + 1);
     out += QLatin1String("</w:p>");
     return out;
 }
@@ -671,10 +721,13 @@ QByteArray Builder::document()
     body.reserve(m.paragraphs.size() * 200);
     const int tocAt = look::contentsAt(m);
     m_textAt = look::textStart(m, tocAt);
+    collectToc();
     int lastPara = -1; // where the last paragraph of the body begins (-1 while a table or the contents stand at the end)
     for (int i = 0; i < m.paragraphs.size(); ++i) {
         progress::tick(i, int(m.paragraphs.size()));
         Paragraph p = m.paragraphs.at(i);
+        m_partOfHeading = p.outlineLevel > 0
+                          || (m_partOfHeading && i > 0 && p.style == m.paragraphs.at(i - 1).style && p.sourceId == m.paragraphs.at(i - 1).sourceId);
         if (i == tocAt) {
             // the contents have a page of their own, as in the PDF
             body += tocField(!body.isEmpty());
@@ -727,6 +780,7 @@ QByteArray Builder::document()
             body += paragraph(q, false);
             continue;
         }
+        m_placeOf = m_tocOfPara.value(i, -1);
         body += paragraph(p, false);
     }
     if (m.options.toc && tocAt < 0)
@@ -829,6 +883,16 @@ QByteArray Builder::styles()
                        "<w:rPr><w:color w:val=\"0563C1\"/><w:u w:val=\"single\"/></w:rPr></w:style>");
     x += QLatin1String("<w:style w:type=\"paragraph\" w:styleId=\"TOCHeading\"><w:name w:val=\"TOC Heading\"/><w:basedOn w:val=\"Heading1\"/>"
                        "<w:next w:val=\"Normal\"/><w:qFormat/><w:pPr><w:outlineLvl w:val=\"9\"/></w:pPr></w:style>");
+    // 0.115.0: the entries of the contents, before and after an update by Word: the indent of their level and not that of a
+    // paragraph, and the page number at the right edge, after dots
+    if (m.options.toc)
+        for (int l = 1; l <= 6; ++l)
+            x += QStringLiteral("<w:style w:type=\"paragraph\" w:styleId=\"TOC%1\"><w:name w:val=\"toc %1\"/><w:basedOn w:val=\"Normal\"/>"
+                                "<w:next w:val=\"Normal\"/><w:uiPriority w:val=\"39\"/><w:pPr><w:tabs><w:tab w:val=\"right\" w:leader=\"dot\" w:pos=\"%2\"/></w:tabs>"
+                                "<w:ind w:left=\"%3\" w:firstLine=\"0\"/><w:jc w:val=\"left\"/></w:pPr></w:style>")
+                     .arg(l)
+                     .arg(textWidthTwips())
+                     .arg((l - 1) * twipsFromMm(6));
     // the writer's own styles, with their look (Word shows them by name)
     for (const NamedStyle &st : m.styles) {
         QString ppr, rpr;

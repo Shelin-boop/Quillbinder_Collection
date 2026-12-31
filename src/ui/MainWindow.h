@@ -665,7 +665,9 @@ private:
     bool liveSyncWakeFor(const QString &projectFile); // 0.103.0 (item 212)
     collab::Follower *liveSyncFollower() const;
     void liveSyncAdopted();
-    bool liveSyncConfirmClose(); // the last window of a hosted project with devices online, hosting not kept: asks first
+    bool liveSyncConfirmClose(); // the last window of a hosted project, hosting not kept: a server takes over, or it asks first
+    bool liveSyncHandToServer(QString *notTaken); // 0.115.0
+    bool m_handingToServer = false;
     void liveSyncDraftAction(livesync::DraftAction *action); // Compare, Keep as Copy, Take Over of a recovery draft
     void liveSyncEnd();
     std::unique_ptr<QObject> liveSyncDetach();

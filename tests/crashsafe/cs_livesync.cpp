@@ -4235,14 +4235,17 @@ QString inviteOf(const QString &nonce)
     return QString::fromUtf8(text).trimmed();
 }
 
-// sync over the internet on, through the official server: File > Options > Live Sync, as a writer does it
+// sync over the internet on, through the project's public server: File > Options > Live Sync, as a writer does it
 bool internetOn(Dev &d, QString *state)
 {
     trigger(d, QStringLiteral("options"));
     waitWindow(d, QStringLiteral("qb::OptionsDialog"));
     op(d, "pick", {{"name", "optionPages"}, {"text", "Live Sync"}});
     settle(600);
-    if (!op(d, "find", {{"name", "liveSyncWanOfficial"}}).value(QStringLiteral("checked")).toBool())
+    const QJsonObject choice = op(d, "find", {{"name", "liveSyncWanOfficial"}});
+    if (!ok(choice)) // 0.115.0: its address is typed in (a released program of before, S-F15, still has the choice)
+        op(d, "lineEdit", {{"name", "liveSyncWanServer"}, {"text", "quillbinder.net"}, {"enter", true}});
+    else if (!choice.value(QStringLiteral("checked")).toBool())
         click(d, QStringLiteral("liveSyncWanOfficial"));
     settle(400);
     if (!op(d, "find", {{"name", "liveSyncWanOn"}}).value(QStringLiteral("checked")).toBool()) {

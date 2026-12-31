@@ -74,7 +74,7 @@ v0100c v0100i v0100j v0990n v0990b
 v060 v0100e v0100h v0100r v0700 v0902 v0904 v0913 w2 w3 v040 v050 v0940b v0401 m10 m12 v061 v0100g v0100l v0990h v0990m w4c
 m14 v0990l
 v0111r v0111q v0111b v0111f v0111i v1101l
-v0112n v0112p v0112h v0112r v0112b v0112g v0113k v0113u v0113c v0113d v0113s v0114t v0114c v0114s v0114r v0114b v0114e v0114a v0114o v0114f v0115b v0115k"
+v0112n v0112p v0112h v0112r v0112b v0112g v0113k v0113u v0113c v0113d v0113s v0114t v0114c v0114s v0114r v0114b v0114e v0114a v0114o v0114f v0115b v0115k v0115a v0115t"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
 if [ "$MODE" = build ]; then
@@ -345,16 +345,19 @@ esac
 # QB_WAN_TEST_RELAY
 RELAY_INFO=""; RELAY_PID=""
 case " $list " in
-  *" wan1 "*|*" wan2 "*|*" wan3 "*)
+  *" wan1 "*|*" wan2 "*|*" wan3 "*|*" v0115a "*)
     R="$(dirname "$APKIN")/qbwan-testrelay"
+    # (0.115.0) v0115a signs in with a user name and a password: the relay's secret is the key that belongs to its invented login
+    SECRET="wan1-$(date +%s)-$RANDOM"
+    case " $list " in *" v0115a "*) SECRET=bdc360a1e95ee7b192a1013f078cc04a9af3c07cd2b8c0e8a6d1d758be750ecb ;; esac
     if [ -f "$R" ]; then
       chmod +x "$R"
-      "$R" --secret "wan1-$(date +%s)-$RANDOM" --advertise 10.0.2.2 --info-file "$OUT/st-relay.json" > "$OUT/st-relay.log" 2>&1 &
+      "$R" --secret "$SECRET" --advertise 10.0.2.2 --info-file "$OUT/st-relay.json" > "$OUT/st-relay.log" 2>&1 &
       RELAY_PID=$!
       for _ in $(seq 1 50); do [ -s "$OUT/st-relay.json" ] && break; sleep 0.2; done
       RELAY_INFO=$(head -1 "$OUT/st-relay.json" 2>/dev/null)
     fi
-    say "test relay for wan1 to wan3: ${RELAY_INFO:-did not start ($R)}" ;;
+    say "test relay for wan1 to wan3 and v0115a: ${RELAY_INFO:-did not start ($R)}" ;;
 esac
 # (Android 0.106.0, item 340) the repository's Python tools for the suites that run them (tests/qbtest_host.h): run here, on this
 # machine, by packaging/android/host-bridge.py while the suites run (the tablet has no Python)
@@ -384,7 +387,7 @@ for s in $list; do
       echo "--env"; echo "QB_SKIP_FIRST_START=1"
       echo "--env"; echo "QB_NO_UPDATE_CHECK=1"
       [ -n "${QB_ST_TIME_FACTOR:-}" ] && { echo "--env"; echo "QB_ST_TIME_FACTOR=$QB_ST_TIME_FACTOR"; }
-      case "$s" in wan1|wan2|wan3) [ -n "$RELAY_INFO" ] && { echo "--env"; echo "QB_WAN_TEST_RELAY=$RELAY_INFO"; } ;; esac
+      case "$s" in wan1|wan2|wan3|v0115a) [ -n "$RELAY_INFO" ] && { echo "--env"; echo "QB_WAN_TEST_RELAY=$RELAY_INFO"; } ;; esac
       [ "$s" = qb_tests ] || echo "$DEV/results/shots-$s"; } > /tmp/qbsuite-args.txt
     "$ADB" push /tmp/qbsuite-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
     start=$(date +%s)

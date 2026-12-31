@@ -108,6 +108,10 @@ need = {
     "back to the old program when the new one does not start": ["iroh-relay.old", "back to"],
     "the certificates: Let's Encrypt with a domain, else a self-signed ECDSA P-256 whose key is pinned":
         ['cert_mode = \\"LetsEncrypt\\"', 'cert_mode = \\"Manual\\"', "prime256v1", "-outform DER | sha256sum"],
+    "0.115.0: a login's key: PBKDF2 with SHA-256, 600000 rounds, the salt from the user name; the file of the users only for root":
+        ["LOGIN_ROUNDS=600000", "quillbinder-login-1:", "-pbkdf2", "USERS=$ETC/users", "chmod 0600"],
+    "0.115.0: the commands for the users: --add-user, --remove-user, --list-users, --remove-code":
+        ["--add-user)", "--remove-user)", "--list-users)", "--remove-code)"],
     "the options --domain, --contact, --address, --public, --private, --new-secret, --uninstall, --update, --dry-run":
         ["--domain)", "--contact)", "--address)", "--public)", "--private)", "--new-secret)", "--uninstall)", "--update)", "--dry-run)"],
     "the server code: qbserver1~<address>~<fingerprint>~<secret>": ["printf 'qbserver1~%s~%s~%s'"],
@@ -116,6 +120,17 @@ for what, parts in need.items():
     missing = [p for p in parts if p not in SCRIPT]
     check("install-relay.sh: " + what, not missing, missing)
 check("install-relay.sh: never relay 2.x by itself (only tags v1.x)", '"^v" + $major + "[.][0-9]+[.][0-9]+$"' in SCRIPT)
+
+# 0.115.0: the script works a login's key out just as the program does (the same example: tests/v0115a_tests.cpp, part "key")
+m = re.search(r"\nlogin_key\(\) \{.*?\n\}\n", SCRIPT, re.S)
+rounds = re.search(r"^LOGIN_ROUNDS=\d+", SCRIPT, re.M)
+if m and rounds:
+    r = subprocess.run(["bash", "-c", "set -eu\ndie() { echo \"$*\" >&2; exit 1; }\n" + rounds.group(0) + m.group(0)
+                        + "printf '%s' 'the weir at dusk' | login_key anna"], capture_output=True, text=True)
+    check("install-relay.sh: the key of a login is the one the program works out (0.115.0)",
+          r.stdout == "bdc360a1e95ee7b192a1013f078cc04a9af3c07cd2b8c0e8a6d1d758be750ecb", (r.stdout, r.stderr[-300:]))
+else:
+    check("install-relay.sh: the key of a login is the one the program works out (0.115.0)", False, "login_key not found")
 
 # no address, name or secret of a real server: IPv4 addresses only from the documentation ranges, host names only
 # GitHub's, rustup's and example.org
@@ -129,6 +144,8 @@ for rel, text in (("packaging/server/install-relay.sh", SCRIPT), ("packaging/ser
           not v4 and not hosts, (v4, sorted(hosts)))
     check("%s: no secret written in it (no 43-character token)" % rel,
           not re.search(r"(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])", text))
+check("the README explains the logins: the questions, the commands, and that no password is kept (0.115.0)",
+      all(x in README for x in ("--add-user", "--remove-user", "--list-users", "--remove-code", "keeps no password")))
 check("the README says what the server never does: no project data, no addresses in its log",
       "Your text never goes through it" in README and "It keeps no addresses" in README and "16 KiB" in README)
 
@@ -191,20 +208,14 @@ try:
           < page.find("</section>", page.find('id="servers"')) and "Translation server" not in page, r.stderr[-300:])
     check("... below the three systems (outside the part the page's script reorders)",
           page.find('id="sync-server"') > page.find('<div id="systems">') and page.find('id="sync-server"') > page.find("  </div>\n"))
-    en = open(os.path.join(ROOT, "resources", "legal", "connecting-server-notice.en.md"), encoding="utf-8").read()
-    de = open(os.path.join(ROOT, "resources", "legal", "connecting-server-notice.de.md"), encoding="utf-8").read()
-    check("... and the connecting server's Legal Notice below it, in English and German, the program's own texts (0.104.0, item 236)",
-          'id="legal-notice"' in page and page.find('id="legal-notice"') > page.find('id="sync-server"')
-          and '<details lang="en">' in page and '<details lang="de">' in page
-          and "The server stores none of this data" in en and "The server stores none of this data" in page
-          and "Der Server speichert keine dieser Daten" in de and "Der Server speichert keine dieser Daten" in page)
-    # 0.106.2 (item 279): without the paragraph on the provider identification and the media treaty and without the last one, and with the
-    # sentence that the server is a purely voluntary service that may be shut off (both languages, the program's texts and the page)
-    check("... item 279: the notice says the server is a voluntary service that may be shut off; the DDG and MStV paragraph and the last one are gone",
-          "The connecting server is a purely voluntary service that may be shut off." in en
-          and "Der Verbindungsserver ist ein rein freiwilliger Dienst, der eingestellt werden kann." in de
-          and "purely voluntary service that may be shut off" in page and "rein freiwilliger Dienst" in page
-          and not any(x in t for t in (en, de, page) for x in ("DDG", "MStV", "Nothing in this notice excludes", "Dieser Hinweis schließt")))
+    # 0.115.0 (the writer's wish): the open server stays and is named here, with the place where its address is typed in; the Legal
+    # Notice is gone, from the page as from the program
+    card = page[page.find('id="sync-server"'):page.find("</section>", page.find('id="sync-server"'))]
+    check("... it names the open server quillbinder.net and where its address is typed in, and says that a server can ask for a login (0.115.0)",
+          "quillbinder.net" in card and "File &gt; Options" in card and "Live Sync" in card and "a user name and a password" in card, card[:900])
+    check("... and no Legal Notice any more, neither on the page nor in the program's files (0.115.0)",
+          page != "" and not re.search(r"legal[ -]notice|Rechtlicher Hinweis|voluntary service", page, re.I)
+          and not os.path.exists(os.path.join(ROOT, "resources", "legal")) and "legal/" not in read("resources/resources.qrc"))
     os.remove(os.path.join(names, arch))
     r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "download-page.py"), names, "v1.0.1", os.path.join(site, "out2")],
                        capture_output=True, text=True)

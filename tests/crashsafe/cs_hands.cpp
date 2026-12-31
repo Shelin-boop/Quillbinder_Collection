@@ -4400,6 +4400,153 @@ void caseAW13()
     dropWindow(w);
 }
 
+// ================================================================ A-W14 the login of a sync server, by hand
+// (Android 0.115.0) File > Options > Live Sync with a finger, wide, in English, and with a pen, upright, in German: the page needs no scrolling sideways, the
+// server's address, the user name, and the password are typed with the on-screen keyboard, the field in use stays above it, no capital letter and no word of the
+// keyboard's own comes in, Enter does not close the options, and the login is kept, the password nowhere. Then the window for a project's own server.
+// Nothing goes online: sync over the internet stays off.
+void caseAW14()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    noKeyboardAttached(true);
+    qputenv("QB_LS_PORT", "0");
+    qputenv("QB_LS_NO_DISCOVERY", "1");
+    qputenv("QB_TEST_KEYSTORE", "memory");
+    MainWindow *w = openWindow(smallProject(ctx().work + QStringLiteral("/aw14"), QStringLiteral("The Lighthouse Keeper and the Twelfth Ship")));
+    if (!w || !w->project())
+        return;
+    settle(800);
+    livesync::liveSyncControl().setEnabled(true);
+    check(waitFor([] { return livesync::liveSyncControl().enabled(); }, 20000) && !livesync::liveSyncControl().wanEnabled(), QStringLiteral("(Live Sync is on, not over the internet)"));
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    // (an invented login; its key is the one that tests/v0115a_tests.cpp and the server's own script work out as well)
+    const QStringList password{QStringLiteral("the"), QStringLiteral("weir"), QStringLiteral("at"), QStringLiteral("dusk")};
+    const QString key = QStringLiteral("bdc360a1e95ee7b192a1013f078cc04a9af3c07cd2b8c0e8a6d1d758be750ecb");
+    for (const auto &[tool, way] : {std::pair(Tool::Finger, 0), std::pair(Tool::Pen, 1)}) {
+        Hand hand(tool, seed);
+        QTranslator german, ofQt;
+        if (way) {
+            check(german.load(QStringLiteral(":/translations/quillbinder_de.qm")) && ofQt.load(QStringLiteral(":/translations/qt_de.qm")), QStringLiteral("(the German texts are there)"));
+            QCoreApplication::installTranslator(&german);
+            QCoreApplication::installTranslator(&ofQt);
+        }
+        const QString who = QStringLiteral("%1, %2: ").arg(nameOf(tool), way ? QStringLiteral("upright, German") : QStringLiteral("wide"));
+        const QString tag = QStringLiteral("%1-%2").arg(nameOf(tool), way ? QStringLiteral("upright") : QStringLiteral("wide"));
+        const auto picture = [&](const char *name) { outsideSteps({QStringLiteral("screen %1-%2").arg(QLatin1String(name), tag)}, 60000); };
+        const auto keyboard = [] { return QGuiApplication::inputMethod()->isVisible() && QGuiApplication::inputMethod()->keyboardRectangle().height() > 100; };
+        // a field is tapped, the keyboard is there, the field above it; then the words come from the keyboard
+        const auto fill = [&](QDialog *d, const char *name, const QStringList &words, const QString &what) {
+            auto *f = d->findChild<QLineEdit *>(QLatin1String(name));
+            check(f && f->isVisible() && f->isEnabled(), who + QStringLiteral("(the field for %1 is there)").arg(what));
+            if (!f)
+                return;
+            hand.begin(tag + QLatin1Char(' ') + QLatin1String(name));
+            hand.setBrief(true); // (a finger that rests in an empty field asks for its menu, and the keyboard closes for that)
+            hand.tap(f, f->rect() & f->visibleRegion().boundingRect());
+            hand.setBrief(false);
+            check(waitFor([&] { return f->hasFocus() && keyboard(); }, 10000), who + QStringLiteral("a tap into the field for %1 opens the on-screen keyboard").arg(what), hand.way());
+            const auto above = [&] {
+                return f->visibleRegion().boundingRect().height() + 2 >= f->height() && f->mapToGlobal(QPoint(0, f->height() - 1)).y() < plat::droid::keyboardEdge(d);
+            };
+            check(waitFor(above, 5000), who + QStringLiteral("... and the field stands above it"),
+                  QStringLiteral("the field ends at %1, the keyboard begins at %2").arg(f->mapToGlobal(QPoint(0, f->height() - 1)).y()).arg(plat::droid::keyboardEdge(d)));
+            settle(500);
+            QStringList steps;
+            for (qsizetype i = 0; i < words.size(); ++i) {
+                if (i > 0)
+                    steps << QStringLiteral("input keyevent 62"); // (the space)
+                steps << QStringLiteral("input text %1").arg(words[i]);
+            }
+            outsideSteps(steps, 60000 + int(steps.size()) * 2000);
+            const QString wanted = words.join(QLatin1Char(' '));
+            check(waitFor([&] { return f->text() == wanted; }, 6000), who + QStringLiteral("... %1 comes in as typed").arg(what), f->text());
+        };
+        heartbeat();
+        outsideSteps({QStringLiteral("rotate %1").arg(way)}, 30000);
+        waitFor([w, way] { const QSize s = w->screen()->size(); return way ? s.height() > s.width() : s.width() > s.height(); }, 10000);
+        settle(2000);
+
+        step(who + QStringLiteral("File > Options > Live Sync"));
+        const QString host = way ? QStringLiteral("ships.example.org") : QStringLiteral("sync.example.org");
+        {
+            const QPointer<OptionsDialog> od = new OptionsDialog(w);
+            od->showSection(OptionsDialog::SLiveSync);
+            od->show();
+            settle(1500);
+            auto *page = od->findChild<QWidget *>(QStringLiteral("liveSyncPage"));
+            auto *address = od->findChild<QLineEdit *>(QStringLiteral("liveSyncWanServer"));
+            QScrollArea *area = nullptr;
+            for (QWidget *p = page; p && !area; p = p->parentWidget())
+                area = qobject_cast<QScrollArea *>(p);
+            check(page && address && area && od->screen()->availableGeometry().contains(od->frameGeometry()), who + QStringLiteral("the page is there, its window wholly on the screen"));
+            if (!page || !address || !area)
+                return;
+            check(area->horizontalScrollBar()->maximum() == 0, who + QStringLiteral("... and needs no scrolling sideways"), QString::number(area->horizontalScrollBar()->maximum()));
+            area->ensureWidgetVisible(address, 0, 8); // (at the lower edge, where the keyboard comes)
+            settle(500);
+            picture("page");
+            fill(od, "liveSyncWanServer", {host}, QStringLiteral("the address"));
+            fill(od, "liveSyncWanUser", {QStringLiteral("anna")}, QStringLiteral("the user name"));
+            picture("keyboard");
+            fill(od, "liveSyncWanPassword", password, QStringLiteral("the password"));
+            auto *secret = od->findChild<QLineEdit *>(QStringLiteral("liveSyncWanPassword"));
+            check(secret->displayText() != secret->text() && !secret->text().isEmpty(), who + QStringLiteral("the password is not to be read"));
+            outsideSteps({QStringLiteral("input keyevent 66")}, 30000);
+            check(waitFor([&] { return livesync::prefWanUser(host) == QLatin1String("anna") && secret->text().isEmpty(); }, 30000) && od->isVisible() && livesync::prefWanServer() == host,
+                  who + QStringLiteral("Enter keeps the login and leaves the options open"), livesync::prefWanServer() + QLatin1Char(' ') + livesync::prefWanUser(host));
+            check(livesync::programWanServer().secret == key, who + QStringLiteral("... with the key that belongs to it"));
+            QGuiApplication::inputMethod()->hide();
+            waitFor([&] { return !keyboard(); }, 5000);
+            settle(800);
+            picture("kept");
+            auto *ok = od->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+            const QPointer<QDialog> there(od);
+            hand.begin(tag + QStringLiteral(" ok"));
+            hand.tap(ok, ok->rect());
+            check(waitFor([&] { return !there || !there->isVisible(); }, 5000), who + QStringLiteral("OK closes the options"), hand.way());
+            check(livesync::prefWanUser(host) == QLatin1String("anna") && livesync::programWanServer().secret == key && !livesync::liveSyncControl().wanEnabled(), who + QStringLiteral("... the login stays, and nothing goes online"));
+            delete od;
+        }
+        settle(800);
+
+        step(who + QStringLiteral("a project's own server"));
+        {
+            livesync::SyncServerDialog d(w);
+            d.setModal(true);
+            d.show();
+            settle(1500);
+            QStringList bad;
+            waitFor([&] { bad = notWhole(&d); return bad.isEmpty(); }, 5000);
+            check(bad.isEmpty(), who + QStringLiteral("the window for a project's own server is wholly on the screen, nothing cut off"), bad.mid(0, 6).join(QLatin1String("; ")));
+            picture("project-server");
+            fill(&d, "syncServerAddress", {host}, QStringLiteral("the address"));
+            check(d.frameGeometry().bottom() < plat::droid::keyboardEdge(&d) && d.frameGeometry().top() >= 0, who + QStringLiteral("... the window stands above the keyboard with its buttons"),
+                  QStringLiteral("window %1 to %2, keyboard at %3").arg(d.frameGeometry().top()).arg(d.frameGeometry().bottom()).arg(plat::droid::keyboardEdge(&d)));
+            outsideSteps({QStringLiteral("input keyevent 4")}, 30000); // (Back closes the keyboard first)
+            check(waitFor([&] { return !keyboard(); }, 5000) && d.isVisible(), who + QStringLiteral("Android's Back closes the keyboard, the window stays"));
+            settle(800);
+            outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+            check(waitFor([&] { return !d.isVisible(); }, 5000) && d.result() == QDialog::Rejected && w->isVisible(), who + QStringLiteral("... and once more closes the window, with nothing changed"));
+        }
+        settle(500);
+        hand.leave();
+        QCoreApplication::removeTranslator(&german);
+        QCoreApplication::removeTranslator(&ofQt);
+    }
+    for (const char *host : {"sync.example.org", "ships.example.org"})
+        livesync::forgetWanLogin(QLatin1String(host));
+    livesync::setPrefWanServer(QString());
+    livesync::liveSyncControl().setEnabled(false);
+    noKeyboardAttached(false);
+    outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 30000);
+    settle(1500);
+    leaveWindowsOpen(false);
+    finishProject(w);
+    dropWindow(w);
+}
+
 } // namespace cs
 
 #include "cs_hands.moc"
