@@ -1037,6 +1037,44 @@ static void testGapsAndReplay()
 
 // ---------------------------------------------------------------- 7. locks over the network
 
+// 0.114.0 (found with v0113n on Windows): a lock that is given up while this device greets a host that was started anew. It was asked for again, and the grant came
+// after the release: this device took a lock for its own that the host had freed. What is still to be sent for the document needs the lock, and it goes back then.
+static void testGivenUpBeforeTheWelcome()
+{
+    std::printf("== a lock is given up while the device greets a new host\n");
+    for (const bool unsent : {false, true}) {
+        const QString what = unsent ? QStringLiteral("(with a change to send) ") : QString();
+        World w("givenup");
+        w.startHost();
+        auto a = w.client("devA");
+        w.join(*a);
+        lockOn(w, *a, "doc:docA");
+        w.cut(*a);
+        const QString op = unsent ? commitText(*a, "docA", "written on the way\n") : QString();
+        w.host->stop();
+        w.host.reset();
+        w.startHost();
+        w.host->setRole(a->device, Role::Editor);
+        int given = 0;
+        const auto c = QObject::connect(a->s.get(), &ClientSession::stateChanged, [&](ClientSession::State s) {
+            if (s == ClientSession::State::Joining && !given++)
+                a->s->unlock({"doc:docA"});
+        });
+        w.link(*a);
+        const bool ready = waitFor([&] { return a->s->state() == ClientSession::State::Ready && !a->s->hasPending(); });
+        settle(300);
+        QObject::disconnect(c);
+        check(ready && given >= 1, what + QStringLiteral("the lock is given up on the way to the host"), QStringLiteral("%1 %2").arg(ready).arg(given));
+        if (unsent)
+            check(a->committedOps.contains(op), what + QStringLiteral("... what was written there reaches the host"));
+        check(!w.host->locks().find("doc:docA") && a->s->heldLocks().isEmpty(), what + QStringLiteral("... and the document is free, for the host and for this device"),
+              QStringLiteral("host %1, here %2").arg(w.host->locks().find("doc:docA") != nullptr).arg(a->s->heldLocks().join(QLatin1Char(' '))));
+        auto b = w.client("devB");
+        w.join(*b);
+        check(lockOn(w, *b, "doc:docA"), what + QStringLiteral("... another device writes there"), b->denied.join(QLatin1Char(' ')));
+    }
+}
+
 // 0.114.0: the drive of a device is full while its copy is made to match the host's
 static void testFullDriveAtTheFullCopy()
 {
@@ -2037,6 +2075,7 @@ int main(int argc, char **argv)
     testJoinAndCommit(tmp.path());
     testIdempotency();
     testGapsAndReplay();
+    testGivenUpBeforeTheWelcome();
     testFullDriveAtTheFullCopy();
     testLockRules();
     testLeases();

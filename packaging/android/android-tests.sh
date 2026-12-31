@@ -114,6 +114,8 @@ pack() { # <name> <dir> <script args...>
 pack hunspell "$PWD/.hunspell/$ABI" bash packaging/android/android-hunspell.sh "$NDK" "$ABI" "$PWD/.hunspell/$ABI"
 pack openssl "$PWD/.openssl/$ABI" bash packaging/android/android-openssl.sh "$NDK" "$ABI" "$PWD/.openssl/$ABI"
 pack crypto "$PWD/.crypto/$ABI" bash packaging/android/android-crypto.sh "$NDK" "$ABI" "$PWD/.crypto/$ABI"
+# (Android 0.114.0) without them the program is built with no encryption at all, and the tests run for hours for nothing
+[ -f "$PWD/.crypto/$ABI/lib/librnp.a" ] || { tail -15 "$OUT/st-crypto.log" >> "$SUM"; say "result: build failed (the encryption libraries)"; exit 0; }
 pack aiengine "$PWD/.aiengine/$ABI" bash packaging/android/android-ai-engine.sh "$NDK" "$ABI" "$PWD/.aiengine/$ABI"
 bash packaging/android/android-onnxruntime.sh "$ABI" "$PWD/.onnxruntime/$ABI" > "$OUT/st-onnxruntime.log" 2>&1
 # (Android 0.106.0, item 199: no espeak-ng any more; it was Kokoro's, and libqbvoice is in its place)

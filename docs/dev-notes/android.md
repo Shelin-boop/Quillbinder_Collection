@@ -2,6 +2,13 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.114.0: the patches of RNP, and packs of their own run
+
+- `packaging/android/android-crypto.sh` read only the tags and commits from `tools/get-crypto.sh`, never its patches. So the fix of CVE-2026-144690 (0.102.0) was not in any APK until 0.114.0, although `security-watch.json` and `licenses-extra.json` said it. The script reads `RNP_PATCH` and
+  `RNP_PATCH_2` now, stops when `tools/crypto-patches/` holds another patch than these, and has their checksums in its stamp; the recipe of the pack has them, too.
+- `android.yml` with the input `packs` makes the two packs `crypto-arm64-v8a` and `crypto-x86_64` and nothing else (about 15 minutes); their `pin:` lines go into `QB_ANDROID_PACKS` of `android.yml` and `android-system-test.yml`. The normal build publishes only the packs of arm64-v8a.
+- The two test scripts stop at once when the encryption libraries could not be made: the program would be built without encryption, and hours of tests would run for nothing.
+
 ## Android 0.114.0 beta: the tablet's name, and the words in no picture of the screen (2026-12-30)
 
 - **The name**: `QSysInfo::machineHostName()` is "localhost" on Android, and an app gets no better name without asking Android's settings. `syncsafe::systemName()` ("Android Device") takes its place everywhere, and `syncsafe::givenName()` takes a kept

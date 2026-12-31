@@ -27,9 +27,11 @@ CXX="$BIN/$TRIPLE$API-clang++"
 AR="$BIN/llvm-ar"
 RANLIB="$BIN/llvm-ranlib"
 
-# the pins of the Linux recipe
-eval "$(grep -E '^(BOTAN|JSONC|BZIP2|ZLIB|RNP)_(TAG|COMMIT)=|^SEXPP_COMMIT=|^BOTAN_MODULES=' "$ROOT/tools/get-crypto.sh")"
-STAMP="botan $BOTAN_TAG $BOTAN_COMMIT [$BOTAN_MODULES]; json-c $JSONC_TAG $JSONC_COMMIT; bzip2 $BZIP2_TAG $BZIP2_COMMIT; zlib $ZLIB_TAG $ZLIB_COMMIT; rnp $RNP_TAG $RNP_COMMIT; sexpp $SEXPP_COMMIT; ndk $ABI"
+# the pins of the Linux recipe, and its patches of RNP (0.114.0: until then this script left them out, and nobody was told)
+eval "$(grep -E '^(BOTAN|JSONC|BZIP2|ZLIB|RNP)_(TAG|COMMIT)=|^SEXPP_COMMIT=|^BOTAN_MODULES=|^RNP_PATCH(_[0-9]+)?=' "$ROOT/tools/get-crypto.sh")"
+PATCHES=$(for v in $(compgen -v RNP_PATCH | sort); do echo "${!v}"; done)
+[ "$(echo "$PATCHES" | sort)" = "$(cd "$ROOT" && ls tools/crypto-patches/*.patch | sort)" ] || { echo "android-crypto: the patches of tools/get-crypto.sh are not those of tools/crypto-patches" >&2; exit 1; }
+STAMP="botan $BOTAN_TAG $BOTAN_COMMIT [$BOTAN_MODULES]; json-c $JSONC_TAG $JSONC_COMMIT; bzip2 $BZIP2_TAG $BZIP2_COMMIT; zlib $ZLIB_TAG $ZLIB_COMMIT; rnp $RNP_TAG $RNP_COMMIT$(for p in $PATCHES; do echo -n " + $(sha256sum < "$ROOT/$p" | cut -c1-16)"; done); sexpp $SEXPP_COMMIT; ndk $ABI"
 if [ "$(cat "$PREFIX/version.txt" 2>/dev/null)" = "$STAMP" ] && [ -f "$PREFIX/lib/librnp.a" ] && [ -f "$PREFIX/lib/libbotan-3.a" ]; then
   echo "the encryption libraries for $ABI are there: $PREFIX"
   exit 0
@@ -51,6 +53,7 @@ git -C "$WORK/sexpp" fetch -q --depth 1 https://github.com/rnpgp/sexpp.git "$SEX
 git -C "$WORK/sexpp" checkout -q FETCH_HEAD
 test "$(git -C "$WORK/sexpp" rev-parse HEAD)" = "$SEXPP_COMMIT"
 test "$(git -C "$WORK/rnp" ls-tree HEAD src/libsexpp | awk '{print $3}')" = "$SEXPP_COMMIT"
+for p in $PATCHES; do git -C "$WORK/rnp" apply "$ROOT/$p"; echo "RNP: $p applied"; done
 rm -rf "$WORK/rnp/src/libsexpp"
 cp -a "$WORK/sexpp" "$WORK/rnp/src/libsexpp"
 rm -rf "$WORK/rnp/src/libsexpp/.git"

@@ -27,6 +27,13 @@ on:
         description: "the APK in its release form, for release-android.yml"
         type: boolean
         default: false
+      # (Android 0.114.0) after a change of their recipe: both packs of the encryption libraries are made and published, nothing else;
+      # their "pin:" lines (in the job's log and on the pre-releases) go into QB_ANDROID_PACKS here and in android-system-test.yml.
+      # So no run builds them on the way, and the emulator's pack (x86_64) is made as well, which the build does not publish
+      packs:
+        description: "only the packs of the encryption libraries, after a change of their recipe"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -43,7 +50,7 @@ jobs:
     # P3 (0.91.3; S0: every merge, not only an Android one): a merge into main builds the APK once on main (no emulator,
     # android-ci left alone), so that the next android/ branch finds main's caches
     if: >-
-      github.repository == 'Shelin-boop/Quillbinder_Collection'
+      github.repository == 'Shelin-boop/Quillbinder_Collection' && !inputs.packs
     runs-on: ubuntu-24.04
     # (Android 0.92.0: 180, the translator's engine libraries are built for two ABIs when their cache is empty)
     timeout-minutes: 180
@@ -351,3 +358,36 @@ jobs:
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null || echo "status not set"
           echo "android/build: $state: $text"
           exit $failed
+
+  packs:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection' && inputs.packs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    env:
+      QB_NDK: 30.0.16248370
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: NDK and ninja
+        run: |
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          SDKM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          [ -d "$SDK/ndk/$QB_NDK" ] || yes | "$SDKM" --install "ndk;$QB_NDK" > /dev/null
+          test -d "$SDK/ndk/$QB_NDK"
+          command -v ninja > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q ninja-build; }
+          echo "NDK=$SDK/ndk/$QB_NDK" >> "$GITHUB_ENV"
+      - name: Build (without a token)
+        env:
+          ABI: ${{ matrix.abi }}
+        run: bash packaging/android/android-crypto.sh "$NDK" "$ABI" "$PWD/.crypto/$ABI"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ABI: ${{ matrix.abi }}
+        run: bash packaging/android/android-deps-pack.sh publish "crypto-$ABI" "$NDK" "$PWD/.crypto/$ABI"

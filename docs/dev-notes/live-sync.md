@@ -43,6 +43,14 @@ why; the details of each part are in the header of its files and in `live-sync-a
   when the versions cannot be saved, with the next whole copy (`m_untold`), as its own plan is empty then.
 - Checks: `ls4`, "a full drive while the copy is brought up as a whole" (4 fail without the repair), and the seed in `lsr`. With that seed the device was also ended at each of the changes 1 to 90 of the drive: 0 failures, before 6.
 
+## 0.114.0: a lock that comes after the last window is closed (2026-12-31)
+- **What happened** (found by `v0113n` on real Windows; older than 0.113): a host was away for more than `Service::Config::aloneMs` (3 s), the device went on by itself and asked for its locks again when the host was back, and the host answers that only after its
+  grace of 5 s. When the project was closed on the device meanwhile, the grant came with no window that would give it up: "being edited on ..." for all others until that program ended. `Service::windowLeft()` saw what was held and what waited, but not a request
+  that was on its way, a lock asked for again at the welcome, a document handed over later, or a grant whose answer was lost with the connection.
+- **Now** `Proj::left` is kept, and `windowLeft()` looks again with every `lockGranted` and at `readyToUse`. `ClientSession::onJoined()` does not ask again for a lock that is given up already (`m_releasing`), unless the outbox needs it: the release went out
+  before the grant came, and the device took a lock for its own that the host had freed. No change of the protocol; a host of 0.113 gets along with it.
+- Checks: `ls10`, part `left`; `ls4`, "a lock is given up while the device greets a new host"; `v0113n`, part `syncedhost` (the PC is away for 4.5 s).
+
 ## 0.114.0: a folder that an earlier sharing left its marks in (2026-12-30)
 - **What happened:** `livesync/authority.json` names the host by its device id, a hash of the key in the system's key store. A device that is set up anew has another id and no `registry.json`, so it took its own
   earlier self for another device, and `Service::shareProject` refused. The message told the writer to delete the folder. Setting everything up once more made it no better, and Save As took the folder along.

@@ -43,6 +43,7 @@ recipe() { # <name> <ndk>
         echo "pack: $what for Android ($abi)"
         echo "script: packaging/android/android-crypto.sh $(sha256sum "$ROOT/packaging/android/android-crypto.sh" | cut -d' ' -f1)"
         echo "pins: tools/get-crypto.sh $(grep -E '^(BOTAN|JSONC|BZIP2|ZLIB|RNP)_(TAG|COMMIT)=|^SEXPP_COMMIT=|^BOTAN_MODULES=' "$ROOT/tools/get-crypto.sh" | sha256sum | cut -d' ' -f1)"
+        echo "patches: $(cat "$ROOT"/tools/crypto-patches/*.patch 2>/dev/null | sha256sum | cut -d' ' -f1)"
         echo "ndk: $v"
         ;;
     aiengine)
@@ -95,7 +96,7 @@ about() { # <name> <dir>
         echo "License: LGPL-2.1-or-later (no GPL or non-free parts). Source: https://ffmpeg.org/releases/ffmpeg-$v.tar.xz (also on this repository's release third-party-sources)."
         ;;
     crypto)
-        echo "Inside: RNP with its S-expression library sexpp, Botan 3 (a minimized build), json-c, bzip2 and zlib as static libraries for Android ($abi), unchanged, built with the Android NDK by packaging/android/android-crypto.sh at the tags and commits that tools/get-crypto.sh pins for Linux."
+        echo "Inside: RNP with its S-expression library sexpp, Botan 3 (a minimized build), json-c, bzip2 and zlib as static libraries for Android ($abi), built with the Android NDK by packaging/android/android-crypto.sh at the tags and commits that tools/get-crypto.sh pins for Linux, unchanged but for the patches of RNP in tools/crypto-patches."
         echo "Licenses: Botan BSD-2-Clause; RNP BSD-2-Clause, BSD-3-Clause, Apache-2.0 and MIT parts; sexpp MIT; json-c MIT; bzip2 bzip2-1.0.6; zlib Zlib. Sources: https://github.com/randombit/botan, https://github.com/rnpgp/rnp, https://github.com/rnpgp/sexpp, https://github.com/json-c/json-c, https://github.com/libarchive/bzip2 and https://github.com/madler/zlib at those tags and commits."
         ;;
     esac

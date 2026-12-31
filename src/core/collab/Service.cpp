@@ -135,6 +135,7 @@ struct Service::Proj {
     QStringList locksBefore;                          // what other devices held then
     QStringList locksAsking;                          // what this device's windows asked the session before for, without an answer yet
     QSet<QString> locksAsked;
+    bool left = false;                                // 0.114.0: the last window was closed: a lock that still comes for it goes back (windowLeft)
     bool backupAsked = false;
     // 0.112.0: the files of an encrypted project are brought in line with the keys that its marker names (Reseal.h; gone with `host`)
     QPointer<Reseal> reseal;
@@ -3088,6 +3089,8 @@ void Service::wireClient(Proj *p)
         p->jobsClient.reset();
     }
     connect(c, &ClientSession::readyToUse, this, [this, uuid] {
+        if (const Proj *q = m_projects.value(uuid); q && q->left)
+            windowLeft(uuid);
         if (Proj *q = m_projects.value(uuid); q && q->jobsClient)
             q->jobsClient->queryStatus(); // the host's backup state, for the inspector tab and the tooltip
         // (0.112.0: the host hears at once that this copy is complete, not up to three seconds later: a server that is stopped right
@@ -3237,6 +3240,8 @@ void Service::wireClient(Proj *p)
         tellWindows(uuid, local::msg(local::LOCK_EVT, {{"uuid", uuid}, {"kind", "granted"}, {"resource", resource}}));
         scheduleState(uuid);
         emit locksChanged(uuid);
+        if (const Proj *q = m_projects.value(uuid); q && q->left)
+            windowLeft(uuid);
     });
     connect(c, &ClientSession::lockDenied, this, [this, uuid](const QString &resource, const QString &holder, const QString &reason) {
         tellWindows(uuid, local::msg(local::LOCK_EVT, {{"uuid", uuid}, {"kind", "denied"}, {"resource", resource}, {"holder", holder}, {"reason", reason}}));
@@ -5436,12 +5441,18 @@ void Service::attachWindow(Link *link)
 
 // (0.111.0) The last window of a project is closed: this device writes in none of its documents any more. A lock that was still being
 // asked for came later otherwise, and the document read "is being edited on ..." until the program ended.
+// (0.114.0, found on Windows by v0113n: looked at again with every lock that is granted later and with every connection. The answer to a request that was on
+// its way when the window closed was not seen here, nor was a lock that is asked for again from a host that was started anew)
 void Service::windowLeft(const QString &uuid)
 {
-    if (std::any_of(m_windows.cbegin(), m_windows.cend(), [&](const Window *w) { return w->uuids.contains(uuid); }))
+    const bool left = std::none_of(m_windows.cbegin(), m_windows.cend(), [&](const Window *w) { return w->uuids.contains(uuid); });
+    if (Proj *p = m_projects.value(uuid)) {
+        p->left = left;
+        if (left)
+            p->locksAsking.clear();
+    }
+    if (!left)
         return;
-    if (Proj *p = m_projects.value(uuid))
-        p->locksAsking.clear();
     ClientSession *c = clientSession(uuid);
     if (!c)
         return;
