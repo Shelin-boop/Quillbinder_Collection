@@ -339,8 +339,8 @@ int main(int argc, char **argv)
             check(html.contains(QLatin1String("CTranslate2")) && html.contains(QLatin1String("Wiktionary")),
                   QStringLiteral("... Translation Helper's licenses are in the part \"translation\""));
         else
-            check(html.contains(QLatin1String("Translation Helper is not installed")),
-                  QStringLiteral("... without the add-on the part \"translation\" says that it is not installed"));
+            check(html.contains(QLatin1String("Translation Helper is switched off or missing")),
+                  QStringLiteral("... without the add-on the part \"translation\" says that it is not there"));
         // the code of the licenses of Translation Helper is the add-on's one text, found through its own interface
         const QString tp = QStringLiteral(QB_TEST_SOURCE_DIR "/addons/translation-proofreading/source/src/");
         check(readAll(tp + QStringLiteral("TranslateTool.h")).contains(QLatin1String("qb::tools::ToolLicenses"))
@@ -386,11 +386,11 @@ int main(int argc, char **argv)
                                         "device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files "
                                         "would be plain)."),
             QCoreApplication::translate("SpeechOptions", "The model is downloaded once, when you choose it (from whisper.cpp's model files on Hugging "
-                                                         "Face); after that nothing leaves this computer. Another model can be installed with the "
-                                                         "add-on \"Transcription Model\"."),
+                                                         "Face); after that nothing leaves this computer. A model file of your own can be used "
+                                                         "instead: File > Options > General > AI Models > Transcription Model."),
             QCoreApplication::translate("qb::readaloud::ReadAloudPage",
                                         "Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. "
-                                        "Nothing is installed until you install it here. The sound is only played, never saved.")};
+                                        "Its models and voices are downloaded only when you choose them. The sound is only played, never saved.")};
         bool english = false;
         for (const QString &m : moved)
             english |= m.startsWith(QLatin1String("One setting")) || m.startsWith(QLatin1String("Only lines")) || m.startsWith(QLatin1String("The model is")) || m.startsWith(QLatin1String("Read Aloud reads"));

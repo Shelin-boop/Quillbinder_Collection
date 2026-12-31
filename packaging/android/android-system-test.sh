@@ -83,6 +83,8 @@ pack() { # <name> <dir> <script args...>
 pack hunspell "$PWD/.hunspell/$ABI" bash packaging/android/android-hunspell.sh "$NDK" "$ABI" "$PWD/.hunspell/$ABI"
 pack openssl "$PWD/.openssl/$ABI" bash packaging/android/android-openssl.sh "$NDK" "$ABI" "$PWD/.openssl/$ABI"
 pack crypto "$PWD/.crypto/$ABI" bash packaging/android/android-crypto.sh "$NDK" "$ABI" "$PWD/.crypto/$ABI"
+# (Android 0.114.0) without them the program is built with no encryption at all, and the tests run for hours for nothing
+[ -f "$PWD/.crypto/$ABI/lib/librnp.a" ] || { tail -15 "$OUT/st-crypto.log" >> "$SUM"; say "result: build failed (the encryption libraries)"; exit 0; }
 pack aiengine "$PWD/.aiengine/$ABI" bash packaging/android/android-ai-engine.sh "$NDK" "$ABI" "$PWD/.aiengine/$ABI"
 bash packaging/android/android-onnxruntime.sh "$ABI" "$PWD/.onnxruntime/$ABI" > "$OUT/st-onnxruntime.log" 2>&1
 # (Android 0.106.0, item 199: no espeak-ng any more; it was Kokoro's, and libqbvoice is in its place)
@@ -508,6 +510,45 @@ start_partner() {
   if [ -n "$ipb" ] && [ -n "$("$ADBB" shell pidof "$PKG" | tr -d '\r')" ]; then PARTNER="$ipb:47700"; SELF="$ipa"; fi
   say "second tablet: $(tail -1 "$OUT/st-install2.txt" | tr -d '\r'); this tablet $ipa, the agent's ${ipb:-none}; partner '${PARTNER}' ($(mins))"
 }
+# (Android 0.114.0) S-F09 measures how fast a typed word arrives at the other tablet, and it began in the second in which that tablet was
+# ready: Android had been started anew there a minute before and still had work of its own, on the same processors as both programs. Now
+# the case waits until the machine rests, four minutes at most, and the job's log says how busy the machine was before and during it
+cpu_now() { awk '/^cpu / { t = 0; for (k = 2; k <= 9; k++) t += $k; print t, $5 + $6, $9 }' /proc/stat; }   # all, at rest, taken by others
+cpu_since() { # <what cpu_now said before>: "<busy, percent> <taken from this machine by others, percent>"
+  awk -v a="$1" -v b="$(cpu_now)" 'BEGIN { split(a, x); split(b, y); d = y[1] - x[1]; if (d < 1) d = 1
+    printf "%d %d", 100 - 100 * (y[2] - x[2]) / d, 100 * (y[3] - x[3]) / d }'
+}
+# what the processors of both tablets do while a case runs, in the last of its repetitions (QB_ST_REPEAT)
+PROFILES=0; PROFILED=0
+profile_start() { # <case>
+  PROFILES=$((PROFILES + 1)); PROFILED=0
+  [ $PROFILES -eq "$(grep -c "^$1[[:space:]]" "$OUT/st-list-run.txt")" ] || return 0
+  PROFILED=1
+  "$ADB" shell "simpleperf record -a -e cpu-clock -f 300 --duration 50 -o /data/local/tmp/qb.perf" < /dev/null > /tmp/qbst-perf1.txt 2>&1 &
+  [ -n "$PARTNER" ] && "$ADBB" shell "simpleperf record -a -e cpu-clock -f 300 --duration 50 -o /data/local/tmp/qb.perf" < /dev/null > /tmp/qbst-perf2.txt 2>&1 &
+}
+profile_end() { # <folder>
+  [ $PROFILED = 1 ] || return 0
+  local n=1 a
+  for a in "$ADB" "$ADBB"; do
+    { tail -3 /tmp/qbst-perf$n.txt
+      "$a" shell "cd /data/local/tmp && simpleperf report -i qb.perf --sort comm 2>&1 | head -30; simpleperf report -i qb.perf --sort comm,dso 2>&1 | head -40; simpleperf report -i qb.perf --sort comm,dso,symbol 2>&1 | head -110" < /dev/null | tr -d '\r' | cut -c1-230
+    } > "$1/perf-$n.txt" 2>&1
+    n=$((n + 1))
+  done
+}
+calm() { # <case>
+  local t before b=0 quiet=0 first=""
+  t=$(date +%s)
+  while [ $(( $(date +%s) - t )) -lt 240 ]; do
+    before=$(cpu_now); sleep 5
+    b=$(cpu_since "$before"); b=${b%% *}
+    [ -n "$first" ] || first=$b
+    if [ "$b" -lt 40 ]; then quiet=$((quiet + 1)); else quiet=0; fi
+    [ $quiet -ge 3 ] && break
+  done
+  say "$1: waited $(( $(date +%s) - t )) s for the machine to rest: $first % busy at first, $b % at the end ($(nproc) processors,$(sed -n 's/^model name[^:]*://p' /proc/cpuinfo | head -1))"
+}
 fresh() { # the app as never started: no data, the access to the shared folders given
   "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
   # (Android 0.106.0, item 346) the tablet wide again, after a case that turned it from outside
@@ -565,7 +606,8 @@ outside_steps() {
   steps=$("$ADB" shell cat "$f" < /dev/null 2>/dev/null | tr -d '\r')
   while IFS= read -r step; do
     case "$step" in
-      "input "*) if [[ "${step#input }" =~ ^[a-z0-9\ ]+$ ]]; then "$ADB" shell input ${step#input } < /dev/null > /dev/null 2>&1; fi ;;
+      "input "*) if [[ "${step#input }" =~ ^[a-z0-9\ ]+$ ]]; then "$ADB" shell input ${step#input } < /dev/null > /dev/null 2>&1
+                 else echo "NOT DONE, only small letters, digits, and spaces: $step" >> "$OUT/st-outside.log"; fi ;;
       "sleep "*) if [[ "${step#sleep }" =~ ^[0-9]+$ ]] && [ "${step#sleep }" -le 60 ]; then sleep "${step#sleep }"; fi ;;
       # (Android 0.106.0, item 346) the tablet turned: Android's user rotation, locked (0 wide, 1 upright), as a writer turns it
       "rotate "*) if [[ "${step#rotate }" =~ ^[0-3]$ ]]; then
@@ -592,6 +634,13 @@ outside_steps() {
                     "$ADB" shell "screencap -p $WATCH_DIR/screen-${step#screen }.png; chmod 666 $WATCH_DIR/screen-${step#screen }.png" < /dev/null > /dev/null 2>&1
                     "$ADB" pull "$WATCH_DIR/screen-${step#screen }.png" "$OUT/st-shots/$(basename "$WATCH_DIR")-${step#screen }.png" < /dev/null > /dev/null 2>&1
                   fi ;;
+      # (Android 0.114.0, A-W11) a picture of Android's list of recent apps, opened from the program; then the program in front again
+      "recents "*) if [[ "${step#recents }" =~ ^[a-z0-9-]{1,40}$ ]]; then
+                     "$ADB" shell input keyevent 187 < /dev/null > /dev/null 2>&1; sleep 4
+                     "$ADB" shell "screencap -p $WATCH_DIR/screen-${step#recents }.png; chmod 666 $WATCH_DIR/screen-${step#recents }.png" < /dev/null > /dev/null 2>&1
+                     "$ADB" pull "$WATCH_DIR/screen-${step#recents }.png" "$OUT/st-shots/$(basename "$WATCH_DIR")-${step#recents }.png" < /dev/null > /dev/null 2>&1
+                     "$ADB" shell am start -n "$ACT" < /dev/null >> "$OUT/st-outside.log" 2>&1; sleep 3
+                   fi ;;
       # (Android 0.112.0, A-L02) an address in a VPN: an interface as Android makes it for one ("tun" and a number)
       "vpn on") "$ADB" shell "ip tuntap add dev tun9 mode tun || ip link add tun9 type dummy; ip addr add 10.77.0.2/24 dev tun9; ip link set tun9 up; ip addr show tun9" < /dev/null >> "$OUT/st-outside.log" 2>&1; sleep 1 ;;
       "vpn off") "$ADB" shell "ip link delete tun9" < /dev/null >> "$OUT/st-outside.log" 2>&1 ;;
@@ -819,6 +868,8 @@ run_case() {
   # (Android 0.100.0) Speech Transcription is a built-in part on Android (the APK's assets), not one of the build's tool
   # plug-ins as on Linux: its cases install it from the package of this build first, as the program's start does
   case "$id" in S-R0[1-6]|U-23|A-S01|A-M01) EXTRA_ENV+=("QB_BUILTIN_ADDONS=$DEV/build/addons-dist") ;; esac
+  # (Android 0.114.0) every entry of the menu monkey in its log: the last line says where it was
+  case "$id" in S-E04) EXTRA_ENV+=("QB_CS_MONKEY_ALL=1") ;; esac
   case "$id" in S-F14) fetch_pocket; EXTRA_ENV+=("QB_CS_POCKET_DIR=$DEV/build/pocket-en") ;; esac
   # (item 162) A-R02: the real models and the engine packages
   case "$id" in A-R02) fetch_models ;; S-F14) push_engines ;; A-R03) fetch_model addons/translation-proofreading/source/resources/catalog.json qwen3-1.7b ;; esac
@@ -847,12 +898,17 @@ run_case() {
     "$ADB" shell wm density 320 > /dev/null 2>&1
     sleep 8
   fi
-  local c0 r secs v=""
+  local c0 r secs v="" cpu0
+  case "$id" in S-F09) calm "$name" ;; esac
+  [ -n "${QB_ST_REPEAT:-}" ] && profile_start "$id"
+  cpu0=$(cpu_now)
   c0=$(date +%s)
   WATCH_NEEDS=$needs; WATCH_DIR="$DEV/results/$name"
+  printf '%s' "$name" > /tmp/qbst-case
   r=$(run_app "$limit" "$DEV/results/$name/case.log" --case "$id" "$DEV/results/$name")
   WATCH_NEEDS=""
   secs=$(( $(date +%s) - c0 ))
+  case "$id" in S-F09) say "$name: the machine was $(cpu_since "$cpu0" | sed 's/ / % busy while it ran, and others took /') % of its time" ;; esac
   if [ "$r" = ended ] || [ "$r" = killed ]; then
     # (Android 0.100.0) the case's start: the check afterwards counts only the ends Android recorded since then (each case
     # starts without the app's data, so the program takes Android's record of earlier cases' ends for new; G1)
@@ -877,6 +933,7 @@ run_case() {
     sleep 4
   fi
   mkdir -p "$OUT/st-logs/$name"
+  [ -n "${QB_ST_REPEAT:-}" ] && profile_end "$OUT/st-logs/$name"
   for f in case.log verify.log facts.json subcases.txt; do "$ADB" pull "$DEV/results/$name/$f" "$OUT/st-logs/$name/$f" > /dev/null 2>&1; done
   # Android 0.93.2 (to-do item 35): the program's own log lines of the case (the paste's "clipboard: ...", the
   # keyboard's "keyboard: ...", the tablet's "qb.tablet" lines), as Android's log has them
@@ -1032,6 +1089,36 @@ fresh
 r=$(run_app 1500 "$DEV/fixtures.log" --fixtures "$DEV/fixtures")
 "$ADB" pull "$DEV/fixtures.log" "$OUT/st-fixtures.log" > /dev/null 2>&1
 say "fixtures: $r, $(tail -1 "$OUT/st-fixtures.log" 2>/dev/null | tr -d '\r') ($(mins))"
+# (Android 0.114.0) named cases several times in a row, to compare what they measure between two builds (android-probe.yml)
+if [ -n "${QB_ST_REPEAT:-}" ] && [ -n "$ONLY" ]; then
+  awk -v o=" $ONLY " -v n="$QB_ST_REPEAT" 'index(o, " " $1 " ") { l[++c] = $0 } END { for (i = 1; i <= n; i++) for (j = 1; j <= c; j++) print l[j] }' \
+    "$OUT/st-list-run.txt" > "$OUT/st-list-n.txt" && mv "$OUT/st-list-n.txt" "$OUT/st-list-run.txt"
+fi
+
+# (Android 0.114.0) what the machine under the tablet has left, into the job's own log while the cases run: twice the machine went away in the
+# middle of S-E04 (tablet 5 of the runs 52897402904 and 52924205903, "The runner has received a shutdown signal") and took every log
+# with it. One line every five minutes, and every minute when the memory gets short; with less than 600 MB the case is ended (it then
+# counts as failed) before the machine goes down
+watch_machine() {
+  local n=0 free emu app name last pid
+  while sleep 60; do
+    n=$((n + 1))
+    free=$(awk '/^MemAvailable:/ { printf "%d", $2 / 1024 }' /proc/meminfo)
+    [ $((n % 5)) -eq 0 ] || [ "$free" -lt 3000 ] || continue
+    emu=$(ps -eo rss=,comm= | awk '$2 ~ /^qemu/ { printf "%s%d", c, $1 / 1024; c = "+" }')
+    name=$(cat /tmp/qbst-case 2>/dev/null)
+    pid=$(alive); pid=${pid%% *}
+    app=""; [ -n "$pid" ] && app=$("$ADB" shell ps -A -o PID,RSS < /dev/null 2>/dev/null | tr -d '\r' | awk -v p="$pid" '$1 == p { printf "%d", $2 / 1024 }')
+    last=$("$ADB" shell tail -n 1 "$DEV/results/$name/case.log" < /dev/null 2>/dev/null | tr -d '\r' | cut -c1-160)
+    echo "  machine ($(mins)): $free MB of memory free, the tablet takes ${emu:-?} MB, the program on it ${app:-?} MB, disk $(df -h --output=avail / | tail -1 | tr -d ' ') free; $name: $last"
+    if [ "$free" -lt 600 ]; then
+      echo "  machine: too little memory, $name is ended"
+      "$ADB" shell am force-stop "$PKG" < /dev/null > /dev/null 2>&1
+    fi
+  done
+}
+watch_machine &
+WATCHER=$!
 
 # ---- the cases
 # (2026-12-23) the whole run's cases by name: when a tablet is lost, only those that no tablet came to run again (android-test-join.py)
@@ -1061,6 +1148,11 @@ while read -r id quick full needs title <&3; do
   est=$quick; [ "$PROFILE" = full ] && est=$full
   limit=$(awk -v e="$est" -v f="$FACTOR" 'BEGIN { printf "%d", e * f + 120 }')
   run_case "$id" "$title" "$limit" "$needs" "" 0
+  if [ -n "${QB_ST_REPEAT:-}" ]; then
+    rm -rf "$OUT/st-logs/$id-$n"; mv "$OUT/st-logs/$id" "$OUT/st-logs/$id-$n"
+    "$ADB" shell "rm -rf '$DEV/results/$id' '$DEV/results/$id@'*" > /dev/null 2>&1
+    continue
+  fi
   # the sub-runs the case asked for (subcases.txt: "<variant>" and NAME=VALUE pairs; QB_ST_KEEP_DATA=1 keeps the
   # app's data, as after a restart), each counted as a case of its own: <case>@<variant>
   if [ -s "$OUT/st-logs/$id/subcases.txt" ]; then
@@ -1086,6 +1178,7 @@ tar -C "$OUT" -czf "$OUT/st-logs.tar.gz" st-logs 2>/dev/null
 rm -rf "$OUT/st-logs"
 "$ADB" emu kill > /dev/null 2>&1
 sleep 3
+pkill -P $WATCHER 2>/dev/null; kill $WATCHER 2>/dev/null
 kill $EMU 2>/dev/null
 [ -n "$EMU2" ] && kill "$EMU2" 2>/dev/null
 nf=$((failed + hung + broke + left))

@@ -206,7 +206,7 @@ int main(int argc, char **argv)
         return failures ? failures : 1;
     auto *ti = qobject_cast<tools::ToolInterface *>(tool);
     auto *tm = qobject_cast<tools::ToolModels *>(tool);
-    check(ti && ti->version() == QLatin1String("1.11") && tm && toolhost::host().apiVersion() >= 140,
+    check(ti && ti->version() == QLatin1String("1.12") && tm && toolhost::host().apiVersion() >= 140,
           QStringLiteral("version 1.11; it answers the program's model registry (ToolModels); the program offers interface 1.4"),
           ti ? ti->version() : QString());
 
@@ -239,8 +239,8 @@ int main(int argc, char **argv)
     // ---- minApp: the package, and what the update file does with it
     {
         QFile mf(QStringLiteral(QB_TEST_SOURCE_DIR "/addons/speech-transcription/manifest.json"));
-        check(mf.open(QIODevice::ReadOnly) && mf.readAll().contains("\"minApp\": \"0.100.0\""),
-              QStringLiteral("the add-on's manifest needs Quillbinder 0.100.0 (1.11: the tool interface 1.4, the one model; the program's version is raised by another package)"));
+        check(mf.open(QIODevice::ReadOnly) && mf.readAll().contains("\"minApp\": \"0.114.0\""),
+              QStringLiteral("the add-on's manifest needs Quillbinder 0.114.0 (1.12: tool interface 1.9, one place for the models)"));
         using namespace updates;
         auto fileEntry = [](const QString &name) {
             return QJsonObject{{"url", QStringLiteral("https://example.org/") + name}, {"name", name}, {"sha256", QString(64, QLatin1Char('a'))},

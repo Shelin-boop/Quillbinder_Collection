@@ -400,10 +400,10 @@ def cmd_notes(path, package, files_dir, out):
             non_commercial_sentence(e), "",
             "## Installing", ""]
     text += ["In Quillbinder for Android %s or later (tablets, 64-bit ARM): download `%s` on the tablet, then "
-             "**Help > Add-ons and Updates > Install Update or Add-on** in Quillbinder (the file window opens in the Download folder) and "
+             "**Help > Add-ons and Updates > Add-on Manager > Install From File** in Quillbinder (the file window opens in the Download folder) and "
              "choose it. The install window says that the add-on is signed with the add-on key \"Quillbinder official "
              "add-ons\", which the Quillbinder project vouches for; Quillbinder offers to start again, which loads it. The add-on is kept "
-             "in the app's own folder; its models are downloaded from the add-on's window (**Models...**)." % (need, pkg), ""]
+             "in the app's own folder; its models are downloaded in **File > Options > General > AI Models**." % (need, pkg), ""]
     if m.get("whatsNew"):
         text += ["## What is new", ""] + ["- %s" % w for w in m["whatsNew"]] + [""]
     text += ["## Files", ""]

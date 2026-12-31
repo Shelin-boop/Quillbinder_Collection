@@ -13,7 +13,7 @@ set(APP_ID   "quillbinder")
 # packages and AppInfo.h see one number. A word after the number ("beta"; empty for a normal release) is shown in Help > About
 # and System Information and is never part of version comparisons. The user, 2026-12-22: no rc after 0.109.2 rc4, only beta and
 # stable, as on Linux and Windows; 1.0.0 is the first stable version.
-set(APP_VERSION_ANDROID "0.113.0")
+set(APP_VERSION_ANDROID "0.114.0")
 set(APP_VERSION_LABEL_ANDROID "beta")
 set(APP_VERSION "${APP_VERSION_ANDROID}")
 set(APP_VERSION_LABEL "${APP_VERSION_LABEL_ANDROID}")
@@ -257,7 +257,7 @@ qt_add_executable(${APP_ID} src/main.cpp ${QB_RESOURCES_QRC} ${QB_TRANSLATIONS_Q
 target_sources(${APP_ID} PRIVATE src/android/Mobile.h src/android/MobileBars.cpp src/android/MobileTouch.cpp
   src/android/MobileHandles.cpp src/android/MobileFiles.cpp src/android/MobileStart.cpp
   src/android/MobileOpen.cpp src/android/MobileCare.cpp src/android/MobilePen.cpp src/android/MobileWords.cpp
-  src/android/MobileRoom.cpp src/android/MobileShown.cpp)
+  src/android/MobileRoom.cpp src/android/MobileShown.cpp src/android/MobileSecret.cpp)
 # (Android 0.93.0: MobileWindows.cpp, the guard for new windows while the keyboard program calls, a fault of
 # Qt 6.12.0 repaired in Qt 6.12.1, is gone.) (Android 0.109.2: MobileTouch.cpp gives Qt a pen's events once more, with the right
 # place on the screen, through a private header of the same Qt.)

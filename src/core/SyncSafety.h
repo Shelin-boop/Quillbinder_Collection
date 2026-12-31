@@ -18,6 +18,10 @@
 namespace qb {
 namespace syncsafe {
 
+// (Android 0.114.0) The name that this device has without one of the writer's own. Android calls every device "localhost" and tells an app no better
+// name, so it is "Android Device" there. An "localhost" that earlier versions kept in their settings is no name of the writer's (givenName: "" then).
+QString systemName();
+QString givenName(const QString &kept);
 // The name of this computer in lock files and in the names of kept copies.
 QString deviceName();
 // A name of the writer's own for this computer (File > Options > Saving, 0.64.1, audit D-3); "" = the
@@ -26,6 +30,12 @@ void setDeviceName(const QString &name);
 // This computer in a lock without its name (0.64.1): a hash of the system's machine id, so that two
 // computers the writer gave the same name are still told apart; it says nothing about the computer.
 QString machineKey();
+// (Android 0.114.0) Up to 0.113.0 every tablet had the same code, made from "localhost": Android has no machine id where Qt looks for it. Now it is the
+// tablet's own (Settings.Secure.ANDROID_ID, which Android makes for this app on this device).
+QString sharedMachineKey();
+// Is what carries this code and was written at this time from this device? The code of before is, when it was written before this tablet got the version
+// that it runs: it may be this tablet's, as it was taken to be then. What was written with it later is from a tablet that still has 0.113 or older.
+bool fromHere(const QString &key, const QDateTime &when);
 QString userName();
 // One per running program (a new one at every start).
 QString instanceId();
@@ -47,6 +57,15 @@ bool changedSince(const Stamp &before, const QString &path);
 // "<what> (<device or 'other'> yyyy-mm-dd hh-mm-ss).<ext>"; returns the copy's path ("" if it
 // could not be made). what: a readable name ("Chapter 3 text", "project file").
 QString keepCopy(const QString &file, const QString &settingsDir, const QString &what);
+
+// 0.114.0: `name` is what a sync program calls another computer's version of `of` when it puts it beside it ("text-LAPTOP.rtf", "Novel (Desk's conflicted
+// copy).qbx"): the same beginning, then no letter or digit (both names without a folder).
+bool isCopyNameOf(const QString &name, const QString &of);
+// The names without those that are such copies of another one in the list.
+QStringList withoutCopies(const QStringList &names);
+// The name of the project file in a folder ("" when there is none): the one named like the folder, else the first that is no copy of another one.
+// "Novel-LAPTOP.qbx" stands before "Novel.qbx" in every sorted list, and was taken for the project's file wherever the first one was taken.
+QString projectFileIn(const QString &folder);
 
 // ---------------------------------------------------------------- the lock
 

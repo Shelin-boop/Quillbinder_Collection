@@ -48,6 +48,9 @@ QString lastActiveText(const collab::ProjectStatus &p);
 QString offlineText(const collab::ProjectStatus &p);
 // Stop Sharing (host) or Leave (client): asks first, naming the devices online and the unconfirmed changes. True when done.
 bool stopSharingFlow(QWidget *parent, const QString &uuid);
+// 0.114.0, before a project is shared or put on the server: the folder has the marks of a sharing that this device knows nothing of (its own one
+// of before Live Sync was set up anew, or another device's). The writer is asked, and what the sharing left is put aside. True: go on.
+bool earlierSharingFlow(QWidget *parent, const QString &folder);
 // Transfer Hosting...: asks which online editor device gets it (desktops that may host); true when a transfer was started
 bool transferHostingFlow(QWidget *parent, const QString &uuid);
 

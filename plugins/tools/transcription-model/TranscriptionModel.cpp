@@ -2,6 +2,7 @@
 
 #include "core/TestSwitches.h"
 
+#include <QApplication>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -364,13 +365,12 @@ TranscriptionModelWindow::TranscriptionModelWindow(ToolHost *host, QWidget *pare
     setWindowTitle(tr("Transcription Model"));
     auto *lay = new QVBoxLayout(this);
     auto *intro = new QLabel(tr("Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo "
-                                "(8 bit), which it downloads with the program's download window. Here you can use a model file "
+                                "(8 bit), which is downloaded in File > Options > Speech. Here you can use a model file "
                                 "of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: "
                                 "the description in the file, and a test transcription of a short recording, which the program "
                                 "runs in a process of its own. This finds files that are broken, not files made to do harm: "
-                                "use only model files from sources you trust. While this add-on is "
-                                "switched on, the file replaces the standard model; if you remove or switch off the add-on, the "
-                                "standard model is used again."),
+                                "use only model files from sources you trust. The file replaces the standard model until you press "
+                                "\"Use the Standard Model\"."),
                              this);
     intro->setWordWrap(true);
     lay->addWidget(intro);
@@ -525,7 +525,9 @@ QList<Command> TranscriptionModelTool::commands() const
     Command c;
     c.key = QStringLiteral("transcription-model.show");
     c.text = tr("Transcription &Model…");
-    c.place = QStringLiteral("edit/writing-tools");
+    // tool interface 1.9 (0.114.0): a button below the list of the AI models in the options; until then it stood in Edit > Writing Tools,
+    // beside the tools, though it is a setting
+    c.place = QStringLiteral("ai-models");
     c.icon = QStringLiteral("audio-input-microphone");
     c.toolTip = tr("Use a model file of your own for Speech Transcription");
     return {c};
@@ -535,9 +537,16 @@ void TranscriptionModelTool::run(const QString &key)
 {
     if (key != QLatin1String("transcription-model.show") || !m_host)
         return;
+    // it is opened from the options, a modal window: over them, or it would lie behind and take no click
+    QWidget *over = QApplication::activeModalWidget();
+    if (m_window && over && over != m_window && m_window->parentWidget() != over && !m_window->isChecking())
+        delete m_window.data();
     if (!m_window) {
-        m_window = new TranscriptionModelWindow(m_host, m_host->window());
+        m_window = new TranscriptionModelWindow(m_host, over ? over : m_host->window());
         m_window->setAttribute(Qt::WA_DeleteOnClose);
+        m_window->setWindowModality(over ? Qt::WindowModal : Qt::NonModal);
+        if (auto *owner = qobject_cast<QDialog *>(over))
+            QObject::connect(owner, &QDialog::finished, m_window.data(), &QWidget::close);
     }
     m_window->show();
     m_window->raise();

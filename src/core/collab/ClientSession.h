@@ -11,6 +11,7 @@
 //   <replica>/livesync-local/outbox, drafts, blobs, hashes.json
 #include "core/collab/Blobs.h"
 #include "core/collab/Clock.h"
+#include "core/collab/KnownFiles.h"
 #include "core/collab/Locks.h"
 #include "core/collab/Manifest.h"
 #include "core/collab/Outbox.h"
@@ -65,6 +66,8 @@ public:
         // before the first file comes.
         std::function<QJsonObject()> keysHere;
         std::function<void(const QJsonObject &keys)> takeKeys;
+        // 0.114.0: what Live Sync itself put into the folder (KnownFiles.h; the caller's, it lives longer than the session). Without it nothing is compared.
+        KnownFiles *known = nullptr;
     };
     explicit ClientSession(const Config &config, QObject *parent = nullptr);
     ~ClientSession() override;
@@ -76,6 +79,9 @@ public:
     // the link is gone (also called when it closes): the session is Offline, the locks are kept as far as known
     void detach();
     bool isAttached() const { return !m_link.isNull(); }
+    // 0.114.0: looks whether another program wrote into the folder (a sync program), everywhere or in the folders of these documents. What it put there
+    // is never the next version of the text: an older state gives way to the host's, one that nobody knows becomes a question. True when there was something.
+    bool lookForStrangers(const QStringList &docs = {});
 
     State state() const { return m_state; }
     QString failure() const { return m_failure; }
@@ -263,6 +269,8 @@ signals:
     void meetingFailed(const QString &code, const QString &why);
     // 0.111.0: how far this device has counted now (to be kept outside the folder)
     void counted(const qb::collab::VersionSite &site);
+    // 0.114.0: another program has written these files (lookForStrangers); told when they are dealt with
+    void strangersFound(const qb::collab::KnownFiles::Strangers &found);
     // (0.111.0) The host did not delete these items, or put them into the Trash: another device writes in one of them, or changed it
     // meanwhile. The rest of the request is sent again; a window that has them no more takes them back.
     void notRemoved(const QString &opId, const QStringList &items);
@@ -322,6 +330,7 @@ private:
     bool isNeededNow(const QString &hash) const;
     void applyEvents();
     bool placeFiles(const QJsonArray &files, QString *error);
+    bool takeStrangers(const KnownFiles::Strangers &found, const Manifest &here);
     void checkSyncDone();
     void tellHave();
     qint64 m_haveTold = -1;
@@ -390,6 +399,7 @@ private:
     QHash<QString, qint64> m_replacedFrom;
     Newer m_replacedKeys;
     Replaced m_replaced;
+    QStringList m_untold; // 0.114.0: files that the full copy replaced before the drive had no room to note it: told with the next one
     Manifest m_target;
     ManifestDiff m_plan;
     QStringList m_toFetch;   // hashes still to get
@@ -437,6 +447,10 @@ private:
     Extension m_extension;
     std::function<bool(qint64, const QStringList &, const QJsonArray &)> m_hostOlder;
     bool m_wasHosts = false; // (0.111.0) the files are those this device had as the host: a whole project, although it is no copy of the new host's yet
+    // 0.114.0: the folder is compared with the host's list of files at the next connection. Changed: another program wrote into it. First: nothing is known
+    // yet of what Live Sync put there (a copy of an earlier version), so a file with the host's version and another content is one that nobody knows.
+    enum class Compare { No, Changed, First };
+    Compare m_compare = Compare::No;
     qint64 m_olderHead = -1; // the host's state is older than this copy: its number (what the copy has is kept before it is replaced)
     QJsonArray m_setBacks;
     bool keepBeforeOlder();

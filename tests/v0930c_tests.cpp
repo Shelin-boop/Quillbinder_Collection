@@ -258,12 +258,12 @@ static void moveOld(const QString &W)
     w.show();
     settle(200);
     QAction *act = moveAction(w);
-    check(act && !act->isEnabled(), QStringLiteral("without a project the command is off"));
+    check(act && !act->isEnabled() && !act->isVisible(), QStringLiteral("without a project the command is off, and not in the menu (0.114.0)"));
     w.openProject(a.folder);
     settle(400);
     AppSettings::instance().backupDir = dir; // the opening applies the project's own settings: set after it
     act = moveAction(w);
-    check(act && act->isEnabled(), QStringLiteral("with old backups in the project's own folder the command is on"),
+    check(act && act->isEnabled() && act->isVisible(), QStringLiteral("with old backups in the project's own folder the command is there and on"),
           QStringLiteral("former %1 / %2 / project %3").arg(backup::formerBackupsFor(w.project(), dir).size()).arg(backup::formerProjectFolder(w.project(), dir), w.project() ? w.project()->folderPath() : QString()));
     QString asked, told;
     answer(QStringLiteral("moveOldBackupsAsk"), QStringLiteral("Move"), QStringLiteral("move-old-backups-ask"), &asked);
@@ -284,7 +284,7 @@ static void moveOld(const QString &W)
               && QDir(former).exists(),
           QStringLiteral("the report names what was left and why; the folder stays while something is in it"), told);
     act = moveAction(w);
-    check(act && act->isEnabled(), QStringLiteral("the command stays on while an old backup is left"));
+    check(act && act->isEnabled() && act->isVisible(), QStringLiteral("the command stays while an old backup is left"));
     // after taking the blocker away: the rest moves and the empty folder goes
     QFile::remove(dir + QLatin1Char('/') + names.at(1));
     QFile::remove(former + QStringLiteral("/notes.txt"));
@@ -292,7 +292,7 @@ static void moveOld(const QString &W)
     check(r.moved.size() == 1 && r.left.isEmpty() && r.folderRemoved && !QDir(former).exists() && QFile::exists(dir + QLatin1Char('/') + names.at(1)),
           QStringLiteral("the rest is moved and the empty old folder is removed"), r.left.join(QLatin1Char(' ')));
     act = moveAction(w);
-    check(act && !act->isEnabled(), QStringLiteral("with nothing left to move the command is off"));
+    check(act && !act->isEnabled() && !act->isVisible(), QStringLiteral("with nothing left to move the command is gone"));
     w.closeProject();
     settle(200);
     act = moveAction(w);

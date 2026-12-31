@@ -121,8 +121,9 @@ with tempfile.TemporaryDirectory() as tmp:
         page = fh.read()
     with open(os.path.join(tmp, "site", "index.html"), encoding="utf-8") as fh:
         index = fh.read()
-    check("--addon gives the add-on releases: the add-ons page names their systems; --also still gives the other systems' cards",
-          rc == 0 and "for Linux, Windows</span>" in page and "for Linux, Android</span>" in page
+    check("--addon gives the add-on releases, but an add-on that is a part of the program is not on the add-ons page (0.114.0); --also "
+          "still gives the other systems' cards",
+          rc == 0 and 'data-addon="' not in page and "transcription-model" not in page and "translation-proofreading" not in page
           and "releases/download/v0.109.0-android-rc2/Quillbinder-0.109.0-rc2-android-arm64.apk" in index, page[-2500:])
     card = index[index.find('id="servers"'):]
     check("the translation server's AppImage (0.110.0) is on the card \"Servers\" (2026-12-25), not on Linux' card and not the small program",

@@ -74,7 +74,7 @@ v0100c v0100i v0100j v0990n v0990b
 v060 v0100e v0100h v0100r v0700 v0902 v0904 v0913 w2 w3 v040 v050 v0940b v0401 m10 m12 v061 v0100g v0100l v0990h v0990m w4c
 m14 v0990l
 v0111r v0111q v0111b v0111f v0111i v1101l
-v0112n v0112p v0112h v0112r v0112b v0112g v0113k v0113u v0113c v0113d v0113s"
+v0112n v0112p v0112h v0112r v0112b v0112g v0113k v0113u v0113c v0113d v0113s v0114t v0114c v0114s v0114r v0114b v0114e v0114a v0114o v0114f"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
 if [ "$MODE" = build ]; then
@@ -114,6 +114,8 @@ pack() { # <name> <dir> <script args...>
 pack hunspell "$PWD/.hunspell/$ABI" bash packaging/android/android-hunspell.sh "$NDK" "$ABI" "$PWD/.hunspell/$ABI"
 pack openssl "$PWD/.openssl/$ABI" bash packaging/android/android-openssl.sh "$NDK" "$ABI" "$PWD/.openssl/$ABI"
 pack crypto "$PWD/.crypto/$ABI" bash packaging/android/android-crypto.sh "$NDK" "$ABI" "$PWD/.crypto/$ABI"
+# (Android 0.114.0) without them the program is built with no encryption at all, and the tests run for hours for nothing
+[ -f "$PWD/.crypto/$ABI/lib/librnp.a" ] || { tail -15 "$OUT/st-crypto.log" >> "$SUM"; say "result: build failed (the encryption libraries)"; exit 0; }
 pack aiengine "$PWD/.aiengine/$ABI" bash packaging/android/android-ai-engine.sh "$NDK" "$ABI" "$PWD/.aiengine/$ABI"
 bash packaging/android/android-onnxruntime.sh "$ABI" "$PWD/.onnxruntime/$ABI" > "$OUT/st-onnxruntime.log" 2>&1
 # (Android 0.106.0, item 199: no espeak-ng any more; it was Kokoro's, and libqbvoice is in its place)

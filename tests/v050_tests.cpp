@@ -292,7 +292,7 @@ static int runBase()
         return failures;
     compile::PluginManager::instance().load();
     media::EngineInterface *e = playback::engine();
-    check(e && e->version() == QLatin1String("2.1"), QStringLiteral("the media engine of Media Playback 2.1 is loaded"),
+    check(e && e->version() == QLatin1String("2.2"), QStringLiteral("the media engine of Media Playback 2.2 is loaded"),
           e ? e->version() : QStringLiteral("none"));
     if (!e)
         return failures;
@@ -536,9 +536,9 @@ int main(int argc, char **argv)
         QStringList bf;
         for (const addons::FileEntry &fe : b.manifest.files)
             bf << fe.path;
-        check(b.isValid() && b.manifest.version == QLatin1String("2.1") && b.manifest.platform == QLatin1String("android-x86_64")
+        check(b.isValid() && b.manifest.version == QLatin1String("2.2") && b.manifest.platform == QLatin1String("android-x86_64")
                   && QFileInfo(base).size() < 30LL * 1024 * 1024,
-              QStringLiteral("Android: Media Playback 2.1 is a valid package for the tablet below the 30 MiB delivery limit"),
+              QStringLiteral("Android: Media Playback 2.2 is a valid package for the tablet below the 30 MiB delivery limit"),
               QStringLiteral("%1 %2 %3, %4 bytes").arg(b.manifest.version, b.manifest.platform, b.error).arg(QFileInfo(base).size()));
         bool noFFmpeg = true;
         for (const QString &f : std::as_const(bf))

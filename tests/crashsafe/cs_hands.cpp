@@ -41,6 +41,7 @@
 #include "ui/Outliner.h"
 #include "ui/PageDialogs.h"
 #include "ui/PrintDialogs.h"
+#include "ui/ProjectCheckDialog.h"
 #include "ui/ProjectFontsDialog.h"
 #include "ui/ProjectQuestions.h"
 #include "ui/PutOnServerDialog.h"
@@ -95,6 +96,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QScreen>
+#include <QSet>
 #include <QSlider>
 #include <QStyleOptionComboBox>
 #include <QStyleOptionSlider>
@@ -2708,7 +2710,8 @@ QStringList cutOff(QWidget *of)
     const QRect all = window->isWindow() ? window->rect() : QRect();
     QList<QWidget *> parts;
     for (QWidget *c : of->findChildren<QWidget *>())
-        if (c->isVisible() && (qobject_cast<QAbstractButton *>(c) || qobject_cast<QLabel *>(c)) && c->parentWidget() && !qobject_cast<QAbstractItemView *>(c->parentWidget()))
+        if (c->isVisible() && c->window() == window // (a help text that the pen has called is a window of its own)
+            && (qobject_cast<QAbstractButton *>(c) || qobject_cast<QLabel *>(c)) && c->parentWidget() && !qobject_cast<QAbstractItemView *>(c->parentWidget()))
             parts << c;
     for (QWidget *c : std::as_const(parts)) {
         const QRect r(c->mapTo(window, QPoint(0, 0)), c->size());
@@ -2718,7 +2721,8 @@ QStringList cutOff(QWidget *of)
             continue;
         if (!all.contains(r))
             bad << QStringLiteral("%1 is outside of the window (%2,%3 %4x%5 of %6x%7)").arg(name).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()).arg(all.width()).arg(all.height());
-        if (l ? l->wordWrap() && l->height() < l->heightForWidth(l->width()) : c->width() < c->sizeHint().width() - 1)
+        const bool inField = qobject_cast<QLineEdit *>(c->parentWidget()); // (the cross that empties a field: the field gives it its size, not its own wish)
+        if (l ? l->wordWrap() && l->height() < l->heightForWidth(l->width()) : !inField && c->width() < c->sizeHint().width() - 1)
             bad << QStringLiteral("%1 is cut off (%2x%3)").arg(name).arg(c->width()).arg(c->height());
         for (QWidget *o : std::as_const(parts))
             if (o != c && o->parentWidget() == c->parentWidget() && o->geometry().intersects(c->geometry()))
@@ -3397,6 +3401,22 @@ void caseAW11()
         const QString tag = QStringLiteral("%1-%2").arg(nameOf(tool), way ? QStringLiteral("upright") : QStringLiteral("wide"));
         const bool wide = way == 0;
         const auto picture = [&](const char *name) { outsideSteps({QStringLiteral("screen %1-%2").arg(QLatin1String(name), tag)}, 60000); };
+        // (Android 0.114.0) the six words are in no picture that Android takes of the screen: the window is one black area there. The run's picture of it,
+        // to be looked at, is the program's own drawing
+        const auto colorsOf = [&](QWidget *d, const char *name) {
+            const QImage all = screenPicture(QStringLiteral("%1-%2").arg(QLatin1String(name), tag));
+            const QRect part = QRect(plat::droid::onScreen(d, d->mapToGlobal(QPoint(0, 0))), plat::droid::onScreen(d, d->mapToGlobal(QPoint(d->width() - 1, d->height() - 1)))) & all.rect();
+            QSet<QRgb> colors;
+            for (int y = part.top(); y <= part.bottom(); ++y)
+                for (int x = part.left(); x <= part.right(); ++x)
+                    colors << (all.pixel(x, y) & 0xffffff);
+            return colors;
+        };
+        const auto hidden = [&](QWidget *d, const char *name, const QString &what) {
+            shot(d, QStringLiteral("%1-%2").arg(QLatin1String(name), tag));
+            const QSet<QRgb> colors = colorsOf(d, QByteArray(name).append("-screen").constData());
+            check(colors == QSet<QRgb>{0}, who + what + QStringLiteral(" is in no picture of the screen"), QStringLiteral("%1 colors").arg(colors.size()));
+        };
         const auto whole = [&](QWidget *d, const QString &what) {
             QStringList bad;
             // (Android gives a new window its place a moment later)
@@ -3477,7 +3497,9 @@ void caseAW11()
         const auto sheet = [&](QDialog *d, const char *name) {
             const QString what = QStringLiteral("the recovery sheet (%1)").arg(QLatin1String(name));
             whole(d, what);
-            picture(name);
+            hidden(d, name, what);
+            if (QLatin1String(name) == QLatin1String("sheet")) // (looked at by eye as well)
+                outsideSteps({QStringLiteral("recents recents-sheet-%1").arg(tag)}, 60000);
             QStringList words;
             for (int i = 1; i <= 6; ++i)
                 if (const auto *l = d->findChild<QLabel *>(QStringLiteral("sheetWord%1").arg(i)))
@@ -3496,7 +3518,7 @@ void caseAW11()
             waitFor([&] { return b->hasFocus(); }, 3000);
             const bool second = type({asked("sheetAskBLabel")}, 0, [&] { return b->text(); }, [&] { b->clear(); });
             check(first && second, who + what + QStringLiteral(" takes the two words"), QStringLiteral("\"%1\", \"%2\"").arg(a->text(), b->text()));
-            picture(wide ? "typed" : "typed-de");
+            hidden(d, wide ? "typed" : "typed-de", what + QStringLiteral(" with two words typed"));
             // Enter on the keyboard is Finish; with a pen the button itself, the keyboard still open
             const QPointer<QDialog> there(d);
             if (wide)
@@ -3605,7 +3627,8 @@ void caseAW11()
             od->showSection(OptionsDialog::SEncryption);
             od->show();
             settle(1500);
-            picture("options-after");
+            check(colorsOf(od, "options-after").size() > 20, who + QStringLiteral("the sheet is closed: the program can be photographed again"));
+            outsideSteps({QStringLiteral("recents recents-options-%1").arg(tag)}, 60000);
             bool right = false;
             NextWindow next(QStringLiteral("recoveryWords"), [&](QDialog *d) {
                 auto *edit = d->findChild<QPlainTextEdit *>(QStringLiteral("wordsEdit"));
@@ -3616,11 +3639,11 @@ void caseAW11()
                 type({QStringLiteral("hosre")}, 0, [&] { return edit->toPlainText(); }, [&] { edit->clear(); });
                 outsideSteps({QStringLiteral("input keyevent 62")}, 30000);
                 check(waitFor([&] { return said->text().contains(QLatin1String("hosre")); }, 3000), who + QStringLiteral("a mistyped word is named while one writes"), said->text());
-                picture("words-mistyped");
+                shot(d, QStringLiteral("words-mistyped-%1").arg(tag));
                 edit->clear();
                 const bool all = type(words.split(QLatin1Char(' ')), 2, [&] { return edit->toPlainText(); }, [&] { edit->clear(); });
                 check(all && go->isEnabled() && said->text().isEmpty(), who + QStringLiteral("the six words are taken as they are typed"), edit->toPlainText() + QStringLiteral(" / ") + said->text());
-                picture("words");
+                hidden(d, "words", QStringLiteral("the window for the six words"));
                 const QPointer<QDialog> there(d);
                 tap(go, "wordsGo");
                 check(waitFor([&] { return !there || !there->isVisible(); }, 8000), who + QStringLiteral("a tap on the button, with the keyboard open, tests them"), hand.way() + (said ? said->text() : QString()));
@@ -3710,7 +3733,7 @@ void caseAW11()
             s.replaces = QStringLiteral("90BD-5E11");
             NextWindow next(QStringLiteral("recoverySheet"), [&](QDialog *d) {
                 whole(d, QStringLiteral("the longest sheet"));
-                picture("sheet-new");
+                shot(d, QStringLiteral("sheet-new-%1").arg(tag));
                 const QPointer<QDialog> there(d);
                 tap(d->findChild<QPushButton *>(QStringLiteral("sheetCancel")), "sheetCancel");
                 check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("... and Cancel takes a tap"), hand.way());
@@ -3839,7 +3862,7 @@ void caseAW11()
                     const bool all = type(wordsNow.split(QLatin1Char(' ')), 1, [&] { return edit->text(); }, [&] { edit->clear(); });
                     const auto sees = [](const QWidget *x) { return x->visibleRegion().boundingRect().height() >= x->height() - 1; };
                     check(all && go->isEnabled() && sees(edit) && sees(go), who + QStringLiteral("the six words are typed in sight, with the button below them"), edit->text());
-                    picture("decrypt-words");
+                    hidden(d, "decrypt-words", what + QStringLiteral(" with the words typed"));
                     tap(go, "decryptGo");
                     auto *done = d->findChild<QLabel *>(QStringLiteral("decryptDone"));
                     check(waitFor([&] { return done->isVisible(); }, 90000), who + QStringLiteral("a tap on the button, with the keyboard open, makes the copy"),
@@ -3867,6 +3890,294 @@ void caseAW11()
             QFile::remove(file);
         }
         QGuiApplication::inputMethod()->hide();
+        settle(800);
+        hand.leave();
+        QCoreApplication::removeTranslator(&german);
+        QCoreApplication::removeTranslator(&ofQt);
+    }
+    noKeyboardAttached(false);
+    outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 30000);
+    settle(1500);
+    leaveWindowsOpen(false);
+    w->closeProject();
+    dropWindow(w);
+}
+
+// ================================================================ A-W12 Check and Clean Up by hand
+// (Android 0.114.0) Project > Check and Clean Up... on the screen of a 12-inch tablet: with a finger, wide, in English, and with a pen, upright, in
+// German. The window before the look, another folder, the look, its four pages by a tap on each, a passage that stands only in a backup found with
+// the on-screen keyboard open; then the cleanup itself: a tick set by a tap on the date, its question, the undo, once more, and deleting for good.
+// (That the command itself takes a finger, a pen and a mouse is with every other one in A-T, A-P and A-X.)
+void caseAW12()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    noKeyboardAttached(true);
+    AppSettings &as = AppSettings::instance();
+    const QString lost = QStringLiteral("Marta counted the boats, and none came back.");
+    MainWindow *w = nullptr;
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    for (const auto &[tool, way] : {std::pair(Tool::Finger, 0), std::pair(Tool::Pen, 1)}) {
+        Hand hand(tool, seed);
+        QTranslator german, ofQt;
+        if (way) {
+            check(german.load(QStringLiteral(":/translations/quillbinder_de.qm")) && ofQt.load(QStringLiteral(":/translations/qt_de.qm")), QStringLiteral("(the German texts are there)"));
+            QCoreApplication::installTranslator(&german);
+            QCoreApplication::installTranslator(&ofQt);
+        }
+        const QString who = QStringLiteral("%1, %2: ").arg(nameOf(tool), way ? QStringLiteral("upright, German") : QStringLiteral("wide"));
+        const QString tag = QStringLiteral("%1-%2").arg(nameOf(tool), way ? QStringLiteral("upright") : QStringLiteral("wide"));
+        const auto picture = [&](const char *name) { outsideSteps({QStringLiteral("screen %1-%2").arg(QLatin1String(name), tag)}, 60000); };
+        const auto whole = [&](QWidget *d, const QString &what) {
+            QStringList bad;
+            waitFor([&] { bad = notWhole(d); return bad.isEmpty(); }, 5000);
+            check(bad.isEmpty(), who + what + QStringLiteral(" is wholly on the screen, nothing cut off"), bad.mid(0, 6).join(QLatin1String("; ")));
+        };
+        const auto tap = [&](QWidget *b, const QRect &r, const char *name) {
+            hand.begin(tag + QLatin1Char(' ') + QLatin1String(name));
+            hand.tap(b, r);
+        };
+        heartbeat();
+        outsideSteps({QStringLiteral("rotate %1").arg(way)}, 30000);
+
+        // a project whose backup has a passage that the project has no more, and a folder with an older one
+        const QString at = ctx().work + QStringLiteral("/aw12-%1").arg(way), older = at + QStringLiteral("/an old drive");
+        const QString index = smallProject(at, way ? QStringLiteral("Der Leuchtturmwärter und das zwölfte Schiff") : QStringLiteral("The Lighthouse Keeper and the Twelfth Ship"));
+        if (!w)
+            w = openWindow(index);
+        else
+            check(w->closeProject() && w->openProject(index), who + QStringLiteral("(a project of its own)"));
+        if (!w || !w->project())
+            return;
+        waitFor([w, way] { const QSize s = w->screen()->size(); return way ? s.height() > s.width() : s.width() > s.height(); }, 10000);
+        settle(2000);
+        Project *p = w->project();
+        // (after the opening: a project that opens or closes reads the settings from their file again; the folder of every case's backups has other ones)
+        as.backupDir = at + QStringLiteral("/backups");
+        as.backupOnClose = as.backupOnOpen = as.backupOnManualSave = false;
+        QString err;
+        QTextDocument *text = p->docs()->text(p->draft()->children.first()->id);
+        const QString before = text->toPlainText();
+        QTextCursor(text).insertText(lost + QLatin1Char('\n'));
+        check(p->save(&err) && backup::backupProject(p, as.backupDir, 0, nullptr, &err) && backup::backupProject(p, older, 0, nullptr, &err), who + QStringLiteral("(two backups)"), err);
+        QTextCursor all(text);
+        all.select(QTextCursor::Document);
+        all.insertText(before);
+        check(p->save(&err) && !text->toPlainText().contains(lost), who + QStringLiteral("(... and a passage that goes after them)"), err);
+
+        showDoc(w, p->draft()->children.last());
+
+        step(who + QStringLiteral("Project > Check and Clean Up..."));
+        NextWindow next(QStringLiteral("projectCheckDialog"), [&](QDialog *x) {
+            auto *d = static_cast<ProjectCheckDialog *>(x);
+            whole(d, QStringLiteral("the window"));
+            picture("check-start");
+            NextWindow files(QStringLiteral("QFileDialog"), [&](QDialog *f) {
+                check(f->screen()->availableGeometry().contains(f->frameGeometry()), who + QStringLiteral("the window for choosing a folder is wholly on the screen"));
+                picture("check-folder");
+            });
+            d->findChild<QPushButton *>(QStringLiteral("checkAddFolder"))->click();
+            check(files.came() && d->places().isEmpty(), who + QStringLiteral("another folder can be chosen, and nothing is added when that is canceled"));
+            d->addPlace(older);
+            settle(400);
+            tap(d->findChild<QPushButton *>(QStringLiteral("checkLook")), d->findChild<QPushButton *>(QStringLiteral("checkLook"))->rect(), "checkLook");
+            check(waitFor([&] { return d->result().ok; }, 90000), who + QStringLiteral("a tap on the button looks"), hand.way() + d->findChild<QLabel *>(QStringLiteral("checkSaid"))->text());
+            if (!d->result().ok)
+                return;
+            check(d->result().copies.size() == 2, who + QStringLiteral("... at the backup and at the one in the other folder"), QString::number(d->result().copies.size()));
+            settle(800);
+            auto *tabs = d->findChild<QTabWidget *>(QStringLiteral("checkTabs"));
+            const char *pages[] = {"overview", "passages", "copies", "files"};
+            check(tabs->count() == 4, who + QStringLiteral("it has four pages"));
+            for (const int i : {1, 2, 3, 0}) { // (the first one is there already)
+                tap(tabs->tabBar(), tabs->tabBar()->tabRect(i), pages[i]);
+                check(waitFor([&] { return tabs->currentIndex() == i; }, 3000), who + QStringLiteral("a tap opens the page \"%1\"").arg(tabs->tabText(i)), hand.way());
+                settle(500);
+                whole(d, QStringLiteral("the page \"%1\"").arg(tabs->tabText(i)));
+                picture(QByteArray("check-").append(pages[i]).constData());
+            }
+            NextWindow numbers(QStringLiteral("QFileDialog"), [&](QDialog *f) {
+                check(f->screen()->availableGeometry().contains(f->frameGeometry()), who + QStringLiteral("the window for saving the numbers is wholly on the screen"));
+                check(static_cast<QFileDialog *>(f)->directory().absolutePath() == QDir(AppSettings::instance().lastProjectDir).absolutePath(), who + QStringLiteral("... and offers the folder of the projects, which other programs see"),
+                      static_cast<QFileDialog *>(f)->directory().absolutePath());
+                picture("check-numbers");
+            });
+            d->findChild<QPushButton *>(QStringLiteral("checkSaveNumbers"))->click();
+            check(numbers.came(), who + QStringLiteral("the numbers can be saved"));
+            tabs->setCurrentIndex(1);
+            settle(500);
+            auto *search = d->findChild<QLineEdit *>(QStringLiteral("checkSearch"));
+            auto *findings = d->findChild<QTreeWidget *>(QStringLiteral("checkFindings"));
+            auto *passage = d->findChild<QTextBrowser *>(QStringLiteral("checkText"));
+            check(findings->topLevelItemCount() == 1 && passage->toPlainText().contains(lost), who + QStringLiteral("the passage that only the backups have is there"), passage->toPlainText());
+            hand.setBrief(true); // (a finger that rests in an empty field asks for its menu)
+            tap(search, search->rect(), "checkSearch");
+            hand.setBrief(false);
+            check(waitFor([&] { return QGuiApplication::inputMethod()->isVisible() && search->hasFocus(); }, 10000), who + QStringLiteral("a tap into the search opens the on-screen keyboard"), hand.way());
+            settle(1500);
+            const auto sees = [&](QWidget *x) { return x->mapToGlobal(QPoint(0, x->height() - 1)).y() < plat::droid::keyboardEdge(d) && x->mapToGlobal(QPoint(0, 0)).y() >= 0; };
+            check(sees(search), who + QStringLiteral("... and the field stands above it"), QStringLiteral("window %1 to %2, keyboard at %3").arg(d->frameGeometry().top()).arg(d->frameGeometry().bottom()).arg(plat::droid::keyboardEdge(d)));
+            outsideSteps({QStringLiteral("input text zzz")}, 30000);
+            check(waitFor([&] { return search->text() == QLatin1String("zzz") && findings->topLevelItemCount() == 0; }, 6000), who + QStringLiteral("words that no passage has: the list is empty"), search->text());
+            search->clear();
+            outsideSteps({QStringLiteral("input text boats")}, 30000); // (the script takes small letters alone)
+            check(waitFor([&] { return search->text() == QLatin1String("boats") && findings->topLevelItemCount() == 1; }, 6000), who + QStringLiteral("a word of the passage finds it"), search->text());
+            picture("check-search");
+            QGuiApplication::inputMethod()->hide();
+            settle(1800);
+            whole(d, QStringLiteral("the window after the keyboard"));
+            auto *show = d->findChild<QPushButton *>(QStringLiteral("checkGoTo"));
+            tap(show, show->rect(), "checkGoTo");
+            check(waitFor([&] { return visiblePane(w)->currentItem() == p->draft()->children.first(); }, 4000), who + QStringLiteral("a tap shows the document in the editor"), hand.way());
+            settle(800);
+            whole(d, QStringLiteral("the window, still in front of it,"));
+            // the writer goes to another app while it looks: Android stops the window's thread, the look goes on or waits, and its result
+            // is there when the program is in front again (many copies of the older backup, so that it takes a while)
+            if (!way) {
+                const QFileInfoList zips = QDir(older).entryInfoList({QStringLiteral("*.zip")}, QDir::Files);
+                int copies = 0;
+                for (int i = 1; !zips.isEmpty() && i <= 60; ++i) {
+                    const QString into = older + QStringLiteral("/%1").arg(i);
+                    copies += QDir().mkpath(into) && QFile::copy(zips.first().filePath(), into + QLatin1Char('/') + zips.first().fileName()) ? 1 : 0;
+                }
+                auto *look = d->findChild<QPushButton *>(QStringLiteral("checkLook")), *stop = d->findChild<QPushButton *>(QStringLiteral("checkClose"));
+                const QString closes = stop->text();
+                d->findChild<QPushButton *>(QStringLiteral("checkAgain"))->click();
+                bool running = false, away = false;
+                const auto seen = QObject::connect(qApp, &QGuiApplication::applicationStateChanged, d, [&away](Qt::ApplicationState st) { away = away || st != Qt::ApplicationActive; });
+                QTimer::singleShot(0, d, [&] {
+                    running = !look->isEnabled() && stop->text() != closes;
+                    outsideSteps({QStringLiteral("recents check-away")}, 60000);
+                });
+                look->click(); // (it comes back when the look is over)
+                QObject::disconnect(seen);
+                check(copies == 60 && running && away, who + QStringLiteral("(another app comes in front while the program looks)"),
+                      QStringLiteral("%1 copies, looking: %2, away: %3").arg(copies).arg(running).arg(away));
+                check(waitFor([&] { return look->isHidden() && stop->text() == closes; }, 90000) && d->result().ok && d->result().copies.size() == 62,
+                      who + QStringLiteral("... back in the program, the look has its result"), d->findChild<QLabel *>(QStringLiteral("checkSaid"))->text() + QString::number(d->result().copies.size()));
+                settle(800);
+                whole(d, QStringLiteral("the window with the new result"));
+            }
+            // the cleanup: one backup goes, is brought back, goes again, and is deleted for good
+            const auto tapIt = [&](const char *name) {
+                auto *b = d->findChild<QPushButton *>(QLatin1String(name));
+                const bool can = b && b->isVisible() && b->isEnabled();
+                check(can, who + QStringLiteral("(the button %1 can be tapped)").arg(QLatin1String(name)));
+                if (can)
+                    tap(b, b->rect(), name);
+            };
+            const auto answered = [&](const char *question, const char *button, const char *pictureOf) { // (a tap on the button, the question, and its first button)
+                NextWindow ask(QLatin1String(question), [&](QDialog *q) {
+                    whole(q, QStringLiteral("the question \"%1\"").arg(QLatin1String(question)));
+                    picture(pictureOf);
+                    auto *yes = q->findChild<QPushButton *>(QStringLiteral("yes"));
+                    const QPointer<QDialog> asks(q);
+                    tap(yes, yes->rect(), question);
+                    check(waitFor([&] { return !asks || !asks->isVisible(); }, 3000), who + QStringLiteral("... and it takes a tap"), hand.way());
+                });
+                d->findChild<QPushButton *>(QLatin1String(button))->click(); // (it comes back when the work is done)
+                check(ask.came(), who + QStringLiteral("%1 asks first").arg(QLatin1String(button)));
+                settle(800);
+            };
+            const auto zipsIn = [&] { return int(QDir(older).entryList({QStringLiteral("*.zip")}, QDir::Files).size()); };
+            auto *list = d->findChild<QTreeWidget *>(QStringLiteral("cleanList"));
+            for (const bool forGood : {false, true}) {
+                if (d->findChild<QPushButton *>(QStringLiteral("checkBack"))->isVisible()) {
+                    tapIt("checkBack");
+                    settle(500);
+                    d->findChild<QPushButton *>(QStringLiteral("checkLook"))->click();
+                    settle(500);
+                }
+                tapIt("checkCleanUp");
+                auto *tree = d->findChild<QTreeWidget *>(QStringLiteral("cleanBackups"));
+                check(waitFor([&] { return tree->isVisible(); }, 3000), who + QStringLiteral("a tap on \"%1\" leads to what goes").arg(d->findChild<QPushButton *>(QStringLiteral("checkCleanUp"))->text()), hand.way());
+                settle(500);
+                whole(d, QStringLiteral("the page with what goes"));
+                QTreeWidgetItem *one = nullptr;
+                for (int f = 0; f < tree->topLevelItemCount(); ++f)
+                    for (int i = 0; i < tree->topLevelItem(f)->childCount(); ++i) {
+                        QTreeWidgetItem *x = tree->topLevelItem(f)->child(i);
+                        const bool wanted = QFileInfo(x->toolTip(3)).absolutePath() == older;
+                        if (x->data(0, Qt::CheckStateRole).isValid())
+                            x->setCheckState(0, Qt::Unchecked);
+                        one = wanted ? x : one;
+                    }
+                check(one, who + QStringLiteral("(the backup in the other folder is in the list)"));
+                if (!one)
+                    return;
+                tree->scrollToItem(one, QAbstractItemView::PositionAtCenter);
+                settle(500);
+                const QRect date = tree->visualRect(tree->indexFromItem(one, 0));
+                tap(tree->viewport(), date.adjusted(date.width() / 3, 0, 0, 0), "tick");
+                check(waitFor([&] { return one->checkState(0) == Qt::Checked; }, 2500), who + QStringLiteral("a tap on its date gives it a tick"), hand.way());
+                picture("check-choose");
+                one->setCheckState(0, Qt::Checked);
+                check(d->findChild<QPushButton *>(QStringLiteral("cleanStart"))->isEnabled(), who + QStringLiteral("... and the cleanup can start"));
+                const int zips = zipsIn();
+                answered("cleanQuestion", "cleanStart", "check-question");
+                check(waitFor([&] { return list->isVisible(); }, 30000) && list->topLevelItemCount() == 1 && zipsIn() == zips - 1, who + QStringLiteral("the backup is put aside"),
+                      d->findChild<QLabel *>(QStringLiteral("cleanReport"))->text() + d->findChild<QLabel *>(QStringLiteral("checkSaid"))->text() + QStringLiteral(" %1 %2").arg(zips).arg(zipsIn()));
+                if (!list->isVisible() || list->topLevelItemCount() != 1)
+                    return;
+                whole(d, QStringLiteral("the page after the cleanup"));
+                picture("check-cleaned");
+                if (forGood) {
+                    answered("cleanDeleteQuestion", "cleanDelete", "check-delete");
+                    check(list->topLevelItemCount() == 0 && zipsIn() == zips - 1 && p->docs()->text(p->draft()->children.first()->id)->toPlainText() == before, who + QStringLiteral("... then deleted for good; the project's text is as it was"),
+                          d->findChild<QLabel *>(QStringLiteral("cleanReport"))->text());
+                } else {
+                    answered("cleanUndoQuestion", "cleanUndo", "check-undo");
+                    check(zipsIn() == zips, who + QStringLiteral("... and brought back"), d->findChild<QLabel *>(QStringLiteral("cleanReport"))->text());
+                }
+                whole(d, QStringLiteral("the page after that"));
+            }
+            tapIt("checkBack");
+            settle(500);
+            whole(d, QStringLiteral("the first page after the cleanups"));
+            auto *close = d->findChild<QPushButton *>(QStringLiteral("checkClose"));
+            const QPointer<QDialog> there(d);
+            tap(close, close->rect(), "checkClose");
+            check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("Close takes a tap"), hand.way());
+        });
+        w->findChild<QAction *>(QStringLiteral("checkProject"))->trigger();
+        check(next.came(), who + QStringLiteral("the command opens its window"));
+        QGuiApplication::inputMethod()->hide();
+        settle(800);
+
+        step(who + QStringLiteral("File > Check and Clean Up a Project..."));
+        {
+            check(w->closeProject(), who + QStringLiteral("(no project is open)"));
+            settle(500);
+            NextWindow choice(QStringLiteral("startDialog"), [&](QDialog *d) {
+                whole(d, QStringLiteral("the choice of a project"));
+                picture("check-which");
+                QListWidget *list = nullptr;
+                for (auto *l : d->findChildren<QListWidget *>())
+                    list = l->isVisible() ? l : list;
+                QListWidgetItem *it = nullptr;
+                for (int i = 0; list && i < list->count(); ++i)
+                    if (list->item(i)->data(Qt::UserRole).toString().startsWith(at + QLatin1Char('/')))
+                        it = list->item(i);
+                check(it, who + QStringLiteral("... the project is in it"));
+                if (!it)
+                    return;
+                tap(list->viewport(), list->visualItemRect(it), "project");
+                check(waitFor([&] { return list->currentItem() == it; }, 2500), who + QStringLiteral("a tap chooses it"), hand.way());
+                list->setCurrentItem(it);
+                auto *go = d->findChild<QPushButton *>(QStringLiteral("startCreate"));
+                const QPointer<QDialog> there(d);
+                tap(go, go->rect(), "startCreate");
+                check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("... and its button takes a tap"), hand.way());
+            });
+            NextWindow tool(QStringLiteral("projectCheckDialog"), [&](QDialog *d) {
+                check(w->project() && w->project()->folderPath().startsWith(at + QLatin1Char('/')), who + QStringLiteral("the project is open, and the window for checking is there"));
+                whole(d, QStringLiteral("the window for checking"));
+                d->reject();
+            });
+            w->findChild<QAction *>(QStringLiteral("checkOtherProject"))->trigger();
+            check(choice.came() && tool.came(), who + QStringLiteral("two windows, and nothing else to do"));
+        }
         settle(800);
         hand.leave();
         QCoreApplication::removeTranslator(&german);

@@ -1410,9 +1410,10 @@ private slots:
         QVERIFY(w->findChild<QRadioButton *>(QStringLiteral("tpChoose:qwen3-1.7b")));
         QVERIFY(w->findChild<QRadioButton *>(QStringLiteral("tpChoose:qwen3-4b")));
         QVERIFY(w->findChild<QRadioButton *>(QStringLiteral("tpChoose:qwen3-1.7b"))->isChecked());   // the default
-        QVERIFY(w->findChild<QPushButton *>(QStringLiteral("tpDownload:wiktionary-de")));
+        QVERIFY(w->findChild<QLabel *>(QStringLiteral("tpState:wiktionary-de")));
+        QVERIFY(w->findChild<QPushButton *>(QStringLiteral("tpDownload")) && w->findChild<QPushButton *>(QStringLiteral("tpDictionaryDownload")));   // 2.4: one button each
         for (const QString &gone : {QStringLiteral("coedit-large"), QStringLiteral("coedit-base"), QStringLiteral("opus-mt-de-en")})
-            QVERIFY(!w->findChild<QWidget *>(QStringLiteral("tpChoose:") + gone) && !w->findChild<QWidget *>(QStringLiteral("tpDownload:") + gone));
+            QVERIFY(!w->findChild<QWidget *>(QStringLiteral("tpChoose:") + gone));
         QVERIFY(w->findChild<QWidget *>(QStringLiteral("tpReplacements")));
         QVERIFY(w->findChild<QSpinBox *>(QStringLiteral("tpTypingPause")));
         QVERIFY(w->findChild<QSpinBox *>(QStringLiteral("tpRest")));

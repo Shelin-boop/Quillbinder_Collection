@@ -204,6 +204,7 @@ void ServiceControl::wire()
     connect(m_svc, &Service::editAsked, this, [this](const QString &uuid, const QString &resource, const QString &asker) { emit editAsked(uuid, resource, asker); });
     connect(m_svc, &Service::editAskEnded, this, &LiveSyncControl::editAskEnded);
     connect(m_svc, &Service::unknownHostRefused, this, &LiveSyncControl::foundUnknownHostRefused);
+    connect(m_svc, &Service::folderTouched, this, &LiveSyncControl::folderTouched);
     connect(m_svc, &Service::projectChanged, this, [this](const QString &uuid) { emit accessChanged(uuid); });
     connect(m_svc, &Service::devicesChanged, this, &LiveSyncControl::discoveredChanged);
     connect(m_svc, &Service::wanChanged, this, &LiveSyncControl::wanChanged);
@@ -559,6 +560,19 @@ bool ServiceControl::shareProject(const QString &folder, QString *error)
     emit accessChanged(uuid);
     return !uuid.isEmpty();
 }
+
+LiveSyncControl::EarlierSharing ServiceControl::earlierSharing(const QString &folder) const
+{
+    const Service::EarlierSharing s = m_svc->earlierSharing(folder);
+    EarlierSharing e;
+    e.there = s.there && !s.paired;
+    e.sameName = s.sameName;
+    e.hostName = s.hostName;
+    e.last = s.last;
+    return e;
+}
+
+bool ServiceControl::putEarlierSharingAside(const QString &folder, QString *error) { return m_svc->putEarlierSharingAside(folder, error); }
 
 QList<RemoteProject> ServiceControl::remoteProjects() const
 {

@@ -1002,7 +1002,8 @@ int main(int argc, char **argv)
         const QString raw = QString::fromUtf8(readAll(lockFile));
         check(mine.exists && mine.device == syncsafe::deviceName() && mine.instance == syncsafe::instanceId()
                   && mine.pid == QCoreApplication::applicationPid() && mine.alive.secsTo(QDateTime::currentDateTimeUtc()) < 600
-                  && raw.split(QLatin1Char(' ')).size() == 2,
+                  && raw.section(QLatin1Char('\n'), 0, 0) == syncsafe::deviceName() + QLatin1Char(' ') + QString::number(mine.pid)
+                  && !raw.section(QLatin1Char('\n'), 1).contains(QLatin1Char(' ')), // (Android 0.114.0: a tablet's name, "Android Device", has a space)
               QStringLiteral("the lock in the project names this computer, the user, the program, since when and its last "
                              "renewal; its first line is still \"<computer> <process>\" for older versions"),
               raw);

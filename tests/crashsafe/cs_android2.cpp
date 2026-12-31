@@ -480,8 +480,8 @@ void caseAR01()
     const bool engine = ai::Engine::instance().isInstalled();
     note(QStringLiteral("the AI engine is %1 on this tablet").arg(engine ? QStringLiteral("installed") : QStringLiteral("not installed")));
     int pages = 0;
-    bool cpuOffered = false, onlyCpu = true, installOffered = engine;
-    QString devices;
+    bool cpuOffered = false, onlyCpu = true;
+    QString devices, said;
     auto onPage = [&](OptionsDialog *d) {
         settle(400);
         auto *page = d->findChild<readaloud::ReadAloudPage *>(QStringLiteral("readAloudPage"));
@@ -495,8 +495,9 @@ void caseAR01()
                 onlyCpu = onlyCpu && (key == QLatin1String("auto") || key == QLatin1String("cpu"));
             }
         }
-        if (auto *install = d->findChild<QPushButton *>(QStringLiteral("aiInstallEngine")))
-            installOffered = installOffered || (install->isVisible() && install->isEnabled());
+        // 0.114.0: the engine is a fixed part, without a button that installs it: a line says what is wrong with it and what helps
+        if (auto *line = page ? page->findChild<QLabel *>(QStringLiteral("aiEngineState")) : nullptr; line && line->isVisible())
+            said = line->text();
         shot(d, QStringLiteral("ar01-page-%1").arg(pages));
         d->reject();
     };
@@ -510,7 +511,7 @@ void caseAR01()
     check(pages == 1, QStringLiteral("the first Play opens File > Options > Read Aloud"));
     check(cpuOffered, QStringLiteral("the device list offers the processor (CPU)"), devices);
     check(onlyCpu || engine, QStringLiteral("... and no graphics card (none without the engine)"), devices);
-    check(installOffered, QStringLiteral("the page offers to install the engine"));
+    check(engine || said.contains(QLatin1String("AI engine is missing")), QStringLiteral("the page says that the engine is missing"), said);
     step(QStringLiteral("Play again, still without the engine"));
     if (!engine) {
         ScopedWaiter waiter(OptionsDialog::staticMetaObject.className());
@@ -518,6 +519,7 @@ void caseAR01()
         ctl->playAction()->trigger();
         settle(600);
         check(pages == 2, QStringLiteral("without the engine every Play leads to the page"));
+        check(said.contains(QLatin1String("Repair Parts")), QStringLiteral("... and it says what helps: Repair Parts"), said);
     }
     check(ctl->session().state() == readaloud::Session::Idle && ed->readingLength() == 0, QStringLiteral("nothing is read and nothing is marked"));
     finishProject(w);
@@ -2046,7 +2048,7 @@ void caseAW04()
 }
 
 // ================================================================ A-W05 every entry of the View menu, with a finger
-// (Android 0.109.2) reported on 2026-12-22 from a Lenovo Idea Tab Pro (TB373FU, 2,944 x 1,840 pixels, Android 16; no keyboard
+// (Android 0.109.2) reported on 2026-12-22 from a 12-inch tablet (2,944 x 1,840 pixels, Android 16; no keyboard
 // attached, the on-screen keyboard closed): most entries of the View menu did nothing, no other layout, no other color, and the
 // colors of the project were not shown. The other cases chose the commands by triggering them and read the settings. Here every
 // entry is tapped as a hand taps (90 ms, trembling; TestInput.java "tap"), on a screen of that tablet's size, and what the whole
@@ -2390,7 +2392,7 @@ void caseAW05()
 }
 
 // ================================================================ A-R02 real models on the tablet's processor
-// (Android 0.106.0, item 162) the engine packages of this build installed as Install the Engine installs them, then Speech
+// (Android 0.106.0, item 162) the engine packages of this build put in place as the program does with the ones it carries (0.114.0), then Speech
 // Transcription with Whisper Large v3 Turbo and Read Aloud with Pocket TTS's English voice on the emulated tablet's processor. The
 // times are noted, not judged (an emulated processor is no tablet's); the words and the reading are checked. The script puts the
 // packages into <build>/addons-dist/engines and the models into <build>/models/<id> (android-system-test.sh, fetch_models).
@@ -2419,18 +2421,20 @@ void caseAR02()
     const QString engines = ctx().buildDir + QStringLiteral("/addons-dist/engines");
     const QString aiPkg = engines + QStringLiteral("/ai-engine-android-x86_64.qbpkg");
     const QString voicePkg = engines + QStringLiteral("/voice-engine-android-x86_64.qbpkg");
-    step(QStringLiteral("the engine packages, installed as Install the Engine installs them"));
+    step(QStringLiteral("the engines, put in place as at the first start"));
     check(QFileInfo::exists(aiPkg) && QFileInfo::exists(voicePkg), QStringLiteral("(this build's engine packages are on the tablet)"),
           QDir(engines).entryList(QDir::Files).join(QLatin1String(", ")));
     QStringList log;
     QString err;
-    bool restart = false;
+    qputenv("QB_BUNDLED_ADDONS", engines.toUtf8()); // (in place of the folder in the APK)
     QElapsedTimer t;
     t.start();
-    const bool aiOk = addons::install(aiPkg, &log, &err, &restart);
+    const bool aiOk = addons::putBundledBack({QStringLiteral("ai-engine")}, &log, &err);
     check(aiOk, QStringLiteral("the AI engine's package installs on the tablet"), err);
-    const bool voiceOk = addons::install(voicePkg, &log, &err, &restart);
+    const bool voiceOk = addons::putBundledBack({QStringLiteral("voice-engine")}, &log, &err);
     check(voiceOk, QStringLiteral("the voice engine's package installs on the tablet"), err);
+    check(addons::isPart(QStringLiteral("ai-engine")) && addons::isIntact(QStringLiteral("ai-engine")) && addons::isIntact(QStringLiteral("voice-engine")),
+          QStringLiteral("both are parts of the program with all their files"));
     fact(QStringLiteral("A-R02 install"), QStringLiteral("%1 ms").arg(t.elapsed()));
     ai::Engine::instance().packageChanged();
     QString why;

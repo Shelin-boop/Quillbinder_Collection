@@ -27,6 +27,13 @@ on:
         description: "the APK in its release form, for release-android.yml"
         type: boolean
         default: false
+      # (Android 0.114.0) after a change of their recipe: both packs of the encryption libraries are made and published, nothing else;
+      # their "pin:" lines (in the job's log and on the pre-releases) go into QB_ANDROID_PACKS here and in android-system-test.yml.
+      # So no run builds them on the way, and the emulator's pack (x86_64) is made as well, which the build does not publish
+      packs:
+        description: "only the packs of the encryption libraries, after a change of their recipe"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -43,7 +50,7 @@ jobs:
     # P3 (0.91.3; S0: every merge, not only an Android one): a merge into main builds the APK once on main (no emulator,
     # android-ci left alone), so that the next android/ branch finds main's caches
     if: >-
-      github.repository == 'Shelin-boop/Quillbinder_Collection'
+      github.repository == 'Shelin-boop/Quillbinder_Collection' && !inputs.packs
     runs-on: ubuntu-24.04
     # (Android 0.92.0: 180, the translator's engine libraries are built for two ABIs when their cache is empty)
     timeout-minutes: 180
@@ -66,10 +73,10 @@ jobs:
         hunspell-arm64-v8a b49610a44657fc59bfaa3cd8563a2e41c191be18cab3e249b05ed5b7d4ada6de hunspell-arm64-v8a-android-b49610a44657fc59.tar.xz e6c30ae1648e12151eb9879910d768512850f108521d1ba1add6d00e827f7ff0
         openssl-arm64-v8a ce4365a35e103b17b58e6a5327a721adece86a1508a3891de1072ebd4ebcb6fc openssl-arm64-v8a-android-ce4365a35e103b17.tar.xz b93e89ccc4a079c62896ca8e599990d6cb8a0a77ce619b20e22749bae672d22e
         aiengine-arm64-v8a 23a84d1789e636785d7d70e04b11da16cbfb85a5cd0ec414a151be7edb9aa6e1 aiengine-arm64-v8a-android-23a84d1789e63678.tar.xz 937bf89ad7cb5387233f6883818ca018fc327ed5ae57ba71fe736aa8fd16c88e
-        crypto-arm64-v8a e0419d108457556c1e119a4a73570c364c5fef00257eb34df416fdbe389cb5ef crypto-arm64-v8a-android-e0419d108457556c.tar.xz 46559373731cda5307a7eaf82ba3c790dc0953b49c2608a6fa1a9e9949b1a718
+        crypto-arm64-v8a 264c2c99a55ab6d19346039bff4f109b72cd4a211a43898882d59b1ffcc6ab90 crypto-arm64-v8a-android-264c2c99a55ab6d1.tar.xz 6cce311d7658df1de791b0c18a21aa48fd63b1c2fc333a728a1329e208be1fe1
         hunspell-x86_64 9844f907a40390c5169af47325f01854f4dcbbbaf829c7581d6809094e3e78ec hunspell-x86_64-android-9844f907a40390c5.tar.xz 0273c45eab5339dbdf9a8de6e5a1969a7342cfd8719681347b7ba6e69cb37c86
         openssl-x86_64 a37b2ff0abbec7cdbe3b2d98755f60633ebec513d1e30d8a6ea8295aad612bfd openssl-x86_64-android-a37b2ff0abbec7cd.tar.xz 9714e15d81f1d7e418092a7725876784e1c079abe2af95e650b3b71dfe7c8124
-        crypto-x86_64 5eb2fffe89c21df7f6cdeb63a07a11b062d3ac9698dab46dfd79427cb29d6611 crypto-x86_64-android-5eb2fffe89c21df7.tar.xz e579481eef6f680c49f634dfd725edff5fa688409255fa56cb6a9009e9f421ed
+        crypto-x86_64 f626bb45747601ea003384e0423acf7285d3ed58bbab760a42fc72602ed91213 crypto-x86_64-android-f626bb45747601ea.tar.xz 9daa589456733623e076ba5b274df0cd284e6030ed99906583e45efa7e3dc6b0
         aiengine-x86_64 1ab3a25e9ad9f39647b457193547062682160111d5bfa52be95f641758842ddf aiengine-x86_64-android-1ab3a25e9ad9f396.tar.xz 2b1ca1fcfaf651d44d7c7f5d3a2022a7c8920273059b959e2e508fd6db786815
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 (pinned as in windows.yml)
@@ -351,3 +358,36 @@ jobs:
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null || echo "status not set"
           echo "android/build: $state: $text"
           exit $failed
+
+  packs:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection' && inputs.packs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    env:
+      QB_NDK: 30.0.16248370
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: NDK and ninja
+        run: |
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          SDKM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          [ -d "$SDK/ndk/$QB_NDK" ] || yes | "$SDKM" --install "ndk;$QB_NDK" > /dev/null
+          test -d "$SDK/ndk/$QB_NDK"
+          command -v ninja > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q ninja-build; }
+          echo "NDK=$SDK/ndk/$QB_NDK" >> "$GITHUB_ENV"
+      - name: Build (without a token)
+        env:
+          ABI: ${{ matrix.abi }}
+        run: bash packaging/android/android-crypto.sh "$NDK" "$ABI" "$PWD/.crypto/$ABI"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ABI: ${{ matrix.abi }}
+        run: bash packaging/android/android-deps-pack.sh publish "crypto-$ABI" "$NDK" "$PWD/.crypto/$ABI"

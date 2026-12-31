@@ -66,6 +66,38 @@ QString pickItem(QWidget *parent, const QString &title, const QString &label, co
     return ok ? t : QString();
 }
 
+bool earlierSharingFlow(QWidget *parent, const QString &folder)
+{
+    const LiveSyncControl::EarlierSharing s = liveSyncControl().earlierSharing(folder);
+    if (!s.there)
+        return true;
+    const auto say = [](const char *text) { return QCoreApplication::translate("LiveSync", text); };
+    const QString title = say(QT_TRANSLATE_NOOP("LiveSync", "This Project Was Shared Before"));
+    const QString who = s.hostName.isEmpty() ? say(QT_TRANSLATE_NOOP("LiveSync", "Another device")) : QLatin1Char('"') + s.hostName + QLatin1Char('"');
+    const QString when = QLocale().toString(s.last, QLocale::ShortFormat);
+    QString text = s.sameName ? say(QT_TRANSLATE_NOOP("LiveSync", "A device named %1 shared this project from this same folder, the last time on %2. This device has the same name, so it was "
+                                                                  "most likely this device itself, before Live Sync was set up anew.")).arg(who, when)
+                              : say(QT_TRANSLATE_NOOP("LiveSync", "%1 shared this project from this same folder, the last time on %2. That may have been this device itself, before Live Sync was "
+                                                                  "set up anew.")).arg(who, when);
+    text += QStringLiteral("\n\n")
+            + say(QT_TRANSLATE_NOOP("LiveSync", "If nobody shares it from this folder any more, press It Is Not Shared Any More. What Live Sync kept here for the earlier sharing is put aside, and "
+                                                "the project is shared anew. No text is changed or deleted. The other devices join it once more."))
+            + QStringLiteral("\n\n")
+            + say(QT_TRANSLATE_NOOP("LiveSync", "If another device still shares it (from a cloud or network folder, for example), press Cancel. Join the project with Join a Project..., or choose "
+                                                "Stop Sharing on that device first."));
+    if (!confirmAction(parent, title, text, say(QT_TRANSLATE_NOOP("LiveSync", "It Is Not Shared Any More"))))
+        return false;
+    QString error;
+    if (liveSyncControl().putEarlierSharingAside(folder, &error))
+        return true;
+    auto *box = new QMessageBox(QMessageBox::Warning, title, error, QMessageBox::Ok, parent);
+    box->setObjectName(QStringLiteral("earlierSharingFailed"));
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->setModal(false);
+    box->show();
+    return false;
+}
+
 bool stopSharingFlow(QWidget *parent, const QString &uuid)
 {
     const collab::ProjectStatus p = liveSyncControl().model()->project(uuid);

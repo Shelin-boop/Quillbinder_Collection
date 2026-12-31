@@ -1,17 +1,18 @@
-#include "ui/AiModelWindow.h"
+#include "ui/AiModelList.h"
 
 #include "core/AiCatalog.h"
 #include "core/AiModelInfo.h"
+#include "core/PathSafety.h"
 #include "core/ReadAloud.h"
+#include "ui/AiDownloadRow.h"
 #include "ui/AiDownloads.h"
 #include "ui/ToolAiModels.h"
+#include "ui/ToolHost.h"
 
-#include <QApplication>
-#include <QDialogButtonBox>
 #include <QDir>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QGroupBox>
-#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -19,7 +20,7 @@
 #include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
-#include <QScreen>
+#include <QStandardPaths>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
@@ -36,38 +37,29 @@ QString megabytes(qint64 bytes)
 QString functionName(const ai::CatalogModel &m)
 {
     if (m.is(QStringLiteral("tts")))
-        return AiModelWindow::tr("Read Aloud");
+        return AiModelList::tr("Read Aloud");
     if (m.is(QStringLiteral("asr")))
-        return AiModelWindow::tr("Speech Transcription");
+        return AiModelList::tr("Speech Transcription");
     if (m.is(QStringLiteral("handwriting")))
-        return AiModelWindow::tr("Handwriting");
+        return AiModelList::tr("Handwriting");
     if (m.is(QStringLiteral("wordlist")))
-        return AiModelWindow::tr("Handwriting (word list)");
-    if (m.is(QStringLiteral("translation")))
-        return AiModelWindow::tr("Translation Helper");
+        return AiModelList::tr("Handwriting (word list)");
+    if (m.is(QStringLiteral("voicepack")))
+        return AiModelList::tr("Read Aloud (voices)");
+    if (m.is(QStringLiteral("stylepack")))
+        return AiModelList::tr("Read Aloud (styles)");
     return m.kinds.value(0);
 }
 
 QString fitWord(const ai::Fit &f)
 {
     switch (f.kind) {
-    case ai::Fit::Fits: return AiModelWindow::tr("Fits");
-    case ai::Fit::FitsAfterUnload: return AiModelWindow::tr("Fits later");
-    case ai::Fit::TooLarge: return AiModelWindow::tr("Does not fit");
+    case ai::Fit::Fits: return AiModelList::tr("Fits");
+    case ai::Fit::FitsAfterUnload: return AiModelList::tr("Fits later");
+    case ai::Fit::TooLarge: return AiModelList::tr("Does not fit");
     default: break;
     }
-    return AiModelWindow::tr("Not known");
-}
-
-QList<ai::CatalogModel> modelsFor(const QStringList &kinds)
-{
-    if (!kinds.isEmpty())
-        return ai::Catalog::builtIn().ofKinds(kinds);
-    QList<ai::CatalogModel> out;   // every function; the packs come with their model
-    for (const ai::CatalogModel &m : ai::Catalog::builtIn().models)
-        if (!m.is(QStringLiteral("voicepack")) && !m.is(QStringLiteral("stylepack")))
-            out << m;
-    return out;
+    return AiModelList::tr("Not known");
 }
 
 // One row of the table: a model of the program's catalog, or one that an add-on brings itself (0.111.0, issue #104: the window of
@@ -78,6 +70,7 @@ struct Row {
     qint64 diskBytes = 0, memoryBytes = 0;
     bool installed = false;
     bool removable = false;   // it is there, or a part of it is
+    bool fromFolder = true;   // its files can be taken from a folder
     ai::Fit fit;
     QString problem;          // why it cannot be downloaded now
 };
@@ -94,7 +87,7 @@ Row rowOf(const ai::CatalogModel &m, bool withProblem)
     r.licenseUrl = m.licenseUrl;
     r.installed = ai::isInstalled(m);
     r.removable = r.installed || QFileInfo::exists(ai::modelDir(m.id));
-    r.state = r.installed ? AiModelWindow::tr("Downloaded") : !m.published() ? AiModelWindow::tr("Not published yet") : AiModelWindow::tr("Not downloaded");
+    r.state = r.installed ? AiModelList::tr("Downloaded") : !m.published() ? AiModelList::tr("Not published yet") : AiModelList::tr("Not downloaded");
     r.diskBytes = r.installed ? qMax<qint64>(ai::sizeOnDisk(m), 1) : m.downloadBytes();
     r.memoryBytes = qint64(m.memoryMB) * 1024 * 1024;
     r.fit = ai::fitsThisComputer(m);
@@ -116,7 +109,8 @@ Row rowOf(const ToolAiModels::Entry &e)
     r.licenseUrl = m.licenseUrl;
     r.installed = m.installed;
     r.removable = m.installed || m.partial;
-    r.state = m.installed ? AiModelWindow::tr("Downloaded") : AiModelWindow::tr("Not downloaded");
+    r.fromFolder = e.fromFolder;
+    r.state = m.installed ? AiModelList::tr("Downloaded") : AiModelList::tr("Not downloaded");
     r.diskBytes = m.diskBytes;
     r.memoryBytes = m.memoryBytes;
     r.problem = m.problem;
@@ -137,7 +131,7 @@ Row rowOf(const ToolAiModels::Entry &e)
 QList<Row> rowsFor(const QStringList &kinds)
 {
     QList<Row> out;
-    for (const ai::CatalogModel &m : modelsFor(kinds))
+    for (const ai::CatalogModel &m : ai::Catalog::builtIn().ofKinds(kinds))
         out << rowOf(m, false);
     if (kinds.isEmpty())
         for (const ToolAiModels::Entry &e : ToolAiModels::instance().all())
@@ -159,12 +153,11 @@ bool rowFor(const QString &id, Row *row)
 }
 } // namespace
 
-AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialog(parent), m_kinds(kinds)
+AiModelList::AiModelList(const QStringList &kinds, QWidget *parent) : QWidget(parent), m_kinds(kinds)
 {
-    setObjectName(QStringLiteral("aiModelWindow"));
-    setWindowTitle(kinds.isEmpty() ? tr("All AI Models") : tr("AI Models"));
-    setSizeGripEnabled(true);
+    setObjectName(QStringLiteral("aiModelList"));
     auto *lay = new QVBoxLayout(this);
+    lay->setContentsMargins(0, 0, 0, 0);
 
     m_models = new QTreeWidget(this);
     m_models->setObjectName(QStringLiteral("aiWindowModels"));
@@ -175,7 +168,7 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
     m_models->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     for (int c = 1; c < 6; ++c)
         m_models->header()->setSectionResizeMode(c, QHeaderView::ResizeToContents);
-    m_models->setMinimumHeight(120);
+    m_models->setMinimumHeight(240);
     lay->addWidget(m_models, 1);
     m_outdated = new QLabel(this);
     m_outdated->setObjectName(QStringLiteral("aiWindowOutdated"));
@@ -194,6 +187,10 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
     auto *row = new QHBoxLayout;
     m_download = new QPushButton(tr("Download"), this);
     m_download->setObjectName(QStringLiteral("aiWindowDownload"));
+    m_folder = new QPushButton(tr("From Folder..."), this);
+    m_folder->setObjectName(QStringLiteral("aiWindowFolder"));
+    m_folder->setToolTip(tr("Takes the files of this model from a folder, for a computer without a connection: the files as another "
+                            "computer has downloaded them. Each one is checked."));
     m_remove = new QPushButton(tr("Remove"), this);
     m_remove->setObjectName(QStringLiteral("aiWindowRemove"));
     m_progress = new QProgressBar(this);
@@ -205,6 +202,7 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
     m_cancel->setToolTip(tr("Stops the download; what was fetched is kept, and the next download goes on from there"));
     m_cancel->setVisible(false);
     row->addWidget(m_download);
+    row->addWidget(m_folder);
     row->addWidget(m_remove);
     row->addWidget(m_progress, 1);
     row->addWidget(m_cancel);
@@ -214,12 +212,29 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
     m_message->setWordWrap(true);
     lay->addWidget(m_message);
 
+    // what writing tools offer here (tool interface 1.9): "Transcription Model...", a model file of the writer's own
+    if (kinds.isEmpty()) {
+        auto *tools = new QHBoxLayout;
+        for (const tools::Command &c : toolhost::host().allCommands()) {
+            if (c.place != QLatin1String("ai-models") || !ToolAiModels::inUse(c.key.section(QLatin1Char('.'), 0, 0)))
+                continue;
+            QString text = c.text;
+            auto *b = new QPushButton(text.remove(QLatin1Char('&')), this);
+            b->setObjectName(QStringLiteral("aiTool:") + c.key);
+            b->setToolTip(c.toolTip);
+            const QString key = c.key;
+            connect(b, &QPushButton::clicked, this, [key] { toolhost::host().runCommand(key); });
+            tools->addWidget(b);
+        }
+        tools->addStretch(1);
+        lay->addLayout(tools);
+    }
+
     m_leftBox = new QGroupBox(tr("Files of removed models"), this);
     m_leftBox->setObjectName(QStringLiteral("aiWindowLeftovers"));
     auto *leftLay = new QVBoxLayout(m_leftBox);
-    auto *leftText = new QLabel(tr("Models that this version of Quillbinder no longer offers left these files on the disk. "
-                                   "Quillbinder no longer uses them. Tick the ones to remove; a file you put there yourself "
-                                   "cannot be downloaded again."), m_leftBox);
+    auto *leftText = new QLabel(tr("Quillbinder no longer uses these files. Tick the ones to remove."), m_leftBox);
+    leftText->setToolTip(tr("They belong to models that this version of Quillbinder no longer offers. A file you put there yourself cannot be downloaded again."));
     leftText->setWordWrap(true);
     leftLay->addWidget(leftText);
     m_left = new QTreeWidget(m_leftBox);
@@ -240,40 +255,30 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
     leftLay->addWidget(m_removeLeft, 0, Qt::AlignRight);
     lay->addWidget(m_leftBox);
 
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
-    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    lay->addWidget(buttons);
-
-    connect(m_download, &QPushButton::clicked, this, &AiModelWindow::downloadSelected);
-    connect(m_remove, &QPushButton::clicked, this, &AiModelWindow::removeSelected);
-    connect(m_removeLeft, &QPushButton::clicked, this, &AiModelWindow::removeLeftovers);
+    connect(m_download, &QPushButton::clicked, this, &AiModelList::downloadSelected);
+    connect(m_folder, &QPushButton::clicked, this, &AiModelList::chooseFolder);
+    connect(m_remove, &QPushButton::clicked, this, &AiModelList::removeSelected);
+    connect(m_removeLeft, &QPushButton::clicked, this, &AiModelList::removeLeftovers);
     connect(m_cancel, &QPushButton::clicked, this, [this] {
         if (ToolAiModels::isKey(m_running))
             ToolAiModels::instance().cancel(m_running);
         else
             AiDownloads::instance().cancel();
     });
-    connect(m_models, &QTreeWidget::currentItemChanged, this, &AiModelWindow::showDetail);
+    connect(m_models, &QTreeWidget::currentItemChanged, this, &AiModelList::showDetail);
     AiDownloads &d = AiDownloads::instance();
-    connect(&d, &AiDownloads::progress, this, &AiModelWindow::onProgress);
-    connect(&d, &AiDownloads::finished, this, &AiModelWindow::onFinished);
+    connect(&d, &AiDownloads::progress, this, &AiModelList::onProgress);
+    connect(&d, &AiDownloads::finished, this, &AiModelList::onFinished);
     // MODELS-8: while what was downloaded before is checked (in a thread of its own) the window says so; Cancel works
     connect(&d, &AiDownloads::checkingChanged, this, [this](const QString &, bool on) {
         m_message->setText(on ? tr("Checking what was downloaded...") : QString());
     });
-    connect(&d, &AiDownloads::changed, this, &AiModelWindow::refresh);   // another window or page removed a model
+    connect(&d, &AiDownloads::changed, this, &AiModelList::refresh);   // another window or page removed a model
     ToolAiModels &t = ToolAiModels::instance();
-    connect(&t, &ToolAiModels::progress, this, &AiModelWindow::onProgress);
-    connect(&t, &ToolAiModels::finished, this, &AiModelWindow::onFinished);
-    connect(&t, &ToolAiModels::changed, this, &AiModelWindow::refresh);
+    connect(&t, &ToolAiModels::progress, this, &AiModelList::onProgress);
+    connect(&t, &ToolAiModels::finished, this, &AiModelList::onFinished);
+    connect(&t, &ToolAiModels::changed, this, &AiModelList::refresh);
 
-    // a size that fits the small interface as well: never larger than the screen
-    QSize want(820, 600);
-    if (const QScreen *s = QGuiApplication::primaryScreen()) {
-        const QRect a = s->availableGeometry();
-        want = QSize(qMin(want.width(), a.width() * 9 / 10), qMin(want.height(), a.height() * 9 / 10));
-    }
-    resize(want);
     refresh();
     if (d.busy())
         setBusy(true, d.busyWith());
@@ -281,45 +286,7 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
         setBusy(true, key);
 }
 
-AiModelWindow::Counts AiModelWindow::counts()
-{
-    Counts c;
-    for (const Row &r : rowsFor({})) {
-        ++c.all;
-        c.downloaded += r.installed ? 1 : 0;
-    }
-    return c;
-}
-
-AiModelWindow *AiModelWindow::open(const QStringList &kinds, QWidget *parent, const QString &select)
-{
-    static QHash<QString, QPointer<AiModelWindow>> windows;
-    const QString key = kinds.join(QLatin1Char(','));
-    AiModelWindow *w = windows.value(key);
-    if (!w) {
-        w = new AiModelWindow(kinds, parent ? parent->window() : nullptr);
-        w->setAttribute(Qt::WA_DeleteOnClose);
-        windows.insert(key, w);
-        // (Android 0.100.0) a window opened from a dialog closes when the dialog ends, while the dialog is still whole: as
-        // its child it was hidden in the dialog's own destruction, and Android then gave the focus back to the dialog half
-        // gone (the system test's S-J10: Play in the pronunciation window without the engine, a crash in
-        // QDialog::setDefault). It went with the dialog before as well.
-        if (auto *owner = qobject_cast<QDialog *>(w->parentWidget()))
-            QObject::connect(owner, &QDialog::finished, w, &QWidget::close);
-    }
-    w->refresh();
-    if (!select.isEmpty())
-        w->selectModel(select);
-    // beside the page; a page in a modal window (File > Options) is blocked by it, or the window could not be used
-    const QWidget *page = w->parentWidget();
-    w->setWindowModality(page && page->isModal() ? Qt::WindowModal : Qt::NonModal);
-    w->show();
-    w->raise();
-    w->activateWindow();
-    return w;
-}
-
-QStringList AiModelWindow::modelIds() const
+QStringList AiModelList::modelIds() const
 {
     QStringList ids;
     for (int i = 0; i < m_models->topLevelItemCount(); ++i)
@@ -327,20 +294,22 @@ QStringList AiModelWindow::modelIds() const
     return ids;
 }
 
-QString AiModelWindow::selectedModel() const
+QString AiModelList::selectedModel() const
 {
     const QTreeWidgetItem *it = m_models->currentItem();
     return it ? it->data(0, Qt::UserRole).toString() : QString();
 }
 
-void AiModelWindow::selectModel(const QString &id)
+void AiModelList::selectModel(const QString &id)
 {
     for (int i = 0; i < m_models->topLevelItemCount(); ++i)
         if (m_models->topLevelItem(i)->data(0, Qt::UserRole).toString() == id)
             m_models->setCurrentItem(m_models->topLevelItem(i));
+    if (m_models->currentItem())
+        m_models->scrollToItem(m_models->currentItem());
 }
 
-QString AiModelWindow::rowText(const QString &id, int column) const
+QString AiModelList::rowText(const QString &id, int column) const
 {
     for (int i = 0; i < m_models->topLevelItemCount(); ++i)
         if (m_models->topLevelItem(i)->data(0, Qt::UserRole).toString() == id)
@@ -348,12 +317,12 @@ QString AiModelWindow::rowText(const QString &id, int column) const
     return QString();
 }
 
-int AiModelWindow::leftoverCount() const { return m_left->topLevelItemCount(); }
-QString AiModelWindow::message() const { return m_message->text(); }
-QString AiModelWindow::outdatedText() const { return m_outdated->isHidden() ? QString() : m_outdated->text(); }
-bool AiModelWindow::isBusy() const { return AiDownloads::instance().busy() || ToolAiModels::instance().busy() || !m_running.isEmpty(); }
+int AiModelList::leftoverCount() const { return m_left->topLevelItemCount(); }
+QString AiModelList::message() const { return m_message->text(); }
+QString AiModelList::outdatedText() const { return m_outdated->isHidden() ? QString() : m_outdated->text(); }
+bool AiModelList::isBusy() const { return AiDownloads::instance().busy() || ToolAiModels::instance().busy() || !m_running.isEmpty(); }
 
-void AiModelWindow::refresh()
+void AiModelList::refresh()
 {
     const QString keep = selectedModel();
     m_models->clear();
@@ -364,7 +333,7 @@ void AiModelWindow::refresh()
         it->setText(1, r.function);
         it->setText(2, megabytes(r.diskBytes));
         it->setText(3, r.memoryBytes > 0 ? megabytes(r.memoryBytes) : QStringLiteral("-"));
-        it->setText(4, fitWord(r.fit));
+        it->setText(4, r.memoryBytes > 0 ? fitWord(r.fit) : QStringLiteral("-"));
         it->setToolTip(4, r.fit.text);
         it->setText(5, r.state);
         if (r.id == keep)
@@ -377,8 +346,8 @@ void AiModelWindow::refresh()
     QStringList old;
     if (m_kinds.isEmpty())
         for (const ToolAiModels::Outdated &o : ToolAiModels::instance().outdated())
-            old << tr("The models of %1 are missing here: its version %2 is too old for this window. Update the add-on under Help > Add-ons "
-                      "and Updates. Until then its models are under File > Options > %1.").arg(o.toolName, o.version);
+            old << tr("The models of %1 are missing here: its version %2 is too old for this list. Help > Add-ons and Updates > Add-on Manager > "
+                      "Repair Parts brings the program's own version.").arg(o.toolName, o.version);
     m_outdated->setText(old.join(QLatin1Char('\n')));
     m_outdated->setVisible(!old.isEmpty());
 
@@ -401,7 +370,7 @@ void AiModelWindow::refresh()
     showDetail();
 }
 
-void AiModelWindow::updateLeftoverButton()
+void AiModelList::updateLeftoverButton()
 {
     qint64 total = 0;
     int ticked = 0;
@@ -416,7 +385,7 @@ void AiModelWindow::updateLeftoverButton()
     m_removeLeft->setEnabled(ticked > 0 && !isBusy());
 }
 
-void AiModelWindow::showDetail()
+void AiModelList::showDetail()
 {
     Row m;
     const bool found = rowFor(selectedModel(), &m);
@@ -425,6 +394,7 @@ void AiModelWindow::showDetail()
     if (!found) {
         m_detail->setText(tr("The catalog has no models for this function yet."));
         m_download->setEnabled(false);
+        m_folder->setEnabled(false);
         m_remove->setEnabled(false);
         return;
     }
@@ -436,17 +406,18 @@ void AiModelWindow::showDetail()
     if (!m.license.isEmpty())
         lines << tr("License: %1").arg(m.licenseUrl.isEmpty() ? m.license.toHtmlEscaped()
                                                              : QStringLiteral("<a href=\"%1\">%2</a>").arg(m.licenseUrl.toHtmlEscaped(), m.license.toHtmlEscaped()));
-    if (!m.fit.text.isEmpty())
+    if (m.memoryBytes > 0 && !m.fit.text.isEmpty())
         lines << QStringLiteral("<b>%1</b>").arg(m.fit.text.toHtmlEscaped());
     if (!m.problem.isEmpty() && m.fit.kind != ai::Fit::TooLarge)
         lines << QStringLiteral("<b>") + m.problem.toHtmlEscaped() + QStringLiteral("</b>");
     m_detail->setText(lines.join(QStringLiteral("<br>")));
     m_download->setEnabled(!busy && !m.installed && m.problem.isEmpty());
+    m_folder->setEnabled(!busy && !m.installed && m.fromFolder && m.problem.isEmpty());
     m_remove->setEnabled(!busy && m.removable);
     m_remove->setText(m.installed ? tr("Remove") : tr("Remove Partial Download"));
 }
 
-void AiModelWindow::setBusy(bool on, const QString &what)
+void AiModelList::setBusy(bool on, const QString &what, bool fromFolder)
 {
     m_running = on ? what : QString();
     m_progress->setVisible(on);
@@ -454,12 +425,13 @@ void AiModelWindow::setBusy(bool on, const QString &what)
     if (on) {
         m_progress->setValue(0);
         Row m;
-        m_message->setText(tr("Downloading %1...").arg(rowFor(what, &m) ? m.title : what));
+        const QString title = rowFor(what, &m) ? m.title : what;
+        m_message->setText(fromFolder ? tr("The files of %1 are checked and copied...").arg(title) : tr("Downloading %1...").arg(title));
     }
     showDetail();
 }
 
-void AiModelWindow::downloadSelected()
+void AiModelList::downloadSelected()
 {
     const QString id = selectedModel();
     if (isBusy())
@@ -476,39 +448,65 @@ void AiModelWindow::downloadSelected()
     const ai::CatalogModel *m = ai::Catalog::builtIn().model(id);
     if (!m)
         return;
-    if (m->nonCommercial) {
-        QMessageBox box(QMessageBox::Question, tr("Download"),
-                        tr("%1 may be used for non-commercial purposes only (%2). Download it?").arg(m->title, m->license),
-                        QMessageBox::Yes | QMessageBox::No, this);
-        box.setObjectName(QStringLiteral("aiNonCommercial"));
-        if (box.exec() != QMessageBox::Yes)
-            return;
-    }
+    if (!AiDownloadRow::licenseAccepted(m->id, this))
+        return;
     setBusy(true, m->id);
     AiDownloads::instance().download(m->id);
 }
 
-void AiModelWindow::removeSelected()
+void AiModelList::chooseFolder()
+{
+    // (Android: a file window without a folder begins in the system's own; what a browser fetched is in Download)
+    const QString dir = QFileDialog::getExistingDirectory(this, tr("Folder With the Model's Files"),
+                                                          QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+    if (!dir.isEmpty())
+        importSelected(dir);
+}
+
+void AiModelList::importSelected(const QString &folder)
+{
+    const QString id = selectedModel();
+    if (isBusy() || id.isEmpty())
+        return;
+    if (ToolAiModels::isKey(id)) {
+        QString why;
+        if (ToolAiModels::instance().importFolder(id, folder, &why))
+            setBusy(true, id, true);
+        else
+            m_message->setText(why);
+        return;
+    }
+    setBusy(true, id, true);
+    AiDownloads::instance().importFolder(id, folder);
+}
+
+void AiModelList::removeSelected()
 {
     Row row;
     if (!rowFor(selectedModel(), &row))
         return;
+    const ai::CatalogModel *m = ai::Catalog::builtIn().model(row.id);
+    const bool voices = m && m->is(QStringLiteral("voicepack")), styles = m && m->is(QStringLiteral("stylepack"));
     if (m_confirm) {
-        QMessageBox box(QMessageBox::Question, tr("Remove"),
-                        tr("Remove %1 from this computer? It can be downloaded again.").arg(row.title),
-                        QMessageBox::Yes | QMessageBox::No, this);
+        QString text = tr("Remove %1 from this computer? It can be downloaded again.").arg(row.title);
+        if (voices || styles)
+            text += QLatin1String("\n\n") + tr("Read Aloud fetches it again by itself when it needs it for Qwen3-TTS.");
+        QMessageBox box(QMessageBox::Question, tr("Remove"), text, QMessageBox::Yes | QMessageBox::No, this);
         box.setObjectName(QStringLiteral("aiRemoveAsk"));
         if (box.exec() != QMessageBox::Yes)
             return;
     }
     QString why;
-    const ai::CatalogModel *m = ai::Catalog::builtIn().model(row.id);
     if (!m) {
         const bool gone = ToolAiModels::instance().remove(row.id, &why);   // (its changed() tells the other windows and pages)
         m_message->setText(gone ? tr("%1 is removed.").arg(row.title) : why);
         if (gone)
             emit changed();
     } else if (ai::removeModel(*m, &why)) {
+        // a pack's sound files lie unpacked in a folder of their own
+        for (const QString &l : m->languages)
+            if (voices || styles)
+                pathsafety::removeTree(voices ? readaloud::voicesDir(l) : readaloud::stylesDir(l));
         readaloud::removeVoicePacksIfNoQwen();   // the last Qwen model takes the voice packs with it
         m_message->setText(tr("%1 is removed.").arg(m->title));
         emit changed();
@@ -519,7 +517,7 @@ void AiModelWindow::removeSelected()
     refresh();
 }
 
-QStringList AiModelWindow::leftoverTicked() const
+QStringList AiModelList::leftoverTicked() const
 {
     QStringList paths;
     for (int i = 0; i < m_left->topLevelItemCount(); ++i)
@@ -528,14 +526,14 @@ QStringList AiModelWindow::leftoverTicked() const
     return paths;
 }
 
-void AiModelWindow::setLeftoverTicked(const QString &label, bool on)
+void AiModelList::setLeftoverTicked(const QString &label, bool on)
 {
     for (int i = 0; i < m_left->topLevelItemCount(); ++i)
         if (m_left->topLevelItem(i)->text(0) == label)
             m_left->topLevelItem(i)->setCheckState(0, on ? Qt::Checked : Qt::Unchecked);
 }
 
-void AiModelWindow::removeLeftovers()
+void AiModelList::removeLeftovers()
 {
     const QStringList paths = leftoverTicked();
     if (paths.isEmpty())
@@ -580,7 +578,7 @@ void AiModelWindow::removeLeftovers()
     refresh();
 }
 
-void AiModelWindow::onProgress(const QString &what, qint64 done, qint64 total)
+void AiModelList::onProgress(const QString &what, qint64 done, qint64 total)
 {
     if (m_running.isEmpty())
         setBusy(true, what);
@@ -594,7 +592,7 @@ void AiModelWindow::onProgress(const QString &what, qint64 done, qint64 total)
     }
 }
 
-void AiModelWindow::onFinished(const QString &what, bool ok, const QString &message)
+void AiModelList::onFinished(const QString &what, bool ok, const QString &message)
 {
     const bool shownGoesOn = what != m_running && !m_running.isEmpty()
                              && (m_running == AiDownloads::instance().busyWith() || m_running == ToolAiModels::instance().busyWith());

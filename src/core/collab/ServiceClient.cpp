@@ -5,6 +5,7 @@
 #include "core/collab/Blobs.h"
 #include "core/collab/OpApply.h"
 #include "core/collab/PathClass.h"
+#include "core/collab/StatusModel.h"
 #include "core/collab/ServiceProtocol.h"
 #include "core/collab/net/MemLink.h"
 #include "core/crypto/Vault.h"
@@ -39,7 +40,20 @@ ServiceClient::ServiceClient(net::Link *link, QObject *parent) : QObject(parent)
     m_flushSoon.setInterval(200);
     connect(&m_flushSoon, &QTimer::timeout, this, [this] { m_follower.capture().flush(); });
     m_follower.m_read = [this] { projectRead(); };
+    m_readSoon.setSingleShot(true);
+    connect(&m_readSoon, &QTimer::timeout, this, &ServiceClient::tellRead);
+    m_follower.m_fileRead = [this](const QString &path, const QString &sha) {
+        if (QThread::currentThread() != thread()) // (nobody writes on from what another thread reads)
+            return;
+        m_filesRead.insert(path, sha);
+        if (!m_readSoon.isActive())
+            m_readSoon.start(0);
+    };
     m_follower.m_unsent = [this] { return !m_unsent.isEmpty() || m_follower.capture().hasReady(); };
+    m_follower.m_withHost = [this] {
+        m_follower.capture().flush();
+        return linkAlive() && !m_follower.capture().hasReady() && !busy() && m_pending == 0 && m_state == int(ShareState::UpToDate) && m_ready;
+    };
     m_follower.m_writeUnsent = [this](const QString &dir, CopyTally *tally) {
         collect();
         for (const Change &c : std::as_const(m_unsent))
@@ -483,6 +497,7 @@ void ServiceClient::sendNext()
             m_unsent.insert(i, part);
         }
     }
+    tellRead();
     const Change &c = m_unsent.first();
     m_sentId = c.id;
     QJsonArray units, blobs;
@@ -791,7 +806,21 @@ void ServiceClient::onEvent(const QJsonObject &m)
 }
 
 void ServiceClient::sendLive(const QJsonObject &live) { sendMsg(local::msg(local::LIVE, {{"uuid", m_uuid}, {"live", live}})); }
-void ServiceClient::lock(const QStringList &r) { sendMsg(local::msg(local::LOCK, {{"uuid", m_uuid}, {"resources", QJsonArray::fromStringList(r)}})); }
+void ServiceClient::lock(const QStringList &r)
+{
+    tellRead();
+    sendMsg(local::msg(local::LOCK, {{"uuid", m_uuid}, {"resources", QJsonArray::fromStringList(r)}}));
+}
+
+// (0.114.0) The files that this window has read since the last time, in one message. It goes before every request that could be made from them.
+void ServiceClient::tellRead()
+{
+    m_readSoon.stop();
+    if (m_filesRead.isEmpty() || m_uuid.isEmpty())
+        return;
+    const QJsonObject files = std::exchange(m_filesRead, QJsonObject());
+    sendMsg(local::msg(local::READ, {{"uuid", m_uuid}, {"files", files}}));
+}
 void ServiceClient::unlock(const QStringList &r) { sendMsg(local::msg(local::UNLOCK, {{"uuid", m_uuid}, {"resources", QJsonArray::fromStringList(r)}})); }
 void ServiceClient::askToEdit(const QString &r) { sendMsg(local::msg(local::ASK, {{"uuid", m_uuid}, {"resource", r}})); }
 void ServiceClient::cancelAsk(const QString &r) { sendMsg(local::msg(local::CANCEL_ASK, {{"uuid", m_uuid}, {"resource", r}})); }

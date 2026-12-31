@@ -128,16 +128,41 @@ bool installBuiltin(const QString &dir, QStringList *log, QString *error,
 // the pre-run of an AppImage (audit BUILTIN-2): fills in what is missing or older; a newer part of a program update stays
 bool installBuiltinFill(const QString &dir, QStringList *log, QString *error,
                         const std::function<void(int done, int total, const QString &name, qint64 doneBytes)> &progress = nullptr);
-// 0.100.0 (audit BUILTIN-4): "Repair parts": looks at the files of every part again and installs those that are damaged or missing
+// 0.100.0 (audit BUILTIN-4): looks at the files of these parts again and installs those that are damaged or missing
 bool repairBuiltin(QStringList *log, QString *error);
+
+// 0.114.0 (cleanup of old options): the engines (AI, Handwriting, Small Voices), "Extra Video and Audio Formats" and "Transcription
+// Model" are parts of the program, too. They come with it since 0.107.0, but until 0.113 they stood in the list as add-ons that could
+// be removed, and nothing brought a removed or damaged engine back. They have a folder of their own in the program ("full-addons",
+// installBundled() above): each is switched off with its tick, none can be removed, and a missing or damaged one is put back at the
+// next start, or when a page needs it, from that folder, without a connection.
+QStringList bundledIds();
+bool isBundled(const QString &id);
+// The folder that holds their packages ("" when this program has none). The ONE place that differs from system to system (Android: a
+// folder of the APK, "assets:/full-addons", which QFile reads); the test switch QB_BUNDLED_ADDONS names another.
+QString bundledFolder();
+// the package of a part there, found by the id in its manifest, in the APK by the file's name ("" when it is not there)
+QString bundledPackage(const QString &id);
+// an add-on is installed and every one of its files is there with its size
+bool isIntact(const QString &id);
+// the parts of that folder that are missing or damaged; bundledDue(): the ones a start puts back (not after two failures in a row)
+QStringList bundledMissing();
+QStringList bundledDue();
+bool putBundledBack(const QStringList &ids, QStringList *log, QString *error,
+                    const std::function<void(int done, int total, const QString &name, qint64 doneBytes)> &progress = nullptr);
+// "Repair Parts": all of them, builtinIds() and bundledIds()
+bool canRepairParts();
+bool repairParts(QStringList *log, QString *error);
 // a part of the program in the full sense: it was installed from the program's own folder (not an add-on of the same id that
 // someone installed from a file, audit BUILTIN-10); only such a part is listed as one and cannot be removed
 bool isPart(const QString &id);
-// the notice for the writer after the update (audit BUILTIN-8) and a way to leave a notice for the next window
-QString partsInstalledNotice(const QStringList &newParts);
+// leaves a notice about a problem for the next window (0.114.0: a problem only; the news that parts came with an update went)
 void addStartNotice(const QString &text);
 // removes the packed copies of the parts from the program versions that are neither running, active nor the one to go back to (BUILTIN-12)
 void pruneOldPartCopies();
+// 0.114.0: removes the program versions of the small updates up to 0.106 (<data>/core/<version>) that are not newer than the program that
+// runs: since 0.107.0 a version is one complete file, so none of them can ever start again. Program files only. Returns the versions.
+QStringList pruneOldVersions();
 // 0.108.0 (the user, 2026-12-17): the program speaks English and German only. Removes the spelling dictionary add-ons of the
 // other languages that versions 0.95 to 0.107 downloaded ("dictionary-fr" ...); returns the ids it removed.
 QStringList pruneLanguageAddons();
@@ -158,7 +183,7 @@ struct Installed {
     // 0.80.0: an add-on with Linux libraries made for another runtime (the Qt 6.4 add-ons before 0.80.0): its
     // plugins are not loaded (they would bring a Qt Multimedia or a plugin of another Qt into this program)
     bool otherRuntime = false;
-    // 0.100.0 (item 145): one of the program's own parts (builtinIds()): it can be switched off, but not removed
+    // 0.100.0 (item 145): one of the program's own parts (builtinIds(), bundledIds()): it can be switched off, but not removed
     bool builtIn = false;
     // item 170: an add-on whose function is a part of the program now (replacedIds()): its plug-ins are not loaded; the
     // part that replaces it takes over its data. It stays installed (nothing deleted) and can be removed.

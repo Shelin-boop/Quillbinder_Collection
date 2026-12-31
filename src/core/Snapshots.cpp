@@ -282,6 +282,23 @@ int removeAll(Project *p, QString *error)
     return before.snapshots - totals(p).snapshots;
 }
 
+void changeTitles(Project *p, const QString &docId, const QStringList &gone, const QMap<QString, QString> &back)
+{
+    const QString dir = p->snapshotsDir(docId);
+    if (QDir(dir).exists())
+        updateIndex(dir, [&](QJsonObject &idx) {
+            for (const QString &n : gone)
+                idx.remove(n);
+            for (auto it = back.cbegin(); it != back.cend(); ++it)
+                if (!it.value().isEmpty())
+                    idx.insert(it.key(), it.value());
+        }, nullptr);
+    if (BinderItem *it = p->item(docId)) {
+        it->hasSnapshots = !list(p, docId).isEmpty();
+        p->notifyItemChanged(it, false);
+    }
+}
+
 QString displayTitle(const QString &title)
 {
     static const QString takeover = QStringLiteral("Before takeover by ");

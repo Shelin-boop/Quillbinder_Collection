@@ -166,6 +166,18 @@ public:
             *error = tr("Live Sync is not running.");
         return false;
     }
+    // 0.114.0: a sharing that this device knows nothing of is in the project's folder, and the writer can say that nobody shares it any more
+    // (core/collab/Service.h: EarlierSharing). `there` false: nothing to ask; what else keeps the project from being shared, shareProject says.
+    struct EarlierSharing {
+        bool there = false, sameName = false;
+        QString hostName;
+        QDateTime last;
+    };
+    virtual EarlierSharing earlierSharing(const QString &folder) const { Q_UNUSED(folder) return EarlierSharing(); }
+    // 0.114.0: what another program (a sync program) did in the folder of a shared project, once; "" = nothing
+    virtual QString takeFolderNote(const QString &uuid) { Q_UNUSED(uuid) return QString(); }
+    // ... what it left is put aside in the project's folder
+    virtual bool putEarlierSharingAside(const QString &folder, QString *error) { Q_UNUSED(folder) Q_UNUSED(error) return true; }
     virtual QList<RemoteProject> remoteProjects() const { return {}; }
     virtual void join(const QString &deviceId, const QString &uuid) { Q_UNUSED(deviceId) Q_UNUSED(uuid) }
 
@@ -288,6 +300,7 @@ signals:
     void editAsked(const QString &uuid, const QString &resource, const QString &askerName);
     void editAskEnded(const QString &uuid, const QString &resource);
     void foundUnknownHostRefused(const QString &projectTitle);   // "An unknown device tried to take over hosting ..."
+    void folderTouched(const QString &uuid);                     // 0.114.0: takeFolderNote() has something
     // Live Sync over the internet: switched on or off, online at the server or not
     void wanChanged();
     // a connection to a device found no direct path: the help window
@@ -427,6 +440,16 @@ public:
             *error = QStringLiteral("refused");
         return shareOk;
     }
+    EarlierSharing earlierSharing(const QString &) const override { return earlier; }
+    bool putEarlierSharingAside(const QString &folder, QString *error) override
+    {
+        calls << QStringLiteral("aside:") + folder;
+        if (!asideOk && error)
+            *error = QStringLiteral("cannot be moved");
+        if (asideOk)
+            earlier = EarlierSharing();
+        return asideOk;
+    }
     QList<RemoteProject> remoteProjects() const override { return remote; }
     void join(const QString &d, const QString &u) override { calls << QStringLiteral("join:%1:%2").arg(d, u); }
     QList<QPair<QString, QString>> reachableHosts() const override { return hosts; }
@@ -525,7 +548,8 @@ public:
     QHash<QString, QList<AccessEntry>> accessList;
     QList<DraftInfo> draftList;
     bool windowOpen = false;
-    bool shareOk = true;
+    bool shareOk = true, asideOk = true;
+    EarlierSharing earlier;
     bool wanOn = false;
     WanInfo wan;
     collab::JoinCode inviteCode;

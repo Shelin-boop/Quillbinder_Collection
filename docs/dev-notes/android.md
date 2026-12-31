@@ -2,6 +2,45 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.114.0: the patches of RNP, and packs of their own run
+
+- `packaging/android/android-crypto.sh` read only the tags and commits from `tools/get-crypto.sh`, never its patches. So the fix of CVE-2026-144690 (0.102.0) was not in any APK until 0.114.0, although `security-watch.json` and `licenses-extra.json` said it. The script reads `RNP_PATCH` and
+  `RNP_PATCH_2` now, stops when `tools/crypto-patches/` holds another patch than these, and has their checksums in its stamp; the recipe of the pack has them, too.
+- `android.yml` with the input `packs` makes the two packs `crypto-arm64-v8a` and `crypto-x86_64` and nothing else (about 15 minutes); their `pin:` lines go into `QB_ANDROID_PACKS` of `android.yml` and `android-system-test.yml`. The normal build publishes only the packs of arm64-v8a.
+- The two test scripts stop at once when the encryption libraries could not be made: the program would be built without encryption, and hours of tests would run for nothing.
+
+## Android 0.114.0 beta: the tablet's name, and the words in no picture of the screen (2026-12-30)
+
+- **The name**: `QSysInfo::machineHostName()` is "localhost" on Android, and an app gets no better name without asking Android's settings. `syncsafe::systemName()` ("Android Device") takes its place everywhere, and `syncsafe::givenName()` takes a kept
+  "localhost" (`app/deviceName`, `livesync/deviceName`, `livesync/device.json`) for no name at all, so it changes with the first start; the device's key and id stay. The others learn it with the next presence message (`Service::applyDeviceName`).
+- **A code of the tablet's own in lock files**: `syncsafe::machineKey()` was made from `QSysInfo::machineUniqueId()`, which looks for `/var/lib/dbus/machine-id` (read in Qt 6.12.1), so it was empty, and then from the host's name: "localhost" on every
+  tablet. In a folder that a sync program carries, a tablet took another one's lock for its own left-over one and opened the project without a word (read in the code of 0.113.0, not seen at a writer's). Now it is made from `Settings.Secure.ANDROID_ID`
+  (Android makes it for the app on this device; it stays when the app is installed again). `sharedMachineKey()` is the code of before. `fromHere(key, when)` decides for locks, the lists of documents (`WorkMarks`), the journal of a save, and an unfinished change of
+  the encryption: what carries the old code is this tablet's only when it was written before this version was installed (`PackageInfo.lastUpdateTime`), so nothing that 0.113.0 left behind keeps a tablet out, and a tablet that still has 0.113.0 is another device.
+  The window's state is read from the old code's file when there is no own one yet; that file stays. Checks: `v0114t`.
+- **Check and Clean Up on a tablet** (`ProjectCheckDialog.cpp`): **Save the Numbers...** offers the folder of the projects, because what Qt calls Documents is inside the app; the window that asks for the six words is one of its own (`checkWords`) with `qbSecret`; `qbShrinks` lets the
+  window stand above the on-screen keyboard. The look runs in a thread of its own; with another app in front Android stops the window's thread, or the whole app, and it goes on afterwards (A-W12). A backup is read into memory when four times its size is free, an encrypted one when three times is (`ProjectCheck.cpp`, `treeOf`), so a small tablet names large ones as too large. Not measured on a real tablet.
+  The cleanup (`ProjectCheckDialogClean.cpp`): the window has two rows of buttons here, because six buttons in one were 836 units wide (German, a PC's fonts); a tap on the date of a backup does what a tap on its tick does, which is smaller than a fingertip. **Show the Folder** goes through `MobileOpen.cpp`. When Android ends the app in the middle, the next opening brings the files back, as after a crash.
+- **Read Aloud** (`ensureReadAloudPacks`): the voices that are missing come by themselves here, too, about 86 MB for a language. The program does not ask what kind of connection the tablet has, before 0.114.0 neither (another language chosen on the page fetched them as well).
+- **The words of a recovery sheet**: a widget with the property `qbSecret` (the sheet, the windows for the six words, the old wizard's words) puts `FLAG_SECURE` on the app's window from its show event on, before its view is made, and `MobileSecret.cpp`
+  takes it back when none of them has been in sight for two looks (400 to 800 ms), so that the last picture with the words is gone from the screen. The flag is for the whole window of the app: Qt's dialogs are views in it. With the
+  app put away the flag stays, so Android keeps an empty picture for the list of recent apps. Android 9 to 11: not known whether Android hides the views of an app whose window got the flag later (the emulated tablets have Android 16).
+- A new window that shows a secret needs the property and nothing else; Linux and Windows do not read it.
+- **Parts put back out of the APK** (Linux's cleanup of old options; how it works: `runtime-and-addons.md`, 0.114.0). `bundledFolder()` is `assets:/full-addons`, or `QB_BUNDLED_ADDONS`. A package in an asset cannot be opened as a file, so
+  `bundledPackage(id)` looks by the file's name (`<id>.qbpkg`, `<id>-android-*.qbpkg`), and `putBundledBack` copies the package to a temporary folder first (its own message when there is no room). The first start of an APK still goes through
+  `mobile::installFullAddons` (one mark for each APK, `apkStamp()`); it asks `installBundledDue()` now. Up to 0.113.0 it asked for a mark without the stamp, which nothing had written since Android 0.100.0, so every start copied all the engines
+  out of the APK into the temporary folder and threw them away (found by the PC build of the tests, 2026-12-30; `v0114o`, firstStart). Every later start compares the files' sizes (`bundledDue`) and writes one line "parts out of the app: ...; missing: ..." into the log. `QB_AI_ENGINE_BUNDLED` and `QB_AI_ENGINE_SOURCE` are gone.
+- **Transcription Model is in the APK** (`assets/full-addons/transcription-model.qbpkg`, made by `android-ci.sh`; its library was there since 0.100.0). Before, no package of it for Android was published, so the folder that says that it is
+  switched on never existed and a model file of one's own could not be used on a tablet (read in the code).
+- **The interface 1.9 of a tool** (`Host::modelFiles`): came over from Linux with a `dynamic_cast<QObject *>`, which finds nothing across a plug-in's border here (see "Type information across libraries"), so the list of the AI models had no dictionary of the
+  Translation Helper, and **From Folder** did not take its files (`v0111i` on the emulated tablet, run 52873976398; the PC build cannot find it). Never in a release. `tests/android_code_tests.py` reads the source for such a cast now: run it after every take-over from Linux.
+- **Open** (`v0109c`, runs 52873976398, 52882424120, and 52924199503): the first menu of the suite, 0.2 s after a new window, did not come within 3 s; every later one did. In two other runs on tablets and 50 on a PC build all came. The third run wrote down what happened: the
+  menu was shown and got the keys, nothing hid it, but Qt had not said that it could be drawn. The menu code has not changed since 0.113.0. The suite now waits 20 s more, says whether the menu comes late or not at all, and writes down what Qt says of its windows' surfaces
+  (`qt.qpa.window`); it always prints how long each menu took. Run 52938893857, alone on a tablet: the first menu took 1396 ms, the seven after it 280 to 403 ms (5 to 7 ms on a PC). So the first one is
+  slow on an emulated tablet, which draws without a graphics chip; that it only came late in the three runs is likely, not proven. Not known: how long it takes on a real tablet.
+- **What the Add-on Manager lists on a tablet**: only parts with a package. The writing tools without one, the importers, and the library of Live Sync over the internet are libraries inside the APK and cannot be switched off there. The app
+  has no *Extra Video and Audio Formats*: `QtPlayer.cpp` says of a format without a decoder that it has to be converted, and names no part.
+
 ## Android 0.113.0 beta: a key for every project, and what is Android's own (2026-12-29)
 
 - Taken over from Linux (ee7fe8c3) as one patch, with Linux's late-10 to late-12; how the parts work: `live-sync.md`, the section "0.113.0". The manual, the guides, and the welcome project have the texts of 0.113 since Linux f0ac26f2 (not in test version 1); a tablet's say that the sheet is written by hand.
@@ -145,7 +184,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **verlines** fails on an rc label and on "rc<n>" or "release candidate" in the pages a reader sees; v0930e also passes with an empty
   label now (its APK name had "--" then), as v050 did.
 
-## Android 0.109.2 rc4: fingers and pens (2026-12-22, the user's Lenovo TB373FU, Android 16, no keyboard, no mouse)
+## Android 0.109.2 rc4: fingers and pens (2026-12-22, a 12-inch tablet with Android 16, no keyboard, no mouse)
 
 - **A finger in submenus** (`MobileTouch.cpp`). A touch gives the touched window the focus; Qt then puts that popup at the front of
   `QApplicationPrivate::popupWidgets`, and the next press (in the submenu) is one beside the front menu: everything closes. The

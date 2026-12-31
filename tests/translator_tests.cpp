@@ -623,26 +623,37 @@ static void thePanel(const qbai_api *api)
     check(plain, QStringLiteral("no label shows a piece of its code (\"old =&gt; new\")"));
     check(engine && engine->isHidden() && host.aiPanels.size() == 1 && host.aiPanels.first().isEmpty(),
           QStringLiteral("the AI engine's line is not shown while a Qwen3 model is chosen"));
-    // a Qwen3 model downloaded beside Hy-MT3 is there for the proofreading: Hy-MT3 stays chosen (a stopped download is enough here)
-    if (hy && large) {
+    // 0.114.0: one line under the models with one button: the chosen model when it is missing; when it is there and only translates, a
+    // model that proofreads, and Hy-MT3 stays chosen (a stopped download is enough here)
+    auto *line = w->findChild<QWidget *>(QStringLiteral("tpDownloadLine"));
+    auto *get = w->findChild<QPushButton *>(QStringLiteral("tpDownload"));
+    auto *what = w->findChild<QLabel *>(QStringLiteral("tpDownloadText"));
+    check(line && get && what, QStringLiteral("the page has one line for the download of a model"));
+    check(!w->findChild<QPushButton *>(QStringLiteral("tpDownload:qwen3-4b")), QStringLiteral("... and no row of buttons at each model any more"));
+    if (hy && large && line && get && what) {
         hy->setChecked(true);
+        check(line->isHidden(), QStringLiteral("Hy-MT3 and Qwen3 1.7B are there: nothing to download, no line"), what->text());
         QTemporaryDir none;
         qputenv("QB_TP_MODEL_SOURCE", QFile::encodeName(none.path()));
-        w->findChild<QPushButton *>(QStringLiteral("tpDownload:qwen3-4b"))->click();
-        check(hy->isChecked(), QStringLiteral("a click on Download at Qwen3 4B leaves Hy-MT3 chosen, when that is downloaded"));
-        tool.store()->cancel();
-        waitFor([&tool] { return !tool.store()->busy(); });
-        small->setChecked(true);
-        w->findChild<QPushButton *>(QStringLiteral("tpDownload:qwen3-4b"))->click();
-        check(large->isChecked(), QStringLiteral("... and chooses Qwen3 4B when Qwen3 1.7B was chosen"));
-        tool.store()->cancel();
-        waitFor([&tool] { return !tool.store()->busy(); });
+        QString error;
+        check(tool.store()->remove(smallId, &error), QStringLiteral("(Qwen3 1.7B is removed)"), error);
+        check(!line->isHidden() && what->text().contains(QLatin1String("only translates")) && what->text().contains(QLatin1String("Qwen3")),
+              QStringLiteral("without a Qwen3 model the line offers one for the proofreading"), what->text());
+        get->click();
+        check(tool.store()->busyWith().startsWith(QLatin1String("qwen3")) && get->text() == QLatin1String("Stop") && hy->isChecked(),
+              QStringLiteral("... a click on Download fetches it and leaves Hy-MT3 chosen"), tool.store()->busyWith());
+        get->click();
+        check(waitFor([&tool] { return !tool.store()->busy(); }) && get->text() == QLatin1String("Download"), QStringLiteral("... Stop ends it"), what->text());
+        install(&tool, smallId);
+        large->setChecked(true);
+        check(!line->isHidden() && what->text().contains(QLatin1String("Qwen3 4B")), QStringLiteral("Qwen3 4B chosen and not there: the line offers it"), what->text());
+        shot(&parent, QStringLiteral("translator-options-download"));
         qunsetenv("QB_TP_MODEL_SOURCE");
     }
     if (hy && engine) {
         hy->setChecked(true);
         check(!engine->isHidden() && engine->findChild<QLabel *>(QStringLiteral("tpEngineText"))->text().contains(QLatin1String("AI engine")),
-              QStringLiteral("Hy-MT3 chosen and no AI engine: its line, with the program's buttons, is shown"));
+              QStringLiteral("Hy-MT3 chosen and no AI engine: its line is shown"));
         shot(&parent, QStringLiteral("translator-options"));
         const QString dir = files.filePath(QStringLiteral("engine"));
         put(dir + QStringLiteral("/lib/libwhisper.so.1"), "x");
@@ -765,10 +776,10 @@ static void theGermanTexts()
     check(de.load(kSource + QStringLiteral("/addons/translation-proofreading/source/translations/tp_de.qm")), QStringLiteral("tp_de.qm"));
     const QList<QPair<const char *, const char *>> texts = {
         {"tp::OptionsPage", "Hy-MT3 needs the AI engine 1.4 or later."},
-        {"tp::OptionsPage", "Use the model's files from a folder (for a computer without internet): %1, from %2"},
-        {"tp::TranslateTool", "This model needs the AI engine 1.4 or later: install it in File > Options > Translation Helper."},
+        {"tp::OptionsPage", "The chosen model only translates. For proofreading: %1, %2."},
+        {"tp::TranslateTool", "This model needs the AI engine 1.4 or later, a part of Quillbinder: Help > Add-ons and Updates > Add-on Manager > Repair Parts puts it back."},
         {"tp::TranslateTool", "- Hy-MT3 runs in the AI engine of the program: llama.cpp and ggml (MIT)."},
-        {"tp::OptionsPage", "The model's files are checked and copied..."},
+        {"tp::TranslateTool", "Dictionary"},
         {"tp", "Proofreading needs Qwen3 1.7B or Qwen3 4B: the chosen model only translates. Download one of them in File > Options > Translation Helper."},
         {"tp", "American spelling: %1 \u2192 %2"},
         {"tp::LanguageEngine", "The AI engine is missing or too old for this model."},

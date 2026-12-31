@@ -2808,9 +2808,14 @@ void caseSF09()
           shown.join(QStringLiteral(", ")));
     QList<qint64> sorted = delays;
     std::sort(sorted.begin(), sorted.end());
-    check(all && sorted.at(sorted.size() / 2) <= 500,
-          QStringLiteral("... half of them or more within 0.5 s (the goal; from Desk's key to Laptop's editor, timed on the tablets)"),
-          QStringLiteral("%1 (each off by %2 ms at most)").arg(shown.join(QStringLiteral(", "))).arg(off));
+    // (Android 0.114.0) The goal is for a tablet that keeps step with the typing, one key every 110 ms. Emulated ones do on some of GitHub's machines only:
+    // on the others half of the keys come 122 to 160 ms apart, and the words took 0.4 to 0.62 s there, with 0.113.0 and 0.114.0 alike (docs/dev-notes/test-suites.md)
+    const int apart = keys.value(QStringLiteral("keysHalf")).toInt(-1);
+    const bool slow = apart > 118;
+    fact(QStringLiteral("S-F09 arrival: the goal here"), slow ? QStringLiteral("0.75 s: the tablet does not keep step with the typing") : QStringLiteral("0.5 s"));
+    check(all && sorted.at(sorted.size() / 2) <= (slow ? 750 : 500),
+          QStringLiteral("... half of them or more within 0.5 s, or 0.75 s on a machine too slow for the typing (the goal; from Desk's key to Laptop's editor, timed on the tablets)"),
+          QStringLiteral("%1 (each off by %2 ms at most); half of the keys came %3 ms apart or less").arg(shown.join(QStringLiteral(", "))).arg(off).arg(apart));
     // 0.106.0 (item 253): Laptop's word count follows the live text it shows (at most once a second), with no save in between
     int liveWords = -1, shownWords = -2;
     waitFor([&] {
@@ -4734,7 +4739,7 @@ void caseSF14()
     }
     if (plat::isAndroid) {
         // (Android 0.109.0) the AI engine and the voice engine are packages on the tablet, in the app's own folder, which every
-        // program of the app shares: installed as Install the Engine installs them (as A-R02 does; the script puts them on the
+        // program of the app shares: installed from their packages here (the app carries them; the script puts them on the
         // tablet for this case); without them Play opens File > Options
         QStringList log, found;
         QString err;

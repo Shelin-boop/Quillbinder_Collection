@@ -2,6 +2,8 @@
 
 #include <QRegularExpression>
 
+#include "core/SettingsLayer.h"
+#include "core/SyncSafety.h"
 #include "core/TestSwitches.h"
 #include "core/crypto/KeyStore.h"
 
@@ -10,6 +12,8 @@
 #include <QSettings>
 #include <QSysInfo>
 
+#include <memory>
+
 namespace qb {
 namespace livesync {
 
@@ -17,9 +21,14 @@ namespace {
 
 QSettings &prefs()
 {
-    thread_local QSettings s;
-    s.sync();
-    return s;
+    // 0.114.0: the program's file by its name. Without a name it is, while a project with options of its own is open, a copy that is made anew for
+    // the next project (core/SettingsLayer.h): right only as long as this was asked for the first time before a project was opened.
+    thread_local const std::unique_ptr<QSettings> s = [] {
+        const QString file = settingslayer::programFile();
+        return file.isEmpty() ? std::make_unique<QSettings>() : std::make_unique<QSettings>(file, QSettings::IniFormat);
+    }();
+    s->sync();
+    return *s;
 }
 
 const QString kGroup = QStringLiteral("livesync/");
@@ -72,8 +81,8 @@ void setPrefTryAgain(bool on)
 }
 QString prefDeviceName()
 {
-    const QString n = prefs().value(kGroup + QStringLiteral("deviceName")).toString().trimmed();
-    return n.isEmpty() ? QSysInfo::machineHostName() : n;
+    const QString n = syncsafe::givenName(prefs().value(kGroup + QStringLiteral("deviceName")).toString());
+    return n.isEmpty() ? syncsafe::systemName() : n;
 }
 void setPrefDeviceName(const QString &name)
 {

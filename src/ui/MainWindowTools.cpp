@@ -78,14 +78,16 @@ void MainWindow::createToolActions()
     }
 
     // 0.94.0 (to-do item 59): the places that lead to the add-ons Translation Helper (Translation and Proofreading before 1.5) and Speech Transcription
-    // stay in Edit > Writing Tools when the add-on is not there: they say so and lead to the Add-on Manager
+    // stay in Edit > Writing Tools when that part of the program is switched off or missing: they say so and lead to the Add-on Manager
     struct Missing {
         QString id, key, text, icon, tip;
     };
     QList<Missing> missing;
     missing << Missing{QStringLiteral("translation-proofreading"), QStringLiteral("missingTranslator"), tr("&Translation Helper…"),
                        QStringLiteral(":/icons/translation-helper.svg"),
-                       tr("Suggestions for translating between eleven languages and for English spelling (the add-on is not installed)")};
+                       tr("Suggestions for translating between English and German and for the spelling in both (switched off or missing)")};
+    missing << Missing{QStringLiteral("speech-transcription"), QStringLiteral("missingSpeech"), tr("&Speech Transcription…"),
+                       QStringLiteral("audio-input-microphone"), tr("Turn speech into text (switched off or missing)")};
     for (const Missing &m : missing) {
         bool present = false;
         for (const tools::Command &c : host.allCommands())
@@ -327,18 +329,18 @@ void MainWindow::explainMissingAddon(const QString &addonId)
 {
     const bool speech = addonId == QLatin1String("speech-transcription");
     const QString name = speech ? tr("Speech Transcription") : tr("Translation Helper");
-    QString state = tr("is not installed");
+    QString state = tr("is missing");
     for (const addons::Installed &in : addons::installedAddons())
         if (in.manifest.id == addonId)
             state = !in.enabled ? tr("is switched off") : in.otherRuntime ? tr("does not fit this program version") : tr("could not be loaded");
-    QMessageBox box(QMessageBox::Information, name, tr("The add-on “%1” %2.").arg(name, state), QMessageBox::Close, this);
+    QMessageBox box(QMessageBox::Information, name, tr("The part “%1” %2.").arg(name, state), QMessageBox::Close, this);
     box.setObjectName(QStringLiteral("missingAddonNotice"));
     // 0.100.0 (audit BUILTIN-4): both are parts of the program since 0.100.0 and there is no file to install them from: the way is
     // the switch (when the part is only switched off) and "Repair Parts" in the Add-on Manager
     const QString way = tr("It is a part of the program. Help > Add-ons and Updates > Add-on Manager switches it on and off, and "
                            "\"Repair Parts\" there installs it again when it is missing or damaged.");
     box.setInformativeText(speech ? tr("It turns speech into text.") + QLatin1Char(' ') + way
-                                  : tr("It gives suggestions for translating between eleven languages and for English spelling and grammar. Its "
+                                  : tr("It gives suggestions for translating between English and German and for spelling and grammar in both. Its "
                                        "translations are not precise: check each one, which needs a working knowledge of both languages.")
                                         + QLatin1Char(' ') + way);
     QPushButton *manager = box.addButton(tr("Open Add-on Manager"), QMessageBox::ActionRole);

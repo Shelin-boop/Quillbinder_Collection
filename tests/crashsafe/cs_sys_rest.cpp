@@ -17,6 +17,7 @@
 #include "ui/BinderPanel.h"
 #include "ui/EditorPane.h"
 #include "ui/MainWindow.h"
+#include "ui/QuickRef.h"
 #include "ui/TextEditor.h"
 
 #include <QAbstractButton>
@@ -818,10 +819,22 @@ void caseSE04()
     // the answers: every window that opens is cancelled after a moment, file dialogs too
     auto *closer = new QTimer(w);
     closer->setInterval(300);
-    QObject::connect(closer, &QTimer::timeout, [] {
-        for (QWidget *tl : QApplication::topLevelWidgets())
+    // (Android 0.114.0) and of the Quick Reference windows six stay open, the oldest goes, as a writer would do it: they were never closed,
+    // forty-five of them lay over each other as large as the tablet, and the machine under it ran out of memory (run 52946039156)
+    QList<QPointer<QWidget>> refs;
+    int refsOpened = 0;
+    QObject::connect(closer, &QTimer::timeout, [&refs, &refsOpened] {
+        for (QWidget *tl : QApplication::topLevelWidgets()) {
             if (auto *d = qobject_cast<QDialog *>(tl); d && d->isVisible())
                 d->reject();
+            else if (qobject_cast<QuickRefWindow *>(tl) && tl->isVisible() && !refs.contains(tl)) {
+                refs << tl;
+                ++refsOpened;
+            }
+        }
+        refs.removeIf([](const QPointer<QWidget> &r) { return !r || !r->isVisible(); });
+        while (refs.size() > 6)
+            refs.takeFirst()->close();
     });
     closer->start();
     for (int i = 0; i < n && !pool.isEmpty(); ++i) {
@@ -843,6 +856,7 @@ void caseSE04()
     }
     closer->stop();
     fact(QStringLiteral("S-E04 menu entries chosen"), done);
+    fact(QStringLiteral("S-E04 Quick Reference windows opened"), refsOpened);
     checkCleanWindows(w);
     if (w->project()) {
         const QString path = projectPathOf(w->project());

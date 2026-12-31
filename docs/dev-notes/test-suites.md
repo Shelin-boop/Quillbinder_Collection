@@ -2,6 +2,76 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0114f (0.114.0: a shared project in the folder of a sync program)
+
+- `qb_v0114f_tests` (`QB_V0114F_PART=names|list|joined|host|before|off|encrypted|window`, about a minute and a half in all): two devices in one program, each with a service that is stopped and started like the program itself; `put` writes a file as a sync program does, with an old
+  time. An older, an unknown, and a missing file, copies beside the files, and an older project file come while the window is closed, open, away from the other device, and while the program does not run, on the device that joined and on the one that shares. "before" takes the
+  list away, as at the first start of 0.114. "off" is what the device's own program wrote while Live Sync was off, and what the list lost with its last lines. "window" is the program's own window: OneDrive in the path, the question, a folder that was moved, copied, or is not known.
+- On a tablet it also has the windows upright in English and German (`upright-....png`, at most 800 units wide), and the note that waits while another app is in front.
+- Not in it: a sync program itself, and Windows, where such a program can hold a file open.
+
+## v0114o (0.114.0, on a tablet: one place for the models, the engines as parts, what is gone)
+
+- Linux's suite with one part of Android's own, `firstStart`, in place of the program updates of the old kind: `installFullAddons` with a folder in place of the APK's, Transcription Model as a part, and the names in `android-ci.sh`. The other parts: a missing, a
+  damaged and an unreadable engine, the Add-on Manager, the list of the models, the line with one button, and the words that no text may have any more (the program, the manual, the quick start, the welcome project).
+- `android-emulator.sh` takes the AI engine's files away and starts the app again ("the AI engine ... put back" or "FAIL: THE AI ENGINE ..."); the system test's `cs_android2.cpp` (A-R02) and `cs_new0100b.cpp` do it through `putBundledBack`.
+  (Since 2026-12-30 as the emulated tablet's root, `su 0`: "run-as" refuses the trial build, so run 52833666080 did not try it.)
+- A Python tool that a suite runs on a tablet works on the machine beside it (`host-bridge.py`), which copies the folder the suite runs in there and back; that is the app's own folder, with the
+  add-ons in it. So the add-ons' files have new dates after `makePackage`: take a date that is compared later after it, not before (run 52833668999, one failure; seen again here with a bridge that gives those files new dates).
+- **A-R01** looked for the button that installs the AI engine, which 0.114.0 has none of any more (system test 52897402904, one failure of the test alone). It checks the line on the page now: the engine is missing, and Repair Parts helps.
+  **A-A01** (`loaded`) looked for Download and From Folder beside each model of the Translation Helper; the page has one line with one button now, and From Folder is in the list of the AI models (`v0111i`).
+  `tests/android_code_tests.py` compares the object names that the system test looks for with the source, so that such a case is found here and not after hours on a tablet. A name that a case only notes down, or that is Qt's, goes on its list.
+
+## v0114b and v0114a (0.114.0, on a tablet: small backups; a project that was shared before a new setup)
+
+- `v0114b` (`QB_V0114B_PART=packing|beside|trouble|cleaning|unchanged`): Linux's suite; only the look with another ZIP program is left out. "unchanged" opens and closes the program's window about twenty times.
+- `v0114a` (`QB_V0114A_PART=who|window|copies|switches`): what Linux checks in `v0113n` (parts `left...`) with the real server program, without it: another device's folder, the window **This Project Was Shared Before** in English and German
+  (its pictures; at most 800 units wide, so that it fits a tablet held upright), copies that are shared by nobody, and Live Sync's switches while the options show "This project".
+
+## v0114r (0.114.0: Read Aloud's voices and speed)
+
+- `v0114r` (about 20 s on a PC): the fake engine and a download server of its own (what it was asked for, what it refuses, what it answers later); nothing is asked from the internet. The figures of a reading (`learnSpeed`), the first language with German numbers and an update,
+  the voices (page opened, language changed, failed, stopped, beside another download, after the model, Play), the speed line, a reading that measures, the German program.
+- With the real engine and model it was tried by hand on Linux (2026-12-30: the English voices come when the page is opened), not on a tablet.
+
+## The machine under the tablet (Android 0.114.0)
+
+- Tablet 5 of the system tests 52897402904 and 52924205903 went away with "The runner has received a shutdown signal", both times about 40 to 45 minutes into **S-E04** (the menu monkey, 32 to 39 minutes in 0.113.0), and took every log with it. The first time counted as GitHub's accident; twice at the same place is none.
+  `watch_machine` in `android-system-test.sh` now writes the machine's free memory, the emulator's and the program's memory, and the last line of the running case into the job's own log, which GitHub keeps even then, and ends a case before the memory is used up. S-E04 writes every menu entry it chooses.
+- The cause (run 52946039156, S-E04 alone): the monkey closes every dialog, but never closed a **Quick Reference** window. On a tablet each is as large as the screen; after 680 of 2,000 entries it had opened 67, about 45 of them lay over each other, the emulator took 14.8 GB of the machine's
+  16 GB, and the program on it 1.7 GB. In 0.113.0 the same seed met **Close All Quick Reference Panels** in time; the menus of 0.114.0 have other entries, so the same numbers choose others. The case now leaves six open and closes the oldest. The same choice on a PC build: 44 windows at once before,
+  13 now, the program between 79 and 230 MB, no window or memory that stays. At the end of that run **Focus Mode** did not come for two minutes, with 1.2 GB left on the machine; the next run of the case (52951637945) had 7.5 GB left at its end and went through all 2,000 entries.
+- **S-F09** (Co-Op on two tablets) missed its goal, half of the words within 0.5 s, four times in a row in this round (medians 0.62, 0.51, 0.56, and 0.58 s; the limit of 1.5 s was kept, no text was lost), and S-F11's words were slower, too. It looked like a slowdown of 0.114.0 and was none: the apps of 0.113.0
+  (run 52688085536) and 0.114.0 (52963462121) ran the case four times each on the same machine, on two machines in the opposite order (probe 52967260523, `android-probe.yml`). The mean of 20 words each: 538 and 506 ms on an AMD EPYC 9V74, 372 and 386 ms on an EPYC 9V45. So the processor that GitHub gives
+  decides (an Intel Xeon 8370C was slower still), and 0.113.0 misses the goal in 3 of 4 runs on the slower one, too. What tells the machines apart is in the facts since 0.110.0: Desk gets one key every 110 ms, and half of them came at most 107 to 116 ms apart in 15 runs, all with medians of 0.49 s or less, and 122 to 160 ms in
+  25 others, with medians of 0.40 to 0.62 s, 16 of them over 0.5 s. **The goal is 0.5 s where the tablet keeps step with the typing (118 ms at most), and 0.75 s on a slower machine**; the limit of 1.5 s for each word is the same.
+- `calm` in `android-system-test.sh` makes S-F09 wait until the machine rests (three times 5 s below 40 % busy, four minutes at most); the start of the second tablet right before the case was the first suspicion, and it is not the reason. The job's log says which processor the machine has, how busy it was, and how much others took of it.
+- **Two versions compared** (the workflow `android-probe.yml` of commit e0c1165d, `QB_ST_REPEAT` in `android-system-test.sh`): the numbers of two runs of the system test whose apps are still kept (three days), the cases, and how often. It needs no build and about 20 minutes on two machines, and prints the figures ("fact ...") and what the processors did in the last repetition. The file is
+  not in the tree: a new file that the tested commit's `tests/test-only-files.txt` does not name counts as software, and the gate asks for the complete test. It can come in with the next version. Compare on one machine only: the same
+  version differs by a factor of 1.5 to 2 between GitHub's machines (S-D05's median: 2.5 and 4.8 ms in two runs of 0.113.0).
+
+## v0114c, v0114s, and A-W12 (0.114.0, on a tablet)
+
+- `v0114c` (**Project > Check and Clean Up...**, `QB_V0114C_PART=sentences|hidden|untouched|copies|trial|rubbish|trouble|limits|later|names|fonts|crash|window`; about a minute on a PC). "hidden" makes four projects with a history by chance (passages taken out, moved, reworded, documents deleted;
+  Markdown, RTF, encrypted) and wants every missing sentence in the list and no other; it prints its seed, `QB_V0114C_SEED=<n>` makes the same once more. "untouched" compares name, size, date, and checksum of every file, on a tablet the program's data folder as well, and listens to
+  the folders meanwhile, so that a lock that is there for a moment only is noticed. "trial" is a copy of a project that was encrypted before 0.113, changed over, got new words, and is shared, on a device without access. The window runs in a second process for each language, with the way in without an open project (`outside-en`, `outside-de`). "large" (by hand) measures the time.
+- The cleanup itself has more parts: `trouble` (a file that cannot be moved, a full disk at each of the lists, a damaged file aside, Stop at 22 moments, another drive), `crash` (the suite starts itself, `crash-child`, and ends without a word at 18 moments; on a tablet the second process leaves no exit code, so it writes down how it ends (`crash-child-ended`; a cleanup that had finished in order was taken for a cut one before), and it gets
+  the first one's data folder, `QB_DATA_DIR`, or it is another device), `limits` (what never goes, shared projects, a passage deleted from the collection), `later` (encrypted, decrypted, given other keys, or shared between the cleanup and its undo), `names` (a backup folder behind a link), `fonts`. In `hidden` each project made by chance is cleaned up, compared by a reader of the collection of the suite's own (`collected`), then undone (every byte as before) or deleted for good.
+  Every page and question has to fit into 800 units of width (`fits`), and a tap on the date of a backup sets its tick once.
+- `v0114s` (about 25 s on a PC): the state's button and the network icons (`LiveSyncPlace`) in all states, English and German, at every third pixel of the binder's width, in the editor's footer, and with a larger font.
+  Without the fix (the button as wide as the word of the moment) the place checks fail.
+- **A-W12** (`cs_hands.cpp`, a 12-inch tablet's screen): the window of **Check and Clean Up...** with a finger, wide, in English, and with a pen, upright, in German: a look, its four pages, a passage found with the on-screen keyboard, another folder added, the place for the numbers, and (wide) Android's list of recent apps in front while the program looks through 62 backups: it has its result when it is in front again. Then a cleanup by hand: a tick by a tap on the date, the question, the backup is put aside, the undo, the same once more, and deleting for good. At the end the same project through **File > Check and Clean Up a Project...**, chosen with a tap.
+  Its first run (system test 52897402904) failed three times, each a fault of the case: the script beside the tablet types small letters, digits, and spaces alone, and skipped "Marta" without a word (it says "NOT DONE" in `st-outside.log` now, and `android_code_tests.py`
+  reads the cases for such a step); and the backup folder was set before the project was opened, which reads the settings from their file again, so the look found the backups of the round before.
+  In its second run (52924205903) the word was found for the first time, and "nothing cut off" named the cross that empties the search field: a field gives its cross 18 x 14 units, less than the button's own wish. The picture shows it whole; `cutOff` leaves the size of buttons inside a field to the field.
+  In the same run A-W10 took the help text that the pen had called over a tick for a part of the window that lies outside of it; `cutOff` looks at the window's own parts alone now.
+
+## v0114t, and A-W11's pictures (Android 0.114.0)
+
+- `v0114t` (a few seconds): the tablet's name with settings and a `device.json` as 0.113.0 wrote them, and Android's flag of the app's window while each window with the six words is open, and after it.
+- **A-W11** looks at Android's own pictures (`screencap`): the sheet and the windows for the words are one black area there, and the page of the options after them is not. The pictures of those windows for the eye are the program's own drawing (`shot`).
+  `recents-sheet-...` and `recents-options-...` show Android's list of recent apps (the script's step `recents <name>`): the first with an empty page, the second with the options. They are looked at, no check reads them.
+
 ## A case that had ended and still counted as hanging (Android 0.113.0, 2026-12-30)
 
 - U-13 (run 52662459041) wrote `END U-13` with 0 failures and was stopped after 670 s as "HUNG". Its process had ended; it had stopped a recording just before, so the stop of `RecordService` was still open, and Android started an empty process of the
@@ -314,6 +384,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   a `QTextEdit`, a `QPlainTextEdit`, a mind map note and a `QLineEdit` against a plain string (a second argument sets the rounds; 5,000 were
   run once). Without `MobileWords.cpp` 28 checks fail. The line at the cursor above the keyboard, with a stand-in for the keyboard's place
   (`mobile::setKeyboardTopForTest()`): 7 checks fail without `MobileRoom.cpp`.
+- (Android 0.114.0) Before them, eight times: a new window, and a menu right after it. It has to stay, and its submenu has to open. `MenuWatch` writes down what happens meanwhile (windows shown and hidden, the keys, the program's state) and, when the menu is hidden, by which functions.
 - (Android 0.113.0) At the end the menus: a menu taller than the screen (so that the pen's press waits, as in Change Icon) with submenus. The pointer leaves the entry 890, 930, 970, 1010, and 1050 ms after its tap, beside the menus or over the
   next entry, and comes into the submenu 60 ms later: the submenu is there, and the tap reaches its entry. Without `kMenuAway` 7 of 16 checks fail. The moves come as a mouse's, as Android tells a pen above the glass, and only the presses as a pen's;
   a round in which a busy tablet was away for more than 500 ms is done again. In the system test the pen waits beside three open menus (`passOverRound`).
@@ -1478,6 +1549,8 @@ moving the panel during a run, the lookups in a thread of their own, a damaged d
   again alone on the same software (2026-12-23: tests and notes may differ, see the first section), opens it; changed software,
   a missing case, a missing tablet or a run of another kind keeps it shut; and the workflows' use of the ci/ branches (no
   untested input, the APK as a file of the run).
+- `androidcode` (Android 0.114.0, `tests/android_code_tests.py`, Python only, no build): the source has no `dynamic_cast` across a
+  plug-in's border, which finds nothing on Android and works everywhere else (`android.md`). Run it after every take-over from Linux.
 - `packpins` (Android 0.109.1, items 206, 207, 215 and 220, `tests/pack_pins_tests.py`, Python only, no build): the
   ready-made packs' pins in `android.yml` and `android-system-test.yml` against their recipes
   (`packaging/android/android-deps-pack.sh`, with a made-up NDK), so a pack from before a change is not used.

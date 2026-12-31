@@ -264,6 +264,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("A-W09"), QStringLiteral("What was changed on two devices, answered with a finger and a pen, wide and upright; the Fonts window, Put on the Server, a server's questions"), 270, 270, QStringLiteral("OD"), caseAW09, false},
         {QStringLiteral("A-W10"), QStringLiteral("The papers of a project with a finger and a pen, wide and upright (German): a new project, Paper Size and Margins, Options, Print Settings, Compile, a format's page"), 330, 330, QStringLiteral("OD"), caseAW10, false},
         {QStringLiteral("A-W11"), QStringLiteral("A key for every project with a finger and a pen, wide and upright (German): the recovery sheet, the six words with the on-screen keyboard, Devices, Change Over, a backup out of the Download folder, a readable copy of it"), 660, 660, QStringLiteral("OD"), caseAW11, false},
+        {QStringLiteral("A-W12"), QStringLiteral("Check and Clean Up with a finger and a pen, wide and upright (German): another folder, the look, its four pages, a passage searched with the on-screen keyboard, another app in front while it looks; a cleanup, its undo, and deleting for good"), 480, 480, QStringLiteral("OD"), caseAW12, false},
         {QStringLiteral("A-F02"), QStringLiteral("Focus mode with a finger, a pen and a mouse: the whole screen, its control bar, Exit"), 240, 240, QStringLiteral("OD"), focusCase, false},
         // Windows 0.106.0 (items 299, 300, 305, 306)
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},
@@ -273,7 +274,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-G02"), QStringLiteral("Models: a second model over 50 % of the memory"), 30, 30, QString(), caseSG02, false},
         {QStringLiteral("S-G03"), QStringLiteral("Models: the refusal over 80 % and its reason"), 30, 30, QString(), caseSG03, false},
         {QStringLiteral("S-G04"), QStringLiteral("Models: the message line under the inspector"), 45, 45, QString(), caseSG04, false},
-        {QStringLiteral("S-G05"), QStringLiteral("Models: the download window, a model that does not fit, Remove, the files of removed models"), 60, 60, QString(), caseSG05, false},
+        {QStringLiteral("S-G05"), QStringLiteral("Models: the list in the options, a model that does not fit, Remove, the files of removed models"), 60, 60, QString(), caseSG05, false},
         {QStringLiteral("S-S01"), QStringLiteral("Small interface: on and off restore the window"), 60, 60, QString(), caseSS01, false},
         {QStringLiteral("S-S02"), QStringLiteral("Small interface: the round buttons"), 60, 60, QString(), caseSS02, false},
         {QStringLiteral("S-S03"), QStringLiteral("Small interface: upright"), 45, 45, QString(), caseSS03, false},

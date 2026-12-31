@@ -7,6 +7,7 @@
 #include "core/SafeSave.h"
 #include "core/SaveBatch.h"
 #include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/ProjectKeys.h"
 #include "core/MindMap.h"
 #include "core/crypto/Vault.h"
 #include "core/PathSafety.h"
@@ -220,7 +221,8 @@ QString Project::resolveProjectFile(const QString &path)
                 return QDir(path).filePath(f);
         QString newest;
         QDateTime newestTime;
-        for (const QString &f : files) {
+        const QStringList own = syncsafe::withoutCopies(files); // (0.114.0: a copy is often the newer one of the two)
+        for (const QString &f : own) {
             const QDateTime t = QFileInfo(QDir(path).filePath(f)).lastModified();
             if (newest.isEmpty() || t > newestTime) {
                 newest = f;
@@ -392,8 +394,11 @@ std::unique_ptr<Project> Project::open(const QString &path, QString *error, coll
     // ui state (before the document store, which takes zoom and page view from it): this
     // computer's own file, else the one of versions before 0.64
     // (0.81.0: by the computer's key; 0.64 to 0.80 by its name)
+    // (Android 0.114.0: up to 0.113.0 all tablets had one key; that file stays, another tablet may still need it)
+    const QString allTablets = QDir(p->settingsDir()).filePath(QStringLiteral("ui-%1.json").arg(syncsafe::sharedMachineKey()));
     const QString uiFile = QFileInfo::exists(p->uiStateFile())      ? p->uiStateFile()
                            : QFileInfo::exists(p->oldUiStateFile()) ? p->oldUiStateFile()
+                           : QFileInfo::exists(allTablets)          ? allTablets
                                                                      : QDir(p->settingsDir()).filePath(QStringLiteral("ui.json"));
     QByteArray uiBytes;
     if (vault::readFile(uiFile, &uiBytes))
@@ -1202,8 +1207,12 @@ EmergencyReport Project::makeEmergencyCopy(const QString &parent)
                       .arg(copyName, QDir::toNativeSeparators(m_folder));
     }
     if (!m_vaultRecipients.isEmpty())
-        readme += tr("The project is encrypted, and so are the files of this copy (OpenPGP, to your key and the recovery "
-                     "key; only this note is plain): Kleopatra, Gpg4win or GnuPG decrypt them with your key.\n\n");
+        readme += tr("The project is encrypted, and so are the files of this copy (OpenPGP; only this note is plain). Kleopatra, "
+                     "Gpg4win, or GnuPG decrypt them with the project's recovery key: import it first, the file %1 in every "
+                     "encrypted backup of the project. When a window asks for a password or a passphrase, type the six words of "
+                     "the recovery sheet: all in one line, in small letters, with one space between them. (A project from before "
+                     "version 0.113 has your own key instead, with the passphrase that you chose.)\n\n")
+                      .arg(crypto::projectkeys::recoveryKeyName());
     if (rep.complete())
         readme += tr("This copy is complete: all %1 files were written.\n").arg(rep.tally.wanted);
     else

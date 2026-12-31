@@ -91,6 +91,10 @@ void setKeyboardTopForTest(std::function<int()> top); // (a stand-in; empty: the
 // A window or a menu that the program opened is on the screen (android/MobileShown.cpp and WindowOnScreen.java, Android 0.109.2; the filter of
 // installCare() calls it): Android is asked a moment later; a hidden view is told again what got lost, one behind the others or without a size is put right.
 void seeThatItShows(QWidget *window);
+// The words of a recovery sheet are in no picture of the screen (android/MobileSecret.cpp, Android 0.114.0; the filter of installCare() calls it when a
+// widget with the property `qbSecret` is shown): while such a widget is in sight, Android takes no screenshot of the program and records nothing of it,
+// and its list of recent apps shows an empty page.
+void keepOutOfPictures(QWidget *w);
 
 // Toolbars that fit the window's width (android/MobileBars.cpp). Call once for the main window, after it is shown.
 // A row whose toolbars need more room than the window is wide hands its last toolbars to the next row (a third row
@@ -144,9 +148,10 @@ QString spellLanguageFor(const QString &locale);
 // missing there or differ in size. Returns how many files it copied, -1 when one could not be copied.
 int copyDictionaries(const QString &from, const QString &to);
 
-// Android 0.92.0: installs the add-on packages of `from` (inside the APK: "assets:/full-addons", the translator) once
+// Android 0.92.0: installs the packages of `from` (inside the APK: "assets:/full-addons", the engines and "Transcription Model") once
 // per version, as the full version on Linux and Windows does (addons::installBundled), before the program loads its
-// plug-ins. Returns how many packages it installed, 0 when there was nothing to do, -1 when one failed.
+// plug-ins. Returns how many packages it installed, 0 when there was nothing to do, -1 when one failed. (0.114.0) One that is there with
+// this version's files is left alone; what is missing or damaged at a later start is put back by addons::putBundledBack() (main.cpp).
 int installFullAddons(const QString &from);
 
 // Saves the open project in full (texts, mind maps), as the program does on the way to another program. False when

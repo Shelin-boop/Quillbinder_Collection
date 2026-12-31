@@ -142,8 +142,9 @@ int installFullAddons(const QString &from)
     const QFileInfoList packages = QDir(from).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name);
     if (packages.isEmpty())
         return 0;
-    // once per version (addons::installBundled keeps its mark in the data folder): nothing to copy after that
-    if (QFile::exists(dataDir() + QStringLiteral("/full-addons-installed-" QB_APP_VERSION)))
+    // once per APK (addons::installBundled keeps its mark in the data folder): nothing to copy after that. (Up to 0.113.0 the name asked
+    // for here was the mark's of before Android 0.100.0, without the APK's stamp: every start copied all the engines and threw them away)
+    if (!addons::installBundledDue(from))
         return 0;
     // out of the APK into a folder of the app's own (the installer opens the package as a file of the file system)
     const QString dir = QDir::tempPath() + QStringLiteral("/qb-full-addons");
@@ -198,6 +199,16 @@ void startTablet(QMainWindow *window)
     });
     for (const QString &line : compile::PluginManager::instance().messages())
         qCInfo(lcStart, "tablet: plug-ins: %s", qPrintable(line));
+    // 0.114.0: the engines and "Transcription Model" are parts of the app and come out of the APK (addons::bundledIds())
+    {
+        QStringList carried;
+        for (const QString &id : addons::bundledIds())
+            if (!addons::bundledPackage(id).isEmpty())
+                carried << id;
+        const QStringList missing = addons::bundledMissing();
+        qCInfo(lcStart, "tablet: parts out of the app: %s; missing: %s", qPrintable(carried.isEmpty() ? QStringLiteral("none") : carried.join(QLatin1Char(' '))),
+               qPrintable(missing.isEmpty() ? QStringLiteral("none") : missing.join(QLatin1Char(' '))));
+    }
     // Android 0.94.0 (to-do item 79): the shortcuts by the keyboard's layout, read from the input method's language at
     // the first start (src/ui/KeyboardLayoutSystem.cpp); the start check shows what a tablet reports
     qCInfo(lcStart, "tablet: keyboard layout from the input method: %s (language %s); the shortcut set kept: %s",

@@ -51,20 +51,24 @@ public:
     explicit LiveSyncPlace(QWidget *parent);
     QToolButton *button() const { return m_button; }
     NetStatusIcons *icons() const { return m_icons; }
-    // the button's word or the icons changed: the room is measured again
+    // The button's word or the icons changed: the room is measured again. (0.114.0) The room for the word is that of the longest of the words a
+    // state can have, whichever stands there now, so that the icons behind it and the rest of the bar keep their place while it changes.
     void measure();
+    QString shownWord() const; // the word as it is painted: whole, cut with "...", or none (only the icon)
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
 protected:
     void resizeEvent(QResizeEvent *e) override;
+    void changeEvent(QEvent *e) override; // (another font or language: other widths)
 
 private:
     void arrange();
     int iconsWidth() const;
     QToolButton *m_button;
     NetStatusIcons *m_icons;
-    QSize m_full, m_small; // the button's sizes with and without its word
+    QSize m_full, m_small; // the button's sizes with the longest word and without one
+    int m_least = 0;       // the least width of the button with a word: a longer word than "Everything sent" is cut there
 };
 
 class LiveSyncUi : public QObject
@@ -110,6 +114,8 @@ protected:
     bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
+    void lookAtFolder();
+    bool m_folderWaits = false; // (Android) what lookAtFolder() has to say waits until the app is in front
     void updatePlace();
     void refreshButton();
     void refreshMenu();

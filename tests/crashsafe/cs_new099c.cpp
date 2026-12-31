@@ -272,7 +272,7 @@ void caseSJ04()   // a voice whose clips are not installed is greyed
     QObject::connect(r.ctl, &Controller::message, [&](const QString &t) { said << t; });
     r.ctl->playAction()->trigger();
     settle(400);
-    check(r.ctl->session().state() == Session::Idle && !said.isEmpty() && said.join(QLatin1Char(' ')).contains(QLatin1String("not installed")),
+    check(r.ctl->session().state() == Session::Idle && !said.isEmpty() && said.join(QLatin1Char(' ')).contains(QLatin1String("voices for English are missing")), // (0.114.0: before, "not installed")
           QStringLiteral("Play with that voice does not start and says why"), said.join(QLatin1String(" | ")));
     s.voice = QStringLiteral("female1");
     Config::instance().set(s);

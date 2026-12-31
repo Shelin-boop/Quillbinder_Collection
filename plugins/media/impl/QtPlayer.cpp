@@ -151,18 +151,9 @@ QString undecodableMessage(const QStringList &formats)
     if (formats.size() > 1)
         list = QStringList(formats.mid(0, formats.size() - 1)).join(QStringLiteral(", "))
                + QCoreApplication::translate("qbmedia", " and ") + formats.last();
-    if (extraFormats())
-        return QCoreApplication::translate("qbmedia", "it uses %1, which the built-in decoding cannot play. Convert "
-                                                      "the file into another format to play it here.")
-            .arg(list);
-    if (formats.size() > 1)
-        return QCoreApplication::translate("qbmedia", "it uses %1, formats licensed under patents, which the add-on "
-                                                      "\"Media Playback\" leaves out. Install the add-on \"Extra Video and "
-                                                      "Audio Formats\" (a separate download).")
-            .arg(list);
-    return QCoreApplication::translate("qbmedia", "it uses %1, a format licensed under patents, which the add-on "
-                                                  "\"Media Playback\" leaves out. Install the add-on \"Extra Video and "
-                                                  "Audio Formats\" (a separate download).")
+    // (Android: there is no part with extra formats to switch on; 0.114.0, before that this told to install an add-on that no tablet can use)
+    return QCoreApplication::translate("qbmedia", "it uses %1, which the built-in decoding cannot play. Convert "
+                                                  "the file into another format to play it here.")
         .arg(list);
 }
 

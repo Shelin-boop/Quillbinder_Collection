@@ -72,16 +72,18 @@ You do not depend on this program. The files are locked in the format OpenPGP, w
 
 You need a computer with the program GnuPG: copy the backup, or the project's folder, from the tablet to it first. On Windows it comes with **Gpg4win** (gpg4win.org). On most Linux systems it is there already. Commands are typed or pasted into the window **PowerShell** on Windows, and into a terminal on Linux.
 
+**The password is the six words.** GnuPG and Kleopatra ask for a "password" or a "passphrase", in a window that looks the same for every kind of password. Type the six words of the recovery sheet there: all in one line, in small letters, with one space between them, like this: *word word word word word word*.
+
 ### 5.1 A backup
 
 1. Unpack the ZIP file of the backup. It holds three files: README.txt, recovery-key-locked.asc, and backup.zip.gpg.
-2. `gpg --import recovery-key-locked.asc` (it asks for a passphrase: type the six words, in small letters, with one space between them)
-3. `gpg --output backup.zip --decrypt backup.zip.gpg`
+2. `gpg --import recovery-key-locked.asc` (here it asks for the password: the six words); in Kleopatra: *File > Import...*
+3. `gpg --output backup.zip --decrypt backup.zip.gpg`; in Kleopatra: *File > Decrypt/Verify...*
 4. Unpack backup.zip. It holds the project's folder. The files in it are locked, too, each on its own; the next part opens them all at once.
 
 ### 5.2 A whole project
 
-These commands decrypt all files of a project into a new folder. Change the two folders at the beginning, then paste everything into the window at once. They ask for the six words, unless you have typed them already.
+These commands decrypt all files of a project into a new folder. Change the two folders at the beginning, then paste everything into the window at once. They ask for the password, the six words again, unless you have typed them already.
 
 **On Windows** ([Copy the Commands for Windows](qb-copy:windows)):
 

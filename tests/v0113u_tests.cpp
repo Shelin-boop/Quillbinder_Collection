@@ -34,6 +34,20 @@ static void encrypt(const QString &W)
             print = print || b->text().contains(QLatin1String("Print"));
         for (const QLabel *l : s->findChildren<QLabel *>())
             print = print || l->text().contains(QLatin1String("Print them"));
+        // 0.114.0 ("what password, I only have six words"): on a tablet the window is all that the writer copies from, so it says it here
+        const QLabel *password = s->findChild<QLabel *>(QS("sheetPassword"));
+        check(password && password->isVisible() && password->text().contains(QLatin1String("Kleopatra, asks for a password or a passphrase. That is these six words")) && password->heightForWidth(password->width()) <= password->height(),
+              QS("the sheet says that the six words are the password another program asks for"), password ? password->text() : QString());
+        // (Android) the page with the two fields stands above the on-screen keyboard: 920 units high on a 12-inch tablet, and the keyboard takes up to half of them
+        const int high = s->minimumSizeHint().height();
+        s->findChild<QPushButton *>(QS("sheetNext"))->click();
+        QTest::qWait(60);
+        const int low = s->minimumSizeHint().height();
+        check(s->property("qbShrinks").toBool() && low < 260 && low < high, QS("the page with the two words can be made low enough for the on-screen keyboard"), QS("%1, the sheet %2").arg(low).arg(high));
+        s->findChild<QPushButton *>(QS("sheetBack"))->click();
+        QTest::qWait(60);
+        check(s->minimumSizeHint().height() == high && s->findChild<QLabel *>(QS("sheetWord1"))->isVisible(), QS("... and Back shows the whole sheet again"));
+        std::printf("      the sheet: %d x %d, at least %d high; the two words: %d\n", s->width(), s->height(), high, low);
         s->findChild<QPushButton *>(QS("sheetCancel"))->click();
     });
     QStringList errors;

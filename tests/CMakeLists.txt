@@ -760,7 +760,7 @@ add_executable(qb_v1100z_tests v1100z_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_
 target_include_directories(qb_v1100z_tests PRIVATE ${QB_TP}/src ${QB_TP}/tests ${CMAKE_SOURCE_DIR}/src/tools)
 target_link_libraries(qb_v1100z_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v1100z_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" TP_VERSION="test" TP_TEST_SWITCHES)
-# 0.111.0 (issue #104): the window "All AI Models" and the count in the options with the models of an add-on (tool interface 1.8), with
+# 0.111.0 (issue #104): the list of all AI models with the models of an add-on (tool interface 1.8), with
 # the Translation Helper from its own sources (xvfb-run -a ./qb_v0111i_tests /tmp/shots)
 add_executable(qb_v0111i_tests v0111i_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc
   ${QB_TP}/src/TranslateTool.cpp ${QB_TP}/src/Panel.cpp ${QB_TP}/src/OptionsPage.cpp ${QB_TP}/src/ModelStore.cpp ${QB_TP}/src/Logic.cpp
@@ -770,6 +770,11 @@ add_executable(qb_v0111i_tests v0111i_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_
 target_include_directories(qb_v0111i_tests PRIVATE ${QB_TP}/src ${CMAKE_SOURCE_DIR}/src/tools)
 target_link_libraries(qb_v0111i_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0111i_tests PRIVATE TP_VERSION="test" TP_TEST_SWITCHES)
+# 0.114.0 (point 5): the cleanup of old options and menus: the engines as parts of the program, one place for the models, the smaller
+# Add-on Manager, the menus and the texts (./qb_v0114o_tests /tmp/shots)
+add_executable(qb_v0114o_tests v0114o_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0114o_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0114o_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 # 0.112.0: page numbers, headers and footers of Compile (xvfb-run -a ./qb_v0112h_tests /tmp/shots)
 add_executable(qb_v0112h_tests v0112h_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0112h_tests PRIVATE qbui Qt6::Test Qt6::Xml Qt6::Pdf)
@@ -901,6 +906,34 @@ target_link_libraries(qb_v0111r_tests PRIVATE qbcore)
 add_executable(qb_v0111q_tests v0111q_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0111q_tests PRIVATE qbui Qt6::Test)
 
+# 0.114.0: a project that this device shared before Live Sync was set up anew, and Live Sync's switches (./qb_v0114a_tests /tmp/shots)
+add_executable(qb_v0114a_tests v0114a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0114a_tests PRIVATE qbui Qt6::Test Qt6::GuiPrivate)   # (keys_here_fixture.h)
+# 0.114.0: small backups: packed before they are encrypted, the fonts once beside them, none when nothing has changed (./qb_v0114b_tests /tmp/shots)
+add_executable(qb_v0114b_tests v0114b_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0114b_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
+target_compile_definitions(qb_v0114b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+# 0.114.0: encrypted files of the one size in 32768 that was called damaged (./qb_v0114e_tests /tmp/shots)
+add_executable(qb_v0114e_tests v0114e_tests.cpp)
+target_link_libraries(qb_v0114e_tests PRIVATE qbcore)
+# 0.114.0: Project > Check and Clean Up...: the look, the cleanup, and the way back (./qb_v0114c_tests /tmp/shots)
+add_executable(qb_v0114c_tests v0114c_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0114c_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
+target_compile_definitions(qb_v0114c_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+# 0.114.0: a shared project in a folder that a sync program keeps in step as well (./qb_v0114f_tests /tmp/shots)
+add_executable(qb_v0114f_tests v0114f_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0114f_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport Qt6::GuiPrivate)   # (the app put away and back)
+
+# 0.114.0 (point 6, Read Aloud: missing voices come by themselves, the first language, the speed line) (./qb_v0114r_tests /tmp/shots)
+add_executable(qb_v0114r_tests v0114r_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0114r_tests PRIVATE qbui Qt6::Test Qt6::Network)
+target_compile_definitions(qb_v0114r_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0114r_tests qb-fake-qbai)
+
+# 0.114.0 (the icons beside Live Sync's state keep their place while its word changes) (./qb_v0114s_tests /tmp/shots)
+add_executable(qb_v0114s_tests v0114s_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0114s_tests PRIVATE qbui Qt6::Test)
+
 # 0.111.0 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
 add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1101l_tests PRIVATE qbui Qt6::Test Qt6::Network)
@@ -1007,6 +1040,11 @@ target_compile_definitions(qb_wan2_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_D
 add_executable(qb_wan3_tests wan3_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_wan3_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_wan3_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
+
+# Android 0.114.0: a tablet's name without one of the writer's own, and the words of a recovery sheet in no picture of the screen
+# (./qb_v0114t_tests /tmp/shots)
+add_executable(qb_v0114t_tests v0114t_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0114t_tests PRIVATE qbui Qt6::Test)
 
 # 0.100.0 (item 131): every test program starts with the C locale as its default (tests/test_locale.cpp), so that the
 # number formats the checks compare do not follow the computer's LANG. Keep this block last: it takes every program above.

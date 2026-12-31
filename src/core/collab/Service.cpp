@@ -82,6 +82,9 @@ constexpr int kOwnHostRetryMs = 5000; // the windows of the host join their own 
 
 struct Service::Proj {
     RegistryEntry entry;
+    std::unique_ptr<KnownFiles> known; // 0.114.0: what Live Sync itself put into the folder; the sessions below use it
+    qint64 strangersTold = -1;         // when the writer was told last that another program writes there
+    QString folderNote;                // ... what was said then, until a window shows it
     std::unique_ptr<HostSession> host;
     std::unique_ptr<ProjectHostBackend> backend;
     std::unique_ptr<HostBackup> jobs;           // the host's backups and snapshot jobs (package 8); gone before the host
@@ -132,6 +135,7 @@ struct Service::Proj {
     QStringList locksBefore;                          // what other devices held then
     QStringList locksAsking;                          // what this device's windows asked the session before for, without an answer yet
     QSet<QString> locksAsked;
+    bool left = false;                                // 0.114.0: the last window was closed: a lock that still comes for it goes back (windowLeft)
     bool backupAsked = false;
     // 0.112.0: the files of an encrypted project are brought in line with the keys that its marker names (Reseal.h; gone with `host`)
     QPointer<Reseal> reseal;
@@ -164,6 +168,9 @@ struct Service::Window {
     // (0.111.0) this device's own changes that were on their way when the window opened the project (the program ended before they
     // were sent): they are not in the folder the window read, so what it writes meanwhile must not count as written on top of them
     QHash<QString, QHash<QString, ClientSession::Unsent>> unread; // by project: request -> what it writes
+    // 0.114.0: the texts of a copy that this window read when a sync program had put another one there, by project (path -> its SHA-256). What it writes in
+    // such a document until it is told of the newest text was not written on top of that one.
+    QHash<QString, QHash<QString, QString>> strange;
     QSet<QString> refused; // (0.111.0) the projects whose last change of this window could not be written on this device
 };
 
@@ -641,17 +648,76 @@ static void makeReadyToShare(const QString &folder)
     removeSharingFiles(folder);
 }
 
-// the device that shares this very folder as its host, "" when there is none (or the file cannot be read): a folder that two devices
-// reach (in a cloud or on a network drive) can be one device's hosted project when the other one wants to share it
-static QString hostOfFolder(const QString &folder)
+// A folder that two devices reach (in a cloud or on a network drive) can be one device's hosted project when the other one wants to share it
+Service::EarlierSharing Service::earlierSharing(const QString &folder) const
 {
-    if (QFileInfo::exists(folder + QStringLiteral("/livesync-replica.json")))
-        return QString(); // (this device's own copy of a project it had joined, never the host's folder)
-    const vault::Scope scope(folder);
+    EarlierSharing s;
+    const QString file = Project::resolveProjectFile(folder), dir = file.isEmpty() ? QString() : QFileInfo(file).absolutePath();
+    const QString live = dir + QStringLiteral("/livesync"), authority = live + QStringLiteral("/authority.json");
+    // (livesync-replica.json: this device's own copy of a project it had joined, never the host's folder)
+    if (dir.isEmpty() || !m_registry || !m_id || m_registry->findByFolder(dir) || QFileInfo::exists(dir + QStringLiteral("/livesync-replica.json")) || !QFileInfo::exists(authority))
+        return s;
+    const vault::Scope scope(dir);
     QByteArray raw;
-    if (!vault::readFile(folder + QStringLiteral("/livesync/authority.json"), &raw))
-        return QString();
-    return QJsonDocument::fromJson(raw).object().value(QStringLiteral("host")).toString();
+    crypto::Error kind = crypto::Error::None;
+    if (!vault::readFile(authority, &raw, nullptr, &kind)) {
+        s.locked = kind == crypto::Error::Locked || kind == crypto::Error::NoSecretKey;
+        return s;
+    }
+    s.hostId = QJsonDocument::fromJson(raw).object().value(QStringLiteral("host")).toString();
+    if (s.hostId.isEmpty() || s.hostId == m_id->deviceId())
+        return s;
+    s.there = true;
+    Membership members;
+    if (vault::readFile(live + QStringLiteral("/membership.json"), &raw) && Membership::fromJson(QJsonDocument::fromJson(raw).object(), &members))
+        if (const Member *m = members.find(s.hostId))
+            s.hostName = m->name.trimmed();
+    const QList<net::PeerRecord> peers = m_peers ? m_peers->peers() : QList<net::PeerRecord>();
+    s.paired = std::any_of(peers.begin(), peers.end(), [&](const net::PeerRecord &r) { return r.deviceId() == s.hostId; });
+    s.sameName = !s.hostName.isEmpty() && s.hostName == (m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName);
+    for (const char *n : {"/authority.json", "/membership.json", "/state.json", "/log"})
+        if (const QFileInfo fi(live + QLatin1String(n)); fi.exists())
+            s.last = s.last.isValid() ? qMax(s.last, fi.lastModified()) : fi.lastModified();
+    return s;
+}
+
+bool Service::putEarlierSharingAside(const QString &folder, QString *error)
+{
+    const auto fail = [&](const QString &why) {
+        if (error)
+            *error = why;
+        return false;
+    };
+    const EarlierSharing s = earlierSharing(folder);
+    if (s.locked || s.paired)
+        return fail(sharedElsewhereText(s));
+    if (!s.there)
+        return true; // (nothing is in the way)
+    const QString dir = QFileInfo(Project::resolveProjectFile(folder)).absolutePath(), aside = dir + QStringLiteral("/livesync-local/earlier");
+    const QString stamp = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd-HHmmss"));
+    QString to = aside + QLatin1Char('/') + stamp;
+    for (int n = 2; QFileInfo::exists(to); ++n)
+        to = aside + QLatin1Char('/') + stamp + QStringLiteral("-%1").arg(n);
+    if (!QDir().mkpath(aside))
+        return fail(tr("The folder %1 cannot be made.").arg(QDir::toNativeSeparators(aside)));
+    // (another program, a sync program for example, may have a file of it open for a moment)
+    for (int n = 0; !QDir().rename(dir + QStringLiteral("/livesync"), to); ++n) {
+        if (n >= 10)
+            return fail(tr("The folder %1 cannot be moved. Another program may have it open. Nothing was changed; try again in a moment.").arg(QDir::toNativeSeparators(dir + QStringLiteral("/livesync"))));
+        QThread::msleep(100);
+    }
+    return true;
+}
+
+QString Service::sharedElsewhereText(const EarlierSharing &s)
+{
+    if (s.locked)
+        return tr("The project is encrypted, and its key is not unlocked on this device. Open the project first.");
+    if (s.paired)
+        return tr("\"%1\" shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that "
+                  "device first. If that device does not exist any more, remove it under File > Options > Live Sync.").arg(s.hostName.isEmpty() ? tr("Another device") : s.hostName);
+    return tr("Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on "
+              "that device first.");
 }
 
 static bool writeHostState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs, const QJsonArray &setBacks,
@@ -748,6 +814,11 @@ public:
         if (m_p->client && !m_p->client->isLoopback())
             m_p->client->resync();
     }
+    void lookAtFiles() override
+    {
+        if (m_p->client && !m_p->client->isLoopback())
+            QTimer::singleShot(0, m_p->client.get(), [c = m_p->client.get()] { c->lookForStrangers({}); });
+    }
     void setAcceptingLocks(bool on) override
     {
         if (m_p->serving())
@@ -799,6 +870,7 @@ Service::Proj *Service::openProject(const RegistryEntry &entry)
         return nullptr;
     auto *p = new Proj;
     p->entry = entry;
+    p->known = std::make_unique<KnownFiles>(m_registry->knownFiles(entry.uuid));
     // 0.112.0: (shared before it: every encrypted project was called "project" on the other devices, and on the server)
     if (const QString title = Project::nameOf(entry.folder + QLatin1String("/project.qbx")); entry.title == QLatin1String("project") && title != entry.title) {
         p->entry.title = title;
@@ -1456,6 +1528,7 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
     o.epoch = qMax<qint64>(1, epoch);
     o.deviceId = m_id->deviceId();
     o.solo = alone;
+    o.known = p->known.get();
     if (!alone) // (what this device counted by itself is no number of the host's line)
         m_registry->lastCount(entry.uuid, &o.usedEpoch, &o.usedSeq);
     o.usedSite = usedSite(entry.uuid);
@@ -1501,6 +1574,13 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut, bool alone)
     p->host->setEpoch(qMax<qint64>(1, epoch));
     const QString uuid = entry.uuid;
     noteCount(p);
+    if (const KnownFiles::Strangers found = p->host->foundAtStart(); !found.isEmpty() || !found.aside.isEmpty())
+        tellStrangers(uuid, found);
+    connect(p->host.get(), &HostSession::strangersFound, this, [this, uuid](const KnownFiles::Strangers &found) {
+        if (Proj *q = m_projects.value(uuid))
+            noteCount(q);
+        tellStrangers(uuid, found);
+    });
     connect(p->host.get(), &HostSession::committed, this, [this, uuid] {
         if (Proj *q = m_projects.value(uuid))
             noteCount(q);
@@ -1750,6 +1830,45 @@ void Service::noteCount(const Proj *p)
         m_registry->noteSite(p->entry.uuid, (p->host ? p->host->versions() : p->client->versions()).site().toJson());
 }
 
+// 0.114.0
+bool Service::lookForStrangers(Proj *p, const QStringList &docs)
+{
+    return p->host ? p->host->lookForStrangers(docs) : p->client && p->client->lookForStrangers(docs);
+}
+
+void Service::tellStrangers(const QString &uuid, const KnownFiles::Strangers &found)
+{
+    Proj *p = m_projects.value(uuid);
+    if (!p)
+        return;
+    std::fprintf(stderr, "Live Sync: another program wrote into the folder of \"%s\": %lld older, %lld unknown, %lld gone, %lld beside the project's files\n", qPrintable(uuid),
+                 static_cast<long long>(found.older.size()), static_cast<long long>(found.other.size()), static_cast<long long>(found.gone.size()),
+                 static_cast<long long>(found.aside.size()));
+    // (a sync program can do it every few minutes: once an hour is enough to know)
+    if (p->strangersTold >= 0 && m_clock->now() - p->strangersTold < 3600000)
+        return;
+    p->strangersTold = m_clock->now();
+    const QString who = tr("Another program (a sync program such as OneDrive?) changed files in the folder of \"%1\" on this device.").arg(p->entry.title);
+    QString what;
+    if (!found.other.isEmpty())
+        what = tr("Live Sync does not know these texts. Nothing is replaced by them or lost: where they differ from the other devices' you are asked which one stays, and "
+                  "copies are in the project's folder settings/conflicts.");
+    else if (!found.older.isEmpty() || !found.gone.isEmpty())
+        what = tr("They were older than what Live Sync has, or are missing. The newest texts stay, or come back from the other devices.");
+    else
+        what = tr("They are no files of the project and lie in its folder settings/conflicts now.");
+    p->folderNote = who + QLatin1Char(' ') + what;
+    emit folderTouched(uuid);
+    emit notice(p->folderNote + QLatin1Char(' ')
+                + tr("A shared project should not lie in a folder that another program keeps in step: Live Sync does that already."));
+}
+
+QString Service::takeFolderNote(const QString &uuid)
+{
+    Proj *p = m_projects.value(uuid);
+    return p ? std::exchange(p->folderNote, QString()) : QString();
+}
+
 // The host is not reached for a while: this device works by itself. Its session is one like a host's (every change is a commit, the
 // windows notice no difference), but nobody else joins it, and it is no host for the authority.
 bool Service::mayGoAlone(const Proj &p) const
@@ -1812,6 +1931,7 @@ void Service::startMeeting(Proj *p)
     cc.deviceName = m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName;
     cc.clock = m_scopedClock.get();
     cc.own = p->host.get();
+    cc.known = p->known.get();
     cc.keysHere = [this, uuid] { return m_keys->keysHere(uuid); };
     cc.takeKeys = [this, uuid](const QJsonObject &keys) { m_keys->takeKeys(uuid, keys); };
     cc.nameOf = [this, uuid](const QString &device) { return nameOfMember(uuid, device); };
@@ -2149,11 +2269,8 @@ QString Service::shareProject(const QString &folder, QString *error)
     RegistryEntry known;
     if (m_registry->findByFolder(dir, &known))
         return known.uuid;
-    const QString host = hostOfFolder(dir);
-    if (!host.isEmpty() && host != m_id->deviceId())
-        return fail(tr("Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a "
-                       "Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder "
-                       "\"livesync\" in the project's folder."));
+    if (const EarlierSharing s = earlierSharing(dir); s.there || s.locked) // (0.114.0: the windows ask the writer first, and have it put aside)
+        return fail(sharedElsewhereText(s));
     RegistryEntry e;
     e.uuid = Registry::newUuid();
     e.host = true;
@@ -2816,6 +2933,7 @@ void Service::startClientPart(Proj *p)
     cc.deviceName = m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName;
     cc.clock = m_scopedClock.get();
     cc.usedSite = usedSite(entry.uuid);
+    cc.known = p->known.get();
     cc.keysHere = [this, uuid = entry.uuid] { return m_keys->keysHere(uuid); };
     cc.takeKeys = [this, uuid = entry.uuid](const QJsonObject &keys) { m_keys->takeKeys(uuid, keys); };
     cc.notRead = [this, uuid = entry.uuid](const QString &opId) { return notReadHere(uuid, opId); };
@@ -2937,6 +3055,7 @@ void Service::wireClient(Proj *p)
                 return;
             q->client->takeHostsState(); // (a reader: it has nothing of its own)
         }, Qt::QueuedConnection);
+        connect(c, &ClientSession::strangersFound, this, [this, uuid](const KnownFiles::Strangers &found) { tellStrangers(uuid, found); });
         connect(c, &ClientSession::counted, this, [this, uuid] {
             if (const Proj *q = m_projects.value(uuid))
                 noteCount(q);
@@ -2970,6 +3089,8 @@ void Service::wireClient(Proj *p)
         p->jobsClient.reset();
     }
     connect(c, &ClientSession::readyToUse, this, [this, uuid] {
+        if (const Proj *q = m_projects.value(uuid); q && q->left)
+            windowLeft(uuid);
         if (Proj *q = m_projects.value(uuid); q && q->jobsClient)
             q->jobsClient->queryStatus(); // the host's backup state, for the inspector tab and the tooltip
         // (0.112.0: the host hears at once that this copy is complete, not up to three seconds later: a server that is stopped right
@@ -3119,6 +3240,8 @@ void Service::wireClient(Proj *p)
         tellWindows(uuid, local::msg(local::LOCK_EVT, {{"uuid", uuid}, {"kind", "granted"}, {"resource", resource}}));
         scheduleState(uuid);
         emit locksChanged(uuid);
+        if (const Proj *q = m_projects.value(uuid); q && q->left)
+            windowLeft(uuid);
     });
     connect(c, &ClientSession::lockDenied, this, [this, uuid](const QString &resource, const QString &holder, const QString &reason) {
         tellWindows(uuid, local::msg(local::LOCK_EVT, {{"uuid", uuid}, {"kind", "denied"}, {"resource", resource}, {"holder", holder}, {"reason", reason}}));
@@ -5318,12 +5441,18 @@ void Service::attachWindow(Link *link)
 
 // (0.111.0) The last window of a project is closed: this device writes in none of its documents any more. A lock that was still being
 // asked for came later otherwise, and the document read "is being edited on ..." until the program ended.
+// (0.114.0, found on Windows by v0113n: looked at again with every lock that is granted later and with every connection. The answer to a request that was on
+// its way when the window closed was not seen here, nor was a lock that is asked for again from a host that was started anew)
 void Service::windowLeft(const QString &uuid)
 {
-    if (std::any_of(m_windows.cbegin(), m_windows.cend(), [&](const Window *w) { return w->uuids.contains(uuid); }))
+    const bool left = std::none_of(m_windows.cbegin(), m_windows.cend(), [&](const Window *w) { return w->uuids.contains(uuid); });
+    if (Proj *p = m_projects.value(uuid)) {
+        p->left = left;
+        if (left)
+            p->locksAsking.clear();
+    }
+    if (!left)
         return;
-    if (Proj *p = m_projects.value(uuid))
-        p->locksAsking.clear();
     ClientSession *c = clientSession(uuid);
     if (!c)
         return;
@@ -5386,6 +5515,18 @@ void Service::tellChange(const QString &uuid, const QJsonObject &m, const QHash<
                 }
                 if (waiting->isEmpty())
                     w->unread.erase(waiting);
+            }
+            if (auto strange = w->strange.find(uuid); strange != w->strange.end()) { // 0.114.0: the newest text is there again, and the window reads it now
+                const QJsonArray paths = m.value(QStringLiteral("paths")).toArray();
+                for (auto it = strange->begin(); it != strange->end();) {
+                    if (m.value(QStringLiteral("t")).toString() == QLatin1String(local::EVENT) && !paths.contains(it.key())) {
+                        ++it;
+                        continue;
+                    }
+                    old.insert(classify(it.key()).resource, proto::kNotRead);
+                    keys.keys.insert(fileKey(it.key()));
+                    it = strange->erase(it);
+                }
             }
             if (!old.isEmpty())
                 w->unseen[uuid] << Window::Told{w->told, old, keys};
@@ -5694,6 +5835,7 @@ void Service::onWindowMessage(Window *w, const QJsonObject &m)
         const bool had = w->uuids.remove(uuid);
         w->unseen.remove(uuid);
         w->unread.remove(uuid);
+        w->strange.remove(uuid);
         if (w->refused.remove(uuid))
             scheduleState(uuid);
         if (had)
@@ -5701,6 +5843,8 @@ void Service::onWindowMessage(Window *w, const QJsonObject &m)
     } else if (t == QLatin1String(local::SEEN)) {
         const qint64 seen = qint64(m.value(QStringLiteral("seen")).toDouble());
         w->unseen[uuid].removeIf([&](const Window::Told &x) { return x.n <= seen; });
+    } else if (t == QLatin1String(local::READ)) {
+        windowRead(w, uuid, m.value(QStringLiteral("files")).toObject());
     } else if (t == QLatin1String(local::SUBMIT)) {
         windowSubmit(w, m);
     } else if (t == QLatin1String(local::JOB)) {
@@ -5785,6 +5929,9 @@ void Service::windowAttach(Window *w, const QJsonObject &m)
         setKeepHosting(m.value(QStringLiteral("keepHosting")).toBool());
     RegistryEntry e;
     m_registry->reload();
+    if (m_registry->findByFolder(folder, &e)) // 0.114.0: the writer moved the folder and goes on sharing it from here (ui/SharedFolder.h)
+        if (const Proj *was = m_projects.value(e.uuid); was && clean(was->entry.folder) != folder)
+            stopProject(e.uuid, false);
     if (!m_registry->findByFolder(folder, &e) || !m_projects.contains(e.uuid)) {
         // maybe another program of this device shared it since the service started
         if (m_registry->findByFolder(folder, &e) && !m_projects.contains(e.uuid)) {
@@ -5807,9 +5954,14 @@ void Service::windowAttach(Window *w, const QJsonObject &m)
         sendWindow(w, local::msg(local::ATTACHED, {{"re", id}, {"ok", false}, {"code", "PROBLEM"}, {"text", p ? p->problem : QString()}}));
         return;
     }
+    {
+        ServiceScope scope;
+        lookForStrangers(p, {}); // 0.114.0: before the window reads anything
+    }
     w->uuids.insert(e.uuid);
     w->unseen.remove(e.uuid); // (the window opens the project after this)
     w->unread.remove(e.uuid);
+    w->strange.remove(e.uuid);
     // (0.111.0) what is in the outbox still but became a commit before the program ended is in the folder that the window reads. Without this
     // the writer was asked to choose between two texts of their own.
     auto waiting = p->client->unsentContents();
@@ -5823,6 +5975,33 @@ void Service::windowAttach(Window *w, const QJsonObject &m)
     sendWindow(w, body);
     sendWindow(w, netMessage(e.uuid)); // (1.0, card N4) the status icons from the start, not only at the next change
     tellMet(e.uuid);
+}
+
+// 0.114.0: what the window has read is compared with what Live Sync put there. (The window reads a document once and has it in memory then: what a sync
+// program does to the file afterward changes nothing for it, and its next save puts the newest text back.)
+void Service::windowRead(Window *w, const QString &uuid, const QJsonObject &files)
+{
+    Proj *p = m_projects.value(uuid);
+    if (!p || !w->uuids.contains(uuid) || p->known->isNew())
+        return;
+    QStringList docs;
+    for (auto it = files.constBegin(); it != files.constEnd(); ++it) {
+        if (p->known->now(it.key()) == it.value().toString() || !p->known->knows(it.key()))
+            continue;
+        const QString doc = classify(it.key()).id;
+        if (!docs.contains(doc))
+            docs << doc;
+    }
+    if (docs.isEmpty())
+        return;
+    ServiceScope scope;
+    // (not found: the file is another one by a commit that this window is told of in a moment. On the host, and on a device that works by itself, the versions
+    // say it all: what is written on such a text is a second version beside the other devices' newer one)
+    if (!lookForStrangers(p, docs) || p->host)
+        return;
+    for (auto it = files.constBegin(); it != files.constEnd(); ++it)
+        if (docs.contains(classify(it.key()).id))
+            w->strange[uuid].insert(it.key(), it.value().toString());
 }
 
 void Service::windowSubmit(Window *w, const QJsonObject &m)
@@ -5892,6 +6071,11 @@ void Service::finishSubmit(Window *w, QString id)
                         if (!older.contains(b.key()))
                             older.insert(b.key(), b.value());
                 }
+        const auto strange = w->strange.value(ps.uuid);
+        for (auto s = strange.constBegin(); s != strange.constEnd(); ++s) {
+            older.insert(classify(s.key()).resource, proto::kNotRead);
+            newer.keys.insert(fileKey(s.key()));
+        }
         ServiceScope scope;
         opId = c->submit(units, ps.data, &error, older, &newer);
         ok = !opId.isEmpty();

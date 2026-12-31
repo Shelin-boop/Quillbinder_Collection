@@ -72,16 +72,18 @@ Sie sind nicht von diesem Programm abhängig. Die Dateien sind im Format OpenPGP
 
 Dafür braucht es einen Computer mit dem Programm GnuPG: Kopieren Sie die Sicherung oder den Ordner des Projekts zuerst vom Tablet dorthin. Unter Windows kommt es mit **Gpg4win** (gpg4win.org). Auf den meisten Linux-Systemen ist es schon da. Befehle werden unter Windows in das Fenster **PowerShell** getippt oder eingefügt, unter Linux in ein Terminal.
 
+**Das Passwort sind die sechs Wörter.** GnuPG und Kleopatra fragen nach einem „Passwort“ oder einer „Passphrase“, in einem Fenster, das für jede Art von Passwort gleich aussieht. Geben Sie dort die sechs Wörter des Wiederherstellungsblatts ein: alle in einer Zeile, kleingeschrieben und mit je einem Leerzeichen dazwischen, also so: *wort wort wort wort wort wort*.
+
 ### 5.1 Eine Sicherung
 
 1. Entpacken Sie die ZIP-Datei der Sicherung. Sie enthält drei Dateien: README.txt, recovery-key-locked.asc und backup.zip.gpg.
-2. `gpg --import recovery-key-locked.asc` (es fragt nach einer Passphrase: Geben Sie die sechs Wörter ein, in Kleinbuchstaben und mit je einem Leerzeichen dazwischen)
-3. `gpg --output backup.zip --decrypt backup.zip.gpg`
+2. `gpg --import recovery-key-locked.asc` (hier fragt es nach dem Passwort: den sechs Wörtern); in Kleopatra: *Datei > Importieren...*
+3. `gpg --output backup.zip --decrypt backup.zip.gpg`; in Kleopatra: *Datei > Entschlüsseln/Überprüfen...*
 4. Entpacken Sie backup.zip. Darin ist der Ordner des Projekts. Auch seine Dateien sind abgeschlossen, jede für sich; der nächste Abschnitt öffnet sie alle auf einmal.
 
 ### 5.2 Ein ganzes Projekt
 
-Diese Befehle entschlüsseln alle Dateien eines Projekts in einen neuen Ordner. Ändern Sie die beiden Ordner am Anfang, und fügen Sie dann alles auf einmal in das Fenster ein. Die Befehle fragen nach den sechs Wörtern, falls Sie sie nicht schon eingegeben haben.
+Diese Befehle entschlüsseln alle Dateien eines Projekts in einen neuen Ordner. Ändern Sie die beiden Ordner am Anfang, und fügen Sie dann alles auf einmal in das Fenster ein. Die Befehle fragen nach dem Passwort, also wieder nach den sechs Wörtern, falls Sie sie nicht schon eingegeben haben.
 
 **Unter Windows** ([Die Befehle für Windows kopieren](qb-copy:windows)):
 

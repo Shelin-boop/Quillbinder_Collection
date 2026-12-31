@@ -355,6 +355,21 @@ void VersionStore::everythingNew(const QStringList &keys, const QString &by, qin
     m_lost = false;
 }
 
+void VersionStore::setApart(const QStringList &older, const QStringList &other, const QString &by, qint64 at)
+{
+    m_site.run = qMax(m_site.run, m_all.highestRun(m_site.device)) + 1;
+    m_site.tick = 1;
+    for (const QString &k : older)
+        set(k, Version());
+    for (const QString &k : other) {
+        Version v;
+        v.v.set(m_site.name(), m_site.tick);
+        v.by = by;
+        v.at = at;
+        set(k, v);
+    }
+}
+
 bool VersionStore::writeAll(QString *error)
 {
     QDir().mkpath(m_folder + QStringLiteral("/livesync-local"));

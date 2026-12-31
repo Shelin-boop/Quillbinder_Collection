@@ -9,6 +9,7 @@ class QPushButton;
 class QTreeWidget;
 class QTreeWidgetItem;
 class QTextBrowser;
+class QWidget;
 
 namespace qb {
 
@@ -26,7 +27,9 @@ QString describePackage(const addons::PackageInfo &info);
 // 0.94.0: the technical lines of the package's add-ons (collapsed under "Details" in the install window), empty when none
 QString describeDetails(const addons::PackageInfo &info);
 
-// Help > Add-ons and Updates > Add-on Manager
+// Help > Add-ons and Updates > Add-on Manager. 0.114.0 (cleanup of old options): one list, the parts of the program; the section with
+// the program's versions went (a version is one complete file since 0.107.0), "Open Folder" too, and what other people made has a
+// section of its own that is there only when something of theirs is installed.
 class AddonManagerDialog : public QDialog
 {
     Q_OBJECT
@@ -42,12 +45,12 @@ private:
     void updateButtons();
     void installFromFile();
 
-    QTreeWidget *m_versions;
+    QTreeWidget *m_parts;  // the parts of the program: a tick each, none can be removed
+    QWidget *m_othersBox;  // add-ons by other people, with "Remove Add-on"
     QTreeWidget *m_addons;
-    QTreeWidget *m_parts; // 0.100.0 (item 145): the built-in parts and the downloaded spelling dictionaries
     QTreeWidgetItem *selectedAddon() const;
     QTextBrowser *m_details;
-    QPushButton *m_useVersion, *m_removeVersion, *m_removeAddon;
+    QPushButton *m_removeAddon;
     QLabel *m_restartHint;
     bool m_restart = false;
     bool m_updating = false;

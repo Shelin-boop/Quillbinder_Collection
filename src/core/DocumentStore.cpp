@@ -24,6 +24,7 @@
 
 #include <QBuffer>
 #include <QDateTime>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -236,6 +237,8 @@ void DocumentStore::readFile(const QString &id, bool notes, QTextDocument *doc, 
             f.close();
         } else {
             data = f.readAll();
+            if (collab::Follower *shared = m_project->follower()) // 0.114.0
+                shared->noteRead(path, data);
             // 0.65.0 (audit F23): a read cut short (an I/O error, a file of a sync folder that is not all there)
             // is not the text: shown empty and never saved over, as a file that cannot be opened
             const bool regular = QFileInfo(path).isFile();

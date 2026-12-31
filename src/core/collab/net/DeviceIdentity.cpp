@@ -2,6 +2,7 @@
 #include "core/collab/net/DeviceIdentity.h"
 
 #include "core/Paths.h"
+#include "core/SyncSafety.h"
 #include "core/collab/net/TlsInternal.h"
 
 #include <QCoreApplication>
@@ -234,13 +235,11 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &dir,
         if (!id->d->cert)
             id->d->cert = makeDeviceCertificate(*id->d->key);
         finish(*id->d, &id->spki, &id->pinBytes, &id->certDer);
-        id->deviceName = madeKey ? QString() : info.value(QStringLiteral("name")).toString();
+        id->deviceName = madeKey ? QString() : syncsafe::givenName(info.value(QStringLiteral("name")).toString()); // (Android: a kept "localhost" goes)
         id->instance = madeKey ? QString() : info.value(QStringLiteral("instance")).toString();
         bool rewrite = madeKey || id->certDer != QByteArray::fromBase64(info.value(QStringLiteral("cert")).toString().toLatin1());
         if (id->deviceName.isEmpty()) {
-            id->deviceName = QSysInfo::machineHostName();
-            if (id->deviceName.isEmpty())
-                id->deviceName = QStringLiteral("Quillbinder device");
+            id->deviceName = syncsafe::systemName();
             rewrite = true;
         }
         if (info.contains(QStringLiteral("dsk"))) // (a key of this device for all devices, made by an earlier build: gone; every pairing has its own)

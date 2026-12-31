@@ -1,6 +1,6 @@
 // The system test, 0.100.0: Speech Transcription 1.11 and the add-on "Transcription Model", the mind map's wheel and right button, the
 // full text of a cut-off message, the program's own parts and the spelling dictionaries that are downloaded when needed.
-//   S-R06  record only, Transcribe struck through without the model (its click opens the download window), a failed transcription keeps
+//   S-R06  record only, Transcribe struck through without the model (its click opens the page where it is downloaded), a failed transcription keeps
 //          the recording, Cancel, then the text
 //   S-R07  the add-on "Transcription Model" installed from a package, a model file checked in a process of its own (a bad one refused),
 //          the add-on switched off and on in the Add-on Manager
@@ -18,7 +18,6 @@
 #include "core/MindMap.h"
 #include "tools/ToolApi.h"
 #include "ui/AddonDialogs.h"
-#include "ui/AiModelWindow.h"
 #include "ui/BarDock.h"
 #include "ui/SideBar.h"
 #include "ui/EditorPane.h"
@@ -124,15 +123,6 @@ bool speechWav(const QString &file, int parts)
     return writeText(file, h + pcm);
 }
 
-AiModelWindow *shownModelWindow()
-{
-    AiModelWindow *found = nullptr;
-    for (QWidget *t : QApplication::topLevelWidgets())
-        if (auto *m = qobject_cast<AiModelWindow *>(t); m && m->isVisible())
-            found = m;
-    return found;
-}
-
 // a package made as tools/make-package.py makes the add-ons: a manifest and the files under payload/
 bool makePackage(const QJsonObject &manifest, const QMap<QString, QByteArray> &payload, const QString &out)
 {
@@ -159,7 +149,7 @@ bool makePackage(const QJsonObject &manifest, const QMap<QString, QByteArray> &p
     return rc == 0 && QFileInfo::exists(out);
 }
 
-// File > Install Update or Add-on with a package: Install, then OK (or Later when a restart is asked for)
+// a package that the program is started with (or that the Add-on Manager's Install From File... names): Install, then OK (or Later when a restart is asked for)
 // (Android 0.109.0) the message the program showed, if one came (S-R07 of the full run of 2026-12-20: not installed, no clue why)
 QString installThroughWindow(MainWindow *w, const QString &file)
 {
@@ -268,16 +258,21 @@ void caseSR06()
     QToolButton *tb = transcribeButton();
     check(tb && tb->font().strikeOut() && tb->isEnabled(), QStringLiteral("Transcribe is struck through while the model is missing"));
     shot(w, QStringLiteral("r06-struck-through"));
-    if (tb)
-        QTest::mouseClick(tb, Qt::LeftButton);
-    settle(600);
-    AiModelWindow *m = shownModelWindow();
-    check(m && m->modelIds().contains(speechtest::catalogModelId()), QStringLiteral("... its click opens the download window with the speech model"));
-    if (m) {
-        shot(m, QStringLiteral("r06-download-window"));
-        m->close();
-        settle(200);
+    bool pageThere = false;
+    {
+        ScopedWaiter waiter(OptionsDialog::staticMetaObject.className());
+        withModal<OptionsDialog>(400, [&pageThere](OptionsDialog *d) {
+            settle(300);
+            auto *get = d->findChild<QWidget *>(QStringLiteral("speechAiPanel")) ? d->findChild<QWidget *>(QStringLiteral("speechAiPanel"))->findChild<QPushButton *>(QStringLiteral("aiRowDownload")) : nullptr;
+            pageThere = get && get->isVisible();
+            shot(d, QStringLiteral("r06-options-speech"));
+            d->reject();
+        }, 40, waiter.alive);
+        if (tb)
+            QTest::mouseClick(tb, Qt::LeftButton);
+        settle(600);
     }
+    check(pageThere, QStringLiteral("... its click opens File > Options > Speech, where the model is downloaded"));
     const QString txt1 = wav1.left(wav1.size() - 4) + QStringLiteral(".txt");
     check(!QFileInfo::exists(txt1) && QFileInfo::exists(wav1), QStringLiteral("... and no text is written; the recording stays"));
     step(QStringLiteral("a model that does not load: the transcription fails"));
@@ -356,7 +351,7 @@ void caseSR07()
     toolhost::host().runCommand(QStringLiteral("speech-transcription.show"));
     settle(300);
     check(callString(tool, "installedModelFile") == standard, QStringLiteral("before the add-on: the standard model is in use"));
-    step(QStringLiteral("File > Install Update or Add-on: Transcription Model"));
+    step(QStringLiteral("Install From File: Transcription Model"));
     QJsonObject manifest = QJsonDocument::fromJson(readText(ctx().sourceDir + QStringLiteral("/addons/transcription-model/manifest.json")).toUtf8()).object();
     const QString pkg = ctx().work + QStringLiteral("/transcription-model.qbpkg");
     // (the add-on's plug-in is the build's own in tool-plugins, loaded already; the package carries the add-on's folder)
@@ -367,9 +362,23 @@ void caseSR07()
     for (const addons::Installed &a : addons::installedAddons())
         on = on || (a.manifest.id == QLatin1String("transcription-model") && a.enabled);
     check(on, QStringLiteral("the add-on is installed and on"), said);
-    step(QStringLiteral("Edit > Writing Tools > Transcription Model: a file of one's own"));
-    if (!chooseByMenu(w, QStringLiteral("tool:transcription-model.show")))
-        toolhost::host().runCommand(QStringLiteral("transcription-model.show"));
+    step(QStringLiteral("File > Options > General > AI Models > Transcription Model: a file of one's own"));
+    bool offered = false;
+    {
+        ScopedWaiter waiter(OptionsDialog::staticMetaObject.className());
+        withModal<OptionsDialog>(400, [&offered](OptionsDialog *d) {
+            d->showSection(OptionsDialog::SGeneral, QStringLiteral("AI Models"));
+            settle(300);
+            auto *b = d->findChild<QPushButton *>(QStringLiteral("aiTool:transcription-model.show"));
+            offered = b && b->isVisible() && b->isEnabled();
+            shot(d, QStringLiteral("r07-options-ai-models"));
+            d->reject();
+        }, 40, waiter.alive);
+        chooseByMenu(w, QStringLiteral("options"));
+        settle(400);
+    }
+    check(offered, QStringLiteral("the list of the AI models has the button for it (0.114.0; before, Edit > Writing Tools)"));
+    toolhost::host().runCommand(QStringLiteral("transcription-model.show"));
     settle(500);
     QWidget *win = nullptr;
     for (QWidget *t : QApplication::topLevelWidgets())

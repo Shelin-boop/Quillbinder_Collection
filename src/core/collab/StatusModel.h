@@ -115,9 +115,10 @@ struct ProjectStatus {
 
 // The words of a project's state (0.111.0). "Everything sent" is the sign that this device can be switched off or taken away.
 inline ShareState shownState(const ProjectStatus &p) { return p.state == ShareState::UpToDate && p.othersBehind ? ShareState::Sending : p.state; }
+inline QString everythingSentText() { return QCoreApplication::translate("LiveSync", "Everything sent"); }
 inline QString projectStateText(const ProjectStatus &p)
 {
-    return p.state == ShareState::UpToDate && p.everythingSent ? QCoreApplication::translate("LiveSync", "Everything sent") : shareStateText(shownState(p));
+    return p.state == ShareState::UpToDate && p.everythingSent ? everythingSentText() : shareStateText(shownState(p));
 }
 
 // A paired device (the options page's list, the join dialog, the access list of the hosted projects).

@@ -1,7 +1,9 @@
 #pragma once
 #include <QDateTime>
 #include <QList>
+#include <QMap>
 #include <QString>
+#include <QStringList>
 
 class QTextDocument;
 
@@ -69,6 +71,9 @@ Totals totals(Project *p);
 // are. A Scrivener-format project loses them in the .scriv with its next full save.
 // Returns the snapshots deleted.
 int removeAll(Project *p, QString *error = nullptr);
+// 0.114.0 (core/ProjectCleanup.h): snapshot files of a document were put aside, or came back: their titles leave the list or come into it (by the files'
+// names), and the document knows whether it has snapshots
+void changeTitles(Project *p, const QString &docId, const QStringList &gone, const QMap<QString, QString> &back);
 } // namespace snapshots
 
 // ---------------------------------------------------------------- diff

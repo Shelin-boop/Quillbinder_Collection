@@ -244,11 +244,13 @@ void MainWindow::createMenus()
     add(file, {"closeProject", "", "save", "saveAs", "saveTemplate"});
     QMenu *bk = file->addMenu(tr("&Back Up"));
     add(bk, {"backupNow", "backupTo", "", "restoreBackup", "moveOldBackups", "showBackups"});
-    // 0.93.0: "Move Old Backups" is on only while the project's folder of 0.70.0 to 0.90.4 holds backups
+    // 0.93.0: "Move Old Backups" is on only while the project's folder of 0.70.0 to 0.90.4 holds backups; 0.114.0: and in the menu only
+    // then (almost nobody has any)
     connect(bk, &QMenu::aboutToShow, this, [this] {
         const AppSettings &s = AppSettings::instance();
         const bool can = m_project && !backup::formerBackupsFor(m_project.get(), s.backupDir.trimmed()).isEmpty();
         a[QStringLiteral("moveOldBackups")]->setEnabled(can);
+        a[QStringLiteral("moveOldBackups")]->setVisible(can);
     });
     file->addSeparator();
     QMenu *imp = file->addMenu(icons::action(QStringLiteral("document-import")), tr("&Import"));
@@ -264,7 +266,7 @@ void MainWindow::createMenus()
     cmp->setObjectName(QStringLiteral("compareMenu"));
     add(cmp, {"compareFile", "", "compareByChapter", "compareStepByStep"});
     // 0.112.0: the paper stands beside what uses it (before: View > Text Editing)
-    add(file, {"compile", "", "pageSetup", "printSettings", "printPreview", "print", "", "showProjectFolder", "convertFile", "",
+    add(file, {"compile", "", "pageSetup", "printSettings", "printPreview", "print", "", "showProjectFolder", "checkOtherProject", "convertFile", "",
                "options", "", "quit"});
 
     // ---- Edit
@@ -384,7 +386,7 @@ void MainWindow::createMenus()
     connect(profilesMenu, &QMenu::aboutToShow, this, [this, profilesMenu] { fillProfilesMenu(profilesMenu); });
     fillProfilesMenu(profilesMenu);
     QMenu *te = view->addMenu(tr("Te&xt Editing"));
-    add(te, {"pageView", "", "showRuler", "showFormatBar", "showInvisibles", "typewriter", "scrivTitles", "fixedWidth"});
+    add(te, {"pageView", "", "showRuler", "showInvisibles", "typewriter", "scrivTitles", "fixedWidth"});
     QMenu *cork = view->addMenu(tr("Cor&kboard Options"));
     add(cork, {"stamps", "", "corkFreeform", "corkLabels", "corkCommit", "", "selectionAffectsOther", "selectionAffectsCopyholder"});
     QMenu *outl = view->addMenu(tr("Out&liner Options"));
@@ -548,7 +550,7 @@ void MainWindow::createMenus()
                           [](QAction *ac) { return ac->objectName() == QLatin1String("tool:text-statistics.show"); });
     for (QAction *ac : projectTools)
         proj->addAction(ac);
-    add(proj, {"history", "", "emptyTrash", "deleteSnapshots"});
+    add(proj, {"history", "", "emptyTrash", "deleteSnapshots", "checkProject"});
     connect(proj, &QMenu::aboutToShow, this, &MainWindow::updateSnapshotAction);
 
     // ---- Documents
@@ -725,7 +727,7 @@ void MainWindow::createMenus()
     add(help, {"findCommand", "", "manual", "quickStart", "welcome", "placeholders", "keyboardShortcuts", "", "mindMapHelp", "nasGuide", "encryptionGuide", ""});
     QMenu *addons = help->addMenu(icons::action(QStringLiteral("preferences-plugin")), tr("Add-&ons and Updates"));
     addons->setObjectName(QStringLiteral("addonsMenu"));
-    add(addons, {"addonManager", "installPackage", "", "updateCheckNow", "updateCheckAuto"});
+    add(addons, {"addonManager", "", "updateCheckNow", "updateCheckAuto"});
     QMenu *trouble = help->addMenu(icons::action(QStringLiteral("dialog-information")), tr("&Troubleshooting and Development"));
     trouble->setObjectName(QStringLiteral("troubleMenu"));
     add(trouble, {"systemInfo", "crashReports", "", "pluginFolder", "developerGuide"});

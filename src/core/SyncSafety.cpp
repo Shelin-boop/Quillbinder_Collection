@@ -11,8 +11,11 @@
 #include <QSaveFile>
 #include <QCryptographicHash>
 #include <QSysInfo>
+#include <QJniObject>
 #include <QUrl>
 #include <QUuid>
+#include <QtCore/qcoreapplication_platform.h>
+#include <algorithm>
 
 namespace qb {
 namespace syncsafe {
@@ -23,9 +26,27 @@ static QString &ownDeviceName()
     return name;
 }
 
+// (Android)
+static bool namesNothing(const QString &name)
+{
+    return name.isEmpty() || name.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0 || name.startsWith(QLatin1String("localhost."), Qt::CaseInsensitive);
+}
+
+QString systemName()
+{
+    const QString h = QSysInfo::machineHostName();
+    return namesNothing(h) ? QStringLiteral("Android Device") : h;
+}
+
+QString givenName(const QString &kept)
+{
+    const QString n = kept.trimmed();
+    return namesNothing(n) ? QString() : n;
+}
+
 void setDeviceName(const QString &name)
 {
-    QString n = name.simplified();
+    QString n = givenName(name.simplified());
     // one line of the lock file; at most 64 characters
     n.remove(QLatin1Char('\n'));
     ownDeviceName() = n.left(64);
@@ -38,25 +59,64 @@ QString deviceName()
         return env;
     if (!ownDeviceName().isEmpty())
         return ownDeviceName();
-    const QString h = QSysInfo::machineHostName();
-    return h.isEmpty() ? QStringLiteral("this-computer") : h;
+    return systemName();
+}
+
+static QString keyOf(const QByteArray &id)
+{
+    return QString::fromLatin1(QCryptographicHash::hash("quillbinder-lock:" + id, QCryptographicHash::Sha256).toHex().left(16));
+}
+
+static QByteArray androidId()
+{
+    const QJniObject app(QNativeInterface::QAndroidApplication::context());
+    if (!app.isValid())
+        return QByteArray();
+    const QJniObject resolver = app.callObjectMethod("getContentResolver", "()Landroid/content/ContentResolver;");
+    const QJniObject id = QJniObject::callStaticObjectMethod("android/provider/Settings$Secure", "getString", "(Landroid/content/ContentResolver;Ljava/lang/String;)Ljava/lang/String;",
+                                                             resolver.object(), QJniObject::fromString(QStringLiteral("android_id")).object<jstring>());
+    return id.isValid() ? id.toString().toUtf8() : QByteArray();
+}
+
+// when this version of the app was installed (or put over the last one)
+static QDateTime lastUpdate()
+{
+    const QJniObject app(QNativeInterface::QAndroidApplication::context());
+    if (!app.isValid())
+        return QDateTime();
+    const QJniObject packages = app.callObjectMethod("getPackageManager", "()Landroid/content/pm/PackageManager;");
+    const QJniObject info = packages.callObjectMethod("getPackageInfo", "(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;",
+                                                      app.callObjectMethod("getPackageName", "()Ljava/lang/String;").object<jstring>(), jint(0));
+    return info.isValid() ? QDateTime::fromMSecsSinceEpoch(info.getField<jlong>("lastUpdateTime")) : QDateTime();
 }
 
 QString machineKey()
 {
-    auto keyOf = [](const QByteArray &id) {
-        return QString::fromLatin1(QCryptographicHash::hash("quillbinder-lock:" + id, QCryptographicHash::Sha256).toHex().left(16));
-    };
     const QString env = QB_TEST_ENV("QB_DEVICE_NAME"); // tests: two "computers" on one machine
     if (!env.isEmpty())
         return keyOf(env.toUtf8());
-    static const QString key = [keyOf] {
-        QByteArray id = QSysInfo::machineUniqueId();
-        if (id.isEmpty())
-            id = QSysInfo::machineHostName().toUtf8();
-        return keyOf(id);
+    static const QString key = [] {
+        const QByteArray id = androidId();
+        return id.isEmpty() ? sharedMachineKey() : keyOf("android:" + id);
     }();
     return key;
+}
+
+QString sharedMachineKey()
+{
+    // (as 0.64.1 to 0.113.0 made it)
+    static const QString key = keyOf(QSysInfo::machineUniqueId().isEmpty() ? QSysInfo::machineHostName().toUtf8() : QSysInfo::machineUniqueId());
+    return key;
+}
+
+bool fromHere(const QString &key, const QDateTime &when)
+{
+    if (key == machineKey())
+        return true;
+    if (key != sharedMachineKey())
+        return false;
+    static const QDateTime since = lastUpdate();
+    return !when.isValid() || !since.isValid() || when < since;
 }
 
 QString userName()
@@ -128,6 +188,29 @@ QString keepCopy(const QString &file, const QString &settingsDir, const QString 
     // 0.81.0 (audit of 0.80.0, F-07): copied through a synced temporary file (QFile::copy does not sync, so after a
     // power failure the replacement could be on the disk while the kept copy was empty)
     return safesave::copyFile(file, target) ? target : QString();
+}
+
+bool isCopyNameOf(const QString &name, const QString &of)
+{
+    const qsizetype a = name.lastIndexOf(QLatin1Char('.')), b = of.lastIndexOf(QLatin1Char('.'));
+    return b > 0 && a > b && name.startsWith(of.left(b)) && !name.at(b).isLetterOrNumber() && name.mid(a).compare(of.mid(b), Qt::CaseInsensitive) == 0;
+}
+
+QStringList withoutCopies(const QStringList &names)
+{
+    QStringList l;
+    for (const QString &n : names)
+        if (std::none_of(names.cbegin(), names.cend(), [&](const QString &of) { return isCopyNameOf(n, of); }))
+            l << n;
+    return l;
+}
+
+QString projectFileIn(const QString &folder)
+{
+    const QDir dir(folder);
+    const QStringList l = dir.entryList({QStringLiteral("*.qbx")}, QDir::Files | QDir::Hidden, QDir::Name);
+    const QString own = dir.dirName() + QStringLiteral(".qbx");
+    return l.contains(own) ? own : withoutCopies(l).value(0);
 }
 
 // ---------------------------------------------------------------- the lock
@@ -215,7 +298,7 @@ LockState judge(const LockInfo &l, qint64 staleAfterSecs, const std::function<bo
     if (!l.instance.isEmpty() && l.instance == instanceId())
         return LockState::Ours;
     // the same computer: by its key where the lock has one (two computers may carry the same name)
-    if (l.key.isEmpty() ? l.device == deviceName() : l.key == machineKey()) {
+    if (l.key.isEmpty() ? l.device == deviceName() : fromHere(l.key, l.alive)) {
         if (l.pid == QCoreApplication::applicationPid())
             return LockState::Ours;
         return processAlive && processAlive(l.pid) ? LockState::OtherWindow : LockState::LeftOverHere;

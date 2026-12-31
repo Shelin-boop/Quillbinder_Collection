@@ -1,6 +1,7 @@
 #include "ui/StartDialog.h"
 #include "core/ItemIcons.h"
 #include "core/Project.h"
+#include "core/crypto/ProjectCrypto.h"
 #include "ui/HintLabel.h"
 #include "ui/PageDialogs.h"
 #include "import/ScrivenerFormat.h"
@@ -47,14 +48,40 @@ static bool recentThere(const QString &p)
     return !fi.isDir() || scrivener::isScrivenerPath(p) || !Project::resolveProjectFile(p).isEmpty();
 }
 
-StartDialog::StartDialog(QWidget *parent, bool showRecentFirst) : QDialog(parent)
+// What Check and Clean Up says about the chosen project: whether it is encrypted, and what opens it
+static QString whatOpens(const QString &p)
 {
+    const QString file = scrivener::isScrivenerPath(p) ? QString() : Project::resolveProjectFile(p);
+    if (file.isEmpty())
+        return QString();
+    const QString folder = QFileInfo(file).absolutePath();
+    switch (crypto::accessFor(folder)) {
+    case crypto::Access::Plain: return QString();
+    case crypto::Access::Ready: return StartDialog::tr("It is encrypted, and this device has access to it.");
+    case crypto::Access::NoSecretKey:
+    case crypto::Access::PublicKeyMissing:
+        return crypto::settingsOf(folder).keySet.isEmpty() ? StartDialog::tr("It is encrypted. You are asked for your key next.")
+                                                           : StartDialog::tr("It is encrypted. You are asked for the six words of its recovery sheet next.");
+    default: return StartDialog::tr("It is encrypted. You are asked for what opens it next.");
+    }
+}
+
+StartDialog::StartDialog(QWidget *parent, bool showRecentFirst, Mode mode) : QDialog(parent), m_mode(mode)
+{
+    const bool check = mode == Mode::Check;
+    setObjectName(QStringLiteral("startDialog"));
     // 0.81.0 (audit of 0.80.0, S-07): Qt adds " — <program name>" to a title that does not end with it
-    setWindowTitle(tr("Projects"));
+    setWindowTitle(check ? tr("Check and Clean Up") : tr("Projects"));
     resize(860, 560);
     m_all = templates::all();
 
     auto *lay = new QVBoxLayout(this);
+    if (check) {
+        auto *which = new QLabel(tr("Which project? Quillbinder opens it and then shows what can be cleaned up. Nothing changes before you say so."), this);
+        which->setObjectName(QStringLiteral("startCheckText"));
+        which->setWordWrap(true);
+        lay->addWidget(which);
+    }
     auto *main = new QHBoxLayout;
     m_categories = new QListWidget(this);
     m_categories->setMaximumWidth(190);
@@ -101,6 +128,9 @@ StartDialog::StartDialog(QWidget *parent, bool showRecentFirst) : QDialog(parent
     main->addLayout(right, 1);
     lay->addLayout(main, 1);
 
+    auto *newProject = new QWidget(this); // (what only a new project needs)
+    auto *nv = new QVBoxLayout(newProject);
+    nv->setContentsMargins(0, 0, 0, 0);
     auto *form = new QHBoxLayout;
     form->addWidget(new QLabel(tr("Name:"), this));
     m_name = new QLineEdit(tr("My Project"), this);
@@ -119,7 +149,7 @@ StartDialog::StartDialog(QWidget *parent, bool showRecentFirst) : QDialog(parent
     m_format->addItem(tr("Scrivener 3 project (.scriv)"));
     m_format->setToolTip(tr("Scrivener format: the project can be opened in Scrivener 3 as well (File > Save As)"));
     form->addWidget(m_format);
-    lay->addLayout(form);
+    nv->addLayout(form);
     // 0.112.0: the paper of the pages on the screen, compiled files, and the printer
     auto *paperRow = new QHBoxLayout;
     paperRow->addWidget(new QLabel(tr("Paper:"), this));
@@ -142,7 +172,8 @@ StartDialog::StartDialog(QWidget *parent, bool showRecentFirst) : QDialog(parent
                                  this);
     hintlabel::style(paperHint);
     paperRow->addWidget(paperHint, 1);
-    lay->addLayout(paperRow);
+    nv->addLayout(paperRow);
+    lay->addWidget(newProject);
     connect(m_paper, qOverload<int>(&QComboBox::activated), this, [this] { m_paperChosen = true; });
     // item 192: why Create cannot act
     m_hint = new QLabel(this);
@@ -157,13 +188,35 @@ StartDialog::StartDialog(QWidget *parent, bool showRecentFirst) : QDialog(parent
     buttons->addWidget(open);
     buttons->addWidget(import);
     buttons->addStretch(1);
+    if (!check) { // (Android: two rows, because five buttons in one, in German, are as wide as a tablet that is held upright)
+        lay->addLayout(buttons);
+        buttons = new QHBoxLayout;
+        buttons->addStretch(1);
+    }
     auto *cancel = new QPushButton(tr("Cancel"), this);
+    m_check = new QPushButton(icons::action(QStringLiteral("edit-find")), tr("Check and Clean Up"), this);
+    m_check->setObjectName(QStringLiteral("startCheck"));
+    m_check->setToolTip(tr("Opens the project and shows what can be cleaned up"));
+    m_check->setAutoDefault(false);
+    m_check->hide();
     m_create = new QPushButton(tr("Create"), this);
     m_create->setObjectName(QStringLiteral("startCreate"));
     m_create->setDefault(true);
     buttons->addWidget(cancel);
+    buttons->addWidget(m_check);
     buttons->addWidget(m_create);
     lay->addLayout(buttons);
+    if (check)
+        for (QWidget *w : {static_cast<QWidget *>(m_categories), newProject, static_cast<QWidget *>(import)})
+            w->hide();
+    connect(m_check, &QPushButton::clicked, this, [this] {
+        const QListWidgetItem *li = m_templates->currentItem();
+        if (!li || !li->data(kIsRecent).toBool() || li->data(kMissing).toBool())
+            return;
+        m_openPath = li->data(Qt::UserRole).toString();
+        m_action = Action::Check;
+        accept();
+    });
 
     connect(m_categories, &QListWidget::currentRowChanged, this, [this](int r) {
         if (r >= 0)
@@ -202,7 +255,7 @@ StartDialog::StartDialog(QWidget *parent, bool showRecentFirst) : QDialog(parent
             if (li->data(kMissing).toBool())
                 return;
             m_openPath = li->data(Qt::UserRole).toString();
-            m_action = Action::Open;
+            m_action = opens();
             accept();
             return;
         }
@@ -214,13 +267,13 @@ StartDialog::StartDialog(QWidget *parent, bool showRecentFirst) : QDialog(parent
         accept();
     });
     connect(open, &QPushButton::clicked, this, [this] {
-        const QString f = QFileDialog::getOpenFileName(this, tr("Open Project"), m_location->text(),
+        const QString f = QFileDialog::getOpenFileName(this, m_mode == Mode::Check ? tr("Check and Clean Up") : tr("Open Project"), m_location->text(),
                                                        tr("All projects (*%1 *.scrivx);;%2 projects (*%1);;Scrivener projects (*.scrivx)")
                                                            .arg(QLatin1String(QB_PROJECT_FILE_SUFFIX), QLatin1String(QB_APP_NAME)));
         if (f.isEmpty())
             return;
         m_openPath = f;
-        m_action = Action::Open;
+        m_action = opens();
         accept();
     });
     connect(import, &QPushButton::clicked, this, [this] {
@@ -229,14 +282,16 @@ StartDialog::StartDialog(QWidget *parent, bool showRecentFirst) : QDialog(parent
     });
 
     const bool hasRecent = !AppSettings::instance().recentProjects.isEmpty();
-    m_categories->setCurrentRow(showRecentFirst && hasRecent ? 0 : 1);
+    m_categories->setCurrentRow(check || (showRecentFirst && hasRecent) ? 0 : 1);
 }
+
+StartDialog::Action StartDialog::opens() const { return m_mode == Mode::Check ? Action::Check : Action::Open; }
 
 void StartDialog::fillTemplates(const QString &category)
 {
     m_templates->clear();
     if (category == QLatin1String(kRecent)) {
-        m_create->setText(tr("Open"));
+        m_create->setText(m_mode == Mode::Check ? tr("Check and Clean Up") : tr("Open"));
         for (const QString &p : AppSettings::instance().recentProjects) {
             // item 190: a project that is not there (its drive is unplugged) stays in the list and says so
             const bool there = recentThere(p);
@@ -282,6 +337,8 @@ void StartDialog::updateDescription()
                                             "the drive and open this window again.")
                                              + QLatin1Char('\n') + QDir::toNativeSeparators(li->toolTip())
                                        : li->toolTip());
+        if (const QString how = m_mode == Mode::Check && !missing ? whatOpens(li->data(Qt::UserRole).toString()) : QString(); !how.isEmpty())
+            m_description->setText(li->toolTip() + QLatin1Char('\n') + how);
         return;
     }
     for (const templates::Info &t : m_all)
@@ -335,6 +392,8 @@ void StartDialog::updateCreate()
     bool ok = li != nullptr;
     if (recent) {
         ok = ok && !li->data(kMissing).toBool();
+        if (m_mode == Mode::Check && !m_templates->count())
+            why = tr("There is no project in this list yet. Choose Open Other... and show where it is.");
     } else {
         if (!li)
             why = tr("Choose a template for the new project.");
@@ -345,6 +404,8 @@ void StartDialog::updateCreate()
         ok = why.isEmpty();
     }
     m_create->setEnabled(ok);
+    m_check->setVisible(recent && m_mode == Mode::Projects);
+    m_check->setEnabled(ok);
     m_create->setToolTip(why);
     m_hint->setText(why);
     m_hint->setVisible(!why.isEmpty());
@@ -369,7 +430,7 @@ void StartDialog::locateRecent()
         AppSettings::instance().save();
     }
     m_openPath = f;
-    m_action = Action::Open;
+    m_action = opens();
     accept();
 }
 

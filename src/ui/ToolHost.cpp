@@ -21,7 +21,7 @@
 #include "text/TextUtil.h"
 #include "ui/AiEngineBar.h"
 #include "ui/AiInstallPanel.h"
-#include "ui/AiModelWindow.h"
+#include "ui/OptionsDialog.h"
 #include "ui/LiveSyncControl.h"
 #include "ui/MainWindow.h"
 #include "ui/TranslationServerDialog.h"
@@ -511,7 +511,13 @@ QString Host::aiModelFile(const QString &modelId, const QString &role) const
 
 void Host::showAiModels(const QStringList &kinds, const QString &select)
 {
-    AiModelWindow::open(kinds, m_window, select);
+    // 0.114.0: the page of the options (the list has every function, so the kinds only choose the row when no model is named)
+    QString id = select;
+    if (id.isEmpty())
+        for (const ai::CatalogModel &m : ai::Catalog::builtIn().ofKinds(kinds))
+            if (id.isEmpty() && !kinds.isEmpty())
+                id = m.id;
+    OptionsDialog::showAiModels(m_window, id);
 }
 
 // ---- 1.5 (item 170)
@@ -626,6 +632,12 @@ tools::ToolModelStore *Host::modelStore(tools::ToolInterface *tool)
 {
     QObject *obj = compile::PluginManager::instance().toolObject(tool); // (Android: as models() above)
     return obj ? qobject_cast<tools::ToolModelStore *>(obj) : nullptr;
+}
+
+tools::ToolModelFiles *Host::modelFiles(tools::ToolInterface *tool)
+{
+    QObject *obj = compile::PluginManager::instance().toolObject(tool); // (Android: as models() above)
+    return obj ? qobject_cast<tools::ToolModelFiles *>(obj) : nullptr;
 }
 
 tools::ToolExtension *Host::extension(tools::ToolInterface *tool)

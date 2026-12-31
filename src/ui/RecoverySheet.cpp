@@ -47,6 +47,8 @@ public:
     Dialog(QWidget *parent, const Sheet &sheet) : QDialog(parent), m_sheet(sheet)
     {
         setObjectName(QStringLiteral("recoverySheet"));
+        setProperty("qbSecret", true); // (Android: mobile::keepOutOfPictures, like every "qbSecret")
+        setProperty("qbShrinks", true); // (Android: MobileRoom.cpp)
         setWindowTitle(say(QT_TRANSLATE_NOOP("RecoverySheet", "Recovery Sheet")));
         auto *v = new QVBoxLayout(this);
         m_pages = new QStackedWidget(this);
@@ -89,6 +91,8 @@ private:
     void show(int page)
     {
         m_pages->setCurrentIndex(page);
+        for (int i = 0; i < m_pages->count(); ++i) // (Android: the page with the two fields is low, so that the window has room above the on-screen keyboard, qbShrinks)
+            m_pages->widget(i)->setSizePolicy(QSizePolicy::Preferred, i == page ? QSizePolicy::Preferred : QSizePolicy::Ignored);
         m_back->setVisible(page == 1);
         m_next->setVisible(page == 0);
         m_done->setVisible(page == 1);
@@ -151,6 +155,10 @@ private:
             words->addWidget(l, i / 2, (i % 2) * 2 + 1);
         }
         v->addWidget(paper);
+        // 0.114.0 (a writer in Kleopatra: "what password, I only have six words"). On Linux and Windows it stands on the printed sheet; here the window is all that the writer copies from
+        v->addWidget(lines(say(QT_TRANSLATE_NOOP("RecoverySheet", "Another program that opens it, such as Kleopatra, asks for a password or a passphrase. That is these six words: all in one line, in small letters, with one "
+                                                 "space between them.")),
+                           p, "sheetPassword"));
         v->addWidget(lines(m_sheet.replaces.isEmpty()
                                ? say(QT_TRANSLATE_NOOP("RecoverySheet", "Whoever has the words and a copy of the project can read it: keep the sheet away from your devices and your backups."))
                                : say(QT_TRANSLATE_NOOP("RecoverySheet", "Whoever has the words and a copy of the project can read it: keep the sheet away from your devices and your backups. Keep the "
@@ -248,6 +256,7 @@ bool askWords(QWidget *parent, const QString &title, const QString &text, const 
     }
     QDialog dlg(parent);
     dlg.setObjectName(QStringLiteral("recoveryWords"));
+    dlg.setProperty("qbSecret", true);
     dlg.setWindowTitle(title);
     auto *v = new QVBoxLayout(&dlg);
     v->addWidget(lines(text, &dlg, "wordsText"));

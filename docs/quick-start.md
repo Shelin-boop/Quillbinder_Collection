@@ -85,7 +85,7 @@
 
 ### Updates and add-ons
 
-{{APP}} looks for a new version once a day when it starts and sends nothing about you (**Help > Add-ons and Updates > Check for Updates at Startup** switches that off; **Check for Updates Now** looks at once). A new version of the app comes as a new APK, which installs over the one you have and keeps your settings and add-ons. **Help > Add-ons and Updates > Add-on Manager…** lists the parts of the program, such as Sticky Notes, the Name Generator, the Scratch Pad, Text Statistics, and the import of web pages and old Word files, and switches them on and off. The app also has the extra audio and video formats and the engines of the AI functions; the AI models are downloads of their own, which come only when you ask for them. An add-on is a *.qbpkg* file: **Help > Add-ons and Updates > Install Update or Add-on…**.
+{{APP}} looks for a new version once a day when it starts and sends nothing about you (**Help > Add-ons and Updates > Check for Updates at Startup** switches that off; **Check for Updates Now** looks at once). A new version of the app comes as a new APK, which installs over the one you have and keeps your settings and add-ons. Everything else is in the app: the writing tools, the import of web pages and old Word files, the themes and templates, and the engines of the AI functions. **Help > Add-ons and Updates > Add-on Manager…** lists the larger parts, such as Speech Transcription, Translation Helper and the engines, and switches them on and off. Only the AI models are downloads of their own, which come when you ask for them (**File > Options > General > AI Models** lists the models). An add-on from someone else is a *.qbpkg* file: **Install From File…** in the Add-on Manager.
 
 ---
 

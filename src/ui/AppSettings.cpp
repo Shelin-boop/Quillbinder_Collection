@@ -318,7 +318,7 @@ void AppSettings::load()
     country = s.value(QStringLiteral("country"), country).toString();
     phone = s.value(QStringLiteral("phone"), phone).toString();
     email = s.value(QStringLiteral("email"), email).toString();
-    deviceName = s.value(QStringLiteral("deviceName"), deviceName).toString().trimmed();
+    deviceName = syncsafe::givenName(s.value(QStringLiteral("deviceName"), deviceName).toString()); // (Android 0.114.0: "localhost" is none)
     sharedTemplatesDir = s.value(QStringLiteral("sharedTemplates"), sharedTemplatesDir).toString();
     citationsApp = s.value(QStringLiteral("citationsApp"), citationsApp).toString();
     sepMerge = s.value(QStringLiteral("sepMerge"), sepMerge).toString();
