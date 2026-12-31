@@ -6,6 +6,19 @@ why; the details of each part are in the header of its files and in `live-sync-a
 (`test-suites.md`).
 
 
+## 0.115.0: the hosting goes back to the server, and Quillbinder is closed without a question (2026-12-31)
+- **What happened:** the PC hosted a project, the NAS server followed it, and a file in the PC's folder had changed from outside before the PC's first start of 0.114 (an older text, a copy made by a sync program). The host found that at its start, but with no `KnownFiles` list yet (`isNew()`) it
+  only followed the folder and told nobody. Both had the same number and other files: every hand-over ended with "other state", each minute, for good. `lookAtFiles` (0.114) did not help: it looks for files that Live Sync never wrote *there*, and on the server nothing was strange.
+- **Now** `ServiceHosting::lookAtFiles` calls `ClientSession::compareAll()`: first strange files here as before; when there are none, the state `Compare::Unlike` (saved, so that a restart goes on with it) and one full comparison with the host's list. A file whose versions are *equal* and whose
+  content is not becomes a question (`found.other`, as at the first start with an older sharing). A version that is newer on the host is taken without one (`takeStrangers`, `there`), and keys (`keys/`) are never a question: the copy goes to `settings/conflicts`. The next try goes through.
+- **Way out in 0.114.0** (tried with the real server): close the program on the host, wait a minute, open it again. The server takes over by the vote, and the PC compares as a copy. A server of 0.114 stays stuck with a PC of 0.115: the repair is in the device that follows.
+- **Closing the program** (`MainWindow::liveSyncConfirmClose`, `collab/HandToServer.h`): when this program hosts, without "Keep hosting ..." and with no other window of it, everything of the window is saved and given to the service first, then each hosted project with a connected server (`PeerRecord::server`, may
+  host, `copyComplete`) is handed over by the planned hand-over of `Handover.h`. The window closes then as that of a device that follows. A device that is no server is never chosen: a tablet is put away the next moment.
+- **It is not tried for long:** 20 s in all, a new try every 2 s after one that was refused (the server has to compare first), given up at once when no server is connected any more. After 0.7 s a small window says what it waits for; *Cancel* there keeps the program open. When nothing came of it, the
+  question of before comes, with the reason. Nothing can be lost in between: until this device has signed it hosts, `abort` brings it back, and from then on the proof is resent at the next start (0.99.0).
+- **Not changed:** a program that is ended by the system (log out, SIGTERM) saves only, and the vote decides as before. A service process of its own ("Keep hosting ...") goes on hosting. Closing the project with the program left open goes on hosting, too.
+- Checks: `v0114f`, part `unlike`; `v0115h`, parts `back`, `close`, `closekeys`.
+
 ## 0.114.0: another program writes into the folder of a shared project (2026-12-30)
 - **What happened:** a sync program (OneDrive, Dropbox ...) put an older text into the folder of a copy. The window read it, showed it as the newest, and what was typed next was captured with the version of the newer text as its base:
   the host took it for the newest one, and the newer passage was gone on every device, without a question or a snapshot. On the host the same file was published as a change of its own at the next start. An older `.qbx` took titles, places, and new documents back.

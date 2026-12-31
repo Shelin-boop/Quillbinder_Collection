@@ -16212,6 +16212,14 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <source>A cleanup of this project was cut off before its end. Files that are back where they were: %1. The project is shared now, and files that belong to all devices stay aside for as long as it is: %2. They lie in: %3</source>
         <translation>Ein Aufräumen dieses Projekts wurde vor dem Ende unterbrochen. Dateien, die wieder an ihrem Platz sind: %1. Das Projekt ist jetzt geteilt, und solange es das ist, bleiben die Dateien, die allen Geräten gehören, beiseitegelegt: %2. Sie liegen in: %3</translation>
     </message>
+    <message>
+        <source>The server &quot;%1&quot; takes over the hosting, so that your other devices can go on. The program closes then.</source>
+        <translation>Der Server „%1“ übernimmt das Hosting, damit Ihre anderen Geräte weiterarbeiten können. Danach schließt sich das Programm.</translation>
+    </message>
+    <message>
+        <source>The server &quot;%1&quot; did not take over the hosting of this project now. Nothing is lost.</source>
+        <translation>Der Server „%1“ hat das Hosting dieses Projekts jetzt nicht übernommen. Es ist nichts verloren.</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -27668,8 +27676,8 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Nie</translation>
     </message>
     <message>
-        <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer; a connected device that may host takes over after about 30 seconds. The same happens if this computer crashes or loses its connection.</source>
-        <translation>Ein: Wenn Sie %1 schließen, bleibt ein kleines Live-Sync-Fenster geöffnet (mit einem Symbol im Infobereich, wo Ihr System einen hat) und hält Ihre geteilten Projekte für die anderen Geräte erreichbar. Aus: Wenn Sie %1 schließen, endet das Hosting auf diesem Computer; ein verbundenes Gerät, das hosten darf, übernimmt nach etwa 30 Sekunden. Dasselbe geschieht, wenn dieser Computer abstürzt oder seine Verbindung verliert.</translation>
+        <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer. A Quillbinder server that is connected takes over at once; without one, a connected device that may host takes over after about 30 seconds, as it does if this computer crashes or loses its connection.</source>
+        <translation>Ein: Wenn Sie %1 schließen, bleibt ein kleines Live-Sync-Fenster geöffnet (mit einem Symbol im Infobereich, wo Ihr System einen hat) und hält Ihre geteilten Projekte für die anderen Geräte erreichbar. Aus: Wenn Sie %1 schließen, endet das Hosting auf diesem Computer. Ein verbundener Quillbinder-Server übernimmt sofort; ohne ihn übernimmt nach etwa 30 Sekunden ein verbundenes Gerät, das hosten darf, so wie es das tut, wenn dieser Computer abstürzt oder seine Verbindung verliert.</translation>
     </message>
 </context>
 <context>
