@@ -480,8 +480,8 @@ void caseAR01()
     const bool engine = ai::Engine::instance().isInstalled();
     note(QStringLiteral("the AI engine is %1 on this tablet").arg(engine ? QStringLiteral("installed") : QStringLiteral("not installed")));
     int pages = 0;
-    bool cpuOffered = false, onlyCpu = true, installOffered = engine;
-    QString devices;
+    bool cpuOffered = false, onlyCpu = true;
+    QString devices, said;
     auto onPage = [&](OptionsDialog *d) {
         settle(400);
         auto *page = d->findChild<readaloud::ReadAloudPage *>(QStringLiteral("readAloudPage"));
@@ -495,8 +495,9 @@ void caseAR01()
                 onlyCpu = onlyCpu && (key == QLatin1String("auto") || key == QLatin1String("cpu"));
             }
         }
-        if (auto *install = d->findChild<QPushButton *>(QStringLiteral("aiInstallEngine")))
-            installOffered = installOffered || (install->isVisible() && install->isEnabled());
+        // 0.114.0: the engine is a fixed part, without a button that installs it: a line says what is wrong with it and what helps
+        if (auto *line = page ? page->findChild<QLabel *>(QStringLiteral("aiEngineState")) : nullptr; line && line->isVisible())
+            said = line->text();
         shot(d, QStringLiteral("ar01-page-%1").arg(pages));
         d->reject();
     };
@@ -510,7 +511,7 @@ void caseAR01()
     check(pages == 1, QStringLiteral("the first Play opens File > Options > Read Aloud"));
     check(cpuOffered, QStringLiteral("the device list offers the processor (CPU)"), devices);
     check(onlyCpu || engine, QStringLiteral("... and no graphics card (none without the engine)"), devices);
-    check(installOffered, QStringLiteral("the page offers to install the engine"));
+    check(engine || said.contains(QLatin1String("AI engine is missing")), QStringLiteral("the page says that the engine is missing"), said);
     step(QStringLiteral("Play again, still without the engine"));
     if (!engine) {
         ScopedWaiter waiter(OptionsDialog::staticMetaObject.className());
@@ -518,6 +519,7 @@ void caseAR01()
         ctl->playAction()->trigger();
         settle(600);
         check(pages == 2, QStringLiteral("without the engine every Play leads to the page"));
+        check(said.contains(QLatin1String("Repair Parts")), QStringLiteral("... and it says what helps: Repair Parts"), said);
     }
     check(ctl->session().state() == readaloud::Session::Idle && ed->readingLength() == 0, QStringLiteral("nothing is read and nothing is marked"));
     finishProject(w);
