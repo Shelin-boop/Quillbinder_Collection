@@ -26,6 +26,8 @@ Manual in the program) describes every function.
   accepts the words of older ones as they are. On paper and typed by hand they were always right.
 
 <!-- 0.115 part: Word's table of contents -->
+- **The table of contents of a Word file names the chapters at once.** Word asks on opening whether it may update the fields. After **No** only a note stood there. Now the names of the chapters stand there, each a link to its place in the text, and the page numbers come with **Yes** as before.
+  The entries no longer have the indent of a paragraph, and the name of the book on its title page is no longer taken for a chapter.
 
 ## 0.114.0 beta
 

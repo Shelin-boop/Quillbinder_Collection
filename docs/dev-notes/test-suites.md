@@ -2,6 +2,11 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0115t (0.115.0: the table of contents of a Word file)
+
+- `qb_v0115t_tests` (xvfb, about 5 s): the entries that stand in Word's field before an update (names, levels, links and their bookmarks, nothing beside them), the styles `TOC1` to `TOC6`, the outline levels (own styles in, the book's name on its title page out), one level only, no
+  contents, no heading; LibreOffice lays the file out and `pdftotext` reads where the lines begin. `compile_checks.cpp` (`wordProblems()`) refuses a link without its bookmark and a bookmark without its end. Not in it: an update by Word itself (done by hand with LibreOffice, 2026-12-31).
+
 ## v0115b, v0115k (0.115.0: the color buttons of the format bar; the list of encrypted projects and the recovery sheet)
 
 - `qb_v0115b_tests` (xvfb, about 10 s): what the bars of the two color buttons show (`ColorPickButton::setShown`, `MainWindow::updateColorButtons`, `BarState`) in the editor, in the text of an object, for the notes of a mind map, on a dark theme, and without a text;

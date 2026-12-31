@@ -304,6 +304,7 @@ QStringList wordProblems(const QString &docx)
                     rels << val(a, QStringLiteral("Id"));
             });
         QHash<QString, int> seen;
+        QSet<QString> places, leadTo, begun, ended; // 0.115.0: bookmarks, and links within the file
         read(part, [&](const QString &e, const QXmlStreamAttributes &attrs) {
             for (const QXmlStreamAttribute &a : attrs) {
                 const QString name = a.name().toString(), v = a.value().toString();
@@ -320,6 +321,16 @@ QStringList wordProblems(const QString &docx)
                     bad << where + QStringLiteral(" (no such relationship)");
             }
             const QString v = val(attrs, QStringLiteral("w:val")), id = val(attrs, QStringLiteral("w:id"));
+            if (e == QLatin1String("bookmarkStart")) {
+                if (places.contains(val(attrs, QStringLiteral("w:name"))) || begun.contains(id))
+                    bad << QStringLiteral("%1: bookmark %2 is there twice").arg(part, id);
+                places << val(attrs, QStringLiteral("w:name"));
+                begun << id;
+            }
+            if (e == QLatin1String("bookmarkEnd"))
+                ended << id;
+            if (e == QLatin1String("hyperlink") && !val(attrs, QStringLiteral("w:anchor")).isEmpty())
+                leadTo << val(attrs, QStringLiteral("w:anchor"));
             if (e == QLatin1String("numId") && !lists.contains(v))
                 bad << QStringLiteral("%1: list %2 is not defined").arg(part, v);
             if ((e == QLatin1String("pStyle") || e == QLatin1String("rStyle")) && !styleIds.contains(v))
@@ -333,6 +344,11 @@ QStringList wordProblems(const QString &docx)
                     bad << QStringLiteral("%1: %2 %3 occurs twice").arg(part, e, id);
             }
         });
+        if (begun != ended)
+            bad << QStringLiteral("%1: a bookmark without its beginning or end").arg(part);
+        for (const QString &to : std::as_const(leadTo))
+            if (!places.contains(to))
+                bad << QStringLiteral("%1: a link to %2, which is not there").arg(part, to);
     }
     return bad;
 }

@@ -993,6 +993,10 @@ target_link_libraries(qb_v0115b_tests PRIVATE qbui Qt6::Test)
 add_executable(qb_v0115k_tests v0115k_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0115k_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
 
+# 0.115.0 (Word's table of contents: the names of the chapters with links before Word updates it) (xvfb-run -a ./qb_v0115t_tests /tmp/shots)
+add_executable(qb_v0115t_tests v0115t_tests.cpp)
+target_link_libraries(qb_v0115t_tests PRIVATE qbcore Qt6::Widgets Qt6::Xml)
+
 # 0.111.0 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
 add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1101l_tests PRIVATE qbui Qt6::Test Qt6::Network)
