@@ -12,6 +12,8 @@
 #include "core/DecryptCopy.h"
 #include "core/Launcher.h"
 #include "core/Platform.h"
+#include "core/MovedFolder.h"
+#include "core/Paths.h"
 #include "core/Portable.h"
 #include "text/FontFaces.h"
 #include "ui/AppSettings.h"
@@ -112,6 +114,11 @@ int main(int argc, char **argv)
     QCoreApplication::setOrganizationName(QStringLiteral(QB_APP_NAME));
     QCoreApplication::setApplicationName(QStringLiteral(QB_APP_NAME));
     QCoreApplication::setApplicationVersion(QStringLiteral(QB_APP_VERSION));
+    // Windows 0.115.0: the program's folder was moved (a USB stick with another drive letter): the paths in its data folder follow, before the service or a
+    // window reads them
+    if (const qb::portable::FolderMove m = qb::portable::followMovedData(qb::dataDir()); !m.from.isEmpty())
+        std::fprintf(stderr, m.copy ? "This folder is a copy; the joined projects stay in %s\n" : "The program's folder was moved from %s; %d file(s) followed, %d could not be written\n",
+                     qPrintable(QDir::toNativeSeparators(m.from)), int(m.files.size()), int(m.failed.size()));
 
     // 0.99.0 (Live Sync): the service of this device, without a window of the program (design 4.1)
     for (int i = 1; i < argc; ++i)
