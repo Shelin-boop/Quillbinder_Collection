@@ -92,7 +92,10 @@ recipe() {
         echo "python3: $(first python3 --version)"
         echo "make: $(first make --version)"
         echo "file tools/get-crypto.sh $(filehash tools/get-crypto.sh)"
-        echo "file tools/crypto-patches/rnp-0.18.1-cve-2026-144690.patch $(filehash tools/crypto-patches/rnp-0.18.1-cve-2026-144690.patch)"
+        local c
+        for c in "$ROOT"/tools/crypto-patches/*.patch; do
+            [ -f "$c" ] && echo "file tools/crypto-patches/$(basename "$c") $(filehash "tools/crypto-patches/$(basename "$c")")"
+        done
         ;;
     onnxruntime)
         echo "file tools/get-onnxruntime.sh $(filehash tools/get-onnxruntime.sh)"
@@ -308,7 +311,7 @@ about() {
         echo "Licenses: oneDNN under Apache-2.0; CTranslate2 under MIT (with cpu_features under Apache-2.0 and spdlog under MIT); SentencePiece under Apache-2.0 (with abseil under Apache-2.0, protobuf-lite under BSD-3-Clause, darts_clone under BSD-2-Clause and esaxx under MIT). The license texts are in the pack (the files LICENSE and THIRD-PARTY-PROGRAMS of the sources). Sources: https://github.com/uxlfoundation/oneDNN, https://github.com/OpenNMT/CTranslate2 and https://github.com/google/sentencepiece at those tags."
         ;;
     crypto)
-        echo "Inside: the encryption libraries built into the program, as static libraries (with the headers), unchanged, built from the sources at fixed versions by tools/get-crypto.sh: Botan $(setting tools/get-crypto.sh BOTAN_TAG) (a minimized build), json-c $(setting tools/get-crypto.sh JSONC_TAG), bzip2 $(setting tools/get-crypto.sh BZIP2_TAG), zlib $(setting tools/get-crypto.sh ZLIB_TAG), RNP $(setting tools/get-crypto.sh RNP_TAG) (with its sexpp), and the license files of the sources."
+        echo "Inside: the encryption libraries built into the program, as static libraries (with the headers), built from the sources at fixed versions by tools/get-crypto.sh, unchanged but for the patches of RNP in tools/crypto-patches/: Botan $(setting tools/get-crypto.sh BOTAN_TAG) (a minimized build), json-c $(setting tools/get-crypto.sh JSONC_TAG), bzip2 $(setting tools/get-crypto.sh BZIP2_TAG), zlib $(setting tools/get-crypto.sh ZLIB_TAG), RNP $(setting tools/get-crypto.sh RNP_TAG) (with its sexpp), and the license files of the sources."
         echo "Licenses: Botan under BSD-2-Clause; json-c under MIT; bzip2 under its BSD-style license; zlib under the zlib license; RNP under BSD-2-Clause, BSD-3-Clause, Apache-2.0 and MIT parts (and the OCB license of LICENSE-OCB.md); sexpp under MIT. The license texts are in the pack (the folder licenses). Sources: https://github.com/randombit/botan, https://github.com/json-c/json-c, https://github.com/libarchive/bzip2 (a mirror of bzip2), https://github.com/madler/zlib and https://github.com/rnpgp/rnp at those tags and commits."
         ;;
     onnxruntime)

@@ -2,6 +2,37 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0114f (0.114.0: a shared project in the folder of a sync program)
+
+- `qb_v0114f_tests` (xvfb, `QB_V0114F_PART=names|list|joined|host|before|off|encrypted|window`, about a minute and a half in all): two devices in one program, each with a service that is stopped and started like the program itself; `put` writes a file as a sync program does, with an old
+  time. An older, an unknown, and a missing file, copies beside the files, and an older project file come while the window is closed, open, away from the other device, and while the program does not run, on the device that joined and on the one that shares. "before" takes the
+  list away, as at the first start of 0.114. "off" is what the device's own program wrote while Live Sync was off, and what the list lost with its last lines. "window" is the program's own window: OneDrive in the path, the question, a folder that was moved, copied, or is not known.
+- Not in it: a sync program itself, and Windows, where such a program can hold a file open.
+
+## v0114r (0.114.0: Read Aloud's voices and speed)
+
+- `qb_v0114r_tests` (xvfb, about 20 s): the fake libqbai and a download server of its own (what it was asked for, what it refuses, what it answers later); nothing is asked from the internet. The figures of a reading (`learnSpeed`), the first language with German numbers and an update,
+  the voices (page opened, language changed, failed, stopped, beside another download, after the model, Play), the speed line, a reading that measures, the German program.
+- With the real engine and model it was tried by hand (2026-12-30, four processor cores, nothing saved, German number format, English program): the English voices come when the page is opened.
+
+## v0114l (0.114.0: Check and Clean Up for a project on a Quillbinder server)
+
+- `qb_v0114l_tests` (xvfb, `QB_V0114L_PART=served|away|handed|sharedSince`; about 40 s each): the real server program and this program's window. "served": the collection lies on the server byte for byte before a file goes, texts, pictures, and snapshots stay, and back. "away": the server is killed; nothing goes. "handed": it is switched off in order, so the PC hosts the project again and may clean up. "sharedSince": cleaned up alone, put on the server, then undone: the snapshot and the picture stay aside, and nothing turns up here or on the server.
+
+## v0114c (0.114.0: Check and Clean Up)
+
+- The cleanup has these parts: `trouble` (a file that cannot be moved, a full disk at each of the lists, a damaged file aside, Stop at 22 moments, another drive), `crash` (the suite starts itself, `crash-child`, with the same home, and ends without a word at 18 moments), `limits` (what never goes, shared projects, a passage deleted from the
+  collection), `later` (encrypted, decrypted, given other keys, or shared between the cleanup and its undo; no title beside the backups), `names` (a backup folder behind a link, and one folder under two names), `fonts`. In `hidden` each of the projects made by chance is cleaned up with everything that can go, compared by a reader of the collection of the suite's own (`collected`), and then by chance undone (every byte as before) or deleted for good. Many seeds at once: a copy of the program, `QB_V0114C_PART=hidden QB_V0114C_SEED=<n>`.
+
+- `qb_v0114c_tests` (xvfb, `QB_V0114C_PART=sentences|hidden|untouched|copies|trial|rubbish|trouble|limits|later|names|fonts|crash|window`, about a minute in all; side by side each with a `HOME` of its own). "hidden" makes four projects with a history by chance (passages taken out, moved, reworded, documents deleted;
+  Markdown, RTF, encrypted) and wants every missing sentence in the list and no other; it prints its seed, `QB_V0114C_SEED=<n>` makes the same once more. "untouched" compares name, size, date, and checksum of every file and listens to the folders meanwhile, so that a lock that is
+  there for a moment only is noticed. "trial" is a copy of a project that was encrypted before 0.113, changed over, got new words, and is shared, on a device without access. "window" runs itself once in each language, with the way in without an open project (`outside-en`, `outside-de`). "large" (by hand) measures the time.
+
+## v0114s (0.114.0: the icons beside Live Sync's state keep their place)
+
+- `qb_v0114s_tests` (xvfb; about 25 s): the state's button and the network icons (`LiveSyncPlace`) in all states, English and German, in a wide, a middling and a narrow binder, at every third pixel of its width, in the editor's footer, and with a larger font.
+  Without the fix (the button as wide as the word of the moment): the place checks fail.
+
 ## v0113k, v0113u, v0113c, v0113d, v0113s, v0113n (0.113.0: a key for every project)
 
 - `qb_v0113k_tests` (no screen): the files of the keys, the words, the line of signatures from the recovery key, letting in and taking away, a folder somebody else wrote into, backups opened with the sheet alone (also with `gpg`,
@@ -13,7 +44,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   Linux; Windows' own PowerShell 5.1 is not tried).
 - `qb_v0113s_tests` (xvfb, `QB_V0113S_PART=letin|words|digits|again|road|away|askwindow|waitwindow|over|overhosted|meanwhile|late|slow|restarted`): Live Sync. Each device is a process of its own (`tests/keys_fixture.h`), because a process has one key ring; the
   parts with windows make this process one of the devices (`tests/keys_here_fixture.h`).
-- `qb_v0113n_tests` (xvfb, `QB_V0113N_PART=puton|off|mixed|emergency|over`): the same with the real server program and its locks. The restarts wait a minute for the hosting to come back, so a part takes up to four minutes.
+- `qb_v0113n_tests` (xvfb, `QB_V0113N_PART=puton|off|mixed|emergency|over|leftlive|leftall|leftcopy|leftwho|leftwindow|leftswitches`): the same with the real server program and its locks. The restarts wait a minute for the hosting to come back, so a part takes up to four minutes.
 - By hand, run the parts side by side, each with a `HOME` and an `XDG_RUNTIME_DIR` of its own.
 
 ## S-E05 runs without `MALLOC_PERTURB_` (0.112.1, 2026-12-29)

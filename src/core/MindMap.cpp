@@ -1,6 +1,7 @@
 #include "core/MindMap.h"
 #include <cmath>
 #include "core/SafeSave.h"
+#include "core/collab/Gate.h"
 #include "core/crypto/Vault.h"
 #include "text/TextUtil.h"
 
@@ -1608,6 +1609,7 @@ bool Board::load(const QString &path, QString *error)
 {
     QByteArray bytes;
     QString why;
+    collab::gate().tellRead(path); // 0.114.0
     if (!vault::readFile(path, &bytes, &why)) { // (0.99.0: decrypted in an encrypted project)
         if (error)
             *error = QFile::exists(path) && !why.isEmpty() ? QObject::tr("Cannot read %1: %2").arg(path, why)

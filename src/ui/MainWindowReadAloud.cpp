@@ -38,7 +38,7 @@ void MainWindow::createReadAloudActions()
 
 void MainWindow::createReadAloudBar()
 {
-    // 0.100.0: the download window lists the files that models of 0.99.0 left behind (Pocket TTS, the other sizes of Qwen3-TTS)
+    // 0.100.0: the list of the AI models has the files that models of 0.99.0 left behind (Pocket TTS, the other sizes of Qwen3-TTS)
     ai::setRemovedFilesProvider([] {
         QList<ai::RemovedFile> out;
         for (const readaloud::RemovedFile &f : readaloud::removedModelFiles()) {

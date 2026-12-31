@@ -14,15 +14,13 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QSslSocket>
-#include <QTemporaryDir>
 #include <QTimer>
 #include <QUrl>
+#include <memory>
 
 namespace qb {
 
 namespace {
-constexpr qint64 kEngineLimit = 1024LL * 1024 * 1024;   // an engine package is far smaller; more is not ours
-
 QString okMarker(const QString &dir, const QString &name) { return dir + QStringLiteral("/.") + name + QStringLiteral(".ok"); }
 
 QString engineName(const QString &engineId)
@@ -96,13 +94,67 @@ bool sha256OfRegion(const QString &path, qint64 offset, qint64 length, QString *
     return true;
 }
 
-// 0.100.0 (item 140): a speech model that fails to download says where else a model can come from
-QString withAddonHint(const QString &modelId, const QString &message)
+// 0.114.0: a download that failed says what else can be done (before: "Another model can be installed via add-on.", from the time when
+// the speech models were add-ons)
+QString withFolderHint(const QString &message)
 {
-    const ai::CatalogModel *m = ai::Catalog::builtIn().model(modelId);
-    if (!m || !m->is(QStringLiteral("asr")))
-        return message;
-    return message + QLatin1Char(' ') + QCoreApplication::translate("qb::AiDownloads", "Another model can be installed via add-on.");
+    return message + QLatin1Char(' ')
+           + QCoreApplication::translate("qb::AiDownloads", "Files you have already can be taken with \"From Folder...\" (File > Options > General > AI Models).");
+}
+
+// ---- a model from a folder
+
+struct ImportFile {
+    QStringList from;             // the file, or its parts in order
+    QString part, final, name;    // where it is written, and its place and name in the model's folder
+    qint64 size = 0;
+    QString sha256;
+};
+
+// the file of the catalog in the folder: under its own name, or under the one it has on the release (both without a folder in front)
+QString foundIn(const QDir &dir, const QStringList &names, qint64 size)
+{
+    for (const QString &n : names) {
+        const QFileInfo fi(dir.filePath(n.section(QLatin1Char('/'), -1)));
+        if (!n.isEmpty() && fi.isFile() && fi.size() == size)
+            return fi.absoluteFilePath();
+    }
+    return QString();
+}
+
+QStringList namesOf(const ai::CatalogFile &f) { return {f.name, f.asset, QUrl(f.url).fileName()}; }
+
+// Copies and checks in one go; "" when the file is in place under its ".part" name.
+QString copyChecked(const ImportFile &f, HashJob *job)
+{
+    QFile out(f.part);
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return QCoreApplication::translate("qb::AiDownloads", "%1 could not be written.").arg(QDir::toNativeSeparators(f.part));
+    QCryptographicHash h(QCryptographicHash::Sha256);
+    for (const QString &path : f.from) {
+        QFile in(path);
+        if (!in.open(QIODevice::ReadOnly))
+            return QCoreApplication::translate("qb::AiDownloads", "%1 could not be read.").arg(QDir::toNativeSeparators(path));
+        for (;;) {
+            if (job->cancelled())
+                return QCoreApplication::translate("qb::AiDownloads", "Taking the files over was cancelled.");
+            const QByteArray chunk = in.read(1 << 20);
+            if (chunk.isEmpty())
+                break;
+            h.addData(chunk);
+            if (out.write(chunk) != chunk.size())
+                return QCoreApplication::translate("qb::AiDownloads", "%1 could not be written.").arg(QDir::toNativeSeparators(f.part));
+            job->add(chunk.size());
+        }
+        if (in.error() != QFileDevice::NoError)
+            return QCoreApplication::translate("qb::AiDownloads", "%1 could not be read.").arg(QDir::toNativeSeparators(path));
+    }
+    if (!out.flush() || out.size() != f.size)
+        return QCoreApplication::translate("qb::AiDownloads", "%1 could not be written.").arg(QDir::toNativeSeparators(f.part));
+    if (QString::fromLatin1(h.result().toHex()) != f.sha256)
+        return QCoreApplication::translate("qb::AiDownloads", "%1 is not the file the catalog names (its SHA-256 differs), so it was not taken.")
+            .arg(QFileInfo(f.from.first()).fileName());
+    return QString();
 }
 } // namespace
 
@@ -119,6 +171,9 @@ AiDownloads::~AiDownloads()
     m_cancelled = true;   // a check in its thread ends at the next block
     if (m_checkThread)
         m_checkThread->wait();
+    for (const QPointer<QThread> &t : std::as_const(m_engines))
+        if (t)
+            t->wait();
 }
 
 // MODELS-8: `work` runs in a thread of its own (it gets nothing of this object but m_cancelled); `done` gets its answer in this
@@ -158,67 +213,30 @@ QNetworkReply *AiDownloads::get(const QString &url, qint64 resumeFrom)
     return m_net->get(req);
 }
 
-bool AiDownloads::installEngineFile(const QString &engineId, const QString &file, bool allowUnsigned, QString *error,
-                                    bool *unsignedPackage)
-{
-    auto failed = [error](const QString &why) {
-        if (error)
-            *error = why;
-        return false;
-    };
-    if (unsignedPackage)
-        *unsignedPackage = false;
-    const addons::PackageInfo info = addons::inspect(file);
-    if (!info.isValid())
-        return failed(info.error);
-    if (info.manifest.kind != QLatin1String("addon") || info.manifest.id != engineId)
-        return failed(QCoreApplication::translate("qb::AiDownloads", "%1 is not a package of the %2.")
-                          .arg(QFileInfo(file).fileName(), engineName(engineId)));
-    if (unsignedPackage)
-        *unsignedPackage = !info.trusted() && info.signature != signing::State::Invalid;
-    const addons::Unsigned policy = allowUnsigned ? addons::Unsigned::AllowAddons : addons::Unsigned::Refuse;
-    const QString problem = addons::trustProblem(info, policy);
-    if (!problem.isEmpty())
-        return failed(problem);
-    QStringList log;
-    QString why;
-    bool restart = false;
-    if (!addons::install(file, &log, &why, &restart, policy))
-        return failed(why);
-    ai::Engine::instance().packageChanged();
-    return true;
-}
-
 void AiDownloads::installEngine(const QString &engineId)
 {
-    if (busy()) {
-        emit finished(engineId, false, tr("Another download is running."));
+    if (puttingBack(engineId))
         return;
-    }
-    const QString url = ai::engineAddress(engineId);
-    m_job = engineId;
-    m_engineJob = true;
-    m_cancelled = false;
-    m_pieces.clear();
-    // audit MODELS-6: a folder of our own with a random name and mode 0700 (QTemporaryDir): another account cannot have prepared it
-    // (a link in it would have led the download into a file of the writer), and it cannot swap the package after it was checked
-    m_engineDir = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/quillbinder-engine-XXXXXX"));
-    if (!m_engineDir->isValid()) {
-        m_engineDir.reset();
-        m_job.clear();
-        m_engineJob = false;
-        emit finished(engineId, false, tr("A folder for the download could not be made."));
-        return;
-    }
-    const QString dir = m_engineDir->path();
-    Piece p;
-    p.url = url;
-    p.target = dir + QLatin1Char('/') + ai::engineAsset(engineId);
-    p.finalName = ai::engineAsset(engineId);
-    m_pieces << p;
-    m_doneBefore = 0;
-    m_total = 0;   // not known before the answer
-    nextPiece();
+    struct Answer {
+        bool ok = false;
+        QString why;
+    };
+    auto answer = std::make_shared<Answer>();
+    QThread *t = QThread::create([engineId, answer] {
+        QStringList log;
+        answer->ok = addons::putBundledBack({engineId}, &log, &answer->why);
+    });
+    m_engines.insert(engineId, t);
+    connect(t, &QThread::finished, t, &QObject::deleteLater);
+    connect(t, &QThread::finished, this, [this, engineId, answer] {
+        m_engines.remove(engineId);
+        if (answer->ok)
+            ai::Engine::instance().packageChanged();
+        emit finished(engineId, answer->ok, answer->ok ? tr("%1 is installed.").arg(engineName(engineId)) : answer->why);
+        if (answer->ok)
+            emit changed();
+    });
+    t->start();
 }
 
 void AiDownloads::download(const QString &modelId)
@@ -234,20 +252,21 @@ void AiDownloads::download(const QString &modelId)
     }
     const QString problem = ai::downloadProblem(*m);
     if (!problem.isEmpty()) {
-        emit finished(modelId, false, withAddonHint(modelId, problem));
+        emit finished(modelId, false, problem);
         return;
     }
     const QString dir = ai::modelDir(m->id);
     if (!QDir().mkpath(dir)) {
-        emit finished(modelId, false, withAddonHint(modelId, tr("%1 could not be made.").arg(QDir::toNativeSeparators(dir))));
+        emit finished(modelId, false, tr("%1 could not be made.").arg(QDir::toNativeSeparators(dir)));
         return;
     }
     m_job = modelId;
-    m_engineJob = false;
     m_cancelled = false;
     m_pieces.clear();
     m_doneBefore = 0;
     m_total = 0;
+    m_fetching = true;
+    emit started(modelId);
     // pass 1 (quick): what an earlier download left is bound to its file; the parts that would be checked again are listed
     struct Check {
         QString part;
@@ -320,6 +339,109 @@ void AiDownloads::download(const QString &modelId)
         });
 }
 
+void AiDownloads::importFolder(const QString &modelId, const QString &folder)
+{
+    if (busy()) {
+        emit finished(modelId, false, tr("Another download is running."));
+        return;
+    }
+    const ai::CatalogModel *m = ai::Catalog::builtIn().model(modelId);
+    if (!m) {
+        emit finished(modelId, false, tr("The model %1 is not in the catalog.").arg(modelId));
+        return;
+    }
+    if (const QString problem = ai::downloadProblem(*m); !problem.isEmpty()) {   // (too large for this computer, no room on the disk)
+        emit finished(modelId, false, problem);
+        return;
+    }
+    const QString dir = ai::modelDir(m->id);
+    const QDir source(folder);
+    QList<ImportFile> files;
+    QStringList missing;
+    m_total = 0;
+    for (const ai::CatalogFile &f : m->files) {
+        const QString target = dir + QLatin1Char('/') + f.name;
+        if (QFileInfo::exists(okMarker(dir, f.name)) && QFileInfo(target).size() == f.size)
+            continue;   // a stopped download brought it already
+        ImportFile in;
+        in.part = target + QStringLiteral(".import");
+        in.final = target;
+        in.name = f.name;
+        in.size = f.size;
+        in.sha256 = f.sha256;
+        const QString whole = foundIn(source, namesOf(f), f.size);
+        if (!whole.isEmpty()) {
+            in.from << whole;
+        } else if (!f.parts.isEmpty()) {
+            for (const ai::CatalogFile &p : f.parts) {
+                const QString one = foundIn(source, namesOf(p), p.size);
+                if (one.isEmpty()) {
+                    in.from.clear();
+                    break;
+                }
+                in.from << one;
+            }
+        }
+        if (in.from.isEmpty()) {
+            missing << f.name.section(QLatin1Char('/'), -1);
+            continue;
+        }
+        files << in;
+        m_total += f.size;
+    }
+    if (!missing.isEmpty()) {
+        m_total = 0;
+        emit finished(modelId, false, tr("Not every file of %1 is in this folder. Missing: %2").arg(m->title, missing.join(QLatin1String(", "))));
+        return;
+    }
+    if (!QDir().mkpath(dir)) {
+        emit finished(modelId, false, tr("%1 could not be made.").arg(QDir::toNativeSeparators(dir)));
+        return;
+    }
+    m_job = modelId;
+    m_cancelled = false;
+    m_pieces.clear();
+    m_doneBefore = 0;
+    const std::atomic<bool> *cancel = &m_cancelled;
+    const qint64 total = m_total;
+    QPointer<AiDownloads> self(this);
+    checkInThread(
+        [files, dir, cancel, total, self, modelId]() -> QVariant {
+            HashJob hj;
+            hj.cancel = cancel;
+            hj.progress = [self, modelId, total](qint64 done) {
+                if (self)
+                    QMetaObject::invokeMethod(self.data(), [self, modelId, done, total] {
+                        if (self)
+                            emit self->progress(modelId, done, total);
+                    }, Qt::QueuedConnection);
+            };
+            for (const ImportFile &f : files) {
+                QDir().mkpath(QFileInfo(f.final).absolutePath());
+                QString why = copyChecked(f, &hj);
+                QFile::remove(okMarker(dir, f.name));
+                if (why.isEmpty() && ((QFileInfo::exists(f.final) && !QFile::remove(f.final)) || !QFile::rename(f.part, f.final)))
+                    why = QCoreApplication::translate("qb::AiDownloads", "%1 could not be written.").arg(QDir::toNativeSeparators(f.final));
+                if (!why.isEmpty()) {
+                    QFile::remove(f.part);
+                    return why;
+                }
+                QFile::remove(f.final + QStringLiteral(".part"));       // (what a stopped download left of it)
+                QFile::remove(f.final + QStringLiteral(".part.for"));
+                QFile ok(okMarker(dir, f.name));
+                if (ok.open(QIODevice::WriteOnly))
+                    ok.write(QByteArrayLiteral("ok\n"));
+            }
+            return QString();
+        },
+        [this](const QVariant &why) {
+            if (!why.toString().isEmpty())
+                finish(false, why.toString());
+            else
+                modelComplete();
+        });
+}
+
 // pass 2 of download(): the pieces that are still to be fetched; `verified`: the finished parts whose SHA-256 was checked
 void AiDownloads::planPieces(const ai::CatalogModel *m, const QHash<QString, bool> &verified)
 {
@@ -384,9 +506,55 @@ bool AiDownloads::ensureStylePack(const QString &language)
     return true;
 }
 
-bool AiDownloads::ensureReadAloudPacks(const QString &language)
+bool AiDownloads::startPacks(const QString &language)
 {
-    return ensureVoicePack(language) || ensureStylePack(language);
+    return !m_packProblems.contains(language) && (ensureVoicePack(language) || ensureStylePack(language));
+}
+
+bool AiDownloads::ensureReadAloudPacks(const QString &language, bool again)
+{
+    const bool wanted = readaloud::voicePackWanted(language) || readaloud::stylePackWanted(language);
+    if (again || !wanted)
+        m_packProblems.remove(language);
+    if (!wanted || m_packProblems.contains(language))
+        return false;
+    if (busy()) {
+        // (after this download; a pack of the same language that is being fetched now is followed by the other one anyway)
+        m_packsNext = m_job == readaloud::voicePackId(language) || m_job == readaloud::stylePackId(language) ? QString() : language;
+        return false;
+    }
+    return startPacks(language);
+}
+
+AiDownloads::Voices AiDownloads::voicesState(const QString &language, QString *why) const
+{
+    if (!readaloud::voicePackWanted(language) && !readaloud::stylePackWanted(language))
+        return Voices::Complete;
+    if (busy() && (m_job == readaloud::voicePackId(language) || m_job == readaloud::stylePackId(language)))
+        return Voices::Coming;
+    if (busy() && m_packsNext == language)
+        return Voices::Queued;
+    const auto problem = m_packProblems.constFind(language);
+    if (problem == m_packProblems.constEnd())
+        return Voices::Missing;
+    if (why)
+        *why = *problem;
+    return problem->isEmpty() ? Voices::Stopped : Voices::Failed;
+}
+
+QString AiDownloads::voicesText(const QString &language) const
+{
+    const QString name = language == QLatin1String("de") ? tr("German") : tr("English");
+    QString why;
+    switch (voicesState(language, &why)) {
+    case Voices::Coming: return tr("The voices for %1 are being downloaded. Read Aloud can read as soon as they are there.").arg(name);
+    case Voices::Queued: return tr("The voices for %1 are missing. Their download begins after the one that is running now.").arg(name);
+    case Voices::Stopped: return tr("The voices for %1 are missing: their download was stopped.").arg(name);
+    case Voices::Failed: return tr("The voices for %1 are missing. %2").arg(name, why);
+    case Voices::Complete:
+    case Voices::Missing: break;
+    }
+    return tr("The voices for %1 are missing.").arg(name);
 }
 
 void AiDownloads::cancel()
@@ -405,37 +573,7 @@ void AiDownloads::nextPiece()
         return;
     }
     if (m_pieces.isEmpty()) {
-        if (m_engineJob)
-            return;   // the engine job ends in its piece's handler
-        // every file is checked: the model counts as installed
-        const ai::CatalogModel *m = ai::Catalog::builtIn().model(m_job);
-        const QString dir = ai::modelDir(m_job);
-        QFile marker(dir + QStringLiteral("/.checked"));
-        if (!m || !marker.open(QIODevice::WriteOnly)) {
-            finish(false, tr("%1 could not be written.").arg(QDir::toNativeSeparators(dir)));
-            return;
-        }
-        marker.write(QByteArrayLiteral("checked\n"));
-        marker.close();
-        if (m->is(QStringLiteral("voicepack"))) {
-            QString why;
-            if (!readaloud::installVoicePackModel(*m, &why)) {
-                QFile::remove(marker.fileName());
-                finish(false, why);
-                return;
-            }
-        }
-        if (m->is(QStringLiteral("stylepack"))) {   // 0.100.0 (audit MODELS-4): the style clips are unpacked like the voices
-            QString why;
-            if (!readaloud::installStylePackModel(*m, &why)) {
-                QFile::remove(marker.fileName());
-                finish(false, why);
-                return;
-            }
-        }
-        for (const ai::CatalogFile &f : m->files)
-            QFile::remove(okMarker(dir, f.name));
-        finish(true, tr("%1 is installed.").arg(m->title));
+        modelComplete();
         return;
     }
     const Piece p = m_pieces.first();
@@ -445,17 +583,12 @@ void AiDownloads::nextPiece()
         return;
     }
     // 0.100.0 (AU-08): an earlier, stopped download of this piece is continued (HTTP Range); its bytes go into the hash first
-    qint64 resume = 0;
-    if (!m_engineJob) {
-        resume = QFileInfo(p.target).exists() ? QFileInfo(p.target).size() - p.fileOffset : 0;
-        if (resume < 0 || (p.size > 0 && resume >= p.size))
-            resume = 0;
-    }
+    qint64 resume = QFileInfo(p.target).exists() ? QFileInfo(p.target).size() - p.fileOffset : 0;
+    if (resume < 0 || (p.size > 0 && resume >= p.size))
+        resume = 0;
     m_file.close();
     m_file.setFileName(p.target);
-    // the engine's file is new in its private folder: opened only when it does not exist (a link is never followed)
-    if (!m_file.open(m_engineJob ? QIODevice::ReadWrite | QIODevice::NewOnly : QIODevice::ReadWrite)
-        || !m_file.resize(p.fileOffset + resume)) {
+    if (!m_file.open(QIODevice::ReadWrite) || !m_file.resize(p.fileOffset + resume)) {
         finish(false, tr("%1 could not be written.").arg(QDir::toNativeSeparators(p.target)));
         return;
     }
@@ -515,6 +648,39 @@ void AiDownloads::nextPiece()
     startPiece(p, 0);
 }
 
+// every file is checked: the model counts as installed
+void AiDownloads::modelComplete()
+{
+    const ai::CatalogModel *m = ai::Catalog::builtIn().model(m_job);
+    const QString dir = ai::modelDir(m_job);
+    QFile marker(dir + QStringLiteral("/.checked"));
+    if (!m || !marker.open(QIODevice::WriteOnly)) {
+        finish(false, tr("%1 could not be written.").arg(QDir::toNativeSeparators(dir)));
+        return;
+    }
+    marker.write(QByteArrayLiteral("checked\n"));
+    marker.close();
+    if (m->is(QStringLiteral("voicepack"))) {
+        QString why;
+        if (!readaloud::installVoicePackModel(*m, &why)) {
+            QFile::remove(marker.fileName());
+            finish(false, why);
+            return;
+        }
+    }
+    if (m->is(QStringLiteral("stylepack"))) {   // 0.100.0 (audit MODELS-4): the style clips are unpacked like the voices
+        QString why;
+        if (!readaloud::installStylePackModel(*m, &why)) {
+            QFile::remove(marker.fileName());
+            finish(false, why);
+            return;
+        }
+    }
+    for (const ai::CatalogFile &f : m->files)
+        QFile::remove(okMarker(dir, f.name));
+    finish(true, tr("%1 is installed.").arg(m->title));
+}
+
 void AiDownloads::startPiece(const Piece &p, qint64 resume)
 {
     if (!busy())
@@ -541,12 +707,6 @@ void AiDownloads::startPiece(const Piece &p, qint64 resume)
             const bool local = reply->url().isLocalFile();
             // audit MODELS-5: only 200 (the whole file) and 206 (the rest) bring file bytes; any other answer (429, 502, 503 with a
             // small page, 404 ...) is dropped before one byte of it reaches the kept part
-            const qint64 announced = reply->header(QNetworkRequest::ContentLengthHeader).toLongLong();
-            if (!local && p.size <= 0 && p.limit > 0 && announced > p.limit) {   // audit BUILTIN-6: refused before one byte is written
-                m_tooLarge = true;
-                reply->abort();
-                return;
-            }
             if (!local && st != 200 && st != 206) {
                 m_badStatus = true;
                 reply->readAll();
@@ -574,8 +734,7 @@ void AiDownloads::startPiece(const Piece &p, qint64 resume)
         }
         const QByteArray chunk = reply->readAll();
         m_pieceDone += chunk.size();
-        const qint64 limit = p.size > 0 ? p.size : p.limit > 0 ? p.limit : kEngineLimit;
-        if (m_pieceDone > limit || m_file.write(chunk) != chunk.size()) {
+        if ((p.size > 0 && m_pieceDone > p.size) || m_file.write(chunk) != chunk.size()) {
             m_tooLarge = true;   // more than the catalog says, or the disk does not take it
             reply->abort();
             return;
@@ -623,7 +782,7 @@ void AiDownloads::startPiece(const Piece &p, qint64 resume)
                          "source may have been replaced: try again later, or look for a newer version of Quillbinder.");
         }
         if (!problem.isEmpty()) {
-            if (!m_engineJob && !keepPart) {
+            if (!keepPart) {
                 // audit MODELS-5: only the bytes of this piece go; the verified parts before it stay for the next try
                 if (p.fileOffset > 0)
                     QFile(p.target).resize(p.fileOffset);
@@ -631,19 +790,8 @@ void AiDownloads::startPiece(const Piece &p, qint64 resume)
                     QFile::remove(p.target);
                     QFile::remove(p.target + QStringLiteral(".for"));   // its binding goes with it: nothing of a rejected file stays
                 }
-            } else if (m_engineJob) {
-                QFile::remove(p.target);
             }
             finish(false, problem);
-            return;
-        }
-        if (m_engineJob) {
-            QString why;
-            const bool ok = installEngineFile(m_job, p.target, false, &why);
-            QFile::remove(p.target);
-            m_engineDir.reset();
-            m_pieces.clear();
-            finish(ok, ok ? tr("%1 is installed.").arg(engineName(m_job)) : why);
             return;
         }
         if (p.last && p.wholeSha256 != p.sha256 && QFileInfo(p.target).size() == p.wholeSize) {
@@ -725,25 +873,49 @@ bool AiDownloads::placeFile(const Piece &p, QString *error, const QString &whole
 void AiDownloads::finish(bool ok, const QString &message)
 {
     const QString what = m_job;
-    const ai::CatalogModel *done = m_engineJob ? nullptr : ai::Catalog::builtIn().model(what);
+    const ai::CatalogModel *done = ai::Catalog::builtIn().model(what);
     const bool qwen = ok && done && done->engine == QLatin1String("qwen3-tts");
-    const bool voices = ok && done && done->is(QStringLiteral("voicepack"));   // the style pack of the language follows its voices
-    // 0.102.0: a small voice needs the package "voice-engine" (libqbvoice): it follows the model
+    // the voices and styles of Read Aloud that follow this download: the ones asked for meanwhile, the style pack of the voices that have
+    // come, the voices of a Qwen model. 0.114.0: a pack that did not work, or was stopped, is not asked for again by itself.
+    const bool pack = done && (done->is(QStringLiteral("voicepack")) || done->is(QStringLiteral("stylepack")));
+    const QString packLanguage = pack ? done->languages.value(0) : QString();
+    QStringList follow;
+    if (!pack || !m_cancelled)
+        follow << m_packsNext;
+    m_packsNext.clear();
+    if (pack && ok) {
+        m_packProblems.remove(packLanguage);
+        if (readaloud::voicePackWanted(packLanguage) == done || readaloud::stylePackWanted(packLanguage) == done)
+            m_packProblems.insert(packLanguage, message);   // (fetched, and still not there: not over and over)
+        follow << packLanguage;
+    } else if (pack) {
+        m_packProblems.insert(packLanguage, m_cancelled ? QString() : message);
+    }
+    if (qwen) {
+        m_packProblems.clear();
+        follow << readaloud::effectiveLanguage(readaloud::Config::instance().get());
+    }
+    follow.removeAll(QString());
+    // 0.102.0: a small voice needs the engine "voice-engine" (libqbvoice), a part of the program: put back when it is missing
     const bool small = ok && done && readaloud::isSmallVoice(done) && ai::voiceLibrary().isEmpty();
     m_job.clear();
     m_pieces.clear();
     m_reply = nullptr;
     m_file.close();
-    m_engineDir.reset();   // the engine's private download folder, with whatever is left in it
-    // a failed download of a speech model (not one the writer stopped) tells that another model can come with an add-on
-    const QString shown = (!ok && !m_engineJob && !m_cancelled) ? withAddonHint(what, message) : message;
-    emit finished(what, ok, shown);
+    const bool fetching = m_fetching;
+    m_fetching = false;
+    // (not after the writer stopped it, nor when the files came from a folder)
+    emit finished(what, ok, !ok && fetching && !m_cancelled ? withFolderHint(message) : message);
     if (ok)
         emit changed();
-    // a Qwen model reads with the voices of the Read Aloud language: its pack follows, then the style pack (a moment later:
-    // the slots of finished() have run)
-    if (qwen || voices)
-        QTimer::singleShot(0, this, [this] { ensureReadAloudPacks(readaloud::effectiveLanguage(readaloud::Config::instance().get())); });
+    // (a moment later: the slots of finished() have run. The Read Aloud page, when it is open, has asked for the voices of the language
+    // it shows by then, which go first: startPacks() does nothing while a download runs)
+    if (!follow.isEmpty())
+        QTimer::singleShot(0, this, [this, follow] {
+            for (const QString &language : follow)
+                if (startPacks(language))
+                    break;
+        });
     if (small)
         QTimer::singleShot(0, this, [this] { installEngine(ai::voiceEngineId()); });
 }

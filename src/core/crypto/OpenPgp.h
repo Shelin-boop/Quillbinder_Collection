@@ -49,6 +49,7 @@ QString errorText(Error error);
 // whether this build has the OpenPGP library; its version ("RNP 0.18.1, Botan 3.14.1"), empty without
 bool available();
 QString libraryVersion();
+void writeAnySizeForTests(bool on); // 0.114.0: files as 0.113 and earlier made them, of the sizes that those versions can't read as well
 
 // 40 hex digits in ten groups of four, a double space in the middle, as GnuPG and Kleopatra show them:
 // "6925 BC66 3047 95E7 DAB8  FEBA 364A 438C 375B B5E0" (anything that is not 40 hex digits comes back unchanged)
@@ -137,12 +138,15 @@ public:
     Error changePassphrase(const QString &fingerprint, const QByteArray &oldPassphrase, const QByteArray &newPassphrase);
 
     // encrypts to the given primary keys (each must be in the ring, the writer's and the recovery key): SEIPD v1 with
-    // MDC, AES-256, uncompressed, binary (armored: ASCII armor, for texts shown or mailed)
+    // MDC, AES-256, binary (armored: ASCII armor, for texts shown or mailed). 0.114.0: packed first (ZLIB, as GnuPG does by itself) when that
+    // makes it smaller; every version has read packed files since 0.99.0. A size that 0.99.0 to 0.113 call damaged is never written
+    // (one in 32768: OpenPgp.cpp, "the ways to pack"), so the plain text may be read twice
     QByteArray encrypt(const QByteArray &plain, const QStringList &recipients, Error *error = nullptr,
                        bool armored = false) const;
     // the same from file to file; the target is written safely (whole or not at all)
     Error encryptFile(const QString &source, const QString &target, const QStringList &recipients) const;
-    // 0.112.0: ... from an open device that holds the plain text (a veiled file: Veil.h)
+    // 0.112.0: ... from an open device that holds the plain text (a veiled file: Veil.h). One that is read only forwards must be able to
+    // begin again: QIODevice::reset()
     Error encryptFrom(QIODevice &plain, const QString &target, const QStringList &recipients) const;
     // decrypts with an unlocked secret key of this ring; nothing comes back unless the whole message was read and its
     // integrity check passed. limit: the most bytes the text may have (a compressed message from elsewhere could

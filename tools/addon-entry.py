@@ -339,7 +339,7 @@ def cmd_notes(path, package, files_dir, out):
             non_commercial_sentence(e), "",
             "## Installing", ""]
     text += [
-        "In Quillbinder for Linux %s or later: **Help > Add-ons and Updates > Install Update or Add-on**, choose `%s`. The install window "
+        "In Quillbinder for Linux %s or later: **Help > Add-ons and Updates > Add-on Manager > Install From File**, choose `%s`. The install window "
         "says that the add-on is signed with the add-on key \"Quillbinder official add-ons\", which the Quillbinder "
         "project vouches for." % (need, pkg)]
     # (0.93.0) the warning only matters when the add-on installs on a program that does not know add-on keys; an

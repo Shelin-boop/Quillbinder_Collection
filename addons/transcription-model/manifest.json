@@ -1,19 +1,20 @@
 {
   "id": "transcription-model",
   "name": "Transcription Model",
-  "version": "1.0",
-  "description": "Lets Speech Transcription write the text of a recording with a speech model file of your own instead of its standard model (Whisper large-v3-turbo, 8 bit): choose a whisper.cpp model file in Edit > Writing Tools > Transcription Model. The file is checked first (the description in the file, and a test transcription of a short recording, which runs in a process of its own; this finds broken files, not files made to do harm, so use only model files from sources you trust). While this add-on is switched on, the file replaces the standard model; removed or switched off, the standard model is used again. Needs the add-on Speech Transcription.",
+  "version": "1.1",
+  "description": "Lets Speech Transcription write the text of a recording with a speech model file of your own instead of its standard model (Whisper large-v3-turbo, 8 bit): choose a whisper.cpp model file in File > Options > General > AI Models > Transcription Model. The file is checked first (the description in the file, and a test transcription of a short recording, which runs in a process of its own; this finds broken files, not files made to do harm, so use only model files from sources you trust). While this part is switched on, the file replaces the standard model; removed or switched off, the standard model is used again. Needs Speech Transcription.",
   "author": "Quillbinder",
-  "minApp": "0.100.0",
+  "minApp": "0.114.0",
   "systems": [
     "linux"
   ],
   "whatsNew": [
+    "1.1: opened from the list of the AI models (File > Options > General > AI Models), no longer from Edit > Writing Tools",
     "First version: another model for Speech Transcription, with the check before it is used"
   ],
   "details": [
-    "The model file stays where it is; the add-on remembers its place and size and uses it only while it is there unchanged.",
-    "The test transcription uses the short test recording of Speech Transcription and the program's AI Engine (File > Options > Speech installs it).",
-    "Qt only: the add-on has no libraries of its own and sends nothing anywhere."
+    "The model file stays where it is; the part remembers its place and size and uses it only while it is there unchanged.",
+    "The test transcription uses the short test recording of Speech Transcription and the program's AI Engine.",
+    "Qt only: it has no libraries of its own and sends nothing anywhere."
   ]
 }

@@ -290,8 +290,8 @@ int main(int argc, char **argv)
     {
         for (const char *id : {"speech-transcription", "transcription-model"}) {
             const QJsonObject m = QJsonDocument::fromJson(readBytes(src + QStringLiteral("/addons/") + QLatin1String(id) + QStringLiteral("/manifest.json"))).object();
-            check(m.value(QStringLiteral("minApp")).toString() == QLatin1String("0.100.0"),
-                  QStringLiteral("the manifest of %1 needs 0.100.0").arg(QLatin1String(id)), m.value(QStringLiteral("minApp")).toString());
+            check(m.value(QStringLiteral("minApp")).toString() == QLatin1String("0.114.0"),   // (0.114.0: tool interface 1.9, one place for the models)
+                  QStringLiteral("the manifest of %1 needs 0.114.0").arg(QLatin1String(id)), m.value(QStringLiteral("minApp")).toString());
         }
         const QString tool = readAll(src + QStringLiteral("/plugins/tools/speech-transcription/SpeechTool.cpp"));
         check(tool.contains(QLatin1String("hostSupported()")) && tool.contains(QLatin1String("apiVersion() >= 140")),

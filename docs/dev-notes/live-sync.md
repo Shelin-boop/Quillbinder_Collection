@@ -6,6 +6,65 @@ why; the details of each part are in the header of its files and in `live-sync-a
 (`test-suites.md`).
 
 
+## 0.114.0: another program writes into the folder of a shared project (2026-12-30)
+- **What happened:** a sync program (OneDrive, Dropbox ...) put an older text into the folder of a copy. The window read it, showed it as the newest, and what was typed next was captured with the version of the newer text as its base:
+  the host took it for the newest one, and the newer passage was gone on every device, without a question or a snapshot. On the host the same file was published as a change of its own at the next start. An older `.qbx` took titles, places, and new documents back.
+- **The list** (`collab/KnownFiles.h`): what Live Sync itself put into the folder, path by path: the SHA-256 of what is there now, of what is on its way (noted before the file is written), and the last 150 before (8 bytes each). It lies outside of the project, beside
+  `registry.json` (`files-<uuid>.json` and `.log`), because a sync program brings an older state of everything inside the folder, also of `livesync-replica.json`. A line is appended for each change; the whole list is written anew when the log is long.
+- **Told apart** (`KnownFiles::look`, one scan with the cached checksums): *older* = a content that Live Sync had there before; *other* = one that it never wrote; *gone*; *aside* = sync copies (`text-LAPTOP.rtf`, `syncsafe::isCopyNameOf`) and files of documents that the
+  index does not have; those are moved to `settings/conflicts`.
+- **What the device's own program wrote is never moved** (found when the parts were put together): `look` asks `mine` before it moves an unknown file. `HostSession::compareAtStart` answers from the log of the commits, the open job, and `offline-base.json` (written while Live Sync was off).
+  Without that a character sheet or a sticky note of that time went to `settings/conflicts`, because the ids of objects and of a tool's data are never in the binder: that rule is for a document's files and for questions alone now. Only a copy beside a file whose name the program gives itself
+  (`text-LAPTOP.rtf`, `Novel-LAPTOP.qbx`) is moved without asking. A tool's data is never taken for such a copy (a tool names its files as it likes). A joined device has no log: after it moved something it compares with the host's list, and a file that it had only not noted any more (a power failure) comes back.
+- **A copy** (`ClientSession::takeStrangers`): asks for the full list of the host once more (also from a host of 0.113). An older or missing file is fetched as any other. An unknown one is this device's version beside the host's (`VersionStore::setApart`: a run of its own),
+  so the meeting makes a question of it (`Meeting.h`), and the host's version stands until it is answered, also when this device still has the lock from a moment before (`HostSession::writingHere`). Whatever the copy replaces and does not know is kept in `settings/conflicts` first, also when nobody opens the project.
+- **A host** (`HostSession::compareAtStart`, `lookForStrangers`): older files get an empty version, so that every device that has the newer one brings it back; unknown ones a lone run. The count goes on by one without a log entry, and the connected devices get `GAP`, which makes them compare
+  everything (0.113 knows it, too). When no other device has the newer text, the older one stays: the host has no copy of what a sync program wrote over. The project file is the exception, the host has its last bytes in memory (`keepProjectFile`, before every commit).
+- **When it is looked for:** when a window opens the project, before it reads; at the start of a host; before a host's snapshot job and a backup's look for changes; and at the text, notes, or mind map that a window reads later: it tells the checksum at that moment (`W_READ`,
+  `Follower::noteRead`, `Gate::tellRead`), and when that was a strange one, what is written on it counts as written without having read the newer text (`Window::strange`, the way of 0.111.0 for changes that a window had not seen).
+  A window that has the text in memory already goes on, and its save puts the newest text back. Nothing looks at the files in between: a folder watcher would wake the drive for nothing.
+  A copy that no window opens (the NAS server while a PC hosts) looks when it is to become the host and its files are not those of the host (`HostingBackend::lookAtFiles`, after "other state" in `Handover::tryPrepare`): before, one foreign file there
+  ended every handover, and the server never hosted the project again. The next try, a minute later, goes through.
+- **The first start of 0.114 with an older sharing:** there is no list, so nobody can say how old a file is. The copy compares everything once by content; a text whose version is the host's and whose content is not becomes a question. Nothing is said when all is the same.
+- **A shared project whose folder was moved** (`ui/SharedFolder.h`): `elsewhere()` reads the uuid from `livesync-replica.json` or `livesync/state.json`. The list has the project at a place where there is no project file any more: *Go On Sharing From Here* changes `registry.json`, and
+  `Service::windowAttach` starts the project from there. The old place still has one: this folder is a copy. The list does not know the uuid: said for a former copy only. After Leave (`stopped`) nothing is asked.
+- **Known limits.** On the host an older text of a document that no other device has newer stays as it is; it was the same before. While a joined device takes a snapshot at the very moment in which the host finds a strange file, the device can be told that the host did not answer in time; the
+  snapshot is there or can be taken again. `Service::notice` is shown by the NAS server's page only, a desktop shows nothing of it: the new notice has a way of its own (`folderTouched`, `takeFolderNote`).
+- Checks: `v0114f`. Without `KnownFiles::look` 34 of its checks fail. With a server and devices as processes of their own, also of 0.113.0: `v0113n`, parts `syncednas` and `syncedhost`. Not tried: OneDrive itself, Windows' file locks while such a program uploads.
+
+## 0.114.0: a full drive while a whole copy is taken in (2026-12-31)
+- **What happened** (found by `lsr`, seed 240068; the fault is in 0.113.0, too): `ClientSession::placeFullSync` put the files in place, took over the host's `seq` and revisions, and only then wrote the list of the versions
+  (`VersionStore::replaceAll`). With a full drive that write failed and the store went back to the versions of before, but the session already counted as the newest one: the next connection compared nothing, and the old versions were saved for good. The host
+  then answered every request on such a file with `VERSION_CHANGED`, and after 40 tries `ClientSettle` made a recovery draft of it, together with the new document in the same request.
+- It took a device that ended between the files and its state (then the plan of the next start is empty, and needs no room), a full drive at that start, and a change made then.
+- **Now** the versions are written first, right after the files. When that fails, `seq`, the revisions, `KnownFiles::follow` and `m_compare` stay as they were (at least `Compare::Changed`), so the next connection compares again.
+- **The open windows are told in any case** (`replicaReplaced`): when the state cannot be saved, at once, because the session goes on from the host's versions, and a window with the older text would have written it on top of the newer one;
+  when the versions cannot be saved, with the next whole copy (`m_untold`), as its own plan is empty then.
+- Checks: `ls4`, "a full drive while the copy is brought up as a whole" (4 fail without the repair), and the seed in `lsr`. With that seed the device was also ended at each of the changes 1 to 90 of the drive: 0 failures, before 6.
+
+## 0.114.0: a lock that comes after the last window is closed (2026-12-31)
+- **What happened** (found by `v0113n` on real Windows; older than 0.113): a host was away for more than `Service::Config::aloneMs` (3 s), the device went on by itself and asked for its locks again when the host was back, and the host answers that only after its
+  grace of 5 s. When the project was closed on the device meanwhile, the grant came with no window that would give it up: "being edited on ..." for all others until that program ended. `Service::windowLeft()` saw what was held and what waited, but not a request
+  that was on its way, a lock asked for again at the welcome, a document handed over later, or a grant whose answer was lost with the connection.
+- **Now** `Proj::left` is kept, and `windowLeft()` looks again with every `lockGranted` and at `readyToUse`. `ClientSession::onJoined()` does not ask again for a lock that is given up already (`m_releasing`), unless the outbox needs it: the release went out
+  before the grant came, and the device took a lock for its own that the host had freed. No change of the protocol; a host of 0.113 gets along with it.
+- Checks: `ls10`, part `left`; `ls4`, "a lock is given up while the device greets a new host"; `v0113n`, part `syncedhost` (the PC is away for 4.5 s).
+
+## 0.114.0: a folder that an earlier sharing left its marks in (2026-12-30)
+- **What happened:** `livesync/authority.json` names the host by its device id, a hash of the key in the system's key store. A device that is set up anew has another id and no `registry.json`, so it took its own
+  earlier self for another device, and `Service::shareProject` refused. The message told the writer to delete the folder. Setting everything up once more made it no better, and Save As took the folder along.
+- **Now** `Service::earlierSharing(folder)` says who it was (the name out of `membership.json`), when it wrote last, whether that device has this one's name, whether it is paired with this one, and whether the file cannot be read because the
+  project's key is locked. `shareProject` still refuses by itself; the two commands ask first (`livesync::earlierSharingFlow`), and `putEarlierSharingAside` moves the folder `livesync` as a whole to `livesync-local/earlier/<date and time>`
+  (one rename: all of it or nothing; `livesync-local` is never sent, never in a backup, and never in a copy).
+- **A paired host is never put aside:** two hosts in one folder would write over each other. The writer removes that device first if it does not exist any more.
+- **What is not carried over,** on purpose: the devices' rights. They are in a file that everybody who reaches the folder can write, and the window for them opens by itself after sharing. The project's own sync server was in the
+  registry that is gone.
+- **Before,** a locked project let the sharing through without the check, because the file could not be read. It says now that the project has to be opened first.
+- **Save As** (`scrivener::saveAsQuillbinder`, `copyAsQuillbinder`, `convertToScrivener`) leaves `livesync`, `livesync-local`, and `livesync-replica.json` behind. What was not sent yet is in the text's own files as well, so the new project has it.
+- **The switches of Live Sync** are written into the program's settings file at once (`prefs()` in `ui/LiveSyncControl.cpp`), while the options window in "This project" works on a merged copy (`core/SettingsLayer.h`). OK wrote every
+  program-only key of that copy back when it differed, so the older value won. `takeProjectValues()` takes only what the window itself changed since it was opened (or since Apply).
+- Checks: `v0113n`, parts `leftlive`, `leftall`, `leftcopy`, `leftwho`, `leftwindow`, `leftswitches`. With a device or a server of 0.113: `QB_TEST_DEVICE_PROGRAM_TABLET` (its `qb_v0113n_tests`) and `QB_TEST_NAS_PROGRAM` (its `quillbinder-server`).
+
 ## 0.113.0: a key for every project (2026-12-29)
 - **The writer's wish:** whoever has the key to one project must not be able to look into the others; the key goes to one more device by itself when a device with access allows it; each device has a key of its own;
   no general recovery key ("single point of failure"). How the keys work: the heads of `src/core/crypto/ProjectKeys.h` and `src/core/collab/KeyAccess.h`. The files of a project keep their format: the project's key takes the

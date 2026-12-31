@@ -448,7 +448,9 @@ int takeProjectValues()
             if (programOnly(k)) {
                 // 0.64.2: a setting of the program alone changed in "This project" (the computer's name, the
                 // number of recent projects ...) goes to the program's file; it was dropped here
-                if (!prog.contains(k) || prog.value(k) != it.value())
+                // 0.114.0: only what this window changed. What went into the program's file meanwhile (the switches and the sync server of
+                // Live Sync are written there at once) was put back to what it was when the project was opened
+                if (!s.editBase.contains(k) || s.editBase.value(k) != it.value())
                     p.setValue(k, it.value());
                 continue;
             }
@@ -467,11 +469,14 @@ int takeProjectValues()
             o.setValue(k, it.value());
             ++n;
         }
+        for (auto it = s.editBase.cbegin(); it != s.editBase.cend(); ++it) // (0.114.0: ... and what it took out)
+            if (programOnly(it.key()) && !cur.contains(it.key()))
+                p.remove(it.key());
         o.sync();
         p.sync();
     }
     // what the program file holds for the keys the dialog does not show stays the program's
-    s.base = cur;
+    s.base = s.editBase = cur; // (0.114.0: after Apply, the next OK takes only what is changed from then on)
     return n;
 }
 

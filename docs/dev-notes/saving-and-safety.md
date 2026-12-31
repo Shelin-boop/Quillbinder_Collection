@@ -2,6 +2,91 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.114.0: the six words are the password that other programs ask for (suites `v0113d`, `v0113k`, `v0113u`)
+
+- A writer stood before Kleopatra's window: "what password, I only have six words". That window belongs to GnuPG (pinentry) and cannot be changed, but it shows the **name of the key**. So `makeRecovery()` puts the hint there: "Quillbinder recovery key #K7T2M (password: the six words, with one space between them)", in the program's language, and left out
+  when the name would get 128 bytes or more (long names are not tried). `v0113d`, part `gnupg`, has a stand-in for the window and reads what GnuPG tells it to show. Only keys made since 0.114.0 have it.
+- **The beginning of the name stays "Quillbinder recovery key #<ID>"**: `EncryptionPage` goes by it, and `projectkeys::projectIdIn()` takes the project's number out of it. 0.113 takes everything behind the "#" for the number; it only shows it, in the question for the words of a backup. Nothing else may go by a key's name.
+- The same sentence stands on both sides of the recovery sheet, in the README of a backup and of an emergency copy, in the guide under Help, and in the manual.
+
+## 0.114.0: an intact encrypted file was called damaged, one size in 32768 (suite `v0114e`)
+
+Found by the system test on a tablet (S-D01e: an encrypted project did not open any more after its program had ended in the middle of a save), an old fault: 0.99.0 to 0.113 have it on all systems, packed or not.
+
+- **Cause** (RNP 0.18.1, `stream-parse.cpp`): the reader takes blocks of 32768 bytes (`PGP_INPUT_CACHE_SIZE`) and checks the integrity (MDC, 22 bytes) once fewer than 22 bytes are left behind a block. When what lies inside the encrypted packet is an exact multiple of 32768, exactly 22 are left: it waits for the next read, but the packets inside are complete, and nobody reads on.
+  `encrypted_src_finish()` then says "mdc was not validated", `RNP_ERROR_BAD_STATE`, and `runDecrypt` "damaged". The whole text had come out before. GnuPG reads such files. Proof: RNP built with blocks of 128, 256 and 2048 bytes, more than 200,000 sizes, packed and not: the rest 0 fails (every time when it is not packed, often when it is), and no other rest.
+- **Reading**: `tools/crypto-patches/rnp-0.18.1-end-of-message.patch`: `encrypted_src_finish()` reads what is left, so the check is made. It runs only when all before it went well (`process_pgp_source`). A message that is changed or cut off is refused as before.
+- **Writing**, for the versions that have the fault: `KeyRing::encrypt` and `encryptFrom` count what lies inside while the message is written (class `Inside`), and with a rest of 0 to 8 they write it once more, packed in another way (`kPacked`, `kAsItIs`: ZIP is ZLIB without its frame, 6 bytes shorter). So the plain text may be read twice: a device that is read only forwards has to give it again (`QIODevice::reset()`, `InPieces` in Reseal.cpp).
+  Armor is put around the finished message (`rnp_enarmor`), since the size is counted from the packets. A new way to encrypt has to go through these two functions.
+- `crypto::writeAnySizeForTests(true)` makes files as 0.113 did. The suite built with the library as it was before (without the second patch) fails in 20 checks, all of them about reading files of the old kind; what the program writes now is read by it.
+- For a file that an earlier version refuses: this version opens it, or `gpg --decrypt`.
+
+## 0.114.0: small backups (suite `v0114b`)
+
+Backups were three times as large once a project was encrypted, ten times once its fonts went through Live Sync, and two equal ones could be made a minute apart. Three causes, three changes.
+
+- **Packed before it is encrypted** (`KeyRing::runEncrypt`, ZLIB level 6, as GnuPG does by itself). Up to 0.113 the library got "Uncompressed", without a reason written down anywhere; the ZIP file around encrypted files cannot pack them any more. `worthPacking()` decides by
+  the content and not by the name (the ring has none): three pieces of 16 KB, from the beginning, the middle and the end, must lose a twentieth of their size with zlib's level 1. So a picture whose beginning is readable (its colors, a preview) stays as it is. Every reader since 0.99.0
+  opens packed messages (`decrypt()` has had its limit against ones that grow without end since then), so old and new files lie side by side, no project is changed over, and a file gets smaller with its next save. Measured: a project of 320 scenes 5.40 -> 2.17 MB, a backup 0.72 -> 0.40 s,
+  all texts read 450 -> 340 ms, one scene saved 21 -> 16 ms.
+- **The fonts beside the backups** (`core/BackupFonts.h`, which has the form and the rules). Why the list is in the ZIP file's comment: it is read without a key and without the table of contents (the clean-up reads it for every backup), the readers of all versions pass over it, and nothing strange lies in
+  a project that an older version restores. Around an encrypted backup the list names the files only (a checksum of encrypted bytes tells nothing); the paths and the fonts' names are in the comment of the inner ZIP file. A `.zip.gpg` (before 0.113) has no place for it, so the clean-up treats it as unknown and deletes
+  nothing. A backup that waits always has its fonts inside: `pack()` runs a second time when the first one could not be put in place or the fonts were gone afterward (`res.again`).
+- **What is looked at each time**: a font in the folder by size and time, by its content when these changed or after 30 days (`work/notes/fonts-<ID>.json` in the work folder, never in the backup folder). A damaged one is written again from the project.
+- **When a font goes**: `unneeded()`: no backup with "#<ID>" in its name lists it, in the backup folder or a folder in it, all of them could be read, and the font is older than 30 days (`kYoungDays`: another device's backup may still be on its way through a sync program). `backupProject` asks once a day.
+- **Nothing has changed** (`sameAsLast` in `backupProject`; only when the caller gives `unchanged`: closing, opening, a manual save). `work/notes/last-<ID>.json` (file names only as checksums: the project may be encrypted, the note is not) has the size and the CRC-32 of every file as the last complete backup packed it, the times, and the SHA-256 of the finished backup. The same files
+  with the same content, that backup in the folder with the same bytes, the same fonts beside it: none is made. A file whose size and time are the same is not read; its time counts only when it was more than 3 s old at the backup (a drive with coarse times). `settings/ui*.json` and `settings/spare-copy*.qbx` do not count
+  (every opening writes them). A backup that waits writes no note, so the next one is made.
+- **An older version**: its clean-up counts only files named as backups, so it never touches the folder; it restores a new backup without the fonts and without a word. Tried by hand with the program built from 0.113.0: `QB_V0114B_LEAVE=<folder>` lets the suite leave projects and backups, the commands of `v0113k` of the old build open, restore, and write them (every text the same, a restored backup without its two fonts, three backups of its own with only the newest kept: the fonts folder as before).
+- Switches of test builds: `QB_TEST_FONT_COPY_FAILS=<part of the path>`, `QB_TEST_FONTS_GONE`.
+
+## 0.114.0: Project > Check and Clean Up..., the part that puts files aside (suites `v0114c`, `v0114l`)
+
+- **Where what is**: `core/OldPassages` (the collection: the form of its files, writing, reading again, deleting one entry), `core/ProjectCleanup` (what may go, the places, moving, back, deleting, and `cleanUp()`, the whole order), `ui/ProjectCheckDialogClean.cpp` (the pages). The
+  rules stand at the top of `ProjectCleanup.h`; keep their order. No text is ever edited or moved.
+- **The proof is a look, not a promise**: after the files went, `projectcheck::look()` reads the project and everything that lies aside (`Options::aside`). `findings` has to be empty, every file aside readable, every file of the project there, the documents and words as many as before (`faultAfter`). Else `undo()`.
+  A copy that goes never counts for another one: only the project and the collection do.
+- **The collection** is `tooldata/old-passages/<time>-<five letters>-<nnn>.json`: a path that Live Sync of 0.113 carries already (PathClass: ToolData) and that is encrypted with the project. A file is written once and never written again, except to take an entry out; `dropped` keeps the checksums of its sentences with the time,
+  so that an old copy does not bring them back, and a copy that is newer than that does. The five letters: two devices may clean up in the same second.
+- **`list.json` first, then the first move.** Its state is "moving" until everything was read again. This device's own list, `<data>/cleanups.json`, says which project has a cleanup that is "moving" or older than 30 days, so opening a project never has to look into a folder on a network drive. `cutOff()` and `overdue()` are asked in
+  `MainWindow::openProject`. The entry goes before the last `list.json` does.
+- **One backup folder, two names** (a link and its target; suite part `names`; the Windows line found both faults by reading): `putAside()` groups by the place and not by the name, else two lists get the same path and the second one replaces the first, so that Undo knows only a part of the files. This device's own list is compared by the project's number and
+  the cleanup's time (`note`). The disk is asked for a folder's real name only when the names differ (`samePlace`), and `cutOff()` and `overdue()` look at the state and the time before that: a network drive that is away answers slowly.
+- **Beside the backups, in the backup's own folder**: there a move is a rename. Files of the project go beside the backups; when that is another drive they are copied, read again, compared, and only then does the original go (`move`). Never over a file that is there.
+- **Shared projects** (`authority.json`, `livesync-replica.json`, or a follower): only files of the kinds DeviceLocal and Unknown, and backups. Before anything moves, `Follower::isWithHost()` has to say that the host confirmed everything that was written here: this device's copy may be made anew from the host's at any time, and what is only here is gone then.
+- **The project is not what it was when a cleanup is undone** (`moveBack`, `sealTitles`; suite part `later`). *Encrypted, decrypted, or with other keys since:* the bytes that lie aside are what the project's files were then. Moved back as they were, a decrypted project had snapshots that it could not read, an encrypted one
+  had readable files in it, and a device that was let in later had no key for them. So a file whose key IDs are not those of the project's files now is opened, written as they are now, read again, and only then does the one aside go. The key of a project that was decrypted since is opened before that, in the window's thread (`openKeysOf`).
+  *Shared since:* what the devices have in common (`ofAllDevices`, the same rule as for going) stays aside, `Report::waiting`: the host gives each file out and takes what it does not know for a sync program's. No fault: the list is in order, and Undo brings it when the project is not shared any more.
+- **The titles of the snapshots** are the writer's own words. For an encrypted project they stand in `list.json` only as `titles`, one encrypted message for all of them, never beside a file.
+- **The backup before**: `isWhole()` compares it file by file with the project's folder; fonts that lie beside it count when they are there, whole. A shared project may change meanwhile, so it tries three times.
+- **Fonts beside the backups**: `backup::fonts::unneeded()` looks into what lies aside, too; `deleteForGood()` calls `fonts::cleanUp()`.
+- **Files that are no texts among the old copies** (`settings/conflicts` since a sync program's files are moved there, copies of pictures, `isText()`): compared by their bytes, never cut into sentences. One that the project has elsewhere may go. One that it has nowhere else is
+  `Area::KeptFiles` and stays, and only because it stays may its bytes count when a backup is asked whether it is the only place of a file.
+- **What stays whatever is ticked**: a file that could not be read, a backup that waits, a backup that was not compared to its end, `.scriv`, everything of Live Sync's own state.
+- Switches of test builds: `QB_TEST_CLEANUP_FAILS=<part of a name>`, `QB_TEST_CLEANUP_COPIES` (as on another drive), `QB_TEST_CLEANUP_CRASH=<files>`.
+- **Started without an open project**: File > Check and Clean Up a Project... (`checkOtherProject`) and the button in the start window are `StartDialog` with `Mode::Check` or `Action::Check`, then `openProject()` and `checkProject()`. The tool has no unlocking of its own: `openProject()` asks for the words, the key, or the lock as always, and the cleanup needs
+  the open project anyway (its lock, its saving, its backup).
+- Not built yet: files of a shared project that belong to all devices (snapshots, unused pictures): Delete Old Snapshots... stays for them. A text that is damaged is not repaired from a backup by itself.
+
+## 0.114.0: Project > Check and Clean Up..., the part that only looks (suite `v0114c`)
+
+- **Two files, nothing written.** `core/ProjectCheck` reads and compares (`look()`, in a thread of its own), `ui/ProjectCheckDialog` shows it. Backups and folders are opened read only, no lock and no work file beside them; an encrypted backup is decrypted in memory
+  only (up to 1 GB, else it is named as too large). A backup of up to 256 MB is read at once, in parts of 1 MB, and its file closed before it is looked at: Stop works over a slow network, and no other program finds it open.
+- **Sentences, not files.** `sentencesOf()` cuts, `compared()` takes away what does not count (spaces, quotation marks, dashes, marks of Markdown and RTF). A sentence is missing when none of the project's texts, notes, comments, titles, synopses, objects, mind maps, names, or
+  tool data has it, also not in the Trash or in another document. The newest copy that has it gives the day. Snapshots do not count as "the project has it"; the list says when one has all of it.
+- **"An earlier wording" is a guess** (`Similar`: three words in a row in common, then two thirds of the words in the same order; a passage counts as one only when each of its sentences does). It only sorts and hides, and the box in the window shows them. Never let it decide what may go.
+- **Whose backup it is**: by the Draft's id and at least half of the smaller one's documents, never by the name. Names with an earlier title, without an ID, of another device, of a sync program are found so. One foreign ID is looked into once; the others with it are skipped.
+  One that cannot be opened and has another ID is "perhaps of another project", never "of another project": a device that joined can have had an ID of its own.
+- **One place has one name** (`place()`, the canonical path): a mapped drive, a short name, or a link would else list the project as a copy of itself. Where no path tells it, the lock's `instance=` does.
+- **A copy in which not one text was recognized is "damaged", never "compared"** (a root such as "Z:/" keeps its slash in `cleanPath`: `relativeTo()`). Whatever is not compared to its end stays: `Copy::Unread`. A whole project folder always stays: somebody may work in it.
+- **Suggestion for backups** (`keptByRule`), each folder on its own: the newest ten, the last of each day for 30 days, of each month for a year, of each year for good. It is not the rule of the automatic clean-up.
+- **The numbers** (`numbers()`) are made to be sent: no title, no file name, no path, no text. Keep it so; the suite looks for them.
+- Measured here (four processors): 435,000 words in 900 texts, encrypted, with 25 backups: 5.5 s (`QB_V0114C_PART=large`). Not measured: a real NAS, a tablet.
+- A folder below a sync program that holds files "online only": reading downloads them (told in the manual).
+- `livesync-local/earlier/<date and time>/` (what the repair of "Put on the Server" puts aside) is read like `livesync/`: the texts in its `protective`
+  are compared and count as "Texts that Live Sync kept", everything else in it stays. The text and notes of a recovery draft
+  (`livesync-local/recovery/<id>/`) are compared as well, and a draft never goes.
+
 ## 0.112.0: backups read and packed side by side (suite `v0112b`)
 
 - **Why.** A backup of 3 MB took 5 s on the writer's Windows PC. Measured on GitHub's Windows Server 2025 with the scanner on (912 files, 3.2 MB, saving

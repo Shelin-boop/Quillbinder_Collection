@@ -70,12 +70,19 @@ static void encrypt(const QString &W)
         QProcess p;
         p.start(QStandardPaths::findExecutable(QS("pdftotext")), {QS("-layout"), pdf, QS("-")});
         p.waitForFinished();
-        // (the program's font writes the line in a number with a sign of its own)
-        const QString text = QString::fromUtf8(p.readAllStandardOutput()).replace(QRegularExpression(QS("[\\x{E000}-\\x{F8FF}]")), QS("-"));
+        // (the program's font writes the line in a number with a sign of its own; another one, such as DejaVu Sans, joins the letters of "ff", "fi", and "fl",
+        // and pdftotext then gives one sign for them: "affair" on the paper, U+FB00 in the text. The letters are what counts)
+        const QString text = QString::fromUtf8(p.readAllStandardOutput())
+                                 .replace(QRegularExpression(QS("[\\x{E000}-\\x{F8FF}]")), QS("-"))
+                                 .normalized(QString::NormalizationForm_KC);
         bool there = text.contains(i.sheet) && text.contains(QLatin1String("My Novel")) && text.contains(QLatin1Char('#') + i.id) && text.count(QLatin1Char('\f')) == 2;
         for (const QString &x : words.split(QLatin1Char(' ')))
             there = there && text.contains(x);
         check(there, QS("two sides, with the title, the numbers, and the words"), text);
+        // 0.114.0 ("what password, I only have six words"): both sides say what another program means by a password
+        const auto says = [&](int side) { return text.section(QLatin1Char('\f'), side, side).simplified(); };
+        check(says(0).contains(QLatin1String("Kleopatra, asks for a password or a passphrase. That is these six words")) && says(1).contains(QLatin1String("asks for a password or a passphrase, type the six words")),
+              QS("... and both sides say that the six words are the password another program asks for"), text);
     }
     // the list
     OptionsDialog od2(&w, 0);

@@ -1,6 +1,7 @@
 #include "core/Backup.h"
 #include "core/Platform.h"
 #include "AppInfo.h"
+#include "core/BackupFonts.h"
 #include "core/PathSafety.h"
 #include "core/Paths.h"
 #include "core/Project.h"
@@ -27,6 +28,7 @@
 #include <cstring>
 #include <QFileInfo>
 #include <QHash>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
@@ -447,6 +449,7 @@ bool makeWorkFolder(const QString &work)
     ownerOnly(workDirectory());
     if (QDir::cleanPath(work) != QDir::cleanPath(workDirectory()))
         ownerOnly(work);
+    QDir().mkpath(work + QLatin1String("/notes")); // (0.114.0: BackupFonts.h, and what the last backup held)
     return true;
 }
 
@@ -967,9 +970,86 @@ QStringList overdue(const QString &dir, const QString &mine, const QString &code
 }
 } // namespace
 
-bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath, QString *error, Where where, bool *waiting,
-                   QStringList *cleanupNotes, const FrozenView *frozen, FullDrive *full)
+// ------------------------------------------------------------------ 0.114.0: nothing has changed since the last backup
+//
+// The program makes a backup when a project closes and with each manual save, also when nothing was written since the one before: two equal files
+// lay beside each other then, and pushed an older one out. What the last complete backup held (each file's size and checksum, as they were
+// packed) is noted in the work folder now: work/notes/last-<ID>.json. An automatic backup is not made when the project's files are the same, and only when
+// that last backup is still in the backup folder and its bytes are the same as when it was put there. In any doubt it is made.
+namespace {
+struct LastNote {
+    QString file;          // its name in the backup folder
+    qint64 size = -1;
+    QString sha;           // of the finished file
+    QHash<QString, ZipWriter::Written> files; // (by shortNameOf: a project may be encrypted, and this note is not)
+    QHash<QString, qint64> times; // of the files (ms); -1: too close to the backup to say anything
+    QSet<QString> fonts;   // beside it (BackupFonts.h)
+};
+
+QString shortNameOf(const QString &inZip) { return QString::fromLatin1(QCryptographicHash::hash(inZip.toUtf8(), QCryptographicHash::Sha256).toHex().left(24)); }
+
+QString lastNoteFile(const QString &work, const QString &id) { return work + QLatin1String("/notes/last-") + id + QLatin1String(".json"); }
+
+// how a device shows the project, and the copies of the project file made at each opening: a backup for these alone holds nothing new
+bool countsAsChange(const QString &name)
 {
+    static const QRegularExpression view(QStringLiteral("(^|/)settings/(ui(-[^/]*)?\\.json|spare-copy(-[23])?\\.qbx)$"));
+    return !view.match(name).hasMatch();
+}
+
+QString sha256Of(const QString &file)
+{
+    QFile f(file);
+    QCryptographicHash h(QCryptographicHash::Sha256);
+    if (!f.open(QIODevice::ReadOnly) || !h.addData(&f) || f.error() != QFileDevice::NoError)
+        return QString();
+    return QString::fromLatin1(h.result().toHex());
+}
+
+void writeLastNote(const QString &path, const LastNote &n)
+{
+    QJsonObject files;
+    for (auto it = n.files.constBegin(); it != n.files.constEnd(); ++it)
+        files.insert(it.key(), QJsonArray{double(it->size), double(it->crc), double(n.times.value(it.key(), -1))});
+    QStringList fonts(n.fonts.begin(), n.fonts.end());
+    fonts.sort();
+    const QJsonObject o{{QStringLiteral("version"), 1}, {QStringLiteral("backup"), n.file}, {QStringLiteral("size"), double(n.size)},
+                        {QStringLiteral("sha256"), n.sha}, {QStringLiteral("files"), files}, {QStringLiteral("fonts"), QJsonArray::fromStringList(fonts)}};
+    if (!safesave::writeFile(path, QJsonDocument(o).toJson(QJsonDocument::Compact)))
+        QFile::remove(path); // (an old note would speak of another state)
+}
+
+bool readLastNote(const QString &path, LastNote *n)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return false;
+    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+    if (o.value(QStringLiteral("version")).toInt() != 1)
+        return false;
+    n->file = o.value(QStringLiteral("backup")).toString();
+    n->size = qint64(o.value(QStringLiteral("size")).toDouble(-1));
+    n->sha = o.value(QStringLiteral("sha256")).toString();
+    const QJsonObject files = o.value(QStringLiteral("files")).toObject();
+    for (auto it = files.constBegin(); it != files.constEnd(); ++it) {
+        const QJsonArray a = it.value().toArray();
+        n->files.insert(it.key(), ZipWriter::Written{quint64(a.at(0).toDouble()), quint32(a.at(1).toDouble())});
+        n->times.insert(it.key(), qint64(a.at(2).toDouble(-1)));
+    }
+    for (const QJsonValue &v : o.value(QStringLiteral("fonts")).toArray())
+        n->fonts.insert(v.toString());
+    return !n->file.isEmpty() && n->size > 0 && n->sha.size() == 64 && !n->files.isEmpty();
+}
+
+// "<name in the ZIP file>, <path>" of everything that is packed for a project; false when something in it cannot be followed
+using Packed = QList<QPair<QString, QString>>;
+} // namespace
+
+bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath, QString *error, Where where, bool *waiting,
+                   QStringList *cleanupNotes, const FrozenView *frozen, FullDrive *full, bool *unchanged)
+{
+    if (unchanged)
+        *unchanged = false;
     if (full)
         *full = FullDrive();
     struct Busy {
@@ -1073,7 +1153,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
     }
     // 0.113.0: a project with a key of its own: the locked recovery key lies in the backup as well, so that this one file and the six words
     // are enough (crypto/ProjectKeys.h)
-    QByteArray lockedKey, readme;
+    QByteArray lockedKey, readme, readmeBeside;
     if (sealBackup && !cs.keySet.isEmpty()) {
         const crypto::projectkeys::Info keys = crypto::projectkeys::read(p->folderPath());
         const crypto::projectkeys::Kept kept = crypto::projectkeys::keptOf(cs.keySet);
@@ -1085,9 +1165,13 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
                              .arg(QObject::tr("the files in the project's folder \"keys\" are missing"));
             return false;
         }
-        readme = crypto::projectkeys::backupReadme(keys.ok ? keys.id : kept.id, crypto::projectkeys::sheetNumber(cs.recipients.recovery),
-                                                   crypto::projectkeys::lockedBackupName())
-                     .toUtf8();
+        const auto text = [&](const QString &fontsFolder) {
+            return crypto::projectkeys::backupReadme(keys.ok ? keys.id : kept.id, crypto::projectkeys::sheetNumber(cs.recipients.recovery),
+                                                     crypto::projectkeys::lockedBackupName(), fontsFolder)
+                .toUtf8();
+        };
+        readme = text(QString());
+        readmeBeside = text(fonts::folderName(projectId(p)));
     }
     const QString ext = sealBackup && lockedKey.isEmpty() ? QStringLiteral(".zip.gpg") : QStringLiteral(".zip");
     const QString stem = mine + QLatin1String(" bak ")
@@ -1131,7 +1215,14 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
                                                   : QObject::tr("%1 - working copy of %2").arg(QFileInfo(projectDisplay).completeBaseName(),
                                                                                               QLatin1String(QB_APP_NAME))
                                                         + QLatin1Char('/') + QFileInfo(working).fileName();
+    // 0.114.0: the fonts, which lie beside the backups (BackupFonts.h)
+    const QString id = projectId(p);
+    const QString fontHome = working.isEmpty() ? display : working, fontPlace = working.isEmpty() ? folderName : workingName;
+    const bool sealedProject = cs.encryptedProject;
+    const bool mayFindSame = unchanged != nullptr && where == Where::BackupFolder;
     struct Result {
+        bool unchanged = false; // 0.114.0: none was made: `path` is the last one, and nothing has changed since
+        bool again = false;     // 0.114.0: once more, with the fonts inside
         bool packed = false; // finished and checked in the work folder
         bool cancelled = false;
         QStringList skipped;
@@ -1158,18 +1249,73 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
             QFile::remove(part);
         }
     };
-    const qint64 total = sizeOf(display) + (working.isEmpty() ? 0 : sizeOf(working));
+    const qint64 everything = sizeOf(display) + (working.isEmpty() ? 0 : sizeOf(working));
+    std::atomic<qint64> total{everything};
     const bool asChosen = where == Where::AsChosen;
-    auto work_ = [&] {
+    const auto storeFonts = [&](fonts::List *list, QString *why = nullptr) {
+        fonts::List own;
+        return fonts::store(fontHome, fontPlace, dir, id, work + QLatin1String("/notes/fonts-") + id + QLatin1String(".json"), sealedProject, list ? list : &own,
+                            why, &cancel);
+    };
+    const auto sameAsLast = [&](const fonts::List &beside, QString *last) {
+        LastNote note;
+        if (!readLastNote(lastNoteFile(work, id), &note))
+            return false;
+        const QString file = QDir(dir).filePath(note.file);
+        if (QFileInfo(file).size() != note.size || isIncomplete(note.file))
+            return false;
+        QSet<QString> leftOut, stored;
+        for (const fonts::Font &f : beside.fonts) {
+            leftOut.insert(f.path);
+            stored.insert(f.file);
+        }
+        if (stored != note.fonts)
+            return false;
+        QStringList skipped;
+        Packed files = ZipWriter::filesOf(display, folderName, &skipped);
+        if (!working.isEmpty())
+            files += ZipWriter::filesOf(working, workingName, &skipped);
+        if (!skipped.isEmpty())
+            return false;
+        qsizetype found = 0;
+        for (const auto &[inZip, path] : std::as_const(files)) {
+            if (leftOut.contains(inZip) || !countsAsChange(inZip))
+                continue;
+            const QString name = shortNameOf(inZip);
+            const auto was = note.files.constFind(name);
+            const QFileInfo fi(path);
+            if (was == note.files.constEnd() || quint64(fi.size()) != was->size)
+                return false;
+            ++found;
+            const qint64 time = note.times.value(name, -1);
+            if (time >= 0 && fi.lastModified().toMSecsSinceEpoch() == time)
+                continue;
+            ZipWriter::Written now;
+            if (!ZipWriter::lookAt(path, &now) || now.size != was->size || now.crc != was->crc)
+                return false;
+        }
+        if (found != note.files.size() || sha256Of(file) != note.sha) // (a file that is gone is a change as well)
+            return false;
+        *last = file;
+        return true;
+    };
+    // 0.114.0: `beside`: the fonts that lie beside the backups and are left out of this one
+    auto pack = [&](const fonts::List &beside) {
+        const bool leaves = !beside.fonts.isEmpty();
+        QSet<QString> leftOut;
+        for (const fonts::Font &f : beside.fonts)
+            leftOut.insert(f.path);
+        LastNote note;
+        const QDateTime begun = QDateTime::currentDateTime();
         // 0.111.0: is there room? (Asked here and not in the window's thread: a network drive that is gone can take its time to
         // answer.) In the work folder the backup is only put together when the backup folder is on another drive: a tenth of the
         // reserve is enough then, so that a small system drive does not keep a large backup drive from being used.
         const Space here = spaceAt(work), there = spaceAt(dir);
         const bool oneDrive = !here.drive.isEmpty() && here.drive == there.drive;
-        const qint64 needHere = sealBackup ? 2 * total : total; // (an encrypted one is made beside the plain ZIP file; when that one is gone, it
+        const qint64 packs = total.load(), needHere = sealBackup ? 2 * packs : packs; // (an encrypted one is made beside the plain ZIP file; when that one is gone, it
                                                                 // is put into its own ZIP file: never more than twice the size)
         const qint64 spareHere = asChosen ? 0 : spaceReserve(here.total) / 10;
-        if (!leavesFree(here, needHere, spareHere) || (oneDrive && !asChosen && !leavesFree(here, total, spaceReserve(here.total)))) {
+        if (!leavesFree(here, needHere, spareHere) || (oneDrive && !asChosen && !leavesFree(here, packs, spaceReserve(here.total)))) {
             res.tight = oneDrive ? dir : work;
             res.space = here;
             res.needed = needHere;
@@ -1185,6 +1331,19 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
                 return;
             }
             zw.setProgress(&done, &cancel);
+            if (leaves) {
+                zw.leaveOut(leftOut);
+                zw.setComment(fonts::toComment(beside, true));
+            }
+            if (!asChosen) { // (their times, before they are read)
+                Packed files = ZipWriter::filesOf(display, folderName);
+                if (!working.isEmpty())
+                    files += ZipWriter::filesOf(working, workingName);
+                for (const auto &[inZip, path] : std::as_const(files)) {
+                    const QDateTime when = QFileInfo(path).lastModified();
+                    note.times.insert(shortNameOf(inZip), when.msecsTo(begun) > 3000 ? when.toMSecsSinceEpoch() : -1);
+                }
+            }
             // a project in Scrivener format: the .scriv is the project; the working copy holds
             // what only this program knows (keywords, collections, styles, objects ...)
             bool ok = zw.addDirectory(display, folderName);
@@ -1197,6 +1356,10 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
                 dropPart();
                 return;
             }
+            const QHash<QString, ZipWriter::Written> written = zw.written();
+            for (auto it = written.constBegin(); it != written.constEnd(); ++it)
+                if (countsAsChange(it.key()))
+                    note.files.insert(shortNameOf(it.key()), it.value());
         }
         QString why;
         veil::File veiled(part);
@@ -1268,7 +1431,8 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
             if (checkWhy.isEmpty() && !lockedKey.isEmpty()) { // 0.113.0
                 const QString box = res.staged + QLatin1String(".box.part");
                 ZipWriter zw(box);
-                const bool written = zw.isOpen() && zw.addFile(QStringLiteral("README.txt"), readme)
+                const bool written = zw.isOpen() && (!leaves || zw.setComment(fonts::toComment(beside, false)))
+                                     && zw.addFile(QStringLiteral("README.txt"), leaves ? readmeBeside : readme)
                                      && zw.addFile(crypto::projectkeys::recoveryKeyName(), lockedKey, false)
                                      && zw.addFileFromDisk(crypto::projectkeys::lockedBackupName(), sealedPart, false);
                 if (!zw.close() || !written) {
@@ -1302,6 +1466,10 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
             return;
         }
         res.packed = true;
+        if (!asChosen && res.skipped.isEmpty()) {
+            note.sha = sha256Of(res.staged);
+            note.size = QFileInfo(res.staged).size();
+        }
         // backups that could not be put into the backup folder before go first, oldest first (those of every
         // project: they all belong into this folder)
         bool takes = true;
@@ -1376,8 +1544,23 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
         res.tight.clear(); // (what counts from here on is this backup)
         if (roomFor(res.staged))
             res.put = putInPlace(res.staged, dir, &res.path, &res.putWhy, &cancel);
+        if (leaves && QB_TEST_ENV_SET("QB_TEST_FONTS_GONE")) { // (the checks: somebody deletes the folder just now, and it cannot be made again)
+            const QString gone = QDir(dir).filePath(beside.folder);
+            pathsafety::removeTree(gone);
+            QFile f(gone);
+            (void)f.open(QIODevice::WriteOnly);
+        }
         if (res.put == Put::Cancelled) {
             res.cancelled = true;
+        } else if (leaves && (res.put != Put::Done || (!fonts::allThere(dir, beside) && !storeFonts(nullptr)))) {
+            // 0.114.0: it waits, or the fonts went meanwhile: it needs them inside
+            QFile::remove(res.put == Put::Done ? res.path : res.staged);
+            res.again = true;
+        } else if (res.put == Put::Done && !asChosen && !note.sha.isEmpty()) {
+            note.file = QFileInfo(res.path).fileName();
+            for (const fonts::Font &f : beside.fonts)
+                note.fonts.insert(f.file);
+            writeLastNote(lastNoteFile(work, id), note);
         } else if (res.put != Put::Done && !asChosen) {
             // it waits in the work folder: it stays there, so the reserve of that drive holds
             const Space now = spaceAt(work);
@@ -1392,6 +1575,53 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
             }
         }
     };
+    auto work_ = [&] {
+        fonts::List beside;
+        if (!asChosen) {
+            // (with less room than the backup would need with everything in it, it would wait in the work folder: with its fonts inside then)
+            const qint64 ofFonts = fonts::sizeIn(fontHome);
+            const Space there = ofFonts > 0 ? spaceAt(dir) : Space();
+            QString why;
+            if (ofFonts > 0 && leavesFree(there, everything, spaceReserve(there.total)) && storeFonts(&beside, &why) && fonts::toComment(beside, true).size() > 0)
+                total.store(everything - ofFonts);
+            else
+                beside = fonts::List();
+            if (!why.isEmpty() && !cancel.load())
+                qWarning("Backup: the fonts go into the backup, not beside it: %s", qPrintable(why));
+            if (cancel.load()) {
+                res.cancelled = true;
+                return;
+            }
+            if (mayFindSame && (ofFonts == 0 || !beside.fonts.isEmpty()) && sameAsLast(beside, &res.path)) {
+                res.unchanged = true;
+                return;
+            }
+        }
+        pack(beside);
+        if (res.again && !res.cancelled) {
+            res = Result();
+            done.store(0);
+            total.store(everything);
+            pack(fonts::List());
+        }
+        // a font that no backup needs any more goes (asked once a day: every backup in the folder is looked at for it)
+        if (res.put == Put::Done && !asChosen && keep > 0 && QFileInfo(QDir(dir).filePath(fonts::folderName(id))).isDir()) {
+            static QMutex lock;
+            static QHash<QString, QDate> asked;
+            const QString key = placeKey(dir) + QLatin1Char('|') + id;
+            bool now;
+            {
+                QMutexLocker g(&lock);
+                now = asked.value(key) != QDate::currentDate();
+                asked.insert(key, QDate::currentDate());
+            }
+            QSet<QString> inUse;
+            for (const fonts::Font &f : std::as_const(beside.fonts))
+                inUse.insert(f.file);
+            if (now)
+                fonts::cleanUp(dir, id, inUse);
+        }
+    };
     if (progressHandler() || (frozen && frozen->keepAlive)) {
         QThread *t = QThread::create(work_);
         t->start();
@@ -1402,7 +1632,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
         while (!t->wait(frozen && frozen->keepAlive ? 5 : 50)) {
             bool stop = false;
             if (shown && progressHandler())
-                progressHandler()(QObject::tr("Backing up \"%1\"...").arg(shownTitle), done.load(), total, &stop);
+                progressHandler()(QObject::tr("Backing up \"%1\"...").arg(shownTitle), done.load(), total.load(), &stop);
             if (frozen && frozen->keepAlive)
                 frozen->keepAlive();
             if (stop)
@@ -1410,7 +1640,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
         }
         delete t;
         if (shown && progressHandler())
-            progressHandler()(QString(), total, total, nullptr); // done: the progress window goes
+            progressHandler()(QString(), total.load(), total.load(), nullptr); // done: the progress window goes
     } else {
         work_();
     }
@@ -1421,6 +1651,12 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
         if (error)
             *error = QObject::tr("The backup was cancelled.");
         return false;
+    }
+    if (res.unchanged) {
+        *unchanged = true;
+        if (outPath)
+            *outPath = res.path;
+        return true;
     }
     // 0.111.0: too little room (FullDrive in Backup.h)
     const QString shownFolder = QDir::toNativeSeparators(dir), shownWork = QDir::toNativeSeparators(work);
@@ -1594,13 +1830,15 @@ Locked lockedBackup(const QString &zipFile)
     crypto::KeyRing ring;
     if (const crypto::ImportReport r = ring.importKeys(l.recoveryKey); r.imported.size() == 1) {
         l.sheet = crypto::projectkeys::sheetNumber(r.imported.first());
-        l.id = ring.key(r.imported.first()).userId.section(QLatin1Char('#'), 1);
+        l.id = crypto::projectkeys::projectIdIn(ring.key(r.imported.first()).userId);
     }
     l.is = !l.keyIds.isEmpty();
     return l;
 }
 
-QString restore(const QString &zipFile, const QString &intoParent, QString *projectFile, QString *error, crypto::Error *kind, const QString &words)
+// fontDirs: the folders that may have the folder with the fonts in them
+static QString restoreFrom(const QString &zipFile, const QString &intoParent, QString *projectFile, QString *error, crypto::Error *kind, const QString &words,
+                           const QStringList &fontDirs, QString *fontNote)
 {
     if (kind)
         *kind = crypto::Error::None;
@@ -1653,7 +1891,7 @@ QString restore(const QString &zipFile, const QString &intoParent, QString *proj
             tellPlainLeft();
             return shut(e, why.isEmpty() ? crypto::errorText(e) : why);
         }
-        const QString dest = restore(plain, intoParent, projectFile, error, nullptr, words);
+        const QString dest = restoreFrom(plain, intoParent, projectFile, error, nullptr, words, fontDirs, fontNote);
         removePlain(plain);
         tellPlainLeft();
         return dest;
@@ -1692,7 +1930,7 @@ QString restore(const QString &zipFile, const QString &intoParent, QString *proj
                              .arg(QDir::toNativeSeparators(zipFile), crypto::errorText(e));
             return QString();
         }
-        const QString dest = restore(plain, intoParent, projectFile, error, nullptr);
+        const QString dest = restoreFrom(plain, intoParent, projectFile, error, nullptr, QString(), fontDirs, fontNote);
         removePlain(plain);
         tellPlainLeft();
         return dest;
@@ -1781,6 +2019,12 @@ QString restore(const QString &zipFile, const QString &intoParent, QString *proj
                          .arg(QDir::toNativeSeparators(dest), named.join(QLatin1Char('\n')));
         // what was written stays: the writer can look at it
     }
+    // 0.114.0: the fonts that lie beside the backup
+    if (const fonts::List beside = fonts::fromComment(zr.comment()); beside.state == fonts::List::State::Beside) {
+        const fonts::Back back = fonts::bringBack(beside, dest, fontDirs);
+        if (fontNote)
+            *fontNote = fonts::missingText(back, beside.folder);
+    }
     const QString projectDir = QDir(dest).filePath(top);
     // 0.92.0: the restored project is a project of its own, with its own backups (not for a .scriv: its ID comes
     // from Scrivener's identifier)
@@ -1811,6 +2055,14 @@ QString restore(const QString &zipFile, const QString &intoParent, QString *proj
         }
     }
     return dest;
+}
+
+QString restore(const QString &zipFile, const QString &intoParent, QString *projectFile, QString *error, crypto::Error *kind, const QString &words,
+                QString *fontNote, const QString &alsoIn)
+{
+    if (fontNote)
+        fontNote->clear();
+    return restoreFrom(zipFile, intoParent, projectFile, error, kind, words, {QFileInfo(zipFile).absolutePath(), alsoIn}, fontNote);
 }
 
 } // namespace backup

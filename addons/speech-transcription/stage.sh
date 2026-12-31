@@ -52,7 +52,7 @@ speech/lib/libQt6Multimedia.so.6, libQt6Concurrent.so.6
     $SRC_URL
     (also https://download.qt.io/official_releases/qt/).
 
-The model is not part of the add-on: the program downloads it, with its own download window, from
+The model is not part of the add-on: the program downloads it, in File > Options > Speech, from
 whisper.cpp's model files (huggingface.co/ggerganov/whisper.cpp): OpenAI's Whisper large-v3-turbo
 converted for whisper.cpp (8 bit). Since 1.11 the add-on has no download of its own (the program's TLS part
 is used). Licence of the model: MIT.

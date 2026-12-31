@@ -20,6 +20,7 @@
 #include "ui/ProjectQuestions.h"
 #include "ui/QuestionsDialog.h"
 #include "ui/PutOnServerDialog.h"
+#include "ui/SharedFolder.h"
 #include "ui/WindowCare.h"
 
 #include <QAction>
@@ -30,6 +31,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmap>
+#include <QStyleOption>
 #include <QToolButton>
 
 namespace qb {
@@ -120,13 +122,47 @@ QIcon stateIcon(collab::ShareState state, const QColor &ink, int side)
 
 namespace {
 constexpr int kPlaceGap = 4;
+
+// The button with the state's word: a word that has no room is painted with "..." at its end; text() is always the whole one (the tool tip
+// and the name for screen readers have it, too).
+class PlaceButton : public QToolButton
+{
+public:
+    explicit PlaceButton(QWidget *parent) : QToolButton(parent) {}
+    // what the button needs beside its word: icon, frame, the menu's arrow
+    int beside() const { return QToolButton::sizeHint().width() - wordWidth(text()); }
+    int wordWidth(const QString &t) const { return fontMetrics().size(Qt::TextShowMnemonic, t).width(); }
+
+    // the word as it is painted in the room it has
+    QString shown() const
+    {
+        const int room = width() - m_beside;
+        if (m_beside <= 0 || wordWidth(text()) <= room)
+            return text();
+        QString t = text();
+        while (!t.isEmpty() && (t.endsWith(QLatin1Char('.')) || t.endsWith(QLatin1Char(' ')) || wordWidth(t + QStringLiteral("...")) > room))
+            t.chop(1);
+        return t + QStringLiteral("...");
+    }
+
+protected:
+    void initStyleOption(QStyleOptionToolButton *o) const override
+    {
+        QToolButton::initStyleOption(o);
+        if (o && toolButtonStyle() == Qt::ToolButtonTextBesideIcon)
+            o->text = shown();
+    }
+
+public:
+    int m_beside = 0; // set by LiveSyncPlace::measure (sizeHint() asks for the option itself)
+};
 }
 
 LiveSyncPlace::LiveSyncPlace(QWidget *parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("liveSyncPlace"));
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    m_button = new QToolButton(this);
+    m_button = new PlaceButton(this);
     m_button->setObjectName(QStringLiteral("liveSyncButton"));
     m_button->setPopupMode(QToolButton::InstantPopup);
     m_button->setAutoRaise(true);
@@ -141,13 +177,22 @@ int LiveSyncPlace::iconsWidth() const { return m_icons->isHidden() ? 0 : kPlaceG
 
 void LiveSyncPlace::measure()
 {
-    m_button->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    m_small = m_button->sizeHint().expandedTo(m_button->minimumSize());
-    m_button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    m_full = m_button->sizeHint().expandedTo(m_button->minimumSize());
+    auto *b = static_cast<PlaceButton *>(m_button);
+    b->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    m_small = b->sizeHint().expandedTo(b->minimumSize());
+    b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    b->m_beside = b->beside();
+    int longest = b->wordWidth(b->text());
+    for (const collab::ShareState s : {collab::ShareState::NotShared, collab::ShareState::UpToDate, collab::ShareState::Sending, collab::ShareState::NotConnected, collab::ShareState::Problem})
+        longest = qMax(longest, b->wordWidth(collab::shareStateText(s)));
+    const int sent = b->wordWidth(collab::everythingSentText());
+    m_full = QSize(b->m_beside + qMax(longest, sent), b->sizeHint().height()).expandedTo(b->minimumSize());
+    m_least = qMax(b->m_beside + sent, b->minimumWidth());
     updateGeometry();
     arrange();
 }
+
+QString LiveSyncPlace::shownWord() const { return m_button->toolButtonStyle() == Qt::ToolButtonIconOnly ? QString() : static_cast<PlaceButton *>(m_button)->shown(); }
 
 QSize LiveSyncPlace::sizeHint() const
 {
@@ -158,8 +203,9 @@ QSize LiveSyncPlace::minimumSizeHint() const { return QSize(m_small.width() + ic
 
 void LiveSyncPlace::arrange()
 {
-    const bool word = width() >= m_full.width() + iconsWidth();
-    const QSize b = word ? m_full : m_small;
+    const int room = width() - iconsWidth();
+    const bool word = room >= m_least;
+    const QSize b = word ? QSize(qMin(room, m_full.width()), m_full.height()) : m_small;
     m_button->setToolButtonStyle(word ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly);
     const QSize i = m_icons->sizeHint();
     QRect br(QPoint(0, (height() - b.height()) / 2), b);
@@ -176,6 +222,13 @@ void LiveSyncPlace::resizeEvent(QResizeEvent *e)
 {
     QWidget::resizeEvent(e);
     arrange();
+}
+
+void LiveSyncPlace::changeEvent(QEvent *e)
+{
+    QWidget::changeEvent(e);
+    if (e->type() == QEvent::FontChange || e->type() == QEvent::StyleChange || e->type() == QEvent::LanguageChange)
+        measure();
 }
 
 LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
@@ -309,6 +362,7 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
         box->setModal(false);
         box->show();
     });
+    connect(&c, &LiveSyncControl::folderTouched, this, &LiveSyncUi::lookAtFolder, Qt::QueuedConnection); // 0.114.0
     refresh();
 }
 
@@ -380,6 +434,15 @@ void LiveSyncUi::setProject(Project *project)
     m_project = project;
     m_docId.clear();
     refresh();
+    if (project)
+        QTimer::singleShot(0, this, &LiveSyncUi::lookAtFolder);
+}
+
+// 0.114.0: the folder of the shared project lies in a sync program's, or such a program changed something in it
+void LiveSyncUi::lookAtFolder()
+{
+    if (const QString uuid = projectUuid(); !uuid.isEmpty())
+        tellSyncedFolder(m_window, m_project->folderPath(), m_project->title(), uuid, liveSyncControl().takeFolderNote(uuid));
 }
 
 void LiveSyncUi::setSelectedDocument(const QString &docId)
@@ -634,7 +697,7 @@ void LiveSyncUi::refreshMarks()
 
 void LiveSyncUi::share()
 {
-    if (!m_project || !readyForUse(m_window))
+    if (!m_project || !readyForUse(m_window) || !syncedFolderFlow(m_window, m_project->folderPath()) || !m_project || !earlierSharingFlow(m_window, m_project->folderPath()) || !m_project)
         return;
     QString error;
     if (!liveSyncControl().shareProject(m_project->folderPath(), &error)) {

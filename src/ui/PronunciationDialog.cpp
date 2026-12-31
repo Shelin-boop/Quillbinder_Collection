@@ -2,7 +2,7 @@
 
 #include "core/ReadAloud.h"
 #include "ui/AiDownloads.h"
-#include "ui/AiModelWindow.h"
+#include "ui/OptionsDialog.h"
 #include "ui/Language.h"
 
 #include <QComboBox>
@@ -118,14 +118,20 @@ void PronunciationDialog::refreshPlay()
     f.setStrikeOut(!usable);
     m_play->setFont(f);
     m_play->setToolTip(usable ? tr("Reads the respelling with the voice that is set for Read Aloud")
-                              : tr("No Read Aloud model is installed: click to open the download window"));
+                              : tr("Read Aloud has no model yet: click to see where it is downloaded"));
 }
 
 void PronunciationDialog::play()
 {
     refreshPlay();
     if (!readaloud::modelUsable()) {
-        AiModelWindow::open({QStringLiteral("tts")}, this);
+        // 0.114.0: the download is on the page Read Aloud > Voice of the options (before, a window of its own opened). The options that
+        // are open already lie behind this window: then it says where; else they open over it
+        if (!OptionsDialog::shown())
+            OptionsDialog::run(this, [](OptionsDialog &dlg) { dlg.showSection(OptionsDialog::SReadAloud); });
+        refreshPlay();
+        if (!readaloud::modelUsable())
+            m_status->setText(tr("Read Aloud has no model yet. It is downloaded in File > Options > Read Aloud, page Voice."));
         return;
     }
     const QString text = m_spoken->text().trimmed();

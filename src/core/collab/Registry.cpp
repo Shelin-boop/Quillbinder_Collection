@@ -1,4 +1,6 @@
 #include "core/collab/Registry.h"
+
+#include "core/collab/KnownFiles.h"
 #include "core/collab/net/RunningTime.h"
 
 #include "core/SafeSave.h"
@@ -251,9 +253,11 @@ bool Registry::remove(const QString &uuid, QString *error)
 
 void Registry::forgetState(const QString &uuid) const
 {
-    if (isUuid(uuid))
-        for (const char *n : {"count-", "authority-"})
-            QFile::remove(sideFile(QLatin1String(n), uuid));
+    if (!isUuid(uuid))
+        return;
+    for (const char *n : {"count-", "authority-"})
+        QFile::remove(sideFile(QLatin1String(n), uuid));
+    KnownFiles::remove(knownFiles(uuid));
 }
 
 bool Registry::isCopy(const QString &folder, const QString &uuid) const

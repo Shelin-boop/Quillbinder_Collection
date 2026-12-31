@@ -628,6 +628,39 @@ static void gnupg(const QString &W)
         said = run(shell, QS("the writer's passphrase"), QS("gpg --import \"%1\"\n").arg(QDir::toNativeSeparators(t.o.value(QS("keys")).toString() + QS("/my-key-secret.asc"))) + commands(shell, old, out + QS(" old")));
         check(differences(t.oldPlain, out + QS(" old")).isEmpty(), QS("... and a project from before 0.113, with the key file imported first"), said.left(600) + differences(t.oldPlain, out + QS(" old")).join(QLatin1Char(' ')));
     }
+#ifndef Q_OS_WIN
+    // 0.114.0: GnuPG's own window asks for a "passphrase" and cannot be changed; it shows the key's name, and that says what is meant. (A stand-in for that
+    // window writes down what it is told to show, and types the words)
+    {
+        const QTemporaryDir home(QS("/tmp/qbg-XXXXXX"));
+        QFile::setPermissions(home.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+        const QString window = home.filePath(QS("window.sh")), shown = home.filePath(QS("shown")), key = home.filePath(pk::recoveryKeyName());
+        put(window, "#!/bin/sh\necho 'OK ready'\nwhile read -r line; do\n  printf '%s\\n' \"$line\" >> '" + shown.toUtf8() + "'\n  case \"$line\" in\n    GETPIN*) echo 'D " + words.toUtf8()
+                        + "'; echo OK;;\n    BYE*) echo OK; exit 0;;\n    *) echo OK;;\n  esac\ndone\n");
+        QFile::setPermissions(window, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+        put(home.filePath(QS("gpg-agent.conf")), "pinentry-program " + window.toUtf8() + '\n');
+        put(key, pk::lockedRecoveryKey(folder));
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert(QS("GNUPGHOME"), home.path());
+        const auto gpgSays = [&](const QStringList &with) {
+            QProcess p;
+            p.setProcessEnvironment(env);
+            p.setProcessChannelMode(QProcess::MergedChannels);
+            p.start(gpg, with);
+            p.waitForFinished(60000);
+            return QString::fromUtf8(p.readAll());
+        };
+        const QString said = gpgSays({QS("--import"), key});
+        const QString there = QString::fromUtf8(QByteArray::fromPercentEncoding(bytes(shown)));
+        check(there.contains(QLatin1String("Quillbinder recovery key #")) && there.contains(QLatin1String("(password: the six words, with one space between them)")), QS("GnuPG's window for the passphrase says that the six words are meant"), said + there);
+        QProcess::execute(bin + QS("/gpgconf"), {QS("--homedir"), home.path(), QS("--kill"), QS("all")}); // (it forgets what was typed)
+        QFile::remove(shown);
+        const QStringList index = QDir(folder).entryList({QS("*.qbx")}, QDir::Files);
+        const QString opened = gpgSays({QS("--decrypt"), folder + QLatin1Char('/') + index.value(0)});
+        check(opened.contains(QLatin1String("The Weir")) && QString::fromUtf8(QByteArray::fromPercentEncoding(bytes(shown))).contains(QLatin1String("the six words")), QS("... also when it decrypts a file later"), opened.left(600));
+        QProcess::execute(bin + QS("/gpgconf"), {QS("--homedir"), home.path(), QS("--kill"), QS("all")});
+    }
+#endif
 }
 
 // ================================================================== the guide

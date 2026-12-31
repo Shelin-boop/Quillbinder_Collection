@@ -95,6 +95,7 @@ public:
 
     // Live Sync shares the project, also while Live Sync is turned off (0.103.1, item 222: whether this device hosts it, and the name
     // of the device that does)
+    QString liveSyncListDir() const;
     bool liveSyncShared(const QString &projectFile, bool *hostedHere = nullptr, QString *hostName = nullptr) const;
     bool openProject(const QString &path);
     // a .scriv folder or its .scrivx (MainWindowFormat.cpp)
@@ -142,7 +143,7 @@ public:
     void convertQuotes(bool typographic, const QString &style, QWidget *parent = nullptr);
     // Project > Delete Old Snapshots (0.61.1); ask: confirm first. Returns the snapshots deleted.
     int deleteOldSnapshots(bool ask = true);
-    void showStartDialog(bool recentFirst);
+    void showStartDialog(bool recentFirst, bool check = false);
     // First start from an AppImage: offer to add the program to the application menu.
     void offerDesktopIntegration();
     // 0.94.0: what the page of the first start chose about the application menu (Linux AppImage)
@@ -278,7 +279,7 @@ public:
     void toolShowInspectorTab(const QString &key);
     void toolSetCommandState(const QString &commandKey, bool checked, const QString &icon, const QString &toolTip);
     void toolShowOptions(const QString &toolId);
-    // 0.94.0 (item 59): the notice for a writing tool whose add-on is not installed (with a button to the Add-on Manager)
+    // 0.94.0 (item 59): the notice for a writing tool that is switched off or missing (with a button to the Add-on Manager)
     void explainMissingAddon(const QString &addonId);
     static QIcon toolIcon(const QString &icon);   // a theme name or a file (tools' icons)
     // tool interface 1.5 (item 170): the editor as the tools see it, the tools' buttons in the editors' headers
@@ -424,6 +425,9 @@ private:
     void showDeveloperGuide();
     // additions of 0.18 (MainWindowExtras.cpp)
     void chooseCompareFile();
+    void checkProject(bool cleanups = false); // 0.114.0: Project > Check and Clean Up... (cleanups: the page with those that were made)
+    QString bringBackCutOffCleanup();    // 0.114.0: a cleanup that a crash cut off: its files come back; what the writer is told
+    void askAboutOldCleanup();           // ... and one that is older than 30 days
     // writing tools (MainWindowTools.cpp)
     void createToolActions();                     // "tool:<key>" for every command of the loaded tools
     QList<QAction *> toolActionsAt(const QString &place) const;
