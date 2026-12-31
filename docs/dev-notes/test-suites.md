@@ -48,6 +48,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   Its first run (system test 52897402904) failed three times, each a fault of the case: the script beside the tablet types small letters, digits, and spaces alone, and skipped "Marta" without a word (it says "NOT DONE" in `st-outside.log` now, and `android_code_tests.py`
   reads the cases for such a step); and the backup folder was set before the project was opened, which reads the settings from their file again, so the look found the backups of the round before.
   In its second run (52924205903) the word was found for the first time, and "nothing cut off" named the cross that empties the search field: a field gives its cross 18 x 14 units, less than the button's own wish. The picture shows it whole; `cutOff` leaves the size of buttons inside a field to the field.
+  In the same run A-W10 took the help text that the pen had called over a tick for a part of the window that lies outside of it; `cutOff` looks at the window's own parts alone now.
 
 ## v0114t, and A-W11's pictures (Android 0.114.0)
 

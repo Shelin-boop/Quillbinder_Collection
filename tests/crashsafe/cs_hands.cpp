@@ -2710,7 +2710,8 @@ QStringList cutOff(QWidget *of)
     const QRect all = window->isWindow() ? window->rect() : QRect();
     QList<QWidget *> parts;
     for (QWidget *c : of->findChildren<QWidget *>())
-        if (c->isVisible() && (qobject_cast<QAbstractButton *>(c) || qobject_cast<QLabel *>(c)) && c->parentWidget() && !qobject_cast<QAbstractItemView *>(c->parentWidget()))
+        if (c->isVisible() && c->window() == window // (a help text that the pen has called is a window of its own)
+            && (qobject_cast<QAbstractButton *>(c) || qobject_cast<QLabel *>(c)) && c->parentWidget() && !qobject_cast<QAbstractItemView *>(c->parentWidget()))
             parts << c;
     for (QWidget *c : std::as_const(parts)) {
         const QRect r(c->mapTo(window, QPoint(0, 0)), c->size());
