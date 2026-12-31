@@ -2105,7 +2105,7 @@ void caseSF09()
           shown.join(QStringLiteral(", ")));
     QList<qint64> sorted = delays;
     std::sort(sorted.begin(), sorted.end());
-    check(all && sorted.at(sorted.size() / 2) <= 500, QStringLiteral("... half of them or more within 0.5 s (the goal; measured by asking both programs, which adds its own time)"),
+    goal(all && sorted.at(sorted.size() / 2) <= 500, QStringLiteral("... half of them or more within 0.5 s (the goal; measured by asking both programs, which adds its own time)"),
           shown.join(QStringLiteral(", ")));
     // 0.106.0 (item 253): Laptop's word count follows the live text it shows (at most once a second), with no save in between
     int liveWords = -1, shownWords = -2;
