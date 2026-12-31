@@ -194,6 +194,7 @@ QString listOf(const QString &place) { return place + QLatin1String("/list.json"
 QString partOf(const QString &place, const Aside::File &f) { return place + (f.project ? QLatin1String("/project/") : QLatin1String("/backups/")) + f.rel; }
 // the folder in which the place lies: ".../<folder>/Quillbinder put aside #ID/<time>"
 QString folderOf(const QString &place) { return QFileInfo(QFileInfo(place).absolutePath()).absolutePath(); }
+QStringList placesOf(const Aside &a) { return QStringList{a.place} + a.others; }
 
 bool writeList(const Aside &a, QString *error)
 {
@@ -387,6 +388,23 @@ QList<Aside> asidesIn(const QString &folder, const QString &projectId)
         if (const Aside a = readPlace(d.filePath(n)); a.isValid() && a.projectId == projectId)
             l << a;
     return l;
+}
+
+int cameBack(const QList<Aside> &asides, const QString &projectFolder)
+{
+    QSet<QString> there;
+    for (const Aside &first : asides)
+        for (const QString &p : placesOf(first)) {
+            const Aside a = p == first.place ? first : readPlace(p);
+            if (a.state != Aside::Done)
+                continue;
+            for (const Aside::File &f : a.files) {
+                const QFileInfo at(f.project ? projectFolder + QLatin1Char('/') + f.rel : QDir(folderOf(a.place)).filePath(f.rel));
+                if (at.isFile() && at.size() == f.bytes && QFileInfo::exists(partOf(a.place, f)))
+                    there << at.filePath();
+            }
+        }
+    return int(there.size());
 }
 
 QList<Aside> asidesOf(const QString &projectFolder, const QString &projectId, const QStringList &folders)
@@ -658,8 +676,6 @@ void endPlace(const QString &place)
         QFile::remove(readmeOf(aside));
     QDir().rmdir(aside);
 }
-
-QStringList placesOf(const Aside &a) { return QStringList{a.place} + a.others; }
 
 } // namespace
 
@@ -1228,11 +1244,14 @@ QString whyNot(const Project *p, const pc::Result &r)
         return say(QT_TRANSLATE_NOOP("qb::cleanup", "The project was not looked through."));
     for (const pc::Problem &x : r.problems)
         if (x.inUse)
-            return say(QT_TRANSLATE_NOOP("qb::cleanup", "Not every file of the project is in order. Look under \"Files\" first: a backup may be needed to repair it."));
+            return r.syncFolder && x.kind == pc::Problem::Unreadable
+                ? say(QT_TRANSLATE_NOOP("qb::cleanup", "Not every file of the project can be read. Its folder belongs to a sync program, and some files may lie only on the internet now: start that program, let it finish, and look again. If "
+                                                       "that does not help, look under \"Files\": a backup may be needed."))
+                : say(QT_TRANSLATE_NOOP("qb::cleanup", "Not every file of the project is in order. Look under \"Files\" first: a backup may be needed to repair it."));
     if (p->isFollower() && p->follower()->isReadOnly())
         return say(QT_TRANSLATE_NOOP("qb::cleanup", "The project is shared, and it cannot be changed here now. It has to be connected."));
-    if (shared(p) && r.syncFolder)
-        return say(QT_TRANSLATE_NOOP("qb::cleanup", "The project is shared with Live Sync, and it lies in the folder of a sync program as well. Take it out of that folder first."));
+    // (0.115.0: also a shared project in the folder of OneDrive or another sync program. 0.114.0 refused it by the folder's name alone, with that program switched off, too. Nothing is lost by it: the
+    // collection is with the host before anything goes, and a file that such a program brings back is only there again (cameBack); Live Sync knows an older text by collab/KnownFiles.h)
     return QString();
 }
 

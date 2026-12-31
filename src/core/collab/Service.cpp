@@ -1861,8 +1861,7 @@ void Service::tellStrangers(const QString &uuid, const KnownFiles::Strangers &fo
         what = tr("They are no files of the project and lie in its folder settings/conflicts now.");
     p->folderNote = who + QLatin1Char(' ') + what;
     emit folderTouched(uuid);
-    emit notice(p->folderNote + QLatin1Char(' ')
-                + tr("A shared project should not lie in a folder that another program keeps in step: Live Sync does that already."));
+    emit notice(p->folderNote);
 }
 
 QString Service::takeFolderNote(const QString &uuid)

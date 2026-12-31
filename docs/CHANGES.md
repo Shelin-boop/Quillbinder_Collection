@@ -3,6 +3,36 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Windows 0.115.0 beta
+
+<!-- 0.115 part: hosting back to the NAS, closing without the question -->
+
+<!-- 0.115 part: the locks of the NAS server -->
+
+<!-- 0.115 part: the connecting server, its login, the official server and the legal notice -->
+
+<!-- 0.115 part: Check and Clean Up in a OneDrive folder, the moved Windows copy -->
+
+- **Check and Clean Up works for a shared project in the folder of OneDrive or another sync program.** Version 0.114 refused with "Take it out of that folder first", also while that program was switched off. If the sync program brings back a file that was put aside, the **Overview** says so, no text is lost by it, and
+  the next cleanup takes the file away once more.
+- **A shared project can stay in the folder of a sync program.** No window warns about the place any more, and {{APP}} no longer advises you to move the project. A window still tells you when another program changed something in the project's folder.
+- **The program's folder can be moved, and the projects you joined come along.** Before, {{APP}} on a USB stick lost its joined projects and its list of recent projects when the stick got another drive letter, or when you moved the folder. No text was lost, but the program looked
+  for them at the old place. A data folder that was moved before this update is put in order, too. A copy beside the original leaves the joined projects with the original.
+
+<!-- 0.115 part: leaving a joined project, snapshot titles -->
+
+<!-- 0.115 part: the format bar -->
+- **The two color buttons of the format bar show the color of your text.** The bar under the letter *T* and under the pen shows the color at the cursor or of the selection. Before, it showed the color that the next click would apply, so black text could stand
+  beside a green bar. A click on a button opens the colors, with the one used last in front, also for a finger or a pen on a tablet. The buttons color the notes of a mind map, too, and follow a change of the theme at once.
+
+<!-- 0.115 part: the list of encrypted projects, the recovery sheet -->
+- **Projects that you are done with can be taken off the list of encrypted projects.** **File > Options > Encryption** has the button **Remove From the List...**. Only the entry goes: the project, its backups, and the key on this device stay, and the project
+  comes back into the list when you open it.
+- **The words of a recovery sheet can be copied out of a PDF.** Some fonts join letters such as *ff* and *fi* into one sign, and a word copied from a sheet that was saved as a PDF was then refused as a password. New sheets have every letter by itself, and {{APP}}
+  accepts the words of older ones as they are. On paper and typed by hand they were always right.
+
+<!-- 0.115 part: Word's table of contents -->
+
 ## Windows 0.114.0 beta
 
 - **Encrypted projects and their backups are much smaller.** Their files are packed before they are encrypted. A test project of 5.4 MB in a backup takes 2.2 MB now, about as much as without encryption. Files from before are opened as ever and get smaller when they are saved the next

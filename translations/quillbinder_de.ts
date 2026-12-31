@@ -390,10 +390,6 @@
         <translation>Ein anderes Gerät</translation>
     </message>
     <message>
-        <source>The way out: wait until Live Sync says &quot;Everything sent&quot; and quit the program. Move the project&apos;s folder to a place that no other program keeps in step, and open it there. You are asked whether to go on sharing it from the new place.</source>
-        <translation>Der Ausweg: Warten Sie, bis Live Sync „Alles übertragen“ zeigt, und beenden Sie das Programm. Verschieben Sie den Ordner des Projekts an einen Ort, den kein anderes Programm abgleicht, und öffnen Sie es dort. Sie werden gefragt, ob es vom neuen Ort aus weiter geteilt wird.</translation>
-    </message>
-    <message>
         <source>The Folder of a Shared Project Was Moved</source>
         <translation>Der Ordner eines geteilten Projekts wurde verschoben</translation>
     </message>
@@ -460,32 +456,16 @@ Was Sie in dieser Kopie schreiben, erreicht die anderen Geräte nicht.</translat
         <translation>Der neue Ort konnte nicht vermerkt werden: %1</translation>
     </message>
     <message>
-        <source>The Project Lies in a Folder of %1</source>
-        <translation>Das Projekt liegt in einem Ordner von %1</translation>
-    </message>
-    <message>
-        <source>%1 keeps this folder in step with other computers, and Live Sync would do the same with the same files. An older file can come back that way, and copies with odd names gather in the project. Better quit the program, move the project&apos;s folder to a place that %1 does not look after, open it there, and share it then.</source>
-        <translation>%1 gleicht diesen Ordner mit anderen Computern ab, und Live Sync täte dasselbe mit denselben Dateien. So kann eine ältere Datei zurückkommen, und im Projekt sammeln sich Kopien mit seltsamen Namen. Besser: Beenden Sie das Programm, verschieben Sie den Ordner des Projekts an einen Ort, um den sich %1 nicht kümmert, öffnen Sie es dort und teilen Sie es dann.</translation>
-    </message>
-    <message>
-        <source>Share It Here Anyway</source>
-        <translation>Trotzdem hier teilen</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is shared with Live Sync, and its folder also lies in one that %2 keeps in step:
-%3
-Two programs that do the same with the same files get in each other&apos;s way. Live Sync keeps the newest text, but older files and copies with odd names can turn up in the folder.</source>
-        <translation>„%1“ wird mit Live Sync geteilt, und sein Ordner liegt zugleich in einem, den %2 abgleicht:
-%3
-Zwei Programme, die dasselbe mit denselben Dateien tun, kommen sich in die Quere. Live Sync behält den neuesten Text, aber im Ordner können ältere Dateien und Kopien mit seltsamen Namen auftauchen.</translation>
-    </message>
-    <message>
-        <source>A Shared Project in a Synced Folder</source>
-        <translation>Geteiltes Projekt in einem synchronisierten Ordner</translation>
-    </message>
-    <message>
         <source>Do not show this again for this project</source>
         <translation>Für dieses Projekt nicht mehr anzeigen</translation>
+    </message>
+    <message>
+        <source>Another Program Changed Files of This Project</source>
+        <translation>Ein anderes Programm hat Dateien dieses Projekts geändert</translation>
+    </message>
+    <message>
+        <source>The project can stay in this folder. Live Sync looks at every file there, and puts in order what another program changes.</source>
+        <translation>Das Projekt kann in diesem Ordner bleiben. Live Sync sieht dort alle Dateien an und bringt in Ordnung, was ein anderes Programm ändert.</translation>
     </message>
 </context>
 <context>
@@ -7118,20 +7098,20 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
 <context>
     <name>qb::ColorPickButton</name>
     <message>
-        <source>Text color: a click colors the selected text (or what you type next); rest the mouse here for other colors</source>
-        <translation>Textfarbe: Ein Klick färbt den ausgewählten Text (oder das, was Sie als Nächstes tippen); für andere Farben die Maus hier ruhen lassen</translation>
-    </message>
-    <message>
-        <source>Highlight: a click highlights the selected text (or what you type next); rest the mouse here for other colors</source>
-        <translation>Hervorhebung: Ein Klick hebt den ausgewählten Text hervor (oder das, was Sie als Nächstes tippen); für andere Farben die Maus hier ruhen lassen</translation>
-    </message>
-    <message>
         <source>Text Color</source>
         <translation>Textfarbe</translation>
     </message>
     <message>
         <source>Highlight Color</source>
         <translation>Hervorhebungsfarbe</translation>
+    </message>
+    <message>
+        <source>Text color: the bar shows the color at the cursor or of the selection; click here or rest the mouse for the colors</source>
+        <translation>Textfarbe: Der Balken zeigt die Farbe am Cursor oder der Auswahl; für die Farben hier klicken oder die Maus ruhen lassen</translation>
+    </message>
+    <message>
+        <source>Highlight: the bar shows the highlight at the cursor or of the selection; click here or rest the mouse for the colors</source>
+        <translation>Hervorhebung: Der Balken zeigt die Hervorhebung am Cursor oder der Auswahl; für die Farben hier klicken oder die Maus ruhen lassen</translation>
     </message>
 </context>
 <context>
@@ -7151,6 +7131,10 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
     <message>
         <source>Other color...</source>
         <translation>Andere Farbe...</translation>
+    </message>
+    <message>
+        <source>Used last</source>
+        <translation>Zuletzt benutzt</translation>
     </message>
 </context>
 <context>
@@ -9062,6 +9046,38 @@ Tun Sie das, wenn Sie das Projekt geöffnet haben und alles da ist. Das Projekt 
     <message>
         <source>The keys are in the folder %1. It holds your key (locked by your passphrase), the public parts and a README.txt. The recovery key&apos;s secret part is only in the key folder that you made with them.</source>
         <translation>Die Schlüssel liegen im Ordner %1. Er enthält Ihren Schlüssel (durch Ihre Passphrase gesperrt), die öffentlichen Teile und eine README.txt. Der geheime Teil des Wiederherstellungsschlüssels liegt nur in dem Schlüsselordner, den Sie damals mit den Schlüsseln angelegt haben.</translation>
+    </message>
+    <message>
+        <source>Remove From the List...</source>
+        <translation>Aus der Liste nehmen...</translation>
+    </message>
+    <message>
+        <source>Remove From the List</source>
+        <translation>Aus der Liste nehmen</translation>
+    </message>
+    <message>
+        <source>This project is open. Close it first.</source>
+        <translation>Dieses Projekt ist geöffnet. Schließen Sie es zuerst.</translation>
+    </message>
+    <message>
+        <source>Remove “%1” from this list?
+
+Only the entry goes. The project, its backups, and the key on this device stay, and this device opens them by itself as before. The project comes back into the list when you open it.</source>
+        <translation>„%1“ aus dieser Liste nehmen?
+
+Nur der Eintrag geht. Das Projekt, seine Sicherungen und der Schlüssel auf diesem Gerät bleiben, und dieses Gerät öffnet sie wie bisher von selbst. Das Projekt kommt in die Liste zurück, wenn Sie es öffnen.</translation>
+    </message>
+    <message>
+        <source>Keep recovery sheet %1 for as long as you keep a copy or a backup of the project: on another device only its six words open them.</source>
+        <translation>Bewahren Sie das Wiederherstellungsblatt %1 so lange auf, wie Sie eine Kopie oder eine Sicherung des Projekts haben: Auf einem anderen Gerät öffnen sie nur seine sechs Wörter.</translation>
+    </message>
+    <message>
+        <source>The recovery sheet of this project is with its owner.</source>
+        <translation>Das Wiederherstellungsblatt dieses Projekts hat sein Besitzer.</translation>
+    </message>
+    <message>
+        <source>The old version of the project, which is not encrypted with its new key, is still there: %1</source>
+        <translation>Die alte Fassung des Projekts, die nicht mit seinem neuen Schlüssel verschlüsselt ist, liegt noch hier: %1</translation>
     </message>
 </context>
 <context>
@@ -25649,10 +25665,6 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
         <source>They are no files of the project and lie in its folder settings/conflicts now.</source>
         <translation>Es sind keine Dateien des Projekts; sie liegen jetzt in seinem Ordner settings/conflicts.</translation>
     </message>
-    <message>
-        <source>A shared project should not lie in a folder that another program keeps in step: Live Sync does that already.</source>
-        <translation>Ein geteiltes Projekt sollte nicht in einem Ordner liegen, den ein anderes Programm abgleicht: Das tut Live Sync schon.</translation>
-    </message>
 </context>
 <context>
     <name>qb::collab::ServiceClient</name>
@@ -33467,6 +33479,10 @@ Die Datei mit dem geheimen Schlüssel öffnet sie. Sie heißt „my-key-secret.a
         <source>Files that are back where they were: %1, together %2. The collection &quot;Old Passages&quot; stays.</source>
         <translation>Dateien, die wieder an ihrem Platz sind: %1, zusammen %2. Die Sammlung „Alte Textstellen“ bleibt.</translation>
     </message>
+    <message>
+        <source>Files of an earlier cleanup that are in their old places again: %1. A sync program can bring them back. No text is lost by it, and Clean Up... takes them away once more.</source>
+        <translation>Dateien eines früheren Aufräumens, die wieder an ihrem alten Platz liegen: %1. Ein Synchronisierungsprogramm kann sie zurückbringen. Text geht dadurch nicht verloren, und „Aufräumen...“ nimmt sie noch einmal weg.</translation>
+    </message>
 </context>
 <context>
     <name>qb::projectcheck</name>
@@ -33870,10 +33886,6 @@ Bitte ändern Sie in diesem Ordner nichts von Hand.
         <translation>Das Projekt wird geteilt und lässt sich hier gerade nicht ändern. Es muss verbunden sein.</translation>
     </message>
     <message>
-        <source>The project is shared with Live Sync, and it lies in the folder of a sync program as well. Take it out of that folder first.</source>
-        <translation>Das Projekt wird mit Live Sync geteilt und liegt außerdem im Ordner eines Synchronisierungsprogramms. Nehmen Sie es zuerst aus diesem Ordner heraus.</translation>
-    </message>
-    <message>
         <source>The backup could not be made.</source>
         <translation>Die Sicherung ließ sich nicht machen.</translation>
     </message>
@@ -33888,6 +33900,10 @@ Bitte ändern Sie in diesem Ordner nichts von Hand.
     <message>
         <source>The titles of the snapshots: %1</source>
         <translation>Die Titel der Momentaufnahmen: %1</translation>
+    </message>
+    <message>
+        <source>Not every file of the project can be read. Its folder belongs to a sync program, and some files may lie only on the internet now: start that program, let it finish, and look again. If that does not help, look under &quot;Files&quot;: a backup may be needed.</source>
+        <translation>Nicht alle Dateien des Projekts lassen sich lesen. Sein Ordner gehört zu einem Synchronisierungsprogramm, und manche Dateien liegen vielleicht gerade nur im Internet: Starten Sie dieses Programm, warten Sie, bis es fertig ist, und sehen Sie noch einmal nach. Hilft das nicht, sehen Sie unter „Dateien“ nach: Vielleicht wird eine Sicherung gebraucht.</translation>
     </message>
 </context>
 </TS>

@@ -790,7 +790,10 @@ void rememberPlace(Project *p)
     if (!p)
         return;
     if (const QString set = crypto::settingsOf(p->folderPath()).keySet; !set.isEmpty())
+    {
         pk::setPlace(set, p->title(), p->scrivenerPath.isEmpty() ? p->folderPath() : p->scrivenerPath);
+        pk::setOffList(set, false);
+    }
 }
 
 void connectWindow(MainWindow *window)
