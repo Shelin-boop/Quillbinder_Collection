@@ -24,6 +24,7 @@
 #include "core/collab/Membership.h"
 #include "core/collab/ProjectHostBackend.h"
 #include "core/collab/Registry.h"
+#include "core/collab/ServerLocks.h"
 #include "core/collab/StatusModel.h"
 #include "core/collab/WanNode.h"
 #include "core/collab/net/Discovery.h"
@@ -136,6 +137,17 @@ public:
     static QString sharedElsewhereText(const EarlierSharing &s);
     // ends sharing of the project (the host) or leaves it (a client; the replica stays as an independent folder)
     bool stopSharing(const QString &uuid, QString *error = nullptr);
+    // 0.115.0: the copies of other devices' projects that this device has joined and that cannot be opened here. A copy could be left only in the window
+    // that had it open; so one that does not open stayed joined for good, and its project was offered to this device no more. stopSharing leaves it.
+    struct JoinedTrouble {
+        // its folder is not there; its files are encrypted and no key here opens them; they cannot be read; or nobody has let this device in yet (0.113.0)
+        enum Why { Gone, NoKey, Damaged, Waiting };
+        QString uuid, title, folder, hostName;
+        Why why = Damaged;
+    };
+    QList<JoinedTrouble> joinedTrouble() const;
+    // the program could not open the copy, or it could (`cannot` false): what is known only by opening it
+    void noteCannotOpen(const QString &uuid, bool cannot = true);
     // who may do what in a hosted project; Role::None removes the access. It takes effect at once: the signed list of devices is
     // published without a device that has no access, the joined connections get their new role, and one without access loses its
     // locks, its connections and its direct links.
@@ -206,11 +218,12 @@ public:
     // ---- 0.112.0: the locks of a server's encrypted projects (ServerLocks.h has the words that go to and fro; ServiceVault.cpp)
     // the server: what goes beside its question for projects to this device; an empty object: nothing
     void setVaultAsk(std::function<QJsonObject(const QString &deviceId)> ask) { m_vaultAsk = std::move(ask); }
-    // a device: the writer's answer to vaultAsked(). A no to "open" counts until the program ends, one to "emergency" for this one question.
+    // a device: the writer's answer to vaultAsked(). A no to "open" counts until the program ends, one to "emergency" or "change" for this one question.
     void answerVault(const QString &server, const QString &kind, bool allow);
     // the questions that stand (a window that opens later shows them, too)
     struct VaultQuestion {
         QString server, name, kind, needsKey;
+        serverlocks::LockChange change; // 0.115.0: of the kind "change"
     };
     QList<VaultQuestion> vaultQuestions() const;
     struct VaultInfo {
@@ -396,7 +409,7 @@ signals:
     void sealingChanged(const QString &uuid); // 0.112.0
     // 0.112.0, a server: what a device answered to its question about the locks
     void vaultAnswered(const QString &deviceId, const QJsonObject &answer);
-    // ... a device: the server asks for something that the writer has to allow ("open": from outside of the home network; "emergency"), or
+    // ... a device: the server asks for something that the writer has to allow ("open": from outside of the home network; "emergency"; "change", see VaultQuestion), or
     // that needs the passphrase of the writer's key (`needsKey`: the fingerprint). Answered with answerVault().
     void vaultAsked(const QString &server, const QString &serverName, const QString &kind, const QString &needsKey);
     void vaultAskEnded(const QString &server, const QString &kind);
@@ -455,6 +468,7 @@ private:
     // give the project keys of its own ("": it always had some, or is not encrypted)
     QString keyBefore(const QString &folder) const;
     // 0.112.0
+    bool takeOwnersKeys(const QString &folder); // 0.115.0: true when some were missing and are here now
     void refreshKeys(Proj *p);
     // 0.113.0: what Live Sync itself keeps in the folder is encrypted to the project's present key as well: a few files at a time, in between the other work
     void renewLocalFiles(const QString &uuid);
@@ -574,6 +588,7 @@ private:
         QString nonce;
         bool asking = false, allowed = false, refused = false, toldLocked = false;
         QString needsKey; // while it asks
+        serverlocks::LockChange change;
     };
     struct VaultState {
         bool heard = false, open = false, ticked = true, refusedOpen = false, toldOther = false;
@@ -671,6 +686,7 @@ private:
     QSet<QString> m_asks; // "uuid|resource": an edit request of this device that is open
     QSet<QString> m_declined;
     QList<RemoteProject> m_remote;
+    QSet<QString> m_cannotOpen; // 0.115.0: noteCannotOpen
     QList<RemoteHost> m_remoteHosts;
     QHash<QString, qint64> m_remoteSeen; // device id -> when it answered last (the service's clock)
     QHash<QString, QPointer<net::TlsLink>> m_fetching; // device id -> the connection that asks for its projects (0.110.0)

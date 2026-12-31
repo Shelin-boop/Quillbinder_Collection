@@ -2,6 +2,13 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0115n and v0115j (0.115.0: the locks of the server, joined projects that do not open)
+
+- `qb_v0115n_tests` (xvfb, `QB_V0115N_PART=yes|ends|over|overclosed|old|keys|windows`, about two minutes in all): the real server program with its page, a PC in this process, and tablets as processes with keys of their own (`v0115_home.h`, on top of `nas_locks_fixture.h`). "yes" begins with a stranger who knows
+  the page's password. "old" needs `QB_V0115N_OLD=<qb_v0112n_tests of an earlier version>`; without it, it is passed over. "keys" is the copy without the owner's public keys. `QB_TEST_NAS_ASK_MS` shortens the ten minutes of the question (a build with test switches only).
+- In `nas_locks_fixture.h` and `keys_fixture.h` the devices say yes to a change by themselves (`Changes::say`), so that the older suites test what they are about.
+- `qb_v0115j_tests` (xvfb, `QB_V0115J_PART=gone|damaged|nokey|windows`, about 20 s): this process is the tablet, with its main window; the PC is a process of its own. "windows" makes the pictures of the list and of the four questions, in both languages.
+
 ## v0115t (0.115.0: the table of contents of a Word file)
 
 - `qb_v0115t_tests` (xvfb, about 5 s): the entries that stand in Word's field before an update (names, levels, links and their bookmarks, nothing beside them), the styles `TOC1` to `TOC6`, the outline levels (own styles in, the book's name on its title page out), one level only, no

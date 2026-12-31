@@ -340,6 +340,7 @@ private:
     void oneFile(const QString &path);
     void files();
     void snapshotTitles(const QString &path, Chunk &c);
+    bool ownTitle(const QString &path);
     bool putParts(Chunk &c, Conflict::Kind kind, const QString &key, const QString &doc, const QString &there, const QString &here, QString *result);
     void deletions();
     void pack();
@@ -691,6 +692,21 @@ void Work::snapshotTitles(const QString &path, Chunk &c)
     give(c, key, decided(key, in.here.versions.of(key)));
 }
 
+// Two snapshots of the same second with the same text are one file. They are still two snapshots when each side gave its
+// own title (0.115.0): one file has one title, so the title of one of the two was gone.
+bool Work::ownTitle(const QString &path)
+{
+    const qsizetype slash = path.lastIndexOf(QLatin1Char('/'));
+    const QString list = path.left(slash + 1) + QLatin1String("index.json"), name = path.mid(slash + 1);
+    if (way(fileKey(list)) != Way::Apart)
+        return false;
+    QByteArray here, there;
+    if (!readHere(list, &here) || !readThere(list, &there))
+        return false;
+    const QJsonValue mine = QJsonDocument::fromJson(here).object().value(name), theirs = QJsonDocument::fromJson(there).object().value(name);
+    return !mine.isUndefined() && !theirs.isUndefined() && mine != theirs;
+}
+
 void Work::oneFile(const QString &path)
 {
     const PathInfo info = classify(path);
@@ -715,6 +731,8 @@ void Work::oneFile(const QString &path)
             return;
         same = x == y;
     }
+    if (same && w == Way::Apart && info.kind == PathKind::Snapshot && !path.endsWith(QLatin1String("/index.json")) && ownTitle(path))
+        same = false;
     Chunk c;
     const auto put = [&](const Version &v) {
         c.files << File{File::Put, path, path, QString()};
@@ -747,7 +765,7 @@ void Work::oneFile(const QString &path)
         put(mine(key));
     } else if (info.kind == PathKind::Snapshot && path.endsWith(QLatin1String("/index.json"))) {
         snapshotTitles(path, c);
-    } else if (info.kind == PathKind::Snapshot) { // two snapshots of the same second
+    } else if (info.kind == PathKind::Snapshot) { // two snapshots of the same second (0.115.0: also with the same text)
         const qsizetype slash = path.lastIndexOf(QLatin1Char('/')), dot = path.lastIndexOf(QLatin1Char('.'));
         const QString stem = path.mid(slash + 1, dot - slash - 1);
         QDateTime t = QDateTime::fromString(stem, QStringLiteral("yyyyMMdd-HHmmss"));

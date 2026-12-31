@@ -88,6 +88,9 @@ public:
     QString addition() const { return m_o.value(QStringLiteral("addition")).toString(); }
     QByteArray messageForDevices() const;   // OpenPGP, armored
     QByteArray messageForEmergency() const;
+    // 0.115.0: a question to the devices that are allowed now, whether these locks may be changed: whoever gives `secret` back has the key of one of
+    // them. Empty with a reason when one of the keys cannot be used.
+    QByteArray messageForChange(const QString &server, const QByteArray &secret, QString *error) const;
 
     // the share is the right one for this lock
     bool fits(const char *kind, const QByteArray &share) const;

@@ -60,7 +60,42 @@ QString SetupPage::deviceText(const QString &state) const
         return t(QT_TR_NOOP("needs the passphrase of its key first"));
     if (state == QLatin1String("nokey"))
         return t(QT_TR_NOOP("does not have the key that these locks know"));
+    if (state == QLatin1String("old")) // 0.115.0
+        return t(QT_TR_NOOP("has a version of Quillbinder that does not know this question. Update it to version 0.115 or later."));
+    if (state.isEmpty())
+        return t(QT_TR_NOOP("has not answered yet"));
     return t(QT_TR_NOOP("answered"));
+}
+
+// 0.115.0: the allowed devices are asked whether the locks may be changed. Whoever has the page open sees it, not only the one who asked for it.
+QString SetupPage::changeAsked(const Session &s) const
+{
+    if (m_locks->setUpResult() != Locks::SetUpResult::Asking)
+        return QString();
+    QString h = QStringLiteral("<p id=\"change\"><strong>%1</strong></p>\n")
+                    .arg(e(t(QT_TR_NOOP("Other locks were chosen, and nothing is changed yet: go to one of these devices, and press Allow there. Quillbinder has to run on it, with Live Sync "
+                                        "switched on. If it asks nothing within a minute, press Start Now there on the page File > Options > Live Sync."))));
+    if (const QStringList l = m_locks->changeAdds(); !l.isEmpty())
+        h += para(t(QT_TR_NOOP("New devices that could open the locks then: %1")).arg(l.join(QStringLiteral(", "))));
+    h += QStringLiteral("<ul>\n");
+    for (const auto &[name, state] : m_locks->changeStates())
+        h += QStringLiteral("<li>%1: %2</li>\n").arg(e(name), e(deviceText(state)));
+    return h + QStringLiteral("</ul>\n<div class=\"row\">%1</div>\n").arg(button(s, "/locks/change/stop", t(QT_TR_NOOP("Do Not Change the Locks"))));
+}
+
+// 0.115.0: what helps when nobody can say yes, or open the locks, any more
+QString SetupPage::startOver(const Session &s, const QStringList &names) const
+{
+    return QStringLiteral("<div class=\"row\"><details id=\"startover\"><summary>%1</summary>%2%3%4</details></div>\n")
+        .arg(e(t(QT_TR_NOOP("No Allowed Device Is Left..."))),
+             para((names.isEmpty() ? t(QT_TR_NOOP("Only for the case that every device that the locks allow is lost, broken, or was set up anew."))
+                                   : t(QT_TR_NOOP("Only for the case that every device that the locks allow is lost, broken, or was set up anew: %1.")).arg(names.join(QStringLiteral(", "))))
+                  + QLatin1Char(' ')
+                  + t(QT_TR_NOOP("The server then closes the encrypted projects and sets them aside, with their locks, in a folder beside them. Nothing is deleted, and nobody can read them there. "
+                                 "After that, set up new locks with the devices that you have now."))),
+             para(t(QT_TR_NOOP("Then, on each of your devices, remove this server from the devices of Live Sync, pair it again, and put the encrypted projects on it once more. For a project "
+                               "that is on none of your devices any more, restore its newest backup in Quillbinder: its six recovery words open it."))),
+             button(s, "/locks/startover", t(QT_TR_NOOP("Set the Projects Aside"))));
 }
 
 QString SetupPage::locks(const Session &s) const
@@ -146,6 +181,7 @@ QString SetupPage::locks(const Session &s) const
                           para(t(QT_TR_NOOP("For the case that a lock is lost: the token is broken, or the key file is gone for good. One of the devices that you allowed is asked once, and "
                                             "the server then opens the encrypted projects without the locks, until it starts again. Set up new locks in that time."))),
                           button(s, "/locks/emergency", t(QT_TR_NOOP("Ask My Devices"))));
+            h += startOver(s, names);
         }
         break;
     }
@@ -182,7 +218,9 @@ QString SetupPage::locks(const Session &s) const
             h += para(t(QT_TR_NOOP("A note on safety: the NAS may write parts of the server's memory to its drive (swap). To rule that out, add the lines \"ulimits\" of the current compose "
                                    "text to yours.")),
                       "soft");
+        h += changeAsked(s);
         h += QStringLiteral("<div class=\"row\">%1</div>\n").arg(link(t(QT_TR_NOOP("Change the Locks...")), false));
+        h += startOver(s, names);
         break;
     }
     return h + QStringLiteral("</section>\n");
@@ -195,9 +233,11 @@ QString SetupPage::locksLive(const Session &s) const
     QString h;
     m_locks->askForKeys(); // (goes on as long as the page is open)
     const Locks::SetUpResult r = m_locks->setUpResult();
+    h += changeAsked(s);
     if (!s.typed.isEmpty()) {
         switch (r) {
         case Locks::SetUpResult::None:
+        case Locks::SetUpResult::Asking:
             break;
         case Locks::SetUpResult::Running:
             h += para(s.typed.value(QStringLiteral("file")).isEmpty() ? t(QT_TR_NOOP("The server asks the token...")) : t(QT_TR_NOOP("The server is looking for the locks...")), "soft");
@@ -226,6 +266,17 @@ QString SetupPage::locksLive(const Session &s) const
             break;
         case Locks::SetUpResult::StillOpenOnly:
             h += para(t(QT_TR_NOOP("The locks can be changed only while they are open.")), "bad");
+            break;
+        case Locks::SetUpResult::NobodyToAsk:
+            h += para(t(QT_TR_NOOP("Nothing was changed. A change needs a yes on one of the devices that the locks allow so far, and none of them is paired with this server any more. Go back to "
+                                   "the page: No Allowed Device Is Left... there says what you can do.")),
+                      "bad");
+            break;
+        case Locks::SetUpResult::Refused:
+            h += para(t(QT_TR_NOOP("\"%1\" said no. The locks are as they were.")).arg(m_locks->refusedBy()), "bad");
+            break;
+        case Locks::SetUpResult::NoAnswer:
+            h += para(t(QT_TR_NOOP("None of the allowed devices has said yes in time. The locks are as they were. Try it again when one of them is at hand.")), "bad");
             break;
         case Locks::SetUpResult::Failed:
             h += para(t(QT_TR_NOOP("That did not work. The container's log says why.")), "bad");
@@ -370,6 +421,8 @@ QString SetupPage::locksForm(const Session &s) const
              .arg(button(s, "/locks/keyfile", t(QT_TR_NOOP("Download a New Key File"))),
                   para(t(QT_TR_NOOP("Download it first, and put it into the folder on the other device. Keep a second copy in a safe place, away from the NAS.")), "soft"));
     h += QStringLiteral("</section>\n<section>\n<div id=\"live\" data-from=\"/locks/live\">\n%1</div>\n").arg(locksLive(s));
+    if (open)
+        h += para(t(QT_TR_NOOP("A change needs a yes: press the button, then Allow on one of the devices that the locks allow so far. The password of this page alone changes nothing.")), "soft");
     h += QStringLiteral("<div class=\"row\"><button class=\"main\" type=\"submit\" form=\"set\">%1</button></div>\n").arg(e(open ? t(QT_TR_NOOP("Change the Locks")) : t(QT_TR_NOOP("Set Up the Locks"))));
     return h + QStringLiteral("</section>\n<footer><p>%1</p></footer>\n")
                    .arg(e(t(QT_TR_NOOP("The locks protect a NAS that is switched off, stolen, or copied. They do not protect against somebody who gets into the running NAS while the locks are "
@@ -392,6 +445,14 @@ HttpAnswer SetupPage::locksAction(const HttpRequest &r, Session &s)
     }
     if (r.path == "/locks/emergency/stop") {
         m_locks->stopEmergency();
+        return go("/");
+    }
+    if (r.path == "/locks/change/stop") {
+        m_locks->stopChange();
+        return go("/locks");
+    }
+    if (r.path == "/locks/startover") {
+        m_locks->startOver();
         return go("/");
     }
     const bool tokens = r.path.startsWith("/locks/token/");

@@ -2428,6 +2428,8 @@ const Known kKnown[] = {
      "9,11,12,13,15,16,18,19,20,21,22,24,25,26,27,29,30,31,32,36,37,40,41,42,55,58,60,65,69,70,73,75", "", true, 100},
     {"a text whose change waits for a document that another device writes in: who types there gets an answer", 10198, 5,
      "4,5,18,21,22,23,24,26,30,36,41,42,52,53,54,64,65,66,67,68,69,70,71,72,79,80,81,82,83,84,85,86,87", "", true, 100},
+    {"two devices take a snapshot of the same text in the same second, each with a title: both titles stay", 700044, 2,
+     "21,22,30,32,34,35,38,40", ""},
 };
 
 Case caseOf(const Known &k)

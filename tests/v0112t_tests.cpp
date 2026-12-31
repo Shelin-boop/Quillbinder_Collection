@@ -510,6 +510,8 @@ static void testLocks(const QString &tmp)
     check(s.start(), QStringLiteral("the server runs"), s.log);
     Browser b{s.page};
     Dev desk(tmp, QStringLiteral("Desk"));
+    Changes changes;
+    changes.of(desk.svc.get());
     check(b.login(QStringLiteral("page password")) && letIn(b, s, desk, &err), QStringLiteral("a device is let in"), [&] { return err; });
     const QString server = desk.serverId();
     LocksForm f{b};

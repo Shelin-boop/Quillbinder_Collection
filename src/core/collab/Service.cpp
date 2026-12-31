@@ -2295,6 +2295,8 @@ QString Service::shareProject(const QString &folder, QString *error)
     return e.uuid;
 }
 
+static std::unique_ptr<Outbox> stoppedOutboxOf(const Registry *reg, const QString &uuid, RegistryEntry *entry);
+
 bool Service::stopSharing(const QString &uuid, QString *error)
 {
     Q_UNUSED(error);
@@ -2314,7 +2316,7 @@ bool Service::stopSharing(const QString &uuid, QString *error)
     // LIVESYNC-2: what this device sent to its outbox and the host did not confirm yet becomes recovery drafts, kept with the folder
     // (a stopped project is listed too, see drafts()); before it stayed in a folder that nothing opened again
     const Proj *running = m_projects.value(uuid);
-    const bool alone = running && running->alone();
+    const bool alone = running && running->alone(), session = running && running->client;
     // (0.111.0: a session of this device itself has taken everything into the folder, unless the drive is full)
     if (Proj *p = m_projects.value(uuid); p && p->client && ((!host && !alone) || !taken))
         p->client->pendingToDrafts(tr("Sharing ended before the host confirmed it"));
@@ -2330,8 +2332,60 @@ bool Service::stopSharing(const QString &uuid, QString *error)
     else {
         e.host = false; // (a host's project with drafts is listed like any other that is not shared any more)
         m_registry->upsert(e);
+        // 0.115.0: a copy that no session has open, since it could not be used: what it did not send yet becomes drafts, too (with a key that opens them)
+        if (!session && QFileInfo(e.folder).isDir()) {
+            const ServiceScope scope;
+            const vault::Scope encrypted(e.folder);
+            if (const std::unique_ptr<Outbox> ob = stoppedOutboxOf(m_registry.get(), uuid, nullptr))
+                for (const OutboxEntry &d : ob->pending())
+                    ob->toDraft(d.opId, tr("Sharing ended before the host confirmed it"));
+        }
     }
+    m_cannotOpen.remove(uuid);
+    emit projectsChanged();
     return true;
+}
+
+QList<Service::JoinedTrouble> Service::joinedTrouble() const
+{
+    QList<JoinedTrouble> l;
+    if (!m_registry)
+        return l;
+    for (const RegistryEntry &e : m_registry->entries()) {
+        const Proj *p = m_projects.value(e.uuid);
+        if (e.host || e.stopped || (p && p->host))
+            continue;
+        JoinedTrouble t{e.uuid, e.title, e.folder, e.hostName, JoinedTrouble::Damaged};
+        if (!QFileInfo(e.folder).isDir()) {
+            t.why = JoinedTrouble::Gone;
+        } else if (m_keys->waitsFor(e.uuid)) {
+            t.why = JoinedTrouble::Waiting;
+        } else {
+            switch (crypto::accessFor(e.folder)) {
+            case crypto::Access::NoSecretKey:
+            case crypto::Access::PublicKeyMissing: t.why = JoinedTrouble::NoKey; break;
+            case crypto::Access::MarkerDamaged: break;
+            case crypto::Access::Plain:
+            case crypto::Access::Ready:
+                if (!m_cannotOpen.contains(e.uuid) && (!p || p->client || p->problem.isEmpty()))
+                    continue;
+                break;
+            case crypto::Access::NeedsPassphrase: // (the passphrase, the key store or a program with encryption opens it)
+            case crypto::Access::NeedsDeviceKey:
+            case crypto::Access::Unavailable: continue;
+            }
+        }
+        l << t;
+    }
+    return l;
+}
+
+void Service::noteCannotOpen(const QString &uuid, bool cannot)
+{
+    if (cannot)
+        m_cannotOpen.insert(uuid);
+    else
+        m_cannotOpen.remove(uuid);
 }
 
 void Service::setAccess(const QString &uuid, const QString &deviceId, Role role)
@@ -2423,6 +2477,24 @@ void Service::noteReseal(const QString &folder) { safesave::writeFile(resealMark
 
 QString Service::keyBefore(const QString &folder) const { return crypto::projectkeys::keyBefore(folder); }
 
+// 0.115.0: what a device writes into an encrypted project is encrypted to the owner's keys as well. A device that joined such a project before it was allowed
+// to read it does not have their public parts: it could write nothing into its copy, also when it was allowed later. So the server took it out, and it joined
+// once more. The marker of a project on a server has them. They are taken from there as soon as the marker names a key of this device, and never before: a
+// device that cannot read its copy must not count as one that has the project, or it could become the host.
+bool Service::takeOwnersKeys(const QString &folder)
+{
+    const crypto::Recipients r = crypto::settingsOf(folder).recipients;
+    const QStringList owners = r.owners(), all = r.list();
+    {
+        std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+        const crypto::KeyRing &ring = crypto::KeyRing::device();
+        if (!r.isComplete() || std::all_of(owners.begin(), owners.end(), [&](const QString &f) { return ring.contains(f); })
+            || std::none_of(all.begin(), all.end(), [&](const QString &f) { return ring.hasSecret(f); }))
+            return false;
+    }
+    return serverkeys::takeOwners(folder);
+}
+
 // The marker says which keys the project is encrypted to. Called when the project is opened, when this device begins to host it, and
 // whenever a marker came: what is written from here on is encrypted to them, and the host brings the files that are there in line.
 void Service::refreshKeys(Proj *p)
@@ -2432,6 +2504,8 @@ void Service::refreshKeys(Proj *p)
     const QString folder = p->entry.folder, uuid = p->entry.uuid;
     if (m_cfg.server)
         serverkeys::takeOwners(folder);
+    else
+        takeOwnersKeys(folder);
     QStringList missing;
     const bool servers = serverkeys::take(folder, [this, p](const QString &device) { return publicKeyOf(p, device); }, &missing);
     if (missing != p->unproven) {
@@ -4561,7 +4635,7 @@ static QHash<QString, QString> titlesIn(const QString &folder)
 static std::unique_ptr<Outbox> stoppedOutboxOf(const Registry *reg, const QString &uuid, RegistryEntry *entry)
 {
     RegistryEntry e;
-    if (!reg || !reg->find(uuid, &e) || !e.stopped || e.host || e.folder.isEmpty())
+    if (!reg || !reg->find(uuid, &e) || !e.stopped || e.host || e.folder.isEmpty() || !QFileInfo(e.folder).isDir()) // (0.115.0: reading it would make the folder)
         return nullptr;
     auto ob = std::make_unique<Outbox>(e.folder + QStringLiteral("/livesync-local"));
     if (!ob->load())

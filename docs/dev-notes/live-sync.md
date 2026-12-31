@@ -40,6 +40,37 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - **Not changed:** a program that is ended by the system (log out, SIGTERM) saves only, and the vote decides as before. A service process of its own ("Keep hosting ...") goes on hosting. Closing the project with the program left open goes on hosting, too.
 - Checks: `v0114f`, part `unlike`; `v0115h`, parts `back`, `close`, `closekeys`.
 
+## 0.115.0: other locks of the server need a yes (2026-12-31)
+- **The hole:** while the vault is open, the server could seal its key to any device. `POST /locks` did so at once, and the page's password was all it asked for: with it somebody could let in a device of their own, tick it, and read everything.
+- **The question** goes the way of the others (`ServerLocks.h`, *open* and *emergency*): kind `change`, `Purpose::Change`. It carries what the writer reads (`LockChange`: the locks, the devices that go on, `added`, `removed`) and a random secret that is encrypted to the keys of the devices
+  that the locks allow now (`LockBox::messageForChange`). A yes is this secret, opened with such a key; the page's password does not help to find it. Every choice makes a new secret, so a yes cannot count for another one. Asked are the devices in the file of the locks (`locks.json`), not those of the form, and only
+  while they are paired. One yes is enough; one no ends it.
+- **Over without a yes:** time (`askMs`, ten minutes), a stop of the server, closed locks, a new choice, **Do Not Change the Locks**. Nothing is written before the yes. No question for the first locks and for the state *lost* (nothing is open then, and what is there is set aside: `Locks::setUpWith`). An emergency opening is not a yes: a change in that time asks once more. A device that was removed from the server while the question stood is taken out of the choice.
+- **An older device program** does not know the kind and passes over it; the page says so by the version it sends (`knowsAsks`). An older server never asks a new device.
+- **Nobody left:** `Locks::startOver` closes the vault and renames `data/encrypted` to `data/encrypted <day time>`, in one step. It needs no yes on purpose: it opens nothing, and the devices have their own copies. The projects are not in the list of the server any more; the devices take the server off their list
+  (`removeDevice`) and pair again, because its second identity, which held the encrypted projects, is a new one.
+- Checks: `v0115n`; with the server of 0.114.0, 18 of the part `yes` fail. By hand: devices of 0.114.0 with the new server (`v0112n`, `QB_TEST_DEVICE_PROGRAM`), new devices with the server of 0.114.0.
+
+## 0.115.0: a copy without the owner's public keys (2026-12-31)
+- **What happened:** a project of before 0.113 (no `keySet`) on a server; the locks named no device (0.112.0) when a tablet joined. Its copy has a marker that names the owner's two keys and the server's, and none of their public parts, which 0.112.1 writes into the marker only with the readers. After the tick
+  the tablet could read, but not write (`livesync-replica.json could not be encrypted`), so not even its state; the server saw a copy that does not follow, ended it, and offered the project anew.
+- **Now** the host sends its marker with `JOINED` (`KeyAccess::gift`, the field `marker`, only for such a project on a server), and the device takes it (`takeMarker`) when an owner's key is missing in its ring and the new marker names a key of its own. `Service::takeOwnersKeys` puts the public parts into the ring. Why not with the
+  marker's own blob: a blob is stored encrypted, and that is what does not work yet. An older device passes over the field and goes the way of before; an older host does not send it.
+- Checks: `v0115n`, part `keys` (3 fail without it).
+
+## 0.115.0: a joined project that cannot be opened is left (2026-12-31)
+- **What happened:** a copy could be left only in the window that had it open. One that does not open stayed in `registry.json`, and `fetchRemoteProjects` passes over what is there: never offered again.
+- `Service::joinedTrouble()` lists the copies that are not hosted here and not left: *Gone* (no folder), *NoKey*, *Waiting* (`KeyAccess::waitsFor`), *Damaged* (the marker; the session could not begin, `Proj::problem`; or the program could not open it, `noteCannotOpen`, kept until the program ends). A passphrase that was not given,
+  or a key store that does not answer, is no reason. The Join window shows them (`LiveSyncControl::cannotOpen`).
+- `Service::stopSharing` leaves such a one as any other. New in it: what the outbox holds becomes drafts also when no session has it open, with the folder in the vault (else they would be written in plain text). A folder that is gone is not made again by reading its outbox (`stoppedOutboxOf`).
+- `MainWindow::cannotOpen` is the one place for "it does not open" and names the way for a copy.
+- Checks: `v0115j`.
+
+## 0.115.0: two snapshots of the same moment (2026-12-31)
+- **What happened** (`lsr`, seed 700044): two devices without a connection take a snapshot of the same document in the same hundredth of a second with the same text. The snapshot's file is byte for byte the same, so `Reconcile::oneFile` called it one snapshot, and of the two titles in `index.json` one stayed.
+- **Now** `Work::ownTitle` compares the titles first; when they differ, the two go the way of two snapshots of the same second: one is moved on by a second.
+- Checks: `v0111r`, and the seed in `lsprobe`.
+
 ## 0.114.0: another program writes into the folder of a shared project (2026-12-30)
 - **What happened:** a sync program (OneDrive, Dropbox ...) put an older text into the folder of a copy. The window read it, showed it as the newest, and what was typed next was captured with the version of the newer text as its base:
   the host took it for the newest one, and the newer passage was gone on every device, without a question or a snapshot. On the host the same file was published as a change of its own at the next start. An older `.qbx` took titles, places, and new documents back.

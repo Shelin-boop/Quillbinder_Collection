@@ -303,6 +303,11 @@ QStringList LockBox::writers() const
 QByteArray LockBox::messageForDevices() const { return lockOf(m_o, kDevices).value(QStringLiteral("message")).toString().toLatin1(); }
 QByteArray LockBox::messageForEmergency() const { return m_o.value(QStringLiteral("emergency")).toString().toLatin1(); }
 
+QByteArray LockBox::messageForChange(const QString &server, const QByteArray &secret, QString *error) const
+{
+    return encryptTo(allowed(), true, sl::toText(sl::Purpose::Change, id(), server, secret), error);
+}
+
 bool LockBox::fits(const char *kind, const QByteArray &share) const
 {
     return share.size() == 32 && has(kind) && checkOf(id(), QLatin1String(kind), share) == unb64(lockOf(m_o, kind).value(QStringLiteral("check")));

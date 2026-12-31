@@ -1,5 +1,6 @@
 #include "Locks.h"
 #include "KeyFile.h"
+#include "PagePassword.h"
 
 #include "core/PathSafety.h"
 #include "core/TestSwitches.h"
@@ -111,7 +112,15 @@ Locks::Locks(NasServer *server, const Config &config, QObject *parent)
         const QByteArray secret = LockBox::secretOfKeyFile(content);
         if (secret.isEmpty())
             return endSetUp(SetUpResult::OtherFile);
-        finishSetUp(secret);
+        setUpWith(secret);
+    });
+    m_changeEnd.setSingleShot(true);
+    m_changeEnd.setInterval(m_cfg.askMs);
+    connect(&m_changeEnd, &QTimer::timeout, this, [this] {
+        if (m_setUp != SetUpResult::Asking)
+            return;
+        emit logged(QStringLiteral("Nobody answered the question whether the locks may be changed. They stay as they are."));
+        endSetUp(SetUpResult::NoAnswer);
     });
 }
 
@@ -277,11 +286,16 @@ QJsonObject Locks::askOf(const QString &device)
                                 {QStringLiteral("writer"), a.key().fingerprint}, {QStringLiteral("recovery"), a.recovery.fingerprint},
                                 {QStringLiteral("message"), QString::fromLatin1(m_box.messageForEmergency())}});
     }
+    // 0.115.0: may the locks be changed? Only a device that they allow is asked, for the key with which they allow it
+    if (m_state == State::Open && m_setUp == SetUpResult::Asking && as)
+        asks.append(QJsonObject{{QStringLiteral("kind"), QStringLiteral("change")}, {QStringLiteral("id"), m_box.id()}, {QStringLiteral("nonce"), m_change.nonce},
+                                {QStringLiteral("writer"), as->key().fingerprint}, {QStringLiteral("recovery"), as->own.fingerprint.isEmpty() ? as->recovery.fingerprint : QString()},
+                                {QStringLiteral("message"), QString::fromLatin1(m_change.message)}, {QStringLiteral("what"), m_change.what.toJson()}});
     // (0.113.0: which device has a key of its own is asked once, while the locks are open)
     const bool unclear = !m_keysOf.contains(device) && (m_state == State::Open || (m_state != State::NotSetUp && as && as->device.isEmpty()));
     if (unclear || (m_keysWanted.isValid() && m_keysWanted.elapsed() < kKeysWantedMs))
         asks.append(QJsonObject{{QStringLiteral("kind"), QStringLiteral("keys")}});
-    if (m_state == State::NotSetUp && asks.isEmpty())
+    if (m_state == State::NotSetUp && asks.isEmpty() && m_setAside.isEmpty()) // (when they were set aside, the devices learn that nothing is open any more)
         return o;
     if (!asks.isEmpty())
         o.insert(QStringLiteral("asks"), asks);
@@ -309,6 +323,16 @@ QJsonObject Locks::askOf(const QString &device)
 void Locks::onAnswer(const QString &device, const QJsonObject &answer)
 {
     bool news = false, keysCame = false;
+    // (0.115.0: the page says of a device with an earlier version that it cannot be asked)
+    const bool first = !m_answered.contains(device), knew = m_knowsChange.contains(device);
+    m_answered.insert(device);
+    if (answer.value(QStringLiteral("knowsAsks")).toArray().contains(QLatin1String("change")))
+        m_knowsChange.insert(device);
+    else
+        m_knowsChange.remove(device);
+    if (m_setUp == SetUpResult::Asking && (first || knew != m_knowsChange.contains(device)))
+        news = true;
+    std::optional<bool> mayChange; // (what it says to it, when this is over)
     // (0.113.0: it has another key of its own than the one it told)
     if (const QString own = answer.value(QStringLiteral("deviceKey")).toString().left(64);
         !own.isEmpty() && m_keysOf.contains(device) && m_keysOf.value(device).own.fingerprint != own && m_otherKey.value(device) != own) {
@@ -338,6 +362,13 @@ void Locks::onAnswer(const QString &device, const QJsonObject &answer)
                 emit logged(QStringLiteral("The lock \"devices\" is open."));
                 tryToOpen();
             }
+        } else if (kind == QLatin1String("change") && m_setUp == SetUpResult::Asking && nonce == m_change.nonce && m_state == State::Open && allowedAs(device)) {
+            m_change.said.insert(device, state);
+            news = true;
+            if (state == QLatin1String("given") && sameBytes(secret, m_change.secret))
+                mayChange = true;
+            else if (state == QLatin1String("refused"))
+                mayChange = false;
         } else if (kind == QLatin1String("emergency") && isEmergencyAsked() && nonce == m_emergency && m_state == State::Closed) {
             m_saidEmergency.insert(device, state);
             news = true;
@@ -362,6 +393,23 @@ void Locks::onAnswer(const QString &device, const QJsonObject &answer)
         takeDevices();
     if (news)
         emit changed();
+    if (!mayChange)
+        return;
+    QString name = device;
+    for (const net::PeerRecord &r : m_server->service()->peers()->peers())
+        if (r.deviceId() == device)
+            name = r.name;
+    if (*mayChange) {
+        emit logged(QStringLiteral("The change of the locks was allowed on \"%1\".").arg(name));
+        const QByteArray fileSecret = m_choice.fileSecret;
+        finishSetUp(fileSecret);
+    } else {
+        m_refusedBy = name;
+        emit logged(QStringLiteral("The change of the locks was refused on \"%1\". They stay as they are.").arg(name));
+        m_server->addNotice(NasServer::tr("Somebody wanted to change the locks of the encrypted projects on this page, and \"%1\" said no. The locks are as they were. If it was not you, somebody "
+                                          "knows the password of this page: set another one.").arg(name));
+        endSetUp(SetUpResult::Refused);
+    }
 }
 
 QList<QPair<QString, QString>> Locks::deviceStates(bool emergency) const
@@ -648,6 +696,7 @@ void Locks::pairToken(const QString &address)
     if (m_ending || m_state == State::Closed || m_state == State::Closing)
         return;
     m_pairedNow.clear();
+    stopChange(); // (another token: other locks than those that were asked about)
     if (m_setUp != SetUpResult::Running) // (what the last try brought is not said any more)
         m_setUp = SetUpResult::None;
     // (by this the token knows its server again; nothing hangs on it)
@@ -661,6 +710,7 @@ void Locks::takeOff(const QString &tokenName, bool off)
         if (v.token.name() == tokenName)
             v.off = off;
     m_pairedNow.clear();
+    stopChange();
     if (m_setUp != SetUpResult::Running)
         m_setUp = SetUpResult::None;
     m_tokenLink.stopPairing();
@@ -744,6 +794,8 @@ void Locks::close(const QString &why)
     emit logged(QStringLiteral("The encrypted projects are being closed: %1.").arg(why));
     m_gone.stop();
     m_tokenGone.stop();
+    if (m_setUp == SetUpResult::Asking)
+        endSetUp(SetUpResult::StillOpenOnly);
     setState(State::Closing);
     m_vault->shutDown();
 }
@@ -765,6 +817,8 @@ void Locks::onVaultEnded()
             crypto::wipe(s);
         m_shares.clear();
         emit ended();
+    } else if (m_startOver) {
+        finishStartOver();
     } else {
         askNow();
     }
@@ -807,8 +861,10 @@ void Locks::shutDown()
 
 void Locks::setUp(bool token, bool devices, bool file, const LockBox::Place &place, const QStringList &allowed, const QString &addition)
 {
-    if (m_setUp == SetUpResult::Running || m_ending)
+    if (m_setUp == SetUpResult::Running || m_startOver || m_ending)
         return;
+    if (m_setUp == SetUpResult::Asking) // (other choices take the place of those that were asked about)
+        stopChange();
     m_setUpProblem.clear();
     m_setUpAt = place;
     if (!token && !devices && !file)
@@ -852,40 +908,179 @@ void Locks::setUp(bool token, bool devices, bool file, const LockBox::Place &pla
 void Locks::readFileForSetUp()
 {
     if (!m_choice.file)
-        return finishSetUp(QByteArray());
+        return setUpWith(QByteArray());
     const KeyPlace::Parts p = KeyPlace::parse(m_choice.place.address);
     if (p.kind != KeyPlace::Parts::None)
         m_choice.place.address = p.address;
     m_setUpPlace.read(m_choice.place);
 }
 
+// ---- 0.115.0: a change of the locks needs a yes
+
+void Locks::setUpWith(const QByteArray &fileSecret)
+{
+    m_choice.fileSecret = fileSecret;
+    if (m_state == State::Open)
+        askForChange();
+    else
+        finishSetUp(fileSecret);
+}
+
+void Locks::askForChange()
+{
+    const QList<net::PeerRecord> there = m_server->service()->peers()->peers();
+    if (std::none_of(there.begin(), there.end(), [this](const net::PeerRecord &r) { return !r.legacy && !r.server && allowedAs(r.deviceId()); }))
+        return endSetUp(SetUpResult::NobodyToAsk);
+    Change c;
+    c.nonce = QString::fromLatin1(randomBytes(16).toHex());
+    c.secret = randomBytes(32);
+    QString why;
+    c.message = m_box.messageForChange(m_choice.server, c.secret, &why);
+    if (c.message.isEmpty())
+        return endSetUp(SetUpResult::Failed, why);
+    if (!m_choice.tokens.isEmpty())
+        c.what.locks << QLatin1String(LockBox::kToken);
+    if (m_choice.devices)
+        c.what.locks << QLatin1String(LockBox::kDevices);
+    if (m_choice.file)
+        c.what.locks << QLatin1String(LockBox::kFile);
+    // (by the keys: a device that has a new one could not open the locks until now)
+    const QList<LockBox::Allowed> now = m_box.allowed();
+    const auto nameOf = [this](const LockBox::Allowed &a) {
+        const QString name = namesOf(a).join(QStringLiteral(", ")).simplified();
+        return name.isEmpty() ? a.key().name + QLatin1Char(' ') + a.key().fingerprint.left(16) : name;
+    };
+    const auto has = [](const QList<LockBox::Allowed> &l, const LockBox::Allowed &a) {
+        return std::any_of(l.begin(), l.end(), [&](const LockBox::Allowed &x) { return sameKey(x, {a.writer, a.recovery, a.own}); });
+    };
+    for (const LockBox::Allowed &a : std::as_const(m_choice.allowed))
+        (has(now, a) ? c.what.devices : c.what.added) << nameOf(a);
+    for (const LockBox::Allowed &a : now)
+        if (!has(m_choice.allowed, a))
+            c.what.removed << nameOf(a);
+    m_change = c;
+    m_setUp = SetUpResult::Asking;
+    m_changeEnd.start();
+    emit logged(QStringLiteral("Other locks were chosen on the setup page. The server asks the allowed devices whether they may be changed."));
+    emit changed();
+    askNow();
+}
+
+void Locks::stopChange()
+{
+    if (m_setUp == SetUpResult::Asking)
+        endSetUp(SetUpResult::None);
+}
+
+QList<QPair<QString, QString>> Locks::changeStates() const
+{
+    QList<QPair<QString, QString>> l;
+    if (m_setUp != SetUpResult::Asking)
+        return l;
+    for (const net::PeerRecord &r : m_server->service()->peers()->peers()) {
+        const QString id = r.deviceId();
+        if (r.legacy || r.server || !allowedAs(id))
+            continue;
+        l.append({r.name, m_change.said.contains(id) ? m_change.said.value(id) : m_answered.contains(id) && !m_knowsChange.contains(id) ? QStringLiteral("old") : QString()});
+    }
+    return l;
+}
+
+// ---- 0.115.0: none of the allowed devices is left
+
+void Locks::startOver()
+{
+    if (m_startOver || m_ending || m_setUp == SetUpResult::Running || (m_state != State::Open && m_state != State::Closed))
+        return;
+    stopChange();
+    stopEmergency();
+    m_startOver = true;
+    emit logged(QStringLiteral("On the setup page it was asked to set the encrypted projects and their locks aside."));
+    if (m_state == State::Open)
+        close(QStringLiteral("they are set aside"));
+    else
+        finishStartOver();
+}
+
+void Locks::finishStartOver()
+{
+    m_startOver = false;
+    QString why;
+    if (!putAside(&why)) { // (everything is where it was, and the locks go on)
+        m_server->addNotice(NasServer::tr("The encrypted projects could not be set aside: %1").arg(why));
+        emit logged(QStringLiteral("The encrypted projects could not be set aside: %1").arg(why));
+        askNow();
+        look();
+        emit changed();
+        return;
+    }
+    m_look.stop();
+    m_again.stop();
+    m_place.stop();
+    for (QByteArray &s : m_shares)
+        crypto::wipe(s);
+    m_shares.clear();
+    m_said.clear();
+    (void)m_box.load(); // (it is gone)
+    takeTokensOfBox();
+    m_fileState = FileState::NotLooked;
+    m_setUp = SetUpResult::None;
+    m_server->addNotice(NasServer::tr("The encrypted projects and their locks were set aside on this page. They are in the folder \"%1\" of the server's data folder, whole and still encrypted.").arg(m_setAside));
+    setState(State::NotSetUp);
+    askNow();
+}
+
+// Nothing of the encrypted projects that are here stays in the way of new locks, and nothing of them is deleted.
+bool Locks::putAside(QString *why)
+{
+    if (!QFileInfo::exists(m_folder) || QDir(m_folder).isEmpty())
+        return true;
+    const QString aside = m_folder + QLatin1Char(' ') + QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH-mm-ss"));
+    if (!QDir().rename(m_folder, aside)) {
+        *why = QStringLiteral("the folder %1 cannot be renamed").arg(m_folder);
+        return false;
+    }
+    m_setAside = QFileInfo(aside).fileName();
+    emit logged(QStringLiteral("The folder %1 of earlier locks was set aside as %2.").arg(m_folder, aside));
+    return true;
+}
+
 void Locks::endSetUp(SetUpResult r, const QString &problem)
 {
     crypto::wipe(m_choice.fileSecret);
     m_choice = LockBox::Choice();
+    crypto::wipe(m_change.secret);
+    const bool asked = !m_change.nonce.isEmpty();
+    m_change = Change();
+    m_changeEnd.stop();
     m_setUp = r;
     m_setUpProblem = problem;
     if (!problem.isEmpty())
         emit logged(QStringLiteral("The locks could not be set up: %1").arg(problem));
     emit changed();
+    if (asked && r != SetUpResult::Done) // (the windows that still ask close)
+        askNow();
 }
 
 void Locks::finishSetUp(const QByteArray &fileSecret)
 {
     m_choice.fileSecret = fileSecret;
     const bool first = m_state != State::Open;
-    if (first && m_state == State::Closing) // (it was closed while the key file was read)
+    if (first && m_state != State::NotSetUp && m_state != State::Lost) // (it was closed while the key file was read)
         return endSetUp(SetUpResult::StillOpenOnly);
+    // (a device that was removed from the server while the question stood)
+    const QList<net::PeerRecord> there = m_server->service()->peers()->peers();
+    m_choice.allowed.removeIf([&](const LockBox::Allowed &a) {
+        return !a.device.isEmpty() && std::none_of(there.begin(), there.end(), [&](const net::PeerRecord &r) { return r.deviceId() == a.device; });
+    });
+    if (m_choice.allowed.isEmpty())
+        return endSetUp(SetUpResult::NoKeys);
     LockBox::Secrets secrets = m_secrets;
     QString why;
     if (first) {
         // Nothing of an earlier try stays, or a key that no lock box knows would lie there: the folder is set aside, never deleted.
-        if (QFileInfo::exists(m_folder) && !QDir(m_folder).isEmpty()) {
-            const QString aside = m_folder + QLatin1Char(' ') + QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH-mm-ss"));
-            if (!QDir().rename(m_folder, aside))
-                return endSetUp(SetUpResult::Failed, QStringLiteral("the folder %1 cannot be renamed").arg(m_folder));
-            emit logged(QStringLiteral("The folder %1 of earlier locks was set aside as %2.").arg(m_folder, aside));
-        }
+        if (!putAside(&why))
+            return endSetUp(SetUpResult::Failed, why);
         const QString livesync = m_folder + QStringLiteral("/livesync");
         if (!QDir().mkpath(livesync))
             return endSetUp(SetUpResult::Failed, QStringLiteral("the folder %1 cannot be made").arg(livesync));

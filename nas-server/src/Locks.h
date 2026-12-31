@@ -18,6 +18,13 @@
 // devices is asked before it gets anything of the text. A project without keys of its own is for the ticked devices alone, as in 0.112.1: it is encrypted
 // to the writer's key on each of them (NasServer::setReaders).
 //
+// Other locks (0.115.0): the page's password alone is not enough for them. While the locks are open, whoever has that password could tick a device of
+// their own, and it would open the locks from then on. So one of the devices that are allowed so far has to say yes: the question goes the way of the
+// others (core/collab/ServerLocks.h), encrypted to the keys of these devices, and the writer reads there what would change. The first yes counts, and one
+// no ends it. Locks are made without a question only where there are none.
+// When none of these devices is left, startOver() closes the server's encrypted projects and sets their folder aside, whole, with the lock box in it:
+// that shows nobody anything, and new locks can be set up. Nobody is locked out by a device that is gone, and nobody gets in without one.
+//
 // The Emergency Opening opens without the locks: a device with one of these keys is asked, the writer allows it there.
 // The locks are then not looked at until the server starts again, or new ones are set up.
 #include "KeyPlace.h"
@@ -31,6 +38,7 @@
 #include <QHash>
 #include <QJsonObject>
 #include <QObject>
+#include <QSet>
 #include <QTimer>
 #include <memory>
 
@@ -122,8 +130,10 @@ public:
     // names of devices that the locks allow and that were removed from this server since: their keys still open the lock "devices"
     QStringList removedButAllowed() const;
 
-    enum class SetUpResult { None, Running, Done, NoLock, NoKeys, NoToken, TokenNotThere, FileNotRead, OtherFile, StillOpenOnly, Failed };
-    // chooses the locks: the first time, or others in place of those there are (only while it is open), or anew when the lock box is lost
+    // (0.115.0: Asking: an allowed device is asked whether the locks may be changed; Refused, NoAnswer: what came of it; NobodyToAsk: none of the allowed
+    // devices is paired with the server any more)
+    enum class SetUpResult { None, Running, Asking, Done, NoLock, NoKeys, NoToken, TokenNotThere, FileNotRead, OtherFile, StillOpenOnly, NobodyToAsk, Refused, NoAnswer, Failed };
+    // chooses the locks: the first time, or others in place of those there are (only while it is open, and with a yes), or anew when the lock box is lost
     // (the folder with the projects that nobody can open any more is set aside, never deleted). `allowed`: the ids of the devices, of
     // devices(). `token`: all of tokens(). One of them has to answer, and the key file is read, before anything is changed; the result
     // comes with changed().
@@ -131,6 +141,16 @@ public:
     SetUpResult setUpResult() const { return m_setUp; }
     QString setUpProblem() const { return m_setUpProblem; } // Failed: a sentence for the log
     FileState setUpFile() const { return m_setUpFile; }     // FileNotRead: why
+    // while the devices are asked: every allowed device that is paired with the server, and what it said: "asking", "refused", "locked", "nokey"; "old": its
+    // version does not know this question; "": nothing yet
+    QList<QPair<QString, QString>> changeStates() const;
+    QStringList changeAdds() const { return m_change.what.added; } // the devices that would be new, for the page
+    void stopChange();
+    QString refusedBy() const { return m_refusedBy; } // Refused: the device
+    // the encrypted projects that are here, with their locks, go into a folder beside this one (startedOver() once that is done), and the server has none
+    void startOver();
+    bool isStartingOver() const { return m_startOver; }
+    QString setAside() const { return m_setAside; } // the folder of the last time since the start, as the data folder has it
 
 signals:
     void changed();
@@ -154,6 +174,10 @@ private:
     void onTokensAsked(int tag);
     void takeTokensOfBox();
     void readFileForSetUp();
+    void setUpWith(const QByteArray &fileSecret); // the token and the key file are there: ask, or go on
+    void askForChange();
+    bool putAside(QString *why);
+    void finishStartOver();
     void onFile(KeyPlace::Result r, const QByteArray &content);
     void tryToOpen();
     bool open(const LockBox::Secrets &secrets, QString *why);
@@ -203,6 +227,17 @@ private:
     QString m_setUpProblem;
     LockBox::Choice m_choice; // while the key file is read
     LockBox::Place m_setUpAt;
+    struct Change {
+        QString nonce; // of the question ("" = none stands)
+        QByteArray secret, message;
+        qb::collab::serverlocks::LockChange what;
+        QHash<QString, QString> said; // device id -> state
+    };
+    Change m_change;
+    QTimer m_changeEnd;
+    QSet<QString> m_knowsChange, m_answered; // the devices whose version knows the question; those that answered anything since the start
+    QString m_refusedBy, m_setAside;
+    bool m_startOver = false;
 };
 
 } // namespace qbns
