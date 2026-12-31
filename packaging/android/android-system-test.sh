@@ -565,7 +565,8 @@ outside_steps() {
   steps=$("$ADB" shell cat "$f" < /dev/null 2>/dev/null | tr -d '\r')
   while IFS= read -r step; do
     case "$step" in
-      "input "*) if [[ "${step#input }" =~ ^[a-z0-9\ ]+$ ]]; then "$ADB" shell input ${step#input } < /dev/null > /dev/null 2>&1; fi ;;
+      "input "*) if [[ "${step#input }" =~ ^[a-z0-9\ ]+$ ]]; then "$ADB" shell input ${step#input } < /dev/null > /dev/null 2>&1
+                 else echo "NOT DONE, only small letters, digits, and spaces: $step" >> "$OUT/st-outside.log"; fi ;;
       "sleep "*) if [[ "${step#sleep }" =~ ^[0-9]+$ ]] && [ "${step#sleep }" -le 60 ]; then sleep "${step#sleep }"; fi ;;
       # (Android 0.106.0, item 346) the tablet turned: Android's user rotation, locked (0 wide, 1 upright), as a writer turns it
       "rotate "*) if [[ "${step#rotate }" =~ ^[0-3]$ ]]; then

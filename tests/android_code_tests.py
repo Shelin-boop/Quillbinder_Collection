@@ -76,7 +76,7 @@ check("the source is there", files > 300, files)
 wrong = [f"{p}:{n} {c}" for p, l in sorted(found.items()) if len(l) > ALLOWED.get(p, 0) for n, c in l]
 check("no dynamic_cast across a plug-in's border", not wrong, "; ".join(wrong))
 
-looked, gone = 0, []
+looked, gone, refused = 0, [], []
 folder = os.path.join(ROOT, "tests", "crashsafe")
 for name in sorted(os.listdir(folder)):
     if name.endswith((".cpp", ".h")):
@@ -87,6 +87,10 @@ for name in sorted(os.listdir(folder)):
             wanted = m.group(1) or m.group(2)
             if wanted not in literals and wanted not in NAMES_ELSEWHERE:
                 gone.append(f"{name}:{text.count(chr(10), 0, m.start()) + 1} {wanted}")
+        for m in re.finditer(r'"(input [^"<\n]*)"', text):
+            if not re.fullmatch(r"input [a-z0-9 ]+", re.sub(r"%\d", "1", m.group(1))) and "output" not in m.group(1):
+                refused.append(f"{name}:{text.count(chr(10), 0, m.start()) + 1} {m.group(1)}")
+check("the script beside the tablet does every input that a case asks for (small letters, digits, spaces)", not refused, "; ".join(refused))
 check("the system test's lookups are found", looked > 300, looked)
 check("what the system test looks for by name is in the program", not gone, "; ".join(gone))
 

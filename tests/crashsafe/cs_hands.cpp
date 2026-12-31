@@ -3912,7 +3912,6 @@ void caseAW12()
     leaveWindowsOpen(true);
     noKeyboardAttached(true);
     AppSettings &as = AppSettings::instance();
-    as.backupOnClose = as.backupOnOpen = as.backupOnManualSave = false;
     const QString lost = QStringLiteral("Marta counted the boats, and none came back.");
     MainWindow *w = nullptr;
     const quint32 seed = seedOfRun();
@@ -3942,7 +3941,6 @@ void caseAW12()
 
         // a project whose backup has a passage that the project has no more, and a folder with an older one
         const QString at = ctx().work + QStringLiteral("/aw12-%1").arg(way), older = at + QStringLiteral("/an old drive");
-        as.backupDir = at + QStringLiteral("/backups");
         const QString index = smallProject(at, way ? QStringLiteral("Der Leuchtturmwärter und das zwölfte Schiff") : QStringLiteral("The Lighthouse Keeper and the Twelfth Ship"));
         if (!w)
             w = openWindow(index);
@@ -3953,6 +3951,9 @@ void caseAW12()
         waitFor([w, way] { const QSize s = w->screen()->size(); return way ? s.height() > s.width() : s.width() > s.height(); }, 10000);
         settle(2000);
         Project *p = w->project();
+        // (after the opening: a project that opens or closes reads the settings from their file again; the folder of every case's backups has other ones)
+        as.backupDir = at + QStringLiteral("/backups");
+        as.backupOnClose = as.backupOnOpen = as.backupOnManualSave = false;
         QString err;
         QTextDocument *text = p->docs()->text(p->draft()->children.first()->id);
         const QString before = text->toPlainText();
@@ -4018,8 +4019,8 @@ void caseAW12()
             outsideSteps({QStringLiteral("input text zzz")}, 30000);
             check(waitFor([&] { return search->text() == QLatin1String("zzz") && findings->topLevelItemCount() == 0; }, 6000), who + QStringLiteral("words that no passage has: the list is empty"), search->text());
             search->clear();
-            outsideSteps({QStringLiteral("input text Marta")}, 30000);
-            check(waitFor([&] { return search->text() == QLatin1String("Marta") && findings->topLevelItemCount() == 1; }, 6000), who + QStringLiteral("a word of the passage finds it"), search->text());
+            outsideSteps({QStringLiteral("input text boats")}, 30000); // (the script takes small letters alone)
+            check(waitFor([&] { return search->text() == QLatin1String("boats") && findings->topLevelItemCount() == 1; }, 6000), who + QStringLiteral("a word of the passage finds it"), search->text());
             picture("check-search");
             QGuiApplication::inputMethod()->hide();
             settle(1800);

@@ -45,6 +45,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - `v0114s` (about 25 s on a PC): the state's button and the network icons (`LiveSyncPlace`) in all states, English and German, at every third pixel of the binder's width, in the editor's footer, and with a larger font.
   Without the fix (the button as wide as the word of the moment) the place checks fail.
 - **A-W12** (`cs_hands.cpp`, a 12-inch tablet's screen): the window of **Check and Clean Up...** with a finger, wide, in English, and with a pen, upright, in German: a look, its four pages, a passage found with the on-screen keyboard, another folder added, the place for the numbers, and (wide) Android's list of recent apps in front while the program looks through 62 backups: it has its result when it is in front again. Then a cleanup by hand: a tick by a tap on the date, the question, the backup is put aside, the undo, the same once more, and deleting for good. At the end the same project through **File > Check and Clean Up a Project...**, chosen with a tap.
+  Its first run (system test 52897402904) failed three times, each a fault of the case: the script beside the tablet types small letters, digits, and spaces alone, and skipped "Marta" without a word (it says "NOT DONE" in `st-outside.log` now, and `android_code_tests.py`
+  reads the cases for such a step); and the backup folder was set before the project was opened, which reads the settings from their file again, so the look found the backups of the round before.
 
 ## v0114t, and A-W11's pictures (Android 0.114.0)
 
