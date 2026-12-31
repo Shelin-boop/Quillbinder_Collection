@@ -7,7 +7,10 @@
 //              The question comes as before when the server does not answer, is not there, or its locks are closed; Cancel in the window that waits; "Keep
 //              hosting ..." keeps the hosting here
 //   closekeys  the same with an encrypted project, and with the server's locks closed
-//   ./qb_v0115h_tests /tmp/shots        (QB_V0115H_PART=<back|close|closekeys>[,...] runs those parts)
+//   closenow   closed in the very moment in which the hosting moves (the server has it, this device's sessions have not followed; signed, the server's answer is
+//              not there yet), or in which the server was connected again and has not said that its copy is complete: it waits, and does not ask. (Before, the
+//              question came in all three; seen first on a machine under load)
+//   ./qb_v0115h_tests /tmp/shots        (QB_V0115H_PART=<back|close|closekeys|closenow>[,...] runs those parts)
 static const char *kSuite = "v0115h";
 #include "nas_keys_fixture.h"
 
@@ -19,6 +22,7 @@ static const char *kSuite = "v0115h";
 #include <QDir>
 #include <QFile>
 #include <QProgressDialog>
+#include <QThread>
 #include <QtTest/QTest>
 
 // ================================================================== back
@@ -265,6 +269,101 @@ static void testCloseKeys(const QString &tmp)
     check(c.closed && c.asked == 0 && c.wait.isEmpty() && svc.isHosting(uuid) && textIn(m.folder, m.ch1) != textIn(n.copy(uuid), m.ch1), QS("the window closes at once, nobody else is there, and the PC has the last words"), [&] { return told(c); });
 }
 
+static void testCloseNow(const QString &tmp)
+{
+    std::printf("== closed in the very moment in which the hosting moves\n");
+    Nas n(tmp);
+    Here desk(tmp, QS("Desk"));
+    Service &svc = *desk.dev.svc;
+    QString err;
+    check(n.start() && letIn(n.b, n.s, desk.dev, &err), QS("the server and this program"), [&] { return err + n.says(); });
+    const Made m = makeProject(tmp + QS("/mine"), QS("The Harbor"));
+    const QString file = m.folder + QS("/The Harbor.qbx"), deskId = desk.dev.id->deviceId(), server = desk.dev.serverId();
+    check(putOn(desk.dev, m.folder, &err) && n.hosts(QS("The Harbor")), QS("a project is on the server"), [&] { return err + n.says(); });
+    RegistryEntry e;
+    svc.registry()->findByFolder(m.folder, &e);
+    const QString uuid = e.uuid, there = n.s.copyOf(uuid);
+    const auto lead = [&] {
+        desk.w->show();
+        return desk.w->openProject(file) && waitFor([&] {
+            n.b.press("/project/host", {{QS("project"), uuid}, {QS("device"), deskId}});
+            return waitFor([&] { return svc.isHosting(uuid) && HandToServer::serverFor(svc, uuid) == server; }, 5000);
+        }, 40000);
+    };
+    const auto stand = [&](int signal) { ::kill(pid_t(n.s.proc->processId()), signal); };
+    const auto taken = [&](const Closed &c) { return c.closed && c.asked == 0 && !svc.isHosting(uuid) && svc.authority(uuid)->host() == server; };
+    const auto arrives = [&](const char *words) { return waitFor([&] { return textIn(there, m.ch1).contains(words) && textIn(m.folder, m.ch1) == textIn(there, m.ch1); }); };
+
+    check(lead() && type(desk, m.ch1, QS(" The first evening.")), QS("the PC hosts it, and the writer types"), [&] { return n.says(); });
+    // a slow machine: when the server's word comes that it hosts, the clock of HandToServer is due in the same round, before the sessions follow
+    // (Service::followNewHost: one turn later)
+    int moved = 0;
+    bool still = false;
+    const auto c1 = QObject::connect(svc.authority(uuid), &Authority::hostChanged, svc.authority(uuid), [&](const QString &host, qint64) {
+        moved += host == server;
+        still = svc.isHosting(uuid) && !svc.authority(uuid)->isHost();
+    });
+    QTimer slow;
+    QObject::connect(&slow, &QTimer::timeout, &slow, [&] {
+        if (svc.authority(uuid)->state() == AuthState::Retired)
+            QThread::msleep(150);
+    });
+    slow.start(1);
+    Closed c = closeWindow(desk);
+    slow.stop();
+    QObject::disconnect(c1);
+    check(moved == 1 && still, QS("(the server hosts, and this device's sessions have not followed yet)"), QS("%1 %2").arg(moved).arg(still));
+    check(taken(c), QS("the window closes without a question"), [&] { return told(c) + n.says(); });
+    check(arrives("The first evening."), QS("... the last words are on the server"));
+
+    check(lead() && type(desk, m.ch1, QS(" The second evening.")), QS("the PC hosts it again, and the writer types"), [&] { return n.says(); });
+    // the hosting is on its way already (the server's page, or by itself after a minute): signed, and the server's answer is not there yet
+    const auto c2 = QObject::connect(svc.authority(uuid), &Authority::stateChanged, svc.authority(uuid), [&](AuthState s) {
+        if (s == AuthState::Retired)
+            stand(SIGSTOP);
+    });
+    check(svc.transferHosting(uuid, server, &err) && waitFor([&] { return svc.authority(uuid)->state() == AuthState::Retired; }) && svc.isHosting(uuid), QS("(the hosting is on its way to the server)"), err);
+    QObject::disconnect(c2);
+    QTimer::singleShot(1200, desk.w, [&] { stand(SIGCONT); });
+    c = closeWindow(desk);
+    stand(SIGCONT);
+    check(taken(c) && c.wait.contains(QLatin1String("\"NAS <1>\"")), QS("the window waits for it, and closes without a question"), [&] { return told(c) + n.says(); });
+    check(arrives("The second evening."), QS("... what was typed is on the server"), [&] { return QString::fromUtf8(textIn(there, m.ch1)); });
+
+    // the server was connected a moment ago, and has not said that its copy is complete
+    check(lead(), QS("the PC hosts it again"), [&] { return n.says(); });
+    const auto justNow = [&] { return svc.isRunning() && HandToServer::serverFor(svc, uuid, nullptr, false) == server && HandToServer::serverFor(svc, uuid).isEmpty(); };
+    const bool caught = waitFor([&] {
+        svc.setKeepHosting(true);
+        const bool away = desk.w->close();
+        svc.stop();
+        svc.setKeepHosting(false);
+        const auto c3 = QObject::connect(&svc, &Service::projectChanged, &svc, [&] {
+            if (justNow())
+                stand(SIGSTOP);
+        });
+        const bool there = away && svc.start(&err) && waitFor(justNow, 40000);
+        QObject::disconnect(c3);
+        pause(300); // (what the server had sent before it stood still)
+        if (there && justNow())
+            return true;
+        stand(SIGCONT);
+        desk.w->show();
+        return !desk.w->openProject(file) || !lead();
+    }, 120000);
+    desk.w->show();
+    check(caught && desk.w->openProject(file) && justNow() && type(desk, m.ch1, QS(" The third evening.")), QS("(the server is connected, and is still looking at its copy)"), [&] { return err + n.says(); });
+    c = closeWindow(desk);
+    check(!c.closed && c.asked == 1 && c.ms > 4000 && c.ms < 15000 && c.question.contains(QLatin1String("The server \"NAS <1>\" did not take over")) && svc.isHosting(uuid),
+          QS("it takes long (a first copy, say): the question comes after a few seconds, and No keeps the window open"), [&] { return told(c); });
+    check(justNow(), QS("(... it is still so)"));
+    QTimer::singleShot(1200, desk.w, [&] { stand(SIGCONT); });
+    c = closeWindow(desk);
+    stand(SIGCONT);
+    check(taken(c), QS("the window waits a moment for it, and closes without a question"), [&] { return told(c) + n.says(); });
+    check(arrives("The third evening."), QS("... the last words are on the server"));
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -293,7 +392,7 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList parts = qEnvironmentVariable("QB_V0115H_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("back"), testBack}, {QS("close"), testClose}, {QS("closekeys"), testCloseKeys}};
+    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("back"), testBack}, {QS("close"), testClose}, {QS("closekeys"), testCloseKeys}, {QS("closenow"), testCloseNow}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;
