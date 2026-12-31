@@ -32,6 +32,16 @@ why; the details of each part are in the header of its files and in `live-sync-a
   snapshot is there or can be taken again. `Service::notice` is shown by the NAS server's page only, a desktop shows nothing of it: the new notice has a way of its own (`folderTouched`, `takeFolderNote`).
 - Checks: `v0114f`. Without `KnownFiles::look` 34 of its checks fail. With a server and devices as processes of their own, also of 0.113.0: `v0113n`, parts `syncednas` and `syncedhost`. Not tried: OneDrive itself, Windows' file locks while such a program uploads.
 
+## 0.114.0: a full drive while a whole copy is taken in (2026-12-31)
+- **What happened** (found by `lsr`, seed 240068; the fault is in 0.113.0, too): `ClientSession::placeFullSync` put the files in place, took over the host's `seq` and revisions, and only then wrote the list of the versions
+  (`VersionStore::replaceAll`). With a full drive that write failed and the store went back to the versions of before, but the session already counted as the newest one: the next connection compared nothing, and the old versions were saved for good. The host
+  then answered every request on such a file with `VERSION_CHANGED`, and after 40 tries `ClientSettle` made a recovery draft of it, together with the new document in the same request.
+- It took a device that ended between the files and its state (then the plan of the next start is empty, and needs no room), a full drive at that start, and a change made then.
+- **Now** the versions are written first, right after the files. When that fails, `seq`, the revisions, `KnownFiles::follow` and `m_compare` stay as they were (at least `Compare::Changed`), so the next connection compares again.
+- **The open windows are told in any case** (`replicaReplaced`): when the state cannot be saved, at once, because the session goes on from the host's versions, and a window with the older text would have written it on top of the newer one;
+  when the versions cannot be saved, with the next whole copy (`m_untold`), as its own plan is empty then.
+- Checks: `ls4`, "a full drive while the copy is brought up as a whole" (4 fail without the repair), and the seed in `lsr`. With that seed the device was also ended at each of the changes 1 to 90 of the drive: 0 failures, before 6.
+
 ## 0.114.0: a folder that an earlier sharing left its marks in (2026-12-30)
 - **What happened:** `livesync/authority.json` names the host by its device id, a hash of the key in the system's key store. A device that is set up anew has another id and no `registry.json`, so it took its own
   earlier self for another device, and `Service::shareProject` refused. The message told the writer to delete the folder. Setting everything up once more made it no better, and Save As took the folder along.
