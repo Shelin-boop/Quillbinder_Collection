@@ -126,6 +126,19 @@ void check(bool ok, const QString &what, const QString &detail)
     std::fflush(stdout);
 }
 
+void goal(bool ok, const QString &what, const QString &detail)
+{
+    if (ok) {
+        check(true, what, detail);
+        return;
+    }
+    heartbeat();
+    std::printf("GOAL  missed: %s\n", qPrintable(what));
+    if (!detail.isEmpty())
+        std::printf("      %s\n", qPrintable(detail.left(3000)));
+    std::fflush(stdout);
+}
+
 void note(const QString &s)
 {
     std::printf("      %s\n", qPrintable(s));

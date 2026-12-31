@@ -284,12 +284,18 @@ void ServiceControl::joinWithCode(const QString &codeOrLink)
         emit joinFinished(code.uuid, false, tr("Live Sync is off. Turn it on in File > Options > Live Sync first."));
         return;
     }
-    // the code's server: the program's (the same address and key), or the project's own on this device; its secret goes into the
-    // key store either way (the program's is there already when it is the same)
+    // the code's server: the program's (the same address and key), or the project's own on this device. What the server lets this device
+    // in by goes into the key store; 0.115.0: a login of its own that this device has for that server stays (the code carries the
+    // host's), and the program's server gets the code's when it has none (its address alone was typed in, and it asks for one)
     const collab::WanServer program = programWanServer();
-    if (code.server.key() != program.key() && !code.server.secret.isEmpty() && !setWanSecret(code.server.host, code.server.secret, &why)) {
-        emit joinFinished(code.uuid, false, why);
-        return;
+    const bool programs = code.server.key() == program.key();
+    if (!code.server.secret.isEmpty() && prefWanUser(code.server.host).isEmpty() && (!programs || wanSecret(code.server.host).isEmpty())) {
+        if (!setWanSecret(code.server.host, code.server.secret, &why)) {
+            emit joinFinished(code.uuid, false, why);
+            return;
+        }
+        if (programs)
+            wanSettingsChanged();
     }
     if (!m_svc->wanOn()) { // (joining over the internet needs it: the writer chose to join)
         setWanEnabled(true);

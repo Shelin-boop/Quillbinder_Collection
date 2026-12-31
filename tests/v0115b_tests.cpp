@@ -29,7 +29,10 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QIcon>
+#include <QInputMethodEvent>
+#include <QPointingDevice>
 #include <QStyleFactory>
+#include <QTabletEvent>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextBlock>
@@ -278,6 +281,40 @@ int main(int argc, char **argv)
     QTest::keyClicks(e, QS("x"));
     check(!text->popup()->isVisible() && e->toPlainText().size() == len.size() + 1, QS("... and so does writing on; the letter is typed"));
     e->undo();
+    // the words of an on-screen keyboard come without keys; an empty message of the input method is no writing
+    QTest::mouseClick(text, Qt::LeftButton);
+    settle();
+    QInputMethodEvent nothing;
+    QCoreApplication::sendEvent(e, &nothing);
+    check(text->popup()->isVisible(), QS("An empty message of the input method leaves the colors open"));
+    QInputMethodEvent word;
+    word.setCommitString(QS(" rain"));
+    QCoreApplication::sendEvent(e, &word);
+    check(!text->popup()->isVisible() && e->toPlainText().endsWith(QLatin1String(" rain")), QS("... and a word from an on-screen keyboard closes them; it is written"));
+    e->undo();
+    // a pen: its press goes to the button, then to the bar behind it, and only then becomes the click
+    const auto pen = [&](QWidget *at) {
+        static const QPointingDevice stylus(QS("pen"), 77, QInputDevice::DeviceType::Stylus, QPointingDevice::PointerType::Pen,
+                                            QInputDevice::Capability::Position | QInputDevice::Capability::Pressure, 1, 1);
+        const QPointF p = QRectF(at->rect()).center();
+        QTabletEvent down(QEvent::TabletPress, &stylus, p, at->mapToGlobal(p), 0.5, 0, 0, 0, 0, 0, Qt::NoModifier, Qt::LeftButton, Qt::LeftButton);
+        QCoreApplication::sendEvent(at, &down);
+        QTest::mouseClick(at, Qt::LeftButton);
+        settle();
+    };
+    pen(text);
+    check(text->popup()->isVisible(), QS("A tap with a pen opens the colors"));
+    pen(text);
+    check(!text->popup()->isVisible(), QS("... a second one closes them"));
+    pen(text);
+    put(e, QS("stone"));
+    check(text->popup()->isVisible(), QS("(open once more)"));
+    pen(text->popup()->swatches().at(1));
+    check(!text->popup()->isVisible() && fg(QS("stone")) == blue, QS("... and a tap on a color applies it"), fg(QS("stone")).name());
+    QTest::mouseClick(text, Qt::LeftButton);
+    settle();
+    pen(e->viewport());
+    check(!text->popup()->isVisible(), QS("... and a tap with the pen into the text closes them"));
 
     // ---- a dark paper: the ordinary color is the light one that is seen
     as.theme = QS("dark");
