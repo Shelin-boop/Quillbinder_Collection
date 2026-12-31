@@ -829,6 +829,8 @@ run_case() {
   # (Android 0.100.0) Speech Transcription is a built-in part on Android (the APK's assets), not one of the build's tool
   # plug-ins as on Linux: its cases install it from the package of this build first, as the program's start does
   case "$id" in S-R0[1-6]|U-23|A-S01|A-M01) EXTRA_ENV+=("QB_BUILTIN_ADDONS=$DEV/build/addons-dist") ;; esac
+  # (Android 0.114.0) every entry of the menu monkey in its log: the last line says where it was
+  case "$id" in S-E04) EXTRA_ENV+=("QB_CS_MONKEY_ALL=1") ;; esac
   case "$id" in S-F14) fetch_pocket; EXTRA_ENV+=("QB_CS_POCKET_DIR=$DEV/build/pocket-en") ;; esac
   # (item 162) A-R02: the real models and the engine packages
   case "$id" in A-R02) fetch_models ;; S-F14) push_engines ;; A-R03) fetch_model addons/translation-proofreading/source/resources/catalog.json qwen3-1.7b ;; esac
@@ -860,6 +862,7 @@ run_case() {
   local c0 r secs v=""
   c0=$(date +%s)
   WATCH_NEEDS=$needs; WATCH_DIR="$DEV/results/$name"
+  printf '%s' "$name" > /tmp/qbst-case
   r=$(run_app "$limit" "$DEV/results/$name/case.log" --case "$id" "$DEV/results/$name")
   WATCH_NEEDS=""
   secs=$(( $(date +%s) - c0 ))
@@ -1043,6 +1046,31 @@ r=$(run_app 1500 "$DEV/fixtures.log" --fixtures "$DEV/fixtures")
 "$ADB" pull "$DEV/fixtures.log" "$OUT/st-fixtures.log" > /dev/null 2>&1
 say "fixtures: $r, $(tail -1 "$OUT/st-fixtures.log" 2>/dev/null | tr -d '\r') ($(mins))"
 
+# (Android 0.114.0) what the machine under the tablet has left, into the job's own log while the cases run: twice the machine went away in the
+# middle of S-E04 (tablet 5 of the runs 52897402904 and 52924205903, "The runner has received a shutdown signal") and took every log
+# with it. One line every five minutes, and every minute when the memory gets short; with less than 600 MB the case is ended (it then
+# counts as failed) before the machine goes down
+watch_machine() {
+  local n=0 free emu app name last pid
+  while sleep 60; do
+    n=$((n + 1))
+    free=$(awk '/^MemAvailable:/ { printf "%d", $2 / 1024 }' /proc/meminfo)
+    [ $((n % 5)) -eq 0 ] || [ "$free" -lt 3000 ] || continue
+    emu=$(ps -eo rss=,comm= | awk '$2 ~ /^qemu/ { printf "%s%d", c, $1 / 1024; c = "+" }')
+    name=$(cat /tmp/qbst-case 2>/dev/null)
+    pid=$(alive); pid=${pid%% *}
+    app=""; [ -n "$pid" ] && app=$("$ADB" shell ps -A -o PID,RSS < /dev/null 2>/dev/null | tr -d '\r' | awk -v p="$pid" '$1 == p { printf "%d", $2 / 1024 }')
+    last=$("$ADB" shell tail -n 1 "$DEV/results/$name/case.log" < /dev/null 2>/dev/null | tr -d '\r' | cut -c1-160)
+    echo "  machine ($(mins)): $free MB of memory free, the tablet takes ${emu:-?} MB, the program on it ${app:-?} MB, disk $(df -h --output=avail / | tail -1 | tr -d ' ') free; $name: $last"
+    if [ "$free" -lt 600 ]; then
+      echo "  machine: too little memory, $name is ended"
+      "$ADB" shell am force-stop "$PKG" < /dev/null > /dev/null 2>&1
+    fi
+  done
+}
+watch_machine &
+WATCHER=$!
+
 # ---- the cases
 # (2026-12-23) the whole run's cases by name: when a tablet is lost, only those that no tablet came to run again (android-test-join.py)
 say "list=$(awk -v o=" $ONLY " '$1 != "" && (o ~ /^ *$/ || index(o, " " $1 " ")) { printf "%s%s", c, $1; c = "," }' "$OUT/st-list-run.txt")"
@@ -1096,6 +1124,7 @@ tar -C "$OUT" -czf "$OUT/st-logs.tar.gz" st-logs 2>/dev/null
 rm -rf "$OUT/st-logs"
 "$ADB" emu kill > /dev/null 2>&1
 sleep 3
+pkill -P $WATCHER 2>/dev/null; kill $WATCHER 2>/dev/null
 kill $EMU 2>/dev/null
 [ -n "$EMU2" ] && kill "$EMU2" 2>/dev/null
 nf=$((failed + hung + broke + left))

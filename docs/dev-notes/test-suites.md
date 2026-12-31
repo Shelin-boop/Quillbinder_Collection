@@ -34,6 +34,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   the voices (page opened, language changed, failed, stopped, beside another download, after the model, Play), the speed line, a reading that measures, the German program.
 - With the real engine and model it was tried by hand on Linux (2026-12-30: the English voices come when the page is opened), not on a tablet.
 
+## The machine under the tablet (Android 0.114.0)
+
+- Tablet 5 of the system tests 52897402904 and 52924205903 went away with "The runner has received a shutdown signal", both times about 40 to 45 minutes into **S-E04** (the menu monkey, 32 to 39 minutes in 0.113.0), and took every log with it. The first time counted as GitHub's accident; twice at the same place is none.
+  `watch_machine` in `android-system-test.sh` now writes the machine's free memory, the emulator's and the program's memory, and the last line of the running case into the job's own log, which GitHub keeps even then, and ends a case before the memory is used up. S-E04 writes every menu entry it chooses.
+
 ## v0114c, v0114s, and A-W12 (0.114.0, on a tablet)
 
 - `v0114c` (**Project > Check and Clean Up...**, `QB_V0114C_PART=sentences|hidden|untouched|copies|trial|rubbish|trouble|limits|later|names|fonts|crash|window`; about a minute on a PC). "hidden" makes four projects with a history by chance (passages taken out, moved, reworded, documents deleted;

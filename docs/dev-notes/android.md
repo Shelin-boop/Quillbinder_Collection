@@ -36,7 +36,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   Translation Helper, and **From Folder** did not take its files (`v0111i` on the emulated tablet, run 52873976398; the PC build cannot find it). Never in a release. `tests/android_code_tests.py` reads the source for such a cast now: run it after every take-over from Linux.
 - **Open** (`v0109c`, runs 52873976398, 52882424120, and 52924199503): the first menu of the suite, 0.2 s after a new window, did not come within 3 s; every later one did. In two other runs on tablets and 50 on a PC build all came. The third run wrote down what happened: the
   menu was shown and got the keys, nothing hid it, but Qt had not said that it could be drawn. The menu code has not changed since 0.113.0. The suite now waits 20 s more, says whether the menu comes late or not at all, and writes down what Qt says of its windows' surfaces
-  (`qt.qpa.window`); it always prints how long each menu took.
+  (`qt.qpa.window`); it always prints how long each menu took. Run 52938893857, alone on a tablet: the first menu took 1396 ms, the seven after it 280 to 403 ms (5 to 7 ms on a PC). So the first one is
+  slow on an emulated tablet, which draws without a graphics chip; that it only came late in the three runs is likely, not proven. Not known: how long it takes on a real tablet.
 - **What the Add-on Manager lists on a tablet**: only parts with a package. The writing tools without one, the importers, and the library of Live Sync over the internet are libraries inside the APK and cannot be switched off there. The app
   has no *Extra Video and Audio Formats*: `QtPlayer.cpp` says of a format without a decoder that it has to be converted, and names no part.
 
