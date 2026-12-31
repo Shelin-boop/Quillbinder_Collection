@@ -518,6 +518,25 @@ cpu_since() { # <what cpu_now said before>: "<busy, percent> <taken from this ma
   awk -v a="$1" -v b="$(cpu_now)" 'BEGIN { split(a, x); split(b, y); d = y[1] - x[1]; if (d < 1) d = 1
     printf "%d %d", 100 - 100 * (y[2] - x[2]) / d, 100 * (y[3] - x[3]) / d }'
 }
+# what the processors of both tablets do while a case runs, in the last of its repetitions (QB_ST_REPEAT)
+PROFILES=0; PROFILED=0
+profile_start() { # <case>
+  PROFILES=$((PROFILES + 1)); PROFILED=0
+  [ $PROFILES -eq "$(grep -c "^$1[[:space:]]" "$OUT/st-list-run.txt")" ] || return 0
+  PROFILED=1
+  "$ADB" shell "simpleperf record -a -e cpu-clock -f 300 --duration 50 -o /data/local/tmp/qb.perf" < /dev/null > /tmp/qbst-perf1.txt 2>&1 &
+  [ -n "$PARTNER" ] && "$ADBB" shell "simpleperf record -a -e cpu-clock -f 300 --duration 50 -o /data/local/tmp/qb.perf" < /dev/null > /tmp/qbst-perf2.txt 2>&1 &
+}
+profile_end() { # <folder>
+  [ $PROFILED = 1 ] || return 0
+  local n=1 a
+  for a in "$ADB" "$ADBB"; do
+    { tail -3 /tmp/qbst-perf$n.txt
+      "$a" shell "cd /data/local/tmp && simpleperf report -i qb.perf --sort comm 2>&1 | head -30; simpleperf report -i qb.perf --sort comm,dso 2>&1 | head -40; simpleperf report -i qb.perf --sort comm,dso,symbol 2>&1 | head -110" < /dev/null | tr -d '\r' | cut -c1-230
+    } > "$1/perf-$n.txt" 2>&1
+    n=$((n + 1))
+  done
+}
 calm() { # <case>
   local t before b=0 quiet=0 first=""
   t=$(date +%s)
@@ -881,6 +900,7 @@ run_case() {
   fi
   local c0 r secs v="" cpu0
   case "$id" in S-F09) calm "$name" ;; esac
+  [ -n "${QB_ST_REPEAT:-}" ] && profile_start "$id"
   cpu0=$(cpu_now)
   c0=$(date +%s)
   WATCH_NEEDS=$needs; WATCH_DIR="$DEV/results/$name"
@@ -913,6 +933,7 @@ run_case() {
     sleep 4
   fi
   mkdir -p "$OUT/st-logs/$name"
+  [ -n "${QB_ST_REPEAT:-}" ] && profile_end "$OUT/st-logs/$name"
   for f in case.log verify.log facts.json subcases.txt; do "$ADB" pull "$DEV/results/$name/$f" "$OUT/st-logs/$name/$f" > /dev/null 2>&1; done
   # Android 0.93.2 (to-do item 35): the program's own log lines of the case (the paste's "clipboard: ...", the
   # keyboard's "keyboard: ...", the tablet's "qb.tablet" lines), as Android's log has them
@@ -1068,6 +1089,11 @@ fresh
 r=$(run_app 1500 "$DEV/fixtures.log" --fixtures "$DEV/fixtures")
 "$ADB" pull "$DEV/fixtures.log" "$OUT/st-fixtures.log" > /dev/null 2>&1
 say "fixtures: $r, $(tail -1 "$OUT/st-fixtures.log" 2>/dev/null | tr -d '\r') ($(mins))"
+# (Android 0.114.0) named cases several times in a row, to compare what they measure between two builds (android-probe.yml)
+if [ -n "${QB_ST_REPEAT:-}" ] && [ -n "$ONLY" ]; then
+  awk -v o=" $ONLY " -v n="$QB_ST_REPEAT" 'index(o, " " $1 " ") { l[++c] = $0 } END { for (i = 1; i <= n; i++) for (j = 1; j <= c; j++) print l[j] }' \
+    "$OUT/st-list-run.txt" > "$OUT/st-list-n.txt" && mv "$OUT/st-list-n.txt" "$OUT/st-list-run.txt"
+fi
 
 # (Android 0.114.0) what the machine under the tablet has left, into the job's own log while the cases run: twice the machine went away in the
 # middle of S-E04 (tablet 5 of the runs 52897402904 and 52924205903, "The runner has received a shutdown signal") and took every log
@@ -1122,6 +1148,11 @@ while read -r id quick full needs title <&3; do
   est=$quick; [ "$PROFILE" = full ] && est=$full
   limit=$(awk -v e="$est" -v f="$FACTOR" 'BEGIN { printf "%d", e * f + 120 }')
   run_case "$id" "$title" "$limit" "$needs" "" 0
+  if [ -n "${QB_ST_REPEAT:-}" ]; then
+    rm -rf "$OUT/st-logs/$id-$n"; mv "$OUT/st-logs/$id" "$OUT/st-logs/$id-$n"
+    "$ADB" shell "rm -rf '$DEV/results/$id' '$DEV/results/$id@'*" > /dev/null 2>&1
+    continue
+  fi
   # the sub-runs the case asked for (subcases.txt: "<variant>" and NAME=VALUE pairs; QB_ST_KEEP_DATA=1 keeps the
   # app's data, as after a restart), each counted as a case of its own: <case>@<variant>
   if [ -s "$OUT/st-logs/$id/subcases.txt" ]; then
