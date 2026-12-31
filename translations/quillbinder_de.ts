@@ -7294,20 +7294,20 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
 <context>
     <name>qb::ColorPickButton</name>
     <message>
-        <source>Text color: a click colors the selected text (or what you type next); rest the mouse here for other colors</source>
-        <translation>Textfarbe: Ein Klick färbt den ausgewählten Text (oder das, was Sie als Nächstes tippen); für andere Farben die Maus hier ruhen lassen</translation>
-    </message>
-    <message>
-        <source>Highlight: a click highlights the selected text (or what you type next); rest the mouse here for other colors</source>
-        <translation>Hervorhebung: Ein Klick hebt den ausgewählten Text hervor (oder das, was Sie als Nächstes tippen); für andere Farben die Maus hier ruhen lassen</translation>
-    </message>
-    <message>
         <source>Text Color</source>
         <translation>Textfarbe</translation>
     </message>
     <message>
         <source>Highlight Color</source>
         <translation>Hervorhebungsfarbe</translation>
+    </message>
+    <message>
+        <source>Text color: the bar shows the color at the cursor or of the selection; click here or rest the mouse for the colors</source>
+        <translation>Textfarbe: Der Balken zeigt die Farbe am Cursor oder der Auswahl; für die Farben hier klicken oder die Maus ruhen lassen</translation>
+    </message>
+    <message>
+        <source>Highlight: the bar shows the highlight at the cursor or of the selection; click here or rest the mouse for the colors</source>
+        <translation>Hervorhebung: Der Balken zeigt die Hervorhebung am Cursor oder der Auswahl; für die Farben hier klicken oder die Maus ruhen lassen</translation>
     </message>
 </context>
 <context>
@@ -7327,6 +7327,10 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
     <message>
         <source>Other color...</source>
         <translation>Andere Farbe...</translation>
+    </message>
+    <message>
+        <source>Used last</source>
+        <translation>Zuletzt benutzt</translation>
     </message>
 </context>
 <context>
@@ -9238,6 +9242,38 @@ Tun Sie das, wenn Sie das Projekt geöffnet haben und alles da ist. Das Projekt 
     <message>
         <source>It still uses your one key for everything. Change it over, and it gets a key and a sheet of its own.</source>
         <translation>Es verwendet noch Ihren einen Schlüssel für alles. Umgestellt hat es einen eigenen und ein eigenes Blatt.</translation>
+    </message>
+    <message>
+        <source>Remove From the List...</source>
+        <translation>Aus der Liste nehmen...</translation>
+    </message>
+    <message>
+        <source>Remove From the List</source>
+        <translation>Aus der Liste nehmen</translation>
+    </message>
+    <message>
+        <source>This project is open. Close it first.</source>
+        <translation>Dieses Projekt ist geöffnet. Schließen Sie es zuerst.</translation>
+    </message>
+    <message>
+        <source>Remove “%1” from this list?
+
+Only the entry goes. The project, its backups, and the key on this device stay, and this device opens them by itself as before. The project comes back into the list when you open it.</source>
+        <translation>„%1“ aus dieser Liste nehmen?
+
+Nur der Eintrag geht. Das Projekt, seine Sicherungen und der Schlüssel auf diesem Gerät bleiben, und dieses Gerät öffnet sie wie bisher von selbst. Das Projekt kommt in die Liste zurück, wenn Sie es öffnen.</translation>
+    </message>
+    <message>
+        <source>Keep recovery sheet %1 for as long as you keep a copy or a backup of the project: on another device only its six words open them.</source>
+        <translation>Bewahren Sie das Wiederherstellungsblatt %1 so lange auf, wie Sie eine Kopie oder eine Sicherung des Projekts haben: Auf einem anderen Gerät öffnen sie nur seine sechs Wörter.</translation>
+    </message>
+    <message>
+        <source>The recovery sheet of this project is with its owner.</source>
+        <translation>Das Wiederherstellungsblatt dieses Projekts hat sein Besitzer.</translation>
+    </message>
+    <message>
+        <source>The old version of the project, which is not encrypted with its new key, is still there: %1</source>
+        <translation>Die alte Fassung des Projekts, die nicht mit seinem neuen Schlüssel verschlüsselt ist, liegt noch hier: %1</translation>
     </message>
 </context>
 <context>
