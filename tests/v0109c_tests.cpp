@@ -43,7 +43,9 @@
 #include <QInputMethodEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLoggingCategory>
 #include <QMenu>
+#include <QMutex>
 #include <QPlainTextEdit>
 #include <QPointingDevice>
 #include <QPushButton>
@@ -67,6 +69,7 @@
 #include <functional>
 #include <unwind.h>
 #include <memory>
+#include <utility>
 
 using namespace qb;
 
@@ -323,6 +326,10 @@ protected:
             if (o->isWindowType() || o == qApp)
                 note(QStringLiteral("event %1 to %2").arg(int(e->type())).arg(o == qApp ? QStringLiteral("the program") : nameOf(static_cast<QWindow *>(o))));
             break;
+        case QEvent::Expose:
+            if (o->isWindowType())
+                note(QStringLiteral("%1 can%2 be drawn").arg(nameOf(static_cast<QWindow *>(o)), static_cast<QWindow *>(o)->isExposed() ? QString() : QStringLiteral("not")));
+            break;
         default: break;
         }
         return false;
@@ -353,6 +360,26 @@ private:
     QWidget *m_menu;
     QElapsedTimer m_time;
     QStringList m_said;
+};
+
+// what Qt says of its windows' surfaces (it says some of it on Android's own thread)
+struct SurfaceLog
+{
+    static void add(const QString &text)
+    {
+        const QMutexLocker lock(&s_mutex);
+        if (s_said.size() < 60)
+            s_said << QTime::currentTime().toString(QStringLiteral("ss.zzz ")) + text;
+    }
+    static QString take()
+    {
+        const QMutexLocker lock(&s_mutex);
+        return std::exchange(s_said, {}).join(QStringLiteral(" | "));
+    }
+
+private:
+    static inline QMutex s_mutex;
+    static inline QStringList s_said;
 };
 
 struct MenuHand
@@ -405,6 +432,7 @@ struct MenuHand
         point(at, QEvent::MouseButtonRelease, pen);
     }
     QString how; // what happened when the submenu did not open
+    qint64 cameAfter = -1; // ms until the menu could be drawn
     static QStringList &heard() // (what MobileTouch.cpp says of each press)
     {
         static QStringList l;
@@ -419,11 +447,14 @@ struct MenuHand
         t.start();
         top.popup(at);
         if (!QTest::qWaitFor([this] { return top.isVisible() && top.windowHandle() && top.windowHandle()->isExposed(); }, 3000)) {
-            how = QStringLiteral("the menu did not come: ") + watch.said();
+            // (run 52924199503: it was shown, nothing hid it, and it could not be drawn; whether it comes later or not at all says whose fault that is)
+            const bool late = QTest::qWaitFor([this] { return top.isVisible() && top.windowHandle() && top.windowHandle()->isExposed(); }, 20000);
+            how = QStringLiteral("the menu did not come within 3 s, %1: %2; Qt: %3")
+                      .arg(late ? QStringLiteral("but after %1 ms").arg(t.elapsed()) : QStringLiteral("nor within 23 s"), watch.said(), SurfaceLog::take());
             return false;
         }
         const QRect came = top.geometry();
-        const qint64 shown = t.elapsed();
+        const qint64 shown = cameAfter = t.elapsed();
         QTest::qWait(150);
         const QPoint row = in(&top, rows[group]);
         if (pen) {
@@ -1257,8 +1288,17 @@ int main(int argc, char **argv)
     // (A-P24 and A-P01 of 2026-12-30, A-X07 before: a submenu closed just before the tap, or the next entry's came in its place and took the tap)
     mobile::installTouch();
     // the first menu right after a window has opened stays open (runs 52873976398 and 52882424120: the first of all did not come; run 52887270230: all came)
-    QStringList went;
+    QStringList went, came;
+    static QtMessageHandler usual = nullptr;
+    usual = qInstallMessageHandler([](QtMsgType type, const QMessageLogContext &c, const QString &text) { // (what Qt says of its windows' surfaces)
+        if (qstrcmp(c.category, "qt.qpa.window") == 0)
+            SurfaceLog::add(text);
+        else if (usual)
+            usual(type, c, text);
+    });
+    QLoggingCategory::setFilterRules(QStringLiteral("qt.qpa.window.debug=true"));
     for (int i = 0; i < 8; ++i) {
+        SurfaceLog::take();
         QWidget under;
         under.resize(1100, 700);
         under.show();
@@ -1270,8 +1310,12 @@ int main(int argc, char **argv)
         m.point(place, QEvent::MouseButtonRelease, true);
         if (!m.open(place, 1, true))
             went << QStringLiteral("window %1: %2").arg(i + 1).arg(m.how);
+        came << QString::number(m.cameAfter);
         m.close();
     }
+    QLoggingCategory::setFilterRules(QString());
+    qInstallMessageHandler(usual);
+    std::printf("      the menus came after (ms): %s\n", qPrintable(came.join(QStringLiteral(", "))));
     check(went.isEmpty(), QStringLiteral("the first menu right after a window has opened stays, and its submenu opens"), went.join(QStringLiteral("\n      ")));
     {
         QWidget under;

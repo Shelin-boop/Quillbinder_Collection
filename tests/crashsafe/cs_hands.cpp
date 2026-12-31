@@ -2720,7 +2720,8 @@ QStringList cutOff(QWidget *of)
             continue;
         if (!all.contains(r))
             bad << QStringLiteral("%1 is outside of the window (%2,%3 %4x%5 of %6x%7)").arg(name).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()).arg(all.width()).arg(all.height());
-        if (l ? l->wordWrap() && l->height() < l->heightForWidth(l->width()) : c->width() < c->sizeHint().width() - 1)
+        const bool inField = qobject_cast<QLineEdit *>(c->parentWidget()); // (the cross that empties a field: the field gives it its size, not its own wish)
+        if (l ? l->wordWrap() && l->height() < l->heightForWidth(l->width()) : !inField && c->width() < c->sizeHint().width() - 1)
             bad << QStringLiteral("%1 is cut off (%2x%3)").arg(name).arg(c->width()).arg(c->height());
         for (QWidget *o : std::as_const(parts))
             if (o != c && o->parentWidget() == c->parentWidget() && o->geometry().intersects(c->geometry()))
