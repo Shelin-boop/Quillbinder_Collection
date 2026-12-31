@@ -33870,10 +33870,6 @@ Bitte ändern Sie in diesem Ordner nichts von Hand.
         <translation>Das Projekt wird geteilt und lässt sich hier gerade nicht ändern. Es muss verbunden sein.</translation>
     </message>
     <message>
-        <source>The project is shared with Live Sync, and it lies in the folder of a sync program as well. Take it out of that folder first.</source>
-        <translation>Das Projekt wird mit Live Sync geteilt und liegt außerdem im Ordner eines Synchronisierungsprogramms. Nehmen Sie es zuerst aus diesem Ordner heraus.</translation>
-    </message>
-    <message>
         <source>The backup could not be made.</source>
         <translation>Die Sicherung ließ sich nicht machen.</translation>
     </message>

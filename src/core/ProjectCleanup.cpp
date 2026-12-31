@@ -1231,8 +1231,8 @@ QString whyNot(const Project *p, const pc::Result &r)
             return say(QT_TRANSLATE_NOOP("qb::cleanup", "Not every file of the project is in order. Look under \"Files\" first: a backup may be needed to repair it."));
     if (p->isFollower() && p->follower()->isReadOnly())
         return say(QT_TRANSLATE_NOOP("qb::cleanup", "The project is shared, and it cannot be changed here now. It has to be connected."));
-    if (shared(p) && r.syncFolder)
-        return say(QT_TRANSLATE_NOOP("qb::cleanup", "The project is shared with Live Sync, and it lies in the folder of a sync program as well. Take it out of that folder first."));
+    // (After 0.114.0: also a shared project in the folder of OneDrive or another sync program. 0.114.0 refused it by the folder's name alone, with that program switched off, too. Nothing is lost by it: the
+    // collection is with the host before anything goes, and a file that such a program brings back is only there again; Live Sync knows an older text by collab/KnownFiles.h)
     return QString();
 }
 
