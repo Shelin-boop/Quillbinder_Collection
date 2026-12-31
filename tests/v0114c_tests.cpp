@@ -2235,9 +2235,16 @@ static void fonts(const QString &w)
     }
 }
 
-// (the program that crashes: started by the part below, in the same home)
+// (the program that crashes: started by the part below, in the same home. A second process of a tablet that ends itself leaves no
+// exit code, whatever it was, and its launcher ends as one that was killed: so it writes down how it ends)
+static QString endedFile() { return ownHome + QS("/crash-child-ended"); }
+
 static void crashChild(const QString &)
 {
+    const auto ends = [](int code) {
+        put(endedFile(), QByteArray::number(code));
+        _exit(code);
+    };
     const QStringList a = qEnvironmentVariable("QB_V0114C_CHILD").split(QLatin1Char('|'));
     QString err;
     Small s;
@@ -2246,7 +2253,7 @@ static void crashChild(const QString &)
     s.folder = QFileInfo(s.index).absolutePath();
     s.p = Project::open(s.index, &err);
     if (!s.p)
-        _exit(3);
+        ends(3);
     const check_::Options o = optionsOf(s.p.get(), s.backups);
     const check_::Result before = check_::look(o);
     const int at = a.value(2).toInt();
@@ -2254,11 +2261,11 @@ static void crashChild(const QString &)
     clean_::Steps steps;
     steps.progress = [&](clean_::Stage stage, int, int, const QString &) {
         if (stage != clean_::Stage::Backup && stage != clean_::Stage::ReadBackup && ++n == at)
-            _exit(77);
+            ends(77);
         return true;
     };
     const clean_::Outcome out = clean_::cleanUp(s.p.get(), o, before, everything(s, before), steps);
-    _exit(out.ok ? 0 : 4);
+    ends(out.ok ? 0 : 4);
 }
 
 static void crash(const QString &w)
@@ -2278,24 +2285,24 @@ static void crash(const QString &w)
         e.insert(QS("QB_V0114C_CHILD"), QStringList{s.index, s.backups, QString::number(at)}.join(QLatin1Char('|')));
         e.insert(QS("QB_DATA_DIR"), dataDir()); // (Android: the second process has a data folder of its own otherwise, and is another device by it)
         c.setProcessEnvironment(e);
+        QFile::remove(endedFile());
         c.start(qbtest::selfProgram(), qbtest::selfArgs({outDir}));
-        // (a second process of a tablet that ends itself leaves no exit code, and its launcher ends as one that was killed)
-        const bool came = c.waitForFinished(120000), cut = came && (c.exitStatus() == QProcess::CrashExit || c.exitCode() == 77);
+        const QByteArray ended = c.waitForFinished(120000) ? bytes(endedFile()) : QByteArray("(not in time)");
         QFile::remove(s.folder + QS("/settings/lock"));
         s.p = Project::open(s.index, &why);
         if (!s.p) {
             check(false, QS("(it opens after the crash)"), why);
             return;
         }
-        if (came && !cut && c.exitCode() == 0) {
+        if (ended == "0") {
             const QList<clean_::Noted> l = clean_::noted(s.folder);
             check(l.size() == 1 && !l.first().moving && clean_::cutOff(s.folder).first.isEmpty() && clean_::undo(s.p.get(), l.value(0).first).ok, QS("(without a crash it goes through, and back)"));
             break;
         }
         ++crashes;
-        if (!cut) {
+        if (ended != "77") {
             ++bad;
-            why = QS("at %1: exit %2 %3").arg(at).arg(c.exitCode()).arg(QString::fromUtf8(c.readAllStandardOutput() + c.readAllStandardError()).right(600));
+            why = QS("at %1: it ended with \"%2\" (%3) %4").arg(at).arg(QString::fromUtf8(ended)).arg(c.exitCode()).arg(QString::fromUtf8(c.readAllStandardOutput() + c.readAllStandardError()).right(600));
             break;
         }
         const clean_::Noted n = clean_::cutOff(s.folder);

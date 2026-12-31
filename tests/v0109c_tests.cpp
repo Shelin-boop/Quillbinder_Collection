@@ -47,6 +47,7 @@
 #include <QPointingDevice>
 #include <QPushButton>
 #include <QRandomGenerator>
+#include <QScopeGuard>
 #include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -333,12 +334,24 @@ struct MenuHand
         QTest::qWait(40);
         point(at, QEvent::MouseButtonRelease, pen);
     }
+    QString how; // what happened when the submenu did not open
+    static QStringList &heard() // (what MobileTouch.cpp says of each press)
+    {
+        static QStringList l;
+        return l;
+    }
     bool open(const QPoint &at, int group, bool pen)
     {
         ran.clear();
+        heard().clear();
+        how = QStringLiteral("the menu did not come");
+        QElapsedTimer t;
+        t.start();
         top.popup(at);
         if (!QTest::qWaitFor([this] { return top.isVisible() && top.windowHandle() && top.windowHandle()->isExposed(); }, 3000))
             return false;
+        const QRect came = top.geometry();
+        const qint64 shown = t.elapsed();
         QTest::qWait(150);
         const QPoint row = in(&top, rows[group]);
         if (pen) {
@@ -347,7 +360,17 @@ struct MenuHand
             point(row - QPoint(3, 0), QEvent::MouseMove, pen);
             point(row - QPoint(2, 0), QEvent::MouseMove, pen);
         }
+        const qint64 tapped = t.elapsed();
         const bool there = QTest::qWaitFor([&] { return subs[group]->isVisible(); }, 2000);
+        const auto place = [](const QRect &r) { return QStringLiteral("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()); };
+        QStringList open;
+        for (QMenu *s : std::as_const(subs))
+            if (s->isVisible())
+                open << s->title();
+        how = QStringLiteral("menu %1 after %2 ms, now %3 (%4), its entry at %5,%6, now at %7,%8, tapped after %9 ms")
+                  .arg(place(came)).arg(shown).arg(place(top.geometry()), top.isVisible() ? QStringLiteral("open") : QStringLiteral("closed"))
+                  .arg(row.x()).arg(row.y()).arg(in(&top, rows[group]).x()).arg(in(&top, rows[group]).y()).arg(tapped)
+              + QStringLiteral("; open: ") + open.join(QLatin1Char('+')) + QStringLiteral("; ") + heard().join(QStringLiteral(" | "));
         QTest::qWait(20);
         if (!pen)
             point(row, QEvent::MouseMove, pen);
@@ -365,6 +388,14 @@ struct MenuHand
 static void menusUnderAPointer(QWidget *under, const QPoint &place)
 {
     MenuHand m(under);
+    static QtMessageHandler before = nullptr;
+    before = qInstallMessageHandler([](QtMsgType type, const QMessageLogContext &c, const QString &text) {
+        if (text.startsWith(QLatin1String("fingers:")))
+            MenuHand::heard() << text;
+        if (before)
+            before(type, c, text);
+    });
+    const auto back = qScopeGuard([] { qInstallMessageHandler(before); });
     for (const bool pen : {true, false}) {
         const QString who = pen ? QStringLiteral("pen: ") : QStringLiteral("mouse: ");
         const int group = 1;
@@ -381,7 +412,7 @@ static void menusUnderAPointer(QWidget *under, const QPoint &place)
             for (int i = 0; i < 5; ++i) { // (Qt's second begins with the tap: one of these meets its end)
                 const int rest = 890 + 40 * i;
                 if (!m.open(place, group, pen)) {
-                    lost << QStringLiteral("%1 ms: not opened").arg(rest);
+                    lost << QStringLiteral("%1 ms: not opened: %2").arg(rest).arg(m.how);
                     m.close();
                     continue;
                 }
@@ -410,12 +441,12 @@ static void menusUnderAPointer(QWidget *under, const QPoint &place)
             check(wrong.isEmpty(), where + QStringLiteral("... and the tap there reaches its entry"), wrong.join(QStringLiteral(", ")));
         }
         // 2. what stays as it was: the pointer that rests on another entry opens that one's submenu; a mouse that goes away closes it after a second
-        check(m.open(place, group, pen), who + QStringLiteral("(the submenu opens)"));
+        check(m.open(place, group, pen), who + QStringLiteral("(the submenu opens)"), m.how);
         m.point(next(), QEvent::MouseMove, pen);
         m.point(next() + QPoint(20, 0), QEvent::MouseMove, pen);
         check(QTest::qWaitFor([&] { return m.subs[group + 1]->isVisible() && !sub->isVisible(); }, 3000), who + QStringLiteral("resting on the next entry opens its submenu"));
         m.close();
-        check(m.open(place, group, pen), who + QStringLiteral("(the submenu opens)"));
+        check(m.open(place, group, pen), who + QStringLiteral("(the submenu opens)"), m.how);
         m.point(away(), QEvent::MouseMove, pen);
         m.point(away() + QPoint(3, 0), QEvent::MouseMove, pen);
         const bool gone = QTest::qWaitFor([&] { return !sub->isVisible(); }, 2600);
