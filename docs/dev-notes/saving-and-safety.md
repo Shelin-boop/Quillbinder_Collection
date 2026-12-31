@@ -10,6 +10,18 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - (Android) There is no printed sheet, so the window with the words says it (`sheetPassword`). Its second page, with the two fields, can be made low (`qbShrinks`), so that it stands above the on-screen keyboard.
 - The same sentence stands on both sides of the recovery sheet, in the README of a backup and of an emergency copy, in the guide under Help, and in the manual.
 
+## 0.114.0: an intact encrypted file was called damaged, one size in 32768 (suite `v0114e`)
+
+Found by the system test on a tablet (S-D01e: an encrypted project did not open any more after its program had ended in the middle of a save), an old fault: 0.99.0 to 0.113 have it on all systems, packed or not.
+
+- **Cause** (RNP 0.18.1, `stream-parse.cpp`): the reader takes blocks of 32768 bytes (`PGP_INPUT_CACHE_SIZE`) and checks the integrity (MDC, 22 bytes) once fewer than 22 bytes are left behind a block. When what lies inside the encrypted packet is an exact multiple of 32768, exactly 22 are left: it waits for the next read, but the packets inside are complete, and nobody reads on.
+  `encrypted_src_finish()` then says "mdc was not validated", `RNP_ERROR_BAD_STATE`, and `runDecrypt` "damaged". The whole text had come out before. GnuPG reads such files. Proof: RNP built with blocks of 128, 256 and 2048 bytes, more than 200,000 sizes, packed and not: the rest 0 fails (every time when it is not packed, often when it is), and no other rest.
+- **Reading**: `tools/crypto-patches/rnp-0.18.1-end-of-message.patch`: `encrypted_src_finish()` reads what is left, so the check is made. It runs only when all before it went well (`process_pgp_source`). A message that is changed or cut off is refused as before.
+- **Writing**, for the versions that have the fault: `KeyRing::encrypt` and `encryptFrom` count what lies inside while the message is written (class `Inside`), and with a rest of 0 to 8 they write it once more, packed in another way (`kPacked`, `kAsItIs`: ZIP is ZLIB without its frame, 6 bytes shorter). So the plain text may be read twice: a device that is read only forwards has to give it again (`QIODevice::reset()`, `InPieces` in Reseal.cpp).
+  Armor is put around the finished message (`rnp_enarmor`), since the size is counted from the packets. A new way to encrypt has to go through these two functions.
+- `crypto::writeAnySizeForTests(true)` makes files as 0.113 did. The suite built with the library as it was before (without the second patch) fails in 20 checks, all of them about reading files of the old kind; what the program writes now is read by it.
+- For a file that an earlier version refuses: this version opens it, or `gpg --decrypt`.
+
 ## 0.114.0: small backups (suite `v0114b`)
 
 Backups were three times as large once a project was encrypted, ten times once its fonts went through Live Sync, and two equal ones could be made a minute apart. Three causes, three changes.
