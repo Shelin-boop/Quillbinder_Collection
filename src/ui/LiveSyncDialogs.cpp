@@ -7,15 +7,13 @@
 #include "ui/ProjectCryptoUi.h"
 #include "tools/QbWan.h"
 #include "ui/QrCode.h"
-#include "ui/AppSettings.h"
 
 #include <QApplication>
 #include <QClipboard>
 #include <QDateTime>
 #include <QDir>
 #include <QDialogButtonBox>
-#include <QFile>
-#include <QTextBrowser>
+#include <QFormLayout>
 #include <QGroupBox>
 #include <QHideEvent>
 #include <QLineEdit>
@@ -1824,13 +1822,11 @@ QString wanRelaySentence(int code, const QString &server)
         return QCoreApplication::translate("LiveSync", "The certificate of the sync server (%1) is not valid for its name. Paste its "
                                                        "server code, which has the key fingerprint.").arg(name);
     case QBWAN_RELAY_NO_SECRET:
-        if (server == collab::officialServerHost()) // (item 181; 0.104.0, U2: public since 2026-12-11, so no promise of a date)
-            return QCoreApplication::translate("LiveSync", "The official connecting server (%1) turned this device away. Try again later, or "
-                                                           "use a sync server of your own.").arg(name);
-        return QCoreApplication::translate("LiveSync", "The sync server (%1) refused this device: no secret is set. Paste the server "
-                                                       "code its install script printed.").arg(name);
+        return QCoreApplication::translate("LiveSync", "The sync server (%1) asks for a user name and a password. Type them in File > Options > "
+                                                       "Live Sync, or paste the server code there.").arg(name);
     case QBWAN_RELAY_DENIED:
-        return QCoreApplication::translate("LiveSync", "The sync server (%1) refused the secret. Paste the server code again.").arg(name);
+        return QCoreApplication::translate("LiveSync", "The sync server (%1) refused the login. Check the user name and the password in File > "
+                                                       "Options > Live Sync, or paste the server code there again.").arg(name);
     case QBWAN_RELAY_UNREACHABLE:
         // (0.106.2, item 280: with what to do besides checking the address)
         return QCoreApplication::translate("LiveSync", "The sync server (%1) does not answer. Check the address and this device's "
@@ -1847,6 +1843,95 @@ QString serverSilentText(const QString &server)
     const QString name = server.isEmpty() ? QCoreApplication::translate("LiveSync", "the sync server") : server;
     return QCoreApplication::translate("LiveSync", "The sync server (%1) does not answer. Try again later, or set up a sync server of your "
                                                    "own.").arg(name);
+}
+
+SyncServerDialog::SyncServerDialog(QWidget *parent) : QDialog(parent)
+{
+    setObjectName(QStringLiteral("syncServerDialog"));
+    setWindowTitle(tr("Sync Server of This Project"));
+    auto *v = new QVBoxLayout(this);
+    auto *form = new QFormLayout;
+    m_address = new QLineEdit(this);
+    m_address->setObjectName(QStringLiteral("syncServerAddress"));
+    m_address->setPlaceholderText(tr("host name, IP address, or server code"));
+    m_address->setMinimumWidth(m_address->fontMetrics().averageCharWidth() * 45);
+    m_user = new QLineEdit(this);
+    m_user->setObjectName(QStringLiteral("syncServerUser"));
+    m_user->setPlaceholderText(tr("only if the server asks for it"));
+    m_user->setInputMethodHints(Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
+    m_password = new QLineEdit(this);
+    m_password->setObjectName(QStringLiteral("syncServerPassword"));
+    m_password->setEchoMode(QLineEdit::Password);
+    form->addRow(tr("Sync server:"), m_address);
+    form->addRow(tr("User name:"), m_user);
+    form->addRow(tr("Password:"), m_password);
+    v->addLayout(form);
+    m_note = new QLabel(this);
+    m_note->setObjectName(QStringLiteral("syncServerNote"));
+    m_note->setWordWrap(true);
+    m_note->hide();
+    v->addWidget(m_note);
+    v->addStretch(1);
+    for (QLineEdit *e : {m_address, m_user, m_password})
+        connect(e, &QLineEdit::textEdited, this, [this] { say(QString()); });
+    m_box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    connect(m_box, &QDialogButtonBox::accepted, this, &SyncServerDialog::accept);
+    connect(m_box, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    v->addWidget(m_box);
+}
+
+void SyncServerDialog::say(const QString &note)
+{
+    m_note->setText(note);
+    m_note->setVisible(!note.isEmpty());
+}
+
+void SyncServerDialog::accept()
+{
+    const QString text = m_address->text().trimmed(), typed = m_user->text().trimmed(), password = m_password->text();
+    collab::WanServer s;
+    if (text.startsWith(QLatin1String("qbserver1~"))) {
+        QString why;
+        if (!collab::parseServerCode(text, &s, &why))
+            return say(why);
+    } else {
+        s.host = collab::cleanServerHost(text);
+        if (s.host.isEmpty())
+            return say(tr("Type the server's address, or paste its server code."));
+        s.pin = prefWanPin(s.host);
+    }
+    const QString name = collab::cleanLoginName(typed);
+    if (typed.isEmpty() && password.isEmpty()) {
+        m_result = s;
+        m_name.clear();
+        return QDialog::accept();
+    }
+    if (typed.isEmpty())
+        return say(tr("Type the user name as well."));
+    if (name.isEmpty())
+        return say(tr("This is not a user name of a sync server: it has only letters from a to z, digits, and . _ -"));
+    if (password.isEmpty())
+        return say(tr("Type the password for this user name as well."));
+    say(tr("Setting up the login..."));
+    m_box->button(QDialogButtonBox::Ok)->setEnabled(false);
+    workOutLogin(name, password, this, [this, s, name](const QString &key) {
+        m_result = s;
+        m_result.secret = key;
+        m_name = name;
+        QDialog::accept();
+    });
+}
+
+bool askSyncServer(QWidget *parent, collab::WanServer *server, QString *user)
+{
+    if (dialogHooks().syncServer)
+        return dialogHooks().syncServer(parent, server, user);
+    SyncServerDialog d(parent);
+    if (d.exec() != QDialog::Accepted)
+        return false;
+    *server = d.server();
+    *user = d.user();
+    return true;
 }
 
 QString wanHelpText(const WanInfo &info, const QString &device)
@@ -1941,31 +2026,6 @@ WanHelpDialog *showWanHelp(QWidget *parent, const QString &device)
     WanHelpDialog *h = openOne(d, parent);
     h->setDevice(device);
     return h;
-}
-
-QString connectingServerNotice(const QString &language)
-{
-    const bool de = language.section(QLatin1Char('_'), 0, 0) == QLatin1String("de");
-    QFile f(de ? QStringLiteral(":/legal/connecting-server-notice.de.md") : QStringLiteral(":/legal/connecting-server-notice.en.md"));
-    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
-}
-
-void showConnectingServerNotice(QWidget *parent)
-{
-    QDialog dlg(parent);
-    dlg.setObjectName(QStringLiteral("legalNoticeDialog"));
-    dlg.setWindowTitle(QCoreApplication::translate("LiveSync", "Legal Notice"));
-    auto *lay = new QVBoxLayout(&dlg);
-    auto *text = new QTextBrowser(&dlg);
-    text->setObjectName(QStringLiteral("legalNoticeText"));
-    text->setOpenExternalLinks(true);
-    text->setMarkdown(connectingServerNotice(AppSettings::instance().language));
-    lay->addWidget(text, 1);
-    auto *box = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
-    QObject::connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-    lay->addWidget(box);
-    dlg.resize(dlg.fontMetrics().averageCharWidth() * 80, dlg.fontMetrics().height() * 30);
-    dlg.exec();
 }
 
 } // namespace livesync

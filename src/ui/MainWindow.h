@@ -69,6 +69,7 @@ class ProjectQuestions;
 namespace handwriting { class HandwritingController; }
 namespace readaloud { class Controller; }
 class TextEditor;
+struct BarState;
 class CompositionWindow;
 class QuickRefWindow;
 class TargetLineEdit;
@@ -424,6 +425,8 @@ private:
     void reloadFromProfile(bool languageChanged);
     void chooseIconBar();
     void createColorButtons();
+    // 0.115.0: the two color buttons show what is at the cursor, like the rest of the format bar (st: the editor's state)
+    void updateColorButtons(const BarState *st = nullptr);
     void showDeveloperGuide();
     // additions of 0.18 (MainWindowExtras.cpp)
     void chooseCompareFile();

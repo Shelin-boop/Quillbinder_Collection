@@ -1,7 +1,7 @@
 # rc8 (items 272, 273): the GitHub side of the system test over the internet (S-F12 as the host). A push to a branch
 # "wan-peer/<word>" starts it; <word> names the run (QB_CS_NONCE): the host lets in only the device "VM <word>". The other side
 # runs on a VM of the writer's network (QB_CS_ROLE=guest QB_CS_NONCE=<word> tools/run-crashsafe.sh S-F12). Both go through the
-# official connecting server. The host's join code (good for 10 minutes and for one device) is put on the branch "ci/wan-peer"
+# open server quillbinder.net. The host's join code (good for 10 minutes and for one device) is put on the branch "ci/wan-peer"
 # (tools/ci-branch.sh; 0.109.0, item 386: until then the pre-release "wan-peer" among the downloads) as invite-<word>.txt, where the
 # guest fetches it with git; at the end the code is taken away and the host's results are put there (wan-peer-host-<word>.tar.gz).
 # The test build's libqbwan comes from a released AppImage (tools/get-wan-lib.sh). Uses no secret.

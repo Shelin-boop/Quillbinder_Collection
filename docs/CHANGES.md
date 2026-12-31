@@ -14,7 +14,20 @@ Manual in the program) describes every function.
 
 <!-- 0.115 part: the connecting server, its login, the official server and the legal notice -->
 
+- **A sync server for Live Sync over the internet can ask for a user name and a password.** Whoever sets the server up chooses: only people with a login, or everyone. The set-up on the server asks for it, and one short command each adds a person, gives a new
+  password, shuts a person out, or opens the server to everyone and closes it again (`sudo quillbinder-relay --add-user anna`). In {{APP}} the two fields **User name** and **Password** are under the server's address in **File > Options > Live Sync**; leave them empty for an open server. The
+  password itself is kept nowhere, neither on the server nor on your device.
+- **Servers and devices with a server code go on working as they are.** A server gets users only when you add them, and until you end its old code, both let devices in. A device with version 0.114 or older uses a server with logins by pasting the server code.
+- **The sync server is always typed in by hand.** The choice **QB official connecting server** and its **Legal Notice** are gone from the Live Sync page. The open server *quillbinder.net* stays, without a password: type its address into **Sync server**. A device that used it stays connected,
+  and has the address in the field.
+- **A project's own sync server takes the same three fields.** **Sync Server...** in the inspector's Live Sync tab has the choice **A server of its own**, for an address, a user name, and a password, or a server code.
+- **The Live Sync page says why a server refuses this device.** When a server asked for a login or refused it, the line changed after 20 seconds to "does not answer".
+
 <!-- 0.115 part: Check and Clean Up in a OneDrive folder, the moved Windows copy -->
+
+- **Check and Clean Up works for a shared project in the folder of OneDrive or another sync program.** Version 0.114 refused with "Take it out of that folder first", also while that program was switched off. If the sync program brings back a file that was put aside, the **Overview** says so, no text is lost by it, and
+  the next cleanup takes the file away once more.
+- **A shared project can stay in the folder of a sync program.** No window warns about the place any more, and {{APP}} no longer advises you to move the project. A window still tells you when another program changed something in the project's folder.
 
 <!-- 0.115 part: leaving a joined project, snapshot titles -->
 - **A joined project that cannot be opened any more can be left and joined again.** The folder of its copy was gone, its files were damaged, or no key on the device opened them: then the project could neither be opened nor joined once more. **Join a Project...** lists such a copy now, with
@@ -23,10 +36,18 @@ Manual in the program) describes every function.
 - **Two snapshots that two devices take at the same moment both keep their titles.** When the devices were not connected with each other, one of the two titles was lost. The texts were always complete.
 
 <!-- 0.115 part: the format bar -->
+- **The two color buttons of the format bar show the color of your text.** The bar under the letter *T* and under the pen shows the color at the cursor or of the selection. Before, it showed the color that the next click would apply, so black text could stand
+  beside a green bar. A click on a button opens the colors, with the one used last in front, also for a finger or a pen on a tablet. The buttons color the notes of a mind map, too, and follow a change of the theme at once.
 
 <!-- 0.115 part: the list of encrypted projects, the recovery sheet -->
+- **Projects that you are done with can be taken off the list of encrypted projects.** **File > Options > Encryption** has the button **Remove From the List...**. Only the entry goes: the project, its backups, and the key on this device stay, and the project
+  comes back into the list when you open it.
+- **The words of a recovery sheet can be copied out of a PDF.** Some fonts join letters such as *ff* and *fi* into one sign, and a word copied from a sheet that was saved as a PDF was then refused as a password. New sheets have every letter by itself, and {{APP}}
+  accepts the words of older ones as they are. On paper and typed by hand they were always right.
 
 <!-- 0.115 part: Word's table of contents -->
+- **The table of contents of a Word file names the chapters at once.** Word asks on opening whether it may update the fields. After **No** only a note stood there. Now the names of the chapters stand there, each a link to its place in the text, and the page numbers come with **Yes** as before.
+  The entries no longer have the indent of a paragraph, and the name of the book on its title page is no longer taken for a chapter.
 
 ## 0.114.0 beta
 

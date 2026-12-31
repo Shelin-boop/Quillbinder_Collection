@@ -9,11 +9,31 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - In `nas_locks_fixture.h` and `keys_fixture.h` the devices say yes to a change by themselves (`Changes::say`), so that the older suites test what they are about.
 - `qb_v0115j_tests` (xvfb, `QB_V0115J_PART=gone|damaged|nokey|windows`, about 20 s): this process is the tablet, with its main window; the PC is a process of its own. "windows" makes the pictures of the list and of the four questions, in both languages.
 
+## v0115t (0.115.0: the table of contents of a Word file)
+
+- `qb_v0115t_tests` (xvfb, about 5 s): the entries that stand in Word's field before an update (names, levels, links and their bookmarks, nothing beside them), the styles `TOC1` to `TOC6`, the outline levels (own styles in, the book's name on its title page out), one level only, no
+  contents, no heading; LibreOffice lays the file out and `pdftotext` reads where the lines begin. `compile_checks.cpp` (`wordProblems()`) refuses a link without its bookmark and a bookmark without its end. Not in it: an update by Word itself (done by hand with LibreOffice, 2026-12-31).
+
+## v0115a (0.115.0: the sync server's login)
+
+- `qb_v0115a_tests` (xvfb, about 15 s; the test relay beside the build, as wan2): the key of a login against one example, which `syncserver` holds the server's script to as well; a device of 0.114 that had chosen the official server; the page's fields (a name without a password, the key worked out while the page goes on, nothing of
+  the password in the settings, a code, an address without a login, Enter does not close the options); a project's own server; an invitation with and without a login of one's own; the test relay with one login (right, wrong, none); the German page.
+- By hand, with a real server: `QB_SYNC_SERVER_LOGIN='<address or address line>|<user>|<password>' qb_v0115a_tests /tmp/shots`. It goes online there with the login, and is refused with a wrong password.
+- `tests/server/relay-run.sh` (linux.yml, "server"): the users on a real systemd: the questions at a terminal (`script -qec`), add, new password, remove, the last user, `--remove-code`, `--public` and back, seven users in a row, a server of 0.114 that gets users.
+
+## v0115b, v0115k (0.115.0: the color buttons of the format bar; the list of encrypted projects and the recovery sheet)
+
+- `qb_v0115b_tests` (xvfb, about 10 s): what the bars of the two color buttons show (`ColorPickButton::setShown`, `MainWindow::updateColorButtons`, `BarState`) in the editor, in the text of an object, for the notes of a mind map, on a dark theme, and without a text;
+  a click opens the colors, the one used last in front; closed by a second click, Esc, a click into the text, or writing on. Not in it: a finger and a pen (Android's hand tests).
+- `qb_v0115k_tests` (xvfb, `QB_V0115K_PART=list|letters`, about 25 s): **Remove From the List...** (no file of the project is touched, the access of the device stays, opening the project brings it back); the sheet printed as a PDF in four fonts and read with `pdftotext`
+  without taking joined signs apart; words with joined, wide, and unseen signs.
+
 ## v0114f (0.114.0: a shared project in the folder of a sync program)
 
-- `qb_v0114f_tests` (xvfb, `QB_V0114F_PART=names|list|joined|host|before|off|encrypted|window`, about a minute and a half in all): two devices in one program, each with a service that is stopped and started like the program itself; `put` writes a file as a sync program does, with an old
+- `qb_v0114f_tests` (xvfb, `QB_V0114F_PART=names|list|joined|host|before|off|encrypted|window|cleaned`, about a minute and a half in all): two devices in one program, each with a service that is stopped and started like the program itself; `put` writes a file as a sync program does, with an old
   time. An older, an unknown, and a missing file, copies beside the files, and an older project file come while the window is closed, open, away from the other device, and while the program does not run, on the device that joined and on the one that shares. "before" takes the
   list away, as at the first start of 0.114. "off" is what the device's own program wrote while Live Sync was off, and what the list lost with its last lines. "window" is the program's own window: OneDrive in the path, the question, a folder that was moved, copied, or is not known.
+  "cleaned" (0.115.0) is Check and Clean Up below OneDrive, on both devices: `Cloud` is a thread that puts back at once whatever goes.
 - Not in it: a sync program itself, and Windows, where such a program can hold a file open.
 
 ## v0114r (0.114.0: Read Aloud's voices and speed)
@@ -523,7 +543,7 @@ the activity alias on and off, and a VIEW intent to the app that reaches the Joi
 `tests/wan2_tests.cpp`, on Linux, Windows and the Android suites' app (the runner starts the test relay for wan1 and wan2,
 `packaging/android/android-tests.sh`). In one process: the server code and the server field; the settings (WAN off at
 installation and after a start unless kept on, the secret in the key store and in no settings file, the official choice
-127.0.0.1); WAN off (two services in the local network, libqbwan not loaded); two services through the test relay
+of 0.100 to 0.114 read as its address); WAN off (two services in the local network, libqbwan not loaded); two services through the test relay
 (`Service::Config::wanOnly`: only `iroh:` addresses are dialed): the join over the internet, the link on the host's
 endpoint, the host's endpoint id from its presence kept as `hostWan`, edits both ways, the relay stopped during the session,
 the host's WAN off and on (the session joined again by itself); a device with `QBWAN_TEST_NO_DIRECT` (no data, the help
@@ -1650,13 +1670,13 @@ of every length come back, and no core file is written while it is unlocked (LIV
 
 `qb_v0100r_tests` (a window; packages made with `tools/make-package.py`; a local HTTP server that answers with more than a dictionary's size; `QB_REQUIRE_SIGNED` for the refusal of an unsigned package with a part's id): BUILTIN-11 and -1 (the set of the running version in either direction, the AppImage's pre-run fills in only, a newer folder follows another one, minApp at load), BUILTIN-10 (refusal, "replaces a part" note, a copy without the mark is no part and never keeps the real part out), BUILTIN-3 (only parts, named by their id), BUILTIN-4 (damaged file, Repair Parts, a failing part tried at the next start and then left), BUILTIN-12 (packed copies), BUILTIN-8 (the notice), BUILTIN-7 and -6 (switched-off dictionary, size limit with and without a Content-Length). The lock (BUILTIN-9) and the signed-list check of an update's folder (BUILTIN-3) need a real program update and are not run here; BUILTIN-5 was fixed by MODELS-6. `xvfb-run -a build/tests/qb_v0100r_tests /tmp/shots`.
 
-## v0104a (0.104.0: the spelling language, battery and energy-saving mode, Uninstall, the Legal Notice, the bottom row, profiles, the service's start)
+## v0104a (0.104.0: the spelling language, battery and energy-saving mode, Uninstall, the bottom row, profiles, the service's start)
 
 `qb_v0104a_tests` (a window; seconds; a folder of its own as the home folder, XDG's folders inside it): the spelling language of a first start
 (228); the source of power from folders in the form of /sys/class/power_supply, the battery warning (a loaded model on battery, unplugged
 while a model is loaded, once each time), the energy-saving mode (the processor whatever the choice, Read Aloud's small voice, the end when
 plugged in) through `QB_TEST_POWER` (233); Help > Uninstall's plan, its window and its run in the test's folders, the AppImage given by
-`QB_TEST_APPIMAGE` (235); the Legal Notice in English and German and its window, the official server's refusal (236, U2); the inspector's
+`QB_TEST_APPIMAGE` (235); (until 0.114 also the Legal Notice and the official server's refusal, 236); the inspector's
 bottom row under Shelin's Dark Theme and no Zoom list (230, 231); the built-in profile's toolbars and a version-1 profile file (234); the
 service's start through the program file and the loader, which does not count it as a start of an update (232); a superscript space before a
 comment through the Markdown form (Windows 0.104.0, the system test's S-E04: the letters and the comment keep superscript, the space comes

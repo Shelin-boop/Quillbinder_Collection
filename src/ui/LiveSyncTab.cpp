@@ -175,25 +175,24 @@ LiveSyncTab::LiveSyncTab(QWidget *parent) : QWidget(parent)
     connect(m_openQuestions, &QPushButton::clicked, this, [this] { showQuestionsDialog(window(), m_questions); });
     connect(m_setServer, &QPushButton::clicked, this, [this] {
         const QString program = tr("The program's sync server");
-        const QString own = tr("A server of its own (paste its server code)");
+        const QString own = tr("A server of its own");
         const QString pick = pickItem(this, tr("Sync Server"), tr("Over the internet, this project uses:"), {program, own});
         if (pick.isEmpty())
             return;
         collab::WanServer s;
-        QString why;
-        if (pick == own) {
-            const QString code = inputText(this, tr("Paste Server Code"), tr("The server code (it starts with \"qbserver1~\"):"));
-            if (code.isEmpty())
-                return;
-            if (!collab::parseServerCode(code, &s, &why)) {
-                m_server->setText(why);
-                return;
-            }
-        }
-        if (!liveSyncControl().setProjectServer(m_uuid, s, &why))
+        QString why, user;
+        if (pick == own && !askSyncServer(this, &s, &user))
+            return;
+        if (!liveSyncControl().setProjectServer(m_uuid, s, &why)) {
             m_server->setText(why);
-        else
-            refresh();
+            return;
+        }
+        if (!s.secret.isEmpty()) { // (one login for each server: the program uses it as well when it has the same one)
+            setPrefWanUser(s.host, user);
+            if (s.host == programWanServer().host)
+                liveSyncControl().wanSettingsChanged();
+        }
+        refresh();
     });
     connect(&c, &LiveSyncControl::wanChanged, this, &LiveSyncTab::refresh);
     connect(m_ask, &QPushButton::clicked, this, [this] { liveSyncControl().actions()->askToEdit(m_uuid, docResource(m_docId)); });
