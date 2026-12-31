@@ -38,6 +38,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 - Tablet 5 of the system tests 52897402904 and 52924205903 went away with "The runner has received a shutdown signal", both times about 40 to 45 minutes into **S-E04** (the menu monkey, 32 to 39 minutes in 0.113.0), and took every log with it. The first time counted as GitHub's accident; twice at the same place is none.
   `watch_machine` in `android-system-test.sh` now writes the machine's free memory, the emulator's and the program's memory, and the last line of the running case into the job's own log, which GitHub keeps even then, and ends a case before the memory is used up. S-E04 writes every menu entry it chooses.
+- The cause (run 52946039156, S-E04 alone): the monkey closes every dialog, but never closed a **Quick Reference** window. On a tablet each is as large as the screen; after 680 of 2,000 entries it had opened 67, about 45 of them lay over each other, the emulator took 14.8 GB of the machine's
+  16 GB, and the program on it 1.7 GB. In 0.113.0 the same seed met **Close All Quick Reference Panels** in time; the menus of 0.114.0 have other entries, so the same numbers choose others. The case now leaves six open and closes the oldest. The same choice on a PC build: 44 windows at once before,
+  13 now, the program between 79 and 230 MB, no window or memory that stays. At the end of that run **Focus Mode** did not come for two minutes, with 1.2 GB left on the machine; whether the memory was the reason shows in the next run of the case.
 
 ## v0114c, v0114s, and A-W12 (0.114.0, on a tablet)
 
