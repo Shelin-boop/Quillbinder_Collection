@@ -1500,6 +1500,10 @@ void MainWindow::createActions()
                 CompileDialog dlg(m_project.get(), this);
                 dlg.exec();
             }));
+    // 0.114.0: ... of a project that is not open: it is opened for it, and an encrypted one asks for what opens it
+    connect(act(QStringLiteral("checkOtherProject"), tr("Chec&k and Clean Up a Project…"), QStringLiteral("edit-find")),
+            &QAction::triggered, this, [this] { showStartDialog(true, true); });
+    a[QStringLiteral("checkOtherProject")]->setToolTip(tr("Choose a project; %1 opens it, asks for the six words of its recovery sheet when it needs them, and shows what can be cleaned up").arg(QStringLiteral(QB_APP_NAME)));
     connect(act(QStringLiteral("convertFile"), tr("Convert &Markdown ⇄ RTF File…"), QStringLiteral("view-refresh")),
             &QAction::triggered, this, [this] { convertFileTool(); });
     connect(act(QStringLiteral("printSettings"), tr("Print Settin&gs…"), QStringLiteral("printer")), &QAction::triggered,
@@ -4397,9 +4401,9 @@ void MainWindow::restoreUiState()
     });
 }
 
-void MainWindow::showStartDialog(bool recentFirst)
+void MainWindow::showStartDialog(bool recentFirst, bool check)
 {
-    StartDialog dlg(this, recentFirst);
+    StartDialog dlg(this, recentFirst, check ? StartDialog::Mode::Check : StartDialog::Mode::Projects);
     if (dlg.exec() != QDialog::Accepted)
         return;
     switch (dlg.action()) {
@@ -4466,6 +4470,10 @@ void MainWindow::showStartDialog(bool recentFirst)
     }
     case StartDialog::Action::Open:
         openProject(dlg.openPath());
+        break;
+    case StartDialog::Action::Check:
+        if (openProject(dlg.openPath()) && m_project)
+            checkProject();
         break;
     case StartDialog::Action::ImportScrivener: {
         auto p = runScrivenerImport(this);

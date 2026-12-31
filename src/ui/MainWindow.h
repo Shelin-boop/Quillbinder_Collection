@@ -143,7 +143,7 @@ public:
     void convertQuotes(bool typographic, const QString &style, QWidget *parent = nullptr);
     // Project > Delete Old Snapshots (0.61.1); ask: confirm first. Returns the snapshots deleted.
     int deleteOldSnapshots(bool ask = true);
-    void showStartDialog(bool recentFirst);
+    void showStartDialog(bool recentFirst, bool check = false);
     // First start from an AppImage: offer to add the program to the application menu.
     void offerDesktopIntegration();
     // 0.94.0: what the page of the first start chose about the application menu (Linux AppImage)

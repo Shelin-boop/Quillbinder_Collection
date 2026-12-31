@@ -478,6 +478,8 @@ QString MainWindow::bringBackCutOffCleanup()
     const cleanup::Report r = cleanup::undo(m_project.get(), n.first);
     QApplication::restoreOverrideCursor();
     m_inspector->refreshAll();
+    if (r.ok && r.waiting > 0)
+        return tr("A cleanup of this project was cut off before its end. Files that are back where they were: %1. The project is shared now, and files that belong to all devices stay aside for as long as it is: %2. They lie in: %3").arg(r.files).arg(r.waiting).arg(QDir::toNativeSeparators(n.first));
     if (r.ok)
         return tr("A cleanup of this project was cut off before its end. Every file is back where it was: %1.").arg(r.files);
     return tr("A cleanup of this project was cut off before its end, and not every file could be brought back yet. Quillbinder tries it again the next time the project opens. The files lie in: %1").arg(QDir::toNativeSeparators(n.first))

@@ -39,6 +39,10 @@ namespace {
 constexpr int kArea = Qt::UserRole + 2;
 QString shown(const QString &path) { return QDir::toNativeSeparators(path); }
 QString number(qint64 n) { return QLocale().toString(n); }
+QString staysAside(int files)
+{
+    return ProjectCheckDialog::tr("The project is shared now. Files that belong to all devices (snapshots, pictures, and the like) stay aside for as long as it is: %1.").arg(number(files));
+}
 
 } // namespace
 
@@ -141,7 +145,11 @@ void ProjectCheckDialog::makePages()
         const cleanup::Aside *a = chosenCleanup();
         const bool other = a && a->device != backup::deviceCode();
         const bool busyThere = other && a->state == cleanup::Aside::Moving;
-        m_undo->setEnabled(a && !busyThere);
+        const int waiting = a ? cleanup::waitsForSharing(m_project, a->place) : 0;
+        int files = 0;
+        for (const QString &p : a ? cleanup::placesOf(a->place) : QStringList())
+            files += int(cleanup::readPlace(p).files.size());
+        m_undo->setEnabled(a && !busyThere && (waiting == 0 || waiting < files));
         m_delete->setEnabled(a && a->state != cleanup::Aside::Moving);
         m_showFolder->setEnabled(a);
         QStringList l;
@@ -156,6 +164,8 @@ void ProjectCheckDialog::makePages()
                 l << tr("Another device is making it now, or was cut off. It can bring the files back when it opens the project.");
             else if (other)
                 l << tr("Another device made it.");
+            if (waiting > 0)
+                l << staysAside(waiting);
             if (a->state == cleanup::Aside::Moving && !other)
                 l << tr("It was cut off. Undo the Cleanup... brings the files back.");
             if (a->state == cleanup::Aside::Deleting)
@@ -510,7 +520,8 @@ cleanup::Report ProjectCheckDialog::undo(const QString &first)
     m_result = pc::Result(); // (it does not know the files that came back)
     showCleanups();
     QStringList l;
-    l << (r.ok ? tr("Everything is back where it was (files: %1, together %2). The collection \"Old Passages\" stays.").arg(number(r.files), amount(r.bytes))
+    l << (r.ok && r.waiting > 0 ? tr("Files that are back where they were: %1, together %2. The collection \"Old Passages\" stays.").arg(number(r.files), amount(r.bytes)) + QLatin1Char('\n') + staysAside(r.waiting)
+          : r.ok ? tr("Everything is back where it was (files: %1, together %2). The collection \"Old Passages\" stays.").arg(number(r.files), amount(r.bytes))
                : tr("Files that are back: %1. Not all could be brought back; they still lie where they were put aside.").arg(number(r.files)));
     if (!r.error.isEmpty())
         l << r.error;
@@ -651,6 +662,8 @@ void ProjectCheckDialog::askAndUndo()
     QStringList l{tr("Every file goes back to where it was. A file that has taken its place meanwhile is not written over. The collection \"Old Passages\" stays as it is.")};
     if (a->device != backup::deviceCode())
         l << tr("Another device made this cleanup. Its files of the project come into this device's folder of the project.");
+    if (const int n = cleanup::waitsForSharing(m_project, first); n > 0)
+        l << staysAside(n);
     if (agreed(this, "cleanUndoQuestion", tr("Undo the Cleanup"), tr("Undo the cleanup of %1?").arg(day(a->when)), l.join(QStringLiteral("\n\n")), tr("Undo the Cleanup")))
         undo(first);
 }

@@ -16082,6 +16082,18 @@ Ohne Ihr Wort wird nichts gelöscht.</translation>
         <source>Keep It Another %1 Days</source>
         <translation>Weitere %1 Tage aufheben</translation>
     </message>
+    <message>
+        <source>Chec&amp;k and Clean Up a Project…</source>
+        <translation>Ein Projekt prüfen und au&amp;fräumen…</translation>
+    </message>
+    <message>
+        <source>Choose a project; %1 opens it, asks for the six words of its recovery sheet when it needs them, and shows what can be cleaned up</source>
+        <translation>Wählen Sie ein Projekt; %1 öffnet es, fragt nach den sechs Wörtern seines Wiederherstellungsblatts, wenn es sie braucht, und zeigt, was sich aufräumen lässt</translation>
+    </message>
+    <message>
+        <source>A cleanup of this project was cut off before its end. Files that are back where they were: %1. The project is shared now, and files that belong to all devices stay aside for as long as it is: %2. They lie in: %3</source>
+        <translation>Ein Aufräumen dieses Projekts wurde vor dem Ende unterbrochen. Dateien, die wieder an ihrem Platz sind: %1. Das Projekt ist jetzt geteilt, und solange es das ist, bleiben die Dateien, die allen Geräten gehören, beiseitegelegt: %2. Sie liegen in: %3</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -21246,14 +21258,6 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
 </translation>
     </message>
     <message>
-        <source>The project is encrypted, and so are the files of this copy (OpenPGP, to your key and the recovery key; only this note is plain): Kleopatra, Gpg4win or GnuPG decrypt them with your key.
-
-</source>
-        <translation>Das Projekt ist verschlüsselt, und die Dateien dieser Kopie sind es auch (OpenPGP, für Ihren Schlüssel und den Wiederherstellungsschlüssel; nur dieser Hinweis ist unverschlüsselt): Kleopatra, Gpg4win oder GnuPG entschlüsseln sie mit Ihrem Schlüssel.
-
-</translation>
-    </message>
-    <message>
         <source>The project folder is no longer at %1 (renamed, moved, or its drive is not connected). Nothing was written; your changes are kept while the project stays open. Put the folder back and save again.</source>
         <translation>Der Projektordner befindet sich nicht mehr unter %1 (umbenannt, verschoben oder sein Laufwerk ist nicht verbunden). Es wurde nichts geschrieben; Ihre Änderungen bleiben erhalten, solange das Projekt geöffnet ist. Stellen Sie den Ordner wieder her und speichern Sie erneut.</translation>
     </message>
@@ -21447,6 +21451,14 @@ Die Kopie ist vollständig: %2 von %2 Dateien wurden geschrieben, mit der Projek
     <message>
         <source>This project got new keys, and some of its files still have the old ones. This is finished at the next opening.</source>
         <translation>Dieses Projekt hat neue Schlüssel bekommen, und einige seiner Dateien haben noch die alten. Beim nächsten Öffnen wird das beendet.</translation>
+    </message>
+    <message>
+        <source>The project is encrypted, and so are the files of this copy (OpenPGP; only this note is plain). Kleopatra, Gpg4win, or GnuPG decrypt them with the project&apos;s recovery key: import it first, the file %1 in every encrypted backup of the project. When a window asks for a password or a passphrase, type the six words of the recovery sheet: all in one line, in small letters, with one space between them. (A project from before version 0.113 has your own key instead, with the passphrase that you chose.)
+
+</source>
+        <translation>Das Projekt ist verschlüsselt, und die Dateien dieser Kopie sind es auch (OpenPGP; nur dieser Hinweis ist unverschlüsselt). Kleopatra, Gpg4win oder GnuPG entschlüsseln sie mit dem Wiederherstellungsschlüssel des Projekts: Importieren Sie ihn zuerst, die Datei %1 in jeder verschlüsselten Sicherung des Projekts. Wenn ein Fenster nach einem Passwort oder einer Passphrase fragt, geben Sie die sechs Wörter des Wiederherstellungsblatts ein: alle in einer Zeile, kleingeschrieben und mit je einem Leerzeichen dazwischen. (Ein Projekt aus der Zeit vor Version 0.113 hat stattdessen Ihren eigenen Schlüssel, mit der Passphrase, die Sie gewählt haben.)
+
+</translation>
     </message>
 </context>
 <context>
@@ -23059,6 +23071,38 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
     <message>
         <source>Projects</source>
         <translation>Projekte</translation>
+    </message>
+    <message>
+        <source>It is encrypted, and this device has access to it.</source>
+        <translation>Es ist verschlüsselt, und dieses Gerät hat Zugang dazu.</translation>
+    </message>
+    <message>
+        <source>It is encrypted. You are asked for your key next.</source>
+        <translation>Es ist verschlüsselt. Als Nächstes werden Sie nach Ihrem Schlüssel gefragt.</translation>
+    </message>
+    <message>
+        <source>It is encrypted. You are asked for the six words of its recovery sheet next.</source>
+        <translation>Es ist verschlüsselt. Als Nächstes werden Sie nach den sechs Wörtern seines Wiederherstellungsblatts gefragt.</translation>
+    </message>
+    <message>
+        <source>It is encrypted. You are asked for what opens it next.</source>
+        <translation>Es ist verschlüsselt. Als Nächstes werden Sie nach dem gefragt, was es öffnet.</translation>
+    </message>
+    <message>
+        <source>Check and Clean Up</source>
+        <translation>Prüfen und aufräumen</translation>
+    </message>
+    <message>
+        <source>Which project? Quillbinder opens it and then shows what can be cleaned up. Nothing changes before you say so.</source>
+        <translation>Welches Projekt? Quillbinder öffnet es und zeigt dann, was sich aufräumen lässt. Nichts ändert sich, bevor Sie es sagen.</translation>
+    </message>
+    <message>
+        <source>Opens the project and shows what can be cleaned up</source>
+        <translation>Öffnet das Projekt und zeigt, was sich aufräumen lässt</translation>
+    </message>
+    <message>
+        <source>There is no project in this list yet. Choose Open Other... and show where it is.</source>
+        <translation>In dieser Liste ist noch kein Projekt. Wählen Sie „Anderes öffnen...“, und zeigen Sie, wo es liegt.</translation>
     </message>
 </context>
 <context>
@@ -26148,16 +26192,6 @@ Wiederherstellungsblatt: %2</translation>
         <translation>Ohne Quillbinder, mit GnuPG (Windows: Gpg4win und Kleopatra; Linux: der Befehl gpg): Entpacken Sie zuerst diese ZIP-Datei.</translation>
     </message>
     <message>
-        <source>1. gpg --import %1
-   It asks for a passphrase: type the six words, in small letters, with one space between them.
-2. gpg --output backup.zip --decrypt %2
-3. Unpack backup.zip. It holds the project&apos;s folder.</source>
-        <translation>1. gpg --import %1
-   Es fragt nach einer Passphrase: Geben Sie die sechs Wörter ein, kleingeschrieben und mit je einem Leerzeichen dazwischen.
-2. gpg --output backup.zip --decrypt %2
-3. Entpacken Sie backup.zip. Darin ist der Ordner des Projekts.</translation>
-    </message>
-    <message>
         <source>The file %1 opens nothing without the words. Nobody can open this backup without the words or a device that has access: there is no other way in.</source>
         <translation>Die Datei %1 öffnet ohne die Wörter nichts. Niemand kann diese Sicherung ohne die Wörter oder ein Gerät mit Zugang öffnen: Es gibt keinen anderen Weg hinein.</translation>
     </message>
@@ -26176,6 +26210,32 @@ Wiederherstellungsblatt: %2</translation>
     <message>
         <source>The fonts of the project are not in this backup: they lie beside it, in the folder &quot;%1&quot;, encrypted with the same key. The texts are whole without them. Quillbinder puts them back by itself.</source>
         <translation>Die Schriften des Projekts sind nicht in dieser Sicherung: Sie liegen daneben, im Ordner „%1“, mit demselben Schlüssel verschlüsselt. Die Texte sind auch ohne sie vollständig. Quillbinder holt sie von selbst zurück.</translation>
+    </message>
+    <message>
+        <source>password: the six words, with one space between them</source>
+        <translation>Passwort: die sechs Wörter, mit je einem Leerzeichen dazwischen</translation>
+    </message>
+    <message>
+        <source>THE PASSWORD IS THE SIX WORDS. When a window asks for a password or a passphrase, type the six words of the recovery sheet: all of them in one line, in small letters, with one space between them, like this:
+
+   word word word word word word</source>
+        <translation>DAS PASSWORT SIND DIE SECHS WÖRTER. Wenn ein Fenster nach einem Passwort oder einer Passphrase fragt, geben Sie die sechs Wörter des Wiederherstellungsblatts ein: alle in einer Zeile, kleingeschrieben und mit je einem Leerzeichen dazwischen, also so:
+
+   wort wort wort wort wort wort</translation>
+    </message>
+    <message>
+        <source>1. gpg --import %1
+   (Here it asks for the password: the six words.)
+2. gpg --output backup.zip --decrypt %2
+3. Unpack backup.zip. It holds the project&apos;s folder.
+
+In Kleopatra, File &gt; Import... takes the place of 1, and File &gt; Decrypt/Verify... that of 2.</source>
+        <translation>1. gpg --import %1
+   (Hier fragt es nach dem Passwort: den sechs Wörtern.)
+2. gpg --output backup.zip --decrypt %2
+3. Entpacken Sie backup.zip. Darin ist der Ordner des Projekts.
+
+In Kleopatra tritt Datei &gt; Importieren... an die Stelle von 1 und Datei &gt; Entschlüsseln/Überprüfen... an die von 2.</translation>
     </message>
 </context>
 <context>
@@ -31288,10 +31348,6 @@ Zustand: %3</translation>
         <translation>Sie brauchen GnuPG, ein freies Programm für verschlüsselte Dateien (unter Windows: Gpg4win). Entpacken Sie die Sicherung. Sie enthält drei Dateien, und eine davon, README.txt, erklärt die Schritte. In Kürze:</translation>
     </message>
     <message>
-        <source>The passphrase it asks for is the six words, in small letters, with one space between them.</source>
-        <translation>Die Passphrase, nach der es fragt, sind die sechs Wörter, kleingeschrieben und mit je einem Leerzeichen dazwischen.</translation>
-    </message>
-    <message>
         <source>Unpack backup.zip. If the files in it are encrypted themselves, the same command opens each of them; the texts are in the folder &quot;content&quot;. The files of the project&apos;s own folder open in the same way.</source>
         <translation>Entpacken Sie backup.zip. Sind die Dateien darin selbst verschlüsselt, öffnet derselbe Befehl jede von ihnen; die Texte liegen im Ordner „content“. Die Dateien im Ordner des Projekts selbst öffnen sich auf dieselbe Weise.</translation>
     </message>
@@ -31378,6 +31434,14 @@ Zustand: %3</translation>
     <message>
         <source>Choose File &gt; Back Up &gt; Restore From Backup..., press Another Backup File... if a list comes up, and choose the backup, a ZIP file. If the device has no access to the project, Quillbinder asks for the six words.</source>
         <translation>Wählen Sie Datei &gt; Sichern &gt; Aus Sicherung wiederherstellen..., drücken Sie „Andere Sicherungsdatei...“, falls eine Liste erscheint, und wählen Sie die Sicherung, eine ZIP-Datei. Hat das Gerät keinen Zugang zu dem Projekt, fragt Quillbinder nach den sechs Wörtern.</translation>
+    </message>
+    <message>
+        <source>Another program that opens it, such as Kleopatra, asks for a password or a passphrase. That is these six words: all in one line, in small letters, with one space between them.</source>
+        <translation>Ein anderes Programm, mit dem Sie es öffnen, zum Beispiel Kleopatra, fragt nach einem Passwort oder einer Passphrase. Gemeint sind diese sechs Wörter: alle in einer Zeile, kleingeschrieben und mit je einem Leerzeichen dazwischen.</translation>
+    </message>
+    <message>
+        <source>When it asks for a password or a passphrase, type the six words: all in one line, in small letters, with one space between them.</source>
+        <translation>Wenn nach einem Passwort oder einer Passphrase gefragt wird, geben Sie die sechs Wörter ein: alle in einer Zeile, kleingeschrieben und mit je einem Leerzeichen dazwischen.</translation>
     </message>
 </context>
 <context>
@@ -33395,6 +33459,14 @@ Die Datei mit dem geheimen Schlüssel öffnet sie. Sie heißt „my-key-secret.a
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>
+    <message>
+        <source>The project is shared now. Files that belong to all devices (snapshots, pictures, and the like) stay aside for as long as it is: %1.</source>
+        <translation>Das Projekt ist jetzt geteilt. Solange es das ist, bleiben Dateien, die allen Geräten gehören (Momentaufnahmen, Bilder und Ähnliches), beiseitegelegt: %1.</translation>
+    </message>
+    <message>
+        <source>Files that are back where they were: %1, together %2. The collection &quot;Old Passages&quot; stays.</source>
+        <translation>Dateien, die wieder an ihrem Platz sind: %1, zusammen %2. Die Sammlung „Alte Textstellen“ bleibt.</translation>
+    </message>
 </context>
 <context>
     <name>qb::projectcheck</name>
@@ -33812,6 +33884,10 @@ Bitte ändern Sie in diesem Ordner nichts von Hand.
     <message>
         <source>Not everything could be put back:</source>
         <translation>Nicht alles ließ sich zurückholen:</translation>
+    </message>
+    <message>
+        <source>The titles of the snapshots: %1</source>
+        <translation>Die Titel der Momentaufnahmen: %1</translation>
     </message>
 </context>
 </TS>

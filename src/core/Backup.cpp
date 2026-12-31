@@ -1830,7 +1830,7 @@ Locked lockedBackup(const QString &zipFile)
     crypto::KeyRing ring;
     if (const crypto::ImportReport r = ring.importKeys(l.recoveryKey); r.imported.size() == 1) {
         l.sheet = crypto::projectkeys::sheetNumber(r.imported.first());
-        l.id = ring.key(r.imported.first()).userId.section(QLatin1Char('#'), 1);
+        l.id = crypto::projectkeys::projectIdIn(ring.key(r.imported.first()).userId);
     }
     l.is = !l.keyIds.isEmpty();
     return l;
