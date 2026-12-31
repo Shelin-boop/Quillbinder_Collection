@@ -9,6 +9,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   "closekeys": an encrypted project, and the locks closed. What the three suites with a server share is in `nas_keys_fixture.h`.
 - `v0114f` has the part `unlike` since then: the same fault between two devices, with an older text, an unknown file beside a missing note, and an older project file.
 
+## v0115b, v0115k (0.115.0: the color buttons of the format bar; the list of encrypted projects and the recovery sheet)
+
+- `qb_v0115b_tests` (xvfb, about 10 s): what the bars of the two color buttons show (`ColorPickButton::setShown`, `MainWindow::updateColorButtons`, `BarState`) in the editor, in the text of an object, for the notes of a mind map, on a dark theme, and without a text;
+  a click opens the colors, the one used last in front; closed by a second click, Esc, a click into the text, or writing on. Not in it: a finger and a pen (Android's hand tests).
+- `qb_v0115k_tests` (xvfb, `QB_V0115K_PART=list|letters`, about 25 s): **Remove From the List...** (no file of the project is touched, the access of the device stays, opening the project brings it back); the sheet printed as a PDF in four fonts and read with `pdftotext`
+  without taking joined signs apart; words with joined, wide, and unseen signs.
+
 ## v0114f (0.114.0: a shared project in the folder of a sync program)
 
 - `qb_v0114f_tests` (xvfb, `QB_V0114F_PART=names|list|joined|host|before|unlike|off|encrypted|window`, about a minute and a half in all): two devices in one program, each with a service that is stopped and started like the program itself; `put` writes a file as a sync program does, with an old

@@ -3,11 +3,13 @@
 #include "core/ItemIcons.h"
 #include "ui/ColorPalette.h"
 
+#include <QApplication>
 #include <QColorDialog>
 #include <QCursor>
 #include <QEnterEvent>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QPainter>
 #include <QScreen>
 
@@ -31,10 +33,8 @@ ColorPickButton::ColorPickButton(Kind kind, QWidget *parent) : QToolButton(paren
     setObjectName(kind == TextColor ? QStringLiteral("textColorButton") : QStringLiteral("highlightButton"));
     setAutoRaise(true);
     setFocusPolicy(Qt::NoFocus);
-    setToolTip(kind == TextColor ? tr("Text color: a click colors the selected text (or what you type next); "
-                                      "rest the mouse here for other colors")
-                                 : tr("Highlight: a click highlights the selected text (or what you type next); "
-                                      "rest the mouse here for other colors"));
+    setToolTip(kind == TextColor ? tr("Text color: the bar shows the color at the cursor or of the selection; click here or rest the mouse for the colors")
+                                 : tr("Highlight: the bar shows the highlight at the cursor or of the selection; click here or rest the mouse for the colors"));
     m_color = kind == TextColor ? QColor(214, 39, 40) : QColor(255, 221, 0);
     m_showTimer.setSingleShot(true);
     m_showTimer.setInterval(350);
@@ -48,9 +48,16 @@ ColorPickButton::ColorPickButton(Kind kind, QWidget *parent) : QToolButton(paren
             return;
         hidePopup();
     });
+    // 0.115.0: a click opens the colors. It applied the color used last, which the bar does not show any more, and a finger
+    // had no way to the other colors
     connect(this, &QToolButton::clicked, this, [this] {
-        hidePopup();
-        emit applyColor(m_color);
+        const bool close = m_byClick && m_popup && m_popup->isVisible();
+        if (close) {
+            hidePopup();
+            return;
+        }
+        showPopup();
+        m_byClick = true;
     });
     refreshIcon();
 }
@@ -60,8 +67,19 @@ void ColorPickButton::setColor(const QColor &c)
     if (c == m_color)
         return;
     m_color = c;
-    refreshIcon();
     emit colorChanged(c);
+}
+
+void ColorPickButton::setShown(Shown what, const QColor &c)
+{
+    const QColor color = what == Shown::One ? c : QColor();
+    if (what == Shown::One && !color.isValid())
+        what = Shown::Nothing;
+    if (what == m_shown && color == m_shownColor)
+        return;
+    m_shown = what;
+    m_shownColor = color;
+    refreshIcon();
 }
 
 void ColorPickButton::refreshIcon()
@@ -69,7 +87,7 @@ void ColorPickButton::refreshIcon()
     // the symbol with a bar of the color below it (several sizes, the bar keeps its share)
     const QIcon base = icons::action(m_kind == TextColor ? QStringLiteral("format-text-color") : QStringLiteral("draw-highlight"));
     QIcon icon;
-    for (int s : {16, 18, 22, 24, 32}) {
+    for (int s : {16, 18, 22, 24, 32, 48, 64}) {
         QPixmap pm(s, s);
         pm.fill(Qt::transparent);
         QPainter p(&pm);
@@ -77,12 +95,16 @@ void ColorPickButton::refreshIcon()
         const int bar = qMax(3, s / 5);
         base.paint(&p, QRect(0, 0, s, s - bar), Qt::AlignCenter);
         const QRectF br(1, s - bar, s - 2, bar - 0.5);
-        p.setPen(QPen(QColor(90, 90, 90), 0.8));
-        p.setBrush(m_color.isValid() ? QBrush(m_color) : QBrush(Qt::NoBrush));
+        // a color; nothing: an empty frame; several colors: a frame with gray stripes. The frame is a middle gray, so that a black
+        // bar is seen on a dark format bar and a white one on a light one
+        p.setPen(QPen(QColor(128, 128, 128), 0.8));
+        p.setBrush(m_shown == Shown::One ? QBrush(m_shownColor) : QBrush(Qt::NoBrush));
         p.drawRect(br);
-        if (!m_color.isValid()) {
-            p.setPen(QPen(QColor(200, 40, 40), 1));
-            p.drawLine(br.bottomLeft(), br.topRight());
+        if (m_shown == Shown::Several) {
+            p.setClipRect(br);
+            p.setPen(QPen(QColor(128, 128, 128), 1.2));
+            for (qreal x = br.left() - br.height(); x < br.right(); x += 4)
+                p.drawLine(QPointF(x, br.bottom()), QPointF(x + br.height(), br.top()));
         }
         p.end();
         icon.addPixmap(pm);
@@ -96,6 +118,14 @@ void ColorPickButton::enterEvent(QEnterEvent *e)
     m_hideTimer.stop();
     if (isEnabled())
         m_showTimer.start();
+}
+
+void ColorPickButton::changeEvent(QEvent *e)
+{
+    QToolButton::changeEvent(e);
+    // (0.115.0: after a change of the theme the dark symbol stayed on a dark bar until the next start)
+    if (e->type() == QEvent::PaletteChange || e->type() == QEvent::StyleChange)
+        refreshIcon();
 }
 
 void ColorPickButton::leaveEvent(QEvent *e)
@@ -117,7 +147,8 @@ void ColorPickButton::showPopup()
     if (!m_popup) {
         m_popup = new ColorPickPopup(this);
         connect(m_popup, &ColorPickPopup::chosen, this, [this](const QColor &c) {
-            setColor(c);
+            if (c.isValid()) // ("Automatic" and "No Highlight" take a color away; the one used last stays for the next time)
+                setColor(c);
             hidePopup();
             emit applyColor(c);
         });
@@ -140,11 +171,33 @@ void ColorPickButton::showPopup()
     m_popup->move(at);
     m_popup->show();
     m_popup->raise();
+    m_byClick = false;
+    qApp->removeEventFilter(this);
+    qApp->installEventFilter(this);
+}
+
+bool ColorPickButton::eventFilter(QObject *o, QEvent *e)
+{
+    if (!m_popup || !m_popup->isVisible())
+        return QToolButton::eventFilter(o, e);
+    const QEvent::Type t = e->type();
+    if (t == QEvent::MouseButtonPress || t == QEvent::TouchBegin || t == QEvent::TabletPress) {
+        const auto *w = qobject_cast<QWidget *>(o);
+        if (w && w != this && w != m_popup && !m_popup->isAncestorOf(w))
+            hidePopup();
+    } else if (t == QEvent::KeyPress && qobject_cast<QWidget *>(o)) {
+        hidePopup();
+        if (static_cast<QKeyEvent *>(e)->key() == Qt::Key_Escape)
+            return true; // (it closed the colors, nothing else)
+    }
+    return QToolButton::eventFilter(o, e);
 }
 
 void ColorPickButton::hidePopup()
 {
     m_showTimer.stop();
+    m_byClick = false;
+    qApp->removeEventFilter(this);
     if (m_popup)
         m_popup->hide();
 }
@@ -167,7 +220,7 @@ ColorPickPopup::ColorPickPopup(ColorPickButton *owner)
     auto *lay = new QHBoxLayout;
     lay->setSpacing(3);
     grid->addLayout(lay, 0, 0);
-    auto swatch = [&](const QString &name, const QColor &c, QHBoxLayout *row) {
+    auto button = [&](const QString &name, const QColor &c, QHBoxLayout *row) {
         auto *b = new QToolButton(this);
         b->setAutoRaise(true);
         b->setFocusPolicy(Qt::NoFocus);
@@ -177,9 +230,17 @@ ColorPickPopup::ColorPickPopup(ColorPickButton *owner)
         b->setIconSize(QSize(18, 18));
         connect(b, &QToolButton::clicked, this, [this, c] { emit chosen(c); });
         row->addWidget(b);
-        m_swatches << b;
         return b;
     };
+    auto swatch = [&](const QString &name, const QColor &c, QHBoxLayout *row) { m_swatches << button(name, c, row); };
+    if (owner->color().isValid()) { // 0.115.0: the color used last comes first, with a line behind it
+        m_last = button(tr("Used last"), owner->color(), lay);
+        m_last->setObjectName(QStringLiteral("swatch_last"));
+        auto *line = new QFrame(this);
+        line->setFrameShape(QFrame::VLine);
+        line->setFrameShadow(QFrame::Sunken);
+        lay->addWidget(line);
+    }
     for (const auto &e : ColorPickButton::palette(owner->kind()))
         swatch(e.first, e.second, lay);
     swatch(owner->kind() == ColorPickButton::TextColor ? tr("Automatic") : tr("No Highlight"), QColor(), lay);
