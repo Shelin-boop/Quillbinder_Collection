@@ -211,6 +211,7 @@ private:
     bool isOwnElsewhere(const QString &fingerprint) const;
     QJsonObject check(const QString &uuid, const QString &device, const QJsonObject &join);
     QJsonObject gift(const QString &uuid, const QString &device) const;
+    void takeMarker(const QString &uuid, const QByteArray &marker); // 0.115.0
     void tellAsks(const QString &uuid, const QString &onlyTo = QString());
     QJsonArray asksJson(const QString &uuid, bool own) const;
     void setAsks(const QString &uuid, const QJsonArray &list);

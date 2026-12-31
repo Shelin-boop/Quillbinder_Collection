@@ -137,7 +137,7 @@ struct Outcome {
     Report moved;        // ... what went, and what stayed where it was
     projectcheck::Result after; // the look at the end
 };
-// Why a project cannot be cleaned up now ("" when it can): it is not in order, or it is shared and not connected
+// Why a project cannot be cleaned up now ("" when it can): it is not in order, or it is shared and not connected. The folder of a sync program is no reason (0.115.0)
 QString whyNot(const Project *p, const projectcheck::Result &r);
 // A backup, the collection, the files, and everything read once more. before: a look with these options, just now
 Outcome cleanUp(Project *p, const projectcheck::Options &o, const projectcheck::Result &before, const Wanted &w, const Steps &s = {});
@@ -153,6 +153,9 @@ QStringList placesOf(const QString &first); // it, and the places of the same cl
 QList<Aside> asidesIn(const QString &folder, const QString &projectId);
 // ... in all of these folders, and wherever this device put something of this project. Each cleanup once: its first place, or another one when that is gone
 QList<Aside> asidesOf(const QString &projectFolder, const QString &projectId, const QStringList &folders);
+// How many files of these cleanups are in their old places again while they still lie aside: a sync program (OneDrive ...) that was away, or has another
+// computer's files, brings back what is gone. No harm: every sentence of them is kept, the next cleanup offers them again, and undo() takes them as they are
+int cameBack(const QList<Aside> &asides, const QString &projectFolder);
 // This device's own list (<data>/cleanups.json): so that a cleanup that was cut off is found when the project opens, and the question after 30 days is
 // asked, without looking into a folder that may lie on a network drive
 struct Noted {

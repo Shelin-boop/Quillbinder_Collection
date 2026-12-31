@@ -70,8 +70,11 @@ static void encrypt(const QString &W)
         QProcess p;
         p.start(QStandardPaths::findExecutable(QS("pdftotext")), {QS("-enc"), QS("UTF-8"), QS("-layout"), pdf, QS("-")});
         p.waitForFinished();
-        // (the program's font writes the line in a number with a sign of its own)
-        const QString text = QString::fromUtf8(p.readAllStandardOutput()).replace(QRegularExpression(QS("[\\x{E000}-\\x{F8FF}]")), QS("-"));
+        // (the program's font writes the line in a number with a sign of its own; another one, such as DejaVu Sans, joins the letters of "ff", "fi", and "fl",
+        // and pdftotext then gives one sign for them: "affair" on the paper, U+FB00 in the text. The letters are what counts)
+        const QString text = QString::fromUtf8(p.readAllStandardOutput())
+                                 .replace(QRegularExpression(QS("[\\x{E000}-\\x{F8FF}]")), QS("-"))
+                                 .normalized(QString::NormalizationForm_KC);
         bool there = text.contains(i.sheet) && text.contains(QLatin1String("My Novel")) && text.contains(QLatin1Char('#') + i.id) && text.count(QLatin1Char('\f')) == 2;
         for (const QString &x : words.split(QLatin1Char(' ')))
             there = there && text.contains(x);

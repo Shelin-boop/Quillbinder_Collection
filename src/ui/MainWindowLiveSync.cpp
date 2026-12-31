@@ -10,6 +10,7 @@
 #include "core/Project.h"
 #include "core/collab/LocalLink.h"
 #include "core/collab/Gate.h"
+#include "core/collab/HandToServer.h"
 #include "core/collab/OpApply.h"
 #include "core/collab/PathClass.h"
 #include "core/collab/TakeIn.h"
@@ -46,8 +47,12 @@
 #include <QEventLoop>
 #include <QDateTime>
 #include <QFileInfo>
+#include <QLabel>
 #include <QMessageBox>
 #include <QProcess>
+#include <QProgressDialog>
+#include <QPushButton>
+#include <QScopedValueRollback>
 #include <QTextCursor>
 #include <QTimer>
 #include <QTextDocument>
@@ -91,6 +96,32 @@ bool MainWindow::liveSyncRunning() const
 
 // the folder of the list of the projects that this device shares or has joined (registry.json)
 QString MainWindow::liveSyncListDir() const { return liveSyncService() ? liveSyncService()->dir() : ui::liveSyncDir(); }
+
+void MainWindow::cannotOpen(const QString &folder, const QString &why)
+{
+    collab::RegistryEntry e;
+    const QString dir = liveSyncListDir();
+    const bool copy = m_liveSyncUi && QFileInfo::exists(dir + QStringLiteral("/registry.json")) && collab::Registry(dir).findByFolder(QDir::cleanPath(folder), &e) && !e.host && !e.stopped;
+    if (!copy) {
+        if (!why.isEmpty())
+            QMessageBox::warning(this, tr("Open Project"), why);
+        return;
+    }
+    livesync::liveSyncControl().noteCannotOpen(e.uuid, true);
+    QMessageBox box(QMessageBox::Warning, tr("Open Project"), why.isEmpty() ? tr("This device cannot open its copy of \"%1\".").arg(e.title) : why, QMessageBox::Close, this);
+    box.setObjectName(QStringLiteral("joinedCannotOpen"));
+    box.setTextFormat(Qt::PlainText);
+    box.setInformativeText(tr("%1 shares the project, and this device has joined it. To get a new copy, press Join a Project..., choose the project in the list, press Leave... and then join "
+                              "it once more.")
+                                   .arg(e.hostName.isEmpty() ? tr("Another device") : e.hostName)
+                               + (QFileInfo(folder).isDir() ? QLatin1Char(' ') + tr("Nothing in the folder of this copy is deleted.") : QString()));
+    QPushButton *join = box.addButton(tr("Join a Project..."), QMessageBox::ActionRole);
+    join->setObjectName(QStringLiteral("joinedCannotOpenJoin"));
+    box.setDefaultButton(QMessageBox::Close);
+    box.exec();
+    if (box.clickedButton() == join)
+        m_liveSyncUi->openJoin(e.uuid);
+}
 
 bool MainWindow::liveSyncShared(const QString &projectFile, bool *hostedHere, QString *hostName) const
 {
@@ -192,41 +223,113 @@ bool MainWindow::liveSyncBegin(const QString &projectFile)
     const collab::ServiceClient::Attached a = client->attach(folder, ui::liveSyncKeepHosting());
     if (!a.ok) {
         delete client;
-        QMessageBox::warning(this, tr("Open Project"),
-                             a.code == QLatin1String("NOT_SHARED")
-                                 ? tr("This folder is no longer shared by Live Sync on this device.")
-                                 : tr("Live Sync cannot take this project now: %1").arg(a.text.isEmpty() ? a.code : a.text));
+        const QString why = tr("Live Sync cannot take this project now: %1").arg(a.text.isEmpty() ? a.code : a.text);
+        if (a.code == QLatin1String("NOT_SHARED"))
+            QMessageBox::warning(this, tr("Open Project"), tr("This folder is no longer shared by Live Sync on this device."));
+        else
+            cannotOpen(folder, why); // (of a copy: with the way out, 0.115.0)
         return false;
     }
     m_liveSync = new LiveSyncGlue(this, client);
     return true;
 }
 
-// Without "Keep hosting when the last window is closed", closing the last window of a project this device hosts ends the hosting: with
-// other devices online the writer is asked first.
+// Without "Keep hosting when the last window is closed", closing the last window of a project this device hosts ends the hosting. 0.115.0: a Quillbinder server that
+// is connected and has everything takes the hosting over before, without a question. Without one, or when it does not come about, the writer is asked first while
+// other devices are online.
 bool MainWindow::liveSyncConfirmClose()
 {
     collab::Service *svc = liveSyncService();
-    if (!m_liveSync || !m_project || !svc || !svc->isRunning() || svc->keepHosting())
+    if (!svc || !svc->isRunning() || svc->keepHosting())
+        return true;
+    if (m_handingToServer) // (closed once more while the server takes over)
+        return false;
+    for (QWidget *w : QApplication::topLevelWidgets())
+        if (w != this && qobject_cast<MainWindow *>(w) && w->isVisible())
+            return true; // another window of this program goes on
+    QString server;
+    if (!liveSyncHandToServer(&server))
+        return false;
+    if (!m_liveSync || !m_project || !svc->isRunning())
         return true;
     const QString uuid = m_liveSync->client()->uuid();
     if (!svc->isHosting(uuid))
         return true;
-    for (QWidget *w : QApplication::topLevelWidgets())
-        if (w != this && qobject_cast<MainWindow *>(w) && w->isVisible())
-            return true; // another window of this program goes on
     int others = 0;
     for (const collab::ParticipantStatus &p : svc->statusModel()->project(uuid).participants)
         others += !p.thisDevice && p.online;
     if (others == 0)
         return true;
-    return livesync::confirmAction(this, tr("Close and Stop Hosting"),
-                                   tr("%n other device(s) (is|are) working on \"%1\" through this device. Closing the last window stops the hosting here: a connected "
-                                      "device that may host takes over after about 30 seconds, and until then the project cannot be changed. Turn on "
-                                      "\"Keep hosting when the last window is closed\" in File > Options > Live Sync to go on hosting.",
-                                      nullptr, others)
-                                       .arg(m_project->title()),
-                                   tr("Close"));
+    QString text = tr("%n other device(s) (is|are) working on \"%1\" through this device. Closing the last window stops the hosting here: a connected "
+                      "device that may host takes over after about 30 seconds, and until then the project cannot be changed. Turn on "
+                      "\"Keep hosting when the last window is closed\" in File > Options > Live Sync to go on hosting.",
+                      nullptr, others)
+                       .arg(m_project->title());
+    if (!server.isEmpty())
+        text = tr("The server \"%1\" did not take over the hosting of this project now. Nothing is lost.").arg(server) + QStringLiteral("\n\n") + text;
+    return livesync::confirmAction(this, tr("Close and Stop Hosting"), text, tr("Close"));
+}
+
+// The projects this program hosts go to the servers that can take them over at once. False: the writer canceled, the window stays. `notTaken`: the name of the server
+// that did not take over the project of this window ("" = it did, or there is none).
+bool MainWindow::liveSyncHandToServer(QString *notTaken)
+{
+    collab::Service *svc = liveSyncService();
+    QStringList projects = collab::HandToServer::projects(*svc);
+    const QString own = m_liveSync && m_project ? m_liveSync->client()->uuid() : QString();
+    // first everything of this window goes to the service: what the server takes over is what the writer sees
+    if (projects.contains(own)) {
+        collab::HandToServer::serverFor(*svc, own, notTaken, false);
+        QString err;
+        bool saved = mindmaps::saveAll(m_project.get(), &err) && m_project->save(&err);
+        for (int round = 0; saved && round < 10; ++round) {
+            saved = m_liveSync->handOver(&err);
+            if (!saved || !m_project->hasUnsavedChanges())
+                break;
+            saved = m_project->save(&err);
+        }
+        if (!saved) { // (closing says why, and asks)
+            projects.removeAll(own);
+            notTaken->clear();
+        }
+    }
+    if (projects.isEmpty() || !svc->isRunning())
+        return true;
+    const QScopedValueRollback<bool> once(m_handingToServer, true);
+    collab::HandToServer hand(svc);
+    QEventLoop loop;
+    connect(&hand, &collab::HandToServer::finished, &loop, &QEventLoop::quit);
+    hand.start(projects);
+    // (it takes a moment as a rule: the window that says so comes only when it takes longer)
+    QTimer::singleShot(700, &loop, &QEventLoop::quit);
+    loop.exec(QEventLoop::ExcludeUserInputEvents);
+    bool canceled = false;
+    if (hand.isRunning()) {
+        QProgressDialog wait(QString(), tr("Cancel"), 0, 0, this);
+        // (a line of its own does not wrap: in German it was wider than an upright tablet)
+        auto *text = new QLabel(tr("The server \"%1\" takes over the hosting, so that your other devices can go on. The program closes then.").arg(hand.serverName()));
+        text->setWordWrap(true);
+        text->setAlignment(Qt::AlignCenter);
+        text->setMinimumWidth(text->fontMetrics().averageCharWidth() * 50);
+        wait.setLabel(text);
+        wait.setObjectName(QStringLiteral("handToServerWait"));
+        wait.setWindowTitle(tr("Close"));
+        if (auto *b = wait.findChild<QPushButton *>())
+            b->setObjectName(QStringLiteral("handToServerCancel"));
+        wait.setWindowModality(Qt::ApplicationModal);
+        wait.setAutoClose(false);
+        wait.setAutoReset(false);
+        connect(&wait, &QProgressDialog::canceled, &loop, [&] {
+            canceled = true;
+            hand.stop();
+            loop.quit();
+        });
+        wait.show();
+        loop.exec();
+    }
+    if (hand.handed().contains(own))
+        notTaken->clear();
+    return !canceled;
 }
 
 void MainWindow::liveSyncAdopted()

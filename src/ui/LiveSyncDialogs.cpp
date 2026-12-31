@@ -7,14 +7,13 @@
 #include "ui/ProjectCryptoUi.h"
 #include "tools/QbWan.h"
 #include "ui/QrCode.h"
-#include "ui/AppSettings.h"
 
 #include <QApplication>
 #include <QClipboard>
 #include <QDateTime>
+#include <QDir>
 #include <QDialogButtonBox>
-#include <QFile>
-#include <QTextBrowser>
+#include <QFormLayout>
 #include <QGroupBox>
 #include <QHideEvent>
 #include <QLineEdit>
@@ -125,6 +124,32 @@ bool stopSharingFlow(QWidget *parent, const QString &uuid)
     if (!confirmAction(parent, action, text, action))
         return false;
     liveSyncControl().actions()->stopSharing(uuid);
+    return true;
+}
+
+bool leaveCopyFlow(QWidget *parent, const LiveSyncControl::CannotOpen &copy)
+{
+    QString text;
+    switch (copy.why) {
+    case LiveSyncControl::CannotOpen::Gone:
+        text = QCoreApplication::translate("LiveSync", "Leave \"%1\"? The folder of this device's copy is not there any more:\n%2\nIf it is on a drive that is not connected, press Cancel and "
+                                                       "connect the drive. After you have left the project, you can join it once more.");
+        break;
+    case LiveSyncControl::CannotOpen::Waiting:
+        text = QCoreApplication::translate("LiveSync", "Leave \"%1\"? This device waits until another one lets it in, and nothing of the project is here yet. You can join it once more later.");
+        break;
+    case LiveSyncControl::CannotOpen::NoKey:
+    case LiveSyncControl::CannotOpen::Damaged:
+        text = QCoreApplication::translate("LiveSync", "Leave \"%1\"? This device's copy cannot be opened. It stays as it is in its folder, and nothing is deleted:\n%2\nAfter you have left the "
+                                                       "project, you can join it once more. What you wrote here and did not send yet is not in the new copy.");
+        break;
+    }
+    text = copy.why == LiveSyncControl::CannotOpen::Waiting ? text.arg(copy.title) : text.arg(copy.title, QDir::toNativeSeparators(copy.folder));
+    const QString action = QCoreApplication::translate("LiveSync", "Leave");
+    if (!confirmAction(parent, action, text, action))
+        return false;
+    accessWaitOver(copy.uuid, QString()); // (the window that waits for the answer goes)
+    liveSyncControl().leaveCopy(copy.uuid);
     return true;
 }
 
@@ -624,16 +649,28 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
     v->addLayout(row);
 
     LiveSyncControl &c = liveSyncControl();
-    connect(m_tree, &QTreeWidget::currentItemChanged, this, [this] {
+    connect(m_tree, &QTreeWidget::currentItemChanged, this, [this](const QTreeWidgetItem *now) {
         chosen();
-        if (!m_joinError.isEmpty() && !m_rebuilding) { // the choice changed: the old reason is no longer about it
+        // (a list without a current line takes its first one when it gets the focus, and does not select it: that is nobody's choice, and what the window just said stays)
+        if (!m_rebuilding && (!now || now->isSelected())) { // the choice changed: the old reason is no longer about it
+            const bool had = !m_joinError.isEmpty();
             m_joinError.clear();
-            if (m_progress->isHidden())
-                m_note->clear();
+            if (m_progress->isHidden() && (had || m_aboutCopy || !aboutCopy().isEmpty()))
+                m_note->setText(aboutCopy());
+            m_aboutCopy = !aboutCopy().isEmpty();
         }
     });
     connect(m_join, &QPushButton::clicked, this, [&c, this] {
         QTreeWidgetItem *it = m_tree->currentItem();
+        if (const int b = it ? it->data(0, Qt::UserRole + 2).toInt() : 0; b > 0) { // 0.115.0
+            const LiveSyncControl::CannotOpen copy = m_broken.value(b - 1);
+            if (leaveCopyFlow(this, copy)) {
+                refresh();
+                m_joinError = tr("You have left \"%1\". It is listed here again when the other device can be reached: then you can join it once more.").arg(copy.title);
+                m_note->setText(m_joinError);
+            }
+            return;
+        }
         if (it && !it->data(0, Qt::UserRole + 1).toString().isEmpty()) { // (item 214)
             ask(it->data(0, Qt::UserRole + 1).toString(), it->text(1));
             return;
@@ -727,8 +764,8 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
 void JoinDialog::chosen()
 {
     QTreeWidgetItem *it = m_tree->currentItem();
-    const bool asks = it && !it->data(0, Qt::UserRole + 1).toString().isEmpty();
-    m_join->setText(asks ? tr("Ask to Join") : tr("Join"));
+    const bool asks = it && !it->data(0, Qt::UserRole + 1).toString().isEmpty(), broken = it && it->data(0, Qt::UserRole + 2).toInt() > 0;
+    m_join->setText(asks ? tr("Ask to Join") : broken ? tr("Leave...") : tr("Join"));
     m_join->setEnabled(!m_asking && it && (asks || !it->data(0, Qt::UserRole).toString().isEmpty()));
 }
 
@@ -778,6 +815,13 @@ void JoinDialog::setCode(const QString &codeOrLink)
         m_codeJoin->setFocus();
 }
 
+void JoinDialog::choose(const QString &uuid)
+{
+    for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
+        if (m_tree->topLevelItem(i)->data(0, Qt::UserRole).toString() == uuid)
+            m_tree->setCurrentItem(m_tree->topLevelItem(i));
+}
+
 void JoinDialog::refresh()
 {
     LiveSyncControl &c = liveSyncControl();
@@ -789,6 +833,9 @@ void JoinDialog::refresh()
         for (const RemoteProject &r : c.remoteProjects())
             sig += QLatin1Char('\n') + r.uuid + QLatin1Char('|') + r.title + QLatin1Char('|') + r.hostDeviceId + QLatin1Char('|') + r.hostName +
                    QLatin1Char('|') + (r.hostOnline ? QLatin1Char('1') : QLatin1Char('0'));
+        m_broken = c.cannotOpen();
+        for (const LiveSyncControl::CannotOpen &b : std::as_const(m_broken))
+            sig += QLatin1Char('\n') + QStringLiteral("b|") + b.uuid + QLatin1Char('|') + b.title + QLatin1Char('|') + b.hostName + QLatin1Char('|') + QString::number(b.why);
         for (const auto &h : c.reachableHosts())
             sig += QLatin1Char('\n') + QStringLiteral("h|") + h.first + QLatin1Char('|') + h.second;
         for (const DiscoveredDevice &d : c.discovered())
@@ -816,6 +863,18 @@ void JoinDialog::refresh()
             m_tree->setCurrentItem(it);
         pairedWithProjects << r.hostDeviceId;
     }
+    // 0.115.0: this device's copies that cannot be opened: they were joined for good before, and their projects not offered any more
+    for (int i = 0; i < m_broken.size(); ++i) {
+        const LiveSyncControl::CannotOpen &b = m_broken.at(i);
+        const bool waits = b.why == LiveSyncControl::CannotOpen::Waiting;
+        auto *it = new QTreeWidgetItem(m_tree, {(waits ? tr("%1 (waits for access)") : tr("%1 (cannot be opened)")).arg(b.title), b.hostName});
+        it->setData(0, Qt::UserRole, b.uuid);
+        it->setData(0, Qt::UserRole + 2, i + 1);
+        if (!waits)
+            it->setToolTip(0, QDir::toNativeSeparators(b.folder));
+        if (b.uuid == keep)
+            m_tree->setCurrentItem(it);
+    }
     // 0.103.0 (item 214): paired devices that can be reached and share nothing with this one yet: they can be asked (their names
     // only: what they share is their writer's to tell)
     for (const auto &h : c.reachableHosts())
@@ -839,11 +898,25 @@ void JoinDialog::refresh()
         m_note->setText(tr("No shared projects found. The device that shares the project must be paired with this one and must give it access: there, in "
                            "the menu of the Live Sync button, Hosted Projects... Or join with a code below."));
     else if (!m_progress->isVisible()) {
-        if (m_joinError.isEmpty())
-            m_note->clear();
-        else
-            m_note->setText(m_joinError);
+        m_note->setText(m_joinError.isEmpty() ? aboutCopy() : m_joinError);
+        m_aboutCopy = m_joinError.isEmpty() && !aboutCopy().isEmpty();
     }
+}
+
+// 0.115.0: what is wrong with the chosen copy, and what helps; "" for every other row
+QString JoinDialog::aboutCopy() const
+{
+    const QTreeWidgetItem *it = m_tree->currentItem();
+    const int b = it ? it->data(0, Qt::UserRole + 2).toInt() : 0;
+    if (b <= 0)
+        return QString();
+    switch (m_broken.value(b - 1).why) {
+    case LiveSyncControl::CannotOpen::Gone: return tr("The folder of this device's copy is not there any more. Leave the project here, then you can join it once more.");
+    case LiveSyncControl::CannotOpen::NoKey: return tr("No key on this device opens its copy. Leave the project here, then you can join it once more.");
+    case LiveSyncControl::CannotOpen::Damaged: return tr("The files of this device's copy are damaged. Leave the project here, then you can join it once more.");
+    case LiveSyncControl::CannotOpen::Waiting: return tr("This device waits until another one lets it in: the question is shown there.");
+    }
+    return QString();
 }
 
 // ================================================================== hosted projects
@@ -1425,16 +1498,17 @@ void AccessAskDialog::done(int r)
 VaultAskDialog::VaultAskDialog(const LiveSyncControl::VaultQuestion &q, Answer answer, Unlock unlock, QWidget *parent) : QDialog(parent), m_answer(std::move(answer))
 {
     setObjectName(QStringLiteral("vaultAskDialog"));
-    const bool emergency = q.kind == QLatin1String("emergency"), locked = !q.needsKey.isEmpty();
+    const bool emergency = q.kind == QLatin1String("emergency"), change = q.kind == QLatin1String("change"), locked = !q.needsKey.isEmpty();
     // 0.113.0: the device's own key, whose passphrase nobody knows: the key store has it
     const bool own = locked && q.needsKey == crypto::projectkeys::deviceKey().fingerprint;
     const QString needs = own ? tr("This device's key cannot be used just now, because the place where the program keeps its keys (the system's key store, or your Quillbinder PIN) "
                                    "did not answer.")
                               : tr("Your key is locked on this device: its passphrase is needed.");
-    setWindowTitle(emergency ? tr("Emergency Opening") : tr("Open the Server's Locks"));
+    setWindowTitle(change ? tr("Change the Server's Locks") : emergency ? tr("Emergency Opening") : tr("Open the Server's Locks"));
     nonModal(this);
     auto *v = new QVBoxLayout(this);
-    auto *text = new QLabel(emergency ? tr("An Emergency Opening was asked for on the page of the server \"%1\". The server would open your encrypted projects without their locks, until "
+    auto *text = new QLabel(change     ? tr("On the page of the server \"%1\", other locks were chosen for your encrypted projects. The server changes them only if you allow it here. Allow it?").arg(q.name)
+                            : emergency ? tr("An Emergency Opening was asked for on the page of the server \"%1\". The server would open your encrypted projects without their locks, until "
                                            "it starts again. Allow it?").arg(q.name)
                                       : tr("The server \"%1\" has started. It asks this device to open its lock, so that the server can host your encrypted projects. Allow it?").arg(q.name),
                             this);
@@ -1442,7 +1516,26 @@ VaultAskDialog::VaultAskDialog(const LiveSyncControl::VaultQuestion &q, Answer a
     text->setTextFormat(Qt::PlainText); // (the name comes from the other device)
     text->setWordWrap(true);
     v->addWidget(text);
-    auto *why = new QLabel(emergency ? tr("Allow it only if you have just pressed the button on that page yourself.")
+    if (change) { // 0.115.0: what it is about (the names come from the server)
+        QStringList kinds, l;
+        for (const QString &k : q.change.locks)
+            kinds << (k == QLatin1String("token") ? tr("a token (ESP32)") : k == QLatin1String("devices") ? tr("your own devices") : k == QLatin1String("file") ? tr("a key file on another device") : k);
+        l << tr("Locks from then on: %1").arg(kinds.join(QStringLiteral(", ")));
+        if (!q.change.added.isEmpty())
+            l << tr("New devices that could open them: %1").arg(q.change.added.join(QStringLiteral(", ")));
+        if (!q.change.devices.isEmpty())
+            l << tr("Devices that go on: %1").arg(q.change.devices.join(QStringLiteral(", ")));
+        if (!q.change.removed.isEmpty())
+            l << tr("Devices that could not open them any more: %1").arg(q.change.removed.join(QStringLiteral(", ")));
+        auto *what = new QLabel(l.join(QLatin1Char('\n')), this);
+        what->setObjectName(QStringLiteral("vaultAskWhat"));
+        what->setTextFormat(Qt::PlainText);
+        what->setWordWrap(true);
+        v->addWidget(what);
+    }
+    auto *why = new QLabel(change      ? tr("Allow it only if you have just pressed the button on that page yourself, and if you know every new device. If it was not you, somebody knows the "
+                                           "password of that page: choose Don't Allow, and set another password.")
+                           : emergency ? tr("Allow it only if you have just pressed the button on that page yourself.")
                            : locked  ? needs
                                      : tr("This device is not in the server's home network now, so you are asked first. If you do not know why the server starts now, choose Don't Allow."),
                            this);
@@ -1450,7 +1543,7 @@ VaultAskDialog::VaultAskDialog(const LiveSyncControl::VaultQuestion &q, Answer a
     why->setWordWrap(true);
     hintlabel::style(why);
     v->addWidget(why);
-    if (emergency && locked) {
+    if ((emergency || change) && locked) {
         auto *key = new QLabel(needs, this);
         key->setObjectName(QStringLiteral("vaultAskKey"));
         key->setWordWrap(true);
@@ -1730,13 +1823,11 @@ QString wanRelaySentence(int code, const QString &server)
         return QCoreApplication::translate("LiveSync", "The certificate of the sync server (%1) is not valid for its name. Paste its "
                                                        "server code, which has the key fingerprint.").arg(name);
     case QBWAN_RELAY_NO_SECRET:
-        if (server == collab::officialServerHost()) // (item 181; 0.104.0, U2: public since 2026-12-11, so no promise of a date)
-            return QCoreApplication::translate("LiveSync", "The official connecting server (%1) turned this device away. Try again later, or "
-                                                           "use a sync server of your own.").arg(name);
-        return QCoreApplication::translate("LiveSync", "The sync server (%1) refused this device: no secret is set. Paste the server "
-                                                       "code its install script printed.").arg(name);
+        return QCoreApplication::translate("LiveSync", "The sync server (%1) asks for a user name and a password. Type them in File > Options > "
+                                                       "Live Sync, or paste the server code there.").arg(name);
     case QBWAN_RELAY_DENIED:
-        return QCoreApplication::translate("LiveSync", "The sync server (%1) refused the secret. Paste the server code again.").arg(name);
+        return QCoreApplication::translate("LiveSync", "The sync server (%1) refused the login. Check the user name and the password in File > "
+                                                       "Options > Live Sync, or paste the server code there again.").arg(name);
     case QBWAN_RELAY_UNREACHABLE:
         // (0.106.2, item 280: with what to do besides checking the address)
         return QCoreApplication::translate("LiveSync", "The sync server (%1) does not answer. Check the address and this device's "
@@ -1753,6 +1844,95 @@ QString serverSilentText(const QString &server)
     const QString name = server.isEmpty() ? QCoreApplication::translate("LiveSync", "the sync server") : server;
     return QCoreApplication::translate("LiveSync", "The sync server (%1) does not answer. Try again later, or set up a sync server of your "
                                                    "own.").arg(name);
+}
+
+SyncServerDialog::SyncServerDialog(QWidget *parent) : QDialog(parent)
+{
+    setObjectName(QStringLiteral("syncServerDialog"));
+    setWindowTitle(tr("Sync Server of This Project"));
+    auto *v = new QVBoxLayout(this);
+    auto *form = new QFormLayout;
+    m_address = new QLineEdit(this);
+    m_address->setObjectName(QStringLiteral("syncServerAddress"));
+    m_address->setPlaceholderText(tr("host name, IP address, or server code"));
+    m_address->setMinimumWidth(m_address->fontMetrics().averageCharWidth() * 45);
+    m_user = new QLineEdit(this);
+    m_user->setObjectName(QStringLiteral("syncServerUser"));
+    m_user->setPlaceholderText(tr("only if the server asks for it"));
+    m_user->setInputMethodHints(Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
+    m_password = new QLineEdit(this);
+    m_password->setObjectName(QStringLiteral("syncServerPassword"));
+    m_password->setEchoMode(QLineEdit::Password);
+    form->addRow(tr("Sync server:"), m_address);
+    form->addRow(tr("User name:"), m_user);
+    form->addRow(tr("Password:"), m_password);
+    v->addLayout(form);
+    m_note = new QLabel(this);
+    m_note->setObjectName(QStringLiteral("syncServerNote"));
+    m_note->setWordWrap(true);
+    m_note->hide();
+    v->addWidget(m_note);
+    v->addStretch(1);
+    for (QLineEdit *e : {m_address, m_user, m_password})
+        connect(e, &QLineEdit::textEdited, this, [this] { say(QString()); });
+    m_box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    connect(m_box, &QDialogButtonBox::accepted, this, &SyncServerDialog::accept);
+    connect(m_box, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    v->addWidget(m_box);
+}
+
+void SyncServerDialog::say(const QString &note)
+{
+    m_note->setText(note);
+    m_note->setVisible(!note.isEmpty());
+}
+
+void SyncServerDialog::accept()
+{
+    const QString text = m_address->text().trimmed(), typed = m_user->text().trimmed(), password = m_password->text();
+    collab::WanServer s;
+    if (text.startsWith(QLatin1String("qbserver1~"))) {
+        QString why;
+        if (!collab::parseServerCode(text, &s, &why))
+            return say(why);
+    } else {
+        s.host = collab::cleanServerHost(text);
+        if (s.host.isEmpty())
+            return say(tr("Type the server's address, or paste its server code."));
+        s.pin = prefWanPin(s.host);
+    }
+    const QString name = collab::cleanLoginName(typed);
+    if (typed.isEmpty() && password.isEmpty()) {
+        m_result = s;
+        m_name.clear();
+        return QDialog::accept();
+    }
+    if (typed.isEmpty())
+        return say(tr("Type the user name as well."));
+    if (name.isEmpty())
+        return say(tr("This is not a user name of a sync server: it has only letters from a to z, digits, and . _ -"));
+    if (password.isEmpty())
+        return say(tr("Type the password for this user name as well."));
+    say(tr("Setting up the login..."));
+    m_box->button(QDialogButtonBox::Ok)->setEnabled(false);
+    workOutLogin(name, password, this, [this, s, name](const QString &key) {
+        m_result = s;
+        m_result.secret = key;
+        m_name = name;
+        QDialog::accept();
+    });
+}
+
+bool askSyncServer(QWidget *parent, collab::WanServer *server, QString *user)
+{
+    if (dialogHooks().syncServer)
+        return dialogHooks().syncServer(parent, server, user);
+    SyncServerDialog d(parent);
+    if (d.exec() != QDialog::Accepted)
+        return false;
+    *server = d.server();
+    *user = d.user();
+    return true;
 }
 
 QString wanHelpText(const WanInfo &info, const QString &device)
@@ -1847,31 +2027,6 @@ WanHelpDialog *showWanHelp(QWidget *parent, const QString &device)
     WanHelpDialog *h = openOne(d, parent);
     h->setDevice(device);
     return h;
-}
-
-QString connectingServerNotice(const QString &language)
-{
-    const bool de = language.section(QLatin1Char('_'), 0, 0) == QLatin1String("de");
-    QFile f(de ? QStringLiteral(":/legal/connecting-server-notice.de.md") : QStringLiteral(":/legal/connecting-server-notice.en.md"));
-    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
-}
-
-void showConnectingServerNotice(QWidget *parent)
-{
-    QDialog dlg(parent);
-    dlg.setObjectName(QStringLiteral("legalNoticeDialog"));
-    dlg.setWindowTitle(QCoreApplication::translate("LiveSync", "Legal Notice"));
-    auto *lay = new QVBoxLayout(&dlg);
-    auto *text = new QTextBrowser(&dlg);
-    text->setObjectName(QStringLiteral("legalNoticeText"));
-    text->setOpenExternalLinks(true);
-    text->setMarkdown(connectingServerNotice(AppSettings::instance().language));
-    lay->addWidget(text, 1);
-    auto *box = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
-    QObject::connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-    lay->addWidget(box);
-    dlg.resize(dlg.fontMetrics().averageCharWidth() * 80, dlg.fontMetrics().height() * 30);
-    dlg.exec();
 }
 
 } // namespace livesync
