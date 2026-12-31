@@ -452,7 +452,7 @@ static void testDrive(const QString &tmp)
 
 int main(int argc, char **argv)
 {
-    setvbuf(stdout, nullptr, _IOLBF, 0);
+    setvbuf(stdout, nullptr, _IONBF, 0);   // (Windows 0.106.0: MSVC refuses a line buffer of size 0 and ends the program)
     QTemporaryDir home;
     qputenv("QB_DATA_DIR", (home.path() + QLatin1String("/data/Quillbinder")).toUtf8());
     qputenv("QB_LS_SWITCH_ON", "1");
