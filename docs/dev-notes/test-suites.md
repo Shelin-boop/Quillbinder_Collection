@@ -19,6 +19,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - A Python tool that a suite runs on a tablet works on the machine beside it (`host-bridge.py`), which copies the folder the suite runs in there and back; that is the app's own folder, with the
   add-ons in it. So the add-ons' files have new dates after `makePackage`: take a date that is compared later after it, not before (run 52833668999, one failure; seen again here with a bridge that gives those files new dates).
 - **A-R01** looked for the button that installs the AI engine, which 0.114.0 has none of any more (system test 52897402904, one failure of the test alone). It checks the line on the page now: the engine is missing, and Repair Parts helps.
+  **A-A01** (`loaded`) looked for Download and From Folder beside each model of the Translation Helper; the page has one line with one button now, and From Folder is in the list of the AI models (`v0111i`).
   `tests/android_code_tests.py` compares the object names that the system test looks for with the source, so that such a case is found here and not after hours on a tablet. A name that a case only notes down, or that is Qt's, goes on its list.
 
 ## v0114b and v0114a (0.114.0, on a tablet: small backups; a project that was shared before a new setup)

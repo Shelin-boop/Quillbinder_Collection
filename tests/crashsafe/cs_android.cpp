@@ -28,7 +28,9 @@
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLabel>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTextBrowser>
@@ -190,24 +192,25 @@ void caseAA01()
         }
         // F1 (item 160): Translation Helper 2.0 has language models of its own catalog (Qwen3 1.7B and 4B, more than 1 GB each)
         // instead of OPUS-MT, and its command opens its tab in the inspector; the case checked 1.x (the run of ba20b9a). Its
-        // section in File > Options lists the catalog's first model with Download and From Folder
+        // section in File > Options has the models to choose from and, since 0.114.0, one line with one button Download for the chosen
+        // one (From Folder and Remove are in File > Options > General > AI Models: v0111i)
         bool listed = false;
         QString seen;
         withModal<QDialog>(1200, [&listed, &seen](QDialog *d) {
-            if (QPushButton *dl = d->findChild<QPushButton *>(QStringLiteral("tpDownload:qwen3-1.7b")); dl && dl->parentWidget()) {
-                for (QPushButton *b : dl->parentWidget()->findChildren<QPushButton *>())
-                    if (b->text().startsWith(QLatin1String("From Folder")))
-                        listed = true;
-            }
-            for (QPushButton *b : d->findChildren<QPushButton *>())
-                if (b->objectName().startsWith(QLatin1String("tpDownload:")))
-                    seen += b->objectName().mid(11) + QLatin1Char(' ');
+            for (QRadioButton *b : d->findChildren<QRadioButton *>())
+                if (b->objectName().startsWith(QLatin1String("tpChoose:")))
+                    seen += b->objectName().mid(9) + QLatin1Char(' ');
+            auto *get = d->findChild<QPushButton *>(QStringLiteral("tpDownload"));
+            auto *what = d->findChild<QLabel *>(QStringLiteral("tpDownloadText"));
+            seen += QLatin1String("| ") + (what ? what->text() : QString());
+            listed = seen.contains(QLatin1String("qwen3-1.7b")) && get && get->isVisible() && get->isEnabled() && get->text() == QLatin1String("Download")
+                     && what && what->isVisible() && what->text().contains(QLatin1String(" GB"));
             shot(d, QStringLiteral("addon-options"));
             d->accept();
         });
         toolhost::host().showOptions(QStringLiteral("translation-proofreading"));
         settle(1500);
-        check(listed, QStringLiteral("the add-on's options list its models with Download and From Folder (2.0: Qwen3 1.7B first)"), seen);
+        check(listed, QStringLiteral("the add-on's options have its models to choose from and one line with Download"), seen);
         // the command: the add-on's panel in the inspector (2.0; 1.x opened a window)
         win->trigger();
         settle(1500);

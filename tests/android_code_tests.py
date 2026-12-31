@@ -52,9 +52,12 @@ NAMES_ELSEWHERE = {
     "installPackage",                                     # the case checks that it is not there
     "speechMode", "speechWriteIntoText",                  # S-R06 checks that the options have neither
     "optDefaults", "fontManager", "findRegex",            # only noted down as a fact, there or not
+    "tpDownloadText",                                     # put together in OptionsPage::makeLine
     "firstProgramFirst",                                  # an old choice of the first start: set where it is there
 }
-LOOKED_FOR = re.compile(r'(?:findChild(?:ren)?<[^()]*?>|\baction)\((?:\w+, )?(?:QStringLiteral|QLatin1String)?\(?"([A-Za-z0-9_.\-]+)"')
+# (of a name with a part for each row, "tpChoose:qwen3-1.7b", the source has the beginning, "tpChoose:")
+LOOKED_FOR = re.compile(r'(?:findChild(?:ren)?<[^()]*?>|\baction)\((?:\w+, )?(?:QStringLiteral|QLatin1String)?\(?"([A-Za-z0-9_.\-]+(?="|%)|[A-Za-z0-9_.\-]+:)'
+                        r'|objectName\(\)(?:\.startsWith\(| == )(?:QStringLiteral|QLatin1String)\("([A-Za-z0-9_.\-]+:)')
 
 found, files, literals = {}, 0, set()
 for top in ("src", "plugins", "addons", "engines"):
@@ -65,7 +68,7 @@ for top in ("src", "plugins", "addons", "engines"):
                 with open(path, encoding="utf-8", errors="replace") as fh:
                     source = fh.read()
                 l = casts(source)
-                literals.update(re.findall(r'"([A-Za-z0-9_.\-]+)"', source))
+                literals.update(re.findall(r'"([A-Za-z0-9_.\-]+(?="|%)|[A-Za-z0-9_.\-]+:)', source))
                 files += 1
                 if l:
                     found[os.path.relpath(path, ROOT).replace(os.sep, "/")] = l
@@ -81,8 +84,9 @@ for name in sorted(os.listdir(folder)):
             text = fh.read()
         for m in LOOKED_FOR.finditer(text):
             looked += 1
-            if m.group(1) not in literals and m.group(1) not in NAMES_ELSEWHERE:
-                gone.append(f"{name}:{text.count(chr(10), 0, m.start()) + 1} {m.group(1)}")
+            wanted = m.group(1) or m.group(2)
+            if wanted not in literals and wanted not in NAMES_ELSEWHERE:
+                gone.append(f"{name}:{text.count(chr(10), 0, m.start()) + 1} {wanted}")
 check("the system test's lookups are found", looked > 300, looked)
 check("what the system test looks for by name is in the program", not gone, "; ".join(gone))
 
