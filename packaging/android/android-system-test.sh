@@ -510,6 +510,26 @@ start_partner() {
   if [ -n "$ipb" ] && [ -n "$("$ADBB" shell pidof "$PKG" | tr -d '\r')" ]; then PARTNER="$ipb:47700"; SELF="$ipa"; fi
   say "second tablet: $(tail -1 "$OUT/st-install2.txt" | tr -d '\r'); this tablet $ipa, the agent's ${ipb:-none}; partner '${PARTNER}' ($(mins))"
 }
+# (Android 0.114.0) S-F09 measures how fast a typed word arrives at the other tablet, and it began in the second in which that tablet was
+# ready: Android had been started anew there a minute before and still had work of its own, on the same processors as both programs. Now
+# the case waits until the machine rests, four minutes at most, and the job's log says how busy the machine was before and during it
+cpu_now() { awk '/^cpu / { t = 0; for (k = 2; k <= 9; k++) t += $k; print t, $5 + $6, $9 }' /proc/stat; }   # all, at rest, taken by others
+cpu_since() { # <what cpu_now said before>: "<busy, percent> <taken from this machine by others, percent>"
+  awk -v a="$1" -v b="$(cpu_now)" 'BEGIN { split(a, x); split(b, y); d = y[1] - x[1]; if (d < 1) d = 1
+    printf "%d %d", 100 - 100 * (y[2] - x[2]) / d, 100 * (y[3] - x[3]) / d }'
+}
+calm() { # <case>
+  local t before b=0 quiet=0 first=""
+  t=$(date +%s)
+  while [ $(( $(date +%s) - t )) -lt 240 ]; do
+    before=$(cpu_now); sleep 5
+    b=$(cpu_since "$before"); b=${b%% *}
+    [ -n "$first" ] || first=$b
+    if [ "$b" -lt 40 ]; then quiet=$((quiet + 1)); else quiet=0; fi
+    [ $quiet -ge 3 ] && break
+  done
+  say "$1: waited $(( $(date +%s) - t )) s for the machine to rest: $first % busy at first, $b % at the end ($(nproc) processors,$(sed -n 's/^model name[^:]*://p' /proc/cpuinfo | head -1))"
+}
 fresh() { # the app as never started: no data, the access to the shared folders given
   "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
   # (Android 0.106.0, item 346) the tablet wide again, after a case that turned it from outside
@@ -859,13 +879,16 @@ run_case() {
     "$ADB" shell wm density 320 > /dev/null 2>&1
     sleep 8
   fi
-  local c0 r secs v=""
+  local c0 r secs v="" cpu0
+  case "$id" in S-F09) calm "$name" ;; esac
+  cpu0=$(cpu_now)
   c0=$(date +%s)
   WATCH_NEEDS=$needs; WATCH_DIR="$DEV/results/$name"
   printf '%s' "$name" > /tmp/qbst-case
   r=$(run_app "$limit" "$DEV/results/$name/case.log" --case "$id" "$DEV/results/$name")
   WATCH_NEEDS=""
   secs=$(( $(date +%s) - c0 ))
+  case "$id" in S-F09) say "$name: the machine was $(cpu_since "$cpu0" | sed 's/ / % busy while it ran, and others took /') % of its time" ;; esac
   if [ "$r" = ended ] || [ "$r" = killed ]; then
     # (Android 0.100.0) the case's start: the check afterwards counts only the ends Android recorded since then (each case
     # starts without the app's data, so the program takes Android's record of earlier cases' ends for new; G1)
