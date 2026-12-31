@@ -25,8 +25,14 @@ Manual in the program) describes every function.
 <!-- 0.115 part: leaving a joined project, snapshot titles -->
 
 <!-- 0.115 part: the format bar -->
+- **The two color buttons of the format bar show the color of your text.** The bar under the letter *T* and under the pen shows the color at the cursor or of the selection. Before, it showed the color that the next click would apply, so black text could stand
+  beside a green bar. A click on a button opens the colors, with the one used last in front, also for a finger or a pen on a tablet. The buttons color the notes of a mind map, too, and follow a change of the theme at once.
 
 <!-- 0.115 part: the list of encrypted projects, the recovery sheet -->
+- **Projects that you are done with can be taken off the list of encrypted projects.** **File > Options > Encryption** has the button **Remove From the List...**. Only the entry goes: the project, its backups, and the key on this device stay, and the project
+  comes back into the list when you open it.
+- **The words of a recovery sheet can be copied out of a PDF.** Some fonts join letters such as *ff* and *fi* into one sign, and a word copied from a sheet that was saved as a PDF was then refused as a password. New sheets have every letter by itself, and {{APP}}
+  accepts the words of older ones as they are. On paper and typed by hand they were always right.
 
 <!-- 0.115 part: Word's table of contents -->
 
