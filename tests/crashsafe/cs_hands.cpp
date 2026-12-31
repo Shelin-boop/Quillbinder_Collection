@@ -4366,7 +4366,8 @@ void caseAW13()
             const qsizetype letters = e->toPlainText().size();
             outsideSteps({QStringLiteral("input text z")}, 30000);
             check(there && waitFor([&] { return !open() && e->toPlainText().size() == letters + 1; }, 5000), who + QStringLiteral("... and so does writing on; the letter is in the text"),
-                  QStringLiteral("%1 letters, before %2").arg(e->toPlainText().size()).arg(letters));
+                  QStringLiteral("the tap %1 them, now they are %2; %3 letters, before %4; %5").arg(there ? QStringLiteral("opened") : QStringLiteral("did not open"), open() ? QStringLiteral("open") : QStringLiteral("closed"))
+                      .arg(e->toPlainText().size()).arg(letters).arg(hand.way()));
             QGuiApplication::inputMethod()->hide();
             settle(1500);
         }

@@ -2,6 +2,7 @@
 // installCare). Compiled into the Android program and into the preview tests on a desktop (QB_MOBILE_PREVIEW), never
 // into the Linux or Windows program.
 #include "android/Mobile.h"
+#include "ui/ColorPickButton.h"
 #include "ui/WindowCare.h"
 
 #include <QAbstractButton>
@@ -661,6 +662,13 @@ private:
             QToolTip::hideText();
             return true;
         }
+        // (Android 0.115.0) the colors of the format bar's buttons: a window like a help text, no popup for Qt
+        for (QWidget *w : QApplication::topLevelWidgets())
+            if (auto *colors = qobject_cast<ColorPickPopup *>(w); colors && colors->isVisible()) {
+                qCInfo(lcCare, "tablet: Back closes %s", qPrintable(colors->objectName()));
+                colors->hide();
+                return true;
+            }
         QWidget *front = QApplication::activeModalWidget();
         if (!front) {
             QWidget *a = QApplication::activeWindow();

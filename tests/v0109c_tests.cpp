@@ -15,6 +15,7 @@
 //   - (Android 0.113.0) the menus under a pen and a mouse: a submenu stays open while the pointer is on its way into it, whenever Qt's second for it ends
 //   - 200 random rounds of such a keyboard against a text that is changed as Android's own fields change it
 #include "android/Mobile.h"
+#include "ui/ColorPickButton.h"
 #include "core/BinderItem.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
@@ -625,6 +626,22 @@ int main(int argc, char **argv)
         w.activateWindow();
         e->setFocus();
         settle(50);
+        if (auto *button = w.findChild<ColorPickButton *>(QStringLiteral("textColorButton")); button && !rtf) { // (Android 0.115.0) Android's Back closes the colors, it does not put the program away
+            QTest::mouseClick(button, Qt::LeftButton);
+            settle(200);
+            const bool open = button->popup() && button->popup()->isVisible();
+            QKeyEvent back(QEvent::KeyPress, Qt::Key_Back, Qt::NoModifier), up(QEvent::KeyRelease, Qt::Key_Back, Qt::NoModifier);
+            const bool taken = QCoreApplication::sendEvent(w.windowHandle(), &back);
+            QCoreApplication::sendEvent(w.windowHandle(), &up);
+            settle(100);
+            check(open && taken && !button->popup()->isVisible() && w.isVisible(), QStringLiteral("Android's Back closes the colors of the format bar and goes no further"));
+            QTest::mouseClick(button, Qt::LeftButton);
+            settle(200);
+            check(button->popup() && button->popup()->isVisible(), QStringLiteral("... and the button opens them again"));
+            button->hidePopup();
+        } else {
+            check(rtf, QStringLiteral("(the button for the text color is there)"));
+        }
         QTextDocument *d = e->document();
         const auto cursorTo = [&](int anchor, int position) {
             QTextCursor c(d);

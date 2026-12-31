@@ -42,7 +42,11 @@ ColorPickButton::ColorPickButton(Kind kind, QWidget *parent) : QToolButton(paren
     m_showTimer.setInterval(350);
     m_hideTimer.setSingleShot(true);
     m_hideTimer.setInterval(450);
-    connect(&m_showTimer, &QTimer::timeout, this, &ColorPickButton::showPopup);
+    connect(&m_showTimer, &QTimer::timeout, this, [this] {
+        // (a click that came sooner has opened them already: they stay the click's, and the next click closes them)
+        if (!m_popup || !m_popup->isVisible())
+            showPopup();
+    });
     connect(&m_hideTimer, &QTimer::timeout, this, [this] {
         // gone only when the mouse is neither on the button nor on the colors
         const QPoint g = QCursor::pos();

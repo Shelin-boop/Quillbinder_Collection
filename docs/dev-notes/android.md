@@ -10,6 +10,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Lines cut in half in a window with a long text** (A-W09, the same run, upright: the question about other locks of a server, with long names). `QWidget::adjustSize()` reckons the height for the width that the window asks for, and gives it two thirds of the screen's width at the most
   afterwards: 624 units were wanted, 613 given, and the text needed a line more. `roomForTexts()` in `MobileCare.cpp` gives a dialog the height that its layout needs at the width that it has, when it is shown and when the tablet is turned; also when a Close row was added to it. A PC's screen is
   wide enough for all of these windows. A window that calls `adjustSize()` later gets the short height again. Checks: v0109c, v0112n, A-W09.
+- **The colors of the format bar** (A-W13, the same run). (1) Android's Back put the program away while they were open: their window has the type `Qt::ToolTip`, so it is no popup for Qt and no window for `closeTop()`, which looks for it now. (2) The second tap did not always close them: a tap brings
+  the button an `Enter` first, the wait for a resting mouse (350 ms) began, ended after the click, and "opened" the colors again, as if the mouse had done it, so the next tap counted as the first one. The wait does nothing now when they are open. The same happens with a mouse that clicks
+  sooner than that, on a PC, too (`ColorPickButton.cpp` is Linux's file). Checks: v0109c, v0115b, A-W13.
 - The script beside the emulated tablet takes small letters, digits, and spaces for `input text`: a period is `input keyevent 56`.
 
 ## Android 0.114.0: the patches of RNP, and packs of their own run

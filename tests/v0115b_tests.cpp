@@ -226,6 +226,22 @@ int main(int argc, char **argv)
     QTest::mouseClick(text, Qt::LeftButton);
     settle();
     check(!pop->isVisible(), QS("... a second click on the button closes them"));
+    // a mouse that comes to the button and clicks at once, and a finger always: the button's own wait for a resting mouse ends after the click
+    {
+        const QPointF in = QRectF(text->rect()).center();
+        QEnterEvent enter(in, text->mapTo(&w, in), text->mapToGlobal(in));
+        QCoreApplication::sendEvent(text, &enter);
+        QTest::mouseClick(text, Qt::LeftButton);
+        settle(700);
+        check(text->popup() && text->popup()->isVisible(), QS("A click before the mouse has rested on the button opens the colors"));
+        QTest::mouseClick(text, Qt::LeftButton);
+        settle();
+        check(!text->popup()->isVisible(), QS("... and the next click closes them, too"));
+        settle(700);
+        check(!text->popup()->isVisible(), QS("... for good"));
+        QEvent leave(QEvent::Leave);
+        QCoreApplication::sendEvent(text, &leave);
+    }
     QTest::mouseClick(text, Qt::LeftButton);
     settle();
     QTest::mouseClick(text->popup()->lastUsed(), Qt::LeftButton);
