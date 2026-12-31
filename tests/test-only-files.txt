@@ -35,7 +35,6 @@ tools/handover-commit.sh                            -
 
 # the workflow that only tests, and the release's own (it signs and publishes the APK that android.yml built)
 .github/workflows/android-system-test.yml           v050
-.github/workflows/android-probe.yml                 -
 .github/workflows/release-android.yml               v0100h v050 v060 v0700 v0902 v0913 v0990h
 
 # notes and texts that are not in the program (its help is: docs/manual.md and the other guides are the software)
