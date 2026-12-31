@@ -4,14 +4,17 @@
 #include "nas_fixture.h"
 #include "test_program.h"
 
+#include "core/Backup.h"
 #include "core/collab/Authority.h"
 #include "core/collab/HostSession.h"
 #include "core/collab/KeyAccess.h"
 #include "core/collab/PathClass.h"
 #include "core/collab/Reseal.h"
 #include "core/crypto/KeyStore.h"
+#include "core/crypto/ProjectCrypto.h"
 #include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
+#include "import/ScrivenerFormat.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -140,6 +143,12 @@ static int keyDeviceMain()
             c.value(QS("on")).toBool() ? qputenv("QB_TEST_AWAY", "1") : qunsetenv("QB_TEST_AWAY");
         if (what == QLatin1String("share"))
             return {{QS("uuid"), s->shareProject(folder, &err)}, {QS("error"), err}};
+        if (what == QLatin1String("earlier")) { // what an earlier sharing left in the folder (0.114.0)
+            const Service::EarlierSharing e = s->earlierSharing(folder);
+            return {{QS("there"), e.there}, {QS("locked"), e.locked}, {QS("paired"), e.paired}, {QS("sameName"), e.sameName}, {QS("host"), e.hostId}, {QS("name"), e.hostName}, {QS("last"), double(e.last.toMSecsSinceEpoch())}};
+        }
+        if (what == QLatin1String("aside")) // "It Is Not Shared Any More"
+            return said(s->putEarlierSharingAside(folder, &err));
         if (what == QLatin1String("role"))
             s->setAccess(uuid, device, arg("role") == QLatin1String("editor") ? Role::Editor : arg("role") == QLatin1String("reader") ? Role::Reader : Role::None);
         if (what == QLatin1String("join"))
@@ -162,13 +171,16 @@ static int keyDeviceMain()
                 waits.append(QJsonObject{{QS("uuid"), w.uuid}, {QS("state"), int(w.state)}, {QS("text"), w.text}, {QS("sheet"), w.sheet}});
             for (const KeyAccess::Code &x : k->codes())
                 codes.append(QJsonObject{{QS("device"), x.device}, {QS("name"), x.name}, {QS("code"), x.code}, {QS("asked"), x.asked}});
+            QJsonArray questions;
+            for (const Conflict &q : s->questions(uuid))
+                questions.append(q.path + QS(": standing ") + q.standing.device.left(4) + QLatin1Char(' ') + QString::number(q.standing.at) + QS(", other ") + q.other.device.left(4) + QLatin1Char(' ') + QString::number(q.other.at));
             const Service::Sealing se = s->sealing(uuid);
             RegistryEntry e;
             s->registry()->find(uuid, &e);
             return {{QS("client"), cs ? int(cs->state()) : -1}, {QS("failure"), cs ? cs->failure() : QString()}, {QS("ready"), cs && cs->state() == ClientSession::State::Ready && cs->replicaReady()},
                     {QS("needs"), cs && cs->needsKey()}, {QS("pending"), cs && cs->hasPending()}, {QS("hosting"), s->isHosting(uuid)}, {QS("peers"), h ? h->joinedCount() : 0},
                     {QS("sealed"), se.complete && !se.running}, {QS("sealing"), se.running}, {QS("problem"), se.problem}, {QS("infoOk"), i.ok}, {QS("devices"), devices},
-                    {QS("current"), i.current}, {QS("here"), pk::rightWord(i.here)}, {QS("asks"), asks}, {QS("waits"), waits}, {QS("codes"), codes}, {QS("log"), QJsonArray::fromStringList(log)},
+                    {QS("current"), i.current}, {QS("here"), pk::rightWord(i.here)}, {QS("asks"), asks}, {QS("waits"), waits}, {QS("codes"), codes}, {QS("questions"), questions}, {QS("log"), QJsonArray::fromStringList(log)},
                     {QS("role"), e.access.value(device).toString()}, {QS("trouble"), s->statusModel()->project(uuid).problemText}, {QS("fileMarker"), crypto::settingsOf(folder).recipients.writer}};
         }
         if (what == QLatin1String("letin"))
@@ -188,6 +200,28 @@ static int keyDeviceMain()
                 return {{QS("ok"), false}, {QS("error"), QS("no such device")}};
             const QString f = d->card.fingerprint;
             return said(what == QLatin1String("away") ? k->takeAway(uuid, {f}, &err) : k->setRight(uuid, f, rightOf(arg("right")), &err));
+        }
+        if (what == QLatin1String("openwords")) { // the project is opened with the six words of its sheet
+            const pk::Opened o = pk::openWithWords(folder, arg("words"));
+            err = o.error;
+            return said(o.ok && pk::writeFiles(folder, o.files, &err));
+        }
+        if (what == QLatin1String("copy")) { // Export > Quillbinder Project (as File > Save As): the copy gets keys of its own (ui::ownKeysForCopy)
+            auto p = Project::open(folder, &err);
+            auto copy = p ? scrivener::copyAsQuillbinder(p.get(), home + QS("/mine"), arg("name"), &err) : nullptr;
+            const QString to = copy ? copy->folderPath() : QString();
+            copy.reset();
+            const pk::Created made = pk::create(QS("M4N8P"), arg("name"));
+            const bool ok = !to.isEmpty() && made.ok && crypto::changeKeys(to, made.recipients, made.files, {}, &err, made.set);
+            return {{QS("ok"), ok}, {QS("folder"), to}, {QS("error"), err}};
+        }
+        if (what == QLatin1String("restore")) { // Back Up To..., and Restore From Backup...
+            auto p = Project::open(folder, &err);
+            QString zip, file;
+            const bool made = p && backup::backupProject(p.get(), home + QS("/backups"), 0, &zip, &err);
+            p.reset();
+            const bool ok = made && !backup::restore(zip, home + QS("/restored"), &file, &err).isEmpty();
+            return {{QS("ok"), ok}, {QS("folder"), QFileInfo(file).absolutePath()}, {QS("error"), err}};
         }
         if (what == QLatin1String("newwords")) { // New Recovery Words...
             const pk::Changed made = pk::newWords(folder, &err);
@@ -305,7 +339,7 @@ struct Far {
         e.insert(QS("QB_TEST_KEYSTORE"), QS("file:") + home + QS("/store"));
         proc.setProcessEnvironment(e);
         proc.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        proc.setProgram(QCoreApplication::applicationFilePath());
+        proc.setProgram(qEnvironmentVariable(("QB_TEST_DEVICE_PROGRAM_" + n.toUpper()).toLatin1().constData(), QCoreApplication::applicationFilePath())); // (..._TABLET: a tablet of another version)
         proc.setArguments({tmp});
         start();
     }

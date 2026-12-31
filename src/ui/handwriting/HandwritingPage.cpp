@@ -1,11 +1,16 @@
 #include "ui/handwriting/HandwritingPage.h"
 
+#include "core/AiEngine.h"
 #include "ui/AboutDialog.h"
+#include "ui/AiDownloadRow.h"
+#include "ui/AiDownloads.h"
+#include "ui/AiEngineBar.h"
 #include "ui/Language.h"
 #include "ui/OptionStorage.h"
 #include "ui/handwriting/HandLearning.h"
 #include "ui/handwriting/InkCanvas.h"
 #include "ui/handwriting/LearningStore.h"
+#include "ui/handwriting/OnnxRecognizer.h"
 #include "ui/handwriting/Recognizer.h"
 
 #include <QCheckBox>
@@ -96,40 +101,22 @@ HandwritingPage::HandwritingPage(QWidget *parent) : QWidget(parent)
     m_buttonShown = new QCheckBox(tr("Show the handwriting button on the toolbar"), rec);
     m_buttonShown->setObjectName(QStringLiteral("hwButtonShown"));
     rf->addRow(m_buttonShown);
-    // the install part: the shared installer for engine packages and models sets Recognizer::setInstaller()
-    auto *slot = new QWidget(rec);
-    slot->setObjectName(QStringLiteral("hwInstallSlot"));
-    auto *sl = new QHBoxLayout(slot);
-    sl->setContentsMargins(0, 0, 0, 0);
-    m_installStatus = new QLabel(slot);
-    m_installStatus->setObjectName(QStringLiteral("hwInstallStatus"));
-    m_installStatus->setWordWrap(true);
-    m_install = new QPushButton(tr("Install"), slot);
-    m_install->setObjectName(QStringLiteral("hwInstall"));
-    m_remove = new QPushButton(tr("Remove"), slot);
-    m_remove->setObjectName(QStringLiteral("hwRemove"));
-    sl->addWidget(m_installStatus, 1);
-    sl->addWidget(m_install);
-    sl->addWidget(m_remove);
-    rf->addRow(tr("Handwriting model:"), slot);
-    connect(m_install, &QPushButton::clicked, this, [this] {
-        const Recognizer::Installer &i = Recognizer::installer();
-        if (i.install)
-            i.install(window());
-        refreshInstall();
-    });
-    connect(m_remove, &QPushButton::clicked, this, [this] {
-        const Recognizer::Installer &i = Recognizer::installer();
-        if (i.remove)
-            i.remove();
-        refreshInstall();
-    });
+    // 0.114.0 (cleanup of old options): what is there, and one button that downloads what is missing (before: a button that opened a window
+    // of its own, "Install Handwriting"). The engine's line is there only when something is the matter with it
+    rf->addRow(new AiEngineBar(ai::handwritingEngineId(), rec));
+    m_models = new AiDownloadRow(rec);
+    m_models->label()->setObjectName(QStringLiteral("hwInstallStatus"));
+    rf->addRow(tr("Handwriting model:"), m_models);
+    connect(m_models, &AiDownloadRow::changed, this, &HandwritingPage::refreshInstall);
+    connect(&AiDownloads::instance(), &AiDownloads::changed, this, &HandwritingPage::refreshInstall);
     m_main = languageCombo(rec, false);
     m_main->setObjectName(QStringLiteral("hwMainLanguage"));
     m_fallback = languageCombo(rec, true);
     m_fallback->setObjectName(QStringLiteral("hwFallbackLanguage"));
     rf->addRow(tr("Main language:"), m_main);
     rf->addRow(tr("Fallback language:"), m_fallback);
+    for (QComboBox *c : {m_main, m_fallback})
+        connect(c, &QComboBox::currentIndexChanged, this, &HandwritingPage::refreshInstall);
     lay->addWidget(rec);
 
     // ---- writing
@@ -308,16 +295,16 @@ void HandwritingPage::markStorage()
 
 void HandwritingPage::refreshInstall()
 {
-    const Recognizer::Installer &i = Recognizer::installer();
-    QString status;
-    if (i.status)
-        status = i.status();
-    if (status.isEmpty())
-        status = Recognizer::installed() ? tr("Installed.") : tr("Not installed. Install it to write by hand.");
-    m_installStatus->setText(status);
-    m_install->setEnabled(bool(i.install));
-    m_remove->setVisible(bool(i.remove));
-    m_install->setToolTip(i.install ? QString() : tr("The installer for handwriting models is not available in this version yet."));
+    m_models->setModels(modelsFor(m_main->currentData().toString(), m_fallback->currentData().toString()));
+    const QStringList missing = m_models->missing();
+    QString text;
+    if (missing.isEmpty())
+        text = tr("Downloaded: the model that reads your lines, and the word lists of your languages.");
+    else if (missing.contains(m_models->models().value(0)))
+        text = tr("Not downloaded yet: the model that reads your lines, and the word lists of your languages.");
+    else
+        text = tr("Downloaded, but the word list of a language below is missing. Without it, fewer mistakes are found.");
+    m_models->setText(text);
 }
 
 void HandwritingPage::refreshLearning()

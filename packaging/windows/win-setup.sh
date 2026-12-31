@@ -57,7 +57,7 @@ compile() { # <program folder> <file name without .exe>
         "/DOutDir=$(cygpath -w "$OUT")" "/DOutName=$2" "/DIconFile=$(cygpath -w "$ROOT/resources/app/quillbinder.ico")" \
         "$(cygpath -w "$ISS")" > "$OUT/setup-compile-$2.log" 2>&1
 }
-for id in ai-engine handwriting-engine voice-engine media-extra-formats; do
+for id in ai-engine handwriting-engine voice-engine media-extra-formats transcription-model; do
     [ -s "$FULL/full-addons/$id-windows.qbpkg" ] || fail full "missing $id"
 done
 [ "$failed" -eq 0 ] || finish

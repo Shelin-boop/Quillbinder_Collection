@@ -76,6 +76,10 @@ static void encrypt(const QString &W)
         for (const QString &x : words.split(QLatin1Char(' ')))
             there = there && text.contains(x);
         check(there, QS("two sides, with the title, the numbers, and the words"), text);
+        // 0.114.0 ("what password, I only have six words"): both sides say what another program means by a password
+        const auto says = [&](int side) { return text.section(QLatin1Char('\f'), side, side).simplified(); };
+        check(says(0).contains(QLatin1String("Kleopatra, asks for a password or a passphrase. That is these six words")) && says(1).contains(QLatin1String("asks for a password or a passphrase, type the six words")),
+              QS("... and both sides say that the six words are the password another program asks for"), text);
     }
     // the list
     OptionsDialog od2(&w, 0);

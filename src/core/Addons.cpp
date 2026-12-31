@@ -10,6 +10,7 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -810,6 +811,28 @@ bool filesIntact(const Manifest &have)
 
 enum class Mode { Bundled, PartsFill, PartsExact };
 
+// 0.114.0: how often in a row the parts could not be installed in this version (after the second time a start leaves them alone and
+// "Repair Parts" tries again)
+QString failedFileFor(Mode mode)
+{
+    return dataDir() + QLatin1String(mode == Mode::Bundled ? "/full-addons-failed-" : "/builtin-addons-failed-") + QStringLiteral(QB_APP_VERSION);
+}
+
+int failedCount(Mode mode)
+{
+    QFile f(failedFileFor(mode));
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed().toInt() : 0;
+}
+
+int countFailure(Mode mode)
+{
+    const int n = failedCount(mode) + 1;
+    QFile f(failedFileFor(mode));
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        f.write(QByteArray::number(n) + "\n");
+    return n;
+}
+
 // a part of the program that is installed already: installing it again would change nothing. A copy that does not come from the
 // program's own folder (an add-on of the same id that was installed from a file) is no part and never keeps the real one out.
 // Fill: a part of the program that is newer than this one stays (the pre-run of an AppImage must not undo a program update's
@@ -862,6 +885,56 @@ QString partPackageProblem(const QFileInfo &fi, const Manifest &pm, const QHash<
 
 QString lockFileName() { return dataDir() + QLatin1String("/.builtin-parts.lock"); }
 
+// 0.100.0 (audit BUILTIN-9): two processes (a second click, a tool shortcut) never install at the same time; the second one waits
+std::unique_ptr<QLockFile> lockParts(QString *error)
+{
+    QDir().mkpath(dataDir());
+    auto lock = std::make_unique<QLockFile>(lockFileName());
+    lock->setStaleLockTime(30 * 60 * 1000);
+    if (lock->tryLock(10 * 60 * 1000))
+        return lock;
+    // (audit ANDROIDCODE-4) a lock that cannot be made at all is a folder that cannot be written, not a second copy
+    if (error)
+        *error = lock->error() == QLockFile::LockFailedError
+            ? tr("Another copy of the program is installing the parts of the program.")
+            : tr("The parts of the program cannot be installed: %1 cannot be written.").arg(QDir::toNativeSeparators(dataDir()));
+    return nullptr;
+}
+
+// (Windows 0.114.0) a library of the installed copy is loaded, by this program or by another window of it: Windows lets nobody replace
+// it then. Known beforehand, so that nothing is moved and the reason can be told; the next start repairs it, before a plug-in loads
+bool partIsLoaded(const QString &id)
+{
+    QDirIterator it(addonsRoot() + QLatin1Char('/') + id, {QStringLiteral("*.dll"), QStringLiteral("*.exe")}, QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext())
+        if (platform::isLoadedFile(it.next()))
+            return true;
+    return false;
+}
+
+QString loadedProblem(const QString &file)
+{
+    return tr("The part \"%1\" is in use at the moment. It is repaired at the next start of the program: close the program and start it again.")
+        .arg(packageDisplayName(file));
+}
+
+// one package of the program's own folders: a part that the writer switched off stays switched off, and the copy is marked as a part
+bool installPart(const QString &file, const QString &id, QStringList *log, QString *error)
+{
+    if ((isBuiltin(id) || isBundled(id)) && partIsLoaded(id)) {
+        if (error)
+            *error = loadedProblem(file);
+        return false;
+    }
+    bool restart = false;
+    g_keepState = true;
+    const bool ok = install(file, log, error, &restart, Unsigned::AllowAll);
+    g_keepState = false;
+    if (ok && (isBuiltin(id) || isBundled(id)))
+        QFile(partMarkFile(id)).open(QIODevice::WriteOnly);
+    return ok;
+}
+
 bool installFolder(const QString &dir, const QString &marker, Mode mode, QStringList *log, QString *error,
                    const std::function<void(int, int, const QString &, qint64)> &progress)
 {
@@ -870,24 +943,12 @@ bool installFolder(const QString &dir, const QString &marker, Mode mode, QString
     auto due = [&] { return !QFile::exists(marker) || (mode == Mode::PartsExact && !partsAreCurrent()); };
     if (packages.isEmpty() || !due())
         return true;
-    // 0.100.0 (audit BUILTIN-9): two processes (a second click, a tool shortcut) never install at the same time; the second one
-    // waits, then finds the marker
-    std::unique_ptr<QLockFile> lock;
-    if (parts) {
-        QDir().mkpath(dataDir());
-        lock = std::make_unique<QLockFile>(lockFileName());
-        lock->setStaleLockTime(30 * 60 * 1000);
-        if (!lock->tryLock(10 * 60 * 1000)) {
-            // (audit ANDROIDCODE-4) a lock that cannot be made at all is a folder that cannot be written, not a second copy
-            if (error)
-                *error = lock->error() == QLockFile::LockFailedError
-                    ? tr("Another copy of the program is installing the parts of the program.")
-                    : tr("The parts of the program cannot be installed: %1 cannot be written.").arg(QDir::toNativeSeparators(dataDir()));
-            return false;
-        }
-        if (!due())
-            return true;
-    }
+    // (the second process waits, then finds the marker)
+    const std::unique_ptr<QLockFile> lock = lockParts(error);
+    if (!lock)
+        return false;
+    if (!due())
+        return true;
     QHash<QString, QByteArray> signedHashes;
     const bool checkHashes = parts && isUpdateFolder(dir);
     if (checkHashes) {
@@ -903,10 +964,16 @@ bool installFolder(const QString &dir, const QString &marker, Mode mode, QString
         if (progress)
             progress(done, int(packages.size()), packageDisplayName(fi.absoluteFilePath()), doneBytes);
         QString err;
-        bool restart = false;
         bool skip = false;
+        const Manifest pm = packageManifest(fi.absoluteFilePath());
+        if (!parts && isBundled(pm.id) && partIsThere(pm, Mode::PartsExact)) {
+            // 0.114.0: the engines are parts of the program, too: one that is there with this version's files is not unpacked again
+            QFile(partMarkFile(pm.id)).open(QIODevice::WriteOnly);
+            if (log)
+                *log << tr("Part \"%1\" is there already.").arg(pm.name);
+            skip = true;
+        }
         if (parts) {
-            const Manifest pm = packageManifest(fi.absoluteFilePath());
             err = partPackageProblem(fi, pm, checkHashes ? &signedHashes : nullptr);
             if (!err.isEmpty()) {
                 ok = false;
@@ -923,17 +990,10 @@ bool installFolder(const QString &dir, const QString &marker, Mode mode, QString
                 }
             }
         }
-        if (!skip) {
-            g_keepState = parts;
-            const bool one = install(fi.absoluteFilePath(), log, &err, &restart, Unsigned::AllowAll);
-            g_keepState = false;
-            if (!one) {
-                ok = false;
-                if (error)
-                    *error += (error->isEmpty() ? QString() : QStringLiteral("\n")) + fi.fileName() + QStringLiteral(": ") + err;
-            } else if (parts) {
-                QFile(partMarkFile(packageManifest(fi.absoluteFilePath()).id)).open(QIODevice::WriteOnly);
-            }
+        if (!skip && !installPart(fi.absoluteFilePath(), pm.id, log, &err)) {
+            ok = false;
+            if (error)
+                *error += (error->isEmpty() ? QString() : QStringLiteral("\n")) + fi.fileName() + QStringLiteral(": ") + err;
         }
         doneBytes += fi.size();
         ++done;
@@ -942,20 +1002,11 @@ bool installFolder(const QString &dir, const QString &marker, Mode mode, QString
         progress(done, int(packages.size()), QString(), doneBytes);
     // audit BUILTIN-4: a part that fails again and again is not tried at every start (a window each time, the program started
     // twice): after the second failed start the set counts as done; the writer is told, and "Repair Parts" tries again
-    const QString failedFile = dataDir() + QLatin1String("/builtin-addons-failed-") + QStringLiteral(QB_APP_VERSION);
     bool gaveUp = false;
-    if (parts && !ok) {
-        QFile ff(failedFile);
-        int n = 0;
-        if (ff.open(QIODevice::ReadOnly))
-            n = QString::fromUtf8(ff.readAll()).trimmed().toInt();
-        ff.close();
-        if (ff.open(QIODevice::WriteOnly | QIODevice::Truncate))
-            ff.write(QByteArray::number(n + 1) + "\n");
-        gaveUp = n + 1 >= 2;
-    } else if (parts) {
-        QFile::remove(failedFile);
-    }
+    if (!ok)
+        gaveUp = countFailure(mode == Mode::Bundled ? mode : Mode::PartsExact) >= 2 && parts;
+    else
+        QFile::remove(failedFileFor(mode));
     if (ok || gaveUp) {
         QDir().mkpath(dataDir());
         QFile m(marker);
@@ -986,7 +1037,7 @@ bool folderDue(const QString &dir, const QString &marker, int *count, qint64 *by
 
 } // namespace
 
-bool isPart(const QString &id) { return isBuiltin(id) && QFile::exists(partMarkFile(id)); }
+bool isPart(const QString &id) { return (isBuiltin(id) || isBundled(id)) && QFile::exists(partMarkFile(id)); }
 
 bool installBundledDue(const QString &dir, int *count, qint64 *bytes)
 {
@@ -1012,6 +1063,103 @@ QStringList builtinIds()
             // 1.0 (item 164): libqbwan, Live Sync over the internet; a package on Linux only (Windows: qbwan.dll beside the
             // program, Android: in the APK), so the id never comes up there
             QStringLiteral("wan-sync")};
+}
+
+// ---- 0.114.0: the engines and what else comes beside those parts
+
+QStringList bundledIds()
+{
+    return {QStringLiteral("ai-engine"), QStringLiteral("handwriting-engine"), QStringLiteral("media-extra-formats"),
+            QStringLiteral("transcription-model"), QStringLiteral("voice-engine")};
+}
+
+bool isBundled(const QString &id) { return bundledIds().contains(id); }
+
+QString bundledFolder()
+{
+    QString d = QB_TEST_ENV("QB_BUNDLED_ADDONS");
+    if (d.isEmpty()) {
+        // (Windows: beside the program file, of the setup version and of the folder that runs without setup; a program update brings none)
+        const QString app = launcher::appDir();
+        if (!launcher::isOverlay() && !app.isEmpty())
+            d = app + QStringLiteral("/full-addons");
+    }
+    return !d.isEmpty() && QDir(d).exists() ? d : QString();
+}
+
+QString bundledPackage(const QString &id)
+{
+    const QString dir = bundledFolder();
+    if (dir.isEmpty())
+        return QString();
+    for (const QFileInfo &fi : QDir(dir).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name))
+        if (packageManifest(fi.absoluteFilePath()).id == id) // (the file's name differs from system to system)
+            return fi.absoluteFilePath();
+    return QString();
+}
+
+bool isIntact(const QString &id)
+{
+    const Manifest have = readManifestFile(addonsRoot() + QLatin1Char('/') + id + QLatin1String("/manifest.json"));
+    return have.id == id && filesIntact(have);
+}
+
+QStringList bundledMissing()
+{
+    QStringList out;
+    if (bundledFolder().isEmpty())
+        return out;
+    for (const QString &id : bundledIds())
+        if (!isIntact(id) && !bundledPackage(id).isEmpty())
+            out << id;
+    return out;
+}
+
+QStringList bundledDue()
+{
+    // (failed twice in this version: not at every start again; "Repair Parts" tries it)
+    return failedCount(Mode::Bundled) >= 2 ? QStringList() : bundledMissing();
+}
+
+bool putBundledBack(const QStringList &ids, QStringList *log, QString *error,
+                    const std::function<void(int, int, const QString &, qint64)> &progress)
+{
+    QStringList files;
+    for (const QString &id : ids)
+        files << bundledPackage(id);
+    const std::unique_ptr<QLockFile> lock = lockParts(error);
+    if (!lock)
+        return false;
+    bool ok = true;
+    bool failed = false; // (Windows: a part that is in use was not tried: that is no failure, so the next start does it)
+    qint64 doneBytes = 0;
+    for (int i = 0; i < ids.size(); ++i) {
+        const QString file = files.at(i);
+        if (progress)
+            progress(i, int(ids.size()), file.isEmpty() ? ids.at(i) : packageDisplayName(file), doneBytes);
+        QString why;
+        const bool loaded = !file.isEmpty() && partIsLoaded(ids.at(i));
+        if (file.isEmpty())
+            why = tr("This copy of the program does not carry the part \"%1\".").arg(ids.at(i));
+        else if (loaded)
+            why = loadedProblem(file);
+        else if (!installPart(file, ids.at(i), log, &why) && why.isEmpty())
+            why = tr("Cannot read %1").arg(file);
+        if (!why.isEmpty()) {
+            ok = false;
+            failed = failed || !loaded;
+            if (error)
+                *error += (error->isEmpty() ? QString() : QStringLiteral("\n")) + why;
+        }
+        doneBytes += QFileInfo(file).size();
+    }
+    if (progress)
+        progress(int(ids.size()), int(ids.size()), QString(), doneBytes);
+    if (ok)
+        QFile::remove(failedFileFor(Mode::Bundled));
+    else if (failed)
+        countFailure(Mode::Bundled);
+    return ok;
 }
 
 QHash<QString, QString> replacedIds()
@@ -1063,7 +1211,7 @@ bool repairBuiltin(QStringList *log, QString *error)
         // the marker and the note of the installed set go: the folder is looked at again, part by part (files and sizes)
         QFile::remove(markerFor("builtin-addons-installed-"));
         QFile::remove(partsForFile());
-        QFile::remove(dataDir() + QLatin1String("/builtin-addons-failed-") + QStringLiteral(QB_APP_VERSION));
+        QFile::remove(failedFileFor(Mode::PartsExact));
         any = true;
         ok = installFolder(dir, markerFor("builtin-addons-installed-"), Mode::PartsExact, log, error, nullptr) && ok;
     }
@@ -1072,12 +1220,21 @@ bool repairBuiltin(QStringList *log, QString *error)
     return any && ok;
 }
 
-QString partsInstalledNotice(const QStringList &newParts)
+bool canRepairParts() { return !builtinFolders().isEmpty() || !bundledFolder().isEmpty(); }
+
+bool repairParts(QStringList *log, QString *error)
 {
-    if (newParts.isEmpty())
-        return QString();
-    return tr("These parts are now part of the program and are switched on: %1. Help > Add-ons and Updates > Add-on Manager "
-              "switches each of them off.").arg(newParts.join(QStringLiteral(", ")));
+    if (!canRepairParts()) {
+        if (error)
+            *error = tr("This program has no folder of parts to repair them from.");
+        return false;
+    }
+    QFile::remove(failedFileFor(Mode::Bundled));
+    bool ok = builtinFolders().isEmpty() || repairBuiltin(log, error);
+    const QStringList missing = bundledMissing();
+    if (!missing.isEmpty())
+        ok = putBundledBack(missing, log, error) && ok;
+    return ok;
 }
 
 void addStartNotice(const QString &text)
@@ -1106,6 +1263,20 @@ void pruneOldPartCopies()
         if (QDir(d).exists())
             qb::pathsafety::removeTree(d);
     }
+}
+
+QStringList pruneOldVersions()
+{
+    QStringList removed;
+    // (a plain build is not the installed program, which is known by its packages here, and a program update that runs does not remove itself)
+    if (launcher::isOverlay() || bundledFolder().isEmpty())
+        return removed;
+    for (const QFileInfo &fi : QDir(coreRoot()).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        const QString v = fi.fileName();
+        if (!fi.isSymLink() && compareVersions(v, QStringLiteral(QB_APP_VERSION)) <= 0 && removeCore(v, nullptr)) // (a version's folder only)
+            removed << v;
+    }
+    return removed;
 }
 
 QStringList pruneLanguageAddons()

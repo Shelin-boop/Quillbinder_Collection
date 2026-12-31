@@ -45,6 +45,10 @@ bool commitFile(int fd);
 // Windows: tried again for up to 0.5 s. (Live Sync removes a deleted document's files once, right after the commit.)
 bool removeFile(const QString &path);
 
+// Windows 0.114.0: a running program, this one or another, has this library or program file loaded. Such a file cannot be replaced, and
+// the folder it lies in cannot be moved aside, before that program has ended.
+bool isLoadedFile(const QString &path);
+
 // Windows 0.112.0: the network interface with this index (QNetworkInterface::index) is a piece of hardware with a connector or an
 // antenna: a network card, also one on USB, or Wi-Fi. Not one that a program made: a VPN's (TAP adapters call themselves Ethernet),
 // those of Hyper-V, WSL and other virtual machines, a network bridge.

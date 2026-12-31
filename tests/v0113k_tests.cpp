@@ -617,6 +617,8 @@ static void backups(const QString &w)
           QStringLiteral("... with the locked backup, the locked recovery key and a README"), names.join(QLatin1Char(' ')));
     const QString readme = QString::fromUtf8(zr.fileData(QStringLiteral("README.txt")));
     check(readme.contains(text(a, "sheet")) && readme.contains(QLatin1String("#K7T2M")) && !readme.contains(QLatin1String("One")), QStringLiteral("the README names the sheet, not the title"), readme);
+    check(readme.contains(QLatin1String("THE PASSWORD IS THE SIX WORDS")) && readme.contains(QLatin1String("\n   word word word word word word\n")) && readme.contains(QLatin1String("In Kleopatra, File > Import...")),
+          QStringLiteral("... and says that the six words are the password that Kleopatra or GnuPG asks for"), readme);
     std::printf("%s\n", qPrintable(readme));
     QJsonObject r = pc.run({QStringLiteral("restore"), zip, out});
     check(is(r, "locked") && is(r, "has") && !text(r, "file").isEmpty() && text(r, "error").isEmpty(), QStringLiteral("a device with access restores it without a question"), dump(r));

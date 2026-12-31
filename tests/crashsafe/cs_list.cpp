@@ -224,7 +224,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-G02"), QStringLiteral("Models: a second model over 50 % of the memory"), 30, 30, QString(), caseSG02, false},
         {QStringLiteral("S-G03"), QStringLiteral("Models: the refusal over 80 % and its reason"), 30, 30, QString(), caseSG03, false},
         {QStringLiteral("S-G04"), QStringLiteral("Models: the message line under the inspector"), 45, 45, QString(), caseSG04, false},
-        {QStringLiteral("S-G05"), QStringLiteral("Models: the download window, a model that does not fit, Remove, the files of removed models"), 60, 60, QString(), caseSG05, false},
+        {QStringLiteral("S-G05"), QStringLiteral("Models: the list in the options, a model that does not fit, Remove, the files of removed models"), 60, 60, QString(), caseSG05, false},
         {QStringLiteral("S-S01"), QStringLiteral("Small interface: on and off restore the window"), 60, 60, QString(), caseSS01, false},
         {QStringLiteral("S-S02"), QStringLiteral("Small interface: the round buttons"), 60, 60, QString(), caseSS02, false},
         {QStringLiteral("S-S03"), QStringLiteral("Small interface: upright"), 45, 45, QString(), caseSS03, false},

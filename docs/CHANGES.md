@@ -3,6 +3,52 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Windows 0.114.0 beta
+
+- **Encrypted projects and their backups are much smaller.** Their files are packed before they are encrypted. A test project of 5.4 MB in a backup takes 2.2 MB now, about as much as without encryption. Files from before are opened as ever and get smaller when they are saved the next
+  time. Version 0.113 reads the new files, too.
+- **The fonts of a project lie once beside its backups, and not in every one of them.** They are in the folder *Quillbinder fonts #K7T2M* (with the project's ID) in the backup folder, encrypted when the project is. **Restore From Backup** and **Decrypt a Project...** put them back.
+  **Back Up To...** still has everything in one file.
+- **No backup is made by itself when nothing has changed since the last one.** It is made all the same when that last one is gone, damaged, or incomplete. **Back Up Now** always makes one.
+- **An older file from OneDrive or another sync program no longer replaces what you wrote.** When a shared project lay in the folder of such a program, an older text that came back there was taken for the newest one, and the next sentence replaced the newer text on every
+  device. Live Sync now knows which files it wrote itself: the newest text stays or comes back, and a text that it does not know becomes a question with both versions. A window tells you when a shared project lies in such a folder, and how to get it out of there.
+- **The folder of a shared project can be moved.** {{APP}} asks when you open it at its new place, and **Go On Sharing From Here** takes up the sharing there. Before, it opened as a project of its own without a word, and nothing you wrote there reached your other devices. A copy that you made by
+  hand is recognized, too.
+- **A project can be shared and put on the server again after you set up a device anew.** {{APP}} took the device's own earlier setup for another device and refused with "Another device shares this project from this same folder". Now it asks: the window names the device and the day, and
+  **It Is Not Shared Any More** puts aside what the earlier sharing left in the project's folder. No text is changed or deleted.
+- **The switches and the sync server of Live Sync stay as you set them.** When **File > Options** was set to **This project**, **OK** put them back to what they were when the project was opened.
+- **Project > Check and Clean Up... finds the sentences that stand only in an old copy.** It compares the open project with its snapshots, its backups, and everything that was put aside, and lists each passage that is nowhere in the project any more, with the document and the day. You
+  never have to look through old copies by hand. A passage that you moved, or only wrote in other words, is not in the way.
+- **The same window shows what takes up space, in the project and beside it.** It lists pictures that no text shows, copies made by a sync program, old window layouts, and every backup of the project, also those with an earlier title, from another device, or from before the encryption.
+  It also says which files cannot be read. **It first only looks and changes nothing.** You can let it look in another folder, too, for example the one on your NAS.
+- **A project and its backups can be made small again, and no sentence is lost.** **Clean Up...** in the same window suggests what goes: pictures that nothing uses, old copies, backups that nobody needs, and snapshots, if you want that. Before a file goes, a backup is made and
+  compared with the project, and every sentence that stands only in an old copy goes into the project's own collection, **Old Passages**, where you can search it. At the end everything is read once more; one missing sentence, and all files go back by themselves.
+- **A cleanup can be undone for 30 days.** The files lie in a folder beside the backups. **Undo the Cleanup...** brings them back, **Delete for Good...** makes the space free, and after 30 days the program asks. Without your answer nothing is deleted.
+- **You can check and clean up a project without opening it first.** **File > Check and Clean Up a Project...**, or the button beside **Open** in the start window: choose the project, and the window comes at once. When an encrypted project does not open on this device by itself, the six words are asked for right there.
+- **It says everywhere that the six words are the password.** Kleopatra and GnuPG ask for a "password" and cannot know that they mean the six words of the recovery sheet. The sheet, the README in every backup, **Help > Encryption of Projects**, and the manual say it now: all six in one line, in small letters, with
+  one space between them. A project that gets its key or a new recovery sheet with this version tells it in that window as well.
+- **A project that you save under a new name is shared by nobody.** **Save As** and the copies under **File > Export** took the marks of Live Sync along, so the new project was refused by **Share** and **Put on the Server**.
+- **A full drive no longer keeps a new document from your other devices.** It took three things at once: a device was switched off or ended in the middle of taking in changes, it started again with a full drive, and you made a document on it then.
+  The document left the binder, and its words were kept only as a draft. Now the device compares everything once more as soon as there is room.
+- **A document no longer stays "being edited on" a device that has closed the project.** It could happen when the project was closed there within a few seconds after the connection to the other devices had come back. They could not write in that document until the program on the first device ended.
+- **An encrypted file of one rare size is no longer called damaged.** Of 32,768 sizes there was one, for files of more than 32 kB, that {{APP}} encrypted without a fault and then refused with "The file is damaged or was changed after it was encrypted", in every version since 0.99.0.
+  Nothing in such a file was lost: this version opens it, and GnuPG always did. It writes no file of that size any more, so that earlier versions can read all of its files.
+- **The icons beside the state of Live Sync keep their place.** They moved whenever the word in front of them changed, at every pause while you write. Where the binder is too narrow for a long word, it ends in "...", and the tool tip shows it whole.
+- **There is one place for the AI models and voices.** **File > Options > General > AI Models** has the whole list, with **Download**, **From Folder...** and **Remove**. The page of each function has one line with one button **Download**, and the progress is shown there. The extra windows
+  "AI Models", "All AI Models" and "Install Handwriting" are gone, and with them the window that could open behind the options, where nothing could be pressed.
+- **The engines of the AI functions are parts of the program.** There is no **Install the Engine** or **Install Again** any more; they asked for a file that is no longer published, and always failed. When an engine is missing or damaged, the program puts it back by itself, from its own
+  files and without a connection. A part that is in use at that moment is repaired at the next start.
+- **The Add-on Manager shows what counts.** It has one list, **Parts of the Program**, with a tick for each, and a second one only when you have add-ons by others. **Install From File...** installs an add-on that somebody else made. **Open Folder**, **Install Update or Add-on...** and the
+  section about versions of the program are gone, and update files that versions up to 0.106 left on the disk are removed.
+- **The message about new parts after an update is gone.** The window still comes when a part could not be installed, or when an update did not start.
+- **Read Aloud fetches missing voices by itself.** The voices of Qwen3-TTS are a small download of their own for each language, and they came only for one language. When they were missing, nothing was read and no speed was measured, and the page still said "Ready". Now they come when you open
+  **File > Options > Read Aloud**, choose another model or language, or press **Play**. The page says what is missing, on its way, or could not be fetched.
+- **Read Aloud starts with the language of the program.** Before, the number format of the computer decided it, so an English program on a German computer fetched the German voices. If you have read before, your language stays as it was.
+- **The new button Measure starts the speed test of Read Aloud at any time.** The line **Model speed** says why there is no figure yet, and a normal reading measures the speed by the way. With **Automatic** the program chooses the voice model by this figure.
+- **Some commands moved, and some went.** **Transcription Model...** is with the AI models now. **Show Format Bar** is only under **View > Toolbars**. **Move Old Backups Into the Backup Folder...** is in the menu only when there are such backups. The page **Extras > Add-ons and Plugins** is gone,
+  and what it told is in **System Information**.
+- **Texts say what is true today.** The program, the manual, the quick start guide and the welcome project no longer speak of eleven languages, of add-ons that you have to install, or of buttons that are gone.
+
 ## Windows 0.113.0 beta
 
 - **Every encrypted project has a key of its own.** Somebody who gets the key to one project cannot read your others. Your devices keep the keys by themselves; there is no passphrase to type and no key folder to carry on a USB stick

@@ -95,6 +95,8 @@ public:
     QString busyWith() const { return m_job; }
     // Takes the model's files from a folder (names as in the model folder or as on the release); checks them.
     bool importFolder(const QString &id, const QString &folder, QString *error);
+    // 2.4: the same beside the window: it counts as a download (busy(), cancel()), and finished() tells the end. False: not started.
+    bool importInBackground(const QString &id, const QString &folder, QString *error);
 
     // Where the files come from: the release of Quillbinder's repository, or QB_TP_MODEL_SOURCE (tests: a folder or
     // an address that ends with "/").
@@ -109,6 +111,7 @@ signals:
 
 private:
     void loadCatalog();
+    bool takeFolder(const CatalogModel &m, const QString &folder, QString *error) const;
     void nextFile();
     void finish(bool ok, const QString &message);
     bool checkFile(const QString &path, const CatalogFile &f, QString *error) const;

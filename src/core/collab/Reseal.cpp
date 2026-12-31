@@ -71,6 +71,13 @@ class InPieces : public QIODevice
 public:
     InPieces(const QString &path, const syncsafe::Stamp &stamp) : m_file(path), m_stamp(stamp) {}
     bool isSequential() const override { return true; }
+    bool reset() override // 0.114.0: once more from the beginning (KeyRing::encryptFrom)
+    {
+        m_hash.reset();
+        m_piece.clear();
+        m_at = m_read = 0;
+        return isOpen();
+    }
     // the SHA-256 of the whole file (what nobody read of it is read now); empty when it could not be read
     QByteArray sha256()
     {

@@ -302,7 +302,7 @@ static int runWithoutAddon()
     {
         OptionsDialog dlg(&w, OptionsDialog::Behaviors);
         auto *backend = dlg.findChild<QComboBox *>(QStringLiteral("mediaBackend"));
-        check(backend && !backend->isEnabled(), QStringLiteral("Options > Behaviors > Playback: decoding is not available without the add-on"));
+        check(!backend || !backend->isVisibleTo(&dlg), QStringLiteral("Options > Behaviors > Playback: no choice of the decoding"));
     }
     w.close();
     delete f.w;
@@ -972,8 +972,8 @@ int main(int argc, char **argv)
         auto *remember = dlg.findChild<QCheckBox *>(QStringLiteral("mediaRemember"));
         auto *backend = dlg.findChild<QComboBox *>(QStringLiteral("mediaBackend"));
         auto *group = dlg.findChild<QGroupBox *>(QStringLiteral("playbackGroup"));
-        check(rewind && skip && remember && backend && backend->count() == 2 && backend->currentData().toString() == QLatin1String("ffmpeg"),
-              QStringLiteral("Options > Behaviors > Playback: rewind seconds, skip seconds, continue where paused, decoding"));
+        check(rewind && skip && remember && (!backend || !backend->isVisibleTo(&dlg)),
+              QStringLiteral("Options > Behaviors > Playback: rewind seconds, skip seconds, continue where paused; no menu Decoding with one way to decode (0.114.0)"));
         if (group) {
             dlg.show();
             settle(200);

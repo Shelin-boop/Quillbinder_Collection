@@ -140,6 +140,10 @@ public:
     // nothing was ever written: the project comes from 0.110.0 (a host then calls everythingNew() without a name and a time)
     bool isNew() const { return m_generation == 0 && m_all.isEmpty() && m_site.tick == 0; }
     void everythingNew(const QStringList &keys, const QString &by, qint64 at);
+    // (0.114.0) A sync program has put other files into the folder (KnownFiles.h). `older`: contents of before, so that any other device's is newer: no
+    // version. `other`: contents that nobody knows: a version that says nothing of any other one, so that a meeting makes a question of it. What this device
+    // writes from now on is counted anew: written on top of such a file, it is apart from what the others have, and not newer.
+    void setApart(const QStringList &older, const QStringList &other, const QString &by, qint64 at);
     // to be called before the first set() of a change, and before replaceAll() is followed by a save of the state: writes the whole list
     // when enough has gathered
     bool tidy(QString *error = nullptr);

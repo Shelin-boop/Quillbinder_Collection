@@ -1163,7 +1163,7 @@ int main(int argc, char **argv)
         static const QStringList allowed = {
             QStringLiteral("File > New Project"), QStringLiteral("File > Open Project"), QStringLiteral("File > Open Recent > "),
             QStringLiteral("File > Back Up > Show Backup Folder"), QStringLiteral("File > Back Up > Restore From Backup"), QStringLiteral("File > Import > Scrivener Project"),
-            QStringLiteral("File > Convert Markdown"), QStringLiteral("Help > Add-ons and Updates > Install Update or Add-on"), QStringLiteral("File > Options"),
+            QStringLiteral("File > Convert Markdown"), QStringLiteral("File > Check and Clean Up a Project"), QStringLiteral("File > Options"),
             QStringLiteral("File > Exit"), QStringLiteral("Edit > Undo"), QStringLiteral("Edit > Redo"), QStringLiteral("Edit > Cut"),
             QStringLiteral("Edit > Copy"), QStringLiteral("Edit > Paste"), QStringLiteral("Edit > Select All"),
             QStringLiteral("Edit > Writing Tools > "), QStringLiteral("View > Show Binder"), QStringLiteral("View > Show Collections"),

@@ -69,6 +69,8 @@ private:
     QString m_lastStatus;
     void refresh();
     void start();
+    bool fetchVoices(const Settings &s);    // 0.114.0: the voices are missing: they are fetched, and nothing can be read yet
+    QMetaObject::Connection m_voicesConn;
     void markSentence(int start, int length);
     void clearMark();
 

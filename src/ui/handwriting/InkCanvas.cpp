@@ -679,7 +679,7 @@ void InkCanvas::readLine(Line &line)
         line.state = Line::Shown;
         line.readAt = PenInput::instance().now();
         line.revealed = true;   // nothing to show
-        emit readFailed(tr("Handwriting is not installed."));
+        emit readFailed(tr("The handwriting model is not there yet. File > Options > Handwriting downloads it."));
         return;
     }
     const int id = line.id;

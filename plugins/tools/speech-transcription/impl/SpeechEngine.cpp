@@ -121,8 +121,8 @@ public:
         const qbai_api *api = engineApi();
         laps.lap("engine library");
         if (!api)
-            return fail(QObject::tr("The AI engine is not installed (or could not be loaded). Install it under File > "
-                                    "Options > Speech."));
+            return fail(QObject::tr("The AI engine is missing (or could not be loaded). Help > Add-ons and Updates > "
+                                    "Add-on Manager > Repair Parts puts it back."));
         step = "model memory";
         const QByteArray path = pathBytes(s.modelFile);
         qint64 bytes = api->model_memory ? api->model_memory(QBAI_ASR_WHISPER, path.constData(), nullptr, 0) : 0;
@@ -134,8 +134,8 @@ public:
         const int device = host->aiPickDevice(s.device, bytes, &where);
         laps.lap("devices");
         if (device < 0)
-            return fail(QObject::tr("The AI engine is not installed (or could not be loaded). Install it under File > "
-                                    "Options > Speech."));
+            return fail(QObject::tr("The AI engine is missing (or could not be loaded). Help > Add-ons and Updates > "
+                                    "Add-on Manager > Repair Parts puts it back."));
         step = "registry: message";
         host->modelMessage(true);
         laps.lap("registry message");

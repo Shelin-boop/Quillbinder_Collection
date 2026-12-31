@@ -269,14 +269,13 @@ int main(int argc, char **argv)
               QStringLiteral("the packed parts of versions that are neither running nor active nor the way back are removed; the versions stay"));
     }
 
-    // ---------------------------------------------------------------- BUILTIN-8: the notice
-    std::printf("---- BUILTIN-8: the notice after an update\n");
+    // ---------------------------------------------------------------- BUILTIN-8: the notice at the next window (0.114.0: for problems only;
+    // the message about parts that came with an update went)
+    std::printf("---- BUILTIN-8: the notice at the next window\n");
     {
-        const QString n = addons::partsInstalledNotice({QStringLiteral("Import Web Page"), QStringLiteral("Media Playback")});
-        check(n.contains(QLatin1String("Import Web Page, Media Playback")) && n.contains(QLatin1String("switched on")) && addons::partsInstalledNotice({}).isEmpty(),
-              QStringLiteral("the notice names the parts that came back, switched on"), n);
+        const QString n = QStringLiteral("A part could not be installed.");
         addons::addStartNotice(n);
-        check(addons::takeStartNotice() == n && addons::takeStartNotice().isEmpty(), QStringLiteral("it is shown once, at the next window"));
+        check(addons::takeStartNotice() == n && addons::takeStartNotice().isEmpty(), QStringLiteral("a problem is shown once, at the next window"));
     }
 
     std::printf("%d failure(s)\n", failures);

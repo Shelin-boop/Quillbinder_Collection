@@ -944,7 +944,7 @@ static bool answerFollowUp(QDialog *dialog)
             || (id == QLatin1String("S-M01") && title == QLatin1String("Import") && !text.isEmpty()))
             answer = box->button(QMessageBox::Ok);
         if (id == QLatin1String("S-A02") && (title == QLatin1String("Translation Helper") || title == QLatin1String("Speech Transcription"))
-            && text.contains(QLatin1String("is not installed")))
+            && text.contains(QLatin1String("is missing"))) // (0.114.0: "The part ... is missing", before it "The add-on ... is not installed")
             answer = box->button(QMessageBox::Close);
         if (id == QLatin1String("S-A07") && title == QLatin1String("Install") && !text.isEmpty()) {
             answer = box->button(QMessageBox::Ok);

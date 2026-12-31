@@ -23,6 +23,7 @@
 #include "ui/ManualWindow.h"
 #include "ui/BarDock.h"
 #include "ui/GripBar.h"
+#include "ui/SharedFolder.h"
 #include "ui/SideBar.h"
 #include "ui/ToolbarConfig.h"
 #include "ui/UndoNames.h"
@@ -406,8 +407,14 @@ MainWindow::MainWindow()
     createMenus();
     commands::addFromMenuBar(menuBar());
     for (QAction *ac : actions()) // commands that sit in no menu
-        if (!ac->objectName().isEmpty() && !commands::find(ac->objectName()))
-            commands::add(ac, tr("Other"));
+        if (!ac->objectName().isEmpty() && !commands::find(ac->objectName())) {
+            // (0.114.0) a writing tool's command in File > Options > General > AI Models is listed with Options, not under "Other"
+            const commands::Command *options = ac->property("qbToolPlace").toString() == QLatin1String("ai-models") ? commands::find(QStringLiteral("options")) : nullptr;
+            if (options)
+                commands::add(ac, options->category, options->label());
+            else
+                commands::add(ac, tr("Other"));
+        }
     createToolBars();
     createFormatBar();
     createIconBar();
@@ -1453,7 +1460,8 @@ void MainWindow::createActions()
     // 0.93.0: the backups of the project's own folder of 0.70.0 to 0.90.4 into the backup folder
     connect(act(QStringLiteral("moveOldBackups"), tr("Move &Old Backups Into the Backup Folder…")), &QAction::triggered, this,
             withProject([this] { moveOldBackups(); }));
-    a[QStringLiteral("moveOldBackups")]->setEnabled(false); // on when the Back Up menu opens and an old folder holds backups
+    a[QStringLiteral("moveOldBackups")]->setEnabled(false); // on, and in the menu, when that opens and an old folder holds backups
+    a[QStringLiteral("moveOldBackups")]->setVisible(false);
     connect(act(QStringLiteral("importFiles"), tr("Import &Files…"), QStringLiteral("document-import"),
                 QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_I)),
             &QAction::triggered, this, withProject([this] { importFiles(); }));
@@ -1492,6 +1500,10 @@ void MainWindow::createActions()
                 CompileDialog dlg(m_project.get(), this);
                 dlg.exec();
             }));
+    // 0.114.0: ... of a project that is not open: it is opened for it, and an encrypted one asks for what opens it
+    connect(act(QStringLiteral("checkOtherProject"), tr("Chec&k and Clean Up a Project…"), QStringLiteral("edit-find")),
+            &QAction::triggered, this, [this] { showStartDialog(true, true); });
+    a[QStringLiteral("checkOtherProject")]->setToolTip(tr("Choose a project; %1 opens it, asks for the six words of its recovery sheet when it needs them, and shows what can be cleaned up").arg(QStringLiteral(QB_APP_NAME)));
     connect(act(QStringLiteral("convertFile"), tr("Convert &Markdown ⇄ RTF File…"), QStringLiteral("view-refresh")),
             &QAction::triggered, this, [this] { convertFileTool(); });
     connect(act(QStringLiteral("printSettings"), tr("Print Settin&gs…"), QStringLiteral("printer")), &QAction::triggered,
@@ -1914,6 +1926,9 @@ void MainWindow::createActions()
     // Project > Delete Old Snapshots (0.61.1)
     connect(act(QStringLiteral("deleteSnapshots"), tr("&Delete Old Snapshots…"), QStringLiteral("edit-clear")), &QAction::triggered,
             this, withProject([this] { deleteOldSnapshots(true); }));
+    // Project > Check and Clean Up (0.114.0)
+    connect(act(QStringLiteral("checkProject"), tr("&Check and Clean Up…"), QStringLiteral("edit-find")), &QAction::triggered, this,
+            withProject([this] { checkProject(); }));
     connect(act(QStringLiteral("showProjectFolder"), tr("Show Project in &File Manager"), QStringLiteral("folder-open")),
             &QAction::triggered, this, withProject([this] { QDesktopServices::openUrl(QUrl::fromLocalFile(m_project->displayFolder())); }));
 
@@ -2395,14 +2410,6 @@ void MainWindow::createActions()
     });
     thisComputer->setVisible(portable::active());
     thisComputer->setEnabled(portable::active());
-    connect(act(QStringLiteral("installPackage"), tr("Install &Update or Add-on…"), QStringLiteral("system-software-update")),
-            &QAction::triggered, this, [this] {
-                const QString f = QFileDialog::getOpenFileName(
-                    this, tr("Install Update or Add-on"), QDir::homePath(),
-                    tr("%1 packages (*.qbpkg)").arg(QLatin1String(QB_APP_NAME)));
-                if (!f.isEmpty())
-                    installPackage(f);
-            });
     connect(act(QStringLiteral("addonManager"), tr("Add-on &Manager…"), QStringLiteral("preferences-plugin")),
             &QAction::triggered, this, &MainWindow::showAddonManager);
     connect(act(QStringLiteral("about"), tr("A&bout %1").arg(QLatin1String(QB_APP_NAME)), QStringLiteral("help-about")),
@@ -2815,7 +2822,7 @@ void MainWindow::updateActions()
                 ac->setEnabled(has);
     for (const char *k : {"save", "saveTemplate", "backupNow", "backupTo", "importFiles", "importWebPage", "importSplit", "exportFiles",
                           "compile", "closeProject", "newText", "newFolder", "projectSettings", "settingsExport", "settingsImport", "targets", "keywords",
-                          "statistics", "history", "emptyTrash", "deleteSnapshots", "showProjectFolder", "projectSearch", "projectReplace", "findFormat",
+                          "statistics", "history", "emptyTrash", "deleteSnapshots", "checkProject", "showProjectFolder", "projectSearch", "projectReplace", "findFormat",
                           "findFormatNext", "findFormatPrev", "trash", "duplicate",
                           "rename", "openOther", "quickRef", "split", "splitTitle", "merge", "toFolder", "toText", "group", "sheetToObject",
                           "includeCompile", "snapshot", "snapshotTitle", "bookmark", "reveal", "lock", "composition",
@@ -2832,8 +2839,10 @@ void MainWindow::updateActions()
                               "moveUp", "moveDown", "moveLeft", "moveRight", "sheetToObject", "emptyTrash", "importFiles", "importWebPage",
                               "importSplit"})
             a[QLatin1String(k)]->setEnabled(false);
-    if (!has)
-        a[QStringLiteral("moveOldBackups")]->setEnabled(false); // 0.93.0 (with a project: on when the Back Up menu opens)
+    if (!has) { // 0.93.0 (with a project: on when the Back Up menu opens)
+        a[QStringLiteral("moveOldBackups")]->setEnabled(false);
+        a[QStringLiteral("moveOldBackups")]->setVisible(false);
+    }
     // without a project there is no text to search, link, zoom or split, and no binder to go to
     // (their keys must not reach them either); the menus with nothing but such commands are off as a whole
     for (const char *k : {"find", "replace", "findNext", "findPrev", "useSelectionForFind", "selectAnnotation", "hyperlink",
@@ -3596,6 +3605,16 @@ bool MainWindow::openProject(const QString &path)
     const QString folder = QFileInfo(file).absolutePath();
     if (!ui::unlockForFolder(this, folder, tr("Open Project")))
         return false;
+    if (!liveShared && !hostedOffline) {
+        // 0.114.0: the folder of a shared project that was moved or copied by hand
+        QString other;
+        switch (livesync::askElsewhere(this, liveSyncListDir(), folder, &other)) {
+        case livesync::OpenAs::Cancel: return false;
+        case livesync::OpenAs::Shared: return openProject(folder);
+        case livesync::OpenAs::OtherFolder: return openProject(other);
+        case livesync::OpenAs::Here: break;
+        }
+    }
     QString conversionNote;
     if (!ui::finishConversion(this, folder, &conversionNote, liveShared || hostedOffline) && !conversionNote.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
         QMessageBox box(QMessageBox::Warning, tr("Open Project"), conversionNote, QMessageBox::Ok, this);
@@ -3687,11 +3706,16 @@ bool MainWindow::openProject(const QString &path)
     // object files that could not be read (0.20): they stay as they are, the writer is told
     if (m_project && !m_project->objects()->warnings().isEmpty())
         notice += (notice.isEmpty() ? QString() : QStringLiteral("\n\n")) + m_project->objects()->warnings().join(QLatin1Char('\n'));
+    if (m_project)
+        if (const QString told = bringBackCutOffCleanup(); !told.isEmpty())
+            notice += (notice.isEmpty() ? QString() : QStringLiteral("\n\n")) + told;
     if (!notice.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
         QMessageBox box(QMessageBox::Information, tr("Open Project"), notice, QMessageBox::Ok, this);
         box.setObjectName(QStringLiteral("openNotice"));
         box.exec();
     }
+    if (m_project && !QB_TEST_ENV_SET("QB_NO_DIALOGS"))
+        askAboutOldCleanup();
     return true;
 }
 
@@ -3984,8 +4008,9 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
         QStringList notes;
         bool waits = false;
         backup::FullDrive full;
+        bool unchanged = false;
         const bool ok = backup::backupProject(proj, AppSettings::instance().backupDir, AppSettings::instance().backupKeep, &out, &err,
-                                              backup::Where::BackupFolder, &waits, &notes, nullptr, &full);
+                                              backup::Where::BackupFolder, &waits, &notes, nullptr, &full, &unchanged);
         if (markedDue && (ok || waits))
             backup::clearDue(proj->displayFile());
         if (full.full) { // 0.111.0: told once, not at every opening
@@ -3993,14 +4018,14 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
                 QTimer::singleShot(0, this, [this, err] { tellBackupDriveFull(err); });
         } else if (!ok || !err.isEmpty())
             QTimer::singleShot(0, this, [this, ok, err] { tellBackupProblem(ok, err, tr("when the project opened")); });
-        else if (due)
+        else if (due && !unchanged)
             showStatusNote(tr("The last session was ended before its backup could be made (a shutdown or a kill "
                                         "command); the backup was made now: %1")
                                          .arg(QFileInfo(out).fileName()),
                                      20000);
         if (!notes.isEmpty())
             QTimer::singleShot(0, this, [this, notes] { tellBackupCleanup(notes); });
-        m_lastDueBackup = due && ok ? out : QString();
+        m_lastDueBackup = due && ok && !unchanged ? out : QString();
     }
     toolhost::host().notifyProjectChanged();
     // 0.111.0: here, for every way a project comes into the window (before, only openProject did it: Share This Project... and Put on the
@@ -4156,9 +4181,10 @@ bool MainWindow::closeProject()
         QString out;
         QStringList notes;
         backup::FullDrive full;
+        bool unchanged = false; // (0.114.0: none is made when nothing has changed since the last one)
         const bool ok = backup::backupProject(m_project.get(), AppSettings::instance().backupDir,
                                               AppSettings::instance().backupKeep, &out, &err, backup::Where::BackupFolder, nullptr, &notes,
-                                              nullptr, &full);
+                                              nullptr, &full, &unchanged);
         if (full.full) { // 0.111.0: told once, not at every closing
             if (full.tell)
                 tellBackupDriveFull(err, true);
@@ -4375,9 +4401,9 @@ void MainWindow::restoreUiState()
     });
 }
 
-void MainWindow::showStartDialog(bool recentFirst)
+void MainWindow::showStartDialog(bool recentFirst, bool check)
 {
-    StartDialog dlg(this, recentFirst);
+    StartDialog dlg(this, recentFirst, check ? StartDialog::Mode::Check : StartDialog::Mode::Projects);
     if (dlg.exec() != QDialog::Accepted)
         return;
     switch (dlg.action()) {
@@ -4444,6 +4470,10 @@ void MainWindow::showStartDialog(bool recentFirst)
     }
     case StartDialog::Action::Open:
         openProject(dlg.openPath());
+        break;
+    case StartDialog::Action::Check:
+        if (openProject(dlg.openPath()) && m_project)
+            checkProject();
         break;
     case StartDialog::Action::ImportScrivener: {
         auto p = runScrivenerImport(this);
@@ -5705,8 +5735,8 @@ bool MainWindow::restoreBackupFile(const QString &zip)
         m_lastRestoreText = tr("The backup could not be restored: %1").arg(crypto::errorText(crypto::Error::Locked));
         return false;
     }
-    QString projectFile, err;
-    const QString dest = backup::restore(zip, parent, &projectFile, &err, nullptr, words);
+    QString projectFile, err, fontNote;
+    const QString dest = backup::restore(zip, parent, &projectFile, &err, nullptr, words, &fontNote, AppSettings::instance().backupDir.isEmpty() ? backup::defaultDirectory() : AppSettings::instance().backupDir);
     words.clear();
     m_lastRestored = projectFile;
     if (dest.isEmpty() || projectFile.isEmpty()) {
@@ -5739,6 +5769,8 @@ bool MainWindow::restoreBackupFile(const QString &zip)
                               : tr("The backup was restored into:\n%1").arg(QDir::toNativeSeparators(dest));
     if (!titleNote.isEmpty())
         text += QStringLiteral("\n\n") + titleNote;
+    if (!fontNote.isEmpty()) // 0.114.0: fonts that are nowhere: no text is missing
+        text += QStringLiteral("\n\n") + fontNote;
     m_lastRestoreText = text;
     if (QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
         if (closeProject())
@@ -5930,10 +5962,8 @@ void MainWindow::showAddonManager()
 {
     AddonManagerDialog dlg(this);
     connect(&dlg, &AddonManagerDialog::contentChanged, this, [] { AppSettings::instance().notifyChanged(); });
-    const int r = dlg.exec();
-    if (r == 2) { // an update was installed and the user chose to restart
-        restartApplication();
-    } else if (dlg.restartRequested()) {
+    dlg.exec();
+    if (dlg.restartRequested()) {
         if (ask::question(this, tr("Add-on Manager"),
                                   tr("The changes take effect after a restart. Restart %1 now?").arg(QLatin1String(QB_APP_NAME)), QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes)
             == QMessageBox::Yes)
@@ -6148,8 +6178,9 @@ bool MainWindow::manualSave()
         bool waits = false;
         QStringList cleanupNotes;
         backup::FullDrive full;
+        bool unchanged = false;
         const bool ok = backup::backupProject(m_project.get(), s.backupDir, s.backupKeep, &out, &err, backup::Where::BackupFolder, &waits,
-                                              &cleanupNotes, nullptr, &full);
+                                              &cleanupNotes, nullptr, &full, &unchanged);
         tellBackupCleanup(cleanupNotes);
         if (full.full) { // 0.111.0: the notice comes once, the short line at every save
             if (full.tell)

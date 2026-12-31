@@ -54,10 +54,11 @@ MAIN="$WORK/main/Quillbinder"
 # ---- the signed packages: every one of the build, none unsigned
 bundle="$SIGNED/media-all-formats-windows.qbpkg"
 # (Windows 0.100.0) the program's parts (packaging/builtin-addons.txt) are in builtin-addons\ of the program folder and inside
-# the program update; they are no files of their own, and the full version has only the extra formats and the engines
+# the program update; they are no files of their own, and the full version has only the extra formats, the engines and (0.114.0, as
+# on Linux) the Transcription Model
 is_part() { local id; id=$(basename "$1" .qbpkg); id=${id%-windows}; grep -qxF "$id" <(tr -d '\r' < "$ROOT/packaging/builtin-addons.txt"); }
 singles=$(for p in $(ls "$SIGNED"/*.qbpkg | grep -v -e '/media-all-formats' -e '/core\.qbpkg$' -e '-windows-update\.qbpkg$'); do is_part "$p" || echo "$p"; done)
-fullset=$(for p in $singles; do case "$(basename "$p")" in dictionary-*|transcription-model*) continue ;; esac; echo "$p"; done)
+fullset=$(for p in $singles; do case "$(basename "$p")" in dictionary-*) continue ;; esac; echo "$p"; done)
 parts=$(ls "$MAIN/builtin-addons"/*.qbpkg 2>/dev/null | wc -l)
 [ "$parts" -ge 12 ] && [ -f "$MAIN/builtin-addons/translation-proofreading.qbpkg" ] && pass main-parts \
     || fail main-parts "$parts packages in builtin-addons"

@@ -120,6 +120,22 @@ bool removeLink(const QString &path)
     return QFile::remove(path);
 }
 
+QString realPath(const QString &path)
+{
+    const std::wstring native = platform::winPath(path);
+    // (no access is asked for: a file that another program has open is no hindrance, and one that is only online is not fetched)
+    const HANDLE h = ::CreateFileW(native.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                                   FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    if (h != INVALID_HANDLE_VALUE) {
+        std::wstring name(32768, L'\0');
+        const DWORD n = ::GetFinalPathNameByHandleW(h, name.data(), DWORD(name.size()), FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+        ::CloseHandle(h);
+        if (n > 0 && n < name.size())
+            return QDir::fromNativeSeparators(QString::fromWCharArray(name.data(), int(n)));
+    }
+    return QFileInfo(path).canonicalFilePath();
+}
+
 bool removeTree(const QString &dir)
 {
     const QFileInfo top(dir);

@@ -10,6 +10,7 @@ EXTRAS = {
     "handwriting-engine": {"engine/lib/onnxruntime.dll"},
     "voice-engine": {"engine/lib/qbvoice.dll", "engine/lib/qbvoice-avx2.dll"},
     "media-extra-formats": {"media-extra/qtplugins/multimedia/ffmpegmediaplugin.dll"},
+    "transcription-model": {"plugins/qb-transcription-model.dll"},
 }
 
 

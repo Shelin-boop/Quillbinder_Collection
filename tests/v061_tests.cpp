@@ -63,6 +63,7 @@
 #include <QTest>
 #include <QTextDocument>
 #include <QThread>
+#include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
 #include <QtEndian>
@@ -373,15 +374,15 @@ int main(int argc, char **argv)
     const QString pkg = qEnvironmentVariable("QB_TEST_ADDONS_DIR") + QStringLiteral("/speech-transcription-windows.qbpkg");
     {
     if (addons::compareVersions(QStringLiteral(QB_APP_VERSION), QStringLiteral("0.100.0")) < 0)
-        qputenv("QB_TEST_APP_VERSION", "0.100.0");   // the add-on needs 0.100.0 (TRANSCRIPTION-8): before the version is raised
+        qputenv("QB_TEST_APP_VERSION", "0.114.0");   // the add-on needs 0.114.0
 
         const addons::PackageInfo info = addons::inspect(pkg);
         QStringList log;
         QString err;
         bool restart = false;
         const bool ok = info.isValid() && addons::install(pkg, &log, &err, &restart);
-        check(ok && info.manifest.minApp == QLatin1String("0.100.0") && info.manifest.version == QLatin1String("1.11"),
-              QStringLiteral("the add-on package installs as 1.11 and needs 0.100.0 (the tool interface 1.4, the one model, the model check)"),
+        check(ok && info.manifest.minApp == QLatin1String("0.114.0") && info.manifest.version == QLatin1String("1.12"),
+              QStringLiteral("the add-on package installs as 1.12 and needs 0.114.0 (tool interface 1.9, one place for the models)"),
               info.error + err + QLatin1String(" minApp ") + info.manifest.minApp);
         const QString dir = addons::contentDirs(QStringLiteral("speech")).value(0);
         QStringList missing;
@@ -526,8 +527,8 @@ int main(int argc, char **argv)
                 e->setTextCursor(c);
                 toolhost::host().runCommand(QStringLiteral("old-tool.write"));
                 settle(100);
-                check(e->toPlainText().contains(QLatin1String("[old tool, host 180]"))
-                          && toolhost::host().setting(QStringLiteral("old-tool"), QStringLiteral("apiVersion")).toInt() == 180,
+                check(e->toPlainText().contains(QLatin1String("[old tool, host 190]"))
+                          && toolhost::host().setting(QStringLiteral("old-tool"), QStringLiteral("apiVersion")).toInt() == 190,
                       QStringLiteral("the 1.0 tool's command runs: it writes at the cursor and keeps a setting"),
                       e->toPlainText());
             }
@@ -717,11 +718,21 @@ int main(int argc, char **argv)
         const QString textOf = callString(tool, "recordingFile");
         check(started && QFileInfo::exists(textOf.left(textOf.size() - 4) + QStringLiteral(".wav")) && !QFileInfo::exists(textOf),
               QStringLiteral("0.100.0: without a model a recording works (a sound file, no text)"), textOf);
-        bool wrote = true;
+        bool wrote = true, optionsSeen = false;
+        QTimer options;   // (0.114.0: File > Options, where the model is downloaded, is modal: this looks at it and closes it)
+        QObject::connect(&options, &QTimer::timeout, [&optionsSeen] {
+            if (auto *d = qobject_cast<OptionsDialog *>(QApplication::activeModalWidget())) {
+                optionsSeen = true;
+                d->reject();
+            }
+        });
+        options.start(200);
         QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, wrote),
                                   Q_ARG(QString, textOf.left(textOf.size() - 4) + QStringLiteral(".wav")));
-        check(!wrote && callString(tool, "lastError").contains(QLatin1String("No speech model")),
-              QStringLiteral("... Transcribe without the model says so (and opens the download window)"), callString(tool, "lastError"));
+        settle(500);
+        options.stop();
+        check(!wrote && optionsSeen && callString(tool, "lastError").contains(QLatin1String("not downloaded")),
+              QStringLiteral("... Transcribe without the model says so and opens File > Options, where it is downloaded"), callString(tool, "lastError"));
         QFile::remove(textOf.left(textOf.size() - 4) + QStringLiteral(".wav"));
         // the model of the program's catalog, as if downloaded (a file with the catalog's size and a model's description)
         const QString modelFile = speechtest::installCatalogModel();

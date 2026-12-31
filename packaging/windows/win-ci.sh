@@ -385,7 +385,7 @@ say "$(grep -E '^checks: ' "$OUT/checks-run.log" || echo 'checks: did not finish
 # Assemble the single full installer.
 rm -rf full && mkdir full && cp -r "$DIST" full/ && mkdir full/Quillbinder/full-addons || exit 1
 for pkg in "$OUT"/addons/*.qbpkg; do
-    case "${pkg##*/}" in media-all-formats*|dictionary-*|transcription-model*) continue ;; esac
+    case "${pkg##*/}" in media-all-formats*|dictionary-*) continue ;; esac
     is_part "$pkg" && continue
     cp "$pkg" full/Quillbinder/full-addons/ || exit 1
 done

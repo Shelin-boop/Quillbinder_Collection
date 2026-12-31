@@ -102,8 +102,10 @@ private:
     bool m_wordLayer = true;
 };
 
-// Registers an OnnxRecognizer as the program's recognizer and the installer of the Handwriting page's Install button
-// (AiInstallPanel with the handwriting engine and the kinds "handwriting" and "wordlist"). Called once by the main window.
+// The catalog's models that writing by hand needs with these languages: the line model and the languages' word lists.
+QStringList modelsFor(const QString &mainLanguage, const QString &fallbackLanguage);
+
+// Registers an OnnxRecognizer as the program's recognizer. Called once by the main window.
 OnnxRecognizer *installOnnxRecognizer(QObject *parent);
 
 } // namespace handwriting

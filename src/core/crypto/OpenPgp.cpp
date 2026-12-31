@@ -17,6 +17,7 @@
 #include <cstring>
 #include <utility>
 #include <vector>
+#include <zlib.h>
 
 #ifdef QB_HAVE_RNP
 #include <rnp/rnp.h>
@@ -529,7 +530,69 @@ QByteArray exportKey(rnp_key_handle_t h, uint32_t flags)
 }
 
 // the output of a decryption or an encryption: into a buffer (with a limit) or into a file
+// 0.114.0: how many bytes lie inside the encrypted packet of a message (without its version, its prefix and its integrity check), counted from
+// the packets' lengths while the message is written: the ways to pack below need it.
+class Inside
+{
+public:
+    void add(const char *data, qint64 n)
+    {
+        while (n > 0) {
+            if (m_left > 0) { // the packet's content
+                const qint64 k = qMin(m_left, n);
+                m_left -= k;
+                data += k;
+                n -= k;
+                continue;
+            }
+            const int b = static_cast<unsigned char>(*data++);
+            --n;
+            if (m_want == 0 && !m_goesOn) { // a packet begins
+                m_old = !(b & 0x40);
+                m_encrypted = (m_old ? (b >> 2) & 0x0f : b & 0x3f) == 18;
+                m_length = 0;
+                m_want = m_old ? ((b & 3) == 0 ? 1 : (b & 3) == 1 ? 2 : 4) : -1; // (-1: the first byte of a length tells how many follow)
+                continue;
+            }
+            if (m_want > 0) { // the next byte of a length
+                m_length = (m_length << 8) | b;
+                if (--m_want == 0)
+                    begin(m_length + m_more, false);
+                continue;
+            }
+            m_length = m_more = 0; // the first byte of a length
+            if (b < 192) {
+                begin(b, false);
+            } else if (b < 224) {
+                m_length = b - 192;
+                m_more = 192;
+                m_want = 1;
+            } else if (b == 255) {
+                m_want = 4;
+            } else {
+                begin(qint64(1) << (b & 31), true);
+            }
+        }
+    }
+    qint64 size() const { return m_sum - 41; } // (1 for the version, 18 for the prefix, 22 for the integrity check)
+
+private:
+    void begin(qint64 length, bool goesOn)
+    {
+        m_left = length;
+        m_goesOn = goesOn;
+        m_want = goesOn ? -1 : 0;
+        m_more = 0;
+        if (m_encrypted)
+            m_sum += length;
+    }
+    qint64 m_left = 0, m_length = 0, m_more = 0, m_sum = 0;
+    int m_want = 0;
+    bool m_old = false, m_encrypted = false, m_goesOn = false;
+};
+
 struct Sink {
+    Inside *inside = nullptr; // (an encryption: counts along)
     QByteArray *buffer = nullptr;
     QIODevice *file = nullptr;
     QCryptographicHash *hash = nullptr; // (0.99.0: the text is only hashed)
@@ -560,6 +623,8 @@ bool sinkWrite(void *ctx, const void *buf, size_t len)
         }
     }
     s->written += qint64(len);
+    if (s->inside)
+        s->inside->add(static_cast<const char *>(buf), qint64(len));
     if (s->between)
         s->between();
     return true;
@@ -585,6 +650,95 @@ bool sourceRead(void *ctx, void *buf, size_t len, size_t *read)
 }
 
 void sourceClose(void *) {}
+
+// 0.114.0: whether a file is packed before it is encrypted. Encrypted bytes look random and pack no more, so until 0.113 an encrypted project
+// and its backups took two to three times the room of the readable ones. What does not get smaller (a picture, a recording, a ZIP file) is
+// left as it is: packing it took time for nothing. Told from the content, not from the name: up to three pieces, from the beginning, the
+// middle and the end, must lose a twentieth of their size together.
+constexpr qint64 kTryPiece = 16 * 1024;
+constexpr qint64 kTooSmallToPack = 128;
+
+bool getsSmaller(const QList<QByteArray> &pieces)
+{
+    qint64 before = 0, after = 0;
+    for (const QByteArray &p : pieces) {
+        QByteArray out(qsizetype(compressBound(uLong(p.size()))), Qt::Uninitialized);
+        uLongf n = uLongf(out.size());
+        if (compress2(reinterpret_cast<Bytef *>(out.data()), &n, reinterpret_cast<const Bytef *>(p.constData()), uLong(p.size()), 1) != Z_OK)
+            return false;
+        wipe(out);
+        before += p.size();
+        after += qint64(n);
+    }
+    return after < before - before / 20;
+}
+
+bool worthPacking(const QByteArray &plain)
+{
+    const qint64 n = plain.size();
+    if (n < kTooSmallToPack)
+        return false;
+    QList<QByteArray> pieces;
+    const auto piece = [&](qint64 at, qint64 len) { pieces << QByteArray::fromRawData(plain.constData() + at, qsizetype(len)); };
+    if (n <= 3 * kTryPiece) {
+        piece(0, n);
+    } else {
+        piece(0, kTryPiece);
+        piece((n - kTryPiece) / 2, kTryPiece);
+        piece(n - kTryPiece, kTryPiece);
+    }
+    return getsSmaller(pieces);
+}
+
+// (the device stands where it stood; one that cannot go back is not packed)
+bool worthPacking(QIODevice &plain)
+{
+    if (plain.isSequential())
+        return false;
+    const qint64 from = plain.pos(), n = plain.size() - from;
+    if (n < kTooSmallToPack)
+        return false;
+    QList<QByteArray> pieces;
+    bool ok = true;
+    const auto piece = [&](qint64 at, qint64 len) {
+        ok = ok && plain.seek(from + at);
+        if (ok)
+            pieces << plain.read(len);
+        ok = ok && pieces.last().size() == len;
+    };
+    if (n <= 3 * kTryPiece) {
+        piece(0, n);
+    } else {
+        piece(0, kTryPiece);
+        piece((n - kTryPiece) / 2, kTryPiece);
+        piece(n - kTryPiece, kTryPiece);
+    }
+    const bool back = plain.seek(from);
+    const bool pack = ok && back && getsSmaller(pieces);
+    for (QByteArray &p : pieces)
+        wipe(p);
+    return pack;
+}
+
+// 0.114.0: the ways to pack a message, one after the other until its size is one that every version reads. RNP 0.18.1 reads a message in blocks of
+// 32768 bytes, and when what lies inside the encrypted packet ends exactly with a block, it never comes to the integrity check behind it and calls
+// an intact file damaged: one size in 32768. This version reads such files (tools/crypto-patches/rnp-0.18.1-end-of-message.patch); 0.99.0 to 0.113
+// do not, so none is written any more. Another way to pack gives another size (ZIP is ZLIB without its frame of 6 bytes). The few sizes just
+// behind the block are passed over as well: there the rest of the packed data and the check lie alone in the next block. That nobody has seen fail.
+struct Packing {
+    const char *algorithm;
+    int level;
+};
+constexpr Packing kPacked[] = {{"ZLIB", 6}, {"ZIP", 6}, {"ZLIB", 1}, {"Uncompressed", 0}};
+constexpr Packing kAsItIs[] = {{"Uncompressed", 0}, {"ZLIB", 6}, {"ZIP", 6}, {"ZLIB", 1}};
+constexpr int kWays = 4;
+constexpr qint64 kReadBlock = 32768;
+bool anySize = false; // (a test makes files as 0.113 and earlier did)
+
+bool everyVersionReads(const Inside &inside)
+{
+    return anySize || inside.size() < kReadBlock || inside.size() % kReadBlock > 8;
+}
 
 // the password provider of a ring: never gives a passphrase (keys are unlocked with unlock()), but notes that one
 // was asked for, which tells a locked key from a missing one
@@ -643,7 +797,7 @@ struct KeyRing::Private {
         return r;
     }
     // the encryption itself, from input to output (both made by the caller)
-    Error runEncrypt(rnp_input_t in, rnp_output_t out, const QStringList &recipients, bool armored)
+    Error runEncrypt(rnp_input_t in, rnp_output_t out, const QStringList &recipients, const Packing &packing)
     {
         if (recipients.isEmpty())
             return Error::NoRecipient;
@@ -677,9 +831,9 @@ struct KeyRing::Private {
             if (r == RNP_SUCCESS)
                 r = rnp_op_encrypt_set_aead(op, "None"); // SEIPD version 1 with MDC
             if (r == RNP_SUCCESS)
-                r = rnp_op_encrypt_set_compression(op, "Uncompressed", 0);
+                r = rnp_op_encrypt_set_compression(op, packing.algorithm, packing.level);
             if (r == RNP_SUCCESS)
-                r = rnp_op_encrypt_set_armor(op, armored);
+                r = rnp_op_encrypt_set_armor(op, false);
             if (r == RNP_SUCCESS)
                 r = rnp_op_encrypt_execute(op);
             if (r != RNP_SUCCESS) {
@@ -749,6 +903,7 @@ struct KeyRing::Private {
 };
 
 bool available() { return true; }
+void writeAnySizeForTests(bool on) { anySize = on; }
 
 QString libraryVersion()
 {
@@ -1389,16 +1544,43 @@ QByteArray KeyRing::encrypt(const QByteArray &plain, const QStringList &recipien
         return QByteArray();
     }
     QByteArray cipher;
-    Sink sink;
-    sink.buffer = &cipher;
-    rnp_input_t in = nullptr;
-    rnp_output_t out = nullptr;
-    rnp_input_from_memory(&in, reinterpret_cast<const uint8_t *>(plain.constData()), size_t(plain.size()), false);
-    rnp_output_to_callback(&out, sinkWrite, sinkClose, &sink);
-    const Error e = d->runEncrypt(in, out, recipients, armored);
-    rnp_output_finish(out);
-    rnp_output_destroy(out);
-    rnp_input_destroy(in);
+    const Packing *ways = worthPacking(plain) ? kPacked : kAsItIs;
+    Error e = Error::None;
+    for (int way = 0; way < kWays; ++way) {
+        cipher.clear();
+        Inside inside;
+        Sink sink;
+        sink.buffer = &cipher;
+        sink.inside = &inside;
+        rnp_input_t in = nullptr;
+        rnp_output_t out = nullptr;
+        rnp_input_from_memory(&in, reinterpret_cast<const uint8_t *>(plain.constData()), size_t(plain.size()), false);
+        rnp_output_to_callback(&out, sinkWrite, sinkClose, &sink);
+        e = d->runEncrypt(in, out, recipients, ways[way]);
+        rnp_output_finish(out);
+        rnp_output_destroy(out);
+        rnp_input_destroy(in);
+        if (e != Error::None || everyVersionReads(inside))
+            break;
+    }
+    if (e == Error::None && armored) { // (as letters only now: the size inside is counted from the packets)
+        QByteArray letters;
+        Sink sink;
+        sink.buffer = &letters;
+        rnp_input_t in = nullptr;
+        rnp_output_t out = nullptr;
+        rnp_input_from_memory(&in, reinterpret_cast<const uint8_t *>(cipher.constData()), size_t(cipher.size()), false);
+        rnp_output_to_callback(&out, sinkWrite, sinkClose, &sink);
+        const rnp_result_t r = rnp_enarmor(in, out, "message");
+        rnp_output_finish(out);
+        rnp_output_destroy(out);
+        rnp_input_destroy(in);
+        if (r != RNP_SUCCESS) {
+            d->note("encrypt: armor", r);
+            e = Error::Failed;
+        }
+        cipher = letters;
+    }
     if (error)
         *error = e;
     if (e != Error::None)
@@ -1418,28 +1600,38 @@ Error KeyRing::encryptFrom(QIODevice &plain, const QString &target, const QStrin
 {
     if (!d->ffi)
         return Error::Unavailable;
-    QSaveFile to(target);
-    if (!to.open(QIODevice::WriteOnly))
-        return Error::Io;
-    Source src;
-    src.file = &plain;
-    Sink sink;
-    sink.file = &to;
-    rnp_input_t in = nullptr;
-    rnp_output_t out = nullptr;
-    rnp_input_from_callback(&in, sourceRead, sourceClose, &src);
-    rnp_output_to_callback(&out, sinkWrite, sinkClose, &sink);
-    Error e = d->runEncrypt(in, out, recipients, false);
-    rnp_output_finish(out);
-    rnp_output_destroy(out);
-    rnp_input_destroy(in);
-    if (e == Error::None && (src.failed || sink.failed))
-        e = Error::Io;
-    if (e != Error::None) {
+    const Packing *ways = worthPacking(plain) ? kPacked : kAsItIs;
+    const qint64 from = plain.isSequential() ? 0 : plain.pos();
+    for (int way = 0;; ++way) {
+        QSaveFile to(target);
+        if (!to.open(QIODevice::WriteOnly))
+            return Error::Io;
+        Source src;
+        src.file = &plain;
+        Inside inside;
+        Sink sink;
+        sink.file = &to;
+        sink.inside = &inside;
+        rnp_input_t in = nullptr;
+        rnp_output_t out = nullptr;
+        rnp_input_from_callback(&in, sourceRead, sourceClose, &src);
+        rnp_output_to_callback(&out, sinkWrite, sinkClose, &sink);
+        Error e = d->runEncrypt(in, out, recipients, ways[way]);
+        rnp_output_finish(out);
+        rnp_output_destroy(out);
+        rnp_input_destroy(in);
+        if (e == Error::None && (src.failed || sink.failed))
+            e = Error::Io;
+        if (e != Error::None) {
+            to.cancelWriting();
+            return e;
+        }
+        if (everyVersionReads(inside) || way + 1 == kWays)
+            return safesave::commit(to) ? Error::None : Error::Io;
         to.cancelWriting();
-        return e;
+        if (!(plain.isSequential() ? plain.reset() : plain.seek(from))) // once more, packed in another way
+            return Error::Io;
     }
-    return safesave::commit(to) ? Error::None : Error::Io;
 }
 
 QByteArray KeyRing::decrypt(const QByteArray &cipher, Error *error, qint64 limit, QStringList *recipients) const
@@ -1548,6 +1740,7 @@ QByteArray KeyRing::decryptFileSha256(const QString &source, Error *error, const
 struct KeyRing::Private {};
 
 bool available() { return false; }
+void writeAnySizeForTests(bool) {}
 QString libraryVersion() { return QString(); }
 KeyRing::KeyRing() : d(new Private) {}
 KeyRing::~KeyRing() = default;

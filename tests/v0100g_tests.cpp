@@ -22,6 +22,7 @@
 #include "tools/ToolApi.h"
 #include "ui/AiDownloads.h"
 #include "ui/AppSettings.h"
+#include "ui/Commands.h"
 #include "ui/MainWindow.h"
 #include "ui/OptionsDialog.h"
 #include "ui/Theme.h"
@@ -242,12 +243,12 @@ int main(int argc, char **argv)
         QObject::connect(&dl, &AiDownloads::finished, [&](const QString &, bool o, const QString &m) { done = true; ok = o; message = m; });
         dl.download(QStringLiteral("whisper-large-v3-turbo-q8"));
         waitFor([&] { return done; }, 30000);
-        check(done && !ok && message.contains(QLatin1String("Another model can be installed via add-on.")),
-              QStringLiteral("a failed download shows the error and the hint \"Another model can be installed via add-on.\""), message);
+        check(done && !ok && message.contains(QLatin1String("From Folder")) && !message.contains(QLatin1String("add-on")),
+              QStringLiteral("a failed download shows the error and the way without a connection, From Folder"), message);
         done = false;
         dl.download(QStringLiteral("whisper-large-v3-turbo-q8"));   // the second try again says it
         waitFor([&] { return done; }, 30000);
-        check(done && message.contains(QLatin1String("add-on")), QStringLiteral("... also the next time"), message);
+        check(done && message.contains(QLatin1String("From Folder")), QStringLiteral("... also the next time"), message);
         qunsetenv("QB_AI_MODEL_SOURCE");
         speechtest::removeCatalogModel();
     }
@@ -283,8 +284,8 @@ int main(int argc, char **argv)
     if (!tool || !addon)
         return failures ? failures : 1;
     auto *ti = dynamic_cast<tools::ToolInterface *>(tool);
-    check(ti && ti->version() == QLatin1String("1.11") && toolhost::host().apiVersion() >= 140,
-          QStringLiteral("Speech Transcription has a new version number (1.11) and asks for the interface 1.4"), ti ? ti->version() : QString());
+    check(ti && ti->version() == QLatin1String("1.12") && toolhost::host().apiVersion() >= 140,
+          QStringLiteral("Speech Transcription has a new version number (1.12) and asks for the interface 1.4"), ti ? ti->version() : QString());
     {
         QFile mf(QStringLiteral(QB_TEST_SOURCE_DIR "/addons/transcription-model/manifest.json"));
         const QByteArray m = mf.open(QIODevice::ReadOnly) ? mf.readAll() : QByteArray();
@@ -339,7 +340,7 @@ int main(int argc, char **argv)
         for (const ai::RemovedFile &r : ai::removedModelFiles())
             labels << r.label;
         check(labels.contains(QStringLiteral("ggml-medium.bin")) && labels.contains(QStringLiteral("ggml-small.bin.part")),
-              QStringLiteral("the old model files are offered for removal in the download window"), labels.join(QLatin1String(", ")));
+              QStringLiteral("the old model files are offered for removal in the list of all models"), labels.join(QLatin1String(", ")));
     }
 
     // ================================================================ no live transcription in the menus and options; Transcribe struck through
@@ -361,6 +362,12 @@ int main(int argc, char **argv)
     (void)QTest::qWaitForWindowActive(&w, 2000);
     check(w.adoptProject(std::move(proj)), QStringLiteral("(project open)"));
     settle(500);
+    {
+        // 0.114.0: Transcription Model sits in no menu any more (File > Options > General > AI Models has it); the list of the shortcuts has it with Options
+        const commands::Command *model = commands::find(QStringLiteral("tool:transcription-model.show")), *options = commands::find(QStringLiteral("options"));
+        check(model && options && model->category == options->category, QStringLiteral("File > Options > Keyboard lists Transcription Model with Options, not under Other"),
+              model ? model->category : QStringLiteral("not listed"));
+    }
     {
         QStringList texts;
         for (const tools::Command &c : ti->commands())
@@ -421,10 +428,20 @@ int main(int argc, char **argv)
     QToolButton *tb = transcribeButton();
     check(tb && tb->font().strikeOut() && tb->isEnabled(), QStringLiteral("Transcribe is struck through while the model is missing"));
     panel->grab().save(outDir + QStringLiteral("/01-struck-through.png"));
-    bool wrote = true;
+    bool wrote = true, optionsSeen = false;
+    QTimer options;   // (File > Options is modal: this looks at it and closes it)
+    QObject::connect(&options, &QTimer::timeout, [&optionsSeen] {
+        if (auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+            optionsSeen = optionsSeen || QLatin1String(d->metaObject()->className()).contains(QLatin1String("OptionsDialog"));
+            d->reject();
+        }
+    });
+    options.start(300);
     QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, wrote), Q_ARG(QString, recWav));
-    check(!wrote && callString(tool, "lastError").contains(QLatin1String("model")) && !callBool(tool, "isBusy"),
-          QStringLiteral("... a click does not transcribe (it opens the download window)"), callString(tool, "lastError"));
+    settle(600);
+    options.stop();
+    check(!wrote && optionsSeen && callString(tool, "lastError").contains(QLatin1String("model")) && !callBool(tool, "isBusy"),
+          QStringLiteral("... a click does not transcribe: it opens File > Options with the page where the model is downloaded"), callString(tool, "lastError"));
     speechtest::installCatalogModel();
     settle(1800);   // the panel looks at the model now and then
     tb = transcribeButton();

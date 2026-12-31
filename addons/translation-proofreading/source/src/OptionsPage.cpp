@@ -6,8 +6,6 @@
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QCoreApplication>
-#include <QEventLoop>
-#include <QFileDialog>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -16,7 +14,6 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QProgressBar>
-#include <QProgressDialog>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSpinBox>
@@ -24,7 +21,6 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
-#include <memory>
 
 namespace tp {
 
@@ -140,8 +136,8 @@ OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
                                "goes to the Qwen3 model you have downloaded. Qwen3 1.7B and Qwen3 4B translate and proofread, and get "
                                "the meaning wrong more often. One model is loaded at a time."),
                             TranslateTool::modelOrder(), true));
-    // 2.1: Hy-MT3 runs in the program's AI engine, a package of its own: its line with the buttons that install it, shown while
-    // Hy-MT3 is chosen and the engine is missing or older than the one that has llama.cpp (refresh)
+    // 2.1: Hy-MT3 runs in the program's AI engine. The program puts a missing engine back by itself; its line says how far it is, or what
+    // is wrong, and is shown while Hy-MT3 is chosen and the engine is missing (refresh)
     if (m_tool->hostHasRegistry() && m_tool->store()->model(QStringLiteral("hy-mt3-7b"))) {
         m_engineBox = new QWidget(m_w);
         m_engineBox->setObjectName(QStringLiteral("tpEngine"));
@@ -294,24 +290,23 @@ OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
         m_unload->setValue(m_tool->unloadMinutes());
 
     connect(m_tool->store(), &ModelStore::progress, this, [this](const QString &id, qint64 done, qint64 total) {
-        if (m_progressOf != id) {   // (2.2: begun in the program's window "All AI Models": the buttons follow)
+        if (m_progressOf != id) {   // (2.2: begun in the program's list of all AI models: the line follows)
             m_progressOf = id;
             refresh();
         }
-        for (const Row &r : m_rows.values(id)) {
-            r.bar->setVisible(true);
-            r.bar->setRange(0, 1000);
-            r.bar->setValue(total > 0 ? int(1000 * done / total) : 0);
-            r.state->setText(tr("Downloading: %1 of %2 MB").arg(done / 1000000).arg(total / 1000000));
-        }
+        Line &line = m_tool->isDictionary(id) ? m_dictionaryLine : m_modelLine;
+        line.bar->setRange(0, 1000);
+        line.bar->setValue(total > 0 ? int(1000 * done / total) : 0);
+        const CatalogModel *m = m_tool->store()->model(id);
+        line.text->setText(tr("%1: %2 of %3 MB").arg(m ? m->title : id).arg(done / 1000000).arg(total / 1000000));
     });
-    connect(m_tool->store(), &ModelStore::changed, this, &OptionsPage::refresh);   // (2.2: removed in that window)
+    connect(m_tool->store(), &ModelStore::changed, this, &OptionsPage::refresh);   // (2.2: removed in that list)
     connect(m_tool->store(), &ModelStore::finished, this, [this](const QString &id, bool ok, const QString &message) {
         m_progressOf.clear();
+        Line &line = m_tool->isDictionary(id) ? m_dictionaryLine : m_modelLine;
+        line.message = ok ? QString() : message;
+        line.messageOf = id;
         refresh();
-        if (!ok)
-            for (const Row &r : m_rows.values(id))
-                r.state->setText(message);
     });
     refresh();
 }
@@ -374,57 +369,83 @@ QWidget *OptionsPage::modelGroup(const QString &key, const QString &title, const
         r.state = new QLabel(box);
         r.state->setObjectName(QStringLiteral("tpState:") + m.id);
         r.state->setContentsMargins(22, 0, 0, 0);
-        r.bar = new QProgressBar(box);
-        r.bar->setVisible(false);
-        r.bar->setTextVisible(false);
-        r.bar->setMaximumHeight(8);
-        r.download = new QPushButton(tr("Download"), box);
-        r.download->setObjectName(QStringLiteral("tpDownload:") + m.id);
-        r.remove = new QPushButton(tr("Remove"), box);
-        r.folder = new QPushButton(tr("From Folder..."), box);
-        r.folder->setToolTip(m.release.isEmpty()
-                                 ? tr("Use the model's files from a folder (for a computer without internet): %1, from %2")
-                                       .arg([&m] {
-                                           QStringList names;
-                                           for (const CatalogFile &f : m.files)
-                                               names << f.asset;
-                                           return names.join(QStringLiteral(", "));
-                                       }(), m.source)
-                                 : tr("Use the model's files from a folder (for a computer without internet): the files of "
-                                      "the release \"%1\" of Quillbinder's repository.")
-                                       .arg(m.release));
-        const QString id = m.id;
-        QRadioButton *choose = r.choose;
-        connect(r.download, &QPushButton::clicked, this, [this, id, choose] {
-            if (m_tool->store()->busyWith() == id) {
-                m_tool->store()->cancel();
-            } else {
-                startDownload(id);
-                // chosen in the group where the writer clicked; (2.1) but not a Qwen3 model beside a Hy-MT3 that is there: it is
-                // downloaded for the proofreading, and Hy-MT3 goes on translating
-                if (choose && m_tool->store()->busyWith() == id && !(onlyTranslator() && m_tool->store()->isInstalled(chosenHere())))
-                    choose->setChecked(true);
-            }
-        });
-        connect(r.remove, &QPushButton::clicked, this, [this, id] {
-            QString error;
-            if (!m_tool->store()->remove(id, &error))
-                QMessageBox::warning(m_w, m_tool->name(), error);
-            refresh();
-        });
-        connect(r.folder, &QPushButton::clicked, this, [this, id] { fromFolder(id); });
-        g->addWidget(titleWidget, row, 0, 1, 1);
-        g->addWidget(r.download, row, 1);
-        g->addWidget(r.folder, row, 2);
-        g->addWidget(r.remove, row, 3);
-        ++row;
-        g->addWidget(info, row++, 0, 1, 4);
-        g->addWidget(r.bar, row++, 0, 1, 4);
-        g->addWidget(r.state, row++, 0, 1, 4);
+        g->addWidget(titleWidget, row++, 0);
+        g->addWidget(info, row++, 0);
+        g->addWidget(r.state, row++, 0);
         m_rows.insert(m.id, r);
     }
+    Line &line = choosable ? m_modelLine : m_dictionaryLine;
+    line = makeLine(box, choosable ? QStringLiteral("tpDownload") : QStringLiteral("tpDictionaryDownload"));
+    connect(line.button, &QPushButton::clicked, this, [this, choosable] {
+        ModelStore *store = m_tool->store();
+        if (store->busy())
+            store->cancel();
+        else if (const QString id = choosable ? missingModel() : missingDictionary(); !id.isEmpty())
+            startDownload(id);
+    });
+    g->addWidget(line.widget, row++, 0);
     g->setColumnStretch(0, 1);
     return box;
+}
+
+OptionsPage::Line OptionsPage::makeLine(QWidget *parent, const QString &name)
+{
+    Line line;
+    line.widget = new QWidget(parent);
+    line.widget->setObjectName(name + QStringLiteral("Line"));
+    auto *g = new QGridLayout(line.widget);
+    g->setContentsMargins(0, 4, 0, 0);
+    line.text = new QLabel(line.widget);
+    line.text->setObjectName(name + QStringLiteral("Text"));
+    line.text->setTextFormat(Qt::PlainText);
+    line.text->setWordWrap(true);
+    line.button = new QPushButton(line.widget);
+    line.button->setObjectName(name);
+    line.button->setToolTip(tr("Every model and dictionary is also in File > Options > General > AI Models: there you can remove it or take its "
+                               "files from a folder, for a computer without internet."));
+    line.bar = new QProgressBar(line.widget);
+    line.bar->setObjectName(name + QStringLiteral("Bar"));
+    line.bar->setTextVisible(false);
+    line.bar->setMaximumHeight(8);
+    line.bar->setVisible(false);
+    g->addWidget(line.text, 0, 0);
+    g->addWidget(line.button, 0, 1);
+    g->addWidget(line.bar, 1, 0, 1, 2);
+    g->setColumnStretch(0, 1);
+    return line;
+}
+
+// (2.4) the model the page offers for download: the chosen one; and, when that is there and only translates, one that proofreads
+QString OptionsPage::missingModel(bool *forProofreading) const
+{
+    ModelStore *store = m_tool->store();
+    if (forProofreading)
+        *forProofreading = false;
+    const QString chosen = chosenHere().isEmpty() ? m_tool->standardModel() : chosenHere();
+    if (!store->isInstalled(chosen))
+        return chosen;
+    if (!onlyTranslator())
+        return QString();
+    QString best;
+    for (const QString &proof : {QStringLiteral("qwen3-4b"), QStringLiteral("qwen3-1.7b")}) {
+        if (!store->model(proof))
+            continue;
+        if (store->isInstalled(proof))
+            return QString();
+        if (best.isEmpty() && store->downloadProblem(proof).isEmpty())
+            best = proof;
+    }
+    if (forProofreading)
+        *forProofreading = !best.isEmpty();
+    return best;
+}
+
+QString OptionsPage::missingDictionary() const
+{
+    for (const CatalogModel &m : m_tool->store()->models())
+        if (m_tool->isDictionary(m.id) && !m_tool->store()->isInstalled(m.id))
+            return m.id;
+    return QString();
 }
 
 // the model whose button is on (OK makes it the chosen one)
@@ -475,12 +496,9 @@ void OptionsPage::refresh()
                          : installed ? tr("Downloaded and checked.") + workOf(it.key())
                          : !problem.isEmpty() ? problem
                                               : tr("Not downloaded (%1).").arg(sizeText(store->model(it.key()))));
-        r.bar->setVisible(loading);
-        r.download->setText(loading ? tr("Stop") : tr("Download"));
-        r.download->setEnabled(!installed && problem.isEmpty() && (loading || !store->busy()));
-        r.remove->setEnabled(installed && !loading);
-        r.folder->setEnabled(!installed && problem.isEmpty() && !store->busy());
     }
+    refreshLine(m_modelLine, false);
+    refreshLine(m_dictionaryLine, true);
     if (m_engineBox) {
         const CatalogModel *here = store->model(chosenHere());
         m_engineText->setText(tr("Hy-MT3 needs the AI engine 1.4 or later."));
@@ -497,6 +515,43 @@ void OptionsPage::refresh()
                                     .arg(bytes / 1000000);
     m_removedText->setText(oneLine(removedText));
     m_removedText->setToolTip(removedText);
+}
+
+// the line under the models (or under the dictionaries): what can be downloaded now, or what is being downloaded
+void OptionsPage::refreshLine(Line &line, bool dictionaries)
+{
+    if (!line.widget)
+        return;
+    ModelStore *store = m_tool->store();
+    const QString job = store->busyWith();
+    const bool mine = !job.isEmpty() && m_tool->isDictionary(job) == dictionaries;
+    bool forProofreading = false;
+    const QString id = mine ? job : dictionaries ? missingDictionary() : missingModel(&forProofreading);
+    const CatalogModel *m = store->model(id);
+    line.widget->setVisible(m);
+    line.bar->setVisible(mine);
+    if (!m)
+        return;
+    if (mine) {
+        if (m_progressOf != job) {
+            line.bar->setRange(0, 0);
+            line.text->setText(m->title);
+        }
+        line.button->setText(tr("Stop"));
+        line.button->setEnabled(true);
+        return;
+    }
+    const QString problem = store->downloadProblem(id);
+    QString text = tr("%1, %2").arg(m->title, sizeText(m));
+    if (forProofreading)
+        text = tr("The chosen model only translates. For proofreading: %1, %2.").arg(m->title, sizeText(m));
+    if (!line.message.isEmpty() && line.messageOf == id)
+        text = QStringLiteral("%1: %2").arg(m->title, line.message);
+    else if (!problem.isEmpty())
+        text = problem;
+    line.text->setText(text);
+    line.button->setText(tr("Download"));
+    line.button->setEnabled(problem.isEmpty() && !store->busy());
 }
 
 void OptionsPage::refreshServer()
@@ -542,41 +597,13 @@ void OptionsPage::startDownload(const QString &id)
 {
     if (!acceptLicense(m_tool, id, m_w))
         return;
+    (m_tool->isDictionary(id) ? m_dictionaryLine : m_modelLine).message.clear();
     m_tool->store()->download(id);
     refresh();
     // a group without a choice yet takes it (a chat model is in both)
     for (const Row &r : m_rows.values(id))
         if (r.choose && r.choose->group() && !r.choose->group()->checkedButton())
             r.choose->setChecked(true);
-}
-
-void OptionsPage::fromFolder(const QString &id)
-{
-    const QString dir = QFileDialog::getExistingDirectory(m_w, tr("Folder with the model's files"));
-    if (dir.isEmpty())
-        return;
-    // (2.1) in a thread of its own behind a window that says so: checking and copying gigabytes takes up to a minute
-    QString error;
-    bool ok = false;
-    QProgressDialog wait(tr("The model's files are checked and copied..."), QString(), 0, 0, m_w);
-    wait.setWindowTitle(m_tool->name());
-    wait.setWindowModality(Qt::ApplicationModal);
-    wait.setMinimumDuration(0);
-    // (it cannot be closed: this page must stay until the thread is done)
-    connect(&wait, &QProgressDialog::canceled, &wait, &QWidget::show);
-    connect(&wait, &QDialog::rejected, &wait, &QWidget::show);
-    wait.show();
-    QEventLoop loop;
-    std::unique_ptr<QThread> worker(QThread::create([&] { ok = m_tool->store()->importFolder(id, dir, &error); }));
-    connect(worker.get(), &QThread::finished, &loop, &QEventLoop::quit);
-    worker->start(QThread::LowPriority);
-    loop.exec();
-    worker->wait();
-    wait.disconnect();
-    wait.hide();
-    if (!ok)
-        QMessageBox::warning(m_w, m_tool->name(), tr("The model could not be taken from the folder: %1").arg(error));
-    refresh();
 }
 
 void OptionsPage::apply()

@@ -21,8 +21,10 @@
 #include <QListWidget>
 #include <QLocale>
 #include <QPushButton>
+#include <QShowEvent>
 #include <QSlider>
 #include <QMessageBox>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <cmath>
 
@@ -96,7 +98,15 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     m_speedCancel->hide();
     connect(m_speedCancel, &QPushButton::clicked, this, [] { Session::shared().cancelMeasure(); });
     auto *speedRow = new QHBoxLayout;
+    m_measure = new QPushButton(tr("Measure"), box);
+    m_measure->setObjectName(QStringLiteral("raMeasure"));
+    connect(m_measure, &QPushButton::clicked, this, [this] {
+        fetchVoices(true);
+        if (voiceProblem().isEmpty())
+            measure();   // (without the voices: it begins when they have come)
+    });
     speedRow->addWidget(m_speed, 1);
+    speedRow->addWidget(m_measure, 0, Qt::AlignTop);
     speedRow->addWidget(m_speedCancel, 0, Qt::AlignTop);
     f2->addRow(tr("Model speed:"), speedRow);
     m_state = new QLabel(box);
@@ -241,6 +251,7 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
         if (m_filling)
             return;
         fill();
+        fetchVoices(true);
         measure();
     });
     connect(m_form, &AiModelForm::engineChosen, this, [this](const QString &key) {
@@ -249,11 +260,28 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
         m_keep.engine = engineSettingOf(key);
         m_keep.model = keptModel(m_form->model());
         fill();
+        fetchVoices(true);
         measure();
     });
     connect(&AiDownloads::instance(), &AiDownloads::changed, this, [this] {
         fill();
-        measure();
+        // (0.114.0: only what has no figure yet: the voices and then the styles that come one after the other are no reason to measure twice)
+        const Settings s = shown();
+        const ai::CatalogModel *m = resolveModel(s, ai::Engine::instance().knownDevices(), true);
+        if (!m || measuredSpeed(m->id, speedDeviceOf(m, s.device)) <= 0)
+            measure();
+    });
+    connect(&AiDownloads::instance(), &AiDownloads::finished, this, [this](const QString &what, bool ok) {
+        showState();
+        showSpeed();
+        // the voices of the language shown here follow a Qwen3-TTS model (a moment later: the others have heard of its end by then)
+        const ai::CatalogModel *m = ok ? ai::Catalog::builtIn().model(what) : nullptr;
+        if (m && m->engine == QLatin1String("qwen3-tts"))
+            QTimer::singleShot(0, this, [this] { fetchVoices(true); });
+    });
+    connect(&AiDownloads::instance(), &AiDownloads::started, this, [this] {   // (the voices' own, perhaps)
+        showState();
+        showSpeed();
     });
     connect(m_language, &QComboBox::currentIndexChanged, this, [this] {
         if (m_filling)
@@ -269,8 +297,8 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
             loadControls(s);
             m_name->setText(p.name);
         }
+        fetchVoices(true);   // the voices and styles of the chosen language, when a Qwen model is installed
         measure();
-        AiDownloads::instance().ensureReadAloudPacks(m_keep.language);   // the voices and styles of the chosen language, when a Qwen model is installed
     });
     connect(m_device, &QComboBox::currentIndexChanged, this, [this] {
         if (!m_filling) {
@@ -306,6 +334,14 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
         connect(s, &QSlider::valueChanged, this, [this] { showReadouts(); });
     connect(m_voice, &QComboBox::currentIndexChanged, this, [this] { showReadouts(); });
     connect(&Session::shared(), &Session::speedMeasured, this, &ReadAloudPage::onMeasured);
+    connect(&Session::shared(), &Session::readingMeasured, this, [this] {
+        showSpeed();
+        showEngine();
+    });
+    connect(&Session::shared(), &Session::stateChanged, this, [this] {
+        showSpeed();
+        takeUpTest();
+    });
     fill();
     loadControls(m_keep);
     if (const presets::Preset p = presets::byId(m_presetId); p.isValid())
@@ -326,6 +362,12 @@ void ReadAloudPage::fill()
         connect(&engine, &ai::Engine::prepared, this, [this] {
             m_engineWait = false;
             fill();
+            if (m_measureLater) {   // (0.114.0: a test that was asked for meanwhile)
+                m_measureLater = false;
+                measure();
+            } else {
+                takeUpTest();
+            }
         }, Qt::SingleShotConnection);
         engine.prepare();
     }
@@ -344,19 +386,6 @@ void ReadAloudPage::fill()
     Settings now = m_keep;
     now.device = m_device->currentData().toString();
     m_engineBar->refresh();
-    if (!engine.isInstalled())
-        m_state->setText(tr("The engine is not installed yet: install it above, then the model."));
-    else if (checking)
-        m_state->setText(tr("Checking the AI engine ..."));
-    else if (!resolveModel(now, devices, true)) {
-        // (a small voice can be here while its engine is not: the line names the part that is missing)
-        const ai::CatalogModel *m = resolveModel(now, devices, false);
-        QString why;
-        const bool engineMissing = m && isSmallVoice(m) && ai::isInstalled(*m) && !smallVoiceUsable(m, &why);
-        m_state->setText(engineMissing ? why : tr("The model is not installed yet: download it above."));
-    }
-    else
-        m_state->setText(tr("Ready: press Play on the Read Aloud toolbar."));
     m_form->setEngineChoice(engineKeyOf(m_keep.engine));
     if (!m_keep.model.isEmpty())
         m_form->setModel(m_keep.model);
@@ -368,7 +397,32 @@ void ReadAloudPage::fill()
     m_filling = false;
     fillPresets();
     showEngine();
+    showState();
     showSpeed();
+    showReadouts();   // (0.114.0: "Voice not installed yet." goes when the voices have come)
+}
+
+void ReadAloudPage::showState()
+{
+    ai::Engine &engine = ai::Engine::instance();
+    const QList<ai::Device> devices = engine.knownDevices();
+    const Settings now = shown();
+    if (!engine.isInstalled()) {
+        // (what is wrong with it, missing or switched off, and what helps stands in the engine's own line above)
+        m_state->setText(tr("Read Aloud can read as soon as the AI engine is there."));
+    } else if (!engine.isPrepared()) {
+        m_state->setText(tr("Checking the AI engine ..."));
+    } else if (!resolveModel(now, devices, true)) {
+        // (a small voice can be here while its engine is not: the line names the part that is missing)
+        const ai::CatalogModel *m = resolveModel(now, devices, false);
+        QString why;
+        const bool engineMissing = m && isSmallVoice(m) && ai::isInstalled(*m) && !smallVoiceUsable(m, &why);
+        m_state->setText(engineMissing ? why : tr("The model is not installed yet: download it above."));
+    } else if (const QString voices = voiceProblem(); !voices.isEmpty()) {
+        m_state->setText(voices);   // 0.114.0: not "Ready" while the model has no voice to read with
+    } else {
+        m_state->setText(tr("Ready: press Play on the Read Aloud toolbar."));
+    }
 }
 
 QString ReadAloudPage::engineKeyOf(const QString &setting)
@@ -627,60 +681,132 @@ void ReadAloudPage::showSpeed()
 {
     const Settings s = shown();
     ai::Engine &e = ai::Engine::instance();
+    Session &session = Session::shared();
     const ai::CatalogModel *m = resolveModel(s, e.knownDevices(), true);
-    m_speedCancel->setVisible(m && !m_measuring.isEmpty());
+    const QString device = m ? speedDeviceOf(m, s.device) : QString();
+    const bool running = m && session.measuring(m->id, device);
+    const bool reading = session.state() != Session::Idle;
+    const bool checking = e.isInstalled() && !e.isPrepared();
+    const QString voices = voiceProblem();
+    const AiDownloads::Voices fetching = AiDownloads::instance().voicesState(language());
+    m_speedCancel->setVisible(running);
+    m_measure->setVisible(!running);
+    // (without the voices it fetches them first, unless they are on their way)
+    m_measure->setEnabled(m && e.isInstalled() && !checking && !reading
+                          && (voices.isEmpty() || (fetching != AiDownloads::Voices::Coming && fetching != AiDownloads::Voices::Queued
+                                                   && fetching != AiDownloads::Voices::Complete)));
+    m_measure->setToolTip(reading ? Session::busyText() : tr("Measures how fast the model speaks on this device, with a short test sentence"));
+    if (checking) {
+        m_speed->setText(tr("Checking the AI engine ..."));
+        return;
+    }
     if (!m) {
         m_speed->setText(tr("Not measured: no model is installed."));
         return;
     }
-    if (!m_measuring.isEmpty()) {
+    if (running) {
         m_speed->setText(tr("Measuring the speed with a short test sentence..."));
         return;
     }
-    const double r = measuredSpeed(m->id, speedDeviceOf(m, s.device));
-    if (r <= 0)
-        m_speed->setText(tr("Not measured yet."));
-    else if (r > 1.0)
+    if (const QString why = session.speedProblem(m->id, device); !why.isEmpty()) {
+        m_speed->setText(tr("The speed test failed: %1").arg(why));
+        return;
+    }
+    const double r = measuredSpeed(m->id, device);
+    if (r <= 0) {
+        // 0.114.0: why there is no figure
+        m_speed->setText(!voices.isEmpty() ? tr("Not measured yet: the voices are missing.") :
+                         reading ? tr("Not measured yet: %1").arg(Session::busyText()) :
+                         !m_refused.isEmpty() ? tr("Not measured yet: %1").arg(m_refused) : tr("Not measured yet."));
+        return;
+    }
+    if (r > 1.0)
         m_speed->setText(tr("Slower than real time (about %1 times slower on this device): Read Aloud makes a few sentences "
                             "ahead before it plays.")
                              .arg(QString::number(r, 'f', 1)));
     else
         m_speed->setText(tr("Faster than real time (%1 seconds of work for one second of sound).").arg(QString::number(r, 'f', 2)));
     // 0.103.0 (item 215): where it ran, since Automatic may have taken the processor
-    if (const QString on = measuredOn(m->id, speedDeviceOf(m, s.device)); r > 0 && !on.isEmpty())
+    if (const QString on = measuredOn(m->id, device); !on.isEmpty())
         m_speed->setText(m_speed->text() + QLatin1Char(' ') + tr("Measured on: %1.").arg(on));
 }
 
 void ReadAloudPage::measure()
 {
     if (ai::Engine::instance().isInstalled() && !ai::Engine::instance().isPrepared()) {   // (STF4b) not while it is being loaded
-        m_speed->setText(tr("Checking the AI engine ..."));
+        m_measureLater = true;
+        showSpeed();
         return;
     }
-    showSpeed();
-    const Settings s = shown();
+    m_refused.clear();
     QString err;
-    if (!Session::shared().measureSpeed(s, &err))
-        return;   // no model, no engine or busy: showSpeed() says what it knows
-    ai::Engine &e = ai::Engine::instance();
-    const ai::CatalogModel *m = resolveModel(s, e.knownDevices(), true);
-    m_measuring = m ? m->id : QString();
+    if (!Session::shared().measureSpeed(shown(), &err))
+        m_refused = err;   // (no model, no voices, a text is read ...: showSpeed() says so)
     showSpeed();
 }
 
 void ReadAloudPage::onMeasured(const QString &id, double, const QString &error)
 {
-    m_measuring.clear();
     showSpeed();
     showEngine();   // Automatic may take a smaller model now (this one measured slower than real time)
-    if (!error.isEmpty()) {
-        m_speed->setText(tr("The speed test failed: %1").arg(error));
-        return;
-    }
+    if (!error.isEmpty())
+        return;     // (showSpeed() has told it)
     const Settings s = shown();
     const ai::CatalogModel *m = resolveModel(s, ai::Engine::instance().knownDevices(), true);
     if (m && m->id != id && measuredSpeed(m->id, speedDeviceOf(m, s.device)) <= 0)
         measure();   // ... and that one has not been measured yet
+    else
+        takeUpTest();   // (a reading that ended the test and could not start)
+}
+
+// 0.114.0: a reading goes before the speed test: it ends one that runs, and none begins beside it. The test is made up for as soon as
+// nothing is read any more and the page is open.
+void ReadAloudPage::takeUpTest()
+{
+    if (!isVisible() || Session::shared().state() != Session::Idle)
+        return;
+    const Settings s = shown();
+    const ai::CatalogModel *m = resolveModel(s, ai::Engine::instance().knownDevices(), true);
+    if (m && Session::shared().testOwed(m->id, speedDeviceOf(m, s.device)))
+        measure();
+}
+
+QString ReadAloudPage::voiceProblem() const
+{
+    const Settings s = shown();
+    const ai::CatalogModel *m = resolveModel(s, ai::Engine::instance().knownDevices(), true);
+    if (!m)
+        return QString();
+    const QString lang = effectiveLanguage(s);
+    const Availability a = voiceAvailability(m, lang, s.voice, s.style);
+    if (a.ok || isSmallVoice(m))
+        return a.reason;
+    const AiDownloads &downloads = AiDownloads::instance();
+    const AiDownloads::Voices state = downloads.voicesState(lang);
+    QString text = downloads.voicesText(lang);
+    if (state == AiDownloads::Voices::Stopped || state == AiDownloads::Voices::Failed || state == AiDownloads::Voices::Missing)
+        text += QLatin1Char(' ') + tr("Press Measure to download them.");
+    return text;
+}
+
+// 0.114.0: the voices belong to the Qwen3-TTS model that the writer has downloaded. Before, they came only right after that download (for
+// the language of the settings, not for the one this page shows) or when the language was changed here; a download that did not work was
+// never made up for, and without the voices neither Play nor the speed test worked.
+void ReadAloudPage::fetchVoices(bool again)
+{
+    AiDownloads::instance().ensureReadAloudPacks(language(), again);
+    showState();
+    showSpeed();
+}
+
+void ReadAloudPage::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    if (m_opened || event->spontaneous())
+        return;
+    m_opened = true;
+    fetchVoices(true);
+    takeUpTest();
 }
 
 void ReadAloudPage::apply()

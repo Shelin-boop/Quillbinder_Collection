@@ -37,3 +37,6 @@ aiengine aa50622061c641acca2deeb76f64ad9a741211e59c0e732ecf584a602ffccd57 aiengi
 #   Hunspell 1.7.6 again (win-deps-pack.sh changed: the packs are stored in the collection), MSVC 14.52
 aiengine 1a5fd77b63622fef6799915b8d08210cdf2ee3bd77df871c341a1e89a22a412d aiengine-windows-1a5fd77b63622fef.tar.xz 8cc3d02854bce47cb40fca47f09d84d6db19fa0507d8f13193b7942685710f35
 hunspell 06f71dfeeab9c97a62e6759ca86230cc830e41921b3eca7e914abb3fd73f2a35 hunspell-windows-06f71dfeeab9c97a.tar.xz 6652953694ce0782f104143e615c9be35ddf088efbdfaa8c875a24e3e7933ed8
+# - run 52911422585 of claude/project-thread-3at50v (2026-12-31, Windows 0.114.0): the encryption libraries again, RNP with a second patch
+#   (tools/crypto-patches/rnp-0.18.1-end-of-message.patch: a whole file of certain sizes was called damaged), MSVC 14.52
+crypto 8bd71e907c9ac43c84608477ae19bf48af39f6fb0212c0d415df0db3b4aaeec7 crypto-windows-8bd71e907c9ac43c.tar.xz 659ed19a24df4600c76744847c4883353e09122821566053eb407e9fe1d7884c

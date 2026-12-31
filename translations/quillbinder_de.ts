@@ -361,6 +361,132 @@
         <source>Not connected. You can go on writing: your changes stay on this device and are brought together with the others when the devices meet again.</source>
         <translation>Nicht verbunden. Sie können weiterschreiben: Ihre Änderungen bleiben auf diesem Gerät und werden mit den anderen zusammengeführt, wenn sich die Geräte wieder treffen.</translation>
     </message>
+    <message>
+        <source>This Project Was Shared Before</source>
+        <translation>Dieses Projekt wurde schon einmal geteilt</translation>
+    </message>
+    <message>
+        <source>A device named %1 shared this project from this same folder, the last time on %2. This device has the same name, so it was most likely this device itself, before Live Sync was set up anew.</source>
+        <translation>Ein Gerät mit dem Namen %1 hat dieses Projekt aus demselben Ordner geteilt, zuletzt am %2. Dieses Gerät heißt genauso. Sehr wahrscheinlich war es also dieses Gerät selbst, bevor Live Sync neu eingerichtet wurde.</translation>
+    </message>
+    <message>
+        <source>%1 shared this project from this same folder, the last time on %2. That may have been this device itself, before Live Sync was set up anew.</source>
+        <translation>%1 hat dieses Projekt aus demselben Ordner geteilt, zuletzt am %2. Das kann dieses Gerät selbst gewesen sein, bevor Live Sync neu eingerichtet wurde.</translation>
+    </message>
+    <message>
+        <source>If nobody shares it from this folder any more, press It Is Not Shared Any More. What Live Sync kept here for the earlier sharing is put aside, and the project is shared anew. No text is changed or deleted. The other devices join it once more.</source>
+        <translation>Wenn es niemand mehr aus diesem Ordner teilt, drücken Sie „Es wird nicht mehr geteilt“. Was Live Sync hier für das frühere Teilen aufbewahrt hat, wird beiseitegelegt, und das Projekt wird neu geteilt. Kein Text wird geändert oder gelöscht. Die anderen Geräte treten ihm noch einmal bei.</translation>
+    </message>
+    <message>
+        <source>If another device still shares it (from a cloud or network folder, for example), press Cancel. Join the project with Join a Project..., or choose Stop Sharing on that device first.</source>
+        <translation>Wenn ein anderes Gerät es noch teilt (zum Beispiel aus einem Cloud- oder Netzwerkordner), drücken Sie „Abbrechen“. Treten Sie dem Projekt mit „Einem Projekt beitreten...“ bei oder wählen Sie zuerst auf dem anderen Gerät „Teilen beenden“.</translation>
+    </message>
+    <message>
+        <source>It Is Not Shared Any More</source>
+        <translation>Es wird nicht mehr geteilt</translation>
+    </message>
+    <message>
+        <source>Another device</source>
+        <translation>Ein anderes Gerät</translation>
+    </message>
+    <message>
+        <source>The way out: wait until Live Sync says &quot;Everything sent&quot; and quit the program. Move the project&apos;s folder to a place that no other program keeps in step, and open it there. You are asked whether to go on sharing it from the new place.</source>
+        <translation>Der Ausweg: Warten Sie, bis Live Sync „Alles übertragen“ zeigt, und beenden Sie das Programm. Verschieben Sie den Ordner des Projekts an einen Ort, den kein anderes Programm abgleicht, und öffnen Sie es dort. Sie werden gefragt, ob es vom neuen Ort aus weiter geteilt wird.</translation>
+    </message>
+    <message>
+        <source>The Folder of a Shared Project Was Moved</source>
+        <translation>Der Ordner eines geteilten Projekts wurde verschoben</translation>
+    </message>
+    <message>
+        <source>Live Sync shares &quot;%1&quot; with your other devices from the folder
+%2
+The project is not there any more. Go on sharing it from here?
+%3</source>
+        <translation>Live Sync teilt „%1“ mit Ihren anderen Geräten aus dem Ordner
+%2
+Dort liegt das Projekt nicht mehr. Soll es von hier aus weiter geteilt werden?
+%3</translation>
+    </message>
+    <message>
+        <source>If that folder is on a drive that is not connected now, press Cancel and connect the drive. With Open Without Live Sync, what you write here does not reach the other devices.</source>
+        <translation>Liegt jener Ordner auf einem Laufwerk, das gerade nicht angeschlossen ist, drücken Sie „Abbrechen“ und schließen Sie das Laufwerk an. Mit „Ohne Live Sync öffnen“ erreicht das, was Sie hier schreiben, die anderen Geräte nicht.</translation>
+    </message>
+    <message>
+        <source>Go On Sharing From Here</source>
+        <translation>Von hier aus weiter teilen</translation>
+    </message>
+    <message>
+        <source>A Copy of a Shared Project</source>
+        <translation>Kopie eines geteilten Projekts</translation>
+    </message>
+    <message>
+        <source>This folder is a copy of &quot;%1&quot;. Live Sync shares the one in the folder
+%2
+What you write in this copy does not reach the other devices.</source>
+        <translation>Dieser Ordner ist eine Kopie von „%1“. Live Sync teilt das Projekt im Ordner
+%2
+Was Sie in dieser Kopie schreiben, erreicht die anderen Geräte nicht.</translation>
+    </message>
+    <message>
+        <source>Open the Shared Project</source>
+        <translation>Das geteilte Projekt öffnen</translation>
+    </message>
+    <message>
+        <source>This Copy Is Not Shared</source>
+        <translation>Diese Kopie wird nicht geteilt</translation>
+    </message>
+    <message>
+        <source>This folder was the copy of a project that another device shares, but Live Sync on this device does not know it. What you write here does not reach the other devices.</source>
+        <translation>Dieser Ordner war die Kopie eines Projekts, das ein anderes Gerät teilt, aber Live Sync auf diesem Gerät kennt sie nicht. Was Sie hier schreiben, erreicht die anderen Geräte nicht.</translation>
+    </message>
+    <message>
+        <source>To work on the shared project, press Cancel and choose Join a Project... in the menu of the Live Sync button.</source>
+        <translation>Um am geteilten Projekt zu arbeiten, drücken Sie „Abbrechen“ und wählen Sie im Menü der Schaltfläche „Live Sync“ „Einem Projekt beitreten...“.</translation>
+    </message>
+    <message>
+        <source>It is a project of its own now: do not ask again</source>
+        <translation>Es ist jetzt ein eigenes Projekt: nicht mehr fragen</translation>
+    </message>
+    <message>
+        <source>Open Without Live Sync</source>
+        <translation>Ohne Live Sync öffnen</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <source>The new place could not be noted: %1</source>
+        <translation>Der neue Ort konnte nicht vermerkt werden: %1</translation>
+    </message>
+    <message>
+        <source>The Project Lies in a Folder of %1</source>
+        <translation>Das Projekt liegt in einem Ordner von %1</translation>
+    </message>
+    <message>
+        <source>%1 keeps this folder in step with other computers, and Live Sync would do the same with the same files. An older file can come back that way, and copies with odd names gather in the project. Better quit the program, move the project&apos;s folder to a place that %1 does not look after, open it there, and share it then.</source>
+        <translation>%1 gleicht diesen Ordner mit anderen Computern ab, und Live Sync täte dasselbe mit denselben Dateien. So kann eine ältere Datei zurückkommen, und im Projekt sammeln sich Kopien mit seltsamen Namen. Besser: Beenden Sie das Programm, verschieben Sie den Ordner des Projekts an einen Ort, um den sich %1 nicht kümmert, öffnen Sie es dort und teilen Sie es dann.</translation>
+    </message>
+    <message>
+        <source>Share It Here Anyway</source>
+        <translation>Trotzdem hier teilen</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is shared with Live Sync, and its folder also lies in one that %2 keeps in step:
+%3
+Two programs that do the same with the same files get in each other&apos;s way. Live Sync keeps the newest text, but older files and copies with odd names can turn up in the folder.</source>
+        <translation>„%1“ wird mit Live Sync geteilt, und sein Ordner liegt zugleich in einem, den %2 abgleicht:
+%3
+Zwei Programme, die dasselbe mit denselben Dateien tun, kommen sich in die Quere. Live Sync behält den neuesten Text, aber im Ordner können ältere Dateien und Kopien mit seltsamen Namen auftauchen.</translation>
+    </message>
+    <message>
+        <source>A Shared Project in a Synced Folder</source>
+        <translation>Geteiltes Projekt in einem synchronisierten Ordner</translation>
+    </message>
+    <message>
+        <source>Do not show this again for this project</source>
+        <translation>Für dieses Projekt nicht mehr anzeigen</translation>
+    </message>
 </context>
 <context>
     <name>LiveSyncWallet</name>
@@ -681,8 +807,8 @@ Die Vornamen dieser Liste sind nicht in weiblich und männlich unterteilt.</tran
         </translation>
     </message>
     <message>
-        <source>No name lists found. They come with the add-on “Name Generator” (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
-        <translation>Keine Namenslisten gefunden. Sie gehören zur Erweiterung „Namensgenerator“ (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
+        <source>No name lists found. They come with the part “Name Generator”: Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts them back.</source>
+        <translation>Keine Namenslisten gefunden. Sie gehören zum Teil „Namensgenerator“: Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt sie wieder her.</translation>
     </message>
 </context>
 <context>
@@ -3856,10 +3982,6 @@ Quelle: %1</translation>
         <translation>Tastenkürzel im Programm: Fenster &gt; Notizblock (Einstellungen &gt; Tastatur). In jedem Programm: Lassen Sie den Desktop &lt;code&gt;%1&lt;/code&gt; ausführen (siehe Einstellungen &gt; Tastatur).</translation>
     </message>
     <message>
-        <source>The AI engine is not installed (or could not be loaded). Install it under File &gt; Options &gt; Speech.</source>
-        <translation>Die KI-Engine ist nicht installiert (oder konnte nicht geladen werden). Installieren Sie sie unter Datei &gt; Einstellungen &gt; Sprache.</translation>
-    </message>
-    <message>
         <source>Speech Transcription</source>
         <translation>Sprachtranskription</translation>
     </message>
@@ -4255,10 +4377,6 @@ Sie liegt in %3, und die nächste Sicherung bringt sie an ihren Platz.</translat
             <numerusform>%n Dateien dieses Speicherns wurden verschoben nach:
 %1</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>%1: Word 97–2003 files become text with the add-on “Word 97–2003 Import” (Help &gt; Add-ons and Updates &gt; Add-on Manager); the file was added as it is.</source>
-        <translation>%1: Word-97–2003-Dateien werden mit der Erweiterung „Word 97–2003 Import“ (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung) zu Text; die Datei wurde unverändert hinzugefügt.</translation>
     </message>
     <message>
         <source>My Look 1</source>
@@ -4828,6 +4946,46 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>the ZIP file could not be written</source>
         <translation>die ZIP-Datei konnte nicht geschrieben werden</translation>
     </message>
+    <message>
+        <source>the copy differs from the font</source>
+        <translation>die Kopie weicht von der Schrift ab</translation>
+    </message>
+    <message>
+        <source>FONTS OF THE BACKUPS OF PROJECT #%1</source>
+        <translation>SCHRIFTEN DER SICHERUNGEN DES PROJEKTS #%1</translation>
+    </message>
+    <message>
+        <source>The backups beside this folder with #%1 in their names leave the fonts of the project out and take them from here, so that the same font files do not lie in every backup.</source>
+        <translation>Die Sicherungen neben diesem Ordner, in deren Namen #%1 steht, lassen die Schriften des Projekts weg und holen sie von hier, damit nicht in jeder Sicherung dieselben Schriftdateien liegen.</translation>
+    </message>
+    <message>
+        <source>Please do not delete this folder. A backup without it still has every text, but not its fonts. Copy it along when you copy a backup to another place, or make a backup that has everything in one file: File &gt; Back Up &gt; Back Up To...</source>
+        <translation>Bitte löschen Sie diesen Ordner nicht. Eine Sicherung ohne ihn enthält noch jeden Text, aber ihre Schriften nicht. Kopieren Sie ihn mit, wenn Sie eine Sicherung an einen anderen Ort kopieren, oder legen Sie eine Sicherung an, die alles in einer Datei hat: Datei &gt; Sichern &gt; Sichern nach...</translation>
+    </message>
+    <message>
+        <source>%1 takes away by itself what no backup needs any more.</source>
+        <translation>Was keine Sicherung mehr braucht, entfernt %1 von selbst.</translation>
+    </message>
+    <message>
+        <source>The fonts of this project are encrypted, like its other files. Restore From Backup and Help &gt; Encryption of Projects &gt; Decrypt a Project... decrypt them with the rest.</source>
+        <translation>Die Schriften dieses Projekts sind verschlüsselt wie seine anderen Dateien. Aus Sicherung wiederherstellen und Hilfe &gt; Verschlüsselung von Projekten &gt; Ein Projekt entschlüsseln... entschlüsseln sie mit dem Rest.</translation>
+    </message>
+    <message>
+        <source>Every text of the backup is there, but these fonts are not: %1. They belong into the folder &quot;%2&quot; beside the backup. The texts keep the names of their fonts and show in them again on a device that has them.</source>
+        <translation>Alle Texte der Sicherung sind da, aber diese Schriften nicht: %1. Sie gehören in den Ordner „%2“ neben der Sicherung. Die Texte behalten die Namen ihrer Schriften und erscheinen wieder darin auf einem Gerät, das sie hat.</translation>
+    </message>
+    <message>
+        <source>%1: Word 97–2003 files become text with the part “Word 97–2003 Import” (Help &gt; Add-ons and Updates &gt; Add-on Manager); the file was added as it is.</source>
+        <translation>%1: Word-97–2003-Dateien werden mit dem Teil „Word 97–2003 Import“ (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung) zu Text; die Datei wurde unverändert hinzugefügt.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is an update of the program of the old kind, which is no longer used. Every version is one complete file now: Help &gt; Add-ons and Updates &gt; Check for Updates shows the newest one.</source>
+        <translation>„%1“ ist eine Programmaktualisierung der alten Art, die nicht mehr verwendet wird. Jede Version ist jetzt eine einzige vollständige Datei: Hilfe &gt; Erweiterungen und Updates &gt; Jetzt nach Updates suchen zeigt die neueste.</translation>
+    </message>
+    <message>
+        <source>The AI engine is missing (or could not be loaded). Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts it back.</source>
+        <translation>Die KI-Engine fehlt (oder konnte nicht geladen werden). Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt sie wieder her.</translation>
+    </message>
 </context>
 <context>
     <name>RegionPicker</name>
@@ -5231,10 +5389,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Ordner der Transkriptionen</translation>
     </message>
     <message>
-        <source>Install a model first.</source>
-        <translation>Installieren Sie zuerst ein Modell.</translation>
-    </message>
-    <message>
         <source>Measuring ...</source>
         <translation>Messe ...</translation>
     </message>
@@ -5257,10 +5411,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>Processor (CPU)</source>
         <translation>Prozessor (CPU)</translation>
-    </message>
-    <message>
-        <source>No graphics card that the AI engine can use (Vulkan) was found, or the engine is not installed; the processor computes.</source>
-        <translation>Es wurde keine Grafikkarte gefunden, die die KI-Engine nutzen kann (Vulkan), oder die Engine ist nicht installiert; der Prozessor rechnet.</translation>
     </message>
     <message>
         <source>Automatic takes a graphics card with enough free memory for the model, else the processor. A graphics card is usually much faster; the speed test shows how much on this computer.</source>
@@ -5287,20 +5437,8 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>In Gebrauch:</translation>
     </message>
     <message>
-        <source>Download Window…</source>
-        <translation>Download-Fenster …</translation>
-    </message>
-    <message>
-        <source>The program&apos;s window that downloads, checks and removes the models of the AI functions</source>
-        <translation>Das Fenster des Programms, das die Modelle der KI-Funktionen herunterlädt, prüft und entfernt</translation>
-    </message>
-    <message>
         <source>no model yet (Transcribe is struck through until it is downloaded)</source>
         <translation>noch kein Modell („Transkribieren“ ist durchgestrichen, bis es heruntergeladen ist)</translation>
-    </message>
-    <message>
-        <source>%1 (%2), provided by the add-on &quot;Transcription Model&quot;</source>
-        <translation>%1 (%2), bereitgestellt vom Add-on „Transcription Model“</translation>
     </message>
     <message>
         <source>Whisper large-v3-turbo, 8 bit (%1, %2)</source>
@@ -5323,12 +5461,24 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Prozessorkerne und Entladen: Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle.</translation>
     </message>
     <message>
-        <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on &quot;Transcription Model&quot;.</source>
-        <translation>Das Modell wird einmal heruntergeladen, wenn Sie es wählen (aus den Modelldateien von whisper.cpp auf Hugging Face); danach verlässt nichts diesen Computer. Ein anderes Modell lässt sich mit dem Add-on „Transcription Model“ einrichten.</translation>
-    </message>
-    <message>
         <source>Checking the AI engine and the graphics cards ...</source>
         <translation>Die KI-Engine und die Grafikkarten werden geprüft ...</translation>
+    </message>
+    <message>
+        <source>Download the model first.</source>
+        <translation>Laden Sie zuerst das Modell herunter.</translation>
+    </message>
+    <message>
+        <source>No graphics card that the AI engine can use (Vulkan) was found; the processor computes.</source>
+        <translation>Es wurde keine Grafikkarte gefunden, die die KI-Engine nutzen kann (Vulkan); der Prozessor rechnet.</translation>
+    </message>
+    <message>
+        <source>%1 (%2), your own model file (File &gt; Options &gt; General &gt; AI Models &gt; Transcription Model...)</source>
+        <translation>%1 (%2), Ihre eigene Modelldatei (Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle &gt; Transkriptionsmodell...)</translation>
+    </message>
+    <message>
+        <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. A model file of your own can be used instead: File &gt; Options &gt; General &gt; AI Models &gt; Transcription Model.</source>
+        <translation>Das Modell wird einmal heruntergeladen, wenn Sie es wählen (aus den Modelldateien von whisper.cpp auf Hugging Face); danach verlässt nichts diesen Computer. Stattdessen lässt sich eine eigene Modelldatei verwenden: Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle &gt; Transkriptionsmodell.</translation>
     </message>
 </context>
 <context>
@@ -5382,10 +5532,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Diese Version der Erweiterung benötigt Quillbinder 0.99.0 oder neuer.</translation>
     </message>
     <message>
-        <source>The add-on&apos;s speech engine is missing (install the add-on again).</source>
-        <translation>Die Spracherkennungs-Engine der Erweiterung fehlt (installieren Sie die Erweiterung erneut).</translation>
-    </message>
-    <message>
         <source>Cannot load Qt Multimedia: %1</source>
         <translation>Qt Multimedia kann nicht geladen werden: %1</translation>
     </message>
@@ -5396,10 +5542,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>The speech engine is damaged (no entry point).</source>
         <translation>Die Spracherkennungs-Engine ist beschädigt (kein Einstiegspunkt).</translation>
-    </message>
-    <message>
-        <source>No speech model is installed yet.</source>
-        <translation>Es ist noch kein Sprachmodell installiert.</translation>
     </message>
     <message>
         <source>Speech Transcription</source>
@@ -5456,6 +5598,14 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>The text file cannot be written: %1</source>
         <translation>Die Textdatei kann nicht geschrieben werden: %1</translation>
+    </message>
+    <message>
+        <source>The speech engine is missing. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts it back.</source>
+        <translation>Die Spracherkennungs-Engine fehlt. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt sie wieder her.</translation>
+    </message>
+    <message>
+        <source>The speech model is not downloaded yet.</source>
+        <translation>Das Sprachmodell ist noch nicht heruntergeladen.</translation>
     </message>
 </context>
 <context>
@@ -5892,10 +6042,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Den Text dieser Aufnahme jetzt schreiben</translation>
     </message>
     <message>
-        <source>The speech model is not downloaded yet. Click to open the download window.</source>
-        <translation>Das Sprachmodell ist noch nicht heruntergeladen. Klicken Sie, um das Downloadfenster zu öffnen.</translation>
-    </message>
-    <message>
         <source>This recording has no text yet. Press Transcribe in its line (or Transcribe All) to write it.</source>
         <translation>Diese Aufnahme hat noch keinen Text. Drücken Sie in ihrer Zeile auf „Transkribieren“ (oder „Alle transkribieren“), um ihn zu schreiben.</translation>
     </message>
@@ -5987,12 +6133,16 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>Kept, because the trash cannot take it: %1</source>
         <translation>Behalten, weil der Papierkorb sie nicht aufnehmen kann: %1</translation>
     </message>
+    <message>
+        <source>The speech model is not downloaded yet. A click opens File &gt; Options &gt; Speech, where it is downloaded.</source>
+        <translation>Das Sprachmodell ist noch nicht heruntergeladen. Ein Klick öffnet Datei &gt; Einstellungen &gt; Sprache, wo es heruntergeladen wird.</translation>
+    </message>
 </context>
 <context>
     <name>TranscriptionModelTool</name>
     <message>
         <source>Transcription &amp;Model…</source>
-        <translation>Transcription &amp;Model …</translation>
+        <translation>Transkriptions&amp;modell …</translation>
     </message>
     <message>
         <source>Use a model file of your own for Speech Transcription</source>
@@ -6007,7 +6157,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <name>TranscriptionModelWindow</name>
     <message>
         <source>Transcription Model</source>
-        <translation>Transcription Model</translation>
+        <translation>Transkriptionsmodell</translation>
     </message>
     <message>
         <source>Choose Model File…</source>
@@ -6055,7 +6205,7 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     </message>
     <message>
         <source>The test recording of Speech Transcription is not there: switch on Speech Transcription first (Add-on Manager). The model in use stays.</source>
-        <translation>Die Testaufnahme der Spracherkennung fehlt: Schalten Sie zuerst die Spracherkennung ein (Add-on-Manager). Das verwendete Modell bleibt.</translation>
+        <translation>Die Testaufnahme der Spracherkennung fehlt: Schalten Sie zuerst die Spracherkennung ein (Erweiterungsverwaltung). Das verwendete Modell bleibt.</translation>
     </message>
     <message>
         <source>Checking %1 (%2): a test transcription runs in a process of its own. This can take a minute or more ...</source>
@@ -6066,16 +6216,16 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Das Standardmodell wird wieder verwendet.</translation>
     </message>
     <message>
-        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own. This finds files that are broken, not files made to do harm: use only model files from sources you trust. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
-        <translation>Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das sie mit dem Download-Fenster des Programms herunterlädt. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt. Das findet beschädigte Dateien, keine Dateien, die Schaden anrichten sollen: Verwenden Sie nur Modelldateien aus vertrauenswürdigen Quellen. Solange dieses Add-on eingeschaltet ist, ersetzt die Datei das Standardmodell; entfernen oder deaktivieren Sie das Add-on, gilt wieder das Standardmodell.</translation>
-    </message>
-    <message>
         <source>%1 is not checked now: %2</source>
         <translation>%1 wird jetzt nicht geprüft: %2</translation>
     </message>
     <message>
         <source>this computer does not have the memory for it at the moment.</source>
         <translation>dieser Computer hat im Moment nicht genug Speicher dafür.</translation>
+    </message>
+    <message>
+        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which is downloaded in File &gt; Options &gt; Speech. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own. This finds files that are broken, not files made to do harm: use only model files from sources you trust. The file replaces the standard model until you press &quot;Use the Standard Model&quot;.</source>
+        <translation>Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das unter Datei &gt; Einstellungen &gt; Sprache heruntergeladen wird. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt. Das findet beschädigte Dateien, keine Dateien, die Schaden anrichten sollen: Verwenden Sie nur Modelldateien aus vertrauenswürdigen Quellen. Die Datei ersetzt das Standardmodell, bis Sie auf „Standardmodell verwenden“ klicken.</translation>
     </message>
 </context>
 <context>
@@ -6200,15 +6350,11 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
     <name>playback</name>
     <message>
         <source>Playing audio and video inside the program needs the part &quot;Media Playback&quot;, which is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
-        <translation>Das Abspielen von Audio und Video im Programm braucht den Teil „Medienwiedergabe“, der ausgeschaltet ist oder fehlt (Hilfe &gt; Add-ons und Updates &gt; Add-on-Manager).</translation>
+        <translation>Das Abspielen von Audio und Video im Programm braucht den Teil „Medienwiedergabe“, der ausgeschaltet ist oder fehlt (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
     </message>
     <message>
         <source>Audio and video cannot be played here: %1</source>
         <translation>Audio und Video können hier nicht abgespielt werden: %1</translation>
-    </message>
-    <message>
-        <source>Not installed: audio and video files open with the desktop&apos;s default application.</source>
-        <translation>Nicht installiert: Audio- und Videodateien werden mit der Standardanwendung des Desktops geöffnet.</translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -6218,6 +6364,10 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <source>: starts with the first audio or video file.</source>
         <translation>: beginnt mit der ersten Audio- oder Videodatei.</translation>
     </message>
+    <message>
+        <source>The part &quot;Media Playback&quot; is switched off or missing: audio and video files open with the desktop&apos;s default application.</source>
+        <translation>Der Teil „Medienwiedergabe“ ist ausgeschaltet oder fehlt: Audio- und Videodateien werden mit der Standardanwendung des Desktops geöffnet.</translation>
+    </message>
 </context>
 <context>
     <name>qb::AddonManagerDialog</name>
@@ -6226,28 +6376,12 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Erweiterungsverwaltung</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Program version&lt;/b&gt;</source>
-        <translation>&lt;b&gt;Programmversion&lt;/b&gt;</translation>
-    </message>
-    <message>
         <source>Version</source>
         <translation>Version</translation>
     </message>
     <message>
-        <source>Status</source>
-        <translation>Status</translation>
-    </message>
-    <message>
-        <source>Use This Version</source>
-        <translation>Diese Version verwenden</translation>
-    </message>
-    <message>
         <source>Remove</source>
         <translation>Entfernen</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;Add-ons&lt;/b&gt; — untick to switch one off</source>
-        <translation>&lt;b&gt;Erweiterungen&lt;/b&gt; — Häkchen entfernen, um eine auszuschalten</translation>
     </message>
     <message>
         <source>Add-on</source>
@@ -6266,10 +6400,6 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Erweiterung entfernen</translation>
     </message>
     <message>
-        <source>Open Folder</source>
-        <translation>Ordner öffnen</translation>
-    </message>
-    <message>
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
@@ -6286,32 +6416,8 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Änderungen werden nach einem Neustart wirksam.</translation>
     </message>
     <message>
-        <source>Version %1 starts the next time you open the program.</source>
-        <translation>Version %1 startet beim nächsten Öffnen des Programms.</translation>
-    </message>
-    <message>
-        <source>Remove program version %1 from this computer?</source>
-        <translation>Programmversion %1 von diesem Computer entfernen?</translation>
-    </message>
-    <message>
         <source>Remove the add-on &quot;%1&quot;?</source>
         <translation>Die Erweiterung „%1“ entfernen?</translation>
-    </message>
-    <message>
-        <source>%1 (built into the AppImage)</source>
-        <translation>%1 (im AppImage enthalten)</translation>
-    </message>
-    <message>
-        <source>running now</source>
-        <translation>läuft gerade</translation>
-    </message>
-    <message>
-        <source>starts next time</source>
-        <translation>startet beim nächsten Mal</translation>
-    </message>
-    <message>
-        <source>does not fit this AppImage</source>
-        <translation>passt nicht zu diesem AppImage</translation>
     </message>
     <message>
         <source>A part of the program now: this add-on is no longer loaded, and the program takes over its notes (it can be removed)</source>
@@ -6320,14 +6426,6 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
     <message>
         <source>Built for an older program: install its new version (its code is not loaded)</source>
         <translation>Für ein älteres Programm gebaut: Installieren Sie die neue Version (ihr Code wird nicht geladen)</translation>
-    </message>
-    <message>
-        <source>&lt;span style=&apos;color:gray&apos;&gt;No add-ons installed. Add-ons are files ending in .qbpkg; choose &quot;Install From File…&quot; or double-click the file.&lt;/span&gt;</source>
-        <translation>&lt;span style=&apos;color:gray&apos;&gt;Keine Erweiterungen installiert. Erweiterungen sind Dateien mit der Endung .qbpkg; wählen Sie „Aus Datei installieren…“ oder doppelklicken Sie auf die Datei.&lt;/span&gt;</translation>
-    </message>
-    <message>
-        <source>Install Update or Add-on</source>
-        <translation>Programmaktualisierung oder Erweiterung installieren</translation>
     </message>
     <message>
         <source>%1 packages (*.qbpkg)</source>
@@ -6350,8 +6448,24 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Die Teile des Programms sind in Ordnung. Ein neu installierter Teil wird nach einem Neustart benutzt.</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Built-in parts&lt;/b&gt; — untick to switch one off; a part cannot be removed</source>
-        <translation>&lt;b&gt;Eingebaute Teile&lt;/b&gt; — Haken entfernen, um einen auszuschalten; ein Teil kann nicht entfernt werden</translation>
+        <source>&lt;b&gt;Parts of the Program&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Teile des Programms&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Untick a part to switch it off. Nothing has to be downloaded or installed here: the parts come with the program.</source>
+        <translation>Entfernen Sie das Häkchen, um einen Teil auszuschalten. Hier muss nichts heruntergeladen oder installiert werden: Die Teile kommen mit dem Programm.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Add-ons by Others&lt;/b&gt;</source>
+        <translation>&lt;b&gt;Erweiterungen von anderen&lt;/b&gt;</translation>
+    </message>
+    <message>
+        <source>Installs an add-on that somebody else made (a file ending in .qbpkg).</source>
+        <translation>Installiert eine Erweiterung, die jemand anderes gemacht hat (eine Datei mit der Endung .qbpkg).</translation>
+    </message>
+    <message>
+        <source>Install From File</source>
+        <translation>Aus Datei installieren</translation>
     </message>
 </context>
 <context>
@@ -6361,20 +6475,12 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Der Download ist fehlgeschlagen: Der Server antwortete mit %1 (%2). Was geladen wurde, bleibt erhalten; versuchen Sie es später noch einmal.</translation>
     </message>
     <message>
-        <source>A folder for the download could not be made.</source>
-        <translation>Ein Ordner für den Download konnte nicht angelegt werden.</translation>
-    </message>
-    <message>
         <source>Handwriting Engine</source>
         <translation>Handschrift-Engine</translation>
     </message>
     <message>
         <source>AI Engine</source>
         <translation>KI-Engine</translation>
-    </message>
-    <message>
-        <source>%1 is not a package of the %2.</source>
-        <translation>%1 ist kein Paket von %2.</translation>
     </message>
     <message>
         <source>Another download is running.</source>
@@ -6437,242 +6543,95 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Engine der kleinen Stimmen</translation>
     </message>
     <message>
-        <source>Another model can be installed via add-on.</source>
-        <translation>Ein anderes Modell lässt sich über ein Add-on einrichten.</translation>
+        <source>German</source>
+        <translation>Deutsch</translation>
+    </message>
+    <message>
+        <source>English</source>
+        <translation>Englisch</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are being downloaded. Read Aloud can read as soon as they are there.</source>
+        <translation>Die Stimmen für %1 werden heruntergeladen. Vorlesen kann lesen, sobald sie da sind.</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are missing. Their download begins after the one that is running now.</source>
+        <translation>Die Stimmen für %1 fehlen. Ihr Download beginnt nach dem, der gerade läuft.</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are missing: their download was stopped.</source>
+        <translation>Die Stimmen für %1 fehlen: Ihr Download wurde abgebrochen.</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are missing. %2</source>
+        <translation>Die Stimmen für %1 fehlen. %2</translation>
+    </message>
+    <message>
+        <source>The voices for %1 are missing.</source>
+        <translation>Die Stimmen für %1 fehlen.</translation>
+    </message>
+    <message>
+        <source>Files you have already can be taken with &quot;From Folder...&quot; (File &gt; Options &gt; General &gt; AI Models).</source>
+        <translation>Dateien, die Sie schon haben, lassen sich mit „Aus Ordner...“ übernehmen (Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle).</translation>
+    </message>
+    <message>
+        <source>%1 could not be read.</source>
+        <translation>%1 konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>Taking the files over was cancelled.</source>
+        <translation>Das Übernehmen der Dateien wurde abgebrochen.</translation>
+    </message>
+    <message>
+        <source>%1 is not the file the catalog names (its SHA-256 differs), so it was not taken.</source>
+        <translation>%1 ist nicht die Datei, die der Katalog nennt (ihr SHA-256 weicht ab), und wurde daher nicht übernommen.</translation>
+    </message>
+    <message>
+        <source>Not every file of %1 is in this folder. Missing: %2</source>
+        <translation>Nicht jede Datei von %1 ist in diesem Ordner. Es fehlt: %2</translation>
     </message>
 </context>
 <context>
     <name>qb::AiEngineBar</name>
     <message>
-        <source>Another download is running (%1). The buttons work again when it is finished.</source>
-        <translation>Ein anderer Download läuft (%1). Die Schaltflächen gehen wieder, wenn er fertig ist.</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <source>Install the Engine</source>
-        <translation>Engine installieren</translation>
-    </message>
-    <message>
-        <source>Downloads the engine of this version from the project&apos;s release page and installs it</source>
-        <translation>Lädt die Engine dieser Version von der Release-Seite des Projekts herunter und installiert sie</translation>
-    </message>
-    <message>
-        <source>Install from File...</source>
-        <translation>Aus Datei installieren...</translation>
-    </message>
-    <message>
-        <source>Installs the engine from a package file (for a computer without a connection)</source>
-        <translation>Installiert die Engine aus einer Paketdatei (für einen Computer ohne Verbindung)</translation>
-    </message>
-    <message>
-        <source>The handwriting engine is not installed.</source>
-        <translation>Die Handschrift-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
-        <source>The AI engine is not installed.</source>
-        <translation>Die KI-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
-        <source>The installed engine %1 was made for another version of Quillbinder: install it again.</source>
-        <translation>Die installierte Engine %1 wurde für eine andere Version von Quillbinder erstellt: Installieren Sie sie erneut.</translation>
-    </message>
-    <message>
-        <source>The engine %1 is switched off (Help &gt; Add-ons and Updates &gt; Manage Add-ons).</source>
-        <translation>Die Engine %1 ist ausgeschaltet (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
-    </message>
-    <message>
-        <source>The handwriting engine %1 is installed.</source>
-        <translation>Die Handschrift-Engine %1 ist installiert.</translation>
-    </message>
-    <message>
-        <source>The AI engine %1 is installed.</source>
-        <translation>Die KI-Engine %1 ist installiert.</translation>
-    </message>
-    <message>
         <source>The new engine is used after Quillbinder is started again.</source>
         <translation>Die neue Engine wird verwendet, nachdem Quillbinder erneut gestartet wurde.</translation>
     </message>
     <message>
-        <source>Install Again</source>
-        <translation>Erneut installieren</translation>
+        <source>The handwriting engine is switched off. Its tick is in the Add-on Manager (menu Help).</source>
+        <translation>Die Handschrift-Engine ist ausgeschaltet. Ihr Häkchen ist in der Erweiterungsverwaltung (Menü Hilfe).</translation>
     </message>
     <message>
-        <source>Downloading the engine...</source>
-        <translation>Die Engine wird heruntergeladen...</translation>
+        <source>The engine of the small voices is switched off. Its tick is in the Add-on Manager (menu Help).</source>
+        <translation>Die Engine der kleinen Stimmen ist ausgeschaltet. Ihr Häkchen ist in der Erweiterungsverwaltung (Menü Hilfe).</translation>
     </message>
     <message>
-        <source>Install the Engine from a File</source>
-        <translation>Engine aus einer Datei installieren</translation>
+        <source>The AI engine is switched off. Its tick is in the Add-on Manager (menu Help).</source>
+        <translation>Die KI-Engine ist ausgeschaltet. Ihr Häkchen ist in der Erweiterungsverwaltung (Menü Hilfe).</translation>
     </message>
     <message>
-        <source>Quillbinder packages (*.qbpkg)</source>
-        <translation>Quillbinder-Pakete (*.qbpkg)</translation>
+        <source>The handwriting engine is missing or damaged. It is being put back in place...</source>
+        <translation>Die Handschrift-Engine fehlt oder ist beschädigt. Sie wird wiederhergestellt...</translation>
     </message>
     <message>
-        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project&apos;s own. Install it only when you trust where it comes from.</source>
-        <translation>Dieses Paket ist nicht vom Quillbinder-Projekt signiert, daher lässt sich nicht feststellen, ob es vom Projekt selbst stammt. Installieren Sie es nur, wenn Sie der Herkunft vertrauen.</translation>
+        <source>The engine of the small voices is missing or damaged. It is being put back in place...</source>
+        <translation>Die Engine der kleinen Stimmen fehlt oder ist beschädigt. Sie wird wiederhergestellt...</translation>
     </message>
     <message>
-        <source>Install Anyway</source>
-        <translation>Trotzdem installieren</translation>
+        <source>The AI engine is missing or damaged. It is being put back in place...</source>
+        <translation>Die KI-Engine fehlt oder ist beschädigt. Sie wird wiederhergestellt...</translation>
     </message>
     <message>
-        <source>The engine was not installed.</source>
-        <translation>Die Engine wurde nicht installiert.</translation>
+        <source>The handwriting engine is missing. Repair Parts in the Add-on Manager (menu Help) puts it back.</source>
+        <translation>Die Handschrift-Engine fehlt. „Teile reparieren“ in der Erweiterungsverwaltung (Menü Hilfe) stellt sie wieder her.</translation>
     </message>
     <message>
-        <source>The engine is installed.</source>
-        <translation>Die Engine ist installiert.</translation>
-    </message>
-</context>
-<context>
-    <name>qb::AiInstallPanel</name>
-    <message>
-        <source>many</source>
-        <translation>viele</translation>
+        <source>The small voices&apos; engine is missing. Repair Parts in the Add-on Manager (menu Help) puts it back.</source>
+        <translation>Die Engine der kleinen Stimmen fehlt. „Teile reparieren“ in der Erweiterungsverwaltung (Menü Hilfe) stellt sie wieder her.</translation>
     </message>
     <message>
-        <source>Install the Engine</source>
-        <translation>Engine installieren</translation>
-    </message>
-    <message>
-        <source>Downloads the engine of this version from the project&apos;s release page and installs it</source>
-        <translation>Lädt die Engine dieser Version von der Release-Seite des Projekts herunter und installiert sie</translation>
-    </message>
-    <message>
-        <source>Install from File...</source>
-        <translation>Aus Datei installieren...</translation>
-    </message>
-    <message>
-        <source>Installs the engine from a package file (for a computer without a connection)</source>
-        <translation>Installiert die Engine aus einer Paketdatei (für einen Computer ohne Verbindung)</translation>
-    </message>
-    <message>
-        <source>Model</source>
-        <translation>Modell</translation>
-    </message>
-    <message>
-        <source>Languages</source>
-        <translation>Sprachen</translation>
-    </message>
-    <message>
-        <source>Download</source>
-        <translation>Download</translation>
-    </message>
-    <message>
-        <source>Memory</source>
-        <translation>Speicher</translation>
-    </message>
-    <message>
-        <source>License</source>
-        <translation>Lizenz</translation>
-    </message>
-    <message>
-        <source>State</source>
-        <translation>Zustand</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Löschen</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <source>The handwriting engine is not installed.</source>
-        <translation>Die Handschrift-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
-        <source>The AI engine is not installed.</source>
-        <translation>Die KI-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
-        <source>The installed engine %1 was made for another version of Quillbinder: install it again.</source>
-        <translation>Die installierte Engine %1 wurde für eine andere Version von Quillbinder erstellt: Installieren Sie sie erneut.</translation>
-    </message>
-    <message>
-        <source>The engine %1 is switched off (Help &gt; Add-ons and Updates &gt; Manage Add-ons).</source>
-        <translation>Die Engine %1 ist ausgeschaltet (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
-    </message>
-    <message>
-        <source>The handwriting engine %1 is installed.</source>
-        <translation>Die Handschrift-Engine %1 ist installiert.</translation>
-    </message>
-    <message>
-        <source>The AI engine %1 is installed.</source>
-        <translation>Die KI-Engine %1 ist installiert.</translation>
-    </message>
-    <message>
-        <source>The new engine is used after Quillbinder is started again.</source>
-        <translation>Die neue Engine wird verwendet, nachdem Quillbinder erneut gestartet wurde.</translation>
-    </message>
-    <message>
-        <source>Install Again</source>
-        <translation>Erneut installieren</translation>
-    </message>
-    <message>
-        <source>Installed</source>
-        <translation>Installiert</translation>
-    </message>
-    <message>
-        <source>Not published yet</source>
-        <translation>Noch nicht veröffentlicht</translation>
-    </message>
-    <message>
-        <source>Not installed</source>
-        <translation>Nicht installiert</translation>
-    </message>
-    <message>
-        <source>The catalog has no models for this function yet.</source>
-        <translation>Der Katalog enthält für diese Funktion noch keine Modelle.</translation>
-    </message>
-    <message>
-        <source>License: %1</source>
-        <translation>Lizenz: %1</translation>
-    </message>
-    <message>
-        <source>Downloading the engine...</source>
-        <translation>Die Engine wird heruntergeladen...</translation>
-    </message>
-    <message>
-        <source>Downloading %1...</source>
-        <translation>%1 wird heruntergeladen...</translation>
-    </message>
-    <message>
-        <source>Install the Engine from a File</source>
-        <translation>Engine aus einer Datei installieren</translation>
-    </message>
-    <message>
-        <source>Quillbinder packages (*.qbpkg)</source>
-        <translation>Quillbinder-Pakete (*.qbpkg)</translation>
-    </message>
-    <message>
-        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project&apos;s own. Install it only when you trust where it comes from.</source>
-        <translation>Dieses Paket ist nicht vom Quillbinder-Projekt signiert, daher lässt sich nicht feststellen, ob es vom Projekt selbst stammt. Installieren Sie es nur, wenn Sie der Herkunft vertrauen.</translation>
-    </message>
-    <message>
-        <source>Install Anyway</source>
-        <translation>Trotzdem installieren</translation>
-    </message>
-    <message>
-        <source>The engine was not installed.</source>
-        <translation>Die Engine wurde nicht installiert.</translation>
-    </message>
-    <message>
-        <source>The engine is installed.</source>
-        <translation>Die Engine ist installiert.</translation>
-    </message>
-    <message>
-        <source>%1 may be used for non-commercial purposes only (%2). Download it?</source>
-        <translation>%1 darf nur für nicht kommerzielle Zwecke verwendet werden (%2). Herunterladen?</translation>
-    </message>
-    <message>
-        <source>%1 is deleted.</source>
-        <translation>%1 wurde gelöscht.</translation>
+        <source>The AI engine is missing. Repair Parts in the Add-on Manager (menu Help) puts it back.</source>
+        <translation>Die KI-Engine fehlt. „Teile reparieren“ in der Erweiterungsverwaltung (Menü Hilfe) stellt sie wieder her.</translation>
     </message>
 </context>
 <context>
@@ -6726,14 +6685,6 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Größe:</translation>
     </message>
     <message>
-        <source>All Models...</source>
-        <translation>Alle Modelle...</translation>
-    </message>
-    <message>
-        <source>Opens the window with the models of all functions: their size, whether they fit this computer, download and removal</source>
-        <translation>Öffnet das Fenster mit den Modellen aller Funktionen: Größe, ob sie zu diesem Computer passen, Herunterladen und Entfernen</translation>
-    </message>
-    <message>
         <source>The catalog has no models for this function yet.</source>
         <translation>Der Katalog enthält für diese Funktion noch keine Modelle.</translation>
     </message>
@@ -6742,187 +6693,8 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>heruntergeladen</translation>
     </message>
     <message>
-        <source>not downloaded (choose it to download)</source>
-        <translation>nicht heruntergeladen (zum Herunterladen auswählen)</translation>
-    </message>
-</context>
-<context>
-    <name>qb::AiModelWindow</name>
-    <message>
-        <source>Remove these files for good (%1)?
-
-%2
-
-They cannot be downloaded again if you made them yourself.</source>
-        <translation>Diese Dateien endgültig entfernen (%1)?
-
-%2
-
-Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.</translation>
-    </message>
-    <message>
-        <source>and %1 more</source>
-        <translation>und %1 weitere</translation>
-    </message>
-    <message>
-        <source>Read Aloud</source>
-        <translation>Vorlesen</translation>
-    </message>
-    <message>
-        <source>Speech Transcription</source>
-        <translation>Sprachtranskription</translation>
-    </message>
-    <message>
-        <source>Handwriting</source>
-        <translation>Handschrift</translation>
-    </message>
-    <message>
-        <source>Handwriting (word list)</source>
-        <translation>Handschrift (Wortliste)</translation>
-    </message>
-    <message>
-        <source>Translation Helper</source>
-        <translation>Übersetzungshelfer</translation>
-    </message>
-    <message>
-        <source>Fits</source>
-        <translation>Passt</translation>
-    </message>
-    <message>
-        <source>Fits later</source>
-        <translation>Passt später</translation>
-    </message>
-    <message>
-        <source>Does not fit</source>
-        <translation>Passt nicht</translation>
-    </message>
-    <message>
-        <source>Not known</source>
-        <translation>Unbekannt</translation>
-    </message>
-    <message>
-        <source>All AI Models</source>
-        <translation>Alle KI-Modelle</translation>
-    </message>
-    <message>
-        <source>AI Models</source>
-        <translation>KI-Modelle</translation>
-    </message>
-    <message>
-        <source>Model</source>
-        <translation>Modell</translation>
-    </message>
-    <message>
-        <source>Function</source>
-        <translation>Funktion</translation>
-    </message>
-    <message>
-        <source>Size on disk</source>
-        <translation>Größe auf dem Datenträger</translation>
-    </message>
-    <message>
-        <source>Memory</source>
-        <translation>Speicher</translation>
-    </message>
-    <message>
-        <source>This computer</source>
-        <translation>Dieser Computer</translation>
-    </message>
-    <message>
-        <source>State</source>
-        <translation>Zustand</translation>
-    </message>
-    <message>
-        <source>Stops the download; what was fetched is kept, and the next download goes on from there</source>
-        <translation>Hält den Download an; das Geladene bleibt erhalten, und der nächste Download macht dort weiter</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <source>Download</source>
-        <translation>Download</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Entfernen</translation>
-    </message>
-    <message>
-        <source>Remove Partial Download</source>
-        <translation>Teil-Download entfernen</translation>
-    </message>
-    <message>
-        <source>Files of removed models</source>
-        <translation>Dateien entfernter Modelle</translation>
-    </message>
-    <message>
-        <source>Models that this version of Quillbinder no longer offers left these files on the disk. Quillbinder no longer uses them. Tick the ones to remove; a file you put there yourself cannot be downloaded again.</source>
-        <translation>Modelle, die diese Version von Quillbinder nicht mehr anbietet, haben diese Dateien auf dem Datenträger hinterlassen. Quillbinder verwendet sie nicht mehr. Haken Sie an, was entfernt werden soll; eine Datei, die Sie selbst dorthin gelegt haben, lässt sich nicht erneut herunterladen.</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Name</translation>
-    </message>
-    <message>
-        <source>Size</source>
-        <translation>Größe</translation>
-    </message>
-    <message>
-        <source>Remove These Files</source>
-        <translation>Diese Dateien entfernen</translation>
-    </message>
-    <message>
-        <source>Remove These Files (%1)</source>
-        <translation>Diese Dateien entfernen (%1)</translation>
-    </message>
-    <message>
-        <source>Downloaded</source>
-        <translation>Heruntergeladen</translation>
-    </message>
-    <message>
-        <source>Not published yet</source>
-        <translation>Noch nicht veröffentlicht</translation>
-    </message>
-    <message>
-        <source>Not downloaded</source>
-        <translation>Nicht heruntergeladen</translation>
-    </message>
-    <message>
-        <source>License: %1</source>
-        <translation>Lizenz: %1</translation>
-    </message>
-    <message>
-        <source>Downloading %1...</source>
-        <translation>%1 wird heruntergeladen...</translation>
-    </message>
-    <message>
-        <source>%1 may be used for non-commercial purposes only (%2). Download it?</source>
-        <translation>%1 darf nur für nicht kommerzielle Zwecke verwendet werden (%2). Herunterladen?</translation>
-    </message>
-    <message>
-        <source>Remove %1 from this computer? It can be downloaded again.</source>
-        <translation>%1 von diesem Computer entfernen? Es lässt sich erneut herunterladen.</translation>
-    </message>
-    <message>
-        <source>%1 is removed.</source>
-        <translation>%1 wurde entfernt.</translation>
-    </message>
-    <message>
-        <source>The files of removed models are removed.</source>
-        <translation>Die Dateien entfernter Modelle wurden entfernt.</translation>
-    </message>
-    <message>
-        <source>The models of %1 are missing here: its version %2 is too old for this window. Update the add-on under Help &gt; Add-ons and Updates. Until then its models are under File &gt; Options &gt; %1.</source>
-        <translation>Die Modelle von %1 fehlen hier: Die Version %2 ist zu alt für dieses Fenster. Aktualisieren Sie die Erweiterung unter Hilfe &gt; Erweiterungen und Updates. Bis dahin stehen die Modelle unter Datei &gt; Einstellungen &gt; %1.</translation>
-    </message>
-    <message>
-        <source>The catalog has no models for this function yet.</source>
-        <translation>Der Katalog enthält für diese Funktion noch keine Modelle.</translation>
-    </message>
-    <message>
-        <source>Checking what was downloaded...</source>
-        <translation>Heruntergeladenes wird geprüft …</translation>
+        <source>not downloaded yet</source>
+        <translation>noch nicht heruntergeladen</translation>
     </message>
 </context>
 <context>
@@ -9540,11 +9312,11 @@ Tun Sie das, wenn Sie das Projekt geöffnet haben und alles da ist. Das Projekt 
         <source>Quillbinder keeps its settings, add-ons, program updates, fonts and crash reports in the folder &quot;data&quot; inside its own folder:
 %1
 
-Nothing is written into Windows&apos; own folders or the registry, unless you ask for it below. The whole folder can be moved or copied, to a USB stick or another computer, and deleting it removes the program. Program updates are installed with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; to move to a version you downloaded anew, unpack it and copy the folder &quot;data&quot; into it. Your projects stay wherever you keep them.</source>
+Nothing is written into Windows&apos; own folders or the registry, unless you ask for it below. The whole folder can be moved or copied, to a USB stick or another computer, and deleting it removes the program. A new version comes as its setup program: Help &gt; Add-ons and Updates &gt; Check for Updates Now fetches it and brings this folder up to date; the folder &quot;data&quot; stays as it is. Your projects stay wherever you keep them.</source>
         <translation>Quillbinder bewahrt seine Einstellungen, Erweiterungen, Programmaktualisierungen, Schriften und Absturzberichte im Ordner „data“ in seinem eigenen Ordner auf:
 %1
 
-In die Ordner von Windows und in die Registrierung wird nichts geschrieben, außer Sie wünschen es unten. Der ganze Ordner lässt sich verschieben oder kopieren, auf einen USB-Stick oder einen anderen Computer, und wer ihn löscht, entfernt das Programm. Programmaktualisierungen werden mit Hilfe &gt; Erweiterungen und Updates &gt; Programmaktualisierung oder Erweiterung installieren eingespielt; um zu einer neu heruntergeladenen Version zu wechseln, entpacken Sie sie und kopieren den Ordner „data“ hinein. Ihre Projekte bleiben, wo Sie sie aufbewahren.</translation>
+In die Ordner von Windows und in die Registrierung wird nichts geschrieben, außer Sie wünschen es unten. Der ganze Ordner lässt sich verschieben oder kopieren, auf einen USB-Stick oder einen anderen Computer, und wer ihn löscht, entfernt das Programm. Eine neue Version kommt als ihr Setup-Programm: Hilfe &gt; Erweiterungen und Updates &gt; Jetzt nach Updates suchen holt es und bringt diesen Ordner auf den neuen Stand; der Ordner „data“ bleibt, wie er ist. Ihre Projekte bleiben, wo Sie sie aufbewahren.</translation>
     </message>
     <message>
         <source>The program&apos;s folder is inside your %1 folder. That works, but the sync service copies the program&apos;s own files back and forth and may keep them only online. Better: the program&apos;s folder outside it (for example C:\Users\&lt;your name&gt;\Quillbinder), your projects inside it.</source>
@@ -10508,13 +10280,6 @@ In die Ordner von Windows und in die Registrierung wird nichts geschrieben, auß
 </context>
 <context>
     <name>qb::FullInstallWindow</name>
-    <message numerus="yes">
-        <source>Installing %Ln add-on(s) (%1 MB)...</source>
-        <translation>
-            <numerusform>Installiere %Ln Erweiterung (%1 MB)...</numerusform>
-            <numerusform>Installiere %Ln Erweiterungen (%1 MB)...</numerusform>
-        </translation>
-    </message>
     <message>
         <source>%1 of %2: %3</source>
         <translation>%1 von %2: %3</translation>
@@ -10532,6 +10297,13 @@ The program starts anyway. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt
 %1
 
 Das Programm startet trotzdem. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren versucht es erneut.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Setting up %Ln part(s) of the program (%1 MB)...</source>
+        <translation>
+            <numerusform>%Ln Teil des Programms wird eingerichtet (%1 MB)...</numerusform>
+            <numerusform>%Ln Teile des Programms werden eingerichtet (%1 MB)...</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -12873,18 +12645,6 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
         <translation>&amp;Plugin-Ordner öffnen</translation>
     </message>
     <message>
-        <source>Install &amp;Update or Add-on…</source>
-        <translation>&amp;Aktualisierung oder Erweiterung installieren…</translation>
-    </message>
-    <message>
-        <source>Install Update or Add-on</source>
-        <translation>Aktualisierung oder Erweiterung installieren</translation>
-    </message>
-    <message>
-        <source>%1 packages (*.qbpkg)</source>
-        <translation>%1-Pakete (*.qbpkg)</translation>
-    </message>
-    <message>
         <source>Add-on &amp;Manager…</source>
         <translation>&amp;Erweiterungsverwaltung…</translation>
     </message>
@@ -14846,7 +14606,7 @@ Das Projekt, an dem Sie arbeiten, bleibt, wo es ist.</translation>
     </message>
     <message>
         <source>Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on, and &quot;Repair Parts&quot; there installs it again.</source>
-        <translation>Hilfe &gt; Add-ons und Updates &gt; Add-on-Manager schaltet ihn ein, und „Teile reparieren“ dort installiert ihn erneut.</translation>
+        <translation>Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung schaltet ihn ein, und „Teile reparieren“ dort installiert ihn erneut.</translation>
     </message>
     <message>
         <source>Add-on Manager…</source>
@@ -14919,10 +14679,6 @@ Das Projekt, an dem Sie arbeiten, bleibt, wo es ist.</translation>
     <message>
         <source>&amp;Media</source>
         <translation>&amp;Medien</translation>
-    </message>
-    <message>
-        <source>Audio and video need the add-on &quot;Media Playback&quot;</source>
-        <translation>Audio und Video benötigen die Erweiterung „Medienwiedergabe“</translation>
     </message>
     <message>
         <source>Skip &amp;Back %1 Seconds</source>
@@ -15870,16 +15626,8 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>&amp;Übersetzungshelfer…</translation>
     </message>
     <message>
-        <source>Suggestions for translating between eleven languages and for English spelling (the add-on is not installed)</source>
-        <translation>Vorschläge zum Übersetzen zwischen elf Sprachen und für die englische Rechtschreibung (die Erweiterung ist nicht installiert)</translation>
-    </message>
-    <message>
         <source>&amp;Speech Transcription…</source>
         <translation>&amp;Sprachtranskription…</translation>
-    </message>
-    <message>
-        <source>Turn speech into text (the add-on is not installed)</source>
-        <translation>Sprache in Text umwandeln (die Erweiterung ist nicht installiert)</translation>
     </message>
     <message>
         <source>Speech Transcription</source>
@@ -15888,10 +15636,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>Translation Helper</source>
         <translation>Übersetzungshelfer</translation>
-    </message>
-    <message>
-        <source>is not installed</source>
-        <translation>ist nicht installiert</translation>
     </message>
     <message>
         <source>is switched off</source>
@@ -15904,10 +15648,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>could not be loaded</source>
         <translation>konnte nicht geladen werden</translation>
-    </message>
-    <message>
-        <source>The add-on “%1” %2.</source>
-        <translation>Die Erweiterung „%1“ %2.</translation>
     </message>
     <message>
         <source>Open Add-on Manager</source>
@@ -16070,7 +15810,7 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     </message>
     <message>
         <source>Record Only is off: it needs Speech Transcription, which is switched off or missing. The Add-on Manager can switch it on or repair it.</source>
-        <translation>Nur aufnehmen ist aus: Es braucht die Spracherkennung, die ausgeschaltet ist oder fehlt. Der Add-on-Manager kann sie einschalten oder reparieren.</translation>
+        <translation>Nur aufnehmen ist aus: Es braucht die Spracherkennung, die ausgeschaltet ist oder fehlt. Die Erweiterungsverwaltung kann sie einschalten oder reparieren.</translation>
     </message>
     <message>
         <source>Live Sync could not start. Close this shared project and open it again to try once more</source>
@@ -16155,10 +15895,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>It turns speech into text.</source>
         <translation>Es wandelt Sprache in Text um.</translation>
-    </message>
-    <message>
-        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages.</source>
-        <translation>Es macht Vorschläge für das Übersetzen zwischen elf Sprachen und für englische Rechtschreibung und Grammatik. Die Übersetzungen sind nicht genau: Prüfen Sie jede, wofür Sie beide Sprachen gut genug kennen müssen.</translation>
     </message>
     <message>
         <source>another device</source>
@@ -16285,6 +16021,78 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>How encryption protects your projects, what to do when something is lost, and how to decrypt a project or a backup</source>
         <translation>Wie Verschlüsselung Ihre Projekte schützt, was zu tun ist, wenn etwas verloren geht, und wie Sie ein Projekt oder eine Sicherung entschlüsseln</translation>
+    </message>
+    <message>
+        <source>Audio and video need the part &quot;Media Playback&quot; (Add-on Manager)</source>
+        <translation>Audio und Video brauchen den Teil „Media Playback“ (Erweiterungsverwaltung)</translation>
+    </message>
+    <message>
+        <source>Suggestions for translating between English and German and for the spelling in both (switched off or missing)</source>
+        <translation>Vorschläge zum Übersetzen zwischen Englisch und Deutsch und für die Rechtschreibung in beiden (ausgeschaltet oder nicht vorhanden)</translation>
+    </message>
+    <message>
+        <source>Turn speech into text (switched off or missing)</source>
+        <translation>Sprache in Text umwandeln (ausgeschaltet oder nicht vorhanden)</translation>
+    </message>
+    <message>
+        <source>is missing</source>
+        <translation>fehlt</translation>
+    </message>
+    <message>
+        <source>The part “%1” %2.</source>
+        <translation>Der Teil „%1“ %2.</translation>
+    </message>
+    <message>
+        <source>It gives suggestions for translating between English and German and for spelling and grammar in both. Its translations are not precise: check each one, which needs a working knowledge of both languages.</source>
+        <translation>Er macht Vorschläge zum Übersetzen zwischen Englisch und Deutsch und für Rechtschreibung und Grammatik in beiden. Seine Übersetzungen sind nicht genau: Prüfen Sie jede einzelne, was Kenntnisse beider Sprachen voraussetzt.</translation>
+    </message>
+    <message>
+        <source>&amp;Check and Clean Up…</source>
+        <translation>&amp;Prüfen und aufräumen…</translation>
+    </message>
+    <message>
+        <source>A cleanup of this project was cut off before its end. Every file is back where it was: %1.</source>
+        <translation>Das Aufräumen dieses Projekts wurde vor dem Ende unterbrochen. Jede Datei ist wieder dort, wo sie war: %1.</translation>
+    </message>
+    <message>
+        <source>A cleanup of this project was cut off before its end, and not every file could be brought back yet. Quillbinder tries it again the next time the project opens. The files lie in: %1</source>
+        <translation>Das Aufräumen dieses Projekts wurde vor dem Ende unterbrochen, und noch nicht jede Datei ließ sich zurückholen. Quillbinder versucht es wieder, wenn das Projekt das nächste Mal geöffnet wird. Die Dateien liegen in: %1</translation>
+    </message>
+    <message>
+        <source>Clean Up</source>
+        <translation>Aufräumen</translation>
+    </message>
+    <message>
+        <source>What the cleanup of this project put aside is older than %1 days. Do you still need it?</source>
+        <translation>Was beim Aufräumen dieses Projekts beiseitegelegt wurde, ist älter als %1 Tage. Brauchen Sie es noch?</translation>
+    </message>
+    <message>
+        <source>The files take up space in: %1
+
+Nothing is deleted without your word.</source>
+        <translation>Die Dateien belegen Platz in: %1
+
+Ohne Ihr Wort wird nichts gelöscht.</translation>
+    </message>
+    <message>
+        <source>Look at It...</source>
+        <translation>Ansehen...</translation>
+    </message>
+    <message>
+        <source>Keep It Another %1 Days</source>
+        <translation>Weitere %1 Tage aufheben</translation>
+    </message>
+    <message>
+        <source>Chec&amp;k and Clean Up a Project…</source>
+        <translation>Ein Projekt prüfen und au&amp;fräumen…</translation>
+    </message>
+    <message>
+        <source>Choose a project; %1 opens it, asks for the six words of its recovery sheet when it needs them, and shows what can be cleaned up</source>
+        <translation>Wählen Sie ein Projekt; %1 öffnet es, fragt nach den sechs Wörtern seines Wiederherstellungsblatts, wenn es sie braucht, und zeigt, was sich aufräumen lässt</translation>
+    </message>
+    <message>
+        <source>A cleanup of this project was cut off before its end. Files that are back where they were: %1. The project is shared now, and files that belong to all devices stay aside for as long as it is: %2. They lie in: %3</source>
+        <translation>Ein Aufräumen dieses Projekts wurde vor dem Ende unterbrochen. Dateien, die wieder an ihrem Platz sind: %1. Das Projekt ist jetzt geteilt, und solange es das ist, bleiben die Dateien, die allen Geräten gehören, beiseitegelegt: %2. Sie liegen in: %3</translation>
     </message>
 </context>
 <context>
@@ -18847,10 +18655,6 @@ Fortfahren?</translation>
         <translation>Wählen Sie oben „Alle Projekte“, um die Einstellungen des Programms auf den Standard zurückzusetzen</translation>
     </message>
     <message>
-        <source>Add-ons and Plugins</source>
-        <translation>Erweiterungen und Plugins</translation>
-    </message>
-    <message>
         <source>What you change here is kept with this project; it has no settings of its own yet.</source>
         <translation>Was Sie hier ändern, wird mit diesem Projekt gespeichert; es hat noch keine eigenen Einstellungen.</translation>
     </message>
@@ -19076,7 +18880,7 @@ Fortfahren?</translation>
     </message>
     <message>
         <source>The Scratch Pad (Window &gt; Scratch Pad) is a part of the program; once it is switched on (Help &gt; Add-ons and Updates &gt; Add-on Manager), its folder and the kind of new notes are set here.</source>
-        <translation>Der Notizblock (Fenster &gt; Notizblock) ist ein Teil des Programms; sobald er eingeschaltet ist (Hilfe &gt; Add-ons und Updates &gt; Add-on-Manager), werden hier sein Ordner und die Art neuer Notizen festgelegt.</translation>
+        <translation>Der Notizblock (Fenster &gt; Notizblock) ist ein Teil des Programms; sobald er eingeschaltet ist (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung), werden hier sein Ordner und die Art neuer Notizen festgelegt.</translation>
     </message>
     <message>
         <source>No folder chosen</source>
@@ -19987,10 +19791,6 @@ Fortfahren?</translation>
         <translation>Dieselben Auswahlmöglichkeiten wie im Fenster Datei &gt; Exportieren &gt; Dateien, das sich Ihre letzte Wahl merkt.</translation>
     </message>
     <message>
-        <source>The program&apos;s own reader (add-on &quot;Word 97-2003 Import&quot;)</source>
-        <translation>Der programmeigene Reader (Erweiterung „Word 97-2003 Import“)</translation>
-    </message>
-    <message>
         <source>LibreOffice (when installed)</source>
         <translation>LibreOffice (falls installiert)</translation>
     </message>
@@ -20191,34 +19991,6 @@ Fortfahren?</translation>
         <translation>Objekte</translation>
     </message>
     <message>
-        <source>Compile formats</source>
-        <translation>Kompilierformate</translation>
-    </message>
-    <message>
-        <source>Writing tools (Edit &gt; Writing Tools)</source>
-        <translation>Schreibwerkzeuge (Bearbeiten &gt; Schreibwerkzeuge)</translation>
-    </message>
-    <message>
-        <source>Installed but not usable</source>
-        <translation>Installiert, aber nicht verwendbar</translation>
-    </message>
-    <message>
-        <source>Adding formats</source>
-        <translation>Formate hinzufügen</translation>
-    </message>
-    <message>
-        <source>Put plugin files (.so libraries or .json command descriptions) into one of these folders and restart:</source>
-        <translation>Legen Sie Plugin-Dateien (.so-Bibliotheken oder .json-Befehlsbeschreibungen) in einen dieser Ordner und starten Sie neu:</translation>
-    </message>
-    <message>
-        <source>Log</source>
-        <translation>Protokoll</translation>
-    </message>
-    <message>
-        <source>Open My Plugin Folder</source>
-        <translation>Meinen Plugin-Ordner öffnen</translation>
-    </message>
-    <message>
         <source>Write a freeze report when the program does not answer for:</source>
         <translation>Hängerbericht schreiben, wenn das Programm nicht reagiert für:</translation>
     </message>
@@ -20347,10 +20119,6 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
     <message>
         <source>Backups are ZIP files of the whole project folder. The backups of all projects are in this folder, each named after its project with the date and time. To restore one, use File &gt; Back Up &gt; Restore From Backup, or unpack it and open the project inside.</source>
         <translation>Sicherungen sind ZIP-Dateien des gesamten Projektordners. Die Sicherungen aller Projekte liegen in diesem Ordner, jede nach ihrem Projekt benannt, mit Datum und Uhrzeit. Zum Wiederherstellen verwenden Sie Datei &gt; Sichern &gt; Aus Sicherung wiederherstellen, oder Sie entpacken eine Sicherung und öffnen das darin enthaltene Projekt.</translation>
-    </message>
-    <message>
-        <source>Add-ons are installed with Help &gt; Add-ons and Updates &gt; Install Update or Add-on and switched on and off in Help &gt; Add-ons and Updates &gt; Add-on Manager.</source>
-        <translation>Erweiterungen werden mit Hilfe &gt; Erweiterungen und Updates &gt; Aktualisierung oder Erweiterung installieren installiert und unter Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung ein- und ausgeschaltet.</translation>
     </message>
     <message>
         <source>Reports stay on this computer; Help &gt; Troubleshooting and Development &gt; Crash Reports shows them. Fewer reports to keep take effect at the next start.</source>
@@ -20485,22 +20253,6 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <translation>Profile verwalten...</translation>
     </message>
     <message>
-        <source>Models:</source>
-        <translation>Modelle:</translation>
-    </message>
-    <message>
-        <source>%1 of %2 models are downloaded.</source>
-        <translation>%1 von %2 Modellen sind heruntergeladen.</translation>
-    </message>
-    <message>
-        <source>All Models...</source>
-        <translation>Alle Modelle...</translation>
-    </message>
-    <message>
-        <source>Opens the window with the models of all functions: size on disk, memory, whether they fit this computer, download and removal</source>
-        <translation>Öffnet das Fenster mit den Modellen aller Funktionen: Größe auf dem Datenträger, Speicher, ob sie zu diesem Computer passen, Herunterladen und Entfernen</translation>
-    </message>
-    <message>
         <source>Voice</source>
         <translation>Stimme</translation>
     </message>
@@ -20527,6 +20279,14 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
     <message>
         <source>%1, no dictionary on this computer</source>
         <translation>%1, kein Wörterbuch auf diesem Computer</translation>
+    </message>
+    <message>
+        <source>Models, voices and dictionaries</source>
+        <translation>Modelle, Stimmen und Wörterbücher</translation>
+    </message>
+    <message>
+        <source>The program&apos;s own reader (Word 97-2003 Import)</source>
+        <translation>Der eigene Leser des Programms (Word 97-2003 Import)</translation>
     </message>
 </context>
 <context>
@@ -21498,14 +21258,6 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
 </translation>
     </message>
     <message>
-        <source>The project is encrypted, and so are the files of this copy (OpenPGP, to your key and the recovery key; only this note is plain): Kleopatra, Gpg4win or GnuPG decrypt them with your key.
-
-</source>
-        <translation>Das Projekt ist verschlüsselt, und die Dateien dieser Kopie sind es auch (OpenPGP, für Ihren Schlüssel und den Wiederherstellungsschlüssel; nur dieser Hinweis ist unverschlüsselt): Kleopatra, Gpg4win oder GnuPG entschlüsseln sie mit Ihrem Schlüssel.
-
-</translation>
-    </message>
-    <message>
         <source>The project folder is no longer at %1 (renamed, moved, or its drive is not connected). Nothing was written; your changes are kept while the project stays open. Put the folder back and save again.</source>
         <translation>Der Projektordner befindet sich nicht mehr unter %1 (umbenannt, verschoben oder sein Laufwerk ist nicht verbunden). Es wurde nichts geschrieben; Ihre Änderungen bleiben erhalten, solange das Projekt geöffnet ist. Stellen Sie den Ordner wieder her und speichern Sie erneut.</translation>
     </message>
@@ -21699,6 +21451,14 @@ Die Kopie ist vollständig: %2 von %2 Dateien wurden geschrieben, mit der Projek
     <message>
         <source>This project got new keys, and some of its files still have the old ones. This is finished at the next opening.</source>
         <translation>Dieses Projekt hat neue Schlüssel bekommen, und einige seiner Dateien haben noch die alten. Beim nächsten Öffnen wird das beendet.</translation>
+    </message>
+    <message>
+        <source>The project is encrypted, and so are the files of this copy (OpenPGP; only this note is plain). Kleopatra, Gpg4win, or GnuPG decrypt them with the project&apos;s recovery key: import it first, the file %1 in every encrypted backup of the project. When a window asks for a password or a passphrase, type the six words of the recovery sheet: all in one line, in small letters, with one space between them. (A project from before version 0.113 has your own key instead, with the passphrase that you chose.)
+
+</source>
+        <translation>Das Projekt ist verschlüsselt, und die Dateien dieser Kopie sind es auch (OpenPGP; nur dieser Hinweis ist unverschlüsselt). Kleopatra, Gpg4win oder GnuPG entschlüsseln sie mit dem Wiederherstellungsschlüssel des Projekts: Importieren Sie ihn zuerst, die Datei %1 in jeder verschlüsselten Sicherung des Projekts. Wenn ein Fenster nach einem Passwort oder einer Passphrase fragt, geben Sie die sechs Wörter des Wiederherstellungsblatts ein: alle in einer Zeile, kleingeschrieben und mit je einem Leerzeichen dazwischen. (Ein Projekt aus der Zeit vor Version 0.113 hat stattdessen Ihren eigenen Schlüssel, mit der Passphrase, die Sie gewählt haben.)
+
+</translation>
     </message>
 </context>
 <context>
@@ -22542,12 +22302,16 @@ Schriften, Größen und Farben einzelner Passagen bleiben in Markdown nicht erha
         <translation>Liest die Ausspracheschreibung mit der Stimme, die für Vorlesen eingestellt ist</translation>
     </message>
     <message>
-        <source>No Read Aloud model is installed: click to open the download window</source>
-        <translation>Es ist kein Vorlesen-Modell installiert: Klicken öffnet das Download-Fenster</translation>
-    </message>
-    <message>
         <source>Write how the word is spoken first.</source>
         <translation>Schreiben Sie zuerst, wie das Wort gesprochen wird.</translation>
+    </message>
+    <message>
+        <source>Read Aloud has no model yet: click to see where it is downloaded</source>
+        <translation>Vorlesen hat noch kein Modell: Klicken Sie, um zu sehen, wo es heruntergeladen wird</translation>
+    </message>
+    <message>
+        <source>Read Aloud has no model yet. It is downloaded in File &gt; Options &gt; Read Aloud, page Voice.</source>
+        <translation>Vorlesen hat noch kein Modell. Es wird unter Datei &gt; Einstellungen &gt; Vorlesen, Seite Stimme, heruntergeladen.</translation>
     </message>
 </context>
 <context>
@@ -23307,6 +23071,38 @@ Gespeichert %2 aus dem Projekt „%3“ von %4.</translation>
     <message>
         <source>Projects</source>
         <translation>Projekte</translation>
+    </message>
+    <message>
+        <source>It is encrypted, and this device has access to it.</source>
+        <translation>Es ist verschlüsselt, und dieses Gerät hat Zugang dazu.</translation>
+    </message>
+    <message>
+        <source>It is encrypted. You are asked for your key next.</source>
+        <translation>Es ist verschlüsselt. Als Nächstes werden Sie nach Ihrem Schlüssel gefragt.</translation>
+    </message>
+    <message>
+        <source>It is encrypted. You are asked for the six words of its recovery sheet next.</source>
+        <translation>Es ist verschlüsselt. Als Nächstes werden Sie nach den sechs Wörtern seines Wiederherstellungsblatts gefragt.</translation>
+    </message>
+    <message>
+        <source>It is encrypted. You are asked for what opens it next.</source>
+        <translation>Es ist verschlüsselt. Als Nächstes werden Sie nach dem gefragt, was es öffnet.</translation>
+    </message>
+    <message>
+        <source>Check and Clean Up</source>
+        <translation>Prüfen und aufräumen</translation>
+    </message>
+    <message>
+        <source>Which project? Quillbinder opens it and then shows what can be cleaned up. Nothing changes before you say so.</source>
+        <translation>Welches Projekt? Quillbinder öffnet es und zeigt dann, was sich aufräumen lässt. Nichts ändert sich, bevor Sie es sagen.</translation>
+    </message>
+    <message>
+        <source>Opens the project and shows what can be cleaned up</source>
+        <translation>Öffnet das Projekt und zeigt, was sich aufräumen lässt</translation>
+    </message>
+    <message>
+        <source>There is no project in this list yet. Choose Open Other... and show where it is.</source>
+        <translation>In dieser Liste ist noch kein Projekt. Wählen Sie „Anderes öffnen...“, und zeigen Sie, wo es liegt.</translation>
     </message>
 </context>
 <context>
@@ -24774,10 +24570,6 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
         <translation>Sprachen: %1</translation>
     </message>
     <message>
-        <source>Translation Helper is not installed. Its licenses are listed here once it is.</source>
-        <translation>Der Übersetzungshelfer ist nicht installiert. Seine Lizenzen stehen hier, sobald er installiert ist.</translation>
-    </message>
-    <message>
         <source>AI models</source>
         <translation>KI-Modelle</translation>
     </message>
@@ -24820,6 +24612,10 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
     <message>
         <source>Made by an AI model on this computer.</source>
         <translation>Von einem KI-Modell auf diesem Computer erstellt.</translation>
+    </message>
+    <message>
+        <source>Translation Helper is switched off or missing. Its licenses are listed here when it is on.</source>
+        <translation>Der Übersetzungshelfer ist ausgeschaltet oder fehlt. Seine Lizenzen stehen hier, wenn er eingeschaltet ist.</translation>
     </message>
 </context>
 <context>
@@ -25129,12 +24925,16 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
         <translation>Dieses Programm hat keinen Ordner mit Teilen, aus dem es sie reparieren könnte.</translation>
     </message>
     <message>
-        <source>These parts are now part of the program and are switched on: %1. Help &gt; Add-ons and Updates &gt; Add-on Manager switches each of them off.</source>
-        <translation>Diese Erweiterungen sind jetzt Teil des Programms und eingeschaltet: %1. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung schaltet jede davon aus.</translation>
-    </message>
-    <message>
         <source>This add-on was made for Linux; it does not work on this system. Use its Windows version.</source>
         <translation>Diese Erweiterung wurde für Linux erstellt; sie funktioniert auf diesem System nicht. Verwenden Sie ihre Windows-Version.</translation>
+    </message>
+    <message>
+        <source>The part &quot;%1&quot; is in use at the moment. It is repaired at the next start of the program: close the program and start it again.</source>
+        <translation>Der Teil „%1“ wird gerade verwendet. Er wird beim nächsten Start des Programms repariert: Schließen Sie das Programm und starten Sie es neu.</translation>
+    </message>
+    <message>
+        <source>This copy of the program does not carry the part &quot;%1&quot;.</source>
+        <translation>Diese Kopie des Programms enthält den Teil „%1“ nicht.</translation>
     </message>
 </context>
 <context>
@@ -25180,20 +24980,12 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
         <translation>Automatisch</translation>
     </message>
     <message>
-        <source>The AI engine is not installed.</source>
-        <translation>Die KI-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
         <source>An add-on has loaded a speech engine of its own (%1). Restart Quillbinder, or update that add-on, to use the AI engine.</source>
         <translation>Eine Erweiterung hat eine eigene Spracherkennungs-Engine geladen (%1). Starten Sie Quillbinder neu oder aktualisieren Sie die Erweiterung, um die KI-Engine zu verwenden.</translation>
     </message>
     <message>
         <source>The AI engine could not be loaded: %1</source>
         <translation>Die KI-Engine konnte nicht geladen werden: %1</translation>
-    </message>
-    <message>
-        <source>The installed AI engine is older than this version of Quillbinder needs. Install the engine again from the settings page.</source>
-        <translation>Die installierte KI-Engine ist älter, als diese Version von Quillbinder braucht. Installieren Sie die Engine erneut auf der Einstellungsseite.</translation>
     </message>
     <message>
         <source>The model &quot;%1&quot; could not be loaded: %2</source>
@@ -25206,10 +24998,6 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
     <message>
         <source>Stopped.</source>
         <translation>Angehalten.</translation>
-    </message>
-    <message>
-        <source>The installed AI engine cannot change the pitch; install its newest version.</source>
-        <translation>Die installierte KI-Engine kann die Tonhöhe nicht ändern; installieren Sie ihre neueste Version.</translation>
     </message>
     <message>
         <source>Needs no memory of its own</source>
@@ -25248,16 +25036,8 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
         <translation>Das Modell hat für die Testaufnahme keinen Text geschrieben.</translation>
     </message>
     <message>
-        <source>The engine of the small voices is not installed.</source>
-        <translation>Die Engine der kleinen Stimmen ist nicht installiert.</translation>
-    </message>
-    <message>
         <source>The engine of the small voices could not be loaded: %1</source>
         <translation>Die Engine der kleinen Stimmen konnte nicht geladen werden: %1</translation>
-    </message>
-    <message>
-        <source>The installed engine of the small voices is older than this version of Quillbinder needs. Install it again from the settings page.</source>
-        <translation>Die installierte Engine der kleinen Stimmen ist älter, als diese Version von Quillbinder braucht. Installieren Sie sie erneut auf der Einstellungsseite.</translation>
     </message>
     <message>
         <source>The folder for the test transcription cannot be made.</source>
@@ -25270,6 +25050,26 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
     <message>
         <source>The request for the test transcription is not there.</source>
         <translation>Der Auftrag für die Test-Transkription ist nicht vorhanden.</translation>
+    </message>
+    <message>
+        <source>The AI engine is missing.</source>
+        <translation>Die KI-Engine fehlt.</translation>
+    </message>
+    <message>
+        <source>The installed AI engine is older than this version of Quillbinder needs. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts the right one back.</source>
+        <translation>Die installierte KI-Engine ist älter, als diese Version von Quillbinder braucht. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt die richtige wieder her.</translation>
+    </message>
+    <message>
+        <source>The installed AI engine cannot change the pitch. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts the right one back.</source>
+        <translation>Die installierte KI-Engine kann die Tonhöhe nicht ändern. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt die richtige wieder her.</translation>
+    </message>
+    <message>
+        <source>The engine of the small voices is missing.</source>
+        <translation>Die Engine der kleinen Stimmen fehlt.</translation>
+    </message>
+    <message>
+        <source>The installed engine of the small voices is older than this version of Quillbinder needs. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts the right one back.</source>
+        <translation>Die installierte Engine der kleinen Stimmen ist älter, als diese Version von Quillbinder braucht. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt die richtige wieder her.</translation>
     </message>
 </context>
 <context>
@@ -25570,10 +25370,6 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
         <translation>Nur Projekte im eigenen Format von Quillbinder können geteilt werden.</translation>
     </message>
     <message>
-        <source>Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder &quot;livesync&quot; in the project&apos;s folder.</source>
-        <translation>Ein anderes Gerät teilt dieses Projekt aus demselben Ordner (zum Beispiel einem Cloud- oder Netzwerkordner). Treten Sie ihm mit „Einem Projekt beitreten...“ bei oder wählen Sie zuerst auf diesem Gerät „Teilen beenden“. Wenn kein Gerät es mehr teilt, löschen Sie den Ordner „livesync“ im Ordner des Projekts.</translation>
-    </message>
-    <message>
         <source>The other device sent a project that cannot be joined.</source>
         <translation>Das andere Gerät hat ein Projekt gesendet, dem nicht beigetreten werden kann.</translation>
     </message>
@@ -25812,6 +25608,50 @@ Oder laden Sie die aktuelle Version von der Seite des Projekts herunter.</transl
     <message>
         <source>this device has no access to the encrypted project yet</source>
         <translation>dieses Gerät hat noch keinen Zugang zu dem verschlüsselten Projekt</translation>
+    </message>
+    <message>
+        <source>Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first.</source>
+        <translation>Ein anderes Gerät teilt dieses Projekt aus demselben Ordner (zum Beispiel einem Cloud- oder Netzwerkordner). Treten Sie ihm mit „Einem Projekt beitreten...“ bei oder wählen Sie zuerst auf diesem Gerät „Teilen beenden“.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first. If that device does not exist any more, remove it under File &gt; Options &gt; Live Sync.</source>
+        <translation>„%1“ teilt dieses Projekt aus demselben Ordner (zum Beispiel einem Cloud- oder Netzwerkordner). Treten Sie ihm mit „Einem Projekt beitreten...“ bei oder wählen Sie zuerst auf diesem Gerät „Teilen beenden“. Wenn es das Gerät nicht mehr gibt, entfernen Sie es unter Datei &gt; Einstellungen &gt; Live Sync.</translation>
+    </message>
+    <message>
+        <source>The project is encrypted, and its key is not unlocked on this device. Open the project first.</source>
+        <translation>Das Projekt ist verschlüsselt, und sein Schlüssel ist auf diesem Gerät nicht entsperrt. Öffnen Sie zuerst das Projekt.</translation>
+    </message>
+    <message>
+        <source>The folder %1 cannot be made.</source>
+        <translation>Der Ordner %1 kann nicht angelegt werden.</translation>
+    </message>
+    <message>
+        <source>The folder %1 cannot be moved. Another program may have it open. Nothing was changed; try again in a moment.</source>
+        <translation>Der Ordner %1 kann nicht verschoben werden. Vielleicht hat ihn ein anderes Programm geöffnet. Es wurde nichts geändert; versuchen Sie es gleich noch einmal.</translation>
+    </message>
+    <message>
+        <source>Another device</source>
+        <translation>Ein anderes Gerät</translation>
+    </message>
+    <message>
+        <source>Another program (a sync program such as OneDrive?) changed files in the folder of &quot;%1&quot; on this device.</source>
+        <translation>Ein anderes Programm (ein Sync-Programm wie OneDrive?) hat auf diesem Gerät Dateien im Ordner von „%1“ geändert.</translation>
+    </message>
+    <message>
+        <source>Live Sync does not know these texts. Nothing is replaced by them or lost: where they differ from the other devices&apos; you are asked which one stays, and copies are in the project&apos;s folder settings/conflicts.</source>
+        <translation>Live Sync kennt diese Texte nicht. Durch sie wird nichts ersetzt, und nichts geht verloren: Wo sie von denen der anderen Geräte abweichen, werden Sie gefragt, welcher bleibt, und Kopien liegen im Projektordner settings/conflicts.</translation>
+    </message>
+    <message>
+        <source>They were older than what Live Sync has, or are missing. The newest texts stay, or come back from the other devices.</source>
+        <translation>Sie waren älter als das, was Live Sync hat, oder fehlen. Die neuesten Texte bleiben oder kommen von den anderen Geräten zurück.</translation>
+    </message>
+    <message>
+        <source>They are no files of the project and lie in its folder settings/conflicts now.</source>
+        <translation>Es sind keine Dateien des Projekts; sie liegen jetzt in seinem Ordner settings/conflicts.</translation>
+    </message>
+    <message>
+        <source>A shared project should not lie in a folder that another program keeps in step: Live Sync does that already.</source>
+        <translation>Ein geteiltes Projekt sollte nicht in einem Ordner liegen, den ein anderes Programm abgleicht: Das tut Live Sync schon.</translation>
     </message>
 </context>
 <context>
@@ -26352,16 +26192,6 @@ Wiederherstellungsblatt: %2</translation>
         <translation>Ohne Quillbinder, mit GnuPG (Windows: Gpg4win und Kleopatra; Linux: der Befehl gpg): Entpacken Sie zuerst diese ZIP-Datei.</translation>
     </message>
     <message>
-        <source>1. gpg --import %1
-   It asks for a passphrase: type the six words, in small letters, with one space between them.
-2. gpg --output backup.zip --decrypt %2
-3. Unpack backup.zip. It holds the project&apos;s folder.</source>
-        <translation>1. gpg --import %1
-   Es fragt nach einer Passphrase: Geben Sie die sechs Wörter ein, kleingeschrieben und mit je einem Leerzeichen dazwischen.
-2. gpg --output backup.zip --decrypt %2
-3. Entpacken Sie backup.zip. Darin ist der Ordner des Projekts.</translation>
-    </message>
-    <message>
         <source>The file %1 opens nothing without the words. Nobody can open this backup without the words or a device that has access: there is no other way in.</source>
         <translation>Die Datei %1 öffnet ohne die Wörter nichts. Niemand kann diese Sicherung ohne die Wörter oder ein Gerät mit Zugang öffnen: Es gibt keinen anderen Weg hinein.</translation>
     </message>
@@ -26376,6 +26206,36 @@ Wiederherstellungsblatt: %2</translation>
     <message>
         <source>4. The files in this folder are encrypted themselves, each on its own and with the same key. The commands below decrypt all of them into a new folder: change the two folders at their beginning, then paste them all at once, on Windows into the window PowerShell, on Linux into a terminal. The texts are in the folder &quot;content&quot; then; contents-by-title.txt says which one is which.</source>
         <translation>4. Die Dateien in diesem Ordner sind selbst verschlüsselt, jede für sich und mit demselben Schlüssel. Die Befehle unten entschlüsseln sie alle in einen neuen Ordner: Ändern Sie die beiden Ordner am Anfang, und fügen Sie dann alles auf einmal ein, unter Windows in das Fenster PowerShell, unter Linux in ein Terminal. Die Texte liegen danach im Ordner „content“; contents-by-title.txt sagt, welcher welcher ist.</translation>
+    </message>
+    <message>
+        <source>The fonts of the project are not in this backup: they lie beside it, in the folder &quot;%1&quot;, encrypted with the same key. The texts are whole without them. Quillbinder puts them back by itself.</source>
+        <translation>Die Schriften des Projekts sind nicht in dieser Sicherung: Sie liegen daneben, im Ordner „%1“, mit demselben Schlüssel verschlüsselt. Die Texte sind auch ohne sie vollständig. Quillbinder holt sie von selbst zurück.</translation>
+    </message>
+    <message>
+        <source>password: the six words, with one space between them</source>
+        <translation>Passwort: die sechs Wörter, mit je einem Leerzeichen dazwischen</translation>
+    </message>
+    <message>
+        <source>THE PASSWORD IS THE SIX WORDS. When a window asks for a password or a passphrase, type the six words of the recovery sheet: all of them in one line, in small letters, with one space between them, like this:
+
+   word word word word word word</source>
+        <translation>DAS PASSWORT SIND DIE SECHS WÖRTER. Wenn ein Fenster nach einem Passwort oder einer Passphrase fragt, geben Sie die sechs Wörter des Wiederherstellungsblatts ein: alle in einer Zeile, kleingeschrieben und mit je einem Leerzeichen dazwischen, also so:
+
+   wort wort wort wort wort wort</translation>
+    </message>
+    <message>
+        <source>1. gpg --import %1
+   (Here it asks for the password: the six words.)
+2. gpg --output backup.zip --decrypt %2
+3. Unpack backup.zip. It holds the project&apos;s folder.
+
+In Kleopatra, File &gt; Import... takes the place of 1, and File &gt; Decrypt/Verify... that of 2.</source>
+        <translation>1. gpg --import %1
+   (Hier fragt es nach dem Passwort: den sechs Wörtern.)
+2. gpg --output backup.zip --decrypt %2
+3. Entpacken Sie backup.zip. Darin ist der Ordner des Projekts.
+
+In Kleopatra tritt Datei &gt; Importieren... an die Stelle von 1 und Datei &gt; Entschlüsseln/Überprüfen... an die von 2.</translation>
     </message>
 </context>
 <context>
@@ -26580,14 +26440,6 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
         <translation>Die Handschrift-Schaltfläche in der Symbolleiste anzeigen</translation>
     </message>
     <message>
-        <source>Install</source>
-        <translation>Installieren</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Entfernen</translation>
-    </message>
-    <message>
         <source>Handwriting model:</source>
         <translation>Handschriftmodell:</translation>
     </message>
@@ -26750,24 +26602,24 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
             <numerusform>%Ln Dateien konnten nicht gelöscht werden und befinden sich noch auf diesem Gerät:</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Installed.</source>
-        <translation>Installiert.</translation>
-    </message>
-    <message>
-        <source>Not installed. Install it to write by hand.</source>
-        <translation>Nicht installiert. Installieren Sie es, um von Hand zu schreiben.</translation>
-    </message>
-    <message>
-        <source>The installer for handwriting models is not available in this version yet.</source>
-        <translation>Der Installer für Handschriftmodelle ist in dieser Version noch nicht verfügbar.</translation>
-    </message>
     <message numerus="yes">
         <source>%n line(s) kept</source>
         <translation>
             <numerusform>%n Zeile behalten</numerusform>
             <numerusform>%n Zeilen behalten</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Downloaded: the model that reads your lines, and the word lists of your languages.</source>
+        <translation>Heruntergeladen: das Modell, das Ihre Zeilen liest, und die Wortlisten Ihrer Sprachen.</translation>
+    </message>
+    <message>
+        <source>Not downloaded yet: the model that reads your lines, and the word lists of your languages.</source>
+        <translation>Noch nicht heruntergeladen: das Modell, das Ihre Zeilen liest, und die Wortlisten Ihrer Sprachen.</translation>
+    </message>
+    <message>
+        <source>Downloaded, but the word list of a language below is missing. Without it, fewer mistakes are found.</source>
+        <translation>Heruntergeladen, aber die Wortliste einer Sprache unten fehlt. Ohne sie werden weniger Fehler gefunden.</translation>
     </message>
 </context>
 <context>
@@ -26824,12 +26676,12 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
 <context>
     <name>qb::handwriting::InkCanvas</name>
     <message>
-        <source>Handwriting is not installed.</source>
-        <translation>Handschrift ist nicht installiert.</translation>
-    </message>
-    <message>
         <source>The line could not be read.</source>
         <translation>Die Zeile konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>The handwriting model is not there yet. File &gt; Options &gt; Handwriting downloads it.</source>
+        <translation>Das Handschriftmodell fehlt noch. Datei &gt; Einstellungen &gt; Handschrift lädt es herunter.</translation>
     </message>
 </context>
 <context>
@@ -26837,10 +26689,6 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
     <message>
         <source>The model&apos;s output has an unexpected shape.</source>
         <translation>Die Ausgabe des Modells hat eine unerwartete Form.</translation>
-    </message>
-    <message>
-        <source>Handwriting is not installed.</source>
-        <translation>Handschrift ist nicht installiert.</translation>
     </message>
     <message>
         <source>The handwriting model&apos;s files could not be read.</source>
@@ -26867,28 +26715,8 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
         <translation>Es ist nicht genug Speicher vorhanden, um das Handschriftmodell zu laden.</translation>
     </message>
     <message>
-        <source>Install Handwriting</source>
-        <translation>Handschrift installieren</translation>
-    </message>
-    <message>
-        <source>Installed: the engine, the line model and the word lists of %1.</source>
-        <translation>Installiert: die Engine, das Zeilenmodell und die Wortlisten von %1.</translation>
-    </message>
-    <message>
-        <source>no language</source>
-        <translation>keine Sprache</translation>
-    </message>
-    <message>
-        <source>the engine</source>
-        <translation>die Engine</translation>
-    </message>
-    <message>
-        <source>the line model</source>
-        <translation>das Zeilenmodell</translation>
-    </message>
-    <message>
-        <source>Not installed yet: %1. Install it to write by hand.</source>
-        <translation>Noch nicht installiert: %1. Installieren Sie es, um von Hand zu schreiben.</translation>
+        <source>The handwriting model is not there yet. File &gt; Options &gt; Handwriting downloads it.</source>
+        <translation>Das Handschriftmodell fehlt noch. Datei &gt; Einstellungen &gt; Handschrift lädt es herunter.</translation>
     </message>
 </context>
 <context>
@@ -28876,10 +28704,6 @@ Zustand: %3</translation>
         <translation>Automatisch</translation>
     </message>
     <message>
-        <source>The AI engine is not installed.</source>
-        <translation>Die KI-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
         <source>fits on %1</source>
         <translation>passt auf %1</translation>
     </message>
@@ -29003,6 +28827,10 @@ Zustand: %3</translation>
         <source>The style pack has no file.</source>
         <translation>Das Stilpaket enthält keine Datei.</translation>
     </message>
+    <message>
+        <source>The AI engine is missing.</source>
+        <translation>Die KI-Engine fehlt.</translation>
+    </message>
 </context>
 <context>
     <name>qb::readaloud::Controller</name>
@@ -29085,6 +28913,10 @@ Zustand: %3</translation>
     <message>
         <source>Read Aloud volume: %1</source>
         <translation>Lautstärke von Vorlesen: %1</translation>
+    </message>
+    <message>
+        <source>The voices are there: press Play.</source>
+        <translation>Die Stimmen sind da: Drücken Sie auf Wiedergabe.</translation>
     </message>
 </context>
 <context>
@@ -29342,10 +29174,6 @@ Zustand: %3</translation>
         <translation>Derselbe Text wird jedes Mal gleich gelesen (ein fester Startwert)</translation>
     </message>
     <message>
-        <source>The engine is not installed yet: install it above, then the model.</source>
-        <translation>Die Engine ist noch nicht installiert: Installieren Sie sie oben, dann das Modell.</translation>
-    </message>
-    <message>
         <source>The model is not installed yet: download it above.</source>
         <translation>Das Modell ist noch nicht installiert: Laden Sie es oben herunter.</translation>
     </message>
@@ -29394,12 +29222,36 @@ Zustand: %3</translation>
         <translation>Meine Stimme</translation>
     </message>
     <message>
-        <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
-        <translation>Vorlesen liest den markierten Text (oder ab der Cursorposition bis zum Ende) mit einem Sprachmodell auf diesem Computer vor. Es wird nichts installiert, bis Sie es hier installieren. Der Ton wird nur abgespielt, nie gespeichert.</translation>
-    </message>
-    <message>
         <source>Checking the AI engine ...</source>
         <translation>Die KI-Engine wird geprüft ...</translation>
+    </message>
+    <message>
+        <source>Measure</source>
+        <translation>Messen</translation>
+    </message>
+    <message>
+        <source>Measures how fast the model speaks on this device, with a short test sentence</source>
+        <translation>Misst mit einem kurzen Testsatz, wie schnell das Modell auf diesem Gerät spricht</translation>
+    </message>
+    <message>
+        <source>Not measured yet: the voices are missing.</source>
+        <translation>Noch nicht gemessen: Die Stimmen fehlen.</translation>
+    </message>
+    <message>
+        <source>Not measured yet: %1</source>
+        <translation>Noch nicht gemessen: %1</translation>
+    </message>
+    <message>
+        <source>Press Measure to download them.</source>
+        <translation>Drücken Sie auf „Messen“, um sie herunterzuladen.</translation>
+    </message>
+    <message>
+        <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Its models and voices are downloaded only when you choose them. The sound is only played, never saved.</source>
+        <translation>Vorlesen liest den markierten Text (oder ab der Cursorposition bis zum Ende) mit einem Sprachmodell auf diesem Computer vor. Seine Modelle und Stimmen werden nur heruntergeladen, wenn Sie sie wählen. Der Ton wird nur abgespielt, nie gespeichert.</translation>
+    </message>
+    <message>
+        <source>Read Aloud can read as soon as the AI engine is there.</source>
+        <translation>Vorlesen kann lesen, sobald die KI-Engine da ist.</translation>
     </message>
 </context>
 <context>
@@ -29417,16 +29269,20 @@ Zustand: %3</translation>
         <translation>Vorlesen ist beschäftigt.</translation>
     </message>
     <message>
-        <source>The AI engine is not installed.</source>
-        <translation>Die KI-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
         <source>No speech model is installed for this language.</source>
         <translation>Für diese Sprache ist kein Sprachmodell installiert.</translation>
     </message>
     <message>
         <source>There is no text to read.</source>
         <translation>Es gibt keinen Text zum Vorlesen.</translation>
+    </message>
+    <message>
+        <source>Read Aloud is reading or paused. Press Stop first.</source>
+        <translation>Vorlesen liest gerade oder ist pausiert. Drücken Sie zuerst auf Stopp.</translation>
+    </message>
+    <message>
+        <source>The AI engine is missing.</source>
+        <translation>Die KI-Engine fehlt.</translation>
     </message>
 </context>
 <context>
@@ -30104,7 +29960,7 @@ Zustand: %3</translation>
     </message>
     <message>
         <source>The part &quot;Live Sync over the Internet&quot; is not installed or switched off (Add-on Manager).</source>
-        <translation>Der Teil „Live Sync über das Internet“ ist nicht installiert oder ausgeschaltet (Add-on-Manager).</translation>
+        <translation>Der Teil „Live Sync über das Internet“ ist nicht installiert oder ausgeschaltet (Erweiterungsverwaltung).</translation>
     </message>
     <message>
         <source>The library of Live Sync over the internet could not be loaded: %1</source>
@@ -30154,14 +30010,6 @@ Zustand: %3</translation>
         <translation>sie verwendet %1, was die eingebaute Dekodierung nicht abspielen kann. Wandeln Sie die Datei in ein anderes Format um, um sie hier abzuspielen.</translation>
     </message>
     <message>
-        <source>it uses %1, formats licensed under patents, which the add-on &quot;Media Playback&quot; leaves out. Install the add-on &quot;Extra Video and Audio Formats&quot; (a separate download).</source>
-        <translation>sie verwendet %1, patentrechtlich lizenzierte Formate, die die Erweiterung „Media Playback“ auslässt. Installieren Sie die Erweiterung „Extra Video and Audio Formats“ (ein eigener Download).</translation>
-    </message>
-    <message>
-        <source>it uses %1, a format licensed under patents, which the add-on &quot;Media Playback&quot; leaves out. Install the add-on &quot;Extra Video and Audio Formats&quot; (a separate download).</source>
-        <translation>sie verwendet %1, ein patentrechtlich lizenziertes Format, das die Erweiterung „Media Playback“ auslässt. Installieren Sie die Erweiterung „Extra Video and Audio Formats“ (ein eigener Download).</translation>
-    </message>
-    <message>
         <source>The file cannot be played.</source>
         <translation>Die Datei kann nicht abgespielt werden.</translation>
     </message>
@@ -30193,32 +30041,20 @@ Zustand: %3</translation>
         <source>; no sound output found</source>
         <translation>; keine Tonausgabe gefunden</translation>
     </message>
+    <message>
+        <source>it uses %1, formats licensed under patents. They play with the part &quot;Extra Video and Audio Formats&quot;, which is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
+        <translation>sie verwendet %1, patentrechtlich lizenzierte Formate. Diese spielt der Teil „Extra Video and Audio Formats“ ab, der ausgeschaltet ist oder fehlt (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
+    </message>
+    <message>
+        <source>it uses %1, a format licensed under patents. It plays with the part &quot;Extra Video and Audio Formats&quot;, which is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
+        <translation>sie verwendet %1, ein patentrechtlich lizenziertes Format. Dieses spielt der Teil „Extra Video and Audio Formats“ ab, der ausgeschaltet ist oder fehlt (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
+    </message>
 </context>
 <context>
     <name>qbmedia::MediaEngine</name>
     <message>
         <source>Missing on this system: %1</source>
         <translation>Auf diesem System fehlt: %1</translation>
-    </message>
-    <message>
-        <source>Plays common audio and video files without other programs, also H.264, H.265 and AAC (add-on &quot;Extra Video and Audio Formats&quot;).</source>
-        <translation>Spielt gängige Audio- und Videodateien ohne andere Programme ab, auch H.264, H.265 und AAC (Erweiterung „Extra Video and Audio Formats“).</translation>
-    </message>
-    <message>
-        <source>Plays free formats without other programs (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC and other formats licensed under patents need the add-on &quot;Extra Video and Audio Formats&quot;.</source>
-        <translation>Spielt freie Formate ohne andere Programme ab (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC und andere durch Patente geschützte Formate benötigen die Erweiterung „Extra Video and Audio Formats“.</translation>
-    </message>
-    <message>
-        <source>GStreamer of the system</source>
-        <translation>GStreamer des Systems</translation>
-    </message>
-    <message>
-        <source>Built in (FFmpeg 9.0, comes with the add-on)</source>
-        <translation>Eingebaut (FFmpeg 9.0, kommt mit der Erweiterung)</translation>
-    </message>
-    <message>
-        <source>Not available since %1 0.80.0: the Qt it uses (The Qt Company&apos;s own build of Qt 6.12) plays through FFmpeg only. The built-in way plays the same formats (H.264, H.265 and AAC with the add-on &quot;Extra Video and Audio Formats&quot;).</source>
-        <translation>Seit %1 0.80.0 nicht verfügbar: Das verwendete Qt (der eigene Build von The Qt Company von Qt 6.12) spielt nur über FFmpeg ab. Der eingebaute Weg spielt dieselben Formate (H.264, H.265 und AAC mit der Erweiterung „Extra Video and Audio Formats“).</translation>
     </message>
     <message>
         <source>Cannot load %1: %2</source>
@@ -30257,24 +30093,36 @@ Zustand: %3</translation>
         <translation>Spielt ab, was Windows abspielt (MP3, AAC, H.264, WMA, WAV, FLAC ...); weitere Formate kommen mit Codec-Erweiterungen aus dem Microsoft Store.</translation>
     </message>
     <message>
-        <source>Qt&apos;s Windows backend is missing in the add-on (%1).</source>
-        <translation>Das Windows-Backend von Qt fehlt in der Erweiterung (%1).</translation>
+        <source>Qt&apos;s Windows backend is missing in the part &quot;Media Playback&quot; (%1). Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts puts it back.</source>
+        <translation>Das Windows-Backend von Qt fehlt im Teil „Media Playback“ (%1). Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren stellt es wieder her.</translation>
     </message>
     <message>
-        <source>FFmpeg (add-on &quot;Extra Video and Audio Formats&quot;)</source>
-        <translation>FFmpeg (Erweiterung „Extra Video and Audio Formats“)</translation>
+        <source>FFmpeg (the part &quot;Extra Video and Audio Formats&quot;)</source>
+        <translation>FFmpeg (der Teil „Extra Video and Audio Formats“)</translation>
     </message>
     <message>
-        <source>Plays more formats (also Ogg, Opus, WebM, Matroska ...) with the FFmpeg libraries that this add-on brings.</source>
-        <translation>Spielt mehr Formate ab (auch Ogg, Opus, WebM, Matroska ...) mit den FFmpeg-Bibliotheken, die diese Erweiterung mitbringt.</translation>
+        <source>Plays more formats (also Ogg, Opus, WebM, Matroska ...) with the FFmpeg libraries that this part brings.</source>
+        <translation>Spielt mehr Formate ab (auch Ogg, Opus, WebM, Matroska ...) mit den FFmpeg-Bibliotheken, die dieser Teil mitbringt.</translation>
     </message>
     <message>
-        <source>Install the add-on &quot;Extra Video and Audio Formats&quot; (and switch it on) to use it.</source>
-        <translation>Installieren Sie die Erweiterung „Extra Video and Audio Formats“ (und schalten Sie sie ein), um es zu verwenden.</translation>
+        <source>The part &quot;Extra Video and Audio Formats&quot; is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
+        <translation>Der Teil „Extra Video and Audio Formats“ ist ausgeschaltet oder fehlt (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
     </message>
     <message>
         <source>No way of playing is available.</source>
         <translation>Es ist keine Art der Wiedergabe verfügbar.</translation>
+    </message>
+    <message>
+        <source>Built in (FFmpeg 9.1)</source>
+        <translation>Eingebaut (FFmpeg 9.1)</translation>
+    </message>
+    <message>
+        <source>Plays common audio and video files without other programs, also H.264, H.265 and AAC (the part &quot;Extra Video and Audio Formats&quot;).</source>
+        <translation>Spielt gängige Audio- und Videodateien ohne andere Programme ab, auch H.264, H.265 und AAC (der Teil „Extra Video and Audio Formats“).</translation>
+    </message>
+    <message>
+        <source>Plays free formats without other programs (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC and other formats licensed under patents need the part &quot;Extra Video and Audio Formats&quot; (Add-on Manager).</source>
+        <translation>Spielt freie Formate ohne andere Programme ab (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC und andere patentrechtlich lizenzierte Formate brauchen den Teil „Extra Video and Audio Formats“ (Erweiterungsverwaltung).</translation>
     </message>
 </context>
 <context>
@@ -31500,10 +31348,6 @@ Zustand: %3</translation>
         <translation>Sie brauchen GnuPG, ein freies Programm für verschlüsselte Dateien (unter Windows: Gpg4win). Entpacken Sie die Sicherung. Sie enthält drei Dateien, und eine davon, README.txt, erklärt die Schritte. In Kürze:</translation>
     </message>
     <message>
-        <source>The passphrase it asks for is the six words, in small letters, with one space between them.</source>
-        <translation>Die Passphrase, nach der es fragt, sind die sechs Wörter, kleingeschrieben und mit je einem Leerzeichen dazwischen.</translation>
-    </message>
-    <message>
         <source>Unpack backup.zip. If the files in it are encrypted themselves, the same command opens each of them; the texts are in the folder &quot;content&quot;. The files of the project&apos;s own folder open in the same way.</source>
         <translation>Entpacken Sie backup.zip. Sind die Dateien darin selbst verschlüsselt, öffnet derselbe Befehl jede von ihnen; die Texte liegen im Ordner „content“. Die Dateien im Ordner des Projekts selbst öffnen sich auf dieselbe Weise.</translation>
     </message>
@@ -31590,6 +31434,14 @@ Zustand: %3</translation>
     <message>
         <source>Choose File &gt; Back Up &gt; Restore From Backup..., press Another Backup File... if a list comes up, and choose the backup, a ZIP file. If the device has no access to the project, Quillbinder asks for the six words.</source>
         <translation>Wählen Sie Datei &gt; Sichern &gt; Aus Sicherung wiederherstellen..., drücken Sie „Andere Sicherungsdatei...“, falls eine Liste erscheint, und wählen Sie die Sicherung, eine ZIP-Datei. Hat das Gerät keinen Zugang zu dem Projekt, fragt Quillbinder nach den sechs Wörtern.</translation>
+    </message>
+    <message>
+        <source>Another program that opens it, such as Kleopatra, asks for a password or a passphrase. That is these six words: all in one line, in small letters, with one space between them.</source>
+        <translation>Ein anderes Programm, mit dem Sie es öffnen, zum Beispiel Kleopatra, fragt nach einem Passwort oder einer Passphrase. Gemeint sind diese sechs Wörter: alle in einer Zeile, kleingeschrieben und mit je einem Leerzeichen dazwischen.</translation>
+    </message>
+    <message>
+        <source>When it asks for a password or a passphrase, type the six words: all in one line, in small letters, with one space between them.</source>
+        <translation>Wenn nach einem Passwort oder einer Passphrase gefragt wird, geben Sie die sechs Wörter ein: alle in einer Zeile, kleingeschrieben und mit je einem Leerzeichen dazwischen.</translation>
     </message>
 </context>
 <context>
@@ -32443,6 +32295,10 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
         <source>There is no project in it.</source>
         <translation>Darin ist kein Projekt.</translation>
     </message>
+    <message>
+        <source>the font %1 is not in the folder &quot;%2&quot; beside the backup; no text is missing</source>
+        <translation>die Schrift %1 ist nicht im Ordner „%2“ neben der Sicherung; es fehlt kein Text</translation>
+    </message>
 </context>
 <context>
     <name>qb::encryptionguide</name>
@@ -32457,6 +32313,1581 @@ Löschen Sie sie, wenn Sie sicher sind, unter Datei &gt; Einstellungen &gt; Vers
     <message>
         <source>The commands are on the clipboard. Change the two folders in them before you press Enter.</source>
         <translation>Die Befehle sind in der Zwischenablage. Ändern Sie die beiden Ordner darin, bevor Sie die Eingabetaste drücken.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::ProjectCheckDialog</name>
+    <message>
+        <source>Check and Clean Up</source>
+        <translation>Prüfen und aufräumen</translation>
+    </message>
+    <message>
+        <source>Quillbinder reads the whole project, its snapshots, everything that was kept aside, and its backups. Then it shows you:</source>
+        <translation>Quillbinder liest das ganze Projekt, seine Momentaufnahmen, alles beiseite Gelegte und die Sicherungen. Danach zeigt es Ihnen:</translation>
+    </message>
+    <message>
+        <source>- which sentences stand only in an old copy and no longer in the project,
+- what takes up space that nobody needs any more,
+- whether every file of the project can be read.</source>
+        <translation>- welche Sätze nur noch in einer alten Kopie stehen und nicht mehr im Projekt,
+- was Platz belegt, den niemand mehr braucht,
+- ob sich jede Datei des Projekts lesen lässt.</translation>
+    </message>
+    <message>
+        <source>It only looks. Nothing is changed, moved, or deleted, neither in the project nor in the backups.</source>
+        <translation>Es wird nur nachgesehen. Nichts wird geändert, verschoben oder gelöscht, weder im Projekt noch in den Sicherungen.</translation>
+    </message>
+    <message>
+        <source>It looks here:</source>
+        <translation>Nachgesehen wird hier:</translation>
+    </message>
+    <message>
+        <source>Look in Another &amp;Folder, Too...</source>
+        <translation>Auch in einem anderen &amp;Ordner nachsehen...</translation>
+    </message>
+    <message>
+        <source>&amp;Remove From the List</source>
+        <translation>Von der Liste &amp;entfernen</translation>
+    </message>
+    <message>
+        <source>For example, the folder with the backups on your NAS, or a drive with old copies of the project. It is only read, and it does not become the folder for backups.</source>
+        <translation>Zum Beispiel im Ordner mit den Sicherungen auf Ihrem NAS oder auf einem Laufwerk mit alten Kopien des Projekts. Der Ordner wird nur gelesen und wird nicht zum Sicherungsordner.</translation>
+    </message>
+    <message>
+        <source>In the project&apos;s folder</source>
+        <translation>Im Projektordner</translation>
+    </message>
+    <message>
+        <source>Number</source>
+        <translation>Anzahl</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Größe</translation>
+    </message>
+    <message>
+        <source>Suggestion</source>
+        <translation>Vorschlag</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Überblick</translation>
+    </message>
+    <message>
+        <source>Search in these passages</source>
+        <translation>In diesen Textstellen suchen</translation>
+    </message>
+    <message>
+        <source>Only passages without anything like them in the project</source>
+        <translation>Nur Textstellen, zu denen es im Projekt nichts Ähnliches gibt</translation>
+    </message>
+    <message>
+        <source>The others are most likely an earlier wording of a sentence that is still there. This is a guess, so they are hidden and not left out.</source>
+        <translation>Die anderen sind sehr wahrscheinlich die frühere Fassung eines Satzes, der noch da ist. Das ist eine Vermutung, darum sind sie nur ausgeblendet und nicht weggelassen.</translation>
+    </message>
+    <message>
+        <source>Also those that a snapshot of the project still has</source>
+        <translation>Auch solche, die in einer Momentaufnahme des Projekts noch stehen</translation>
+    </message>
+    <message>
+        <source>Document</source>
+        <translation>Dokument</translation>
+    </message>
+    <message>
+        <source>Last in the project</source>
+        <translation>Zuletzt im Projekt</translation>
+    </message>
+    <message>
+        <source>Words</source>
+        <translation>Wörter</translation>
+    </message>
+    <message>
+        <source>Newest copy that has it</source>
+        <translation>Neueste Kopie, in der es steht</translation>
+    </message>
+    <message>
+        <source>Show the &amp;Document</source>
+        <translation>&amp;Dokument anzeigen</translation>
+    </message>
+    <message>
+        <source>Opens the document as it is now in the editor behind this window</source>
+        <translation>Öffnet das Dokument, wie es jetzt ist, im Editor hinter diesem Fenster</translation>
+    </message>
+    <message>
+        <source>Old Passages</source>
+        <translation>Alte Textstellen</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>Vom</translation>
+    </message>
+    <message>
+        <source>Fonts in it</source>
+        <translation>Schriften darin</translation>
+    </message>
+    <message>
+        <source>Other sentences</source>
+        <translation>Andere Sätze</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>&amp;Open More Backups...</source>
+        <translation>Weitere Sicherungen ö&amp;ffnen...</translation>
+    </message>
+    <message>
+        <source>For backups whose key is not on this device: the six words of the recovery sheet, or the key file from before version 0.113</source>
+        <translation>Für Sicherungen, deren Schlüssel nicht auf diesem Gerät ist: die sechs Wörter vom Wiederherstellungsblatt oder die Schlüsseldatei aus der Zeit vor Version 0.113</translation>
+    </message>
+    <message>
+        <source>Backups and Copies</source>
+        <translation>Sicherungen und Kopien</translation>
+    </message>
+    <message>
+        <source>What</source>
+        <translation>Was</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Datei</translation>
+    </message>
+    <message>
+        <source>Reason</source>
+        <translation>Grund</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Dateien</translation>
+    </message>
+    <message>
+        <source>Copy the &amp;Numbers</source>
+        <translation>&amp;Zahlen kopieren</translation>
+    </message>
+    <message>
+        <source>Copies the numbers of this list as text: sizes, counts, and dates, but no title, no name, and no sentence of yours</source>
+        <translation>Kopiert die Zahlen dieser Liste als Text: Größen, Anzahlen und Daten, aber keinen Titel, keinen Namen und keinen Ihrer Sätze</translation>
+    </message>
+    <message>
+        <source>Look &amp;Again...</source>
+        <translation>&amp;Noch einmal nachsehen...</translation>
+    </message>
+    <message>
+        <source>&amp;Look</source>
+        <translation>&amp;Nachsehen</translation>
+    </message>
+    <message>
+        <source>Look in Another Folder, Too</source>
+        <translation>Auch in einem anderen Ordner nachsehen</translation>
+    </message>
+    <message>
+        <source>The project: %1</source>
+        <translation>Das Projekt: %1</translation>
+    </message>
+    <message>
+        <source>The folder for backups: %1</source>
+        <translation>Der Sicherungsordner: %1</translation>
+    </message>
+    <message>
+        <source>The backup: %1</source>
+        <translation>Die Sicherung: %1</translation>
+    </message>
+    <message>
+        <source>The folder: %1</source>
+        <translation>Der Ordner: %1</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Anhalten</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Stopping...</source>
+        <translation>Wird angehalten...</translation>
+    </message>
+    <message>
+        <source>Reading the project...</source>
+        <translation>Das Projekt wird gelesen...</translation>
+    </message>
+    <message>
+        <source>Looking for backups and copies...</source>
+        <translation>Sicherungen und Kopien werden gesucht...</translation>
+    </message>
+    <message>
+        <source>Comparing copy %1 of %2: %3</source>
+        <translation>Kopie %1 von %2 wird verglichen: %3</translation>
+    </message>
+    <message>
+        <source>Comparing the snapshots and what was kept aside...</source>
+        <translation>Die Momentaufnahmen und alles beiseite Gelegte werden verglichen...</translation>
+    </message>
+    <message>
+        <source>It was stopped before the end.</source>
+        <translation>Es wurde vor dem Ende angehalten.</translation>
+    </message>
+    <message>
+        <source>Stays</source>
+        <translation>Bleibt</translation>
+    </message>
+    <message>
+        <source>Could go</source>
+        <translation>Könnte weg</translation>
+    </message>
+    <message>
+        <source>Texts, notes, and mind maps</source>
+        <translation>Texte, Notizen und Mindmaps</translation>
+    </message>
+    <message>
+        <source>The documents of the binder. They always stay.</source>
+        <translation>Die Dokumente des Binders. Sie bleiben immer.</translation>
+    </message>
+    <message>
+        <source>Documents in the Trash</source>
+        <translation>Dokumente im Papierkorb</translation>
+    </message>
+    <message>
+        <source>They stay until you empty the Trash.</source>
+        <translation>Sie bleiben, bis Sie den Papierkorb leeren.</translation>
+    </message>
+    <message>
+        <source>Texts that the binder does not list</source>
+        <translation>Texte, die nicht im Binder stehen</translation>
+    </message>
+    <message>
+        <source>Look at them</source>
+        <translation>Bitte ansehen</translation>
+    </message>
+    <message>
+        <source>The files are there, but no document of the binder belongs to them. They would come back as documents, in the folder &quot;Recovered Documents&quot;.</source>
+        <translation>Die Dateien sind da, aber kein Dokument des Binders gehört dazu. Sie kämen als Dokumente zurück, im Ordner „Wiederhergestellte Dokumente“.</translation>
+    </message>
+    <message>
+        <source>Research files</source>
+        <translation>Dateien der Recherche</translation>
+    </message>
+    <message>
+        <source>Pictures, PDFs, recordings, and other files that you imported.</source>
+        <translation>Bilder, PDFs, Aufnahmen und andere Dateien, die Sie importiert haben.</translation>
+    </message>
+    <message>
+        <source>Pictures in texts</source>
+        <translation>Bilder in Texten</translation>
+    </message>
+    <message>
+        <source>A text, a card, an object, or a snapshot uses them.</source>
+        <translation>Ein Text, eine Karte, ein Objekt oder eine Momentaufnahme verwendet sie.</translation>
+    </message>
+    <message>
+        <source>Pictures that nothing uses</source>
+        <translation>Bilder, die nirgends verwendet werden</translation>
+    </message>
+    <message>
+        <source>They were in a text once. No text, card, object, or snapshot names them any more.</source>
+        <translation>Sie standen einmal in einem Text. Kein Text, keine Karte, kein Objekt und keine Momentaufnahme nennt sie noch.</translation>
+    </message>
+    <message>
+        <source>Snapshots</source>
+        <translation>Momentaufnahmen</translation>
+    </message>
+    <message>
+        <source>Ask: %1 could go</source>
+        <translation>Nachfragen: %1 könnten weg</translation>
+    </message>
+    <message>
+        <source>When only the newest three of each document and those with a title of your own stay, %1 of them could go (%2).</source>
+        <translation>Wenn nur die neuesten drei jedes Dokuments und die mit einem eigenen Titel bleiben, könnten %1 davon weg (%2).</translation>
+    </message>
+    <message>
+        <source>No document has so many that some could go.</source>
+        <translation>Kein Dokument hat so viele, dass einige weg könnten.</translation>
+    </message>
+    <message>
+        <source>Objects</source>
+        <translation>Objekte</translation>
+    </message>
+    <message>
+        <source>Characters, locations, and the other objects.</source>
+        <translation>Figuren, Schauplätze und die anderen Objekte.</translation>
+    </message>
+    <message>
+        <source>Objects with nothing in them</source>
+        <translation>Leere Objekte</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <translation>Nachfragen</translation>
+    </message>
+    <message>
+        <source>Objects without a name and without any text.</source>
+        <translation>Objekte ohne Namen und ohne jeden Text.</translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation>Schriften</translation>
+    </message>
+    <message>
+        <source>They travel with the project, so that every device shows the same text.</source>
+        <translation>Sie reisen mit dem Projekt, damit jedes Gerät den Text gleich zeigt.</translation>
+    </message>
+    <message>
+        <source>Fonts that no text uses</source>
+        <translation>Schriften, die kein Text verwendet</translation>
+    </message>
+    <message>
+        <source>No text, style, or setting of the project names them any more.</source>
+        <translation>Kein Text, kein Stil und keine Einstellung des Projekts nennt sie noch.</translation>
+    </message>
+    <message>
+        <source>Other versions that were kept aside</source>
+        <translation>Andere Fassungen, die beiseitegelegt wurden</translation>
+    </message>
+    <message>
+        <source>When a file was changed elsewhere, Quillbinder kept the other version before it saved its own. Everything in them that the project does not have is in the list of old passages.</source>
+        <translation>Wurde eine Datei anderswo geändert, hat Quillbinder die andere Fassung aufgehoben, bevor es die eigene gespeichert hat. Alles darin, was das Projekt nicht hat, steht in der Liste der alten Textstellen.</translation>
+    </message>
+    <message>
+        <source>Copies made by a sync program</source>
+        <translation>Kopien eines Synchronisierungsprogramms</translation>
+    </message>
+    <message>
+        <source>OneDrive, Dropbox, and others put such copies beside a file that was changed on two devices. Quillbinder does not use them. They were compared, too.</source>
+        <translation>OneDrive, Dropbox und andere legen solche Kopien neben eine Datei, die auf zwei Geräten geändert wurde. Quillbinder verwendet sie nicht. Auch sie wurden verglichen.</translation>
+    </message>
+    <message>
+        <source>Spare copies of the project file</source>
+        <translation>Ersatzkopien der Projektdatei</translation>
+    </message>
+    <message>
+        <source>The last three, in case the project file is damaged.</source>
+        <translation>Die letzten drei, für den Fall, dass die Projektdatei beschädigt ist.</translation>
+    </message>
+    <message>
+        <source>Leftovers of interrupted work</source>
+        <translation>Reste unterbrochener Arbeit</translation>
+    </message>
+    <message>
+        <source>Damaged project files that were put aside, and files of a save that was cut off.</source>
+        <translation>Beschädigte Projektdateien, die beiseitegelegt wurden, und Dateien eines abgebrochenen Speicherns.</translation>
+    </message>
+    <message>
+        <source>Window layouts</source>
+        <translation>Fensteraufteilungen</translation>
+    </message>
+    <message>
+        <source>How the window looked, one small file for each computer.</source>
+        <translation>Wie das Fenster aussah, eine kleine Datei für jeden Computer.</translation>
+    </message>
+    <message>
+        <source>Window layouts not used for a year</source>
+        <translation>Fensteraufteilungen, seit einem Jahr nicht verwendet</translation>
+    </message>
+    <message>
+        <source>Of computers that have not opened the project for a year.</source>
+        <translation>Von Computern, die das Projekt seit einem Jahr nicht geöffnet haben.</translation>
+    </message>
+    <message>
+        <source>Texts that Live Sync kept</source>
+        <translation>Texte, die Live Sync aufgehoben hat</translation>
+    </message>
+    <message>
+        <source>Live Sync keeps a text before another device takes a document over. They were compared, too.</source>
+        <translation>Live Sync hebt einen Text auf, bevor ein anderes Gerät ein Dokument übernimmt. Auch sie wurden verglichen.</translation>
+    </message>
+    <message>
+        <source>The state of Live Sync</source>
+        <translation>Der Stand von Live Sync</translation>
+    </message>
+    <message>
+        <source>What the devices agreed on, and what is still on its way. It is never touched.</source>
+        <translation>Worauf sich die Geräte geeinigt haben und was noch unterwegs ist. Er wird nie angerührt.</translation>
+    </message>
+    <message>
+        <source>Questions about texts changed on two devices</source>
+        <translation>Fragen zu Texten, die auf zwei Geräten geändert wurden</translation>
+    </message>
+    <message>
+        <source>Answer them</source>
+        <translation>Bitte beantworten</translation>
+    </message>
+    <message>
+        <source>They wait for your answer.</source>
+        <translation>Sie warten auf Ihre Antwort.</translation>
+    </message>
+    <message>
+        <source>Not opened, perhaps of another project</source>
+        <translation>Nicht geöffnet, vielleicht von einem anderen Projekt</translation>
+    </message>
+    <message>
+        <source>Old texts with sentences that the project does not have any more: %1, together about %2 words. They are under &quot;Old Passages&quot;.</source>
+        <translation>Alte Texte mit Sätzen, die das Projekt nicht mehr hat: %1, zusammen etwa %2 Wörter. Sie stehen unter „Alte Textstellen“.</translation>
+    </message>
+    <message>
+        <source>A folder with the whole project. Only you know whether you still need it.</source>
+        <translation>Ein Ordner mit dem ganzen Projekt. Nur Sie wissen, ob Sie ihn noch brauchen.</translation>
+    </message>
+    <message>
+        <source>Every file of the project can be read. Files: %1, documents: %2, words in the texts: %3, snapshots: %4.</source>
+        <translation>Jede Datei des Projekts lässt sich lesen. Dateien: %1, Dokumente: %2, Wörter in den Texten: %3, Momentaufnahmen: %4.</translation>
+    </message>
+    <message>
+        <source>These files need a look. A snapshot or a backup may have the file in good order.</source>
+        <translation>Diese Dateien sollten Sie sich ansehen. Vielleicht ist die Datei in einer Momentaufnahme oder Sicherung noch in Ordnung.</translation>
+    </message>
+    <message>
+        <source>Project file, settings, and keys</source>
+        <translation>Projektdatei, Einstellungen und Schlüssel</translation>
+    </message>
+    <message>
+        <source>&amp;Save the Numbers...</source>
+        <translation>Zahlen &amp;speichern...</translation>
+    </message>
+    <message>
+        <source>Saves the same numbers as a small text file</source>
+        <translation>Speichert dieselben Zahlen als kleine Textdatei</translation>
+    </message>
+    <message>
+        <source>Save the Numbers</source>
+        <translation>Zahlen speichern</translation>
+    </message>
+    <message>
+        <source>Text files (*.txt)</source>
+        <translation>Textdateien (*.txt)</translation>
+    </message>
+    <message>
+        <source>The file could not be written: %1</source>
+        <translation>Die Datei ließ sich nicht schreiben: %1</translation>
+    </message>
+    <message>
+        <source>The folder for backups (the standard one, because no other is chosen): %1</source>
+        <translation>Der Sicherungsordner (der übliche, weil kein anderer gewählt ist): %1</translation>
+    </message>
+    <message>
+        <source>Quillbinder needs them.</source>
+        <translation>Quillbinder braucht sie.</translation>
+    </message>
+    <message>
+        <source>Files that are not Quillbinder&apos;s</source>
+        <translation>Dateien, die nicht von Quillbinder sind</translation>
+    </message>
+    <message>
+        <source>Something else put them into the project&apos;s folder. They stay. For example:</source>
+        <translation>Etwas anderes hat sie in den Projektordner gelegt. Sie bleiben. Zum Beispiel:</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Text</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation>Notizen</translation>
+    </message>
+    <message>
+        <source>Comments and footnotes</source>
+        <translation>Kommentare und Fußnoten</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation>Titel</translation>
+    </message>
+    <message>
+        <source>Synopsis</source>
+        <translation>Synopse</translation>
+    </message>
+    <message>
+        <source>Object</source>
+        <translation>Objekt</translation>
+    </message>
+    <message>
+        <source>Mind map</source>
+        <translation>Mindmap</translation>
+    </message>
+    <message>
+        <source>Labels, keywords, and names</source>
+        <translation>Etiketten, Stichwörter und Namen</translation>
+    </message>
+    <message>
+        <source>Data of a writing tool</source>
+        <translation>Daten eines Schreibwerkzeugs</translation>
+    </message>
+    <message>
+        <source>Snapshot</source>
+        <translation>Momentaufnahme</translation>
+    </message>
+    <message>
+        <source>Kept aside</source>
+        <translation>Beiseitegelegt</translation>
+    </message>
+    <message>
+        <source>Copy made by a sync program</source>
+        <translation>Kopie eines Synchronisierungsprogramms</translation>
+    </message>
+    <message>
+        <source>Spare copy</source>
+        <translation>Ersatzkopie</translation>
+    </message>
+    <message>
+        <source>Kept by Live Sync</source>
+        <translation>Von Live Sync aufgehoben</translation>
+    </message>
+    <message>
+        <source>Other copy: %1</source>
+        <translation>Andere Kopie: %1</translation>
+    </message>
+    <message>
+        <source>Backup: %1</source>
+        <translation>Sicherung: %1</translation>
+    </message>
+    <message>
+        <source>Not opened: its key is not here</source>
+        <translation>Nicht geöffnet: Der Schlüssel fehlt hier</translation>
+    </message>
+    <message>
+        <source>Partly damaged, stays</source>
+        <translation>Teilweise beschädigt, bleibt</translation>
+    </message>
+    <message>
+        <source>Not opened: damaged</source>
+        <translation>Nicht geöffnet: beschädigt</translation>
+    </message>
+    <message>
+        <source>Not opened: too large</source>
+        <translation>Nicht geöffnet: zu groß</translation>
+    </message>
+    <message>
+        <source>Of another project, not compared</source>
+        <translation>Von einem anderen Projekt, nicht verglichen</translation>
+    </message>
+    <message>
+        <source>No Quillbinder project in it</source>
+        <translation>Kein Quillbinder-Projekt darin</translation>
+    </message>
+    <message>
+        <source>The project takes %1. %2 of it could go.</source>
+        <translation>Das Projekt belegt %1. Davon könnten %2 weg.</translation>
+    </message>
+    <message>
+        <source>The project takes %1. Nothing in it could go.</source>
+        <translation>Das Projekt belegt %1. Davon könnte nichts weg.</translation>
+    </message>
+    <message>
+        <source>Its backups and other copies: %1, together %2. %3 of it could go.</source>
+        <translation>Seine Sicherungen und anderen Kopien: %1, zusammen %2. Davon könnten %3 weg.</translation>
+    </message>
+    <message>
+        <source>No backup or other copy of this project was found and opened.</source>
+        <translation>Es wurde keine Sicherung oder andere Kopie dieses Projekts gefunden und geöffnet.</translation>
+    </message>
+    <message>
+        <source>Every sentence of the old copies is still in the project.</source>
+        <translation>Jeder Satz der alten Kopien steht noch im Projekt.</translation>
+    </message>
+    <message>
+        <source>Only earlier wordings of sentences that are still there were found. They are under &quot;Old Passages&quot;.</source>
+        <translation>Gefunden wurden nur frühere Fassungen von Sätzen, die noch da sind. Sie stehen unter „Alte Textstellen“.</translation>
+    </message>
+    <message>
+        <source>Every file of the project can be read.</source>
+        <translation>Jede Datei des Projekts lässt sich lesen.</translation>
+    </message>
+    <message>
+        <source>Something is not in order: %1. Look under &quot;Files&quot;.</source>
+        <translation>Etwas ist nicht in Ordnung: %1. Sehen Sie unter „Dateien“ nach.</translation>
+    </message>
+    <message>
+        <source>The project lies in the folder of a sync program.</source>
+        <translation>Das Projekt liegt im Ordner eines Synchronisierungsprogramms.</translation>
+    </message>
+    <message>
+        <source>Project notes</source>
+        <translation>Projektnotizen</translation>
+    </message>
+    <message>
+        <source>(without a title)</source>
+        <translation>(ohne Titel)</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>[deleted]</source>
+        <translation>[gelöscht]</translation>
+    </message>
+    <message>
+        <source>[Trash]</source>
+        <translation>[Papierkorb]</translation>
+    </message>
+    <message>
+        <source>These sentences stand in an old copy and nowhere in the project any more, neither in another document nor in the Trash. Shown: %1, with %2 words. Not shown: %3.</source>
+        <translation>Diese Sätze stehen in einer alten Kopie und nirgends mehr im Projekt, weder in einem anderen Dokument noch im Papierkorb. Gezeigt: %1, mit %2 Wörtern. Nicht gezeigt: %3.</translation>
+    </message>
+    <message>
+        <source>Old Passages (%1)</source>
+        <translation>Alte Textstellen (%1)</translation>
+    </message>
+    <message>
+        <source>the document is not in the project any more</source>
+        <translation>das Dokument ist nicht mehr im Projekt</translation>
+    </message>
+    <message>
+        <source>a snapshot of the project still has all of it</source>
+        <translation>in einer Momentaufnahme des Projekts steht noch alles davon</translation>
+    </message>
+    <message>
+        <source>(Something like it is in the project.)</source>
+        <translation>(Etwas Ähnliches steht im Projekt.)</translation>
+    </message>
+    <message>
+        <source>A copy that a sync program made of a backup</source>
+        <translation>Eine Kopie, die ein Synchronisierungsprogramm von einer Sicherung gemacht hat</translation>
+    </message>
+    <message>
+        <source>Its name is not one that the clean-up of the backups knows (an earlier title, or from before the project was encrypted), so nothing ever clears it away.</source>
+        <translation>Ihren Namen kennt das Aufräumen der Sicherungen nicht (ein früherer Titel oder aus der Zeit vor der Verschlüsselung des Projekts), darum räumt nichts sie je weg.</translation>
+    </message>
+    <message>
+        <source>It is not encrypted: anybody who has the file can read it.</source>
+        <translation>Sie ist nicht verschlüsselt: Wer die Datei hat, kann sie lesen.</translation>
+    </message>
+    <message>
+        <source>Suggested to stay in each folder: the newest ten backups, the last one of each day for 30 days, of each month for a year, and of each year for good. The others (%1) could go, but only after their old passages are kept in the project.</source>
+        <translation>In jedem Ordner sollen bleiben: die neuesten zehn Sicherungen, die letzte jedes Tages 30 Tage lang, jedes Monats ein Jahr lang und jedes Jahres für immer. Die anderen (%1) könnten weg, aber erst, wenn ihre alten Textstellen im Projekt aufgehoben sind.</translation>
+    </message>
+    <message>
+        <source>Not opened: %1. They stay as they are.</source>
+        <translation>Nicht geöffnet: %1. Sie bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>Backups of other projects, not compared: %1.</source>
+        <translation>Sicherungen anderer Projekte, nicht verglichen: %1.</translation>
+    </message>
+    <message>
+        <source>The fonts beside the backups take %1.</source>
+        <translation>Die Schriften neben den Sicherungen belegen %1.</translation>
+    </message>
+    <message>
+        <source>Pictures and other files that only an old copy has: %1, together %2.</source>
+        <translation>Bilder und andere Dateien, die nur eine alte Kopie hat: %1, zusammen %2.</translation>
+    </message>
+    <message>
+        <source>Backups and Copies (%1)</source>
+        <translation>Sicherungen und Kopien (%1)</translation>
+    </message>
+    <message>
+        <source>Cannot be read</source>
+        <translation>Nicht lesbar</translation>
+    </message>
+    <message>
+        <source>The text is missing</source>
+        <translation>Der Text fehlt</translation>
+    </message>
+    <message>
+        <source>Not in the binder</source>
+        <translation>Nicht im Binder</translation>
+    </message>
+    <message>
+        <source>The picture is missing</source>
+        <translation>Das Bild fehlt</translation>
+    </message>
+    <message>
+        <source>A save was cut off</source>
+        <translation>Ein Speichern wurde abgebrochen</translation>
+    </message>
+    <message>
+        <source>Files (%1)</source>
+        <translation>Dateien (%1)</translation>
+    </message>
+    <message>
+        <source>Open More Backups</source>
+        <translation>Weitere Sicherungen öffnen</translation>
+    </message>
+    <message>
+        <source>The six words of the recovery sheet for this backup:
+%1</source>
+        <translation>Die sechs Wörter vom Wiederherstellungsblatt für diese Sicherung:
+%1</translation>
+    </message>
+    <message>
+        <source>The six words of sheet %1, for this backup:
+%2</source>
+        <translation>Die sechs Wörter von Blatt %1, für diese Sicherung:
+%2</translation>
+    </message>
+    <message>
+        <source>This backup was encrypted before version 0.113:
+%1
+
+The file with the secret key opens it. It is called &quot;my-key-secret.asc&quot; and lies in your folder &quot;Quillbinder Keys&quot;. Choose it next, then type its passphrase.</source>
+        <translation>Diese Sicherung wurde vor Version 0.113 verschlüsselt:
+%1
+
+Die Datei mit dem geheimen Schlüssel öffnet sie. Sie heißt „my-key-secret.asc“ und liegt in Ihrem Ordner „Quillbinder Keys“. Wählen Sie sie als Nächstes aus, und geben Sie dann ihre Passphrase ein.</translation>
+    </message>
+    <message>
+        <source>Choose the Key File</source>
+        <translation>Schlüsseldatei auswählen</translation>
+    </message>
+    <message>
+        <source>Key files (*.asc *.gpg *.pgp *.key)</source>
+        <translation>Schlüsseldateien (*.asc *.gpg *.pgp *.key)</translation>
+    </message>
+    <message>
+        <source>The passphrase of this key:</source>
+        <translation>Die Passphrase dieses Schlüssels:</translation>
+    </message>
+    <message>
+        <source>Afterward you can choose what goes. Before that, nothing happens by itself.</source>
+        <translation>Danach können Sie auswählen, was gehen soll. Vorher geschieht nichts von selbst.</translation>
+    </message>
+    <message>
+        <source>Also those that a cleanup has kept in the project&apos;s collection</source>
+        <translation>Auch die, die beim Aufräumen in die Sammlung des Projekts gekommen sind</translation>
+    </message>
+    <message>
+        <source>Put It Into a &amp;New Document</source>
+        <translation>In ein &amp;neues Dokument übernehmen</translation>
+    </message>
+    <message>
+        <source>Makes a new document with this passage in the folder for research. The collection keeps its own.</source>
+        <translation>Legt im Recherche-Ordner ein neues Dokument mit dieser Textstelle an. In der Sammlung bleibt sie stehen.</translation>
+    </message>
+    <message>
+        <source>Delete From the &amp;Collection...</source>
+        <translation>Aus der &amp;Sammlung löschen...</translation>
+    </message>
+    <message>
+        <source>&amp;Earlier Cleanups...</source>
+        <translation>Früheres &amp;Aufräumen...</translation>
+    </message>
+    <message>
+        <source>What was put aside: bring it back, or delete it for good</source>
+        <translation>Was beiseitegelegt wurde: zurückholen oder endgültig löschen</translation>
+    </message>
+    <message>
+        <source>&amp;Back</source>
+        <translation>&amp;Zurück</translation>
+    </message>
+    <message>
+        <source>Clean &amp;Up...</source>
+        <translation>A&amp;ufräumen...</translation>
+    </message>
+    <message>
+        <source>Choose what goes. Nothing happens before you say so on the next page.</source>
+        <translation>Auswählen, was gehen soll. Nichts geschieht, bevor Sie es auf der nächsten Seite bestätigen.</translation>
+    </message>
+    <message>
+        <source>Old passage</source>
+        <translation>Alte Textstelle</translation>
+    </message>
+    <message>
+        <source>%1 (until %2)</source>
+        <translation>%1 (bis %2)</translation>
+    </message>
+    <message>
+        <source>Pictures and other files that were kept aside</source>
+        <translation>Bilder und andere Dateien, die aufgehoben wurden</translation>
+    </message>
+    <message>
+        <source>They are old copies, too, and the project has these files nowhere else. That is why they stay. For example:</source>
+        <translation>Auch sie sind alte Kopien, und das Projekt hat diese Dateien sonst nirgends. Deshalb bleiben sie. Zum Beispiel:</translation>
+    </message>
+    <message>
+        <source>The collection &quot;Old Passages&quot;</source>
+        <translation>Die Sammlung „Alte Textstellen“</translation>
+    </message>
+    <message>
+        <source>Every sentence that stood only in an old copy, kept by a cleanup.</source>
+        <translation>Jeder Satz, der nur noch in einer alten Kopie stand, beim Aufräumen aufgehoben.</translation>
+    </message>
+    <message>
+        <source>The project&apos;s collection</source>
+        <translation>Die Sammlung des Projekts</translation>
+    </message>
+    <message>
+        <source>Passages that a cleanup has kept in the project&apos;s collection: %1, together %2 words.</source>
+        <translation>Textstellen, die beim Aufräumen in die Sammlung des Projekts gekommen sind: %1, zusammen %2 Wörter.</translation>
+    </message>
+    <message>
+        <source>in the project&apos;s collection since %1</source>
+        <translation>in der Sammlung des Projekts seit %1</translation>
+    </message>
+    <message>
+        <source>With a tick: it goes</source>
+        <translation>Mit Haken: geht</translation>
+    </message>
+    <message>
+        <source>&amp;As Suggested</source>
+        <translation>&amp;Wie vorgeschlagen</translation>
+    </message>
+    <message>
+        <source>Only the &amp;Newest Three of This Folder Stay</source>
+        <translation>Nur die &amp;neuesten drei dieses Ordners bleiben</translation>
+    </message>
+    <message>
+        <source>For a device whose project also lies on your NAS or another device. It takes the folder of the chosen row.</source>
+        <translation>Für ein Gerät, dessen Projekt auch auf Ihrem NAS oder einem anderen Gerät liegt. Es gilt für den Ordner der ausgewählten Zeile.</translation>
+    </message>
+    <message>
+        <source>Please leave the program open. Stop brings everything back to where it was.</source>
+        <translation>Bitte lassen Sie das Programm offen. „Anhalten“ bringt alles dorthin zurück, wo es war.</translation>
+    </message>
+    <message>
+        <source>Cleanup of</source>
+        <translation>Aufgeräumt am</translation>
+    </message>
+    <message>
+        <source>Kept until</source>
+        <translation>Aufgehoben bis</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Stand</translation>
+    </message>
+    <message>
+        <source>Where</source>
+        <translation>Ort</translation>
+    </message>
+    <message>
+        <source>&amp;Undo the Cleanup...</source>
+        <translation>Aufräumen &amp;rückgängig machen...</translation>
+    </message>
+    <message>
+        <source>&amp;Delete for Good...</source>
+        <translation>&amp;Endgültig löschen...</translation>
+    </message>
+    <message>
+        <source>Show the &amp;Folder</source>
+        <translation>&amp;Ordner zeigen</translation>
+    </message>
+    <message>
+        <source>Backups: %1, snapshots: %2, other files of the project: %3.</source>
+        <translation>Sicherungen: %1, Momentaufnahmen: %2, andere Dateien des Projekts: %3.</translation>
+    </message>
+    <message>
+        <source>Also in: %1</source>
+        <translation>Auch in: %1</translation>
+    </message>
+    <message>
+        <source>Another device is making it now, or was cut off. It can bring the files back when it opens the project.</source>
+        <translation>Ein anderes Gerät räumt gerade auf oder wurde dabei unterbrochen. Es kann die Dateien zurückholen, wenn es das Projekt öffnet.</translation>
+    </message>
+    <message>
+        <source>Another device made it.</source>
+        <translation>Ein anderes Gerät hat aufgeräumt.</translation>
+    </message>
+    <message>
+        <source>It was cut off. Undo the Cleanup... brings the files back.</source>
+        <translation>Das Aufräumen wurde unterbrochen. „Aufräumen rückgängig machen...“ holt die Dateien zurück.</translation>
+    </message>
+    <message>
+        <source>The deleting was cut off. What is still there can be brought back or deleted.</source>
+        <translation>Das Löschen wurde unterbrochen. Was noch da ist, können Sie zurückholen oder löschen.</translation>
+    </message>
+    <message>
+        <source>This is a suggestion. What has a tick goes into a folder beside the backups, and you can bring it back for 30 days.</source>
+        <translation>Dies ist ein Vorschlag. Was einen Haken hat, kommt in einen Ordner neben den Sicherungen, und Sie können es 30 Tage lang zurückholen.</translation>
+    </message>
+    <message>
+        <source>This is a suggestion. What has a tick goes into a folder beside the backups, and you can bring it back for 30 days. The project is shared: its texts, pictures, and snapshots belong to all devices and stay.</source>
+        <translation>Dies ist ein Vorschlag. Was einen Haken hat, kommt in einen Ordner neben den Sicherungen, und Sie können es 30 Tage lang zurückholen. Das Projekt wird geteilt: Seine Texte, Bilder und Momentaufnahmen gehören allen Geräten und bleiben.</translation>
+    </message>
+    <message>
+        <source>This is a suggestion. What has a tick goes into a folder beside the backups, and you can bring it back for 30 days. The project is in Scrivener&apos;s format: its pictures and snapshots stay.</source>
+        <translation>Dies ist ein Vorschlag. Was einen Haken hat, kommt in einen Ordner neben den Sicherungen, und Sie können es 30 Tage lang zurückholen. Das Projekt hat das Format von Scrivener: Seine Bilder und Momentaufnahmen bleiben.</translation>
+    </message>
+    <message>
+        <source>%1: %2, %3</source>
+        <translation>%1: %2, %3</translation>
+    </message>
+    <message>
+        <source>&amp;Show Them...</source>
+        <translation>An&amp;zeigen...</translation>
+    </message>
+    <message>
+        <source>All snapshots stay (%1, %2)</source>
+        <translation>Alle Momentaufnahmen bleiben (%1, %2)</translation>
+    </message>
+    <message>
+        <source>The newest three of each document and those with a title of your own stay (%1 go, %2)</source>
+        <translation>Die neuesten drei jedes Dokuments und die mit eigenem Titel bleiben (%1 gehen, %2)</translation>
+    </message>
+    <message>
+        <source>No snapshot stays (%1 go, %2)</source>
+        <translation>Keine Momentaufnahme bleibt (%1 gehen, %2)</translation>
+    </message>
+    <message>
+        <source>Stays: it waits for the folder for backups</source>
+        <translation>Bleibt: Sie wartet auf den Ordner für Sicherungen</translation>
+    </message>
+    <message>
+        <source>Stays: files that no other copy has (%1)</source>
+        <translation>Bleibt: Dateien, die keine andere Kopie hat (%1)</translation>
+    </message>
+    <message>
+        <source>%1: %2 of %3 go, %4 of %5</source>
+        <translation>%1: %2 von %3 gehen, %4 von %5</translation>
+    </message>
+    <message>
+        <source>Files that go: %1, together %2.</source>
+        <translation>Dateien, die gehen: %1, zusammen %2.</translation>
+    </message>
+    <message>
+        <source>Nothing is chosen.</source>
+        <translation>Es ist nichts ausgewählt.</translation>
+    </message>
+    <message>
+        <source>Before that, every sentence that stands only in an old copy is kept in the project (passages: %1, words: %2).</source>
+        <translation>Vorher wird jeder Satz, der nur in einer alten Kopie steht, im Projekt aufgehoben (Textstellen: %1, Wörter: %2).</translation>
+    </message>
+    <message>
+        <source>Pictures That Nothing Uses</source>
+        <translation>Bilder, die nichts verwendet</translation>
+    </message>
+    <message>
+        <source>No text, card, object, or snapshot of the project uses these pictures any more. The backup that is made before the cleanup has them.</source>
+        <translation>Kein Text, keine Karte, kein Objekt und keine Momentaufnahme des Projekts verwendet diese Bilder noch. Die Sicherung, die vor dem Aufräumen gemacht wird, enthält sie.</translation>
+    </message>
+    <message>
+        <source>Making a backup of the project...</source>
+        <translation>Das Projekt wird gesichert...</translation>
+    </message>
+    <message>
+        <source>Reading the backup and comparing it with the project...</source>
+        <translation>Die Sicherung wird gelesen und mit dem Projekt verglichen...</translation>
+    </message>
+    <message>
+        <source>Keeping the old passages in the project...</source>
+        <translation>Die alten Textstellen werden im Projekt aufgehoben...</translation>
+    </message>
+    <message>
+        <source>Putting the files aside: %1 of %2</source>
+        <translation>Die Dateien werden beiseitegelegt: %1 von %2</translation>
+    </message>
+    <message>
+        <source>Reading everything once more: copy %1 of %2</source>
+        <translation>Alles wird noch einmal gelesen: Kopie %1 von %2</translation>
+    </message>
+    <message>
+        <source>Reading everything once more...</source>
+        <translation>Alles wird noch einmal gelesen...</translation>
+    </message>
+    <message>
+        <source>Bringing the files back: %1 of %2</source>
+        <translation>Die Dateien werden zurückgeholt: %1 von %2</translation>
+    </message>
+    <message>
+        <source>Deleting: %1 of %2</source>
+        <translation>Löschen: %1 von %2</translation>
+    </message>
+    <message>
+        <source>Cleaning up</source>
+        <translation>Aufräumen</translation>
+    </message>
+    <message>
+        <source>The project was not cleaned up. %1</source>
+        <translation>Das Projekt wurde nicht aufgeräumt. %1</translation>
+    </message>
+    <message>
+        <source>Every file is where it was.</source>
+        <translation>Jede Datei ist dort, wo sie war.</translation>
+    </message>
+    <message>
+        <source>The files that are not back lie in: %1</source>
+        <translation>Die Dateien, die noch nicht zurück sind, liegen in: %1</translation>
+    </message>
+    <message>
+        <source>Done. Files that were put aside: %1, together %2 (%3 backups, %4 files of the project).</source>
+        <translation>Fertig. Beiseitegelegte Dateien: %1, zusammen %2 (%3 Sicherungen, %4 Dateien des Projekts).</translation>
+    </message>
+    <message>
+        <source>Passages that are now kept in the project&apos;s collection: %1. They are under &quot;Old Passages&quot;.</source>
+        <translation>Textstellen, die jetzt in der Sammlung des Projekts aufgehoben sind: %1. Sie stehen unter „Alte Textstellen“.</translation>
+    </message>
+    <message>
+        <source>Everything was read once more: every sentence of what was put aside is in the project or in its collection.</source>
+        <translation>Alles wurde noch einmal gelesen: Jeder Satz aus dem, was beiseitegelegt wurde, steht im Projekt oder in seiner Sammlung.</translation>
+    </message>
+    <message>
+        <source>Files that stayed where they were: %1. The first: %2</source>
+        <translation>Dateien, die geblieben sind, wo sie waren: %1. Die erste: %2</translation>
+    </message>
+    <message>
+        <source>The space on the disk is free once you delete the files for good. Until then, Undo the Cleanup... brings them back.</source>
+        <translation>Der Platz auf dem Laufwerk wird frei, sobald Sie die Dateien endgültig löschen. Bis dahin holt „Aufräumen rückgängig machen...“ sie zurück.</translation>
+    </message>
+    <message>
+        <source>Undoing the cleanup</source>
+        <translation>Das Aufräumen wird rückgängig gemacht</translation>
+    </message>
+    <message>
+        <source>Everything is back where it was (files: %1, together %2). The collection &quot;Old Passages&quot; stays.</source>
+        <translation>Alles ist wieder dort, wo es war (Dateien: %1, zusammen %2). Die Sammlung „Alte Textstellen“ bleibt.</translation>
+    </message>
+    <message>
+        <source>Files that are back: %1. Not all could be brought back; they still lie where they were put aside.</source>
+        <translation>Zurückgeholte Dateien: %1. Nicht alle ließen sich zurückholen; die übrigen liegen noch dort, wo sie beiseitegelegt wurden.</translation>
+    </message>
+    <message>
+        <source>Deleting what was put aside</source>
+        <translation>Das Beiseitegelegte wird gelöscht</translation>
+    </message>
+    <message>
+        <source>Files deleted for good: %1, together %2.</source>
+        <translation>Endgültig gelöschte Dateien: %1, zusammen %2.</translation>
+    </message>
+    <message>
+        <source>Files deleted for good: %1, together %2. The others are still there. %3</source>
+        <translation>Endgültig gelöschte Dateien: %1, zusammen %2. Die anderen sind noch da. %3</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted. %1</source>
+        <translation>Es wurde nichts gelöscht. %1</translation>
+    </message>
+    <message>
+        <source>Before that, more passages were kept in the project&apos;s collection: %1.</source>
+        <translation>Vorher kamen weitere Textstellen in die Sammlung des Projekts: %1.</translation>
+    </message>
+    <message>
+        <source>What a cleanup put aside lies in a folder beside the backups. You can bring it back, or delete it for good.</source>
+        <translation>Was beim Aufräumen beiseitegelegt wurde, liegt in einem Ordner neben den Sicherungen. Sie können es zurückholen oder endgültig löschen.</translation>
+    </message>
+    <message>
+        <source>Of another device</source>
+        <translation>Von einem anderen Gerät</translation>
+    </message>
+    <message>
+        <source>Cut off</source>
+        <translation>Unterbrochen</translation>
+    </message>
+    <message>
+        <source>Partly deleted</source>
+        <translation>Teilweise gelöscht</translation>
+    </message>
+    <message>
+        <source>Waits for your answer</source>
+        <translation>Wartet auf Ihre Antwort</translation>
+    </message>
+    <message>
+        <source>Put aside</source>
+        <translation>Beiseitegelegt</translation>
+    </message>
+    <message>
+        <source>Nothing is put aside.</source>
+        <translation>Es ist nichts beiseitegelegt.</translation>
+    </message>
+    <message>
+        <source>First, Quillbinder makes a backup and compares it with the project. Then it keeps every sentence that stands only in an old copy in the project&apos;s collection &quot;Old Passages&quot;. Only then do the files go into a folder beside the backups.</source>
+        <translation>Zuerst macht Quillbinder eine Sicherung und vergleicht sie mit dem Projekt. Dann hebt es jeden Satz, der nur in einer alten Kopie steht, in der Sammlung „Alte Textstellen“ des Projekts auf. Erst danach kommen die Dateien in einen Ordner neben den Sicherungen.</translation>
+    </message>
+    <message>
+        <source>At the end everything is read once more. If a single sentence is missing, all files go back by themselves.</source>
+        <translation>Am Ende wird alles noch einmal gelesen. Fehlt ein einziger Satz, kommen alle Dateien von selbst zurück.</translation>
+    </message>
+    <message>
+        <source>Nothing is deleted. You can undo it for %1 days, and after that Quillbinder asks you.</source>
+        <translation>Es wird nichts gelöscht. Sie können es %1 Tage lang rückgängig machen, danach fragt Quillbinder Sie.</translation>
+    </message>
+    <message>
+        <source>Pictures and other files that no other copy of the project has are among them: %1, %2. The project itself does not have them any more.</source>
+        <translation>Darunter sind Bilder und andere Dateien, die keine andere Kopie des Projekts hat: %1, %2. Das Projekt selbst hat sie nicht mehr.</translation>
+    </message>
+    <message>
+        <source>No backup stays in this folder: %1. When the drive with the others fails, there is none.</source>
+        <translation>In diesem Ordner bleibt keine Sicherung: %1. Fällt das Laufwerk mit den übrigen aus, gibt es keine mehr.</translation>
+    </message>
+    <message>
+        <source>Clean Up</source>
+        <translation>Aufräumen</translation>
+    </message>
+    <message>
+        <source>Put the chosen files aside? (Files: %1, together %2)</source>
+        <translation>Die ausgewählten Dateien beiseitelegen? (Dateien: %1, zusammen %2)</translation>
+    </message>
+    <message>
+        <source>Every file goes back to where it was. A file that has taken its place meanwhile is not written over. The collection &quot;Old Passages&quot; stays as it is.</source>
+        <translation>Jede Datei kommt dorthin zurück, wo sie war. Eine Datei, die inzwischen an ihrer Stelle liegt, wird nicht überschrieben. Die Sammlung „Alte Textstellen“ bleibt, wie sie ist.</translation>
+    </message>
+    <message>
+        <source>Another device made this cleanup. Its files of the project come into this device&apos;s folder of the project.</source>
+        <translation>Ein anderes Gerät hat hier aufgeräumt. Seine Dateien des Projekts kommen in den Projektordner dieses Geräts.</translation>
+    </message>
+    <message>
+        <source>Undo the Cleanup</source>
+        <translation>Aufräumen rückgängig machen</translation>
+    </message>
+    <message>
+        <source>Undo the cleanup of %1?</source>
+        <translation>Das Aufräumen vom %1 rückgängig machen?</translation>
+    </message>
+    <message>
+        <source>They do not go to the Trash, and nothing can bring them back.</source>
+        <translation>Sie kommen nicht in den Papierkorb, und nichts kann sie zurückholen.</translation>
+    </message>
+    <message>
+        <source>Quillbinder reads them once more before that. A sentence that only they have goes into the project&apos;s collection &quot;Old Passages&quot; first.</source>
+        <translation>Vorher liest Quillbinder sie noch einmal. Ein Satz, den nur sie haben, kommt zuerst in die Sammlung „Alte Textstellen“ des Projekts.</translation>
+    </message>
+    <message>
+        <source>Pictures and other files that no other copy of the project has are among them: %1. They are gone then.</source>
+        <translation>Darunter sind Bilder und andere Dateien, die keine andere Kopie des Projekts hat: %1. Sie sind dann weg.</translation>
+    </message>
+    <message>
+        <source>Delete for Good</source>
+        <translation>Endgültig löschen</translation>
+    </message>
+    <message>
+        <source>Delete the files for good? (Files: %1, together %2)</source>
+        <translation>Die Dateien endgültig löschen? (Dateien: %1, zusammen %2)</translation>
+    </message>
+    <message>
+        <source>Delete From the Collection</source>
+        <translation>Aus der Sammlung löschen</translation>
+    </message>
+    <message>
+        <source>Delete this passage from the project&apos;s collection, %1 words?</source>
+        <translation>Diese Textstelle aus der Sammlung des Projekts löschen, %1 Wörter?</translation>
+    </message>
+    <message>
+        <source>When a backup or a snapshot still has it, it stays there. A later cleanup does not bring these sentences into the collection again.</source>
+        <translation>Steht sie noch in einer Sicherung oder Momentaufnahme, bleibt sie dort. Ein späteres Aufräumen bringt diese Sätze nicht wieder in die Sammlung.</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>The project is shared now. Files that belong to all devices (snapshots, pictures, and the like) stay aside for as long as it is: %1.</source>
+        <translation>Das Projekt ist jetzt geteilt. Solange es das ist, bleiben Dateien, die allen Geräten gehören (Momentaufnahmen, Bilder und Ähnliches), beiseitegelegt: %1.</translation>
+    </message>
+    <message>
+        <source>Files that are back where they were: %1, together %2. The collection &quot;Old Passages&quot; stays.</source>
+        <translation>Dateien, die wieder an ihrem Platz sind: %1, zusammen %2. Die Sammlung „Alte Textstellen“ bleibt.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::projectcheck</name>
+    <message>
+        <source>It could not be read to its end.</source>
+        <translation>Sie ließ sich nicht bis zum Ende lesen.</translation>
+    </message>
+    <message>
+        <source>It is damaged.</source>
+        <translation>Sie ist beschädigt.</translation>
+    </message>
+    <message>
+        <source>The project file could not be read.</source>
+        <translation>Die Projektdatei ließ sich nicht lesen.</translation>
+    </message>
+    <message>
+        <source>It is too large to be decrypted in memory. Help &gt; Encryption of Projects can make a decrypted copy of it, and that copy can be looked at.</source>
+        <translation>Sie ist zu groß, um im Arbeitsspeicher entschlüsselt zu werden. Hilfe &gt; Verschlüsselung von Projekten kann eine entschlüsselte Kopie davon machen, und in dieser Kopie lässt sich nachsehen.</translation>
+    </message>
+    <message>
+        <source>There is no Quillbinder project in it.</source>
+        <translation>Darin ist kein Quillbinder-Projekt.</translation>
+    </message>
+    <message>
+        <source>%1 of its files could not be read. The others were compared.</source>
+        <translation>%1 ihrer Dateien ließen sich nicht lesen. Die anderen wurden verglichen.</translation>
+    </message>
+    <message>
+        <source>None of its texts was recognized.</source>
+        <translation>Keiner ihrer Texte wurde erkannt.</translation>
+    </message>
+    <message>
+        <source>Recovery draft</source>
+        <translation>Wiederherstellungsentwurf</translation>
+    </message>
+    <message>
+        <source>It was stopped.</source>
+        <translation>Es wurde angehalten.</translation>
+    </message>
+    <message>
+        <source>%1 is not in it as it is in the project.</source>
+        <translation>%1 steht darin nicht so, wie es im Projekt steht.</translation>
+    </message>
+    <message>
+        <source>The folder %1 could not be made.</source>
+        <translation>Der Ordner %1 ließ sich nicht anlegen.</translation>
+    </message>
+    <message>
+        <source>%1 is there already.</source>
+        <translation>%1 ist schon da.</translation>
+    </message>
+    <message>
+        <source>It is not in the collection any more.</source>
+        <translation>Sie steht nicht mehr in der Sammlung.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiDownloadRow</name>
+    <message>
+        <source>Download</source>
+        <translation>Download</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Stops the download; what was fetched is kept, and the next download goes on from there</source>
+        <translation>Hält den Download an; das Geladene bleibt erhalten, und der nächste Download macht dort weiter</translation>
+    </message>
+    <message>
+        <source>Checking what was downloaded...</source>
+        <translation>Heruntergeladenes wird geprüft...</translation>
+    </message>
+    <message>
+        <source>Downloading %1...</source>
+        <translation>%1 wird heruntergeladen...</translation>
+    </message>
+    <message>
+        <source>Download (%1)</source>
+        <translation>Download (%1)</translation>
+    </message>
+    <message>
+        <source>Another download is running (%1). The button works again when it is finished.</source>
+        <translation>Ein anderer Download läuft (%1). Die Schaltfläche geht wieder, sobald er fertig ist.</translation>
+    </message>
+    <message>
+        <source>%1 may be used for non-commercial purposes only (%2). Download it?</source>
+        <translation>%1 darf nur für nicht kommerzielle Zwecke verwendet werden (%2). Herunterladen?</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiModelList</name>
+    <message>
+        <source>Read Aloud</source>
+        <translation>Vorlesen</translation>
+    </message>
+    <message>
+        <source>Speech Transcription</source>
+        <translation>Sprachtranskription</translation>
+    </message>
+    <message>
+        <source>Handwriting</source>
+        <translation>Handschrift</translation>
+    </message>
+    <message>
+        <source>Handwriting (word list)</source>
+        <translation>Handschrift (Wortliste)</translation>
+    </message>
+    <message>
+        <source>Read Aloud (voices)</source>
+        <translation>Vorlesen (Stimmen)</translation>
+    </message>
+    <message>
+        <source>Read Aloud (styles)</source>
+        <translation>Vorlesen (Sprechstile)</translation>
+    </message>
+    <message>
+        <source>Fits</source>
+        <translation>Passt</translation>
+    </message>
+    <message>
+        <source>Fits later</source>
+        <translation>Passt später</translation>
+    </message>
+    <message>
+        <source>Does not fit</source>
+        <translation>Passt nicht</translation>
+    </message>
+    <message>
+        <source>Not known</source>
+        <translation>Unbekannt</translation>
+    </message>
+    <message>
+        <source>Downloaded</source>
+        <translation>Heruntergeladen</translation>
+    </message>
+    <message>
+        <source>Not published yet</source>
+        <translation>Noch nicht veröffentlicht</translation>
+    </message>
+    <message>
+        <source>Not downloaded</source>
+        <translation>Nicht heruntergeladen</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Modell</translation>
+    </message>
+    <message>
+        <source>Function</source>
+        <translation>Funktion</translation>
+    </message>
+    <message>
+        <source>Size on disk</source>
+        <translation>Größe auf dem Datenträger</translation>
+    </message>
+    <message>
+        <source>Memory</source>
+        <translation>Speicher</translation>
+    </message>
+    <message>
+        <source>This computer</source>
+        <translation>Dieser Computer</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Zustand</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Download</translation>
+    </message>
+    <message>
+        <source>From Folder...</source>
+        <translation>Aus Ordner...</translation>
+    </message>
+    <message>
+        <source>Takes the files of this model from a folder, for a computer without a connection: the files as another computer has downloaded them. Each one is checked.</source>
+        <translation>Übernimmt die Dateien dieses Modells aus einem Ordner, für einen Computer ohne Verbindung: die Dateien, wie ein anderer Computer sie heruntergeladen hat. Jede wird geprüft.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Stops the download; what was fetched is kept, and the next download goes on from there</source>
+        <translation>Hält den Download an; das Geladene bleibt erhalten, und der nächste Download macht dort weiter</translation>
+    </message>
+    <message>
+        <source>Files of removed models</source>
+        <translation>Dateien entfernter Modelle</translation>
+    </message>
+    <message>
+        <source>Quillbinder no longer uses these files. Tick the ones to remove.</source>
+        <translation>Quillbinder verwendet diese Dateien nicht mehr. Haken Sie an, welche entfernt werden sollen.</translation>
+    </message>
+    <message>
+        <source>They belong to models that this version of Quillbinder no longer offers. A file you put there yourself cannot be downloaded again.</source>
+        <translation>Sie gehören zu Modellen, die diese Version von Quillbinder nicht mehr anbietet. Eine Datei, die Sie selbst dort abgelegt haben, lässt sich nicht erneut herunterladen.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Größe</translation>
+    </message>
+    <message>
+        <source>Remove These Files</source>
+        <translation>Diese Dateien entfernen</translation>
+    </message>
+    <message>
+        <source>Checking what was downloaded...</source>
+        <translation>Heruntergeladenes wird geprüft...</translation>
+    </message>
+    <message>
+        <source>The models of %1 are missing here: its version %2 is too old for this list. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts brings the program&apos;s own version.</source>
+        <translation>Die Modelle von %1 fehlen hier: Die Version %2 ist zu alt für diese Liste. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren bringt die Version des Programms.</translation>
+    </message>
+    <message>
+        <source>Remove These Files (%1)</source>
+        <translation>Diese Dateien entfernen (%1)</translation>
+    </message>
+    <message>
+        <source>The catalog has no models for this function yet.</source>
+        <translation>Der Katalog enthält für diese Funktion noch keine Modelle.</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Lizenz: %1</translation>
+    </message>
+    <message>
+        <source>Remove Partial Download</source>
+        <translation>Teil-Download entfernen</translation>
+    </message>
+    <message>
+        <source>The files of %1 are checked and copied...</source>
+        <translation>Die Dateien von %1 werden geprüft und kopiert...</translation>
+    </message>
+    <message>
+        <source>Downloading %1...</source>
+        <translation>%1 wird heruntergeladen...</translation>
+    </message>
+    <message>
+        <source>Folder With the Model&apos;s Files</source>
+        <translation>Ordner mit den Dateien des Modells</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this computer? It can be downloaded again.</source>
+        <translation>%1 von diesem Computer entfernen? Es lässt sich erneut herunterladen.</translation>
+    </message>
+    <message>
+        <source>Read Aloud fetches it again by itself when it needs it for Qwen3-TTS.</source>
+        <translation>Vorlesen lädt es von selbst wieder herunter, wenn es das für Qwen3-TTS braucht.</translation>
+    </message>
+    <message>
+        <source>%1 is removed.</source>
+        <translation>%1 wurde entfernt.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>und %1 weitere</translation>
+    </message>
+    <message>
+        <source>Remove these files for good (%1)?
+
+%2
+
+They cannot be downloaded again if you made them yourself.</source>
+        <translation>Diese Dateien endgültig entfernen (%1)?
+
+%2
+
+Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.</translation>
+    </message>
+    <message>
+        <source>The files of removed models are removed.</source>
+        <translation>Die Dateien entfernter Modelle wurden entfernt.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::cleanup</name>
+    <message>
+        <source>%1 is damaged.</source>
+        <translation>%1 ist beschädigt.</translation>
+    </message>
+    <message>
+        <source>there is another file with this name</source>
+        <translation>dort liegt eine andere Datei mit diesem Namen</translation>
+    </message>
+    <message>
+        <source>the folder %1 could not be made</source>
+        <translation>der Ordner %1 ließ sich nicht anlegen</translation>
+    </message>
+    <message>
+        <source>its copy is not the same</source>
+        <translation>ihre Kopie ist nicht gleich</translation>
+    </message>
+    <message>
+        <source>Nothing was chosen.</source>
+        <translation>Es wurde nichts ausgewählt.</translation>
+    </message>
+    <message>
+        <source>The folder %1 could not be made or written: %2</source>
+        <translation>Der Ordner %1 ließ sich nicht anlegen oder beschreiben: %2</translation>
+    </message>
+    <message>
+        <source>Quillbinder put these files aside when a project was cleaned up (Project &gt; Check and Clean Up...).
+Undo the Cleanup... in the same window brings them back.
+Please do not change anything in this folder by hand.
+</source>
+        <translation>Quillbinder hat diese Dateien beiseitegelegt, als ein Projekt aufgeräumt wurde (Projekt &gt; Prüfen und aufräumen...).
+„Aufräumen rückgängig machen...“ im selben Fenster holt sie zurück.
+Bitte ändern Sie in diesem Ordner nichts von Hand.
+</translation>
+    </message>
+    <message>
+        <source>The program&apos;s own folder could not be written: %1</source>
+        <translation>Der eigene Ordner des Programms ließ sich nicht beschreiben: %1</translation>
+    </message>
+    <message>
+        <source>it is not there any more</source>
+        <translation>sie ist nicht mehr da</translation>
+    </message>
+    <message>
+        <source>it was changed meanwhile</source>
+        <translation>sie wurde inzwischen geändert</translation>
+    </message>
+    <message>
+        <source>it could not be moved</source>
+        <translation>sie ließ sich nicht verschieben</translation>
+    </message>
+    <message>
+        <source>It was stopped.</source>
+        <translation>Es wurde angehalten.</translation>
+    </message>
+    <message>
+        <source>No file could be put aside.</source>
+        <translation>Es ließ sich keine Datei beiseitelegen.</translation>
+    </message>
+    <message>
+        <source>This cleanup was not finished.</source>
+        <translation>Dieses Aufräumen wurde nicht abgeschlossen.</translation>
+    </message>
+    <message>
+        <source>It was not looked through.</source>
+        <translation>Es wurde nicht durchgesehen.</translation>
+    </message>
+    <message>
+        <source>%1 could not be read: %2</source>
+        <translation>%1 ließ sich nicht lesen: %2</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read any more.</source>
+        <translation>%1 lässt sich nicht mehr lesen.</translation>
+    </message>
+    <message>
+        <source>%1 files were put aside, and %2 are there.</source>
+        <translation>%1 Dateien wurden beiseitegelegt, und %2 sind da.</translation>
+    </message>
+    <message>
+        <source>%1 is missing in the project.</source>
+        <translation>%1 fehlt im Projekt.</translation>
+    </message>
+    <message>
+        <source>The project has %1 documents with %2 words, and had %3 with %4.</source>
+        <translation>Das Projekt hat %1 Dokumente mit %2 Wörtern und hatte %3 mit %4.</translation>
+    </message>
+    <message>
+        <source>A sentence could not be written into the collection.</source>
+        <translation>Ein Satz ließ sich nicht in die Sammlung schreiben.</translation>
+    </message>
+    <message>
+        <source>%1 is not on the disk as it was written.</source>
+        <translation>%1 steht nicht so auf dem Laufwerk, wie es geschrieben wurde.</translation>
+    </message>
+    <message>
+        <source>The collection &quot;Old Passages&quot; did not reach the device that hosts the project. Is it connected?</source>
+        <translation>Die Sammlung „Alte Textstellen“ hat das Gerät nicht erreicht, bei dem das Projekt liegt. Ist es verbunden?</translation>
+    </message>
+    <message>
+        <source>Not every sentence of the old copies is kept.</source>
+        <translation>Nicht jeder Satz der alten Kopien ist aufgehoben.</translation>
+    </message>
+    <message>
+        <source>The project was not looked through.</source>
+        <translation>Das Projekt wurde nicht durchgesehen.</translation>
+    </message>
+    <message>
+        <source>Not every file of the project is in order. Look under &quot;Files&quot; first: a backup may be needed to repair it.</source>
+        <translation>Nicht jede Datei des Projekts ist in Ordnung. Sehen Sie zuerst unter „Dateien“ nach: Vielleicht wird eine Sicherung gebraucht, um sie zu reparieren.</translation>
+    </message>
+    <message>
+        <source>The project is shared, and it cannot be changed here now. It has to be connected.</source>
+        <translation>Das Projekt wird geteilt und lässt sich hier gerade nicht ändern. Es muss verbunden sein.</translation>
+    </message>
+    <message>
+        <source>The project is shared with Live Sync, and it lies in the folder of a sync program as well. Take it out of that folder first.</source>
+        <translation>Das Projekt wird mit Live Sync geteilt und liegt außerdem im Ordner eines Synchronisierungsprogramms. Nehmen Sie es zuerst aus diesem Ordner heraus.</translation>
+    </message>
+    <message>
+        <source>The backup could not be made.</source>
+        <translation>Die Sicherung ließ sich nicht machen.</translation>
+    </message>
+    <message>
+        <source>The backup that was just made is not the same as the project: %1</source>
+        <translation>Die gerade gemachte Sicherung ist nicht gleich dem Projekt: %1</translation>
+    </message>
+    <message>
+        <source>Not everything could be put back:</source>
+        <translation>Nicht alles ließ sich zurückholen:</translation>
+    </message>
+    <message>
+        <source>The titles of the snapshots: %1</source>
+        <translation>Die Titel der Momentaufnahmen: %1</translation>
     </message>
 </context>
 </TS>

@@ -141,17 +141,17 @@ QList<qb::media::Backend> MediaEngine::backends() const
     win.available = QFileInfo::exists(backendFile(dir, win.id));
     win.note = win.available ? tr("Plays what Windows plays (MP3, AAC, H.264, WMA, WAV, FLAC ...); more formats come with "
                                   "codec extensions from the Microsoft Store.")
-                             : tr("Qt's Windows backend is missing in the add-on (%1).").arg(QDir::toNativeSeparators(backendFile(dir, win.id)));
+                             : tr("Qt's Windows backend is missing in the part \"Media Playback\" (%1). Help > Add-ons and Updates > Add-on Manager > Repair Parts puts it back.").arg(QDir::toNativeSeparators(backendFile(dir, win.id)));
     out << win;
 
     qb::media::Backend ff;
     ff.id = QStringLiteral("ffmpeg");
-    ff.name = tr("FFmpeg (add-on \"Extra Video and Audio Formats\")");
+    ff.name = tr("FFmpeg (the part \"Extra Video and Audio Formats\")");
     ff.available = !ffmpegBackendDir(*this).isEmpty();
     // (Windows 0.106.0: since Windows 0.93.0 the add-on brings the project's own LGPL build of FFmpeg, not Qt's)
     ff.note = ff.available ? tr("Plays more formats (also Ogg, Opus, WebM, Matroska ...) with the FFmpeg libraries that "
-                                "this add-on brings.")
-                           : tr("Install the add-on \"Extra Video and Audio Formats\" (and switch it on) to use it.");
+                                "this part brings.")
+                           : tr("The part \"Extra Video and Audio Formats\" is switched off or missing (Help > Add-ons and Updates > Add-on Manager).");
     // the extra formats first: they are the default while the add-on is there
     if (ff.available)
         out.prepend(ff);

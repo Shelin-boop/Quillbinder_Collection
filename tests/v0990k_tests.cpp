@@ -199,7 +199,9 @@ int main(int argc, char **argv)
                                                         {QStringLiteral("/home/writer/Google Drive/x"), QStringLiteral("Google Drive")},
                                                         {QStringLiteral("/Users/writer/iCloud Drive/x"), QStringLiteral("iCloud")},
                                                         {QStringLiteral("/home/writer/Syncthing/x"), QStringLiteral("Syncthing")},
-                                                        {QStringLiteral("/home/writer/pCloudDrive/x"), QString()},
+                                                        {QStringLiteral("/home/writer/pCloudDrive/x"), QStringLiteral("pCloud")}, // (Windows 0.114.0: as "iCloudDrive", which is the folder's name there)
+                                                        {QStringLiteral("/home/writer/iCloudDrive/x"), QStringLiteral("iCloud")},
+                                                        {QStringLiteral("/home/writer/pCloudy/x"), QString()},
                                                         {QStringLiteral("/home/writer/pCloud/x"), QStringLiteral("pCloud")},
                                                         {QStringLiteral("/home/writer/MEGA/x"), QStringLiteral("MEGA")},
                                                         {QStringLiteral("/home/writer/Megapixels/x"), QString()},

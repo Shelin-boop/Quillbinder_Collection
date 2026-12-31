@@ -41,6 +41,7 @@
 #include <QThreadPool>
 
 #include <cstdlib>
+#include <memory>
 #include <QHash>
 #include <QCommandLineParser>
 #include <QDesktopServices>
@@ -346,11 +347,6 @@ int main(int argc, char **argv)
     // plug-ins load. The AppImage's start script has done it already, with a window; this is for a program update, which
     // carries them beside its program file, and for a start without that script.
     if (!selftest) {
-        // audit BUILTIN-8: a writer who had add-ons before (0.99.0) is told which parts came back, switched on
-        const bool hadAddons = QDir(qb::addons::addonsRoot()).exists();
-        QSet<QString> before;
-        for (const qb::addons::Installed &in : qb::addons::installedAddons())
-            before.insert(in.manifest.id);
         QStringList problems;
         for (const QString &dir : qb::addons::builtinFolders()) {
             QStringList log;
@@ -378,13 +374,35 @@ int main(int argc, char **argv)
             for (const QString &l : log)
                 qb::crash::note(QStringLiteral("built-in parts: ") + l);
         }
-        QStringList added;
-        if (hadAddons)
-            for (const qb::addons::Installed &in : qb::addons::installedAddons())
-                if (in.builtIn && !before.contains(in.manifest.id))
-                    added << in.manifest.name;
-        added.sort();
-        qb::addons::addStartNotice(qb::addons::partsInstalledNotice(added));
+        // 0.114.0: an engine (or another part of the second folder) that was removed or is damaged comes back at the start, from the
+        // program's own files; before the plug-ins load, so that none of its libraries is in use. The usual start only looks at the
+        // files' names and sizes.
+        const QStringList due = qb::addons::bundledDue();
+        if (!due.isEmpty()) {
+            QStringList log;
+            QString error;
+            std::unique_ptr<qb::FullInstallWindow> win;
+            if (!QB_TEST_ENV_SET("QB_NO_DIALOGS") && QGuiApplication::platformName() != QLatin1String("offscreen")) {
+                qint64 bytes = 0;
+                for (const QString &id : due)
+                    bytes += QFileInfo(qb::addons::bundledPackage(id)).size();
+                win = std::make_unique<qb::FullInstallWindow>(int(due.size()), bytes);
+                win->show();
+                QCoreApplication::processEvents();
+            }
+            const bool ok = qb::addons::putBundledBack(due, &log, &error, [&win](int done, int total, const QString &name, qint64 doneBytes) {
+                if (win) {
+                    win->setProgress(done, total, name, doneBytes);
+                    QCoreApplication::processEvents();
+                }
+            });
+            if (!ok) {
+                qWarning("built-in parts: a part could not be put back: %s", qPrintable(error));
+                problems << error;
+            }
+            for (const QString &l : log)
+                qb::crash::note(QStringLiteral("built-in parts: ") + l);
+        }
         // audit BUILTIN-4: a part that could not be installed is told, with the way to repair it
         if (!problems.isEmpty())
             qb::addons::addStartNotice(QCoreApplication::translate("main", "Not every part of the program could be installed:\n%1\n\nHelp > "
@@ -392,6 +410,7 @@ int main(int argc, char **argv)
                                            .arg(problems.join(QLatin1Char('\n'))));
         qb::addons::pruneOldPartCopies();
         qb::addons::pruneLanguageAddons();
+        qb::addons::pruneOldVersions(); // 0.114.0: the small updates up to 0.106 that lie there and never start again
     }
     qb::compile::PluginManager::instance().load();
 

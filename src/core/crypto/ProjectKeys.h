@@ -237,10 +237,12 @@ void forget(const QString &set);
 
 // ---- for a backup: the recovery key as a file of its own (armored, locked by the words), and the text that says how to open the backup
 QByteArray lockedRecoveryKey(const QString &projectFolder);
-QString backupReadme(const QString &id, const QString &sheet, const QString &lockedBackupName);
+QString backupReadme(const QString &id, const QString &sheet, const QString &lockedBackupName, const QString &fontsFolder = {});
 // The commands with which GnuPG alone decrypts every file of a project's folder into another one, for the shell of "windows" or "linux" (PowerShell, a terminal). They
 // take the recovery key out of the folder, and ask for its words. In the README of every backup and in Help > Encryption of Projects
 QString gpgCommands(const QString &system);
+// the project's number in the name of its recovery key: "Quillbinder recovery key #K7T2M", since 0.114.0 with a hint in parentheses behind it
+inline QString projectIdIn(const QString &keyName) { return keyName.section(QLatin1Char('#'), 1).section(QLatin1Char(' '), 0, 0); }
 inline QString recoveryKeyName() { return QStringLiteral("recovery-key-locked.asc"); }
 inline QString lockedBackupName() { return QStringLiteral("backup.zip.gpg"); }
 
