@@ -2,6 +2,13 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0115j, and A-W09's new questions (0.115.0: joined projects that do not open, the locks of the server)
+
+- `qb_v0115j_tests` (`QB_V0115J_PART=gone|damaged|nokey|windows`, about 20 s): this process is the tablet, with its main window; the PC is a process of its own. "windows" makes the pictures of the list and of the four questions, in both languages.
+  On a tablet the PC is a second process that is spoken to, as in `v0113s`; Android's freezer of cached apps is off for it.
+- **A-W09** has the server's question about other locks (`change`) twice, with **Don't Allow** and with **Allow**: it names every device and is the longest of them.
+- `qb_v0115n_tests` is in Linux's line only: it needs the real server program. It covers `src/core/collab/ServerLocks.*` and `ServiceVault.cpp`, which hold what a device does with the server's questions.
+
 ## v0115t (0.115.0: the table of contents of a Word file)
 
 - `qb_v0115t_tests` (xvfb, about 5 s): the entries that stand in Word's field before an update (names, levels, links and their bookmarks, nothing beside them), the styles `TOC1` to `TOC6`, the outline levels (own styles in, the book's name on its title page out), one level only, no

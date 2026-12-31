@@ -1290,7 +1290,7 @@ static void testWindows(const QString &tmp)
         return open;
     };
     const auto text = [](QWidget *w, const char *name) {
-        const auto *l = w->findChild<QLabel *>(QLatin1String(name));
+        const auto *l = w ? w->findChild<QLabel *>(QLatin1String(name)) : nullptr;
         return l ? l->text() : QString();
     };
     const auto press = [](QWidget *w, const char *name) { w->findChild<QPushButton *>(QLatin1String(name))->click(); };
@@ -1375,6 +1375,39 @@ static void testWindows(const QString &tmp)
         fake.calls.clear();
     }
 
+    // 0.115.0: other locks need a yes (Linux checks the server's side of it in v0115n)
+    std::printf("== other locks are asked for\n");
+    {
+        LiveSyncControl::VaultQuestion q{QStringLiteral("s1"), QStringLiteral("NAS <1>"), QStringLiteral("change"), QString(), {}};
+        q.change.locks = QStringList{QStringLiteral("token"), QStringLiteral("devices"), QStringLiteral("file")};
+        q.change.added = QStringList{QStringLiteral("Phone <b>")};
+        q.change.devices = QStringList{QStringLiteral("Desk"), QStringLiteral("Tablet")};
+        q.change.removed = QStringList{QStringLiteral("Laptop")};
+        inFront(false);
+        fake.vaultQuestionList = {q};
+        emit fake.vaultAsked(q);
+        pause(300);
+        check(!ask(), QStringLiteral("other locks are chosen while the app is put away: no window"));
+        inFront(true);
+        check(ask() && ask()->windowTitle() == QLatin1String("Change the Server's Locks") && text(ask(), "vaultAskText").contains(QLatin1String("NAS <1>")), QStringLiteral("... the question comes when the app is in front again"));
+        fake.vaultQuestionList.clear();
+        const QString what = text(ask(), "vaultAskWhat");
+        check(what.contains(QLatin1String("a token (ESP32), your own devices, a key file on another device")) && what.contains(QLatin1String("New devices that could open them: Phone <b>"))
+                  && what.contains(QLatin1String("Devices that go on: Desk, Tablet")) && what.contains(QLatin1String("could not open them any more: Laptop")), QStringLiteral("... with everything that would change"), what);
+        fake.calls.clear();
+        if (ask())
+            ask()->close(); // (as Android's Back does)
+        check(!ask() && fake.calls == QStringList{QStringLiteral("vault:s1:change:0")}, QStringLiteral("closing the window is a no"), fake.calls.join(QLatin1Char('\n')));
+        emit fake.vaultAsked(q);
+        fake.calls.clear();
+        press(ask(), "vaultAskAllow");
+        check(!ask() && fake.calls == QStringList{QStringLiteral("vault:s1:change:1")}, QStringLiteral("Allow is a yes"), fake.calls.join(QLatin1Char('\n')));
+        emit fake.vaultAsked(q);
+        fake.calls.clear();
+        emit fake.vaultAskEnded(q.server, q.kind);
+        check(!ask() && fake.calls.isEmpty(), QStringLiteral("answered on another device: the question goes without an answer"));
+    }
+
     std::printf("== \"Put on the Server\" with an encrypted project\n");
     fake.serverList = {{QStringLiteral("s1"), QStringLiteral("NAS")}};
     PutOnServerDialog *d = showPutOnServerDialog(&win, m.folder, QStringLiteral("Night Ferry"));
@@ -1410,7 +1443,7 @@ static void testWindows(const QString &tmp)
     QTranslator german;
     if (german.load(QStringLiteral(":/translations/quillbinder_de.qm"))) {
         qApp->installTranslator(&german);
-        for (const auto &[kind, key] : {std::pair{"open", ""}, {"emergency", "x"}}) {
+        for (const auto &[kind, key] : {std::pair{"open", ""}, {"emergency", "x"}, {"change", "x"}}) {
             emit fake.vaultAsked({QStringLiteral("s1"), QStringLiteral("NAS"), QLatin1String(kind), QLatin1String(key)});
             QString all;
             for (const QLabel *l : ask()->findChildren<QLabel *>())

@@ -12,6 +12,9 @@ Manual in the program) describes every function.
   The question "Close and Stop Hosting" comes only when no server is connected, or when it does not answer.
 
 <!-- 0.115 part: the locks of the NAS server -->
+- **Other locks for the encrypted projects on the NAS need a yes on one of your allowed devices.** Before, the password of the server's page was enough while the locks were open: somebody who knew it could let in a device of their own. Now the page waits after **Change the Locks**, and
+  {{APP}} asks on the devices that the locks allow so far; the question names every new device. A no, or no answer within ten minutes, changes nothing. The device that says yes needs version 0.115.
+- **You are not locked out when none of your allowed devices is left.** **No Allowed Device Is Left...** on the server's page sets the encrypted projects aside, with their locks and still encrypted, and you set up new locks with the devices that you have now. Nothing is deleted.
 
 <!-- 0.115 part: the connecting server, its login, the official server and the legal notice -->
 
@@ -31,6 +34,10 @@ Manual in the program) describes every function.
 - **A shared project can stay in the folder of a sync program.** No window warns about the place any more, and {{APP}} no longer advises you to move the project. A window still tells you when another program changed something in the project's folder.
 
 <!-- 0.115 part: leaving a joined project, snapshot titles -->
+- **A joined project that cannot be opened any more can be left and joined again.** The folder of its copy was gone, its files were damaged, or no key on the device opened them: then the project could neither be opened nor joined once more. **Join a Project...** lists such a copy now, with
+  what is wrong with it and **Leave...**. Nothing in its folder is deleted, and what was not sent yet is kept as a recovery draft.
+- **A device that you allow later goes on in the copy that it has.** It concerns encrypted projects from before 0.113 on the NAS: a device that had joined such a project before you ticked it could not use its copy, and had to join a second time.
+- **Two snapshots that two devices take at the same moment both keep their titles.** When the devices were not connected with each other, one of the two titles was lost. The texts were always complete.
 
 <!-- 0.115 part: the format bar -->
 - **The two color buttons of the format bar show the color of your text.** The bar under the letter *T* and under the pen shows the color at the cursor or of the selection. Before, it showed the color that the next click would apply, so black text could stand

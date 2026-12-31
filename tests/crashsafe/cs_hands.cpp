@@ -2973,8 +2973,16 @@ void caseAW09()
 
         // (Android 0.112.0) the questions of a Quillbinder server about its locks: the longest one with Don't Allow, the shorter with Allow
         step(who + QStringLiteral("a server asks this tablet to open its locks"));
-        for (const auto &[kind, key, choice] : {std::tuple("emergency", "0123456789ABCDEF", "vaultAskRefuse"), std::tuple("open", "", "vaultAskAllow")}) {
-            emit livesync::liveSyncControl().vaultAsked({QStringLiteral("no-server"), QStringLiteral("Quillbinder Server im Arbeitszimmer"), QLatin1String(kind), QLatin1String(key)});
+        // (Android 0.115.0) and the one about other locks, which names every device
+        collab::serverlocks::LockChange other;
+        other.locks = QStringList{QStringLiteral("token"), QStringLiteral("devices"), QStringLiteral("file")};
+        other.devices = QStringList{QStringLiteral("PC im Arbeitszimmer"), QStringLiteral("Android Device")};
+        other.added = QStringList{QStringLiteral("Laptop in the Kitchen"), QStringLiteral("The Old Tablet of the Lighthouse Keeper")};
+        other.removed = QStringList{QStringLiteral("PC of before 0.114")};
+        for (const auto &[kind, key, choice] : {std::tuple("change", "0123456789ABCDEF", "vaultAskRefuse"), std::tuple("change", "", "vaultAskAllow"), std::tuple("emergency", "0123456789ABCDEF", "vaultAskRefuse"),
+                                                std::tuple("open", "", "vaultAskAllow")}) {
+            emit livesync::liveSyncControl().vaultAsked({QStringLiteral("no-server"), QStringLiteral("Quillbinder Server im Arbeitszimmer"), QLatin1String(kind), QLatin1String(key),
+                                                         QLatin1String(kind) == QLatin1String("change") ? other : collab::serverlocks::LockChange()});
             QPointer<livesync::VaultAskDialog> asked;
             for (livesync::VaultAskDialog *d : w->findChildren<livesync::VaultAskDialog *>())
                 if (d->isVisible())

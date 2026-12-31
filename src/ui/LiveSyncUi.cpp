@@ -276,12 +276,7 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
 
     connect(m_share, &QAction::triggered, this, [this] { share(); });
     // (0.103.0, item 212: what the writer does with Live Sync starts it, if it has not started in this session yet)
-    connect(m_join, &QAction::triggered, this, [this] {
-        if (!readyForUse(m_window))
-            return;
-        JoinDialog *d = showJoinDialog(m_window);
-        connect(d, &JoinDialog::openProject, this, &LiveSyncUi::openProjectRequested, Qt::UniqueConnection);
-    });
+    connect(m_join, &QAction::triggered, this, [this] { openJoin(); });
     connect(m_invite, &QAction::triggered, this, [this] {
         if (readyForUse(m_window))
             showInviteDialog(m_window, projectUuid());
@@ -379,6 +374,16 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
             lookAtFolder();
     }, Qt::QueuedConnection);
     refresh();
+}
+
+void LiveSyncUi::openJoin(const QString &uuid)
+{
+    if (!readyForUse(m_window))
+        return;
+    JoinDialog *d = showJoinDialog(m_window);
+    connect(d, &JoinDialog::openProject, this, &LiveSyncUi::openProjectRequested, Qt::UniqueConnection);
+    if (!uuid.isEmpty())
+        d->choose(uuid);
 }
 
 LiveSyncUi::~LiveSyncUi()

@@ -15,6 +15,8 @@
 #include <QJsonArray>
 #include <QTcpSocket>
 
+#include <algorithm>
+
 namespace qb {
 namespace collab {
 
@@ -24,6 +26,7 @@ namespace pk = crypto::projectkeys;
 namespace {
 constexpr qint64 kNotHeardMs = 60000, kMostPauseMs = 300000;
 constexpr qsizetype kMostMessage = 64 * 1024;
+const QString kChange = QStringLiteral("change");
 
 // the public part of one of the writer's keys
 QJsonObject keyJson(const QString &fingerprint)
@@ -90,10 +93,13 @@ QJsonObject Service::vaultAnswer(TlsLink *link, const QJsonObject &vault)
         if (const QJsonObject a = vaultAnswerOne(server, atHome, v.toObject(), &s); !a.isEmpty())
             answers.append(a);
     }
-    if (s.open) // (whatever was asked before is over)
-        for (auto it = s.talks.begin(); it != s.talks.end(); ++it)
-            if (std::exchange(it->asking, false))
-                emit vaultAskEnded(id, it.key());
+    // (what was asked while the locks were closed is over when they are open. 0.115.0: a change of the locks is asked for while they are open, and it is
+    // over when the server does not ask for it any more: another device has answered, or it was taken back on the page)
+    const auto asks = vault.value(QStringLiteral("asks")).toArray();
+    const bool change = std::any_of(asks.begin(), asks.end(), [](const QJsonValue &v) { return v.toObject().value(QStringLiteral("kind")).toString() == kChange; });
+    for (auto it = s.talks.begin(); it != s.talks.end(); ++it)
+        if ((it.key() == kChange ? !change : s.open) && std::exchange(it->asking, false))
+            emit vaultAskEnded(id, it.key());
     m_vaults.insert(id, s);
     QJsonObject o;
     if (!answers.isEmpty())
@@ -103,6 +109,7 @@ QJsonObject Service::vaultAnswer(TlsLink *link, const QJsonObject &vault)
     // 0.113.0: which key is this device's own, so that the server asks for it anew when it is another one
     if (const QString own = pk::deviceKey().fingerprint; !own.isEmpty())
         o.insert(QStringLiteral("deviceKey"), own);
+    o.insert(QStringLiteral("knowsAsks"), QJsonArray{kChange}); // 0.115.0
     return o;
 }
 
@@ -133,8 +140,9 @@ QJsonObject Service::vaultAnswerOne(const net::PeerRecord &server, bool atHome, 
         o.insert(QStringLiteral("keys"), keys);
         return with("given");
     }
-    const bool emergency = kind == QLatin1String("emergency");
-    if ((!emergency && kind != QLatin1String("open")) || nonce.isEmpty())
+    // (what the writer is always asked: 0.115.0, a change of the locks as well)
+    const bool change = kind == kChange, asked = change || kind == QLatin1String("emergency");
+    if ((!asked && kind != QLatin1String("open")) || nonce.isEmpty())
         return {};
     const QString id = server.deviceId();
     QString writer = ask.value(QStringLiteral("writer")).toString();
@@ -144,6 +152,7 @@ QJsonObject Service::vaultAnswerOne(const net::PeerRecord &server, bool atHome, 
             emit vaultAskEnded(id, kind);
         t = VaultTalk();
         t.nonce = nonce;
+        t.change = serverlocks::LockChange::fromJson(ask.value(QStringLiteral("what")).toObject());
     }
     const auto askWriter = [&](const QString &needsKey) {
         t.asking = true;
@@ -157,7 +166,7 @@ QJsonObject Service::vaultAnswerOne(const net::PeerRecord &server, bool atHome, 
     {
         std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
         has = crypto::KeyRing::device().hasSecret(writer);
-        if (const QString recovery = ask.value(QStringLiteral("recovery")).toString(); !has && emergency && crypto::KeyRing::device().hasSecret(recovery)) {
+        if (const QString recovery = ask.value(QStringLiteral("recovery")).toString(); !has && asked && crypto::KeyRing::device().hasSecret(recovery)) {
             writer = recovery; // (the writer's key is lost, and the recovery key was brought to this device)
             has = true;
         }
@@ -165,11 +174,11 @@ QJsonObject Service::vaultAnswerOne(const net::PeerRecord &server, bool atHome, 
     }
     if (!has)
         return with("nokey");
-    if (t.refused || (!emergency && s->refusedOpen))
+    if (t.refused || (!asked && s->refusedOpen))
         return with("refused");
     if (t.asking)
         return with("asking");
-    if (!t.allowed && (emergency || !atHome))
+    if (!t.allowed && (asked || !atHome))
         return askWriter(QString());
     if (own && !open && t.toldLocked) // (the key store did not answer; it is tried again when the writer presses the button of the question)
         return with("locked");
@@ -184,7 +193,7 @@ QJsonObject Service::vaultAnswerOne(const net::PeerRecord &server, bool atHome, 
     }
     if (!open && !own)
         vault::lockWhenIdle(writer);
-    QByteArray secret = serverlocks::fromText(emergency ? serverlocks::Purpose::Emergency : serverlocks::Purpose::Share, text, ask.value(QStringLiteral("id")).toString(), id);
+    QByteArray secret = serverlocks::fromText(change ? serverlocks::Purpose::Change : asked ? serverlocks::Purpose::Emergency : serverlocks::Purpose::Share, text, ask.value(QStringLiteral("id")).toString(), id);
     crypto::wipe(text);
     if (e != crypto::Error::None || secret.isEmpty()) // (not for this server, or damaged: never told what was in it)
         return with("nokey");
@@ -202,7 +211,7 @@ QList<Service::VaultQuestion> Service::vaultQuestions() const
         if (const auto v = m_vaults.constFind(r.deviceId()); v != m_vaults.constEnd())
             for (auto it = v->talks.constBegin(); it != v->talks.constEnd(); ++it)
                 if (it->asking)
-                    l.append({r.deviceId(), r.name, it.key(), it->needsKey});
+                    l.append({r.deviceId(), r.name, it.key(), it->needsKey, it->change});
     return l;
 }
 
@@ -217,7 +226,7 @@ void Service::answerVault(const QString &server, const QString &kind, bool allow
     t.asking = false;
     t.allowed = allow;
     t.refused = !allow;
-    if (allow || kind == QLatin1String("open")) // (an Emergency Opening that was allowed takes an earlier no back)
+    if ((allow && kind != kChange) || kind == QLatin1String("open")) // (an Emergency Opening that was allowed takes an earlier no back)
         it->refusedOpen = !allow;
     emit vaultAskEnded(server, kind);
     // (the server asks again as soon as this device asks it for its projects)
@@ -241,7 +250,7 @@ void Service::takeVaultPeer(const net::PeerRecord &server, const QString &addres
         if (r.vaultOf == id && r.pin != pin) {
             if (!std::exchange(s->toldOther, true))
                 emit notice(tr("\"%1\" has another key for encrypted projects now, and this device does not use it. If you have set up its locks anew, remove \"%1\" "
-                               "from the devices of Live Sync and pair it again.").arg(server.name));
+                               "from the devices of Live Sync and pair it again. If it was not you, somebody knows the password of its page.").arg(server.name));
             return;
         }
     net::PeerRecord r;

@@ -74,7 +74,7 @@ v0100c v0100i v0100j v0990n v0990b
 v060 v0100e v0100h v0100r v0700 v0902 v0904 v0913 w2 w3 v040 v050 v0940b v0401 m10 m12 v061 v0100g v0100l v0990h v0990m w4c
 m14 v0990l
 v0111r v0111q v0111b v0111f v0111i v1101l
-v0112n v0112p v0112h v0112r v0112b v0112g v0113k v0113u v0113c v0113d v0113s v0114t v0114c v0114s v0114r v0114b v0114e v0114a v0114o v0114f v0115b v0115k v0115a v0115t"
+v0112n v0112p v0112h v0112r v0112b v0112g v0113k v0113u v0113c v0113d v0113s v0114t v0114c v0114s v0114r v0114b v0114e v0114a v0114o v0114f v0115b v0115k v0115a v0115t v0115j"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
 if [ "$MODE" = build ]; then
@@ -323,9 +323,9 @@ for s in ${ONLY:-$SUITES}; do
 done
 mkdir -p "$OUT/st-logs"
 # (0.113.0) v0113s has up to five devices, each a process of its own, and one of them has the screen: Android's freezer of cached apps would stop the
-# others ten seconds later (as in android-system-test.sh, no_freezer; a new setting counts from the framework's next start)
+# others ten seconds later (as in android-system-test.sh, no_freezer; a new setting counts from the framework's next start). (0.115.0) v0115j has one
 case " $list " in
-  *" v0113s "*)
+  *" v0113s "*|*" v0115j "*)
     "$ADB" shell settings put global cached_apps_freezer disabled > /dev/null 2>&1
     "$ADB" shell device_config put activity_manager_native_boot use_freezer false > /dev/null 2>&1
     freezer() { "$ADB" shell dumpsys activity settings 2>/dev/null | tr -d '\r' | grep -m1 -i 'use_freezer' | sed 's/^ *//'; }
