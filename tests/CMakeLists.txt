@@ -998,6 +998,10 @@ target_link_libraries(qb_v0115b_tests PRIVATE qbui Qt6::Test)
 add_executable(qb_v0115k_tests v0115k_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0115k_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
 
+# 0.115.0 (Word's table of contents: the names of the chapters with links before Word updates it) (xvfb-run -a ./qb_v0115t_tests /tmp/shots)
+add_executable(qb_v0115t_tests v0115t_tests.cpp)
+target_link_libraries(qb_v0115t_tests PRIVATE qbcore Qt6::Widgets Qt6::Xml)
+
 # 0.111.0 (Live Sync: the repairs after the random test) (xvfb-run -a ./qb_v1101l_tests /tmp/shots)
 add_executable(qb_v1101l_tests v1101l_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v1101l_tests PRIVATE qbui Qt6::Test Qt6::Network)
@@ -1117,6 +1121,12 @@ target_compile_definitions(qb_wan2_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_D
 add_executable(qb_wan3_tests wan3_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_wan3_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_wan3_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
+
+# 0.115.0 (the login of a sync server: its key, the page, a project's own server, an invitation; the choice of the official server and
+# the Legal Notice are gone) (xvfb-run -a ./qb_v0115a_tests /tmp/shots; the test relay as for wan1)
+add_executable(qb_v0115a_tests v0115a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0115a_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0115a_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
 
 # 0.100.0 (item 131): every test program starts with the C locale as its default (tests/test_locale.cpp), so that the
 # number formats the checks compare do not follow the computer's LANG. Keep this block last: it takes every program above.

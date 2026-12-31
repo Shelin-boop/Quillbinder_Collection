@@ -1,8 +1,6 @@
 #include "SharedFolder.h"
 
-#include "LiveSyncDialogs.h"
 #include "core/SyncSafety.h"
-#include "core/crypto/KeyFolder.h"
 #include "core/crypto/Vault.h"
 
 #include <QCheckBox>
@@ -13,7 +11,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMessageBox>
-#include <QPointer>
 #include <QPushButton>
 #include <QSettings>
 
@@ -31,13 +28,6 @@ QString uuidIn(const QString &file)
     return vault::readFile(file, &raw) ? QJsonDocument::fromJson(raw).object().value(QStringLiteral("p")).toString() : QString();
 }
 QString shown(const QString &folder) { return QDir::toNativeSeparators(folder); }
-
-// how a shared project gets out of a sync program's folder; the same way for the device that shares and for one that joined
-QString wayOut()
-{
-    return say(QT_TRANSLATE_NOOP("LiveSync", "The way out: wait until Live Sync says \"Everything sent\" and quit the program. Move the project's folder to a place that no other "
-                                             "program keeps in step, and open it there. You are asked whether to go on sharing it from the new place."));
-}
 }
 
 Elsewhere elsewhere(const QString &dir, const QString &folder, collab::RegistryEntry *entry)
@@ -138,43 +128,18 @@ OpenAs askElsewhere(QWidget *parent, const QString &dir, const QString &folder, 
     return OpenAs::Cancel;
 }
 
-bool syncedFolderFlow(QWidget *parent, const QString &folder)
+void tellFolderTouched(QWidget *parent, const QString &folder, const QString &uuid, const QString &what)
 {
-    const QString program = crypto::keyfolder::syncProgramIn(folder);
-    if (program.isEmpty())
-        return true;
-    return confirmAction(parent, say(QT_TRANSLATE_NOOP("LiveSync", "The Project Lies in a Folder of %1")).arg(program),
-                         say(QT_TRANSLATE_NOOP("LiveSync", "%1 keeps this folder in step with other computers, and Live Sync would do the same with the same files. An older file can come back that "
-                                                           "way, and copies with odd names gather in the project. Better quit the program, move the project's folder to a place that %1 does not "
-                                                           "look after, open it there, and share it then."))
-                             .arg(program),
-                         say(QT_TRANSLATE_NOOP("LiveSync", "Share It Here Anyway")));
-}
-
-void tellSyncedFolder(QWidget *parent, const QString &folder, const QString &title, const QString &uuid, const QString &what)
-{
-    const QString program = crypto::keyfolder::syncProgramIn(folder);
-    if (what.isEmpty() && program.isEmpty())
+    if (what.isEmpty())
         return;
     const QString key = uuid + QLatin1Char(' ') + folder;
     if (QSettings().value(kToldKey).toStringList().contains(key))
         return;
-    if (auto *old = parent->findChild<QMessageBox *>(QStringLiteral("syncedFolder"))) {
-        if (what.isEmpty())
-            return;
+    if (auto *old = parent->findChild<QMessageBox *>(QStringLiteral("syncedFolder")))
         old->close(); // (what happened just now is the news)
-    }
-    QString text = what;
-    if (!program.isEmpty()) {
-        if (!text.isEmpty())
-            text += QStringLiteral("\n\n");
-        text += say(QT_TRANSLATE_NOOP("LiveSync", "\"%1\" is shared with Live Sync, and its folder also lies in one that %2 keeps in step:\n%3\nTwo programs that do the same with the same files get in "
-                                                  "each other's way. Live Sync keeps the newest text, but older files and copies with odd names can turn up in the folder."))
-                    .arg(title, program, shown(folder));
-    }
-    auto *box = new QMessageBox(QMessageBox::Information, say(QT_TRANSLATE_NOOP("LiveSync", "A Shared Project in a Synced Folder")), text, QMessageBox::Ok, parent);
+    auto *box = new QMessageBox(QMessageBox::Information, say(QT_TRANSLATE_NOOP("LiveSync", "Another Program Changed Files of This Project")), what, QMessageBox::Ok, parent);
     box->setObjectName(QStringLiteral("syncedFolder"));
-    box->setInformativeText(wayOut());
+    box->setInformativeText(say(QT_TRANSLATE_NOOP("LiveSync", "The project can stay in this folder. Live Sync looks at every file there, and puts in order what another program changes.")));
     auto *never = new QCheckBox(say(QT_TRANSLATE_NOOP("LiveSync", "Do not show this again for this project")), box);
     never->setObjectName(QStringLiteral("syncedFolderNever"));
     box->setCheckBox(never);

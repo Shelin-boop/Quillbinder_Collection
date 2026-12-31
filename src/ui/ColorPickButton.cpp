@@ -9,9 +9,11 @@
 #include <QEnterEvent>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QPainter>
 #include <QScreen>
+#include <QTabletEvent>
 
 namespace qb {
 
@@ -166,7 +168,7 @@ void ColorPickButton::showPopup()
     QPoint at = mapToGlobal(QPoint(0, height()));
     if (QScreen *scr = screen()) {
         const QRect avail = scr->availableGeometry();
-        at.setX(qMin(at.x(), avail.right() - m_popup->width()));
+        at.setX(qMax(avail.left(), qMin(at.x(), avail.right() - m_popup->width())));
     }
     m_popup->move(at);
     m_popup->show();
@@ -183,7 +185,15 @@ bool ColorPickButton::eventFilter(QObject *o, QEvent *e)
     const QEvent::Type t = e->type();
     if (t == QEvent::MouseButtonPress || t == QEvent::TouchBegin || t == QEvent::TabletPress) {
         const auto *w = qobject_cast<QWidget *>(o);
-        if (w && w != this && w != m_popup && !m_popup->isAncestorOf(w))
+        // (a pen's press goes on from the button to the bar behind it: the place counts, or the second tap would open the colors again)
+        const auto *pen = t == QEvent::TabletPress ? static_cast<QTabletEvent *>(e) : nullptr;
+        const bool onButton = pen && rect().contains(mapFromGlobal(pen->globalPosition().toPoint()));
+        if (w && w != this && !onButton && w != m_popup && !m_popup->isAncestorOf(w))
+            hidePopup();
+    } else if (t == QEvent::InputMethod && qobject_cast<QWidget *>(o)) {
+        // writing on with an on-screen keyboard or an input method, which send words and no keys
+        const auto *words = static_cast<QInputMethodEvent *>(e);
+        if (!words->commitString().isEmpty() || !words->preeditString().isEmpty())
             hidePopup();
     } else if (t == QEvent::KeyPress && qobject_cast<QWidget *>(o)) {
         hidePopup();
@@ -204,6 +214,9 @@ void ColorPickButton::hidePopup()
 
 // ------------------------------------------------------------------ popup
 
+// the size of one color, and how many colors of labels stand in a row
+static constexpr int kSwatch = 18, kPerRow = 24;
+
 ColorPickPopup::ColorPickPopup(ColorPickButton *owner)
     // a tool tip window: it takes no keyboard focus, so the selection in the text stays
     : QFrame(owner, Qt::ToolTip | Qt::FramelessWindowHint), m_owner(owner)
@@ -213,7 +226,7 @@ ColorPickPopup::ColorPickPopup(ColorPickButton *owner)
     setFrameShape(QFrame::StyledPanel);
     setAutoFillBackground(true);
     // Row 1: the six fixed colors, "Automatic" / "No Highlight" and "...";
-    // row 2 (0.21, the shared palette): the colors of the project's labels.
+    // the rows below it (0.21, the shared palette): the colors of the project's labels.
     auto *grid = new QGridLayout(this);
     grid->setContentsMargins(4, 4, 4, 4);
     grid->setSpacing(3);
@@ -226,8 +239,8 @@ ColorPickPopup::ColorPickPopup(ColorPickButton *owner)
         b->setFocusPolicy(Qt::NoFocus);
         b->setToolTip(name);
         b->setObjectName(QStringLiteral("swatch_") + name);
-        b->setIcon(palette::swatch(c, 18));
-        b->setIconSize(QSize(18, 18));
+        b->setIcon(palette::swatch(c, kSwatch));
+        b->setIconSize(QSize(kSwatch, kSwatch));
         connect(b, &QToolButton::clicked, this, [this, c] { emit chosen(c); });
         row->addWidget(b);
         return b;
@@ -250,18 +263,19 @@ ColorPickPopup::ColorPickPopup(ColorPickButton *owner)
     other->setAutoRaise(true);
     other->setFocusPolicy(Qt::NoFocus);
     other->setObjectName(QStringLiteral("swatch_other"));
+    other->setMinimumSize(kSwatch + 6, kSwatch + 6);
     connect(other, &QToolButton::clicked, this, &ColorPickPopup::otherRequested);
     lay->addWidget(other);
     lay->addStretch(1);
     // the label colors are read each time the popup is made (labels can change)
     const QList<palette::Entry> fromLabels = palette::labels(nullptr);
-    if (!fromLabels.isEmpty()) {
+    for (int i = 0; i < fromLabels.size(); i += kPerRow) {
         auto *row = new QHBoxLayout;
         row->setSpacing(3);
-        for (const palette::Entry &e : fromLabels)
+        for (const palette::Entry &e : fromLabels.mid(i, kPerRow))
             swatch(e.name, e.color, row);
         row->addStretch(1);
-        grid->addLayout(row, 1, 0);
+        grid->addLayout(row, 1 + i / kPerRow, 0);
     }
 }
 
