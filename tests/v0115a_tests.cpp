@@ -221,6 +221,7 @@ static void thePage()
         check(p.password->echoMode() == QLineEdit::Password && p.password->displayText() != kPassword, QStringLiteral("the password is not shown"));
         QTest::keyClick(p.password, Qt::Key_Return);
         p.password->clearFocus();
+        emit p.password->editingFinished(); // (in a window that is not the active one, leaving the field says nothing)
         check(p.state->text().contains(QLatin1String("Setting up the login")) && p.page.isVisible(), QStringLiteral("the key is worked out while the page goes on"), p.state->text());
         check(waitFor([&] { return wanSecret(host) == kKey; }) && prefWanUser(host) == QLatin1String("anna"), QStringLiteral("the login is kept: the name in the settings, its key in the key store"),
               wanSecret(host));

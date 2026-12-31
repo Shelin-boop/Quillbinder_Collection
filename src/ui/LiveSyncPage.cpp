@@ -613,11 +613,10 @@ void LiveSyncPage::loginTyped()
             m_loginNote = tr("Type the password for this user name as well.");
         else
             m_wanUser->setModified(false);
-    } else if (password != m_working || name != m_workingName || host != m_workingHost) { // (Enter and leaving the field come one after the other)
+    } else if (m_loginNote = tr("Setting up the login..."); password != m_working || name != m_workingName || host != m_workingHost) { // (Enter and leaving the field come one after the other)
         m_working = password;
         m_workingName = name;
         m_workingHost = host;
-        m_loginNote = tr("Setting up the login...");
         // (kept also when the options are closed meanwhile: it takes a second or, on a tablet, several)
         QPointer<LiveSyncPage> page(this);
         workOutLogin(name, password, qApp, [page, host, name, password](const QString &key) {
