@@ -25,6 +25,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   out of the APK into the temporary folder and threw them away (found by the PC build of the tests, 2026-12-30; `v0114o`, firstStart). Every later start compares the files' sizes (`bundledDue`) and writes one line "parts out of the app: ...; missing: ..." into the log. `QB_AI_ENGINE_BUNDLED` and `QB_AI_ENGINE_SOURCE` are gone.
 - **Transcription Model is in the APK** (`assets/full-addons/transcription-model.qbpkg`, made by `android-ci.sh`; its library was there since 0.100.0). Before, no package of it for Android was published, so the folder that says that it is
   switched on never existed and a model file of one's own could not be used on a tablet (read in the code).
+- **The interface 1.9 of a tool** (`Host::modelFiles`): came over from Linux with a `dynamic_cast<QObject *>`, which finds nothing across a plug-in's border here (see "Type information across libraries"), so the list of the AI models had no dictionary of the
+  Translation Helper, and **From Folder** did not take its files (`v0111i` on the emulated tablet, run 52873976398; the PC build cannot find it). Never in a release. `tests/android_code_tests.py` reads the source for such a cast now: run it after every take-over from Linux.
 - **What the Add-on Manager lists on a tablet**: only parts with a package. The writing tools without one, the importers, and the library of Live Sync over the internet are libraries inside the APK and cannot be switched off there. The app
   has no *Extra Video and Audio Formats*: `QtPlayer.cpp` says of a format without a decoder that it has to be converted, and names no part.
 

@@ -636,7 +636,7 @@ tools::ToolModelStore *Host::modelStore(tools::ToolInterface *tool)
 
 tools::ToolModelFiles *Host::modelFiles(tools::ToolInterface *tool)
 {
-    auto *obj = dynamic_cast<QObject *>(tool);
+    QObject *obj = compile::PluginManager::instance().toolObject(tool); // (Android: as models() above)
     return obj ? qobject_cast<tools::ToolModelFiles *>(obj) : nullptr;
 }
 
