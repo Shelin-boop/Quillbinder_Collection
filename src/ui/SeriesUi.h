@@ -67,6 +67,7 @@ signals:
 
 private:
     void fill();
+    QString stateText() const;
     QString m_key, m_object;
     QPointer<Project> m_project;
     bool m_plain = false;
@@ -183,7 +184,7 @@ private:
     // a series
     QLineEdit *m_title = nullptr;
     QTreeWidget *m_books = nullptr, *m_sheets = nullptr;
-    QPushButton *m_up = nullptr, *m_down = nullptr, *m_find = nullptr, *m_allow = nullptr, *m_remove = nullptr, *m_compare = nullptr, *m_act = nullptr, *m_act2 = nullptr, *m_leave = nullptr;
+    QPushButton *m_up = nullptr, *m_edit = nullptr, *m_down = nullptr, *m_find = nullptr, *m_allow = nullptr, *m_remove = nullptr, *m_compare = nullptr, *m_act = nullptr, *m_act2 = nullptr, *m_leave = nullptr;
     QCheckBox *m_newOnes = nullptr;
     QLabel *m_count = nullptr;
     // a copy, or a file that cannot be read

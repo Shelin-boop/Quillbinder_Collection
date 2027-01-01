@@ -157,6 +157,7 @@ SeriesMark::SeriesMark(const QString &key, QWidget *parent) : QToolButton(parent
     setPopupMode(QToolButton::InstantPopup);
     setFocusPolicy(Qt::NoFocus); // (Tab goes from field to field; the menus are also in the versions window and in the box)
     setStyleSheet(QStringLiteral("QToolButton::menu-indicator { image: none; }"));
+    setFixedSize(30, 28); // (for a finger)
     auto *m = new QMenu(this);
     connect(m, &QMenu::aboutToShow, this, &SeriesMark::fill);
     setMenu(m);
@@ -172,10 +173,15 @@ void SeriesMark::showFor(Project *project, const QString &objectId)
     if (m_state == FieldState::None)
         return;
     setIcon(seriesui::icon(m_state == FieldState::Two ? Sign::Two : m_state == FieldState::Own ? Sign::Alone : Sign::Linked, this, m_plain));
-    setToolTip(m_state == FieldState::Two   ? tr("Two books wrote different things here. Click to choose.")
-               : m_state == FieldState::Own ? tr("Only in this book: the other books keep the value of the series.")
-                                            : tr("The same in all books of the series"));
+    setToolTip(stateText());
     setEnabled(w->state() == World::State::Active && !project->liveReadOnly());
+}
+
+QString SeriesMark::stateText() const
+{
+    return m_state == FieldState::Two   ? tr("Two books wrote different things here")
+           : m_state == FieldState::Own ? tr("Only in this book; the other books keep the value of the series")
+                                        : tr("The same in all books of the series");
 }
 
 void SeriesMark::fill()
@@ -185,6 +191,8 @@ void SeriesMark::fill()
     World *w = worldOf(m_project);
     if (!w)
         return;
+    m->addAction(stateText())->setEnabled(false); // (what the tool tip says: a finger has none)
+    m->addSeparator();
     if (m_state == FieldState::Two) {
         m->addAction(tr("Choose Between Two Versions..."), this, [this] { emit versionsWanted(m_key); });
         m->addSeparator();
@@ -428,6 +436,15 @@ void SeriesBox::refresh()
     m_loading = false;
 }
 
+// Enter in a text field presses no button
+static void noSurprise(QDialog *d)
+{
+    for (QPushButton *b : d->findChildren<QPushButton *>()) {
+        b->setAutoDefault(false);
+        b->setDefault(false);
+    }
+}
+
 // ---------------------------------------------------------------- versions of a field
 
 static QString whenText(const QDateTime &t) { return t.isValid() ? t.toLocalTime().toString(QStringLiteral("yyyy-MM-dd HH:mm")) : QString(); }
@@ -484,6 +501,8 @@ SeriesVersionsDialog::SeriesVersionsDialog(Project *project, const QString &obje
         accept();
     });
     fill();
+    noSurprise(this);
+    m_list->setFocus();
     resize(620, 460);
 }
 
@@ -591,7 +610,7 @@ SeriesJoinDialog::SeriesJoinDialog(Project *project, const series::Peer &peer, Q
         QTreeWidgetItem *g = group(tr("In both: become one sheet"), m_plan.same.size());
         for (const series::Same &s : std::as_const(m_plan.same))
             add(g, QStringLiteral("same"), s.sheet, s.object, s.name.isEmpty() ? st->object(s.object)->name : s.name,
-                s.differs == 0 ? tr("they agree; empty fields are filled") : tr("%n field(s) differ: this book keeps its own", nullptr, s.differs));
+                s.differs == 0 ? tr("they agree; empty fields are filled") : tr("%n field(s) (differs|differ): this book keeps its own", nullptr, s.differs));
     }
     if (!m_plan.fresh.isEmpty()) {
         QTreeWidgetItem *g = group(tr("In the series: come into this book"), m_plan.fresh.size());
@@ -623,10 +642,11 @@ SeriesJoinDialog::SeriesJoinDialog(Project *project, const series::Peer &peer, Q
     auto *box = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
     QPushButton *go = box->addButton(tr("Join"), QDialogButtonBox::AcceptRole);
     go->setObjectName(QStringLiteral("seriesJoinGo"));
-    go->setDefault(true);
     l->addWidget(box);
     connect(box, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    noSurprise(this);
+    m_list->setFocus();
     resize(640, 520);
 }
 
@@ -673,6 +693,11 @@ SeriesDialog::SeriesDialog(Project *project, QWidget *parent) : QDialog(parent),
             fillSheets();
         });
     refresh();
+    noSurprise(this);
+    if (world()->active())
+        m_books->setFocus();
+    else
+        m_stack->setFocus(); // (no text field: the on-screen keyboard of a tablet would cover half of the window)
     resize(680, 600);
 }
 
@@ -842,6 +867,10 @@ QWidget *SeriesDialog::makeSeries()
     m_title = new QLineEdit(w);
     m_title->setObjectName(QStringLiteral("seriesTitle"));
     tr1->addWidget(m_title, 1);
+    m_compare = new QPushButton(tr("Compare Now"), w);
+    m_compare->setObjectName(QStringLiteral("seriesCompare"));
+    m_compare->setToolTip(tr("Reads the other books now. This happens by itself when a book is opened, and when you come back to its window."));
+    tr1->addWidget(m_compare);
     l->addLayout(tr1);
     m_books = new QTreeWidget(w);
     m_books->setObjectName(QStringLiteral("seriesBooks"));
@@ -859,12 +888,13 @@ QWidget *SeriesDialog::makeSeries()
     };
     m_up = button(tr("Up"), "seriesUp", br);
     m_down = button(tr("Down"), "seriesDown", br);
+    m_edit = button(tr("Rename"), "seriesEdit", br);
+    m_edit->setToolTip(tr("Changes the title of the book, as the series shows it. (The project keeps its name.)"));
     m_find = button(tr("Find It..."), "seriesFind", br);
     m_find->setToolTip(tr("Shows where this book lies on this device"));
     m_allow = button(tr("Allow..."), "seriesAllow", br);
     m_remove = button(tr("Remove From the List..."), "seriesRemove", br);
     br->addStretch(1);
-    m_compare = button(tr("Compare Now"), "seriesCompare", br);
     l->addLayout(br);
     m_count = wrapped(QString(), w);
     l->addWidget(m_count);
@@ -915,6 +945,10 @@ QWidget *SeriesDialog::makeSeries()
         m_loading = false;
         fillBooks();
     };
+    connect(m_edit, &QPushButton::clicked, this, [this] {
+        if (QTreeWidgetItem *cur = m_books->currentItem())
+            m_books->editItem(cur, 1);
+    });
     connect(m_up, &QPushButton::clicked, this, [move] { move(-1); });
     connect(m_down, &QPushButton::clicked, this, [move] { move(1); });
     connect(m_find, &QPushButton::clicked, this, [this] {
@@ -1173,7 +1207,7 @@ void SeriesDialog::fillSheets()
     }
     m_sheets->header()->setStretchLastSection(true);
     m_sheets->setColumnWidth(0, 320);
-    m_count->setText(tr("%n sheet(s) of this book are shared with the series.", nullptr, w->sharedCount()));
+    m_count->setText(tr("%n sheet(s) of this book (is|are) shared with the series.", nullptr, w->sharedCount()));
     const bool any = m_sheets->topLevelItemCount() > 0;
     m_sheets->setVisible(any);
     updateButtons();
@@ -1191,6 +1225,7 @@ void SeriesDialog::updateButtons()
     const int row = b ? m_books->indexOfTopLevelItem(const_cast<QTreeWidgetItem *>(b)) : -1;
     const bool here = b && b->data(0, KindRole).toBool();
     m_up->setEnabled(row > 0);
+    m_edit->setEnabled(b != nullptr);
     m_down->setEnabled(row >= 0 && row + 1 < m_books->topLevelItemCount());
     const series::BookState st = b && exchange() ? exchange()->stateOf(b->data(0, IdRole).toString()) : series::BookState();
     m_find->setEnabled(b && !here && exchange() && st.problem != series::Peer::Ok);

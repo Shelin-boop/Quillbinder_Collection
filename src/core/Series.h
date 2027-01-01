@@ -99,6 +99,9 @@ struct Part {
 // Live Sync: two devices of one book changed the same file of the series while they knew nothing of each other. The one file that has
 // everything of both; empty when one of them is none. (`standing` is the one whose object stands: what it says about this book goes on.)
 QByteArray mergeFiles(const QByteArray &standing, const QByteArray &other);
+// ... and the object's file as well: whether everything in which `other` differs from `standing` is a value of the sheet, so that nothing of it
+// is lost when `standing` stands (the two versions are then a question of the series, beside the field)
+bool holdsObject(const QByteArray &sheet, const QByteArray &standing, const QByteArray &other);
 
 // ---------------------------------------------------------------- another book
 

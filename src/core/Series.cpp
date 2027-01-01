@@ -388,6 +388,40 @@ QByteArray mergeFiles(const QByteArray &standing, const QByteArray &other)
     return a.toFile();
 }
 
+bool holdsObject(const QByteArray &sheet, const QByteArray &standing, const QByteArray &other)
+{
+    Part p;
+    const QJsonObject a = QJsonDocument::fromJson(standing).object(), b = QJsonDocument::fromJson(other).object();
+    if (!Part::fromFile(sheet, &p) || a.isEmpty() || b.isEmpty() || p.local.value(QStringLiteral("object")) != b.value(QStringLiteral("id")))
+        return false;
+    const auto nothing = [](const QJsonValue &v) { return saysNothing(v) || v == QJsonValue(QString()) || v == QJsonValue(false) || v == QJsonValue(QJsonArray()); };
+    const auto known = [&](const QString &key, const QJsonValue &v) {
+        if (nothing(v))
+            return true;
+        for (auto it = p.entries.cbegin(); it != p.entries.cend(); ++it) {
+            if (keyOfSlot(it.key()) != key)
+                continue;
+            const QJsonValue kept = it.key() == key ? v : QJsonValue(QJsonObject{{QStringLiteral("v"), v}});
+            if (std::any_of(it->versions.cbegin(), it->versions.cend(), [&](const Version &x) { return x.value == kept; })
+                || std::any_of(it->earlier.cbegin(), it->earlier.cend(), [&](const Earlier &x) { return x.value == kept; }))
+                return true;
+        }
+        return false;
+    };
+    const QString fields = QStringLiteral("fields");
+    for (auto it = b.constBegin(); it != b.constEnd(); ++it) {
+        if (it.key() == QLatin1String("modified") || it.key() == fields || it.value() == a.value(it.key()))
+            continue;
+        if ((it.key() != kName && it.key() != kColor) || !known(it.key(), it.value()))
+            return false;
+    }
+    const QJsonObject fa = a.value(fields).toObject(), fb = b.value(fields).toObject();
+    for (auto it = fb.constBegin(); it != fb.constEnd(); ++it)
+        if (it.value() != fa.value(it.key()) && !known(fieldKey(it.key()), it.value()))
+            return false;
+    return true;
+}
+
 // ---------------------------------------------------------------- another book
 
 QString Peer::book() const { return head.local.value(QStringLiteral("book")).toString(); }
@@ -431,6 +465,8 @@ Peer readBook(const QString &folder, Stamps *known)
         p.problem = Peer::NoSeries;
         return p;
     }
+    if (QFile f(headFile); !f.open(QIODevice::ReadOnly))
+        return p; // (this program may not read there: as if it were not on this device)
     if (!vault::readFile(headFile, &data) || !Part::fromFile(data, &p.head)) {
         p.problem = Peer::Damaged;
         return p;

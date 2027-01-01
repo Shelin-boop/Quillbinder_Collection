@@ -342,6 +342,7 @@ private:
     void files();
     void snapshotTitles(const QString &path, Chunk &c);
     bool seriesOfBoth(const QString &path, Chunk &c);
+    bool inSeries(const QString &path, const QString &id);
     bool ownTitle(const QString &path);
     bool putParts(Chunk &c, Conflict::Kind kind, const QString &key, const QString &doc, const QString &there, const QString &here, QString *result);
     void deletions();
@@ -710,6 +711,20 @@ bool Work::seriesOfBoth(const QString &path, Chunk &c)
     return true;
 }
 
+// ... and an object of the series, changed on both sides: whether the sheet of the series has all that it says here
+bool Work::inSeries(const QString &path, const QString &id)
+{
+    const QString sheet = series::folderName() + QLatin1Char('/') + id + QStringLiteral(".json");
+    QByteArray here, there, a, b;
+    if (!fa.contains(sheet) || !fb.contains(sheet))
+        return false;
+    const bool ok = readHere(sheet, &here), okThere = readThere(sheet, &there), okA = readHere(path, &a), okB = readThere(path, &b);
+    if (!ok || !okThere || !okA || !okB)
+        return true; // (it is asked for, or the whole plan has an error)
+    const Way w = way(fileKey(sheet));
+    return series::holdsObject(w == Way::Host ? there : w == Way::Mine ? here : series::mergeFiles(there, here), b, a);
+}
+
 // Two snapshots of the same second with the same text are one file. They are still two snapshots when each side gave its
 // own title (0.115.0): one file has one title, so the title of one of the two was gone.
 bool Work::ownTitle(const QString &path)
@@ -786,6 +801,8 @@ void Work::oneFile(const QString &path)
     } else if (series::isPart(path) && seriesOfBoth(path, c)) {
         // (0.116.0: every value in it knows where it comes from, so the two files become one; two versions of a value are a question of the
         // series, beside the field)
+    } else if (info.kind == PathKind::Object && inSeries(path, info.id)) {
+        give(c, key, decided(key, in.host.versions.of(key))); // (the host's stands; what this one says is in the sheet of the series)
     } else if (info.kind == PathKind::Snapshot) { // two snapshots of the same second (0.115.0: also with the same text)
         const qsizetype slash = path.lastIndexOf(QLatin1Char('/')), dot = path.lastIndexOf(QLatin1Char('.'));
         const QString stem = path.mid(slash + 1, dot - slash - 1);
