@@ -16039,8 +16039,8 @@ Ohne Ihr Wort wird nichts gelöscht.</translation>
         <translation>Einem Projekt beitreten...</translation>
     </message>
     <message>
-        <source>Ser&amp;ies...</source>
-        <translation>Buch&amp;reihe...</translation>
+        <source>Ser&amp;ies…</source>
+        <translation>Buch&amp;reihe…</translation>
     </message>
     <message>
         <source>Series...</source>
