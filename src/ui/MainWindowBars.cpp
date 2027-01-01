@@ -545,6 +545,7 @@ void MainWindow::createMenus()
         proj->addAction(ac);
     // 0.116.0, the functions for planning and revising, each part its own line:
     // (who appears where, plot grid, story timeline)
+    add(proj, {"", "storyAppears", "storyPlot", "storyTime"});
     // (the world of a series)
     // (the revision pass)
     add(proj, {"history", "", "emptyTrash", "deleteSnapshots", "checkProject"});

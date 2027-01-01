@@ -132,6 +132,8 @@ public:
     QList<Chip> chips() const { return m_chips; }
     QToolButton *addButton() const { return m_add; }
     QToolButton *chipButton(const QString &id) const;
+    // other words than "Open", "Remove the Link", and "Add a link..." (the story window)
+    void setWords(const QString &open, const QString &remove, const QString &add);
 signals:
     void activated(const QString &id);
     void removeRequested(const QString &id);
@@ -142,6 +144,7 @@ private:
     QToolButton *m_add = nullptr;
     QList<Chip> m_chips;
     QList<QToolButton *> m_buttons;
+    QString m_openWord, m_removeWord;
 };
 
 // The fields of one object, made from its category's template.
