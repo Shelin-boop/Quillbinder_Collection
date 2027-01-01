@@ -110,7 +110,7 @@ jobs:
           echo "Windows $VERSION, release $TAG; Linux at the same level: $linux"
           [ "$PAGE_ONLY" = true ] && exit 0
           [ "$UPDATE_ONLY" = true ] && exit 0
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2> /dev/null | grep -q -- '-setup\.exe$'; then
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2> /dev/null | grep -qE -- '(-Windows|-setup)\.exe$'; then   # (the names since 0.116.0, and before)
             echo "::error title=Released already::$TAG has its setup program; a new fix gets a new number"
             exit 1
           fi

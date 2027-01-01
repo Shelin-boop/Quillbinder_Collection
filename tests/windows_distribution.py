@@ -38,6 +38,13 @@ class Preview(unittest.TestCase):
             self.assertIn("releases/tag/third-party-sources", read(file))
             self.assertIn("Windows", read(file))
 
+    def test_nas_texts(self):
+        # 0.116.0: 0.114 and 0.115 handed out the text for the Docker app of a NAS with the server of 0.113
+        version = runpy.run_path(str(ROOT / "tools/update-feed.py"))["cmake_var"]("APP_VERSION_WINDOWS")
+        for name in ("compose.yaml", "compose-de.yaml"):
+            asked = re.findall(r"(?m)^\s*image:\s*ghcr\.io/shelin-boop/quillbinder-server:(\S+)", read(ROOT / "nas-server" / name))
+            self.assertEqual(asked, [version.rsplit(".", 1)[0]], name)
+
     def test_pages(self):
         for lang, path, other, link in (("en", "docs/index.html", "de", "de/"),
                                         ("de", "docs/de/index.html", "en", "../")):
@@ -150,6 +157,11 @@ class Isolation(unittest.TestCase):
                 self.assertEqual(name == "publish", "gh release create" in body or "gh release upload" in body)
                 self.assertEqual(name == "download-page", "deploy-pages@" in body)
         self.assertIn("--latest=false", jobs["publish"])
+        # 0.116.0: a release that has its setup program is found under the file's new name, and under the one it had before
+        pattern = re.search(r"grep -qE -- '([^']+)'; then", jobs["version"])[1]
+        for name, there in (("Quillbinder-0.116.0-Windows.exe", True), ("Quillbinder-0.115.0-full-beta-windows-x64-setup.exe", True),
+                            ("Quillbinder-0.116.0-Windows-Translation-Server.exe", False), ("full-setup.sha256", False)):
+            self.assertEqual(bool(re.search(pattern, name)), there, name)
         self.assertNotIn("Quillbinder_Windows", text)
         # release run 51050413816: an add-ons page without file links must not fail the page, and a page-only run carries
         # the update file its release run signed

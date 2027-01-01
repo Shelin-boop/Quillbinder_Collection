@@ -33,6 +33,8 @@ Manual in the program) describes every function.
 - **One click less closes the colors of the format bar.** A click on a color button right after the mouse had come to it opened the colors as usual, but it took two more clicks to close them.
 - **Colors that you open with a pen stay open.** They closed after half a second when the pen was lifted beside the button.
 - **Join a Project always says what is wrong with a copy that cannot be opened.** When that copy was the first line of the list, a click on it did not always bring the sentence. **Leave...** worked all the same.
+- **The text for the Docker app of your NAS asks for this version's server.** In 0.114 and 0.115 for Windows, the buttons of the NAS guide that copy or save the compose text still handed out the one with the server of 0.113. If you set up your server with it, write 0.116 at the end of the line
+  `image:` and deploy again; your projects and devices stay.
 
 ## Windows 0.115.0 beta
 
