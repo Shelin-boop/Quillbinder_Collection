@@ -40,6 +40,9 @@ class WindowsFeed(unittest.TestCase):
             self.assertNotIn("update", program)
             self.assertEqual(program["setupFull"]["name"], name)
             self.assertEqual(program["setupFull"]["sha256"], hashlib.sha256(b"synthetic full setup").hexdigest())
+            # (2027-01-01) the program shows these lines as they are: no placeholder of the guides in them
+            self.assertTrue(program["whatsNew"])
+            self.assertNotIn("{{", "".join(program["whatsNew"]))
 
     def test_news_are_whole_sentences(self):
         # Windows 0.113.0: the check for updates shows the first bold beginnings of the version's points in docs/CHANGES.md, and nothing

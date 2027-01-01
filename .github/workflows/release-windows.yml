@@ -25,6 +25,12 @@
 #     signature, the same three of the translation server and THIRD-PARTY-SOURCES-windows.txt; the sources into "third-party-sources".
 #  7. "download-page": the download page again, made by the master line's tools (main's tools/download-page.py), with
 #     this run's update file.
+#
+# "update_only" (2027-01-01): another system's release can put the page online between this run's "assemble" and its page (both
+# were approved in the same minute); its update file then still names the older Windows version and is kept, because it holds
+# the other system's new block. The page goes online all the same, and the run ends red. Started with update_only, the job
+# "update-file" makes Windows' block again from the release that is published, on top of the file that is online, and signs it;
+# nothing is built and the release stays as it is.
 name: Windows release
 
 on:
@@ -42,6 +48,10 @@ on:
         description: 'With page_only: the release run whose signed update file (win-update-file) the page carries; empty: none'
         type: string
         default: ''
+      update_only:
+        description: "Only Windows' block of the update file again, for the release that is published (signed), then the page"
+        type: boolean
+        default: false
   push:
     branches: ['claude/project-thread-qdfosz']
     paths: ['.github/workflows/release-windows.yml']
@@ -78,8 +88,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PUBLISH: ${{ inputs.publish }}
           PAGE_ONLY: ${{ inputs.page_only }}
+          UPDATE_ONLY: ${{ inputs.update_only }}
         run: |
           set -euo pipefail
+          if [ "$PAGE_ONLY" = true ] && [ "$UPDATE_ONLY" = true ]; then
+            echo "::error title=One of the two::page_only takes the update file as it is, update_only makes Windows' block again"; exit 1
+          fi
           VERSION=$(sed -n 's/^set(APP_VERSION_WINDOWS "\(.*\)")/\1/p' CMakeLists.txt)
           LABEL=$(sed -n 's/^set(APP_VERSION_LABEL_WINDOWS "\(.*\)")/\1/p' CMakeLists.txt)
           case "$VERSION" in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::no Windows version in CMakeLists.txt"; exit 1 ;; esac
@@ -95,6 +109,7 @@ jobs:
           echo "linux-tag=$linux" >> "$GITHUB_OUTPUT"
           echo "Windows $VERSION, release $TAG; Linux at the same level: $linux"
           [ "$PAGE_ONLY" = true ] && exit 0
+          [ "$UPDATE_ONLY" = true ] && exit 0
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2> /dev/null | grep -q -- '-setup\.exe$'; then
             echo "::error title=Released already::$TAG has its setup program; a new fix gets a new number"
             exit 1
@@ -114,7 +129,7 @@ jobs:
 
   build:
     needs: version
-    if: ${{ !inputs.page_only }}
+    if: ${{ !inputs.page_only && !inputs.update_only }}
     runs-on: windows-2025
     timeout-minutes: 240
     env:
@@ -279,7 +294,7 @@ jobs:
     # (packaging/windows/win-translation-server.sh). The gate of the job "version" does not ask for the server's tests, so they run
     # here: one that fails ends the release before anything is signed
     needs: version
-    if: ${{ !inputs.page_only }}
+    if: ${{ !inputs.page_only && !inputs.update_only }}
     runs-on: windows-2025
     timeout-minutes: 90
     env:
@@ -684,7 +699,7 @@ jobs:
   publish:
     # the only job that writes to the releases: it adds what the jobs before it built, signed and checked
     needs: [version, sign-checksums, sources]
-    if: ${{ inputs.publish && !inputs.page_only }}
+    if: ${{ inputs.publish && !inputs.page_only && !inputs.update_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -732,11 +747,82 @@ jobs:
           fi
           gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
 
+  update-file:
+    # only with update_only: the signed update file with Windows' block from the release that is published. The file that is online
+    # is read after the approval, so that nothing another system published before it is lost.
+    needs: version
+    if: ${{ inputs.update_only }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Windows' block from the published release, on top of the published file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir previous released files ready
+          page=https://shelin-boop.github.io/Quillbinder_Collection
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir released --pattern '*-full-*-setup.exe' --pattern 'full-setup.sha256*'
+          openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in released/full-setup.sha256 \
+            -sigfile released/full-setup.sha256.sig
+          (cd released && sha256sum -c full-setup.sha256)
+          mv released/*-setup.exe files/
+          curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o previous/updates-1.json "$page/updates-1.json"
+          curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o previous/updates-1.json.sig "$page/updates-1.json.sig"
+          openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in previous/updates-1.json \
+            -sigfile previous/updates-1.json.sig
+          python3 -I tools/update-feed.py --system windows-x64 --windows-full-only --repo "$GITHUB_REPOSITORY" --tag "$TAG" \
+            --dist files --previous previous/updates-1.json --out ready/updates-1.json
+          python3 -I - previous/updates-1.json ready/updates-1.json <<'PY'
+          import json, sys
+          old, new = (json.load(open(f, encoding="utf-8"))["systems"] for f in sys.argv[1:3])
+          if {k: v for k, v in new.items() if k != "windows-x64"} != {k: v for k, v in old.items() if k != "windows-x64"}:
+              raise SystemExit("the other systems' blocks changed")
+          for name, system in sorted(new.items()):
+              print(name, system["program"]["version"], "" if name == "windows-x64" else "(as published)")
+          PY
+      - name: Sign the update file
+        env:
+          PEM: ${{ secrets.QB_SIGNING_KEY }}
+        run: |
+          set +x
+          set -euo pipefail
+          keydata=$PEM
+          unset PEM
+          [ -n "$keydata" ] || { echo "::error::the release key is not in the release environment"; exit 1; }
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$keydata" > "$key"
+          unset keydata
+          openssl pkeyutl -sign -inkey "$key" -rawin -in ready/updates-1.json -out ready/updates-1.json.sig
+          test "$(wc -c < ready/updates-1.json.sig)" = 64
+      - name: Check the signature with the project's public key
+        run: |
+          openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in ready/updates-1.json \
+            -sigfile ready/updates-1.json.sig
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: win-update-file
+          path: |
+            ready/updates-1.json
+            ready/updates-1.json.sig
+          retention-days: 7
+          if-no-files-found: error
+
   download-page:
     # the download page again, now with the Windows release (the steps of release-android.yml's job, with the master line's
     # page tools: main's tools/download-page.py and tools/keep-update-feed.sh)
-    needs: [version, publish]
-    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.publish.result == 'success' || inputs.page_only) }}
+    needs: [version, publish, update-file]
+    if: >-
+      ${{ !cancelled() && needs.version.result == 'success' &&
+      (needs.publish.result == 'success' || needs.update-file.result == 'success' || inputs.page_only) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -769,6 +855,7 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: The page
+        id: page
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -790,19 +877,30 @@ jobs:
             also+=(--also "older-$i" "$t")
           done < <(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | select(.prerelease | not) | select(.tag_name | startswith("v")) | .tag_name')
           python3 -I tools/download-page.py release-names "$main" site "${also[@]}"
-          # the page is replaced as a whole; the update file the programs read is carried along: this run's file (Windows'
-          # block made anew), unless the published one is newer, and never one that would take back another system's block
+          # the page is replaced as a whole; the update file the programs read is carried along: this run's file (Windows' block made
+          # anew), unless the published one is newer or holds another system's block that this run has not read. The published one
+          # is kept then; when it names an older Windows version, the last step says so (2027-01-01: 0.115.0 was not in it, and the
+          # run ended green)
           new=updates
           page=https://shelin-boop.github.io/Quillbinder_Collection
           if [ -f updates/updates-1.json ] && curl -fsSL --max-time 30 -o published.json "$page/updates-1.json"; then
-            if python3 -I -c 'import json, sys; a = json.load(open(sys.argv[1], encoding="utf-8"))["date"]; b = json.load(open(sys.argv[2], encoding="utf-8"))["date"]; sys.exit(0 if b > a else 1)' updates/updates-1.json published.json; then
-              echo "the published update file is newer than this run's: kept"
-              new=
-            fi
-            if [ -n "$new" ] && ! python3 -I -c 'import json, sys; a = json.load(open(sys.argv[1], encoding="utf-8"))["systems"]; b = json.load(open(sys.argv[2], encoding="utf-8"))["systems"]; sys.exit(0 if all(a.get(k) == v for k, v in b.items() if k != "windows-x64") else 1)' updates/updates-1.json published.json; then
-              echo "::error title=Update file::another release changed the published update file after this run read it; start the Windows release again"
-              exit 1
-            fi
+            verdict=$(python3 -I - updates/updates-1.json published.json <<'PY'
+          import json, sys
+          mine, published = (json.load(open(f, encoding="utf-8")) for f in sys.argv[1:3])
+          def others(feed):
+              return {k: v for k, v in feed["systems"].items() if k != "windows-x64"}
+          def windows(feed):
+              program = (feed["systems"].get("windows-x64") or {}).get("program") or {}
+              return [int(n) for n in program.get("version", "0").split(".")]
+          if mine["date"] >= published["date"] and others(mine) == others(published):
+              print("new")
+          else:
+              print("behind" if windows(published) < windows(mine) else "kept")
+          PY
+            )
+            echo "the update file of this run, beside the published one: $verdict"
+            [ "$verdict" = new ] || new=
+            echo "update=$verdict" >> "$GITHUB_OUTPUT"
           fi
           [ -f updates/updates-1.json ] || new=
           tools/keep-update-feed.sh site $new
@@ -844,3 +942,9 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Windows' version in the update file
+        if: ${{ !cancelled() && steps.page.outputs.update == 'behind' }}
+        run: |
+          echo "::error title=Update file::the release and the page are online, but the update file still names the older Windows version: another system's release came between. Start this workflow again with update_only."
+          exit 1
