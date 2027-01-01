@@ -55,9 +55,9 @@ try:
     for i in (1, 2):
         d = os.path.join(tmp, "out%d" % i)
         r = subprocess.run(["bash", tool, "9.8.7", d], capture_output=True, text=True)
-        outs.append((r, os.path.join(d, "quillbinder-sync-server-9.8.7.tar.gz")))
+        outs.append((r, os.path.join(d, "Quillbinder-9.8.7-Linux-Sync-Server.tar.gz")))
     (r1, a1), (r2, a2) = outs
-    check("sync-server-archive.sh makes quillbinder-sync-server-<version>.tar.gz and names it",
+    check("sync-server-archive.sh makes Quillbinder-<version>-Linux-Sync-Server.tar.gz and names it",
           r1.returncode == 0 and os.path.isfile(a1) and r1.stdout.strip() == a1, r1.stderr[-300:])
     if os.path.isfile(a1) and os.path.isfile(a2):
         h1 = hashlib.sha256(open(a1, "rb").read()).hexdigest()
@@ -65,7 +65,7 @@ try:
         check("... the same files give the same bytes", h1 == h2, (h1, h2))
         with tarfile.open(a1) as tf:
             members = {m.name: m for m in tf.getmembers()}
-            top = "quillbinder-sync-server-9.8.7"
+            top = "Quillbinder-9.8.7-Linux-Sync-Server"
             want = {top, top + "/install-relay.sh", top + "/README.md", top + "/LICENSE"}
             check("... exactly the folder with the script, its README and the license", set(members) == want, sorted(members))
             same = all(tf.extractfile(members[top + "/" + n]).read() == raw(src)
@@ -180,8 +180,9 @@ check("the log filter also drops every line with a device's ID, whole or short (
 spec = importlib.util.spec_from_file_location("download_page", os.path.join(ROOT, "tools", "download-page.py"))
 dp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dp)
-lin = ["Quillbinder-1.0.1-x86_64.AppImage", "Quillbinder-1.0.1-full-x86_64.AppImage"]
-arch = "quillbinder-sync-server-1.0.1.tar.gz"
+# (the files of the new release have the names since 0.116.0, those of the older ones the names before)
+lin = ["Quillbinder-1.0.1-Linux.AppImage"]
+arch = "Quillbinder-1.0.1-Linux-Sync-Server.tar.gz"
 check("download-page.py: the archive of the release itself", dp.sync_server(lin + [arch], "v1.0.1") == (arch, "v1.0.1"))
 check("... from the newest release that has one (an older one given with --also)",
       dp.sync_server(lin, "v1.0.1", [(["quillbinder-sync-server-1.0.0.tar.gz"], "v1.0.0-windows")])
@@ -201,7 +202,7 @@ try:
     check("... the page has the card: its button and address, the systems, the one line, the README",
           'id="sync-server"' in page and 'href="%s/releases/download/v1.0.1/%s"' % (home, arch) in page
           and "Debian 13, Ubuntu 24.04 or 26.04" in page
-          and "tar xzf %s &amp;&amp; sudo ./quillbinder-sync-server-1.0.1/install-relay.sh" % arch in page
+          and "tar xzf %s &amp;&amp; sudo ./Quillbinder-1.0.1-Linux-Sync-Server/install-relay.sh" % arch in page
           and 'href="%s/blob/v1.0.1/packaging/server/README.md"' % home in page, r.stderr[-300:])
     check("... on the card \"Servers\" (2026-12-25), under the address the Live Sync page of the program links to",
           0 < page.find('<section class="system" id="servers">') < page.find('<div class="server" id="sync-server">')
@@ -223,7 +224,7 @@ try:
     check("... and no card without the archive", r.returncode == 0 and "sync-server" not in page and 'id="servers"' not in page, r.stderr[-300:])
     # 2026-12-25 (the writer's wish): the sync server and the two translation servers on one card, "Servers", and no longer among
     # the other downloads of Linux and Windows; each file from the newest release that has it
-    tsl, tsw = "Quillbinder-Translation-Server-1.0.1-x86_64.AppImage", "Quillbinder-Translation-Server-1.0.0-windows-x64-setup.exe"
+    tsl, tsw = "Quillbinder-1.0.1-Linux-Translation-Server.AppImage", "Quillbinder-Translation-Server-1.0.0-windows-x64-setup.exe"
     old = [(["Quillbinder-1.0.0-full-windows-x64-setup.exe", tsw, tsw + ".sha256"], "v1.0.0-windows"),
            (["Quillbinder-Translation-Server-1.0.0-x86_64.AppImage"], "v1.0.0"),
            (["Quillbinder-Translation-Server-1.1.0-untested-x86_64.AppImage"], "v1.1.0-untested")]
@@ -235,7 +236,7 @@ try:
           0 < card.find(link % ("v1.0.1", arch)) < card.find('id="translation-server"') < card.find(link % ("v1.0.0-windows", tsw))
           < card.find(link % ("v1.0.1", tsl)) and card.count('class="button"') == 3 and "untested" not in page and ".sha256" not in page, card)
     check("... and the systems' cards do not list the translation server a second time",
-          "Quillbinder-1.0.1-full-x86_64.AppImage" in systems and "Quillbinder-1.0.0-full-windows-x64-setup.exe" in systems
+          "Quillbinder-1.0.1-Linux.AppImage" in systems and "Quillbinder-1.0.0-full-windows-x64-setup.exe" in systems
           and "Translation-Server" not in systems and page.count(tsl) == 2 and page.count(tsw) == 2, systems)
     page = dp.page(lin + [tsl], "v1.0.1")
     check("... with the one server a release has: one button, no word of Windows",
@@ -244,7 +245,7 @@ try:
     # 0.111.0: the server for a NAS stands first: a button for the text for the Docker app in each language (the NAS fetches the image by
     # itself), and the image as a file for a NAS that cannot; since 2026-12-29 (the writer's wish: "very hard to find") the image has a
     # button, too, in front of the folded steps and right above the sync server
-    nas = "quillbinder-server-1.0.1-docker-image.tar.gz"
+    nas = "Quillbinder-1.0.1-Linux-NAS-Server.tar.gz"
     page = dp.page(lin + [arch, nas, "compose.yaml", "compose-de.yaml"], "v1.0.1", old)
     card = page[page.find('id="servers"'):page.find("</section>", page.find('id="servers"'))]
     part = card[card.find('id="nas-server"'):card.find('id="sync-server"')]

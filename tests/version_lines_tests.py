@@ -114,7 +114,7 @@ import json, subprocess, tempfile
 with tempfile.TemporaryDirectory() as tmp:
     dist = os.path.join(tmp, "dist")
     os.mkdir(dist)
-    name = "Quillbinder-%s%s-android-arm64.apk" % (andr, "-" + label if label else "")
+    name = "Quillbinder-%s-Android.apk" % andr
     with open(os.path.join(dist, name), "wb") as f:
         f.write(b"apk")
     old = lambda i: {"id": i, "name": i, "version": "1.0", "minApp": "", "runtime": "x", "security": [], "whatsNew": [],

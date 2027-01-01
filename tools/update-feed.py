@@ -13,7 +13,7 @@ the add-ons of this system that the folder does not hold (add-ons released on th
 nothing and needs no key.
 
 Windows 0.92.0: with --system windows-x64 (and --runtime, --label of the Windows files) the whole program anew is
-named by its setup programs ("setup", "setupFull": the files "...-setup.exe" of the version) instead of AppImages.
+named by its setup programs ("setup", "setupFull": the .exe files of the version, tools/file_names.py) instead of AppImages.
 
 Android 0.92.0: with --system android-arm64 the program is named by its APK only ("apk": the file "...-android-arm64.apk"
 of the version; Android takes no program update), and the headlines of the section "## Android <version> ..." of
@@ -30,6 +30,9 @@ import re
 import sys
 import urllib.parse
 import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import file_names  # noqa: E402 (beside this file: what a file of a release is, by its name)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # the files a program block can name: the program update, Linux's AppImages, Windows' setup programs
@@ -86,7 +89,7 @@ def file_entry(path, repo, tag):
     name = os.path.basename(path)
     return {
         "url": "https://github.com/%s/releases/download/%s/%s" % (repo, urllib.parse.quote(tag), urllib.parse.quote(name)),
-        "name": name,
+        "name": file_names.name_for_old_programs(name),
         "size": os.path.getsize(path),
         "sha256": h.hexdigest(),
     }
@@ -106,7 +109,8 @@ def whats_new(version, own=""):
         if m:
             lines = re.findall(r"^- \*\*(.+?)\*\*", m.group(1), re.M)
             out += [re.sub(r"\s+", " ", x).strip().rstrip(".") + "." for x in lines]
-    return out[:8]
+    # (0.116.0) the program shows these lines as they are: the placeholder of the documents is filled in here
+    return [x.replace("{{APP}}", cmake_var("APP_NAME")) for x in out[:8]]
 
 
 def manifest_of(path):
@@ -156,14 +160,15 @@ def main():
                                      else "Windows" if args.system.startswith("windows") else "")}
     addons = {}
     for name in names:
-        if name.startswith("Quillbinder-Translation-Server"):
+        system, what = file_names.kind(name)
+        if what.endswith("-server"):
             continue   # (0.110.0) a program of its own: the check for updates must never offer it as Quillbinder
         path = os.path.join(args.dist, name)
-        if name.endswith(".AppImage") and version in name:
-            program["appimageFull" if "-full-" in name else "appimage"] = file_entry(path, args.repo, args.tag)
-        elif args.system.startswith("windows") and name.endswith("-setup.exe") and version in name:
-            program["setupFull" if "-full-" in name else "setup"] = file_entry(path, args.repo, args.tag)
-        elif args.system.startswith("android") and name.endswith(".apk") and version in name:
+        if system == "linux" and version in name:
+            program["appimageFull" if what == "full" else "appimage"] = file_entry(path, args.repo, args.tag)
+        elif args.system.startswith("windows") and system == "windows" and what in ("full", "small") and version in name:
+            program["setupFull" if what == "full" else "setup"] = file_entry(path, args.repo, args.tag)
+        elif args.system.startswith("android") and system == "android" and version in name:
             program["apk"] = file_entry(path, args.repo, args.tag)
         elif name.endswith(".qbpkg"):
             m = manifest_of(path)

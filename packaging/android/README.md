@@ -58,5 +58,5 @@ exist). It builds the APK with `android-ci.sh` and `QB_ANDROID_RELEASE=1` (the p
 third-party sources the Android license list names that the release "third-party-sources" lacks (OpenSSL), signs the
 checksum list `SHA256SUMS-android.txt` with the project's release key, and publishes the release
 `v<version>-android-experimental` (never "Latest") and the download page's Android card. File name:
-`Quillbinder-<version>-experimental-android-arm64.apk`; version code as for trial builds, with the workflow's run number
+`Quillbinder-<version>-Android.apk`; version code as for trial builds, with the workflow's run number
 as the build number.

@@ -13,7 +13,7 @@
 #
 # The public APK (2026-11-16, .github/workflows/release-android.yml): QB_ANDROID_RELEASE=1
 # builds it with the permanent app id io.github.shelin_boop.quillbinder.app, the version name QB_ANDROID_VERSION_NAME
-# and the file name Quillbinder-<version>-<QB_ANDROID_LABEL>-android-<abi>.apk, and leaves it unsigned: the
+# and the file name Quillbinder-<version>-Android.apk (tools/file_names.py; for the emulator -android-x86_64), and leaves it unsigned: the
 # workflow's job "sign-apk" signs it with the project's Android key (the key for trial builds is never used for it).
 # QB_ANDROID_PACKS_PUBLISH=0: a Hunspell or OpenSSL built here is not published as a pack (the release workflow).
 set -u
@@ -391,9 +391,10 @@ grep -hE '^(PackageName|PackageVersion|PackageLicenseConcluded|PackageLicenseDec
 ( cd "$B/android-build" && ./gradlew -q dependencies --configuration releaseRuntimeClasspath ) > "$OUT/gradle-dependencies.txt" 2>&1
 name="Quillbinder-$ver-trial$build-android-$short.apk"
 # (Android 0.100.0, to-do item 127) the label of the release workflow, else Android's label in CMakeLists.txt; none (1.0.0):
-# Quillbinder-1.0.0-android-arm64.apk
+# and since 0.116.0 the file's name is without it, too: Quillbinder-<version>-Android.apk
 vlabel=${QB_ANDROID_LABEL-$(sed -n 's/^set(APP_VERSION_LABEL_ANDROID *"\(.*\)")/\1/p' CMakeLists.txt)}
-[ "$RELEASE" = 1 ] && name="Quillbinder-$ver${vlabel:+-$vlabel}-android-$short.apk"
+[ "$RELEASE" = 1 ] && name="Quillbinder-$ver-Android.apk"
+[ "$RELEASE" = 1 ] && [ "$short" != arm64 ] && name="Quillbinder-$ver-android-$short.apk"   # (never released)
 cp "$apk" "$OUT/$name"
 say "apk file: $name $(stat -c %s "$OUT/$name") bytes, sha256 $(sha256sum "$OUT/$name" | cut -d' ' -f1)"
 
