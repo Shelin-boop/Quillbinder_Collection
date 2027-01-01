@@ -164,8 +164,11 @@ bool transferHostingFlow(QWidget *parent, const QString &uuid)
         }
     if (names.isEmpty())
         return false;
-    const QString pick = pickItem(parent, QCoreApplication::translate("LiveSync", "Transfer Hosting"),
-                                  QCoreApplication::translate("LiveSync", "Hand hosting of this project to:"), names);
+    QString text = QCoreApplication::translate("LiveSync", "Hand hosting of this project to:");
+    if (const QString server = liveSyncControl().mainServer(uuid); !server.isEmpty()) // (0.116.0)
+        text = QCoreApplication::translate("LiveSync", "The server \"%1\" hosts this project whenever it is there.\nAnother device that you choose here keeps hosting it, until you hand it to the server again.").arg(server) +
+               QStringLiteral("\n\n") + text;
+    const QString pick = pickItem(parent, QCoreApplication::translate("LiveSync", "Transfer Hosting"), text, names);
     if (pick.isEmpty() || !ids.contains(pick))
         return false;
     liveSyncControl().transferHosting(uuid, ids.value(pick));

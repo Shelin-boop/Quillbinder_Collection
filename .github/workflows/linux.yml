@@ -249,14 +249,14 @@ jobs:
       # 0.111.0: what the image of the server for a NAS is made of, from the test build; the job "nas-image" makes the image and starts it,
       # with the scripts and in the order of release.yml (which would be the first to run them otherwise)
       - name: The server for a NAS, for the job "nas-image"
-        if: ${{ !cancelled() && steps.suites.outcome != 'skipped' && (needs.plan.outputs.suites == 'all' || contains(needs.plan.outputs.suites, 'v0111n') || contains(needs.plan.outputs.suites, 'v0112n') || contains(needs.plan.outputs.suites, 'v0113n') || contains(needs.plan.outputs.suites, 'v0115h') || contains(needs.plan.outputs.suites, 'v0115n')) }}
+        if: ${{ !cancelled() && steps.suites.outcome != 'skipped' && (needs.plan.outputs.suites == 'all' || contains(needs.plan.outputs.suites, 'v0111n') || contains(needs.plan.outputs.suites, 'v0112n') || contains(needs.plan.outputs.suites, 'v0113n') || contains(needs.plan.outputs.suites, 'v0115h') || contains(needs.plan.outputs.suites, 'v0116h') || contains(needs.plan.outputs.suites, 'v0115n')) }}
         run: |
           mkdir -p build-nas-image nas
           QB_IMAGE_FOR_TESTS=1 nas-server/packaging/build-image.sh --collect-only build build-nas-image > /tmp/nas.log 2>&1 || { tail -40 /tmp/nas.log; exit 1; }
           tar -C build-nas-image -czf nas/nas-image-context.tar.gz context compose.yaml compose-de.yaml
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() && steps.suites.outcome != 'skipped' && (needs.plan.outputs.suites == 'all' || contains(needs.plan.outputs.suites, 'v0111n') || contains(needs.plan.outputs.suites, 'v0112n') || contains(needs.plan.outputs.suites, 'v0113n') || contains(needs.plan.outputs.suites, 'v0115h') || contains(needs.plan.outputs.suites, 'v0115n')) }}
+        if: ${{ !cancelled() && steps.suites.outcome != 'skipped' && (needs.plan.outputs.suites == 'all' || contains(needs.plan.outputs.suites, 'v0111n') || contains(needs.plan.outputs.suites, 'v0112n') || contains(needs.plan.outputs.suites, 'v0113n') || contains(needs.plan.outputs.suites, 'v0115h') || contains(needs.plan.outputs.suites, 'v0116h') || contains(needs.plan.outputs.suites, 'v0115n')) }}
         with:
           name: nas-context
           path: nas
@@ -324,7 +324,7 @@ jobs:
   # file and once fetched from a registry (one of the job's own)
   nas-image:
     needs: [plan, tests]
-    if: ${{ !cancelled() && github.ref != 'refs/heads/main' && needs.tests.result != 'skipped' && (needs.plan.outputs.suites == 'all' || contains(needs.plan.outputs.suites, 'v0111n') || contains(needs.plan.outputs.suites, 'v0112n') || contains(needs.plan.outputs.suites, 'v0113n') || contains(needs.plan.outputs.suites, 'v0115h') || contains(needs.plan.outputs.suites, 'v0115n')) }}
+    if: ${{ !cancelled() && github.ref != 'refs/heads/main' && needs.tests.result != 'skipped' && (needs.plan.outputs.suites == 'all' || contains(needs.plan.outputs.suites, 'v0111n') || contains(needs.plan.outputs.suites, 'v0112n') || contains(needs.plan.outputs.suites, 'v0113n') || contains(needs.plan.outputs.suites, 'v0115h') || contains(needs.plan.outputs.suites, 'v0116h') || contains(needs.plan.outputs.suites, 'v0115n')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

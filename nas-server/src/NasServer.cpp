@@ -693,6 +693,7 @@ void NasServer::shutDown()
         return;
     }
     stopPairing();
+    m_service->takeNoMore();
     m_endClock.start();
     for (const QString &uuid : m_service->projectUuids()) {
         const Authority *a = m_service->authority(uuid);

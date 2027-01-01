@@ -162,6 +162,12 @@
         <translation>Das Hosting dieses Projekts übergeben an:</translation>
     </message>
     <message>
+        <source>The server &quot;%1&quot; hosts this project whenever it is there.
+Another device that you choose here keeps hosting it, until you hand it to the server again.</source>
+        <translation>Der Server „%1“ hostet dieses Projekt, wann immer er da ist.
+Ein anderes Gerät, das Sie hier wählen, hostet es auf Dauer, bis Sie es wieder dem Server übergeben.</translation>
+    </message>
+    <message>
         <source>Editor</source>
         <translation>Bearbeiter</translation>
     </message>
