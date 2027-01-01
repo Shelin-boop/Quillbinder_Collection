@@ -26,6 +26,8 @@ constexpr double kTapPx = 9;       // a pointer that moved less has only tapped
 constexpr double kNatural = 96 / 25.4;
 constexpr double kLargest = 5;     // times the natural size
 constexpr int kKept = 6;           // pages kept as pictures
+constexpr double kMostPixels = 12e6; // a page that is larger is not kept: what is to be seen of it is painted each time
+constexpr double kKeptPixels = 36e6; // all of them together (4 bytes a pixel)
 
 QColor paper() { return theme::isDark() ? QColor(0xe9, 0xe6, 0xdf) : QColor(0xff, 0xff, 0xff); }
 } // namespace
@@ -35,6 +37,7 @@ RevisionPages::RevisionPages(QWidget *parent) : QAbstractScrollArea(parent)
     setObjectName(QStringLiteral("revisionPages"));
     setFrameShape(QFrame::NoFrame);
     setFocusPolicy(Qt::StrongFocus);
+    viewport()->ungrabGesture(Qt::PanGesture); // (Qt's own, with two fingers, which touch() sees to: the page went twice as far as they did)
     viewport()->setAttribute(Qt::WA_AcceptTouchEvents);
     viewport()->setMouseTracking(true);
     viewport()->setAttribute(Qt::WA_OpaquePaintEvent);
@@ -359,13 +362,29 @@ void RevisionPages::zoomStep(bool larger) { setZoom(m_scale / kNatural * (larger
 
 // ---------------------------------------------------------------- painting
 
+double RevisionPages::pagePixels() const
+{
+    if (!m_book)
+        return 0;
+    const QSizeF px = m_book->sheetMm() * m_scale * devicePixelRatioF();
+    return px.width() * px.height();
+}
+
+double RevisionPages::keptPixels() const
+{
+    double n = 0;
+    for (const QPixmap &pm : m_pixmaps)
+        n += double(pm.width()) * pm.height();
+    return n;
+}
+
 const QPixmap &RevisionPages::pixmapOf(int page)
 {
     auto it = m_pixmaps.find(page);
     if (it != m_pixmaps.end())
         return *it;
     const QList<int> shown = shownPages();
-    while (m_pixmaps.size() >= kKept) {
+    while (!m_pixmaps.isEmpty() && (m_pixmaps.size() >= kKept || keptPixels() + pagePixels() > kKeptPixels)) {
         int far = -1;
         for (auto i = m_pixmaps.cbegin(); i != m_pixmaps.cend(); ++i)
             if (far < 0 || qAbs(i.key() - m_page) > qAbs(far - m_page))
@@ -386,7 +405,7 @@ const QPixmap &RevisionPages::pixmapOf(int page)
 
 void RevisionPages::prepareNext()
 {
-    if (!m_book || !isVisible() || m_doing != Doing::Nothing)
+    if (!m_book || !isVisible() || m_doing != Doing::Nothing || pagePixels() > kMostPixels)
         return;
     // the page that is probably wanted next is there at once then
     const int next = shownPages().isEmpty() ? -1 : shownPages().last() + 1;
@@ -437,7 +456,14 @@ void RevisionPages::paintEvent(QPaintEvent *e)
         if (m_from >= 0 && m_to > m_from)
             for (const QRectF &a : m_book->area(page, m_from, m_to))
                 p.fillRect(view(a).adjusted(-1, 0, 1, 1), revision::kindColor(m_kind).darker(106));
-        p.drawPixmap(r.topLeft(), pixmapOf(page));
+        if (m_pixmaps.contains(page) || (m_doing != Doing::Pinching && pagePixels() <= kMostPixels)) {
+            p.drawPixmap(r.topLeft(), pixmapOf(page));
+        } else { // (enlarged a lot, or two fingers are just changing its size: only what is to be seen, and no picture of it is kept)
+            p.save();
+            p.translate(r.topLeft());
+            m_book->paint(&p, page, m_scale);
+            p.restore();
+        }
         // a sign in the margin: here is a note
         const double mm = m_book->sheetMm().width();
         const bool right = !twoPages() || !m_book->leftHand(page);
@@ -939,6 +965,7 @@ bool RevisionPages::touch(QTouchEvent *e)
     if (m_doing == Doing::Pinching) {
         if (at.isEmpty()) {
             m_doing = Doing::Nothing;
+            m_prepare.start();
             const QPointF way = m_pinchAt - m_down;
             // two fingers moved together turn the page (also with "Finger Marks"); a zoom near the whole page is the whole page
             if (m_zoom == 0 && qAbs(way.x()) > 50 && qAbs(way.x()) > 1.3 * qAbs(way.y()))

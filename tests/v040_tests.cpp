@@ -562,7 +562,8 @@ int main(int argc, char **argv)
                     fi = it;
             QStringList in;
             for (BinderItem *c : fi ? fi->children : QList<BinderItem *>())
-                in << c->title;
+                if (!c->scriptMode) // (the short script below the page Scriptwriting is an example, no stop)
+                    in << c->title;
             if (!fi || !fi->isFolder() || in != f.second || fi->synopsis.isEmpty())
                 wrong << f.first + QLatin1String(": ") + in.join(QLatin1String(", "));
         }

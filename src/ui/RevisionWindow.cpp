@@ -128,6 +128,13 @@ RevisionBubble::RevisionBubble(QWidget *parent) : QFrame(parent)
     m_note->setTabChangesFocus(true);
     m_note->setFixedHeight(66);
     m_note->installEventFilter(this);
+    m_noteTimer.setSingleShot(true);
+    m_noteTimer.setInterval(1200);
+    connect(&m_noteTimer, &QTimer::timeout, this, &RevisionBubble::commit);
+    connect(m_note, &QPlainTextEdit::textChanged, this, [this] {
+        if (!m_filling && m_note->hasFocus())
+            m_noteTimer.start();
+    });
     l->addWidget(m_note);
     m_ink = new InkNote(this);
     m_ink->setFixedHeight(120);
@@ -267,6 +274,7 @@ void RevisionBubble::setOnPages(bool on)
 
 void RevisionBubble::commit()
 {
+    m_noteTimer.stop();
     const Mark *m = m_marks ? m_marks->mark(m_id) : nullptr;
     const QString t = m_note->toPlainText().trimmed();
     if (m && m->note != t && m_marks->whyNot().isEmpty())

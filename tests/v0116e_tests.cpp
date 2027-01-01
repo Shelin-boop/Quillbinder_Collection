@@ -7,13 +7,17 @@
 // Exit code = number of failed checks.
 static const char *kSuite = "v0116e";
 #include <QProcess>
+#include <QPainter>
 #include <QSignalSpy>
+#include <QStyleOptionGraphicsItem>
 #include "compile/PageBook.h"
 #include "core/OutlineProject.h"
 #include "core/RevisionMarks.h"
 #include "core/Series.h"
 #include "core/Snapshots.h"
+#include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
+#include "ui/Corkboard.h"
 #include "ui/Inspector.h"
 #include "ui/RevisionList.h"
 #include "ui/RevisionPages.h"
@@ -141,6 +145,41 @@ static void windowsPart(const QString &dir)
     if (!p)
         return;
     shot(d.w.get(), QS("first") + tag);
+    // the status of a scene is stamped across its card: also a long German one stays inside the card (0.116.0; up to 0.115 it was cut off)
+    {
+        int cards = 0;
+        QStringList outside;
+        bool &stamps = AppSettings::instance().showStatusStamps;
+        const bool before = stamps;
+        for (Corkboard *board : d.w->findChildren<Corkboard *>())
+            for (QGraphicsItem *g : board->scene()->items()) {
+                auto *card = dynamic_cast<CardItem *>(g);
+                if (!card || !card->isVisible())
+                    continue;
+                const QRectF r = card->boundingRect();
+                const QRect inside(100, 100, int(r.width()) - 10, int(r.height()) - 14); // the paper of the card
+                QImage im[2];
+                for (int k = 0; k < 2; ++k) {
+                    im[k] = QImage(inside.width() + 200, inside.height() + 200, QImage::Format_RGB32);
+                    im[k].fill(Qt::white);
+                    stamps = k == 1;
+                    QPainter painter(&im[k]);
+                    painter.translate(100, 100);
+                    QStyleOptionGraphicsItem o;
+                    card->paint(&painter, &o, nullptr);
+                }
+                QRect stamp;
+                for (int y = 0; y < im[0].height(); ++y)
+                    for (int x = 0; x < im[0].width(); ++x)
+                        if (im[0].pixel(x, y) != im[1].pixel(x, y))
+                            stamp |= QRect(x, y, 1, 1);
+                ++cards;
+                if (stamp.isEmpty() || !inside.contains(stamp))
+                    outside << QS("stamp %1,%2 %3x%4 in a card of %5x%6").arg(stamp.x() - 100).arg(stamp.y() - 100).arg(stamp.width()).arg(stamp.height()).arg(inside.width()).arg(inside.height());
+            }
+        stamps = before;
+        check(cards >= 2 && outside.isEmpty(), QS("the stamp of the status stays inside each of the %1 cards").arg(cards), outside.join(QS("; ")));
+    }
     // who appears where
     StoryWindow *s = d.open(QS("storyAppears"));
     if (!s)
