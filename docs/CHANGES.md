@@ -50,6 +50,10 @@ Manual in the program) describes every function.
   with Live Sync.
 - **On the tablet the note of a mark stands above the on-screen keyboard.** It is kept while you type it, also when Android puts {{APP}} away. Two fingers make the pages larger, one finger turns them, and Android's Back closes one thing after the other.
 
+<!-- 0.116 part: the example project -->
+
+- **The welcome project shows every function, with a small story to try it on.** Its tour has a page for each, 41 instead of 22, and "The Ferry of Ashvale" comes with characters, plot lines, dates, earlier versions, and marks, so that the new views show something at once. **Help > Welcome Project** and **Make a Fresh Copy** bring it. On a tablet its pages say what to do with a finger and a pen.
+
 <!-- 0.116 part: the file names -->
 
 - **The downloads have the same kind of name on every system.** Version, system, and, where a file is not the program itself, what it is: *Quillbinder-0.116.0-Linux.AppImage*, *Quillbinder-0.116.0-Windows.exe*, *Quillbinder-0.116.0-Android.apk*, *Quillbinder-0.116.0-Linux-Sync-Server.tar.gz*,
@@ -58,6 +62,7 @@ Manual in the program) describes every function.
 <!-- 0.116 part: small repairs -->
 
 - **The setup text for the NAS names the right version of the server.** **Help > NAS Server and Encryption Guide** on a tablet hands out the text for the Docker app. In 0.114 and 0.115 that text still asked for server 0.113. If you set up your server with it, write `0.116` at the end of the line that begins with `image:` and press **Deploy** again.
+- **A long status fits on its card.** On the corkboard, a long status stamped across a card was cut off at both ends. Now it gets a little smaller.
 
 ## 0.115.0 beta (Android)
 

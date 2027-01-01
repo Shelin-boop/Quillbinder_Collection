@@ -426,7 +426,85 @@ static void tablet(const QString &W)
     d.w->closeProject();
 }
 
+// ---------------------------------------------------------------- the folder of a sync program
+
+// Not shared with Live Sync: the project lies in the folder of a sync program, and another computer changed the files while the book was open here
+static void folder(const QString &W)
+{
+    const Book b = makeBook(W);
+    const QByteArray before = textsOf(b.folder);
+    Desk d(b.index);
+    Board *board = d.board();
+    const QString map = board->addLine(QS("The stolen map")), sisters = board->addLine(QS("The two sisters")), ledger = board->addLine(QS("The ledger"));
+    board->setNote(b.scenes[0], map, QS("found"));
+    board->setNote(b.scenes[0], sisters, QS("a letter"));
+    check(board->flush(), QS("(written)"));
+    const auto read = [](const QString &file) {
+        QFile f(file);
+        return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+    };
+    const auto elsewhere = [](const QString &file, const QByteArray &bytes) {
+        QFile f(file);
+        check(f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size(), QS("(the other computer's file arrives)"));
+    };
+    const auto copies = [&] { return QDir(b.folder + QS("/settings/conflicts")).entryInfoList(QDir::Files); };
+    const auto notes = [&](int scene) { return read(noteFile(b, scene)).value(QS("notes")).toObject(); };
+    // other notes of the same scene
+    QJsonObject o = read(noteFile(b, 0)), n = o.value(QS("notes")).toObject();
+    n.insert(ledger, QS("the captain lies"));
+    n.remove(sisters);
+    o.insert(QS("notes"), n);
+    elsewhere(noteFile(b, 0), QJsonDocument(o).toJson());
+    board->setNote(b.scenes[0], map, QS("found by Mara"));
+    check(board->flush() && notes(0).value(map).toString() == QS("found by Mara") && notes(0).value(ledger).toString() == QS("the captain lies") && !notes(0).contains(sisters),
+          QS("Another computer changed the notes of the same scene: what is written has both"), QString::fromUtf8(QJsonDocument(notes(0)).toJson()));
+    check(board->note(b.scenes[0], ledger) == QS("the captain lies") && copies().isEmpty(), QS("... they are in the window as well, and no copy is needed"));
+    // the same note
+    o = read(noteFile(b, 0));
+    n = o.value(QS("notes")).toObject();
+    n.insert(map, QS("found by Jonas"));
+    o.insert(QS("notes"), n);
+    elsewhere(noteFile(b, 0), QJsonDocument(o).toJson());
+    board->setNote(b.scenes[0], map, QS("hidden again"));
+    check(board->flush() && notes(0).value(map).toString().contains(QS("found by Jonas")) && notes(0).value(map).toString().contains(QS("hidden again")), QS("The same note: both texts"), notes(0).value(map).toString());
+    // two names of one plot line
+    const QString line = b.folder + QS("/tooldata/plot-grid/l-") + ledger + QS(".json");
+    o = read(line);
+    check(!o.isEmpty(), QS("(the file of a plot line)"), line);
+    o.insert(QS("name"), QS("The second ledger"));
+    elsewhere(line, QJsonDocument(o).toJson());
+    PlotLine l = *board->line(ledger);
+    l.name = QS("The captain's ledgers");
+    board->setLine(l);
+    check(board->flush() && read(line).value(QS("name")).toString() == QS("The captain's ledgers") && copies().size() == 1 && read(copies().value(0).filePath()).value(QS("name")).toString() == QS("The second ledger"),
+          QS("Two names of one plot line: the one of this computer stands, the other file is kept"), QString::number(copies().size()));
+    // a file that has not arrived whole
+    elsewhere(noteFile(b, 3), "{\"notes\": {\"x");
+    board->setNote(b.scenes[3], map, QS("Jonas has seen it"));
+    check(board->flush() && notes(3).value(map).toString() == QS("Jonas has seen it") && copies().size() == 2, QS("A damaged file is kept before the note is written"), QString::number(copies().size()));
+    check(board->flush() && copies().size() == 2, QS("... once"));
+    // the sync program had two versions and put the other computer's beside ours, under a name of its own
+    d.w->closeProject();
+    const QString dir = b.folder + QS("/tooldata/plot-grid");
+    const auto files = [&] { return QDir(dir).entryList(QDir::Files, QDir::Name); };
+    const QStringList clean = files();
+    o = read(noteFile(b, 3));
+    o.insert(QS("notes"), QJsonObject{{sisters, QS("Mara says nothing")}});
+    elsewhere(QString(noteFile(b, 3)).replace(QS(".json"), QS("-LAPTOP.json")), QJsonDocument(o).toJson());
+    o = read(line);
+    o.insert(QS("name"), QS("Ledgers"));
+    elsewhere(QString(line).replace(QS(".json"), QS(" (Desk's conflicted copy).json")), QJsonDocument(o).toJson());
+    check(d.w->openProject(b.index), QS("(opened again)"));
+    board = d.board();
+    check(board->note(b.scenes[3], map) == QS("Jonas has seen it") && board->note(b.scenes[3], sisters) == QS("Mara says nothing") && board->line(ledger) && board->line(ledger)->name == QS("The captain's ledgers"),
+          QS("A copy that the sync program put beside a file: its notes are in the grid, and the file's own name of a plot line stands"), board->note(b.scenes[3], sisters));
+    check(until([&] { return files() == clean; }, 3000) && copies().size() == 4 && notes(3).size() == 2, QS("... and the copies are in settings/conflicts, the notes in the file"), files().join(QLatin1Char(' ')));
+    d.w->closeProject();
+    check(d.w->openProject(b.index) && d.board()->note(b.scenes[3], sisters) == QS("Mara says nothing") && copies().size() == 4, QS("... once"));
+    check(textsOf(b.folder) == before, QS("No text, no note of a document, and no binder entry changed"));
+}
+
 int main(int argc, char **argv)
 {
-    return storyMain(argc, argv, {{"lines", lines}, {"notes", notes}, {"look", look}, {"two", two}, {"tablet-de", tablet}});
+    return storyMain(argc, argv, {{"lines", lines}, {"notes", notes}, {"look", look}, {"two", two}, {"folder", folder}, {"tablet-de", tablet}});
 }

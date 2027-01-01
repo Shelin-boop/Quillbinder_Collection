@@ -16064,6 +16064,22 @@ Ohne Ihr Wort wird nichts gelöscht.</translation>
         <source>These words are not in the text any more; this is about where they stood.</source>
         <translation>Diese Worte stehen nicht mehr im Text; ungefähr hier standen sie.</translation>
     </message>
+    <message>
+        <source>W&amp;ho Appears Where</source>
+        <translation>&amp;Wer kommt wo vor</translation>
+    </message>
+    <message>
+        <source>Plot &amp;Grid</source>
+        <translation>Hand&amp;lungsraster</translation>
+    </message>
+    <message>
+        <source>Stor&amp;y Timeline</source>
+        <translation>Ze&amp;itleiste der Geschichte</translation>
+    </message>
+    <message>
+        <source>The notes of the story window could not be saved. They stay here, and saving is tried again every ten seconds. (%1)</source>
+        <translation>Die Notizen des Fensters Geschichte konnten nicht gesichert werden. Sie bleiben hier, und alle zehn Sekunden wird es wieder versucht. (%1)</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -34722,25 +34738,6 @@ Ist dieses Projekt eine Kopie? Bis Sie sagen, welches zählt, wird mit den ander
     </message>
 </context>
 <context>
-    <name>MainWindow</name>
-    <message>
-        <source>W&amp;ho Appears Where</source>
-        <translation>&amp;Wer kommt wo vor</translation>
-    </message>
-    <message>
-        <source>Plot &amp;Grid</source>
-        <translation>Hand&amp;lungsraster</translation>
-    </message>
-    <message>
-        <source>Stor&amp;y Timeline</source>
-        <translation>Ze&amp;itleiste der Geschichte</translation>
-    </message>
-    <message>
-        <source>The notes of the story window could not be saved. They stay here, and saving is tried again every ten seconds. (%1)</source>
-        <translation>Die Notizen des Fensters Geschichte konnten nicht gesichert werden. Sie bleiben hier, und alle zehn Sekunden wird es wieder versucht. (%1)</translation>
-    </message>
-</context>
-<context>
     <name>Story</name>
     <message>
         <source>Plot Grid</source>
@@ -35727,6 +35724,10 @@ Ist dieses Projekt eine Kopie? Bis Sie sagen, welches zählt, wird mit den ander
     <message>
         <source>Tap a cell to choose the scene. Tap it again to write a note there.</source>
         <translation>Tippen Sie auf ein Feld, um die Szene zu wählen, und noch einmal darauf, um dort eine Notiz zu schreiben.</translation>
+    </message>
+    <message>
+        <source>%1 was changed by another computer, and that version could not be kept.</source>
+        <translation>%1 wurde von einem anderen Computer geändert, und jene Fassung konnte nicht aufgehoben werden.</translation>
     </message>
 </context>
 </TS>

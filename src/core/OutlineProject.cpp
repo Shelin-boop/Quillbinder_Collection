@@ -9,7 +9,9 @@
 #include "core/Project.h"
 #include "core/SafeSave.h"
 #include "core/ProjectTemplates.h"
+#include "core/RevisionMarks.h"
 #include "core/Snapshots.h"
+#include "core/StoryBoard.h"
 #include "text/DisplayFormat.h"
 #include "text/MarkdownIO.h"
 #include "text/Script.h"
@@ -18,6 +20,7 @@
 #include "AppInfo.h"
 
 #include <QColor>
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -170,6 +173,9 @@ struct Builder
             if (o.contains(QStringLiteral("keywords")) || o.contains(QStringLiteral("bookmarks"))
                 || o.contains(QStringLiteral("snapshots")))
                 m_pendingItems.append({it, o});
+            if (o.contains(QStringLiteral("revisionMarks")) || o.contains(QStringLiteral("plot")) || o.contains(QStringLiteral("when"))
+                || o.contains(QStringLiteral("who")))
+                m_story.append({it, o});
             if (o.contains(QStringLiteral("mindmap")))
                 m_boards.append({it, o.value(QStringLiteral("mindmap")).toObject()});
             if (o.contains(QStringLiteral("stickyNotes")))
@@ -182,8 +188,8 @@ struct Builder
                     it->label = l.id;
             const QString status = o.value(QStringLiteral("status")).toString();
             for (const Status &s : m_p->statuses)
-                if (s.name == status)
-                    it->status = s.id;
+                if (!status.isEmpty() && (s.name == status || s.name == QCoreApplication::translate("qb::Project", status.toUtf8().constData())))
+                    it->status = s.id; // (the standard ones by their English name, in every language)
             it->sectionType = m_types.value(o.value(QStringLiteral("sectionType")).toString());
             if (o.contains(QStringLiteral("defaultTemplate")))
                 m_pendingTemplates.append({it, o.value(QStringLiteral("defaultTemplate")).toString()});
@@ -539,6 +545,7 @@ struct Builder
     QList<QPair<BinderItem *, QJsonObject>> m_pendingItems; // keywords, bookmarks, snapshots: after all items exist
     QList<QPair<BinderItem *, QJsonObject>> m_boards;
     QList<QPair<BinderItem *, QJsonArray>> m_notes;
+    QList<QPair<BinderItem *, QJsonObject>> m_story; // revision marks, plot grid, timeline, who appears
 
     // 0.103.1 (item 216): the sticky notes of the items, as the tool Sticky Notes keeps them in a project
     // (tooldata/sticky-notes/<id>.json, plugins/tools/sticky-notes/NoteModel.cpp): a note of the document, at its right or left
@@ -569,6 +576,106 @@ struct Builder
             }
     }
 
+    // 0.116.0: what the planning views and the revision pass keep beside the texts, made with their own stores. Needs the objects and the
+    // finished texts (resolveLinks).
+    void writeStory(const QJsonObject &o)
+    {
+        const QJsonArray lines = o.value(QStringLiteral("plotLines")).toArray();
+        const QJsonObject cal = o.value(QStringLiteral("storyCalendar")).toObject();
+        if (m_story.isEmpty() && lines.isEmpty() && cal.isEmpty())
+            return;
+        story::Board *board = story::Board::of(m_p);
+        QHash<QString, QString> lineIds; // the name of a plot line -> its id
+        for (const QJsonValue &v : lines) {
+            const QJsonObject lo = v.toObject();
+            const QString name = fill(lo.value(QStringLiteral("name")).toString());
+            const QString id = board->addLine(name, colorOf(lo, "color"));
+            if (const story::PlotLine *l = board->line(id); l && lo.contains(QStringLiteral("about"))) {
+                story::PlotLine with = *l;
+                with.about = fill(lo.value(QStringLiteral("about")).toString());
+                board->setLine(with);
+            }
+            lineIds.insert(name, id);
+        }
+        if (!cal.isEmpty())
+            board->setCalendar(story::Calendar::fromJson(cal));
+        QList<revision::Mark> marks;
+        QList<int> done; // the places in `marks` of those that are ticked off
+        for (const auto &st : std::as_const(m_story)) {
+            BinderItem *it = st.first;
+            const QJsonObject plot = st.second.value(QStringLiteral("plot")).toObject();
+            for (auto i = plot.begin(); i != plot.end(); ++i) {
+                if (!lineIds.contains(i.key()))
+                    m_r->errors << QStringLiteral("%1: no plot line \"%2\"").arg(it->title, i.key());
+                else
+                    board->setNote(it->id, lineIds.value(i.key()), fill(i.value().toString()));
+            }
+            if (const QJsonObject w = st.second.value(QStringLiteral("when")).toObject(); !w.isEmpty()) {
+                story::SceneTime t;
+                static const QRegularExpression date(QStringLiteral("^(-?\\d+)-(\\d+)-(\\d+)$"));
+                const QString day = w.value(QStringLiteral("day")).toVariant().toString(), time = w.value(QStringLiteral("time")).toString();
+                if (const QRegularExpressionMatch m = date.match(day); m.hasMatch()) {
+                    t.when.year = m.captured(1).toInt();
+                    t.when.month = m.captured(2).toInt();
+                    t.when.day = m.captured(3).toInt();
+                    t.when.set = true;
+                } else {
+                    t.when.day = day.toInt(&t.when.set);
+                }
+                if (const QTime clock = QTime::fromString(time, QStringLiteral("HH:mm")); clock.isValid())
+                    t.when.minute = clock.hour() * 60 + clock.minute();
+                else if (!time.isEmpty() && !story::partName(time).isEmpty())
+                    t.when.part = time;
+                else if (!time.isEmpty())
+                    t.when.set = false;
+                if (!t.when.set)
+                    m_r->errors << QStringLiteral("%1: cannot read the date \"%2 %3\"").arg(it->title, day, time);
+                t.lasts = w.value(QStringLiteral("minutes")).toInt();
+                t.unit = story::Unit::Minutes;
+                board->setTime(it->id, t);
+            }
+            const QJsonObject who = st.second.value(QStringLiteral("who")).toObject();
+            for (auto i = who.begin(); i != who.end(); ++i) {
+                const QString how = i.value().toString();
+                const story::Mark mark = how == QLatin1String("here")        ? story::Mark::Here
+                                         : how == QLatin1String("mentioned") ? story::Mark::Mentioned
+                                         : how == QLatin1String("not")       ? story::Mark::Not
+                                                                             : story::Mark::None;
+                if (!m_objects.contains(i.key()) || mark == story::Mark::None)
+                    m_r->errors << QStringLiteral("%1: who appears: \"%2\": \"%3\"").arg(it->title, i.key(), how);
+                else
+                    board->setMark(it->id, m_objects.value(i.key()), mark);
+            }
+            const QString text = m_p->docs()->text(it->id)->toPlainText();
+            for (const QJsonValue &v : st.second.value(QStringLiteral("revisionMarks")).toArray()) {
+                const QJsonObject mo = v.toObject();
+                const QString passage = mo.value(QStringLiteral("passage")).toString();
+                const int at = int(text.indexOf(passage));
+                if (passage.isEmpty() || at < 0) {
+                    m_r->errors << QStringLiteral("%1: no passage \"%2\" to mark").arg(it->title, passage);
+                    continue;
+                }
+                revision::Mark m;
+                m.kind = revision::kindFromKey(mo.value(QStringLiteral("kind")).toString());
+                m.note = fill(mo.value(QStringLiteral("note")).toString());
+                m.document = it->id;
+                m.at = revision::anchorAt(text, at, at + int(passage.size()));
+                if (mo.value(QStringLiteral("done")).toBool())
+                    done << int(marks.size());
+                marks << m;
+            }
+        }
+        QString err;
+        if (!board->flush(&err))
+            m_r->errors << QStringLiteral("the tables of the story: %1").arg(err);
+        if (marks.isEmpty())
+            return;
+        const QStringList ids = m_p->revisionMarks()->add(marks);
+        for (const int i : std::as_const(done))
+            m_p->revisionMarks()->setDone(ids.value(i), true);
+        if (!m_p->revisionMarks()->flush(&err))
+            m_r->errors << QStringLiteral("the marks of the revision pass: %1").arg(err);
+    }
 };
 
 } // namespace
@@ -651,8 +758,12 @@ Result build(const QJsonObject &o, const QString &baseDir, const QString &parent
     }
     if (o.contains(QStringLiteral("compileFormat")))
         p->compile.formatName = o.value(QStringLiteral("compileFormat")).toString();
+    if (o.contains(QStringLiteral("compileTitle")))
+        p->compile.titleOverride = o.value(QStringLiteral("compileTitle")).toString();
     if (o.contains(QStringLiteral("draftTitle")))
         p->draft()->title = o.value(QStringLiteral("draftTitle")).toString();
+    if (o.contains(QStringLiteral("draftSynopsis")))
+        p->draft()->synopsis = Builder::fill(o.value(QStringLiteral("draftSynopsis")).toString());
     b.addKeywords(o.value(QStringLiteral("keywords")).toArray(), QString());
     // the template's own empty document goes, the Draft gets what the outline says
     if (o.contains(QStringLiteral("rootFirst")) || o.value(QStringLiteral("emptyDraft")).toBool())
@@ -677,6 +788,7 @@ Result build(const QJsonObject &o, const QString &baseDir, const QString &parent
     b.addObjects(o.value(QStringLiteral("objects")).toArray());
     b.finishItems();
     b.resolveLinks();
+    b.writeStory(o);
     b.writeBoards();
     b.writeStickyNotes();
     for (const QJsonValue &bm : o.value(QStringLiteral("projectBookmarks")).toArray())

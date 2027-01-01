@@ -1,4 +1,4 @@
-Hold **Ctrl** and turn the mouse wheel over any part of the window: only that part grows or shrinks. The keyboard can stay where it is.
+Put two fingers on any part of the window and spread them: only that part grows. Pinch them, and it shrinks. With a mouse, hold **Ctrl** and turn the wheel over the part. The keyboard can stay where it is.
 **Try it:** make the binder a little larger, then the synopsis card in the inspector, then this text. Each part keeps its own size, also after a restart.
 - The inspector has a zoom for each of its parts: synopsis and notes, the bookmark lists and the bookmarked text, the snapshots, the objects.
 - The corkboard (cards and their text together), the outliner, mind maps, focus mode, and Quick Reference windows zoom the same way.

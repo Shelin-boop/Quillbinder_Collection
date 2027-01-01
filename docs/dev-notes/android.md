@@ -23,6 +23,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   - *The keyboard for a cell.* Qt brings the on-screen keyboard for a tap into a field; a cell's field opens after the tap, so `CellDelegate::createEditor()` asks for it (not with a real keyboard: `autoSipEnabled()`). The name of a binder item that is edited in the list may need the same; not looked into.
   - *Put away by Android*: `StoryWindow::keepTyped()` in `saveAllNow()`. `PlotPage::keep()` writes what stands in an open cell and leaves the cell open; its "before" is what was written, so that the rest of the typing is no second note.
   - Dragging a scene onto the timeline: a finger rests 300 ms first, as for every drag (`MobileTouch.cpp`). `v0116t` sends the drop alone on this line: Qt's offscreen platform does not drag, and a tablet's drag cannot be played with these events. A-W17 drags.
+- **The welcome project** (Linux c786817e; `resources/welcome/`, suites v0116e, v040, v0950g, v0106a). Its pages are texts of this line's own: a tap in place of a click, the menu place before the key, no window border and no file manager; the page Welcome says once what a finger does. When Linux changes a page, its conflict is solved by hand.
+  - Different on a tablet: the small interface is a choice of three, focus mode ends with Exit or Back, the scratch pad cannot take a picture of the screen, printing makes a PDF file, a project is deleted in the Files app.
+  - The first entry of the menu View changes its name (Combined Text, Document): a page names it in words, not as a menu place, or v040 does not find it.
+  - `pictures/toolbars.jpg` shows this line's window, made on the PC build with a screen of 1500 x 954 (`QB_WELCOME_PICTURE`); the test takes the full interface, which a window of that size does not get by itself.
+  - v040's check of Make a Fresh Copy fails on the PC build: that computer has a trash.
 - **The NAS's texts** (`nas-server/compose*.yaml`) are copies of Linux's files that change with every version. 0.114 and 0.115 still had those of 0.113. `tests/version_lines_tests.py` compares them with the version line.
 
 ## Android 0.115.0: the height of a window whose text wraps, the colors of the format bar, and a test that held the tablet up (2026-12-31)

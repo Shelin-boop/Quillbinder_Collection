@@ -33,6 +33,7 @@
 #include <QPointingDevice>
 #include <QPushButton>
 #include <QScrollBar>
+#include <QWindow>
 #include <QStatusBar>
 #include <QTabletEvent>
 #include <QTemporaryDir>
@@ -115,6 +116,22 @@ QList<QPointF> way(QPointF a, QPointF b, int n = 10)
         l << a + (b - a) * i / n;
     return l;
 }
+// The same by way of the window, as the system sends them: Qt's own gestures (a pan with two fingers) come only this way.
+void twoFingersInWindow(QWidget *w, QPointF a, QPointF b, QPointF a2, QPointF b2)
+{
+    PenInput::instance().reset();
+    QWindow *win = w->window()->windowHandle();
+    const auto at = [&](QPointF from, QPointF to, double f) { return w->mapTo(w->window(), (from + (to - from) * f).toPoint()); };
+    QTest::touchEvent(win, screen()).press(1, at(a, a2, 0), win);
+    QTest::touchEvent(win, screen()).move(1, at(a, a2, 0), win).press(2, at(b, b2, 0), win);
+    for (int i = 1; i <= 16; ++i) {
+        QTest::qWait(8);
+        QTest::touchEvent(win, screen()).move(1, at(a, a2, i / 16.0), win).move(2, at(b, b2, i / 16.0), win);
+    }
+    QTest::touchEvent(win, screen()).release(1, at(a, a2, 1), win).release(2, at(b, b2, 1), win);
+    QTest::qWait(60);
+}
+
 void tap(QWidget *w, Hand h, const QPointF &p)
 {
     switch (h) {
@@ -396,6 +413,27 @@ void windowChecks()
         check(v->page() > from, QS("Two fingers moved together turn the page"));
         wheel(on, 1, Qt::ControlModifier);
         check(v->zoom() > 0, QS("Ctrl and the wheel zoom"));
+        // two fingers take an enlarged page along, as far as they go (found on Android: twice as far, by Qt's own gesture)
+        v->setZoom(2.5);
+        v->verticalScrollBar()->setValue(v->verticalScrollBar()->maximum() / 2);
+        QTest::qWait(50);
+        const QPointF was = v->pageRect(v->page()).topLeft();
+        twoFingersInWindow(on, {wide * 0.4, mid + 80}, {wide * 0.6, mid + 80}, {wide * 0.4, mid - 40}, {wide * 0.6, mid - 40});
+        const QPointF way = v->pageRect(v->page()).topLeft() - was;
+        check(qAbs(way.y() + 120) < 25, QS("Two fingers take the enlarged page along, as far as they go"), QS("%1 instead of -120").arg(way.y()));
+        // the largest zoom: no picture of a page is kept there, and no more than 144 MB at any zoom
+        for (const double z : {1.5, 2.5, 5.0}) {
+            v->setZoom(z);
+            QTest::qWait(300);
+            double most = v->keptPixels();
+            for (int i = 0; i < 5; ++i) {
+                v->turn(i < 3 ? 1 : -1);
+                QTest::qWait(120);
+                most = qMax(most, v->keptPixels());
+            }
+            check(most <= 36e6, QS("Enlarged %1 times, the pages kept as pictures take at most 144 MB").arg(z), QS("%1 million pixels").arg(most / 1e6));
+        }
+        shot(r, QS("window-zoom5"));
         v->setZoom(0);
     }
 
@@ -427,8 +465,12 @@ void windowChecks()
             tap(note->viewport(), h.first, QRectF(note->viewport()->rect()).center());
         check(QApplication::focusWidget() == note, QS("(the note has the keyboard)"));
         QTest::keyClicks(note, QS("Note %1").arg(n));
-        if (n == 0)
+        if (n == 0) {
             shot(r, QS("window-marked-mouse"));
+            // the note is kept a moment after the last letter, not only when its field is left (the program may end at any time)
+            check(QTest::qWaitFor([&] { const Mark *now = markWith(marks, words); return now && now->note == QS("Note 0"); }, 4000) && QApplication::focusWidget() == note,
+                  QS("A note is kept while it is still being written"));
+        }
         press(in<QPushButton>(bubble, QS("bubbleClose")), h.first);
         check(!bubble->isVisible() && m && marks->mark(m->id)->note == QS("Note %1").arg(n), QS("Close keeps the note (%1)").arg(h.second));
         // a tap on it opens it again, one beside it closes it

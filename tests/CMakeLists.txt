@@ -955,6 +955,10 @@ target_link_libraries(qb_v0115k_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
 add_executable(qb_v0115j_tests v0115j_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0115j_tests PRIVATE qbui Qt6::Test Qt6::GuiPrivate)   # (another app in front)
 
+# 0.116.0 (the example project with every function: the story, its data, what the pages say) (./qb_v0116e_tests /tmp/shots)
+add_executable(qb_v0116e_tests v0116e_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0116e_tests PRIVATE qbui Qt6::Test Qt6::Network)
+
 # 0.116.0 (the world of a series: shared characters, places and things) (./qb_v0116s_tests /tmp/shots)
 add_executable(qb_v0116s_tests v0116s_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0116s_tests PRIVATE qbui Qt6::Test)

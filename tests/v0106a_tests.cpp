@@ -639,10 +639,16 @@ static void welcomePage(const QString &tmp)
         QString err;
         const QJsonObject o = outline::read(root + QStringLiteral("/outline.json"), &err);
         QString title;
-        for (const QJsonValue &f : o.value(QStringLiteral("draft")).toArray())
-            for (const QJsonValue &c : f.toObject().value(QStringLiteral("children")).toArray())
+        // (since 0.116.0 the tour stands beside the Draft, which holds the example story)
+        const std::function<void(const QJsonArray &)> look = [&](const QJsonArray &items) {
+            for (const QJsonValue &c : items) {
                 if (c.toObject().value(QStringLiteral("textFile")).toString() == QLatin1String("docs/01a-toolbars.md"))
                     title = c.toObject().value(QStringLiteral("title")).toString();
+                look(c.toObject().value(QStringLiteral("children")).toArray());
+            }
+        };
+        look(o.value(QStringLiteral("rootFirst")).toArray());
+        look(o.value(QStringLiteral("draft")).toArray());
         const QImage pic(root + QStringLiteral("/pictures/toolbars.jpg"));
         check(!title.isEmpty() && QFile::exists(root + QStringLiteral("/docs/01a-toolbars.md")) && pic.width() >= 600,
               QStringLiteral("%1: the page \"%2\" and its picture (%3 x %4)").arg(code, title).arg(pic.width()).arg(pic.height()));
@@ -825,6 +831,9 @@ static int makeWelcomePicture(const QString &file, const QString &tmp)
         return 1;
     }
     settle(800);
+    if (QAction *full = w.findChild<QAction *>(QStringLiteral("smallChoiceFull"))) // (Android: a window of this size gets the small interface by itself)
+        full->trigger();
+    settle(600);
     // the first page (Welcome) in the editor: its text, and the format bar with its font
     if (BinderPanel *binder = w.findChild<BinderPanel *>(); binder && w.project())
         for (BinderItem *it : w.project()->root()->children)

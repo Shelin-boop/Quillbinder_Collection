@@ -11,7 +11,7 @@
 //     not the writer's own templates for new projects) }
 //   ITEM   = { "title", "type", "icon", "synopsis", "text" | "textFile", "notes" | "notesFile",
 //              "label", "status", "keywords", "bookmarks", "snapshots", "children": [ITEM...],
-//              "mindmap": BOARD, "stickyNotes": [NOTE...] (0.103.1) }
+//              "mindmap": BOARD, "stickyNotes": [NOTE...] (0.103.1), SCENE (0.116.0) }
 //   BOARD  = { "notes": [{"id": 1, "text": "...", "x": 0, "y": 0, "width": 160, "fontSize": 12,
 //                         "bold": true, "fill": "#hex", "textColor": "#hex", "border": 1,
 //                         "shape": "rounded|square|jagged|cloud", "shadow": true, "faded": true,
@@ -22,6 +22,16 @@
 //   NOTE   = { "text": "...", "color": 0 (yellow), "side": "right" | "left", "height": 20 (percent of the editor's height) }
 //   OBJECT = { "category": "characters", "name": "...", "folder": "...", "color": "#hex",
 //              "values": { "<field id>": "text" | true | ["names of objects" or "titles of documents"] } }
+//
+// 0.116.0, what the planning views and the revision pass keep beside the texts:
+//   "plotLines": [{"name": "...", "color": "#hex", "about": "..."}], "storyCalendar": a calendar as the timeline keeps it ({"kind": "real"}),
+//   "compileTitle": the book's title when it is compiled, "draftSynopsis": the words of the Draft's card
+//   SCENE  = "plot": {"<name of a plot line>": "note"},
+//            "when": {"day": "1923-10-12" (or the number of a day of the story), "time": "20:30" | "early|morning|noon|afternoon|evening|night",
+//                     "minutes": how long it lasts},
+//            "who": {"<name of an object>": "here" | "mentioned" | "not"},
+//            "revisionMarks": [{"passage": "words of the text", "kind": "mark|rewrite|cut|check|idea", "note": "...", "done": true}]
+//   A "status" may be one of the standard ones by its English name, in every language.
 //
 // In texts, {{APP}} is the program's name, [words](qb-title:Title) a link to the
 // document of that title and [words](qbobj-name:Name) a link to the object of that name.
