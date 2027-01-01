@@ -7,6 +7,11 @@ Manual in the program) describes every function.
 
 <!-- 0.116 part: the NAS is the main server of a project put on it -->
 
+- **A device that hosted a project for a while gives it back to your NAS server again.** When {{APP}} was open on the PC while the server was switched off, or its locks were closed, and no other device was there, the PC tried again and again to be made the host. If it
+  hosted the project later, those old tries kept it from giving the project back, for good and without a word: the server only followed, and closing {{APP}} showed "Close and Stop Hosting" each time. A project in that state is put right by the update. No text was lost by it.
+- **The server's page says when the device that hosts a project cannot be reached.** A few seconds after that device was switched off, the page said again that it hosts the project and that "The copy here is up to date".
+- **A device that is alone no longer tries every 15 seconds to be made the host.** It waits until another device is there that can agree. A NAS whose PC is switched off no longer writes to its drives for it all night.
+
 <!-- 0.116 part: who appears where -->
 
 <!-- 0.116 part: the plot grid -->

@@ -866,12 +866,16 @@ static void testFailoverMajority()
     {
         World w(names, QStringLiteral("A"));
         Node *A = w.n(QStringLiteral("A")), *B = w.n(QStringLiteral("B")), *C = w.n(QStringLiteral("C"));
-        int lost = 0;
-        QObject::connect(C->auth.get(), &Authority::electionFinished, [&](bool won, qint64) { lost += won ? 0 : 1; });
+        int rounds = 0;
+        QObject::connect(C->auth.get(), &Authority::electionStarted, [&](qint64) { ++rounds; });
         w.net.partition({{A, B}, {C}});
         w.net.step(150000);
-        check(!C->auth->isHost() && C->auth->epoch() == 1 && lost >= 2, "two against one: the single device is never elected (rounds fail, they repeat)");
+        check(!C->auth->isHost() && C->auth->epoch() == 1, "two against one: the single device is never elected");
+        check(rounds == 0 && C->auth->record().votes.isEmpty() && C->auth->record().highest == 1, "... and it does not ask while nobody is there who could vote (0.116.0; before, every 15 s, each time with a new number)");
         check(A->auth->isHost() && A->auth->epoch() == 1 && !B->auth->isHost(), "the host and its partner are not disturbed");
+        w.net.partition({{A}, {B, C}});
+        w.net.step(40000);
+        check(B->auth->isHost() != C->auth->isHost() && C->auth->host() == B->auth->host(), "... and when another one is there, and the host is not, they elect one");
     }
     {
         World w({QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C"), QStringLiteral("D")}, QStringLiteral("A"));
@@ -942,6 +946,76 @@ static void testFailoverMajority()
         check(answer.contains(QStringLiteral("ERROR")) && (answer.contains(QStringLiteral("ALREADY_VOTED")) || answer.contains(QStringLiteral("HOST_ALIVE")) || answer.contains(QStringLiteral("WRONG_EPOCH"))),
               "a second candidate for the same epoch gets no vote", answer);
     }
+}
+
+// 0.116.0: a device that was not elected, and that a hand-over makes the host afterward, can give the project on. Before, its own votes of that time stood in the
+// way for good ("another epoch is under way"): found on a PC that was on while the server was switched off and the tablet, too.
+static void testVotesInVain()
+{
+    World w({QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C")}, QStringLiteral("A"), {QStringLiteral("C")}); // (C only votes)
+    Node *A = w.n(QStringLiteral("A")), *B = w.n(QStringLiteral("B")), *C = w.n(QStringLiteral("C"));
+    bool asking = false;
+    QObject::connect(B->auth.get(), &Authority::electionStarted, [&](qint64) { asking = true; });
+    QObject::connect(B->auth.get(), &Authority::electionFinished, [&](bool, qint64) { asking = false; });
+    w.net.step(5000);
+    w.net.partition({{A}, {B, C}});
+    w.net.dropTypes.insert(QString::fromLatin1(proto::T::VOTE));
+    w.net.step(75000);
+    const auto upTo = [](Node *n) { qint64 top = 0; for (auto it = n->auth->record().votes.constBegin(); it != n->auth->record().votes.constEnd(); ++it) top = qMax(top, it.key()); return top; };
+    check(!B->auth->isHost() && B->auth->epoch() == 1 && upTo(B) >= 4 && upTo(C) >= 4, "the answers get lost: B asks several times, is not elected, and keeps its votes", QString::number(upTo(B)));
+    for (int i = 0; i < 30 && !asking; ++i)
+        w.net.step(1000);
+    Msg late;
+    for (const Msg &m : std::as_const(w.net.log))
+        if (m.to == B->deviceId() && m.m.value(QStringLiteral("t")).toString() == QLatin1String(proto::T::VOTE))
+            late = m;
+    w.net.dropTypes.clear();
+    w.net.joinAll();
+    QString why;
+    check(asking && A->auth->transferHosting(B->deviceId(), &why), "the host is there again, and hands the hosting to B in the middle of such a round", why);
+    w.net.step(3000);
+    check(B->auth->isHost() && B->auth->epoch() == 2 && upTo(B) > 2, "B hosts, with a lower number than its votes have");
+    check(B->auth->transferHosting(A->deviceId(), &why), "B can give it back at once", why);
+    w.net.step(3000);
+    check(A->auth->isHost() && A->auth->epoch() == 3 && C->auth->host() == A->deviceId(), "... and A hosts");
+    B->auth->handleMessage(late.from, late.m);
+    w.net.pump();
+    check(!B->auth->isHost() && A->auth->isHost(), "a vote that comes only now does not make B the host once more");
+
+    // by itself, too (A is the first in the order), also after a restart
+    w.net.partition({{A}, {B, C}});
+    w.net.dropTypes.insert(QString::fromLatin1(proto::T::VOTE));
+    w.net.step(400000);
+    check(upTo(B) > 19 && B->auth->record().votes.size() <= 16, "(after many rounds, B keeps only the last votes)", QString::number(B->auth->record().votes.size()));
+    w.net.dropTypes.clear();
+    w.net.joinAll();
+    check(A->auth->transferHosting(B->deviceId(), &why), "B gets the hosting once more", why);
+    w.net.step(3000);
+    w.crashAndRestart(B);
+    check(B->auth->isHost() && upTo(B) > B->auth->epoch(), "... and is started again");
+    B->auth->setPeerInSync(A->deviceId(), true);
+    w.net.step(70000);
+    check(A->auth->isHost() && B->auth->host() == A->deviceId() && !w.net.violated, "after a minute, the hosting goes back to A by itself", w.net.violation);
+
+    // the vote for another device counts as long as that one can be elected by it
+    World w2({QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C")}, QStringLiteral("A"));
+    A = w2.n(QStringLiteral("A")), B = w2.n(QStringLiteral("B")), C = w2.n(QStringLiteral("C"));
+    w2.net.step(5000);
+    w2.net.partition({{A}, {B, C}});
+    w2.net.dropTypes.insert(QString::fromLatin1(proto::T::VOTE));
+    const auto forB = [&] { return upTo(C) > 2 && C->auth->record().votes.value(upTo(C)) == B->deviceId(); };
+    for (int i = 0; i < 90 && !forB(); ++i)
+        w2.net.step(1000);
+    check(forB(), "C has just voted for B");
+    w2.net.dropTypes.clear();
+    w2.net.joinAll();
+    check(A->auth->transferHosting(C->deviceId(), &why), "A hands the hosting to C", why);
+    w2.net.step(2000);
+    check(C->auth->isHost() && !C->auth->transferHosting(A->deviceId(), &why) && why == QLatin1String("another epoch is under way"), "C waits with the next hand-over: B may still be elected", why);
+    w2.net.step(20000);
+    check(C->auth->transferHosting(A->deviceId(), &why), "... but not for good: that round is over", why);
+    w2.net.step(3000);
+    check(A->auth->isHost() && B->auth->host() == A->deviceId() && C->auth->host() == A->deviceId() && !w2.net.violated, "A hosts, the others follow, and there were never two hosts in one epoch", w2.net.violation);
 }
 
 static void testVoteSurvivesCrash()
@@ -1359,6 +1433,7 @@ int main(int argc, char **argv)
     testHandoverKills();
     testFailoverTwoDevices();
     testFailoverMajority();
+    testVotesInVain();
     testVoteSurvivesCrash();
     testUnknownDevice();
     testForgedMembership();

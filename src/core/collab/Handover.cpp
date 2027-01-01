@@ -1,5 +1,6 @@
 #include "core/collab/Handover.h"
 
+#include "core/collab/Election.h"
 #include "core/collab/net/DeviceIdentity.h"
 
 namespace qb {
@@ -39,11 +40,9 @@ bool Handover::start(const QString &target, QString *why)
         return fail(QStringLiteral("the target may not host"));
     if (!A.online(target))
         return fail(QStringLiteral("the target is not reachable"));
-    // (0.112.1: only a vote for somebody counts. A hand-over that did not come about leaves its number in `highest` as well, but nobody got a proof for
-    // it. Before, that one refused every later hand-over of this host: a project stayed where it was, and never went back to the first in the order)
-    for (auto it = r.votes.constBegin(); it != r.votes.constEnd(); ++it)
-        if (it.key() > r.epoch)
-            return fail(QStringLiteral("another epoch is under way"));
+    // (a hand-over that did not come about leaves its number in `highest`, but nobody got a proof for it: it does not count, 0.112.1)
+    if (A.m_election->voteStands())
+        return fail(QStringLiteral("another epoch is under way"));
     const AuthorityRecord before = r;
     r.state = AuthState::Draining;
     r.hoTarget = target;
@@ -315,6 +314,7 @@ void Handover::onCommit(const QString &from, const QJsonObject &m)
         return;
     }
     reset();
+    A.m_election->cancel(); // (0.116.0: this device hosts now. A vote that comes late must not make it the host once more, after it has given the project on)
     if (A.killed("target-active-persisted"))
         return;
     A.resetHostContact();

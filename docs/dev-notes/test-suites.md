@@ -23,10 +23,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## v0115h (0.115.0: the hosting goes back to the server, closing without a question)
 
-- `qb_v0115h_tests` (xvfb, `QB_V0115H_PART=back|close|closekeys|closenow`; about two minutes, one and a half, one, and a half): the real server program, this program with its window, and devices as processes of their own. "back": the PC's list of files is taken away and an older text and a copy of a sync program are put into its
+- `qb_v0115h_tests` (xvfb, `QB_V0115H_PART=back|close|closekeys|closenow|votes`; about two minutes, one and a half, one, a half, and four): the real server program, this program with its window, and devices as processes of their own. "back": the PC's list of files is taken away and an older text and a copy of a sync program are put into its
   folder; the server has to host again, with one question. "close": the writer types and closes the window at once; then the server is stopped with SIGSTOP (it is connected and does not answer), Cancel in the window that waits, the question after 20 s, "Keep hosting ...", the server switched off, nobody there.
   "closekeys": an encrypted project, and the locks closed. "closenow": closed in the moment in which the hosting moves. A timer that sleeps longer than the clock of `HandToServer` stands for the slow machine; the server is stopped with SIGSTOP when this device has signed, and when it was connected again
-  and its copy is not complete yet. What the three suites with a server share is in `nas_keys_fixture.h`.
+  and its copy is not complete yet. "votes" (0.116.0): the server and the tablet are away for 50 s, the votes that 0.115.0 wrote then are put into the project, the server comes back and is stopped in order, and the PC has to give the project back, when the window is closed and by itself. Then the PC is switched off while it hosts: the server's page says that it cannot be reached, and the server hosts when the tablet is on. What the three suites with a server share is in `nas_keys_fixture.h`.
 - `v0114f` has the part `unlike` since then: the same fault between two devices, with an older text, an unknown file beside a missing note, and an older project file.
 
 ## v0115b, v0115k (0.115.0: the color buttons of the format bar; the list of encrypted projects and the recovery sheet)

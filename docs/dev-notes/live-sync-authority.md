@@ -12,7 +12,8 @@ design; the suite is `ls6` (`docs/dev-notes/test-suites.md`).
   same proof, whose digest covers the locks) before `HANDOVER_COMMIT`. A vote is stored before it is answered.
 - **Epochs** only grow: a failed election is repeated with a higher epoch (a vote given to a candidate that never won cannot block
   the project); a target that is PREPARED promises its epoch (`highest`) even after it goes back to FOLLOWER, so no election can
-  open the same epoch.
+  open the same epoch. A hand-over waits only for a fresh vote for another device (`Election::voteStands`, 0.116.0: up to 20 s), and no round
+  begins while too few devices can be reached to give the votes it needs.
 - **Chain**: every device keeps the whole chain; steps identical to stored ones are not verified again. Verification is against the
   current membership, so a proof signed by a device that has since been removed does not verify (accepted limit).
 - **A list that comes with a chain** (`onAuthority`, second audit AU-12): the chain is verified against the membership the device holds,

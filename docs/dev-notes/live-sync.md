@@ -5,6 +5,22 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.116.0: votes of old rounds no longer keep a host from handing over (2027-01-01)
+- **What happened** (reported on Windows 0.115.0 with a server of 0.115.0; rebuilt with the real server program: the same window and text): a project with three members, the server away, the tablet off, the program open on the PC. The PC, a follower, began a round every 15 s, each with the
+  next number, and wrote its vote for itself each time (`Election::beginRound`). Nobody was there to vote, so nothing came of it, but the votes stayed in `authority.json`, every one of them (now the last 16, as for the votes for others). Then the server was back, and its next orderly stop made the PC the host with the next number after the server's, far below
+  those votes. `Handover::start` refused with "another epoch is under way" as long as there was a vote for a later epoch: for good, and nobody was told. The server got every change all the same.
+- **Now** (`Election::voteStands`): a vote for the device itself does not count (its round is over when it hosts, and nobody else has those votes), one for another device counts for 20 s after it was given, or after the start. The votes themselves stay: no epoch gets two of this device.
+  An elected host that turns up later has the higher number, and wins as before.
+- `Handover::onCommit` ends a round that still runs. Else a vote that came late made this device the host once more, after it had given the project on.
+- **No round without voters:** `Election::tick` begins one only when as many devices can be reached as votes are needed. Before, a server that was alone wrote to its drive every 15 s, all night.
+- `checkHandback` tells when a hand-over cannot even start (`handoverFinished(false, why)`, at the most once a minute).
+- **Which device needs it:** the one that hosts. An updated PC gives back to a server of 0.115.0; for the other direction (the server stops and hands over), the server needs it, too.
+- **Way out in 0.115.0** (tried with the real server): close the program on the PC (*Close* in the window), wait, and open the project on the third device. It and the server elect the server about half a minute later. While the PC is away, the server's numbers grow by one each 15 s, so that the
+  elected one is above the PC's old votes after some minutes, and then the fault is gone for that project.
+- **The server's page** (`SetupPage`) looked at `clientSession()` only. That is the loopback session once the server goes on by itself (`Service::worksAlone`, now public), and it is always Ready: the page said "hosts it. The copy here is up to date." about 2 to 4 s
+  after the host was gone. Now it says "cannot be reached now" until the host, or a new one, is there.
+- Checks: `ls6` (`testVotesInVain`, and the single device that does not ask), `v0115h` part `votes` (with the page, and the server that hosts as soon as the tablet is on).
+
 ## 0.115.0: a login for the sync server, and no choice of its own for the official one (2026-12-31)
 - **One server file for everyone** (`packaging/server/install-relay.sh`): iroh-relay knows no users, but its `access.shared_token` takes a list, and a device shows one of the tokens. So a login is a token that both sides work out from the user name and the
   password. No program of our own runs on the server, and the relay's wire is unchanged.
