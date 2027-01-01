@@ -1,3 +1,4 @@
+#include "core/Series.h"
 #include "core/ProjectCheck.h"
 
 #include "core/Backup.h"
@@ -587,7 +588,12 @@ QList<Piece> piecesAs(const Role &role, const QString &rel, const QByteArray &da
     if (end == QLatin1String("json") || (head.startsWith('{') && role.what == What::Object)) {
         const QJsonDocument d = QJsonDocument::fromJson(data);
         QStringList l;
-        if (d.isObject()) {
+        if (series::isPart(rel) && d.isObject()) { // 0.116.0: what the books say now (the earlier values are kept for a while only)
+            const QJsonObject entries = d.object().value(QStringLiteral("entries")).toObject();
+            for (const QJsonValue &e : entries)
+                for (const QJsonValue &v : e.toObject().value(QStringLiteral("now")).toArray())
+                    stringsIn(v.toObject().value(QStringLiteral("value")), QString(), l);
+        } else if (d.isObject()) {
             base.title = d.object().value(QStringLiteral("name")).toString();
             stringsIn(d.object(), QString(), l);
         } else if (d.isArray()) {

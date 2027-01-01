@@ -1009,6 +1009,10 @@ target_link_libraries(qb_v0115b_tests PRIVATE qbui Qt6::Test)
 add_executable(qb_v0115k_tests v0115k_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0115k_tests PRIVATE qbui Qt6::Test Qt6::PrintSupport)
 
+# 0.116.0 (the world of a series: shared characters, places and things) (xvfb-run -a ./qb_v0116s_tests /tmp/shots)
+add_executable(qb_v0116s_tests v0116s_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0116s_tests PRIVATE qbui Qt6::Test)
+
 # 0.115.0 (Word's table of contents: the names of the chapters with links before Word updates it) (xvfb-run -a ./qb_v0115t_tests /tmp/shots)
 add_executable(qb_v0115t_tests v0115t_tests.cpp)
 target_link_libraries(qb_v0115t_tests PRIVATE qbcore Qt6::Widgets Qt6::Xml)

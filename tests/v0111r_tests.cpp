@@ -16,6 +16,7 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDomDocument>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QRandomGenerator>
 
@@ -1009,6 +1010,68 @@ struct Many {
     }
 };
 
+// 0.116.0: the files of a series and of its objects, changed on two devices that knew nothing of each other
+static void seriesPart()
+{
+    std::printf("== the world of a series\n");
+    QString why;
+    const QString sheet = QStringLiteral("tooldata/series/mara.json"), object = QStringLiteral("objects/characters/mara.json");
+    const auto value = [](const QString &line, const QString &v, const QJsonObject &knows = {}) {
+        QJsonObject o{{QStringLiteral("mark"), line + QStringLiteral(":1")}, {QStringLiteral("value"), v}, {QStringLiteral("book"), QStringLiteral("b")}, {QStringLiteral("at"), QStringLiteral("2027-01-01T10:00:00Z")}};
+        if (!knows.isEmpty())
+            o.insert(QStringLiteral("knows"), knows);
+        return o;
+    };
+    const auto sheetOf = [](const QMap<QString, QJsonObject> &entries) {
+        QJsonObject es;
+        for (auto it = entries.cbegin(); it != entries.cend(); ++it)
+            es.insert(it.key(), QJsonObject{{QStringLiteral("now"), QJsonArray{*it}}});
+        return QJsonDocument(QJsonObject{{QStringLiteral("format"), 1}, {QStringLiteral("id"), QStringLiteral("mara")}, {QStringLiteral("category"), QStringLiteral("characters")}, {QStringLiteral("entries"), es},
+                                         {QStringLiteral("local"), QJsonObject{{QStringLiteral("object"), QStringLiteral("mara")}}}}).toJson(QJsonDocument::Compact);
+    };
+    const auto objectOf = [](const QString &hair, const QString &eyes, const QString &folder = QString()) {
+        QJsonObject o{{QStringLiteral("format"), 1}, {QStringLiteral("id"), QStringLiteral("mara")}, {QStringLiteral("category"), QStringLiteral("characters")}, {QStringLiteral("name"), QStringLiteral("Mara Venn")},
+                      {QStringLiteral("modified"), hair + eyes}, {QStringLiteral("fields"), QJsonObject{{QStringLiteral("hair"), hair}, {QStringLiteral("eyes"), eyes}}}};
+        if (!folder.isEmpty())
+            o.insert(QStringLiteral("folder"), folder);
+        return QJsonDocument(o).toJson();
+    };
+    const QString L0 = QStringLiteral("0000000000000001"), L1 = QStringLiteral("0000000000000002"), L2 = QStringLiteral("0000000000000003");
+    const QJsonObject knows{{L0, 1}};
+    const auto start = [&] {
+        QList<Device> d = devices(2);
+        d[0].save({}, {{sheet, sheetOf({{QStringLiteral("f:hair"), value(L0, QStringLiteral("black"))}, {QStringLiteral("f:eyes"), value(L0, QStringLiteral("gray"))}})}, {object, objectOf(QStringLiteral("black"), QStringLiteral("gray"))}});
+        meet(d[1], d[0], &why);
+        return d;
+    };
+    {
+        QList<Device> d = start();
+        d[0].save({}, {{sheet, sheetOf({{QStringLiteral("f:hair"), value(L1, QStringLiteral("white"), knows)}, {QStringLiteral("f:eyes"), value(L0, QStringLiteral("gray"))}})}, {object, objectOf(QStringLiteral("white"), QStringLiteral("gray"))}});
+        d[1].save({}, {{sheet, sheetOf({{QStringLiteral("f:hair"), value(L2, QStringLiteral("red"), knows)}, {QStringLiteral("f:eyes"), value(L2, QStringLiteral("green"), knows)}})}, {object, objectOf(QStringLiteral("red"), QStringLiteral("green"))}});
+        ReconcilePlan asksFirst = planFor(d[1], d[0], false);
+        check(asksFirst.need.contains(sheet) && asksFirst.need.contains(object) && asksFirst.requests.isEmpty(), "the host's two files are fetched first", asksFirst.need.join(QLatin1Char(' ')));
+        ReconcilePlan p;
+        check(meet(d[1], d[0], &why, &p) && p.conflicts.isEmpty() && d[0].conflicts().isEmpty(), "a shared character changed on both devices: no question of Live Sync", why);
+        const QString both = QString::fromUtf8(d[0].files.value(sheet));
+        check(both.contains(QLatin1String("white")) && both.contains(QLatin1String("red")) && both.contains(QLatin1String("green")) && !both.contains(QLatin1String("damaged")) && d[0].files == d[1].files,
+              "the sheet of the series has what both wrote, on both devices", both);
+        check(d[0].files.value(object).contains("white"), "the object stands as the host has it");
+        check(planFor(d[1], d[0]).isEmpty() && planFor(d[0], d[1]).isEmpty(), "... and nothing is left to send");
+    }
+    {
+        QList<Device> d = start();
+        d[0].save({}, {{object, objectOf(QStringLiteral("white"), QStringLiteral("gray"))}});
+        d[1].save({}, {{object, objectOf(QStringLiteral("red"), QStringLiteral("gray"))}}); // (a program of 0.115: the sheet knows nothing of it)
+        check(meet(d[1], d[0], &why) && d[0].conflicts().size() == 1 && d[0].other(d[0].conflicts().value(0)).contains(QLatin1String("red")), "what the sheet does not have is a question, as before", why);
+    }
+    {
+        QList<Device> d = start();
+        d[0].save({}, {{sheet, sheetOf({{QStringLiteral("f:hair"), value(L1, QStringLiteral("white"), knows)}})}, {object, objectOf(QStringLiteral("white"), QStringLiteral("gray"))}});
+        d[1].save({}, {{sheet, QByteArray("{")}, {object, objectOf(QStringLiteral("red"), QStringLiteral("gray"))}});
+        check(meet(d[1], d[0], &why) && d[0].conflicts().size() == 2 && d[0].files.value(sheet).contains("white"), "a damaged sheet on one device: questions, and the whole one stands", why);
+    }
+}
+
 static void many(int runs, int from, bool images)
 {
     std::printf(images ? "== many, with drives that are put back\n" : "== many\n");
@@ -1046,6 +1109,7 @@ int main(int argc, char **argv)
     versionsPart();
     partsPart();
     cases();
+    seriesPart();
     for (const bool images : {false, true})
         many(r > 0 ? args.value(r + 1).toInt() : 400, from > 0 ? args.value(from + 1).toInt() : 1, images);
     std::printf("%d failure(s)\n", failures);
