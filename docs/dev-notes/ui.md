@@ -34,6 +34,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Found on the tablet**: `QAbstractScrollArea` grabs Qt's own pan gesture for its viewport and scrolls with two fingers beside `RevisionPages::touch()`, so it is taken off (`ungrabGesture`); only a touch sent by way of the window shows it. A page of more than
   12 million points is painted straight away, all kept pictures have 36 million at the most (`keptPixels()`). A note is kept 1.2 s after the last letter (`RevisionBubble::m_noteTimer`); a field with the keyboard is never filled anew, so the cursor stays.
 - **Colors in the editor** are extra selections below the search hits (`TextEditor::setRevisionRanges`), never formatting; light or dark is decided by the paper of each editor, because a project can have its own look.
+- **The lower row in a narrow window** (`RevisionWindow::fitBar`): buttons may be squeezed down to 32 wide, so Qt cuts their words off without a sign. The row is measured with all words, without the list's, and without the finger's too, and drops as many as it has to; measured anew when the font changes.
 - **The suite's parts**: `finding`, `staying`, `chance` (random editing), `elsewhere`, `pages`, `window` (used with mouse, pen, and finger), `look` (both languages, light and dark, 784 wide), `sync-plain`, `sync-sealed`, `sync-reader` (two devices). With
   `QB_TEST_DEVICE_PROGRAM_DESK=<a suite of an older version with keys_fixture.h>` the PC in the `sync` parts is that version.
 

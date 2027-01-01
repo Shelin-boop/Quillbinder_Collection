@@ -1247,6 +1247,8 @@ Die Notizen sind gewöhnliche Dateien in einem Ordner, normalerweise *Documents/
 - **Maus**: Ziehen Sie über die Wörter oder doppelklicken Sie auf ein Wort.
 - **Finger**: Ein Finger blättert. Schalten Sie **Finger markiert** ein, um mit ihm zu markieren; zwei Finger blättern und zoomen weiterhin.
 
+In einem schmalen Fenster zeigen einige dieser Schaltflächen nur ihr Bild; halten Sie die Maus darauf, um zu sehen, was sie tun.
+
 {{APP}} markiert immer ganze Wörter. Auch Wörter einer Überschrift lassen sich markieren: Die Markierung gehört dann zum Titel dieses Dokuments. Was das Kompilierformat hinzufügt (Seitenzahlen, Kopfzeilen, Trennzeichen), lässt sich nicht markieren.
 
 **Was zu einer Markierung gehört.** Neben der Stelle öffnet sich ein kleines Fenster. Dort ändern Sie die Art, tippen eine Notiz oder schreiben sie nach einem Druck auf **Von Hand** mit dem Stift. **Zum Text** zeigt die Stelle im Editor, **Erledigt** hakt die Aufgabe ab, und der Papierkorb löscht die Markierung. **Rückgängig** und **Wiederherstellen** in der Leiste nehmen jeden Schritt mit den Markierungen zurück. Tippen Sie auf eine Markierung, um sie wieder zu öffnen.

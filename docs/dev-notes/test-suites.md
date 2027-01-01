@@ -2,6 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Other letters than on this machine (2027-01-01)
+
+- GitHub's machine has no Inter, so the program's letters there are DejaVu Sans: smaller lines, wider words. Three checks of 0.116.0 about sizes failed only there. To see it here, switch Inter off for one run, with `FONTCONFIG_FILE=<file>`:
+  `<fontconfig><include ignore_missing="yes">/etc/fonts/fonts.conf</include><selectfont><rejectfont><pattern><patelt name="family"><string>Inter</string></patelt></pattern></rejectfont></selectfont></fontconfig>` (`fc-match sans-serif` has to answer DejaVu Sans).
+- Run every new suite with a window in it once this way before the complete run. A size in a check is a multiple of the font's height, or it is the program that has to keep it (a button for a finger: `setMinimumHeight`).
+
 ## v0116h (0.116.0: the server is the main one of a project that was put on it)
 
 - `qb_v0116h_tests` (xvfb, `QB_V0116H_PART=back|alone|sides|sleep|choice|much|locks`, 110 checks, about seven minutes in all): the real server program, a PC and a tablet as processes of their own (in "choice" and "much" the PC is this program). A device that is gone: its process is killed; asleep, or a server without a connection: SIGSTOP.

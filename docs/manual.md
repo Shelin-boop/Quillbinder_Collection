@@ -1247,6 +1247,8 @@ The notes are ordinary files in a folder, normally *Documents/{{APP}} Scratch Pa
 - **Mouse**: drag over the words, or double-click a word.
 - **Finger**: a finger turns the pages. Switch on **Finger Marks** to mark with it; two fingers still turn and zoom.
 
+In a narrow window, some of these buttons show only their picture; rest the mouse on one to see what it does.
+
 {{APP}} always marks whole words. You can also mark words of a heading: the mark then belongs to the title of that document. What the compile format adds (page numbers, headers, separators) cannot be marked.
 
 **What belongs to a mark.** A small window opens beside the passage. There you can change the kind, type a note, or press **By Hand** and write one with the pen. **Go to Text** shows the passage in the editor, **Done** ticks the item off, and the trash can deletes the mark. **Undo** and **Redo** in the bar take back every step with the marks. Tap a mark to open it again.
