@@ -16273,10 +16273,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>&amp;Korrekturdurchgang</translation>
     </message>
     <message>
-        <source>Revisio&amp;n To-Do List</source>
-        <translation>Aufga&amp;benliste der Korrektur</translation>
-    </message>
-    <message>
         <source>Revision To-Do List</source>
         <translation>Aufgabenliste der Korrektur</translation>
     </message>

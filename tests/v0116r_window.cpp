@@ -534,6 +534,29 @@ void windowChecks()
         }
     }
     check(textOf(p) == text, QS("The text is still as it was"));
+    { // the hand that holds the pen lies on the glass while the pen writes
+        v->setPage(0);
+        settle(20);
+        const int had = marks->count();
+        const QPointF right(on->width() - 60.0, on->height() / 2.0), left(60.0, on->height() / 2.0);
+        const auto palm = [&] {
+            QTest::touchEvent(on, screen()).press(1, right.toPoint(), on);
+            for (const QPointF &q : way(right, left)) {
+                QTest::qWait(4);
+                QTest::touchEvent(on, screen()).move(1, q.toPoint(), on);
+            }
+            QTest::touchEvent(on, screen()).release(1, left.toPoint(), on);
+            settle(20);
+        };
+        stroke(on, way({on->width() / 2.0, 6}, {on->width() / 2.0 + 4, 7})); // (at the edge of the sheet: no words there)
+        palm();
+        check(v->page() == 0 && marks->count() == had, QS("The hand that holds the pen turns no page and marks nothing"), QS("%1 %2").arg(v->page()).arg(marks->count() - had));
+        PenInput::instance().reset();
+        palm();
+        check(v->page() > 0, QS("... the same way with a finger, without the pen, does turn it"));
+        v->setPage(0);
+        settle(20);
+    }
 
     // ---- a note by hand
     {

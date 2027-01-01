@@ -1904,7 +1904,7 @@ void MainWindow::createActions()
             }));
     connect(act(QStringLiteral("revisionPass"), tr("Revision P&ass"), QStringLiteral("qb-revision")), &QAction::triggered, this,
             withProject([this] { openRevisionPass(); }));
-    connect(act(QStringLiteral("revisionList"), tr("Revisio&n To-Do List"), QStringLiteral("qb-revision-list")), &QAction::triggered, this,
+    connect(act(QStringLiteral("revisionList"), tr("Revision To-Do List"), QStringLiteral("qb-revision-list")), &QAction::triggered, this,
             withProject([this] { showRevisionList(); }));
     connect(act(QStringLiteral("emptyTrash"), tr("&Empty Trash…"), QStringLiteral("trash-empty")), &QAction::triggered, this,
             withProject([this] {
