@@ -736,6 +736,108 @@ static void pages()
     }
 }
 
+// A long novel with many marks: nothing that happens at every key or every page turned may take time that is noticed
+static void large()
+{
+    std::printf("== a book of 140,000 words with 400 marks\n");
+    QTemporaryDir tmp;
+    Book b = makeBook(tmp.path(), 40, 45);
+    Project *p = b.project.get();
+    int wordsInAll = 0;
+    for (BinderItem *s : b.scenes)
+        wordsInAll += int(p->docs()->text(s->id)->toPlainText().count(QLatin1Char(' '))) + 1;
+    check(wordsInAll > 120000, QS("(the book)"), QString::number(wordsInAll));
+    p->save();
+    QElapsedTimer t;
+    const auto told = [&](const QString &what, double ms, double most) {
+        check(ms <= most, QS("%1: %2 ms (at most %3)").arg(what).arg(ms, 0, 'f', 2).arg(most));
+    };
+    const compile::Format f = formatNamed(QS("Paperback (6 x 9 in)"));
+    compile::ReadingSource source;
+    QString err;
+    t.start();
+    compile::Compiler c(p, f, p->compile, {QS("Ada"), QS("Invented")});
+    c.setReading(&source);
+    const compile::Manuscript m = c.build();
+    told(QS("compiled"), double(t.restart()), 15000);
+    const auto book = compile::PageBook::make(m, source, &err);
+    told(QS("the pages made"), double(t.elapsed()), 30000);
+    if (!check(book && book->pageCount() > 300, QS("%1 pages").arg(book ? book->pageCount() : 0), err))
+        return;
+    const double ppm = 6;
+    const QSizeF mm = book->sheetMm();
+    QImage img(int(mm.width() * ppm), int(mm.height() * ppm), QImage::Format_RGB32);
+    t.restart();
+    for (int page = 20; page < 60; ++page) {
+        img.fill(Qt::white);
+        QPainter painter(&img);
+        book->paint(&painter, page, ppm);
+    }
+    told(QS("a page drawn"), double(t.elapsed()) / 40, 60);
+
+    Marks *marks = p->revisionMarks();
+    QList<Mark> many;
+    for (int i = 0; i < 400; ++i) {
+        const int scene = i < 60 ? 0 : i % int(b.scenes.size());
+        const QString text = source.texts.value(b.scenes[scene]->id);
+        const int at = 40 + (i * 137) % int(text.size() - 200);
+        Mark x;
+        x.document = b.scenes[scene]->id;
+        x.kind = Kind(i % 5);
+        x.at = revision::anchorAt(text, at, at + 60);
+        many << x;
+    }
+    t.restart();
+    QStringList ids;
+    for (const Mark &x : many)
+        ids << marks->add({x});
+    told(QS("a mark made and written"), double(t.elapsed()) / 400, 60);
+    // placed on the pages, as the window does it for all of them
+    t.restart();
+    int placed = 0;
+    for (const QString &id : ids) {
+        const Mark *x = marks->mark(id);
+        placed += !book->places({x->document, false, x->at.start, x->at.end}).isEmpty();
+    }
+    told(QS("all marks found on the pages"), double(t.elapsed()), 2000);
+    check(placed == 400, QS("... each of them"), QString::number(placed));
+    t.restart();
+    for (int i = 0; i < 20; ++i)
+        marks->inOrder();
+    told(QS("the list in its order"), double(t.elapsed()) / 20, 50);
+
+    // typing in the document with the most marks, with and without them
+    QTextDocument *doc = b.text(0);
+    doc->documentLayout();
+    settle(50);
+    const auto typing = [&](QTextDocument *d) {
+        QTextCursor cur(d);
+        cur.setPosition(30);
+        QElapsedTimer k;
+        k.start();
+        for (int i = 0; i < 400; ++i) {
+            cur.insertText(QS("x"));
+            QCoreApplication::processEvents();
+        }
+        return double(k.nsecsElapsed()) / 1e6 / 400;
+    };
+    told(QS("a letter typed in a document with 60 marks"), typing(doc), 8);
+    t.restart();
+    marks->flush();
+    told(QS("the marks written after that"), double(t.elapsed()), 3000);
+
+    // opened again
+    const QString index = p->indexPath();
+    p->save();
+    b.project.reset();
+    t.restart();
+    b.project = Project::open(index, &err);
+    const double open = double(t.restart());
+    marks = b.project->revisionMarks();
+    told(QS("the marks read at opening (the project itself: %1 ms)").arg(open), double(t.elapsed()), 1500);
+    check(marks->count() == 400, QS("... all of them"), QString::number(marks->count()));
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -771,7 +873,7 @@ int main(int argc, char **argv)
     as.save();
     theme::apply();
 
-    const QList<QPair<QString, void (*)()>> parts{{QS("finding"), finding}, {QS("staying"), staying}, {QS("chance"), chance}, {QS("elsewhere"), elsewhere}, {QS("pages"), pages}, {QS("window"), windowChecks}, {QS("look"), lookChecks}};
+    const QList<QPair<QString, void (*)()>> parts{{QS("finding"), finding}, {QS("staying"), staying}, {QS("chance"), chance}, {QS("elsewhere"), elsewhere}, {QS("pages"), pages}, {QS("large"), large}, {QS("window"), windowChecks}, {QS("look"), lookChecks}};
     for (const auto &part : parts)
         if (only.isEmpty() || part.first.contains(only))
             part.second();
