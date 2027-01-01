@@ -1222,7 +1222,7 @@ static void testRelease()
 {
     std::printf("\n-- the release's tools\n");
     const QString src = QStringLiteral(QB_TEST_SOURCE_DIR), version = QStringLiteral(QB_APP_VERSION);
-    const QString full = QStringLiteral("Quillbinder-%1-full-beta-x86_64.AppImage").arg(version), server = QStringLiteral("Quillbinder-Translation-Server-%1-beta-x86_64.AppImage").arg(version);
+    const QString full = QStringLiteral("Quillbinder-%1-Linux.AppImage").arg(version), server = QStringLiteral("Quillbinder-%1-Linux-Translation-Server.AppImage").arg(version);
     QTemporaryDir dir;
     QDir(dir.path()).mkpath(QStringLiteral("dist"));
     for (const QString &name : {full, server}) {
@@ -1254,7 +1254,7 @@ static void testRelease()
     check(page.contains(full) && servers > page.indexOf(full) && page.indexOf(server) > servers && !page.contains(QLatin1String("The program alone (the small AppImage)")),
           QStringLiteral("the download page has it under Servers, not as the small program"), said);
     // (a release of Windows: the server's setup program is there too, and not the file with the checksums)
-    const QString winFull = QStringLiteral("Quillbinder-%1-full-beta-windows-x64-setup.exe").arg(version), winServer = QStringLiteral("Quillbinder-Translation-Server-%1-beta-windows-x64-setup.exe").arg(version);
+    const QString winFull = QStringLiteral("Quillbinder-%1-Windows.exe").arg(version), winServer = QStringLiteral("Quillbinder-%1-Windows-Translation-Server.exe").arg(version);
     QDir(dir.path()).mkpath(QStringLiteral("win"));
     for (const QString &name : {winFull, winServer, winServer + QStringLiteral(".sha256")}) {
         QFile f(dir.path() + QStringLiteral("/win/") + name);

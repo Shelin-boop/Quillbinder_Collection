@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Puts the finished image of Quillbinder Server (0.111.0) into the registry that the compose texts name, so that a NAS fetches it by itself.
 #
-#   nas-server/packaging/publish-image.sh <quillbinder-server-<version>-docker-image.tar.gz>
+#   nas-server/packaging/publish-image.sh <Quillbinder-<version>-Linux-NAS-Server.tar.gz>
 #
 # release.yml calls it after the release is published (job "nas-registry"), with the same file that is on the release. Three names of one
 # image: <version> (0.111.0), its first two numbers (0.111, which the compose texts use: corrections come with it, the next version with new
@@ -15,7 +15,7 @@ set -euo pipefail
 home=ghcr.io/shelin-boop/quillbinder-server
 image=${QB_IMAGE:-$home}
 file=${1:?image file}
-version=$(basename "$file"); version=${version#quillbinder-server-}; version=${version%-docker-image.tar.gz}
+version=$(basename "$file"); version=${version#Quillbinder-}; version=${version%-Linux-NAS-Server.tar.gz}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "no version in the name of $file" >&2; exit 64; }
 
 docker load -i "$file"

@@ -10,7 +10,7 @@
 # The build folder is a release build with QB_BUILD_NAS_SERVER (on by itself): build-appimage/ of packaging/linux/build-appimage.sh will do.
 # The result:
 #   context/                                          what docker gets: the server, its parts of Qt, the licenses (root/), the Dockerfile
-#   quillbinder-server-<version>-docker-image.tar.gz  the image as a file, for a NAS without internet (Image > Import) or "docker load"
+#   Quillbinder-<version>-Linux-NAS-Server.tar.gz      the image as a file, for a NAS without internet (Image > Import) or "docker load"
 #   compose.yaml, compose-de.yaml                     the text for the Docker app; it names the image in GitHub's registry
 # Nothing is published here (publish-image.sh does that, after a release). QB_DOCKER_BUILD_ARGS: more arguments for "docker build" (a proxy, a network).
 # A build with the test switches is refused unless QB_IMAGE_FOR_TESTS=1 is set.
@@ -27,7 +27,7 @@ image=${QB_IMAGE:-ghcr.io/shelin-boop/quillbinder-server}
 make_image() {
     # shellcheck disable=SC2086
     docker build --platform linux/amd64 --provenance=false --sbom=false --label "org.opencontainers.image.version=$version" ${QB_DOCKER_BUILD_ARGS:-} -t "$image:$version" -t "$image:${version%.*}" -t "$image:latest" "$out/context"
-    local file=$out/quillbinder-server-$version-docker-image.tar.gz
+    local file=$out/Quillbinder-$version-Linux-NAS-Server.tar.gz
     docker save "$image:$version" "$image:${version%.*}" "$image:latest" | gzip -n -9 > "$file.part"
     mv "$file.part" "$file"
     echo "$file"

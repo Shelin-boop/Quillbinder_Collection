@@ -91,13 +91,15 @@ jobs:
           set -o pipefail
           tag=$(gh release view --json tagName --jq .tagName)
           [[ "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-([a-z]+)$ ]] || { echo "::error::the newest release $tag is no program release"; exit 1; }
-          ver=${BASH_REMATCH[1]} label=${BASH_REMATCH[2]}
+          ver=${BASH_REMATCH[1]}
           if [ "$(printf '%s\n0.91.3\n' "$ver" | sort -V | head -1)" != 0.91.3 ]; then
             echo "::error title=Quillbinder too old::the newest release is $ver; official add-ons need 0.91.3 or later"
             exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "appimage=Quillbinder-$ver-$label-x86_64.AppImage" | tee -a "$GITHUB_OUTPUT"
+          # (its full version, the one a release has; the second name is that of the releases up to 0.115: tools/file_names.py)
+          image=$(gh release view "$tag" --json assets --jq '.assets[].name' | grep -E '^Quillbinder-[0-9.]+(-Linux|-full-.*)\.AppImage$' | head -1)
+          echo "appimage=$image" | tee -a "$GITHUB_OUTPUT"
 
   build:
     # the add-on's own build scripts run here, without any secret
