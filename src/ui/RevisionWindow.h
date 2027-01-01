@@ -11,6 +11,7 @@
 
 class QButtonGroup;
 class QComboBox;
+class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 class QPlainTextEdit;
@@ -90,6 +91,7 @@ protected:
 
 private:
     void buildBar();
+    void fitBar(); // the words of the lower row's buttons, as many as there is room for
     void mark(int from, int to, RevisionPages::Source source);
     void openBubble(const QString &id, bool typing);
     void placeBubble();
@@ -106,6 +108,8 @@ private:
     RevisionList *m_list;
     RevisionBubble *m_bubble;
     QWidget *m_bar;
+    QHBoxLayout *m_below;
+    QList<int> m_rowNeeds; // how wide the lower row is with all words, without the list's, without the finger's too (empty: to be measured)
     QSplitter *m_split;
     QToolButton *m_prev, *m_next, *m_undo, *m_redo, *m_finger, *m_smaller, *m_larger, *m_whole, *m_listButton;
     QLineEdit *m_pageField;

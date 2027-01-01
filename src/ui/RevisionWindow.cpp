@@ -479,6 +479,7 @@ void RevisionWindow::buildBar()
     rows->setContentsMargins(6, 4, 6, 4);
     rows->setSpacing(2);
     auto *top = new QHBoxLayout, *below = new QHBoxLayout;
+    m_below = below;
     top->setSpacing(4);
     below->setSpacing(2);
     rows->addLayout(top);
@@ -519,7 +520,7 @@ void RevisionWindow::buildBar()
     m_chapters->setObjectName(QStringLiteral("revisionChapters"));
     m_chapters->setToolTip(tr("To a chapter"));
     m_chapters->setAccessibleName(tr("Chapters"));
-    m_chapters->setMinimumContentsLength(10);
+    m_chapters->setMinimumContentsLength(6); // (they get wider with the window; held upright, a tablet with larger letters needs the room)
     m_chapters->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     connect(m_chapters, &QComboBox::activated, this, [this](int i) {
         m_pages->setPage(m_chapters->itemData(i).toInt());
@@ -529,7 +530,7 @@ void RevisionWindow::buildBar()
     m_look->setObjectName(QStringLiteral("revisionLook"));
     m_look->setToolTip(tr("The look of the pages: the formats of File > Compile. Only these pages change, not what you compile."));
     m_look->setAccessibleName(tr("Look of the pages"));
-    m_look->setMinimumContentsLength(10);
+    m_look->setMinimumContentsLength(6);
     m_look->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     for (const compile::Format &f : compile::allFormats())
         m_look->addItem(compile::shownName(f), f.name);
@@ -602,6 +603,31 @@ void RevisionWindow::buildBar()
     below->addWidget(m_undo);
     below->addWidget(m_redo);
     below->addWidget(m_listButton);
+}
+
+// 0.116.0: the lower row has the words of its buttons as long as they fit. In a narrow window the to-do list's button goes without its word first, then
+// the finger's, then the kinds: the pictures and the tips stay, and no word is ever cut off. What it needs depends on the letters, so it is measured.
+void RevisionWindow::fitBar()
+{
+    const auto words = [this](int without) {
+        const auto set = [](QAbstractButton *b, bool on) { static_cast<QToolButton *>(b)->setToolButtonStyle(on ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly); };
+        set(m_listButton, without < 1);
+        set(m_finger, without < 2);
+        for (QAbstractButton *b : m_kinds->buttons())
+            set(b, without < 3);
+    };
+    if (m_rowNeeds.isEmpty()) {
+        const QMargins around = m_bar->layout()->contentsMargins();
+        for (int without = 0; without < 3; ++without) {
+            words(without);
+            m_below->invalidate();
+            m_rowNeeds << m_below->sizeHint().width() + around.left() + around.right();
+        }
+    }
+    int without = 0;
+    while (without < m_rowNeeds.size() && m_rowNeeds.at(without) > width())
+        ++without;
+    words(without);
 }
 
 QString RevisionWindow::formatName() const
@@ -950,6 +976,7 @@ void RevisionWindow::closeEvent(QCloseEvent *e)
 void RevisionWindow::resizeEvent(QResizeEvent *e)
 {
     QWidget::resizeEvent(e);
+    fitBar();
     QTimer::singleShot(0, this, &RevisionWindow::placeBubble);
 }
 
@@ -957,7 +984,12 @@ bool RevisionWindow::event(QEvent *e)
 {
     if (e->type() == QEvent::WindowActivate && m_changed && !m_making)
         m_staleTimer.start(50);
-    return QWidget::event(e);
+    const bool done = QWidget::event(e);
+    if (e->type() == QEvent::FontChange || e->type() == QEvent::ApplicationFontChange || e->type() == QEvent::StyleChange) { // (other letters need other room)
+        m_rowNeeds.clear();
+        fitBar();
+    }
+    return done;
 }
 
 void RevisionWindow::keyPressEvent(QKeyEvent *e)
