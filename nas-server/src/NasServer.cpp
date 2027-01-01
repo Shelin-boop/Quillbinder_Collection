@@ -17,6 +17,7 @@
 #include <QStorageInfo>
 #include <QTemporaryFile>
 
+#include <algorithm>
 #include <sys/file.h>
 
 using namespace qb::collab;
@@ -693,16 +694,26 @@ void NasServer::shutDown()
         return;
     }
     stopPairing();
+    m_service->takeNoMore();
     m_endClock.start();
-    for (const QString &uuid : m_service->projectUuids()) {
-        const Authority *a = m_service->authority(uuid);
-        if (!a || a->handoverRunning())
-            continue;
-        for (const QString &d : readyToLead(uuid))
-            if (m_service->transferHosting(uuid, d))
-                break;
-    }
+    for (const QString &uuid : m_service->projectUuids())
+        if (const Authority *a = m_service->authority(uuid); a && !a->handoverRunning())
+            handOn(uuid);
     m_end.start(50);
+}
+
+// (0.116.0: one after the other. Before, only the first one was asked: a PC that had just been switched off, or was asleep, so that the tablet in the writer's hands did not
+// become the host)
+bool NasServer::handOn(const QString &uuid)
+{
+    for (const QString &d : readyToLead(uuid))
+        if (!m_asked.value(uuid).contains(d)) {
+            m_asked[uuid] << d;
+            m_askedAt[uuid] = m_endClock.elapsed();
+            if (m_service->transferHosting(uuid, d))
+                return true;
+        }
+    return false;
 }
 
 namespace {
@@ -784,12 +795,23 @@ void NasServer::finishShutDown()
         t->wait(30000);
     if (m_service && m_service->isRunning()) {
         const bool late = !m_endClock.isValid() || m_endClock.elapsed() >= m_cfg.handOverMs;
-        for (const QString &uuid : m_service->projectUuids())
-            if (Authority *a = m_service->authority(uuid); a && a->handoverRunning()) {
-                if (!late)
-                    return;
-                a->abortHandover(QStringLiteral("the server stops")); // (nothing is lost: the server leads it again when it starts)
+        bool waits = false;
+        for (const QString &uuid : m_service->projectUuids()) {
+            Authority *a = m_service->authority(uuid);
+            if (!a)
+                continue;
+            if (!late && a->handoverRunning() && a->state() != AuthState::Retired && m_endClock.elapsed() - m_askedAt.value(uuid) >= m_cfg.handOverMs / 3) {
+                const QStringList ready = readyToLead(uuid), asked = m_asked.value(uuid);
+                if (std::any_of(ready.begin(), ready.end(), [&](const QString &d) { return !asked.contains(d); }))
+                    a->abortHandover(QStringLiteral("no answer, and another device is there"));
             }
+            if (a->handoverRunning() && late)
+                a->abortHandover(QStringLiteral("the server stops")); // (nothing is lost: the server leads it again when it starts)
+            else if (a->handoverRunning() || (!late && handOn(uuid)))
+                waits = true;
+        }
+        if (waits)
+            return;
         m_service->stop();
     }
     m_end.stop();

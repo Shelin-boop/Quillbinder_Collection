@@ -2,6 +2,14 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0116h (0.116.0: the server is the main one of a project that was put on it)
+
+- `qb_v0116h_tests` (xvfb, `QB_V0116H_PART=back|alone|sides|sleep|choice|much|locks`, 110 checks, about seven minutes in all): the real server program, a PC and a tablet as processes of their own (in "choice" and "much" the PC is this program). A device that is gone: its process is killed; asleep, or a server without a connection: SIGSTOP.
+  `QB_TEST_ALONE_MS` (in the server) makes the two minutes eight seconds, `QB_TEST_HANDBACK_MS` in a device holds the giving back up, so that there is time to switch it off. "much" makes more than 500 changes: the server compares the whole list then.
+- **Programs of an earlier version beside new ones:** `QB_TEST_NAS_PROGRAM=<server>`, `QB_TEST_DEVICE_PROGRAM_DESK` and `..._TABLET=<qb_v0115h_tests or qb_v0116h_tests of that version>`. With an old tablet or an old server all parts but "alone", "sides", and "sleep" (they need the new server) have to pass; with an old PC only "back".
+- The server's page can say "This server hosts it" for a moment after a start although another device hosts by then: it is what the server knew. Wait for `World::back()`, which also asks the devices.
+- The older suites that need time with the PC as the host hold the giving back up (`QB_TEST_HANDBACK_MS`).
+
 ## v0115n and v0115j (0.115.0: the locks of the server, joined projects that do not open)
 
 - `qb_v0115n_tests` (xvfb, `QB_V0115N_PART=yes|ends|over|overclosed|old|keys|windows`, about two minutes in all): the real server program with its page, a PC in this process, and tablets as processes with keys of their own (`v0115_home.h`, on top of `nas_locks_fixture.h`). "yes" begins with a stranger who knows

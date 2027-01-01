@@ -840,6 +840,14 @@ public:
     QJsonArray lockTable() const override { return m_p->serving() ? m_p->host->locks().toJson() : QJsonArray(); }
     // (0.113.0: nor while two devices compare the six digits by way of this host: their conversation would end with the connection)
     bool busy() const override { return (m_p->auth && m_p->auth->handoverRunning()) || (m_s->keyAccess() && m_s->keyAccess()->talksThrough(m_p->entry.uuid)); }
+    bool canHost(QString *) const override { return !m_s->m_takesNoMore; }
+    bool holdsAll(const QString &device) const override
+    {
+        if (!m_p->serving() || !m_p->complete.contains(device))
+            return false;
+        const QList<HostSession::PeerSummary> joined = m_p->host->joinedPeers();
+        return std::any_of(joined.begin(), joined.end(), [&](const HostSession::PeerSummary &s) { return s.deviceId == device && s.have >= m_p->host->seq(); });
+    }
     bool reconciles() const override { return knowsVersions(); }
     // (0.111.0: with the versions nothing has to be kept aside: what this device changed goes to the new host, or becomes a question)
     bool knowsVersions() const { return m_p->host || (m_p->client && m_p->client->isVersioned()) || ownStateStands(m_p->entry.folder, m_p->entry.uuid); }
@@ -1103,6 +1111,7 @@ void Service::makeAuthority(Proj *p)
     ac.clock = m_scopedClock.get();
     ac.backend = p->hb.get();
     ac.send = [this, uuid](const QString &device, const QJsonObject &m) { return authSend(uuid, device, m); };
+    ac.isServer = [this](const QString &device) { return isServer(device); };
     p->auth = std::make_unique<Authority>(ac);
     QString why;
     if (!p->auth->load(&why))
@@ -3574,6 +3583,14 @@ QStringList Service::directLinks(const QString &uuid) const
                 out << it.key();
     out.sort();
     return out;
+}
+
+bool Service::isServer(const QString &deviceId) const
+{
+    if (m_id && deviceId == m_id->deviceId())
+        return m_cfg.server;
+    const QList<net::PeerRecord> peers = m_peers ? m_peers->peers() : QList<net::PeerRecord>();
+    return std::any_of(peers.begin(), peers.end(), [&](const net::PeerRecord &r) { return r.deviceId() == deviceId && r.server && !r.legacy; });
 }
 
 bool Service::copyComplete(const QString &uuid, const QString &deviceId) const

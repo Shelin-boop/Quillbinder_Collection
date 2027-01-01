@@ -146,6 +146,7 @@ private:
     Tick tickOf(const QString &device) const { return !m_cfg.vault ? Tick::Yes : m_tickOf ? m_tickOf(device) : Tick::Unknown; }
     void onPairingFinished(bool ok, const QString &reason);
     void finishShutDown();
+    bool handOn(const QString &uuid); // at the end: to the next device that can lead the project; false when there is none
     void watchHosts();
     void onRefused(const QString &device, const QString &code);
     void onJoined(const QString &device);
@@ -170,6 +171,8 @@ private:
     std::unique_ptr<qb::collab::Service> m_service;
     QTimer m_look, m_end, m_leave;
     QElapsedTimer m_endClock;
+    QHash<QString, QStringList> m_asked; // at the end: the devices that were asked to lead a project ...
+    QHash<QString, qint64> m_askedAt;    // ... and when the last one was
     bool m_ending = false, m_isEnded = false;
     bool m_answered = false;
     PairResult m_pairResult = PairResult::None;
