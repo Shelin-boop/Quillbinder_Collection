@@ -34,7 +34,7 @@ PYONLY=0
 if [ -n "$QB_SUITES" ] && { [ -z "$QB_SAMPLE" ] || [ "$QB_SAMPLE" = 0 ]; }; then
     PYONLY=1
     for n in $QB_SUITES; do
-        case $n in secwatch|deps|verlines|stshard|models5|models6|models8|v0100q|handover|relgate) ;; *) PYONLY=0 ;; esac
+        case $n in secwatch|deps|verlines|stshard|models5|models6|models8|v0100q|handover|relgate|v0116u) ;; *) PYONLY=0 ;; esac
     done
 fi
 if [ "$PYONLY" != 1 ] && [ ! -x $B/tests/qb_tests ]; then
@@ -356,6 +356,7 @@ runx v0113d $B/tests/qb_v0113d_tests $B/tests/qb_v0113d_tests "$OUT/shots-v0113d
 runx v0113s $B/tests/qb_v0113s_tests $B/tests/qb_v0113s_tests "$OUT/shots-v0113s"
 runx v0113n $B/tests/qb_v0113n_tests $B/tests/qb_v0113n_tests "$OUT/shots-v0113n"
 runx v0115h $B/tests/qb_v0115h_tests $B/tests/qb_v0115h_tests "$OUT/shots-v0115h"
+runx v0116h $B/tests/qb_v0116h_tests $B/tests/qb_v0116h_tests "$OUT/shots-v0116h"
 runx v0114b $B/tests/qb_v0114b_tests $B/tests/qb_v0114b_tests "$OUT/shots-v0114b"
 runx v0114e $B/tests/qb_v0114e_tests $B/tests/qb_v0114e_tests "$OUT/shots-v0114e"
 runx v0114r $B/tests/qb_v0114r_tests $B/tests/qb_v0114r_tests "$OUT/shots-v0114r"
@@ -369,6 +370,12 @@ runx v0115a $B/tests/qb_v0115a_tests $B/tests/qb_v0115a_tests "$OUT/shots-v0115a
 runx v0115b $B/tests/qb_v0115b_tests $B/tests/qb_v0115b_tests "$OUT/shots-v0115b"
 runx v0115k $B/tests/qb_v0115k_tests $B/tests/qb_v0115k_tests "$OUT/shots-v0115k"
 runx v0115t $B/tests/qb_v0115t_tests $B/tests/qb_v0115t_tests "$OUT/shots-v0115t"
+runx v0116r $B/tests/qb_v0116r_tests $B/tests/qb_v0116r_tests "$OUT/shots-v0116r"
+runx v0116s $B/tests/qb_v0116s_tests $B/tests/qb_v0116s_tests "$OUT/shots-v0116s"
+runx v0116w $B/tests/qb_v0116w_tests $B/tests/qb_v0116w_tests "$OUT/shots-v0116w"   # 0.116.0: who appears where
+runx v0116g $B/tests/qb_v0116g_tests $B/tests/qb_v0116g_tests "$OUT/shots-v0116g"   # 0.116.0: the plot grid
+runx v0116t $B/tests/qb_v0116t_tests $B/tests/qb_v0116t_tests "$OUT/shots-v0116t"   # 0.116.0: the story timeline
+runx v0116e $B/tests/qb_v0116e_tests $B/tests/qb_v0116e_tests "$OUT/shots-v0116e"   # 0.116.0: the example project
 runx v0112g $B/tests/qb_v0112g_tests $B/tests/qb_v0112g_tests "$OUT/shots-v0112g"
 runx storyarc $B/tests/qb_storyarc_tests $B/tests/qb_storyarc_tests "$OUT/shots-storyarc"
 runx translator $B/tests/qb_translator_tests $B/tests/qb_translator_tests "$OUT/shots-translator"
@@ -418,6 +425,8 @@ run syncserver python3 -I tests/sync_server_tests.py
 run handover python3 -I tests/release_handover_tests.py
 # which tests still have to run before a release (tools/release-gate.py, 2026-12-23): offline, Python only
 run relgate python3 -I tests/release_gate_tests.py
+# the names of the release's files (0.116.0): the scripts, the release workflow, the download page, the update file: offline, Python only
+run v0116u python3 -I tests/file_names_tests.py
 runx ls2 $B/tests/qb_ls2_tests $B/tests/qb_ls2_tests "$OUT/shots-ls2"
 # a suite that was asked for and is not there at all (a name mistyped in QB_SUITES)
 for n in $SELECTED; do

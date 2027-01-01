@@ -2,6 +2,26 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Other letters than on this machine (2027-01-01)
+
+- GitHub's machine has no Inter, so the program's letters there are DejaVu Sans: smaller lines, wider words. Three checks of 0.116.0 about sizes failed only there. To see it here, switch Inter off for one run, with `FONTCONFIG_FILE=<file>`:
+  `<fontconfig><include ignore_missing="yes">/etc/fonts/fonts.conf</include><selectfont><rejectfont><pattern><patelt name="family"><string>Inter</string></patelt></pattern></rejectfont></selectfont></fontconfig>` (`fc-match sans-serif` has to answer DejaVu Sans).
+- Run every new suite with a window in it once this way before the complete run. A size in a check is a multiple of the font's height, or it is the program that has to keep it (a button for a finger: `setMinimumHeight`).
+
+## S-W01: Redo by the menu did nothing, without a word (2027-01-01)
+
+- Seen once on GitHub (no step was lost: all were still there to be done again), and in 2 of about 300 runs here. `chooseMenu()` (`cs_common.cpp`) clicks the menu bar by an event, which leaves the pointer where it is, on the entry chosen last. An entry whose text has another width has its middle some pixels beside that, and a click less than
+  10 pixels (`startDragDistance()`) from where the pointer stood when the menu opened only closes it (`QMenuPrivate::hasMouseMoved`); `chooseMenu()` says true all the same. To see it every time: `QCursor::setPos()` 5 pixels beside the entry before the call. A hand comes from the menu bar, so no writer meets it.
+- S-W01 moves the mouse to the menu bar before each choice. To do with the next version: the same in `chooseMenu()` itself, where all cases have it (a change there needs every case once more).
+
+## v0116h (0.116.0: the server is the main one of a project that was put on it)
+
+- `qb_v0116h_tests` (xvfb, `QB_V0116H_PART=back|alone|sides|sleep|choice|much|locks`, 110 checks, about seven minutes in all): the real server program, a PC and a tablet as processes of their own (in "choice" and "much" the PC is this program). A device that is gone: its process is killed; asleep, or a server without a connection: SIGSTOP.
+  `QB_TEST_ALONE_MS` (in the server) makes the two minutes eight seconds, `QB_TEST_HANDBACK_MS` in a device holds the giving back up, so that there is time to switch it off. "much" makes more than 500 changes: the server compares the whole list then.
+- **Programs of an earlier version beside new ones:** `QB_TEST_NAS_PROGRAM=<server>`, `QB_TEST_DEVICE_PROGRAM_DESK` and `..._TABLET=<qb_v0115h_tests or qb_v0116h_tests of that version>`. With an old tablet or an old server all parts but "alone", "sides", and "sleep" (they need the new server) have to pass; with an old PC only "back".
+- The server's page can say "This server hosts it" for a moment after a start although another device hosts by then: it is what the server knew. Wait for `World::back()`, which also asks the devices.
+- The older suites that need time with the PC as the host hold the giving back up (`QB_TEST_HANDBACK_MS`).
+
 ## v0115n and v0115j (0.115.0: the locks of the server, joined projects that do not open)
 
 - `qb_v0115n_tests` (xvfb, `QB_V0115N_PART=yes|ends|over|overclosed|old|keys|windows`, about two minutes in all): the real server program with its page, a PC in this process, and tablets as processes with keys of their own (`v0115_home.h`, on top of `nas_locks_fixture.h`). "yes" begins with a stranger who knows
@@ -23,10 +43,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## v0115h (0.115.0: the hosting goes back to the server, closing without a question)
 
-- `qb_v0115h_tests` (xvfb, `QB_V0115H_PART=back|close|closekeys|closenow`; about two minutes, one and a half, one, and a half): the real server program, this program with its window, and devices as processes of their own. "back": the PC's list of files is taken away and an older text and a copy of a sync program are put into its
+- `qb_v0115h_tests` (xvfb, `QB_V0115H_PART=back|close|closekeys|closenow|votes`; about two minutes, one and a half, one, a half, and four): the real server program, this program with its window, and devices as processes of their own. "back": the PC's list of files is taken away and an older text and a copy of a sync program are put into its
   folder; the server has to host again, with one question. "close": the writer types and closes the window at once; then the server is stopped with SIGSTOP (it is connected and does not answer), Cancel in the window that waits, the question after 20 s, "Keep hosting ...", the server switched off, nobody there.
   "closekeys": an encrypted project, and the locks closed. "closenow": closed in the moment in which the hosting moves. A timer that sleeps longer than the clock of `HandToServer` stands for the slow machine; the server is stopped with SIGSTOP when this device has signed, and when it was connected again
-  and its copy is not complete yet. What the three suites with a server share is in `nas_keys_fixture.h`.
+  and its copy is not complete yet. "votes" (0.116.0): the server and the tablet are away for 50 s, the votes that 0.115.0 wrote then are put into the project, the server comes back and is stopped in order, and the PC has to give the project back, when the window is closed and by itself. Then the PC is switched off while it hosts: the server's page says that it cannot be reached, and the server hosts when the tablet is on. What the three suites with a server share is in `nas_keys_fixture.h`.
 - `v0114f` has the part `unlike` since then: the same fault between two devices, with an older text, an unknown file beside a missing note, and an older project file.
 
 ## v0115b, v0115k (0.115.0: the color buttons of the format bar; the list of encrypted projects and the recovery sheet)

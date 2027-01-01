@@ -16,6 +16,9 @@ import re
 import sys
 import zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import file_names  # noqa: E402 (beside this file: what a file of a release is, by its name)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -48,7 +51,8 @@ def changes(version, own=""):
         m = re.search(r"^## %s\b[^\n]*\n(.*?)(?=^## |\Z)" % head, text, re.M | re.S)
         if m:
             parts.append(m.group(1).strip())
-    return "\n".join(parts)
+    # (0.116.0) the program fills the placeholder in when it shows the page; on GitHub nobody does
+    return "\n".join(parts).replace("{{APP}}", cmake_var("APP_NAME"))
 
 
 # 0.100.0 (item 145): the official add-ons that are parts of the program (packaging/builtin-addons.txt, the same list as
@@ -135,25 +139,26 @@ def main(dist, test=False):
     files = sorted(os.listdir(dist))
     is_win = lambda f: "windows" in f.lower()
     # 0.110.0: the translation server is a program of its own
-    servers = [f for f in files if f.startswith("Quillbinder-Translation-Server")]
+    kind = file_names.kind
+    servers = [f for f in files if kind(f)[1] == "translation-server"]
     files = [f for f in files if f not in servers]
     # 0.111.0: Quillbinder Server, the container for a NAS, and its texts for the Docker app
-    nas = [f for f in files if (f.startswith("quillbinder-server-") and f.endswith("-docker-image.tar.gz")) or f in ("compose.yaml", "compose-de.yaml")]
+    nas = [f for f in files if kind(f)[1] == "nas-server" or f in ("compose.yaml", "compose-de.yaml")]
     pkgs = [f for f in files if f.endswith(".qbpkg")]
     # Linux
-    appimage = [f for f in files if f.endswith(".AppImage") and "-full-" not in f]
-    full = [f for f in files if f.endswith(".AppImage") and "-full-" in f]
+    appimage = [f for f in files if kind(f) == ("linux", "small")]
+    full = [f for f in files if kind(f) == ("linux", "full")]
     update = [f for f in pkgs if f.endswith("-update.qbpkg") and not is_win(f)]
     # Windows
-    win_zip = [f for f in files if f.endswith(".zip") and is_win(f) and "-full-" not in f and "symbols" not in f]
-    win_full = [f for f in files if f.endswith(".zip") and is_win(f) and "-full-" in f]
+    win_zip = [f for f in files if kind(f) == ("windows", "small-zip")]
+    win_full = [f for f in files if kind(f) == ("windows", "full-zip")]
     win_update = [f for f in pkgs if is_win(f) and f.endswith("-update.qbpkg")]
-    win_symbols = [f for f in files if f.endswith(".zip") and is_win(f) and "symbols" in f]
+    win_symbols = [f for f in files if kind(f) == ("windows", "symbols")]
     # 0.90.4: the setup programs (they only unpack into a folder the writer picks)
-    win_setup = [f for f in files if f.endswith("-setup.exe") and is_win(f) and "-full-" not in f]
-    win_full_setup = [f for f in files if f.endswith("-setup.exe") and is_win(f) and "-full-" in f]
+    win_setup = [f for f in files if kind(f) == ("windows", "small")]
+    win_full_setup = [f for f in files if kind(f) == ("windows", "full")]
     # Android
-    apk = [f for f in files if f.endswith(".apk")]
+    apk = [f for f in files if kind(f) == ("android", "full")]
     # add-ons: for every system (no program code inside), for Linux, for Windows; the one-package media bundle first,
     # so that it is seen before the two add-ons it holds
     addons = [f for f in pkgs if not f.endswith("-update.qbpkg") and not is_builtin_file(f)]

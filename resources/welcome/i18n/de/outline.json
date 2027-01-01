@@ -1,393 +1,862 @@
 {
  "name": "Willkommen bei {{APP}}",
- "description": "Eine kurze Tour durch das, was {{APP}} über das Übliche hinaus bietet",
- "draftTitle": "Funktionstour",
+ "description": "Eine kurze Tour durch das, was {{APP}} kann, mit einer kleinen Geschichte zum Ausprobieren",
+ "draftTitle": "Die Fähre von Ashvale",
+ "draftSynopsis": "Eine kleine Geschichte in acht Szenen, um alles daran auszuprobieren.",
+ "compileTitle": "Die Fähre von Ashvale",
  "objectTemplates": "standard",
+ "labels": [
+  {
+   "name": "Mara",
+   "color": "#4a86c7"
+  },
+  {
+   "name": "Tobias",
+   "color": "#5aa469"
+  },
+  {
+   "name": "Elin",
+   "color": "#c77f2e"
+  }
+ ],
+ "keywords": [
+  {
+   "name": "Nebel",
+   "color": "#7f95a6"
+  },
+  {
+   "name": "Silbermünze",
+   "color": "#b9a15a"
+  },
+  {
+   "name": "Laterne",
+   "color": "#d98e2b"
+  },
+  {
+   "name": "Der dritte Name",
+   "color": "#8a63b5"
+  }
+ ],
+ "plotLines": [
+  {
+   "name": "Die Namen im Buch",
+   "color": "#3b7dd8",
+   "about": "Wer steht im Fährbuch, und wofür?"
+  },
+  {
+   "name": "Mara und Tobias",
+   "color": "#d9534f",
+   "about": "Von einem kurzen Wort bis zu drei Tassen auf dem Tisch."
+  },
+  {
+   "name": "Neun Pfosten oder zehn",
+   "color": "#d9a520",
+   "about": "Wie viele Pfosten hat die Anlegestelle?"
+  }
+ ],
+ "storyCalendar": {
+  "kind": "real"
+ },
  "rootFirst": [
   {
    "title": "Willkommen",
    "icon": "qb-information",
    "textFile": "docs/00-welcome.md",
    "synopsis": "Was dieses Projekt ist und welche Stationen die Tour hat."
+  },
+  {
+   "title": "Funktionstour",
+   "type": "folder",
+   "synopsis": "Jede Funktion auf einer eigenen Seite, zum Lesen und Ausprobieren.",
+   "children": [
+    {
+     "title": "Das Fenster",
+     "type": "folder",
+     "synopsis": "Icons, Zoom, Designs, Profile und Platz für Ihren Text: Lassen Sie das Programm so aussehen und arbeiten, wie Sie es möchten.",
+     "children": [
+      {
+       "title": "Die Icon-Leiste",
+       "icon": "qb-flag-red",
+       "textFile": "docs/01-icon-bar.md",
+       "synopsis": "Zehn Dokumentsymbole, je einen Klick entfernt; Symbole aus Text und aus Ihren eigenen Bildern."
+      },
+      {
+       "title": "Die Symbolleisten",
+       "icon": "qb-cog",
+       "textFile": "docs/01a-toolbars.md",
+       "synopsis": "Symbolleisten in Reihen, an den Rändern des Fensters und an den Seiten der Bereiche; gedrehte Felder."
+      },
+      {
+       "title": "Zoomen, wo Sie hinzeigen",
+       "icon": "qb-magnifier",
+       "textFile": "docs/02-zoom.md",
+       "synopsis": "Ctrl+Mausrad über einem beliebigen Fensterbereich; jeder Bereich behält seinen eigenen Zoom."
+      },
+      {
+       "title": "Designs, Farben und Schriften",
+       "icon": "qb-eye",
+       "textFile": "docs/08-themes.md",
+       "synopsis": "Dunkelmodus und andere Designs sofort; die Farbpalette der Formatleiste; Schriften installieren."
+      },
+      {
+       "title": "Design und Profile",
+       "icon": "qb-cog",
+       "textFile": "docs/08a-profiles.md",
+       "synopsis": "Ein Design ist das Aussehen; ein Profil hält Ihre Einstellungen, Symbolleisten, das Fenster und das Design zusammen und wechselt sie auf einmal."
+      },
+      {
+       "title": "Platz für Ihren Text",
+       "icon": "qb-tv-grey",
+       "textFile": "docs/24-room.md",
+       "synopsis": "Fokusmodus, Vollbild, kleine Oberfläche, Layouts und Seitenansicht."
+      }
+     ]
+    },
+    {
+     "title": "Schreiben",
+     "type": "folder",
+     "synopsis": "Was Sie beim Schreiben brauchen, vom ersten Namen bis zur letzten Korrektur.",
+     "children": [
+      {
+       "title": "Drei Ansichten Ihres Textes",
+       "icon": "qb-outline",
+       "textFile": "docs/22-views.md",
+       "synopsis": "Ein langer Text, Karten an einer Pinnwand oder eine Tabelle: dieselben Szenen in drei Ansichten."
+      },
+      {
+       "title": "Zwei Texte nebeneinander",
+       "icon": "qb-book-blue",
+       "textFile": "docs/23-side-by-side.md",
+       "synopsis": "Der geteilte Editor, Manuskripthalter, Schnellansicht, Lesezeichen und Links."
+      },
+      {
+       "title": "Formatvorlagen und Korrekturen",
+       "icon": "qb-composition",
+       "textFile": "docs/26-styles.md",
+       "synopsis": "Aussehen mit Namen, Korrekturen beim Tippen und Rechtschreibung."
+      },
+      {
+       "title": "Tabellen und Bilder",
+       "icon": "qb-tables",
+       "textFile": "docs/13-tables-pictures.md",
+       "synopsis": "Tabellen mit fertigen Designs, Bilder mit umfließendem Text."
+      },
+      {
+       "title": "Haftnotizen",
+       "icon": "qb-notepad-yellow",
+       "textFile": "docs/12-sticky-notes.md",
+       "synopsis": "Notizen neben Ihrem Text. Diese Seite hat eine an ihrem rechten Rand.",
+       "stickyNotes": [
+        {
+         "text": "Hallo! Ich bin eine Haftnotiz. Halten Sie die Maus auf mich, um mich zu lesen, und klicken Sie, um mich zu ändern. Der Papierkorb löscht mich.",
+         "color": 0,
+         "side": "right",
+         "height": 20
+        }
+       ]
+      },
+      {
+       "title": "Suchen und Ersetzen",
+       "icon": "qb-magnifier",
+       "textFile": "docs/25-find.md",
+       "synopsis": "In einem Text oder im ganzen Projekt; Suchen, die als Liste bleiben."
+      },
+      {
+       "title": "Drehbuchschreiben",
+       "icon": "qb-clapper",
+       "textFile": "docs/27-script.md",
+       "synopsis": "Drehbücher, Theaterstücke und Comics. Die Seite darunter ist ein kurzes Drehbuch."
+      },
+      {
+       "title": "Die Fähre als Film",
+       "script": true,
+       "synopsis": "Die erste Szene der Geschichte als Drehbuch.",
+       "elements": [
+        [
+         "Scene Heading",
+         "AUSSEN. ANLEGESTELLE VON ASHVALE - TAG"
+        ],
+        [
+         "Action",
+         "Nebel. Eine Reihe Pfosten im grauen Wasser. MARA (34) geht die Anlegestelle entlang und berührt jeden."
+        ],
+        [
+         "Character",
+         "MARA"
+        ],
+        [
+         "Parenthetical",
+         "(leise)"
+        ],
+        [
+         "Dialogue",
+         "Sieben. Acht. Neun."
+        ],
+        [
+         "Action",
+         "Ihre Hand bleibt in der Luft. Wo der zehnte Pfosten sein müsste, steht ein MANN, den Hut in der Hand. Sein Mantel ist trocken."
+        ],
+        [
+         "Character",
+         "MANN"
+        ],
+        [
+         "Dialogue",
+         "Ist das die Fähre nach Ashvale?"
+        ],
+        [
+         "Character",
+         "MARA"
+        ],
+        [
+         "Dialogue",
+         "Das hier ist Ashvale. Die Fähre fährt von hier weg."
+        ]
+       ]
+      },
+      {
+       "title": "Namen und schnelle Notizen",
+       "icon": "qb-light-bulb",
+       "textFile": "docs/33-names.md",
+       "synopsis": "Namen für Ihre Figuren und ein Block für Einfälle, die noch zu keinem Projekt gehören."
+      }
+     ]
+    },
+    {
+     "title": "Planen",
+     "type": "folder",
+     "synopsis": "Die Menschen, Orte, Fäden und Tage Ihrer Geschichte und wie Sie den Überblick behalten.",
+     "children": [
+      {
+       "title": "Etiketten, Stichwörter und Sammlungen",
+       "icon": "qb-flag-blue",
+       "textFile": "docs/28-sort.md",
+       "synopsis": "Farben, Arbeitsschritte, Stichwörter und eigene Listen für hundert Szenen."
+      },
+      {
+       "title": "Mindmaps",
+       "icon": "qb-mindmap",
+       "textFile": "docs/03-mind-maps.md",
+       "synopsis": "Eine Fläche mit Notizen, Linien und Pfeilen für jedes Dokument. Dieses hat eine: Öffnen Sie die Registerkarte Mindmap.",
+       "mindmap": {
+        "notes": [
+         {
+          "id": 1,
+          "text": "Was eine Mindmap kann",
+          "x": 290,
+          "y": 245,
+          "width": 170,
+          "fontSize": 15,
+          "bold": true,
+          "align": "center",
+          "fill": "#fff2a8",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 2,
+          "shape": "cloud"
+         },
+         {
+          "id": 2,
+          "text": "Notizen: auf eine leere Stelle doppelklicken. Ctrl+Enter erzeugt eine neue Notiz unterhalb der ausgewählten.",
+          "x": 20,
+          "y": 30,
+          "width": 200,
+          "fill": "#dcecff",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1
+         },
+         {
+          "id": 3,
+          "text": "Linien: eine Notiz auf eine andere ziehen. Noch einmal dorthin ziehen, um die Linie zu entfernen.",
+          "x": 280,
+          "y": 30,
+          "width": 190,
+          "fill": "#dcecff",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1
+         },
+         {
+          "id": 4,
+          "text": "Pfeile: beim Loslassen Alt gedrückt halten. Ctrl+Alt: ein Pfeil zurück. Ctrl+Alt+Shift: beide Enden.",
+          "x": 530,
+          "y": 30,
+          "width": 210,
+          "fill": "#dcecff",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1
+         },
+         {
+          "id": 5,
+          "text": "Farben, Formen und Rahmen: Rechtsklick auf eine Notiz.",
+          "x": 560,
+          "y": 250,
+          "width": 180,
+          "fill": "#ffd6d6",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1,
+          "shape": "jagged"
+         },
+         {
+          "id": 6,
+          "text": "Symbole an den Ecken und Seiten einer Notiz und in der Mitte einer Linie.",
+          "x": 540,
+          "y": 420,
+          "width": 200,
+          "fill": "#e3f6d8",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1,
+          "icons": {
+           "topLeft": "qb-flag-red",
+           "topRight": "qb-light-bulb",
+           "bottomRight": "qb-checked"
+          }
+         },
+         {
+          "id": 7,
+          "text": "Hintergrundformen fassen Notizen zusammen. Eine magnetische Form nimmt ihre Notizen mit.",
+          "x": 290,
+          "y": 455,
+          "width": 170,
+          "textColor": "#141414"
+         },
+         {
+          "id": 8,
+          "text": "Menü > Notizen > Notizen zum Binder hinzufügen macht aus Notizen Dokumente.",
+          "x": 20,
+          "y": 430,
+          "width": 200,
+          "fill": "#f0e6ff",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1,
+          "shape": "square"
+         },
+         {
+          "id": 9,
+          "text": "Export als PDF, PNG, Text, OPML oder Scapple-Datei; Scapple-Dateien lassen sich einlesen.",
+          "x": 20,
+          "y": 245,
+          "width": 200,
+          "fill": "#f0e6ff",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1
+         }
+        ],
+        "shapes": [
+         {
+          "id": 20,
+          "x": 270,
+          "y": 435,
+          "w": 210,
+          "h": 150,
+          "fill": "#fde3b8",
+          "magnetic": true
+         }
+        ],
+        "lines": [
+         {
+          "from": 1,
+          "to": 2,
+          "arrow": "to"
+         },
+         {
+          "from": 1,
+          "to": 3,
+          "arrow": "to",
+          "label": "ziehen"
+         },
+         {
+          "from": 1,
+          "to": 4,
+          "arrow": "to",
+          "color": "#d9534f"
+         },
+         {
+          "from": 1,
+          "to": 5,
+          "arrow": "to"
+         },
+         {
+          "from": 1,
+          "to": 6,
+          "arrow": "to",
+          "icon": "qb-pencil"
+         },
+         {
+          "from": 1,
+          "to": 7,
+          "arrow": "to"
+         },
+         {
+          "from": 1,
+          "to": 8
+         },
+         {
+          "from": 1,
+          "to": 9,
+          "arrow": "to",
+          "color": "#4f8fe0"
+         }
+        ]
+       }
+      },
+      {
+       "title": "Objektblätter",
+       "icon": "qb-character-sheet",
+       "textFile": "docs/04-objects.md",
+       "synopsis": "Menschen, Orte und Dinge einer Geschichte, jeweils auf einem Datenblatt aus Feldern und miteinander verknüpft."
+      },
+      {
+       "title": "Wer kommt wo vor",
+       "icon": "qb-character-group",
+       "textFile": "docs/29-who-appears.md",
+       "synopsis": "Jede Szene mit ihren Figuren und Orten, vom Programm im Text gefunden."
+      },
+      {
+       "title": "Handlungsraster",
+       "icon": "qb-blackboard",
+       "textFile": "docs/30-plot-grid.md",
+       "synopsis": "Die Fäden der Geschichte nebeneinander, eine Notiz für jede Szene."
+      },
+      {
+       "title": "Zeitleiste der Geschichte",
+       "icon": "qb-calendar",
+       "textFile": "docs/31-timeline.md",
+       "synopsis": "Wann die Szenen geschehen, Rückblicke, Lücken und wer an zwei Orten zugleich ist."
+      },
+      {
+       "title": "Die Welt einer Buchreihe",
+       "icon": "qb-book-green",
+       "textFile": "docs/32-series.md",
+       "synopsis": "Die Figuren und Orte einer Reihe, gemeinsam für alle ihre Bücher."
+      },
+      {
+       "title": "Vorlagen",
+       "icon": "qb-notepad-blue",
+       "textFile": "docs/39-templates.md",
+       "synopsis": "Dokumente und ganze Projekte als Anfang für neue."
+      }
+     ]
+    },
+    {
+     "title": "Überarbeiten",
+     "type": "folder",
+     "synopsis": "Lesen, markieren, vergleichen und messen, was Sie geschrieben haben.",
+     "children": [
+      {
+       "title": "Korrekturdurchgang",
+       "icon": "qb-proofread",
+       "textFile": "docs/34-revision.md",
+       "synopsis": "Die fertigen Seiten lesen, mit Stift, Maus oder Finger markieren und eine Aufgabenliste abarbeiten."
+      },
+      {
+       "title": "Kommentare eines ganzen Ordners",
+       "icon": "qb-speech-bubble",
+       "textFile": "docs/05-folder-comments.md",
+       "synopsis": "Die Kommentare und Fußnoten jedes Dokuments eines Ordners in einer Liste."
+      },
+      {
+       "title": "Momentaufnahmen",
+       "icon": "qb-clock",
+       "textFile": "docs/35-snapshots.md",
+       "synopsis": "Ältere Fassungen einer Szene, aufbewahrt, verglichen und zurückgeholt."
+      },
+      {
+       "title": "Spannungsbogen-Analyse",
+       "icon": "qb-statistics",
+       "textFile": "docs/36-story-arc.md",
+       "synopsis": "Die Spannung Ihrer Szenen als Kurve."
+      },
+      {
+       "title": "Ziele und Statistiken",
+       "icon": "qb-figures",
+       "textFile": "docs/37-counts.md",
+       "synopsis": "Wortziele für den Tag und das Buch und was die Zahlen über Ihren Text sagen."
+      }
+     ]
+    },
+    {
+     "title": "Helfer auf Ihrem Computer",
+     "type": "folder",
+     "synopsis": "Vier Funktionen, die mit KI-Modellen arbeiten. Sie laufen auf Ihrem Computer und sind ausgeschaltet, bis Sie sie einrichten.",
+     "children": [
+      {
+       "title": "Vorlesen",
+       "icon": "qb-lectern",
+       "textFile": "docs/14-read-aloud.md",
+       "synopsis": "Eine Stimme auf Ihrem Computer liest Ihnen Ihren Text vor."
+      },
+      {
+       "title": "Sprache zu Text",
+       "icon": "qb-speech-marks",
+       "textFile": "docs/15-speech.md",
+       "synopsis": "Nehmen Sie auf, was Sie sagen, und lassen Sie es aufschreiben."
+      },
+      {
+       "title": "Handschrift",
+       "icon": "qb-pencil",
+       "textFile": "docs/16-handwriting.md",
+       "synopsis": "Schreiben Sie mit einem Stift oder dem Finger; Ihre Schrift wird zu Text."
+      },
+      {
+       "title": "Übersetzungshelfer",
+       "icon": "qb-location-globe",
+       "textFile": "docs/17-translation-helper.md",
+       "synopsis": "Vorschläge für Übersetzungen, Rechtschreibung und Grammatik in Englisch und Deutsch."
+      }
+     ]
+    },
+    {
+     "title": "Hinein und hinaus",
+     "type": "folder",
+     "synopsis": "Die fertige Datei, andere Dateien und Webseiten, Manuskripte aus Word und LibreOffice und Projekte aus Scrivener.",
+     "children": [
+      {
+       "title": "Papier und Kompilieren",
+       "icon": "qb-front-matter",
+       "textFile": "docs/21-paper-compile.md",
+       "synopsis": "Eine Datei Ihres Projekts für Word, Druck oder E-Books; ihr Papier, Seitenzahlen, Kopf- und Fußzeilen."
+      },
+      {
+       "title": "Importieren, Exportieren, Drucken",
+       "icon": "qb-filing-cabinet",
+       "textFile": "docs/38-import-export.md",
+       "synopsis": "Dateien und Webseiten kommen herein; Dokumente, Karten und Tabellen gehen hinaus."
+      },
+      {
+       "title": "Vergleichen und übertragen",
+       "icon": "qb-reviewer",
+       "textFile": "docs/06-compare.md",
+       "synopsis": "Ein Manuskript, das aus Word oder LibreOffice zurückkommt: Unterschiede ansehen und eine der beiden Seiten übernehmen."
+      },
+      {
+       "title": "Scrivener-Projekte",
+       "icon": "qb-sync-folder",
+       "textFile": "docs/07-scrivener.md",
+       "synopsis": "Ein Scrivener-Projekt importieren oder direkt darin arbeiten und später in Scrivener weitermachen."
+      }
+     ]
+    },
+    {
+     "title": "Geräte und Sicherheit",
+     "type": "folder",
+     "synopsis": "Mehrere Geräte, ein Server auf Ihrem NAS, gesperrte Projekte, Sicherungen, ein aufgeräumtes Projekt und Updates.",
+     "children": [
+      {
+       "title": "Live Sync",
+       "icon": "qb-tv-blue",
+       "textFile": "docs/18-live-sync.md",
+       "synopsis": "Ein Projekt auf mehreren Geräten oder zwei Personen in einem Projekt."
+      },
+      {
+       "title": "Ein Server auf Ihrem NAS",
+       "icon": "qb-tv-green",
+       "textFile": "docs/20-nas-server.md",
+       "synopsis": "Ihre Projekte und ihre Sicherungen auf Ihrem NAS, auch verschlüsselte. Die Anleitung unter Hilfe zeigt jeden Schritt."
+      },
+      {
+       "title": "Verschlüsselung",
+       "icon": "qb-filing-cabinet",
+       "textFile": "docs/19-encryption.md",
+       "synopsis": "Ein Projekt und seine Sicherungen, die nur Ihre Geräte öffnen."
+      },
+      {
+       "title": "Sicherheitsnetze",
+       "icon": "qb-checked",
+       "textFile": "docs/10-safety.md",
+       "synopsis": "Automatisches Speichern, Sicherungen, Momentaufnahmen, die Ersatz-Projektdatei, Absturz- und Hängerberichte."
+      },
+      {
+       "title": "Prüfen und aufräumen",
+       "icon": "qb-checked",
+       "textFile": "docs/40-clean-up.md",
+       "synopsis": "Findet verlorene Sätze in alten Sicherungen und macht ein großes Projekt wieder klein."
+      },
+      {
+       "title": "Updates und Erweiterungen",
+       "icon": "qb-cog",
+       "textFile": "docs/09-updates.md",
+       "synopsis": "Wie neue Versionen kommen, aus welchen Teilen das Programm besteht und wie Sie zurückkehren."
+      }
+     ]
+    },
+    {
+     "title": "Wie geht es weiter?",
+     "icon": "qb-pass",
+     "textFile": "docs/11-where-next.md",
+     "synopsis": "Die Schnellstartanleitung, das Handbuch und ein eigenes Projekt."
+    }
+   ]
   }
  ],
  "draft": [
   {
-   "title": "Das Fenster",
+   "title": "Eins: Nebel",
    "type": "folder",
-   "synopsis": "Icons, Zoom, Designs und Profile: Lassen Sie das Programm so aussehen und arbeiten, wie Sie es möchten.",
+   "synopsis": "Ein Mann bezahlt für eine Überfahrt, die er nicht macht, und ein Name steht zweimal in einem Buch.",
    "children": [
     {
-     "title": "Die Icon-Leiste",
-     "icon": "qb-flag-red",
-     "textFile": "docs/01-icon-bar.md",
-     "synopsis": "Zehn Dokumentsymbole, je einen Klick entfernt; Symbole aus Text und aus Ihren eigenen Bildern."
-    },
-    {
-     "title": "Die Symbolleisten",
-     "icon": "qb-cog",
-     "textFile": "docs/01a-toolbars.md",
-     "synopsis": "Symbolleisten in Reihen, an den Rändern des Fensters und an den Seiten der Bereiche; gedrehte Felder."
-    },
-    {
-     "title": "Zoomen, wo Sie hinzeigen",
-     "icon": "qb-magnifier",
-     "textFile": "docs/02-zoom.md",
-     "synopsis": "Ctrl+Mausrad über einem beliebigen Fensterbereich; jeder Bereich behält seinen eigenen Zoom."
-    },
-    {
-     "title": "Designs, Farben und Schriften",
-     "icon": "qb-eye",
-     "textFile": "docs/08-themes.md",
-     "synopsis": "Dunkelmodus und andere Designs sofort; die Farbpalette der Formatleiste; Schriften installieren."
-    },
-    {
-     "title": "Design und Profile",
-     "icon": "qb-cog",
-     "textFile": "docs/08a-profiles.md",
-     "synopsis": "Ein Design ist das Aussehen; ein Profil hält Ihre Einstellungen, Symbolleisten, das Fenster und das Design zusammen und wechselt sie auf einmal."
-    }
-   ]
-  },
-  {
-   "title": "Ihre Geschichte",
-   "type": "folder",
-   "synopsis": "Was Ihnen beim Planen, Schreiben und Überarbeiten hilft.",
-   "children": [
-    {
-     "title": "Haftnotizen",
-     "icon": "qb-notepad-yellow",
-     "textFile": "docs/12-sticky-notes.md",
-     "synopsis": "Notizen neben Ihrem Text. Diese Seite hat eine an ihrem rechten Rand.",
-     "stickyNotes": [
+     "title": "Der zehnte Pfosten",
+     "textFile": "docs/s1-tenth-post.md",
+     "synopsis": "Mara zählt die Pfosten der Anlegestelle. Bei zehn steht ein Mann, und er bezahlt mit altem Silber.",
+     "label": "Mara",
+     "status": "Revised Draft",
+     "keywords": [
+      "Nebel",
+      "Silbermünze"
+     ],
+     "snapshots": [
       {
-       "text": "Hallo! Ich bin eine Haftnotiz. Halten Sie die Maus auf mich, um mich zu lesen, und klicken Sie, um mich zu ändern. Der Papierkorb löscht mich.",
-       "color": 0,
-       "side": "right",
-       "height": 20
+       "title": "Erster Einfall",
+       "textFile": "docs/s1-tenth-post-v1.md"
+      },
+      {
+       "title": "Zweiter Versuch",
+       "textFile": "docs/s1-tenth-post-v2.md"
+      }
+     ],
+     "when": {
+      "day": "1923-10-11",
+      "time": "afternoon"
+     },
+     "plot": {
+      "Neun Pfosten oder zehn": "Neun Pfosten. Bei zehn steht ein Mann."
+     },
+     "who": {
+      "Der Fahrgast": "here"
+     },
+     "revisionMarks": [
+      {
+       "kind": "check",
+       "passage": "wie ein angehaltener Atem",
+       "note": "Hat man das schon zu oft gelesen?"
       }
      ]
     },
     {
-     "title": "Tabellen und Bilder",
-     "icon": "qb-tables",
-     "textFile": "docs/13-tables-pictures.md",
-     "synopsis": "Tabellen mit fertigen Designs, Bilder mit umfließendem Text."
-    },
+     "title": "Eine Stimme im Schilf",
+     "textFile": "docs/s2-a-voice.md",
+     "synopsis": "Tobias kommt mit dem alten Fährbuch aus dem Nebel.",
+     "label": "Mara",
+     "status": "Revised Draft",
+     "keywords": [
+      "Nebel"
+     ],
+     "when": {
+      "day": "1923-10-12",
+      "time": "noon"
+     },
+     "plot": {
+      "Die Namen im Buch": "Tobias hat das Buch gefunden. Elins Name steht zweimal darin.",
+      "Mara und Tobias": "Sie ist kurz angebunden. Er ist trotzdem durch den Nebel gekommen."
+     },
+     "who": {
+      "Elin Fenn": "mentioned"
+     },
+     "revisionMarks": [
+      {
+       "kind": "idea",
+       "passage": "rief Tobias Quill ihren Namen, viel zu laut",
+       "note": "Und wenn er singt?"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Zwei: Der Eintrag",
+   "type": "folder",
+   "synopsis": "Was das Fährbuch sagt und was es verschweigt.",
+   "children": [
     {
-     "title": "Mindmaps",
-     "icon": "qb-mindmap",
-     "textFile": "docs/03-mind-maps.md",
-     "synopsis": "Eine Fläche mit Notizen, Linien und Pfeilen für jedes Dokument. Dieses hat eine: Öffnen Sie die Registerkarte Mindmap.",
-     "mindmap": {
-      "notes": [
-       {
-        "id": 1,
-        "text": "Was eine Mindmap kann",
-        "x": 290,
-        "y": 245,
-        "width": 170,
-        "fontSize": 15,
-        "bold": true,
-        "align": "center",
-        "fill": "#fff2a8",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 2,
-        "shape": "cloud"
-       },
-       {
-        "id": 2,
-        "text": "Notizen: auf eine leere Stelle doppelklicken. Ctrl+Enter erzeugt eine neue Notiz unterhalb der ausgewählten.",
-        "x": 20,
-        "y": 30,
-        "width": 200,
-        "fill": "#dcecff",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1
-       },
-       {
-        "id": 3,
-        "text": "Linien: eine Notiz auf eine andere ziehen. Noch einmal dorthin ziehen, um die Linie zu entfernen.",
-        "x": 280,
-        "y": 30,
-        "width": 190,
-        "fill": "#dcecff",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1
-       },
-       {
-        "id": 4,
-        "text": "Pfeile: beim Loslassen Alt gedrückt halten. Ctrl+Alt: ein Pfeil zurück. Ctrl+Alt+Shift: beide Enden.",
-        "x": 530,
-        "y": 30,
-        "width": 210,
-        "fill": "#dcecff",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1
-       },
-       {
-        "id": 5,
-        "text": "Farben, Formen und Rahmen: Rechtsklick auf eine Notiz.",
-        "x": 560,
-        "y": 250,
-        "width": 180,
-        "fill": "#ffd6d6",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1,
-        "shape": "jagged"
-       },
-       {
-        "id": 6,
-        "text": "Symbole an den Ecken und Seiten einer Notiz und in der Mitte einer Linie.",
-        "x": 540,
-        "y": 420,
-        "width": 200,
-        "fill": "#e3f6d8",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1,
-        "icons": {
-         "topLeft": "qb-flag-red",
-         "topRight": "qb-light-bulb",
-         "bottomRight": "qb-checked"
-        }
-       },
-       {
-        "id": 7,
-        "text": "Hintergrundformen fassen Notizen zusammen. Eine magnetische Form nimmt ihre Notizen mit.",
-        "x": 290,
-        "y": 455,
-        "width": 170,
-        "textColor": "#141414"
-       },
-       {
-        "id": 8,
-        "text": "Menü > Notizen > Notizen zum Binder hinzufügen macht aus Notizen Dokumente.",
-        "x": 20,
-        "y": 430,
-        "width": 200,
-        "fill": "#f0e6ff",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1,
-        "shape": "square"
-       },
-       {
-        "id": 9,
-        "text": "Export als PDF, PNG, Text, OPML oder Scapple-Datei; Scapple-Dateien lassen sich einlesen.",
-        "x": 20,
-        "y": 245,
-        "width": 200,
-        "fill": "#f0e6ff",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1
-       }
-      ],
-      "shapes": [
-       {
-        "id": 20,
-        "x": 270,
-        "y": 435,
-        "w": 210,
-        "h": 150,
-        "fill": "#fde3b8",
-        "magnetic": true
-       }
-      ],
-      "lines": [
-       {
-        "from": 1,
-        "to": 2,
-        "arrow": "to"
-       },
-       {
-        "from": 1,
-        "to": 3,
-        "arrow": "to",
-        "label": "ziehen"
-       },
-       {
-        "from": 1,
-        "to": 4,
-        "arrow": "to",
-        "color": "#d9534f"
-       },
-       {
-        "from": 1,
-        "to": 5,
-        "arrow": "to"
-       },
-       {
-        "from": 1,
-        "to": 6,
-        "arrow": "to",
-        "icon": "qb-pencil"
-       },
-       {
-        "from": 1,
-        "to": 7,
-        "arrow": "to"
-       },
-       {
-        "from": 1,
-        "to": 8
-       },
-       {
-        "from": 1,
-        "to": 9,
-        "arrow": "to",
-        "color": "#4f8fe0"
-       }
-      ]
+     "title": "Das Fährbuch",
+     "textFile": "docs/s3-the-ferry-book.md",
+     "synopsis": "Ein Eintrag aus einer Oktobernacht vor zwanzig Jahren. Diese Szene hat einen Kommentar.",
+     "label": "Mara",
+     "status": "First Draft",
+     "keywords": [
+      "Der dritte Name"
+     ],
+     "when": {
+      "day": "1923-10-12",
+      "time": "15:00",
+      "minutes": 45
+     },
+     "plot": {
+      "Die Namen im Buch": "Der zweite Eintrag hat keinen Fahrgast."
+     },
+     "who": {
+      "Elin Fenn": "mentioned",
+      "Der Fahrgast": "mentioned",
+      "Tobias Quill": "here"
      }
     },
     {
-     "title": "Objektblätter",
-     "icon": "qb-character-sheet",
-     "textFile": "docs/04-objects.md",
-     "synopsis": "Menschen, Orte und Dinge einer Geschichte, jeweils auf einem Datenblatt aus Feldern und miteinander verknüpft.",
-     "children": [
+     "title": "Abend",
+     "textFile": "docs/s4-evening.md",
+     "synopsis": "Tobias versteht den zweiten Eintrag. Diese Szene hat eine Fußnote und eine Anmerkung im Text.",
+     "label": "Tobias",
+     "status": "First Draft",
+     "keywords": [
+      "Nebel",
+      "Silbermünze"
+     ],
+     "when": {
+      "day": "1923-10-12",
+      "time": "evening"
+     },
+     "plot": {
+      "Die Namen im Buch": "Elin hat ihren Heimweg bezahlt."
+     },
+     "who": {
+      "Elin Fenn": "mentioned"
+     },
+     "revisionMarks": [
       {
-       "title": "Eine Szene in Ashvale",
-       "icon": "qb-location-house",
-       "textFile": "docs/04a-scene.md",
-       "synopsis": "Eine kurze Szene mit Verknüpfungen zu den Objekten. Die Registerkarte Objekte listet auf, wer und was darin vorkommt."
+       "kind": "rewrite",
+       "passage": "klang seine Stimme anders",
+       "note": "Wie anders? Zeigen.",
+       "done": true
       }
      ]
     },
     {
-     "title": "Kommentare eines ganzen Ordners",
-     "icon": "qb-speech-bubble",
-     "textFile": "docs/05-folder-comments.md",
-     "synopsis": "Die Kommentare und Fußnoten jedes Dokuments eines Ordners in einer Liste."
+     "title": "Elins Überfahrt",
+     "textFile": "docs/s5-elins-crossing.md",
+     "synopsis": "Zwanzig Jahre zuvor: was in der Nacht der beiden Einträge geschah.",
+     "label": "Elin",
+     "status": "First Draft",
+     "keywords": [
+      "Nebel",
+      "Laterne"
+     ],
+     "when": {
+      "day": "1903-10-12",
+      "time": "night"
+     },
+     "plot": {
+      "Die Namen im Buch": "Was in jener Nacht wirklich geschah."
+     },
+     "revisionMarks": [
+      {
+       "kind": "idea",
+       "passage": "ein Mädchen mit einer Kerze",
+       "note": "Die Kerze in der letzten Szene noch einmal zeigen?"
+      }
+     ],
+     "who": {
+      "Der Fahrgast": "here"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Drei: Das andere Ufer",
+   "type": "folder",
+   "synopsis": "Mara und Tobias sehen selbst nach.",
+   "children": [
+    {
+     "title": "Ein Licht am anderen Ufer",
+     "textFile": "docs/s6-a-light.md",
+     "synopsis": "Dort drüben ist jemand. Mara kennt die Laterne.",
+     "label": "Tobias",
+     "status": "First Draft",
+     "keywords": [
+      "Laterne"
+     ],
+     "when": {
+      "day": "1923-10-14",
+      "time": "20:00",
+      "minutes": 60
+     },
+     "plot": {
+      "Mara und Tobias": "Er glaubt es nicht, und er steigt ein."
+     }
     },
     {
-     "title": "Ein Kapitel mit Kommentaren",
-     "type": "folder",
-     "synopsis": "Wählen Sie es aus und öffnen Sie die Registerkarte Kommentare und Fußnoten des Inspektors.",
-     "children": [
+     "title": "Die Überfahrt",
+     "textFile": "docs/s7-the-crossing.md",
+     "synopsis": "Mitten auf dem Fluss geht die Lampe aus, und eine dritte Stimme beginnt zu zählen.",
+     "label": "Tobias",
+     "status": "In Progress",
+     "keywords": [
+      "Nebel",
+      "Der dritte Name"
+     ],
+     "bookmarks": [
+      "Elins Überfahrt",
+      "Das Fährbuch"
+     ],
+     "when": {
+      "day": "1923-10-14",
+      "time": "20:30",
+      "minutes": 90
+     },
+     "plot": {
+      "Mara und Tobias": "Sie hält das Seil. Er vertraut ihr endlich."
+     },
+     "who": {
+      "Elin Fenn": "here"
+     },
+     "revisionMarks": [
       {
-       "title": "Das Fährbuch",
-       "textFile": "docs/05a-scene-one.md",
-       "synopsis": "Eine Szene mit einem Kommentar."
-      },
+       "kind": "cut",
+       "passage": "Kaltes Wasser lief ihm über die Füße.",
+       "note": "Zu viel auf einmal. Die Stimme muss früher kommen."
+      }
+     ]
+    },
+    {
+     "title": "Eins bis zehn",
+     "textFile": "docs/s8-one-to-ten.md",
+     "synopsis": "Zehn Pfosten, drei Namen und ein Kessel für drei.",
+     "label": "Mara",
+     "status": "To Do",
+     "keywords": [
+      "Laterne",
+      "Der dritte Name"
+     ],
+     "when": {
+      "day": "1923-10-15",
+      "time": "morning"
+     },
+     "plot": {
+      "Die Namen im Buch": "Drei Namen, und der letzte ist noch feucht.",
+      "Neun Pfosten oder zehn": "Zehn Pfosten. Wer hat den letzten gesetzt?"
+     },
+     "who": {
+      "Elin Fenn": "here"
+     },
+     "revisionMarks": [
       {
-       "title": "Abend",
-       "textFile": "docs/05b-scene-two.md",
-       "synopsis": "Eine Szene mit einer Fußnote und einer Anmerkung im Text."
+       "kind": "rewrite",
+       "passage": "am Ofen die Hände wärmte",
+       "note": "Mehr sagen oder gar nichts? Beides versuchen."
       }
      ]
     }
    ]
-  },
-  {
-   "title": "Helfer auf Ihrem Computer",
-   "type": "folder",
-   "synopsis": "Vier Funktionen, die mit KI-Modellen arbeiten. Sie laufen auf Ihrem Computer und sind ausgeschaltet, bis Sie sie einrichten.",
-   "children": [
-    {
-     "title": "Vorlesen",
-     "icon": "qb-lectern",
-     "textFile": "docs/14-read-aloud.md",
-     "synopsis": "Eine Stimme auf Ihrem Computer liest Ihnen Ihren Text vor."
-    },
-    {
-     "title": "Sprache zu Text",
-     "icon": "qb-speech-marks",
-     "textFile": "docs/15-speech.md",
-     "synopsis": "Nehmen Sie auf, was Sie sagen, und lassen Sie es aufschreiben."
-    },
-    {
-     "title": "Handschrift",
-     "icon": "qb-pencil",
-     "textFile": "docs/16-handwriting.md",
-     "synopsis": "Schreiben Sie mit einem Stift oder dem Finger; Ihre Schrift wird zu Text."
-    },
-    {
-     "title": "Übersetzungshelfer",
-     "icon": "qb-location-globe",
-     "textFile": "docs/17-translation-helper.md",
-     "synopsis": "Vorschläge für Übersetzungen, Rechtschreibung und Grammatik in Englisch und Deutsch."
-    }
-   ]
-  },
-  {
-   "title": "Hinein und hinaus",
-   "type": "folder",
-   "synopsis": "Manuskripte aus Word und LibreOffice, Projekte aus Scrivener und die fertige Datei.",
-   "children": [
-    {
-     "title": "Vergleichen und übertragen",
-     "icon": "qb-reviewer",
-     "textFile": "docs/06-compare.md",
-     "synopsis": "Ein Manuskript, das aus Word oder LibreOffice zurückkommt: Unterschiede ansehen und eine der beiden Seiten übernehmen."
-    },
-    {
-     "title": "Scrivener-Projekte",
-     "icon": "qb-sync-folder",
-     "textFile": "docs/07-scrivener.md",
-     "synopsis": "Ein Scrivener-Projekt importieren oder direkt darin arbeiten und später in Scrivener weitermachen."
-    },
-    {
-     "title": "Papier und Kompilieren",
-     "icon": "qb-front-matter",
-     "textFile": "docs/21-paper-compile.md",
-     "synopsis": "Eine Datei Ihres Projekts für Word, Druck oder E-Books; ihr Papier, Seitenzahlen, Kopf- und Fußzeilen."
-    }
-   ]
-  },
-  {
-   "title": "Geräte und Sicherheit",
-   "type": "folder",
-   "synopsis": "Mehrere Geräte, ein Server auf Ihrem NAS, gesperrte Projekte, Sicherungen und Updates.",
-   "children": [
-    {
-     "title": "Live Sync",
-     "icon": "qb-tv-blue",
-     "textFile": "docs/18-live-sync.md",
-     "synopsis": "Ein Projekt auf mehreren Geräten oder zwei Personen in einem Projekt."
-    },
-    {
-     "title": "Ein Server auf Ihrem NAS",
-     "icon": "qb-tv-green",
-     "textFile": "docs/20-nas-server.md",
-     "synopsis": "Ihre Projekte und ihre Sicherungen auf Ihrem NAS, auch verschlüsselte. Die Anleitung unter Hilfe zeigt jeden Schritt."
-    },
-    {
-     "title": "Verschlüsselung",
-     "icon": "qb-filing-cabinet",
-     "textFile": "docs/19-encryption.md",
-     "synopsis": "Ein Projekt und seine Sicherungen, die nur Ihre Geräte öffnen."
-    },
-    {
-     "title": "Sicherheitsnetze",
-     "icon": "qb-checked",
-     "textFile": "docs/10-safety.md",
-     "synopsis": "Automatisches Speichern, Sicherungen, Momentaufnahmen, die Ersatz-Projektdatei, Absturz- und Hängerberichte."
-    },
-    {
-     "title": "Updates und Erweiterungen",
-     "icon": "qb-cog",
-     "textFile": "docs/09-updates.md",
-     "synopsis": "Wie neue Versionen kommen, aus welchen Teilen das Programm besteht und wie Sie zurückkehren."
-    }
-   ]
-  },
-  {
-   "title": "Wie geht es weiter?",
-   "icon": "qb-pass",
-   "textFile": "docs/11-where-next.md",
-   "synopsis": "Die Schnellstartanleitung, das Handbuch und ein eigenes Projekt."
   }
  ],
  "projectBookmarks": [
   "Willkommen"
+ ],
+ "collections": [
+  {
+   "name": "Die Spur der Laterne",
+   "color": "#d98e2b",
+   "items": [
+    "Elins Überfahrt",
+    "Ein Licht am anderen Ufer",
+    "Eins bis zehn"
+   ]
+  }
  ],
  "objects": [
   {
@@ -402,12 +871,13 @@
      "Ashvale"
     ],
     "relations": [
+     "Elin Fenn",
      "Tobias Quill"
     ],
     "traits": "Geduldig, starrsinnig, hält jedes Versprechen, das sie gibt.",
-    "background": "Sie hat die Fähre von ihrer Mutter übernommen. [Tobias Quill](qbobj-name:Tobias Quill) hat den Namen ihrer Mutter im alten Fährbuch gefunden.",
+    "background": "Sie hat die Fähre von ihrer Mutter übernommen, [Elin Fenn](qbobj-name:Elin Fenn). [Tobias Quill](qbobj-name:Tobias Quill) hat den Namen ihrer Mutter im alten Fährbuch gefunden.",
     "scenes": [
-     "Eine Szene in Ashvale"
+     "Eine Stimme im Schilf"
     ]
    }
   },
@@ -426,8 +896,36 @@
     ],
     "goals": "Möchte wissen, wer die ersten Seiten des Fährbuchs geschrieben hat.",
     "scenes": [
-     "Eine Szene in Ashvale"
+     "Eine Stimme im Schilf"
     ]
+   }
+  },
+  {
+   "category": "characters",
+   "name": "Elin Fenn",
+   "values": {
+    "role": "Nebenfigur",
+    "occupation": "Fährfrau",
+    "livesIn": [
+     "Ashvale"
+    ],
+    "relations": [
+     "Mara Fenn"
+    ],
+    "traits": "Hat nie einen Fahrgast abgewiesen.",
+    "background": "Sie fuhr in einer Oktobernacht vor zwanzig Jahren über den Fluss und kam nicht zurück.",
+    "scenes": [
+     "Elins Überfahrt"
+    ]
+   }
+  },
+  {
+   "category": "characters",
+   "name": "Der Fahrgast",
+   "values": {
+    "role": "Antagonist",
+    "features": "Ein Hut, den er immer in der Hand oder auf den Knien hält. Seine Kleider sind bei jedem Regen trocken.",
+    "goals": "Niemand weiß es. Er bezahlt im Voraus."
    }
   },
   {
@@ -448,8 +946,37 @@
     ],
     "description": "Vierzig Häuser an einem trägen Fluss, eine Fähre und ein Kirchturm, der von [Fenwood](qbobj-name:Fenwood) aus zu sehen ist.",
     "scenes": [
-     "Eine Szene in Ashvale"
+     "Eine Stimme im Schilf"
     ]
+   }
+  },
+  {
+   "category": "locations",
+   "name": "Das andere Ufer",
+   "values": {
+    "kind": "Region",
+    "weather": [
+     "Herbstnebel"
+    ],
+    "population": "0",
+    "description": "Seit der Flut wohnt hier niemand mehr. An klaren Tagen sieht man von hier [Ashvale](qbobj-name:Ashvale).",
+    "scenes": [
+     "Ein Licht am anderen Ufer"
+    ]
+   }
+  },
+  {
+   "category": "pois",
+   "name": "Die Anlegestelle",
+   "values": {
+    "kind": "Wahrzeichen",
+    "locatedIn": [
+     "Ashvale"
+    ],
+    "keeper": [
+     "Mara Fenn"
+    ],
+    "significance": "Neun Pfosten. An manchen Tagen zehn."
    }
   },
   {
@@ -476,6 +1003,7 @@
     "effects": "Die Fähre fährt nicht, wenn das andere Ufer nicht zu sehen ist.",
     "where": [
      "Ashvale",
+     "Das andere Ufer",
      "Fenwood"
     ]
    }

@@ -71,6 +71,8 @@ namespace readaloud { class Controller; }
 class TextEditor;
 struct BarState;
 class CompositionWindow;
+class RevisionList;
+class RevisionWindow;
 class QuickRefWindow;
 class TargetLineEdit;
 class FontScopeBar;
@@ -271,6 +273,10 @@ public:
     QList<tools::TextDocument> toolDocuments(tools::Scope scope) const;
     tools::TextDocument toolDocument(const QString &id) const;   // 1.6: one document (an empty id: none)
     void toolShowDocument(const QString &id);
+    // 0.116.0: who appears where (0), the plot grid (1), the story timeline (2)
+    void openStoryWindow(int view);
+    // the document in the editor, with the nth (0 ...) place of these words selected
+    void showPassage(const QString &id, const QString &words, int nth);
     void toolSearch(const QString &text);
     QJsonObject toolProjectInfo() const;     // title, file, binder (instance link "info")
     // 0.64.2: a second start with the project this window shows: the window comes to the front
@@ -430,6 +436,8 @@ private:
     void showDeveloperGuide();
     // additions of 0.18 (MainWindowExtras.cpp)
     void chooseCompareFile();
+    void showSeries();  // 0.116.0: Project > Series...
+    void beginSeries(); // ... the project is open: its series compares itself with the other books
     void checkProject(bool cleanups = false); // 0.114.0: Project > Check and Clean Up... (cleanups: the page with those that were made)
     QString bringBackCutOffCleanup();    // 0.114.0: a cleanup that a crash cut off: its files come back; what the writer is told
     void askAboutOldCleanup();           // ... and one that is older than 30 days
@@ -760,6 +768,23 @@ private:
     EditorPane *m_panes[2] = {nullptr, nullptr};
     EditorPane *m_active = nullptr;
     QPointer<CompositionWindow> m_composition;
+    // 0.116.0: the revision pass (MainWindowRevision.cpp)
+    void createRevisionTab();
+    void revisionProjectOpened();
+    void takeRevisionMarks();
+    void updateRevisionTab();
+    void lookForRevisionMarks();
+    void useRevision();
+    void openRevisionPass();
+    void showRevisionList();
+    bool closeRevision();
+    void goToRevisionMark(const QString &id, bool takeKeys);
+    void showRevisionMarks();
+    QPointer<RevisionWindow> m_revisionWindow;
+    RevisionList *m_revisionList = nullptr;
+    QTimer *m_revisionShow = nullptr;
+    bool m_revisionUsed = false;   // in this session: its tab stays
+    bool m_revisionLooked = false; // the passages that are gone were looked for in the whole project
     QStringList m_lastSettingsNotes;
     QString m_lastBackupProblem;
     QString m_lastBackupCleanupNote;

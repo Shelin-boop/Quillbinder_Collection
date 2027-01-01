@@ -604,7 +604,7 @@ static void fullInstall(const QString &work)
     // the download page names the space of the add-ons when the release gives the number (and says nothing without it)
     {
         QTemporaryDir names, siteWith, siteWithout;
-        const QString full = QStringLiteral("Quillbinder-9.9.9-full-test-x86_64.AppImage");
+        const QString full = QStringLiteral("Quillbinder-9.9.9-Linux.AppImage");
         writeFile(names.path() + QLatin1Char('/') + full, QByteArray());
         auto run = [&](const QString &site) {
             QProcess pr;

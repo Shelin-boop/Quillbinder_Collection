@@ -1,5 +1,6 @@
 - **Help > Quick Start Guide**: where the important settings are, and a summary of what {{APP}} can do.
 - **Help > User Manual** (**F1**): every function, with the menu paths, a contents list, and a search.
+- **Help > Mind Map Help**: mind maps with pictures, and a board to practice on.
 - **Help > NAS Server and Encryption Guide**: your projects on your NAS, encrypted ones as well, and the locks, step by step.
 - **Help > Find Command...**: type a part of a name and find the command in the menus.
 - **View > Small Interface** (**Ctrl+Alt+S**) gives the text the whole window, with a few round buttons at its edge.

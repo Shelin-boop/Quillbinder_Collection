@@ -243,6 +243,8 @@ public:
     }
     virtual void setPriority(const QString &uuid, const QStringList &deviceIdsInOrder) { Q_UNUSED(uuid) Q_UNUSED(deviceIdsInOrder) }
     virtual void transferHosting(const QString &uuid, const QString &deviceId) { Q_UNUSED(uuid) Q_UNUSED(deviceId) }
+    // 0.116.0: the name of the Quillbinder server that hosts the project whenever it is there; empty: no server has this place
+    virtual QString mainServer(const QString &uuid) const { Q_UNUSED(uuid) return QString(); }
 
     // ---- 0.111.0: "Put on the Server" (core/collab/PutOnServer.h; the server: nas-server/)
     // the paired devices that are Quillbinder servers (also while Live Sync waits to be used)

@@ -48,24 +48,24 @@ your own (a rented virtual server is enough) that introduces your devices to eac
 
 ## Setting it up
 
-Download `quillbinder-sync-server-<version>.tar.gz` from the download page, copy it to the server, and there:
+Download `Quillbinder-<version>-Linux-Sync-Server.tar.gz` from the download page, copy it to the server, and there:
 
-    tar xzf quillbinder-sync-server-<version>.tar.gz
-    sudo ./quillbinder-sync-server-<version>/install-relay.sh
+    tar xzf Quillbinder-<version>-Linux-Sync-Server.tar.gz
+    sudo ./Quillbinder-<version>-Linux-Sync-Server/install-relay.sh
 
 The script finds the server's address by itself. If the server has more than one, or the one it finds is a local
 address, name the public one:
 
-    sudo ./quillbinder-sync-server-<version>/install-relay.sh --address 203.0.113.10
+    sudo ./Quillbinder-<version>-Linux-Sync-Server/install-relay.sh --address 203.0.113.10
 
 With a domain name that points at the server (Let's Encrypt needs an e-mail address to warn you before a certificate
 runs out):
 
-    sudo ./quillbinder-sync-server-<version>/install-relay.sh --domain sync.example.org --contact you@example.org
+    sudo ./Quillbinder-<version>-Linux-Sync-Server/install-relay.sh --domain sync.example.org --contact you@example.org
 
 **An open server**, for everyone and without a password (quillbinder.net is set up this way), without the question:
 
-    sudo ./quillbinder-sync-server-<version>/install-relay.sh --domain sync.example.org --contact you@example.org --public
+    sudo ./Quillbinder-<version>-Linux-Sync-Server/install-relay.sh --domain sync.example.org --contact you@example.org --public
 
 Two DNS records point the domain at the server: an A record with its IPv4 address and an AAAA record with its IPv6
 address. Anyone who knows the address can then use the server to find a device, within the limits above; what may

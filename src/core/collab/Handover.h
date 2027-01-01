@@ -32,6 +32,7 @@ private:
     void enterPrepared();
     void tryPrepare();
     void sendCommit();
+    void sendDone(const QString &to, const QJsonObject &m, qint64 epoch);
     void abortTarget(const QString &to, qint64 epoch, const QString &reason);
 
     Authority &A;

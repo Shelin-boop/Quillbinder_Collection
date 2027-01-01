@@ -1,393 +1,862 @@
 {
  "name": "Welcome to {{APP}}",
- "description": "A short tour of what {{APP}} has beyond the usual",
- "draftTitle": "Feature Tour",
+ "description": "A short tour of what {{APP}} can do, with a small story to try it on",
+ "draftTitle": "The Ferry of Ashvale",
+ "draftSynopsis": "A small story in eight scenes, to try everything on.",
+ "compileTitle": "The Ferry of Ashvale",
  "objectTemplates": "standard",
+ "labels": [
+  {
+   "name": "Mara",
+   "color": "#4a86c7"
+  },
+  {
+   "name": "Tobias",
+   "color": "#5aa469"
+  },
+  {
+   "name": "Elin",
+   "color": "#c77f2e"
+  }
+ ],
+ "keywords": [
+  {
+   "name": "Fog",
+   "color": "#7f95a6"
+  },
+  {
+   "name": "Silver Coin",
+   "color": "#b9a15a"
+  },
+  {
+   "name": "Lantern",
+   "color": "#d98e2b"
+  },
+  {
+   "name": "The Third Name",
+   "color": "#8a63b5"
+  }
+ ],
+ "plotLines": [
+  {
+   "name": "The Names in the Book",
+   "color": "#3b7dd8",
+   "about": "Who stands in the ferry book, and for what?"
+  },
+  {
+   "name": "Mara and Tobias",
+   "color": "#d9534f",
+   "about": "From a short word to three cups on the table."
+  },
+  {
+   "name": "Nine Posts or Ten",
+   "color": "#d9a520",
+   "about": "How many posts does the landing have?"
+  }
+ ],
+ "storyCalendar": {
+  "kind": "real"
+ },
  "rootFirst": [
   {
    "title": "Welcome",
    "icon": "qb-information",
    "textFile": "docs/00-welcome.md",
    "synopsis": "What this project is, and the stops of the tour."
+  },
+  {
+   "title": "Feature Tour",
+   "type": "folder",
+   "synopsis": "Every function on a page of its own, to read and to try out.",
+   "children": [
+    {
+     "title": "The Window",
+     "type": "folder",
+     "synopsis": "Icons, zoom, themes, profiles, and room for your text: make the program look and work your way.",
+     "children": [
+      {
+       "title": "The Icon Bar",
+       "icon": "qb-flag-red",
+       "textFile": "docs/01-icon-bar.md",
+       "synopsis": "Ten document icons, one click each; icons from text and from your own pictures."
+      },
+      {
+       "title": "The Toolbars",
+       "icon": "qb-cog",
+       "textFile": "docs/01a-toolbars.md",
+       "synopsis": "Toolbars in rows, at the window's edges and at the sides of the panes; turned boxes."
+      },
+      {
+       "title": "Zoom Where You Point",
+       "icon": "qb-magnifier",
+       "textFile": "docs/02-zoom.md",
+       "synopsis": "Ctrl+mouse wheel over any part of the window; every part keeps its own zoom."
+      },
+      {
+       "title": "Themes, Colors, and Fonts",
+       "icon": "qb-eye",
+       "textFile": "docs/08-themes.md",
+       "synopsis": "Dark mode and other themes at once; the color palette of the format bar; installing fonts."
+      },
+      {
+       "title": "Themes and Profiles",
+       "icon": "qb-cog",
+       "textFile": "docs/08a-profiles.md",
+       "synopsis": "A theme is the look; a profile keeps your options, toolbars, window and theme together and switches them at once."
+      },
+      {
+       "title": "Room for Your Text",
+       "icon": "qb-tv-grey",
+       "textFile": "docs/24-room.md",
+       "synopsis": "Focus mode, full screen, the small interface, layouts, and page view."
+      }
+     ]
+    },
+    {
+     "title": "Writing",
+     "type": "folder",
+     "synopsis": "What you need while you write, from the first name to the last correction.",
+     "children": [
+      {
+       "title": "Three Ways to See Your Text",
+       "icon": "qb-outline",
+       "textFile": "docs/22-views.md",
+       "synopsis": "One long text, cards on a board, or a table: the same scenes in three views."
+      },
+      {
+       "title": "Two Texts Side by Side",
+       "icon": "qb-book-blue",
+       "textFile": "docs/23-side-by-side.md",
+       "synopsis": "The split editor, copyholders, Quick Reference, bookmarks, and links."
+      },
+      {
+       "title": "Styles and Corrections",
+       "icon": "qb-composition",
+       "textFile": "docs/26-styles.md",
+       "synopsis": "Looks with a name, corrections while you type, and spelling."
+      },
+      {
+       "title": "Tables and Pictures",
+       "icon": "qb-tables",
+       "textFile": "docs/13-tables-pictures.md",
+       "synopsis": "Tables with ready-made designs, pictures with the text flowing around them."
+      },
+      {
+       "title": "Sticky Notes",
+       "icon": "qb-notepad-yellow",
+       "textFile": "docs/12-sticky-notes.md",
+       "synopsis": "Notes beside your text. This page has one at its right edge.",
+       "stickyNotes": [
+        {
+         "text": "Hello! I am a sticky note. Rest the mouse on me to read me, click to change me. The bin deletes me.",
+         "color": 0,
+         "side": "right",
+         "height": 20
+        }
+       ]
+      },
+      {
+       "title": "Find and Replace",
+       "icon": "qb-magnifier",
+       "textFile": "docs/25-find.md",
+       "synopsis": "In one text or in the whole project; searches that stay as a list."
+      },
+      {
+       "title": "Scriptwriting",
+       "icon": "qb-clapper",
+       "textFile": "docs/27-script.md",
+       "synopsis": "Screenplays, stage plays, and comics. The page below this one is a short script."
+      },
+      {
+       "title": "The Ferry as a Film",
+       "script": true,
+       "synopsis": "The first scene of the story as a script.",
+       "elements": [
+        [
+         "Scene Heading",
+         "EXT. LANDING OF ASHVALE - DAY"
+        ],
+        [
+         "Action",
+         "Fog. A row of posts in gray water. MARA (34) walks along the landing and touches each of them."
+        ],
+        [
+         "Character",
+         "MARA"
+        ],
+        [
+         "Parenthetical",
+         "(under her breath)"
+        ],
+        [
+         "Dialogue",
+         "Seven. Eight. Nine."
+        ],
+        [
+         "Action",
+         "Her hand stops in the air. Where the tenth post should be stands a MAN with his hat in his hand. His coat is dry."
+        ],
+        [
+         "Character",
+         "MAN"
+        ],
+        [
+         "Dialogue",
+         "Is this the ferry to Ashvale?"
+        ],
+        [
+         "Character",
+         "MARA"
+        ],
+        [
+         "Dialogue",
+         "This is Ashvale. The ferry goes away from it."
+        ]
+       ]
+      },
+      {
+       "title": "Names and Scratch Notes",
+       "icon": "qb-light-bulb",
+       "textFile": "docs/33-names.md",
+       "synopsis": "Names for your characters, and a pad for ideas that belong to no project yet."
+      }
+     ]
+    },
+    {
+     "title": "Planning",
+     "type": "folder",
+     "synopsis": "The people, places, threads, and days of your story, and how to keep track of them.",
+     "children": [
+      {
+       "title": "Labels, Keywords, and Collections",
+       "icon": "qb-flag-blue",
+       "textFile": "docs/28-sort.md",
+       "synopsis": "Colors, steps, tags, and lists of your own for a hundred scenes."
+      },
+      {
+       "title": "Mind Maps",
+       "icon": "qb-mindmap",
+       "textFile": "docs/03-mind-maps.md",
+       "synopsis": "A board of notes, lines, and arrows for every document. This one has a board: open the Mind Map tab.",
+       "mindmap": {
+        "notes": [
+         {
+          "id": 1,
+          "text": "What a mind map can do",
+          "x": 290,
+          "y": 245,
+          "width": 170,
+          "fontSize": 15,
+          "bold": true,
+          "align": "center",
+          "fill": "#fff2a8",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 2,
+          "shape": "cloud"
+         },
+         {
+          "id": 2,
+          "text": "Notes: double-click an empty place. Ctrl+Enter makes a new note below the selected one.",
+          "x": 20,
+          "y": 30,
+          "width": 200,
+          "fill": "#dcecff",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1
+         },
+         {
+          "id": 3,
+          "text": "Lines: drag a note onto another one. Drag it there again to remove the line.",
+          "x": 280,
+          "y": 30,
+          "width": 190,
+          "fill": "#dcecff",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1
+         },
+         {
+          "id": 4,
+          "text": "Arrows: hold Alt while you let go. Ctrl+Alt: an arrow back. Ctrl+Alt+Shift: both ends.",
+          "x": 530,
+          "y": 30,
+          "width": 210,
+          "fill": "#dcecff",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1
+         },
+         {
+          "id": 5,
+          "text": "Colors, shapes, and borders: right-click a note.",
+          "x": 560,
+          "y": 250,
+          "width": 180,
+          "fill": "#ffd6d6",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1,
+          "shape": "jagged"
+         },
+         {
+          "id": 6,
+          "text": "Icons at the corners and sides of a note, and in the middle of a line.",
+          "x": 540,
+          "y": 420,
+          "width": 200,
+          "fill": "#e3f6d8",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1,
+          "icons": {
+           "topLeft": "qb-flag-red",
+           "topRight": "qb-light-bulb",
+           "bottomRight": "qb-checked"
+          }
+         },
+         {
+          "id": 7,
+          "text": "Background shapes group notes. A magnetic shape takes its notes along.",
+          "x": 290,
+          "y": 455,
+          "width": 170,
+          "textColor": "#141414"
+         },
+         {
+          "id": 8,
+          "text": "Menu > Notes > Add Notes to the Binder turns notes into documents.",
+          "x": 20,
+          "y": 430,
+          "width": 200,
+          "fill": "#f0e6ff",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1,
+          "shape": "square"
+         },
+         {
+          "id": 9,
+          "text": "Export as PDF, PNG, text, OPML, or a Scapple file; Scapple files can be read.",
+          "x": 20,
+          "y": 245,
+          "width": 200,
+          "fill": "#f0e6ff",
+          "textColor": "#141414",
+          "borderColor": "#555555",
+          "border": 1
+         }
+        ],
+        "shapes": [
+         {
+          "id": 20,
+          "x": 270,
+          "y": 435,
+          "w": 210,
+          "h": 150,
+          "fill": "#fde3b8",
+          "magnetic": true
+         }
+        ],
+        "lines": [
+         {
+          "from": 1,
+          "to": 2,
+          "arrow": "to"
+         },
+         {
+          "from": 1,
+          "to": 3,
+          "arrow": "to",
+          "label": "drag"
+         },
+         {
+          "from": 1,
+          "to": 4,
+          "arrow": "to",
+          "color": "#d9534f"
+         },
+         {
+          "from": 1,
+          "to": 5,
+          "arrow": "to"
+         },
+         {
+          "from": 1,
+          "to": 6,
+          "arrow": "to",
+          "icon": "qb-pencil"
+         },
+         {
+          "from": 1,
+          "to": 7,
+          "arrow": "to"
+         },
+         {
+          "from": 1,
+          "to": 8
+         },
+         {
+          "from": 1,
+          "to": 9,
+          "arrow": "to",
+          "color": "#4f8fe0"
+         }
+        ]
+       }
+      },
+      {
+       "title": "Object Sheets",
+       "icon": "qb-character-sheet",
+       "textFile": "docs/04-objects.md",
+       "synopsis": "People, places, and things of a story, each on a sheet of fields, linked to each other."
+      },
+      {
+       "title": "Who Appears Where",
+       "icon": "qb-character-group",
+       "textFile": "docs/29-who-appears.md",
+       "synopsis": "Every scene with its characters and places, found in the text by the program."
+      },
+      {
+       "title": "Plot Grid",
+       "icon": "qb-blackboard",
+       "textFile": "docs/30-plot-grid.md",
+       "synopsis": "The threads of the story side by side, a note for each scene."
+      },
+      {
+       "title": "Story Timeline",
+       "icon": "qb-calendar",
+       "textFile": "docs/31-timeline.md",
+       "synopsis": "When the scenes happen, looks back, gaps, and who is in two places at once."
+      },
+      {
+       "title": "The World of a Series",
+       "icon": "qb-book-green",
+       "textFile": "docs/32-series.md",
+       "synopsis": "The characters and places of a series, shared by all its books."
+      },
+      {
+       "title": "Templates",
+       "icon": "qb-notepad-blue",
+       "textFile": "docs/39-templates.md",
+       "synopsis": "Documents and whole projects as a start for new ones."
+      }
+     ]
+    },
+    {
+     "title": "Revising",
+     "type": "folder",
+     "synopsis": "Read, mark, compare, and measure what you have written.",
+     "children": [
+      {
+       "title": "Revision Pass",
+       "icon": "qb-proofread",
+       "textFile": "docs/34-revision.md",
+       "synopsis": "Read the finished pages, mark with pen, mouse, or finger, and work through a to-do list."
+      },
+      {
+       "title": "Comments of a Whole Folder",
+       "icon": "qb-speech-bubble",
+       "textFile": "docs/05-folder-comments.md",
+       "synopsis": "The comments and footnotes of every document in a folder, in one list."
+      },
+      {
+       "title": "Snapshots",
+       "icon": "qb-clock",
+       "textFile": "docs/35-snapshots.md",
+       "synopsis": "Older versions of a scene, kept, compared, and brought back."
+      },
+      {
+       "title": "Story Arc Analyzer",
+       "icon": "qb-statistics",
+       "textFile": "docs/36-story-arc.md",
+       "synopsis": "The tension of your scenes as a curve."
+      },
+      {
+       "title": "Targets and Statistics",
+       "icon": "qb-figures",
+       "textFile": "docs/37-counts.md",
+       "synopsis": "Word targets for the day and the book, and what the numbers say about your text."
+      }
+     ]
+    },
+    {
+     "title": "Helpers on Your Computer",
+     "type": "folder",
+     "synopsis": "Four functions that work with AI models. They run on your computer and are off until you set them up.",
+     "children": [
+      {
+       "title": "Read Aloud",
+       "icon": "qb-lectern",
+       "textFile": "docs/14-read-aloud.md",
+       "synopsis": "A voice on your computer reads your text to you."
+      },
+      {
+       "title": "Speech Transcription",
+       "icon": "qb-speech-marks",
+       "textFile": "docs/15-speech.md",
+       "synopsis": "Record what you say, and have it written down."
+      },
+      {
+       "title": "Handwriting",
+       "icon": "qb-pencil",
+       "textFile": "docs/16-handwriting.md",
+       "synopsis": "Write with a pen or a finger; your ink becomes text."
+      },
+      {
+       "title": "Translation Helper",
+       "icon": "qb-location-globe",
+       "textFile": "docs/17-translation-helper.md",
+       "synopsis": "Suggestions for translations, spelling, and grammar in English and German."
+      }
+     ]
+    },
+    {
+     "title": "In and Out",
+     "type": "folder",
+     "synopsis": "The finished file, other files and web pages, manuscripts from Word and LibreOffice, and projects from Scrivener.",
+     "children": [
+      {
+       "title": "Paper and Compile",
+       "icon": "qb-front-matter",
+       "textFile": "docs/21-paper-compile.md",
+       "synopsis": "One file of your project for Word, print, or e-books; its paper, page numbers, headers and footers."
+      },
+      {
+       "title": "Import, Export, and Print",
+       "icon": "qb-filing-cabinet",
+       "textFile": "docs/38-import-export.md",
+       "synopsis": "Files and web pages come in; documents, cards, and tables go out."
+      },
+      {
+       "title": "Compare and Transfer",
+       "icon": "qb-reviewer",
+       "textFile": "docs/06-compare.md",
+       "synopsis": "A manuscript back from Word or LibreOffice: see what differs and take over either side."
+      },
+      {
+       "title": "Scrivener Projects",
+       "icon": "qb-sync-folder",
+       "textFile": "docs/07-scrivener.md",
+       "synopsis": "Import a Scrivener project, or work in it directly and go on in Scrivener later."
+      }
+     ]
+    },
+    {
+     "title": "Devices and Safety",
+     "type": "folder",
+     "synopsis": "Several devices, a server on your NAS, locked projects, backups, a clean project, and updates.",
+     "children": [
+      {
+       "title": "Live Sync",
+       "icon": "qb-tv-blue",
+       "textFile": "docs/18-live-sync.md",
+       "synopsis": "One project on several devices, or two people in one project."
+      },
+      {
+       "title": "A Server on Your NAS",
+       "icon": "qb-tv-green",
+       "textFile": "docs/20-nas-server.md",
+       "synopsis": "Your projects and their backups on your NAS, encrypted ones as well. The guide under Help shows every step."
+      },
+      {
+       "title": "Encryption",
+       "icon": "qb-filing-cabinet",
+       "textFile": "docs/19-encryption.md",
+       "synopsis": "A project and its backups that only your devices open."
+      },
+      {
+       "title": "Safety Nets",
+       "icon": "qb-checked",
+       "textFile": "docs/10-safety.md",
+       "synopsis": "Autosave, backups, snapshots, the spare project file, crash and freeze reports."
+      },
+      {
+       "title": "Check and Clean Up",
+       "icon": "qb-checked",
+       "textFile": "docs/40-clean-up.md",
+       "synopsis": "Finds lost sentences in old backups and makes a large project small again."
+      },
+      {
+       "title": "Updates and Add-ons",
+       "icon": "qb-cog",
+       "textFile": "docs/09-updates.md",
+       "synopsis": "How new versions come, the parts of the program, and a way back."
+      }
+     ]
+    },
+    {
+     "title": "Where Next",
+     "icon": "qb-pass",
+     "textFile": "docs/11-where-next.md",
+     "synopsis": "The Quick Start Guide, the manual, and a project of your own."
+    }
+   ]
   }
  ],
  "draft": [
   {
-   "title": "The Window",
+   "title": "One: Fog",
    "type": "folder",
-   "synopsis": "Icons, zoom, themes, and profiles: make the program look and work your way.",
+   "synopsis": "A man pays for a crossing that he does not take, and a name stands twice in a book.",
    "children": [
     {
-     "title": "The Icon Bar",
-     "icon": "qb-flag-red",
-     "textFile": "docs/01-icon-bar.md",
-     "synopsis": "Ten document icons, one click each; icons from text and from your own pictures."
-    },
-    {
-     "title": "The Toolbars",
-     "icon": "qb-cog",
-     "textFile": "docs/01a-toolbars.md",
-     "synopsis": "Toolbars in rows, at the window's edges and at the sides of the panes; turned boxes."
-    },
-    {
-     "title": "Zoom Where You Point",
-     "icon": "qb-magnifier",
-     "textFile": "docs/02-zoom.md",
-     "synopsis": "Ctrl+mouse wheel over any part of the window; every part keeps its own zoom."
-    },
-    {
-     "title": "Themes, Colors, and Fonts",
-     "icon": "qb-eye",
-     "textFile": "docs/08-themes.md",
-     "synopsis": "Dark mode and other themes at once; the color palette of the format bar; installing fonts."
-    },
-    {
-     "title": "Themes and Profiles",
-     "icon": "qb-cog",
-     "textFile": "docs/08a-profiles.md",
-     "synopsis": "A theme is the look; a profile keeps your options, toolbars, window and theme together and switches them at once."
-    }
-   ]
-  },
-  {
-   "title": "Your Story",
-   "type": "folder",
-   "synopsis": "What helps you plan, write, and revise.",
-   "children": [
-    {
-     "title": "Sticky Notes",
-     "icon": "qb-notepad-yellow",
-     "textFile": "docs/12-sticky-notes.md",
-     "synopsis": "Notes beside your text. This page has one at its right edge.",
-     "stickyNotes": [
+     "title": "The Tenth Post",
+     "textFile": "docs/s1-tenth-post.md",
+     "synopsis": "Mara counts the posts of the landing. At ten there is a man, and he pays with old silver.",
+     "label": "Mara",
+     "status": "Revised Draft",
+     "keywords": [
+      "Fog",
+      "Silver Coin"
+     ],
+     "snapshots": [
       {
-       "text": "Hello! I am a sticky note. Rest the mouse on me to read me, click to change me. The bin deletes me.",
-       "color": 0,
-       "side": "right",
-       "height": 20
+       "title": "First idea",
+       "textFile": "docs/s1-tenth-post-v1.md"
+      },
+      {
+       "title": "Second try",
+       "textFile": "docs/s1-tenth-post-v2.md"
+      }
+     ],
+     "when": {
+      "day": "1923-10-11",
+      "time": "afternoon"
+     },
+     "plot": {
+      "Nine Posts or Ten": "Nine posts. At ten there is a man."
+     },
+     "who": {
+      "The Passenger": "here"
+     },
+     "revisionMarks": [
+      {
+       "kind": "check",
+       "passage": "like a held breath",
+       "note": "Has this been said too often?"
       }
      ]
     },
     {
-     "title": "Tables and Pictures",
-     "icon": "qb-tables",
-     "textFile": "docs/13-tables-pictures.md",
-     "synopsis": "Tables with ready-made designs, pictures with the text flowing around them."
-    },
+     "title": "A Voice in the Reeds",
+     "textFile": "docs/s2-a-voice.md",
+     "synopsis": "Tobias comes out of the fog with the old ferry book.",
+     "label": "Mara",
+     "status": "Revised Draft",
+     "keywords": [
+      "Fog"
+     ],
+     "when": {
+      "day": "1923-10-12",
+      "time": "noon"
+     },
+     "plot": {
+      "The Names in the Book": "Tobias has found the book. Elin's name is in it twice.",
+      "Mara and Tobias": "She is short with him. He came through the fog all the same."
+     },
+     "who": {
+      "Elin Fenn": "mentioned"
+     },
+     "revisionMarks": [
+      {
+       "kind": "idea",
+       "passage": "calling her name, too loud",
+       "note": "What if he sings?"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Two: The Entry",
+   "type": "folder",
+   "synopsis": "What the ferry book says, and what it leaves out.",
+   "children": [
     {
-     "title": "Mind Maps",
-     "icon": "qb-mindmap",
-     "textFile": "docs/03-mind-maps.md",
-     "synopsis": "A board of notes, lines, and arrows for every document. This one has a board: open the Mind Map tab.",
-     "mindmap": {
-      "notes": [
-       {
-        "id": 1,
-        "text": "What a mind map can do",
-        "x": 290,
-        "y": 245,
-        "width": 170,
-        "fontSize": 15,
-        "bold": true,
-        "align": "center",
-        "fill": "#fff2a8",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 2,
-        "shape": "cloud"
-       },
-       {
-        "id": 2,
-        "text": "Notes: double-click an empty place. Ctrl+Enter makes a new note below the selected one.",
-        "x": 20,
-        "y": 30,
-        "width": 200,
-        "fill": "#dcecff",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1
-       },
-       {
-        "id": 3,
-        "text": "Lines: drag a note onto another one. Drag it there again to remove the line.",
-        "x": 280,
-        "y": 30,
-        "width": 190,
-        "fill": "#dcecff",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1
-       },
-       {
-        "id": 4,
-        "text": "Arrows: hold Alt while you let go. Ctrl+Alt: an arrow back. Ctrl+Alt+Shift: both ends.",
-        "x": 530,
-        "y": 30,
-        "width": 210,
-        "fill": "#dcecff",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1
-       },
-       {
-        "id": 5,
-        "text": "Colors, shapes, and borders: right-click a note.",
-        "x": 560,
-        "y": 250,
-        "width": 180,
-        "fill": "#ffd6d6",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1,
-        "shape": "jagged"
-       },
-       {
-        "id": 6,
-        "text": "Icons at the corners and sides of a note, and in the middle of a line.",
-        "x": 540,
-        "y": 420,
-        "width": 200,
-        "fill": "#e3f6d8",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1,
-        "icons": {
-         "topLeft": "qb-flag-red",
-         "topRight": "qb-light-bulb",
-         "bottomRight": "qb-checked"
-        }
-       },
-       {
-        "id": 7,
-        "text": "Background shapes group notes. A magnetic shape takes its notes along.",
-        "x": 290,
-        "y": 455,
-        "width": 170,
-        "textColor": "#141414"
-       },
-       {
-        "id": 8,
-        "text": "Menu > Notes > Add Notes to the Binder turns notes into documents.",
-        "x": 20,
-        "y": 430,
-        "width": 200,
-        "fill": "#f0e6ff",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1,
-        "shape": "square"
-       },
-       {
-        "id": 9,
-        "text": "Export as PDF, PNG, text, OPML, or a Scapple file; Scapple files can be read.",
-        "x": 20,
-        "y": 245,
-        "width": 200,
-        "fill": "#f0e6ff",
-        "textColor": "#141414",
-        "borderColor": "#555555",
-        "border": 1
-       }
-      ],
-      "shapes": [
-       {
-        "id": 20,
-        "x": 270,
-        "y": 435,
-        "w": 210,
-        "h": 150,
-        "fill": "#fde3b8",
-        "magnetic": true
-       }
-      ],
-      "lines": [
-       {
-        "from": 1,
-        "to": 2,
-        "arrow": "to"
-       },
-       {
-        "from": 1,
-        "to": 3,
-        "arrow": "to",
-        "label": "drag"
-       },
-       {
-        "from": 1,
-        "to": 4,
-        "arrow": "to",
-        "color": "#d9534f"
-       },
-       {
-        "from": 1,
-        "to": 5,
-        "arrow": "to"
-       },
-       {
-        "from": 1,
-        "to": 6,
-        "arrow": "to",
-        "icon": "qb-pencil"
-       },
-       {
-        "from": 1,
-        "to": 7,
-        "arrow": "to"
-       },
-       {
-        "from": 1,
-        "to": 8
-       },
-       {
-        "from": 1,
-        "to": 9,
-        "arrow": "to",
-        "color": "#4f8fe0"
-       }
-      ]
+     "title": "The Ferry Book",
+     "textFile": "docs/s3-the-ferry-book.md",
+     "synopsis": "An entry of an October night twenty years ago. This scene has a comment.",
+     "label": "Mara",
+     "status": "First Draft",
+     "keywords": [
+      "The Third Name"
+     ],
+     "when": {
+      "day": "1923-10-12",
+      "time": "15:00",
+      "minutes": 45
+     },
+     "plot": {
+      "The Names in the Book": "The second entry has no passenger."
+     },
+     "who": {
+      "Elin Fenn": "mentioned",
+      "The Passenger": "mentioned",
+      "Tobias Quill": "here"
      }
     },
     {
-     "title": "Object Sheets",
-     "icon": "qb-character-sheet",
-     "textFile": "docs/04-objects.md",
-     "synopsis": "People, places, and things of a story, each on a sheet of fields, linked to each other.",
-     "children": [
+     "title": "Evening",
+     "textFile": "docs/s4-evening.md",
+     "synopsis": "Tobias understands the second entry. This scene has a footnote and an inline comment.",
+     "label": "Tobias",
+     "status": "First Draft",
+     "keywords": [
+      "Fog",
+      "Silver Coin"
+     ],
+     "when": {
+      "day": "1923-10-12",
+      "time": "evening"
+     },
+     "plot": {
+      "The Names in the Book": "Elin paid for her way home."
+     },
+     "who": {
+      "Elin Fenn": "mentioned"
+     },
+     "revisionMarks": [
       {
-       "title": "A Scene in Ashvale",
-       "icon": "qb-location-house",
-       "textFile": "docs/04a-scene.md",
-       "synopsis": "A short scene with links to the objects. The Objects tab lists who and what appears in it."
+       "kind": "rewrite",
+       "passage": "his voice was different",
+       "note": "Different how? Show it.",
+       "done": true
       }
      ]
     },
     {
-     "title": "Comments of a Whole Folder",
-     "icon": "qb-speech-bubble",
-     "textFile": "docs/05-folder-comments.md",
-     "synopsis": "The comments and footnotes of every document in a folder, in one list."
+     "title": "Elin's Crossing",
+     "textFile": "docs/s5-elins-crossing.md",
+     "synopsis": "Twenty years before: what happened in the night of the two entries.",
+     "label": "Elin",
+     "status": "First Draft",
+     "keywords": [
+      "Fog",
+      "Lantern"
+     ],
+     "when": {
+      "day": "1903-10-12",
+      "time": "night"
+     },
+     "plot": {
+      "The Names in the Book": "What really happened that night."
+     },
+     "revisionMarks": [
+      {
+       "kind": "idea",
+       "passage": "a girl with a candle",
+       "note": "Bring the candle back in the last scene?"
+      }
+     ],
+     "who": {
+      "The Passenger": "here"
+     }
+    }
+   ]
+  },
+  {
+   "title": "Three: The Far Bank",
+   "type": "folder",
+   "synopsis": "Mara and Tobias go to see for themselves.",
+   "children": [
+    {
+     "title": "A Light on the Far Bank",
+     "textFile": "docs/s6-a-light.md",
+     "synopsis": "Somebody is over there. Mara knows the lantern.",
+     "label": "Tobias",
+     "status": "First Draft",
+     "keywords": [
+      "Lantern"
+     ],
+     "when": {
+      "day": "1923-10-14",
+      "time": "20:00",
+      "minutes": 60
+     },
+     "plot": {
+      "Mara and Tobias": "He does not believe it, and he climbs in."
+     }
     },
     {
-     "title": "A Chapter with Comments",
-     "type": "folder",
-     "synopsis": "Select it and open the Comments & Footnotes tab of the inspector.",
-     "children": [
+     "title": "The Crossing",
+     "textFile": "docs/s7-the-crossing.md",
+     "synopsis": "In the middle of the river the lamp goes out, and a third voice begins to count.",
+     "label": "Tobias",
+     "status": "In Progress",
+     "keywords": [
+      "Fog",
+      "The Third Name"
+     ],
+     "bookmarks": [
+      "Elin's Crossing",
+      "The Ferry Book"
+     ],
+     "when": {
+      "day": "1923-10-14",
+      "time": "20:30",
+      "minutes": 90
+     },
+     "plot": {
+      "Mara and Tobias": "She holds the rope. He finally trusts her."
+     },
+     "who": {
+      "Elin Fenn": "here"
+     },
+     "revisionMarks": [
       {
-       "title": "The Ferry Book",
-       "textFile": "docs/05a-scene-one.md",
-       "synopsis": "A scene with a comment."
-      },
+       "kind": "cut",
+       "passage": "Cold water came over his feet.",
+       "note": "Too much at once. The voice has to come sooner."
+      }
+     ]
+    },
+    {
+     "title": "One to Ten",
+     "textFile": "docs/s8-one-to-ten.md",
+     "synopsis": "Ten posts, three names, and a kettle for three.",
+     "label": "Mara",
+     "status": "To Do",
+     "keywords": [
+      "Lantern",
+      "The Third Name"
+     ],
+     "when": {
+      "day": "1923-10-15",
+      "time": "morning"
+     },
+     "plot": {
+      "The Names in the Book": "Three names, and the last one is still wet.",
+      "Nine Posts or Ten": "Ten posts. Who set the last one?"
+     },
+     "who": {
+      "Elin Fenn": "here"
+     },
+     "revisionMarks": [
       {
-       "title": "Evening",
-       "textFile": "docs/05b-scene-two.md",
-       "synopsis": "A scene with a footnote and an inline annotation."
+       "kind": "rewrite",
+       "passage": "warming her hands at the stove",
+       "note": "Say more, or say nothing at all? Try both."
       }
      ]
     }
    ]
-  },
-  {
-   "title": "Helpers on Your Computer",
-   "type": "folder",
-   "synopsis": "Four functions that work with AI models. They run on your computer and are off until you set them up.",
-   "children": [
-    {
-     "title": "Read Aloud",
-     "icon": "qb-lectern",
-     "textFile": "docs/14-read-aloud.md",
-     "synopsis": "A voice on your computer reads your text to you."
-    },
-    {
-     "title": "Speech Transcription",
-     "icon": "qb-speech-marks",
-     "textFile": "docs/15-speech.md",
-     "synopsis": "Record what you say, and have it written down."
-    },
-    {
-     "title": "Handwriting",
-     "icon": "qb-pencil",
-     "textFile": "docs/16-handwriting.md",
-     "synopsis": "Write with a pen or a finger; your ink becomes text."
-    },
-    {
-     "title": "Translation Helper",
-     "icon": "qb-location-globe",
-     "textFile": "docs/17-translation-helper.md",
-     "synopsis": "Suggestions for translations, spelling, and grammar in English and German."
-    }
-   ]
-  },
-  {
-   "title": "In and Out",
-   "type": "folder",
-   "synopsis": "Manuscripts from Word and LibreOffice, projects from Scrivener, and the finished file.",
-   "children": [
-    {
-     "title": "Compare and Transfer",
-     "icon": "qb-reviewer",
-     "textFile": "docs/06-compare.md",
-     "synopsis": "A manuscript back from Word or LibreOffice: see what differs and take over either side."
-    },
-    {
-     "title": "Scrivener Projects",
-     "icon": "qb-sync-folder",
-     "textFile": "docs/07-scrivener.md",
-     "synopsis": "Import a Scrivener project, or work in it directly and go on in Scrivener later."
-    },
-    {
-     "title": "Paper and Compile",
-     "icon": "qb-front-matter",
-     "textFile": "docs/21-paper-compile.md",
-     "synopsis": "One file of your project for Word, print, or e-books; its paper, page numbers, headers and footers."
-    }
-   ]
-  },
-  {
-   "title": "Devices and Safety",
-   "type": "folder",
-   "synopsis": "Several devices, a server on your NAS, locked projects, backups, and updates.",
-   "children": [
-    {
-     "title": "Live Sync",
-     "icon": "qb-tv-blue",
-     "textFile": "docs/18-live-sync.md",
-     "synopsis": "One project on several devices, or two people in one project."
-    },
-    {
-     "title": "A Server on Your NAS",
-     "icon": "qb-tv-green",
-     "textFile": "docs/20-nas-server.md",
-     "synopsis": "Your projects and their backups on your NAS, encrypted ones as well. The guide under Help shows every step."
-    },
-    {
-     "title": "Encryption",
-     "icon": "qb-filing-cabinet",
-     "textFile": "docs/19-encryption.md",
-     "synopsis": "A project and its backups that only your devices open."
-    },
-    {
-     "title": "Safety Nets",
-     "icon": "qb-checked",
-     "textFile": "docs/10-safety.md",
-     "synopsis": "Autosave, backups, snapshots, the spare project file, crash and freeze reports."
-    },
-    {
-     "title": "Updates and Add-ons",
-     "icon": "qb-cog",
-     "textFile": "docs/09-updates.md",
-     "synopsis": "How new versions come, the parts of the program, and a way back."
-    }
-   ]
-  },
-  {
-   "title": "Where Next",
-   "icon": "qb-pass",
-   "textFile": "docs/11-where-next.md",
-   "synopsis": "The Quick Start Guide, the manual, and a project of your own."
   }
  ],
  "projectBookmarks": [
   "Welcome"
+ ],
+ "collections": [
+  {
+   "name": "Trail of the Lantern",
+   "color": "#d98e2b",
+   "items": [
+    "Elin's Crossing",
+    "A Light on the Far Bank",
+    "One to Ten"
+   ]
+  }
  ],
  "objects": [
   {
@@ -402,12 +871,13 @@
      "Ashvale"
     ],
     "relations": [
+     "Elin Fenn",
      "Tobias Quill"
     ],
     "traits": "Patient, stubborn, keeps every promise she makes.",
-    "background": "She took over the ferry from her mother. [Tobias Quill](qbobj-name:Tobias Quill) found her mother's name in the old ferry book.",
+    "background": "She took over the ferry from her mother, [Elin Fenn](qbobj-name:Elin Fenn). [Tobias Quill](qbobj-name:Tobias Quill) found her mother's name in the old ferry book.",
     "scenes": [
-     "A Scene in Ashvale"
+     "A Voice in the Reeds"
     ]
    }
   },
@@ -426,8 +896,36 @@
     ],
     "goals": "Wants to know who wrote the first pages of the ferry book.",
     "scenes": [
-     "A Scene in Ashvale"
+     "A Voice in the Reeds"
     ]
+   }
+  },
+  {
+   "category": "characters",
+   "name": "Elin Fenn",
+   "values": {
+    "role": "Supporting",
+    "occupation": "Ferrywoman",
+    "livesIn": [
+     "Ashvale"
+    ],
+    "relations": [
+     "Mara Fenn"
+    ],
+    "traits": "Never turned a passenger away.",
+    "background": "She crossed the river in an October night twenty years ago and did not come back.",
+    "scenes": [
+     "Elin's Crossing"
+    ]
+   }
+  },
+  {
+   "category": "characters",
+   "name": "The Passenger",
+   "values": {
+    "role": "Antagonist",
+    "features": "A hat that he always holds or lays on his knees. His clothes are dry in any rain.",
+    "goals": "Nobody knows. He pays in advance."
    }
   },
   {
@@ -448,8 +946,37 @@
     ],
     "description": "Forty houses along a slow river, a ferry, and a church tower that can be seen from [Fenwood](qbobj-name:Fenwood).",
     "scenes": [
-     "A Scene in Ashvale"
+     "A Voice in the Reeds"
     ]
+   }
+  },
+  {
+   "category": "locations",
+   "name": "The Far Bank",
+   "values": {
+    "kind": "Region",
+    "weather": [
+     "Autumn Fog"
+    ],
+    "population": "0",
+    "description": "Nobody has lived here since the flood. On clear days, [Ashvale](qbobj-name:Ashvale) can be seen from here.",
+    "scenes": [
+     "A Light on the Far Bank"
+    ]
+   }
+  },
+  {
+   "category": "pois",
+   "name": "The Landing",
+   "values": {
+    "kind": "Landmark",
+    "locatedIn": [
+     "Ashvale"
+    ],
+    "keeper": [
+     "Mara Fenn"
+    ],
+    "significance": "Nine posts. On some days ten."
    }
   },
   {
@@ -476,6 +1003,7 @@
     "effects": "The ferry stops when the far bank cannot be seen.",
     "where": [
      "Ashvale",
+     "The Far Bank",
      "Fenwood"
     ]
    }

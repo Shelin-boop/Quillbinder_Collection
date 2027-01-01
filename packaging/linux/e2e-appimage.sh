@@ -168,7 +168,7 @@ keys_to "Print" Return                            # no printer here: Print to Fi
 sleep 4
 PDF=$(find "$E/home" "$PWD" -maxdepth 3 -name "*.pdf" -newer "$E/work/app-start.log" 2>/dev/null | head -1)
 echo "printed: ${PDF:-nothing}"
-expect '[ -n "$PDF" ] && pdftotext "$PDF" - | grep -q "This small project shows what Quillbinder"' "\"Welcome\" is printed into a PDF file"
+expect '[ -n "$PDF" ] && pdftotext "$PDF" - | grep -q "project shows what Quillbinder"' "\"Welcome\" is printed into a PDF file"
 [ -n "$PDF" ] && pdftoppm -r 50 -png -f 1 -l 1 "$PDF" "$E/shots/3-printed" && rm -f "$PDF"
 keys_to "Welcome to Quillbinder" ctrl+q
 stop_app

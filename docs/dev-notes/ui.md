@@ -2,6 +2,42 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.116.0: who appears where, the plot grid, the story timeline (`core/StoryBoard`, `ui/StoryWindow`, suites `v0116w`, `v0116g`, `v0116t`)
+- **No word of the book is ever written by them.** `NameFinder` reads the texts, `story::Board` keeps what the writer notes in `tooldata/who-appears`, `tooldata/plot-grid`, and `tooldata/story-timeline` (one file for each scene `s-<document>.json`, each plot line
+  `l-<line>.json`, each object's names `n-<object>.json`, and `calendar.json`). One file is one unit of Live Sync, so two people in two scenes never meet. `PathKind::ToolData`: older programs carry the files along and do not read them. The suites compare all
+  texts of the project before and after.
+- **Who is in a scene is not written into the object's sheet.** "Appears in" of the sheet is read, never changed: the sheet belongs to the series as well (`core/Series`), the scene only to this book.
+- **The board writes 0.4 s after a change**, by `SafeSave`, and with every save of the project (so the backup has it). In a shared project a file reaches the folder when the host has confirmed it; until then the board's own content counts. `m_known` is the content in the
+  folder as far as known: `readAgain(files)` joins three ways (known, mine, theirs), file by file. It never reads the whole folder again: a file on its way would look deleted.
+- **Two versions of one file**: `joined()`. Both notes of a cell stay, one below the other; lists of names are joined; a mark, a color, and a place in the row are one click and get no question; a name, a date, and a length are one thing each and are never mixed. The
+  same function without a common state is `mergeFiles()` for `Reconcile` (devices that were apart). Empty means a question, which `wordsOfFile()` and `titleOfFile()` put into words.
+- **The folder of a sync program** (not shared): before a file is written, `takeOther()` reads it again. What another computer wrote there since is joined as above; where both changed one value, the one written here stands, and the other file goes into `settings/conflicts`
+  first. A damaged file is kept there, too. If it cannot be kept, nothing is written over it. A copy that a sync program
+  put beside a file ("s-...-LAPTOP.json") is known by its content (`fileOfContent()`: an id may look like such a name); its notes come into the board when the book is opened, and the copy goes into `settings/conflicts`.
+- **Save As** closes the project without writing what is pending into the old folder: `Project::isLeaving()`, `Board::writeInto(new folder)`, `forgetUnsaved()`.
+- **Undo** is the board's own (Ctrl+Z in the window), in steps of several files. A deleted document takes its notes along only when the Trash is emptied (`BinderModel::removePendingFiles`, `Board::forget`).
+- **Names**: an index of the first word of each name, one pass over each text, one scene for each turn of the event loop; only changed scenes are read again. The rules (titles, family names that two share, endings, small letters, German nouns) are in the head of `NameFinder.h`.
+- **On a tablet** (`windowcare::tabletMode()`): `forFingers()` gives every field and button at least 32 pixels, the panel is below the table in a narrow window, everything that a right-click or a double-click does has a button in the panel, and Enter in the calendar's
+  window goes to the next field and never presses OK.
+
+## 0.116.0: the revision pass (suite `v0116r`)
+- **Parts**: `compile/PageBook` (the pages of a compiled PDF, laid out but not written: `PdfExporter.cpp` has both, so they look alike), `core/RevisionMarks` (the marks and their places), `ui/RevisionPages` (pages, marks, and the input on them),
+  `ui/RevisionWindow` (the window and the bubble of a mark), `ui/RevisionList` (the list, used twice: compact in the window, whole in the inspector), `ui/MainWindowRevision.cpp` (commands, tab, the way to the text, the colors in the editor).
+- **A mark is a file of its own**, `tooldata/revision/<id>.json`: the path class `ToolData`, which Live Sync, backups, and the cleanup carry since 0.113, so no version in use stumbles over it. Nothing is written before the first mark. A kind or a key that a later version writes is kept
+  (`Mark::other`). Only the device that changes a passage writes its new place; the others find it again by themselves (`locate`), else two devices would write the same file at the same moment and the writer would be asked.
+- **Finding a passage** (`revision::find`): the same words with the surroundings that fit best, then the region between the words before and after, then pieces of the passage that vote. In an open document the places follow `contentsChange`. Two things Qt does: it emits
+  `contentsChange` only for a document with a layout (so `contentsChanged` is heard as well), and it emits `contentsChange(0, 0, all)` when a document gets its layout, although nothing was added (an editor shows it for the first time): `Live::characters` tells the two apart.
+- **A passage that is gone** keeps its words and is looked for in the documents that were edited in the session (split, merge, cut and paste), and once in the whole project when the list is shown (`lookEverywhere`, one document at a time beside the window).
+- **From the pages to the text**: `Compiler::setReading` notes for every paragraph the document and the position; `PageBook::spots` aligns what the format changed (quotation marks, capitals, dashes) with `alignTexts`. Files are never compiled with it.
+- **Input** (`RevisionPages`): the events of pen, finger, and mouse come in by `pointerDown/Move/Up(Source, ...)`; what a stroke of the pen means is `placesOfStroke` (under, through, ring, side line). A finger marks only with **Finger Marks**: a tablet scrolls with a finger that
+  moves at once. After a mark with pen or finger no text field takes the keyboard (the on-screen keyboard would cover half of the page).
+- **Found on the tablet**: `QAbstractScrollArea` grabs Qt's own pan gesture for its viewport and scrolls with two fingers beside `RevisionPages::touch()`, so it is taken off (`ungrabGesture`); only a touch sent by way of the window shows it. A page of more than
+  12 million points is painted straight away, all kept pictures have 36 million at the most (`keptPixels()`). A note is kept 1.2 s after the last letter (`RevisionBubble::m_noteTimer`); a field with the keyboard is never filled anew, so the cursor stays.
+- **Colors in the editor** are extra selections below the search hits (`TextEditor::setRevisionRanges`), never formatting; light or dark is decided by the paper of each editor, because a project can have its own look.
+- **The lower row in a narrow window** (`RevisionWindow::fitBar`): buttons may be squeezed down to 32 wide, so Qt cuts their words off without a sign. The row is measured with all words, without the list's, and without the finger's too, and drops as many as it has to; measured anew when the font changes.
+- **The suite's parts**: `finding`, `staying`, `chance` (random editing), `elsewhere`, `pages`, `window` (used with mouse, pen, and finger), `look` (both languages, light and dark, 784 wide), `sync-plain`, `sync-sealed`, `sync-reader` (two devices). With
+  `QB_TEST_DEVICE_PROGRAM_DESK=<a suite of an older version with keys_fixture.h>` the PC in the `sync` parts is that version.
+
 ## 0.114.0: Read Aloud fetches its voices, and the speed line (suite `v0114r`)
 - **What went wrong** (the writer's PC, 2026-12-30: "Not measured yet.", "Voice not installed yet."): the packs of Qwen3-TTS came only after the model's own download, for the language of the settings, and when the language was changed on the page. With nothing
   saved, `effectiveLanguage()` took `QLocale()`, the computer's number format. English chosen on the page and then the model downloaded: only the German packs came, and nothing ever fetched the English ones.

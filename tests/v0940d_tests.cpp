@@ -562,7 +562,8 @@ static void manual(MainWindow &w, Project *p, BinderItem *doc)
                              QStringLiteral("Default formatting"), QStringLiteral("Tables"), QStringLiteral("Pictures beside the text, captions, and descriptions"),
                              QStringLiteral("Printing"), QStringLiteral("Importing files"), QStringLiteral("Exporting documents"), QStringLiteral("Corrections while typing"),
                              QStringLiteral("Scriptwriting"), QStringLiteral("Icons"), QStringLiteral("The menus"), QStringLiteral("Focus mode"),
-                             QStringLiteral("Editing a compile format")})
+                             QStringLiteral("Editing a compile format"),
+                             QStringLiteral("The world of a series"), QStringLiteral("Who appears where"), QStringLiteral("The plot grid"), QStringLiteral("The story timeline")})
         if (!mw->showSection(s)) {
             ++missing;
             gone << s;

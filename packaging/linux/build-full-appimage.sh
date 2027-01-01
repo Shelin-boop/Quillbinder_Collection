@@ -8,7 +8,7 @@
 # Needs: <build dir>/<Name>-<version>-<label>-x86_64.AppImage (packaging/linux/build-appimage.sh, which also
 # fetches appimagetool and the runtime) and one <id>.qbpkg per folder of addons/ in the packages dir
 # (packaging/linux/build-addons.sh; the media add-ons need tools/get-ffmpeg.sh).
-# Result: <build dir>/<Name>-<version>-full-<label>-x86_64.AppImage
+# Result: <build dir>/<Name>-<version>-Linux.AppImage, the file of the release (0.116.0: tools/file_names.py)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 BUILD=$(cd "${1:-$ROOT/build-appimage}" && pwd)
@@ -19,7 +19,7 @@ APP_NAME=$(sed -n 's/^set(APP_NAME *"\(.*\)")/\1/p' "$ROOT/CMakeLists.txt")
 VERSION=$(sed -n 's/^set(APP_VERSION *"\(.*\)")/\1/p' "$ROOT/CMakeLists.txt")
 LABEL=$(sed -n 's/^set(APP_VERSION_LABEL *"\(.*\)")/\1/p' "$ROOT/CMakeLists.txt")
 IN="$BUILD/$APP_NAME-$VERSION${LABEL:+-$LABEL}-x86_64.AppImage"
-OUT="$BUILD/$APP_NAME-$VERSION-full${LABEL:+-$LABEL}-x86_64.AppImage"
+OUT="$BUILD/$APP_NAME-$VERSION-Linux.AppImage"
 [ -f "$IN" ] || { echo "no AppImage: $IN (packaging/linux/build-appimage.sh)" >&2; exit 1; }
 for t in appimagetool-x86_64.AppImage runtime-x86_64; do
     [ -f "$TOOLS/$t" ] || { echo "missing $TOOLS/$t (packaging/linux/build-appimage.sh fetches it)" >&2; exit 1; }
