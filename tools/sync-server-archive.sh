@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# The sync server's release file (item 165): quillbinder-sync-server-<version>.tar.gz in <folder>, holding exactly the
+# The sync server's release file (item 165): Quillbinder-<version>-Linux-Sync-Server.tar.gz in <folder>, holding exactly the
 # install script, its README and the license in a folder of the same name. The same files give the same bytes
 # (sorted names, fixed times and owners, gzip without a name or time). Used by the release workflows (each release
 # from RC1 on carries it) and by the script's test in linux.yml, which runs the script from the unpacked archive.
@@ -9,9 +9,9 @@
 set -euo pipefail
 version=${1:?version, for example 1.0.0}
 out=${2:?folder}
-[[ $version =~ ^[0-9]+(\.[0-9]+)*(-[A-Za-z0-9.]+)?$ ]] || { echo "not a version: $version" >&2; exit 64; }
+[[ $version =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "not a version: $version" >&2; exit 64; }
 top=$(cd "$(dirname "$0")/.." && pwd)
-name=quillbinder-sync-server-$version
+name=Quillbinder-$version-Linux-Sync-Server   # (0.116.0: tools/file_names.py)
 stage=$(mktemp -d /tmp/qb-sync-server.XXXXXX)
 trap 'rm -rf -- "$stage"' EXIT
 mkdir -p "$stage/$name" "$out"

@@ -11,7 +11,7 @@ changed by the GNU General Public License of Quillbinder. The full license texts
 carries are in `resources/licenses-windows` (made by `packaging/windows/collect-licenses-windows.py`), in the program
 under **Help > Third-Party Licenses** (also a button of **Help > About**), and, for the parts and engines, in the
 `licenses` folder of each package. Quillbinder for Windows is released as one full setup program
-(`Quillbinder-<version>-full-windows-x64-setup.exe`): it carries the program, its built-in parts, the spelling
+(`Quillbinder-<version>-Windows.exe`): it carries the program, its built-in parts, the spelling
 dictionaries for English and German and the engine packages. Only the models of the AI functions are downloaded, when
 the writer chooses one (the rows marked "not carried").
 

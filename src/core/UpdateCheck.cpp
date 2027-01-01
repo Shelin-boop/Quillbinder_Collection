@@ -147,8 +147,11 @@ QList<Offer> offersFor(const Feed &feed, const QString &system, const Installed 
             // Even a matching runtime must use the complete Windows installer.
             o.kind = Offer::Kind::NewSetup;
             o.file = downloadOf(prog.value(QStringLiteral("setupFull")));
+            // (0.116.0) its name on the release page, or the one up to 0.115, which the update file goes on naming for the programs of
+            // that time (tools/file_names.py)
             const QString prefix = QStringLiteral("Quillbinder-%1-full-").arg(newest);
-            if (!o.file.name.startsWith(prefix) || !o.file.name.endsWith(QLatin1String("-windows-x64-setup.exe")))
+            if (o.file.name != QStringLiteral("Quillbinder-%1-Windows.exe").arg(newest)
+                && (!o.file.name.startsWith(prefix) || !o.file.name.endsWith(QLatin1String("-windows-x64-setup.exe"))))
                 o.file = Download{};
         } else if (system.startsWith(QLatin1String("android"))) {
             o.kind = Offer::Kind::NewApk;

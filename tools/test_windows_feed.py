@@ -17,8 +17,9 @@ def windows_setting(name):
 
 VERSION = windows_setting("APP_VERSION_WINDOWS")
 LABEL = windows_setting("APP_VERSION_LABEL_WINDOWS")
-SUFFIX = "-" + LABEL if LABEL else ""
-INSTALLER = f"Quillbinder-{VERSION}-full{SUFFIX}-windows-x64-setup.exe"
+INSTALLER = f"Quillbinder-{VERSION}-Windows.exe"
+# what the update file calls it: the programs up to 0.115 take no other name (tools/file_names.py)
+NAMED = f"Quillbinder-{VERSION}-full-windows-x64-setup.exe"
 
 
 class WindowsFeed(unittest.TestCase):
@@ -38,7 +39,8 @@ class WindowsFeed(unittest.TestCase):
             self.assertEqual(program["runtime"], "win64-qt6.12-msvc-r2")
             self.assertNotIn("setup", program)
             self.assertNotIn("update", program)
-            self.assertEqual(program["setupFull"]["name"], name)
+            self.assertEqual(program["setupFull"]["name"], NAMED)
+            self.assertTrue(program["setupFull"]["url"].endswith("/" + name))
             self.assertEqual(program["setupFull"]["sha256"], hashlib.sha256(b"synthetic full setup").hexdigest())
             # (2027-01-01) the program shows these lines as they are: no placeholder of the guides in them
             self.assertTrue(program["whatsNew"])
@@ -117,7 +119,7 @@ class WindowsFeed(unittest.TestCase):
                 self.assertEqual(feed["systems"]["other"], other)
                 program = feed["systems"]["windows-x64"]["program"]
                 self.assertEqual((program["version"], program["label"]), (VERSION, LABEL))
-                self.assertEqual(program["setupFull"]["name"], installer.name)
+                self.assertEqual(program["setupFull"]["name"], NAMED)
                 self.assertNotIn("setup", program)
                 self.assertNotIn("update", program)
                 previous = out

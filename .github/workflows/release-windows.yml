@@ -384,7 +384,7 @@ jobs:
         with:
           name: win-translation-server
           path: |
-            results/*-setup.exe
+            results/Quillbinder-*-Windows-Translation-Server.exe
             results/translation-server.sha256
           if-no-files-found: error
           retention-days: 3
@@ -495,8 +495,8 @@ jobs:
           (cd server && sha256sum -c translation-server.sha256)
           python -I tools/windows-release-draft.py result ready/updates-1.json "$TAG" --repo "$GITHUB_REPOSITORY" --server server > draft.md
           sed '1d' draft.md > ready/notes.md
-          cp result/files/*-setup.exe result/full-setup.sha256 ready/
-          cp server/Quillbinder-Translation-Server-*-setup.exe server/translation-server.sha256 ready/
+          cp result/files/Quillbinder-*-Windows.exe result/full-setup.sha256 ready/
+          cp server/Quillbinder-*-Windows-Translation-Server.exe server/translation-server.sha256 ready/
           cat ready/full-setup.sha256
           ls -la ready
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -732,8 +732,8 @@ jobs:
           set -euo pipefail
           cd ready
           sha256sum -c full-setup.sha256 translation-server.sha256
-          server=$(ls Quillbinder-Translation-Server-*-setup.exe)
-          setup=$(ls *-setup.exe | grep -vxF "$server")
+          server=$(ls Quillbinder-*-Windows-Translation-Server.exe)
+          setup=$(ls Quillbinder-*-Windows.exe)
           cp ../src/THIRD-PARTY-SOURCES-windows.txt .
           files=("$setup" full-setup.sha256 full-setup.sha256.sig "$server" translation-server.sha256 translation-server.sha256.sig
                  THIRD-PARTY-SOURCES-windows.txt)
@@ -768,11 +768,11 @@ jobs:
           set -euo pipefail
           mkdir previous released files ready
           page=https://shelin-boop.github.io/Quillbinder_Collection
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir released --pattern '*-full-*-setup.exe' --pattern 'full-setup.sha256*'
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir released --pattern 'Quillbinder-*-Windows.exe' --pattern 'full-setup.sha256*'
           openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in released/full-setup.sha256 \
             -sigfile released/full-setup.sha256.sig
           (cd released && sha256sum -c full-setup.sha256)
-          mv released/*-setup.exe files/
+          mv released/Quillbinder-*-Windows.exe files/
           curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o previous/updates-1.json "$page/updates-1.json"
           curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o previous/updates-1.json.sig "$page/updates-1.json.sig"
           openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in previous/updates-1.json \

@@ -1368,9 +1368,9 @@ int main(int argc, char **argv)
             const QString winRuntime = QStringLiteral("win64-test-runtime");
             const QByteArray setupPlain = "the setup program", setupFull = "the full setup program, larger";
             const QString nameW = QStringLiteral("Quillbinder-%1-experimental-windows-x64").arg(versionW);
-            const QString nameWFull = QStringLiteral("Quillbinder-%1-full-experimental-windows-x64").arg(versionW);
+            const QString nameWFull = QStringLiteral("Quillbinder-%1-Windows.exe").arg(versionW);   // (0.116.0: tools/file_names.py)
             writeAll(distW + QLatin1Char('/') + nameW + QStringLiteral("-setup.exe"), setupPlain);
-            writeAll(distW + QLatin1Char('/') + nameWFull + QStringLiteral("-setup.exe"), setupFull);
+            writeAll(distW + QLatin1Char('/') + nameWFull, setupFull);
             writeAll(distW + QLatin1Char('/') + nameW + QStringLiteral(".zip"), "a zip, not named in the file");
             writeAll(distW + QStringLiteral("/SHA256SUMS-windows.txt"), "not a package");
             auto packageW = [&](const QString &name, const QJsonObject &manifest) {
@@ -1426,7 +1426,7 @@ int main(int argc, char **argv)
                       && !progW.contains(QStringLiteral("setup"))
                       && !progW.contains(QStringLiteral("update")) && offersW.size() == 1
                       && offersW.first().kind == Offer::Kind::NewSetup
-                      && offersW.first().file.url == startW + nameWFull + QStringLiteral("-setup.exe"),
+                      && offersW.first().file.url == startW + nameWFull,
                   QStringLiteral("Windows offers only the full installer on the same runtime; the file keeps the other systems"),
                   QString::fromUtf8(saidW) + whyW + offered.join(QLatin1String(", ")));
             Feed legacy = feedW;
@@ -1436,13 +1436,27 @@ int main(int argc, char **argv)
             legacy.systems.insert(QStringLiteral("windows-x64"), QJsonObject{{QStringLiteral("program"), legacyWindowsProgram}});
             check(offersFor(legacy, QStringLiteral("windows-x64"), hereW).isEmpty(),
                   QStringLiteral("Windows rejects legacy program and plain setup offers"));
+            // (0.116.0) the file's name: the one on the release page and the one up to 0.115 are the full setup program, no other is
+            const auto named = [&](const QString &name) {
+                Feed f = feedW;
+                QJsonObject p = progW, file = p.value(QStringLiteral("setupFull")).toObject();
+                file.insert(QStringLiteral("name"), name);
+                p.insert(QStringLiteral("setupFull"), file);
+                f.systems.insert(QStringLiteral("windows-x64"), QJsonObject{{QStringLiteral("program"), p}});
+                return offersFor(f, QStringLiteral("windows-x64"), hereW).size();
+            };
+            check(progW.value(QStringLiteral("setupFull")).toObject().value(QStringLiteral("name")).toString() == QStringLiteral("Quillbinder-%1-full-windows-x64-setup.exe").arg(versionW)
+                      && named(nameWFull) == 1 && named(QStringLiteral("Quillbinder-%1-full-beta-windows-x64-setup.exe").arg(versionW)) == 1
+                      && named(QStringLiteral("Quillbinder-%1-Windows-Translation-Server.exe").arg(versionW)) == 0 && named(QStringLiteral("Quillbinder-%1-Linux.AppImage").arg(versionW)) == 0
+                      && named(QStringLiteral("Quillbinder-0.0.1-Windows.exe")) == 0,
+                  QStringLiteral("Windows takes the setup program under its new name and its old one; the update file names it as the programs up to 0.115 expect it"));
             hereW.runtime = QStringLiteral("another-runtime");
             const QList<Offer> plainW = offersFor(feedW, QStringLiteral("windows-x64"), hereW);
             hereW.fullAppImage = true;
             const QList<Offer> fullW = offersFor(feedW, QStringLiteral("windows-x64"), hereW);
-            check(plainW.value(0).kind == Offer::Kind::NewSetup && plainW.value(0).file.url == startW + nameWFull + QStringLiteral("-setup.exe")
+            check(plainW.value(0).kind == Offer::Kind::NewSetup && plainW.value(0).file.url == startW + nameWFull
                       && plainW.value(0).file.size == setupFull.size() && fullW.value(0).kind == Offer::Kind::NewSetup
-                      && fullW.value(0).file.url == startW + nameWFull + QStringLiteral("-setup.exe")
+                      && fullW.value(0).file.url == startW + nameWFull
                       && fullW.value(0).file.sha256 == QString::fromLatin1(QCryptographicHash::hash(setupFull, QCryptographicHash::Sha256).toHex())
                       && offersFor(feed, QStringLiteral("windows-x64"), hereW).isEmpty(),
                   QStringLiteral("Windows: on another runtime the new version is offered as its setup program, the full one to the full "

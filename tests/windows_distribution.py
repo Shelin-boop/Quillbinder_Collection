@@ -238,7 +238,7 @@ class Offer(unittest.TestCase):
         var = runpy.run_path(str(tool))["cmake_var"]
         version, label = var("APP_VERSION_WINDOWS"), var("APP_VERSION_LABEL_WINDOWS")
         suffix = "-" + label if label else ""
-        name = f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe"
+        name = f"Quillbinder-{version}-Windows.exe"
         tag = f"v{version}-windows{suffix}"
         with tempfile.TemporaryDirectory() as tmp:
             dist = Path(tmp) / "files"
@@ -249,7 +249,7 @@ class Offer(unittest.TestCase):
                                        "--out", str(out), "--repo", REPO, "--tag", tag,
                                        "--system", "windows-x64", "--windows-full-only"],
                                       capture_output=True, cwd=ROOT)
-            for wrong in (name, name.replace("-full", ""), "installer.zip", "other.apk",
+            for wrong in (name, f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe", "installer.zip", "other.apk",
                           name.replace(version, "0.0.1"), "update.qbpkg"):
                 (dist / wrong).write_bytes(b"" if wrong == name else b"fixture")
                 self.assertEqual(generate().returncode, 2, wrong)
@@ -268,7 +268,8 @@ class Offer(unittest.TestCase):
             program = systems["windows-x64"]["program"]
             self.assertEqual((program["version"], program["label"]), (version, label))
             self.assertFalse({"setup", "update", "appimage", "apk"} & program.keys())
-            self.assertEqual(program["setupFull"], dict(name=name, size=len(data),
+            self.assertEqual(program["setupFull"], dict(name=f"Quillbinder-{version}-full-windows-x64-setup.exe",   # (for the programs up to 0.115)
+                 size=len(data),
                 sha256=hashlib.sha256(data).hexdigest(),
                 url=f"https://github.com/{REPO}/releases/download/{tag}/{name}"))
 
@@ -283,7 +284,7 @@ class Offer(unittest.TestCase):
             # Windows 0.110.0: the translation server, a program of its own beside the one setup of Quillbinder
             server = stage / "server"
             server.mkdir()
-            other = f"Quillbinder-Translation-Server-{version}{suffix}-windows-x64-setup.exe"
+            other = f"Quillbinder-{version}-Windows-Translation-Server.exe"
             (server / other).write_bytes(b"the server")
             sums = server / "translation-server.sha256"
             sums.write_text(hashlib.sha256(b"the server").hexdigest() + " *" + other + "\n")
