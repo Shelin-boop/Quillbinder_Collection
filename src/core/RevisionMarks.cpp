@@ -506,13 +506,38 @@ QString Marks::whyNot() const
 
 // ---------------------------------------------------------------- files
 
-void Marks::load(bool again)
+bool Marks::isShared() const { return collab::gate().active() && collab::gate().followerOfFolder(m_project->folderPath()); }
+
+// What the folder shows for a mark: false when it is what was known already, or a state that this window wrote itself
+bool Marks::isNews(Extra &x, const QByteArray &inFolder)
+{
+    if (const qsizetype n = x.sent.indexOf(inFolder); n >= 0) {
+        x.folder = inFolder;
+        x.sent.remove(0, n + 1);
+        return false;
+    }
+    return inFolder != x.folder;
+}
+
+void Marks::forget(const QString &id)
+{
+    m_removed.insert(id, m_extra.take(id));
+    m_marks.remove(id);
+    m_unwritten.remove(id);
+}
+
+void Marks::load(bool again, const QStringList &names)
 {
     const QDir dir(folderOf(m_project->folderPath()));
     QSet<QString> there;
-    m_unreadable.clear();
+    if (names.isEmpty())
+        m_unreadable.clear();
+    for (const QString &n : names)
+        m_unreadable.removeAll(n);
     bool different = false;
     for (const QFileInfo &fi : dir.entryInfoList({QStringLiteral("*.json")}, QDir::Files | QDir::NoSymLinks)) {
+        if (!names.isEmpty() && !names.contains(fi.fileName()))
+            continue;
         const QString id = fi.completeBaseName();
         QByteArray data;
         if (fi.size() > kLargestFile || !vault::readFile(fi.filePath(), &data)) {
@@ -521,10 +546,12 @@ void Marks::load(bool again)
             continue;
         }
         there.insert(id);
-        if (again && m_marks.contains(id) && m_extra.value(id).written == data)
+        if (again && m_marks.contains(id) && !isNews(m_extra[id], data))
             continue;
         if (m_unremoved.contains(id))
             continue; // (removed here, the file could not be removed yet)
+        if (auto r = m_removed.find(id); r != m_removed.end() && !isNews(*r, data))
+            continue; // (removed here, and the folder does not know it yet)
         std::optional<Mark> m = Mark::fromJson(data);
         if (!m) {
             m_unreadable << fi.fileName();
@@ -532,18 +559,25 @@ void Marks::load(bool again)
         }
         m->id = id; // (the file's name counts)
         m_marks.insert(id, *m);
-        m_extra.insert(id, Extra{data, false, false, {}});
+        Extra x;
+        x.written = x.folder = data;
+        m_extra.insert(id, x);
+        m_removed.remove(id);
         m_unwritten.remove(id);
         different = true;
     }
     if (again) {
         const QStringList have = m_marks.keys();
         for (const QString &id : have)
-            if (!there.contains(id) && !m_unwritten.contains(id)) {
+            if (!there.contains(id) && !m_unwritten.contains(id) && (names.isEmpty() || names.contains(id + QLatin1String(".json")))
+                && isNews(m_extra[id], {})) {
                 m_marks.remove(id);
                 m_extra.remove(id);
                 different = true;
             }
+        for (auto r = m_removed.begin(); r != m_removed.end(); ++r)
+            if (!there.contains(r.key()) && (names.isEmpty() || names.contains(r.key() + QLatin1String(".json"))))
+                isNews(*r, {});
     }
     if (!different)
         return;
@@ -558,7 +592,7 @@ void Marks::load(bool again)
         emit changed();
 }
 
-void Marks::readAgain() { load(true); }
+void Marks::readAgain(const QStringList &names) { load(true, names); }
 
 bool Marks::write(const QString &id, QString *error)
 {
@@ -579,6 +613,10 @@ bool Marks::write(const QString &id, QString *error)
             return false;
         }
         x.written = data;
+        if (isShared())
+            x.sent << data;
+        else
+            x.folder = data;
     }
     x.touched = false;
     m_unwritten.remove(id);
@@ -588,7 +626,14 @@ bool Marks::write(const QString &id, QString *error)
 bool Marks::removeFile(const QString &id, QString *error)
 {
     const QString path = pathOf(id);
-    if (!QFileInfo::exists(path) || safesave::removeFile(path)) {
+    const bool shared = isShared(); // (then the file can be on its way to the folder still: the host is always told)
+    if ((!shared && !QFileInfo::exists(path)) || safesave::removeFile(path)) {
+        if (auto r = m_removed.find(id); r != m_removed.end()) {
+            if (shared)
+                r->sent << QByteArray();
+            else
+                r->folder.clear();
+        }
         m_unremoved.remove(id);
         return true;
     }
@@ -1073,9 +1118,7 @@ int Marks::remove(const QStringList &ids, const QString &what)
         if (it == m_marks.constEnd())
             continue;
         s.marks << Step::One{id, *it, std::nullopt};
-        m_marks.remove(id);
-        m_extra.remove(id);
-        m_unwritten.remove(id);
+        forget(id);
         removeFile(id);
     }
     if (s.marks.isEmpty())
@@ -1092,9 +1135,7 @@ void Marks::apply(const Step &s, bool forward)
         auto it = m_marks.find(one.id);
         if (!to) {
             if (it != m_marks.end()) {
-                m_marks.erase(it);
-                m_extra.remove(one.id);
-                m_unwritten.remove(one.id);
+                forget(one.id);
                 removeFile(one.id);
             }
             continue;
@@ -1108,7 +1149,11 @@ void Marks::apply(const Step &s, bool forward)
             it->doneAt = to->doneAt;
         } else {
             m_marks.insert(one.id, *to);
-            m_extra.insert(one.id, {});
+            Extra x = m_removed.take(one.id);
+            x.written.clear();
+            x.touched = x.retype = false;
+            x.lost.clear();
+            m_extra.insert(one.id, x);
             m_unremoved.remove(one.id);
             follow(to->document);
             if (auto l = m_live.constFind(to->document); !to->title && l != m_live.constEnd() && l->doc)

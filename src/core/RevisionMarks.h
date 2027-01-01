@@ -129,8 +129,8 @@ public:
     bool isDirty() const { return !m_unwritten.isEmpty() || !m_unremoved.isEmpty(); }
     // What is not in the project's files yet, as the files they would be, under `dir` (the emergency copy, Save As)
     void writeUnsaved(const QString &dir, CopyTally *tally) const;
-    // Files written or removed by another device (Live Sync): read again
-    void readAgain();
+    // Files written or removed in the project's folder (Live Sync): read again. names: only these ("<id>.json"), empty: all
+    void readAgain(const QStringList &names = {});
     // Looks for passages that are gone in all documents of the project, one document at a time beside the window's work
     void lookEverywhere();
     void setWriteDelay(int ms) { m_writeTimer.setInterval(ms); } // (the checks)
@@ -150,6 +150,10 @@ private:
     };
     struct Extra {                      // beside a mark, never in the file
         QByteArray written;             // the file's content as read or written last
+        // In a project that is shared, a file written here is in the folder only when the host has taken it (collab/Gate.h). Until then the
+        // folder shows an older state, which must not take the place of what the writer sees. Nothing (a null array) stands for "no file".
+        QByteArray folder;              // the file in the folder as it was seen last
+        QList<QByteArray> sent;         // what was written or removed here since, and is not seen in the folder yet
         bool touched = false;           // the text around it changed
         bool retype = false;            // the passage was replaced: what is typed here now belongs to it
         QString lost;                   // the passage before it was deleted
@@ -163,7 +167,10 @@ private:
         QList<One> marks;
     };
 
-    void load(bool again);
+    void load(bool again, const QStringList &names = {});
+    static bool isNews(Extra &x, const QByteArray &inFolder);
+    bool isShared() const;
+    void forget(const QString &id);     // the mark goes; what is known of its file is kept
     bool write(const QString &id, QString *error = nullptr);
     bool removeFile(const QString &id, QString *error = nullptr);
     void noteFailure(const QString &error);
@@ -184,6 +191,7 @@ private:
     Project *m_project;
     QHash<QString, Mark> m_marks;
     QHash<QString, Extra> m_extra;
+    QHash<QString, Extra> m_removed;    // the marks removed here in this session
     QHash<QString, Live> m_live;
     QSet<QString> m_local;              // documents whose text was changed here, in this session
     QSet<QString> m_lookIn;             // documents that got text a moment ago

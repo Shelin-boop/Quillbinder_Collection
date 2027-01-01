@@ -31,7 +31,9 @@ struct Book {
     QTextDocument *text(int scene) const { return project->docs()->text(scenes[scene]->id); }
     QString plain(int scene) const { return text(scene)->toPlainText(); }
 };
-Book makeBook(const QString &dir, int chapters = 3, int paragraphs = 6, bool encrypted = false);
+Book makeBook(const QString &dir, int chapters = 3, int paragraphs = 6);
 
 void windowChecks(); // v0116r_window.cpp
 void lookChecks();
+int syncDevice(); // v0116r_sync.cpp
+int syncChecks(const QString &outDir, const QString &only);

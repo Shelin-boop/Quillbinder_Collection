@@ -97,9 +97,8 @@ static QString sentence(int n)
     return QS("%1 %2 %3 %4.").arg(QLatin1String(who[n % 11]), QLatin1String(did[n % 13]), QLatin1String(what[n % 17]), QLatin1String(when[n % 19]));
 }
 
-Book makeBook(const QString &dir, int chapters, int paragraphs, bool encrypted)
+Book makeBook(const QString &dir, int chapters, int paragraphs)
 {
-    Q_UNUSED(encrypted);
     Book b;
     QString err;
     b.project = Project::create(dir, QS("The Lamplighter's Ledger"), &err);
@@ -340,6 +339,17 @@ static void staying()
         check(words(m, doc->toPlainText()) == m->at.passage, QS("... and it stands there"));
         doc->undo();
         check(m->at.passage == QS("The lamps along the harbor had burned all night"), QS("... and back"), m->at.passage);
+    }
+    // an editor shows a text for the first time: Qt then says that the whole text was added, although nothing was
+    {
+        QTextDocument *first = b.text(4);
+        const QString t = first->toPlainText(), words5 = t.mid(t.indexOf(QLatin1Char('.')) + 2, 40);
+        const QString five = marks->add({markOf(b.scenes[4]->id, t, words5)}).value(0);
+        first->documentLayout();
+        check(words(marks->mark(five), first->toPlainText()) == words5, QS("an editor shows the text for the first time: the mark stays"), words(marks->mark(five), first->toPlainText()));
+        QTextCursor(first).insertText(QS("Before it. "));
+        check(words(marks->mark(five), first->toPlainText()) == words5, QS("... and goes along from then on"), words(marks->mark(five), first->toPlainText()));
+        marks->remove({five});
     }
     // the look of the text
     QTextCursor c(doc);
@@ -729,13 +739,22 @@ static void pages()
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
-    qputenv("HOME", home.path().toUtf8());
-    qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
-    qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
+    const bool device = qEnvironmentVariableIsSet("QB_TEST_DEVICE"); // (the PC of the parts "sync-...", a process of its own)
+    if (!device) {
+        qputenv("HOME", home.path().toUtf8());
+        qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());
+        qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
+        qputenv("QB_TEST_KEYSTORE", (QLatin1String("file:") + home.path() + QLatin1String("/store")).toUtf8());
+        qputenv("QB_NO_UPDATE_CHECK", "1");
+    } else if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) {
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+    }
     qputenv("QB_NO_DIALOGS", "1");
     QCoreApplication::setOrganizationName(QS("QuillbinderV0116rTest"));
     QCoreApplication::setApplicationName(QS("QuillbinderV0116rTest"));
     QApplication app(argc, argv);
+    if (device)
+        return syncDevice();
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
     const QString only = argc > 2 ? QString::fromLocal8Bit(argv[2]) : QString();
@@ -756,6 +775,8 @@ int main(int argc, char **argv)
     for (const auto &part : parts)
         if (only.isEmpty() || part.first.contains(only))
             part.second();
+    if (only.isEmpty() || QS("copies sync-plain sync-sealed sync-reader").contains(only))
+        failures += syncChecks(outDir, only);
     std::printf("%d failure(s)\n", failures);
     return failures;
 }
