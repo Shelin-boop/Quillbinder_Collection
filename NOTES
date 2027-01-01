@@ -1,1 +1,1 @@
-sha=7c81f2eaf62543ee48a4fa88391ef21d4f69b195 status=running stage=cases run=53211819083 branch=claude/project-thread-f666qh
+sha=7c81f2eaf62543ee48a4fa88391ef21d4f69b195 status=done kind=system profile=full all=no ended=1 failed=0 failedcases= run=53211819083 branch=claude/project-thread-f666qh
