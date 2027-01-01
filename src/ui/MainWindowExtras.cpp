@@ -1,6 +1,8 @@
 // Additions of 0.17 to the main window: Format > Font, Documents > Change
 // Icon (the whole icon set, recent icons, Icon from Text, Manage Icons), the
 // icon bar, the two color buttons of the format bar, Help > Troubleshooting and Development > Developer Guide.
+#include "core/SeriesPlaces.h"
+#include "ui/SeriesUi.h"
 #include "ui/ManualWindow.h"
 #include "ui/GripBar.h"
 #include "ui/MenuClear.h"
@@ -502,6 +504,30 @@ void MainWindow::decryptProject()
         openProject(copy);
         encryptionguide::close(); // (it is often where the button was, and would lie over the project)
     }
+}
+
+// Project > Series (0.116.0, core/Series.h)
+void MainWindow::showSeries()
+{
+    if (!m_project)
+        return;
+    SeriesDialog dlg(m_project.get(), this);
+    dlg.exec();
+}
+
+void MainWindow::beginSeries()
+{
+    Project *p = m_project.get();
+    auto *x = new series::Exchange(p, p);
+    connect(x, &series::Exchange::news, this, [this](const series::News &n) {
+        if (const QString text = seriesui::newsText(n); !text.isEmpty())
+            showMessage(text, n.two.isEmpty() && n.asked.isEmpty() ? 12000 : 30000, tr("Series..."), [this] { showSeries(); });
+    });
+    connect(x, &series::Exchange::copyFound, this, [this](const QString &) {
+        showMessage(tr("This project and another one on this device are the same book of a series. Until you say which one counts, nothing is exchanged."), 30000,
+                    tr("Series..."), [this] { showSeries(); });
+    });
+    x->begin();
 }
 
 // Project > Check and Clean Up... (0.114.0): ui/ProjectCheckDialog.h

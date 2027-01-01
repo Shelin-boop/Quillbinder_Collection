@@ -124,6 +124,8 @@ Board::Board(Project *project) : QObject(project), m_project(project)
     });
 }
 
+Project *Board::project() const { return m_project; }
+
 Board *Board::existing(const Project *project)
 {
     return project ? project->findChild<Board *>(QStringLiteral("storyBoard"), Qt::FindDirectChildrenOnly) : nullptr;
@@ -216,38 +218,76 @@ QString noteOfBoth(const QString &before, const QString &mine, const QString &no
     return n + QLatin1Char('\n') + m;
 }
 
-// What two devices changed in one file since both had "base": everything of both; where both changed the same value, theirs (clash is told).
-static QJsonObject joined(const QJsonObject &base, const QJsonObject &mine, const QJsonObject &theirs, bool *clash, bool notes = false)
+// What two devices changed in one file since both had "base": everything of both; where both changed the same value, theirs (clash is told,
+// but for what is one click and no words: a mark, a color, a place in the row).
+static QJsonObject joined(const QJsonObject &base, const QJsonObject &mine, const QJsonObject &theirs, bool *clash, const QString &in = QString())
 {
     QJsonObject out = theirs;
+    const bool notes = in == QLatin1String("notes"), marks = in == QLatin1String("marks");
     const QStringList here = mine.keys(), before = base.keys();
     QSet<QString> keys(here.begin(), here.end());
     keys.unite(QSet<QString>(before.begin(), before.end()));
+    // (how long a scene lasts is a number and its unit: never the number of one and the unit of the other)
+    const auto span = [](const QJsonObject &o) { return std::pair(o.value(QStringLiteral("lasts")), o.value(QStringLiteral("unit"))); };
+    if (in.isEmpty() && span(mine) != span(base) && span(theirs) != span(base)) {
+        keys.remove(QStringLiteral("lasts"));
+        keys.remove(QStringLiteral("unit"));
+        *clash = *clash || span(mine) != span(theirs);
+    }
     for (const QString &k : std::as_const(keys)) {
         const QJsonValue b = base.value(k), m = mine.value(k), t = theirs.value(k);
         if (m == b || m == t)
             continue;
-        const auto isPart = [](const QJsonValue &v) { return v.isObject() || v.isUndefined(); };
+        const auto isInner = [&](const QJsonValue &v) { return k != QLatin1String("when") && (v.isObject() || v.isUndefined()); }; // (a date is one thing)
+        const auto isList = [&](const QJsonValue &v) { return v.isArray() || v.isUndefined(); };
         if (t == b) {
             if (m.isUndefined())
                 out.remove(k);
             else
                 out.insert(k, m);
-        } else if (isPart(m) && isPart(t) && isPart(b)) {
-            const QJsonObject o = joined(b.toObject(), m.toObject(), t.toObject(), clash, k == QLatin1String("notes"));
+        } else if (isInner(m) && isInner(t) && isInner(b)) {
+            const QJsonObject o = joined(b.toObject(), m.toObject(), t.toObject(), clash, k);
             if (o.isEmpty())
                 out.remove(k);
             else
                 out.insert(k, o);
+        } else if ((k == QLatin1String("off") || k == QLatin1String("more") || k == QLatin1String("fine")) && isList(m) && isList(t) && isList(b)) {
+            const QStringList lb = strings(b), lm = strings(m);
+            QStringList l = strings(t);
+            l.removeIf([&](const QString &x) { return lb.contains(x) && !lm.contains(x); });
+            for (const QString &x : lm)
+                if (!lb.contains(x) && !l.contains(x))
+                    l << x;
+            setOrDrop(out, k, QJsonArray::fromStringList(l), l.isEmpty());
         } else if (notes && m.isString() && t.isString()) {
             out.insert(k, noteOfBoth(b.toString(), m.toString(), t.toString()));
-        } else if (!notes || (!m.isUndefined() && !t.isUndefined())) {
+        } else if (notes) {
+            if (t.isUndefined()) // (deleted there, changed here: the words stay)
+                out.insert(k, m);
+        } else if (!marks && k != QLatin1String("color") && k != QLatin1String("order") && k != QLatin1String("format")) {
             *clash = true;
-        } else if (t.isUndefined()) { // (deleted there, changed here: the words stay)
-            out.insert(k, m);
         }
     }
     return out;
+}
+
+bool isPart(const QString &path)
+{
+    Part part;
+    return path.startsWith(QLatin1String("tooldata/")) && path.endsWith(QLatin1String(".json")) && path.count(QLatin1Char('/')) == 2
+        && Board::partOf(path.section(QLatin1Char('/'), 1, 1), &part);
+}
+
+QByteArray mergeFiles(const QByteArray &standing, const QByteArray &other)
+{
+    const QJsonDocument a = QJsonDocument::fromJson(standing), b = QJsonDocument::fromJson(other);
+    if (!a.isObject() || !b.isObject())
+        return QByteArray();
+    bool clash = false;
+    const QJsonObject both = joined(QJsonObject(), b.object(), a.object(), &clash);
+    if (clash)
+        return QByteArray();
+    return both == a.object() ? standing : QJsonDocument(both).toJson(QJsonDocument::Compact);
 }
 
 void Board::readAgain(const QStringList &files, bool own)
@@ -298,6 +338,72 @@ void Board::readAgain(const QStringList &files, bool own)
         m_project->setUnsavedExtra(QStringLiteral("story"), QString(), false);
     for (int p : std::as_const(parts))
         emit changed(Part(p));
+}
+
+static SceneTime readTime(const QJsonObject &o)
+{
+    SceneTime t;
+    t.when = When::fromJson(o.value(QStringLiteral("when")).toObject());
+    t.lasts = qBound(0, o.value(QStringLiteral("lasts")).toInt(), 999999);
+    const QString u = o.value(QStringLiteral("unit")).toString();
+    t.unit = u == QLatin1String("min") ? Unit::Minutes : u == QLatin1String("d") ? Unit::Days : u == QLatin1String("w") ? Unit::Weeks : Unit::Hours;
+    t.fine = strings(o.value(QStringLiteral("fine")));
+    return t;
+}
+
+QString wordsOfFile(const QString &folder, const QString &path, const QByteArray &bytes)
+{
+    const QJsonObject o = QJsonDocument::fromJson(bytes).object();
+    QStringList l;
+    const auto say = [&](const QString &name, const QString &value) {
+        if (!value.isEmpty())
+            l << name + QLatin1Char(' ') + value;
+    };
+    if (path == calendarFile()) {
+        const Calendar c = Calendar::fromJson(o);
+        l << (c.kind == Calendar::Own ? S::tr("A calendar of its own, for an invented world") : c.kind == Calendar::Real ? S::tr("Real dates: 4 March 1923") : S::tr("The days are counted: day 1, day 2, ..."));
+        if (c.kind == Calendar::Own) {
+            for (const Calendar::Month &m : c.months)
+                say(m.name + QLatin1Char(':'), S::tr("%n day(s)", nullptr, m.days));
+            say(S::tr("Days of the week:"), c.weekdays.join(QStringLiteral(", ")));
+            say(S::tr("After the year:"), c.era);
+        }
+    } else if (path.startsWith(QLatin1String("tooldata/") + Board::folderOf(Part::Time) + QLatin1Char('/'))) {
+        QJsonObject c;
+        readJson(folder + QLatin1Char('/') + calendarFile(), &c);
+        const Calendar calendar = Calendar::fromJson(c);
+        const SceneTime t = readTime(o);
+        if (t.when.set)
+            l << QStringLiteral("%1 %2").arg(calendar.dateText(t.when, true), calendar.timeText(t.when)).trimmed();
+        if (t.lasts > 0)
+            say(S::tr("Lasts:"), t.unit == Unit::Minutes ? S::tr("%n minute(s)", nullptr, t.lasts)
+                                : t.unit == Unit::Days  ? S::tr("%n day(s)", nullptr, t.lasts)
+                                : t.unit == Unit::Weeks ? S::tr("%n week(s)", nullptr, t.lasts)
+                                                        : S::tr("%n hour(s)", nullptr, t.lasts));
+    } else {
+        for (const char *key : {"name", "about"})
+            if (const QString v = o.value(QLatin1String(key)).toString(); !v.isEmpty())
+                l << v;
+        const QJsonObject notes = o.value(QStringLiteral("notes")).toObject();
+        for (const QJsonValue &n : notes)
+            l << n.toString();
+        l << strings(o.value(QStringLiteral("more"))) << strings(o.value(QStringLiteral("off")));
+    }
+    return l.join(QLatin1Char('\n'));
+}
+
+QString titleOfFile(const Project *project, const QString &path)
+{
+    Part part;
+    if (!Board::partOf(path.section(QLatin1Char('/'), 1, 1), &part))
+        return QString();
+    const QString name = path.section(QLatin1Char('/'), 2).chopped(5);
+    QString of;
+    if (path == calendarFile())
+        of = S::tr("Calendar");
+    else if (const BinderItem *item = project && name.startsWith(QLatin1String("s-")) ? project->item(name.mid(2)) : nullptr)
+        of = item->title;
+    return of.isEmpty() ? Board::partName(part) : QStringLiteral("%1: %2").arg(Board::partName(part), of);
 }
 
 // The lists of the board from the file's content (an absent file: what came from it goes)
@@ -371,12 +477,7 @@ void Board::parse(const QString &file)
     } else if (name == QLatin1String("calendar")) {
         m_calendar = Calendar::fromJson(o);
     } else if (name.startsWith(QLatin1String("s-"))) {
-        SceneTime t;
-        t.when = When::fromJson(o.value(QStringLiteral("when")).toObject());
-        t.lasts = qBound(0, o.value(QStringLiteral("lasts")).toInt(), 999999);
-        const QString u = o.value(QStringLiteral("unit")).toString();
-        t.unit = u == QLatin1String("min") ? Unit::Minutes : u == QLatin1String("d") ? Unit::Days : u == QLatin1String("w") ? Unit::Weeks : Unit::Hours;
-        t.fine = strings(o.value(QStringLiteral("fine")));
+        const SceneTime t = readTime(o);
         const QString scene = idIn("scene");
         if (t == SceneTime())
             m_times.remove(scene);

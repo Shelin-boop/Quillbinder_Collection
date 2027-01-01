@@ -87,6 +87,15 @@ struct SceneTime {
 // A note that was "before" when somebody began to type, is "mine" now, and became "now" meanwhile on another device: nobody's words go
 QString noteOfBoth(const QString &before, const QString &mine, const QString &now);
 
+// Live Sync, two devices that knew nothing of each other (Reconcile.cpp). A file of the board?
+bool isPart(const QString &path);
+// The one file with everything of both: both notes of a cell, the places and names of both; a mark, a color and a place in the row as `standing`
+// has them. Empty: the writer is asked (two names of one plot line, two times of one scene), or one of the two is damaged.
+QByteArray mergeFiles(const QByteArray &standing, const QByteArray &other);
+// ... and for that question: what the file says, a line for each thing (`folder`: the project's, for the calendar), and what it is called
+QString wordsOfFile(const QString &folder, const QString &path, const QByteArray &bytes);
+QString titleOfFile(const Project *project, const QString &path);
+
 class Board : public QObject
 {
     Q_OBJECT
@@ -95,7 +104,7 @@ public:
     static Board *of(Project *project);
     static Board *existing(const Project *project);
 
-    Project *project() const { return m_project; }
+    Project *project() const;
     // may this device change the scene's (or the whole part's) data now? (a shared project: Live Sync off, the Reader role, another device writes in it)
     bool canChange(Part part, const QString &scene = QString()) const;
 

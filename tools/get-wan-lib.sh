@@ -29,6 +29,7 @@ trap 'rm -rf "$W"' EXIT
 curl -sfL --retry 3 -o "$W/SHA256SUMS.txt" "$REPO/SHA256SUMS.txt"
 name=$(grep -E ' [^ ]*-x86_64\.AppImage$' "$W/SHA256SUMS.txt" | grep -v -- -full- | awk '{print $2}' | head -1)
 [ -n "$name" ] || name=$(grep -E ' [^ ]*-full-[^ ]*x86_64\.AppImage$' "$W/SHA256SUMS.txt" | awk '{print $2}' | head -1)
+[ -n "$name" ] || name=$(grep -E ' Quillbinder-[0-9.]+-Linux\.AppImage$' "$W/SHA256SUMS.txt" | awk '{print $2}' | head -1)   # (the names since 0.116.0)
 [ -n "$name" ] || { echo "no AppImage in $TAG's SHA256SUMS.txt"; exit 1; }
 want=$(grep -F " $name" "$W/SHA256SUMS.txt" | awk '{print $1}' | head -1)
 if [ ! -f "$OUT/Quillbinder.AppImage" ] || [ "$(sha256sum "$OUT/Quillbinder.AppImage" | cut -d' ' -f1)" != "$want" ]; then

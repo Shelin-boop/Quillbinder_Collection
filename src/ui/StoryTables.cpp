@@ -1268,8 +1268,21 @@ void StoryTable::fitSizes()
         m_side->setDefaultSectionSize(qMax(windowcare::tabletMode() ? 32 : 26, fm.height() + 12));
     } else if (m_look == TopHeader::DaysLook) {
         m_side->setDefaultSectionSize(fm.lineSpacing() * 3 + 18);
-        for (int i = 0; i < columns; ++i)
-            m_top->resizeSection(i, model()->headerData(i, Qt::Horizontal, HeadRole).toBool() ? fm.height() * 3 : fm.height() * 7);
+        // (a day with one scene is as wide as its date, "28 Frostmoon 412")
+        QFont bold = font();
+        bold.setBold(true);
+        const QFontMetrics fb(bold);
+        const auto *days = qobject_cast<const TimeModel *>(model());
+        for (int i = 0; i < columns; ++i) {
+            int width = model()->headerData(i, Qt::Horizontal, HeadRole).toBool() ? fm.height() * 3 : fm.height() * 7;
+            if (days && days->columns().at(i).placed >= 0) {
+                const int group = days->columns().at(i).group;
+                const bool alone = (i == 0 || days->columns().at(i - 1).group != group) && (i + 1 == columns || days->columns().at(i + 1).group != group);
+                if (alone)
+                    width = qBound(width, fb.horizontalAdvance(days->dayText(i)) + 16, fm.height() * 12);
+            }
+            m_top->resizeSection(i, width);
+        }
     } else {
         // the columns share the room, when there is any; a note shows up to six lines
         const int room = viewport()->width(), least = fm.height() * 11;
@@ -1310,6 +1323,16 @@ void StoryTable::paintEvent(QPaintEvent *e)
     QPainter p(viewport());
     p.setPen(palette().color(QPalette::Text));
     p.drawText(viewport()->rect().adjusted(24, 24, -24, -24), Qt::AlignTop | Qt::AlignLeft | Qt::TextWordWrap, m_hint);
+}
+
+bool StoryTable::event(QEvent *e)
+{
+    // F2 opens a note here; it is never "Rename" of the main window, also where the system does not say which window is the active one
+    if (e->type() == QEvent::ShortcutOverride && m_look == TopHeader::Lying && static_cast<QKeyEvent *>(e)->key() == Qt::Key_F2 && static_cast<QKeyEvent *>(e)->modifiers() == Qt::NoModifier) {
+        e->accept();
+        return true;
+    }
+    return QTableView::event(e);
 }
 
 void StoryTable::dragEnterEvent(QDragEnterEvent *e)

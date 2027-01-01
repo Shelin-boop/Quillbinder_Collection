@@ -149,6 +149,22 @@ static void order(const QString &W)
     board->undo();
     board->undo();
     check(text().contains(QS("5 6 12")), QS("(Undo takes the dates back)"), text());
+
+    // what a question of Live Sync says about two versions of such a file: words, never the numbers of the file
+    const auto json = [](const QJsonObject &o) { return QJsonDocument(o).toJson(QJsonDocument::Compact); };
+    const QString file = QS("tooldata/story-timeline/s-") + b.scenes[1];
+    check(titleOfFile(p.get(), file + QS(".json")) == QS("Story Timeline: A Room Above the Inn"), QS("A question names the table and the scene"), titleOfFile(p.get(), file + QS(".json")));
+    Calendar own = Calendar::ownStandard();
+    own.months[0].name = QS("Frostmoon");
+    board->setCalendar(own, {});
+    check(board->flush(), QS("(written)"));
+    QString words = wordsOfFile(b.folder, file + QS(".json"),
+                                json({{QS("when"), QJsonObject{{QS("year"), 412}, {QS("month"), 1}, {QS("day"), 3}, {QS("minute"), 870}}}, {QS("lasts"), 2}, {QS("unit"), QS("h")}}));
+    check(words.contains(QS("3 Frostmoon 412")) && words.contains(QS("14:30")) && words.contains(QS("2 hours")), QS("... and says the date in the calendar of the story, the time, and how long it lasts"), words);
+    words = wordsOfFile(b.folder, QS("tooldata/story-timeline/calendar.json"), json(own.toJson()));
+    check(words.contains(QS("Frostmoon: 30 days")) && titleOfFile(p.get(), QS("tooldata/story-timeline/calendar.json")) == QS("Story Timeline: Calendar"), QS("... and the months of two calendars"), words);
+    words = wordsOfFile(b.folder, QS("tooldata/plot-grid/l-rope.json"), json({{QS("line"), QS("rope")}, {QS("name"), QS("The rope")}, {QS("color"), QS("#2a78d6")}, {QS("order"), 2}}));
+    check(words == QS("The rope"), QS("... and the name of a plot line"), words);
 }
 
 // ---------------------------------------------------------------- two places at once

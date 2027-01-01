@@ -958,6 +958,8 @@ static const AuditEntry kAudit[] = {
     {"src/core/Launcher.cpp", "outside", "launcher files of the desktop"},
     {"src/core/MindMap.cpp", "gated", "Board::save writes through safesave::write and commit and removes an emptied board's file with safesave::removeFile"},
     {"src/core/Objects.cpp", "gated", "objects are saved through savebatch::put; the removal of an object's file and of replaced pictures through safesave::removeFile; a damaged schema is kept aside with safesave::copyFile"},
+    {"src/core/Series.cpp", "gated", "0.116.0: the files of the series through savebatch::put, pictures and copies of damaged files through safesave; only this book's own folder, never another book's"},
+    {"src/core/SeriesPlaces.cpp", "outside", "0.116.0: series-books.json in the data folder: where the books of a series lie on this device"},
     {"src/core/OutlineProject.cpp", "outside", "makes a new project (the welcome project, templates): never a follower's"},
     {"src/core/PathSafety.cpp", "gated", "removeTreeInside asks the gate"},
     {"src/core/DecryptCopy.cpp", "outside", "0.113.0, Decrypt a Project...: a readable copy in a new folder that the writer chooses, never inside a project; the project itself is only read"},

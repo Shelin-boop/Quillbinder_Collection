@@ -74,7 +74,7 @@ If the NAS says that it cannot fetch the image, or if your NAS has no access to 
 
 You can bring the image to the NAS as a file.
 
-1. On your computer, open the [download page of {{APP}}](https://shelin-boop.github.io/Quillbinder_Collection/). Under **Servers**, download the file `quillbinder-server-<version>-docker-image.tar.gz`. Do not unpack it.
+1. On your computer, open the [download page of {{APP}}](https://shelin-boop.github.io/Quillbinder_Collection/). Under **Servers**, download the file `Quillbinder-<version>-Linux-NAS-Server.tar.gz`. Do not unpack it.
 2. **Copy this file into a folder on the NAS,** for example into the folder `quillbinder` that you made. This step is easily missed: the Docker app can only choose files that are on the NAS, not files on your computer.
 3. In the Docker app, choose **Image**, and there the button for importing (it may be named differently in your version, for example "Import", "Add", or "Local"). Choose the file on the NAS. The import takes a moment; after it the list shows `ghcr.io/shelin-boop/quillbinder-server`.
 4. Go back to 2.4 and press **Deploy**. The NAS now takes the image that is there. The file may be deleted afterward.

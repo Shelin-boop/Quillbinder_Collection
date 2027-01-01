@@ -116,7 +116,7 @@ QB_SCRIV_SAMPLE=/path/to/sample.scriv QT_QPA_PLATFORM=offscreen ./build/tests/qb
 packaging/linux/build-appimage.sh      # downloads linuxdeploy/appimagetool on first run
 ```
 
-The result is `build-appimage/Quillbinder-<version>-x86_64.AppImage`. It uses
+The result is `build-appimage/Quillbinder-<version>-<label>-x86_64.AppImage`. It uses
 the static AppImage runtime, so it does not need libfuse2. The script checks with
 `tools/collect-licenses.py --check` that every library it carries has its license text, and puts the
 texts into the AppImage (`usr/share/doc/quillbinder/licenses`).

@@ -224,6 +224,7 @@ signals:
     void columnMenu(int column, const QPoint &globalPos);
 
 protected:
+    bool event(QEvent *e) override;
     void changeEvent(QEvent *e) override;
     void paintEvent(QPaintEvent *e) override;
     void resizeEvent(QResizeEvent *e) override;

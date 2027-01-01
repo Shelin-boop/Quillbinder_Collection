@@ -121,7 +121,7 @@ jobs:
           fi
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             # (0.60) a release without the full version gets everything built and uploaded again
-            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -q -- '-full-.*\.AppImage$'; then
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Eq -- '(-full-.*|-Linux)\.AppImage$'; then
               echo "The release $TAG exists already: nothing to build."
               echo "build=false" >> "$GITHUB_OUTPUT"
             else
@@ -390,7 +390,7 @@ jobs:
           ls -la dist
 
       - name: Check the AppImage
-        run: tools/ci-step.sh e2e packaging/linux/e2e-appimage.sh "$(ls dist/*-x86_64.AppImage | grep -v -- -full-)" - /tmp/e2e
+        run: tools/ci-step.sh e2e packaging/linux/e2e-appimage.sh "$(ls dist/*-x86_64.AppImage)" - /tmp/e2e
 
       - name: Third-party source code
         run: tools/ci-step.sh sources python3 -I tools/collect-sources.py sources
@@ -662,11 +662,11 @@ jobs:
           mkdir -p build-nas-image nas-image
           tar -C build-nas-image -xzf nas/nas-image-context.tar.gz
           tools/ci-step.sh nas-image nas-server/packaging/build-image.sh --image-only build-nas-image
-          cp build-nas-image/quillbinder-server-*-docker-image.tar.gz build-nas-image/compose.yaml build-nas-image/compose-de.yaml nas-image/
+          cp build-nas-image/Quillbinder-*-Linux-NAS-Server.tar.gz build-nas-image/compose.yaml build-nas-image/compose-de.yaml nas-image/
           ls -la nas-image
 
       - name: Check the image
-        run: tools/ci-step.sh nas-check nas-server/packaging/check-image.sh nas-image/quillbinder-server-*-docker-image.tar.gz
+        run: tools/ci-step.sh nas-check nas-server/packaging/check-image.sh nas-image/Quillbinder-*-Linux-NAS-Server.tar.gz
 
       - name: Hand the image to the job "sign-checksums"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -812,16 +812,16 @@ jobs:
           cp signed/*.qbpkg dist/                          # the signed packages take the place of the unsigned ones
           cp unsigned/packaging/tools/* packaging/tools/
           chmod +x packaging/tools/* dist/*.AppImage       # (artifacts do not keep the executable bit)
-          cp "$(ls dist/*-x86_64.AppImage | grep -v -- -full-)" build-appimage/
+          cp "$(ls dist/*-x86_64.AppImage)" build-appimage/
           tools/ci-step.sh full packaging/linux/build-full-appimage.sh build-appimage dist
-          cp build-appimage/*-full-*.AppImage dist/
+          cp build-appimage/*-Linux.AppImage dist/
           # 0.94.0: the installed size of the add-ons inside, for the download page (it is not a file of the release: it
           # travels in the artifact "assembled" and then in "release-files", beside dist)
           python3 -I tools/full-addons-size.py dist full-addons-size
           ls -la dist
 
       - name: Check the full version
-        run: tools/ci-step.sh e2e-full packaging/linux/e2e-appimage.sh "$(ls dist/*-full-*-x86_64.AppImage)" - /tmp/e2e-full
+        run: tools/ci-step.sh e2e-full packaging/linux/e2e-appimage.sh "$(ls dist/*-Linux.AppImage)" - /tmp/e2e-full
 
       - name: Hand the files to the job "sign-checksums"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -903,7 +903,7 @@ jobs:
           # 0.108.0 (items 354, 355): the release carries the full AppImage
           # (the program with every part, add-on and engine inside) and no other program file; the small AppImage, the program
           # update and the packages are only the steps to it. The update file then offers the full AppImage.
-          cp assembled/dist/*-full-*-x86_64.AppImage release/dist/
+          cp assembled/dist/*-Linux.AppImage release/dist/
           cp assembled/unsigned/tserver/*.AppImage release/dist/   # 0.110.0: the translation server
           cp nas-image/* release/dist/                              # 0.111.0: the server for a NAS and its texts for the Docker app
           cp -r assembled/unsigned/sources/. release/sources/
@@ -1012,7 +1012,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          tools/ci-step.sh nas-registry nas-server/packaging/publish-image.sh nas-image/quillbinder-server-*-docker-image.tar.gz
+          tools/ci-step.sh nas-registry nas-server/packaging/publish-image.sh nas-image/Quillbinder-*-Linux-NAS-Server.tar.gz
           docker logout ghcr.io
 
       - name: The end of the failed step's log (as an annotation)
