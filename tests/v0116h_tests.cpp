@@ -21,7 +21,9 @@ static const char *kSuite = "v0116h";
 
 #include <QDir>
 #include <QFile>
-#include <QPainter>
+#include <QInputDialog>
+#include <QTimer>
+#include <QTranslator>
 #include <csignal>
 
 // the server, the writer's PC, and a tablet, all with one project that is on the server
@@ -208,6 +210,18 @@ static void testSleep(const QString &tmp)
     check(waitFor([&] { return !w.hosting(w.desk); }, 60000) && isIn(w.desk, w.uuid, 60000), QS("it wakes up, and follows the server"), [&] { return w.all(); });
     check(waitFor([&] { return w.onServer(w.doc).contains("Typed in the moment of waking up."); }, 60000) && w.sameAs(w.folder) && questionsOf(w.folder) == 0, QS("what was typed just then is on the server"), [&] { return w.all(); });
     check(w.back(), QS("... which goes on hosting"), [&] { return w.all(); });
+
+    // the server is stopped while the PC sleeps and the tablet is used: the PC still looks connected, and is the first in the order
+    w.tablet.start();
+    w.desk.run("handback", {{QS("ms"), 0}});
+    check(isIn(w.tablet, w.uuid, 60000) && waitFor([&] { return w.n.b.live().contains(QS("<option value=\"%1\">").arg(w.tablet.id)) && w.n.b.live().contains(QS("<option value=\"%1\">").arg(w.desk.id)); }, 30000),
+          QS("(the tablet is on, too)"), [&] { return w.all(); });
+    signalTo(w.desk.proc, SIGSTOP);
+    const qint64 took = w.n.s.stop();
+    check(took >= 0 && took < 9000 && waitFor([&] { return w.hosting(w.tablet); }, 5000), QS("the PC sleeps when the server is stopped: the tablet stands in"), [&] { return QString::number(took) + QLatin1Char(' ') + dump(w.tablet.state(w.uuid)) + w.n.s.log; });
+    write(w.tablet, w.onTablet, w.doc2, QS("On the sofa, without the server."));
+    signalTo(w.desk.proc, SIGCONT);
+    check(w.n.start() && w.back(60000) && w.same(60000) && w.onServer(w.doc2).contains("On the sofa") && questionsOf(w.folder) == 0, QS("the server is there again, and the PC is awake: all have the tablet's text"), [&] { return w.all(); });
 }
 
 // ================================================================== choice
@@ -255,18 +269,35 @@ static void testChoice(const QString &tmp)
     pause(3000);
     qputenv("QB_TEST_HANDBACK_MS", "600000");
     tablet.run("handback", {{QS("ms"), 600000}});
-    check(n.s.stop() >= 0 && waitFor([&] { return svc.isHosting(uuid); }, 30000) && n.start() && waitFor([&] { return svc.copyComplete(uuid, server) && svc.copyComplete(uuid, tablet.id); }, 60000),
-          QS("the PC stands in for the server"), [&] { return n.says(); });
-    QString asked;
-    livesync::dialogHooks().pickItem = [&](QWidget *, const QString &, const QString &label, const QStringList &names) {
-        asked = label;
-        return names.contains(QS("Tablet")) ? QS("Tablet") : QString();
+    check(n.s.stop() >= 0 && waitFor([&] { return svc.isHosting(uuid); }, 30000) && waitFor([&] { return svc.copyComplete(uuid, tablet.id); }, 60000), QS("the PC stands in for the server"), [&] { return n.says(); });
+    // the window of Transfer Hosting...: `choose` "" cancels it
+    const auto ask = [&](const QString &picture, const QString &choose) {
+        QString label;
+        QTimer::singleShot(300, qApp, [&] {
+            auto *d = qobject_cast<QInputDialog *>(QApplication::activeModalWidget());
+            if (!d)
+                return;
+            shot(d, picture);
+            label = d->labelText();
+            d->setTextValue(choose);
+            choose.isEmpty() ? d->reject() : d->accept();
+        });
+        livesync::transferHostingFlow(desk.w, uuid);
+        return label;
     };
-    check(livesync::transferHostingFlow(desk.w, uuid) && asked.contains(QLatin1String("hosts this project whenever it is there")) && asked.contains(QLatin1String("\"NAS <1>\"")), QS("(Transfer Hosting... says what the choice means)"), asked);
-    livesync::dialogHooks().pickItem = nullptr;
+    {
+        QTranslator german;
+        check(german.load(QS(":/translations/quillbinder_de.qm")) && QCoreApplication::installTranslator(&german), QS("(German)"));
+        const QString label = ask(QS("transfer-de"), QString());
+        check(label.startsWith(QS("Der Server \u201eNAS <1>\u201c hostet dieses Projekt")) && svc.isHosting(uuid), QS("(the window in German, and Cancel changes nothing)"), label);
+        QCoreApplication::removeTranslator(&german);
+    }
+    const QString label = ask(QS("transfer"), QS("Tablet"));
+    check(label.startsWith(QLatin1String("The server \"NAS <1>\" hosts this project whenever it is there.")), QS("(Transfer Hosting... says what the choice means)"), label);
     qunsetenv("QB_TEST_HANDBACK_MS");
     tablet.run("handback", {{QS("ms"), 0}});
-    check(waitFor([&] { return is(tablet.state(uuid), "hosting"); }, 20000) && main().isEmpty(), QS("Transfer Hosting on the PC, to the tablet"), [&] { return dump(tablet.state(uuid)) + n.says(); });
+    check(waitFor([&] { return is(tablet.state(uuid), "hosting"); }, 20000) && main().isEmpty(), QS("Transfer Hosting on the PC, to the tablet, while the server is off"), [&] { return dump(tablet.state(uuid)) + n.says(); });
+    check(n.start() && waitFor([&] { return n.b.live().contains(QLatin1String("hosts it. The copy here is up to date")); }, 60000), QS("(the server is there again)"), [&] { return n.says(); });
     pause(20000);
     check(is(tablet.state(uuid), "hosting"), QS("... which keeps the project, although the server is there"), [&] { return dump(tablet.state(uuid)) + n.says(); });
 }

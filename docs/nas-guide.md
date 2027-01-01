@@ -109,7 +109,7 @@ A device that is let in can open and change every project on the server that is 
 
 From then on, the server hosts the project. You go on writing as before, and none of your other devices has to be switched on for that. Projects in Scrivener format cannot be put on a server; save them as a {{APP}} project first.
 
-While the server is switched off, or being updated, one of your devices hosts the project. The server gets it back by itself about a minute after it is there again, or at once when you close {{APP}} on that device.
+The server is the main host of every project on it. While it is switched off, or being updated, one of your devices stands in. A few seconds after the server is there again, it gets the project back by itself, in the next short pause in your typing; you need not close anything, and no other device has to be on. When the device that stood in was switched off or is asleep, the server takes over after two minutes. To let another device host a project for good, choose **Transfer Hosting...** on the server's page.
 
 ### 3.3 Open the project on another device
 

@@ -890,12 +890,14 @@ void Authority::onAuthority(const QString &from, const QJsonObject &m)
     bool hasNext = false;
     if (m.contains(QStringLiteral("membership"))) {
         QString why;
-        hasNext = Membership::fromJson(m.value(QStringLiteral("membership")).toObject(), &next, &why) && next.version > m_members.version;
+        hasNext = Membership::fromJson(m.value(QStringLiteral("membership")).toObject(), &next, &why) && next.version >= m_members.version;
     }
     bool took = false;
-    auto take = [&](const QString &signer) {
+    auto take = [&](const QString &signer, bool tie = false) {
         QString why;
-        if (!hasNext || signer.isEmpty() || !m_members.acceptsSuccessor(next, signer, &why))
+        Membership mine = m_members;
+        mine.version -= tie ? 1 : 0;
+        if (!hasNext || signer.isEmpty() || !mine.acceptsSuccessor(next, signer, &why))
             return false;
         took = true;
         m_members = next;
@@ -905,8 +907,20 @@ void Authority::onAuthority(const QString &from, const QJsonObject &m)
     };
     ChainResult r = verifyChain(chain, m_members, m_rec.chain);
     if (r.ok) {
-        if (!take(r.host))
-            take(m_rec.host);
+        // 0.116.0: ... or a host in between, from the last step on that both chains have. (The writer chose another main device while this one was off, and the
+        // device that hosted then gave the hosting on. Without its list, two hosts with the same epoch each went by their own order, and stayed hosts for good.)
+        int common = -1;
+        for (int i = 0; i < chain.size(); ++i)
+            if (m_rec.chain.contains(chain.at(i)))
+                common = i;
+        QStringList signers{r.host, m_rec.host};
+        for (int i = common; common >= 0 && i < chain.size(); ++i)
+            signers << chain.at(i).host;
+        // Two such hosts, each with a list of its own that has the same number: both take the same one of the two
+        const auto digest = [](const Membership &x) { return QCryptographicHash::hash(QJsonDocument(x.toJson()).toJson(QJsonDocument::Compact), QCryptographicHash::Sha256); };
+        const bool tie = hasNext && r.epoch == m_rec.epoch && r.host != m_rec.host && next.version == m_members.version && digest(next) < digest(m_members);
+        for (int i = 0; i < signers.size() && !took; ++i)
+            take(signers.at(i), tie);
     } else if (take(m_rec.host)) {
         // the current host's own new list may name the device the chain hands on to
         r = verifyChain(chain, m_members, m_rec.chain);

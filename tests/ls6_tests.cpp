@@ -1214,6 +1214,52 @@ static void testMainServer()
         w.net.step(300000);
         check(!w.S->auth->isHost(), "and the server does not take it when the PC is away: what was signed before does not count any more", w.hosts());
     }
+    { // the same, while the server is off: it does not know of it, and takes the hosting with what was signed before
+        ServerWorld w(true);
+        check(w.away(), "the PC hosts", w.hosts());
+        QList<Member> order = w.P->auth->membership().members;
+        std::stable_sort(order.begin(), order.end(), [&](const Member &a, const Member &b) { return a.id == w.Q->deviceId() && b.id != w.Q->deviceId(); });
+        check(w.P->auth->publishMembership(order, &w.why) && w.P->auth->transferHosting(w.Q->deviceId(), &w.why), "the writer gives the project to the other PC for good, while the server is off", w.why);
+        w.net.step(3000);
+        w.net.partition({{w.S}, {w.P, w.Q, w.T}});
+        w.crashAndRestart(w.S);
+        w.net.step(130000);
+        check(w.Q->auth->isHost() && w.S->auth->isHost(), "(the server is started without a connection)", w.hosts());
+        w.net.violated = false;
+        w.net.violation.clear();
+        w.net.joinAll();
+        w.net.step(3000);
+        w.same(w.S, w.Q);
+        for (Node *x : {w.S, w.P, w.Q})
+            for (Node *y : {w.S, w.P, w.Q})
+                if (x != y)
+                    x->auth->setPeerInSync(y->deviceId(), true);
+        w.net.step(70000);
+        check(w.Q->auth->isHost() && w.follows(w.S, w.Q) && w.follows(w.P, w.Q) && w.follows(w.T, w.Q) && w.net.liveHosts() == 1, "they meet: what the writer decided counts", w.hosts() + (w.Q->auth->isHost() ? QString() : QStringLiteral(" Q does not host")));
+        w.net.step(300000);
+        check(w.Q->auth->isHost() && w.S->auth->mainServer().isEmpty(), "... for good", w.hosts());
+    }
+    for (int i = 0; i < 6; ++i) { // ... and the server changed its list of devices meanwhile, too (which of the two lists counts is chance, but it is the same everywhere)
+        ServerWorld w(true);
+        bool ok = w.away();
+        QList<Member> order = w.P->auth->membership().members;
+        std::stable_sort(order.begin(), order.end(), [&](const Member &a, const Member &b) { return a.id == w.Q->deviceId() && b.id != w.Q->deviceId(); });
+        ok = ok && w.P->auth->publishMembership(order, &w.why) && w.P->auth->transferHosting(w.Q->deviceId(), &w.why);
+        w.net.step(3000);
+        w.net.partition({{w.S}, {w.P, w.Q, w.T}});
+        w.crashAndRestart(w.S);
+        w.net.step(130000);
+        QList<Member> named = w.S->auth->membership().members;
+        named.last().name += QStringLiteral("!");
+        ok = ok && w.Q->auth->isHost() && w.S->auth->isHost() && w.S->auth->publishMembership(named, &w.why) && w.S->auth->membership().version == w.Q->auth->membership().version;
+        w.net.violated = false;
+        w.net.violation.clear();
+        w.net.joinAll();
+        w.net.step(5000);
+        const QJsonObject list = w.S->auth->membership().toJson();
+        check(ok && w.net.liveHosts() == 1 && w.S->auth->host() == w.Q->auth->host() && w.P->auth->host() == w.S->auth->host() && list == w.Q->auth->membership().toJson(),
+              "two lists of devices with one number: one host all the same", w.hosts());
+    }
     { // what the server must not believe
         ServerWorld w(true);
         check(w.away(), "the PC hosts", w.hosts());
@@ -1230,6 +1276,24 @@ static void testMainServer()
         Proof p = makeHandover(QStringLiteral("proj-1"), 2, 3, w.S->deviceId(), 0, QStringLiteral("x"), locksDigestOf(QJsonArray()), *w.Q->id);
         p.signer = w.P->deviceId();
         check(!told(w.P, p) && w.S->auth->record().back == real, "nor one with a wrong signature");
+        { // a device that hosted once and does not any more has no say in who may host
+            ServerWorld u(true);
+            const bool ok = u.S->auth->transferHosting(u.P->deviceId(), &u.why);
+            u.net.step(3000);
+            u.P->auth->setPeerInSync(u.S->deviceId(), true);
+            u.net.step(20000);
+            Membership own = u.S->auth->membership();
+            const qint64 version = own.version;
+            own.version += 5;
+            own.members.swapItemsAt(0, 1);
+            own.signWith(*u.P->id);
+            QJsonArray chain;
+            for (const Proof &x : u.S->auth->chain())
+                chain.append(x.toJson());
+            const QJsonObject m = proto::make(proto::T::AUTHORITY, QStringLiteral("proj-1"), {{QStringLiteral("chain"), chain}, {QStringLiteral("membership"), own.toJson()}});
+            u.Q->auth->handleMessage(u.P->deviceId(), m), u.S->auth->handleMessage(u.P->deviceId(), m);
+            check(ok && u.S->auth->isHost() && u.Q->auth->membership().version == version && u.S->auth->membership().version == version, "a former host's own list of devices is not taken", u.hosts());
+        }
         // a tablet or a PC that is the first in the order is no server: as before
         World v({QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C")}, QStringLiteral("A"));
         v.net.step(3000);

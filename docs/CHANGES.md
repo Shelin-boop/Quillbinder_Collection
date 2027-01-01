@@ -7,6 +7,13 @@ Manual in the program) describes every function.
 
 <!-- 0.116 part: the NAS is the main server of a project put on it -->
 
+- **Your NAS server is the main host of every project that you put on it, until you decide otherwise.** While the server is off or being updated, another of your devices stands in, and you go on writing. As soon as the server is there again and has everything that was written
+  meanwhile, it gets the project back: in the next short pause in your typing, a few seconds later, even after a week. Before, it took a minute, and sometimes another device had to be on. You need not close anything, and your other devices can stay off.
+- **The server takes a project over alone when the device that stood in is gone without a word.** When your PC is switched off, out of battery, or asleep while it hosts the project, the server goes on with it after two minutes. Before, with three or more devices, a second
+  one had to be on. What was still on the PC arrives when it is on again: a text changed on one side is taken over, and one changed on both sides becomes a question with both versions.
+- **Transfer Hosting... on a device counts for good, as on the server's page.** The device that you choose keeps the project, also when the server is there, until you choose the server again. The window says so for a project on a server.
+- **When you stop the server, it hands a project to the next device that answers.** Before, it asked only the first one in the order. When that was a PC that was asleep or had just been switched off, the tablet in your hands did not become the host: it went on alone, and your other devices did not see its changes before the server was there again.
+- **These rules need {{APP}} 0.116 on your devices and on the server.** Older devices and servers, from 0.113 on, go on working with new ones as before: a PC with 0.115 gives the project back after about a minute.
 - **A device that hosted a project for a while gives it back to your NAS server again.** When {{APP}} was open on the PC while the server was switched off, or its locks were closed, and no other device was there, the PC tried again and again to be made the host. If it
   hosted the project later, those old tries kept it from giving the project back, for good and without a word: the server only followed, and closing {{APP}} showed "Close and Stop Hosting" each time. A project in that state is put right by the update. No text was lost by it.
 - **The server's page says when the device that hosts a project cannot be reached.** A few seconds after that device was switched off, the page said again that it hosts the project and that "The copy here is up to date".

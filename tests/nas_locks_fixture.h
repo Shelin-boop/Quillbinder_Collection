@@ -273,6 +273,10 @@ static int deviceMain()
             return {{QStringLiteral("ok"), dev.svc->stopSharing(uuid)}};
         if (what == QLatin1String("away"))
             c.value(QStringLiteral("on")).toBool() ? qputenv("QB_TEST_AWAY", "1") : qunsetenv("QB_TEST_AWAY");
+        if (what == QLatin1String("handback")) { // how long the server has to be there before this device gives it a project back (0: as always)
+            const int ms = c.value(QStringLiteral("ms")).toInt();
+            ms > 0 ? qputenv("QB_TEST_HANDBACK_MS", QByteArray::number(ms)) : qunsetenv("QB_TEST_HANDBACK_MS");
+        }
         if (what == QLatin1String("stop"))
             dev.svc->stop();
         if (what == QLatin1String("start"))

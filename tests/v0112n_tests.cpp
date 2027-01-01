@@ -1344,13 +1344,16 @@ static void testOwnKeys(const QString &tmp)
     // the PC reaches the project when the server has it back: a minute after its start, Authority::kHandbackMs. 60 s of waiting were too short for that)
     check(h.desk.svc->start(&h.err) && waitFor([&] { return textIn(h.m.folder, h.m.ch1).contains("Written on the road."); }, 150000), QStringLiteral("switched on again, the PC gets all of it"), [&] { return h.err + h.says(); });
 
-    // (while the server is off, a device hosts the project, and the server gets it back a minute after its start: the tick goes in that minute)
+    // (while the server is off, a device hosts the project, and the server gets it back after its start. The tick goes in between: the tablet waits for a minute
+    // here, as before 0.116.0. The server may have got the project back a moment ago, and hands it over only to a device whose copy it knows to be complete)
     std::printf("== the tablet's tick is taken away, while the tablet hosts the project\n");
+    h.tablet.run("handback", {{QStringLiteral("ms"), 60000}});
+    check(waitFor([&] { return h.b.live().contains(QStringLiteral("<option value=\"%1\">").arg(h.tablet.id)); }, 90000), QStringLiteral("(the server hosts it, and the tablet's copy is complete)"), [&] { return h.b.live(); });
     h.desk.svc->stop();
     QElapsedTimer off;
     off.start();
     check(h.s.stop() >= 0 && waitFor([&] { return h.tablet.state(h.uuid).value(QStringLiteral("hosting")).toBool(); }, 90000), QStringLiteral("the server is off, and the tablet hosts the project"),
-          [&] { return QString::fromUtf8(QJsonDocument(h.tablet.state(h.uuid)).toJson()); });
+          [&] { return QString::fromUtf8(QJsonDocument(h.tablet.state(h.uuid)).toJson()) + h.s.log; });
     std::printf("      after %lld ms\n", static_cast<long long>(off.elapsed()));
     check(h.start() && waitFor([&] { return h.b.live().contains(QLatin1String("hosts it. The copy here is up to date")); }, 60000) && h.b.live().contains(QLatin1String("&quot;Tablet&quot; hosts it")),
           QStringLiteral("after the start of the server the tablet still hosts the project"), [&] { return h.b.live(); });
@@ -1368,6 +1371,7 @@ static void testOwnKeys(const QString &tmp)
     }
     pause(2000);
     check(h.b.live().contains(QLatin1String("This server hosts it")) && !h.b.live().contains(QLatin1String("does not count for this project yet")), QStringLiteral("... the server hosts it, and the page says no more of it"), [&] { return h.b.live(); });
+    h.tablet.run("handback", {{QStringLiteral("ms"), 0}});
     check(h.tablet.text(folder, h.m.ch1) == QLatin1String("Written on the road.") && !h.tablet.text(folder, h.m.ch2).contains(QLatin1String("Not for")), QStringLiteral("the copy on the tablet stays as it was, and gets nothing new"),
           [&] { return h.tablet.text(folder, h.m.ch1) + QLatin1Char('|') + h.tablet.text(folder, h.m.ch2); });
     h.desk.svc->stop();
