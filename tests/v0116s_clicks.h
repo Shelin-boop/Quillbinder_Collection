@@ -434,6 +434,10 @@ static void tablet(const QString &W)
             }
             check(nameless.isEmpty(), QS("... everything in it has a name for the tests of a tablet"), nameless.join(QS(", ")));
             check(small.isEmpty(), QS("... and can be hit"), small.join(QS(", ")));
+            bool byEnter = false;
+            for (QPushButton *b : d->findChildren<QPushButton *>())
+                byEnter = byEnter || b->isDefault();
+            check(!byEnter, QS("... Enter in a field presses no button"));
             check(!qobject_cast<QLineEdit *>(d->focusWidget()), QS("... and no keyboard comes up by itself"), d->focusWidget() ? d->focusWidget()->objectName() : QString());
             shot(d, QS("t-%1-%2").arg(name, lang));
             d->close();

@@ -646,10 +646,10 @@ SeriesJoinDialog::SeriesJoinDialog(Project *project, const series::Peer &peer, Q
     l->addWidget(hint);
     auto *box = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
     box->button(QDialogButtonBox::Cancel)->setObjectName(QStringLiteral("seriesJoinCancel"));
-    QPushButton *go = box->addButton(tr("Join"), QDialogButtonBox::AcceptRole);
+    QPushButton *go = box->addButton(tr("Join"), QDialogButtonBox::ActionRole); // (an accept button would become the default one: Enter in the title would join)
     go->setObjectName(QStringLiteral("seriesJoinGo"));
     l->addWidget(box);
-    connect(box, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(go, &QPushButton::clicked, this, &QDialog::accept);
     connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
     noSurprise(this);
     m_list->setFocus();
