@@ -8,6 +8,7 @@
 #include "core/DocumentStore.h"
 #include "core/Objects.h"
 #include "core/Project.h"
+#include "core/RevisionMarks.h"
 #include "core/collab/LocalLink.h"
 #include "core/collab/Gate.h"
 #include "core/collab/HandToServer.h"
@@ -857,6 +858,11 @@ void LiveSyncGlue::onEvent(qint64, const QString &, const QString &, bool own, c
     const collab::TakenIn taken = collab::takeIn(p, m_client, own, opsJson, paths, hooks);
     if (!taken.problem.isEmpty())
         m_window->showStatusNote(tr("A change from another device could not be taken in; close and open the project again. (%1)").arg(taken.problem), 0);
+    // 0.116.0: marks of the revision pass made, changed or removed on another device
+    if (taken.tools.contains(QStringLiteral("revision")) && p->revisionMarksLoaded())
+        p->revisionMarks()->readAgain();
+    else if (taken.tools.contains(QStringLiteral("revision")))
+        m_window->revisionProjectOpened();
     for (const QString &tool : taken.tools)
         QTimer::singleShot(0, &toolhost::host(), [tool] { toolhost::host().notifyProjectDataChanged(tool); });
     if (m_window->m_projectFonts)

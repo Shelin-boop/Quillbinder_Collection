@@ -547,6 +547,7 @@ void MainWindow::createMenus()
     // (who appears where, plot grid, story timeline)
     // (the world of a series)
     // (the revision pass)
+    add(proj, {"", "revisionPass", "revisionList", ""});
     add(proj, {"history", "", "emptyTrash", "deleteSnapshots", "checkProject"});
     connect(proj, &QMenu::aboutToShow, this, &MainWindow::updateSnapshotAction);
 

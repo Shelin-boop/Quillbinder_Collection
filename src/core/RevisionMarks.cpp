@@ -683,6 +683,7 @@ void Marks::follow(const QString &document)
         return;
     Live l;
     l.doc = doc;
+    l.characters = doc->characterCount();
     l.changes = connect(doc, &QTextDocument::contentsChange, this,
                         [this, document](int pos, int removed, int added) { onChange(document, pos, removed, added); });
     // Qt tells where a text changed only when the text has a layout, that is, when an editor showed it. A command that changes a
@@ -719,6 +720,7 @@ void Marks::locate(const QString &document)
     auto l = m_live.constFind(document);
     if (l == m_live.constEnd() || !l->doc)
         return;
+    m_live[document].characters = l->doc->characterCount();
     const QString text = l->doc->toPlainText();
     bool any = false;
     for (Mark &m : m_marks)
@@ -781,6 +783,11 @@ void Marks::onChange(const QString &document, int pos, int removed, int added)
         return;
     l->told = true;
     const QTextDocument *doc = l->doc;
+    // A text that gets its layout (an editor shows it for the first time) says that all of it was added, but nothing has changed
+    const int before = l->characters;
+    l->characters = doc->characterCount();
+    if (pos == 0 && removed == 0 && added >= l->characters && before == l->characters)
+        return;
     // (a change of the whole text counts the end of the last paragraph too)
     if (const int over = pos + added - (doc->characterCount() - 1); over > 0) {
         added = qMax(0, added - over);

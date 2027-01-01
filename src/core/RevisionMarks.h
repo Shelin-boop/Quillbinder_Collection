@@ -144,6 +144,7 @@ private:
     struct Live {                       // a document in memory that has marks
         QPointer<QTextDocument> doc;
         QMetaObject::Connection changes, changed;
+        int characters = 0;             // its length after the last change
         bool told = false;              // onChange() has seen the change that contentsChanged() tells next
         bool paused = false;            // reload() fills it
     };

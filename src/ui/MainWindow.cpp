@@ -1,3 +1,4 @@
+#include "ui/RevisionList.h"
 #include "ui/LicensesDialog.h"
 #include "core/PathSafety.h"
 #include "core/collab/Gate.h"
@@ -399,6 +400,7 @@ MainWindow::MainWindow()
     createActions();
     createExtraActions();
     createToolActions();
+    createRevisionTab(); // 0.116.0
     createPaneActions(); // 0.93.0: View > Layout
     createSmallActions(); // 0.99.0 (item 122): View > Small Interface
     createMenus();
@@ -1898,6 +1900,10 @@ void MainWindow::createActions()
                 HistoryDialog d(m_project.get(), this);
                 d.exec();
             }));
+    connect(act(QStringLiteral("revisionPass"), tr("Revision P&ass"), QStringLiteral("qb-revision")), &QAction::triggered, this,
+            withProject([this] { openRevisionPass(); }));
+    connect(act(QStringLiteral("revisionList"), tr("Revision To-&Do List"), QStringLiteral("qb-revision-list")), &QAction::triggered, this,
+            withProject([this] { showRevisionList(); }));
     connect(act(QStringLiteral("emptyTrash"), tr("&Empty Trash…"), QStringLiteral("trash-empty")), &QAction::triggered, this,
             withProject([this] {
                 if (m_project->trash()->children.isEmpty())
@@ -2773,7 +2779,7 @@ void MainWindow::updateActions()
                 ac->setEnabled(has);
     for (const char *k : {"save", "saveTemplate", "backupNow", "backupTo", "importFiles", "importWebPage", "importSplit", "exportFiles",
                           "compile", "closeProject", "newText", "newFolder", "projectSettings", "settingsExport", "settingsImport", "targets", "keywords",
-                          "statistics", "history", "emptyTrash", "deleteSnapshots", "checkProject", "showProjectFolder", "projectSearch", "projectReplace", "findFormat",
+                          "statistics", "history", "revisionPass", "revisionList", "emptyTrash", "deleteSnapshots", "checkProject", "showProjectFolder", "projectSearch", "projectReplace", "findFormat",
                           "findFormatNext", "findFormatPrev", "trash", "duplicate",
                           "rename", "openOther", "quickRef", "split", "splitTitle", "merge", "toFolder", "toText", "group", "sheetToObject",
                           "includeCompile", "snapshot", "snapshotTitle", "bookmark", "reveal", "lock", "composition",
@@ -3942,6 +3948,7 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     crash::note(QStringLiteral("project opened: #%1 (%2 items)").arg(backup::projectId(proj)).arg(proj->allItems().size()));
     sysinfo::refresh(proj);
     restoreUiState();
+    revisionProjectOpened(); // 0.116.0 (after it: a tab that this project does not need is not in front)
     m_uiReady = true;
     updateWindowTitle();
     updateTargetsDisplay();
@@ -4061,6 +4068,8 @@ bool MainWindow::closeProject()
     // 0.109.0 (item 380): what the panes show is kept while they let go of it (a cancelled close keeps it going)
     m_uiReady = false;
     const auto closingEnds = qScopeGuard([this] { m_uiReady = m_project != nullptr; });
+    if (!closeRevision()) // 0.116.0: (its pages are being made: a moment later)
+        return false;
     if (m_composition)
         m_composition->close();
     // audio and video stop; where they were goes into the project's state
@@ -4172,6 +4181,8 @@ bool MainWindow::closeProject()
     clearBinderSteps();
     if (m_readAloud)
         m_readAloud->stopForClose();   // 0.100.0: closing the project ends a reading that this window started
+    m_revisionList->setMarks(nullptr, nullptr); // 0.116.0
+    m_inspector->setExtraTabVisible(QStringLiteral("revision"), false);
     m_project.reset();
     clearQuickFindings(true); // 0.109.2: the quick search's findings and arrows were of this project (its text stays)
     m_hostedOffline = false;
