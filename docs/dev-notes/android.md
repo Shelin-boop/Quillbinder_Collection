@@ -2,6 +2,14 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.116.0 beta: what is Android's own in the new functions (2027-01-01)
+
+- **The world of a series** (Linux 535f01b2; how it works: `saving-and-safety.md`, the first section) came over without a line of Android's own. "Choose a Book of the Series..." and "Find It..." use `QFileDialog`, as Open Project does: every such window of the program gets the tablet's shared folders at its side and begins
+  in one of them (`MobileFiles.cpp`, `FileWindows`), so the hook `seriesui::hooks().folder` stays unused. A folder the app may not read is a book that is "not on this device". The look at the other books starts when the window becomes active, which on a tablet is also so after each menu and dialog: `Exchange::soon()` looks once in
+  5 s at the most, and reads only files whose time or size has changed.
+- **A-W15** (`cs_hands.cpp`): a series by hand, with a finger, wide, and with a pen, upright, in German. `Round` there has what a case of this kind needs (whole on the screen and no keyboard by itself, a button by its name, words from the on-screen keyboard, a button with a menu and a line of it): the cases of the other functions of 0.116.0 use it, too.
+- **The NAS's texts** (`nas-server/compose*.yaml`) are copies of Linux's files that change with every version. 0.114 and 0.115 still had those of 0.113. `tests/version_lines_tests.py` compares them with the version line.
+
 ## Android 0.115.0: the height of a window whose text wraps, the colors of the format bar, and a test that held the tablet up (2026-12-31)
 
 - **Lines cut in half in a window with a long text** (A-W09, run 53006866243, upright: the question about other locks of a server, with long names). `QWidget::adjustSize()` reckons the height for the width that the window asks for, and gives it two thirds of the screen's width at the most

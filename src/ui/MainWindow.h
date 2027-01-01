@@ -428,6 +428,8 @@ private:
     void showDeveloperGuide();
     // additions of 0.18 (MainWindowExtras.cpp)
     void chooseCompareFile();
+    void showSeries();  // 0.116.0: Project > Series...
+    void beginSeries(); // ... the project is open: its series compares itself with the other books
     void checkProject(bool cleanups = false); // 0.114.0: Project > Check and Clean Up... (cleanups: the page with those that were made)
     QString bringBackCutOffCleanup();    // 0.114.0: a cleanup that a crash cut off: its files come back; what the writer is told
     void askAboutOldCleanup();           // ... and one that is older than 30 days

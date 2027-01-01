@@ -6,6 +6,7 @@
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
+#include "core/Series.h"
 #include "core/SafeSave.h"
 #include "core/Zip.h"
 #include "text/MarkdownIO.h"
@@ -377,7 +378,14 @@ bool saveAsTemplate(Project *p, const QString &name, const QString &category, co
     meta.insert(QStringLiteral("category"), category);
     meta.insert(QStringLiteral("description"), description);
     zw.addFile(QStringLiteral("template.json"), QJsonDocument(meta).toJson());
-    zw.addDirectory(p->folderPath(), QFileInfo(p->folderPath()).fileName());
+    // 0.116.0: a project made from the template is no book of this one's series
+    const QString top = QFileInfo(p->folderPath()).fileName();
+    QSet<QString> series;
+    for (const auto &[name, path] : ZipWriter::filesOf(p->folderPath(), top))
+        if (series::isPart(name.mid(top.size() + 1)))
+            series << name;
+    zw.leaveOut(series);
+    zw.addDirectory(p->folderPath(), top);
     return zw.close();
 }
 

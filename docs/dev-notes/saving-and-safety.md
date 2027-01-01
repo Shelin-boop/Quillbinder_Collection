@@ -2,6 +2,23 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.116.0: the world of a series (suite `v0116s`; also `v0111r`, part `seriesPart`)
+
+`core/Series.*` (the data of one book), `core/SeriesPlaces.*` (which books are on this device, and the exchange), `ui/SeriesUi.*` (box, marks, windows).
+
+- **There is no common file, and no book writes into another one.** Each book holds its ordinary objects, complete and in the format of 0.113 (older programs drop keys they do not know from an object's file, so nothing was added there), and beside them its own copy of the series: `tooldata/series/series.json` (title, books, shared categories) and
+  `tooldata/series/<sheet>.json` (one per shared sheet: for each field the versions, earlier values, what each book adds). `tooldata/` was carried by Live Sync, encryption, backups, and the Scrivener format already. Nothing is written there before a series is started.
+- **No clocks.** A value has a mark (a random line per program run, and a count) and `seen`, the marks that its writer had in front of them. A value that saw the other one replaces it; two that did not see each other both stay (`FieldState::Two`) until the writer chooses. `at` is only for showing. Merging is commutative, and two devices that merge the same files write the same bytes.
+  Steps within one run are not kept as earlier values (typing would fill the ten places); what another run or book wrote is.
+- **`local`** in both files belongs to this book alone and is never taken from another: which object a sheet is, `base` (what the object had when sheet and object agreed last: a difference to it is a change by the writer, or by an older program), `left`, `plain`, `book`.
+- **Order of a save**: `World::edited()` takes what the writer changed into the sheets, then objects and sheets are saved. When only one of the two arrived (a crash, a sync program, a restored file), `takeObjects()` finds the difference at the next opening. An object's file older than its base is a change as any other: the newer value stays among the earlier ones.
+- **Only a program that may write takes anything over** (`World::mayChange`): not a read-only follower, not the host service's own project, which stays passive, not a timed save.
+- **Live Sync** (`collab/Reconcile.cpp`): two versions of a series file become one (`seriesOfBoth`, `series::mergeFiles`), and an object that was changed on both sides raises no question when its sheet holds everything that differs (`inSeries`, `series::holdsObject`); then the field itself shows the two versions. In every other case the question comes as before.
+- **Reading another book** runs in a thread of its own, through `vault::readFile` under that book's own key. A book that cannot be read (not there, no right to read, locked) is left as it is, with its state in the window. The key store is asked once per book and program run.
+- **A copy**: `series-books.json` in the data folder knows where each book lies. The same book in two folders that both exist pauses the exchange (`State::Paused`) until the writer says what the copy is. A folder that was moved is no copy.
+- **Damage**: a broken head closes the world (`State::Closed`, nothing is written) and can be made anew from another book; a broken sheet comes again from a sibling. The damaged file is kept in `settings/conflicts` in both cases. A file of a newer format is never written.
+- **Limits**: documents' links are never shared; a document link inside a shared long text leads nowhere in another book; the same character made anew in two books stays two sheets. Not tried: OneDrive itself (its copies were made by hand), a real NAS (the same code, two devices in one program), the program's own folders on Windows and Android (`places::same` is the only place with `#ifdef Q_OS_WIN`).
+
 ## 0.114.0: the six words are the password that other programs ask for (suites `v0113d`, `v0113k`, `v0113u`)
 
 - A writer stood before Kleopatra's window: "what password, I only have six words". That window belongs to GnuPG (pinentry) and cannot be changed, but it shows the **name of the key**. So `makeRecovery()` puts the hint there: "Quillbinder recovery key #K7T2M (password: the six words, with one space between them)", in the program's language, and left out
