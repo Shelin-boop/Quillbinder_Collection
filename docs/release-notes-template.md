@@ -24,6 +24,7 @@ Download the single setup file, open it and follow the installation instructions
 - **Organize your book:** Use the Binder to arrange chapters and scenes, with icons, labels, status, collections and control over what goes into the finished book.
 - **See the big picture:** Switch between the Corkboard, Outliner and Combined Text, with filters to focus on what matters.
 - **Build your story world:** Create mind maps for individual documents and object sheets for characters, places and things. Automatically map your Binder, link notes to documents and model story logic with AND, OR, XOR and NOT conditions.
+- **Carry your world through a series:** Every book of a series can share its characters, places and things. Change a sheet in one book, and the others take it over. What is different in one book, such as a new scar, stands in a line of its own.
 - **Explore your story arc:** Visualize tension across your manuscript with the Story Arc Analyzer's two analysis methods. Use the results as guidance, not as instructions for writing your story.
 - **Give your project structure:** Use keywords, custom metadata, section types and reusable document and project templates.
 
@@ -33,6 +34,7 @@ Download the single setup file, open it and follow the installation instructions
 - **Keep ideas at hand:** Add comments, footnotes, annotations, sticky notes and bookmarks. Use the Scratch Pad and Name Generator for ideas and references.
 - **Work the way you like:** Use page view, zoom, typewriter scrolling, focus mode and full screen. Split the editor, add copyholders to see up to four documents, or open Quick Reference panels. Use the compact touch-friendly interface where applicable.
 - **Find and improve your writing:** Check spelling while typing, search quickly or across your project, replace text, find formatting, and move between highlighted search hits.
+- **Read your book as finished pages:** The Revision Pass shows your book as it would be printed. Mark passages with a pen, the mouse or a finger, and every mark becomes an item on a to-do list that takes you through the text.
 - **Track progress and write scripts:** Set word targets, view text statistics, keep snapshots and use scriptwriting layouts for film, stage and comics. Play audio and video references in the Binder.
 
 ### Bring your book to life
@@ -87,6 +89,7 @@ Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen
 - **Organisiere dein Buch:** Ordne Kapitel und Szenen im Binder, mit Symbolen, Markierungen, Status, Sammlungen und Auswahl der Inhalte für das fertige Buch.
 - **Behalte den Überblick:** Wechsle zwischen Pinnwand, Gliederung und kombiniertem Text. Filter helfen dir, dich auf das Wesentliche zu konzentrieren.
 - **Entwickle deine Geschichtenwelt:** Erstelle Mindmaps für einzelne Dokumente und Objektblätter für Figuren, Orte und Dinge. Bilde den Binder automatisch ab, verknüpfe Notizen mit Dokumenten und modelliere Handlungslogik mit UND, ODER, XOR und NICHT.
+- **Nimm deine Welt durch eine Buchreihe mit:** Die Bücher einer Reihe können sich Figuren, Orte und Dinge teilen. Ändere ein Blatt in einem Buch, und die anderen übernehmen es. Was nur in einem Buch anders ist, etwa eine neue Narbe, steht in einer eigenen Zeile.
 - **Untersuche den Spannungsbogen:** Visualisiere die Spannung deines Manuskripts mit den zwei Analysemethoden des Story Arc Analyzer. Nutze die Ergebnisse als Orientierung, nicht als Vorgabe für deine Geschichte.
 - **Gib deinem Projekt Struktur:** Nutze Stichwörter, eigene Metadaten, Abschnittstypen und wiederverwendbare Dokument- und Projektvorlagen.
 
@@ -96,6 +99,7 @@ Lade die Setup-Datei herunter, öffne sie und folge den Installationsanweisungen
 - **Halte Ideen fest:** Ergänze Kommentare, Fußnoten, Anmerkungen, Haftnotizen und Lesezeichen. Nutze Notizblock und Namensgenerator für Ideen und Referenzen.
 - **Arbeite auf deine Weise:** Nutze Seitenansicht, Zoom, Schreibmaschinenmodus, Fokusmodus und Vollbild. Teile den Editor, zeige mit zusätzlichen Ansichten bis zu vier Dokumente an oder öffne Schnellreferenzen. Nutze bei Bedarf die kompakte, touchfreundliche Oberfläche.
 - **Finde und verbessere deinen Text:** Prüfe die Rechtschreibung beim Schreiben, suche schnell oder im gesamten Projekt, ersetze Text, suche nach Formatierungen und wechsle zwischen hervorgehobenen Treffern.
+- **Lies dein Buch als fertige Seiten:** Der Korrekturdurchgang zeigt dein Buch so, wie es gedruckt aussähe. Markiere Stellen mit Stift, Maus oder Finger: Jede Markierung wird zu einer Aufgabe in einer Liste, die dich durch den Text führt.
 - **Verfolge deinen Fortschritt und schreibe Skripte:** Setze Wortziele, sieh Textstatistiken ein, speichere Momentaufnahmen und nutze Skriptformate für Film, Bühne und Comics. Spiele Audio- und Videoreferenzen im Binder ab.
 
 ### Mach ein Buch daraus
