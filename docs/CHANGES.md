@@ -3,6 +3,24 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.116.0 beta
+
+<!-- 0.116 part: the NAS is the main server of a project put on it -->
+
+<!-- 0.116 part: who appears where -->
+
+<!-- 0.116 part: the plot grid -->
+
+<!-- 0.116 part: the story timeline -->
+
+<!-- 0.116 part: the world of a series -->
+
+<!-- 0.116 part: the revision pass -->
+
+<!-- 0.116 part: the file names -->
+
+<!-- 0.116 part: small repairs -->
+
 ## 0.115.0 beta
 
 - **The NAS server gets a project back also when a file in the project's folder was changed from outside.** After an update to 0.114, one foreign or older file in the folder, for example a copy made by OneDrive, was enough: the PC kept hosting for good, and the
