@@ -403,6 +403,8 @@ static void tablet(const QString &W)
     b.set(QS("Mara Venn"), QS("hair"), QS("white"));
     b.w()->setStateText(b.find(QS("Mara Venn")), QS("Lost her left arm at the lantern gate."));
     b.save();
+    b.x->begin(0);
+    b.settle();
     a.set(QS("Mara Venn"), QS("hair"), QS("gray"));
     a.save();
     const QString ia = a.index, ic = c.index, fb = b.folder();

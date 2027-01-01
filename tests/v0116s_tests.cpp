@@ -1,6 +1,6 @@
 // 0.116.0: the world of a series (core/Series.h): characters, places and things that several books share.
 //
-//   xvfb-run -a ./qb_v0116s_tests /tmp/shots       (QB_V0116S_PART=rules|books|states|two|faults|copies|together|locked|window|clicks|tablet: one part)
+//   xvfb-run -a ./qb_v0116s_tests /tmp/shots       (QB_V0116S_PART=rules|books|states|two|faults|copies|together|locked|window|files|saveas|speed|clicks|tablet: one part)
 // Exit code = number of failed checks.
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
@@ -904,6 +904,7 @@ static void copies(const QString &W)
 #include "v0116s_shared.h"
 #include "v0116s_window.h"
 #include "v0116s_clicks.h"
+#include "v0116s_files.h"
 
 int main(int argc, char **argv)
 {
@@ -931,7 +932,7 @@ int main(int argc, char **argv)
     const struct {
         const char *name;
         void (*run)(const QString &);
-    } parts[] = {{"rules", rules}, {"books", books}, {"states", states}, {"two", two}, {"faults", faults}, {"copies", copies}, {"together", together}, {"locked", locked}, {"window", window}, {"clicks", clicks}, {"tablet", tablet}};
+    } parts[] = {{"rules", rules}, {"books", books}, {"states", states}, {"two", two}, {"faults", faults}, {"copies", copies}, {"together", together}, {"locked", locked}, {"window", window}, {"files", files}, {"saveas", saveAs}, {"speed", speed}, {"clicks", clicks}, {"tablet", tablet}};
     for (const auto &p : parts)
         if (only.isEmpty() || only == QLatin1String(p.name)) {
             QTemporaryDir w;

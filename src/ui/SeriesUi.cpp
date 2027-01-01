@@ -224,7 +224,11 @@ public:
     }
     void fit()
     {
-        const int lines = qBound(1, int(document()->size().height()), 8); // (a plain text counts its height in lines)
+        int lines = qBound(1, int(document()->size().height()), 8); // (a plain text counts its height in lines)
+        if (document()->isEmpty() && !placeholderText().isEmpty() && viewport()->width() > 40) { // (the hint in gray takes two lines in a narrow place)
+            const QRect r = fontMetrics().boundingRect(QRect(0, 0, viewport()->width() - int(2 * document()->documentMargin()), 10000), Qt::TextWordWrap, placeholderText());
+            lines = qBound(1, (r.height() + fontMetrics().lineSpacing() - 1) / fontMetrics().lineSpacing(), 3);
+        }
         setFixedHeight(lines * fontMetrics().lineSpacing() + int(2 * document()->documentMargin()) + 2 * frameWidth() + 2);
     }
 
@@ -814,7 +818,7 @@ bool SeriesDialog::joinFrom(const QString &folder)
         return no(tr("This book cannot be read."));
     bool plain = false;
     if (peer.encrypted && !m_project->isEncrypted()) {
-        if (askWriter(this, tr("Join a Series"), tr("The other book is encrypted, and this one is not. The shared sheets would lie in this book unencrypted. (Project > Encryption encrypts this book as well.)"), {tr("Share Them All the Same")}) != 0)
+        if (askWriter(this, tr("Join a Series"), tr("The other book is encrypted, and this one is not. The shared sheets would lie in this book unencrypted. (File > Options > Encryption encrypts this book as well.)"), {tr("Share Them All the Same")}) != 0)
             return false;
         plain = true;
     }
@@ -966,7 +970,7 @@ QWidget *SeriesDialog::makeSeries()
             askWriter(this, tr("Find the Book"), why, {});
     });
     connect(m_allow, &QPushButton::clicked, this, [this] {
-        if (askWriter(this, tr("Series"), tr("The other book is encrypted, and this one is not. The shared sheets would lie in this book unencrypted. (Project > Encryption encrypts this book as well.)"), {tr("Share Them All the Same")}) == 0) {
+        if (askWriter(this, tr("Series"), tr("The other book is encrypted, and this one is not. The shared sheets would lie in this book unencrypted. (File > Options > Encryption encrypts this book as well.)"), {tr("Share Them All the Same")}) == 0) {
             world()->setPlainAllowed(true);
             if (exchange())
                 exchange()->compareNow();

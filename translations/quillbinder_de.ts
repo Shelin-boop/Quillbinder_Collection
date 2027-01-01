@@ -16269,7 +16269,7 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Einem Projekt beitreten...</translation>
     </message>
     <message>
-        <source>&amp;Series...</source>
+        <source>Ser&amp;ies...</source>
         <translation>Buch&amp;reihe...</translation>
     </message>
     <message>
@@ -34013,8 +34013,8 @@ Bitte ändern Sie in diesem Ordner nichts von Hand.
         <translation>Dieses Buch lässt sich nicht lesen.</translation>
     </message>
     <message>
-        <source>The other book is encrypted, and this one is not. The shared sheets would lie in this book unencrypted. (Project &gt; Encryption encrypts this book as well.)</source>
-        <translation>Das andere Buch ist verschlüsselt, dieses nicht. Die gemeinsamen Blätter lägen in diesem Buch unverschlüsselt. (Projekt &gt; Verschlüsselung verschlüsselt auch dieses Buch.)</translation>
+        <source>The other book is encrypted, and this one is not. The shared sheets would lie in this book unencrypted. (File &gt; Options &gt; Encryption encrypts this book as well.)</source>
+        <translation>Das andere Buch ist verschlüsselt, dieses nicht. Die gemeinsamen Blätter lägen in diesem Buch unverschlüsselt. (Datei &gt; Optionen &gt; Verschlüsselung verschlüsselt auch dieses Buch.)</translation>
     </message>
     <message>
         <source>Share Them All the Same</source>
@@ -34225,7 +34225,7 @@ Ist dieses Projekt eine Kopie? Bis Sie sagen, welches zählt, wird mit den ander
     </message>
     <message>
         <source>Delete %1 in this book, too? Links to it in other objects are removed as well.</source>
-        <translation>%1 auch in diesem Buch löschen? Verknüpfungen damit in anderen Objekten werden ebenfalls entfernt.</translation>
+        <translation>%1 auch in diesem Buch löschen? Verknüpfungen darauf in anderen Objekten werden ebenfalls entfernt.</translation>
     </message>
     <message>
         <source>Book</source>
