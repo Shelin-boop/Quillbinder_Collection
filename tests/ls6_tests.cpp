@@ -81,6 +81,8 @@ struct FakeBackend : HostingBackend {
     bool failBackup = false;
     bool busy_ = false;
     bool busy() const override { return busy_; }
+    bool all = true; // the other devices have everything
+    bool holdsAll(const QString &) const override { return all; }
 
     qint64 seq() const override { return s; }
     QString stateHash() const override { return hashOf(s, tag); }
@@ -172,6 +174,7 @@ struct Net {
     QList<Msg> queue;
     QList<Msg> log;
     QSet<QString> dropTypes;     // message types that vanish
+    QSet<QString> servers;       // the names of the devices that are Quillbinder servers (0.116.0)
     QMap<QString, Node *> byName;
     bool violated = false;
     QString violation;
@@ -329,6 +332,7 @@ void Node::make()
     c.backend = be.get();
     const QString me = deviceId();
     c.send = [this, me](const QString &to, const QJsonObject &m) { return net->send(me, to, m); };
+    c.isServer = [this](const QString &d) { return net->nodes.contains(d) && net->servers.contains(net->nodes.value(d)->name); };
     auth.reset(new Authority(c));
     if (kill)
         auth->setKillHook(kill);
@@ -1018,6 +1022,291 @@ static void testVotesInVain()
     check(A->auth->isHost() && B->auth->host() == A->deviceId() && C->auth->host() == A->deviceId() && !w2.net.violated, "A hosts, the others follow, and there were never two hosts in one epoch", w2.net.violation);
 }
 
+// 0.116.0: a server that is the first in the order is the main host of the project. Any other host stands in for it and gives the hosting back as soon as the
+// server has everything; when that device is gone, the server hosts again by itself with the hand-over that was signed in advance, without anybody's vote.
+struct ServerWorld : World {
+    Node *S, *P, *T, *Q = nullptr;
+    QString why;
+    static QStringList devices(bool four)
+    {
+        QStringList l{QStringLiteral("S"), QStringLiteral("P"), QStringLiteral("T")};
+        if (four)
+            l << QStringLiteral("Q");
+        return l;
+    }
+    explicit ServerWorld(bool four = false) : World(devices(four), QStringLiteral("S"), {QStringLiteral("T")})
+    {
+        net.servers = {QStringLiteral("S")};
+        S = n(QStringLiteral("S")), P = n(QStringLiteral("P")), T = n(QStringLiteral("T"));
+        if (four)
+            Q = n(QStringLiteral("Q"));
+        net.step(5000);
+    }
+    bool follows(Node *x, Node *host) const { return !x->auth->isHost() && x->auth->host() == host->deviceId() && x->auth->epoch() == host->auth->epoch(); }
+    void same(Node *x, Node *as) { x->be->s = as->be->s, x->be->tag = as->be->tag; } // (the copies are in step)
+    void off(Node *x) // (on again: crashAndRestart)
+    {
+        x->up = false;
+        for (Node *o : std::as_const(net.nodes))
+            if (o != x && o->auth)
+                o->auth->peerDisconnected(x->deviceId());
+        x->auth.reset();
+    }
+    // the server ends in order: P hosts
+    bool away()
+    {
+        const bool ok = S->auth->transferHosting(P->deviceId(), &why);
+        net.step(2000);
+        const bool way = S->auth->record().hasBack && S->auth->record().back.epoch == P->auth->epoch() + 1 && S->auth->record().back.signer == P->deviceId();
+        off(S);
+        return ok && way && P->auth->isHost();
+    }
+    QString hosts() const
+    {
+        const auto of = [](const Node *x) { return !x->auth ? QStringLiteral("off") : QStringLiteral("%1@%2").arg(x->auth->isHost()).arg(x->auth->epoch()); };
+        return QStringLiteral("S %1, P %2 %3 %4").arg(of(S), of(P), why, net.violation);
+    }
+};
+
+static void testMainServer()
+{
+    {
+        ServerWorld w;
+        check(w.S->auth->mainServer() == w.S->deviceId() && w.P->auth->mainServer() == w.S->deviceId(), "the server is the first in the order: every device knows it as the main one");
+        check(w.away(), "the server is switched off: the PC hosts, and has signed the way back");
+        w.P->be->commit(QStringLiteral("p1"), 2, {});
+        w.net.step(3600 * 1000);
+        check(w.P->auth->isHost() && w.P->auth->epoch() == 2 && w.follows(w.T, w.P), "an hour later the PC hosts still, and the tablet follows it");
+        // it is there again, and gets what it missed
+        w.P->be->all = false;
+        w.crashAndRestart(w.S);
+        w.P->auth->setPeerInSync(w.S->deviceId(), true);
+        w.net.step(20000);
+        check(w.P->auth->isHost(), "the server is there again, but has not everything yet: it waits");
+        w.same(w.S, w.P), w.same(w.T, w.P);
+        w.P->be->all = true;
+        for (int i = 0; i < 20; ++i) { // (somebody writes: a commit each second)
+            w.P->be->commit(QStringLiteral("p2"), 2, {});
+            w.same(w.S, w.P), w.same(w.T, w.P);
+            w.net.step(1000);
+        }
+        check(w.P->auth->isHost(), "it has everything, but the writer is writing: not in the middle of it");
+        w.net.step(5000);
+        check(w.S->auth->isHost() && w.S->auth->epoch() == 3 && w.follows(w.P, w.S) && w.follows(w.T, w.S) && !w.net.violated, "a pause of three seconds: the server hosts again", w.hosts());
+        // who writes without a pause is not waited for longer than a minute
+        check(w.away(), "(the PC hosts once more)", w.hosts());
+        w.crashAndRestart(w.S);
+        w.P->auth->setPeerInSync(w.S->deviceId(), true);
+        int took = 0;
+        for (; took < 90 && w.P->auth->isHost(); ++took) {
+            if (w.P->be->acceptCommits)
+                w.P->be->commit(QStringLiteral("p3"), 4, {});
+            w.same(w.S, w.P), w.same(w.T, w.P);
+            w.net.step(1000);
+        }
+        check(w.S->auth->isHost() && took >= 55 && took <= 70, "a writer without a pause: after a minute all the same", QString::number(took) + w.hosts());
+        // it is not ready at first: tried again soon
+        check(w.away(), "(and once more)", w.hosts());
+        w.S->be->tag = QStringLiteral("another");
+        w.crashAndRestart(w.S);
+        w.P->auth->setPeerInSync(w.S->deviceId(), true);
+        w.net.step(6000);
+        check(w.P->auth->isHost(), "(its files are not the same)");
+        w.same(w.S, w.P);
+        w.net.step(13000);
+        check(w.S->auth->isHost() && !w.net.violated, "a hand-over that did not come about is tried again after ten seconds", w.hosts());
+    }
+    { // the one that stands in is gone, and the tablet is off
+        ServerWorld w;
+        check(w.away(), "the PC hosts", w.hosts());
+        w.P->be->commit(QStringLiteral("p1"), 2, {});
+        w.same(w.T, w.P);
+        w.off(w.P), w.off(w.T);
+        w.crashAndRestart(w.S);
+        check(w.S->auth->record().hasBack, "the server starts again: it has the way back still");
+        w.net.step(110000);
+        check(!w.S->auth->isHost(), "nobody else is there. It waits two minutes for the PC");
+        w.net.step(15000);
+        check(w.S->auth->isHost() && w.S->auth->epoch() == 3 && w.S->be->hosting && w.S->auth->record().votes.isEmpty() && !w.S->auth->record().hasBack, "then it hosts by itself, without a vote", w.hosts());
+        w.crashAndRestart(w.T);
+        w.net.step(3000);
+        check(w.follows(w.T, w.S), "the tablet follows it");
+        // the PC comes back after a week. It holds itself for the host until they meet
+        w.net.clock.advance(7LL * 24 * 3600 * 1000, 20000);
+        w.net.link(w.S, w.P, false), w.net.link(w.T, w.P, false);
+        w.crashAndRestart(w.P);
+        check(w.P->auth->isHost() && w.P->be->hosting, "(the PC is started without a connection)", w.hosts());
+        w.net.joinAll();
+        w.net.step(3000);
+        check(w.follows(w.P, w.S) && !w.P->be->hosting && w.P->be->backups == 1 && w.S->auth->isHost() && !w.net.violated, "the PC is there again after a week: it makes a backup and follows the server", w.hosts());
+        check(w.P->unknown.isEmpty() && w.T->unknown.isEmpty() && w.S->unknown.isEmpty() && w.P->claims.isEmpty() && w.T->claims.isEmpty(), "nobody is warned of an unknown device");
+    }
+    { // the server lets the PC host, the PC dies before its answer arrives, and comes back
+        ServerWorld w;
+        w.net.dropTypes = {QString::fromLatin1(proto::T::HANDOVER_DONE), QString::fromLatin1(proto::T::AUTHORITY)};
+        check(w.S->auth->transferHosting(w.P->deviceId(), &w.why), "(a hand-over whose answer is lost)");
+        w.net.step(2000);
+        check(w.P->auth->isHost() && w.S->auth->state() == AuthState::Retired, "the server has signed, and does not know that the PC hosts");
+        w.net.dropTypes.clear();
+        w.net.step(5000);
+        check(w.S->auth->state() == AuthState::Follower && w.S->auth->record().hasBack, "the answer comes at the next try, with the way back", w.hosts());
+    }
+    { // killed right after it was written
+        ServerWorld w;
+        check(w.away(), "the PC hosts, and is switched off", w.hosts());
+        w.off(w.P), w.off(w.T);
+        w.crashAndRestart(w.S);
+        w.S->auth->setKillHook([](const QString &p) { return p == QLatin1String("back-persisted"); });
+        w.net.step(130000);
+        check(w.S->auth->isDead(), "the server dies just when it has written that it hosts");
+        w.crashAndRestart(w.S);
+        w.crashAndRestart(w.P), w.crashAndRestart(w.T);
+        w.net.step(3000);
+        check(w.S->auth->isHost() && w.S->auth->epoch() == 3 && w.follows(w.P, w.S) && w.follows(w.T, w.S) && !w.net.violated, "it hosts after its next start, and the others follow", w.hosts());
+    }
+    { // two PCs went on without the server, which thought itself alone
+        ServerWorld w(true);
+        check(w.away(), "the PC hosts", w.hosts());
+        w.net.partition({{w.S}, {w.P, w.Q, w.T}});
+        w.crashAndRestart(w.S);
+        w.net.step(130000);
+        check(w.S->auth->isHost() && w.P->auth->isHost(), "the connection is broken, not the PC: both host for a while");
+        check(w.P->auth->transferHosting(w.Q->deviceId(), &w.why), "(the PC gives the hosting to another PC)");
+        w.net.step(3000);
+        check(w.Q->auth->isHost() && w.Q->auth->epoch() == 3 && w.S->auth->epoch() == 3, "(now two host with one number)");
+        w.net.violated = false; // (two groups, as in 0.111.0)
+        w.net.violation.clear();
+        w.net.joinAll();
+        w.net.step(3000);
+        check(w.S->auth->isHost() && w.follows(w.Q, w.S) && w.follows(w.P, w.S) && w.follows(w.T, w.S) && w.net.liveHosts() == 1, "the connection is there again: the server hosts, all others follow", w.hosts());
+    }
+    { // ... and when they have the higher number
+        ServerWorld w(true);
+        check(w.away(), "the PC hosts", w.hosts());
+        w.net.partition({{w.S}, {w.P, w.Q, w.T}});
+        w.crashAndRestart(w.S);
+        w.net.step(130000);
+        bool ok = w.P->auth->transferHosting(w.Q->deviceId(), &w.why);
+        w.net.step(3000);
+        ok = ok && w.Q->auth->transferHosting(w.P->deviceId(), &w.why);
+        w.net.step(3000);
+        check(ok && w.P->auth->epoch() == 4, "(they gave it on twice)", w.hosts());
+        w.net.violated = false;
+        w.net.violation.clear();
+        w.net.joinAll();
+        w.P->auth->setPeerInSync(w.S->deviceId(), true);
+        w.same(w.S, w.P);
+        w.net.step(10000);
+        check(w.S->auth->isHost() && w.S->auth->epoch() == 5 && w.follows(w.P, w.S) && w.follows(w.Q, w.S) && w.net.liveHosts() == 1, "the PC's number is the higher one: it stays the host for a moment, and gives the hosting to the server",
+              w.hosts());
+    }
+    { // the writer decides otherwise
+        ServerWorld w;
+        check(w.away(), "the PC hosts", w.hosts());
+        QList<Member> order = w.P->auth->membership().members;
+        order.swapItemsAt(0, 1);
+        check(w.P->auth->publishMembership(order, &w.why) && w.P->auth->mainServer().isEmpty(), "the writer makes the PC the first in the order", w.why);
+        w.crashAndRestart(w.S);
+        w.P->auth->setPeerInSync(w.S->deviceId(), true);
+        w.net.step(90000);
+        check(w.P->auth->isHost() && w.follows(w.S, w.P), "the PC keeps the hosting, though the server is there", w.hosts());
+        w.net.partition({{w.S}, {w.P}, {w.T}});
+        w.net.step(300000);
+        check(!w.S->auth->isHost(), "and the server does not take it when the PC is away: what was signed before does not count any more", w.hosts());
+    }
+    { // the same, while the server is off: it does not know of it, and takes the hosting with what was signed before
+        ServerWorld w(true);
+        check(w.away(), "the PC hosts", w.hosts());
+        QList<Member> order = w.P->auth->membership().members;
+        std::stable_sort(order.begin(), order.end(), [&](const Member &a, const Member &b) { return a.id == w.Q->deviceId() && b.id != w.Q->deviceId(); });
+        check(w.P->auth->publishMembership(order, &w.why) && w.P->auth->transferHosting(w.Q->deviceId(), &w.why), "the writer gives the project to the other PC for good, while the server is off", w.why);
+        w.net.step(3000);
+        w.net.partition({{w.S}, {w.P, w.Q, w.T}});
+        w.crashAndRestart(w.S);
+        w.net.step(130000);
+        check(w.Q->auth->isHost() && w.S->auth->isHost(), "(the server is started without a connection)", w.hosts());
+        w.net.violated = false;
+        w.net.violation.clear();
+        w.net.joinAll();
+        w.net.step(3000);
+        w.same(w.S, w.Q);
+        for (Node *x : {w.S, w.P, w.Q})
+            for (Node *y : {w.S, w.P, w.Q})
+                if (x != y)
+                    x->auth->setPeerInSync(y->deviceId(), true);
+        w.net.step(70000);
+        check(w.Q->auth->isHost() && w.follows(w.S, w.Q) && w.follows(w.P, w.Q) && w.follows(w.T, w.Q) && w.net.liveHosts() == 1, "they meet: what the writer decided counts", w.hosts() + (w.Q->auth->isHost() ? QString() : QStringLiteral(" Q does not host")));
+        w.net.step(300000);
+        check(w.Q->auth->isHost() && w.S->auth->mainServer().isEmpty(), "... for good", w.hosts());
+    }
+    for (int i = 0; i < 6; ++i) { // ... and the server changed its list of devices meanwhile, too (which of the two lists counts is chance, but it is the same everywhere)
+        ServerWorld w(true);
+        bool ok = w.away();
+        QList<Member> order = w.P->auth->membership().members;
+        std::stable_sort(order.begin(), order.end(), [&](const Member &a, const Member &b) { return a.id == w.Q->deviceId() && b.id != w.Q->deviceId(); });
+        ok = ok && w.P->auth->publishMembership(order, &w.why) && w.P->auth->transferHosting(w.Q->deviceId(), &w.why);
+        w.net.step(3000);
+        w.net.partition({{w.S}, {w.P, w.Q, w.T}});
+        w.crashAndRestart(w.S);
+        w.net.step(130000);
+        QList<Member> named = w.S->auth->membership().members;
+        named.last().name += QStringLiteral("!");
+        ok = ok && w.Q->auth->isHost() && w.S->auth->isHost() && w.S->auth->publishMembership(named, &w.why) && w.S->auth->membership().version == w.Q->auth->membership().version;
+        w.net.violated = false;
+        w.net.violation.clear();
+        w.net.joinAll();
+        w.net.step(5000);
+        const QJsonObject list = w.S->auth->membership().toJson();
+        check(ok && w.net.liveHosts() == 1 && w.S->auth->host() == w.Q->auth->host() && w.P->auth->host() == w.S->auth->host() && list == w.Q->auth->membership().toJson(),
+              "two lists of devices with one number: one host all the same", w.hosts());
+    }
+    { // what the server must not believe
+        ServerWorld w(true);
+        check(w.away(), "the PC hosts", w.hosts());
+        w.crashAndRestart(w.S);
+        const Proof real = w.S->auth->record().back;
+        const auto told = [&](Node *from, const Proof &p) {
+            QJsonArray chain;
+            for (const Proof &x : w.S->auth->chain())
+                chain.append(x.toJson());
+            w.S->auth->handleMessage(from->deviceId(), proto::make(proto::T::AUTHORITY, QStringLiteral("proj-1"), {{QStringLiteral("chain"), chain}, {QStringLiteral("back"), p.toJson()}}));
+            return w.S->auth->record().back == p;
+        };
+        check(!told(w.Q, makeHandover(QStringLiteral("proj-1"), 2, 3, w.S->deviceId(), 0, QStringLiteral("x"), locksDigestOf(QJsonArray()), *w.Q->id)), "a way back that another device signed is not taken");
+        Proof p = makeHandover(QStringLiteral("proj-1"), 2, 3, w.S->deviceId(), 0, QStringLiteral("x"), locksDigestOf(QJsonArray()), *w.Q->id);
+        p.signer = w.P->deviceId();
+        check(!told(w.P, p) && w.S->auth->record().back == real, "nor one with a wrong signature");
+        { // a device that hosted once and does not any more has no say in who may host
+            ServerWorld u(true);
+            const bool ok = u.S->auth->transferHosting(u.P->deviceId(), &u.why);
+            u.net.step(3000);
+            u.P->auth->setPeerInSync(u.S->deviceId(), true);
+            u.net.step(20000);
+            Membership own = u.S->auth->membership();
+            const qint64 version = own.version;
+            own.version += 5;
+            own.members.swapItemsAt(0, 1);
+            own.signWith(*u.P->id);
+            QJsonArray chain;
+            for (const Proof &x : u.S->auth->chain())
+                chain.append(x.toJson());
+            const QJsonObject m = proto::make(proto::T::AUTHORITY, QStringLiteral("proj-1"), {{QStringLiteral("chain"), chain}, {QStringLiteral("membership"), own.toJson()}});
+            u.Q->auth->handleMessage(u.P->deviceId(), m), u.S->auth->handleMessage(u.P->deviceId(), m);
+            check(ok && u.S->auth->isHost() && u.Q->auth->membership().version == version && u.S->auth->membership().version == version, "a former host's own list of devices is not taken", u.hosts());
+        }
+        // a tablet or a PC that is the first in the order is no server: as before
+        World v({QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C")}, QStringLiteral("A"));
+        v.net.step(3000);
+        QString why;
+        v.n(QStringLiteral("A"))->auth->transferHosting(v.n(QStringLiteral("B"))->deviceId(), &why);
+        v.net.step(3000);
+        check(v.n(QStringLiteral("B"))->auth->isHost() && !v.n(QStringLiteral("A"))->auth->record().hasBack, "without a server nothing is signed in advance");
+        v.net.partition({{v.n(QStringLiteral("A"))}, {v.n(QStringLiteral("B"))}, {v.n(QStringLiteral("C"))}});
+        v.net.step(300000);
+        check(!v.n(QStringLiteral("A"))->auth->isHost(), "... and a PC that is alone does not host by itself");
+    }
+}
+
 static void testVoteSurvivesCrash()
 {
     World w({QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C"), QStringLiteral("D")}, QStringLiteral("A"));
@@ -1434,6 +1723,7 @@ int main(int argc, char **argv)
     testFailoverTwoDevices();
     testFailoverMajority();
     testVotesInVain();
+    testMainServer();
     testVoteSurvivesCrash();
     testUnknownDevice();
     testForgedMembership();

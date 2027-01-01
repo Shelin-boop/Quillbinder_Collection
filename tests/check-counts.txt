@@ -114,7 +114,7 @@ welcdark 33
 ls3 139
 ls4 248
 ls5 289
-ls6 217
+ls6 271
 ls7 230
 lsroute 15
 ls8 145

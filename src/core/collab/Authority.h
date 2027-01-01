@@ -41,6 +41,10 @@ constexpr qint64 kVoteSlackMs = 2000;       // a voter counts the host as lost t
 constexpr qint64 kLockGraceMs = 5000;       // a new host after a failover: first lock requests wait this long while the editors ask again
 constexpr qint64 kResendMs = 3000;          // the old host resends a proof that was not answered
 constexpr qint64 kHandbackMs = 60000;       // the highest-priority device must be online and in sync this long
+// 0.116.0: a Quillbinder server that is the first in the order is the main host of the project, and any other host only stands in for it
+constexpr qint64 kServerQuietMs = 3000;     // it gets the hosting back when it has everything and nothing was written this long
+constexpr qint64 kServerAgainMs = 10000;    // and it is tried again this soon when that did not come about (then after twice the time each, up to kHandbackMs)
+constexpr qint64 kServerAloneMs = 120000;   // the device that stands in was not heard this long: the server hosts again, without the votes of others
 constexpr qint64 kWriteAgainMs = 10000;     // a file of the hosting that could not be written is tried again this often
 
 enum class AuthState { Follower, Active, Draining, Prepared, Retired };
@@ -132,6 +136,9 @@ struct AuthorityRecord {
     qint64 pendEpoch = 0, pendSeq = 0;
     QString pendFrom, pendHash;
     QHash<qint64, QString> votes;  // epoch -> candidate this device voted for
+    // 0.116.0, the main server while another device stands in for it: that device's hand-over back to it, signed in advance
+    bool hasBack = false;
+    Proof back;
     qint64 saves = 0;              // (0.111.0) counts up with every write: which of two records is the newer one
 
     QJsonObject toJson() const;
@@ -175,6 +182,7 @@ public:
     virtual bool drained() const { return true; }       // the clients flushed what they had
     virtual QJsonArray lockTable() const { return QJsonArray(); }
     virtual bool busy() const { return false; }         // a handover or a backup is running (no handback now)
+    virtual bool holdsAll(const QString &deviceId) const { Q_UNUSED(deviceId); return true; } // (0.116.0, host) that device's copy is complete, and has the last commit
     // reunion
     virtual bool backupBeforeRejoin(QString *error) { Q_UNUSED(error); return true; } // a ZIP backup of what the old host holds
     // the commits this device authored after `afterSeq` in an epoch before `beforeEpoch` (its log or its ledger)
@@ -203,6 +211,7 @@ public:
         HostingBackend *backend = nullptr;
         // sends a message to a member through its connection; false when not connected
         std::function<bool(const QString &deviceId, const QJsonObject &message)> send;
+        std::function<bool(const QString &deviceId)> isServer; // (0.116.0) a Quillbinder server (not set: there are none)
         bool android = false;     // an Android device hosts only when the membership says so (nothing else changes here)
     };
     Authority(const Config &config, QObject *parent = nullptr);
@@ -240,6 +249,10 @@ public:
     const Membership &membership() const { return m_members; }
     QList<Proof> chain() const { return m_rec.chain; }
     QString selfId() const;
+    // 0.116.0: the server that is the main host of this project: it is the first in the order ("Put on the Server", or "Transfer Hosting..." on its page,
+    // make it so); "" = there is none. Any other host stands in for it: it gives the hosting back as soon as the server has everything (checkHandback). And it
+    // signs that hand-over in advance and lets the server keep it (signedBack), so that the server can host again by itself when that device is gone.
+    QString mainServer() const;
     // the host writes a new membership (version + 1, signed with this device's key) and tells the members
     bool publishMembership(QList<Member> members, QString *error = nullptr);
     // Stop Sharing on the host: a last list of devices that names only the host (version + 1, signed) goes to every member it can
@@ -314,6 +327,12 @@ private:
     // adopt a verified chain that is ahead of ours
     bool adopt(const QList<Proof> &chain, const ChainResult &r, const QString &from);
     void checkHandback();
+    QJsonObject signedBack();                                   // for the main server (empty: this device does not stand in for one)
+    void takeBack(const QString &from, const QJsonObject &m);   // ... and there
+    void checkTakeBack();
+    void blockHandback();
+    // this device hosts from `proof` on, which comes without the old host's lock table; false when that could not be written
+    bool hostFrom(const Proof &proof, const char *point);
     void resetHostContact();
 
     Config m_cfg;
@@ -329,6 +348,10 @@ private:
     QHash<QString, qint64> m_answeredAt;      // "device|epoch" -> a chain was already sent back
     qint64 m_lastHostContact = 0;
     qint64 m_handbackBlockedUntil = 0;
+    int m_handbackTries = 0;                  // those in a row that did not come about
+    qint64 m_seqSeen = -1, m_seqSince = 0;    // the last commit, and when it was seen first
+    qint64 m_hostSince = 0;
+    Proof m_back;                             // what signedBack() made
     std::function<bool(const QString &)> m_kill;
     bool m_dead = false;
     bool m_started = false;

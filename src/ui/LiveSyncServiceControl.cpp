@@ -794,9 +794,22 @@ void ServiceControl::setAccess(const QString &uuid, const QString &deviceId, Acc
     emit accessChanged(uuid);
 }
 
+QString ServiceControl::mainServer(const QString &uuid) const
+{
+    const collab::Authority *a = m_svc->authority(uuid);
+    const collab::Member *m = a ? a->membership().find(a->mainServer()) : nullptr;
+    return m ? m->name : QString();
+}
+
 void ServiceControl::transferHosting(const QString &uuid, const QString &deviceId)
 {
     QString why;
+    // 0.116.0: the writer decides which device is the main one of a project with a server, as on the server's page. Else the server would have it back a moment later.
+    if (const collab::Authority *a = m_svc->authority(uuid);
+        a && a->isHost() && a->mainServer() != deviceId && (!a->mainServer().isEmpty() || m_svc->isServer(deviceId)) && !m_svc->setPriority(uuid, {deviceId}, &why)) {
+        emit m_svc->notice(tr("Hosting cannot be handed over now: %1").arg(why));
+        return;
+    }
     if (!m_svc->transferHosting(uuid, deviceId, &why))
         emit m_svc->notice(tr("Hosting cannot be handed over now: %1").arg(why));
 }

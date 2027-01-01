@@ -154,30 +154,8 @@ void Election::onVote(const QString &from, const QJsonObject &m)
 
 void Election::becomeHost(qint64 epoch, const QList<Vote> &votes, qint64 baseSeq, const QString &baseHash)
 {
-    AuthorityRecord &rec = A.m_rec;
-    const Proof proof = makeFailover(A.m_cfg.project, rec.epoch, epoch, baseSeq, baseHash, votes, *A.m_cfg.identity);
-    const AuthorityRecord before = rec;
-    rec.chain.append(proof);
-    rec.epoch = epoch;
-    rec.host = A.selfId();
-    rec.highest = qMax(rec.highest, epoch);
-    rec.state = AuthState::Active;
-    rec.hoTarget.clear();
-    rec.hoEpoch = rec.hoSeq = 0;
-    rec.hoHasProof = false;
-    if (!A.persist()) {
-        rec = before;
+    if (!A.hostFrom(makeFailover(A.m_cfg.project, A.m_rec.epoch, epoch, baseSeq, baseHash, votes, *A.m_cfg.identity), "failover-persisted"))
         return;
-    }
-    if (A.killed("failover-persisted"))
-        return;
-    QString err;
-    A.resetHostContact();
-    A.m_cfg.backend->lockTableLost();
-    if (!A.m_cfg.backend->startHosting(epoch, QJsonArray(), &err))
-        emit A.failed(err);
-    emit A.stateChanged(rec.state);
-    emit A.hostChanged(rec.host, epoch);
     emit A.electionFinished(true, epoch);
     A.broadcastAuthority();
 }
