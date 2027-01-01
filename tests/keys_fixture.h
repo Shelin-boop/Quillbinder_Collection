@@ -13,6 +13,7 @@
 #include "core/crypto/KeyStore.h"
 #include "core/crypto/ProjectCrypto.h"
 #include "core/crypto/ProjectKeys.h"
+#include "core/RevisionMarks.h"
 #include "core/crypto/Vault.h"
 #include "import/ScrivenerFormat.h"
 
@@ -273,6 +274,37 @@ static int keyDeviceMain()
             }
             err = w->error;
             return said(ok);
+        }
+        if (what == QLatin1String("mark") || what == QLatin1String("unmark")) { // (0.116.0) a mark of the revision pass, made or removed in a window there
+            std::unique_ptr<Win> &w = wins[folder];
+            if (!w) {
+                w = std::make_unique<Win>();
+                if (!w->open(*s, folder)) {
+                    err = w->error;
+                    wins.erase(folder);
+                    return said(false);
+                }
+            }
+            revision::Marks *marks = w->project->revisionMarks();
+            marks->readAgain();
+            QString id = arg("id");
+            if (what == QLatin1String("unmark")) {
+                marks->remove({id});
+            } else {
+                const QString all = w->project->docs()->plainText(doc), words = arg("text");
+                const int at = int(all.indexOf(words));
+                revision::Mark m;
+                m.document = doc;
+                m.note = arg("note");
+                m.at = revision::anchorAt(all, at, at + int(words.size()));
+                if (!id.isEmpty())
+                    marks->change(id, [&](revision::Mark &x) { x.note = m.note; }, QS("Note"));
+                else if (at >= 0)
+                    id = marks->add({m}).value(0);
+            }
+            const bool ok = !id.isEmpty() && marks->flush(&err);
+            w->client->follower()->capture().flush();
+            return {{QS("ok"), ok}, {QS("id"), id}, {QS("error"), err}};
         }
         if (what == QLatin1String("close"))
             wins.clear();

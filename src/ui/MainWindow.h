@@ -71,6 +71,8 @@ namespace readaloud { class Controller; }
 class TextEditor;
 struct BarState;
 class CompositionWindow;
+class RevisionList;
+class RevisionWindow;
 class QuickRefWindow;
 class TargetLineEdit;
 class FontScopeBar;
@@ -762,6 +764,23 @@ private:
     EditorPane *m_panes[2] = {nullptr, nullptr};
     EditorPane *m_active = nullptr;
     QPointer<CompositionWindow> m_composition;
+    // 0.116.0: the revision pass (MainWindowRevision.cpp)
+    void createRevisionTab();
+    void revisionProjectOpened();
+    void takeRevisionMarks();
+    void updateRevisionTab();
+    void lookForRevisionMarks();
+    void useRevision();
+    void openRevisionPass();
+    void showRevisionList();
+    bool closeRevision();
+    void goToRevisionMark(const QString &id, bool takeKeys);
+    void showRevisionMarks();
+    QPointer<RevisionWindow> m_revisionWindow;
+    RevisionList *m_revisionList = nullptr;
+    QTimer *m_revisionShow = nullptr;
+    bool m_revisionUsed = false;   // in this session: its tab stays
+    bool m_revisionLooked = false; // the passages that are gone were looked for in the whole project
     QStringList m_lastSettingsNotes;
     QString m_lastBackupProblem;
     QString m_lastBackupCleanupNote;

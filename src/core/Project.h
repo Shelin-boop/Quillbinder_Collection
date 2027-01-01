@@ -30,6 +30,9 @@ class Batch;
 namespace objects {
 class Store;
 }
+namespace revision {
+class Marks;
+}
 namespace script {
 struct Format;
 }
@@ -251,6 +254,9 @@ public:
     // The objects of the project (0.20; core/Objects.h): read from objects/ on first use.
     objects::Store *objects();
     bool objectsLoaded() const { return m_objects != nullptr; }
+    // 0.116.0: the marks of the revision pass (core/RevisionMarks.h), read when they are first asked for
+    revision::Marks *revisionMarks();
+    bool revisionMarksLoaded() const { return m_revision != nullptr; }
 
     // ---- settings --------------------------------------------------------
     StorageFormat storage = StorageFormat::Markdown;
@@ -407,6 +413,7 @@ private:
     BinderModel *m_model = nullptr;
     DocumentStore *m_docs = nullptr;
     objects::Store *m_objects = nullptr;
+    revision::Marks *m_revision = nullptr;
     QTimer m_saveTimer;
     QElapsedTimer m_dirtySince; // the first change not saved yet
     bool m_forcedSave = false;

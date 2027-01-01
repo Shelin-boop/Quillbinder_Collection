@@ -101,6 +101,8 @@
     <file alias="icons/qbicons/actions/16/player-volume.svg">icons/qbicons/actions/16/player-volume.svg</file>
     <file alias="icons/qbicons/actions/16/qb-save-as.svg">icons/qbicons/actions/16/qb-save-as.svg</file>
     <file alias="icons/qbicons/actions/16/qb-save.svg">icons/qbicons/actions/16/qb-save.svg</file>
+    <file alias="icons/qbicons/actions/16/qb-revision.svg">icons/qbicons/actions/16/qb-revision.svg</file>
+    <file alias="icons/qbicons/actions/16/qb-revision-list.svg">icons/qbicons/actions/16/qb-revision-list.svg</file>
     <file alias="icons/qbicons/actions/16/qb-sticky-note.svg">icons/qbicons/actions/16/qb-sticky-note.svg</file>
     <file alias="icons/qbicons/actions/16/qb-sticky-notes-list.svg">icons/qbicons/actions/16/qb-sticky-notes-list.svg</file>
     <file alias="icons/qbicons/actions/16/search.svg">icons/qbicons/actions/16/search.svg</file>
@@ -235,6 +237,8 @@
     <file alias="icons/qbicons/actions/22/player-volume.svg">icons/qbicons/actions/22/player-volume.svg</file>
     <file alias="icons/qbicons/actions/22/qb-save-as.svg">icons/qbicons/actions/22/qb-save-as.svg</file>
     <file alias="icons/qbicons/actions/22/qb-save.svg">icons/qbicons/actions/22/qb-save.svg</file>
+    <file alias="icons/qbicons/actions/22/qb-revision.svg">icons/qbicons/actions/22/qb-revision.svg</file>
+    <file alias="icons/qbicons/actions/22/qb-revision-list.svg">icons/qbicons/actions/22/qb-revision-list.svg</file>
     <file alias="icons/qbicons/actions/22/qb-sticky-note.svg">icons/qbicons/actions/22/qb-sticky-note.svg</file>
     <file alias="icons/qbicons/actions/22/qb-sticky-notes-list.svg">icons/qbicons/actions/22/qb-sticky-notes-list.svg</file>
     <file alias="icons/qbicons/actions/22/search.svg">icons/qbicons/actions/22/search.svg</file>
@@ -310,6 +314,8 @@
     <file alias="icons/qbicons/actions/32/mail-attachment.svg">icons/qbicons/actions/32/mail-attachment.svg</file>
     <file alias="icons/qbicons/actions/32/qb-save-as.svg">icons/qbicons/actions/32/qb-save-as.svg</file>
     <file alias="icons/qbicons/actions/32/qb-save.svg">icons/qbicons/actions/32/qb-save.svg</file>
+    <file alias="icons/qbicons/actions/32/qb-revision.svg">icons/qbicons/actions/32/qb-revision.svg</file>
+    <file alias="icons/qbicons/actions/32/qb-revision-list.svg">icons/qbicons/actions/32/qb-revision-list.svg</file>
     <file alias="icons/qbicons/actions/32/qb-sticky-note.svg">icons/qbicons/actions/32/qb-sticky-note.svg</file>
     <file alias="icons/qbicons/actions/32/qb-sticky-notes-list.svg">icons/qbicons/actions/32/qb-sticky-notes-list.svg</file>
     <file alias="icons/qbicons/actions/32/search.svg">icons/qbicons/actions/32/search.svg</file>
@@ -960,6 +966,8 @@
     <file alias="icons/qbicons-dark/actions/16/player-volume.svg">icons/qbicons-dark/actions/16/player-volume.svg</file>
     <file alias="icons/qbicons-dark/actions/16/qb-save-as.svg">icons/qbicons-dark/actions/16/qb-save-as.svg</file>
     <file alias="icons/qbicons-dark/actions/16/qb-save.svg">icons/qbicons-dark/actions/16/qb-save.svg</file>
+    <file alias="icons/qbicons-dark/actions/16/qb-revision.svg">icons/qbicons-dark/actions/16/qb-revision.svg</file>
+    <file alias="icons/qbicons-dark/actions/16/qb-revision-list.svg">icons/qbicons-dark/actions/16/qb-revision-list.svg</file>
     <file alias="icons/qbicons-dark/actions/16/qb-sticky-note.svg">icons/qbicons-dark/actions/16/qb-sticky-note.svg</file>
     <file alias="icons/qbicons-dark/actions/16/qb-sticky-notes-list.svg">icons/qbicons-dark/actions/16/qb-sticky-notes-list.svg</file>
     <file alias="icons/qbicons-dark/actions/16/search.svg">icons/qbicons-dark/actions/16/search.svg</file>
@@ -1094,6 +1102,8 @@
     <file alias="icons/qbicons-dark/actions/22/player-volume.svg">icons/qbicons-dark/actions/22/player-volume.svg</file>
     <file alias="icons/qbicons-dark/actions/22/qb-save-as.svg">icons/qbicons-dark/actions/22/qb-save-as.svg</file>
     <file alias="icons/qbicons-dark/actions/22/qb-save.svg">icons/qbicons-dark/actions/22/qb-save.svg</file>
+    <file alias="icons/qbicons-dark/actions/22/qb-revision.svg">icons/qbicons-dark/actions/22/qb-revision.svg</file>
+    <file alias="icons/qbicons-dark/actions/22/qb-revision-list.svg">icons/qbicons-dark/actions/22/qb-revision-list.svg</file>
     <file alias="icons/qbicons-dark/actions/22/qb-sticky-note.svg">icons/qbicons-dark/actions/22/qb-sticky-note.svg</file>
     <file alias="icons/qbicons-dark/actions/22/qb-sticky-notes-list.svg">icons/qbicons-dark/actions/22/qb-sticky-notes-list.svg</file>
     <file alias="icons/qbicons-dark/actions/22/search.svg">icons/qbicons-dark/actions/22/search.svg</file>
@@ -1169,6 +1179,8 @@
     <file alias="icons/qbicons-dark/actions/32/mail-attachment.svg">icons/qbicons-dark/actions/32/mail-attachment.svg</file>
     <file alias="icons/qbicons-dark/actions/32/qb-save-as.svg">icons/qbicons-dark/actions/32/qb-save-as.svg</file>
     <file alias="icons/qbicons-dark/actions/32/qb-save.svg">icons/qbicons-dark/actions/32/qb-save.svg</file>
+    <file alias="icons/qbicons-dark/actions/32/qb-revision.svg">icons/qbicons-dark/actions/32/qb-revision.svg</file>
+    <file alias="icons/qbicons-dark/actions/32/qb-revision-list.svg">icons/qbicons-dark/actions/32/qb-revision-list.svg</file>
     <file alias="icons/qbicons-dark/actions/32/qb-sticky-note.svg">icons/qbicons-dark/actions/32/qb-sticky-note.svg</file>
     <file alias="icons/qbicons-dark/actions/32/qb-sticky-notes-list.svg">icons/qbicons-dark/actions/32/qb-sticky-notes-list.svg</file>
     <file alias="icons/qbicons-dark/actions/32/search.svg">icons/qbicons-dark/actions/32/search.svg</file>
