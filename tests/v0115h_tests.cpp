@@ -10,7 +10,9 @@
 //   closenow   closed in the very moment in which the hosting moves (the server has it, this device's sessions have not followed; signed, the server's answer is
 //              not there yet), or in which the server was connected again and has not said that its copy is complete: it waits, and does not ask. (Before, the
 //              question came in all three; seen first on a machine under load)
-//   ./qb_v0115h_tests /tmp/shots        (QB_V0115H_PART=<back|close|closekeys|closenow>[,...] runs those parts)
+//   votes      0.115.1: the server and the tablet were away, and the PC asked in vain to be made the host. It gives the project back all the same, when Quillbinder
+//              is closed and by itself. (Before, never: "another epoch is under way")
+//   ./qb_v0115h_tests /tmp/shots        (QB_V0115H_PART=<back|close|closekeys|closenow|votes>[,...] runs those parts)
 static const char *kSuite = "v0115h";
 #include "nas_keys_fixture.h"
 
@@ -364,6 +366,59 @@ static void testCloseNow(const QString &tmp)
     check(arrives("The third evening."), QS("... the last words are on the server"));
 }
 
+static void testVotes(const QString &tmp)
+{
+    std::printf("== the server was away, and this device asked in vain for the votes of the others\n");
+    Nas n(tmp);
+    Here desk(tmp, QS("Desk"));
+    Far tablet(tmp, QS("Tablet"));
+    Service &svc = *desk.dev.svc;
+    QString err;
+    check(n.start() && letIn(n.b, n.s, desk.dev, &err) && letInAt(n.b, n.s, tablet) && desk.pair(tablet), QS("the server, this program, and a tablet"), [&] { return err + n.says(); });
+    const Made m = makeProject(tmp + QS("/mine"), QS("The Harbor"));
+    const QString file = m.folder + QS("/The Harbor.qbx"), server = desk.dev.serverId();
+    check(putOn(desk.dev, m.folder, &err) && n.hosts(QS("The Harbor")), QS("a project is on the server"), [&] { return err + n.says(); });
+    RegistryEntry e;
+    svc.registry()->findByFolder(m.folder, &e);
+    const QString uuid = e.uuid, there = n.s.copyOf(uuid);
+    check(offered(tablet, uuid), QS("(the tablet is offered it)"));
+    take(tablet, uuid);
+    check(isIn(tablet, uuid) && desk.w->openProject(file) && desk.w->project()->isFollower(), QS("the tablet has it, too, and it is open on the PC"), [&] { return dump(tablet.state(uuid)); });
+    tablet.end();
+    const auto a = [&] { return svc.authority(uuid); };
+    const auto follows = [&] { return a() && a()->host() == server && svc.clientSession(uuid) && svc.clientSession(uuid)->state() == ClientSession::State::Ready && svc.clientSession(uuid)->replicaReady(); };
+    n.s.killIt();
+    pause(50000);
+    check(a()->record().votes.isEmpty() && !svc.isHosting(uuid), QS("the tablet is off, and the server lost its power: the PC asks nobody for a vote while nobody is there"), QString::number(a()->record().votes.size()));
+    // ... a version up to 0.115.0 did, every 15 seconds, and kept the votes for itself in the project
+    const qint64 epoch = a()->epoch();
+    const bool away = desk.w->close();
+    svc.stop();
+    const QString record = m.folder + QS("/livesync/authority.json");
+    QJsonObject r = QJsonDocument::fromJson(readAll(record)).object(), votes;
+    for (int i = 1; i <= 16; ++i)
+        votes.insert(QString::number(epoch + i), desk.dev.id->deviceId());
+    r.insert(QS("votes"), votes);
+    r.insert(QS("highest"), double(epoch + 16));
+    r.insert(QS("saves"), r.value(QS("saves")).toDouble() + 1);
+    check(away && putFile(record, QJsonDocument(r).toJson()) && svc.start(&err) && a()->record().votes.size() == 16, QS("(a project that was open on the PC for some minutes in such a version)"), err);
+    desk.w->show();
+    check(n.start() && desk.w->openProject(file) && waitFor([&] { return n.hosts(QS("The Harbor")) && follows(); }, 60000), QS("the server is there again, and hosts"), [&] { return n.says(); });
+    pause(3000); // (the server hears that the PC's copy is complete)
+    check(n.s.stop() >= 0 && waitFor([&] { return svc.isHosting(uuid); }, 10000) && a()->record().highest > a()->epoch() + 1, QS("the server is updated: the PC hosts meanwhile"));
+    check(n.start() && waitFor([&] { return HandToServer::serverFor(svc, uuid) == server; }, 60000), QS("... and it is connected again"), [&] { return n.says(); });
+    check(type(desk, m.ch1, QS(" The last words.")), QS("(typed)"));
+    const Closed c = closeWindow(desk);
+    check(c.closed && c.asked == 0 && !svc.isHosting(uuid), QS("the window closes without a question, and the server hosts the project"), [&] { return told(c) + n.says(); });
+    check(waitFor([&] { return textIn(there, m.ch1).contains("The last words."); }), QS("... with the last words"));
+
+    // the same by itself, a minute after the server is there again
+    desk.w->show();
+    check(desk.w->openProject(file) && waitFor(follows, 30000), QS("(the PC follows)"));
+    pause(3000);
+    check(n.s.stop() >= 0 && waitFor([&] { return svc.isHosting(uuid); }, 10000) && a()->record().highest > a()->epoch() + 1 && n.start() && n.hosts(QS("The Harbor"), 100000), QS("the server is updated once more, and gets the hosting back by itself"), [&] { return n.says(); });
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -392,7 +447,7 @@ int main(int argc, char **argv)
         return 0;
     }
     const QStringList parts = qEnvironmentVariable("QB_V0115H_PART").split(QLatin1Char(','), Qt::SkipEmptyParts);
-    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("back"), testBack}, {QS("close"), testClose}, {QS("closekeys"), testCloseKeys}, {QS("closenow"), testCloseNow}};
+    const QList<QPair<QString, void (*)(const QString &)>> all{{QS("back"), testBack}, {QS("close"), testClose}, {QS("closekeys"), testCloseKeys}, {QS("closenow"), testCloseNow}, {QS("votes"), testVotes}};
     for (const auto &[name, run] : all)
         if (parts.isEmpty() || parts.contains(name)) {
             QTemporaryDir tmp;

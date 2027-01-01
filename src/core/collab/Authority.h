@@ -332,6 +332,7 @@ private:
     std::function<bool(const QString &)> m_kill;
     bool m_dead = false;
     bool m_started = false;
+    qint64 m_startedAt = 0;
     bool m_loaded = false;
     bool m_unwritten = false; // a file of the hosting could not be written: tried again
     qint64 m_writeAgain = 0;

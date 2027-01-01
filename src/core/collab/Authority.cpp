@@ -614,6 +614,7 @@ bool Authority::found(const Membership &signedMembership, qint64 epoch, QString 
     if (!persistMembership() || !persist())
         return fail(QStringLiteral("the files of Live Sync cannot be written"));
     m_started = true;
+    m_startedAt = m_cfg.clock ? m_cfg.clock->now() : 0;
     resetHostContact();
     QString e;
     if (!m_cfg.backend->startHosting(epoch, QJsonArray(), &e))
@@ -653,6 +654,7 @@ void Authority::start()
     if (m_dead || m_rec.chain.isEmpty() || m_started) // (found() has started already)
         return;
     m_started = true;
+    m_startedAt = m_cfg.clock ? m_cfg.clock->now() : 0;
     resetHostContact();
     const bool self = m_rec.host == selfId();
     switch (m_rec.state) {
@@ -1165,8 +1167,10 @@ void Authority::checkHandback()
     if (m_cfg.backend->busy())
         return;
     QString why;
-    if (!m_handover->start(top, &why))
+    if (!m_handover->start(top, &why)) {
         m_handbackBlockedUntil = now + kHandbackMs;
+        emit handoverFinished(false, why); // (0.115.1: before, nobody was told)
+    }
 }
 
 } // namespace collab
