@@ -13,6 +13,7 @@
 #include <QPointer>
 #include <QTimer>
 
+#include <functional>
 #include <memory>
 
 class QThread;
@@ -36,6 +37,13 @@ void note(const Place &p); // opened here: a place of this book whose folder is 
 void setReplaced(const QString &folder, bool on);
 void forget(const QString &folder);
 bool same(const QString &folderA, const QString &folderB);
+// The folder is on another computer (Windows: \\nas\books, or a drive letter that stands for it). A look at it can take many seconds when that computer is
+// off or this one is somewhere else, so the window never looks there: the thread does. Asks neither a disk nor the network.
+bool onNetwork(const QString &folder);
+struct Hooks { // (for the tests: a computer that does not answer)
+    std::function<bool(const QString &)> there, onNetwork;
+};
+Hooks &hooks();
 } // namespace places
 
 struct BookState {
@@ -73,16 +81,20 @@ signals:
     void copyFound(const QString &folder);
 
 private:
+    struct Work;
     void look();
+    void start(const std::shared_ptr<Work> &work);
     void finish();
     QPointer<Project> m_project;
     QTimer m_timer;
     QThread *m_thread = nullptr;
-    struct Work;
     std::shared_ptr<Work> m_work;
+    News m_news;
     bool m_again = false;
     QElapsedTimer m_last;
     QString m_copy;
+    QStringList m_far;     // other folders with this same book, on another computer: looked at with the first comparison
+    bool m_notHere = false; // one of them counted in this one's place when the book was open last
     QHash<QString, Stamps> m_known;      // folder -> the files read there
     QHash<QString, BookState> m_states;  // book -> how it went
     QSet<QString> m_asked;               // folders whose key was asked for in this run

@@ -17,6 +17,13 @@
 #include <QSaveFile>
 #include <QThread>
 
+#include <atomic>
+#include <utility>
+
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
+
 namespace qb {
 namespace series {
 
@@ -30,13 +37,44 @@ static QString plain(const QString &folder)
     return c.isEmpty() ? QDir::cleanPath(QFileInfo(folder).absoluteFilePath()) : c;
 }
 
+Hooks &hooks()
+{
+    static Hooks h;
+    return h;
+}
+
+static bool there(const QString &folder) { return hooks().there ? hooks().there(folder) : QFileInfo(folder).isDir(); }
+
+bool onNetwork(const QString &folder)
+{
+    if (hooks().onNetwork)
+        return hooks().onNetwork(folder);
+#ifdef Q_OS_WIN
+    QString p = QDir::toNativeSeparators(folder);
+    if (p.startsWith(QLatin1String("\\\\?\\")) && !p.startsWith(QLatin1String("\\\\?\\UNC\\"), Qt::CaseInsensitive))
+        p = p.mid(4);
+    if (p.startsWith(QLatin1String("\\\\")))
+        return true;
+    if (p.size() > 1 && p[1] == QLatin1Char(':')) {
+        const wchar_t root[] = {wchar_t(p[0].unicode()), L':', L'\\', 0};
+        return GetDriveTypeW(root) == DRIVE_REMOTE;
+    }
+#endif
+    return false;
+}
+
 bool same(const QString &a, const QString &b)
 {
 #ifdef Q_OS_WIN
-    return plain(a).compare(plain(b), Qt::CaseInsensitive) == 0;
+    const Qt::CaseSensitivity cs = Qt::CaseInsensitive;
 #else
-    return plain(a) == plain(b);
+    const Qt::CaseSensitivity cs = Qt::CaseSensitive;
 #endif
+    if (QDir::cleanPath(a).compare(QDir::cleanPath(b), cs) == 0)
+        return true;
+    if (onNetwork(a) != onNetwork(b))
+        return false;
+    return plain(a).compare(plain(b), cs) == 0;
 }
 
 QList<Place> all()
@@ -95,7 +133,7 @@ void note(const Place &p)
             if (same(list[i].folder, p.folder)) {
                 replaced = replaced || (list[i].replaced && list[i].book == p.book);
                 list.removeAt(i);
-            } else if (list[i].book == p.book && !QFileInfo::exists(list[i].folder)) {
+            } else if (list[i].book == p.book && !onNetwork(list[i].folder) && !QFileInfo::exists(list[i].folder)) {
                 list.removeAt(i); // (it was moved here)
             }
         }
@@ -123,11 +161,16 @@ void forget(const QString &folder)
 
 struct Exchange::Work {
     struct One {
-        QString folder;
+        QString folder, book;
+        bool copy = false;    // the book that is open here, in another folder
+        bool allowed = false; // the second round: an encrypted book that may be read
         Stamps known;
+        bool there = false, gone = false;
+        crypto::ProjectSettings settings;
         Peer peer;
     };
     QList<One> books;
+    std::atomic_bool left{false};
 };
 
 Exchange::Exchange(Project *project, QObject *parent) : QObject(parent), m_project(project)
@@ -140,9 +183,15 @@ Exchange::Exchange(Project *project, QObject *parent) : QObject(parent), m_proje
 Exchange::~Exchange()
 {
     if (m_thread) {
+        m_work->left = true;
         m_thread->disconnect(this);
-        m_thread->wait();
-        delete m_thread;
+        if (m_thread->wait(1500)) {
+            delete m_thread;
+        } else { // (it waits for a computer that does not answer: it ends by itself, and closing does not wait for it)
+            connect(m_thread, &QThread::finished, m_thread, &QObject::deleteLater);
+            if (m_thread->isFinished())
+                m_thread->deleteLater();
+        }
     }
 }
 
@@ -156,6 +205,8 @@ void Exchange::noteHere()
     places::note(Place{w->id(), w->book(), w->title(), w->bookTitle(w->book()), m_project->folderPath(), m_project->displayFile(), false});
 }
 
+static bool isBook(const Peer &peer, const QString &book) { return peer.problem == Peer::Locked || (peer.problem == Peer::Ok && peer.book() == book); }
+
 void Exchange::begin(int delayMs)
 {
     World *w = world();
@@ -164,6 +215,7 @@ void Exchange::begin(int delayMs)
     noteHere();
     // the same book in another folder (a copy, a restored backup): which one counts is for the writer to say
     m_copy.clear();
+    m_far.clear();
     bool here = true;
     QString other;
     for (const Place &p : places::all()) {
@@ -171,12 +223,13 @@ void Exchange::begin(int delayMs)
             continue;
         if (places::same(p.folder, m_project->folderPath()))
             here = !p.replaced;
+        else if (!p.replaced && places::onNetwork(p.folder))
+            m_far << p.folder;
         else if (!p.replaced && QFileInfo(p.folder + QLatin1Char('/') + folderName() + QStringLiteral("/series.json")).isFile())
             other = p.folder;
     }
     if (!other.isEmpty()) {
-        const Peer peer = readBook(other, nullptr);
-        if (peer.problem != Peer::Locked && (peer.problem != Peer::Ok || peer.book() != w->book()))
+        if (!isBook(readBook(other, nullptr), w->book()))
             other.clear(); // (it became another book, or left the series)
     }
     if (!other.isEmpty()) {
@@ -185,7 +238,8 @@ void Exchange::begin(int delayMs)
         emit copyFound(other);
         return;
     }
-    if (!here)
+    m_notHere = !here && !m_far.isEmpty(); // (the thread finds out)
+    if (!here && m_far.isEmpty())
         places::setReplaced(m_project->folderPath(), false); // (the one that counted is gone)
     w->setPaused(false);
     // (of two devices of a shared project that are on together, one is the first to take the news over: the other one finds them done)
@@ -245,41 +299,54 @@ void Exchange::look()
     for (const Book &b : w->books())
         if (!b.here && !m_states.contains(b.id))
             m_states.insert(b.id, BookState{b.id, QString(), Peer::NotThere, false, QDateTime()});
+    // (which of them are there is for the thread to find out: a folder on another computer can take long to answer)
+    for (const QString &f : std::as_const(m_far)) {
+        Work::One o;
+        o.folder = f;
+        o.book = w->book();
+        o.copy = true;
+        work->books << o;
+    }
     for (const Place &p : places::all()) {
         if (p.series != w->id() || p.book == w->book() || p.replaced)
             continue;
-        BookState &s = m_states[p.book];
-        s.book = p.book;
-        s.folder = p.folder;
-        s.problem = Peer::NotThere;
-        if (!QFileInfo(p.folder).isDir())
-            continue;
-        const crypto::ProjectSettings cs = crypto::settingsOf(p.folder);
-        if (cs.isEncryptedFolder()) {
-            // (the key store is asked once; later only whether the book was opened meanwhile)
-            if (!crypto::unlockedHere(cs.recipients) && (m_asked.contains(p.folder) || accessOf(p.folder) != Peer::Ok)) {
-                m_asked.insert(p.folder);
-                s.problem = Peer::Locked;
-                continue;
-            }
-            s.asksPlain = !w->plainAllowed() && !m_project->isEncrypted();
-            if (s.asksPlain) {
-                s.problem = Peer::Ok;
-                continue;
-            }
-        } else {
-            s.asksPlain = false;
-        }
-        work->books << Work::One{p.folder, m_known.value(p.folder), Peer()};
+        Work::One o;
+        o.folder = p.folder;
+        o.book = p.book;
+        o.known = m_known.value(p.folder);
+        work->books << o;
     }
+    m_news = News();
     if (work->books.isEmpty()) {
         emit compared();
         return;
     }
+    start(work);
+}
+
+void Exchange::start(const std::shared_ptr<Work> &work)
+{
     m_work = work;
     m_thread = QThread::create([work] {
-        for (Work::One &o : work->books)
-            o.peer = readBook(o.folder, &o.known);
+        for (Work::One &o : work->books) {
+            if (work->left)
+                return;
+            if (!o.allowed) {
+                o.there = places::there(o.folder);
+                if (!o.there) {
+                    o.gone = o.copy && places::there(QFileInfo(o.folder).path());
+                    continue;
+                }
+                if (o.copy && !QFileInfo(o.folder + QLatin1Char('/') + folderName() + QStringLiteral("/series.json")).isFile()) {
+                    o.there = false;
+                    continue;
+                }
+                o.settings = crypto::settingsOf(o.folder);
+                if (o.settings.isEncryptedFolder() && !o.copy)
+                    continue; // (the key store is asked by the window)
+            }
+            o.peer = readBook(o.folder, o.copy ? nullptr : &o.known);
+        }
     });
     connect(m_thread, &QThread::finished, this, &Exchange::finish);
     m_thread->start(QThread::LowPriority);
@@ -292,29 +359,85 @@ void Exchange::finish()
     m_thread->deleteLater();
     m_thread = nullptr;
     World *w = world();
-    News all;
     if (w && w->active() && work) {
+        QString copy;
+        for (const Work::One &o : std::as_const(work->books)) {
+            if (!o.copy)
+                continue;
+            m_far.removeAll(o.folder);
+            if (o.gone)
+                places::forget(o.folder); // (the computer is there, the folder is not: the book was moved here)
+            else if (o.there && isBook(o.peer, w->book()))
+                copy = o.folder;
+        }
+        if (!copy.isEmpty()) {
+            m_copy = copy;
+            m_again = false;
+            w->setPaused(true);
+            emit copyFound(copy);
+            emit compared();
+            return;
+        }
+        if (m_notHere && m_far.isEmpty()) {
+            m_notHere = false;
+            places::setReplaced(m_project->folderPath(), false);
+        }
+        // (a book that is known at two places: the one that is there counts)
+        for (const Work::One &o : std::as_const(work->books)) {
+            if (o.copy || o.there)
+                continue;
+            BookState &s = m_states[o.book];
+            s.book = o.book;
+            s.folder = o.folder;
+            s.problem = Peer::NotThere;
+        }
+        auto next = std::make_shared<Work>();
         for (Work::One &o : work->books) {
-            BookState &s = m_states[o.peer.head.id.isEmpty() ? QString() : o.peer.book()];
-            QString book = o.peer.book();
+            if (o.copy || !o.there)
+                continue;
+            BookState &s = m_states[o.book];
+            s.book = o.book;
+            s.folder = o.folder;
+            if (o.settings.isEncryptedFolder() && !o.allowed) {
+                // (the key store is asked once; later only whether the book was opened meanwhile)
+                if (!crypto::unlockedHere(o.settings.recipients) && (m_asked.contains(o.folder) || accessOf(o.folder) != Peer::Ok)) {
+                    m_asked.insert(o.folder);
+                    s.problem = Peer::Locked;
+                    continue;
+                }
+                s.asksPlain = !w->plainAllowed() && !m_project->isEncrypted();
+                if (s.asksPlain) {
+                    s.problem = Peer::Ok;
+                    continue;
+                }
+                o.allowed = true;
+                next->books << o;
+                continue;
+            }
+            s.asksPlain = false;
             if (o.peer.problem != Peer::Ok) {
-                for (BookState &x : m_states)
-                    if (x.folder == o.folder)
-                        x.problem = o.peer.problem;
+                s.problem = o.peer.problem;
                 continue;
             }
             const News n = w->take(o.peer);
             if (!n.again)
                 m_known.insert(o.folder, o.known);
-            all.add(n);
-            s.book = book;
-            s.folder = o.folder;
-            s.problem = Peer::Ok;
-            s.compared = QDateTime::currentDateTime();
+            m_news.add(n);
+            if (o.peer.book() != o.book)
+                s.problem = Peer::NotThere;
+            BookState &r = m_states[o.peer.book()]; // (another book may lie there now)
+            r.book = o.peer.book();
+            r.folder = o.folder;
+            r.problem = Peer::Ok;
+            r.compared = QDateTime::currentDateTime();
         }
-        m_states.remove(QString());
+        if (!next->books.isEmpty()) {
+            start(next);
+            return;
+        }
     }
     m_last.start();
+    const News all = std::exchange(m_news, News());
     if (!all.isEmpty())
         emit news(all);
     emit compared();
