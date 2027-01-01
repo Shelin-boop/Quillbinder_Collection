@@ -10,7 +10,7 @@
 //   closenow   closed in the very moment in which the hosting moves (the server has it, this device's sessions have not followed; signed, the server's answer is
 //              not there yet), or in which the server was connected again and has not said that its copy is complete: it waits, and does not ask. (Before, the
 //              question came in all three; seen first on a machine under load)
-//   votes      0.115.1: the server and the tablet were away, and the PC asked in vain to be made the host. It gives the project back all the same, when Quillbinder
+//   votes      0.116.0: the server and the tablet were away, and the PC asked in vain to be made the host. It gives the project back all the same, when Quillbinder
 //              is closed and by itself. (Before, never: "another epoch is under way")
 //   ./qb_v0115h_tests /tmp/shots        (QB_V0115H_PART=<back|close|closekeys|closenow|votes>[,...] runs those parts)
 static const char *kSuite = "v0115h";
@@ -417,6 +417,19 @@ static void testVotes(const QString &tmp)
     check(desk.w->openProject(file) && waitFor(follows, 30000), QS("(the PC follows)"));
     pause(3000);
     check(n.s.stop() >= 0 && waitFor([&] { return svc.isHosting(uuid); }, 10000) && a()->record().highest > a()->epoch() + 1 && n.start() && n.hosts(QS("The Harbor"), 100000), QS("the server is updated once more, and gets the hosting back by itself"), [&] { return n.says(); });
+
+    // the PC is switched off while it hosts: the server's page says so, and the server hosts as soon as one more device is there
+    desk.w->show();
+    check(desk.w->openProject(file) && waitFor(follows, 30000), QS("(the PC follows)"));
+    pause(3000);
+    check(n.s.stop() >= 0 && waitFor([&] { return svc.isHosting(uuid); }, 10000) && n.start() && waitFor([&] { return n.b.live().contains(QLatin1String("hosts it. The copy here is up to date")); }, 40000), QS("(the PC hosts, and the server follows)"), [&] { return n.says(); });
+    svc.stop();
+    const auto gone = [&] { return n.b.live().contains(QLatin1String("hosts it and cannot be reached now")); };
+    const bool said = waitFor(gone, 30000);
+    pause(12000);
+    check(said && gone(), QS("the PC is off: the page says that it cannot be reached, and goes on saying so"), [&] { return n.says(); });
+    tablet.start();
+    check(n.hosts(QS("The Harbor"), 100000), QS("the tablet is switched on: the server hosts the project"), [&] { return n.says(); });
 }
 
 int main(int argc, char **argv)

@@ -314,7 +314,7 @@ void Handover::onCommit(const QString &from, const QJsonObject &m)
         return;
     }
     reset();
-    A.m_election->cancel(); // (0.115.1: this device hosts now. A vote that comes late must not make it the host once more, after it has given the project on)
+    A.m_election->cancel(); // (0.116.0: this device hosts now. A vote that comes late must not make it the host once more, after it has given the project on)
     if (A.killed("target-active-persisted"))
         return;
     A.resetHostContact();

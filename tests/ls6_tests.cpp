@@ -871,7 +871,7 @@ static void testFailoverMajority()
         w.net.partition({{A, B}, {C}});
         w.net.step(150000);
         check(!C->auth->isHost() && C->auth->epoch() == 1, "two against one: the single device is never elected");
-        check(rounds == 0 && C->auth->record().votes.isEmpty() && C->auth->record().highest == 1, "... and it does not ask while nobody is there who could vote (0.115.1; before, every 15 s, each time with a new number)");
+        check(rounds == 0 && C->auth->record().votes.isEmpty() && C->auth->record().highest == 1, "... and it does not ask while nobody is there who could vote (0.116.0; before, every 15 s, each time with a new number)");
         check(A->auth->isHost() && A->auth->epoch() == 1 && !B->auth->isHost(), "the host and its partner are not disturbed");
         w.net.partition({{A}, {B, C}});
         w.net.step(40000);
@@ -948,7 +948,7 @@ static void testFailoverMajority()
     }
 }
 
-// 0.115.1: a device that was not elected, and that a hand-over makes the host afterward, can give the project on. Before, its own votes of that time stood in the
+// 0.116.0: a device that was not elected, and that a hand-over makes the host afterward, can give the project on. Before, its own votes of that time stood in the
 // way for good ("another epoch is under way"): found on a PC that was on while the server was switched off and the tablet, too.
 static void testVotesInVain()
 {

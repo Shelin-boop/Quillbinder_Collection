@@ -1169,7 +1169,7 @@ void Authority::checkHandback()
     QString why;
     if (!m_handover->start(top, &why)) {
         m_handbackBlockedUntil = now + kHandbackMs;
-        emit handoverFinished(false, why); // (0.115.1: before, nobody was told)
+        emit handoverFinished(false, why); // (0.116.0: before, nobody was told)
     }
 }
 

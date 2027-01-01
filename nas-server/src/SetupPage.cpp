@@ -559,7 +559,8 @@ void SetupPage::projectsOf(const Session &s, NasServer *server, QString *list) c
             line(p.problemText.isEmpty() ? t(QT_TR_NOOP("There is a problem. See the messages below.")) : p.problemText, "bad");
         } else {
             const ClientSession *c = service->clientSession(p.uuid);
-            const bool ready = c && c->state() == ClientSession::State::Ready;
+            // (0.116.0: not the session of a copy that goes on by itself. Before, the page said "up to date" a few seconds after the host was switched off)
+            const bool ready = c && !service->worksAlone(p.uuid) && c->state() == ClientSession::State::Ready;
             if (!ready)
                 line(t(QT_TR_NOOP("\"%1\" hosts it and cannot be reached now. The copy here is as it was the last time.")).arg(host), "soft");
             else if (!c->replicaReady())

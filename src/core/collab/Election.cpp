@@ -38,7 +38,7 @@ int Election::votesHere(int *reached) const
     return all <= 2 ? 0 : qMin(votesNeeded(all), qMax(2, here));
 }
 
-// 0.115.1: the votes are kept for good, so that no epoch gets two of them. One for this device itself stands for a round that is over when this device hosts, and
+// 0.116.0: the votes are kept for good, so that no epoch gets two of them. One for this device itself stands for a round that is over when this device hosts, and
 // one for another device counts only as long as that one collects votes. (Before, every vote for a later epoch than the one of now stood in the way of a hand-over
 // for good. A PC that asked in vain while the server and the tablet were away, and that the server made the host afterward, never gave the project back.)
 bool Election::voteStands() const
@@ -77,7 +77,7 @@ void Election::tick()
         return;
     int here = 0;
     const int need = votesHere(&here);
-    if (need > here) // 0.115.1: nobody is there who could vote. (Before, a round every 15 s all the same: the numbers of the epochs grew, and the drive had no rest)
+    if (need > here) // 0.116.0: nobody is there who could vote. (Before, a round every 15 s all the same: the numbers of the epochs grew, and the drive had no rest)
         return;
     if (need == 0) { // two devices: the other takes over alone
         m_nextAllowed = now + kElectionRetryMs;
