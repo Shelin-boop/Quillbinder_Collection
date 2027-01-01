@@ -5,6 +5,7 @@
 #include "core/Project.h"
 #include "core/SafeSave.h"
 #include "core/Snapshots.h"
+#include "core/StoryBoard.h"
 #include "core/SyncSafety.h"
 #include "core/collab/OpApply.h"
 #include "core/collab/PathClass.h"
@@ -222,7 +223,7 @@ QList<Point> pointsOf(const QString &folder, const Conflict &q)
             QStringList l;
             QDomDocument d;
             if (q.kind == Conflict::File)
-                return classify(q.path).kind == PathKind::MediaFile ? QString() : wordsOfFile(bytes);
+                return classify(q.path).kind == PathKind::MediaFile ? QString() : story::isPart(q.path) ? story::wordsOfFile(folder, q.path, bytes) : wordsOfFile(bytes);
             if (d.setContent(bytes))
                 wordsOfElement(d.documentElement(), &l);
             return l.join(QLatin1Char('\n'));

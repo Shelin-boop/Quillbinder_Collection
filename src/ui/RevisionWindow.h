@@ -56,6 +56,7 @@ private:
     QToolButton *m_byHand, *m_clearInk;
     QLabel *m_passage;
     QPushButton *m_done;
+    QTimer m_noteTimer; // a note is kept a moment after the typing stops, not only when the field is left
     bool m_filling = false, m_onPages = true;
 };
 

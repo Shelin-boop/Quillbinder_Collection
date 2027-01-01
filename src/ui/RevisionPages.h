@@ -59,6 +59,7 @@ public:
     void setZoom(double z);
     void zoomStep(bool larger);
     double scale() const { return m_scale; } // pixels for a millimeter
+    double keptPixels() const;               // of the pages that are kept as pictures (4 bytes each)
     QRectF pageRect(int page) const;         // in the viewport (empty: not shown)
     QPointF toView(int page, const QPointF &mm) const;
 
@@ -105,6 +106,7 @@ private:
     QPointF toMm(int page, const QPointF &pos) const;
     int placeAt(const QPointF &pos, double reachMm = 6) const;
     QString markAt(const QPointF &pos, Source src) const;
+    double pagePixels() const; // of a page as it is shown now
     const QPixmap &pixmapOf(int page);
     void prepareNext();
     bool touch(QTouchEvent *e);

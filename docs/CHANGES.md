@@ -14,9 +14,22 @@ Manual in the program) describes every function.
 
 <!-- 0.116 part: who appears where -->
 
+- **Who Appears Where shows every scene of your book with its characters and places.** {{APP}} finds the names from your character and place sheets in the text by itself. **Project > Who Appears Where** opens a table with the scenes from top to bottom and the names from left to right, and it
+  follows while you write.
+- **You see who has been missing for long.** An absence of five scenes or more is marked in yellow, with its length. You set how long is long, and can count in chapters: who was missing for ten chapters?
+- **A click on a cell shows the passages, and you correct what was found.** Somebody is only mentioned, is not there at all, or is there although the text never names them. For each name you choose what counts: a nickname, "the captain", or not the word "Rose". No word of your text is changed by it.
+
 <!-- 0.116 part: the plot grid -->
 
+- **The Plot Grid shows all threads of your story side by side.** **Project > Plot Grid** has a column for each plot line and a row for each scene, and in each cell a short note on what happens there for this line. Click and type, or write in the panel with a pen or a finger.
+- **You see which thread was dropped, and where it comes back.** A plot line that is silent for long is marked in yellow, with the number of scenes.
+
 <!-- 0.116 part: the story timeline -->
+
+- **The Story Timeline shows your scenes in the order in which they happen.** **Project > Story Timeline** has one row for each character, each place, or each plot line. Looks back, looks ahead, and gaps are marked, with their length.
+- **It tells you when somebody is in two places at the same time.** The two scenes get a yellow frame, and you say whether that is right.
+- **The timeline counts days as your story does.** Day 1, day 2, ..., real dates with the days of the week, or a calendar of your own with its own months, weekdays, and length of a day.
+- **The three tables belong to the project.** They travel with Live Sync and the NAS server, are in every backup, and are encrypted in an encrypted project. They also work with a project in Scrivener format. Notes that two devices wrote in the same place while they were apart are both kept.
 
 <!-- 0.116 part: the world of a series -->
 
@@ -35,6 +48,10 @@ Manual in the program) describes every function.
 - **A mark stays at its passage when you rewrite the text around it.** It also follows a passage into another document, and an item whose words are gone says so instead of disappearing. Marks belong to the project: they are in its backups, are encrypted with it, and travel
   with Live Sync.
 
+<!-- 0.116 part: the example project -->
+
+- **The welcome project shows every function, with a small story to try it on.** Its tour has a page for each, 41 instead of 22, and "The Ferry of Ashvale" comes with characters, plot lines, dates, earlier versions, and marks, so that the new views show something at once. **Help > Welcome Project** and **Make a Fresh Copy** bring it.
+
 <!-- 0.116 part: the file names -->
 
 - **The downloads have the same kind of name on every system.** Version, system, and, where a file is not the program itself, what it is: *Quillbinder-0.116.0-Linux.AppImage*, *Quillbinder-0.116.0-Windows.exe*, *Quillbinder-0.116.0-Android.apk*, *Quillbinder-0.116.0-Linux-Sync-Server.tar.gz*,
@@ -42,9 +59,11 @@ Manual in the program) describes every function.
 
 <!-- 0.116 part: small repairs -->
 
+- **Headers, footers, and the table of contents have the right size on every printer.** On a printer with 600 dots per inch they came out at half the size; the text itself and PDF files were right.
 - **The list of what is new names the program.** In the window of **Check for Updates** and in the text on GitHub, a placeholder in double brackets stood in place of the name.
 - **One click less closes the colors of the format bar.** A click on a color button right after the mouse had come to it opened the colors as usual, but it took two more clicks to close them.
 - **Colors that you open with a pen stay open.** They closed after half a second when the pen was lifted beside the button.
+- **A long status fits on its card.** On the corkboard, a long status stamped across a card was cut off at both ends. Now it gets a little smaller.
 - **Join a Project always says what is wrong with a copy that cannot be opened.** When that copy was the first line of the list, a click on it did not always bring the sentence. **Leave...** worked all the same.
 - **The text for the Docker app of your NAS asks for this version's server.** In 0.114 and 0.115 for Windows, the buttons of the NAS guide that copy or save the compose text still handed out the one with the server of 0.113. If you set up your server with it, write 0.116 at the end of the line
   `image:` and deploy again; your projects and devices stay.
