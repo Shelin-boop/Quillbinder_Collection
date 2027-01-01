@@ -48,6 +48,10 @@ Manual in the program) describes every function.
 - **A mark stays at its passage when you rewrite the text around it.** It also follows a passage into another document, and an item whose words are gone says so instead of disappearing. Marks belong to the project: they are in its backups, are encrypted with it, and travel
   with Live Sync.
 
+<!-- 0.116 part: the example project -->
+
+- **The welcome project shows every function, with a small story to try it on.** Its tour has a page for each, 41 instead of 22, and "The Ferry of Ashvale" comes with characters, plot lines, dates, earlier versions, and marks, so that the new views show something at once. **Help > Welcome Project** and **Make a Fresh Copy** bring it.
+
 <!-- 0.116 part: the file names -->
 
 - **The downloads have the same kind of name on every system.** Version, system, and, where a file is not the program itself, what it is: *Quillbinder-0.116.0-Linux.AppImage*, *Quillbinder-0.116.0-Windows.exe*, *Quillbinder-0.116.0-Android.apk*, *Quillbinder-0.116.0-Linux-Sync-Server.tar.gz*,
@@ -55,6 +59,7 @@ Manual in the program) describes every function.
 
 <!-- 0.116 part: small repairs -->
 
+- **Headers, footers, and the table of contents have the right size on every printer.** On a printer with 600 dots per inch they came out at half the size; the text itself and PDF files were right.
 - **The list of what is new names the program.** In the window of **Check for Updates** and in the text on GitHub, a placeholder in double brackets stood in place of the name.
 - **One click less closes the colors of the format bar.** A click on a color button right after the mouse had come to it opened the colors as usual, but it took two more clicks to close them.
 - **Colors that you open with a pen stay open.** They closed after half a second when the pen was lifted beside the button.

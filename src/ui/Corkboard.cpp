@@ -204,8 +204,16 @@ void CardItem::paint(QPainter *p, const QStyleOptionGraphicsItem *, QWidget *)
             sf.setBold(true);
             sf.setPointSizeF(qMax(8.0, m_size.width() / 14.0));
             sf.setCapitalization(QFont::AllUppercase);
+            QRectF tr = QFontMetricsF(sf).boundingRect(st->name);
+            // a long word (German "Überarbeiteter Entwurf") gets smaller, so that the slanted stamp keeps inside its card
+            constexpr double c = 0.951, s18 = 0.309; // cosine and sine of 18 degrees
+            const double w = tr.width() + 16, h = tr.height() + 8;
+            const double fit = qMin((r.width() - 4) / (w * c + h * s18), (r.height() - 4) / (w * s18 + h * c));
+            if (fit < 1) {
+                sf.setPointSizeF(qMax(4.0, sf.pointSizeF() * fit));
+                tr = QFontMetricsF(sf).boundingRect(st->name);
+            }
             p->setFont(sf);
-            const QRectF tr = QFontMetricsF(sf).boundingRect(st->name);
             const QRectF box(-tr.width() / 2 - 6, -tr.height() / 2 - 2, tr.width() + 12, tr.height() + 4);
             QColor stamp = theme::color(theme::Role::StatusStamp);
             stamp.setAlpha(115);

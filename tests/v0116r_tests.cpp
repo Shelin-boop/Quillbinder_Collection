@@ -24,7 +24,11 @@
 #include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPageSize>
 #include <QPainter>
+#include <QPdfDocument>
+#include <QPdfSelection>
+#include <QPdfWriter>
 #include <QRandomGenerator>
 #include <QStyleFactory>
 #include <QTemporaryDir>
@@ -736,6 +740,66 @@ static void pages()
     }
 }
 
+// The printed headers, footers and contents have the height of those in the PDF file, whatever the printer's resolution (up to 0.115.0 they came
+// out at half the size at 600 dpi: a font in points was scaled a second time; found by the Windows line)
+static void printed()
+{
+    std::printf("== headers, footers and contents on a printer\n");
+    QTemporaryDir tmp;
+    compile::Manuscript m;
+    m.title = QS("The Lamplighter");
+    m.author = QS("A. Writer");
+    m.page.headerCenter = QS("A Header Line");
+    m.page.footerCenter = QS("Footer words");
+    m.options.toc = true;
+    m.options.tocTitle = QS("What Is in It");
+    for (int chapter = 1; chapter <= 3; ++chapter) {
+        compile::Paragraph head;
+        head.style = compile::Paragraph::Heading1;
+        head.pageBreakBefore = chapter > 1;
+        head.outlineLevel = 1;
+        compile::Run name;
+        name.text = QS("Chapter %1").arg(chapter);
+        head.runs << name;
+        m.paragraphs << head;
+        for (int i = 0; i < 12; ++i) {
+            compile::Paragraph text;
+            compile::Run words;
+            words.text = QS("The harbor lamps burned all night, and nobody knew who had lit them. ").repeated(4);
+            text.runs << words;
+            m.paragraphs << text;
+        }
+    }
+    // the height of these words where they stand first, in points; 0 = not there
+    const auto height = [](const QString &pdf, const QString &words) {
+        QPdfDocument d;
+        if (d.load(pdf) != QPdfDocument::Error::None)
+            return 0.0;
+        for (int page = 0; page < d.pageCount(); ++page)
+            if (const qsizetype at = d.getAllText(page).text().indexOf(words); at >= 0)
+                return d.getSelectionAtIndex(page, int(at), int(words.size())).boundingRectangle().height();
+        return 0.0;
+    };
+    QString err;
+    const QString file = tmp.path() + QS("/file.pdf");
+    check(compile::writePdf(m, file, &err), QS("(the PDF file)"), err);
+    for (const int dpi : {600, 1200}) {
+        const QString out = tmp.path() + QS("/printed-%1.pdf").arg(dpi);
+        {
+            QPdfWriter w(out);
+            w.setResolution(dpi);
+            w.setPageSize(QPageSize(QSizeF(m.page.widthMm, m.page.heightMm), QPageSize::Millimeter, QString(), QPageSize::ExactMatch));
+            w.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout::Millimeter);
+            compile::PdfReport report;
+            check(compile::paintManuscript(m, &w, compile::PaintRange(), &report, &err), QS("%1 dpi: printed").arg(dpi), err);
+        }
+        for (const QString &words : {QS("A Header Line"), QS("Footer words"), QS("What Is in It"), QS("The harbor lamps")}) {
+            const double want = height(file, words), is = height(out, words);
+            check(want > 4 && qAbs(is - want) < want * 0.06, QS("%1 dpi: \"%2\" is as high as in the PDF file").arg(dpi).arg(words), QS("%1 and %2 points").arg(is).arg(want));
+        }
+    }
+}
+
 // A long novel with many marks: nothing that happens at every key or every page turned may take time that is noticed
 static void large()
 {
@@ -873,7 +937,7 @@ int main(int argc, char **argv)
     as.save();
     theme::apply();
 
-    const QList<QPair<QString, void (*)()>> parts{{QS("finding"), finding}, {QS("staying"), staying}, {QS("chance"), chance}, {QS("elsewhere"), elsewhere}, {QS("pages"), pages}, {QS("large"), large}, {QS("window"), windowChecks}, {QS("look"), lookChecks}};
+    const QList<QPair<QString, void (*)()>> parts{{QS("finding"), finding}, {QS("staying"), staying}, {QS("chance"), chance}, {QS("elsewhere"), elsewhere}, {QS("pages"), pages}, {QS("printed"), printed}, {QS("large"), large}, {QS("window"), windowChecks}, {QS("look"), lookChecks}};
     for (const auto &part : parts)
         if (only.isEmpty() || part.first.contains(only))
             part.second();

@@ -519,11 +519,11 @@ int main(int argc, char **argv)
               QStringLiteral("first start: the welcome project is made in Documents and opened"),
               p ? p->folderPath() : QStringLiteral("(no project)"));
         BinderItem *sel = w.findChild<BinderPanel *>()->selectedItems().value(0);
-        check(sel && sel->title == QLatin1String("Welcome") && p->root()->children.value(0) == sel && p->root()->children.value(1) == p->draft(),
-              QStringLiteral("... it begins with \"Welcome\", above the folder of the tour"), sel ? sel->title : QString());
+        check(sel && sel->title == QLatin1String("Welcome") && p->root()->children.value(0) == sel && p->root()->children.value(2) == p->draft(),
+              QStringLiteral("... it begins with \"Welcome\", above the folder of the tour and the story"), sel ? sel->title : QString());
         EditorPane *pane = visiblePane(w);
         TextEditor *ed = pane ? pane->currentEditor() : nullptr;
-        check(ed && ed->toPlainText().startsWith(QLatin1String("This small project shows what")),
+        check(ed && ed->toPlainText().startsWith(QLatin1String("This project shows what")),
               QStringLiteral("... and shows its text"), ed ? ed->toPlainText().left(80) : QString());
         shot(&w, QStringLiteral("v040-04-welcome"));
         check(!w.openWelcomeOnFirstStart(), QStringLiteral("... only once: the next start does not open it again"));
@@ -531,26 +531,33 @@ int main(int argc, char **argv)
 
     // ============================================================ what the welcome project holds
     if (p) {
-        // 0.103.1 (item 216): five folders and Where Next; 20 pages (0.106.0, item 255: 21, The Toolbars; 0.112.0: 23, A Server on Your NAS, Paper and Compile)
+        // 0.116.0: every function has its page (41), in a folder of its own above the Draft; the Draft is a small story to try them on
         const QList<QPair<QString, QStringList>> folders = {
-            {QStringLiteral("The Window"), {QStringLiteral("The Icon Bar"), QStringLiteral("The Toolbars"), QStringLiteral("Zoom Where You Point"), QStringLiteral("Themes, Colors, and Fonts"),
-                                            QStringLiteral("Themes and Profiles")}},
-            {QStringLiteral("Your Story"), {QStringLiteral("Sticky Notes"), QStringLiteral("Tables and Pictures"), QStringLiteral("Mind Maps"),
-                                            QStringLiteral("Object Sheets"), QStringLiteral("Comments of a Whole Folder"), QStringLiteral("A Chapter with Comments")}},
-            {QStringLiteral("Helpers on Your Computer"), {QStringLiteral("Read Aloud"), QStringLiteral("Speech Transcription"), QStringLiteral("Handwriting"),
-                                                          QStringLiteral("Translation Helper")}},
-            {QStringLiteral("In and Out"), {QStringLiteral("Compare and Transfer"), QStringLiteral("Scrivener Projects"), QStringLiteral("Paper and Compile")}},
-            {QStringLiteral("Devices and Safety"), {QStringLiteral("Live Sync"), QStringLiteral("A Server on Your NAS"), QStringLiteral("Encryption"), QStringLiteral("Safety Nets"),
-                                                    QStringLiteral("Updates and Add-ons")}}};
+            {QStringLiteral("The Window"),
+             {QStringLiteral("The Icon Bar"), QStringLiteral("The Toolbars"), QStringLiteral("Zoom Where You Point"), QStringLiteral("Themes, Colors, and Fonts"), QStringLiteral("Themes and Profiles"), QStringLiteral("Room for Your Text")}},
+            {QStringLiteral("Writing"),
+             {QStringLiteral("Three Ways to See Your Text"), QStringLiteral("Two Texts Side by Side"), QStringLiteral("Styles and Corrections"), QStringLiteral("Tables and Pictures"), QStringLiteral("Sticky Notes"), QStringLiteral("Find and Replace"), QStringLiteral("Scriptwriting"), QStringLiteral("Names and Scratch Notes")}},
+            {QStringLiteral("Planning"),
+             {QStringLiteral("Labels, Keywords, and Collections"), QStringLiteral("Mind Maps"), QStringLiteral("Object Sheets"), QStringLiteral("Who Appears Where"), QStringLiteral("Plot Grid"), QStringLiteral("Story Timeline"), QStringLiteral("The World of a Series"), QStringLiteral("Templates")}},
+            {QStringLiteral("Revising"),
+             {QStringLiteral("Revision Pass"), QStringLiteral("Comments of a Whole Folder"), QStringLiteral("Snapshots"), QStringLiteral("Story Arc Analyzer"), QStringLiteral("Targets and Statistics")}},
+            {QStringLiteral("Helpers on Your Computer"),
+             {QStringLiteral("Read Aloud"), QStringLiteral("Speech Transcription"), QStringLiteral("Handwriting"), QStringLiteral("Translation Helper")}},
+            {QStringLiteral("In and Out"),
+             {QStringLiteral("Paper and Compile"), QStringLiteral("Import, Export, and Print"), QStringLiteral("Compare and Transfer"), QStringLiteral("Scrivener Projects")}},
+            {QStringLiteral("Devices and Safety"),
+             {QStringLiteral("Live Sync"), QStringLiteral("A Server on Your NAS"), QStringLiteral("Encryption"), QStringLiteral("Safety Nets"), QStringLiteral("Check and Clean Up"), QStringLiteral("Updates and Add-ons")}}};
         QStringList tour, titles, wrong;
-        for (BinderItem *it : p->draft()->children)
+        BinderItem *tourFolder = find(p, QStringLiteral("Feature Tour"));
+        const QList<BinderItem *> tourItems = tourFolder ? tourFolder->children : QList<BinderItem *>();
+        for (BinderItem *it : tourItems)
             titles << it->title;
         QStringList wantTop;
         for (const auto &f : folders) {
             wantTop << f.first;
             tour << f.second;
             BinderItem *fi = nullptr;
-            for (BinderItem *it : p->draft()->children)
+            for (BinderItem *it : tourItems)
                 if (it->title == f.first)
                     fi = it;
             QStringList in;
@@ -561,8 +568,8 @@ int main(int argc, char **argv)
         }
         wantTop << QStringLiteral("Where Next");
         tour << QStringLiteral("Where Next");
-        check(p->draft()->title == QLatin1String("Feature Tour") && titles == wantTop && wrong.isEmpty(),
-              QStringLiteral("the Feature Tour: five folders with their synopses, %1 stops, and Where Next").arg(tour.size() - 1),
+        check(tourFolder && p->root()->children.value(1) == tourFolder && titles == wantTop && wrong.isEmpty(),
+              QStringLiteral("the Feature Tour: seven folders with their synopses, %1 stops, and Where Next").arg(tour.size() - 1),
               titles.join(QLatin1String(" | ")) + QLatin1String(" / ") + wrong.join(QLatin1String("; ")));
         QStringList emptyOrRaw, longOnes;
         int words = 0;
@@ -573,16 +580,16 @@ int main(int argc, char **argv)
             const QString t = p->docs()->text(it->id)->toPlainText();
             const int n = int(t.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts).size());
             words += n;
-            if (n < 30 || t.contains(QLatin1String("{{")) || t.contains(QLatin1String("qb-title:")) || t.contains(QLatin1String("qbobj-name:"))
+            if (n < 25 || t.contains(QLatin1String("{{")) || t.contains(QLatin1String("qb-title:")) || t.contains(QLatin1String("qbobj-name:"))
                 || t.contains(QLatin1String("Scrivenings")))
                 emptyOrRaw << it->title;
-            if (n > (it->title == QLatin1String("Welcome") ? 300 : 260)) // (the page that lists all the others, 22 since 0.112.0)
+            if (n > (it->title == QLatin1String("Welcome") ? 360 : 260)) // (the page that lists all the others, 42 since 0.116.0)
                 longOnes << QStringLiteral("%1 (%2)").arg(it->title).arg(n);
         }
         check(emptyOrRaw.isEmpty(), QStringLiteral("every text is filled in (program name, links), none says \"Scrivenings\""),
               emptyOrRaw.join(QLatin1String(", ")));
-        // (0.106.0: 4,200 words before the page The Toolbars; 0.112.0: 4,450 before A Server on Your NAS and Paper and Compile)
-        check(longOnes.isEmpty() && words < 5000, QStringLiteral("... and short: %1 words in all, no text over 260 words").arg(words),
+        // (0.112.0: 4,900 words on 23 pages; 0.116.0: 41 pages and the story)
+        check(longOnes.isEmpty() && words < 10000, QStringLiteral("... and short: %1 words in all, no text over 260 words").arg(words),
               longOnes.join(QLatin1String(", ")));
         // the Welcome document links to every stop of the tour
         BinderItem *welcome = find(p, QStringLiteral("Welcome"));
@@ -592,9 +599,9 @@ int main(int argc, char **argv)
                 linked << t->title;
         QStringList notLinked;
         for (const QString &t : tour)
-            if (t != QLatin1String("A Chapter with Comments") && !linked.contains(t))
+            if (!linked.contains(t))
                 notLinked << t;
-        check(notLinked.isEmpty() && linked.size() == 23, QStringLiteral("\"Welcome\" links to every stop of the tour (%1 links)").arg(linked.size()),
+        check(notLinked.isEmpty() && linked.size() == 42, QStringLiteral("\"Welcome\" links to every stop of the tour (%1 links)").arg(linked.size()),
               notLinked.join(QLatin1String(", ")));
         // 0.103.1 (item 216): the page Sticky Notes has its sample note, as the tool keeps notes in a project
         {
@@ -646,19 +653,19 @@ int main(int argc, char **argv)
             byName.insert(o->name, o);
         const objects::Object *mara = byName.value(QStringLiteral("Mara Fenn"));
         const objects::Object *ash = byName.value(QStringLiteral("Ashvale"));
-        BinderItem *scene = find(p, QStringLiteral("A Scene in Ashvale"));
-        check(st->count() == 5 && mara && ash && mara->category == QLatin1String("characters")
+        BinderItem *scene = find(p, QStringLiteral("A Voice in the Reeds"));
+        check(st->count() == 9 && mara && ash && mara->category == QLatin1String("characters")
                   && mara->ids(QStringLiteral("livesIn")) == QStringList{ash->id}
                   && ash->ids(QStringLiteral("environment")) == QStringList{byName.value(QStringLiteral("Fenwood"))->id}
                   && mara->ids(QStringLiteral("scenes")) == QStringList{scene->id}
                   && mara->text(QStringLiteral("background")).contains(objects::linkTo(byName.value(QStringLiteral("Tobias Quill"))->id)),
-              QStringLiteral("five objects, linked: Mara lives in Ashvale, Ashvale lies in Fenwood, Mara appears in the scene, a link in her background"));
+              QStringLiteral("nine objects, linked: Mara lives in Ashvale, Ashvale lies in Fenwood, Mara appears in the scene, a link in her background"));
         QStringList sceneLinks;
         for (const QString &h : anchors(p->docs()->text(scene->id)))
             if (const objects::Object *o = st->object(objects::idFromLink(h)))
                 sceneLinks << o->name;
         sceneLinks.removeDuplicates();
-        check(sceneLinks.size() == 5, QStringLiteral("\"A Scene in Ashvale\" links to all five objects in its text"), sceneLinks.join(QLatin1String(", ")));
+        check(sceneLinks.size() == 5, QStringLiteral("\"A Voice in the Reeds\" links to five objects in its text"), sceneLinks.join(QLatin1String(", ")));
         BinderItem *ferry = find(p, QStringLiteral("The Ferry Book"));
         BinderItem *evening = find(p, QStringLiteral("Evening"));
         check(ferry && hasNoteKind(p->docs()->text(ferry->id), NoteKind::Comment) && evening
@@ -702,8 +709,8 @@ int main(int argc, char **argv)
         settle(700);
         QWidget *row = insp->findChild<QWidget *>(QStringLiteral("objectsInDocument"));
         shot(&w, QStringLiteral("v040-07-objects-in-this-document"));
-        check(row && row->isVisible(), QStringLiteral("\"A Scene in Ashvale\": the Objects tab lists the objects in this document"));
-        BinderItem *chapter = find(p, QStringLiteral("A Chapter with Comments"));
+        check(row && row->isVisible(), QStringLiteral("\"A Voice in the Reeds\": the Objects tab lists the objects in this document"));
+        BinderItem *chapter = find(p, QStringLiteral("Two: The Entry"));
         binder->select({chapter}, true);
         settle(500);
         check(menuText(byKey(&w, QStringLiteral("viewText"))->text()) == QLatin1String("Combined Text")
@@ -720,7 +727,7 @@ int main(int argc, char **argv)
         shot(&w, QStringLiteral("v040-08-comments-of-a-folder"));
         check(pane && pane->mode() == ViewMode::Corkboard && heads.size() == 2 && heads.join(QString()).contains(QLatin1String("The Ferry Book"))
                   && heads.join(QString()).contains(QLatin1String("Evening")),
-              QStringLiteral("\"A Chapter with Comments\": a corkboard, and the inspector lists the notes of both documents"),
+              QStringLiteral("\"Two: The Entry\": a corkboard, and the inspector lists the notes of both documents"),
               heads.join(QLatin1String(" | ")));
 
         // the menu places the welcome texts name

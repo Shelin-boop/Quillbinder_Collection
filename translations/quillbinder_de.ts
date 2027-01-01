@@ -16300,6 +16300,22 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <source>These words are not in the text any more; this is about where they stood.</source>
         <translation>Diese Worte stehen nicht mehr im Text; ungefähr hier standen sie.</translation>
     </message>
+    <message>
+        <source>W&amp;ho Appears Where</source>
+        <translation>&amp;Wer kommt wo vor</translation>
+    </message>
+    <message>
+        <source>Plot &amp;Grid</source>
+        <translation>Hand&amp;lungsraster</translation>
+    </message>
+    <message>
+        <source>Stor&amp;y Timeline</source>
+        <translation>Ze&amp;itleiste der Geschichte</translation>
+    </message>
+    <message>
+        <source>The notes of the story window could not be saved. They stay here, and saving is tried again every ten seconds. (%1)</source>
+        <translation>Die Notizen des Fensters Geschichte konnten nicht gesichert werden. Sie bleiben hier, und alle zehn Sekunden wird es wieder versucht. (%1)</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -33846,25 +33862,6 @@ Bitte ändern Sie in diesem Ordner nichts von Hand.
     <message>
         <source>Setting up the login...</source>
         <translation>Die Anmeldung wird eingerichtet...</translation>
-    </message>
-</context>
-<context>
-    <name>MainWindow</name>
-    <message>
-        <source>W&amp;ho Appears Where</source>
-        <translation>&amp;Wer kommt wo vor</translation>
-    </message>
-    <message>
-        <source>Plot &amp;Grid</source>
-        <translation>Hand&amp;lungsraster</translation>
-    </message>
-    <message>
-        <source>Stor&amp;y Timeline</source>
-        <translation>Ze&amp;itleiste der Geschichte</translation>
-    </message>
-    <message>
-        <source>The notes of the story window could not be saved. They stay here, and saving is tried again every ten seconds. (%1)</source>
-        <translation>Die Notizen des Fensters Geschichte konnten nicht gesichert werden. Sie bleiben hier, und alle zehn Sekunden wird es wieder versucht. (%1)</translation>
     </message>
 </context>
 <context>

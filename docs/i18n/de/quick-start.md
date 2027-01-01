@@ -1,6 +1,6 @@
 # {{APP}} Schnellstartanleitung
 
-{{APP}} ist ein Schreibprogramm für lange Texte. Wenn Sie schon mit anderen Schreibprogrammen gearbeitet haben, die auf einem Binder aufbauen, wird Ihnen das meiste vertraut vorkommen: links der Binder, in der Mitte der Editor, rechts der Inspektor und am Ende die Kompilierung. Diese Anleitung zeigt, wo die wichtigen Einstellungen zu finden sind, und fasst zusammen, was {{APP}} kann. Das vollständige Handbuch finden Sie unter **Hilfe > Benutzerhandbuch** (**F1**; mit Inhaltsverzeichnis und Suche). Eine kurze Tour durch Funktionen, die Sie vielleicht noch nicht kennen, bietet **Hilfe > Willkommensprojekt**.
+{{APP}} ist ein Schreibprogramm für lange Texte. Wenn Sie schon mit anderen Schreibprogrammen gearbeitet haben, die auf einem Binder aufbauen, wird Ihnen das meiste vertraut vorkommen: links der Binder, in der Mitte der Editor, rechts der Inspektor und am Ende die Kompilierung. Diese Anleitung zeigt, wo die wichtigen Einstellungen zu finden sind, und fasst zusammen, was {{APP}} kann. Das vollständige Handbuch finden Sie unter **Hilfe > Benutzerhandbuch** (**F1**; mit Inhaltsverzeichnis und Suche). Eine Tour durch alle Funktionen, mit einer kleinen Geschichte zum Ausprobieren, bietet **Hilfe > Willkommensprojekt**.
 
 ---
 
@@ -92,7 +92,7 @@
 ## Hilfe
 
 - **Hilfe > Benutzerhandbuch** (**F1**): jede Funktion, mit den Menüpfaden; F1 öffnet den Teil, der zu dem passt, was Sie gerade ansehen, und mit **Ctrl+F** durchsuchen Sie den Text im Handbuchfenster.
-- **Hilfe > Willkommensprojekt**: ein kurzes Projekt, das die unter „Über das Übliche hinaus“ aufgeführten Funktionen zeigt und Sie sie ausprobieren lässt.
+- **Hilfe > Willkommensprojekt**: eine Seite für jede Funktion und eine kleine Geschichte, um sie daran auszuprobieren.
 - **Hilfe > Mindmap-Hilfe**: Notizen, Linien, Pfeile und Formen, mit Bildern und einer Übungsfläche.
 - **Hilfe > Anleitung für NAS-Server und Verschlüsselung**: ein Server für Ihre Projekte auf Ihrem NAS, die Verschlüsselung, die Schlösser und das Token (ESP32), Schritt für Schritt.
 - **Hilfe > Verschlüsselung von Projekten**: was die Verschlüsselung leistet, was zu tun ist, wenn etwas verloren geht, und **Ein Projekt entschlüsseln...**.
