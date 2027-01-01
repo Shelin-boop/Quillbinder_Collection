@@ -21,6 +21,8 @@
 #include "ui/TextEditor.h"
 #include "ui/ToolHost.h"
 #include "ui/Inspector.h"
+#include "ui/ObjectsUi.h"
+#include "ui/StoryWindow.h"
 #include "ui/OptionsDialog.h"
 #include "ui/ToolbarConfig.h"
 
@@ -521,6 +523,49 @@ void MainWindow::toolShowDocument(const QString &id)
     loadInPane(m_active, {it});
     raise();
     activateWindow();
+}
+
+void MainWindow::openStoryWindow(int view)
+{
+    if (!m_project)
+        return;
+    const bool fresh = !story::StoryWindow::existing(m_project.get());
+    const BinderItem *now = m_active ? m_active->currentItem() : nullptr;
+    story::StoryWindow *w = story::StoryWindow::open(m_project.get(), story::StoryWindow::Tab(qBound(0, view, 2)), now ? now->id : QString(), this);
+    if (!w || !fresh)
+        return;
+    connect(w, &story::StoryWindow::openDocumentRequested, this, &MainWindow::toolShowDocument);
+    connect(w, &story::StoryWindow::openPassageRequested, this, &MainWindow::showPassage);
+    connect(w, &story::StoryWindow::openObjectRequested, this, [this](const QString &id) {
+        if (m_project)
+            if (ObjectsWindow *ow = ObjectsWindow::open(m_project.get(), id, this))
+                shareShortcuts(ow);
+    });
+}
+
+void MainWindow::showPassage(const QString &id, const QString &words, int nth)
+{
+    toolShowDocument(id);
+    TextEditor *e = m_active ? editor() : nullptr;
+    if (!e || words.isEmpty())
+        return;
+    const auto find = [&](int from, int *count) {
+        QTextCursor c(e->document());
+        QTextCursor last;
+        for (c = e->document()->find(words, from, QTextDocument::FindCaseSensitively); !c.isNull(); c = e->document()->find(words, c, QTextDocument::FindCaseSensitively)) {
+            last = c;
+            if ((*count)++ >= nth)
+                break;
+        }
+        return last;
+    };
+    int count = 0;
+    const QTextCursor at = find(0, &count); // (the text changed since: the last one there is)
+    if (at.isNull())
+        return;
+    e->setTextCursor(at);
+    e->ensureCursorVisible();
+    e->setFocus();
 }
 
 void MainWindow::toolSearch(const QString &text)

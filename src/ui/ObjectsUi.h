@@ -33,6 +33,8 @@ namespace qb {
 class Project;
 class BinderItem;
 class FlowLayout;
+class SeriesBox;
+class SeriesMark;
 
 // Text color that can be read on `background` (black or white).
 QColor readableOn(const QColor &background);
@@ -132,6 +134,8 @@ public:
     QList<Chip> chips() const { return m_chips; }
     QToolButton *addButton() const { return m_add; }
     QToolButton *chipButton(const QString &id) const;
+    // other words than "Open", "Remove the Link", and "Add a link..." (the story window)
+    void setWords(const QString &open, const QString &remove, const QString &add);
 signals:
     void activated(const QString &id);
     void removeRequested(const QString &id);
@@ -142,6 +146,7 @@ private:
     QToolButton *m_add = nullptr;
     QList<Chip> m_chips;
     QList<QToolButton *> m_buttons;
+    QString m_openWord, m_removeWord;
 };
 
 // The fields of one object, made from its category's template.
@@ -162,13 +167,19 @@ public:
     void removeLink(const QString &fieldId, const QString &id);
     void setPicture(const QString &fieldId, const QString &file);
     QToolButton *colorButton() const { return m_colorButton; }
+    // 0.116.0, the world of a series (ui/SeriesUi.h): hidden in a project that belongs to none
+    SeriesBox *seriesBox() const { return m_series; }
+    SeriesMark *seriesMark(const QString &key) const { return m_marks.value(key); } // "name", "color", "f:<field>"
 signals:
     void navigate(const QString &objectId);
     void openDocument(qb::BinderItem *item);
     void linkActivated(const QString &href);
+    void deleteWanted(const QString &objectId); // (another book deleted it for all: here, too)
 
 private:
     void rebuild();
+    void refreshSeries();
+    void showVersions(const QString &key);
     void reloadValues();
     void refreshChips();
     void refreshBacklinks();
@@ -195,6 +206,9 @@ private:
     QLabel *m_backlinkTitle = nullptr;
     QLabel *m_empty = nullptr;
     QStackedWidget *m_stack = nullptr;
+    SeriesBox *m_series = nullptr;
+    QHash<QString, SeriesMark *> m_marks;
+    bool m_withMarks = false; // the fields were made with a mark beside each
 };
 
 class ObjectsPanel : public QWidget
@@ -214,6 +228,7 @@ public:
     QString newObject(const QString &name = QString());
     QString newFolder(const QString &name = QString());
     void deleteSelected(bool ask = true);
+    void deleteObject(const QString &id); // asks (a sheet of a series: here, or in all books)
     QString duplicateCurrent();
     void back();
     void forward();

@@ -21,13 +21,39 @@ Manual in the program) describes every function.
 
 <!-- 0.116 part: who appears where -->
 
+- **Who Appears Where shows every scene of your book with its characters and places.** {{APP}} finds the names from your character and place sheets in the text by itself. **Project > Who Appears Where** opens a table with the scenes from top to bottom and the names from left to right, and it
+  follows while you write.
+- **You see who has been missing for long.** An absence of five scenes or more is marked in yellow, with its length. You set how long is long, and can count in chapters: who was missing for ten chapters?
+- **A click on a cell shows the passages, and you correct what was found.** Somebody is only mentioned, is not there at all, or is there although the text never names them. For each name you choose what counts: a nickname, "the captain", or not the word "Rose". No word of your text is changed by it.
+
 <!-- 0.116 part: the plot grid -->
+
+- **The Plot Grid shows all threads of your story side by side.** **Project > Plot Grid** has a column for each plot line and a row for each scene, and in each cell a short note on what happens there for this line. Click and type, or write in the panel with a pen or a finger.
+- **You see which thread was dropped, and where it comes back.** A plot line that is silent for long is marked in yellow, with the number of scenes.
 
 <!-- 0.116 part: the story timeline -->
 
+- **The Story Timeline shows your scenes in the order in which they happen.** **Project > Story Timeline** has one row for each character, each place, or each plot line. Looks back, looks ahead, and gaps are marked, with their length.
+- **It tells you when somebody is in two places at the same time.** The two scenes get a yellow frame, and you say whether that is right.
+- **The timeline counts days as your story does.** Day 1, day 2, ..., real dates with the days of the week, or a calendar of your own with its own months, weekdays, and length of a day.
+- **The three tables belong to the project.** They travel with Live Sync and the NAS server, are in every backup, and are encrypted in an encrypted project. They also work with a project in Scrivener format. Notes that two devices wrote in the same place while they were apart are both kept.
+
 <!-- 0.116 part: the world of a series -->
 
+- **The books of a series can share their characters, places, and things.** You change a sheet in one book, and the other books take it over when you open them. **Project > Series...** starts a series with the open book or joins one, and a list shows what happens to every sheet before anything does.
+- **Each book of a series adds what is different in it.** "Lost her left arm" stands in a line of its own at the top of the sheet, every book shows it, and only its own book changes it. A single field can have another value in one book, too: the small mark beside the field changes that.
+- **Two books that change the same field both keep their text.** The mark beside the field shows two versions, and you choose one, or keep both texts one after the other. Earlier values of a field can be brought back.
+- **A book of a series stays whole without the other books.** Every book holds complete sheets of its own, in its project folder and in its backups. Another book that is missing, locked, damaged, or only on another device changes nothing in it, and no book writes into another one. It works in the folder of a sync program, with Live Sync,
+  with a NAS server, and with encrypted projects.
+
 <!-- 0.116 part: the revision pass -->
+
+- **Read your book as finished pages, and mark what is to be done.** **Project > Revision Pass** shows the book as it would be printed. Mark passages with the pen (a line under, through, or beside the words, or a ring around them), the mouse, or a finger. Each
+  mark has a kind (Mark, Rewrite, Cut, Check, Idea) and can have a note, typed or written by hand. The text is never changed by a mark.
+- **Every mark becomes an item on a to-do list.** The list stands beside the pages and in the inspector (**Project > Revision To-Do List**). A click on an item shows its passage in the editor, and **Done, Next** takes you through the book. The marked passages have the color
+  of their kind in the text while the list is in front.
+- **A mark stays at its passage when you rewrite the text around it.** It also follows a passage into another document, and an item whose words are gone says so instead of disappearing. Marks belong to the project: they are in its backups, are encrypted with it, and travel
+  with Live Sync.
 
 <!-- 0.116 part: the file names -->
 

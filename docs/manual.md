@@ -151,7 +151,7 @@ The **footer** of each editor shows the word and character count (select text to
 | **Insert** | Images, tables, links to documents and objects, web links, comments, footnotes, media timestamps, auto numbers, placeholders, special characters, date and time |
 | **View** | The three view modes, the split editor (**Split Editor**), the places of binder, editor and inspector and the saved layouts (**Layout**), the color themes (**Themes**), binder, collections and inspector (and **Quick-Add Keys in the Binder**), toolbars, text editing options (page view, ruler, typewriter scrolling), corkboard and outliner options, label colors, zoom, focus mode, full screen |
 | **Navigate** | Back and forward, previous and next document, opening documents in the other editor, in the copyholder, or as quick reference, the editor lock, which editor the binder loads into, the inspector tabs (all of them, under the names of their tooltips: **Synopsis and notes**, **Bookmarks**, **Metadata**, **Snapshots**, **Comments and footnotes**, the mind map, the objects and the tabs of writing tools) |
-| **Project** | New documents, project settings (also saved to and loaded from a file), targets, keywords, statistics, writing history, trash, deleting old snapshots |
+| **Project** | New documents, project settings (also saved to and loaded from a file), the series, who appears where, the plot grid, the story timeline, targets, keywords, statistics, the revision pass and its to-do list (since 0.116.0), writing history, trash, deleting old snapshots |
 | **Documents** | Snapshots, renaming, duplicating, splitting, merging, converting, icon, label, status, bookmarks |
 | **Format** | Font (with installing fonts), paragraph, style, lists, highlight, copying formatting, revision mode |
 | **Window** | Scratch pad, quick reference windows |
@@ -828,6 +828,7 @@ The buttons at the top of the inspector switch between:
 - **Metadata**: label, status, section type, include in compile, created and modified dates, **custom metadata**, and **keywords**.
 - **Snapshots** (section 11).
 - **Comments and footnotes**.
+- **Revision To-Do List** (since 0.116.0), at the left end of the row as soon as the project has a mark of the revision pass (section 10).
 
 Writing tools of add-ons may add tabs of their own; their buttons come first in the row, for example **Transcriptions** of Speech Transcription (section 10).
 
@@ -962,6 +963,36 @@ Click the **Objects** button of the inspector (right of the **Mind Map** button)
 
 **Where objects are kept.** In the project folder, in a folder *objects*: one small file per object (*objects/characters/<ID>.json* and so on), the templates, colors, and folders in *objects/schema.json*, and the pictures in *objects/images*. The project file itself is not changed, so older versions of {{APP}} open the project as before and leave the objects alone. A project in Scrivener format keeps its objects in its working copy (section 14); Scrivener does not know them. Backups include them.
 
+### The world of a series
+
+Since 0.116.0, the books of a series can share their **characters, places, and things**. You change a sheet in one book, and the other books take it over. Each book can add what is different in it ("lost an arm"), and each book keeps complete sheets of its own, so it stays whole when the other books are not there.
+
+**Starting a series.** Open the first book and choose **Project > Series...**. Type the title of the series, and press **Start the Series**. All sheets of the book are shared then, unless you untick **Share the ... sheets of this book**. Sheets that you make later are shared as well, as long as **Share new sheets with the series** is ticked.
+
+**Adding the next book.** Open it, choose **Project > Series...**, choose the series under **Join a series**, and press **Join...**. A series that this device has not seen yet is found with **Choose a Book of the Series...**. A window lists what happens before anything does: which sheets are in both books and become one (the same name in the same category), which come into this book, and which this book gives to the series. Untick what shall stay as it is. Nothing that stands in this book is replaced: where a field differs, this book keeps its own.
+
+**On the sheet.** In a book of a series, the box below the name says that the sheet is shared. **Change** in the box takes the sheet out of the series, or shares it with the series. Below it is a line for each book that says something about the sheet, with what is different there. The line of the open book can be written in: type there what is true only in this book, for example "Lost her left arm in chapter 12." The other books show it, and only this book can change it.
+
+**The mark beside each field** shows how the field is shared, and a click on it (or a tap) opens its menu:
+
+- **Two links of a chain:** the field is the same in all books. **Change It Only in This Book** gives this book a value of its own; the others keep theirs.
+- **One book:** this book has its own value. **Use the Value of the Series** brings the common one back, and **Use This Value in All Books** gives yours to all.
+- **Two sheets, one over the other:** two books changed the field without knowing of each other. Nothing is lost, both versions are there. **Choose Between Two Versions...** shows them one below the other; **Use This One** makes one count in all books, and **Keep Both Texts** puts one text after the other for you to work on.
+
+**Earlier Values...** in the same menu lists what stood in the field before, up to ten values, and brings one back. Links to documents, such as **Appears in**, belong to one book and are never shared.
+
+**When do the books take over changes?** When a book is opened, when you come back to its window, and when you press **Compare Now** in **Project > Series...**. {{APP}} only reads the other books and never writes into them. A change therefore needs a moment when both books lie on the same device: a book that lies only on another computer gets it as soon as one of the devices has both. A message in the window says what came. It works in a synced folder (OneDrive and others), with Live Sync, and with a book on your NAS server as well: there, the book's own folder carries the series to your other devices.
+
+**Deleting.** Deleting a shared sheet asks where. **Delete in This Book Only** leaves it in the other books; a link to it in this book is shown as "(not in this book)", and a click on it offers to bring it back. **Delete in All Books** deletes it here, and each other book asks you when it is opened: nothing goes there without your yes.
+
+**Project > Series...** lists the books of the series, with their numbers and where they are on this device, and the sheets that need a look. **Up**, **Down**, and **Rename** change the list. **Find It...** shows {{APP}} where a book lies now. **Remove From the List...** takes a book off the list without touching it. **Leave the Series...** ends the sharing for this book: it keeps all sheets as they are, and **Come Back** takes it in again later.
+
+**Encrypted books.** A book that is encrypted and cannot be opened on this device at the moment is left out until you have opened it. Nothing of an encrypted book comes into a book that is not encrypted until you allow it with **Allow...**: the shared sheets lie there unencrypted. Two encrypted books share without a question, each with its own key.
+
+**A copy of a book.** When the same book lies in two folders on one device, {{APP}} asks which of them counts before it shares anything: this one, or whether the copy is a further book of the series, or does not belong to it. A template that you make from a book belongs to no series.
+
+**Good to know.** The same character made anew in two books is two sheets; they become one only when a book joins. A link to a document inside a long text leads nowhere in the other books. Versions 0.113 to 0.115 of {{APP}} open a book of a series as an ordinary project, and what you change there is taken over when the book is opened with 0.116 again. The series is kept in each book's project folder, in *tooldata/series*, and is in every backup. If a file of it is damaged, the book goes on with its own sheets, and the series is repaired from another book (**Repair It From Another Book...**).
+
 ---
 
 ## 8. Organizing your project
@@ -997,6 +1028,52 @@ Put template documents (for example a character sheet) in a folder, then choose 
 ### Project templates
 
 **File > Save as Template…** saves the current project (structure, settings, and any example documents) as a template for new projects.
+
+### Who appears where
+
+Since 0.116.0, one window shows the whole book as tables. It has three tabs: **Who Appears Where**, **Plot Grid**, and **Timeline**; each has an entry of its own in the **Project** menu. Nothing that you do in this window changes a word of your text. What you note there is kept beside the text and is never compiled.
+
+**Project > Who Appears Where** lists the scenes of the draft from top to bottom, and the characters and places from left to right. {{APP}} finds their names in the text by itself. They come from the objects of the project (**Window > Objects**, section 7): add a character there, and all of their scenes are in the table a moment later. While you write, the table follows.
+
+- **A number** says how often the text of the scene names them.
+- **A check mark** says that they are there although the text does not name them: you added them, or the sheet of the object names the scene (**Appears in**).
+- **A ring** says that they are only mentioned.
+- **A thin line** leads from one scene to the next one with them. Where it turns into **a yellow strip**, they are away for long; the number in it says for how many scenes. **Mark absences from** sets how long is long.
+
+**Show** chooses characters, places, both, or everything. **Rows** changes between scenes and chapters: with **Chapters** and **Mark absences from: 10 chapters** you see who was missing for ten chapters. **Order** sorts the columns.
+
+**Seeing where, and correcting it.** Click a cell, and the panel shows each passage that names somebody; a click on a passage opens it in the editor. Three choices correct what was found: **Is in this scene**, **Is only mentioned**, **Is not in this scene**. The button with the plus sign adds somebody whom the text does not name. Click a name at the top for an overview: how many scenes, the first and the last one, and the longest absence.
+
+**Which names count.** {{APP}} looks for the name of the object, and for a character also for **Full name**, for what stands under **Also known as**, and for the single parts of the name: "Mara" and "Holt" for Mara Holt. A part that two characters share, such as a family name, is left out at first. Endings are understood ("Mara's"), and the longest name wins: in "Edda's Inn", the inn is meant and not Edda. **Names to Look For...** lists the names of everybody. Take the check mark off a name that means something else in your text, and add what is missing: a nickname, "the captain", "Mother". **Leave this one out of the table** takes the whole column away. "He" and "she" are not found: a scene that names somebody only that way needs your check mark.
+
+### The plot grid
+
+**Project > Plot Grid** has a column for each plot line and a row for each scene. **New Plot Line...** makes a column, for example for the main plot, a love story, or a riddle, with a name, a color, and, if you like, a few words about it. Click a cell and begin to type, or double-click it, and note in a few words what happens in this scene for this line. **Enter** keeps the note, **Shift+Enter** begins a new line in it, **Tab** goes on to the next cell, and **Esc** leaves the note as it was. The panel shows all notes of the chosen scene, its characters, and its synopsis; you can write there as well, which is easier with a pen or a finger.
+
+A plot line that is silent for long is marked in yellow, and the words in it say for how many scenes it was dropped before it comes back. **Mark dropped lines from** sets from how many scenes on. **Only scenes with notes** hides the others.
+
+The small arrow in the head of a column opens its menu: name, color, and description, moving the column to the left or to the right, and **Delete Plot Line...**. Deleting asks first and says how many notes go with it; **Undo** in the window brings all of it back as long as the project stays open.
+
+### The story timeline
+
+**Project > Story Timeline** shows the scenes in the order in which they **happen**, not in the order of the book. At first all scenes are in the list below the timeline. Click one, press **Set a Date**, and type the day. **Next Scene**, **Like the Scene Before**, and **One Day Later** make the rest quick. A scene from the list can also be dragged onto a scene that happens at the same time.
+
+**The time** is not needed. Choose a part of the day (**Morning**, **Evening**), or type a time such as 14:30. **Lasts** says how long the scene goes on, in minutes, hours, days, or weeks.
+
+**Rows** changes what stands on the left: characters, places, or plot lines. The first row always has all scenes. The number above a scene is its place in the book:
+
+- **An arrow to the left** marks a look back: the book tells the scene later than it happens.
+- **An arrow to the right** marks a look ahead: the book tells it before its time.
+- **A hatched strip** is a gap, with its length: "3 days", "10 years".
+- **A yellow frame** marks somebody who is in two scenes at the same time. The button **... to check** goes from one to the next. The panel says who, where, and in which other scene. **This Is Right** ends the warning, for example when the second scene is a telephone call. Somebody who is only mentioned does not count.
+
+**Calendar...** chooses how days are counted:
+
+- **The days are counted**: day 1, day 2, and so on. Day 0 and days below it lie before the story.
+- **Real dates**, with the days of the week.
+- **A calendar of its own** for an invented world: months with names and lengths, the days of the week, the length of a day, a leap year, and words after the year ("after the Flood"). When scenes have dates already, you say which date the first one has in the new calendar, and all others keep their distance to it.
+
+**On all your devices.** The three tables belong to the project. They are in its folder (*tooldata/who-appears*, *tooldata/plot-grid*, *tooldata/story-timeline*), in every backup, encrypted in an encrypted project, and in a project in Scrivener format as well. With Live Sync, a note is on the other devices a moment later, and two people can note things in two scenes at the same time. If two devices wrote in the same cell while they were apart, both notes are kept, one below the other. Somebody who may only read the project sees the tables and cannot change them. Versions of {{APP}} before 0.116 leave the tables alone.
 
 ---
 
@@ -1152,6 +1229,28 @@ The notes are ordinary files in a folder, normally *Documents/{{APP}} Scratch Pa
 **From every program.** The shortcut in the program works while {{APP}} has the keyboard. To open the scratch pad from any program, let the desktop start {{APP}} with `--scratch-pad`: in KDE, **System Settings > Keyboard > Shortcuts > Add New > Command or Script**, enter the command shown under **File > Options > Keyboard** (button **Copy Command**), and press the keys you want. The scratch pad then opens on its own, without a project window, and sends notes to whichever projects are open. If {{APP}} was added to the application menu (**Help > Add to Application Menu**), the menu entry also has the action **Scratch Pad**.
 
 **The camera** takes the picture with KDE's screenshot program *Spectacle* when it is installed (needed under Wayland, where programs may not read the screen themselves): drag over the part you want. Without Spectacle, on X11, {{APP}} shows the screen and you drag over the part; **Esc** cancels, **Enter** takes the whole screen.
+
+### Revision Pass: read the finished pages, then work through a to-do list
+
+(Since 0.116.0.) **Project > Revision Pass** shows your book as it would be printed, page by page, in a window of its own. You read, and mark what has to be done: with the pen, the mouse, or a finger. Every mark becomes an item on a to-do list, which you work through in the editor afterward. The text cannot be changed in this window, and a mark never changes it either.
+
+**The pages.** They are made with the compile format of the project. The list **The look of the pages** at the top right chooses another one for these pages only; what you compile stays as it is. The window shows one page, or an open book of two when there is room. The arrows, **Page Up** and **Page Down**, the mouse wheel, and a finger that swipes or taps the edge turn the pages. Type a number into the page field to go to that page, or choose a chapter in the list beside it. The buttons at the right, **Ctrl** and the wheel, or two fingers make the page larger and smaller. {{APP}} opens the pages at the document in the editor the first time, and later where you stopped reading. When you change the text while the window is open, a line says so, and **Make the Pages Again** brings the new text; in a short book that happens by itself.
+
+**Marking.** First choose what kind of mark you want to make (or press **1** to **5**): **Mark**, **Rewrite**, **Cut**, **Check**, or **Idea**. Then:
+
+- **Pen**: draw a line under the words or through them, a ring around them, or a line in the margin beside some lines. Lines under two rows of text, one after the other, make one mark, also across a page. The other end of the pen (or the pen with its button held) takes marks away.
+- **Mouse**: drag over the words, or double-click a word.
+- **Finger**: a finger turns the pages. Switch on **Finger Marks** to mark with it; two fingers still turn and zoom.
+
+{{APP}} always marks whole words. You can also mark words of a heading: the mark then belongs to the title of that document. What the compile format adds (page numbers, headers, separators) cannot be marked.
+
+**What belongs to a mark.** A small window opens beside the passage. There you can change the kind, type a note, or press **By Hand** and write one with the pen. **Go to Text** shows the passage in the editor, **Done** ticks the item off, and the trash can deletes the mark. **Undo** and **Redo** in the bar take back every step with the marks. Tap a mark to open it again.
+
+**The to-do list** stands beside the pages and, as a tab of its own, in the inspector: **Project > Revision To-Do List**. The tab is there as soon as the project has a mark. The items are in the order of the book. Click one, and the editor shows its passage, with the cursor at its beginning; double-click it or press **Enter** to go on typing there. While the tab is in front, the text shows the marked passages in the color of their kind. **Done, Next** ticks the item off and goes to the next one, **Next** leaves it open. When you have rewritten a passage, the list shows the words as they were. **Show** chooses the kinds in the list, shows the done items, and deletes them when you no longer need them.
+
+**A mark stays at its passage.** You can write before and after it, rewrite it, move it into another document, or split and merge documents: the mark goes along. When its words are not in the text any more, the item stays in the list and says so, and comes back to its place when you undo the change.
+
+The marks are part of the project. They are in its backups, encrypted in an encrypted project, and travel to your other devices with Live Sync. Someone who may only read a shared project sees them but cannot change them. A version of {{APP}} before 0.116.0 does not show the marks and leaves them alone; a passage that was rewritten there is found again when you open the project here. Nothing of the marks is in a compiled file.
 
 ### Speech Transcription
 
@@ -1436,7 +1535,7 @@ What goes into the *.scriv*: the binder, texts (as RTF, with their pictures), sy
 - Saved searches (since 0.90.0): a saved search of Scrivener is a search collection in {{APP}}, and a search collection you make or change goes into the *.scriv* as a saved search. Scrivener's list of recent search results stays Scrivener's own. Checked with a saved search for any of the words; how Scrivener names the other kinds (all words, the exact phrase, a regular expression, only documents included in or left out of the compile) was not seen in a real project yet, so a saved search of those kinds may come out in Scrivener as a search for all words. Where in the documents a search looks is not part of what goes across: a saved search read from Scrivener looks everywhere.
 - The picture of an index card (since 0.90.0): a card that shows a picture instead of its synopsis keeps it in both programs; taking it off or putting one on in {{APP}} reaches Scrivener.
 
-What stays on the {{APP}} side only (in a working copy in *~/.local/share/{{APP}}/ScrivenerProjects*): script formats, compile settings (but the title, author and language), objects (section 7), and the window layout; whatever the *.scriv* already has of these is left in it as it is.
+What stays on the {{APP}} side only (in a working copy in *~/.local/share/{{APP}}/ScrivenerProjects*): script formats, compile settings (but the title, author and language), objects (section 7), the marks of the revision pass (section 10), and the window layout; whatever the *.scriv* already has of these is left in it as it is.
 
 The first time a Scrivener project is opened or imported, its binder shows the folders that were open in Scrivener and the documents selected there (0.90.0; {{APP}} never writes Scrivener's own window settings). The first time you open a project in Scrivener format with 0.81.2 or later, {{APP}} reads the *.scriv* again and joins the keywords, custom metadata, and collections of its working copy with the project's, so nothing you made with an older version is lost; the next save puts them into the *.scriv*. The first opening with 0.90.0 or later does the same for bookmarks, document targets, the deadline, the writing history and the corkboard.
 

@@ -153,7 +153,7 @@ Die **Fußleiste** jedes Editors zeigt die Wort- und Zeichenzahl (markieren Sie 
 | **Einfügen** | Bilder, Tabellen, Verknüpfungen mit Dokumenten und Objekten, Weblinks, Kommentare, Fußnoten, Medien-Zeitmarken, automatische Nummern, Platzhalter, Sonderzeichen, Datum und Uhrzeit |
 | **Ansicht** | Die drei Ansichtsarten, der geteilte Editor (**Editor teilen**), die Plätze von Binder, Editor und Inspektor und die gespeicherten Layouts (**Layout**), die Farbdesigns (**Designs**), Binder, Sammlungen und Inspektor (und **Schnellanlege-Tasten im Binder**), Symbolleisten, Optionen der Textbearbeitung (Seitenansicht, Lineal, Schreibmaschinen-Scrollen), Optionen für Pinnwand und Gliederung, Etikettenfarben, Zoom, Fokusmodus, Vollbild |
 | **Navigieren** | Zurück und vorwärts, voriges und nächstes Dokument, Dokumente im anderen Editor, im Manuskripthalter oder als Schnellansicht öffnen, die Editorsperre, in welchen Editor der Binder lädt, die Reiter des Inspektors (alle, unter den Namen ihrer Kurzinfos: **Synopse und Notizen**, **Lesezeichen**, **Metadaten**, **Momentaufnahmen**, **Kommentare und Fußnoten**, die Mindmap, die Objekte und die Reiter der Schreibwerkzeuge) |
-| **Projekt** | Neue Dokumente, Projekteinstellungen (auch in eine Datei gespeichert und aus ihr geladen), Ziele, Stichwörter, Statistik, Schreibverlauf, Papierkorb, alte Momentaufnahmen löschen |
+| **Projekt** | Neue Dokumente, Projekteinstellungen (auch in eine Datei gespeichert und aus ihr geladen), die Buchreihe, wer kommt wo vor, das Handlungsraster, die Zeitleiste der Geschichte, Ziele, Stichwörter, Statistik, der Korrekturdurchgang und seine Aufgabenliste (seit 0.116.0), Schreibverlauf, Papierkorb, alte Momentaufnahmen löschen |
 | **Dokumente** | Momentaufnahmen, Umbenennen, Duplizieren, Teilen, Zusammenführen, Umwandeln, Symbol, Etikett, Status, Lesezeichen |
 | **Format** | Schrift (mit Schriften installieren), Absatz, Formatvorlage, Listen, Hervorheben, Formatierung kopieren, Überarbeitungsmodus |
 | **Fenster** | Notizblock, Schnellansicht-Fenster |
@@ -829,6 +829,7 @@ Die Schaltflächen oben im Inspektor schalten um zwischen:
 - **Metadaten**: Etikett, Status, Abschnittstyp, in Kompilierung einbeziehen, Erstellungs- und Änderungsdatum, **eigene Metadaten** und **Stichwörter**.
 - **Momentaufnahmen** (Abschnitt 11).
 - **Kommentare und Fußnoten**.
+- **Aufgabenliste der Korrektur** (seit 0.116.0), am linken Ende der Reihe, sobald das Projekt eine Markierung des Korrekturdurchgangs hat (Abschnitt 10).
 
 Schreibwerkzeuge von Erweiterungen können eigene Reiter hinzufügen; ihre Schaltflächen stehen in der Reihe zuerst, zum Beispiel **Transkriptionen** von Speech Transcription (Abschnitt 10).
 
@@ -963,6 +964,36 @@ Klicken Sie auf die Schaltfläche **Objekte** des Inspektors (rechts von der Sch
 
 **Wo Objekte aufbewahrt werden.** Im Projektordner, in einem Ordner *objects*: eine kleine Datei pro Objekt (*objects/characters/<ID>.json* und so weiter), die Vorlagen, Farben und Ordner in *objects/schema.json* und die Bilder in *objects/images*. Die Projektdatei selbst wird nicht geändert, sodass ältere Versionen von {{APP}} das Projekt wie zuvor öffnen und die Objekte in Ruhe lassen. Ein Projekt im Scrivener-Format bewahrt seine Objekte in seiner Arbeitskopie auf (Abschnitt 14); Scrivener kennt sie nicht. Sicherungen enthalten sie.
 
+### Die Welt einer Buchreihe
+
+Seit 0.116.0 können die Bücher einer Reihe ihre **Figuren, Orte und Dinge** gemeinsam haben. Sie ändern ein Blatt in einem Buch, und die anderen Bücher übernehmen es. Jedes Buch kann hinzufügen, was in ihm anders ist („hat einen Arm verloren“), und jedes Buch behält eigene, vollständige Blätter, sodass es ganz bleibt, auch wenn die anderen Bücher nicht da sind.
+
+**Eine Reihe beginnen.** Öffnen Sie das erste Buch und wählen Sie **Projekt > Buchreihe...**. Tippen Sie den Titel der Reihe und drücken Sie **Reihe beginnen**. Damit sind alle Blätter des Buchs geteilt, außer Sie nehmen das Häkchen bei **Die ... Blätter dieses Buchs teilen** weg. Blätter, die Sie später anlegen, werden auch geteilt, solange **Neue Blätter mit der Reihe teilen** angekreuzt ist.
+
+**Das nächste Buch hinzufügen.** Öffnen Sie es, wählen Sie **Projekt > Buchreihe...**, wählen Sie die Reihe unter **Einer Reihe beitreten** und drücken Sie **Beitreten...**. Eine Reihe, die dieses Gerät noch nicht kennt, finden Sie mit **Ein Buch der Reihe auswählen...**. Ein Fenster zeigt, was geschehen wird, bevor etwas geschieht: welche Blätter in beiden Büchern sind und eines werden (gleicher Name in derselben Kategorie), welche in dieses Buch kommen und welche dieses Buch der Reihe gibt. Nehmen Sie das Häkchen weg, wo alles bleiben soll, wie es ist. Nichts, was in diesem Buch steht, wird ersetzt: Wo ein Feld anders ist, behält dieses Buch seins.
+
+**Auf dem Blatt.** In einem Buch einer Reihe sagt der Kasten unter dem Namen, dass das Blatt geteilt ist. **Ändern** im Kasten nimmt das Blatt aus der Reihe oder teilt es mit der Reihe. Darunter steht eine Zeile für jedes Buch, das etwas zu dem Blatt sagt, mit dem, was dort anders ist. In die Zeile des offenen Buchs können Sie schreiben: Tippen Sie dort, was nur in diesem Buch gilt, zum Beispiel „Hat in Kapitel 12 den linken Arm verloren.“ Die anderen Bücher zeigen es an, und nur dieses Buch kann es ändern.
+
+**Das Zeichen neben jedem Feld** zeigt, wie das Feld geteilt ist, und ein Klick darauf (oder ein Tippen) öffnet sein Menü:
+
+- **Zwei Kettenglieder:** Das Feld ist in allen Büchern gleich. **Nur in diesem Buch ändern** gibt diesem Buch einen eigenen Wert; die anderen behalten ihren.
+- **Ein Buch:** Dieses Buch hat einen eigenen Wert. **Den Wert der Reihe verwenden** holt den gemeinsamen zurück, und **Diesen Wert in allen Büchern verwenden** gibt Ihren an alle.
+- **Zwei Blätter übereinander:** Zwei Bücher haben das Feld geändert, ohne voneinander zu wissen. Nichts ist verloren, beide Fassungen sind da. **Zwischen zwei Fassungen wählen...** zeigt sie untereinander; **Diese verwenden** lässt eine in allen Büchern gelten, und **Beide Texte behalten** setzt einen Text hinter den anderen, damit Sie daran weiterarbeiten können.
+
+**Frühere Werte...** in demselben Menü listet auf, was vorher in dem Feld stand, bis zu zehn Werte, und holt einen zurück. Links zu Dokumenten, etwa **Kommt vor in**, gehören zu einem einzigen Buch und werden nie geteilt.
+
+**Wann übernehmen die Bücher Änderungen?** Wenn ein Buch geöffnet wird, wenn Sie in sein Fenster zurückkommen und wenn Sie in **Projekt > Buchreihe...** auf **Jetzt abgleichen** drücken. {{APP}} liest die anderen Bücher nur und schreibt nie in sie hinein. Eine Änderung braucht deshalb einen Augenblick, in dem beide Bücher auf demselben Gerät liegen: Ein Buch, das nur auf einem anderen Computer liegt, bekommt sie, sobald eines der Geräte beide hat. Eine Meldung im Fenster sagt, was gekommen ist. Das geht auch in einem synchronisierten Ordner (OneDrive und andere), mit Live Sync und mit einem Buch auf Ihrem NAS-Server: Dort bringt der Projektordner des Buchs die Reihe auf Ihre anderen Geräte.
+
+**Löschen.** Beim Löschen eines geteilten Blatts fragt das Programm, wo. **Nur in diesem Buch löschen** lässt es in den anderen Büchern; ein Link darauf erscheint in diesem Buch als „(nicht in diesem Buch)“, und ein Klick darauf bietet an, das Blatt zurückzuholen. **In allen Büchern löschen** löscht es hier, und jedes andere Buch fragt Sie, wenn es geöffnet wird: Ohne Ihr Ja verschwindet dort nichts.
+
+**Projekt > Buchreihe...** zeigt die Bücher der Reihe mit ihren Nummern und ihrem Platz auf diesem Gerät und die Blätter, die Sie ansehen sollten. **Hoch**, **Runter** und **Umbenennen** ändern die Liste. Mit **Suchen...** zeigen Sie {{APP}}, wo ein Buch jetzt liegt. **Aus der Liste nehmen...** nimmt ein Buch von der Liste, ohne es anzurühren. **Reihe verlassen...** beendet das Teilen für dieses Buch: Es behält alle Blätter, wie sie sind, und **Zurückkehren** nimmt es später wieder auf.
+
+**Verschlüsselte Bücher.** Ein Buch, das verschlüsselt ist und sich auf diesem Gerät gerade nicht öffnen lässt, wird ausgelassen, bis Sie es geöffnet haben. Aus einem verschlüsselten Buch kommt nichts in ein unverschlüsseltes, bis Sie es mit **Erlauben...** zulassen: Die geteilten Blätter liegen dort unverschlüsselt. Zwei verschlüsselte Bücher teilen ohne Frage, jedes mit seinem eigenen Schlüssel.
+
+**Die Kopie eines Buchs.** Liegt dasselbe Buch auf einem Gerät in zwei Ordnern, fragt {{APP}}, bevor es etwas teilt: ob ab jetzt dieses zählt, ob die Kopie ein weiteres Buch der Reihe ist oder ob sie nicht zur Reihe gehört. Eine Vorlage, die Sie aus einem Buch machen, gehört zu keiner Reihe.
+
+**Gut zu wissen.** Dieselbe Figur, in zwei Büchern neu angelegt, sind zwei Blätter; eines werden sie nur beim Beitreten. Ein Link zu einem Dokument in einem langen Text führt in den anderen Büchern ins Leere. Die Versionen 0.113 bis 0.115 von {{APP}} öffnen ein Buch einer Reihe als gewöhnliches Projekt, und was Sie dort ändern, wird übernommen, wenn das Buch wieder mit 0.116 geöffnet wird. Die Reihe liegt im Projektordner jedes Buchs, in *tooldata/series*, und ist in jeder Sicherung. Ist eine Datei davon beschädigt, macht das Buch mit seinen eigenen Blättern weiter, und die Reihe wird aus einem anderen Buch repariert (**Aus einem anderen Buch reparieren...**).
+
 ---
 
 ## 8. Ihr Projekt organisieren
@@ -997,6 +1028,52 @@ Legen Sie Vorlagendokumente (zum Beispiel ein Figurenblatt) in einen Ordner und 
 ### Projektvorlagen
 
 **Datei > Als Vorlage speichern…** speichert das aktuelle Projekt (Struktur, Einstellungen und alle Beispieldokumente) als Vorlage für neue Projekte.
+
+### Wer kommt wo vor
+
+Seit 0.116.0 zeigt ein Fenster das ganze Buch als Tabellen. Es hat drei Reiter: **Wer kommt wo vor**, **Handlungsraster** und **Zeitleiste**; jeder hat einen eigenen Eintrag im Menü **Projekt**. Nichts, was Sie in diesem Fenster tun, ändert ein Wort Ihres Textes. Was Sie dort notieren, liegt neben dem Text und kommt nie in das fertige Manuskript.
+
+**Projekt > Wer kommt wo vor** zeigt von oben nach unten die Szenen des Entwurfs und von links nach rechts die Figuren und Orte. {{APP}} findet ihre Namen von selbst im Text. Sie kommen aus den Objekten des Projekts (**Fenster > Objekte**, Abschnitt 7): Legen Sie dort eine Figur an, und einen Augenblick später stehen alle ihre Szenen in der Tabelle. Während Sie schreiben, geht die Tabelle mit.
+
+- **Eine Zahl** sagt, wie oft der Text der Szene sie nennt.
+- **Ein Haken** sagt, dass sie da sind, obwohl der Text sie nicht nennt: Sie haben sie hinzugefügt, oder das Blatt des Objekts nennt die Szene (**Kommt vor in**).
+- **Ein Ring** sagt, dass sie nur erwähnt werden.
+- **Eine dünne Linie** führt von einer Szene zur nächsten mit ihnen. Wo sie zu **einem gelben Streifen** wird, fehlen sie lange; die Zahl darin sagt, wie viele Szenen lang. **Fehlen markieren ab** legt fest, was lange ist.
+
+**Anzeigen** wählt Figuren, Orte, beides oder alles. **Zeilen** wechselt zwischen Szenen und Kapiteln: Mit **Kapitel** und **Fehlen markieren ab: 10 Kapiteln** sehen Sie, wer zehn Kapitel lang gefehlt hat. **Reihenfolge** sortiert die Spalten.
+
+**Sehen, wo, und es berichtigen.** Klicken Sie ein Feld an, und die Seitenleiste zeigt jede Stelle, die jemanden nennt; ein Klick auf eine Stelle öffnet sie im Editor. Drei Möglichkeiten berichtigen, was gefunden wurde: **Ist in dieser Szene**, **Wird nur erwähnt**, **Ist nicht in dieser Szene**. Die Schaltfläche mit dem Plus fügt jemanden hinzu, den der Text nicht nennt. Ein Klick auf einen Namen oben zeigt den Überblick: wie viele Szenen, die erste und die letzte und das längste Fehlen.
+
+**Welche Namen zählen.** {{APP}} sucht den Namen des Objekts und bei einer Figur auch **Vollständiger Name**, was unter **Auch bekannt als** steht, und die einzelnen Teile des Namens: „Mara“ und „Holt“ bei Mara Holt. Ein Teil, den zwei Figuren gemeinsam haben, etwa ein Familienname, bleibt zunächst weg. Endungen werden verstanden („Maras“, „des Alten Hafens“), und der längste Name gewinnt: In „Eddas Gasthof“ ist der Gasthof gemeint und nicht Edda. **Gesuchte Namen...** zeigt die Namen von allen. Nehmen Sie den Haken bei einem Namen weg, der in Ihrem Text etwas anderes meint, und fügen Sie hinzu, was fehlt: einen Spitznamen, „der Kapitän“, „Mutter“. **Nicht in die Tabelle aufnehmen** nimmt die ganze Spalte weg. „Er“ und „sie“ werden nicht gefunden: Eine Szene, die jemanden nur so nennt, braucht Ihren Haken.
+
+### Das Handlungsraster
+
+**Projekt > Handlungsraster** hat eine Spalte für jeden Handlungsstrang und eine Zeile für jede Szene. **Neuer Handlungsstrang...** legt eine Spalte an, zum Beispiel für die Haupthandlung, eine Liebesgeschichte oder ein Rätsel, mit einem Namen, einer Farbe und, wenn Sie mögen, ein paar Worten dazu. Klicken Sie ein Feld an und tippen Sie los, oder klicken Sie doppelt darauf, und notieren Sie in wenigen Worten, was in dieser Szene für diesen Strang geschieht. Die **Eingabetaste** behält die Notiz, **Umschalt+Eingabe** beginnt eine neue Zeile darin, **Tab** geht weiter zum nächsten Feld, und **Esc** lässt die Notiz, wie sie war. Die Seitenleiste zeigt alle Notizen der gewählten Szene, ihre Figuren und ihre Synopse; auch dort können Sie schreiben, was mit Stift oder Finger leichter geht.
+
+Ein Handlungsstrang, der lange ruht, ist gelb markiert, und die Worte darin sagen, wie viele Szenen lang er ruht, bevor er wiederkommt. **Ruhende Stränge markieren ab** legt fest, ab wie vielen Szenen. **Nur Szenen mit Notizen** blendet die anderen aus.
+
+Der kleine Pfeil im Kopf einer Spalte öffnet ihr Menü: Name, Farbe und Inhalt, das Verschieben nach links oder rechts und **Handlungsstrang löschen...**. Vor dem Löschen kommt eine Frage, die sagt, wie viele Notizen mitgehen; **Rückgängig** im Fenster bringt alles zurück, solange das Projekt geöffnet bleibt.
+
+### Die Zeitleiste der Geschichte
+
+**Projekt > Zeitleiste der Geschichte** zeigt die Szenen in der Reihenfolge, in der sie **geschehen**, nicht in der des Buches. Zuerst stehen alle Szenen in der Liste unter der Zeitleiste. Klicken Sie eine an, drücken Sie **Datum geben** und tippen Sie den Tag. Mit **Nächste Szene**, **Wie die Szene davor** und **Einen Tag später** geht der Rest schnell. Eine Szene aus der Liste lässt sich auch auf eine Szene ziehen, die zur selben Zeit geschieht.
+
+**Die Uhrzeit** ist nicht nötig. Wählen Sie eine Tageszeit (**Morgen**, **Abend**), oder tippen Sie eine Uhrzeit wie 14:30. **Dauert** sagt, wie lange die Szene geht, in Minuten, Stunden, Tagen oder Wochen.
+
+**Zeilen** ändert, was links steht: Figuren, Orte oder Handlungsstränge. Die erste Zeile hat immer alle Szenen. Die Zahl über einer Szene ist ihr Platz im Buch:
+
+- **Ein Pfeil nach links** ist ein Rückblick: Das Buch erzählt die Szene später, als sie geschieht.
+- **Ein Pfeil nach rechts** ist ein Vorausblick: Das Buch erzählt sie vor ihrer Zeit.
+- **Ein schraffierter Streifen** ist eine Lücke, mit ihrer Länge: „3 Tage“, „10 Jahre“.
+- **Ein gelber Rahmen** markiert jemanden, der zur selben Zeit in zwei Szenen ist. Die Schaltfläche **... zu prüfen** geht von einer zur nächsten. Die Seitenleiste sagt, wer, wo und in welcher anderen Szene. **Das stimmt so** beendet die Warnung, zum Beispiel wenn die zweite Szene ein Telefongespräch ist. Wer nur erwähnt wird, zählt nicht.
+
+**Kalender...** wählt, wie die Tage gezählt werden:
+
+- **Die Tage werden gezählt**: Tag 1, Tag 2 und so weiter. Tag 0 und die Tage darunter liegen vor der Geschichte.
+- **Echte Daten**, mit den Wochentagen.
+- **Ein eigener Kalender** für eine erfundene Welt: Monate mit Namen und Längen, die Wochentage, die Länge eines Tages, ein Schaltjahr und Worte hinter dem Jahr („nach der Flut“). Haben Szenen schon Daten, sagen Sie, welches Datum die erste im neuen Kalender hat, und alle anderen behalten ihren Abstand dazu.
+
+**Auf allen Ihren Geräten.** Die drei Tabellen gehören zum Projekt. Sie liegen in seinem Ordner (*tooldata/who-appears*, *tooldata/plot-grid*, *tooldata/story-timeline*), in jeder Sicherung, in einem verschlüsselten Projekt verschlüsselt, und auch in einem Projekt im Scrivener-Format. Mit Live Sync ist eine Notiz einen Augenblick später auf den anderen Geräten, und zwei Personen können zur selben Zeit in zwei Szenen etwas notieren. Haben zwei Geräte in dasselbe Feld geschrieben, während sie getrennt waren, bleiben beide Notizen, eine unter der anderen. Wer das Projekt nur lesen darf, sieht die Tabellen und kann sie nicht ändern. Versionen von {{APP}} vor 0.116 lassen die Tabellen in Ruhe.
 
 ---
 
@@ -1152,6 +1229,28 @@ Die Notizen sind gewöhnliche Dateien in einem Ordner, normalerweise *Documents/
 **Aus jedem Programm.** Das Tastenkürzel im Programm funktioniert, solange {{APP}} die Tastatur hat. Um den Notizblock aus einem beliebigen Programm zu öffnen, lassen Sie den Desktop {{APP}} mit `--scratch-pad` starten: Geben Sie in KDE unter **Systemeinstellungen > Tastatur > Kürzel > Neu hinzufügen > Befehl oder Skript** den Befehl ein, der unter **Datei > Einstellungen > Tastatur** angezeigt wird (Schaltfläche **Befehl kopieren**), und drücken Sie die gewünschten Tasten. Der Notizblock öffnet sich dann von selbst, ohne Projektfenster, und sendet Notizen an die gerade geöffneten Projekte. Wurde {{APP}} zum Anwendungsmenü hinzugefügt (**Hilfe > Zum Anwendungsmenü hinzufügen**), hat der Menüeintrag auch die Aktion **Notizblock**.
 
 **Die Kamera** nimmt das Bild mit KDEs Screenshot-Programm *Spectacle* auf, wenn es installiert ist (nötig unter Wayland, wo Programme den Bildschirm nicht selbst lesen dürfen): Ziehen Sie über den gewünschten Teil. Ohne Spectacle zeigt {{APP}} unter X11 den Bildschirm, und Sie ziehen über den Teil; **Esc** bricht ab, **Enter** nimmt den ganzen Bildschirm.
+
+### Korrekturdurchgang: die fertigen Seiten lesen, dann eine Aufgabenliste abarbeiten
+
+(Seit 0.116.0.) **Projekt > Korrekturdurchgang** zeigt Ihr Buch, wie es gedruckt aussähe, Seite für Seite, in einem eigenen Fenster. Sie lesen und markieren, was zu tun ist: mit dem Stift, der Maus oder einem Finger. Jede Markierung wird zu einer Aufgabe in einer Liste, die Sie danach im Editor abarbeiten. Der Text lässt sich in diesem Fenster nicht ändern, und auch eine Markierung ändert ihn nie.
+
+**Die Seiten.** Sie entstehen mit dem Kompilierformat des Projekts. Die Liste **Aussehen der Seiten** oben rechts wählt ein anderes nur für diese Seiten; was Sie kompilieren, bleibt, wie es ist. Das Fenster zeigt eine Seite oder, wenn Platz ist, ein aufgeschlagenes Buch mit zweien. Die Pfeile, **Bild auf** und **Bild ab**, das Mausrad und ein Finger, der wischt oder an den Rand tippt, blättern. Geben Sie in das Seitenfeld eine Zahl ein, um zu dieser Seite zu gehen, oder wählen Sie in der Liste daneben ein Kapitel. Die Schaltflächen rechts, **Ctrl** mit dem Mausrad oder zwei Finger machen die Seite größer und kleiner. {{APP}} öffnet die Seiten beim ersten Mal bei dem Dokument, das im Editor steht, später dort, wo Sie aufgehört haben zu lesen. Ändern Sie den Text, während das Fenster offen ist, sagt das eine Zeile, und **Seiten neu erstellen** bringt den neuen Text; bei einem kurzen Buch geschieht das von selbst.
+
+**Markieren.** Wählen Sie zuerst die Art der Markierung (oder drücken Sie **1** bis **5**): **Markierung**, **Umschreiben**, **Streichen**, **Prüfen** oder **Idee**. Dann:
+
+- **Stift**: Ziehen Sie eine Linie unter den Wörtern oder durch sie, einen Ring um sie oder am Rand einen Strich neben einigen Zeilen. Linien unter zwei Zeilen nacheinander ergeben eine Markierung, auch über eine Seite hinweg. Das andere Ende des Stifts (oder der Stift mit gedrückter Taste) nimmt Markierungen weg.
+- **Maus**: Ziehen Sie über die Wörter oder doppelklicken Sie auf ein Wort.
+- **Finger**: Ein Finger blättert. Schalten Sie **Finger markiert** ein, um mit ihm zu markieren; zwei Finger blättern und zoomen weiterhin.
+
+{{APP}} markiert immer ganze Wörter. Auch Wörter einer Überschrift lassen sich markieren: Die Markierung gehört dann zum Titel dieses Dokuments. Was das Kompilierformat hinzufügt (Seitenzahlen, Kopfzeilen, Trennzeichen), lässt sich nicht markieren.
+
+**Was zu einer Markierung gehört.** Neben der Stelle öffnet sich ein kleines Fenster. Dort ändern Sie die Art, tippen eine Notiz oder schreiben sie nach einem Druck auf **Von Hand** mit dem Stift. **Zum Text** zeigt die Stelle im Editor, **Erledigt** hakt die Aufgabe ab, und der Papierkorb löscht die Markierung. **Rückgängig** und **Wiederherstellen** in der Leiste nehmen jeden Schritt mit den Markierungen zurück. Tippen Sie auf eine Markierung, um sie wieder zu öffnen.
+
+**Die Aufgabenliste** steht neben den Seiten und als eigener Reiter im Inspektor: **Projekt > Aufgabenliste der Korrektur**. Den Reiter gibt es, sobald das Projekt eine Markierung hat. Die Aufgaben stehen in der Reihenfolge des Buches. Klicken Sie auf eine, und der Editor zeigt ihre Stelle, mit dem Cursor an deren Anfang; ein Doppelklick oder die **Eingabetaste** setzt die Tastatur dorthin. Solange der Reiter vorn ist, zeigt der Text die markierten Stellen in der Farbe ihrer Art. **Erledigt, weiter** hakt die Aufgabe ab und geht zur nächsten, **Weiter** lässt sie offen. Haben Sie eine Stelle umgeschrieben, zeigt die Liste, wie die Worte vorher waren. **Anzeigen** wählt die Arten in der Liste, zeigt die erledigten Aufgaben und löscht sie, wenn Sie sie nicht mehr brauchen.
+
+**Eine Markierung bleibt an ihrer Stelle.** Sie können davor und dahinter schreiben, die Stelle umschreiben, sie in ein anderes Dokument verschieben oder Dokumente teilen und zusammenführen: Die Markierung geht mit. Stehen ihre Worte nicht mehr im Text, bleibt die Aufgabe in der Liste und sagt es, und sie kehrt an ihren Platz zurück, wenn Sie die Änderung rückgängig machen.
+
+Die Markierungen sind ein Teil des Projekts. Sie sind in seinen Sicherungen, in einem verschlüsselten Projekt verschlüsselt, und sie gehen mit Live Sync auf Ihre anderen Geräte. Wer ein gemeinsames Projekt nur lesen darf, sieht sie, kann sie aber nicht ändern. Eine Version von {{APP}} vor 0.116.0 zeigt die Markierungen nicht und lässt sie in Ruhe; eine Stelle, die dort umgeschrieben wurde, wird wiedergefunden, wenn Sie das Projekt hier öffnen. In einer kompilierten Datei steht nichts von den Markierungen.
 
 ### Sprachtranskription
 
@@ -1436,7 +1535,7 @@ Was in die *.scriv* kommt: der Binder, Texte (als RTF, mit ihren Bildern), Synop
 - Gespeicherte Suchen (seit 0.90.0): Eine gespeicherte Suche von Scrivener ist in {{APP}} eine Suchsammlung, und eine Suchsammlung, die Sie anlegen oder ändern, kommt als gespeicherte Suche in die *.scriv*. Scriveners Liste der letzten Suchergebnisse bleibt Scriveners eigene. Geprüft wurde mit einer gespeicherten Suche nach beliebigen der Wörter; wie Scrivener die anderen Arten nennt (alle Wörter, die genaue Wendung, ein regulärer Ausdruck, nur Dokumente, die in die Kompilierung einbezogen oder davon ausgenommen sind), wurde in einem echten Projekt noch nicht gesehen, daher kann eine gespeicherte Suche dieser Arten in Scrivener als Suche nach allen Wörtern erscheinen. Wo in den Dokumenten eine Suche sucht, gehört nicht zu dem, was übergeht: Eine aus Scrivener gelesene gespeicherte Suche sucht überall.
 - Das Bild einer Karteikarte (seit 0.90.0): Eine Karte, die statt ihrer Synopse ein Bild zeigt, behält es in beiden Programmen; es in {{APP}} zu entfernen oder anzubringen, erreicht Scrivener.
 
-Was nur auf der Seite von {{APP}} bleibt (in einer Arbeitskopie in *~/.local/share/{{APP}}/ScrivenerProjects*): Drehbuchformate, Kompilierungseinstellungen (außer Titel, Autor und Sprache), Objekte (Abschnitt 7) und das Fensterlayout; was die *.scriv* davon schon hat, bleibt in ihr, wie es ist.
+Was nur auf der Seite von {{APP}} bleibt (in einer Arbeitskopie in *~/.local/share/{{APP}}/ScrivenerProjects*): Drehbuchformate, Kompilierungseinstellungen (außer Titel, Autor und Sprache), Objekte (Abschnitt 7), die Markierungen des Korrekturdurchgangs (Abschnitt 10) und das Fensterlayout; was die *.scriv* davon schon hat, bleibt in ihr, wie es ist.
 
 Beim ersten Öffnen oder Importieren eines Scrivener-Projekts zeigt sein Binder die Ordner, die in Scrivener geöffnet waren, und die dort ausgewählten Dokumente (0.90.0; {{APP}} schreibt nie Scriveners eigene Fenstereinstellungen). Beim ersten Öffnen eines Projekts im Scrivener-Format mit 0.81.2 oder neuer liest {{APP}} die *.scriv* erneut und führt die Stichwörter, eigenen Metadaten und Sammlungen seiner Arbeitskopie mit denen des Projekts zusammen, sodass nichts verloren geht, was Sie mit einer älteren Version angelegt haben; das nächste Speichern bringt sie in die *.scriv*. Das erste Öffnen mit 0.90.0 oder neuer tut dasselbe für Lesezeichen, Dokumentziele, den Abgabetermin, den Schreibverlauf und die Pinnwand.
 

@@ -545,8 +545,11 @@ void MainWindow::createMenus()
         proj->addAction(ac);
     // 0.116.0, the functions for planning and revising, each part its own line:
     // (who appears where, plot grid, story timeline)
+    add(proj, {"", "storyAppears", "storyPlot", "storyTime"});
     // (the world of a series)
+    add(proj, {"series"});
     // (the revision pass)
+    add(proj, {"", "revisionPass", "revisionList", ""});
     add(proj, {"history", "", "emptyTrash", "deleteSnapshots", "checkProject"});
     connect(proj, &QMenu::aboutToShow, this, &MainWindow::updateSnapshotAction);
 

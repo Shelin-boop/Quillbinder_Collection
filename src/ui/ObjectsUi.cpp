@@ -4,6 +4,8 @@
 #include <algorithm>
 #include "ui/MenuGuard.h"
 #include "ui/Ask.h"
+#include "ui/FlowLayout.h"
+#include "ui/SeriesUi.h"
 #include "ui/TextEditor.h"
 #include "ui/Zoom.h"
 #include "core/BinderItem.h"
@@ -109,70 +111,6 @@ static void takeSizeOf(QWidget *chip, const QWidget *around)
         f.setPixelSize(around->font().pixelSize());
     chip->setFont(f);
 }
-
-// ---------------------------------------------------------------- flow layout (chips that wrap)
-
-class FlowLayout : public QLayout
-{
-public:
-    FlowLayout(QWidget *parent, int hSpacing = 4, int vSpacing = 4) : QLayout(parent), m_h(hSpacing), m_v(vSpacing)
-    {
-        setContentsMargins(0, 0, 0, 0);
-    }
-    ~FlowLayout() override
-    {
-        while (QLayoutItem *it = takeAt(0))
-            delete it;
-    }
-    void addItem(QLayoutItem *item) override { m_items << item; }
-    int count() const override { return int(m_items.size()); }
-    QLayoutItem *itemAt(int i) const override { return m_items.value(i); }
-    QLayoutItem *takeAt(int i) override { return i >= 0 && i < m_items.size() ? m_items.takeAt(i) : nullptr; }
-    Qt::Orientations expandingDirections() const override { return {}; }
-    bool hasHeightForWidth() const override { return true; }
-    int heightForWidth(int w) const override { return doLayout(QRect(0, 0, w, 0), true); }
-    void setGeometry(const QRect &r) override
-    {
-        QLayout::setGeometry(r);
-        doLayout(r, false);
-    }
-    QSize sizeHint() const override { return minimumSize(); }
-    QSize minimumSize() const override
-    {
-        QSize s;
-        for (QLayoutItem *it : m_items)
-            s = s.expandedTo(it->minimumSize());
-        const QMargins m = contentsMargins();
-        return s + QSize(m.left() + m.right(), m.top() + m.bottom());
-    }
-
-private:
-    int doLayout(const QRect &rect, bool test) const
-    {
-        const QMargins m = contentsMargins();
-        const QRect r = rect.adjusted(m.left(), m.top(), -m.right(), -m.bottom());
-        int x = r.x(), y = r.y(), line = 0;
-        for (QLayoutItem *it : m_items) {
-            if (it->widget() && it->widget()->isHidden())
-                continue;
-            const QSize sz = it->sizeHint();
-            int next = x + sz.width() + m_h;
-            if (next - m_h > r.right() && line > 0) {
-                x = r.x();
-                y = y + line + m_v;
-                next = x + sz.width() + m_h;
-                line = 0;
-            }
-            if (!test)
-                it->setGeometry(QRect(QPoint(x, y), sz));
-            x = next;
-            line = qMax(line, sz.height());
-        }
-        return y + line - rect.y() + m.bottom();
-    }
-    QList<QLayoutItem *> m_items;
-    int m_h, m_v;
-};
 
 // ---------------------------------------------------------------- chooser
 
@@ -714,9 +652,9 @@ void ChipList::setChips(const QList<Chip> &chips)
         connect(b, &QToolButton::clicked, this, [this, id] { emit activated(id); });
         connect(b, &QToolButton::customContextMenuRequested, this, [this, b, id](const QPoint &p) {
             QMenu m;
-            m.addAction(tr("Open"), this, [this, id] { emit activated(id); });
-            if (m_add)
-                m.addAction(tr("Remove the Link"), this, [this, id] { emit removeRequested(id); });
+            m.addAction(m_openWord.isEmpty() ? tr("Open") : m_openWord, this, [this, id] { emit activated(id); });
+            if (m_add && m_add->isEnabled())
+                m.addAction(m_removeWord.isEmpty() ? tr("Remove the Link") : m_removeWord, this, [this, id] { emit removeRequested(id); });
             qb::execGuarded(m, b->mapToGlobal(p), this);
         });
         m_flow->addWidget(b);
@@ -725,6 +663,14 @@ void ChipList::setChips(const QList<Chip> &chips)
     if (m_add)
         m_flow->addWidget(m_add);
     updateGeometry();
+}
+
+void ChipList::setWords(const QString &open, const QString &remove, const QString &add)
+{
+    m_openWord = open;
+    m_removeWord = remove;
+    if (m_add)
+        m_add->setToolTip(add);
 }
 
 QToolButton *ChipList::chipButton(const QString &id) const
@@ -877,6 +823,15 @@ ObjectForm::ObjectForm(bool wide, QWidget *parent) : QWidget(parent), m_wide(wid
     });
     m_colorButton->setMenu(cm);
     top->addWidget(m_colorButton);
+    const auto headMark = [this](const QString &key) {
+        auto *m = new SeriesMark(key, m_header);
+        m->setPlain(true);
+        m->hide();
+        connect(m, &SeriesMark::versionsWanted, this, &ObjectForm::showVersions);
+        m_marks.insert(key, m);
+        return m;
+    };
+    top->addWidget(headMark(QStringLiteral("color")));
     hl->addLayout(top);
     m_name = new QLineEdit(m_header);
     m_name->setObjectName(QStringLiteral("objectName"));
@@ -891,8 +846,15 @@ ObjectForm::ObjectForm(bool wide, QWidget *parent) : QWidget(parent), m_wide(wid
         m_obj.name = t.trimmed();
         commit();
     });
-    hl->addWidget(m_name);
+    auto *nameRow = new QHBoxLayout;
+    nameRow->addWidget(m_name, 1);
+    nameRow->addWidget(headMark(QStringLiteral("name")));
+    hl->addLayout(nameRow);
     m_bodyLayout->addWidget(m_header);
+    m_series = new SeriesBox(m_wide, m_body);
+    connect(m_series, &SeriesBox::versionsWanted, this, &ObjectForm::showVersions);
+    connect(m_series, &SeriesBox::removeWanted, this, [this] { emit deleteWanted(m_id); });
+    m_bodyLayout->addWidget(m_series);
     m_fieldBox = new QWidget(m_body);
     m_bodyLayout->addWidget(m_fieldBox);
     m_backlinkTitle = new QLabel(m_body);
@@ -913,10 +875,13 @@ Store *ObjectForm::store() const { return m_project ? m_project->objects() : nul
 
 void ObjectForm::setProject(Project *p)
 {
-    if (Store *old = store())
+    if (Store *old = store()) {
         disconnect(old, nullptr, this, nullptr);
+        disconnect(old->world(), nullptr, this, nullptr);
+    }
     m_project = p;
     m_id.clear();
+    m_series->showFor(nullptr, QString());
     m_builtFor.clear();
     m_stack->setCurrentIndex(0);
     Store *st = store();
@@ -947,6 +912,35 @@ void ObjectForm::setProject(Project *p)
         m_builtFor.clear();
         showObject(m_id);
     });
+    connect(st->world(), &series::World::changed, this, &ObjectForm::refreshSeries);
+    connect(st->world(), &series::World::sheetChanged, this, [this](const QString &id) {
+        if (id == m_id)
+            refreshSeries();
+    });
+}
+
+// 0.116.0: the box of the series and the marks beside the fields (the fields get them when the book comes into a series)
+void ObjectForm::refreshSeries()
+{
+    Store *st = store();
+    if (!st || m_id.isEmpty() || !st->object(m_id))
+        return;
+    if (st->world()->active() != m_withMarks) {
+        m_builtFor.clear();
+        showObject(m_id); // (comes back here with the fields made anew)
+        return;
+    }
+    m_series->showFor(m_project, m_id);
+    for (SeriesMark *m : std::as_const(m_marks))
+        m->showFor(m_project, m_id);
+}
+
+void ObjectForm::showVersions(const QString &key)
+{
+    if (!m_project || m_id.isEmpty())
+        return;
+    SeriesVersionsDialog dlg(m_project, m_id, key, this);
+    dlg.exec();
 }
 
 void ObjectForm::showObject(const QString &id)
@@ -960,10 +954,11 @@ void ObjectForm::showObject(const QString &id)
     }
     const bool other = m_obj.id != id;
     m_obj = *o;
-    if (m_builtFor != m_obj.category)
+    if (m_builtFor != m_obj.category || st->world()->active() != m_withMarks)
         rebuild();
     reloadValues();
     refreshBacklinks();
+    refreshSeries();
     m_stack->setCurrentIndex(1);
     // another object starts at its top
     if (auto *sa = qobject_cast<QScrollArea *>(m_stack->widget(1)); sa && other)
@@ -973,6 +968,9 @@ void ObjectForm::showObject(const QString &id)
 void ObjectForm::rebuild()
 {
     m_fields.clear();
+    for (auto it = m_marks.begin(); it != m_marks.end();)
+        it = it.key().startsWith(QLatin1String("f:")) ? m_marks.erase(it) : std::next(it);
+    m_withMarks = store() && store()->world()->active();
     delete m_fieldBox->layout();
     for (QWidget *w : m_fieldBox->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly))
         delete w;
@@ -994,6 +992,18 @@ void ObjectForm::rebuild()
     }
     for (const FieldDef &f : c->fields) {
         QWidget *ed = makeEditor(f);
+        if (m_withMarks && f.type != FieldType::Documents) { // (documents are this book's own)
+            auto *box = new QWidget(m_fieldBox);
+            auto *bl = new QHBoxLayout(box);
+            bl->setContentsMargins(0, 0, 0, 0);
+            bl->setSpacing(2);
+            bl->addWidget(ed, 1);
+            auto *mark = new SeriesMark(QStringLiteral("f:") + f.id, box);
+            connect(mark, &SeriesMark::versionsWanted, this, &ObjectForm::showVersions);
+            m_marks.insert(mark->key(), mark);
+            bl->addWidget(mark, 0, Qt::AlignTop);
+            ed = box;
+        }
         auto *label = new QLabel(f.label + (f.type == FieldType::YesNo ? QString() : QStringLiteral(":")), m_fieldBox);
         label->setObjectName(QStringLiteral("label:") + f.id);
         if (m_wide) {
@@ -1114,7 +1124,9 @@ QWidget *ObjectForm::makeEditor(const FieldDef &f)
                 addLink(fid, id);
         });
         connect(e, &ChipList::activated, this, [this, docs](const QString &id) {
-            if (!docs)
+            if (!docs && store() && !store()->object(id)) // (0.116.0: a sheet of the series that this book does not have)
+                QTimer::singleShot(0, this, [this, id] { seriesui::askBringIn(this, m_project, id); });
+            else if (!docs)
                 emit navigate(id);
             else if (BinderItem *it = m_project ? m_project->item(id) : nullptr)
                 emit openDocument(it);
@@ -1148,6 +1160,8 @@ void ObjectForm::reloadValues()
     m_header->setPalette(p);
     m_category->setPalette(p);
     m_colorButton->setPalette(p);
+    for (const QString &key : {QStringLiteral("name"), QStringLiteral("color")})
+        m_marks.value(key)->setPalette(p);
     for (const FieldDef &f : c->fields) {
         QWidget *w = m_fields.value(f.id);
         if (!w)
@@ -1207,8 +1221,11 @@ void ObjectForm::refreshChips()
         for (const QString &id : m_obj.ids(f.id)) {
             if (f.type == FieldType::Objects) {
                 const Object *o = st->object(id);
-                if (!o)
+                if (!o) {
+                    if (const QString away = st->world()->nameOf(id); !away.isEmpty() && st->world()->active())
+                        list << ChipList::Chip{id, tr("%1 (not in this book)").arg(away), QColor(), tr("A sheet of the series that this book does not have. Click to bring it in; right-click to remove the link")};
                     continue;
+                }
                 const Category *oc = st->category(o->category);
                 list << ChipList::Chip{id, o->name, st->colorOf(*o), oc ? oc->name : QString()};
             } else {
@@ -1400,6 +1417,7 @@ ObjectsPanel::ObjectsPanel(bool wide, QWidget *parent) : QWidget(parent), m_wide
     });
     connect(m_form, &ObjectForm::navigate, this, [this](const QString &id) { showObject(id); });
     connect(m_form, &ObjectForm::openDocument, this, &ObjectsPanel::openDocumentRequested);
+    connect(m_form, &ObjectForm::deleteWanted, this, &ObjectsPanel::deleteObject);
     connect(m_form, &ObjectForm::linkActivated, this, [this](const QString &href) {
         const QString id = idFromLink(href);
         if (!id.isEmpty())
@@ -1790,6 +1808,29 @@ QString ObjectsPanel::newFolder(const QString &name)
     return st->addFolder(m_category, folderOf(m_tree->currentItem(), st), name);
 }
 
+void ObjectsPanel::deleteObject(const QString &id)
+{
+    Store *st = store();
+    const Object *o = st ? st->object(id) : nullptr;
+    if (!o)
+        return;
+    series::World *w = st->world();
+    if (!w->active() || !w->isShared(id)) {
+        if (ask::question(this, tr("Delete"), tr("Delete “%1”? Links to it in other objects are removed as well.").arg(o->name), QMessageBox::Yes | QMessageBox::No,
+                          QMessageBox::No, tr("Delete")) == QMessageBox::Yes)
+            st->remove(id);
+        return;
+    }
+    const int n = seriesui::askWriter(this, tr("Delete"),
+                                tr("“%1” belongs to the series “%2”.\n\nDelete in This Book Only: the other books keep it, and it can be brought back from the series.\n\nDelete in All Books: "
+                                   "every other book is asked when it is opened, and deletes it only with your yes.").arg(o->name, w->title()),
+                                {tr("Delete in This Book Only"), tr("Delete in All Books")}, 1);
+    if (n == 1)
+        w->takeOut(id, true);
+    if (n >= 0)
+        st->remove(id);
+}
+
 void ObjectsPanel::deleteSelected(bool ask)
 {
     Store *st = store();
@@ -1798,9 +1839,12 @@ void ObjectsPanel::deleteSelected(bool ask)
         return;
     const QString id = it->data(0, kIdRole).toString();
     const bool folder = it->data(0, kKindRole).toString() == QLatin1String("folder");
+    if (ask && !folder) {
+        deleteObject(id);
+        return;
+    }
     if (ask) {
-        const QString q = folder ? tr("Delete the folder “%1”? Its objects stay; they move one level up.").arg(it->text(0))
-                                 : tr("Delete “%1”? Links to it in other objects are removed as well.").arg(it->text(0));
+        const QString q = tr("Delete the folder “%1”? Its objects stay; they move one level up.").arg(it->text(0));
         if (ask::question(this, tr("Delete"), q, QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Delete")) != QMessageBox::Yes)
             return;
     }
