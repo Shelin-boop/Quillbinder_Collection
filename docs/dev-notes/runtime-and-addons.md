@@ -444,8 +444,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `if(WIN32)` / `elseif(ANDROID ...)` block after the version one), so that `AppInfo.h`, `APP_VERSION_SHOWN` and the
   program see one label. `tools/update-feed.py` takes the label of `--system` (`--label` still wins).
 - A normal release has an empty label and gets plain names: tag `v1.0.0`, `Quillbinder-1.0.0-x86_64.AppImage`,
-  `Quillbinder-1.0.0-full-x86_64.AppImage`, `quillbinder-1.0.0-update.qbpkg` (every name is made with
-  `${LABEL:+-$LABEL}`; never write `-$LABEL` alone). The download page's note leaves out "This is a ... version" without a
+  `Quillbinder-1.0.0-Linux.AppImage`, `quillbinder-1.0.0-update.qbpkg` (the names with a label are made with
+  `${LABEL:+-$LABEL}`; never write `-$LABEL` alone; the files of a release have none since 0.116.0: `repository.md`). The download page's note leaves out "This is a ... version" without a
   label. `verlines` runs this as a dry run (a copy with 1.0.0 and empty labels).
 - Still hard-coded for Windows and Android (their parts follow later): the tags `v<version>-windows-experimental` /
   `-android-experimental` in `release-windows.yml` and `release-android.yml`, and the file names in `packaging/windows/`

@@ -3,7 +3,7 @@
 # Checks the image file of Quillbinder Server as a person would use it: loads it, starts it with each compose text beside it (only
 # the two folders and the password are filled in), and looks at the container's health, its page, its log and its end.
 #
-#   nas-server/packaging/check-image.sh [--registry] <quillbinder-server-<version>-docker-image.tar.gz>
+#   nas-server/packaging/check-image.sh [--registry] <Quillbinder-<version>-Linux-NAS-Server.tar.gz>
 #
 # --registry: once more as on a NAS that fetches the image by itself: publish-image.sh puts it into a registry of this check (a container on
 # this computer), every copy of it here is removed, and the compose text (with that registry's name) has to bring it back.
@@ -12,7 +12,7 @@ set -euo pipefail
 registry=
 [ "${1:-}" != --registry ] || { registry=localhost:5000/quillbinder-server; shift; }
 file=$(cd "$(dirname "${1:?image file}")" && pwd)/$(basename "$1")
-version=$(basename "$file"); version=${version#quillbinder-server-}; version=${version%-docker-image.tar.gz}
+version=$(basename "$file"); version=${version#Quillbinder-}; version=${version%-Linux-NAS-Server.tar.gz}
 page=http://127.0.0.1:50575
 home=ghcr.io/shelin-boop/quillbinder-server
 work=$(mktemp -d /tmp/qb-nas-check.XXXXXX)

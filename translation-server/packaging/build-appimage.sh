@@ -4,7 +4,7 @@
 #   tools/cloud-setup.sh; tools/get-crypto.sh; tools/get-ai-engine.sh
 #   translation-server/packaging/build-appimage.sh
 #
-# Result: build-translation-server/Quillbinder-Translation-Server-<version>-x86_64.AppImage
+# Result: build-translation-server/Quillbinder-<version>-Linux-Translation-Server.AppImage (tools/file_names.py)
 # In it: the program, Qt, the AI engine (addons/ai-engine/stage.sh: the same libraries as in the package "AI Engine"), and OpenSSL 3 for
 # the download of a model: unlike the program's AppImage this one brings it, because a system may have a later OpenSSL only (Fedora). The
 # connection to the devices does not use it (Botan, linked in).
@@ -17,7 +17,6 @@ APPDIR=$BUILD/AppDir
 ID=quillbinder-translation-server
 value() { sed -n "s/^set($1 *\"\(.*\)\")/\1/p" "$ROOT/CMakeLists.txt"; }
 VERSION=$(value APP_VERSION)
-LABEL=$(value APP_VERSION_LABEL)
 export QB_QT_DIR=${QB_QT_DIR:-/opt/qt/$(value QB_QT_VERSION)/gcc_64}
 [ -x "$QB_QT_DIR/bin/qmake" ] || { echo "Qt is not in $QB_QT_DIR (tools/get-qt.sh)" >&2; exit 1; }
 export APPIMAGE_EXTRACT_AND_RUN=1
@@ -99,7 +98,7 @@ install -Dm644 "$PNG" "$APPDIR/usr/share/icons/hicolor/256x256/apps/$ID.png"
 rm -f "$APPDIR/$ID.png" "$APPDIR/.DirIcon"
 cp "$PNG" "$APPDIR/$ID.png"
 cp "$PNG" "$APPDIR/.DirIcon"
-OUT="$BUILD/Quillbinder-Translation-Server-$VERSION${LABEL:+-$LABEL}-x86_64.AppImage"
+OUT="$BUILD/Quillbinder-$VERSION-Linux-Translation-Server.AppImage"
 rm -f "$OUT"
 ARCH=x86_64 "$TOOLS/appimagetool-x86_64.AppImage" --no-appstream --comp zstd --mksquashfs-opt -Xcompression-level --mksquashfs-opt 22 \
     --runtime-file "$TOOLS/runtime-x86_64" "$APPDIR" "$OUT"

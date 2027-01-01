@@ -36,6 +36,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import file_names  # noqa: E402 (beside this file: what a file of a release is, by its name)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 INSTALL = "Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Install From File"
@@ -47,38 +50,32 @@ def cmake_var(name):
     return m.group(1) if m else ""
 
 
-def is_server(f):
-    """0.110.0: Quillbinder Translation Server, a program of its own."""
-    return f.startswith("Quillbinder-Translation-Server")
+def of_kind(files, system, what):
+    """The first of the files that is this (tools/file_names.py knows the names since 0.116.0 and those before), or ""."""
+    return next((f for f in files if file_names.kind(f) == (system, what)), "")
 
 
 def pick(files):
     """The full version of each system ("" when the release has none)."""
-    win = lambda f: "windows" in f.lower()
-    linux = next((f for f in files if f.endswith(".AppImage") and "-full-" in f), "")
     # Windows (0.90.4): the setup program first (it asks for a folder and unpacks into it), else the zip
-    windows = next((f for f in files if f.endswith("-setup.exe") and win(f) and "-full-" in f), "") \
-        or next((f for f in files if f.endswith(".zip") and win(f) and "-full-" in f), "")
-    android = next((f for f in files if f.endswith(".apk")), "")
-    return {"linux": linux, "windows": windows, "android": android}
+    return {"linux": of_kind(files, "linux", "full"), "windows": of_kind(files, "windows", "full") or of_kind(files, "windows", "full-zip"),
+            "android": of_kind(files, "android", "full")}
 
 
 def others(files):
     """The other downloads on each system's card (item 105): the program alone, the program update; [(file, what it is, how to
     use it)], only those the release has. Android has neither. (The translation server is on the card "Servers".)"""
     win = lambda f: "windows" in f.lower()
-    files = [f for f in files if not is_server(f)]
     first = lambda test: next((f for f in files if test(f)), "")
     alone = "with its add-ons built in, without the extra video and audio formats and the engine packages (they can be installed later)"
     update = "for a Quillbinder you already have (%s)" % INSTALL
     linux = [
-        (first(lambda f: f.endswith(".AppImage") and "-full-" not in f), "The program alone (the small AppImage)", alone),
+        (of_kind(files, "linux", "small"), "The program alone (the small AppImage)", alone),
         (first(lambda f: f.endswith("-update.qbpkg") and not win(f)), "Program update", update),
     ]
-    has_setup = bool(first(lambda f: f.endswith("-setup.exe") and win(f) and "-full-" in f))
+    has_setup = bool(of_kind(files, "windows", "full"))
     # Windows: the setup program of the program alone when the release has setup programs, else its zip
-    small = first(lambda f: f.endswith("-setup.exe") and win(f) and "-full-" not in f) if has_setup else \
-        first(lambda f: f.endswith(".zip") and win(f) and "-full-" not in f and "symbols" not in f)
+    small = of_kind(files, "windows", "small" if has_setup else "small-zip")
     windows = [
         (small, "The program alone (setup program)" if has_setup else "The program alone", alone),
         (first(lambda f: f.endswith("-update.qbpkg") and win(f)), "Program update", update),
@@ -93,12 +90,11 @@ def extras(files):
     first = lambda test: next((f for f in files if test(f)), "")
     media = "sound and video in all common formats (%s)" % INSTALL
     linux = [(first(lambda f: f == "media-all-formats.qbpkg"), "Audio and video add-ons", media)]
-    has_setup = bool(first(lambda f: f.endswith("-setup.exe") and win(f) and "-full-" in f))
+    has_setup = bool(of_kind(files, "windows", "full"))
     unpack = "the same files as the setup program unpacks; unpack it into a folder of your own"
     windows = [
-        (first(lambda f: has_setup and f.endswith(".zip") and win(f) and "-full-" in f), "The full version as a zip file", unpack),
-        (first(lambda f: has_setup and f.endswith(".zip") and win(f) and "-full-" not in f and "symbols" not in f),
-         "The program alone as a zip file", unpack),
+        (of_kind(files, "windows", "full-zip") if has_setup else "", "The full version as a zip file", unpack),
+        (of_kind(files, "windows", "small-zip") if has_setup else "", "The program alone as a zip file", unpack),
         (first(lambda f: f.startswith("media-all-formats") and win(f) and f.endswith(".qbpkg")), "Audio and video add-ons", media),
     ]
     keep = lambda rows: [r for r in rows if r[0]]
@@ -346,10 +342,6 @@ SCRIPT = """<script>
 </script>"""
 
 
-NAS_FILE = re.compile(r"^quillbinder-server-\d+(?:\.\d+)*-docker-image\.tar\.gz$")
-SERVER_FILE = re.compile(r"^quillbinder-sync-server-(\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)\.tar\.gz$")
-
-
 def newest_file(test, files, tag, also=()):
     """The file that passes the test and the release it is in: (file, tag), from the newest release that has one (the highest
     version; a tie goes to the earlier one in the list; never an untested release), or ("", "") when none has."""
@@ -363,14 +355,14 @@ def newest_file(test, files, tag, also=()):
 
 def sync_server(files, tag, also=()):
     """The sync server's archive (item 165) and the release it is in."""
-    return newest_file(SERVER_FILE.match, files, tag, also)
+    return newest_file(lambda n: file_names.kind(n)[1] == "sync-server", files, tag, also)
 
 
 def translation_servers(files, tag, also=()):
     """The translation server's program for each system that has one: [(system, file, tag)], in the page's order."""
     found = []
-    for name, windows, end in (("Windows", True, ".exe"), ("Linux", False, ".AppImage")):
-        f, t = newest_file(lambda n: is_server(n) and n.endswith(end) and ("windows" in n.lower()) == windows, files, tag, also)
+    for name in ("Windows", "Linux"):
+        f, t = newest_file(lambda n: file_names.kind(n) == (name.lower(), "translation-server"), files, tag, also)
         if f:
             found.append((name, f, t))
     return found
@@ -378,7 +370,7 @@ def translation_servers(files, tag, also=()):
 
 def nas_server(files, tag, also=()):
     """Quillbinder Server for a NAS (0.111.0): (the file with its container image, tag, the texts for the Docker app beside it)."""
-    f, t = newest_file(NAS_FILE.match, files, tag, also)
+    f, t = newest_file(lambda n: file_names.kind(n)[1] == "nas-server", files, tag, also)
     beside = next((names for names, r in [(files, tag)] + list(also) if r == t and f in names), [])
     return f, t, [n for n in ("compose.yaml", "compose-de.yaml") if n in beside]
 
@@ -534,7 +526,7 @@ def page(files, tag, also=(), addon_bytes=0):
     shown = shown_of(tag)
     full, more, extra, addon_of, tag_of = gather(files, tag, also)
     url = lambda key, f: "%s/releases/download/%s/%s" % (home, tag_of[key], f)
-    if full["windows"].endswith("-setup.exe"):
+    if file_names.kind(full["windows"]) == ("windows", "full"):
         # 0.90.4: the setup program only unpacks (no admin rights, nothing in the registry, no entry under Apps)
         win_steps = ["Start the downloaded file. Windows may warn because it is not signed: "
                      "&ldquo;More info&rdquo;, then &ldquo;Run anyway&rdquo;.",

@@ -4,6 +4,15 @@ Moved out of `CLAUDE.md` unchanged on 2026-12-05 (S0 of the 1.0 process), so tha
 names of the project's working documents were brought up to date. Search with grep and read only the section a job
 needs. Where the project's rules card (`claude/quillbinder-rules-card.md`) says otherwise, it wins.
 
+## The names of a release's files (0.116.0, 2027-01-01)
+
+- `Quillbinder-<version>-<system>[-<what it is>].<extension>` on every system, without a label. `tools/file_names.py` says what a file is by its name (`kind()`), under these names and under those of the releases up to
+  0.115; the download page, the release text, the update file, and the handover ask it, so no tool looks for "-full-" or "-setup.exe" any more. Suite `v0116u` runs the lines of the scripts and of `release.yml` that
+  make, pick, or check a file. The AppImage of `build-appimage.sh` (the program alone) is a step to the release and keeps its name with the label; that is how the workflow tells the two apart.
+- **The update file gives the Windows setup program a name of the old kind** (`name_for_old_programs()`), with the address of the new file: Windows 0.108 to 0.115 takes a setup program only when its *name* begins with `Quillbinder-<version>-full-` and
+  ends with `-windows-x64-setup.exe`; otherwise it says that there is no update. It uses the name only for a file in a temporary folder. Linux and Android take every name. Keep it until nobody has a Windows version before 0.116 any more.
+- The placeholder `{{APP}}` of `docs/CHANGES.md` is filled in by `release-notes.py` and `update-feed.py`.
+
 ## 0.109.0 (the audit of 2026-12-18): releases, CI output, fuzzing
 
 - **No untested releases** (item 403): `untested-release.yml` and `publish-release.yml` are gone, and `release.yml` has no
@@ -127,7 +136,7 @@ needs. Where the project's rules card (`claude/quillbinder-rules-card.md`) says 
 ## Downloads and the repository's layout (2026-11-12, the writer's choices 1, 2, 4, 5, 6)
 
 - **The sync server** (1.0, item 165): `packaging/server/install-relay.sh` and its README. The three release workflows
-  make `quillbinder-sync-server-<version>.tar.gz` (`tools/sync-server-archive.sh`: the script, the README, `LICENSE`;
+  make `Quillbinder-<version>-Linux-Sync-Server.tar.gz` (`tools/sync-server-archive.sh`: the script, the README, `LICENSE`;
   the version is the tag's number) in their job `sign-checksums` before the key is written, so it is in each release's
   checksum list; `tools/download-page.py` gives it a card below the three systems, from the newest release that has it.
   Tested by the suite `syncserver` and linux.yml's job `server` (`test-suites.md`).
@@ -200,7 +209,7 @@ short index (under about 20 KB), so that it costs little when it is loaded.
   the workflow, and publishes when that version has no release yet. Until a version is finished, its work stays on
   branches; a commit that must reach `main` without a release carries `[skip ci]`.
 - **Full version** (0.60): `packaging/linux/build-full-appimage.sh [AppImage build dir] [add-on packages dir]` makes
-  `<Name>-<version>-full-<label>-x86_64.AppImage`: the AppImage extracted, every `addons/*` package that is no built-in part and no dictionary in
+  `<Name>-<version>-Linux.AppImage`: the AppImage extracted, every `addons/*` package that is no built-in part and no dictionary in
   `usr/share/quillbinder/full-addons/`, and a start script (`AppRun`) that runs `quillbinder --install` for each at the
   first start of that version (marker `~/.local/share/Quillbinder/full-addons-installed-<version>`), then the program.
   No program change; the release workflow builds and checks it, and builds a release again when it lacks one.
