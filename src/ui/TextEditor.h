@@ -98,6 +98,15 @@ public:
     };
     static constexpr int kPlateAlpha = 150; // 0.106.2 (item 263): how much of the writer's color the name plate has (of 255)
     void setCoOpMark(const CoOpMark &mark);
+    // 0.116.0 (the revision pass): the passages marked there, in the color of their kind; the chosen one stronger. Only shown: the
+    // text and its formatting stay as they are
+    struct RevisionRange {
+        int start = 0, end = 0;
+        QColor color;
+        bool operator==(const RevisionRange &o) const { return start == o.start && end == o.end && color == o.color; }
+    };
+    void setRevisionRanges(const QList<RevisionRange> &ranges);
+    QList<RevisionRange> revisionRanges() const;
     const CoOpMark &coOpMark() const { return m_coop; }
     static void setCoOpMarks(const Project *project, const QString &docId, const CoOpMark &mark);
     // the editor of the document the writer types in (the one with the focus, else the first one shown); null: none
@@ -375,6 +384,7 @@ private:
     int m_searchCount = 0;
     QTextCursor m_hit; // 0.108.0 (item 363): the hit Find Next or a search step went to, marked stronger than the others
     int m_readStart = -1, m_readLength = 0;
+    QList<QTextEdit::ExtraSelection> m_revision; // 0.116.0: (they move with the text by themselves)
     CoOpMark m_coop;              // 0.105.0 (item 250)
     QTimer *m_coopBlink = nullptr;
     bool m_coopBlinkOn = true;

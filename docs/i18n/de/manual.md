@@ -153,7 +153,7 @@ Die **Fußleiste** jedes Editors zeigt die Wort- und Zeichenzahl (markieren Sie 
 | **Einfügen** | Bilder, Tabellen, Verknüpfungen mit Dokumenten und Objekten, Weblinks, Kommentare, Fußnoten, Medien-Zeitmarken, automatische Nummern, Platzhalter, Sonderzeichen, Datum und Uhrzeit |
 | **Ansicht** | Die drei Ansichtsarten, der geteilte Editor (**Editor teilen**), die Plätze von Binder, Editor und Inspektor und die gespeicherten Layouts (**Layout**), die Farbdesigns (**Designs**), Binder, Sammlungen und Inspektor (und **Schnellanlege-Tasten im Binder**), Symbolleisten, Optionen der Textbearbeitung (Seitenansicht, Lineal, Schreibmaschinen-Scrollen), Optionen für Pinnwand und Gliederung, Etikettenfarben, Zoom, Fokusmodus, Vollbild |
 | **Navigieren** | Zurück und vorwärts, voriges und nächstes Dokument, Dokumente im anderen Editor, im Manuskripthalter oder als Schnellansicht öffnen, die Editorsperre, in welchen Editor der Binder lädt, die Reiter des Inspektors (alle, unter den Namen ihrer Kurzinfos: **Synopse und Notizen**, **Lesezeichen**, **Metadaten**, **Momentaufnahmen**, **Kommentare und Fußnoten**, die Mindmap, die Objekte und die Reiter der Schreibwerkzeuge) |
-| **Projekt** | Neue Dokumente, Projekteinstellungen (auch in eine Datei gespeichert und aus ihr geladen), Ziele, Stichwörter, Statistik, Schreibverlauf, Papierkorb, alte Momentaufnahmen löschen |
+| **Projekt** | Neue Dokumente, Projekteinstellungen (auch in eine Datei gespeichert und aus ihr geladen), Ziele, Stichwörter, Statistik, der Korrekturdurchgang und seine Aufgabenliste (seit 0.116.0), Schreibverlauf, Papierkorb, alte Momentaufnahmen löschen |
 | **Dokumente** | Momentaufnahmen, Umbenennen, Duplizieren, Teilen, Zusammenführen, Umwandeln, Symbol, Etikett, Status, Lesezeichen |
 | **Format** | Schrift (mit Schriften installieren), Absatz, Formatvorlage, Listen, Hervorheben, Formatierung kopieren, Überarbeitungsmodus |
 | **Fenster** | Notizblock, Schnellansicht-Fenster |
@@ -829,6 +829,7 @@ Die Schaltflächen oben im Inspektor schalten um zwischen:
 - **Metadaten**: Etikett, Status, Abschnittstyp, in Kompilierung einbeziehen, Erstellungs- und Änderungsdatum, **eigene Metadaten** und **Stichwörter**.
 - **Momentaufnahmen** (Abschnitt 11).
 - **Kommentare und Fußnoten**.
+- **Aufgabenliste der Korrektur** (seit 0.116.0), am linken Ende der Reihe, sobald das Projekt eine Markierung des Korrekturdurchgangs hat (Abschnitt 10).
 
 Schreibwerkzeuge von Erweiterungen können eigene Reiter hinzufügen; ihre Schaltflächen stehen in der Reihe zuerst, zum Beispiel **Transkriptionen** von Speech Transcription (Abschnitt 10).
 
@@ -1183,6 +1184,28 @@ Die Notizen sind gewöhnliche Dateien in einem Ordner, normalerweise *Documents/
 
 **Die Kamera** nimmt das Bild mit KDEs Screenshot-Programm *Spectacle* auf, wenn es installiert ist (nötig unter Wayland, wo Programme den Bildschirm nicht selbst lesen dürfen): Ziehen Sie über den gewünschten Teil. Ohne Spectacle zeigt {{APP}} unter X11 den Bildschirm, und Sie ziehen über den Teil; **Esc** bricht ab, **Enter** nimmt den ganzen Bildschirm.
 
+### Korrekturdurchgang: die fertigen Seiten lesen, dann eine Aufgabenliste abarbeiten
+
+(Seit 0.116.0.) **Projekt > Korrekturdurchgang** zeigt Ihr Buch, wie es gedruckt aussähe, Seite für Seite, in einem eigenen Fenster. Sie lesen und markieren, was zu tun ist: mit dem Stift, der Maus oder einem Finger. Jede Markierung wird zu einer Aufgabe in einer Liste, die Sie danach im Editor abarbeiten. Der Text lässt sich in diesem Fenster nicht ändern, und auch eine Markierung ändert ihn nie.
+
+**Die Seiten.** Sie entstehen mit dem Kompilierformat des Projekts. Die Liste **Aussehen der Seiten** oben rechts wählt ein anderes nur für diese Seiten; was Sie kompilieren, bleibt, wie es ist. Das Fenster zeigt eine Seite oder, wenn Platz ist, ein aufgeschlagenes Buch mit zweien. Die Pfeile, **Bild auf** und **Bild ab**, das Mausrad und ein Finger, der wischt oder an den Rand tippt, blättern. Geben Sie in das Seitenfeld eine Zahl ein, um zu dieser Seite zu gehen, oder wählen Sie in der Liste daneben ein Kapitel. Die Schaltflächen rechts, **Ctrl** mit dem Mausrad oder zwei Finger machen die Seite größer und kleiner. {{APP}} öffnet die Seiten beim ersten Mal bei dem Dokument, das im Editor steht, später dort, wo Sie aufgehört haben zu lesen. Ändern Sie den Text, während das Fenster offen ist, sagt das eine Zeile, und **Seiten neu erstellen** bringt den neuen Text; bei einem kurzen Buch geschieht das von selbst.
+
+**Markieren.** Wählen Sie zuerst die Art der Markierung (oder drücken Sie **1** bis **5**): **Markierung**, **Umschreiben**, **Streichen**, **Prüfen** oder **Idee**. Dann:
+
+- **Stift**: Ziehen Sie eine Linie unter den Wörtern oder durch sie, einen Ring um sie oder am Rand einen Strich neben einigen Zeilen. Linien unter zwei Zeilen nacheinander ergeben eine Markierung, auch über eine Seite hinweg. Das andere Ende des Stifts (oder der Stift mit gedrückter Taste) nimmt Markierungen weg.
+- **Maus**: Ziehen Sie über die Wörter oder doppelklicken Sie auf ein Wort.
+- **Finger**: Ein Finger blättert. Schalten Sie **Finger markiert** ein, um mit ihm zu markieren; zwei Finger blättern und zoomen weiterhin.
+
+{{APP}} markiert immer ganze Wörter. Auch Wörter einer Überschrift lassen sich markieren: Die Markierung gehört dann zum Titel dieses Dokuments. Was das Kompilierformat hinzufügt (Seitenzahlen, Kopfzeilen, Trennzeichen), lässt sich nicht markieren.
+
+**Was zu einer Markierung gehört.** Neben der Stelle öffnet sich ein kleines Fenster. Dort ändern Sie die Art, tippen eine Notiz oder schreiben sie nach einem Druck auf **Von Hand** mit dem Stift. **Zum Text** zeigt die Stelle im Editor, **Erledigt** hakt die Aufgabe ab, und der Papierkorb löscht die Markierung. **Rückgängig** und **Wiederherstellen** in der Leiste nehmen jeden Schritt mit den Markierungen zurück. Tippen Sie auf eine Markierung, um sie wieder zu öffnen.
+
+**Die Aufgabenliste** steht neben den Seiten und als eigener Reiter im Inspektor: **Projekt > Aufgabenliste der Korrektur**. Den Reiter gibt es, sobald das Projekt eine Markierung hat. Die Aufgaben stehen in der Reihenfolge des Buches. Klicken Sie auf eine, und der Editor zeigt ihre Stelle, mit dem Cursor an deren Anfang; ein Doppelklick oder die **Eingabetaste** setzt die Tastatur dorthin. Solange der Reiter vorn ist, zeigt der Text die markierten Stellen in der Farbe ihrer Art. **Erledigt, weiter** hakt die Aufgabe ab und geht zur nächsten, **Weiter** lässt sie offen. Haben Sie eine Stelle umgeschrieben, zeigt die Liste, wie die Worte vorher waren. **Anzeigen** wählt die Arten in der Liste, zeigt die erledigten Aufgaben und löscht sie, wenn Sie sie nicht mehr brauchen.
+
+**Eine Markierung bleibt an ihrer Stelle.** Sie können davor und dahinter schreiben, die Stelle umschreiben, sie in ein anderes Dokument verschieben oder Dokumente teilen und zusammenführen: Die Markierung geht mit. Stehen ihre Worte nicht mehr im Text, bleibt die Aufgabe in der Liste und sagt es, und sie kehrt an ihren Platz zurück, wenn Sie die Änderung rückgängig machen.
+
+Die Markierungen sind ein Teil des Projekts. Sie sind in seinen Sicherungen, in einem verschlüsselten Projekt verschlüsselt, und sie gehen mit Live Sync auf Ihre anderen Geräte. Wer ein gemeinsames Projekt nur lesen darf, sieht sie, kann sie aber nicht ändern. Eine Version von {{APP}} vor 0.116.0 zeigt die Markierungen nicht und lässt sie in Ruhe; eine Stelle, die dort umgeschrieben wurde, wird wiedergefunden, wenn Sie das Projekt hier öffnen. In einer kompilierten Datei steht nichts von den Markierungen.
+
 ### Sprachtranskription
 
 Sprechen statt Tippen: Die **Sprachtranskription** (seit 0.100.0 ein eingebauter Teil) schreibt auf, was Sie sagen. Alles geschieht auf diesem Computer; während Sie sprechen, wird nichts irgendwohin gesendet.
@@ -1466,7 +1489,7 @@ Was in die *.scriv* kommt: der Binder, Texte (als RTF, mit ihren Bildern), Synop
 - Gespeicherte Suchen (seit 0.90.0): Eine gespeicherte Suche von Scrivener ist in {{APP}} eine Suchsammlung, und eine Suchsammlung, die Sie anlegen oder ändern, kommt als gespeicherte Suche in die *.scriv*. Scriveners Liste der letzten Suchergebnisse bleibt Scriveners eigene. Geprüft wurde mit einer gespeicherten Suche nach beliebigen der Wörter; wie Scrivener die anderen Arten nennt (alle Wörter, die genaue Wendung, ein regulärer Ausdruck, nur Dokumente, die in die Kompilierung einbezogen oder davon ausgenommen sind), wurde in einem echten Projekt noch nicht gesehen, daher kann eine gespeicherte Suche dieser Arten in Scrivener als Suche nach allen Wörtern erscheinen. Wo in den Dokumenten eine Suche sucht, gehört nicht zu dem, was übergeht: Eine aus Scrivener gelesene gespeicherte Suche sucht überall.
 - Das Bild einer Karteikarte (seit 0.90.0): Eine Karte, die statt ihrer Synopse ein Bild zeigt, behält es in beiden Programmen; es in {{APP}} zu entfernen oder anzubringen, erreicht Scrivener.
 
-Was nur auf der Seite von {{APP}} bleibt (in einer Arbeitskopie in *~/.local/share/{{APP}}/ScrivenerProjects*): Drehbuchformate, Kompilierungseinstellungen (außer Titel, Autor und Sprache), Objekte (Abschnitt 7) und das Fensterlayout; was die *.scriv* davon schon hat, bleibt in ihr, wie es ist.
+Was nur auf der Seite von {{APP}} bleibt (in einer Arbeitskopie in *~/.local/share/{{APP}}/ScrivenerProjects*): Drehbuchformate, Kompilierungseinstellungen (außer Titel, Autor und Sprache), Objekte (Abschnitt 7), die Markierungen des Korrekturdurchgangs (Abschnitt 10) und das Fensterlayout; was die *.scriv* davon schon hat, bleibt in ihr, wie es ist.
 
 Beim ersten Öffnen oder Importieren eines Scrivener-Projekts zeigt sein Binder die Ordner, die in Scrivener geöffnet waren, und die dort ausgewählten Dokumente (0.90.0; {{APP}} schreibt nie Scriveners eigene Fenstereinstellungen). Beim ersten Öffnen eines Projekts im Scrivener-Format mit 0.81.2 oder neuer liest {{APP}} die *.scriv* erneut und führt die Stichwörter, eigenen Metadaten und Sammlungen seiner Arbeitskopie mit denen des Projekts zusammen, sodass nichts verloren geht, was Sie mit einer älteren Version angelegt haben; das nächste Speichern bringt sie in die *.scriv*. Das erste Öffnen mit 0.90.0 oder neuer tut dasselbe für Lesezeichen, Dokumentziele, den Abgabetermin, den Schreibverlauf und die Pinnwand.
 
