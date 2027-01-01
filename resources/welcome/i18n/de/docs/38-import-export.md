@@ -6,5 +6,5 @@
 - **Kompilieren** macht das fertige Buch; siehe [Papier und Kompilieren](qb-title:Papier und Kompilieren).
 - **Datei > Exportieren > Dateien...** speichert einzelne Dokumente als Word, RTF, Markdown oder Text.
 - **Datei > Aktuelles Dokument drucken...** (**Ctrl+P**) druckt, was Sie sehen: einen Text, die Karten einer Pinnwand zum Ausschneiden oder die Tabelle der Gliederung.
-**Ausprobieren:** Klicken Sie auf das Kapitel **Drei: Das andere Ufer** der Geschichte, drücken Sie **Ctrl+2** und dann **Ctrl+P**. Die Vorschau zeigt die Karten der Szenen auf Papier.
+**Ausprobieren:** Klicken Sie auf das Kapitel **Drei: Das andere Ufer** der Geschichte, drücken Sie **Ctrl+2** und wählen Sie **Datei > Druckvorschau**. Sie zeigt die Karten der Szenen auf Papier.
 Bilder, PDFs und Aufnahmen gehören in den Ordner **Recherche**. Öffnen Sie eines davon mit dem geteilten Editor neben Ihrem Text.

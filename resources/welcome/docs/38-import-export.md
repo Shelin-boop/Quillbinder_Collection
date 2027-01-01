@@ -6,5 +6,5 @@
 - **Compile** makes the finished book; see [Paper and Compile](qb-title:Paper and Compile).
 - **File > Export > Files...** saves single documents as Word, RTF, Markdown, or text.
 - **File > Print Current Document...** (**Ctrl+P**) prints what you see: a text, the cards of a corkboard to cut out, or the table of the outliner.
-**Try it:** click the chapter **Three: The Far Bank** of the story, press **Ctrl+2**, and then **Ctrl+P**. The preview shows the cards of the scenes on paper.
+**Try it:** click the chapter **Three: The Far Bank** of the story, press **Ctrl+2**, and choose **File > Print Preview**. It shows the cards of the scenes on paper.
 Pictures, PDFs, and recordings belong in the folder **Research**. Open one beside your text with the split editor.

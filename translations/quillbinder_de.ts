@@ -16275,8 +16275,8 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Einem Projekt beitreten...</translation>
     </message>
     <message>
-        <source>Ser&amp;ies...</source>
-        <translation>Buch&amp;reihe...</translation>
+        <source>Ser&amp;ies…</source>
+        <translation>Buch&amp;reihe…</translation>
     </message>
     <message>
         <source>Series...</source>
