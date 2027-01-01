@@ -87,7 +87,9 @@
 #include "ui/MindMapController.h"
 #include "ui/MindMapDoc.h"
 #include "ui/MindMapUi.h"
+#include "core/SeriesPlaces.h"
 #include "ui/ObjectsUi.h"
+#include "ui/SeriesUi.h"
 #include "ui/ColorPickButton.h"
 #include "ui/ViewMemory.h"
 #include "ui/MindMapView.h"
@@ -1933,6 +1935,8 @@ void MainWindow::createActions()
     // Project > Check and Clean Up (0.114.0)
     connect(act(QStringLiteral("checkProject"), tr("&Check and Clean Up…"), QStringLiteral("edit-find")), &QAction::triggered, this,
             withProject([this] { checkProject(); }));
+    // Project > Series (0.116.0): the characters, places and things that the books of a series share
+    connect(act(QStringLiteral("series"), tr("Ser&ies..."), QStringLiteral("qb-book-blue")), &QAction::triggered, this, withProject([this] { showSeries(); }));
     connect(act(QStringLiteral("showProjectFolder"), tr("Show Project in &File Manager"), QStringLiteral("folder-open")),
             &QAction::triggered, this, withProject([this] { QDesktopServices::openUrl(QUrl::fromLocalFile(m_project->displayFolder())); }));
 
@@ -2781,7 +2785,8 @@ void MainWindow::updateActions()
                 ac->setEnabled(has);
     for (const char *k : {"save", "saveTemplate", "backupNow", "backupTo", "importFiles", "importWebPage", "importSplit", "exportFiles",
                           "compile", "closeProject", "newText", "newFolder", "projectSettings", "settingsExport", "settingsImport", "targets", "keywords",
-                          "statistics", "history", "revisionPass", "revisionList", "emptyTrash", "deleteSnapshots", "checkProject", "showProjectFolder", "projectSearch", "projectReplace", "findFormat",
+                          "statistics", "history", "emptyTrash", "deleteSnapshots", "checkProject", "series", "showProjectFolder", "projectSearch", "projectReplace", "findFormat",
+                          "revisionPass", "revisionList",
                           "findFormatNext", "findFormatPrev", "trash", "duplicate",
                           "rename", "openOther", "quickRef", "split", "splitTitle", "merge", "toFolder", "toText", "group", "sheetToObject",
                           "includeCompile", "snapshot", "snapshotTitle", "bookmark", "reveal", "lock", "composition",
@@ -3676,6 +3681,8 @@ bool MainWindow::openProject(const QString &path)
     // object files that could not be read (0.20): they stay as they are, the writer is told
     if (m_project && !m_project->objects()->warnings().isEmpty())
         notice += (notice.isEmpty() ? QString() : QStringLiteral("\n\n")) + m_project->objects()->warnings().join(QLatin1Char('\n'));
+    if (m_project && !m_project->objects()->world()->problem().isEmpty()) // 0.116.0
+        notice += (notice.isEmpty() ? QString() : QStringLiteral("\n\n")) + m_project->objects()->world()->problem();
     if (m_project)
         if (const QString told = bringBackCutOffCleanup(); !told.isEmpty())
             notice += (notice.isEmpty() ? QString() : QStringLiteral("\n\n")) + told;
@@ -4002,6 +4009,7 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     // 0.111.0: here, for every way a project comes into the window (before, only openProject did it: Share This Project... and Put on the
     // Server... stayed off in a new project, the welcome project, an imported one and after Save As, until it was opened again)
     liveSyncAdopted();
+    beginSeries(); // 0.116.0 (after Live Sync: it says whether this device may change the project)
     return true;
 }
 
@@ -4589,6 +4597,9 @@ void MainWindow::showEmergencyNotice()
 
 void MainWindow::changeEvent(QEvent *e)
 {
+    if (e->type() == QEvent::ActivationChange && isActiveWindow() && m_project)
+        if (series::Exchange *x = seriesui::exchangeOf(m_project.get())) // 0.116.0: another book may have been changed meanwhile
+            x->soon();
     if (e->type() == QEvent::ActivationChange && !isActiveWindow() && m_project) {
         // switching to another program: a full save (the .scriv gets its search index and the
         // rest); a window of this program taking over (a dialog, a panel, the composition

@@ -964,6 +964,36 @@ Klicken Sie auf die Schaltfläche **Objekte** des Inspektors (rechts von der Sch
 
 **Wo Objekte aufbewahrt werden.** Im Projektordner, in einem Ordner *objects*: eine kleine Datei pro Objekt (*objects/characters/<ID>.json* und so weiter), die Vorlagen, Farben und Ordner in *objects/schema.json* und die Bilder in *objects/images*. Die Projektdatei selbst wird nicht geändert, sodass ältere Versionen von {{APP}} das Projekt wie zuvor öffnen und die Objekte in Ruhe lassen. Ein Projekt im Scrivener-Format bewahrt seine Objekte in seiner Arbeitskopie auf (Abschnitt 14); Scrivener kennt sie nicht. Sicherungen enthalten sie.
 
+### Die Welt einer Buchreihe
+
+Seit 0.116.0 können die Bücher einer Reihe ihre **Figuren, Orte und Dinge** gemeinsam haben. Sie ändern ein Blatt in einem Buch, und die anderen Bücher übernehmen es. Jedes Buch kann hinzufügen, was in ihm anders ist („hat einen Arm verloren“), und jedes Buch behält eigene, vollständige Blätter, sodass es ganz bleibt, auch wenn die anderen Bücher nicht da sind.
+
+**Eine Reihe beginnen.** Öffnen Sie das erste Buch und wählen Sie **Projekt > Buchreihe...**. Tippen Sie den Titel der Reihe und drücken Sie **Reihe beginnen**. Damit sind alle Blätter des Buchs geteilt, außer Sie nehmen das Häkchen bei **Die ... Blätter dieses Buchs teilen** weg. Blätter, die Sie später anlegen, werden auch geteilt, solange **Neue Blätter mit der Reihe teilen** angekreuzt ist.
+
+**Das nächste Buch hinzufügen.** Öffnen Sie es, wählen Sie **Projekt > Buchreihe...**, wählen Sie die Reihe unter **Einer Reihe beitreten** und drücken Sie **Beitreten...**. Eine Reihe, die dieses Gerät noch nicht kennt, finden Sie mit **Ein Buch der Reihe auswählen...**. Ein Fenster zeigt, was geschehen wird, bevor etwas geschieht: welche Blätter in beiden Büchern sind und eines werden (gleicher Name in derselben Kategorie), welche in dieses Buch kommen und welche dieses Buch der Reihe gibt. Nehmen Sie das Häkchen weg, wo alles bleiben soll, wie es ist. Nichts, was in diesem Buch steht, wird ersetzt: Wo ein Feld anders ist, behält dieses Buch seins.
+
+**Auf dem Blatt.** In einem Buch einer Reihe sagt der Kasten unter dem Namen, dass das Blatt geteilt ist. **Ändern** im Kasten nimmt das Blatt aus der Reihe oder teilt es mit der Reihe. Darunter steht eine Zeile für jedes Buch, das etwas zu dem Blatt sagt, mit dem, was dort anders ist. In die Zeile des offenen Buchs können Sie schreiben: Tippen Sie dort, was nur in diesem Buch gilt, zum Beispiel „Hat in Kapitel 12 den linken Arm verloren.“ Die anderen Bücher zeigen es an, und nur dieses Buch kann es ändern.
+
+**Das Zeichen neben jedem Feld** zeigt, wie das Feld geteilt ist, und ein Klick darauf (oder ein Tippen) öffnet sein Menü:
+
+- **Zwei Kettenglieder:** Das Feld ist in allen Büchern gleich. **Nur in diesem Buch ändern** gibt diesem Buch einen eigenen Wert; die anderen behalten ihren.
+- **Ein Buch:** Dieses Buch hat einen eigenen Wert. **Den Wert der Reihe verwenden** holt den gemeinsamen zurück, und **Diesen Wert in allen Büchern verwenden** gibt Ihren an alle.
+- **Zwei Blätter übereinander:** Zwei Bücher haben das Feld geändert, ohne voneinander zu wissen. Nichts ist verloren, beide Fassungen sind da. **Zwischen zwei Fassungen wählen...** zeigt sie untereinander; **Diese verwenden** lässt eine in allen Büchern gelten, und **Beide Texte behalten** setzt einen Text hinter den anderen, damit Sie daran weiterarbeiten können.
+
+**Frühere Werte...** in demselben Menü listet auf, was vorher in dem Feld stand, bis zu zehn Werte, und holt einen zurück. Links zu Dokumenten, etwa **Kommt vor in**, gehören zu einem einzigen Buch und werden nie geteilt.
+
+**Wann übernehmen die Bücher Änderungen?** Wenn ein Buch geöffnet wird, wenn Sie in sein Fenster zurückkommen und wenn Sie in **Projekt > Buchreihe...** auf **Jetzt abgleichen** drücken. {{APP}} liest die anderen Bücher nur und schreibt nie in sie hinein. Eine Änderung braucht deshalb einen Augenblick, in dem beide Bücher auf demselben Gerät liegen: Ein Buch, das nur auf einem anderen Computer liegt, bekommt sie, sobald eines der Geräte beide hat. Eine Meldung im Fenster sagt, was gekommen ist. Das geht auch in einem synchronisierten Ordner (OneDrive und andere), mit Live Sync und mit einem Buch auf Ihrem NAS-Server: Dort bringt der Projektordner des Buchs die Reihe auf Ihre anderen Geräte.
+
+**Löschen.** Beim Löschen eines geteilten Blatts fragt das Programm, wo. **Nur in diesem Buch löschen** lässt es in den anderen Büchern; ein Link darauf erscheint in diesem Buch als „(nicht in diesem Buch)“, und ein Klick darauf bietet an, das Blatt zurückzuholen. **In allen Büchern löschen** löscht es hier, und jedes andere Buch fragt Sie, wenn es geöffnet wird: Ohne Ihr Ja verschwindet dort nichts.
+
+**Projekt > Buchreihe...** zeigt die Bücher der Reihe mit ihren Nummern und ihrem Platz auf diesem Gerät und die Blätter, die Sie ansehen sollten. **Hoch**, **Runter** und **Umbenennen** ändern die Liste. Mit **Suchen...** zeigen Sie {{APP}}, wo ein Buch jetzt liegt. **Aus der Liste nehmen...** nimmt ein Buch von der Liste, ohne es anzurühren. **Reihe verlassen...** beendet das Teilen für dieses Buch: Es behält alle Blätter, wie sie sind, und **Zurückkehren** nimmt es später wieder auf.
+
+**Verschlüsselte Bücher.** Ein Buch, das verschlüsselt ist und sich auf diesem Gerät gerade nicht öffnen lässt, wird ausgelassen, bis Sie es geöffnet haben. Aus einem verschlüsselten Buch kommt nichts in ein unverschlüsseltes, bis Sie es mit **Erlauben...** zulassen: Die geteilten Blätter liegen dort unverschlüsselt. Zwei verschlüsselte Bücher teilen ohne Frage, jedes mit seinem eigenen Schlüssel.
+
+**Die Kopie eines Buchs.** Liegt dasselbe Buch auf einem Gerät in zwei Ordnern, fragt {{APP}}, bevor es etwas teilt: ob ab jetzt dieses zählt, ob die Kopie ein weiteres Buch der Reihe ist oder ob sie nicht zur Reihe gehört. Eine Vorlage, die Sie aus einem Buch machen, gehört zu keiner Reihe.
+
+**Gut zu wissen.** Dieselbe Figur, in zwei Büchern neu angelegt, sind zwei Blätter; eines werden sie nur beim Beitreten. Ein Link zu einem Dokument in einem langen Text führt in den anderen Büchern ins Leere. Die Versionen 0.113 bis 0.115 von {{APP}} öffnen ein Buch einer Reihe als gewöhnliches Projekt, und was Sie dort ändern, wird übernommen, wenn das Buch wieder mit 0.116 geöffnet wird. Die Reihe liegt im Projektordner jedes Buchs, in *tooldata/series*, und ist in jeder Sicherung. Ist eine Datei davon beschädigt, macht das Buch mit seinen eigenen Blättern weiter, und die Reihe wird aus einem anderen Buch repariert (**Aus einem anderen Buch reparieren...**).
+
 ---
 
 ## 8. Ihr Projekt organisieren

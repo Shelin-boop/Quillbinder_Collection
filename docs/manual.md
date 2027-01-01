@@ -963,6 +963,36 @@ Click the **Objects** button of the inspector (right of the **Mind Map** button)
 
 **Where objects are kept.** In the project folder, in a folder *objects*: one small file per object (*objects/characters/<ID>.json* and so on), the templates, colors, and folders in *objects/schema.json*, and the pictures in *objects/images*. The project file itself is not changed, so older versions of {{APP}} open the project as before and leave the objects alone. A project in Scrivener format keeps its objects in its working copy (section 14); Scrivener does not know them. Backups include them.
 
+### The world of a series
+
+Since 0.116.0, the books of a series can share their **characters, places, and things**. You change a sheet in one book, and the other books take it over. Each book can add what is different in it ("lost an arm"), and each book keeps complete sheets of its own, so it stays whole when the other books are not there.
+
+**Starting a series.** Open the first book and choose **Project > Series...**. Type the title of the series, and press **Start the Series**. All sheets of the book are shared then, unless you untick **Share the ... sheets of this book**. Sheets that you make later are shared as well, as long as **Share new sheets with the series** is ticked.
+
+**Adding the next book.** Open it, choose **Project > Series...**, choose the series under **Join a series**, and press **Join...**. A series that this device has not seen yet is found with **Choose a Book of the Series...**. A window lists what happens before anything does: which sheets are in both books and become one (the same name in the same category), which come into this book, and which this book gives to the series. Untick what shall stay as it is. Nothing that stands in this book is replaced: where a field differs, this book keeps its own.
+
+**On the sheet.** In a book of a series, the box below the name says that the sheet is shared. **Change** in the box takes the sheet out of the series, or shares it with the series. Below it is a line for each book that says something about the sheet, with what is different there. The line of the open book can be written in: type there what is true only in this book, for example "Lost her left arm in chapter 12." The other books show it, and only this book can change it.
+
+**The mark beside each field** shows how the field is shared, and a click on it (or a tap) opens its menu:
+
+- **Two links of a chain:** the field is the same in all books. **Change It Only in This Book** gives this book a value of its own; the others keep theirs.
+- **One book:** this book has its own value. **Use the Value of the Series** brings the common one back, and **Use This Value in All Books** gives yours to all.
+- **Two sheets, one over the other:** two books changed the field without knowing of each other. Nothing is lost, both versions are there. **Choose Between Two Versions...** shows them one below the other; **Use This One** makes one count in all books, and **Keep Both Texts** puts one text after the other for you to work on.
+
+**Earlier Values...** in the same menu lists what stood in the field before, up to ten values, and brings one back. Links to documents, such as **Appears in**, belong to one book and are never shared.
+
+**When do the books take over changes?** When a book is opened, when you come back to its window, and when you press **Compare Now** in **Project > Series...**. {{APP}} only reads the other books and never writes into them. A change therefore needs a moment when both books lie on the same device: a book that lies only on another computer gets it as soon as one of the devices has both. A message in the window says what came. It works in a synced folder (OneDrive and others), with Live Sync, and with a book on your NAS server as well: there, the book's own folder carries the series to your other devices.
+
+**Deleting.** Deleting a shared sheet asks where. **Delete in This Book Only** leaves it in the other books; a link to it in this book is shown as "(not in this book)", and a click on it offers to bring it back. **Delete in All Books** deletes it here, and each other book asks you when it is opened: nothing goes there without your yes.
+
+**Project > Series...** lists the books of the series, with their numbers and where they are on this device, and the sheets that need a look. **Up**, **Down**, and **Rename** change the list. **Find It...** shows {{APP}} where a book lies now. **Remove From the List...** takes a book off the list without touching it. **Leave the Series...** ends the sharing for this book: it keeps all sheets as they are, and **Come Back** takes it in again later.
+
+**Encrypted books.** A book that is encrypted and cannot be opened on this device at the moment is left out until you have opened it. Nothing of an encrypted book comes into a book that is not encrypted until you allow it with **Allow...**: the shared sheets lie there unencrypted. Two encrypted books share without a question, each with its own key.
+
+**A copy of a book.** When the same book lies in two folders on one device, {{APP}} asks which of them counts before it shares anything: this one, or whether the copy is a further book of the series, or does not belong to it. A template that you make from a book belongs to no series.
+
+**Good to know.** The same character made anew in two books is two sheets; they become one only when a book joins. A link to a document inside a long text leads nowhere in the other books. Versions 0.113 to 0.115 of {{APP}} open a book of a series as an ordinary project, and what you change there is taken over when the book is opened with 0.116 again. The series is kept in each book's project folder, in *tooldata/series*, and is in every backup. If a file of it is damaged, the book goes on with its own sheets, and the series is repaired from another book (**Repair It From Another Book...**).
+
 ---
 
 ## 8. Organizing your project

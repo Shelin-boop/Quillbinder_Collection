@@ -16292,6 +16292,18 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <source>These words are not in the text any more; this is about where they stood.</source>
         <translation>Diese Worte stehen nicht mehr im Text; ungefähr hier standen sie.</translation>
     </message>
+    <message>
+        <source>Ser&amp;ies...</source>
+        <translation>Buch&amp;reihe...</translation>
+    </message>
+    <message>
+        <source>Series...</source>
+        <translation>Buchreihe...</translation>
+    </message>
+    <message>
+        <source>This project and another one on this device are the same book of a series. Until you say which one counts, nothing is exchanged.</source>
+        <translation>Dieses Projekt und ein anderes auf diesem Gerät sind dasselbe Buch einer Reihe. Bis Sie sagen, welches zählt, wird nichts ausgetauscht.</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -18466,6 +18478,14 @@ Der Inhalt wird so weit angezeigt, wie er gelesen werden konnte, und lässt sich
         <source>Link to Documents</source>
         <translation>Mit Dokumenten verknüpfen</translation>
     </message>
+    <message>
+        <source>%1 (not in this book)</source>
+        <translation>%1 (nicht in diesem Buch)</translation>
+    </message>
+    <message>
+        <source>A sheet of the series that this book does not have. Click to bring it in; right-click to remove the link</source>
+        <translation>Ein Blatt der Reihe, das dieses Buch nicht hat. Klicken holt es herein, ein Rechtsklick entfernt die Verknüpfung</translation>
+    </message>
 </context>
 <context>
     <name>qb::ObjectTemplatesDialog</name>
@@ -18725,6 +18745,26 @@ Der Inhalt wird so weit angezeigt, wie er gelesen werden konnte, und lässt sich
     <message>
         <source>Open in Window</source>
         <translation>In Fenster öffnen</translation>
+    </message>
+    <message>
+        <source>“%1” belongs to the series “%2”.
+
+Delete in This Book Only: the other books keep it, and it can be brought back from the series.
+
+Delete in All Books: every other book is asked when it is opened, and deletes it only with your yes.</source>
+        <translation>„%1“ gehört zur Reihe „%2“.
+
+Nur in diesem Buch löschen: Die anderen Bücher behalten es, und es lässt sich aus der Reihe zurückholen.
+
+In allen Büchern löschen: Jedes andere Buch fragt beim Öffnen nach und löscht es nur mit Ihrem Ja.</translation>
+    </message>
+    <message>
+        <source>Delete in This Book Only</source>
+        <translation>Nur in diesem Buch löschen</translation>
+    </message>
+    <message>
+        <source>Delete in All Books</source>
+        <translation>In allen Büchern löschen</translation>
     </message>
 </context>
 <context>
@@ -34215,6 +34255,651 @@ Bitte ändern Sie in diesem Ordner nichts von Hand.
     <message>
         <source>Mark</source>
         <translation>Markierung</translation>
+    </message>
+</context>
+<context>
+    <name>qb::SeriesBox</name>
+    <message>
+        <source>Take It Out of the Series...</source>
+        <translation>Aus der Reihe nehmen...</translation>
+    </message>
+    <message>
+        <source>Take Out of the Series</source>
+        <translation>Aus der Reihe nehmen</translation>
+    </message>
+    <message>
+        <source>“%1” becomes a sheet of its own in every book: each book keeps it as it is now, and later changes stay in the book where they are made.</source>
+        <translation>„%1“ wird in jedem Buch ein eigenes Blatt: Jedes Buch behält es so, wie es jetzt ist, und spätere Änderungen bleiben in dem Buch, in dem sie gemacht werden.</translation>
+    </message>
+    <message>
+        <source>Take Out</source>
+        <translation>Herausnehmen</translation>
+    </message>
+    <message>
+        <source>Share It With the Series</source>
+        <translation>Mit der Reihe teilen</translation>
+    </message>
+    <message>
+        <source>Keep It</source>
+        <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>%1. %2</source>
+        <translation>%1. %2</translation>
+    </message>
+    <message>
+        <source>What is different in this book, for example: lost an arm</source>
+        <translation>Was in diesem Buch anders ist, zum Beispiel: hat einen Arm verloren</translation>
+    </message>
+    <message>
+        <source>Only for this book. The other books show it, and only this one can change it.</source>
+        <translation>Nur für dieses Buch. Die anderen Bücher zeigen es an, ändern kann es nur dieses.</translation>
+    </message>
+    <message>
+        <source>Shared by the books of the series “%1”</source>
+        <translation>Gemeinsam in den Büchern der Reihe „%1“</translation>
+    </message>
+    <message>
+        <source>Only in this book, not in the series “%1”</source>
+        <translation>Nur in diesem Buch, nicht in der Reihe „%1“</translation>
+    </message>
+    <message>
+        <source>Two versions: %1</source>
+        <translation>Zwei Fassungen: %1</translation>
+    </message>
+    <message>
+        <source>Another book deleted this sheet for all books. Here it is still complete.</source>
+        <translation>Ein anderes Buch hat dieses Blatt für alle Bücher gelöscht. Hier ist es noch vollständig.</translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation>Auswählen...</translation>
+    </message>
+    <message>
+        <source>Delete It Here, Too...</source>
+        <translation>Auch hier löschen...</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Ändern</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>(empty)</source>
+        <translation>(leer)</translation>
+    </message>
+</context>
+<context>
+    <name>qb::SeriesDialog</name>
+    <message numerus="yes">
+        <source>%1 and %n more</source>
+        <translation>
+            <numerusform>%1 und %n weiteres</numerusform>
+            <numerusform>%1 und %n weitere</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Two versions, please choose: %1.</source>
+        <translation>Zwei Fassungen, bitte wählen: %1.</translation>
+    </message>
+    <message>
+        <source>New from the series: %1.</source>
+        <translation>Neu aus der Reihe: %1.</translation>
+    </message>
+    <message>
+        <source>Changed in the series: %1.</source>
+        <translation>In der Reihe geändert: %1.</translation>
+    </message>
+    <message>
+        <source>Deleted in another book: %1.</source>
+        <translation>In einem anderen Buch gelöscht: %1.</translation>
+    </message>
+    <message>
+        <source>Series</source>
+        <translation>Buchreihe</translation>
+    </message>
+    <message>
+        <source>“%1” belongs to the series, but not to this book. Bring the sheet into this book?</source>
+        <translation>„%1“ gehört zur Reihe, aber nicht zu diesem Buch. Das Blatt in dieses Buch holen?</translation>
+    </message>
+    <message>
+        <source>Bring It In</source>
+        <translation>Hereinholen</translation>
+    </message>
+    <message>
+        <source>The books of a series can share their characters, places and things. You change a sheet in one book, and the others take it over when you open them. Every book keeps complete sheets of its own, so it stays whole when the other books are not there.</source>
+        <translation>Die Bücher einer Reihe können ihre Figuren, Orte und Dinge gemeinsam haben. Sie ändern ein Blatt in einem Buch, und die anderen übernehmen es, wenn Sie sie öffnen. Jedes Buch behält eigene, vollständige Blätter und bleibt deshalb ganz, auch wenn die anderen Bücher nicht da sind.</translation>
+    </message>
+    <message>
+        <source>Come Back</source>
+        <translation>Zurückkehren</translation>
+    </message>
+    <message>
+        <source>Start a series with this book</source>
+        <translation>Mit diesem Buch eine Reihe beginnen</translation>
+    </message>
+    <message>
+        <source>the title of the series</source>
+        <translation>der Titel der Reihe</translation>
+    </message>
+    <message>
+        <source>Series:</source>
+        <translation>Reihe:</translation>
+    </message>
+    <message>
+        <source>Title of this book:</source>
+        <translation>Titel dieses Buchs:</translation>
+    </message>
+    <message>
+        <source>Number in the series:</source>
+        <translation>Nummer in der Reihe:</translation>
+    </message>
+    <message>
+        <source>Start the Series</source>
+        <translation>Reihe beginnen</translation>
+    </message>
+    <message>
+        <source>Join a series</source>
+        <translation>Einer Reihe beitreten</translation>
+    </message>
+    <message>
+        <source>Join...</source>
+        <translation>Beitreten...</translation>
+    </message>
+    <message>
+        <source>Choose a Book of the Series...</source>
+        <translation>Ein Buch der Reihe auswählen...</translation>
+    </message>
+    <message>
+        <source>Choose a Book of the Series</source>
+        <translation>Ein Buch der Reihe auswählen</translation>
+    </message>
+    <message>
+        <source>Projects (*.qbx)</source>
+        <translation>Projekte (*.qbx)</translation>
+    </message>
+    <message>
+        <source>Join a Series</source>
+        <translation>Einer Reihe beitreten</translation>
+    </message>
+    <message>
+        <source>This is the book that is open here. Choose another book of the series.</source>
+        <translation>Das ist das Buch, das hier geöffnet ist. Wählen Sie ein anderes Buch der Reihe.</translation>
+    </message>
+    <message>
+        <source>This book is encrypted and cannot be opened on this device now. Open it once, then join.</source>
+        <translation>Dieses Buch ist verschlüsselt und lässt sich auf diesem Gerät gerade nicht öffnen. Öffnen Sie es einmal und treten Sie dann bei.</translation>
+    </message>
+    <message>
+        <source>This book belongs to no series yet. Open it and start the series there, then join with this one.</source>
+        <translation>Dieses Buch gehört noch zu keiner Reihe. Öffnen Sie es und beginnen Sie die Reihe dort, treten Sie dann mit diesem hier bei.</translation>
+    </message>
+    <message>
+        <source>This book cannot be read.</source>
+        <translation>Dieses Buch lässt sich nicht lesen.</translation>
+    </message>
+    <message>
+        <source>The other book is encrypted, and this one is not. The shared sheets would lie in this book unencrypted. (File &gt; Options &gt; Encryption encrypts this book as well.)</source>
+        <translation>Das andere Buch ist verschlüsselt, dieses nicht. Die gemeinsamen Blätter lägen in diesem Buch unverschlüsselt. (Datei &gt; Optionen &gt; Verschlüsselung verschlüsselt auch dieses Buch.)</translation>
+    </message>
+    <message>
+        <source>Share Them All the Same</source>
+        <translation>Trotzdem teilen</translation>
+    </message>
+    <message>
+        <source>Repair</source>
+        <translation>Reparieren</translation>
+    </message>
+    <message>
+        <source>This project is no other book of a series, or it cannot be read on this device now.</source>
+        <translation>Dieses Projekt ist kein anderes Buch einer Reihe, oder es lässt sich auf diesem Gerät gerade nicht lesen.</translation>
+    </message>
+    <message>
+        <source>Which book of the series is this project (“%1”)?</source>
+        <translation>Welches Buch der Reihe ist dieses Projekt („%1“)?</translation>
+    </message>
+    <message>
+        <source>Compare Now</source>
+        <translation>Jetzt abgleichen</translation>
+    </message>
+    <message>
+        <source>Reads the other books now. This happens by itself when a book is opened, and when you come back to its window.</source>
+        <translation>Liest die anderen Bücher jetzt. Das geschieht von selbst, wenn ein Buch geöffnet wird und wenn Sie in sein Fenster zurückkommen.</translation>
+    </message>
+    <message>
+        <source>No.</source>
+        <translation>Nr.</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Umbenennen</translation>
+    </message>
+    <message>
+        <source>Changes the title of the book, as the series shows it. (The project keeps its name.)</source>
+        <translation>Ändert den Titel des Buchs, wie ihn die Reihe zeigt. (Das Projekt behält seinen Namen.)</translation>
+    </message>
+    <message>
+        <source>Find It...</source>
+        <translation>Suchen...</translation>
+    </message>
+    <message>
+        <source>Shows where this book lies on this device</source>
+        <translation>Zeigt, wo dieses Buch auf diesem Gerät liegt</translation>
+    </message>
+    <message>
+        <source>Allow...</source>
+        <translation>Erlauben...</translation>
+    </message>
+    <message>
+        <source>Sheets to look at</source>
+        <translation>Blätter zum Ansehen</translation>
+    </message>
+    <message>
+        <source>Keep It</source>
+        <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>Share new sheets with the series</source>
+        <translation>Neue Blätter mit der Reihe teilen</translation>
+    </message>
+    <message>
+        <source>Leave the Series...</source>
+        <translation>Reihe verlassen...</translation>
+    </message>
+    <message>
+        <source>Find the Book</source>
+        <translation>Das Buch suchen</translation>
+    </message>
+    <message>
+        <source>Find the Book “%1”</source>
+        <translation>Das Buch „%1“ suchen</translation>
+    </message>
+    <message>
+        <source>“%1” is taken off the list of the books. The project itself is not touched, and no sheet is deleted. When the book is opened again with the series, it comes back.</source>
+        <translation>„%1“ wird aus der Liste der Bücher genommen. Das Projekt selbst bleibt unberührt, und kein Blatt wird gelöscht. Wird das Buch wieder mit der Reihe geöffnet, kommt es zurück.</translation>
+    </message>
+    <message>
+        <source>Leave the Series</source>
+        <translation>Reihe verlassen</translation>
+    </message>
+    <message>
+        <source>This book keeps all its sheets as they are now. Changes in the other books no longer come here, and changes here stay here. You can come back later.</source>
+        <translation>Dieses Buch behält alle seine Blätter so, wie sie jetzt sind. Änderungen in den anderen Büchern kommen nicht mehr hierher, und Änderungen hier bleiben hier. Sie können später zurückkehren.</translation>
+    </message>
+    <message>
+        <source>Repair It From Another Book...</source>
+        <translation>Aus einem anderen Buch reparieren...</translation>
+    </message>
+    <message>
+        <source>Choose Another Book of the Series</source>
+        <translation>Ein anderes Buch der Reihe auswählen</translation>
+    </message>
+    <message>
+        <source>This One Counts From Now On</source>
+        <translation>Ab jetzt zählt dieses</translation>
+    </message>
+    <message>
+        <source>It Is a Further Book of the Series</source>
+        <translation>Es ist ein weiteres Buch der Reihe</translation>
+    </message>
+    <message>
+        <source>It Does Not Belong to the Series</source>
+        <translation>Es gehört nicht zur Reihe</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 (%n book(s) on this device)</source>
+        <translation>
+            <numerusform>%1 (%n Buch auf diesem Gerät)</numerusform>
+            <numerusform>%1 (%n Bücher auf diesem Gerät)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No series has been opened on this device yet</source>
+        <translation>Auf diesem Gerät wurde noch keine Reihe geöffnet</translation>
+    </message>
+    <message>
+        <source>This book left the series “%1”. Its sheets are all here.</source>
+        <translation>Dieses Buch hat die Reihe „%1“ verlassen. Seine Blätter sind alle hier.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Share the %n sheet(s) of this book</source>
+        <translation>
+            <numerusform>Das %n Blatt dieses Buchs teilen</numerusform>
+            <numerusform>Die %n Blätter dieses Buchs teilen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The book “%1” of the series “%2” lies in two folders on this device. The other one is:
+%3
+
+Is this project a copy? Until you say which one counts, nothing is exchanged with the other books. All sheets are here, and you can go on writing.</source>
+        <translation>Das Buch „%1“ der Reihe „%2“ liegt auf diesem Gerät in zwei Ordnern. Der andere ist:
+%3
+
+Ist dieses Projekt eine Kopie? Bis Sie sagen, welches zählt, wird mit den anderen Büchern nichts ausgetauscht. Alle Blätter sind hier, und Sie können weiterschreiben.</translation>
+    </message>
+    <message>
+        <source>this book</source>
+        <translation>dieses Buch</translation>
+    </message>
+    <message>
+        <source>not opened on this device yet</source>
+        <translation>auf diesem Gerät noch nicht geöffnet</translation>
+    </message>
+    <message>
+        <source>encrypted, this book is not: press Allow...</source>
+        <translation>verschlüsselt, dieses Buch nicht: Drücken Sie Erlauben...</translation>
+    </message>
+    <message>
+        <source>compared at %1</source>
+        <translation>abgeglichen um %1</translation>
+    </message>
+    <message>
+        <source>not compared yet</source>
+        <translation>noch nicht abgeglichen</translation>
+    </message>
+    <message>
+        <source>not reachable now</source>
+        <translation>gerade nicht erreichbar</translation>
+    </message>
+    <message>
+        <source>encrypted and locked: open it once</source>
+        <translation>verschlüsselt und gesperrt: einmal öffnen</translation>
+    </message>
+    <message>
+        <source>left the series</source>
+        <translation>hat die Reihe verlassen</translation>
+    </message>
+    <message>
+        <source>Two versions: please choose</source>
+        <translation>Zwei Fassungen: bitte wählen</translation>
+    </message>
+    <message>
+        <source>Deleted for all books in another book, still here</source>
+        <translation>In einem anderen Buch für alle gelöscht, hier noch da</translation>
+    </message>
+    <message>
+        <source>In the series, not in this book</source>
+        <translation>In der Reihe, nicht in diesem Buch</translation>
+    </message>
+    <message>
+        <source>Only in this book</source>
+        <translation>Nur in diesem Buch</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n sheet(s) of this book (is|are) shared with the series.</source>
+        <translation>
+            <numerusform>%n Blatt dieses Buchs ist mit der Reihe geteilt.</numerusform>
+            <numerusform>%n Blätter dieses Buchs sind mit der Reihe geteilt.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation>Auswählen...</translation>
+    </message>
+    <message>
+        <source>Delete Here, Too...</source>
+        <translation>Auch hier löschen...</translation>
+    </message>
+    <message>
+        <source>Bring Into This Book</source>
+        <translation>In dieses Buch holen</translation>
+    </message>
+    <message>
+        <source>Share With the Series</source>
+        <translation>Mit der Reihe teilen</translation>
+    </message>
+    <message>
+        <source>Delete %1 in this book, too? Links to it in other objects are removed as well.</source>
+        <translation>%1 auch in diesem Buch löschen? Verknüpfungen darauf in anderen Objekten werden ebenfalls entfernt.</translation>
+    </message>
+    <message>
+        <source>Book</source>
+        <translation>Buch</translation>
+    </message>
+    <message>
+        <source>On this device</source>
+        <translation>Auf diesem Gerät</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>Hoch</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>Runter</translation>
+    </message>
+    <message>
+        <source>Remove From the List...</source>
+        <translation>Aus der Liste nehmen...</translation>
+    </message>
+    <message>
+        <source>Remove From the List</source>
+        <translation>Aus der Liste nehmen</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Verlassen</translation>
+    </message>
+    <message>
+        <source>cannot be read</source>
+        <translation>kann nicht gelesen werden</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::SeriesJoinDialog</name>
+    <message>
+        <source>Join the Series “%1”</source>
+        <translation>Der Reihe „%1“ beitreten</translation>
+    </message>
+    <message>
+        <source>Title of this book:</source>
+        <translation>Titel dieses Buchs:</translation>
+    </message>
+    <message>
+        <source>Number in the series:</source>
+        <translation>Nummer in der Reihe:</translation>
+    </message>
+    <message>
+        <source>Sheets</source>
+        <translation>Blätter</translation>
+    </message>
+    <message>
+        <source>What happens</source>
+        <translation>Was geschieht</translation>
+    </message>
+    <message>
+        <source>In both: become one sheet</source>
+        <translation>In beiden: werden ein Blatt</translation>
+    </message>
+    <message>
+        <source>they agree; empty fields are filled</source>
+        <translation>stimmen überein; leere Felder werden gefüllt</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n field(s) (differs|differ): this book keeps its own</source>
+        <translation>
+            <numerusform>%n Feld ist anders: Dieses Buch behält seins</numerusform>
+            <numerusform>%n Felder sind anders: Dieses Buch behält seine</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In the series: come into this book</source>
+        <translation>In der Reihe: kommen in dieses Buch</translation>
+    </message>
+    <message>
+        <source>Only in this book: are shared with the series</source>
+        <translation>Nur in diesem Buch: werden mit der Reihe geteilt</translation>
+    </message>
+    <message>
+        <source>Untick what shall stay as it is. Nothing of this book is replaced. Whoever can read this book can read the sheets that come into it.</source>
+        <translation>Nehmen Sie das Häkchen weg, wo alles bleiben soll, wie es ist. Nichts in diesem Buch wird ersetzt. Wer dieses Buch lesen kann, kann auch die Blätter lesen, die hereinkommen.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Beitreten</translation>
+    </message>
+</context>
+<context>
+    <name>qb::SeriesMark</name>
+    <message>
+        <source>Two books wrote different things here</source>
+        <translation>Zwei Bücher haben hier Verschiedenes geschrieben</translation>
+    </message>
+    <message>
+        <source>Only in this book; the other books keep the value of the series</source>
+        <translation>Nur in diesem Buch; die anderen Bücher behalten den Wert der Reihe</translation>
+    </message>
+    <message>
+        <source>The same in all books of the series</source>
+        <translation>In allen Büchern der Reihe gleich</translation>
+    </message>
+    <message>
+        <source>Choose Between Two Versions...</source>
+        <translation>Zwischen zwei Fassungen wählen...</translation>
+    </message>
+    <message>
+        <source>Use the Value of the Series</source>
+        <translation>Den Wert der Reihe verwenden</translation>
+    </message>
+    <message>
+        <source>Use This Value in All Books</source>
+        <translation>Diesen Wert in allen Büchern verwenden</translation>
+    </message>
+    <message>
+        <source>Change It Only in This Book</source>
+        <translation>Nur in diesem Buch ändern</translation>
+    </message>
+    <message>
+        <source>Earlier Values...</source>
+        <translation>Frühere Werte...</translation>
+    </message>
+</context>
+<context>
+    <name>qb::SeriesVersionsDialog</name>
+    <message>
+        <source>Written in</source>
+        <translation>Geschrieben in</translation>
+    </message>
+    <message>
+        <source>When</source>
+        <translation>Wann</translation>
+    </message>
+    <message>
+        <source>Use This One</source>
+        <translation>Diese verwenden</translation>
+    </message>
+    <message>
+        <source>Keep Both Texts</source>
+        <translation>Beide Texte behalten</translation>
+    </message>
+    <message>
+        <source>One text after the other in this field, for you to put together</source>
+        <translation>Beide Texte nacheinander in diesem Feld, damit Sie sie zusammenfügen können</translation>
+    </message>
+    <message>
+        <source>Now here: %1</source>
+        <translation>Jetzt hier: %1</translation>
+    </message>
+    <message>
+        <source>The other one: %1</source>
+        <translation>Die andere: %1</translation>
+    </message>
+    <message>
+        <source>Earlier: %1</source>
+        <translation>Früher: %1</translation>
+    </message>
+    <message>
+        <source>Two books changed this field without knowing of each other. Nothing is lost: both are here. The one that you choose counts in all books, and the other one stays among the earlier values.</source>
+        <translation>Zwei Bücher haben dieses Feld geändert, ohne voneinander zu wissen. Nichts ist verloren: Beide Fassungen sind hier. Die, die Sie wählen, zählt in allen Büchern, und die andere bleibt bei den früheren Werten.</translation>
+    </message>
+    <message>
+        <source>What stood in this field before. “Use This One” takes it back, and the value of now stays among the earlier ones.</source>
+        <translation>Was früher in diesem Feld stand. „Diese verwenden“ holt es zurück, und der jetzige Wert bleibt bei den früheren.</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Wert</translation>
+    </message>
+    <message>
+        <source>(empty)</source>
+        <translation>(leer)</translation>
+    </message>
+</context>
+<context>
+    <name>qb::series::Exchange</name>
+    <message>
+        <source>This project is encrypted and cannot be opened on this device now. Open it once, then try again.</source>
+        <translation>Dieses Projekt ist verschlüsselt und lässt sich auf diesem Gerät gerade nicht öffnen. Öffnen Sie es einmal und versuchen Sie es dann noch einmal.</translation>
+    </message>
+    <message>
+        <source>This project cannot be read.</source>
+        <translation>Dieses Projekt lässt sich nicht lesen.</translation>
+    </message>
+    <message>
+        <source>This project is no book of the series “%1”.</source>
+        <translation>Dieses Projekt ist kein Buch der Reihe „%1“.</translation>
+    </message>
+    <message>
+        <source>This project is another book of the series: “%1”.</source>
+        <translation>Dieses Projekt ist ein anderes Buch der Reihe: „%1“.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::series::World</name>
+    <message>
+        <source>The series was written by a newer version of Quillbinder.</source>
+        <translation>Die Reihe wurde von einer neueren Version von Quillbinder geschrieben.</translation>
+    </message>
+    <message>
+        <source>The file of the series (%1) is not there or cannot be read. The characters, places and things of this book are all here; they are not compared with the other books.</source>
+        <translation>Die Datei der Reihe (%1) fehlt oder lässt sich nicht lesen. Die Figuren, Orte und Dinge dieses Buchs sind alle hier; sie werden nicht mit den anderen Büchern abgeglichen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s) of the series cannot be read. The characters, places and things of this book are all here. What is damaged comes again from another book of the series when it is compared with this one.</source>
+        <translation>
+            <numerusform>%n Datei der Reihe lässt sich nicht lesen. Die Figuren, Orte und Dinge dieses Buchs sind alle hier. Was beschädigt ist, kommt aus einem anderen Buch der Reihe wieder, sobald es mit diesem abgeglichen wird.</numerusform>
+            <numerusform>%n Dateien der Reihe lassen sich nicht lesen. Die Figuren, Orte und Dinge dieses Buchs sind alle hier. Was beschädigt ist, kommt aus einem anderen Buch der Reihe wieder, sobald es mit diesem abgeglichen wird.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>(a sheet of another book)</source>
+        <translation>(ein Blatt eines anderen Buchs)</translation>
+    </message>
+    <message>
+        <source>no</source>
+        <translation>nein</translation>
+    </message>
+    <message>
+        <source>Series</source>
+        <translation>Buchreihe</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Farbe</translation>
+    </message>
+    <message>
+        <source>yes</source>
+        <translation>ja</translation>
     </message>
 </context>
 </TS>

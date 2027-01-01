@@ -15,6 +15,7 @@
 #include "core/Paths.h"
 #include "core/Timing.h"
 #include "core/Objects.h"
+#include "core/Series.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "import/ScrivenerFormat.h"
@@ -1389,8 +1390,12 @@ objects::Store *Project::objects()
 {
     if (!m_objects) {
         m_objects = new objects::Store(m_folder, this);
+        // (not the project as the service of a shared one holds it, m_timedSave: that one only keeps what the windows send)
+        m_objects->world()->mayChange = [this](const QString &resource) { return !m_timedSave && !liveReadOnly() && canChange(resource); };
         m_objects->load();
         connect(m_objects, &objects::Store::dirtied, this, &Project::scheduleSave);
+        if (m_objects->isDirty()) // 0.116.0: an object of a series that was changed by a program that knows no series
+            scheduleSave();
     }
     return m_objects;
 }
