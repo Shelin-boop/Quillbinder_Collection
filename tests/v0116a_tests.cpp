@@ -7,18 +7,26 @@
 //   - Android's Back closes first what is open beside the mark, then the window
 //   - a large zoom needs no more memory than a small one
 //   - a note that is being typed is kept: a moment after the typing stops, and when Android puts the program away
+// The story window (who appears where, the plot grid, the timeline):
+//   - held upright the details are below the table, every button is whole and large enough for a finger, one of them closes the window
+//   - a finger scrolls the table, a tap chooses a cell, the next one opens it
+//   - a note that is being typed is kept when Android puts the program away, and the writer goes on with it
 //
 //   ./qb_v0116a_tests /tmp/shots
 #include "v0116r_common.h"
 
 #include "android/Mobile.h"
 #include "compile/PageBook.h"
+#include "core/Objects.h"
+#include "core/StoryBoard.h"
 #include "ui/AppSettings.h"
 #include "ui/MainWindow.h"
 #include "ui/PenInput.h"
 #include "ui/RevisionList.h"
 #include "ui/RevisionPages.h"
 #include "ui/RevisionWindow.h"
+#include "ui/StoryPages.h"
+#include "ui/StoryWindow.h"
 #include "ui/Theme.h"
 
 #include <QAbstractButton>
@@ -38,8 +46,11 @@
 #include <QPlainTextEdit>
 #include <QPointingDevice>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QStyleFactory>
+#include <QTabBar>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QToolButton>
 #include <QTranslator>
@@ -435,6 +446,161 @@ static void revisionPass(const QString &dir)
     }
 }
 
+// ---------------------------------------------------------------- who appears where, the plot grid, the timeline
+
+static void storyWindow(const QString &dir)
+{
+    using story::Board;
+    using story::StoryWindow;
+    QString open;
+    QStringList scenes;
+    QString map, sisters;
+    {
+        Book b = makeBook(dir + QS("/story"), 12, 2);
+        for (BinderItem *s : b.scenes)
+            scenes << s->id;
+        for (const char *name : {"Marten", "Ilse"})
+            b.project->objects()->create(QS("characters"), QString(), QLatin1String(name));
+        Board *board = Board::of(b.project.get());
+        map = board->addLine(QS("The stolen map"));
+        sisters = board->addLine(QS("The two sisters"));
+        board->setNote(scenes.at(0), map, QS("Marten has it in his coat."));
+        QString err;
+        check(board->flush(&err) && b.project->save(&err), QS("(a book with two plot lines is saved)"), err);
+        open = b.project->displayFile();
+    }
+    mobile::installCare(); // (the sizes of a tablet)
+    QTranslator german, ofQt;
+    for (const bool de : {false, true}) {
+        const QString in = de ? QS("German: ") : QS("English: ");
+        if (de) {
+            check(german.load(QS(":/translations/quillbinder_de.qm")), QS("(the German texts)"));
+            QCoreApplication::installTranslator(&german);
+            if (ofQt.load(QS(":/translations/qt_de.qm")))
+                QCoreApplication::installTranslator(&ofQt);
+        }
+        MainWindow w;
+        w.resize(1280, 800);
+        w.show();
+        check(w.openProject(open), QS("(the book is open)"));
+        settle(300);
+        mobile::installTouch();
+        const auto command = [&](const char *key) {
+            QAction *a = w.findChild<QAction *>(QLatin1String(key));
+            check(a && a->isEnabled(), QS("(the command %1 is there)").arg(QLatin1String(key)));
+            if (a)
+                a->trigger();
+            until([&] { return StoryWindow::existing(w.project()) && StoryWindow::existing(w.project())->who()->pending() == 0; });
+            return StoryWindow::existing(w.project());
+        };
+        StoryWindow *s = command("storyPlot");
+        if (!check(s && s->isVisible(), QS("(the window is there)")))
+            return;
+        s->showNormal();
+        s->resize(784, 1180);
+        settle(300);
+        // ---- upright
+        for (const auto tab : {StoryWindow::AppearsTab, StoryWindow::PlotTab, StoryWindow::TimeTab}) {
+            s->showTab(tab);
+            settle(200);
+            s->page()->showScene(scenes.at(2));
+            if (tab == StoryWindow::TimeTab && !de)
+                if (auto *set = s->page()->findChild<QPushButton *>(QS("timeSet")); set && set->isVisible())
+                    tap(set);
+            settle(200);
+            const QString name = s->tabs()->tabText(int(tab));
+            QWidget *page = s->page();
+            const int table = s->page()->table()->mapTo(page, QPoint(0, s->page()->table()->height())).y(), panel = s->page()->panelArea()->mapTo(page, QPoint(0, 0)).y();
+            check(s->width() <= 784 && panel >= table && s->page()->table()->width() > 740, in + name + QS(": on a tablet held upright the details are below the table, which has the whole width"), QS("window %1, table ends at %2, details begin at %3").arg(s->width()).arg(table).arg(panel));
+            QStringList cut, small;
+            for (QAbstractButton *b : s->findChildren<QAbstractButton *>()) {
+                if (!b->isVisible() || b->objectName().startsWith(QS("qt_")) || qobject_cast<QAbstractItemView *>(b->parentWidget()) || b->parentWidget()->inherits("QTabBar"))
+                    continue;
+                const bool scrolls = s->page()->panelArea()->isAncestorOf(b);
+                if (b->width() < b->sizeHint().width() || (!scrolls && !s->rect().contains(QRect(b->mapTo(s, QPoint(0, 0)), b->size())))
+                    || (!scrolls && b->visibleRegion().boundingRect() != b->rect()))
+                    cut << QS("%1 %2 of %3").arg(b->objectName() + b->text()).arg(b->width()).arg(b->sizeHint().width());
+                if (b->height() < 30 || b->width() < 30)
+                    small << QS("%1 %2x%3").arg(b->objectName() + b->text()).arg(b->width()).arg(b->height());
+            }
+            check(cut.isEmpty(), in + name + QS(": every button is whole"), cut.join(QS("; ")));
+            check(small.isEmpty(), in + name + QS(": ... and large enough for a finger"), small.join(QS("; ")));
+            check(s->tabs()->tabBar()->tabRect(0).height() >= 34, in + name + QS(": the tabs, too"), QString::number(s->tabs()->tabBar()->tabRect(0).height()));
+            shot(s, QS("v0116a-story-%1-%2").arg(int(tab)).arg(de ? QS("de") : QS("en")));
+        }
+        auto *close = s->findChild<QPushButton *>(QS("storyClose"));
+        check(close && close->isVisible() && close->text() == (de ? QS("Schlie\u00dfen") : QS("Close")) && !s->findChild<QWidget *>(QS("windowCloseBar")), in + QS("a button closes the window, and it takes no row of its own"), close ? close->text() : QString());
+        if (de) {
+            const QPointer<StoryWindow> there(s);
+            tap(close);
+            check(until([&] { return !there || !there->isVisible(); }, 2000), in + QS("... and a tap on it does"));
+            check(w.closeProject(), QS("(closed)"));
+            QCoreApplication::removeTranslator(&german);
+            QCoreApplication::removeTranslator(&ofQt);
+            continue;
+        }
+
+        // ---- a finger on the plot grid
+        s->showTab(StoryWindow::PlotTab);
+        settle(200);
+        story::PlotPage *plot = s->plot();
+        QWidget *on = plot->table()->viewport();
+        QScrollBar *bar = plot->table()->verticalScrollBar();
+        bar->setValue(0);
+        check(bar->maximum() > 0, QS("(the table is longer than the window)"), QString::number(bar->maximum()));
+        const QPoint mid(on->width() / 4, on->height() / 2);
+        const QModelIndex chosen = plot->table()->currentIndex();
+        finger(on, mid, mid - QPointF(0, 120));
+        check(bar->value() > 0 && plot->table()->currentIndex() == chosen && !plot->cellEditor(), QS("A finger scrolls the table and chooses nothing"), QString::number(bar->value()));
+        const int row = plot->model()->rowOf(scenes.at(4)), column = int(plot->model()->lines().size()) - 1;
+        const QModelIndex cell = plot->model()->index(row, column);
+        plot->table()->scrollTo(cell);
+        settle(100);
+        tap(on, plot->table()->visualRect(cell).center());
+        check(plot->table()->currentIndex() == cell && !plot->cellEditor() && plot->scene() == scenes.at(4), QS("A tap chooses a cell"));
+        settle(700); // (no double tap)
+        tap(on, plot->table()->visualRect(cell).center());
+        check(until([&] { return plot->cellEditor() != nullptr; }, 2000), QS("... the next one opens it"));
+        QPointer<QPlainTextEdit> field = plot->cellEditor();
+        if (!field)
+            return;
+        // ---- a note that is being typed
+        Board *board = s->board();
+        const QString line = plot->model()->lines().at(column).id;
+        const auto inFile = [&](int scene, const QString &words) {
+            QFile f(w.project()->folderPath() + QLatin1Char('/') + Board::filesOf(scenes.at(scene)).value(1));
+            return f.open(QIODevice::ReadOnly) && QString::fromUtf8(f.readAll()).contains(words);
+        };
+        QTest::keyClicks(field, QS("Ilse finds the letter"));
+        check(board->note(scenes.at(4), line).isEmpty(), QS("(the note is still being typed)"));
+        check(mobile::saveAllNow(&w), QS("(Android puts the program away)"));
+        check(board->note(scenes.at(4), line) == QS("Ilse finds the letter") && !board->isDirty() && inFile(4, QS("Ilse finds the letter")), QS("... and the note is in the project's files"), board->note(scenes.at(4), line));
+        check(field && plot->cellEditor() == field && field->toPlainText() == QS("Ilse finds the letter"), QS("... its field is still open"));
+        for (int i = 0; i < 6; ++i)
+            QTest::keyClick(field, Qt::Key_Backspace);
+        QTest::keyClicks(field, QS("map"));
+        QTest::keyClick(field, Qt::Key_Return);
+        settle(100);
+        check(!plot->cellEditor() && board->note(scenes.at(4), line) == QS("Ilse finds the map"), QS("... and the writer goes on with it: the note is what stands there at the end"), board->note(scenes.at(4), line));
+        // a field of the details
+        plot->showScene(scenes.at(6));
+        QPlainTextEdit *note = plot->noteField(line);
+        note->setFocus();
+        QTest::keyClicks(note, QS("The ledger"));
+        check(mobile::saveAllNow(&w) && inFile(6, QS("The ledger")), QS("A note in the details is kept in the same way"), board->note(scenes.at(6), line));
+        // ---- Back, with a note that is being typed
+        plot->table()->setCurrentIndex(plot->model()->index(plot->model()->rowOf(scenes.at(8)), column));
+        plot->table()->edit(plot->table()->currentIndex());
+        check(plot->cellEditor(), QS("(a cell is open)"));
+        QTest::keyClicks(plot->cellEditor(), QS("A knock at night"));
+        const QPointer<StoryWindow> there(s);
+        back(plot->cellEditor());
+        check(until([&] { return !there || !there->isVisible(); }, 2000), QS("Back closes the window"));
+        check(board->note(scenes.at(8), line) == QS("A knock at night"), QS("... and the note is kept"), board->note(scenes.at(8), line));
+        check(w.closeProject(), QS("(closed)"));
+    }
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -462,7 +628,11 @@ int main(int argc, char **argv)
     as.backupOnClose = as.backupOnOpen = false;
     as.save();
     theme::apply();
-    revisionPass(home.path());
+    const QByteArray only = qgetenv("QB_V0116A_PART"); // (revision, story)
+    if (only.isEmpty() || only == "revision")
+        revisionPass(home.path());
+    if (only.isEmpty() || only == "story")
+        storyWindow(home.path());
     std::printf("%d failure(s)\n", failures);
     return failures ? 2 : 0;
 }

@@ -7,6 +7,7 @@
 
 #include "core/Platform.h"
 #include "core/Project.h"
+#include "core/StoryBoard.h"
 #include "import/ScrivenerFormat.h"
 #include "text/TextUtil.h"
 #include "ui/AppSettings.h"
@@ -242,6 +243,8 @@ void MainWindow::saveProjectAs()
         bool ok = old->writeUnsavedInto(folder, indexName, &why);
         if (!mindmaps::writeDirtyInto(old, folder, &why))
             ok = false;
+        if (const story::Board *board = story::Board::existing(old); board && !board->writeInto(folder, &why)) // 0.116.0
+            ok = false;
         if (!ok && e)
             *e = why;
         return ok;
@@ -271,6 +274,8 @@ void MainWindow::saveProjectAs()
     // the changes went into the new project: the original is left as it was (nothing is written into it when the window
     // leaves it)
     mindmaps::forgetUnsaved(old);
+    if (story::Board *board = story::Board::existing(old))
+        board->forgetUnsaved();
     if (!adoptProject(std::move(np))) {
         QMessageBox::warning(this, tr("Save As"),
                              tr("The project was saved as\n%1\n\nbut this window could not leave the original. Open the new project from File > Open Recent.").arg(QDir::toNativeSeparators(where)));
@@ -305,6 +310,8 @@ void MainWindow::saveCopyAsScrivener()
         return;
     }
     saveUiState();
+    if (story::Board *board = story::Board::existing(m_project.get())) // (the copy has what was noted a moment ago)
+        board->flush();
     QString err;
     scrivener::WriteReport rep;
     bool ok;
@@ -339,6 +346,8 @@ void MainWindow::saveCopyAsQuillbinder()
     if (parent.isEmpty())
         return;
     saveUiState();
+    if (story::Board *board = story::Board::existing(m_project.get())) // (the copy has what was noted a moment ago)
+        board->flush();
     QString err;
     std::unique_ptr<Project> copy;
     {

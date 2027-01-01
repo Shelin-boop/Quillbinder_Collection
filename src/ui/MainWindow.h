@@ -272,6 +272,10 @@ public:
     QList<tools::TextDocument> toolDocuments(tools::Scope scope) const;
     tools::TextDocument toolDocument(const QString &id) const;   // 1.6: one document (an empty id: none)
     void toolShowDocument(const QString &id);
+    // 0.116.0: who appears where (0), the plot grid (1), the story timeline (2)
+    void openStoryWindow(int view);
+    // the document in the editor, with the nth (0 ...) place of these words selected
+    void showPassage(const QString &id, const QString &words, int nth);
     void toolSearch(const QString &text);
     QJsonObject toolProjectInfo() const;     // title, file, binder (instance link "info")
     // 0.64.2: a second start with the project this window shows: the window comes to the front

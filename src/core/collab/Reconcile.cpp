@@ -1,6 +1,7 @@
 #include "core/collab/Reconcile.h"
 
 #include "core/Series.h"
+#include "core/StoryBoard.h"
 #include "core/collab/PathClass.h"
 
 #include <QCryptographicHash>
@@ -341,7 +342,7 @@ private:
     void oneFile(const QString &path);
     void files();
     void snapshotTitles(const QString &path, Chunk &c);
-    bool seriesOfBoth(const QString &path, Chunk &c);
+    bool fileOfBoth(const QString &path, Chunk &c, QByteArray (*merge)(const QByteArray &, const QByteArray &));
     bool inSeries(const QString &path, const QString &id);
     bool ownTitle(const QString &path);
     bool putParts(Chunk &c, Conflict::Kind kind, const QString &key, const QString &doc, const QString &there, const QString &here, QString *result);
@@ -695,13 +696,14 @@ void Work::snapshotTitles(const QString &path, Chunk &c)
     give(c, key, decided(key, in.here.versions.of(key)));
 }
 
-// 0.116.0: a file of the series, changed on both sides: one that has everything of both. False: one of them is damaged (a question as for any file)
-bool Work::seriesOfBoth(const QString &path, Chunk &c)
+// 0.116.0: a file of the series or of the story's tables, changed on both sides: one that has everything of both. False: one of them is damaged,
+// or the two do not fit together (a question as for any file)
+bool Work::fileOfBoth(const QString &path, Chunk &c, QByteArray (*merge)(const QByteArray &, const QByteArray &))
 {
     QByteArray here, there;
     if (!readHere(path, &here) || !readThere(path, &there))
         return true; // (it is asked for, or the whole plan has an error)
-    const QByteArray both = series::mergeFiles(there, here);
+    const QByteArray both = merge(there, here);
     if (both.isEmpty())
         return false;
     const QString key = fileKey(path);
@@ -798,7 +800,9 @@ void Work::oneFile(const QString &path)
         put(mine(key));
     } else if (info.kind == PathKind::Snapshot && path.endsWith(QLatin1String("/index.json"))) {
         snapshotTitles(path, c);
-    } else if (series::isPart(path) && seriesOfBoth(path, c)) {
+    } else if (story::isPart(path) && fileOfBoth(path, c, &story::mergeFiles)) {
+        // (who appears where, the plot grid, the timeline: both notes of a cell, and what each side alone has)
+    } else if (series::isPart(path) && fileOfBoth(path, c, &series::mergeFiles)) {
         // (0.116.0: every value in it knows where it comes from, so the two files become one; two versions of a value are a question of the
         // series, beside the field)
     } else if (info.kind == PathKind::Object && inSeries(path, info.id)) {

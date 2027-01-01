@@ -14,9 +14,23 @@ Manual in the program) describes every function.
 
 <!-- 0.116 part: who appears where -->
 
+- **Who Appears Where shows every scene of your book with its characters and places.** {{APP}} finds the names from your character and place sheets in the text by itself. **Project > Who Appears Where** opens a table with the scenes from top to bottom and the names from left to right, and it
+  follows while you write.
+- **You see who has been missing for long.** An absence of five scenes or more is marked in yellow, with its length. You set how long is long, and can count in chapters: who was missing for ten chapters?
+- **A click on a cell shows the passages, and you correct what was found.** Somebody is only mentioned, is not there at all, or is there although the text never names them. For each name you choose what counts: a nickname, "the captain", or not the word "Rose". No word of your text is changed by it.
+
 <!-- 0.116 part: the plot grid -->
 
+- **The Plot Grid shows all threads of your story side by side.** **Project > Plot Grid** has a column for each plot line and a row for each scene, and in each cell a short note on what happens there for this line. Click and type, or write in the panel with a pen or a finger.
+- **You see which thread was dropped, and where it comes back.** A plot line that is silent for long is marked in yellow, with the number of scenes.
+
 <!-- 0.116 part: the story timeline -->
+
+- **The Story Timeline shows your scenes in the order in which they happen.** **Project > Story Timeline** has one row for each character, each place, or each plot line. Looks back, looks ahead, and gaps are marked, with their length.
+- **It tells you when somebody is in two places at the same time.** The two scenes get a yellow frame, and you say whether that is right.
+- **The timeline counts days as your story does.** Day 1, day 2, ..., real dates with the days of the week, or a calendar of your own with its own months, weekdays, and length of a day.
+- **The three tables belong to the project.** They travel with Live Sync and the NAS server, are in every backup, and are encrypted in an encrypted project. They also work with a project in Scrivener format. Notes that two devices wrote in the same place while they were apart are both kept.
+- **On the tablet the three tables use the whole width.** When it is held upright, the details are below the table. A second tap on a cell opens it for writing, and what you type is kept when Android puts {{APP}} away.
 
 <!-- 0.116 part: the world of a series -->
 

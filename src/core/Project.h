@@ -156,6 +156,7 @@ public:
     // autosave() write nothing from now on (the project is left as it was), until this is switched off again (a save is then
     // due again when something is unsaved).
     void setLeaving(bool leaving);
+    bool isLeaving() const { return m_leaving; }
     // the content folder of an item in the project folder `folder`
     static QString contentDirIn(const QString &folder, const QString &id);
     // 0.81.0 (audit of 0.80.0, S-12): the last save failed while nothing the writer did was waiting (only new word

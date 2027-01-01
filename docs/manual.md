@@ -155,7 +155,7 @@ The **footer** of each editor shows the word and character count (select text to
 | **Insert** | Images, tables, links to documents and objects, web links, comments, footnotes, media timestamps, auto numbers, placeholders, special characters, date and time |
 | **View** | The three view modes, the split editor (**Split Editor**), the places of binder, editor and inspector and the saved layouts (**Layout**), the color themes (**Themes**), binder, collections and inspector (and **Quick-Add Keys in the Binder**), toolbars, text editing options (page view, ruler, typewriter scrolling), corkboard and outliner options, label colors, zoom, focus mode, full screen |
 | **Navigate** | Back and forward, previous and next document, opening documents in the other editor, in the copyholder, or as quick reference, the editor lock, which editor the binder loads into, the inspector tabs (all of them, under the names of their tooltips: **Synopsis and notes**, **Bookmarks**, **Metadata**, **Snapshots**, **Comments and footnotes**, the mind map, the objects and the tabs of writing tools) |
-| **Project** | New documents, project settings (also saved to and loaded from a file), targets, keywords, statistics, the revision pass and its to-do list (since 0.116.0), writing history, trash, deleting old snapshots |
+| **Project** | New documents, project settings (also saved to and loaded from a file), the series, who appears where, the plot grid, the story timeline, targets, keywords, statistics, the revision pass and its to-do list (since 0.116.0), writing history, trash, deleting old snapshots |
 | **Documents** | Snapshots, renaming, duplicating, splitting, merging, converting, icon, label, status, bookmarks |
 | **Format** | Font (with installing fonts), paragraph, style, lists, highlight, copying formatting, revision mode |
 | **Window** | Scratch pad, quick reference windows |
@@ -1030,6 +1030,54 @@ Put template documents (for example a character sheet) in a folder, then choose 
 ### Project templates
 
 **File > Save as Template…** saves the current project (structure, settings, and any example documents) as a template for new projects.
+
+### Who appears where
+
+Since 0.116.0, one window shows the whole book as tables. It has three tabs: **Who Appears Where**, **Plot Grid**, and **Timeline**; each has an entry of its own in the **Project** menu. Nothing that you do in this window changes a word of your text. What you note there is kept beside the text and is never compiled.
+
+**Project > Who Appears Where** lists the scenes of the draft from top to bottom, and the characters and places from left to right. {{APP}} finds their names in the text by itself. They come from the objects of the project (**Window > Objects**, section 7): add a character there, and all of their scenes are in the table a moment later. While you write, the table follows.
+
+- **A number** says how often the text of the scene names them.
+- **A check mark** says that they are there although the text does not name them: you added them, or the sheet of the object names the scene (**Appears in**).
+- **A ring** says that they are only mentioned.
+- **A thin line** leads from one scene to the next one with them. Where it turns into **a yellow strip**, they are away for long; the number in it says for how many scenes. **Mark absences from** sets how long is long.
+
+**Show** chooses characters, places, both, or everything. **Rows** changes between scenes and chapters: with **Chapters** and **Mark absences from: 10 chapters** you see who was missing for ten chapters. **Order** sorts the columns.
+
+**Seeing where, and correcting it.** Click a cell, and the panel shows each passage that names somebody; a click on a passage opens it in the editor. Three choices correct what was found: **Is in this scene**, **Is only mentioned**, **Is not in this scene**. The button with the plus sign adds somebody whom the text does not name. Click a name at the top for an overview: how many scenes, the first and the last one, and the longest absence.
+
+**Which names count.** {{APP}} looks for the name of the object, and for a character also for **Full name**, for what stands under **Also known as**, and for the single parts of the name: "Mara" and "Holt" for Mara Holt. A part that two characters share, such as a family name, is left out at first. Endings are understood ("Mara's"), and the longest name wins: in "Edda's Inn", the inn is meant and not Edda. **Names to Look For...** lists the names of everybody. Take the check mark off a name that means something else in your text, and add what is missing: a nickname, "the captain", "Mother". **Leave this one out of the table** takes the whole column away. "He" and "she" are not found: a scene that names somebody only that way needs your check mark.
+
+### The plot grid
+
+**Project > Plot Grid** has a column for each plot line and a row for each scene. **New Plot Line...** makes a column, for example for the main plot, a love story, or a riddle, with a name, a color, and, if you like, a few words about it. Click a cell and begin to type, or double-click it, and note in a few words what happens in this scene for this line. **Enter** keeps the note, **Shift+Enter** begins a new line in it, **Tab** goes on to the next cell, and **Esc** leaves the note as it was. The panel shows all notes of the chosen scene, its characters, and its synopsis; you can write there as well, which is easier with a pen or a finger.
+
+On a tablet, tap a cell to choose it, and tap it again to write in it. A note of several lines is written in the panel. When the tablet is held upright, the panel of all three tables is below the table.
+
+A plot line that is silent for long is marked in yellow, and the words in it say for how many scenes it was dropped before it comes back. **Mark dropped lines from** sets from how many scenes on. **Only scenes with notes** hides the others.
+
+The small arrow in the head of a column opens its menu: name, color, and description, moving the column to the left or to the right, and **Delete Plot Line...**. Deleting asks first and says how many notes go with it; **Undo** in the window brings all of it back as long as the project stays open.
+
+### The story timeline
+
+**Project > Story Timeline** shows the scenes in the order in which they **happen**, not in the order of the book. At first all scenes are in the list below the timeline. Click one, press **Set a Date**, and type the day. **Next Scene**, **Like the Scene Before**, and **One Day Later** make the rest quick. A scene from the list can also be dragged onto a scene that happens at the same time: at once with a mouse or the pen; a finger rests on it for a moment first.
+
+**The time** is not needed. Choose a part of the day (**Morning**, **Evening**), or type a time such as 14:30. **Lasts** says how long the scene goes on, in minutes, hours, days, or weeks.
+
+**Rows** changes what stands on the left: characters, places, or plot lines. The first row always has all scenes. The number above a scene is its place in the book:
+
+- **An arrow to the left** marks a look back: the book tells the scene later than it happens.
+- **An arrow to the right** marks a look ahead: the book tells it before its time.
+- **A hatched strip** is a gap, with its length: "3 days", "10 years".
+- **A yellow frame** marks somebody who is in two scenes at the same time. The button **... to check** goes from one to the next. The panel says who, where, and in which other scene. **This Is Right** ends the warning, for example when the second scene is a telephone call. Somebody who is only mentioned does not count.
+
+**Calendar...** chooses how days are counted:
+
+- **The days are counted**: day 1, day 2, and so on. Day 0 and days below it lie before the story.
+- **Real dates**, with the days of the week.
+- **A calendar of its own** for an invented world: months with names and lengths, the days of the week, the length of a day, a leap year, and words after the year ("after the Flood"). When scenes have dates already, you say which date the first one has in the new calendar, and all others keep their distance to it.
+
+**On all your devices.** The three tables belong to the project. They are in its folder (*tooldata/who-appears*, *tooldata/plot-grid*, *tooldata/story-timeline*), in every backup, encrypted in an encrypted project, and in a project in Scrivener format as well. With Live Sync, a note is on the other devices a moment later, and two people can note things in two scenes at the same time. If two devices wrote in the same cell while they were apart, both notes are kept, one below the other. Somebody who may only read the project sees the tables and cannot change them. Versions of {{APP}} before 0.116 leave the tables alone.
 
 ---
 

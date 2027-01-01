@@ -34,6 +34,7 @@ struct TakenIn {
     QString problem;       // an operation could not be taken in: the window shows an older state until the project is opened again
     QString notSaved;      // the window's own changes could not be saved: what they concern was not read again
     QSet<QString> tools;   // the writing tools whose data changed
+    QStringList toolFiles; // ... and the files of it (0.116.0)
 };
 
 // Called for ServiceClient::eventApplied (while it is told). `own`: this window made the commit, it has all of it.

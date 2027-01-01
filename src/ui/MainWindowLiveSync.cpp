@@ -9,6 +9,7 @@
 #include "core/Objects.h"
 #include "core/Project.h"
 #include "core/RevisionMarks.h"
+#include "core/StoryBoard.h"
 #include "core/collab/LocalLink.h"
 #include "core/collab/Gate.h"
 #include "core/collab/HandToServer.h"
@@ -586,7 +587,9 @@ void LiveSyncGlue::begin(Project *project)
         QStringList what;
         for (const QJsonValue &v : rejects) {
             const QString unit = v.toObject().value(QStringLiteral("unit")).toString();
-            if (!unit.startsWith(QLatin1String("font:"))) // (0.111.0: a font that was not taken is no change of the writer's)
+            if (story::Part part; story::Board::partOf(unit.section(QLatin1Char(':'), 1).section(QLatin1Char('_'), 0, 0), &part))
+                what << story::Board::partName(part); // (0.116.0)
+            else if (!unit.startsWith(QLatin1String("font:"))) // (0.111.0: a font that was not taken is no change of the writer's)
                 what << unit;
         }
         if (what.isEmpty())
@@ -858,6 +861,12 @@ void LiveSyncGlue::onEvent(qint64, const QString &, const QString &, bool own, c
     const collab::TakenIn taken = collab::takeIn(p, m_client, own, opsJson, paths, hooks);
     if (!taken.problem.isEmpty())
         m_window->showStatusNote(tr("A change from another device could not be taken in; close and open the project again. (%1)").arg(taken.problem), 0);
+    if (story::Board *board = story::Board::existing(p)) { // 0.116.0: plot notes, dates, who appears where
+        QStringList mine = paths;
+        mine.removeIf([&](const QString &path) { return !own || taken.toolFiles.contains(path); });
+        board->readAgain(mine, true);
+        board->readAgain(taken.toolFiles);
+    }
     // 0.116.0: marks of the revision pass are in the folder: made, changed or removed on another device, or this window's own (that has to be known,
     // too: until then the folder shows what was before)
     QStringList marks;
