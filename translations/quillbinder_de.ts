@@ -34539,6 +34539,10 @@ Ist dieses Projekt eine Kopie? Bis Sie sagen, welches zählt, wird mit den ander
         <translation>Die Notizen einer Szene sind länger als 200 KB.</translation>
     </message>
     <message>
+        <source>%1 was changed by another computer, and that version could not be kept.</source>
+        <translation>%1 wurde von einem anderen Computer geändert, und jene Fassung konnte nicht aufgehoben werden.</translation>
+    </message>
+    <message>
         <source>%1 could not be written: %2</source>
         <translation>%1 konnte nicht geschrieben werden: %2</translation>
     </message>

@@ -187,6 +187,7 @@ private:
     void parse(const QString &file);      // the lists below, from m_files
     void sortLines() const;
     void apply(const QString &file, const QJsonObject &o);
+    bool takeOther(const QString &file, QSet<int> *parts);
     void change(const QString &text, const QList<Change> &changes);
     Change changeOf(const QString &file, const std::function<void(QJsonObject &)> &fn) const;
     void step(const Step &s, bool back);
@@ -196,6 +197,7 @@ private:
     QHash<QString, QJsonObject> m_files; // path below the project -> its content
     QHash<QString, QJsonObject> m_known; // ... as it lies in the folder, as far as this window knows
     QSet<QString> m_dirty;
+    QStringList m_taken; // copies of a sync program whose notes are in the board now
     QHash<QString, QHash<QString, Mark>> m_marks; // scene -> object -> mark
     QHash<QString, NameRules> m_rules;
     QHash<QString, PlotLine> m_lines;

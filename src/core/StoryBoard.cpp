@@ -3,6 +3,7 @@
 #include "core/BinderItem.h"
 #include "core/Project.h"
 #include "core/SafeSave.h"
+#include "core/SyncSafety.h"
 #include "core/crypto/Vault.h"
 #include "core/PathSafety.h"
 
@@ -45,6 +46,8 @@ QString path(Part part, const QString &kind, const QString &id)
 }
 QString sceneFile(Part part, const QString &scene) { return path(part, QStringLiteral("s-"), scene); }
 QString calendarFile() { return path(Part::Time, QStringLiteral("calendar"), QString()); }
+QString lineFile(const QString &id) { return path(Part::Plot, QStringLiteral("l-"), id); }
+QString namesFile(const QString &object) { return path(Part::Appears, QStringLiteral("n-"), object); }
 
 QString markKey(Mark m) { return m == Mark::Here ? QStringLiteral("here") : m == Mark::Mentioned ? QStringLiteral("mentioned") : QStringLiteral("not"); }
 QString unitKey(Unit u)
@@ -191,6 +194,23 @@ static bool readJson(const QString &file, QJsonObject *out)
     return true;
 }
 
+static QJsonObject joined(const QJsonObject &base, const QJsonObject &mine, const QJsonObject &theirs, bool *clash, const QString &in = QString());
+
+// Which file has this content: the one named after the scene, the plot line, or the object in it
+static QString fileOfContent(Part part, const QJsonObject &o, const QString &path)
+{
+    const auto id = [&](const char *key) { return o.value(QLatin1String(key)).toString(); };
+    if (part == Part::Time && path.section(QLatin1Char('/'), -1).startsWith(QLatin1String("calendar")))
+        return calendarFile();
+    if (const QString line = id("line"); part == Part::Plot && !line.isEmpty())
+        return lineFile(line);
+    if (const QString scene = id("scene"); !scene.isEmpty())
+        return sceneFile(part, scene);
+    if (const QString object = id("object"); part == Part::Appears && !object.isEmpty())
+        return namesFile(object);
+    return path;
+}
+
 void Board::load(Part part)
 {
     m_loaded[int(part)] = true;
@@ -198,14 +218,37 @@ void Board::load(Part part)
         return;
     const QString below = QLatin1String("tooldata/") + folderOf(part) + QLatin1Char('/');
     const QDir dir(m_project->folderPath() + QLatin1Char('/') + below);
+    QHash<QString, QJsonObject> copies; // what a sync program put beside a file when two computers had changed it ("s-...-LAPTOP.json")
     for (const QString &name : dir.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name)) {
         QJsonObject o;
-        if (!m_dirty.contains(below + name) && readJson(dir.filePath(name), &o)) { // (a file that cannot be read stays as it is)
-            m_files.insert(below + name, o);
-            m_known.insert(below + name, o);
-            parse(below + name);
+        if (m_dirty.contains(below + name) || !readJson(dir.filePath(name), &o)) // (a file that cannot be read stays as it is)
+            continue;
+        if (fileOfContent(part, o, below + name) != below + name) {
+            copies.insert(below + name, o);
+            continue;
         }
+        m_files.insert(below + name, o);
+        m_known.insert(below + name, o);
+        parse(below + name);
     }
+    if (copies.isEmpty() || m_project->isFollower() || m_project->liveReadOnly())
+        return;
+    // its notes come into the table; the copy itself goes into settings/conflicts (else a note deleted later would come back with it)
+    for (auto it = copies.cbegin(); it != copies.cend(); ++it) {
+        const QString file = fileOfContent(part, *it, it.key()), full = m_project->folderPath() + QLatin1Char('/') + it.key();
+        bool clash = false;
+        const QJsonObject mine = m_files.value(file), both = joined(QJsonObject(), *it, mine, &clash);
+        if (syncsafe::keepCopy(full, m_project->settingsDir(), QFileInfo(file).completeBaseName()).isEmpty())
+            continue;
+        if (both != mine)
+            apply(file, both);
+        m_taken << full; // (it goes when what came from it is written)
+    }
+    QTimer::singleShot(0, this, [this] {
+        noteDirty(); // (or, when the copies had nothing new, only they go)
+        if (m_dirty.isEmpty())
+            flush();
+    });
 }
 
 QString noteOfBoth(const QString &before, const QString &mine, const QString &now)
@@ -220,7 +263,7 @@ QString noteOfBoth(const QString &before, const QString &mine, const QString &no
 
 // What two devices changed in one file since both had "base": everything of both; where both changed the same value, theirs (clash is told,
 // but for what is one click and no words: a mark, a color, a place in the row).
-static QJsonObject joined(const QJsonObject &base, const QJsonObject &mine, const QJsonObject &theirs, bool *clash, const QString &in = QString())
+static QJsonObject joined(const QJsonObject &base, const QJsonObject &mine, const QJsonObject &theirs, bool *clash, const QString &in)
 {
     QJsonObject out = theirs;
     const bool notes = in == QLatin1String("notes"), marks = in == QLatin1String("marks");
@@ -586,11 +629,15 @@ bool Board::flush(QString *error)
         return true;
     }
     QString why;
+    QSet<int> parts;
     for (const QString &file : QSet<QString>(m_dirty)) {
         const QString full = m_project->folderPath() + QLatin1Char('/') + file;
+        bool ok = m_project->isFollower() || takeOther(file, &parts); // (shared: the host sees to it)
         const QJsonObject o = m_files.value(file);
-        bool ok;
-        if (o.isEmpty()) {
+        if (!ok) {
+            if (why.isEmpty())
+                why = S::tr("%1 was changed by another computer, and that version could not be kept.").arg(QDir::toNativeSeparators(full));
+        } else if (o.isEmpty()) {
             ok = !QFileInfo::exists(full) || safesave::removeFile(full);
             if (!ok && why.isEmpty())
                 why = S::tr("%1 could not be removed.").arg(QDir::toNativeSeparators(full));
@@ -610,7 +657,12 @@ bool Board::flush(QString *error)
         }
     }
     m_project->setUnsavedExtra(QStringLiteral("story"), S::tr("Story (plot grid, timeline, who appears where)"), !m_dirty.isEmpty());
+    for (int p : std::as_const(parts))
+        emit changed(Part(p));
     if (m_dirty.isEmpty()) {
+        for (const QString &copy : std::as_const(m_taken)) // (each one is in settings/conflicts)
+            safesave::removeFile(copy);
+        m_taken.clear();
         m_told = false;
         return true;
     }
@@ -623,6 +675,36 @@ bool Board::flush(QString *error)
         emit saveFailed(why);
     }
     return false;
+}
+
+// A project in the folder of a sync program: another computer wrote this file since it was read here. Everything of both goes into what is
+// written now; where both changed the same value, this one's stands, and the other file is kept in settings/conflicts first. False: it could
+// not be kept, so it is not written over.
+bool Board::takeOther(const QString &file, QSet<int> *parts)
+{
+    const QString full = m_project->folderPath() + QLatin1Char('/') + file;
+    if (!QFileInfo::exists(full))
+        return true;
+    Part part;
+    if (!partOf(file.section(QLatin1Char('/'), 1, 1), &part))
+        return true;
+    const auto keep = [&] { return !syncsafe::keepCopy(full, m_project->settingsDir(), QFileInfo(file).completeBaseName()).isEmpty(); };
+    QJsonObject there;
+    if (!readJson(full, &there)) // (damaged, or not all of it has arrived)
+        return keep();
+    const QJsonObject base = m_known.value(file), mine = m_files.value(file);
+    if (there == base || there == mine)
+        return true;
+    bool clash = false;
+    const QJsonObject both = joined(base, there, mine, &clash);
+    if (clash && !keep())
+        return false;
+    m_known.insert(file, there);
+    if (both != mine) {
+        apply(file, isHollow(both) ? QJsonObject() : both);
+        parts->insert(int(part));
+    }
+    return true;
 }
 
 void Board::forget(const QString &document)
@@ -710,7 +792,7 @@ NameRules Board::rules(const QString &object) const
 void Board::setRules(const QString &object, const NameRules &rules)
 {
     need(Part::Appears);
-    change(S::tr("Names to Look For"), {changeOf(path(Part::Appears, QStringLiteral("n-"), object), [&](QJsonObject &o) {
+    change(S::tr("Names to Look For"), {changeOf(namesFile(object), [&](QJsonObject &o) {
                o.insert(QStringLiteral("object"), object);
                setOrDrop(o, QStringLiteral("off"), QJsonArray::fromStringList(rules.off), rules.off.isEmpty());
                setOrDrop(o, QStringLiteral("more"), QJsonArray::fromStringList(rules.more), rules.more.isEmpty());
@@ -775,8 +857,6 @@ QColor Board::nextColor() const
     }
     return QColor(QLatin1String(colors[best]));
 }
-
-static QString lineFile(const QString &id) { return path(Part::Plot, QStringLiteral("l-"), id); }
 
 static void writeLine(QJsonObject &o, const PlotLine &l)
 {

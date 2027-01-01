@@ -11,6 +11,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   folder as far as known: `readAgain(files)` joins three ways (known, mine, theirs), file by file. It never reads the whole folder again: a file on its way would look deleted.
 - **Two versions of one file**: `joined()`. Both notes of a cell stay, one below the other; lists of names are joined; a mark, a color, and a place in the row are one click and get no question; a name, a date, and a length are one thing each and are never mixed. The
   same function without a common state is `mergeFiles()` for `Reconcile` (devices that were apart). Empty means a question, which `wordsOfFile()` and `titleOfFile()` put into words.
+- **The folder of a sync program** (not shared): before a file is written, `takeOther()` reads it again. What another computer wrote there since is joined as above; where both changed one value, the one written here stands, and the other file goes into `settings/conflicts`
+  first. A damaged file is kept there, too. If it cannot be kept, nothing is written over it. A copy that a sync program
+  put beside a file ("s-...-LAPTOP.json") is known by its content (`fileOfContent()`: an id may look like such a name); its notes come into the board when the book is opened, and the copy goes into `settings/conflicts`.
 - **Save As** closes the project without writing what is pending into the old folder: `Project::isLeaving()`, `Board::writeInto(new folder)`, `forgetUnsaved()`.
 - **Undo** is the board's own (Ctrl+Z in the window), in steps of several files. A deleted document takes its notes along only when the Trash is emptied (`BinderModel::removePendingFiles`, `Board::forget`).
 - **Names**: an index of the first word of each name, one pass over each text, one scene for each turn of the event loop; only changed scenes are read again. The rules (titles, family names that two share, endings, small letters, German nouns) are in the head of `NameFinder.h`.
