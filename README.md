@@ -4,7 +4,7 @@
 
 ## Download for Windows
 
-**[Download Quillbinder 0.115.0 for Windows 11 (64-bit)](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.115.0-windows-beta/Quillbinder-0.115.0-full-beta-windows-x64-setup.exe)**
+**[Download Quillbinder 0.116.0 for Windows 11 (64-bit)](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.116.0-windows-beta/Quillbinder-0.116.0-Windows.exe)**
 
 Run the full installer to install or upgrade; your settings and add-ons stay. Quillbinder 0.109.0 for Windows does not find this version by itself: run this installer once. [Release notes and signed checksums](https://github.com/Shelin-boop/Quillbinder_Collection/releases)
 
@@ -21,7 +21,7 @@ Run the full installer to install or upgrade; your settings and add-ons stay. Qu
 
 Linux Quillbinder is the master version. Matching main and sub-version numbers require complete functional, look-and-feel and interoperability parity. Windows bugfix numbers are independent. See the [project mandate](PROJECT.md).
 
-Windows 0.115.0 follows Linux 0.115, the master line of the Quillbinder Collection. Back up your work before upgrading and read the [migration notes](MIGRATION.md).
+Windows 0.116.0 follows Linux 0.116, the master line of the Quillbinder Collection. Back up your work before upgrading and read the [migration notes](MIGRATION.md).
 
 ## What it can do
 
