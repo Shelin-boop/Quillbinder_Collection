@@ -1,7 +1,119 @@
 // (a part of v0116s_tests.cpp: encrypted books, and the windows)
 
+static bool encryptBook(const QString &folder)
+{
+    namespace pk = crypto::projectkeys;
+    QString err;
+    const pk::Created c = pk::create(QS("K7T2M"), QS("Ash and Lantern"));
+    const bool ok = c.ok && pk::writeFiles(folder, c.files, &err) && crypto::encryptFolder(folder, c.recipients, {}, &err, c.set);
+    check(ok, QS("(the book is encrypted)"), c.error + err);
+    return ok;
+}
+// every key that this device has is locked; `away`: and its key store does not answer as it did
+static void lockAll(bool away)
+{
+    const QString store = qEnvironmentVariable("HOME") + QS("/store");
+    crypto::projectkeys::lockProjects();
+    {
+        std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+        for (const crypto::KeyInfo &k : crypto::KeyRing::device().keys())
+            crypto::KeyRing::device().lock(k.fingerprint);
+    }
+    if (away)
+        QFile::rename(store, store + QS(".away"));
+    else if (QFile::exists(store + QS(".away"))) {
+        QFile::remove(store);
+        QFile::rename(store + QS(".away"), store);
+    }
+}
+static QByteArray everythingIn(const QString &folder)
+{
+    QByteArray all;
+    QDirIterator it(folder, QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        QFile f(it.next());
+        if (f.open(QIODevice::ReadOnly))
+            all += f.readAll();
+    }
+    return all;
+}
+
 static void locked(const QString &)
 {
+    std::printf("== encrypted books\n");
+    if (!crypto::available()) {
+        std::printf("   (left out: this build has no encryption)\n");
+        return;
+    }
+    Pair s;
+    s.exchange();
+    const QString folderB = s.b.folder(), indexB = s.b.index;
+    s.b.close();
+    if (!encryptBook(folderB))
+        return;
+    check(crypto::accessFor(folderB) == crypto::Access::Ready, QS("(this device opens it)"));
+    s.b.open(indexB);
+    if (!s.b.p)
+        return;
+    check(s.b.w()->active() && s.b.text(QS("Mara Venn"), QS("hair")) == QS("black"), QS("An encrypted book is still a book of its series, with its sheets"));
+    s.b.set(QS("Mara Venn"), QS("age"), QS("thirty-one and a secret"));
+    s.b.save();
+    check(!everythingIn(folderB).contains("thirty-one") && !everythingIn(folderB + QS("/tooldata")).contains("Mara"), QS("What it knows of the series lies encrypted in its folder"));
+
+    // the other book is not encrypted: nothing of an encrypted book comes into it by itself
+    s.a.compare();
+    series::BookState st = s.a.x->stateOf(s.b.w()->book());
+    check(st.asksPlain && s.a.text(QS("Mara Venn"), QS("age")).isEmpty() && !everythingIn(s.a.folder()).contains("thirty-one"), QS("Nothing of an encrypted book comes into one that is not, before the writer allowed it"));
+    s.a.set(QS("Mara Venn"), QS("eyes"), QS("gray"));
+    s.a.save();
+    s.b.compare();
+    check(s.b.text(QS("Mara Venn"), QS("eyes")) == QS("gray"), QS("... the other way nobody has to be asked"));
+    s.a.w()->setPlainAllowed(true);
+    s.a.compare();
+    check(s.a.text(QS("Mara Venn"), QS("age")) == QS("thirty-one and a secret"), QS("... and with the writer's yes it comes"));
+
+    // locked: this device cannot open the other book now
+    s.b.set(QS("Mara Venn"), QS("hair"), QS("white"));
+    s.b.save();
+    s.b.close();
+    const QString indexA = s.a.index;
+    s.a.save();
+    s.a.close();
+    lockAll(true);
+    s.a.open(indexA);
+    const QString idB = [&] {
+        for (const series::Book &b : s.a.w()->books())
+            if (!b.here)
+                return b.id;
+        return QString();
+    }();
+    st = s.a.x->stateOf(idB);
+    check(st.problem == series::Peer::Locked && s.a.w()->active() && s.a.w()->problem().isEmpty(), QS("A locked book is named as locked, and nothing else is wrong"), QString::number(st.problem));
+    check(s.a.text(QS("Mara Venn"), QS("hair")) == QS("black") && s.a.text(QS("Mara Venn"), QS("age")).startsWith(QS("thirty-one")) && s.a.last.isEmpty(), QS("... this book is whole without it"));
+    QString err;
+    check(!s.a.x->setPlace(idB, folderB, &err) && err.contains(QS("encrypted")), QS("... choosing its folder by hand says so, too"), err);
+    s.a.set(QS("Mara Venn"), QS("build"), QS("slight"));
+    s.a.save();
+    lockAll(false);
+    check(crypto::accessFor(folderB) == crypto::Access::Ready, QS("(the key store answers again)"));
+    s.a.compare();
+    check(s.a.text(QS("Mara Venn"), QS("hair")) == QS("white") && s.a.text(QS("Mara Venn"), QS("build")) == QS("slight"), QS("Opened again, its changes come, and those made meanwhile stay"));
+    s.b.open(indexB);
+    check(s.b.text(QS("Mara Venn"), QS("build")) == QS("slight"), QS("... and go the other way"));
+
+    // both encrypted: no question
+    s.a.w()->setPlainAllowed(false);
+    s.a.save();
+    s.a.close();
+    if (!encryptBook(QFileInfo(indexA).path()))
+        return;
+    crypto::accessFor(QFileInfo(indexA).path());
+    s.a.open(indexA);
+    s.b.set(QS("Mara Venn"), QS("role"), QS("Protagonist"));
+    s.b.save();
+    s.a.compare();
+    check(!s.a.x->stateOf(idB).asksPlain && s.a.text(QS("Mara Venn"), QS("role")) == QS("Protagonist"), QS("Two encrypted books share without a question, each with its own key"));
+    check(!everythingIn(s.a.folder() + QS("/tooldata")).contains("Mara") && !everythingIn(s.a.folder() + QS("/objects")).contains("Mara"), QS("... and both keep it encrypted"));
 }
 
 // ---------------------------------------------------------------- the windows, with an invented series

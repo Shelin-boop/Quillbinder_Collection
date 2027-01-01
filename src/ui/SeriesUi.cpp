@@ -476,6 +476,7 @@ SeriesVersionsDialog::SeriesVersionsDialog(Project *project, const QString &obje
     split->setChildrenCollapsible(false);
     l->addWidget(split, 1);
     auto *box = new QDialogButtonBox(QDialogButtonBox::Close, this);
+    box->button(QDialogButtonBox::Close)->setObjectName(QStringLiteral("seriesClose"));
     m_use = box->addButton(tr("Use This One"), QDialogButtonBox::ActionRole);
     m_use->setObjectName(QStringLiteral("seriesUse"));
     m_both = box->addButton(tr("Keep Both Texts"), QDialogButtonBox::ActionRole);
@@ -640,6 +641,7 @@ SeriesJoinDialog::SeriesJoinDialog(Project *project, const series::Peer &peer, Q
     hintlabel::style(hint);
     l->addWidget(hint);
     auto *box = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
+    box->button(QDialogButtonBox::Cancel)->setObjectName(QStringLiteral("seriesJoinCancel"));
     QPushButton *go = box->addButton(tr("Join"), QDialogButtonBox::AcceptRole);
     go->setObjectName(QStringLiteral("seriesJoinGo"));
     l->addWidget(box);
@@ -683,6 +685,7 @@ SeriesDialog::SeriesDialog(Project *project, QWidget *parent) : QDialog(parent),
     m_stack->addWidget(makeSpecial());
     l->addWidget(m_stack, 1);
     auto *box = new QDialogButtonBox(QDialogButtonBox::Close, this);
+    box->button(QDialogButtonBox::Close)->setObjectName(QStringLiteral("seriesClose"));
     l->addWidget(box);
     connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(world(), &World::changed, this, &SeriesDialog::refresh);
