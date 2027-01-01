@@ -16280,6 +16280,26 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <source>This project and another one on this device are the same book of a series. Until you say which one counts, nothing is exchanged.</source>
         <translation>Dieses Projekt und ein anderes auf diesem Gerät sind dasselbe Buch einer Reihe. Bis Sie sagen, welches zählt, wird nichts ausgetauscht.</translation>
     </message>
+    <message>
+        <source>Revision P&amp;ass</source>
+        <translation>&amp;Korrekturdurchgang</translation>
+    </message>
+    <message>
+        <source>Revision To-Do List</source>
+        <translation>Aufgabenliste der Korrektur</translation>
+    </message>
+    <message>
+        <source>A mark of the revision pass could not be written; it is tried again. (%1)</source>
+        <translation>Eine Markierung des Korrekturdurchgangs konnte nicht geschrieben werden; es wird erneut versucht. (%1)</translation>
+    </message>
+    <message>
+        <source>The document of this item is not in the project any more.</source>
+        <translation>Das Dokument dieser Aufgabe ist nicht mehr im Projekt.</translation>
+    </message>
+    <message>
+        <source>These words are not in the text any more; this is about where they stood.</source>
+        <translation>Diese Worte stehen nicht mehr im Text; ungefähr hier standen sie.</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -33831,11 +33851,11 @@ Bitte ändern Sie in diesem Ordner nichts von Hand.
 <context>
     <name>MainWindow</name>
     <message>
-        <source>&amp;Who Appears Where</source>
+        <source>W&amp;ho Appears Where</source>
         <translation>&amp;Wer kommt wo vor</translation>
     </message>
     <message>
-        <source>P&amp;lot Grid</source>
+        <source>Plot &amp;Grid</source>
         <translation>Hand&amp;lungsraster</translation>
     </message>
     <message>
@@ -35471,6 +35491,411 @@ Ist dieses Projekt eine Kopie? Bis Sie sagen, welches zählt, wird mit den ander
     <message>
         <source>Unnamed</source>
         <translation>Unbenannt</translation>
+    </message>
+</context>
+<context>
+    <name>qb::InkNote</name>
+    <message>
+        <source>Note written by hand</source>
+        <translation>Von Hand geschriebene Notiz</translation>
+    </message>
+    <message>
+        <source>Write here with the pen, a finger, or the mouse</source>
+        <translation>Hier mit dem Stift, einem Finger oder der Maus schreiben</translation>
+    </message>
+</context>
+<context>
+    <name>qb::revision::Marks</name>
+    <message>
+        <source>this device may only read the project</source>
+        <translation>dieses Gerät darf das Projekt nur lesen</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 konnte nicht entfernt werden.</translation>
+    </message>
+    <message>
+        <source>Revision marks</source>
+        <translation>Markierungen des Korrekturdurchgangs</translation>
+    </message>
+    <message>
+        <source>Mark</source>
+        <translation>Markieren</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Erledigt</translation>
+    </message>
+    <message>
+        <source>Not Done</source>
+        <translation>Nicht erledigt</translation>
+    </message>
+    <message>
+        <source>Remove Mark</source>
+        <translation>Markierung entfernen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::RevisionBubble</name>
+    <message>
+        <source>Kind of the Mark</source>
+        <translation>Art der Markierung</translation>
+    </message>
+    <message>
+        <source>Note: what is to be done here?</source>
+        <translation>Notiz: Was ist hier zu tun?</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Notiz</translation>
+    </message>
+    <message>
+        <source>Write a note by hand</source>
+        <translation>Eine Notiz von Hand schreiben</translation>
+    </message>
+    <message>
+        <source>By Hand</source>
+        <translation>Von Hand</translation>
+    </message>
+    <message>
+        <source>Take the last stroke back</source>
+        <translation>Den letzten Strich zurücknehmen</translation>
+    </message>
+    <message>
+        <source>Show this passage in the editor</source>
+        <translation>Diese Stelle im Editor zeigen</translation>
+    </message>
+    <message>
+        <source>Go to Text</source>
+        <translation>Zum Text</translation>
+    </message>
+    <message>
+        <source>Delete this mark (the text stays as it is)</source>
+        <translation>Diese Markierung löschen (der Text bleibt, wie er ist)</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Note by Hand</source>
+        <translation>Notiz von Hand</translation>
+    </message>
+    <message>
+        <source>Open Again</source>
+        <translation>Wieder offen</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Erledigt</translation>
+    </message>
+    <message>
+        <source>These words are not in the text any more.</source>
+        <translation>Diese Worte stehen nicht mehr im Text.</translation>
+    </message>
+    <message>
+        <source>Rewritten since it was marked.</source>
+        <translation>Seit der Markierung umgeschrieben.</translation>
+    </message>
+    <message>
+        <source>This passage is not on the pages as they are shown now.</source>
+        <translation>Diese Stelle ist auf den Seiten, wie sie jetzt gezeigt werden, nicht enthalten.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::RevisionList</name>
+    <message>
+        <source>Done</source>
+        <comment>a mark</comment>
+        <translation>Erledigt</translation>
+    </message>
+    <message>
+        <source>page %1</source>
+        <translation>Seite %1</translation>
+    </message>
+    <message>
+        <source>These words are not in the text any more.</source>
+        <translation>Diese Worte stehen nicht mehr im Text.</translation>
+    </message>
+    <message>
+        <source>With a note written by hand</source>
+        <translation>Mit einer von Hand geschriebenen Notiz</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Anzeigen</translation>
+    </message>
+    <message>
+        <source>What the list shows</source>
+        <translation>Was die Liste zeigt</translation>
+    </message>
+    <message>
+        <source>Done Items</source>
+        <translation>Erledigte Aufgaben</translation>
+    </message>
+    <message>
+        <source>Delete Done Items…</source>
+        <translation>Erledigte Aufgaben löschen…</translation>
+    </message>
+    <message>
+        <source>Delete Done Items</source>
+        <translation>Erledigte Aufgaben löschen</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n item(s) that (is|are) done? The text stays as it is.</source>
+        <translation>
+            <numerusform>%n erledigte Aufgabe löschen? Der Text bleibt, wie er ist.</numerusform>
+            <numerusform>%n erledigte Aufgaben löschen? Der Text bleibt, wie er ist.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>To-do list of the revision</source>
+        <translation>Aufgabenliste der Korrektur</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Notiz</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <comment>the item before</comment>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>To the item before</source>
+        <translation>Zur vorherigen Aufgabe</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <comment>the next item</comment>
+        <translation>Weiter</translation>
+    </message>
+    <message>
+        <source>To the next item; this one stays open</source>
+        <translation>Zur nächsten Aufgabe; diese bleibt offen</translation>
+    </message>
+    <message>
+        <source>Title: %1</source>
+        <translation>Titel: %1</translation>
+    </message>
+    <message>
+        <source>Was: %1</source>
+        <translation>Vorher: %1</translation>
+    </message>
+    <message>
+        <source>All done (%1)</source>
+        <translation>Alles erledigt (%1)</translation>
+    </message>
+    <message>
+        <source>%1 open, %2 done</source>
+        <translation>%1 offen, %2 erledigt</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n mark(s) could not be read: (its file is|their files are) damaged.</source>
+        <translation>
+            <numerusform>%n Markierung konnte nicht gelesen werden: Ihre Datei ist beschädigt.</numerusform>
+            <numerusform>%n Markierungen konnten nicht gelesen werden: Ihre Dateien sind beschädigt.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not in the project any more</source>
+        <translation>Nicht mehr im Projekt</translation>
+    </message>
+    <message>
+        <source>In the Trash: %1</source>
+        <translation>Im Papierkorb: %1</translation>
+    </message>
+    <message>
+        <source>No marks yet. Open the book with Project &gt; Revision Pass and mark passages with the pen, the mouse, or a finger; every mark becomes an item here.</source>
+        <translation>Noch keine Markierungen. Öffnen Sie das Buch mit Projekt &gt; Korrekturdurchgang und markieren Sie Stellen mit dem Stift, der Maus oder einem Finger; jede Markierung wird hier zu einer Aufgabe.</translation>
+    </message>
+    <message>
+        <source>Everything is done. "Show" brings the done items back.</source>
+        <translation>Alles ist erledigt. „Anzeigen“ holt die erledigten Aufgaben zurück.</translation>
+    </message>
+    <message>
+        <source>No item of the kinds that are shown.</source>
+        <translation>Keine Aufgabe der Arten, die gezeigt werden.</translation>
+    </message>
+    <message>
+        <source>Open Again</source>
+        <translation>Wieder offen</translation>
+    </message>
+    <message>
+        <source>Done, Next</source>
+        <translation>Erledigt, weiter</translation>
+    </message>
+    <message>
+        <source>This item is not done yet</source>
+        <translation>Diese Aufgabe ist noch nicht erledigt</translation>
+    </message>
+    <message>
+        <source>This item is done; on to the next one</source>
+        <translation>Diese Aufgabe ist erledigt; weiter zur nächsten</translation>
+    </message>
+</context>
+<context>
+    <name>qb::RevisionPages</name>
+    <message>
+        <source>The pages of the book</source>
+        <translation>Die Seiten des Buches</translation>
+    </message>
+</context>
+<context>
+    <name>qb::RevisionWindow</name>
+    <message>
+        <source>Revision Pass - %1</source>
+        <translation>Korrekturdurchgang - %1</translation>
+    </message>
+    <message>
+        <source>The text has changed since these pages were made.</source>
+        <translation>Der Text hat sich geändert, seit diese Seiten erstellt wurden.</translation>
+    </message>
+    <message>
+        <source>Make the Pages Again</source>
+        <translation>Seiten neu erstellen</translation>
+    </message>
+    <message>
+        <source>Making the pages...</source>
+        <translation>Die Seiten werden erstellt...</translation>
+    </message>
+    <message>
+        <source>No mark can be changed here: %1.</source>
+        <translation>Hier kann keine Markierung geändert werden: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n mark(s) removed</source>
+        <translation>
+            <numerusform>%n Markierung entfernt</numerusform>
+            <numerusform>%n Markierungen entfernt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A mark could not be written; it is tried again. (%1)</source>
+        <translation>Eine Markierung konnte nicht geschrieben werden; es wird erneut versucht. (%1)</translation>
+    </message>
+    <message>
+        <source>To the page before</source>
+        <translation>Zur vorherigen Seite</translation>
+    </message>
+    <message>
+        <source>To the next page</source>
+        <translation>Zur nächsten Seite</translation>
+    </message>
+    <message>
+        <source>Page; type a number to go there</source>
+        <translation>Seite; eine Zahl eingeben, um dorthin zu gehen</translation>
+    </message>
+    <message>
+        <source>Page</source>
+        <translation>Seite</translation>
+    </message>
+    <message>
+        <source>To a chapter</source>
+        <translation>Zu einem Kapitel</translation>
+    </message>
+    <message>
+        <source>Chapters</source>
+        <translation>Kapitel</translation>
+    </message>
+    <message>
+        <source>The look of the pages: the formats of File &gt; Compile. Only these pages change, not what you compile.</source>
+        <translation>Das Aussehen der Seiten: die Formate von Datei &gt; Kompilieren. Nur diese Seiten ändern sich, nicht das, was Sie kompilieren.</translation>
+    </message>
+    <message>
+        <source>Look of the pages</source>
+        <translation>Aussehen der Seiten</translation>
+    </message>
+    <message>
+        <source>Smaller</source>
+        <translation>Kleiner</translation>
+    </message>
+    <message>
+        <source>The whole page</source>
+        <translation>Die ganze Seite</translation>
+    </message>
+    <message>
+        <source>Larger</source>
+        <translation>Größer</translation>
+    </message>
+    <message>
+        <source>Show or hide the to-do list</source>
+        <translation>Die Aufgabenliste ein- oder ausblenden</translation>
+    </message>
+    <message>
+        <source>To-Do List</source>
+        <translation>Aufgabenliste</translation>
+    </message>
+    <message>
+        <source>New marks are of the kind "%1" (key %2)</source>
+        <translation>Neue Markierungen sind von der Art „%1“ (Taste %2)</translation>
+    </message>
+    <message>
+        <source>Mark with a finger. Off: a finger turns the pages. Two fingers turn and zoom in both cases.</source>
+        <translation>Mit einem Finger markieren. Aus: Ein Finger blättert. Zwei Finger blättern und zoomen in beiden Fällen.</translation>
+    </message>
+    <message>
+        <source>Finger Marks</source>
+        <translation>Finger markiert</translation>
+    </message>
+    <message>
+        <source>There is nothing to read yet: no document of the Draft has a text that is compiled.</source>
+        <translation>Es gibt noch nichts zu lesen: Kein Dokument des Entwurfs hat einen Text, der kompiliert wird.</translation>
+    </message>
+    <message>
+        <source>No mark can be made here: %1.</source>
+        <translation>Hier kann nicht markiert werden: %1.</translation>
+    </message>
+    <message>
+        <source>Only your own text and the titles of its documents can be marked, not what the compile format adds (page numbers, separators).</source>
+        <translation>Markieren lassen sich nur Ihr eigener Text und die Titel seiner Dokumente, nicht das, was das Kompilierformat hinzufügt (Seitenzahlen, Trennzeichen).</translation>
+    </message>
+    <message>
+        <source>of %1</source>
+        <translation>von %1</translation>
+    </message>
+    <message>
+        <source>Undo: %1</source>
+        <translation>Rückgängig: %1</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Rückgängig</translation>
+    </message>
+    <message>
+        <source>Redo: %1</source>
+        <translation>Wiederherstellen: %1</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation>Wiederherstellen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::revision</name>
+    <message>
+        <source>Rewrite</source>
+        <translation>Umschreiben</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>Streichen</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <translation>Prüfen</translation>
+    </message>
+    <message>
+        <source>Idea</source>
+        <translation>Idee</translation>
+    </message>
+    <message>
+        <source>Mark</source>
+        <translation>Markierung</translation>
     </message>
 </context>
 </TS>

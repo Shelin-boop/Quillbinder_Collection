@@ -8,6 +8,7 @@
 #include "core/DocumentStore.h"
 #include "core/Objects.h"
 #include "core/Project.h"
+#include "core/RevisionMarks.h"
 #include "core/StoryBoard.h"
 #include "core/collab/LocalLink.h"
 #include "core/collab/Gate.h"
@@ -866,6 +867,16 @@ void LiveSyncGlue::onEvent(qint64, const QString &, const QString &, bool own, c
         board->readAgain(mine, true);
         board->readAgain(taken.toolFiles);
     }
+    // 0.116.0: marks of the revision pass are in the folder: made, changed or removed on another device, or this window's own (that has to be known,
+    // too: until then the folder shows what was before)
+    QStringList marks;
+    for (const QString &path : paths)
+        if (path.startsWith(QLatin1String("tooldata/revision/")))
+            marks << path.section(QLatin1Char('/'), -1);
+    if (!marks.isEmpty() && p->revisionMarksLoaded())
+        p->revisionMarks()->readAgain(marks);
+    else if (!marks.isEmpty())
+        m_window->revisionProjectOpened();
     for (const QString &tool : taken.tools)
         QTimer::singleShot(0, &toolhost::host(), [tool] { toolhost::host().notifyProjectDataChanged(tool); });
     if (m_window->m_projectFonts)

@@ -369,6 +369,7 @@ runx v0115a $B/tests/qb_v0115a_tests $B/tests/qb_v0115a_tests "$OUT/shots-v0115a
 runx v0115b $B/tests/qb_v0115b_tests $B/tests/qb_v0115b_tests "$OUT/shots-v0115b"
 runx v0115k $B/tests/qb_v0115k_tests $B/tests/qb_v0115k_tests "$OUT/shots-v0115k"
 runx v0115t $B/tests/qb_v0115t_tests $B/tests/qb_v0115t_tests "$OUT/shots-v0115t"
+runx v0116r $B/tests/qb_v0116r_tests $B/tests/qb_v0116r_tests "$OUT/shots-v0116r"
 runx v0116s $B/tests/qb_v0116s_tests $B/tests/qb_v0116s_tests "$OUT/shots-v0116s"
 runx v0116w $B/tests/qb_v0116w_tests $B/tests/qb_v0116w_tests "$OUT/shots-v0116w"   # 0.116.0: who appears where
 runx v0116g $B/tests/qb_v0116g_tests $B/tests/qb_v0116g_tests "$OUT/shots-v0116g"   # 0.116.0: the plot grid

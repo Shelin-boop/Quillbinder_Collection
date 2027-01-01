@@ -1,5 +1,6 @@
 #include "compile/Compiler.h"
 #include "core/crypto/Vault.h"
+#include "compile/PageBook.h"
 #include "compile/Progress.h"
 
 #include "text/Script.h"
@@ -452,7 +453,7 @@ void Compiler::appendDocument(Manuscript &m, QTextDocument *doc, const QString &
     for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
         progress::tick(); // a long document (0.64.1)
         Paragraph p;
-        p.sourceId = sourceId;
+        p.sourceId = m_readingText ? sourceId + QLatin1Char('#') + QString::number(b.position()) : sourceId;
         {
             QTextCursor bc(b);
             if (QTextTable *t = bc.currentTable(); t && t->parentFrame() == doc->rootFrame()) {
@@ -984,7 +985,7 @@ Manuscript Compiler::build()
                 tocParts << line.trimmed();
             for (int li = 0; li < lines.size(); ++li) {
                 Paragraph p;
-                p.sourceId = item->id;
+                p.sourceId = m_reading ? item->id + QLatin1String("#title") : item->id;
                 p.style = layout->titleStyle;
                 p.align = layout->titleAlign;
                 p.keepWithNext = true;
@@ -1041,7 +1042,11 @@ Manuscript Compiler::build()
             const int beforeText = m.paragraphs.size();
             m_docBaseLevel = layout->includeTitle ? e.level : qMax(0, e.level - 1);
             progress::tick();
+            if (m_reading)
+                m_reading->texts.insert(item->id, doc->toPlainText());
+            m_readingText = m_reading != nullptr;
             appendDocument(m, doc, item->id, layout->noIndentFirstParagraph || layout->includeTitle, false);
+            m_readingText = false;
             if (layout->name == QLatin1String("Title Page") && m.author.trimmed().isEmpty())
                 dropByLine(m, beforeText); // (0.94.0: without an author there is nothing to follow "by")
             hadText = m.paragraphs.size() > beforeText;
