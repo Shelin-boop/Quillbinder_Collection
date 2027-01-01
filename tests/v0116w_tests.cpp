@@ -229,9 +229,9 @@ static void table(const QString &W)
     choose(rowsBox, 0);
     check(a->scene() == b.scenes[3], QS("... and back"));
     // narrow and upright
-    s->resize(700, 900);
+    s->resize(qMin(700, QFontMetrics(a->font()).height() * 44), 900); // (narrow is measured in lines of text: a system with smaller letters needs less)
     QTest::qWait(60);
-    check(a->panelArea()->mapTo(a, QPoint(0, 0)).y() > a->table()->mapTo(a, QPoint(0, 0)).y() + 200 && a->panelArea()->width() > 600, QS("In a narrow window the panel is below the table"));
+    check(a->panelArea()->mapTo(a, QPoint(0, 0)).y() > a->table()->mapTo(a, QPoint(0, 0)).y() + 200 && a->panelArea()->width() > a->width() * 8 / 10, QS("In a narrow window the panel is below the table"));
     shot(s, QS("upright"));
     s->resize(1100, 720);
     QTest::qWait(60);

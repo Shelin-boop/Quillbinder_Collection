@@ -30,6 +30,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   - v040's check of Make a Fresh Copy fails on the PC build: that computer has a trash.
 - **The server as the main one of a project** (Linux f6dff7a3; `live-sync.md`, first section). The rules are the core's and the same on every system. Suite v0116h needs the real server, so it is in Linux's line; on a PC build with this line's code it passes (110 checks).
   - *Transfer Hosting...* has two sentences above its list. `pickItem()` in `LiveSyncDialogs.cpp` breaks a line that is wider than the screen; `QInputDialog::getItem()` does not. Checks: v0116a, part `transfer`.
+- **Other letters, another density** (Linux 991d2e5d; `test-suites.md`, first section). On the PC build: `QB_HOST_LETTERS=1.1` for larger letters, `QT_FONT_DPI=106` for a screen whose units are not its pixels (GitHub's tablet has one pixel in a unit, a real one has not). The windows of 0.116.0 pass with letters of 90 to 120 %.
+  A check that compares `grab()` with a picture of its own takes the size and the density of the grabbed one.
+  - The revision window's lower row (`fitBar()`) keeps its English words in the narrowest window here: Undo, Redo and Close are in the upper row, which is 657 wide at the least.
 - **The NAS's texts** (`nas-server/compose*.yaml`) are copies of Linux's files that change with every version. 0.114 and 0.115 still had those of 0.113. `tests/version_lines_tests.py` compares them with the version line.
 
 ## Android 0.115.0: the height of a window whose text wraps, the colors of the format bar, and a test that held the tablet up (2026-12-31)

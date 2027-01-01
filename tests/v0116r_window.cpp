@@ -41,6 +41,7 @@
 #include <QTouchEvent>
 #include <QTranslator>
 
+#include <algorithm>
 #include <cmath>
 
 using namespace qb;
@@ -986,6 +987,50 @@ void lookChecks()
             }
             check(cut.isEmpty(), QS("%1, %2: no button's text is cut off").arg(lang, light), cut.join(QS("; ")));
             check(small.isEmpty(), QS("%1, %2: every button is large enough for a finger").arg(lang, light), small.join(QS("; ")));
+            if (light == QS("light")) {
+                // from wide to very narrow, with larger letters, and back: what has no room for its word shows its picture, and nothing is cut off
+                const auto squeezed = [&] {
+                    QStringList l;
+                    for (QToolButton *b : r->findChild<QWidget *>(QS("revisionBar"))->findChildren<QToolButton *>())
+                        if (b->width() < b->sizeHint().width() - 1)
+                            l << QS("%1 %2 of %3 in %4").arg(b->objectName()).arg(b->width()).arg(b->sizeHint().width()).arg(r->width());
+                    return l;
+                };
+                const auto words = [&] {
+                    int n = 0;
+                    for (QToolButton *b : r->findChild<QWidget *>(QS("revisionBar"))->findChildren<QToolButton *>())
+                        n += b->toolButtonStyle() == Qt::ToolButtonTextBesideIcon;
+                    return n;
+                };
+                const QFont usual = r->font();
+                QStringList all;
+                QList<int> shown;
+                for (const double larger : {1.0, 1.2}) {
+                    QFont f = usual;
+                    f.setPointSizeF(usual.pointSizeF() * larger);
+                    r->setFont(f);
+                    settle(40);
+                    check(r->minimumSizeHint().width() <= 750, QS("%1: it fits on a tablet held upright with letters of %2 %").arg(lang).arg(qRound(larger * 100)), QString::number(r->minimumSizeHint().width()));
+                    for (const int wide : {1240, 900, 784, 700, 620}) {
+                        r->resize(wide, 1000);
+                        settle(40);
+                        all << squeezed();
+                        shown << words();
+                    }
+                }
+                check(all.isEmpty(), QS("%1: nor in any other width, nor with larger letters").arg(lang), all.join(QS("; ")));
+                check(shown.at(0) == 7 && shown.at(5) == 7, QS("%1: a wide window has all seven words").arg(lang), QS("%1, %2").arg(shown.at(0)).arg(shown.at(5)));
+                // (Android: Undo, Redo and Close stand in the upper row, which makes the narrowest window wide enough for the short English words)
+                check(std::is_sorted(shown.constBegin(), shown.constBegin() + 5, std::greater<int>()) && std::is_sorted(shown.constBegin() + 5, shown.constEnd(), std::greater<int>())
+                          && (shown.at(9) < 7 || lang == QS("en")), QS("%1: a narrow one goes without some of them").arg(lang), QS("%1 %2 %3 %4 %5, %6").arg(shown.at(0)).arg(shown.at(1)).arg(shown.at(2)).arg(shown.at(3)).arg(shown.at(4)).arg(shown.at(9)));
+                shot(r, name + QS("-narrow"));
+                r->setFont(usual);
+                r->resize(1240, 1000);
+                settle(40);
+                check(words() == 7 && squeezed().isEmpty(), QS("%1: ... and they are back when there is room").arg(lang));
+                r->resize(784, 1000);
+                settle(40);
+            }
             command(w, QS("revisionList"))->trigger();
             RevisionList *list = w.findChild<Inspector *>()->findChild<RevisionList *>(QS("revisionList"));
             check(list && list->isVisible(), QS("%1: Revision To-Do List shows the list in the inspector").arg(lang));

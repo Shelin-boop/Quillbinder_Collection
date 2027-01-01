@@ -918,10 +918,8 @@ QWidget *SeriesDialog::makeSeries()
     auto *bottom = new QHBoxLayout;
     m_newOnes = new QCheckBox(tr("Share new sheets with the series"), w);
     m_newOnes->setObjectName(QStringLiteral("seriesNewOnes"));
-#ifdef Q_OS_ANDROID
-    for (QCheckBox *c : {m_shareAll, m_newOnes}) // (as high as the buttons: a finger has to hit it)
+    for (QCheckBox *c : {m_shareAll, m_newOnes}) // (as high as the buttons, whatever the letters: a finger has to hit it)
         c->setMinimumHeight(30);
-#endif
     bottom->addWidget(m_newOnes, 1);
     m_leave = button(tr("Leave the Series..."), "seriesLeave", bottom);
     l->addLayout(bottom);
