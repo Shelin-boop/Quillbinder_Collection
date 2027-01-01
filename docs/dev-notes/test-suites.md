@@ -8,6 +8,12 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `<fontconfig><include ignore_missing="yes">/etc/fonts/fonts.conf</include><selectfont><rejectfont><pattern><patelt name="family"><string>Inter</string></patelt></pattern></rejectfont></selectfont></fontconfig>` (`fc-match sans-serif` has to answer DejaVu Sans).
 - Run every new suite with a window in it once this way before the complete run. A size in a check is a multiple of the font's height, or it is the program that has to keep it (a button for a finger: `setMinimumHeight`).
 
+## S-W01: Redo by the menu did nothing, without a word (2027-01-01)
+
+- Seen once on GitHub (no step was lost: all were still there to be done again), and in 2 of about 300 runs here. `chooseMenu()` (`cs_common.cpp`) clicks the menu bar by an event, which leaves the pointer where it is, on the entry chosen last. An entry whose text has another width has its middle some pixels beside that, and a click less than
+  10 pixels (`startDragDistance()`) from where the pointer stood when the menu opened only closes it (`QMenuPrivate::hasMouseMoved`); `chooseMenu()` says true all the same. To see it every time: `QCursor::setPos()` 5 pixels beside the entry before the call. A hand comes from the menu bar, so no writer meets it.
+- S-W01 moves the mouse to the menu bar before each choice. To do with the next version: the same in `chooseMenu()` itself, where all cases have it (a change there needs every case once more).
+
 ## v0116h (0.116.0: the server is the main one of a project that was put on it)
 
 - In Linux's line only: it needs the real server program. This line's code is tried against it on a PC build (`/mnt/project-files/0.115/android/`).
