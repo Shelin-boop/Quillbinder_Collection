@@ -659,6 +659,27 @@ void windowChecks()
     };
     check(shownIn(ed).contains(marks->mark(toId)->at.passage), QS("The passage has the color of its mark in the editor"), shownIn(ed).join(QS(" | ")));
     shot(&w, QS("main-list"));
+    {
+        // another document chosen in the binder shows its marks as well; with another tab in front there are none
+        auto *binder = w.findChild<BinderPanel *>();
+        QString other;
+        for (const Mark &m : marks->all())
+            if (m.document != marks->mark(toId)->document && !m.title)
+                other = m.id;
+        binder->select({p->item(marks->mark(other)->document)}, true);
+        settle(150);
+        TextEditor *e = editorOf(other);
+        check(e && shownIn(e).contains(marks->mark(other)->at.passage), QS("A document chosen in the binder shows its marks, too"));
+        ins->showTab(Inspector::Notes);
+        settle(150);
+        check(e && e->revisionRanges().isEmpty(), QS("With another tab in front, the text has its ordinary look"));
+        ins->showExtraTab(QS("revision"));
+        settle(150);
+        check(e && !e->revisionRanges().isEmpty(), QS("... and the marks come back with the list"));
+        check(e && !e->document()->isUndoAvailable(), QS("... nothing of it is a change of the text"));
+        binder->select({p->item(marks->mark(toId)->document)}, true);
+        settle(150);
+    }
 
     // ---- working through the list, each hand one item
     auto *mainItems = in<QListWidget>(list, QS("revisionItems"));
@@ -822,4 +843,114 @@ void windowChecks()
     r->close();
     settle(60);
     check(w.closeProject(), QS("(closed)"));
+}
+
+// The same in German and on a tablet held upright: nothing is cut off, nothing needs more room than there is; light and dark
+void lookChecks()
+{
+    std::printf("== the look, in both languages, light and dark, and on a tablet\n");
+    QTemporaryDir work;
+    QString file;
+    QString id;
+    {
+        Book b = makeBook(work.path() + QS("/ledger"));
+        if (!b.project)
+            return;
+        file = b.project->displayFile();
+        Marks *m = b.project->revisionMarks();
+        auto mark = [&](int scene, int sentence, Kind k, const QString &note) {
+            const QString t = b.plain(scene), words = t.section(QLatin1Char('.'), sentence, sentence).trimmed();
+            Mark x;
+            x.document = b.scenes[scene]->id;
+            x.kind = k;
+            x.note = note;
+            const int at = int(t.indexOf(words));
+            x.at = revision::anchorAt(t, at, at + int(words.size()));
+            return m->add({x}).value(0);
+        };
+        mark(0, 1, Kind::Rewrite, QS("Too close to the first line of the chapter."));
+        id = mark(0, 4, Kind::Check, QS("Was it the fourth or the fifth lamp?"));
+        m->setDone(mark(0, 9, Kind::Cut, QString()), true);
+        mark(1, 2, Kind::Idea, QS("The cat could sit here."));
+        mark(3, 5, Kind::Mark, QString());
+        b.project->save();
+    }
+    AppSettings &as = AppSettings::instance();
+    for (const QString &lang : {QS("en"), QS("de")}) {
+        QTranslator german;
+        if (lang == QS("de")) {
+            check(german.load(QS(":/translations/quillbinder_de.qm")), QS("(the German texts)"));
+            QCoreApplication::installTranslator(&german);
+        }
+        for (const QString &light : {QS("light"), QS("dark")}) {
+            as.theme = light;
+            as.save(); // (a project that opens reads the settings again)
+            theme::apply();
+            MainWindow w;
+            w.move(0, 0);
+            w.resize(1260, 860);
+            w.show();
+            check(w.openProject(file), QS("(open)"));
+            settle(150);
+            check(theme::isDark() == (light == QS("dark")), QS("(%1)").arg(light));
+            RevisionWindow *r = openPass(w);
+            const QString name = QS("look-%1-%2").arg(lang, light);
+            r->resize(1240, 860);
+            settle(80);
+            r->showMark(id);
+            settle(80);
+            shot(r, name + QS("-pages"));
+            // a tablet held upright
+            r->list()->setVisible(false);
+            check(r->minimumSizeHint().width() <= 750, QS("%1: the window fits on a tablet held upright").arg(lang), QString::number(r->minimumSizeHint().width()));
+            r->resize(784, 1000);
+            settle(80);
+            r->bubble()->done();
+            r->showMark(id);
+            settle(80);
+            check(r->width() <= 784, QS("%1: ... and becomes as narrow as it").arg(lang), QString::number(r->width()));
+            shot(r, name + QS("-tablet"));
+            QStringList cut, small;
+            for (QAbstractButton *b : r->findChildren<QAbstractButton *>()) {
+                if (!b->isVisible() || b->objectName().isEmpty())
+                    continue;
+                if (b->width() < b->sizeHint().width() - 1)
+                    cut << QS("%1 %2 of %3").arg(b->objectName()).arg(b->width()).arg(b->sizeHint().width());
+                if (b->objectName().startsWith(QS("revision")) && b->objectName() != QS("revisionFilter") && (b->width() < 30 || b->height() < 24))
+                    small << QS("%1 %2x%3").arg(b->objectName()).arg(b->width()).arg(b->height());
+            }
+            check(cut.isEmpty(), QS("%1, %2: no button's text is cut off").arg(lang, light), cut.join(QS("; ")));
+            check(small.isEmpty(), QS("%1, %2: every button is large enough for a finger").arg(lang, light), small.join(QS("; ")));
+            command(w, QS("revisionList"))->trigger();
+            RevisionList *list = w.findChild<Inspector *>()->findChild<RevisionList *>(QS("revisionList"));
+            check(list && list->isVisible(), QS("%1: Revision To-Do List shows the list in the inspector").arg(lang));
+            r->hide();
+            auto *items = in<QListWidget>(list, QS("revisionItems"));
+            for (int i = 0; i < items->count(); ++i)
+                if (items->item(i)->data(Qt::UserRole).toString() == id)
+                    tap(items->viewport(), Hand::Mouse, QRectF(items->visualItemRect(items->item(i))).center());
+            settle(200);
+            shot(&w, name + QS("-main"));
+            for (TextEditor *e : w.findChildren<TextEditor *>())
+                if (e->isVisible())
+                    for (const auto &x : e->revisionRanges()) {
+                        const QColor paper = e->palette().color(QPalette::Base), ink = e->palette().color(QPalette::Text);
+                        const double a = x.color.alphaF();
+                        const double behind = x.color.lightness() * a + paper.lightness() * (1 - a);
+                        check(qAbs(behind - ink.lightness()) > 75, QS("%1, %2: the words can be read on the color of a mark").arg(lang, light), QS("%1 on %2, paper %3").arg(ink.lightness()).arg(behind).arg(paper.lightness()));
+                    }
+            cut.clear();
+            for (QAbstractButton *b : list->findChildren<QAbstractButton *>())
+                if (b->isVisible() && b->width() < b->sizeHint().width() - 1)
+                    cut << QS("%1 %2 of %3").arg(b->objectName()).arg(b->width()).arg(b->sizeHint().width());
+            check(cut.isEmpty(), QS("%1, %2: nor in the inspector").arg(lang, light), cut.join(QS("; ")));
+            r->close();
+            settle(40);
+            check(w.closeProject(), QS("(closed)"));
+        }
+        QCoreApplication::removeTranslator(&german);
+    }
+    as.theme = QS("light");
+    as.save();
+    theme::apply();
 }

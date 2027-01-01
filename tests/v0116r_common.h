@@ -34,3 +34,4 @@ struct Book {
 Book makeBook(const QString &dir, int chapters = 3, int paragraphs = 6, bool encrypted = false);
 
 void windowChecks(); // v0116r_window.cpp
+void lookChecks();

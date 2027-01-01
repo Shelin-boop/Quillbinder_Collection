@@ -46,6 +46,7 @@ void MainWindow::createRevisionTab()
     m_revisionShow->setSingleShot(true);
     m_revisionShow->setInterval(60);
     connect(m_revisionShow, &QTimer::timeout, this, &MainWindow::showRevisionMarks);
+    connect(&theme::Notifier::instance(), &theme::Notifier::changed, m_revisionShow, qOverload<>(&QTimer::start));
 }
 
 // A project came into the window. Nothing is written into it and no file of it is read unless it has marks
@@ -221,9 +222,11 @@ void MainWindow::goToRevisionMark(const QString &id, bool takeKeys)
 void MainWindow::showRevisionMarks()
 {
     const bool on = m_project && m_project->revisionMarksLoaded() && m_revisionList->isVisible();
-    QHash<QString, QList<TextEditor::RevisionRange>> ranges;
-    if (on) {
-        const bool dark = theme::isDark();
+    // (the paper of the editor may be light while the rest of the window is dark, and the other way round: a project has its own look)
+    QHash<QString, QList<TextEditor::RevisionRange>> ranges[2];
+    for (const bool dark : {false, true}) {
+        if (!on)
+            break;
         const QString current = m_revisionList->current();
         const auto all = m_project->revisionMarks()->all();
         for (const revision::Mark &m : all) {
@@ -231,10 +234,10 @@ void MainWindow::showRevisionMarks()
                 continue;
             QColor c = revision::kindColor(m.kind, dark);
             c.setAlpha(m.id == current ? 255 : m.done ? 60 : 130);
-            ranges[m.document] << TextEditor::RevisionRange{m.at.start, m.at.end, c};
+            ranges[dark][m.document] << TextEditor::RevisionRange{m.at.start, m.at.end, c};
         }
         // (one order, so that the same marks are the same list; the chosen one last, over the others)
-        for (auto &list : ranges)
+        for (auto &list : ranges[dark])
             std::sort(list.begin(), list.end(), [](const auto &x, const auto &y) {
                 return std::make_tuple(x.color.alpha(), x.start, x.end, x.color.rgb()) < std::make_tuple(y.color.alpha(), y.start, y.end, y.color.rgb());
             });
@@ -243,8 +246,10 @@ void MainWindow::showRevisionMarks()
         if (!pane)
             continue;
         const auto editors = pane->textView()->editors();
-        for (TextEditor *e : editors)
-            e->setRevisionRanges(e->item() ? ranges.value(e->item()->id) : QList<TextEditor::RevisionRange>());
+        for (TextEditor *e : editors) {
+            const bool dark = e->palette().color(QPalette::Base).lightness() < 128;
+            e->setRevisionRanges(e->item() ? ranges[dark].value(e->item()->id) : QList<TextEditor::RevisionRange>());
+        }
     }
 }
 

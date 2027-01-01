@@ -863,6 +863,17 @@ void RevisionList::showEvent(QShowEvent *e)
         emit shownChanged(true);
 }
 
+void RevisionList::changeEvent(QEvent *e)
+{
+    QWidget::changeEvent(e);
+    // the flat button stands on the strips of the inspector, which can have a color of their own in a project: its text is read on them
+    if (e->type() == QEvent::PaletteChange && m_filter->palette().color(QPalette::ButtonText) != palette().color(QPalette::WindowText)) {
+        QPalette p = m_filter->palette();
+        p.setColor(QPalette::ButtonText, palette().color(QPalette::WindowText));
+        m_filter->setPalette(p);
+    }
+}
+
 void RevisionList::hideEvent(QHideEvent *e)
 {
     commitNote();

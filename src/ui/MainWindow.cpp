@@ -2772,6 +2772,8 @@ bool MainWindow::objectFormat(const QString &key, ObjectTextEdit *o)
 void MainWindow::updateActions()
 {
     const bool has = m_project != nullptr;
+    if (m_revisionList && m_revisionList->isVisible()) // 0.116.0: another document may be in the editor: its marks are shown
+        m_revisionShow->start();
     refreshStatusBox(); // 0.103.1 (item 227): the Status toolbar follows the selection
     if (m_iconBar)
         for (QAction *ac : m_iconBar->actions())

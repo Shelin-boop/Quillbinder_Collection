@@ -752,7 +752,7 @@ int main(int argc, char **argv)
     as.save();
     theme::apply();
 
-    const QList<QPair<QString, void (*)()>> parts{{QS("finding"), finding}, {QS("staying"), staying}, {QS("chance"), chance}, {QS("elsewhere"), elsewhere}, {QS("pages"), pages}, {QS("window"), windowChecks}};
+    const QList<QPair<QString, void (*)()>> parts{{QS("finding"), finding}, {QS("staying"), staying}, {QS("chance"), chance}, {QS("elsewhere"), elsewhere}, {QS("pages"), pages}, {QS("window"), windowChecks}, {QS("look"), lookChecks}};
     for (const auto &part : parts)
         if (only.isEmpty() || part.first.contains(only))
             part.second();
