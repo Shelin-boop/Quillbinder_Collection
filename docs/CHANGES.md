@@ -30,6 +30,9 @@ Manual in the program) describes every function.
 <!-- 0.116 part: small repairs -->
 
 - **The list of what is new names the program.** In the window of **Check for Updates** and in the text on GitHub, a placeholder in double brackets stood in place of the name.
+- **One click less closes the colors of the format bar.** A click on a color button right after the mouse had come to it opened the colors as usual, but it took two more clicks to close them.
+- **Colors that you open with a pen stay open.** They closed after half a second when the pen was lifted beside the button.
+- **Join a Project always says what is wrong with a copy that cannot be opened.** When that copy was the first line of the list, a click on it did not always bring the sentence. **Leave...** worked all the same.
 
 ## 0.115.0 beta
 

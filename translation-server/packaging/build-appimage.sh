@@ -17,7 +17,6 @@ APPDIR=$BUILD/AppDir
 ID=quillbinder-translation-server
 value() { sed -n "s/^set($1 *\"\(.*\)\")/\1/p" "$ROOT/CMakeLists.txt"; }
 VERSION=$(value APP_VERSION)
-LABEL=$(value APP_VERSION_LABEL)
 export QB_QT_DIR=${QB_QT_DIR:-/opt/qt/$(value QB_QT_VERSION)/gcc_64}
 [ -x "$QB_QT_DIR/bin/qmake" ] || { echo "Qt is not in $QB_QT_DIR (tools/get-qt.sh)" >&2; exit 1; }
 export APPIMAGE_EXTRACT_AND_RUN=1
