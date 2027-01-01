@@ -1,0 +1,12 @@
+result: shard 0: 1 case(s) ended, 0 with failures
+S-W01 rc=0 verify=0 pass=43 fail=0 time=148s commit=7c81f2eaf625 
+    G7 S-W01, slow writer: Pass fast. Keys sent 326, handled 326, text equal: yes; median 1.2 ms; p95 1.3 ms (2 % of the fast limit, 1 % of the slow limit); p99 2.4 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-W01, slow writer: Pass fast
+    G7 S-W01, fast writer: Pass fast. Keys sent 691, handled 691, text equal: yes; median 0.9 ms; p95 1.5 ms (3 % of the fast limit, 2 % of the slow limit); p99 2.3 ms (2 % of the fast limit, 1 % of the slow limit); larg
+    PASS  G7 typing gate, S-W01, fast writer: Pass fast
+system test, profile full: 1 case(s), 0 done before, 1 to run; budget 200 min, 1 at a time
+system test done: 1 case(s), 0 with failures (0 failure(s)), 0 skipped; results in /__w/Quillbinder_Collection/Quillbinder_Collection/build/crashsafe-results
+crashsafe rc=0
+planned=1
+list=S-W01
+run=53211819083
