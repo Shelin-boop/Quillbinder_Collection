@@ -329,15 +329,18 @@ static void revisionPass(const QString &dir)
         const QImage kept = on->grab().toImage().convertToFormat(QImage::Format_RGB32);
         check(v->keptPixels() > 0, QS("(the page is kept as a picture)"), QString::number(v->keptPixels()));
         {
-            QImage plain(on->size(), QImage::Format_RGB32);
+            // (in the pixels of the screen: a tablet's screen has more of them than the window counts)
+            QImage plain(kept.size(), QImage::Format_RGB32);
+            plain.setDevicePixelRatio(kept.devicePixelRatio());
             plain.fill(Qt::white);
             QPainter p(&plain);
             p.translate(v->pageRect(v->page()).topLeft());
             v->book()->paint(&p, v->page(), v->scale());
             p.end();
             qint64 differ = 0, dark = 0;
-            for (int yy = 30; yy < on->height() - 30; ++yy)
-                for (int xx = 30; xx < on->width() - 30; ++xx) {
+            const int edge = qCeil(30 * kept.devicePixelRatio());
+            for (int yy = edge; yy < kept.height() - edge; ++yy)
+                for (int xx = edge; xx < kept.width() - edge; ++xx) {
                     const int g1 = qGray(kept.pixel(xx, yy)), g2 = qGray(plain.pixel(xx, yy));
                     dark += g1 < 128;
                     differ += qAbs(g1 - g2) > 90;
