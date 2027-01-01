@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 import zipfile
 
@@ -138,7 +139,7 @@ class Isolation(unittest.TestCase):
         text = read(ROOT / ".github/workflows/release-windows.yml")
         jobs = dict(re.findall(r"(?ms)^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)", text.split("\njobs:\n", 1)[1]))
         self.assertEqual(list(jobs), ["version", "build", "translation-server", "sign-packages", "assemble", "sources", "sign-checksums", "publish",
-                                      "download-page"])
+                                      "update-file", "download-page"])
         self.assertIn("github.event_name == 'workflow_dispatch'", jobs["version"])
         self.assertIn("github.ref == 'refs/heads/windows/main'", jobs["version"])
         for name, body in jobs.items():
@@ -155,6 +156,37 @@ class Isolation(unittest.TestCase):
         self.assertIn("site/addons/index.html | sort -u || echo", jobs["download-page"])
         self.assertIn("if: ${{ inputs.page_only && inputs.update_run != '' }}", jobs["download-page"])
         self.assertIn("run-id: ${{ inputs.update_run }}", jobs["download-page"])
+        # 2027-01-01: update_only makes the update file again for the published release; it builds nothing and leaves the release alone
+        for name in ("build", "translation-server", "publish"):
+            self.assertRegex(jobs[name], r"(?m)^    if: \$\{\{ .*!inputs\.update_only \}\}$")
+        self.assertIn("    if: ${{ inputs.update_only }}\n", jobs["update-file"])
+        self.assertIn("needs.update-file.result == 'success'", jobs["download-page"])
+
+    def test_update_file_between_two_releases(self):
+        # 2027-01-01: Android's and Windows' releases were approved in the same minute; the update file online was Android's, with the
+        # older Windows version in it, and Windows' run ended green. The page job's own lines decide here
+        text = read(ROOT / ".github/workflows/release-windows.yml")
+        page = text.split("\n  download-page:\n", 1)[1]
+        script = textwrap.dedent(re.search(r"verdict=.*<<'PY'\n(.*?)^          PY$", page, re.S | re.M)[1])
+
+        def feed(date, windows, android):
+            return {"date": date, "systems": {"windows-x64": {"program": {"version": windows}}, "android-arm64": {"program": {"version": android}}}}
+
+        early, late = "2027-01-01T07:24:00Z", "2027-01-01T09:13:44Z"
+        for mine, published, verdict in ((feed(late, "0.115.0", "0.114.0"), feed(early, "0.114.0", "0.114.0"), "new"),
+                                         (feed(early, "0.115.0", "0.114.0"), feed(late, "0.114.0", "0.115.0"), "behind"),
+                                         (feed(late, "0.115.0", "0.114.0"), feed(early, "0.114.0", "0.115.0"), "behind"),
+                                         (feed(early, "0.115.0", "0.115.0"), feed(late, "0.115.0", "0.115.0"), "kept"),
+                                         (feed(early, "0.9.0", "0.115.0"), feed(late, "0.115.0", "0.115.0"), "kept")):
+            with self.subTest(verdict=verdict), tempfile.TemporaryDirectory() as tmp:
+                files = [Path(tmp) / "mine.json", Path(tmp) / "published.json"]
+                for file, content in zip(files, (mine, published)):
+                    file.write_text(json.dumps(content), encoding="utf-8")
+                r = subprocess.run([sys.executable, "-I", "-c", script, *map(str, files)], capture_output=True, text=True)
+                self.assertEqual((r.returncode, r.stdout.strip()), (0, verdict), r.stderr)
+        last = page.rsplit("\n      - ", 1)[1]
+        self.assertIn("steps.page.outputs.update == 'behind'", last)
+        self.assertIn("exit 1", last)
 
     def test_server_is_tested_in_a_release(self):
         # Windows 0.110.0: the release's gate asks for Quillbinder's tests only, so the job that makes the translation server's setup

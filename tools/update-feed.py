@@ -112,6 +112,7 @@ def whats_new(version, own=""):
         if m:
             lines = re.findall(r"^- \*\*(.+?)\*\*", m.group(1), re.M)
             out += [re.sub(r"\s+", " ", x).strip().rstrip(".") + "." for x in lines]
+    out = [x.replace("{{APP}}", "Quillbinder") for x in out]   # the program shows these lines as they are
     return out[:8]
 
 
