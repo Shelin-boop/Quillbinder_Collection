@@ -3150,16 +3150,50 @@ void TextEditor::setSearchPattern(const QRegularExpression &re)
     updateSearchSelections();
 }
 
+// 0.116.0: the marks of the revision pass
+void TextEditor::setRevisionRanges(const QList<RevisionRange> &ranges)
+{
+    if (ranges == revisionRanges())
+        return;
+    m_revision.clear();
+    const int last = document()->characterCount() - 1;
+    for (const RevisionRange &r : ranges) {
+        if (r.start < 0 || r.end <= r.start || r.start >= last)
+            continue;
+        QTextEdit::ExtraSelection s;
+        s.cursor = QTextCursor(document());
+        s.cursor.setPosition(r.start);
+        s.cursor.setPosition(qMin(r.end, last), QTextCursor::KeepAnchor);
+        s.format.setBackground(r.color);
+        m_revision << s;
+    }
+    updateSearchSelections();
+}
+
+QList<TextEditor::RevisionRange> TextEditor::revisionRanges() const
+{
+    QList<RevisionRange> out;
+    for (const QTextEdit::ExtraSelection &s : m_revision)
+        if (s.cursor.document() == document())
+            out << RevisionRange{s.cursor.selectionStart(), s.cursor.selectionEnd(), s.format.background().color()};
+    return out;
+}
+
 void TextEditor::updateSearchSelections()
 {
+    // (the marks of the revision pass lie under everything else)
     QList<QTextEdit::ExtraSelection> sels;
+    for (const QTextEdit::ExtraSelection &s : std::as_const(m_revision))
+        if (s.cursor.document() == document())
+            sels << s;
+    const int before = int(sels.size());
     m_searchCount = 0;
     if (m_searchOn) {
         QTextCharFormat hl;
         QColor hit = theme::color(theme::Role::SearchHit);
         hit.setAlpha(160);
         hl.setBackground(hit);
-        for (QTextBlock b = document()->begin(); b.isValid() && sels.size() < 5000; b = b.next()) {
+        for (QTextBlock b = document()->begin(); b.isValid() && sels.size() - before < 5000; b = b.next()) {
             auto it = m_searchRe.globalMatch(b.text());
             while (it.hasNext()) {
                 const QRegularExpressionMatch m = it.next();
@@ -3173,7 +3207,7 @@ void TextEditor::updateSearchSelections()
                 sels << s;
             }
         }
-        m_searchCount = int(sels.size());
+        m_searchCount = int(sels.size()) - before;
         // 0.108.0 (item 363): the hit the writer was taken to, in the full color and with the text dark on it, on top of the
         // others: it shows also while the keyboard stays in the list of results
         if (m_hit.hasSelection() && m_hit.document() == document()) {

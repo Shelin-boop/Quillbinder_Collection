@@ -94,6 +94,7 @@ bool saveAllNow(QMainWindow *window)
     Project *project = main ? main->project() : nullptr;
     if (!project)
         return true;
+    main->keepRevisionNotes(); // (Android 0.116.0: a note that is just being typed)
     QString boardError, error;
     const bool boards = mindmaps::saveAll(project, &boardError);
     bool saved = project->save(&error);

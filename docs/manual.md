@@ -155,7 +155,7 @@ The **footer** of each editor shows the word and character count (select text to
 | **Insert** | Images, tables, links to documents and objects, web links, comments, footnotes, media timestamps, auto numbers, placeholders, special characters, date and time |
 | **View** | The three view modes, the split editor (**Split Editor**), the places of binder, editor and inspector and the saved layouts (**Layout**), the color themes (**Themes**), binder, collections and inspector (and **Quick-Add Keys in the Binder**), toolbars, text editing options (page view, ruler, typewriter scrolling), corkboard and outliner options, label colors, zoom, focus mode, full screen |
 | **Navigate** | Back and forward, previous and next document, opening documents in the other editor, in the copyholder, or as quick reference, the editor lock, which editor the binder loads into, the inspector tabs (all of them, under the names of their tooltips: **Synopsis and notes**, **Bookmarks**, **Metadata**, **Snapshots**, **Comments and footnotes**, the mind map, the objects and the tabs of writing tools) |
-| **Project** | New documents, project settings (also saved to and loaded from a file), targets, keywords, statistics, writing history, trash, deleting old snapshots |
+| **Project** | New documents, project settings (also saved to and loaded from a file), targets, keywords, statistics, the revision pass and its to-do list (since 0.116.0), writing history, trash, deleting old snapshots |
 | **Documents** | Snapshots, renaming, duplicating, splitting, merging, converting, icon, label, status, bookmarks |
 | **Format** | Font (with installing fonts), paragraph, style, lists, highlight, copying formatting, revision mode |
 | **Window** | Scratch pad, quick reference windows |
@@ -830,6 +830,7 @@ The buttons at the top of the inspector switch between:
 - **Metadata**: label, status, section type, include in compile, created and modified dates, **custom metadata**, and **keywords**.
 - **Snapshots** (section 11).
 - **Comments and footnotes**.
+- **Revision To-Do List** (since 0.116.0), at the left end of the row as soon as the project has a mark of the revision pass (section 10).
 
 Writing tools of add-ons may add tabs of their own; their buttons come first in the row, for example **Transcriptions** of Speech Transcription (section 10).
 
@@ -1183,6 +1184,30 @@ The notes are ordinary files in a folder, normally *Documents/{{APP}} Scratch Pa
 
 **The camera** takes a picture of the screen, as far as the tablet lets {{APP}} read it: drag over the part you want; **Esc** cancels, **Enter** takes all of it. Where the screen cannot be read, a message says so.
 
+### Revision Pass: read the finished pages, then work through a to-do list
+
+(Since 0.116.0.) **Project > Revision Pass** shows your book as it would be printed, page by page, in a window of its own. You read, and mark what has to be done: with the pen, the mouse, or a finger. Every mark becomes an item on a to-do list, which you work through in the editor afterward. The text cannot be changed in this window, and a mark never changes it either.
+
+**The pages.** They are made with the compile format of the project. The list **The look of the pages** at the top right chooses another one for these pages only; what you compile stays as it is. The window shows one page, or an open book of two when there is room. The arrows, **Page Up** and **Page Down**, the mouse wheel, and a finger that swipes or taps the edge turn the pages. Type a number into the page field to go to that page, or choose a chapter in the list beside it. The buttons at the right, **Ctrl** and the wheel, or two fingers make the page larger and smaller. {{APP}} opens the pages at the document in the editor the first time, and later where you stopped reading. When you change the text while the window is open, a line says so, and **Make the Pages Again** brings the new text; in a short book that happens by itself.
+
+**Marking.** First choose what kind of mark you want to make (or press **1** to **5**): **Mark**, **Rewrite**, **Cut**, **Check**, or **Idea**. Then:
+
+- **Pen**: draw a line under the words or through them, a ring around them, or a line in the margin beside some lines. Lines under two rows of text, one after the other, make one mark, also across a page. The other end of the pen (or the pen with its button held) takes marks away.
+- **Mouse**: drag over the words, or double-click a word.
+- **Finger**: a finger turns the pages. Switch on **Finger Marks** to mark with it; two fingers still turn and zoom.
+
+{{APP}} always marks whole words. You can also mark words of a heading: the mark then belongs to the title of that document. What the compile format adds (page numbers, headers, separators) cannot be marked.
+
+**What belongs to a mark.** A small window opens beside the passage. There you can change the kind, type a note, or press **By Hand** and write one with the pen. **Go to Text** shows the passage in the editor, **Done** ticks the item off, and the trash can deletes the mark. **Undo** and **Redo** in the bar take back every step with the marks. Tap a mark to open it again.
+
+On a tablet, the small window moves above the on-screen keyboard while you type a note. Android's Back closes the small window first and the pages after it; **Close** at the top right closes the pages at once.
+
+**The to-do list** stands beside the pages and, as a tab of its own, in the inspector: **Project > Revision To-Do List**. The tab is there as soon as the project has a mark. The items are in the order of the book. Click one, and the editor shows its passage, with the cursor at its beginning; double-click it or press **Enter** to go on typing there. While the tab is in front, the text shows the marked passages in the color of their kind. **Done, Next** ticks the item off and goes to the next one, **Next** leaves it open. When you have rewritten a passage, the list shows the words as they were. **Show** chooses the kinds in the list, shows the done items, and deletes them when you no longer need them.
+
+**A mark stays at its passage.** You can write before and after it, rewrite it, move it into another document, or split and merge documents: the mark goes along. When its words are not in the text any more, the item stays in the list and says so, and comes back to its place when you undo the change.
+
+The marks are part of the project. They are in its backups, encrypted in an encrypted project, and travel to your other devices with Live Sync. Someone who may only read a shared project sees them but cannot change them. A version of {{APP}} before 0.116.0 does not show the marks and leaves them alone; a passage that was rewritten there is found again when you open the project here. Nothing of the marks is in a compiled file.
+
 ### Speech Transcription
 
 Speak instead of typing: **Speech Transcription** (a built-in part since 0.100.0) writes down what you say. Everything happens on this computer; nothing is sent anywhere while you speak.
@@ -1461,7 +1486,7 @@ What goes into the *.scriv*: the binder, texts (as RTF, with their pictures), sy
 - Saved searches (since 0.90.0): a saved search of Scrivener is a search collection in {{APP}}, and a search collection you make or change goes into the *.scriv* as a saved search. Scrivener's list of recent search results stays Scrivener's own. Checked with a saved search for any of the words; how Scrivener names the other kinds (all words, the exact phrase, a regular expression, only documents included in or left out of the compile) was not seen in a real project yet, so a saved search of those kinds may come out in Scrivener as a search for all words. Where in the documents a search looks is not part of what goes across: a saved search read from Scrivener looks everywhere.
 - The picture of an index card (since 0.90.0): a card that shows a picture instead of its synopsis keeps it in both programs; taking it off or putting one on in {{APP}} reaches Scrivener.
 
-What stays on the {{APP}} side only (in a working copy in *ScrivenerProjects* of the program's data folder): script formats, compile settings (but the title, author and language), objects (section 7), and the window layout; whatever the *.scriv* already has of these is left in it as it is.
+What stays on the {{APP}} side only (in a working copy in *ScrivenerProjects* of the program's data folder): script formats, compile settings (but the title, author and language), objects (section 7), the marks of the revision pass (section 10), and the window layout; whatever the *.scriv* already has of these is left in it as it is.
 
 The first time a Scrivener project is opened or imported, its binder shows the folders that were open in Scrivener and the documents selected there (0.90.0; {{APP}} never writes Scrivener's own window settings). The first time you open a project in Scrivener format with 0.81.2 or later, {{APP}} reads the *.scriv* again and joins the keywords, custom metadata, and collections of its working copy with the project's, so nothing you made with an older version is lost; the next save puts them into the *.scriv*. The first opening with 0.90.0 or later does the same for bookmarks, document targets, the deadline, the writing history and the corkboard.
 

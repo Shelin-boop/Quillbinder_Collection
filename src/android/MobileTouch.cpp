@@ -1,5 +1,7 @@
 #include "android/Mobile.h"
 #include "ui/MindMapOverview.h"
+#include "ui/RevisionList.h"
+#include "ui/RevisionPages.h"
 
 #include <QAbstractButton>
 #include <QAbstractItemView>
@@ -445,6 +447,15 @@ bool holds(const QAbstractScrollArea *area, const QWidget *w)
 {
     const QWidget *vp = area->viewport();
     return vp && (vp == w || vp->isAncestorOf(w));
+}
+
+// (Android 0.116.0) What takes the touches themselves, also those of two fingers: the finished pages of the revision pass, a note written by hand
+bool takesTouches(const QWidget *w)
+{
+    for (const QWidget *x = w; x; x = x->isWindow() ? nullptr : x->parentWidget())
+        if (qobject_cast<const RevisionPages *>(x) || qobject_cast<const InkNote *>(x))
+            return true;
+    return false;
 }
 
 // In a text, a list or a tree a swipe never does what a mouse drag does there (select, take a line along): when
@@ -1576,6 +1587,8 @@ private:
 
     void beginPinch(const QEventPoint &a, const QEventPoint &b)
     {
+        if (takesTouches(QApplication::widgetAt(((a.globalPosition() + b.globalPosition()) / 2).toPoint())))
+            return; // (the zoom came twice, from there and from here)
         stopHold();
         stopFling();
         handlesAway();

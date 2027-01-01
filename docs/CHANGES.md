@@ -28,6 +28,14 @@ Manual in the program) describes every function.
 
 <!-- 0.116 part: the revision pass -->
 
+- **Read your book as finished pages, and mark what is to be done.** **Project > Revision Pass** shows the book as it would be printed. Mark passages with the pen (a line under, through, or beside the words, or a ring around them), the mouse, or a finger. Each
+  mark has a kind (Mark, Rewrite, Cut, Check, Idea) and can have a note, typed or written by hand. The text is never changed by a mark.
+- **Every mark becomes an item on a to-do list.** The list stands beside the pages and in the inspector (**Project > Revision To-Do List**). A click on an item shows its passage in the editor, and **Done, Next** takes you through the book. The marked passages have the color
+  of their kind in the text while the list is in front.
+- **A mark stays at its passage when you rewrite the text around it.** It also follows a passage into another document, and an item whose words are gone says so instead of disappearing. Marks belong to the project: they are in its backups, are encrypted with it, and travel
+  with Live Sync.
+- **On the tablet the note of a mark stands above the on-screen keyboard.** It is kept while you type it, also when Android puts {{APP}} away. Two fingers make the pages larger, one finger turns them, and Android's Back closes one thing after the other.
+
 <!-- 0.116 part: the file names -->
 
 - **The downloads have the same kind of name on every system.** Version, system, and, where a file is not the program itself, what it is: *Quillbinder-0.116.0-Linux.AppImage*, *Quillbinder-0.116.0-Windows.exe*, *Quillbinder-0.116.0-Android.apk*, *Quillbinder-0.116.0-Linux-Sync-Server.tar.gz*,

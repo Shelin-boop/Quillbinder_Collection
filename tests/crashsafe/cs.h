@@ -296,6 +296,7 @@ void caseAW12();   // (Android 0.114.0) Project > Check and Clean Up..., by hand
 void caseAW13();   // (Android 0.115.0) the color buttons of the format bar, by hand
 void caseAW14();   // (Android 0.115.0) the login of a sync server, by hand
 void caseAW15();   // (Android 0.116.0) the world of a series, by hand
+void caseAW16();   // (Android 0.116.0) the revision pass, by hand
 // (cs_android2.cpp) the program is told that the emulated tablet has no keyboard of its own, so that it asks for the on-screen one; and where that one has a
 // letter or the space, for a tap from outside (English, the tablet lying)
 void noKeyboardAttached(bool none);

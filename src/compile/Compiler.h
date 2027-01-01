@@ -44,6 +44,8 @@ private:
     QMap<QString, int> m_counters;
 };
 
+struct ReadingSource; // compile/PageBook.h
+
 struct CompileEntry {
     BinderItem *item = nullptr;
     int level = 0;
@@ -73,6 +75,9 @@ public:
     QList<CompileEntry> entries() const;
     QString layoutNameFor(const CompileEntry &e) const;
     Manuscript build();
+    // 0.116.0 (the revision pass): build() also notes which document and which place of its text each paragraph is (Paragraph::sourceId
+    // becomes "<document>#<position>", the title's "<document>#title"), and the texts in *source. For PageBook only, never for a file
+    void setReading(ReadingSource *source) { m_reading = source; }
     // 0.94.0: whether the compile writes a title page (an included document that takes the layout "Title Page" and has text)
     bool hasTitlePage() const;
     // The texts of these documents with every style as it looks in the editor
@@ -93,6 +98,8 @@ private:
     int m_docBaseLevel = 0;   // outline level of the headings inside the document being added, minus one
     int m_anchorCounter = 0;
     bool m_editorLook = false; // buildPrint: styles keep their editor look
+    ReadingSource *m_reading = nullptr;
+    bool m_readingText = false; // appendDocument reads the document's text now (not its notes)
     void finish(Manuscript &m);
     // File > Compile, "Add object sheets as back matter" (0.21): a heading per
     // category of the Objects sheet, a section per object with its fields.

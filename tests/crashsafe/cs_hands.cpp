@@ -16,12 +16,14 @@
 #include "cs_plat.h"
 
 #include "android/Mobile.h"
+#include "compile/PageBook.h"
 #include "core/Backup.h"
 #include "core/DocumentStore.h"
 #include "core/FontFile.h"
 #include "core/Objects.h"
 #include "core/PrintSettings.h"
 #include "core/ProjectPapers.h"
+#include "core/RevisionMarks.h"
 #include "core/Series.h"
 #include "core/collab/Reconcile.h"
 #include "core/crypto/KeyFolder.h"
@@ -51,6 +53,9 @@
 #include "ui/PutOnServerDialog.h"
 #include "ui/QuestionsDialog.h"
 #include "ui/RecoverySheet.h"
+#include "ui/RevisionList.h"
+#include "ui/RevisionPages.h"
+#include "ui/RevisionWindow.h"
 #include "ui/SeriesUi.h"
 #include "ui/StartDialog.h"
 #include "ui/StyleDialogs.h"
@@ -325,6 +330,48 @@ public:
     {
         if (m_tool == Tool::Pen)
             plat::droid::mouse({QStringLiteral("stroke pen hx 30 2 2")});
+    }
+
+    // (0.116.0) goes down at the first point, along the others, and up at the last one: a page turned, a passage marked, a few letters by hand. No hand
+    // draws a straight line: it strays by up to `stray`
+    void draw(QWidget *w, const QList<QPointF> &points, int ms, double stray = 1)
+    {
+        if (gone(w) || points.size() < 2)
+            return;
+        QList<QPointF> way{points.first()};
+        for (int i = 1; i < points.size(); ++i) {
+            for (int k = 1; k < 4; ++k)
+                way << points[i - 1] + (points[i] - points[i - 1]) * (k / 4.0) + QPointF(0, qBound(-stray, gauss(stray / 2), stray));
+            way << points[i];
+        }
+        m_way += QStringLiteral("draws from %1,%2 to %3,%4 in %5 ms; ").arg(way.first().x(), 0, 'f', 0).arg(way.first().y(), 0, 'f', 0).arg(way.last().x(), 0, 'f', 0).arg(way.last().y(), 0, 'f', 0).arg(ms);
+        QStringList steps = approach(w, way.first());
+        steps << stroke(w, QStringLiteral("du"), ms, way);
+        if (m_tool == Tool::Pen)
+            steps << stroke(w, QStringLiteral("h"), int(any(20, 90)), {way.last(), way.last() + QPointF(gauss(4), gauss(4))});
+        m_at = w->mapToGlobal(way.last());
+        m_pause = 800;
+        m_lastTap.start();
+        give(steps);
+        m_lastTap.start();
+    }
+
+    // (0.116.0) two fingers, whatever else the hand uses: from a and b to a2 and b2
+    void twoFingers(QWidget *w, const QPointF &a, const QPointF &b, const QPointF &a2, const QPointF &b2, int ms)
+    {
+        if (gone(w))
+            return;
+        const qreal r = w->devicePixelRatioF();
+        const QPoint origin = plat::droid::onScreen(w, QPoint(0, 0));
+        QString s = QStringLiteral("pinch %1").arg(ms);
+        for (const QPointF &p : {a, b, a2, b2}) {
+            const QPointF g = w->mapToGlobal(p) * r + QPointF(origin);
+            s += QStringLiteral(" %1 %2").arg(g.x(), 0, 'f', 1).arg(g.y(), 0, 'f', 1);
+        }
+        m_way += QStringLiteral("two fingers, from %1 to %2 apart; ").arg(QLineF(a, b).length(), 0, 'f', 0).arg(QLineF(a2, b2).length(), 0, 'f', 0);
+        m_at = w->mapToGlobal(b2);
+        m_lastTap.start();
+        give({s});
     }
 
 private:
@@ -4888,6 +4935,238 @@ void caseAW15()
         }
         check(wholeText(w), who + QStringLiteral("... and its texts are as they were"));
         check(w->project()->save(&err), who + QStringLiteral("(saved)"), err);
+    }
+    noKeyboardAttached(false);
+    outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 30000);
+    settle(1500);
+    leaveWindowsOpen(false);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W16 the revision pass, by hand
+// (Android 0.116.0) On the screen of a 12-inch tablet, with a finger, wide, in English, and with a pen, upright, in German: the book as finished pages; pages
+// turned; the page made larger with two fingers; some words marked (the finger over them, the pen with a line at their foot); a note typed on the on-screen
+// keyboard, with the field and its buttons above it; a few strokes by hand; Android's Back closes one thing after the other; the item in the to-do list at the
+// side of the text, and Done. The text is the same afterwards.
+void caseAW16()
+{
+    using revision::Marks;
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    noKeyboardAttached(true);
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    QStringList books;
+    for (int i = 0; i < 2; ++i) {
+        books << smallProject(ctx().work + QStringLiteral("/aw16-%1").arg(i), QStringLiteral("The Lighthouse Keeper and the Twelfth Ship"));
+        QString err;
+        auto p = Project::open(books[i], &err);
+        check(p != nullptr, QStringLiteral("(the book)"), err);
+        if (!p)
+            return;
+        // (several pages: the chapters get some more to tell)
+        for (BinderItem *t : p->draft()->children) {
+            QTextCursor c(p->docs()->text(t->id));
+            c.movePosition(QTextCursor::End);
+            for (int k = 1; k <= 18; ++k)
+                c.insertText(QStringLiteral("\nOn the %1th evening the lamp was lit at eight, and the harbor lay so still that the bell of the last buoy could be heard in every room of the house.").arg(k + 3));
+        }
+        check(p->save(&err), QStringLiteral("(... with several pages)"), err);
+    }
+    MainWindow *w = openWindow(books[0]);
+    if (!w || !w->project())
+        return;
+    for (const auto &[tool, way] : {std::pair(Tool::Finger, 0), std::pair(Tool::Pen, 1)}) {
+        const bool finger = tool == Tool::Finger;
+        Round r(tool, way, seed, w);
+        const QString &who = r.who;
+        if (way)
+            w->openProject(books[way]);
+        settle(1200);
+        QAction *command = w->findChild<QAction *>(QStringLiteral("revisionPass"));
+        check(command && command->isEnabled() && w->project() && !Marks::anyIn(w->project()->folderPath()), who + QStringLiteral("(a book without marks is open)"));
+        if (!command || !w->project())
+            return;
+        const auto allTexts = [&] {
+            QStringList l;
+            for (BinderItem *t : w->project()->draft()->children)
+                l << w->project()->docs()->text(t->id)->toPlainText();
+            return l;
+        };
+        const QStringList texts = allTexts();
+
+        step(who + QStringLiteral("Project > Revision Pass shows the finished pages"));
+        command->trigger();
+        QPointer<RevisionWindow> rw;
+        waitFor([&] {
+            for (QWidget *t : QApplication::topLevelWidgets())
+                if (auto *x = qobject_cast<RevisionWindow *>(t); x && x->isVisible())
+                    rw = x;
+            return rw && rw->pages()->book() && !rw->isMaking();
+        }, 60000);
+        check(rw && rw->pages()->book() && rw->pages()->book()->pageCount() >= 4, who + QStringLiteral("the pages are there"), rw && rw->pages()->book() ? QString::number(rw->pages()->book()->pageCount()) : QStringLiteral("no pages"));
+        if (!rw || !rw->pages()->book())
+            return;
+        settle(1500);
+        r.whole(rw, QStringLiteral("the window with the pages"));
+        r.picture("revision-pages");
+        RevisionPages *v = rw->pages();
+        QWidget *on = v->viewport();
+        Marks *marks = w->project()->revisionMarks();
+        const double wide = on->width(), high = on->height();
+        v->setPage(0);
+        settle(400);
+        if (finger) {
+            r.hand.begin(r.tag + QStringLiteral(" turn"));
+            r.hand.draw(on, {{wide * 0.7, high * 0.5}, {wide * 0.3, high * 0.53}}, 260, 3);
+            check(waitFor([&] { return v->page() > 0; }, 2000), who + QStringLiteral("a finger turns the page"), r.hand.way());
+            r.hand.draw(on, {{wide * 0.3, high * 0.5}, {wide * 0.7, high * 0.53}}, 260, 3);
+            check(waitFor([&] { return v->page() == 0; }, 2000), who + QStringLiteral("... and back"), r.hand.way());
+        } else {
+            r.press(rw, "revisionPageNext");
+            check(waitFor([&] { return v->page() > 0; }, 2000), who + QStringLiteral("... the next page is there"));
+            r.press(rw, "revisionPagePrev");
+            check(waitFor([&] { return v->page() == 0; }, 2000), who + QStringLiteral("... and the one before"));
+        }
+
+        // where these words stand on the screen now
+        const QString words = QStringLiteral("lighthouse keeper counted");
+        const auto place = [&] {
+            const int at = int(v->book()->text().indexOf(words));
+            const int page = at < 0 ? -1 : v->book()->pageOf(at);
+            const QList<QRectF> area = page < 0 ? QList<QRectF>() : v->book()->area(page, at, at + int(words.size()));
+            return area.isEmpty() ? QRectF() : QRectF(v->toView(page, area.first().topLeft()), v->toView(page, area.first().bottomRight()));
+        };
+        const auto seen = [&] { return QRectF(on->rect()).contains(place()); };
+        check(!place().isEmpty() && seen(), who + QStringLiteral("(the words to be marked are in sight)"));
+        if (place().isEmpty())
+            return;
+
+        step(who + QStringLiteral("two fingers make the page larger"));
+        {
+            const double before = v->scale();
+            const QPointF c(qBound(190.0, place().center().x(), wide - 190), qBound(60.0, place().center().y(), high - 60));
+            r.hand.twoFingers(on, c - QPointF(80, 8), c + QPointF(80, 8), c - QPointF(150, 15), c + QPointF(150, 15), 420);
+            settle(600);
+            const double times = v->scale() / before;
+            check(times > 1.5 && times < 2.3, who + QStringLiteral("... as much as the fingers went apart"), QStringLiteral("%1 times, %2").arg(times).arg(r.hand.way()));
+            check(seen() && marks->count() == 0, who + QStringLiteral("... what was under them is still in sight, and nothing is marked"));
+            r.picture("revision-larger");
+            if (!seen()) {
+                v->setZoom(0);
+                settle(600);
+            }
+        }
+
+        step(who + QStringLiteral("some words are marked"));
+        if (finger)
+            r.press(rw, "revisionFinger");
+        {
+            const QRectF p = place();
+            r.hand.begin(r.tag + QStringLiteral(" mark"));
+            const double y = finger ? p.center().y() : p.top() + 0.88 * p.height();
+            r.hand.draw(on, {{p.left() + 3, y}, {p.right() - 3, y}}, 700, qMin(2.0, 0.08 * p.height()));
+            check(waitFor([&] { return marks->count() == 1; }, 3000), who + QStringLiteral("one mark is made"), QStringLiteral("%1 marks, %2").arg(marks->count()).arg(r.hand.way()));
+        }
+        if (marks->count() != 1)
+            return;
+        const QString id = marks->all().first().id;
+        check(marks->mark(id)->at.passage.contains(words), who + QStringLiteral("... of these words"), marks->mark(id)->at.passage);
+        RevisionBubble *bubble = rw->bubble();
+        settle(700);
+        const auto bubbleSeen = [&] { return rw->rect().contains(QRect(bubble->mapTo(rw.data(), QPoint(0, 0)), bubble->size())); };
+        check(bubble->isVisible() && !keyboardOpen(), who + QStringLiteral("what belongs to it opens, without the keyboard"));
+        check(cutOff(bubble).isEmpty() && bubbleSeen(), who + QStringLiteral("... nothing of it cut off"), cutOff(bubble).join(QLatin1String("; ")));
+        r.picture("revision-mark");
+
+        step(who + QStringLiteral("a note is typed"));
+        auto *field = bubble->findChild<QPlainTextEdit *>(QStringLiteral("bubbleNote"));
+        check(field && field->isVisible(), who + QStringLiteral("(the field for it is there)"));
+        if (!field)
+            return;
+        r.type(field, field->viewport(), {QStringLiteral("fewer"), QStringLiteral("ships"), QStringLiteral("here")}, [&] { return field->toPlainText(); }, QStringLiteral("the note"));
+        const auto foot = [&] { return bubble->mapToGlobal(QPoint(0, bubble->height() - 1)).y(); };
+        check(foot() < plat::droid::keyboardEdge(rw), who + QStringLiteral("... its buttons stand above the keyboard, too"), QStringLiteral("they end at %1, the keyboard begins at %2").arg(foot()).arg(plat::droid::keyboardEdge(rw)));
+        check(waitFor([&] { return marks->mark(id) && marks->mark(id)->note.contains(QLatin1String("fewer ships here"), Qt::CaseInsensitive); }, 5000), who + QStringLiteral("the note is kept although the field is still open"),
+              marks->mark(id) ? marks->mark(id)->note : QStringLiteral("no mark"));
+        r.picture("revision-keyboard");
+        r.press(bubble, "bubbleClose");
+        check(waitFor([&] { return !bubble->isVisible(); }, 3000), who + QStringLiteral("Close closes it, with the keyboard open"), r.hand.way());
+        putKeyboardAway();
+        if (!marks->mark(id))
+            return;
+
+        step(who + QStringLiteral("a tap on the mark opens it again, and a note by hand"));
+        {
+            r.hand.begin(r.tag + QStringLiteral(" the mark"));
+            r.hand.setBrief(true);
+            r.hand.tap(on, v->markRect(id) & on->rect());
+            r.hand.setBrief(false);
+            check(waitFor([&] { return bubble->isVisible() && bubble->id() == id; }, 3000) && marks->count() == 1, who + QStringLiteral("a tap on the mark opens it"), r.hand.way());
+            settle(500);
+            r.press(bubble, "bubbleByHand");
+            auto *ink = bubble->findChild<InkNote *>(QStringLiteral("revisionInk"));
+            check(ink && waitFor([&] { return ink->isVisible(); }, 2000), who + QStringLiteral("the field for writing by hand opens"));
+            settle(500);
+            if (ink && ink->isVisible()) {
+                check(bubbleSeen() && !keyboardOpen(), who + QStringLiteral("... all of it in sight, without the keyboard"));
+                const int page = v->page();
+                const double zoom = v->zoom();
+                const auto strokes = [&] { return marks->mark(id) ? int(marks->mark(id)->ink.value(QStringLiteral("strokes")).toArray().size()) : -1; };
+                r.hand.begin(r.tag + QStringLiteral(" ink"));
+                r.hand.draw(ink, {{30, 30}, {50, 80}, {70, 35}, {90, 80}, {110, 30}}, 600, 2);
+                r.hand.draw(ink, {{140, 55}, {200, 50}}, 250, 2);
+                check(waitFor([&] { return strokes() == 2; }, 3000), who + QStringLiteral("two strokes are kept"), QStringLiteral("%1, %2").arg(strokes()).arg(r.hand.way()));
+                check(v->page() == page && v->zoom() == zoom && marks->count() == 1, who + QStringLiteral("... and the page below did not move"));
+            }
+            r.picture("revision-by-hand");
+        }
+        if (finger) {
+            outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+            check(waitFor([&] { return !bubble->isVisible(); }, 3000) && rw && rw->isVisible(), who + QStringLiteral("Android's Back closes what belongs to the mark, the pages stay"));
+            settle(600);
+            outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+            check(waitFor([&] { return !rw || !rw->isVisible(); }, 4000) && w->isVisible(), who + QStringLiteral("... and once more closes the pages"));
+        } else {
+            r.press(rw, "revisionClose");
+            check(waitFor([&] { return !rw || !rw->isVisible(); }, 4000) && w->isVisible(), who + QStringLiteral("Close closes the pages"));
+        }
+        if (rw)
+            rw->close();
+        settle(900);
+
+        step(who + QStringLiteral("the to-do list beside the text"));
+        if (auto *show = w->findChild<QAction *>(QStringLiteral("revisionList")))
+            show->trigger();
+        settle(1200);
+        RevisionList *list = nullptr;
+        for (RevisionList *l : w->findChildren<RevisionList *>())
+            if (l->isVisible())
+                list = l;
+        auto *items = list ? list->findChild<QListWidget *>(QStringLiteral("revisionItems")) : nullptr;
+        check(items && items->isVisible() && list->shown() == QStringList{id}, who + QStringLiteral("the list is there, with the one item"), list ? list->shown().join(QLatin1Char(' ')) : QStringLiteral("no list"));
+        if (!items || !items->isVisible())
+            return;
+        r.picture("revision-list");
+        QListWidgetItem *item = nullptr;
+        for (int i = 0; i < items->count(); ++i)
+            if (items->item(i)->data(Qt::UserRole).toString() == id)
+                item = items->item(i);
+        check(item, who + QStringLiteral("(its line is found)"));
+        if (item) {
+            items->scrollToItem(item);
+            settle(300);
+            r.tap(items->viewport(), items->visualItemRect(item) & items->viewport()->rect(), QStringLiteral("item"));
+            check(waitFor([&] { return list->current() == id; }, 3000), who + QStringLiteral("a tap chooses it"), r.hand.way());
+            settle(900);
+            r.picture("revision-item");
+            r.press(list, "revisionDoneNext");
+            check(waitFor([&] { return marks->mark(id) && marks->mark(id)->done; }, 3000), who + QStringLiteral("the item is done"));
+        }
+        check(allTexts() == texts, who + QStringLiteral("the book's text is the same, letter by letter"));
+        QString err;
+        check(w->project()->save(&err) && marks->flush(&err) && Marks::anyIn(w->project()->folderPath()), who + QStringLiteral("(saved, with its mark)"), err);
     }
     noKeyboardAttached(false);
     outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 30000);
