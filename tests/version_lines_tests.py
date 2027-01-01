@@ -104,8 +104,8 @@ try:
     one = names("packaging/linux/build-appimage.sh", ("OUT",))
     check("... build-appimage.sh: Quillbinder-1.0.0-x86_64.AppImage", "[B/Quillbinder-1.0.0-x86_64.AppImage]" in one, one)
     full = names("packaging/linux/build-full-appimage.sh", ("IN", "OUT"))
-    check("... build-full-appimage.sh: Quillbinder-1.0.0-x86_64.AppImage in, Quillbinder-1.0.0-full-x86_64.AppImage out",
-          "[B/Quillbinder-1.0.0-x86_64.AppImage]" in full and "[B/Quillbinder-1.0.0-full-x86_64.AppImage]" in full, full)
+    check("... build-full-appimage.sh: Quillbinder-1.0.0-x86_64.AppImage in, Quillbinder-1.0.0-Linux.AppImage out",
+          "[B/Quillbinder-1.0.0-x86_64.AppImage]" in full and "[B/Quillbinder-1.0.0-Linux.AppImage]" in full, full)
     upd = [l for l in read("packaging/linux/build-update.sh").splitlines() if '-update.qbpkg"' in l]
     r = bash("APP_ID=quillbinder VERSION=1.0.0 OUT=O\necho %s" % upd[0].strip().rstrip("\\").strip().replace('"$OUT/$APP_ID-$VERSION-update.qbpkg"', '"$OUT/$APP_ID-$VERSION-update.qbpkg"'))
     check("... build-update.sh: quillbinder-1.0.0-update.qbpkg", "O/quillbinder-1.0.0-update.qbpkg" in r.stdout and "--" not in r.stdout, r.stdout + r.stderr)
@@ -121,19 +121,31 @@ try:
     # the release text, the update file and the download page take the names
     dd = os.path.join(dry, "dist")
     os.makedirs(dd)
-    files = ["Quillbinder-1.0.0-x86_64.AppImage", "Quillbinder-1.0.0-full-x86_64.AppImage", "quillbinder-1.0.0-update.qbpkg", "SHA256SUMS.txt"]
+    files = ["Quillbinder-1.0.0-x86_64.AppImage", "Quillbinder-1.0.0-Linux.AppImage", "quillbinder-1.0.0-update.qbpkg", "SHA256SUMS.txt"]
     for f in files:
         open(os.path.join(dd, f), "wb").write(b"x")
     r = run([sys.executable, "-I", os.path.join(dcopy, "tools", "release-notes.py"), dd])
     check("... release-notes.py: no label in the headline, no \"version\" warning, the files named",
-          r.returncode == 0 and r.stdout.startswith("**Quillbinder 1.0.0**") and "This is a" not in r.stdout and "| Quillbinder-1.0.0-full-x86_64.AppImage |" in r.stdout
+          r.returncode == 0 and r.stdout.startswith("**Quillbinder 1.0.0**") and "This is a" not in r.stdout and "| Quillbinder-1.0.0-Linux.AppImage |" in r.stdout
           and "## What is new in 1.0.0" in r.stdout, r.stdout[:400] + r.stderr[-300:])
+    # 0.116.0: the placeholder of the documents stood in the release text of 0.114.0 and 0.115.0 and in the window of the check for updates
+    changes = os.path.join(dcopy, "docs", "CHANGES.md")
+    with open(changes, encoding="utf-8") as fh:
+        text = fh.read()
+    with open(changes, "w", encoding="utf-8") as fh:
+        fh.write(text.replace("## 1.0.0", "## 1.0.0\n\n- **Closing {{APP}} asks nothing any more.** {{APP}} saves at once.", 1))
+    r = run([sys.executable, "-I", os.path.join(dcopy, "tools", "release-notes.py"), dd])
+    short = run([sys.executable, "-I", os.path.join(dcopy, "tools", "release-notes.py"), "--whats-new"])
+    check("... release-notes.py fills in the program's name, in the text on GitHub and in the short lines",
+          "- **Closing Quillbinder asks nothing any more.** Quillbinder saves at once." in r.stdout and "{{" not in r.stdout
+          and "Closing Quillbinder asks nothing any more" in short.stdout and "{{" not in short.stdout, r.stdout[-600:] + short.stdout[:300] + r.stderr[-300:])
     out = os.path.join(dry, "feed.json")
     r = run([sys.executable, "-I", os.path.join(dcopy, "tools", "update-feed.py"), "--dist", dd, "--tag", "v1.0.0", "--repo", "a/b", "--out", out])
     prog = json.load(open(out, encoding="utf-8"))["systems"]["linux-x86_64"]["program"] if r.returncode == 0 else {}
     check("... update-feed.py: version 1.0.0, label \"\", the AppImage and its full version in the release v1.0.0",
           prog.get("version") == "1.0.0" and prog.get("label") == "" and prog.get("appimage", {}).get("url", "").endswith("/releases/download/v1.0.0/Quillbinder-1.0.0-x86_64.AppImage")
-          and prog.get("appimageFull", {}).get("url", "").endswith("/v1.0.0/Quillbinder-1.0.0-full-x86_64.AppImage"), r.stderr[-300:] + str(prog)[:300])
+          and prog.get("appimageFull", {}).get("url", "").endswith("/v1.0.0/Quillbinder-1.0.0-Linux.AppImage"), r.stderr[-300:] + str(prog)[:300])
+    check("... and update-feed.py in the lines that the check for updates shows", "Closing Quillbinder asks nothing any more." in prog.get("whatsNew", []) and "{{" not in str(prog), str(prog)[:400])
     names_dir = os.path.join(dry, "names")
     os.makedirs(names_dir)
     for f in files[:3]:
@@ -143,7 +155,7 @@ try:
     html = read("index.html", site) if r.returncode == 0 else ""
     # (0.103.1, item 218: the page's title has no version; the file names say it)
     check("... download-page.py: the page takes tag v1.0.0 and the names, shows the 1.0.0 files, no \"test version\" sentence",
-          r.returncode == 0 and "releases/download/v1.0.0/Quillbinder-1.0.0-full-x86_64.AppImage" in html and "<h1>Quillbinder</h1>" in html
+          r.returncode == 0 and "releases/download/v1.0.0/Quillbinder-1.0.0-Linux.AppImage" in html and "<h1>Quillbinder</h1>" in html
           and "test version" not in html and "This is a" not in html, r.stderr[-300:])
 finally:
     shutil.rmtree(dry, ignore_errors=True)
