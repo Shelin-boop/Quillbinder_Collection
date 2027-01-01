@@ -230,8 +230,7 @@ int main(int argc, char **argv)
             QFile::setPermissions(bdir + QLatin1Char('/') + QFileInfo(appImage).fileName(), QFile::permissions(appImage));
             int rc = 0;
             const QString out = run(QStringLiteral("bash"), {kSource + QStringLiteral("/packaging/linux/build-full-appimage.sh"), bdir, dist}, &rc);
-            const QString full = bdir + QStringLiteral("/Quillbinder-%1-full-%2-x86_64.AppImage")
-                                            .arg(QLatin1String(QB_APP_VERSION), shown.mid(int(qstrlen(QB_APP_VERSION)) + 1));
+            const QString full = bdir + QStringLiteral("/Quillbinder-%1-Linux.AppImage").arg(QLatin1String(QB_APP_VERSION)); // (0.116.0: tools/file_names.py)
             check(rc == 0 && QFile::exists(full) && out.contains(QStringLiteral("(%1 add-ons inside)").arg(ids.size()))
                       && QFileInfo(full).size() > QFileInfo(appImage).size() + 10 * 1000 * 1000,
                   QStringLiteral("build-full-appimage.sh makes the full version: the AppImage with all %1 add-ons inside").arg(ids.size()),
@@ -278,7 +277,7 @@ int main(int argc, char **argv)
         for (const QString &n : {QStringLiteral("Quillbinder-%1%2-x86_64.AppImage").arg(v, dashLabel), QStringLiteral("quillbinder-%1-update.qbpkg").arg(v),
                                  QStringLiteral("SHA256SUMS.txt")})
             writeFile(dist.path() + QLatin1Char('/') + n, QByteArray());
-        writeFile(dist.path() + QStringLiteral("/Quillbinder-%1-full%2-x86_64.AppImage").arg(v, dashLabel), QByteArray());
+        writeFile(dist.path() + QStringLiteral("/Quillbinder-%1-Linux.AppImage").arg(v), QByteArray());
         for (const QString &n : {QStringLiteral("media-playback.qbpkg"), QStringLiteral("media-extra-formats.qbpkg"),
                                  QStringLiteral("media-all-formats.qbpkg"), QStringLiteral("themes-extra.qbpkg")}) {
             const QString built = kBuild + QStringLiteral("/addons-dist/") + n;
@@ -291,7 +290,7 @@ int main(int argc, char **argv)
         check(rc == 0 && notes.contains(QLatin1String("download **media-all-formats.qbpkg**")) && at > 0
                   && at < notes.indexOf(QLatin1String("| media-extra-formats.qbpkg")) && !notes.contains(QLatin1String("| media-playback.qbpkg")) // (0.100.0: Media Playback is a part of the program)
                   && notes.contains(QLatin1String("one package for the commonly used formats"))
-                  && notes.contains(QStringLiteral("| Quillbinder-%1-full%2-x86_64.AppImage | **The full version**").arg(v, dashLabel))
+                  && notes.contains(QStringLiteral("| Quillbinder-%1-Linux.AppImage | **The full version**").arg(v))
                   && notes.contains(QLatin1String("the full version, which also has the extra video and audio formats and the engine packages")),
               QStringLiteral("the release text names the one media package in the steps and first among the add-ons"), notes.left(2500));
         const QString news = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("release-notes.py"), QStringLiteral("--whats-new")}, &rc);
@@ -329,7 +328,7 @@ int main(int argc, char **argv)
         check(download > 0 && download < 1500
                   // (0.108.0: one file per system, the full version; the program alone is no longer released)
                   && !readme.contains(QStringLiteral("(%1Quillbinder-%2-x86_64.AppImage)").arg(dl, tag.mid(1)))
-                  && readme.contains(QStringLiteral("(%1Quillbinder-%2-full%3-x86_64.AppImage)").arg(dl, QLatin1String(QB_APP_VERSION), dashLabel))
+                  && readme.contains(QStringLiteral("(%1Quillbinder-%2-Linux.AppImage)").arg(dl, QLatin1String(QB_APP_VERSION)))
                   && readme.contains(QLatin1String("**the full version**"), Qt::CaseInsensitive)
                   && readme.contains(QLatin1String("(https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest)")),
               QStringLiteral("README: near the top, a direct link to this version's full AppImage, and to the newest release"),

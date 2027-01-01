@@ -11,7 +11,9 @@
 #include <QHBoxLayout>
 #include <QInputMethodEvent>
 #include <QKeyEvent>
+#include <QMouseEvent>
 #include <QPainter>
+#include <QPointingDevice>
 #include <QScreen>
 #include <QTabletEvent>
 
@@ -42,14 +44,12 @@ ColorPickButton::ColorPickButton(Kind kind, QWidget *parent) : QToolButton(paren
     m_showTimer.setInterval(350);
     m_hideTimer.setSingleShot(true);
     m_hideTimer.setInterval(450);
-    connect(&m_showTimer, &QTimer::timeout, this, &ColorPickButton::showPopup);
-    connect(&m_hideTimer, &QTimer::timeout, this, [this] {
-        // gone only when the mouse is neither on the button nor on the colors
-        const QPoint g = QCursor::pos();
-        if (rect().contains(mapFromGlobal(g)) || (m_popup && m_popup->isVisible() && m_popup->geometry().contains(g)))
-            return;
-        hidePopup();
+    connect(&m_showTimer, &QTimer::timeout, this, [this] {
+        // (a click that came sooner has opened them already: they stay the click's, and the next click closes them)
+        if (!m_popup || !m_popup->isVisible())
+            showPopup();
     });
+    connect(&m_hideTimer, &QTimer::timeout, this, &ColorPickButton::pointerGone);
     // 0.115.0: a click opens the colors. It applied the color used last, which the bar does not show any more, and a finger
     // had no way to the other colors
     connect(this, &QToolButton::clicked, this, [this] {
@@ -135,6 +135,25 @@ void ColorPickButton::leaveEvent(QEvent *e)
     QToolButton::leaveEvent(e);
     m_showTimer.stop();
     m_hideTimer.start();
+}
+
+void ColorPickButton::mousePressEvent(QMouseEvent *e)
+{
+    const QPointingDevice *by = e->pointingDevice();
+    m_byHand = by && (by->type() == QInputDevice::DeviceType::Stylus || by->type() == QInputDevice::DeviceType::TouchScreen);
+    QToolButton::mousePressEvent(e);
+}
+
+void ColorPickButton::pointerGone()
+{
+    // gone only when the mouse is neither on the button nor on the colors
+    const QPoint g = QCursor::pos();
+    if (rect().contains(mapFromGlobal(g)) || (m_popup && m_popup->isVisible() && m_popup->geometry().contains(g)))
+        return;
+    // (a pen that lifts passes over what is beside the button: what its tap has opened stays open until the next tap)
+    if (m_byClick && m_byHand)
+        return;
+    hidePopup();
 }
 
 void ColorPickButton::showPopup()
@@ -289,12 +308,8 @@ void ColorPickPopup::leaveEvent(QEvent *e)
     QFrame::leaveEvent(e);
     // the button decides (the mouse may be on its way back to it)
     QTimer::singleShot(450, m_owner, [o = QPointer<ColorPickButton>(m_owner)] {
-        if (!o)
-            return;
-        const QPoint g = QCursor::pos();
-        if (o->rect().contains(o->mapFromGlobal(g)) || (o->popup() && o->popup()->geometry().contains(g)))
-            return;
-        o->hidePopup();
+        if (o)
+            o->pointerGone();
     });
 }
 
