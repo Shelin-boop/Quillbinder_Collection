@@ -3,6 +3,34 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.116.0 beta (Android)
+
+<!-- 0.116 part: the NAS is the main server of a project put on it -->
+
+- **A device that hosted a project for a while gives it back to your NAS server again.** When {{APP}} was open on the PC while the server was switched off, or its locks were closed, and no other device was there, the PC tried again and again to be made the host. If it
+  hosted the project later, those old tries kept it from giving the project back, for good and without a word: the server only followed, and closing {{APP}} showed "Close and Stop Hosting" each time. A project in that state is put right by the update. No text was lost by it.
+- **The server's page says when the device that hosts a project cannot be reached.** A few seconds after that device was switched off, the page said again that it hosts the project and that "The copy here is up to date".
+- **A device that is alone no longer tries every 15 seconds to be made the host.** It waits until another device is there that can agree. A NAS whose PC is switched off no longer writes to its drives for it all night.
+
+<!-- 0.116 part: who appears where -->
+
+<!-- 0.116 part: the plot grid -->
+
+<!-- 0.116 part: the story timeline -->
+
+<!-- 0.116 part: the world of a series -->
+
+<!-- 0.116 part: the revision pass -->
+
+<!-- 0.116 part: the file names -->
+
+- **The downloads have the same kind of name on every system.** Version, system, and, where a file is not the program itself, what it is: *Quillbinder-0.116.0-Linux.AppImage*, *Quillbinder-0.116.0-Windows.exe*, *Quillbinder-0.116.0-Android.apk*, *Quillbinder-0.116.0-Linux-Sync-Server.tar.gz*,
+  *Quillbinder-0.116.0-Linux-NAS-Server.tar.gz*, and the translation server for Linux and for Windows. The word "beta" stands on the release page and in the program, no longer in the names. **Check for Updates** in earlier versions finds the new files.
+
+<!-- 0.116 part: small repairs -->
+
+- **The setup text for the NAS names the right version of the server.** **Help > NAS Server and Encryption Guide** on a tablet hands out the text for the Docker app. In 0.114 and 0.115 that text still asked for server 0.113. If you set up your server with it, write `0.116` at the end of the line that begins with `image:` and press **Deploy** again.
+
 ## 0.115.0 beta (Android)
 
 - **The NAS server gets a project back also when a file in the project's folder was changed from outside.** After an update to 0.114, one foreign or older file in the folder, for example a copy made by OneDrive, was enough: the PC kept hosting for good, and the

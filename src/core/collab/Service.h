@@ -159,6 +159,7 @@ public:
     bool isHosting(const QString &uuid) const;
     HostSession *hostSession(const QString &uuid) const;
     ClientSession *clientSession(const QString &uuid) const; // also the loopback session of a hosted project
+    bool worksAlone(const QString &uuid) const; // the host is away, and this device goes on by itself: clientSession() is the loopback session then, and Ready
 
     // ---- joining
     // joins `uuid` hosted by the paired device `hostDeviceId`; the replica is made under the replicas folder. The address is where
@@ -460,7 +461,6 @@ private:
     // 0.113.0, for KeyAccess
     HostSession *servingHost(const QString &uuid) const;     // the session that serves the other devices, when this device hosts the project
     ClientSession *remoteSession(const QString &uuid) const; // ... the one with the host, when another one does
-    bool worksAlone(const QString &uuid) const;
     QByteArray identityOf(const QString &uuid, const QString &device) const;
     void keysChanged(const QString &uuid);
     void noteReseal(const QString &folder);

@@ -25,7 +25,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## The hosting goes back to the server, closing without a question (0.115.0)
 
-- `qb_v0115h_tests` is in Linux's line only: it needs the real server program. It covers `src/core/collab/HandToServer.*` and `ClientSession::compareAll`, which are the same files here.
+- `qb_v0115h_tests` is in Linux's line only: it needs the real server program. It covers `src/core/collab/HandToServer.*` and `ClientSession::compareAll`, which are the same files here. Its part "votes" (0.116.0, old votes no longer keep the hosting) covers `Election.*`, `Handover.cpp`, and `Authority.*`; without a server they are tested in `ls6` here. On a PC it runs against this line's code, too (outside the repository).
 - `v0114f` has the part `unlike` since then: the same fault between two devices, with an older text, an unknown file beside a missing note, and an older project file.
 
 ## v0115b, v0115k (0.115.0: the color buttons of the format bar; the list of encrypted projects and the recovery sheet)
