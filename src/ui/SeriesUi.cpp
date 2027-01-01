@@ -1046,10 +1046,12 @@ void SeriesDialog::fillKnown()
     QMap<QString, QPair<QString, int>> bySeries; // series -> a folder, how many books
     QHash<QString, QString> titles;
     for (const series::Place &p : series::places::all()) {
-        if (p.replaced || series::places::same(p.folder, m_project->folderPath()) || !QFileInfo(p.folder).isDir())
+        const bool distant = series::places::onNetwork(p.folder); // (not looked at here: another computer may take long to answer)
+        if (p.replaced || series::places::same(p.folder, m_project->folderPath()) || (!distant && !QFileInfo(p.folder).isDir()))
             continue;
         auto &e = bySeries[p.series];
-        e.first = p.folder;
+        if (e.first.isEmpty() || !distant)
+            e.first = p.folder;
         ++e.second;
         titles.insert(p.series, p.seriesTitle);
     }

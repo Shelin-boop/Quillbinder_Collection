@@ -36,15 +36,19 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSignalSpy>
 #include <QSpinBox>
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextCursor>
+#include <QThread>
+#include <QTimer>
 #include <QTranslator>
 #include <QTreeWidget>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <functional>
 #include <memory>
@@ -905,6 +909,7 @@ static void copies(const QString &W)
 #include "v0116s_window.h"
 #include "v0116s_clicks.h"
 #include "v0116s_files.h"
+#include "v0116s_away.h"
 
 int main(int argc, char **argv)
 {
@@ -932,7 +937,11 @@ int main(int argc, char **argv)
     const struct {
         const char *name;
         void (*run)(const QString &);
-    } parts[] = {{"rules", rules}, {"books", books}, {"states", states}, {"two", two}, {"faults", faults}, {"copies", copies}, {"together", together}, {"locked", locked}, {"window", window}, {"files", files}, {"saveas", saveAs}, {"speed", speed}, {"clicks", clicks}, {"tablet", tablet}};
+    } parts[] = {{"rules", rules}, {"books", books}, {"states", states}, {"two", two}, {"faults", faults}, {"copies", copies}, {"away", away},
+#ifdef Q_OS_WIN
+                 {"held", held},
+#endif
+                 {"together", together}, {"locked", locked}, {"window", window}, {"files", files}, {"saveas", saveAs}, {"speed", speed}, {"clicks", clicks}, {"tablet", tablet}};
     for (const auto &p : parts)
         if (only.isEmpty() || only == QLatin1String(p.name)) {
             QTemporaryDir w;

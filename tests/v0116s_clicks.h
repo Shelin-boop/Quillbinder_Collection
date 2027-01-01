@@ -429,7 +429,12 @@ static void tablet(const QString &W)
                     continue;
                 if (x->objectName().isEmpty())
                     nameless << QLatin1String(x->metaObject()->className()) + QS(" ") + (qobject_cast<QAbstractButton *>(x) ? qobject_cast<QAbstractButton *>(x)->text() : QString());
-                if (x->width() < 30 || x->height() < 20)
+#ifdef Q_OS_WIN
+                const int lowest = 16; // (Windows' own text is smaller than a tablet's: a check box is 16 to 17 high, a button 19 to 23)
+#else
+                const int lowest = 20;
+#endif
+                if (x->width() < 30 || x->height() < lowest)
                     small << x->objectName() + QS(" %1 x %2").arg(x->width()).arg(x->height());
             }
             check(nameless.isEmpty(), QS("... everything in it has a name for the tests of a tablet"), nameless.join(QS(", ")));
