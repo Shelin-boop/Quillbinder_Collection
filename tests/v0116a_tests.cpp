@@ -20,6 +20,8 @@
 #include "core/Objects.h"
 #include "core/StoryBoard.h"
 #include "ui/AppSettings.h"
+#include "ui/LiveSyncControl.h"
+#include "ui/LiveSyncDialogs.h"
 #include "ui/MainWindow.h"
 #include "ui/PenInput.h"
 #include "ui/RevisionList.h"
@@ -35,23 +37,28 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QComboBox>
 #include <QIcon>
+#include <QInputDialog>
 #include <QImage>
 #include <QInputMethod>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
 #include <QListWidget>
+#include <QMainWindow>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPointingDevice>
 #include <QPushButton>
+#include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStyleFactory>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QToolButton>
 #include <QTranslator>
 
@@ -601,6 +608,74 @@ static void storyWindow(const QString &dir)
     }
 }
 
+// The window Transfer Hosting... of a project that has a main server: two long sentences above the list. On a tablet held upright they made the window
+// wider than the screen (a line of an input dialog is not broken by itself)
+static void transferWindow()
+{
+    struct Fake : livesync::FakeLiveSyncControl {
+        QString handed;
+        QList<livesync::AccessEntry> access(const QString &) const override
+        {
+            QList<livesync::AccessEntry> out;
+            for (const char *name : {"Quill Server", "Desk by the Window"}) {
+                livesync::AccessEntry e;
+                e.deviceId = QS("id of ") + QLatin1String(name);
+                e.name = QLatin1String(name);
+                e.role = livesync::AccessEntry::Editor;
+                e.online = true;
+                out << e;
+            }
+            return out;
+        }
+        QString mainServer(const QString &) const override { return QS("Quill Server"); }
+        void transferHosting(const QString &, const QString &device) override { handed = device; }
+    } fake;
+    livesync::setLiveSyncControl(&fake);
+    mobile::installCare();
+    const QFont before = QApplication::font();
+    QTranslator german;
+    for (const bool de : {false, true}) {
+        const QString in = de ? QS("German: ") : QS("English: ");
+        if (de && german.load(QS(":/translations/quillbinder_de.qm")))
+            QCoreApplication::installTranslator(&german);
+        for (const bool narrow : {false, true}) {
+            QMainWindow w;
+            w.resize(800, 1200);
+            w.show();
+            const int screen = w.screen()->availableGeometry().width();
+            if (narrow) { // (the letters so large that the longer sentence is a third wider than the screen)
+                QFont f = before;
+                const QString line = QCoreApplication::translate("LiveSync", "The server \"%1\" hosts this project whenever it is there.\nAnother device that you choose here keeps hosting it, until you hand it to the server again.").section(QLatin1Char('\n'), 1);
+                f.setPixelSize(qMax(8, int(20.0 * screen * 1.33 / [&] { QFont g = before; g.setPixelSize(20); return QFontMetricsF(g).horizontalAdvance(line); }())));
+                QApplication::setFont(f);
+            }
+            fake.handed.clear();
+            QString seen;
+            bool inside = false, whole = false;
+            QTimer::singleShot(400, &w, [&] {
+                auto *d = qobject_cast<QInputDialog *>(QApplication::activeModalWidget());
+                if (!d)
+                    return;
+                auto *text = d->findChild<QLabel *>();
+                auto *list = d->findChild<QComboBox *>();
+                seen = QS("window %1 x %2 on a screen of %3").arg(d->width()).arg(d->height()).arg(screen);
+                inside = d->width() <= screen && d->rect().contains(QRect(list->mapTo(d, QPoint(0, 0)), list->size()));
+                whole = text && text->height() >= text->heightForWidth(text->width()) && text->text().contains(QS("Quill Server"));
+                shot(d, QS("transfer-%1-%2").arg(narrow ? QS("narrow") : QS("wide"), de ? QS("de") : QS("en")));
+                list->setCurrentIndex(1);
+                d->accept();
+            });
+            const bool done = livesync::transferHostingFlow(&w, QS("project"));
+            QApplication::setFont(before);
+            check(inside && whole, in + (narrow ? QS("Transfer Hosting... with letters that are too large for one line: the window stays on the screen, and all of the text is in it")
+                                                : QS("Transfer Hosting... of a project with a main server: all of the text is in the window")), seen);
+            check(done && fake.handed == QS("id of Desk by the Window"), in + QS("... and the device that was chosen gets the project"), fake.handed);
+        }
+    }
+    QCoreApplication::removeTranslator(&german);
+    livesync::setLiveSyncControl(nullptr);
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -628,11 +703,13 @@ int main(int argc, char **argv)
     as.backupOnClose = as.backupOnOpen = false;
     as.save();
     theme::apply();
-    const QByteArray only = qgetenv("QB_V0116A_PART"); // (revision, story)
+    const QByteArray only = qgetenv("QB_V0116A_PART"); // (revision, story, transfer)
     if (only.isEmpty() || only == "revision")
         revisionPass(home.path());
     if (only.isEmpty() || only == "story")
         storyWindow(home.path());
+    if (only.isEmpty() || only == "transfer")
+        transferWindow();
     std::printf("%d failure(s)\n", failures);
     return failures ? 2 : 0;
 }

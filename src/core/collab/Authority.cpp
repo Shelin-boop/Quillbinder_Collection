@@ -389,6 +389,8 @@ QJsonObject AuthorityRecord::toJson() const
         o.insert(QStringLiteral("hoProof"), hoProof.toJson());
     if (!hoLocks.isEmpty())
         o.insert(QStringLiteral("hoLocks"), hoLocks);
+    if (hasBack)
+        o.insert(QStringLiteral("back"), back.toJson());
     return o;
 }
 
@@ -429,6 +431,7 @@ bool AuthorityRecord::fromJson(const QJsonObject &o, AuthorityRecord *out, QStri
         r.hoHasProof = true;
     }
     r.hoLocks = o.value(QStringLiteral("hoLocks")).toArray();
+    r.hasBack = Proof::fromJson(o.value(QStringLiteral("back")).toObject(), &r.back);
     r.saves = qint64(o.value(QStringLiteral("saves")).toDouble());
     if (r.state == AuthState::Retired && !r.hoHasProof)
         return fail(QStringLiteral("retired without its proof"));
@@ -735,7 +738,10 @@ void Authority::sendAuthorityTo(const QString &deviceId)
     QJsonArray c;
     for (const Proof &p : m_rec.chain)
         c.append(p.toJson());
-    sendTo(deviceId, proto::make(proto::T::AUTHORITY, m_cfg.project, {{QStringLiteral("chain"), c}, {QStringLiteral("membership"), m_members.toJson()}}));
+    QJsonObject o{{QStringLiteral("chain"), c}, {QStringLiteral("membership"), m_members.toJson()}};
+    if (const QJsonObject back = deviceId == mainServer() ? signedBack() : QJsonObject(); !back.isEmpty())
+        o.insert(QStringLiteral("back"), back);
+    sendTo(deviceId, proto::make(proto::T::AUTHORITY, m_cfg.project, o));
 }
 
 void Authority::broadcastAuthority()
@@ -761,6 +767,8 @@ void Authority::peerConnected(const QString &deviceId)
     m_online.insert(deviceId);
     if (deviceId == m_rec.host)
         resetHostContact();
+    else if (deviceId == mainServer())
+        m_handbackBlockedUntil = m_handbackTries = 0;
     if (m_inSync.contains(deviceId) && !m_syncSince.contains(deviceId) && m_cfg.clock)
         m_syncSince.insert(deviceId, m_cfg.clock->now());
     if (m_members.isMember(deviceId))
@@ -809,8 +817,10 @@ bool Authority::handleMessage(const QString &from, const QJsonObject &m)
     // only members take part in the hosting of a project; a device that is none claims something it has no right to
     if (!m_members.isMember(from))
         return refuse(from, m, QStringLiteral("UNKNOWN_DEVICE"), QStringLiteral("not a member"), true);
-    if (proto::is(type, proto::T::AUTHORITY))
+    if (proto::is(type, proto::T::AUTHORITY)) {
         onAuthority(from, m);
+        takeBack(from, m);
+    }
     else if (proto::is(type, proto::T::MEMBERSHIP))
         onMembership(from, m);
     else if (proto::is(type, proto::T::ELECTION_REQUEST))
@@ -823,8 +833,10 @@ bool Authority::handleMessage(const QString &from, const QJsonObject &m)
         m_handover->onReady(from, m);
     else if (proto::is(type, proto::T::HANDOVER_COMMIT))
         m_handover->onCommit(from, m);
-    else if (proto::is(type, proto::T::HANDOVER_DONE))
+    else if (proto::is(type, proto::T::HANDOVER_DONE)) {
         m_handover->onDone(from, m);
+        takeBack(from, m);
+    }
     else
         m_handover->onAbort(from, m);
     return true;
@@ -878,12 +890,14 @@ void Authority::onAuthority(const QString &from, const QJsonObject &m)
     bool hasNext = false;
     if (m.contains(QStringLiteral("membership"))) {
         QString why;
-        hasNext = Membership::fromJson(m.value(QStringLiteral("membership")).toObject(), &next, &why) && next.version > m_members.version;
+        hasNext = Membership::fromJson(m.value(QStringLiteral("membership")).toObject(), &next, &why) && next.version >= m_members.version;
     }
     bool took = false;
-    auto take = [&](const QString &signer) {
+    auto take = [&](const QString &signer, bool tie = false) {
         QString why;
-        if (!hasNext || signer.isEmpty() || !m_members.acceptsSuccessor(next, signer, &why))
+        Membership mine = m_members;
+        mine.version -= tie ? 1 : 0;
+        if (!hasNext || signer.isEmpty() || !mine.acceptsSuccessor(next, signer, &why))
             return false;
         took = true;
         m_members = next;
@@ -893,8 +907,20 @@ void Authority::onAuthority(const QString &from, const QJsonObject &m)
     };
     ChainResult r = verifyChain(chain, m_members, m_rec.chain);
     if (r.ok) {
-        if (!take(r.host))
-            take(m_rec.host);
+        // 0.116.0: ... or a host in between, from the last step on that both chains have. (The writer chose another main device while this one was off, and the
+        // device that hosted then gave the hosting on. Without its list, two hosts with the same epoch each went by their own order, and stayed hosts for good.)
+        int common = -1;
+        for (int i = 0; i < chain.size(); ++i)
+            if (m_rec.chain.contains(chain.at(i)))
+                common = i;
+        QStringList signers{r.host, m_rec.host};
+        for (int i = common; common >= 0 && i < chain.size(); ++i)
+            signers << chain.at(i).host;
+        // Two such hosts, each with a list of its own that has the same number: both take the same one of the two
+        const auto digest = [](const Membership &x) { return QCryptographicHash::hash(QJsonDocument(x.toJson()).toJson(QJsonDocument::Compact), QCryptographicHash::Sha256); };
+        const bool tie = hasNext && r.epoch == m_rec.epoch && r.host != m_rec.host && next.version == m_members.version && digest(next) < digest(m_members);
+        for (int i = 0; i < signers.size() && !took; ++i)
+            take(signers.at(i), tie);
     } else if (take(m_rec.host)) {
         // the current host's own new list may name the device the chain hands on to
         r = verifyChain(chain, m_members, m_rec.chain);
@@ -996,6 +1022,7 @@ bool Authority::adopt(const QList<Proof> &chain, const ChainResult &r, const QSt
     next.hoHash.clear();
     next.hoHasProof = false;
     next.hoLocks = QJsonArray();
+    next.hasBack = false;
     next.pendEpoch = next.pendSeq = 0;
     next.pendFrom.clear();
     next.pendHash.clear();
@@ -1017,6 +1044,7 @@ bool Authority::adopt(const QList<Proof> &chain, const ChainResult &r, const QSt
     m_handover->reset();
     resetHostContact();
     m_handbackBlockedUntil = 0;
+    m_handbackTries = 0;
     b->followHost(r.host, r.epoch);
     b->resyncFromHost();
     b->reunionDone(forkSeq, r.epoch);
@@ -1061,6 +1089,7 @@ bool Authority::publishMembership(QList<Member> members, QString *error)
     if (!next.signatureValid(&why) || !m_members.acceptsSuccessor(next, selfId(), &why))
         return fail(why);
     const Membership before = m_members;
+    const QString server = mainServer();
     m_members = next;
     if (!persistMembership()) {
         m_members = before;
@@ -1069,6 +1098,8 @@ bool Authority::publishMembership(QList<Member> members, QString *error)
     for (const QString &d : m_online)
         if (m_members.isMember(d))
             sendTo(d, proto::make(proto::T::MEMBERSHIP, m_cfg.project, {{QStringLiteral("membership"), m_members.toJson()}}));
+    if (const QString now = mainServer(); now != server && m_online.contains(now))
+        sendAuthorityTo(now); // (with the hand-over back to it)
     emit membershipChanged();
     return true;
 }
@@ -1139,6 +1170,9 @@ void Authority::tick()
     m_election->tick();
     if (m_dead)
         return;
+    checkTakeBack();
+    if (m_dead)
+        return;
     checkHandback();
     // (0.111.0) a member that is connected and does not follow this host has not heard of it (a message was lost): told again
     if (isHost() && m_cfg.clock->now() - m_announced >= 60 * 1000) {
@@ -1149,28 +1183,131 @@ void Authority::tick()
     }
 }
 
+QString Authority::mainServer() const
+{
+    const QStringList cands = m_members.hostCandidates();
+    return !cands.isEmpty() && m_cfg.isServer && m_cfg.isServer(cands.first()) ? cands.first() : QString();
+}
+
+void Authority::blockHandback()
+{
+    const bool server = !mainServer().isEmpty();
+    m_handbackBlockedUntil = m_cfg.clock->now() + (server ? qMin(kHandbackMs, kServerAgainMs << qMin(m_handbackTries, 8)) : kHandbackMs);
+    ++m_handbackTries;
+}
+
 void Authority::checkHandback()
 {
     if (m_rec.state != AuthState::Active || m_rec.host != selfId() || m_handover->running())
         return;
     const qint64 now = m_cfg.clock->now();
+    if (const qint64 s = m_cfg.backend->seq(); s != m_seqSeen) {
+        m_seqSeen = s;
+        m_seqSince = now;
+    }
     if (now < m_handbackBlockedUntil)
         return;
     const QStringList cands = m_members.hostCandidates();
     if (cands.isEmpty() || cands.first() == selfId())
         return;
     const QString top = cands.first();
+    if (!m_online.contains(top) || !m_syncSince.contains(top))
+        return;
+    const qint64 there = now - qMax(m_syncSince.value(top), m_hostSince);
     bool set = false;
     const int testMs = QB_TEST_ENV_INT("QB_TEST_HANDBACK_MS", &set);
-    if (!m_online.contains(top) || !m_syncSince.contains(top) || now - m_syncSince.value(top) < (set && testMs > 0 ? testMs : kHandbackMs))
+    if (set && testMs > 0) {
+        if (there < testMs)
+            return;
+    } else if (top == mainServer()) { // (0.116.0: at the next pause in writing. Who writes without one is not waited for longer than before)
+        if (!m_cfg.backend->holdsAll(top) || (qMin(there, now - m_seqSince) < kServerQuietMs && there < kHandbackMs))
+            return;
+    } else if (there < kHandbackMs) {
         return;
+    }
     if (m_cfg.backend->busy())
         return;
     QString why;
     if (!m_handover->start(top, &why)) {
-        m_handbackBlockedUntil = now + kHandbackMs;
+        blockHandback();
         emit handoverFinished(false, why); // (0.116.0: before, nobody was told)
     }
+}
+
+// ---------------------------------------------------------------- the main server and the device that stands in for it (0.116.0)
+
+// It is the same signed step as in any hand-over, so devices of earlier versions take it like one (a host that only its own vote made is refused by them). It names
+// the state at the time of signing; what was written later is found when the two meet, as after every time without a connection. One is enough for each epoch.
+// When this device gives the hosting to a third one with the same number, and the server uses this one meanwhile, the order of the devices decides (onAuthority).
+QJsonObject Authority::signedBack()
+{
+    const QString server = mainServer();
+    if (server.isEmpty() || server == selfId() || !isHost() || !m_cfg.identity || !m_cfg.backend)
+        return QJsonObject();
+    if (m_back.host != server || m_back.previous != m_rec.epoch)
+        m_back = makeHandover(m_cfg.project, m_rec.epoch, m_rec.epoch + 1, server, m_cfg.backend->seq(), m_cfg.backend->stateHash(), locksDigestOf(QJsonArray()), *m_cfg.identity);
+    return m_back.toJson();
+}
+
+void Authority::takeBack(const QString &from, const QJsonObject &m)
+{
+    Proof p;
+    if (m_dead || !m.contains(QStringLiteral("back")) || !Proof::fromJson(m.value(QStringLiteral("back")).toObject(), &p))
+        return;
+    if (m_rec.state != AuthState::Follower || from != m_rec.host || p.kind != Proof::Handover || p.signer != from || p.host != selfId() || p.previous != m_rec.epoch ||
+        mainServer() != selfId() || (m_rec.hasBack && m_rec.back.previous == p.previous && m_rec.back.signer == p.signer))
+        return;
+    if (!verifyChain(QList<Proof>(m_rec.chain) << p, m_members, m_rec.chain).ok)
+        return;
+    const AuthorityRecord before = m_rec;
+    m_rec.hasBack = true;
+    m_rec.back = p;
+    if (!persist())
+        m_rec = before;
+}
+
+void Authority::checkTakeBack()
+{
+    if (!m_rec.hasBack || m_rec.state != AuthState::Follower || m_rec.back.previous != m_rec.epoch || m_rec.back.signer != m_rec.host || m_election->candidateActive())
+        return;
+    bool set = false;
+    const int testMs = QB_TEST_ENV_INT("QB_TEST_ALONE_MS", &set);
+    if (m_cfg.clock->now() - m_lastHostContact < (set && testMs > 0 ? testMs : kServerAloneMs))
+        return;
+    if (mainServer() != selfId() || m_election->voteStands() || !m_cfg.backend->replicaReady() || !m_cfg.backend->canHost(nullptr))
+        return;
+    const Proof p = m_rec.back;
+    if (verifyChain(QList<Proof>(m_rec.chain) << p, m_members, m_rec.chain).ok && hostFrom(p, "back-persisted"))
+        broadcastAuthority();
+}
+
+bool Authority::hostFrom(const Proof &proof, const char *point)
+{
+    const AuthorityRecord before = m_rec;
+    m_rec.chain.append(proof);
+    m_rec.epoch = proof.epoch;
+    m_rec.host = selfId();
+    m_rec.highest = qMax(m_rec.highest, proof.epoch);
+    m_rec.state = AuthState::Active;
+    m_rec.hoTarget.clear();
+    m_rec.hoEpoch = m_rec.hoSeq = 0;
+    m_rec.hoHasProof = false;
+    m_rec.hasBack = false;
+    if (!persist()) {
+        m_rec = before;
+        return false;
+    }
+    if (killed(point))
+        return false;
+    QString err;
+    resetHostContact();
+    m_hostSince = m_cfg.clock->now();
+    m_cfg.backend->lockTableLost();
+    if (!m_cfg.backend->startHosting(proof.epoch, QJsonArray(), &err))
+        emit failed(err);
+    emit stateChanged(m_rec.state);
+    emit hostChanged(m_rec.host, proof.epoch);
+    return true;
 }
 
 } // namespace collab

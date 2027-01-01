@@ -28,6 +28,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   - The first entry of the menu View changes its name (Combined Text, Document): a page names it in words, not as a menu place, or v040 does not find it.
   - `pictures/toolbars.jpg` shows this line's window, made on the PC build with a screen of 1500 x 954 (`QB_WELCOME_PICTURE`); the test takes the full interface, which a window of that size does not get by itself.
   - v040's check of Make a Fresh Copy fails on the PC build: that computer has a trash.
+- **The server as the main one of a project** (Linux f6dff7a3; `live-sync.md`, first section). The rules are the core's and the same on every system. Suite v0116h needs the real server, so it is in Linux's line; on a PC build with this line's code it passes (110 checks).
+  - *Transfer Hosting...* has two sentences above its list. `pickItem()` in `LiveSyncDialogs.cpp` breaks a line that is wider than the screen; `QInputDialog::getItem()` does not. Checks: v0116a, part `transfer`.
 - **The NAS's texts** (`nas-server/compose*.yaml`) are copies of Linux's files that change with every version. 0.114 and 0.115 still had those of 0.113. `tests/version_lines_tests.py` compares them with the version line.
 
 ## Android 0.115.0: the height of a window whose text wraps, the colors of the format bar, and a test that held the tablet up (2026-12-31)

@@ -87,6 +87,7 @@ public:
     void setAccess(const QString &uuid, const QString &deviceId, AccessEntry::Role role) override;
     void setPriority(const QString &uuid, const QStringList &deviceIdsInOrder) override { m_svc->setPriority(uuid, deviceIdsInOrder); emit accessChanged(uuid); }
     void transferHosting(const QString &uuid, const QString &deviceId) override;
+    QString mainServer(const QString &uuid) const override;
 
     QList<ServerDevice> servers() const override;
     QString putOnServerRefusal(const QString &folder, const QString &deviceId) const override;

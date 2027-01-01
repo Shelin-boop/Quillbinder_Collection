@@ -311,6 +311,8 @@ public:
     QStringList directLinks(const QString &uuid) const;
     // 0.111.0: the device said lately (beside its presence messages) that its copy of the project is complete, so that it could host it
     bool copyComplete(const QString &uuid, const QString &deviceId) const;
+    void takeNoMore() { m_takesNoMore = true; } // 0.116.0: this server is about to end and hands its projects over: it is given none back
+    bool isServer(const QString &deviceId) const; // 0.116.0: a Quillbinder server that this device is paired with, or this one itself
     // an address a device was reached at, or named in its signed presence messages: the newest first, four at most
     void learnAddress(const QString &device, const QString &address, quint16 port);
     QList<QPair<QString, quint16>> addressesOf(const QString &deviceId) const { return m_addrs.value(deviceId); }
@@ -653,6 +655,7 @@ private:
     void refreshDiscovery();
     QString replicaFolderFor(const QString &uuid, const QString &title) const;
 
+    bool m_takesNoMore = false;
     Config m_cfg;
     bool m_running = false;
     bool m_keepHosting = false;
