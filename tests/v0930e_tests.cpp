@@ -249,13 +249,14 @@ static void labelChecks(MainWindow &w)
     const QString quick = readText(kRoot + QStringLiteral("/docs/quick-start.md"));
     const QString readme = readText(kRoot + QStringLiteral("/README.md"));
     // 0.99.0: a release without a label (1.0.0 and later) has no label in the names; the placeholders stay in the documents
-    check(manual.contains(QLatin1String("{{APP}} is {{LABEL}} software")) && quick.contains(QLatin1String("-full-{{LABEL}}-x86_64")),
-          QStringLiteral("the manual and the Quick Start take the label through a placeholder"));
+    // (0.116.0: the names of the files have no label any more)
+    check(manual.contains(QLatin1String("{{APP}} is {{LABEL}} software")) && manual.contains(QLatin1String("*{{APP}}-&lt;version&gt;-Linux.AppImage*"))
+              && quick.contains(QLatin1String("*{{APP}}-&lt;version&gt;-Linux.AppImage*")),
+          QStringLiteral("the manual takes the label through a placeholder; it and the Quick Start name the file as a release has it"));
     const QRegularExpression stale(QStringLiteral("\\b(alpha|beta)\\b(?= software)|-full-(alpha|beta)-"));
     check(!stale.match(manual).hasMatch() && !stale.match(quick).hasMatch(), QStringLiteral("... no label is written out in them"));
-    const QString dashLabel = label.isEmpty() ? QString() : QLatin1Char('-') + label;
     check((label.isEmpty() || readme.contains(QStringLiteral("Quillbinder is %1 software").arg(label)))
-              && readme.contains(QStringLiteral("-%1-full%2-x86_64.AppImage").arg(QLatin1String(QB_APP_VERSION), dashLabel)),
+              && readme.contains(QStringLiteral("/Quillbinder-%1-Linux.AppImage").arg(QLatin1String(QB_APP_VERSION))),
           QStringLiteral("the README names the same label (it cannot use the placeholder)"));
     for (const char *name : {"manual", "quickStart"}) {
         QAction *a = act(w, name);
@@ -272,7 +273,7 @@ static void labelChecks(MainWindow &w)
                     tb = b;
         const QString shown = tb ? tb->toPlainText() : QString();
         check(tb && !shown.contains(QLatin1String("{{")) && (QLatin1String(name) == QLatin1String("manual") ? (label.isEmpty() ? !shown.contains(QLatin1String("is  software")) : shown.contains(label + QStringLiteral(" software")))
-                                                                                                             : shown.contains(QStringLiteral("-full%1-x86_64").arg(dashLabel))),
+                                                                                                             : shown.contains(QLatin1String("-Linux.AppImage"))),
               QStringLiteral("Help > %1 shows the label \"%2\"").arg(QLatin1String(name), label),
               QString::number(tb != nullptr) + QStringLiteral(" braces %1 ").arg(shown.indexOf(QLatin1String("{{"))) + shown.mid(shown.indexOf(QLatin1String("Getting the program")), 900));
         if (tb)

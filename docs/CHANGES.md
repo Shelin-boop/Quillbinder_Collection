@@ -24,7 +24,12 @@ Manual in the program) describes every function.
 
 <!-- 0.116 part: the file names -->
 
+- **The downloads have the same kind of name on every system.** Version, system, and, where a file is not the program itself, what it is: *Quillbinder-0.116.0-Linux.AppImage*, *Quillbinder-0.116.0-Windows.exe*, *Quillbinder-0.116.0-Android.apk*, *Quillbinder-0.116.0-Linux-Sync-Server.tar.gz*,
+  *Quillbinder-0.116.0-Linux-NAS-Server.tar.gz*, and the translation server for Linux and for Windows. The word "beta" stands on the release page and in the program, no longer in the names. **Check for Updates** in earlier versions finds the new files.
+
 <!-- 0.116 part: small repairs -->
+
+- **The list of what is new names the program.** In the window of **Check for Updates** and in the text on GitHub, a placeholder in double brackets stood in place of the name.
 
 ## 0.115.0 beta
 
