@@ -153,7 +153,7 @@ Die **Fußleiste** jedes Editors zeigt die Wort- und Zeichenzahl (markieren Sie 
 | **Einfügen** | Bilder, Tabellen, Verknüpfungen mit Dokumenten und Objekten, Weblinks, Kommentare, Fußnoten, Medien-Zeitmarken, automatische Nummern, Platzhalter, Sonderzeichen, Datum und Uhrzeit |
 | **Ansicht** | Die drei Ansichtsarten, der geteilte Editor (**Editor teilen**), die Plätze von Binder, Editor und Inspektor und die gespeicherten Layouts (**Layout**), die Farbdesigns (**Designs**), Binder, Sammlungen und Inspektor (und **Schnellanlege-Tasten im Binder**), Symbolleisten, Optionen der Textbearbeitung (Seitenansicht, Lineal, Schreibmaschinen-Scrollen), Optionen für Pinnwand und Gliederung, Etikettenfarben, Zoom, Fokusmodus, Vollbild |
 | **Navigieren** | Zurück und vorwärts, voriges und nächstes Dokument, Dokumente im anderen Editor, im Manuskripthalter oder als Schnellansicht öffnen, die Editorsperre, in welchen Editor der Binder lädt, die Reiter des Inspektors (alle, unter den Namen ihrer Kurzinfos: **Synopse und Notizen**, **Lesezeichen**, **Metadaten**, **Momentaufnahmen**, **Kommentare und Fußnoten**, die Mindmap, die Objekte und die Reiter der Schreibwerkzeuge) |
-| **Projekt** | Neue Dokumente, Projekteinstellungen (auch in eine Datei gespeichert und aus ihr geladen), Ziele, Stichwörter, Statistik, der Korrekturdurchgang und seine Aufgabenliste (seit 0.116.0), Schreibverlauf, Papierkorb, alte Momentaufnahmen löschen |
+| **Projekt** | Neue Dokumente, Projekteinstellungen (auch in eine Datei gespeichert und aus ihr geladen), die Buchreihe, wer kommt wo vor, das Handlungsraster, die Zeitleiste der Geschichte, Ziele, Stichwörter, Statistik, der Korrekturdurchgang und seine Aufgabenliste (seit 0.116.0), Schreibverlauf, Papierkorb, alte Momentaufnahmen löschen |
 | **Dokumente** | Momentaufnahmen, Umbenennen, Duplizieren, Teilen, Zusammenführen, Umwandeln, Symbol, Etikett, Status, Lesezeichen |
 | **Format** | Schrift (mit Schriften installieren), Absatz, Formatvorlage, Listen, Hervorheben, Formatierung kopieren, Überarbeitungsmodus |
 | **Fenster** | Notizblock, Schnellansicht-Fenster |
@@ -1028,6 +1028,52 @@ Legen Sie Vorlagendokumente (zum Beispiel ein Figurenblatt) in einen Ordner und 
 ### Projektvorlagen
 
 **Datei > Als Vorlage speichern…** speichert das aktuelle Projekt (Struktur, Einstellungen und alle Beispieldokumente) als Vorlage für neue Projekte.
+
+### Wer kommt wo vor
+
+Seit 0.116.0 zeigt ein Fenster das ganze Buch als Tabellen. Es hat drei Reiter: **Wer kommt wo vor**, **Handlungsraster** und **Zeitleiste**; jeder hat einen eigenen Eintrag im Menü **Projekt**. Nichts, was Sie in diesem Fenster tun, ändert ein Wort Ihres Textes. Was Sie dort notieren, liegt neben dem Text und kommt nie in das fertige Manuskript.
+
+**Projekt > Wer kommt wo vor** zeigt von oben nach unten die Szenen des Entwurfs und von links nach rechts die Figuren und Orte. {{APP}} findet ihre Namen von selbst im Text. Sie kommen aus den Objekten des Projekts (**Fenster > Objekte**, Abschnitt 7): Legen Sie dort eine Figur an, und einen Augenblick später stehen alle ihre Szenen in der Tabelle. Während Sie schreiben, geht die Tabelle mit.
+
+- **Eine Zahl** sagt, wie oft der Text der Szene sie nennt.
+- **Ein Haken** sagt, dass sie da sind, obwohl der Text sie nicht nennt: Sie haben sie hinzugefügt, oder das Blatt des Objekts nennt die Szene (**Kommt vor in**).
+- **Ein Ring** sagt, dass sie nur erwähnt werden.
+- **Eine dünne Linie** führt von einer Szene zur nächsten mit ihnen. Wo sie zu **einem gelben Streifen** wird, fehlen sie lange; die Zahl darin sagt, wie viele Szenen lang. **Fehlen markieren ab** legt fest, was lange ist.
+
+**Anzeigen** wählt Figuren, Orte, beides oder alles. **Zeilen** wechselt zwischen Szenen und Kapiteln: Mit **Kapitel** und **Fehlen markieren ab: 10 Kapiteln** sehen Sie, wer zehn Kapitel lang gefehlt hat. **Reihenfolge** sortiert die Spalten.
+
+**Sehen, wo, und es berichtigen.** Klicken Sie ein Feld an, und die Seitenleiste zeigt jede Stelle, die jemanden nennt; ein Klick auf eine Stelle öffnet sie im Editor. Drei Möglichkeiten berichtigen, was gefunden wurde: **Ist in dieser Szene**, **Wird nur erwähnt**, **Ist nicht in dieser Szene**. Die Schaltfläche mit dem Plus fügt jemanden hinzu, den der Text nicht nennt. Ein Klick auf einen Namen oben zeigt den Überblick: wie viele Szenen, die erste und die letzte und das längste Fehlen.
+
+**Welche Namen zählen.** {{APP}} sucht den Namen des Objekts und bei einer Figur auch **Vollständiger Name**, was unter **Auch bekannt als** steht, und die einzelnen Teile des Namens: „Mara“ und „Holt“ bei Mara Holt. Ein Teil, den zwei Figuren gemeinsam haben, etwa ein Familienname, bleibt zunächst weg. Endungen werden verstanden („Maras“, „des Alten Hafens“), und der längste Name gewinnt: In „Eddas Gasthof“ ist der Gasthof gemeint und nicht Edda. **Gesuchte Namen...** zeigt die Namen von allen. Nehmen Sie den Haken bei einem Namen weg, der in Ihrem Text etwas anderes meint, und fügen Sie hinzu, was fehlt: einen Spitznamen, „der Kapitän“, „Mutter“. **Nicht in die Tabelle aufnehmen** nimmt die ganze Spalte weg. „Er“ und „sie“ werden nicht gefunden: Eine Szene, die jemanden nur so nennt, braucht Ihren Haken.
+
+### Das Handlungsraster
+
+**Projekt > Handlungsraster** hat eine Spalte für jeden Handlungsstrang und eine Zeile für jede Szene. **Neuer Handlungsstrang...** legt eine Spalte an, zum Beispiel für die Haupthandlung, eine Liebesgeschichte oder ein Rätsel, mit einem Namen, einer Farbe und, wenn Sie mögen, ein paar Worten dazu. Klicken Sie ein Feld an und tippen Sie los, oder klicken Sie doppelt darauf, und notieren Sie in wenigen Worten, was in dieser Szene für diesen Strang geschieht. Die **Eingabetaste** behält die Notiz, **Umschalt+Eingabe** beginnt eine neue Zeile darin, **Tab** geht weiter zum nächsten Feld, und **Esc** lässt die Notiz, wie sie war. Die Seitenleiste zeigt alle Notizen der gewählten Szene, ihre Figuren und ihre Synopse; auch dort können Sie schreiben, was mit Stift oder Finger leichter geht.
+
+Ein Handlungsstrang, der lange ruht, ist gelb markiert, und die Worte darin sagen, wie viele Szenen lang er ruht, bevor er wiederkommt. **Ruhende Stränge markieren ab** legt fest, ab wie vielen Szenen. **Nur Szenen mit Notizen** blendet die anderen aus.
+
+Der kleine Pfeil im Kopf einer Spalte öffnet ihr Menü: Name, Farbe und Inhalt, das Verschieben nach links oder rechts und **Handlungsstrang löschen...**. Vor dem Löschen kommt eine Frage, die sagt, wie viele Notizen mitgehen; **Rückgängig** im Fenster bringt alles zurück, solange das Projekt geöffnet bleibt.
+
+### Die Zeitleiste der Geschichte
+
+**Projekt > Zeitleiste der Geschichte** zeigt die Szenen in der Reihenfolge, in der sie **geschehen**, nicht in der des Buches. Zuerst stehen alle Szenen in der Liste unter der Zeitleiste. Klicken Sie eine an, drücken Sie **Datum geben** und tippen Sie den Tag. Mit **Nächste Szene**, **Wie die Szene davor** und **Einen Tag später** geht der Rest schnell. Eine Szene aus der Liste lässt sich auch auf eine Szene ziehen, die zur selben Zeit geschieht.
+
+**Die Uhrzeit** ist nicht nötig. Wählen Sie eine Tageszeit (**Morgen**, **Abend**), oder tippen Sie eine Uhrzeit wie 14:30. **Dauert** sagt, wie lange die Szene geht, in Minuten, Stunden, Tagen oder Wochen.
+
+**Zeilen** ändert, was links steht: Figuren, Orte oder Handlungsstränge. Die erste Zeile hat immer alle Szenen. Die Zahl über einer Szene ist ihr Platz im Buch:
+
+- **Ein Pfeil nach links** ist ein Rückblick: Das Buch erzählt die Szene später, als sie geschieht.
+- **Ein Pfeil nach rechts** ist ein Vorausblick: Das Buch erzählt sie vor ihrer Zeit.
+- **Ein schraffierter Streifen** ist eine Lücke, mit ihrer Länge: „3 Tage“, „10 Jahre“.
+- **Ein gelber Rahmen** markiert jemanden, der zur selben Zeit in zwei Szenen ist. Die Schaltfläche **... zu prüfen** geht von einer zur nächsten. Die Seitenleiste sagt, wer, wo und in welcher anderen Szene. **Das stimmt so** beendet die Warnung, zum Beispiel wenn die zweite Szene ein Telefongespräch ist. Wer nur erwähnt wird, zählt nicht.
+
+**Kalender...** wählt, wie die Tage gezählt werden:
+
+- **Die Tage werden gezählt**: Tag 1, Tag 2 und so weiter. Tag 0 und die Tage darunter liegen vor der Geschichte.
+- **Echte Daten**, mit den Wochentagen.
+- **Ein eigener Kalender** für eine erfundene Welt: Monate mit Namen und Längen, die Wochentage, die Länge eines Tages, ein Schaltjahr und Worte hinter dem Jahr („nach der Flut“). Haben Szenen schon Daten, sagen Sie, welches Datum die erste im neuen Kalender hat, und alle anderen behalten ihren Abstand dazu.
+
+**Auf allen Ihren Geräten.** Die drei Tabellen gehören zum Projekt. Sie liegen in seinem Ordner (*tooldata/who-appears*, *tooldata/plot-grid*, *tooldata/story-timeline*), in jeder Sicherung, in einem verschlüsselten Projekt verschlüsselt, und auch in einem Projekt im Scrivener-Format. Mit Live Sync ist eine Notiz einen Augenblick später auf den anderen Geräten, und zwei Personen können zur selben Zeit in zwei Szenen etwas notieren. Haben zwei Geräte in dasselbe Feld geschrieben, während sie getrennt waren, bleiben beide Notizen, eine unter der anderen. Wer das Projekt nur lesen darf, sieht die Tabellen und kann sie nicht ändern. Versionen von {{APP}} vor 0.116 lassen die Tabellen in Ruhe.
 
 ---
 

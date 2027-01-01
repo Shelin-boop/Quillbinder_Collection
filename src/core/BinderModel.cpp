@@ -4,9 +4,12 @@
 #include "core/DocumentStore.h"
 #include "core/ItemIcons.h"
 #include "core/Project.h"
+#include "core/SafeSave.h"
+#include "core/StoryBoard.h"
 #include "text/TextUtil.h"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QLocale>
 #include <QMimeData>
 
@@ -702,6 +705,16 @@ void BinderModel::removePendingFiles()
             continue; // (an id given anew meanwhile)
         m_project->docs()->removeDocumentFiles(id);
         pathsafety::removeTreeInside(m_project->snapshotsDir(id), m_project->folderPath());
+        // 0.116.0: what the plot grid, the timeline and "who appears where" know of it (not in a shared project: the host may refuse the
+        // deletion because another device goes on writing in the document, and then they are still needed)
+        if (story::Board *b = story::Board::existing(m_project))
+            b->forget(id);
+        if (!m_project->isFollower())
+            for (const QString &file : story::Board::filesOf(id)) {
+                const QString full = m_project->folderPath() + QLatin1Char('/') + file;
+                if (QFileInfo::exists(full))
+                    safesave::removeFile(full);
+            }
     }
 }
 

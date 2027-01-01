@@ -16269,6 +16269,18 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Einem Projekt beitreten...</translation>
     </message>
     <message>
+        <source>Ser&amp;ies...</source>
+        <translation>Buch&amp;reihe...</translation>
+    </message>
+    <message>
+        <source>Series...</source>
+        <translation>Buchreihe...</translation>
+    </message>
+    <message>
+        <source>This project and another one on this device are the same book of a series. Until you say which one counts, nothing is exchanged.</source>
+        <translation>Dieses Projekt und ein anderes auf diesem Gerät sind dasselbe Buch einer Reihe. Bis Sie sagen, welches zählt, wird nichts ausgetauscht.</translation>
+    </message>
+    <message>
         <source>Revision P&amp;ass</source>
         <translation>&amp;Korrekturdurchgang</translation>
     </message>
@@ -16287,18 +16299,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>These words are not in the text any more; this is about where they stood.</source>
         <translation>Diese Worte stehen nicht mehr im Text; ungefähr hier standen sie.</translation>
-    </message>
-    <message>
-        <source>Ser&amp;ies...</source>
-        <translation>Buch&amp;reihe...</translation>
-    </message>
-    <message>
-        <source>Series...</source>
-        <translation>Buchreihe...</translation>
-    </message>
-    <message>
-        <source>This project and another one on this device are the same book of a series. Until you say which one counts, nothing is exchanged.</source>
-        <translation>Dieses Projekt und ein anderes auf diesem Gerät sind dasselbe Buch einer Reihe. Bis Sie sagen, welches zählt, wird nichts ausgetauscht.</translation>
     </message>
 </context>
 <context>
@@ -33849,408 +33849,22 @@ Bitte ändern Sie in diesem Ordner nichts von Hand.
     </message>
 </context>
 <context>
-    <name>qb::InkNote</name>
+    <name>MainWindow</name>
     <message>
-        <source>Note written by hand</source>
-        <translation>Von Hand geschriebene Notiz</translation>
+        <source>W&amp;ho Appears Where</source>
+        <translation>&amp;Wer kommt wo vor</translation>
     </message>
     <message>
-        <source>Write here with the pen, a finger, or the mouse</source>
-        <translation>Hier mit dem Stift, einem Finger oder der Maus schreiben</translation>
+        <source>Plot &amp;Grid</source>
+        <translation>Hand&amp;lungsraster</translation>
     </message>
-</context>
-<context>
-    <name>qb::revision::Marks</name>
     <message>
-        <source>this device may only read the project</source>
-        <translation>dieses Gerät darf das Projekt nur lesen</translation>
+        <source>Stor&amp;y Timeline</source>
+        <translation>Ze&amp;itleiste der Geschichte</translation>
     </message>
     <message>
-        <source>%1 could not be removed.</source>
-        <translation>%1 konnte nicht entfernt werden.</translation>
-    </message>
-    <message>
-        <source>Revision marks</source>
-        <translation>Markierungen des Korrekturdurchgangs</translation>
-    </message>
-    <message>
-        <source>Mark</source>
-        <translation>Markieren</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>Erledigt</translation>
-    </message>
-    <message>
-        <source>Not Done</source>
-        <translation>Nicht erledigt</translation>
-    </message>
-    <message>
-        <source>Remove Mark</source>
-        <translation>Markierung entfernen</translation>
-    </message>
-</context>
-<context>
-    <name>qb::RevisionBubble</name>
-    <message>
-        <source>Kind of the Mark</source>
-        <translation>Art der Markierung</translation>
-    </message>
-    <message>
-        <source>Note: what is to be done here?</source>
-        <translation>Notiz: Was ist hier zu tun?</translation>
-    </message>
-    <message>
-        <source>Note</source>
-        <translation>Notiz</translation>
-    </message>
-    <message>
-        <source>Write a note by hand</source>
-        <translation>Eine Notiz von Hand schreiben</translation>
-    </message>
-    <message>
-        <source>By Hand</source>
-        <translation>Von Hand</translation>
-    </message>
-    <message>
-        <source>Take the last stroke back</source>
-        <translation>Den letzten Strich zurücknehmen</translation>
-    </message>
-    <message>
-        <source>Show this passage in the editor</source>
-        <translation>Diese Stelle im Editor zeigen</translation>
-    </message>
-    <message>
-        <source>Go to Text</source>
-        <translation>Zum Text</translation>
-    </message>
-    <message>
-        <source>Delete this mark (the text stays as it is)</source>
-        <translation>Diese Markierung löschen (der Text bleibt, wie er ist)</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Schließen</translation>
-    </message>
-    <message>
-        <source>Note by Hand</source>
-        <translation>Notiz von Hand</translation>
-    </message>
-    <message>
-        <source>Open Again</source>
-        <translation>Wieder offen</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>Erledigt</translation>
-    </message>
-    <message>
-        <source>These words are not in the text any more.</source>
-        <translation>Diese Worte stehen nicht mehr im Text.</translation>
-    </message>
-    <message>
-        <source>Rewritten since it was marked.</source>
-        <translation>Seit der Markierung umgeschrieben.</translation>
-    </message>
-    <message>
-        <source>This passage is not on the pages as they are shown now.</source>
-        <translation>Diese Stelle ist auf den Seiten, wie sie jetzt gezeigt werden, nicht enthalten.</translation>
-    </message>
-</context>
-<context>
-    <name>qb::RevisionList</name>
-    <message>
-        <source>Done</source>
-        <comment>a mark</comment>
-        <translation>Erledigt</translation>
-    </message>
-    <message>
-        <source>page %1</source>
-        <translation>Seite %1</translation>
-    </message>
-    <message>
-        <source>These words are not in the text any more.</source>
-        <translation>Diese Worte stehen nicht mehr im Text.</translation>
-    </message>
-    <message>
-        <source>With a note written by hand</source>
-        <translation>Mit einer von Hand geschriebenen Notiz</translation>
-    </message>
-    <message>
-        <source>Show</source>
-        <translation>Anzeigen</translation>
-    </message>
-    <message>
-        <source>What the list shows</source>
-        <translation>Was die Liste zeigt</translation>
-    </message>
-    <message>
-        <source>Done Items</source>
-        <translation>Erledigte Aufgaben</translation>
-    </message>
-    <message>
-        <source>Delete Done Items…</source>
-        <translation>Erledigte Aufgaben löschen…</translation>
-    </message>
-    <message>
-        <source>Delete Done Items</source>
-        <translation>Erledigte Aufgaben löschen</translation>
-    </message>
-    <message numerus="yes">
-        <source>Delete %n item(s) that (is|are) done? The text stays as it is.</source>
-        <translation>
-            <numerusform>%n erledigte Aufgabe löschen? Der Text bleibt, wie er ist.</numerusform>
-            <numerusform>%n erledigte Aufgaben löschen? Der Text bleibt, wie er ist.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Löschen</translation>
-    </message>
-    <message>
-        <source>To-do list of the revision</source>
-        <translation>Aufgabenliste der Korrektur</translation>
-    </message>
-    <message>
-        <source>Note</source>
-        <translation>Notiz</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <comment>the item before</comment>
-        <translation>Zurück</translation>
-    </message>
-    <message>
-        <source>To the item before</source>
-        <translation>Zur vorherigen Aufgabe</translation>
-    </message>
-    <message>
-        <source>Next</source>
-        <comment>the next item</comment>
-        <translation>Weiter</translation>
-    </message>
-    <message>
-        <source>To the next item; this one stays open</source>
-        <translation>Zur nächsten Aufgabe; diese bleibt offen</translation>
-    </message>
-    <message>
-        <source>Title: %1</source>
-        <translation>Titel: %1</translation>
-    </message>
-    <message>
-        <source>Was: %1</source>
-        <translation>Vorher: %1</translation>
-    </message>
-    <message>
-        <source>All done (%1)</source>
-        <translation>Alles erledigt (%1)</translation>
-    </message>
-    <message>
-        <source>%1 open, %2 done</source>
-        <translation>%1 offen, %2 erledigt</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n mark(s) could not be read: (its file is|their files are) damaged.</source>
-        <translation>
-            <numerusform>%n Markierung konnte nicht gelesen werden: Ihre Datei ist beschädigt.</numerusform>
-            <numerusform>%n Markierungen konnten nicht gelesen werden: Ihre Dateien sind beschädigt.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Not in the project any more</source>
-        <translation>Nicht mehr im Projekt</translation>
-    </message>
-    <message>
-        <source>In the Trash: %1</source>
-        <translation>Im Papierkorb: %1</translation>
-    </message>
-    <message>
-        <source>No marks yet. Open the book with Project &gt; Revision Pass and mark passages with the pen, the mouse, or a finger; every mark becomes an item here.</source>
-        <translation>Noch keine Markierungen. Öffnen Sie das Buch mit Projekt &gt; Korrekturdurchgang und markieren Sie Stellen mit dem Stift, der Maus oder einem Finger; jede Markierung wird hier zu einer Aufgabe.</translation>
-    </message>
-    <message>
-        <source>Everything is done. "Show" brings the done items back.</source>
-        <translation>Alles ist erledigt. „Anzeigen“ holt die erledigten Aufgaben zurück.</translation>
-    </message>
-    <message>
-        <source>No item of the kinds that are shown.</source>
-        <translation>Keine Aufgabe der Arten, die gezeigt werden.</translation>
-    </message>
-    <message>
-        <source>Open Again</source>
-        <translation>Wieder offen</translation>
-    </message>
-    <message>
-        <source>Done, Next</source>
-        <translation>Erledigt, weiter</translation>
-    </message>
-    <message>
-        <source>This item is not done yet</source>
-        <translation>Diese Aufgabe ist noch nicht erledigt</translation>
-    </message>
-    <message>
-        <source>This item is done; on to the next one</source>
-        <translation>Diese Aufgabe ist erledigt; weiter zur nächsten</translation>
-    </message>
-</context>
-<context>
-    <name>qb::RevisionPages</name>
-    <message>
-        <source>The pages of the book</source>
-        <translation>Die Seiten des Buches</translation>
-    </message>
-</context>
-<context>
-    <name>qb::RevisionWindow</name>
-    <message>
-        <source>Revision Pass - %1</source>
-        <translation>Korrekturdurchgang - %1</translation>
-    </message>
-    <message>
-        <source>The text has changed since these pages were made.</source>
-        <translation>Der Text hat sich geändert, seit diese Seiten erstellt wurden.</translation>
-    </message>
-    <message>
-        <source>Make the Pages Again</source>
-        <translation>Seiten neu erstellen</translation>
-    </message>
-    <message>
-        <source>Making the pages...</source>
-        <translation>Die Seiten werden erstellt...</translation>
-    </message>
-    <message>
-        <source>No mark can be changed here: %1.</source>
-        <translation>Hier kann keine Markierung geändert werden: %1.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n mark(s) removed</source>
-        <translation>
-            <numerusform>%n Markierung entfernt</numerusform>
-            <numerusform>%n Markierungen entfernt</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>A mark could not be written; it is tried again. (%1)</source>
-        <translation>Eine Markierung konnte nicht geschrieben werden; es wird erneut versucht. (%1)</translation>
-    </message>
-    <message>
-        <source>To the page before</source>
-        <translation>Zur vorherigen Seite</translation>
-    </message>
-    <message>
-        <source>To the next page</source>
-        <translation>Zur nächsten Seite</translation>
-    </message>
-    <message>
-        <source>Page; type a number to go there</source>
-        <translation>Seite; eine Zahl eingeben, um dorthin zu gehen</translation>
-    </message>
-    <message>
-        <source>Page</source>
-        <translation>Seite</translation>
-    </message>
-    <message>
-        <source>To a chapter</source>
-        <translation>Zu einem Kapitel</translation>
-    </message>
-    <message>
-        <source>Chapters</source>
-        <translation>Kapitel</translation>
-    </message>
-    <message>
-        <source>The look of the pages: the formats of File &gt; Compile. Only these pages change, not what you compile.</source>
-        <translation>Das Aussehen der Seiten: die Formate von Datei &gt; Kompilieren. Nur diese Seiten ändern sich, nicht das, was Sie kompilieren.</translation>
-    </message>
-    <message>
-        <source>Look of the pages</source>
-        <translation>Aussehen der Seiten</translation>
-    </message>
-    <message>
-        <source>Smaller</source>
-        <translation>Kleiner</translation>
-    </message>
-    <message>
-        <source>The whole page</source>
-        <translation>Die ganze Seite</translation>
-    </message>
-    <message>
-        <source>Larger</source>
-        <translation>Größer</translation>
-    </message>
-    <message>
-        <source>Show or hide the to-do list</source>
-        <translation>Die Aufgabenliste ein- oder ausblenden</translation>
-    </message>
-    <message>
-        <source>To-Do List</source>
-        <translation>Aufgabenliste</translation>
-    </message>
-    <message>
-        <source>New marks are of the kind "%1" (key %2)</source>
-        <translation>Neue Markierungen sind von der Art „%1“ (Taste %2)</translation>
-    </message>
-    <message>
-        <source>Mark with a finger. Off: a finger turns the pages. Two fingers turn and zoom in both cases.</source>
-        <translation>Mit einem Finger markieren. Aus: Ein Finger blättert. Zwei Finger blättern und zoomen in beiden Fällen.</translation>
-    </message>
-    <message>
-        <source>Finger Marks</source>
-        <translation>Finger markiert</translation>
-    </message>
-    <message>
-        <source>There is nothing to read yet: no document of the Draft has a text that is compiled.</source>
-        <translation>Es gibt noch nichts zu lesen: Kein Dokument des Entwurfs hat einen Text, der kompiliert wird.</translation>
-    </message>
-    <message>
-        <source>No mark can be made here: %1.</source>
-        <translation>Hier kann nicht markiert werden: %1.</translation>
-    </message>
-    <message>
-        <source>Only your own text and the titles of its documents can be marked, not what the compile format adds (page numbers, separators).</source>
-        <translation>Markieren lassen sich nur Ihr eigener Text und die Titel seiner Dokumente, nicht das, was das Kompilierformat hinzufügt (Seitenzahlen, Trennzeichen).</translation>
-    </message>
-    <message>
-        <source>of %1</source>
-        <translation>von %1</translation>
-    </message>
-    <message>
-        <source>Undo: %1</source>
-        <translation>Rückgängig: %1</translation>
-    </message>
-    <message>
-        <source>Undo</source>
-        <translation>Rückgängig</translation>
-    </message>
-    <message>
-        <source>Redo: %1</source>
-        <translation>Wiederherstellen: %1</translation>
-    </message>
-    <message>
-        <source>Redo</source>
-        <translation>Wiederherstellen</translation>
-    </message>
-</context>
-<context>
-    <name>qb::revision</name>
-    <message>
-        <source>Rewrite</source>
-        <translation>Umschreiben</translation>
-    </message>
-    <message>
-        <source>Cut</source>
-        <translation>Streichen</translation>
-    </message>
-    <message>
-        <source>Check</source>
-        <translation>Prüfen</translation>
-    </message>
-    <message>
-        <source>Idea</source>
-        <translation>Idee</translation>
-    </message>
-    <message>
-        <source>Mark</source>
-        <translation>Markierung</translation>
+        <source>The notes of the story window could not be saved. They stay here, and saving is tried again every ten seconds. (%1)</source>
+        <translation>Die Notizen des Fensters Geschichte konnten nicht gesichert werden. Sie bleiben hier, und alle zehn Sekunden wird es wieder versucht. (%1)</translation>
     </message>
 </context>
 <context>
@@ -34896,6 +34510,1392 @@ Ist dieses Projekt eine Kopie? Bis Sie sagen, welches zählt, wird mit den ander
     <message>
         <source>yes</source>
         <translation>ja</translation>
+    </message>
+</context>
+<context>
+    <name>Story</name>
+    <message>
+        <source>Plot Grid</source>
+        <translation>Handlungsraster</translation>
+    </message>
+    <message>
+        <source>Story Timeline</source>
+        <translation>Zeitleiste der Geschichte</translation>
+    </message>
+    <message>
+        <source>Who Appears Where</source>
+        <translation>Wer kommt wo vor</translation>
+    </message>
+    <message>
+        <source>Story (plot grid, timeline, who appears where)</source>
+        <translation>Geschichte (Handlungsraster, Zeitleiste, wer kommt wo vor)</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 konnte nicht entfernt werden.</translation>
+    </message>
+    <message>
+        <source>The notes of one scene are longer than 200 KB.</source>
+        <translation>Die Notizen einer Szene sind länger als 200 KB.</translation>
+    </message>
+    <message>
+        <source>%1 could not be written: %2</source>
+        <translation>%1 konnte nicht geschrieben werden: %2</translation>
+    </message>
+    <message>
+        <source>Who Is in the Scene</source>
+        <translation>Wer in der Szene ist</translation>
+    </message>
+    <message>
+        <source>Names to Look For</source>
+        <translation>Gesuchte Namen</translation>
+    </message>
+    <message>
+        <source>(Plot line without a name)</source>
+        <translation>(Handlungsstrang ohne Namen)</translation>
+    </message>
+    <message>
+        <source>New Plot Line</source>
+        <translation>Neuer Handlungsstrang</translation>
+    </message>
+    <message>
+        <source>Plot Line</source>
+        <translation>Handlungsstrang</translation>
+    </message>
+    <message>
+        <source>Move Plot Line</source>
+        <translation>Handlungsstrang verschieben</translation>
+    </message>
+    <message>
+        <source>Delete Plot Line</source>
+        <translation>Handlungsstrang löschen</translation>
+    </message>
+    <message>
+        <source>Plot Note</source>
+        <translation>Notiz zur Handlung</translation>
+    </message>
+    <message>
+        <source>When It Happens</source>
+        <translation>Wann es geschieht</translation>
+    </message>
+    <message>
+        <source>Calendar</source>
+        <translation>Kalender</translation>
+    </message>
+    <message>
+        <source>Month %1</source>
+        <translation>Monat %1</translation>
+    </message>
+    <message>
+        <source>Day %1</source>
+        <translation>Tag %1</translation>
+    </message>
+    <message>
+        <source>%1 %2 %3</source>
+        <comment>a date: day, month, year</comment>
+        <translation>%1. %2 %3</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>a weekday and a date</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n year(s)</source>
+        <translation>
+            <numerusform>%n Jahr</numerusform>
+            <numerusform>%n Jahre</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n month(s)</source>
+        <translation>
+            <numerusform>%n Monat</numerusform>
+            <numerusform>%n Monate</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n week(s)</source>
+        <translation>
+            <numerusform>%n Woche</numerusform>
+            <numerusform>%n Wochen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n day(s)</source>
+        <translation>
+            <numerusform>%n Tag</numerusform>
+            <numerusform>%n Tage</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Who appears where</source>
+        <translation>Wer kommt wo vor</translation>
+    </message>
+    <message>
+        <source>Show:</source>
+        <translation>Anzeigen:</translation>
+    </message>
+    <message>
+        <source>Scenes</source>
+        <translation>Szenen</translation>
+    </message>
+    <message>
+        <source>Chapters</source>
+        <translation>Kapitel</translation>
+    </message>
+    <message>
+        <source>Rows:</source>
+        <translation>Zeilen:</translation>
+    </message>
+    <message>
+        <source>Most frequent first</source>
+        <translation>Häufigste zuerst</translation>
+    </message>
+    <message>
+        <source>First appearance first</source>
+        <translation>Nach erstem Auftritt</translation>
+    </message>
+    <message>
+        <source>By name</source>
+        <translation>Nach Namen</translation>
+    </message>
+    <message>
+        <source>Order:</source>
+        <translation>Reihenfolge:</translation>
+    </message>
+    <message>
+        <source>An absence of this length and longer is marked</source>
+        <translation>Ein Fehlen von dieser Länge und mehr wird markiert</translation>
+    </message>
+    <message>
+        <source>Mark absences from:</source>
+        <translation>Fehlen markieren ab:</translation>
+    </message>
+    <message>
+        <source>Names to Look For...</source>
+        <translation>Gesuchte Namen...</translation>
+    </message>
+    <message>
+        <source>Which names count for a character, a place, or a thing</source>
+        <translation>Welche Namen für eine Figur, einen Ort oder ein Ding zählen</translation>
+    </message>
+    <message>
+        <source>Is in this scene</source>
+        <translation>Ist in dieser Szene</translation>
+    </message>
+    <message>
+        <source>Is only mentioned</source>
+        <translation>Wird nur erwähnt</translation>
+    </message>
+    <message>
+        <source>Is not in this scene</source>
+        <translation>Ist nicht in dieser Szene</translation>
+    </message>
+    <message>
+        <source>Click a passage to see it in the editor</source>
+        <translation>Klicken Sie eine Stelle an, um sie im Editor zu sehen</translation>
+    </message>
+    <message>
+        <source>Open Its Sheet</source>
+        <translation>Blatt öffnen</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Anzeigen</translation>
+    </message>
+    <message>
+        <source>Is Not in This Scene</source>
+        <translation>Ist nicht in dieser Szene</translation>
+    </message>
+    <message>
+        <source>Add somebody or something that the text does not name...</source>
+        <translation>Jemanden oder etwas hinzufügen, das der Text nicht nennt...</translation>
+    </message>
+    <message>
+        <source>Click a cell to see where the text names somebody, and to correct it. Click a name at the top for an overview of all of its scenes.</source>
+        <translation>Klicken Sie ein Feld an, um zu sehen, wo der Text jemanden nennt, und um es zu berichtigen. Ein Klick auf einen Namen oben zeigt alle seine Szenen im Überblick.</translation>
+    </message>
+    <message>
+        <source>Characters and places</source>
+        <translation>Figuren und Orte</translation>
+    </message>
+    <message>
+        <source>Everything</source>
+        <translation>Alles</translation>
+    </message>
+    <message>
+        <source> chapters</source>
+        <translation> Kapiteln</translation>
+    </message>
+    <message>
+        <source> scenes</source>
+        <translation> Szenen</translation>
+    </message>
+    <message>
+        <source>There is no scene in the draft yet.</source>
+        <translation>Im Entwurf ist noch keine Szene.</translation>
+    </message>
+    <message>
+        <source>The names come from the objects of the project. Add a character or a place (Window &gt; Objects), and its scenes are found in the text by themselves.</source>
+        <translation>Die Namen kommen aus den Objekten des Projekts. Legen Sie eine Figur oder einen Ort an (Fenster &gt; Objekte), dann werden ihre Szenen von selbst im Text gefunden.</translation>
+    </message>
+    <message>
+        <source>No object of this kind. Choose another one at the top left (Show).</source>
+        <translation>Kein Objekt dieser Art. Wählen Sie oben links eine andere (Anzeigen).</translation>
+    </message>
+    <message>
+        <source>A number: how often the text names them. A check mark: added by hand or on the object's sheet. A ring: only mentioned. Yellow: away for long.</source>
+        <translation>Zahl: wie oft der Text sie nennt. Haken: von Hand hinzugefügt oder auf dem Blatt des Objekts. Ring: nur erwähnt. Gelb: fehlt lange.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reading the texts, %n more scene(s)...</source>
+        <translation>
+            <numerusform>Die Texte werden gelesen, noch %n Szene...</numerusform>
+            <numerusform>Die Texte werden gelesen, noch %n Szenen...</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Who or What Is in This Scene, Too?</source>
+        <translation>Wer oder was ist noch in dieser Szene?</translation>
+    </message>
+    <message>
+        <source>In no scene yet.</source>
+        <translation>Noch in keiner Szene.</translation>
+    </message>
+    <message numerus="yes">
+        <source>In %n chapter(s).</source>
+        <translation>
+            <numerusform>In %n Kapitel.</numerusform>
+            <numerusform>In %n Kapiteln.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>In %n scene(s).</source>
+        <translation>
+            <numerusform>In %n Szene.</numerusform>
+            <numerusform>In %n Szenen.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>First: %1</source>
+        <translation>Zuerst: %1</translation>
+    </message>
+    <message>
+        <source>Last: %1</source>
+        <translation>Zuletzt: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Longest absence: %n chapter(s)</source>
+        <translation>
+            <numerusform>Längstes Fehlen: %n Kapitel</numerusform>
+            <numerusform>Längstes Fehlen: %n Kapitel</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Longest absence: %n scene(s)</source>
+        <translation>
+            <numerusform>Längstes Fehlen: %n Szene</numerusform>
+            <numerusform>Längstes Fehlen: %n Szenen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Not in the %n chapter(s) after that</source>
+        <translation>
+            <numerusform>Nicht in dem %n Kapitel danach</numerusform>
+            <numerusform>Nicht in den %n Kapiteln danach</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Not in the %n scene(s) after that</source>
+        <translation>
+            <numerusform>Nicht in der %n Szene danach</numerusform>
+            <numerusform>Nicht in den %n Szenen danach</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A folder without a text of its own</source>
+        <translation>Ein Ordner ohne eigenen Text</translation>
+    </message>
+    <message>
+        <source>Chapter %1</source>
+        <translation>Kapitel %1</translation>
+    </message>
+    <message>
+        <source>Scene %1, in "%2"</source>
+        <translation>Szene %1, in "%2"</translation>
+    </message>
+    <message>
+        <source>Scene %1</source>
+        <translation>Szene %1</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message numerus="yes">
+        <source>Named %n time(s) in this chapter</source>
+        <translation>
+            <numerusform>%n-mal in diesem Kapitel genannt</numerusform>
+            <numerusform>%n-mal in diesem Kapitel genannt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not named in this chapter</source>
+        <translation>In diesem Kapitel nicht genannt</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>a name, how often</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Named %n time(s) in the text: %1</source>
+        <translation>
+            <numerusform>%n-mal im Text genannt: %1</numerusform>
+            <numerusform>%n-mal im Text genannt: %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not named in the text.</source>
+        <translation>Im Text nicht genannt.</translation>
+    </message>
+    <message>
+        <source>The sheet of the object names this scene.</source>
+        <translation>Das Blatt des Objekts nennt diese Szene.</translation>
+    </message>
+    <message numerus="yes">
+        <source>... and %n more</source>
+        <translation>
+            <numerusform>... und %n weitere</numerusform>
+            <numerusform>... und %n weitere</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Also in this scene:</source>
+        <translation>Auch in dieser Szene:</translation>
+    </message>
+    <message>
+        <source>In this scene:</source>
+        <translation>In dieser Szene:</translation>
+    </message>
+    <message>
+        <source>Is in This Scene</source>
+        <translation>Ist in dieser Szene</translation>
+    </message>
+    <message>
+        <source>Is Only Mentioned</source>
+        <translation>Wird nur erwähnt</translation>
+    </message>
+    <message>
+        <source>Open the Scene</source>
+        <translation>Szene öffnen</translation>
+    </message>
+    <message>
+        <source>Open the Sheet of "%1"</source>
+        <translation>Blatt von "%1" öffnen</translation>
+    </message>
+    <message>
+        <source>These names count when the texts are searched. Take the check mark off a name that means somebody or something else in your text, and add the names that are missing: nicknames, "the captain", "Mother".</source>
+        <translation>Diese Namen zählen, wenn die Texte durchsucht werden. Nehmen Sie den Haken bei einem Namen weg, der in Ihrem Text jemanden oder etwas anderes meint, und fügen Sie hinzu, was fehlt: Spitznamen, "der Kapitän", "Mutter".</translation>
+    </message>
+    <message>
+        <source>One more name</source>
+        <translation>Ein weiterer Name</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Hinzufügen</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Also in small letters ("the harbor")</source>
+        <translation>Auch in kleinen Buchstaben ("the harbor")</translation>
+    </message>
+    <message>
+        <source>Leave this one out of the table</source>
+        <translation>Nicht in die Tabelle aufnehmen</translation>
+    </message>
+    <message>
+        <source>Names of "%1":</source>
+        <translation>Namen von "%1":</translation>
+    </message>
+    <message>
+        <source>The project has no objects yet.</source>
+        <translation>Das Projekt hat noch keine Objekte.</translation>
+    </message>
+    <message>
+        <source>%1 (also a name of %2)</source>
+        <translation>%1 (auch ein Name von %2)</translation>
+    </message>
+    <message>
+        <source>The stolen map, The two sisters, ...</source>
+        <translation>Die gestohlene Karte, Die beiden Schwestern, ...</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Name:</translation>
+    </message>
+    <message>
+        <source>Change...</source>
+        <translation>Ändern...</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Farbe:</translation>
+    </message>
+    <message>
+        <source>What it is about, how it begins and ends (not needed)</source>
+        <translation>Worum es geht, wie er beginnt und endet (nicht nötig)</translation>
+    </message>
+    <message>
+        <source>About:</source>
+        <translation>Inhalt:</translation>
+    </message>
+    <message>
+        <source>Color of the Plot Line</source>
+        <translation>Farbe des Handlungsstrangs</translation>
+    </message>
+    <message>
+        <source>Calendar of the Story</source>
+        <translation>Kalender der Geschichte</translation>
+    </message>
+    <message>
+        <source>The days are counted: day 1, day 2, ...</source>
+        <translation>Die Tage werden gezählt: Tag 1, Tag 2, ...</translation>
+    </message>
+    <message>
+        <source>Real dates: 4 March 1923</source>
+        <translation>Echte Daten: 4. März 1923</translation>
+    </message>
+    <message>
+        <source>A calendar of its own, for an invented world</source>
+        <translation>Ein eigener Kalender für eine erfundene Welt</translation>
+    </message>
+    <message>
+        <source>Months of the year:</source>
+        <translation>Monate des Jahres:</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Days</source>
+        <translation>Tage</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>Hoch</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>Runter</translation>
+    </message>
+    <message>
+        <source>Names with commas between them</source>
+        <translation>Namen mit Kommas dazwischen</translation>
+    </message>
+    <message>
+        <source>Days of the week:</source>
+        <translation>Wochentage:</translation>
+    </message>
+    <message>
+        <source>Year 1 begins with:</source>
+        <translation>Das Jahr 1 beginnt mit:</translation>
+    </message>
+    <message>
+        <source> hours</source>
+        <translation> Stunden</translation>
+    </message>
+    <message>
+        <source>Length of a day:</source>
+        <translation>Länge eines Tages:</translation>
+    </message>
+    <message>
+        <source>after the Flood</source>
+        <translation>nach der Flut</translation>
+    </message>
+    <message>
+        <source>After the year:</source>
+        <translation>Hinter dem Jahr:</translation>
+    </message>
+    <message>
+        <source>never</source>
+        <translation>nie</translation>
+    </message>
+    <message>
+        <source>every </source>
+        <comment>leap year: every 4 years</comment>
+        <translation>alle </translation>
+    </message>
+    <message>
+        <source> years</source>
+        <translation> Jahre</translation>
+    </message>
+    <message>
+        <source>Leap year:</source>
+        <translation>Schaltjahr:</translation>
+    </message>
+    <message>
+        <source>One day more in:</source>
+        <translation>Ein Tag mehr im:</translation>
+    </message>
+    <message>
+        <source>The scenes have dates already. The first one is "%1" (%2). Its date in the other calendar is this; all others keep their distance to it:</source>
+        <translation>Die Szenen haben schon Daten. Die erste ist "%1" (%2). Im anderen Kalender ist ihr Datum dieses; alle anderen behalten ihren Abstand dazu:</translation>
+    </message>
+    <message numerus="yes">
+        <source>A year has %n day(s).</source>
+        <translation>
+            <numerusform>Ein Jahr hat %n Tag.</numerusform>
+            <numerusform>Ein Jahr hat %n Tage.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Named %n time(s)</source>
+        <translation>
+            <numerusform>%n-mal genannt</numerusform>
+            <numerusform>%n-mal genannt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not named in the text</source>
+        <translation>Im Text nicht genannt</translation>
+    </message>
+    <message>
+        <source>Click to see where</source>
+        <translation>Klicken Sie, um zu sehen, wo</translation>
+    </message>
+    <message>
+        <source>Plot grid</source>
+        <translation>Handlungsraster</translation>
+    </message>
+    <message>
+        <source>New Plot Line...</source>
+        <translation>Neuer Handlungsstrang...</translation>
+    </message>
+    <message>
+        <source>Only scenes with notes</source>
+        <translation>Nur Szenen mit Notizen</translation>
+    </message>
+    <message>
+        <source>A plot line that is dropped for so many scenes or more is marked</source>
+        <translation>Ein Handlungsstrang, der so viele Szenen oder länger ruht, wird markiert</translation>
+    </message>
+    <message>
+        <source>Mark dropped lines from:</source>
+        <translation>Ruhende Stränge markieren ab:</translation>
+    </message>
+    <message>
+        <source>Open the Sheet</source>
+        <translation>Blatt öffnen</translation>
+    </message>
+    <message>
+        <source>Synopsis:</source>
+        <translation>Synopse:</translation>
+    </message>
+    <message>
+        <source>Click a cell to choose the scene. Double-click it, or simply begin to type, to write a note there.</source>
+        <translation>Klicken Sie ein Feld an, um die Szene zu wählen. Mit einem Doppelklick, oder wenn Sie einfach zu tippen beginnen, schreiben Sie dort eine Notiz.</translation>
+    </message>
+    <message>
+        <source>There is no plot line yet. Press "New Plot Line...", for example for the main plot, a love story, or a riddle. Each one becomes a column, and in each scene you can note what happens for it.</source>
+        <translation>Es gibt noch keinen Handlungsstrang. Drücken Sie "Neuer Handlungsstrang...", zum Beispiel für die Haupthandlung, eine Liebesgeschichte oder ein Rätsel. Jeder wird eine Spalte, und in jeder Szene können Sie notieren, was für ihn geschieht.</translation>
+    </message>
+    <message>
+        <source>No scene has a note yet.</source>
+        <translation>Noch keine Szene hat eine Notiz.</translation>
+    </message>
+    <message>
+        <source>Enter keeps a note, Shift+Enter begins a new line in it, Esc leaves it as it was. Yellow: the line is dropped for long and comes back. Notes are never part of the text.</source>
+        <translation>Die Eingabetaste behält eine Notiz, Umschalt+Eingabe beginnt eine neue Zeile darin, Esc lässt sie, wie sie war. Gelb: Der Strang ruht lange und kommt wieder. Notizen gehören nie zum Text.</translation>
+    </message>
+    <message>
+        <source>nothing in this scene</source>
+        <translation>nichts in dieser Szene</translation>
+    </message>
+    <message>
+        <source>Name, Color, and Description...</source>
+        <translation>Name, Farbe und Inhalt...</translation>
+    </message>
+    <message>
+        <source>Move to the Left</source>
+        <translation>Nach links</translation>
+    </message>
+    <message>
+        <source>Move to the Right</source>
+        <translation>Nach rechts</translation>
+    </message>
+    <message>
+        <source>Delete Plot Line...</source>
+        <translation>Handlungsstrang löschen...</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete the plot line "%1" and its notes in %n scene(s)? The text of the scenes is not touched. You can take this back (Undo) as long as this project stays open.</source>
+        <translation>
+            <numerusform>Den Handlungsstrang "%1" und seine Notiz in %n Szene löschen? Der Text der Szene wird nicht berührt. Sie können das zurücknehmen (Rückgängig), solange dieses Projekt geöffnet bleibt.</numerusform>
+            <numerusform>Den Handlungsstrang "%1" und seine Notizen in %n Szenen löschen? Der Text der Szenen wird nicht berührt. Sie können das zurücknehmen (Rückgängig), solange dieses Projekt geöffnet bleibt.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete the plot line "%1"? It has no notes yet.</source>
+        <translation>Den Handlungsstrang "%1" löschen? Er hat noch keine Notizen.</translation>
+    </message>
+    <message>
+        <source>Write a Note</source>
+        <translation>Notiz schreiben</translation>
+    </message>
+    <message>
+        <source>Delete the Note</source>
+        <translation>Notiz löschen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 in "%2": named %n time(s)</source>
+        <translation>
+            <numerusform>%1 in "%2": %n-mal genannt</numerusform>
+            <numerusform>%1 in "%2": %n-mal genannt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 in "%2": named on the object's sheet, not in the text</source>
+        <translation>%1 in "%2": auf dem Blatt des Objekts genannt, nicht im Text</translation>
+    </message>
+    <message>
+        <source>%1 in "%2": added by you</source>
+        <translation>%1 in "%2": von Ihnen hinzugefügt</translation>
+    </message>
+    <message>
+        <source>%1 in "%2": only mentioned</source>
+        <translation>%1 in "%2": nur erwähnt</translation>
+    </message>
+    <message>
+        <source>%1 in "%2": not there</source>
+        <translation>%1 in "%2": nicht da</translation>
+    </message>
+    <message>
+        <source>%1: in no scene</source>
+        <translation>%1: in keiner Szene</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1: in %n chapter(s), the last one is "%2"</source>
+        <translation>
+            <numerusform>%1: in %n Kapitel, das letzte ist "%2"</numerusform>
+            <numerusform>%1: in %n Kapiteln, das letzte ist "%2"</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1: in %n scene(s), the last one is "%2"</source>
+        <translation>
+            <numerusform>%1: in %n Szene, die letzte ist "%2"</numerusform>
+            <numerusform>%1: in %n Szenen, die letzte ist "%2"</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 in "%2": %3</source>
+        <comment>a plot line, a scene, the note</comment>
+        <translation>%1 in "%2": %3</translation>
+    </message>
+    <message>
+        <source>In no scene yet</source>
+        <translation>Noch in keiner Szene</translation>
+    </message>
+    <message numerus="yes">
+        <source>In %n scene(s), the last one is "%1"</source>
+        <translation>
+            <numerusform>In %n Szene, die letzte ist "%1"</numerusform>
+            <numerusform>In %n Szenen, die letzte ist "%1"</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>All scenes</source>
+        <translation>Alle Szenen</translation>
+    </message>
+    <message>
+        <source>%1: "%2", scene %3 of the book, %4</source>
+        <comment>a name, a scene, its number, its date</comment>
+        <translation>%1: "%2", Szene %3 des Buches, %4</translation>
+    </message>
+    <message>
+        <source>Scene %1 of the book: "%2"</source>
+        <translation>Szene %1 des Buches: "%2"</translation>
+    </message>
+    <message>
+        <source>A look back: the book tells it later than it happens</source>
+        <translation>Rückblick: Das Buch erzählt es später, als es geschieht</translation>
+    </message>
+    <message>
+        <source>A look ahead: the book tells it before its time</source>
+        <translation>Vorausblick: Das Buch erzählt es vor seiner Zeit</translation>
+    </message>
+    <message numerus="yes">
+        <source>dropped for %n scene(s)</source>
+        <translation>
+            <numerusform>ruht %n Szene</numerusform>
+            <numerusform>ruht %n Szenen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What happens here for this plot line</source>
+        <translation>Was hier für diesen Strang geschieht</translation>
+    </message>
+    <message>
+        <source>Time:</source>
+        <translation>Uhrzeit:</translation>
+    </message>
+    <message>
+        <source>not given</source>
+        <translation>keine Angabe</translation>
+    </message>
+    <message>
+        <source>14:30</source>
+        <translation>14:30</translation>
+    </message>
+    <message>
+        <source>Choose a part of the day, or type a time such as 14:30</source>
+        <translation>Wählen Sie eine Tageszeit, oder tippen Sie eine Uhrzeit wie 14:30</translation>
+    </message>
+    <message>
+        <source>Day </source>
+        <translation>Tag </translation>
+    </message>
+    <message>
+        <source>"%1" is no time. Type it as 14:30, or choose a part of the day.</source>
+        <translation>"%1" ist keine Uhrzeit. Tippen Sie sie wie 14:30, oder wählen Sie eine Tageszeit.</translation>
+    </message>
+    <message>
+        <source>Story timeline</source>
+        <translation>Zeitleiste der Geschichte</translation>
+    </message>
+    <message>
+        <source>Characters</source>
+        <translation>Figuren</translation>
+    </message>
+    <message>
+        <source>Places</source>
+        <translation>Orte</translation>
+    </message>
+    <message>
+        <source>Plot lines</source>
+        <translation>Handlungsstränge</translation>
+    </message>
+    <message>
+        <source>Calendar...</source>
+        <translation>Kalender...</translation>
+    </message>
+    <message>
+        <source>Counted days, real dates, or a calendar of the story's own</source>
+        <translation>Gezählte Tage, echte Daten oder ein eigener Kalender der Geschichte</translation>
+    </message>
+    <message>
+        <source>Somebody is in two scenes at the same time: shows the next one</source>
+        <translation>Jemand ist zur selben Zeit in zwei Szenen: zeigt die nächste</translation>
+    </message>
+    <message>
+        <source>Set a Date</source>
+        <translation>Datum geben</translation>
+    </message>
+    <message>
+        <source>Lasts:</source>
+        <translation>Dauert:</translation>
+    </message>
+    <message>
+        <source>minutes</source>
+        <translation>Minuten</translation>
+    </message>
+    <message>
+        <source>hours</source>
+        <translation>Stunden</translation>
+    </message>
+    <message>
+        <source>days</source>
+        <translation>Tage</translation>
+    </message>
+    <message>
+        <source>weeks</source>
+        <translation>Wochen</translation>
+    </message>
+    <message>
+        <source>Like the Scene Before</source>
+        <translation>Wie die Szene davor</translation>
+    </message>
+    <message>
+        <source>The same day and time as the scene before it in the book</source>
+        <translation>Derselbe Tag und dieselbe Uhrzeit wie die Szene davor im Buch</translation>
+    </message>
+    <message>
+        <source>One Day Later</source>
+        <translation>Einen Tag später</translation>
+    </message>
+    <message>
+        <source>The day after the scene before it in the book</source>
+        <translation>Der Tag nach der Szene davor im Buch</translation>
+    </message>
+    <message>
+        <source>Remove the Date</source>
+        <translation>Datum entfernen</translation>
+    </message>
+    <message>
+        <source>The scene goes back to those without a date</source>
+        <translation>Die Szene kommt zurück zu denen ohne Datum</translation>
+    </message>
+    <message>
+        <source>Previous Scene</source>
+        <translation>Vorige Szene</translation>
+    </message>
+    <message>
+        <source>Next Scene</source>
+        <translation>Nächste Szene</translation>
+    </message>
+    <message>
+        <source>In the order of the book</source>
+        <translation>In der Reihenfolge des Buches</translation>
+    </message>
+    <message>
+        <source>Click a scene to see and change when it happens. Scenes without a date are in the list below the timeline.</source>
+        <translation>Klicken Sie eine Szene an, um zu sehen und zu ändern, wann sie geschieht. Szenen ohne Datum stehen in der Liste unter der Zeitleiste.</translation>
+    </message>
+    <message>
+        <source>Click to give it a date, or drag it onto a scene that happens at the same time</source>
+        <translation>Klicken Sie, um ihr ein Datum zu geben, oder ziehen Sie sie auf eine Szene, die zur selben Zeit geschieht</translation>
+    </message>
+    <message numerus="yes">
+        <source>Without a date: %n scene(s). Click one to give it a date, or drag it onto a scene that happens at the same time.</source>
+        <translation>
+            <numerusform>Ohne Datum: %n Szene. Klicken Sie sie an, um ihr ein Datum zu geben, oder ziehen Sie sie auf eine Szene, die zur selben Zeit geschieht.</numerusform>
+            <numerusform>Ohne Datum: %n Szenen. Klicken Sie eine an, um ihr ein Datum zu geben, oder ziehen Sie sie auf eine Szene, die zur selben Zeit geschieht.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n to check</source>
+        <comment>scenes at the same time</comment>
+        <translation>
+            <numerusform>%n zu prüfen</numerusform>
+            <numerusform>%n zu prüfen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No scene has a date yet. Choose the first one in the list below and press "Set a Date"; "Next Scene" and "One Day Later" make the rest quick.</source>
+        <translation>Noch keine Szene hat ein Datum. Wählen Sie die erste in der Liste unten und drücken Sie "Datum geben"; mit "Nächste Szene" und "Einen Tag später" geht der Rest schnell.</translation>
+    </message>
+    <message>
+        <source>The number is the scene's place in the book; an arrow to the left: a look back, to the right: a look ahead. Yellow frame: somebody is in two places at the same time.</source>
+        <translation>Die Zahl ist der Platz der Szene im Buch; Pfeil nach links: Rückblick, nach rechts: Vorausblick. Gelber Rahmen: Jemand ist zur selben Zeit an zwei Orten.</translation>
+    </message>
+    <message>
+        <source>%1 is also in "%2" at the same time.</source>
+        <translation>%1 ist zur selben Zeit auch in "%2".</translation>
+    </message>
+    <message>
+        <source>%1 is also in "%2", on the same day and in the same part of it.</source>
+        <translation>%1 ist auch in "%2", am selben Tag und zur selben Tageszeit.</translation>
+    </message>
+    <message>
+        <source>Here: %1. There: %2.</source>
+        <translation>Hier: %1. Dort: %2.</translation>
+    </message>
+    <message>
+        <source>You said that this is right.</source>
+        <translation>Sie haben gesagt, dass das stimmt.</translation>
+    </message>
+    <message>
+        <source>Check Again</source>
+        <translation>Wieder prüfen</translation>
+    </message>
+    <message>
+        <source>This Is Right</source>
+        <translation>Das stimmt so</translation>
+    </message>
+    <message>
+        <source>Show the Other Scene</source>
+        <translation>Andere Szene zeigen</translation>
+    </message>
+    <message>
+        <source>A look back: the book tells it later than it happens.</source>
+        <translation>Rückblick: Das Buch erzählt es später, als es geschieht.</translation>
+    </message>
+    <message>
+        <source>A look ahead: the book tells it before its time.</source>
+        <translation>Vorausblick: Das Buch erzählt es vor seiner Zeit.</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <comment>a plot line, its note</comment>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Story: %1</source>
+        <translation>Geschichte: %1</translation>
+    </message>
+    <message>
+        <source>Timeline</source>
+        <translation>Zeitleiste</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Rückgängig</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation>Wiederherstellen</translation>
+    </message>
+    <message>
+        <source>Undo: %1</source>
+        <translation>Rückgängig: %1</translation>
+    </message>
+    <message>
+        <source>Redo: %1</source>
+        <translation>Wiederherstellen: %1</translation>
+    </message>
+    <message>
+        <source>Morning</source>
+        <translation>Morgen</translation>
+    </message>
+    <message>
+        <source>Before dawn</source>
+        <translation>Vor Sonnenaufgang</translation>
+    </message>
+    <message>
+        <source>Noon</source>
+        <translation>Mittag</translation>
+    </message>
+    <message>
+        <source>Afternoon</source>
+        <translation>Nachmittag</translation>
+    </message>
+    <message>
+        <source>Evening</source>
+        <translation>Abend</translation>
+    </message>
+    <message>
+        <source>Night</source>
+        <translation>Nacht</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n Minute</numerusform>
+            <numerusform>%n Minuten</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n hour(s)</source>
+        <translation>
+            <numerusform>%n Stunde</numerusform>
+            <numerusform>%n Stunden</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Unnamed</source>
+        <translation>Unbenannt</translation>
+    </message>
+</context>
+<context>
+    <name>qb::InkNote</name>
+    <message>
+        <source>Note written by hand</source>
+        <translation>Von Hand geschriebene Notiz</translation>
+    </message>
+    <message>
+        <source>Write here with the pen, a finger, or the mouse</source>
+        <translation>Hier mit dem Stift, einem Finger oder der Maus schreiben</translation>
+    </message>
+</context>
+<context>
+    <name>qb::revision::Marks</name>
+    <message>
+        <source>this device may only read the project</source>
+        <translation>dieses Gerät darf das Projekt nur lesen</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 konnte nicht entfernt werden.</translation>
+    </message>
+    <message>
+        <source>Revision marks</source>
+        <translation>Markierungen des Korrekturdurchgangs</translation>
+    </message>
+    <message>
+        <source>Mark</source>
+        <translation>Markieren</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Erledigt</translation>
+    </message>
+    <message>
+        <source>Not Done</source>
+        <translation>Nicht erledigt</translation>
+    </message>
+    <message>
+        <source>Remove Mark</source>
+        <translation>Markierung entfernen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::RevisionBubble</name>
+    <message>
+        <source>Kind of the Mark</source>
+        <translation>Art der Markierung</translation>
+    </message>
+    <message>
+        <source>Note: what is to be done here?</source>
+        <translation>Notiz: Was ist hier zu tun?</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Notiz</translation>
+    </message>
+    <message>
+        <source>Write a note by hand</source>
+        <translation>Eine Notiz von Hand schreiben</translation>
+    </message>
+    <message>
+        <source>By Hand</source>
+        <translation>Von Hand</translation>
+    </message>
+    <message>
+        <source>Take the last stroke back</source>
+        <translation>Den letzten Strich zurücknehmen</translation>
+    </message>
+    <message>
+        <source>Show this passage in the editor</source>
+        <translation>Diese Stelle im Editor zeigen</translation>
+    </message>
+    <message>
+        <source>Go to Text</source>
+        <translation>Zum Text</translation>
+    </message>
+    <message>
+        <source>Delete this mark (the text stays as it is)</source>
+        <translation>Diese Markierung löschen (der Text bleibt, wie er ist)</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Note by Hand</source>
+        <translation>Notiz von Hand</translation>
+    </message>
+    <message>
+        <source>Open Again</source>
+        <translation>Wieder offen</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Erledigt</translation>
+    </message>
+    <message>
+        <source>These words are not in the text any more.</source>
+        <translation>Diese Worte stehen nicht mehr im Text.</translation>
+    </message>
+    <message>
+        <source>Rewritten since it was marked.</source>
+        <translation>Seit der Markierung umgeschrieben.</translation>
+    </message>
+    <message>
+        <source>This passage is not on the pages as they are shown now.</source>
+        <translation>Diese Stelle ist auf den Seiten, wie sie jetzt gezeigt werden, nicht enthalten.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::RevisionList</name>
+    <message>
+        <source>Done</source>
+        <comment>a mark</comment>
+        <translation>Erledigt</translation>
+    </message>
+    <message>
+        <source>page %1</source>
+        <translation>Seite %1</translation>
+    </message>
+    <message>
+        <source>These words are not in the text any more.</source>
+        <translation>Diese Worte stehen nicht mehr im Text.</translation>
+    </message>
+    <message>
+        <source>With a note written by hand</source>
+        <translation>Mit einer von Hand geschriebenen Notiz</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Anzeigen</translation>
+    </message>
+    <message>
+        <source>What the list shows</source>
+        <translation>Was die Liste zeigt</translation>
+    </message>
+    <message>
+        <source>Done Items</source>
+        <translation>Erledigte Aufgaben</translation>
+    </message>
+    <message>
+        <source>Delete Done Items…</source>
+        <translation>Erledigte Aufgaben löschen…</translation>
+    </message>
+    <message>
+        <source>Delete Done Items</source>
+        <translation>Erledigte Aufgaben löschen</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n item(s) that (is|are) done? The text stays as it is.</source>
+        <translation>
+            <numerusform>%n erledigte Aufgabe löschen? Der Text bleibt, wie er ist.</numerusform>
+            <numerusform>%n erledigte Aufgaben löschen? Der Text bleibt, wie er ist.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>To-do list of the revision</source>
+        <translation>Aufgabenliste der Korrektur</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Notiz</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <comment>the item before</comment>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>To the item before</source>
+        <translation>Zur vorherigen Aufgabe</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <comment>the next item</comment>
+        <translation>Weiter</translation>
+    </message>
+    <message>
+        <source>To the next item; this one stays open</source>
+        <translation>Zur nächsten Aufgabe; diese bleibt offen</translation>
+    </message>
+    <message>
+        <source>Title: %1</source>
+        <translation>Titel: %1</translation>
+    </message>
+    <message>
+        <source>Was: %1</source>
+        <translation>Vorher: %1</translation>
+    </message>
+    <message>
+        <source>All done (%1)</source>
+        <translation>Alles erledigt (%1)</translation>
+    </message>
+    <message>
+        <source>%1 open, %2 done</source>
+        <translation>%1 offen, %2 erledigt</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n mark(s) could not be read: (its file is|their files are) damaged.</source>
+        <translation>
+            <numerusform>%n Markierung konnte nicht gelesen werden: Ihre Datei ist beschädigt.</numerusform>
+            <numerusform>%n Markierungen konnten nicht gelesen werden: Ihre Dateien sind beschädigt.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not in the project any more</source>
+        <translation>Nicht mehr im Projekt</translation>
+    </message>
+    <message>
+        <source>In the Trash: %1</source>
+        <translation>Im Papierkorb: %1</translation>
+    </message>
+    <message>
+        <source>No marks yet. Open the book with Project &gt; Revision Pass and mark passages with the pen, the mouse, or a finger; every mark becomes an item here.</source>
+        <translation>Noch keine Markierungen. Öffnen Sie das Buch mit Projekt &gt; Korrekturdurchgang und markieren Sie Stellen mit dem Stift, der Maus oder einem Finger; jede Markierung wird hier zu einer Aufgabe.</translation>
+    </message>
+    <message>
+        <source>Everything is done. "Show" brings the done items back.</source>
+        <translation>Alles ist erledigt. „Anzeigen“ holt die erledigten Aufgaben zurück.</translation>
+    </message>
+    <message>
+        <source>No item of the kinds that are shown.</source>
+        <translation>Keine Aufgabe der Arten, die gezeigt werden.</translation>
+    </message>
+    <message>
+        <source>Open Again</source>
+        <translation>Wieder offen</translation>
+    </message>
+    <message>
+        <source>Done, Next</source>
+        <translation>Erledigt, weiter</translation>
+    </message>
+    <message>
+        <source>This item is not done yet</source>
+        <translation>Diese Aufgabe ist noch nicht erledigt</translation>
+    </message>
+    <message>
+        <source>This item is done; on to the next one</source>
+        <translation>Diese Aufgabe ist erledigt; weiter zur nächsten</translation>
+    </message>
+</context>
+<context>
+    <name>qb::RevisionPages</name>
+    <message>
+        <source>The pages of the book</source>
+        <translation>Die Seiten des Buches</translation>
+    </message>
+</context>
+<context>
+    <name>qb::RevisionWindow</name>
+    <message>
+        <source>Revision Pass - %1</source>
+        <translation>Korrekturdurchgang - %1</translation>
+    </message>
+    <message>
+        <source>The text has changed since these pages were made.</source>
+        <translation>Der Text hat sich geändert, seit diese Seiten erstellt wurden.</translation>
+    </message>
+    <message>
+        <source>Make the Pages Again</source>
+        <translation>Seiten neu erstellen</translation>
+    </message>
+    <message>
+        <source>Making the pages...</source>
+        <translation>Die Seiten werden erstellt...</translation>
+    </message>
+    <message>
+        <source>No mark can be changed here: %1.</source>
+        <translation>Hier kann keine Markierung geändert werden: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n mark(s) removed</source>
+        <translation>
+            <numerusform>%n Markierung entfernt</numerusform>
+            <numerusform>%n Markierungen entfernt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A mark could not be written; it is tried again. (%1)</source>
+        <translation>Eine Markierung konnte nicht geschrieben werden; es wird erneut versucht. (%1)</translation>
+    </message>
+    <message>
+        <source>To the page before</source>
+        <translation>Zur vorherigen Seite</translation>
+    </message>
+    <message>
+        <source>To the next page</source>
+        <translation>Zur nächsten Seite</translation>
+    </message>
+    <message>
+        <source>Page; type a number to go there</source>
+        <translation>Seite; eine Zahl eingeben, um dorthin zu gehen</translation>
+    </message>
+    <message>
+        <source>Page</source>
+        <translation>Seite</translation>
+    </message>
+    <message>
+        <source>To a chapter</source>
+        <translation>Zu einem Kapitel</translation>
+    </message>
+    <message>
+        <source>Chapters</source>
+        <translation>Kapitel</translation>
+    </message>
+    <message>
+        <source>The look of the pages: the formats of File &gt; Compile. Only these pages change, not what you compile.</source>
+        <translation>Das Aussehen der Seiten: die Formate von Datei &gt; Kompilieren. Nur diese Seiten ändern sich, nicht das, was Sie kompilieren.</translation>
+    </message>
+    <message>
+        <source>Look of the pages</source>
+        <translation>Aussehen der Seiten</translation>
+    </message>
+    <message>
+        <source>Smaller</source>
+        <translation>Kleiner</translation>
+    </message>
+    <message>
+        <source>The whole page</source>
+        <translation>Die ganze Seite</translation>
+    </message>
+    <message>
+        <source>Larger</source>
+        <translation>Größer</translation>
+    </message>
+    <message>
+        <source>Show or hide the to-do list</source>
+        <translation>Die Aufgabenliste ein- oder ausblenden</translation>
+    </message>
+    <message>
+        <source>To-Do List</source>
+        <translation>Aufgabenliste</translation>
+    </message>
+    <message>
+        <source>New marks are of the kind "%1" (key %2)</source>
+        <translation>Neue Markierungen sind von der Art „%1“ (Taste %2)</translation>
+    </message>
+    <message>
+        <source>Mark with a finger. Off: a finger turns the pages. Two fingers turn and zoom in both cases.</source>
+        <translation>Mit einem Finger markieren. Aus: Ein Finger blättert. Zwei Finger blättern und zoomen in beiden Fällen.</translation>
+    </message>
+    <message>
+        <source>Finger Marks</source>
+        <translation>Finger markiert</translation>
+    </message>
+    <message>
+        <source>There is nothing to read yet: no document of the Draft has a text that is compiled.</source>
+        <translation>Es gibt noch nichts zu lesen: Kein Dokument des Entwurfs hat einen Text, der kompiliert wird.</translation>
+    </message>
+    <message>
+        <source>No mark can be made here: %1.</source>
+        <translation>Hier kann nicht markiert werden: %1.</translation>
+    </message>
+    <message>
+        <source>Only your own text and the titles of its documents can be marked, not what the compile format adds (page numbers, separators).</source>
+        <translation>Markieren lassen sich nur Ihr eigener Text und die Titel seiner Dokumente, nicht das, was das Kompilierformat hinzufügt (Seitenzahlen, Trennzeichen).</translation>
+    </message>
+    <message>
+        <source>of %1</source>
+        <translation>von %1</translation>
+    </message>
+    <message>
+        <source>Undo: %1</source>
+        <translation>Rückgängig: %1</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Rückgängig</translation>
+    </message>
+    <message>
+        <source>Redo: %1</source>
+        <translation>Wiederherstellen: %1</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation>Wiederherstellen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::revision</name>
+    <message>
+        <source>Rewrite</source>
+        <translation>Umschreiben</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>Streichen</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <translation>Prüfen</translation>
+    </message>
+    <message>
+        <source>Idea</source>
+        <translation>Idee</translation>
+    </message>
+    <message>
+        <source>Mark</source>
+        <translation>Markierung</translation>
     </message>
 </context>
 </TS>

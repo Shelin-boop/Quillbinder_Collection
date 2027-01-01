@@ -2,6 +2,21 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.116.0: who appears where, the plot grid, the story timeline (`core/StoryBoard`, `ui/StoryWindow`, suites `v0116w`, `v0116g`, `v0116t`)
+- **No word of the book is ever written by them.** `NameFinder` reads the texts, `story::Board` keeps what the writer notes in `tooldata/who-appears`, `tooldata/plot-grid`, and `tooldata/story-timeline` (one file for each scene `s-<document>.json`, each plot line
+  `l-<line>.json`, each object's names `n-<object>.json`, and `calendar.json`). One file is one unit of Live Sync, so two people in two scenes never meet. `PathKind::ToolData`: older programs carry the files along and do not read them. The suites compare all
+  texts of the project before and after.
+- **Who is in a scene is not written into the object's sheet.** "Appears in" of the sheet is read, never changed: the sheet belongs to the series as well (`core/Series`), the scene only to this book.
+- **The board writes 0.4 s after a change**, by `SafeSave`, and with every save of the project (so the backup has it). In a shared project a file reaches the folder when the host has confirmed it; until then the board's own content counts. `m_known` is the content in the
+  folder as far as known: `readAgain(files)` joins three ways (known, mine, theirs), file by file. It never reads the whole folder again: a file on its way would look deleted.
+- **Two versions of one file**: `joined()`. Both notes of a cell stay, one below the other; lists of names are joined; a mark, a color, and a place in the row are one click and get no question; a name, a date, and a length are one thing each and are never mixed. The
+  same function without a common state is `mergeFiles()` for `Reconcile` (devices that were apart). Empty means a question, which `wordsOfFile()` and `titleOfFile()` put into words.
+- **Save As** closes the project without writing what is pending into the old folder: `Project::isLeaving()`, `Board::writeInto(new folder)`, `forgetUnsaved()`.
+- **Undo** is the board's own (Ctrl+Z in the window), in steps of several files. A deleted document takes its notes along only when the Trash is emptied (`BinderModel::removePendingFiles`, `Board::forget`).
+- **Names**: an index of the first word of each name, one pass over each text, one scene for each turn of the event loop; only changed scenes are read again. The rules (titles, family names that two share, endings, small letters, German nouns) are in the head of `NameFinder.h`.
+- **On a tablet** (`windowcare::tabletMode()`): `forFingers()` gives every field and button at least 32 pixels, the panel is below the table in a narrow window, everything that a right-click or a double-click does has a button in the panel, and Enter in the calendar's
+  window goes to the next field and never presses OK.
+
 ## 0.116.0: the revision pass (suite `v0116r`)
 - **Parts**: `compile/PageBook` (the pages of a compiled PDF, laid out but not written: `PdfExporter.cpp` has both, so they look alike), `core/RevisionMarks` (the marks and their places), `ui/RevisionPages` (pages, marks, and the input on them),
   `ui/RevisionWindow` (the window and the bubble of a mark), `ui/RevisionList` (the list, used twice: compact in the window, whole in the inspector), `ui/MainWindowRevision.cpp` (commands, tab, the way to the text, the colors in the editor).

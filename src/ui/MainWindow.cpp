@@ -108,6 +108,7 @@
 #include "ui/Profiles.h"
 #include "ui/SpellChecker.h"
 #include "ui/StartDialog.h"
+#include "ui/StoryWindow.h"
 #include "ui/StyleDialogs.h"
 #include "ui/TargetLineEdit.h"
 #include "ui/TextColumnView.h"
@@ -1675,6 +1676,13 @@ void MainWindow::createActions()
                 if (ObjectsWindow *ow = ObjectsWindow::open(m_project.get(), cur, this))
                     shareShortcuts(ow); // Ctrl+B and the like in the text of objects (0.21.1)
             }));
+    // 0.116.0: who appears where, the plot grid, the story timeline: one window with three views
+    const auto storyView = [this, act, withProject](const QString &key, const QString &text, const QString &icon, story::StoryWindow::Tab tab) {
+        connect(act(key, text, icon), &QAction::triggered, this, withProject([this, tab] { openStoryWindow(int(tab)); }));
+    };
+    storyView(QStringLiteral("storyAppears"), tr("W&ho Appears Where"), QStringLiteral("user-identity"), story::StoryWindow::AppearsTab);
+    storyView(QStringLiteral("storyPlot"), tr("Plot &Grid"), QStringLiteral("qb-tables"), story::StoryWindow::PlotTab);
+    storyView(QStringLiteral("storyTime"), tr("Stor&y Timeline"), QStringLiteral("view-time-schedule-baselined"), story::StoryWindow::TimeTab);
     connect(act(QStringLiteral("objectTemplates"), tr("&Object Templates and Colors…")), &QAction::triggered, this,
             withProject([this] { ObjectTemplatesDialog::run(m_project.get(), m_inspector->objectsPanel()->category(), this); }));
     connect(act(QStringLiteral("hyperlink"), tr("Insert &Web Link…"), QStringLiteral("insert-link")), &QAction::triggered, this,
@@ -2793,7 +2801,7 @@ void MainWindow::updateActions()
                           "viewText", "viewCork", "viewOutline", "moveUp", "moveDown", "moveLeft", "moveRight", "docLink",
                           "back", "forward", "prevDoc", "nextDoc", "printSettings", "openInEditor", "closeQuickRefs",
                           "defaultTextFormatting", "pageView", "pageSetup", "openCopyholder", "enclosingGroup", "inspect0", "inspect1", "inspect2", "inspect3", "inspect4", "inspect5", "inspect6",
-                          "objectLink", "objectsWindow", "objectTemplates",
+                          "objectLink", "objectsWindow", "objectTemplates", "storyAppears", "storyPlot", "storyTime",
                           "resetIcon", "iconFromText", "manageIcons", "compareFile", "compareByChapter", "compareStepByStep",
                           "saveAs", "saveCopyScrivener", "saveCopyQuillbinder"})
         a[QLatin1String(k)]->setEnabled(has);
@@ -3889,7 +3897,15 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     });
     connect(proj, &Project::saved, this, &MainWindow::noteSaved);
     // 0.70.0 (audit A U-01): mind map boards not saved go into the emergency copy with the texts
-    proj->emergencyExtra = [proj](const QString &dir, QString *error, CopyTally *tally) { return mindmaps::writeUnsaved(proj, dir, error, tally); };
+    proj->emergencyExtra = [proj](const QString &dir, QString *error, CopyTally *tally) {
+        int n = mindmaps::writeUnsaved(proj, dir, error, tally);
+        if (const story::Board *board = story::Board::existing(proj))
+            n += board->writeUnsaved(dir, tally); // 0.116.0: plot notes, dates, who appears where
+        return n;
+    };
+    connect(story::Board::of(proj), &story::Board::saveFailed, this, [this](const QString &why) {
+        showStatusNote(tr("The notes of the story window could not be saved. They stay here, and saving is tried again every ten seconds. (%1)").arg(why), 0);
+    });
     // 0.64.1: a document deleted for good leaves every pane that shows it (Empty Trash does this
     // itself; any other way of deleting now does it too)
     connect(proj->model(), &BinderModel::itemsAboutToBeDeleted, this, [this](const QList<BinderItem *> &gone) {
@@ -4099,8 +4115,16 @@ bool MainWindow::closeProject()
     const bool boardsSaved = mindmaps::saveAll(m_project.get(), &boardErr);
     bool discardBoards = false;
     ObjectsWindow::closeFor(m_project.get());
+    // 0.116.0: the plot notes, dates, and corrections of the story window: what is being typed is kept and written now
+    story::StoryWindow::closeFor(m_project.get());
+    QString storyErr;
+    const bool storySaved = !story::Board::existing(m_project.get()) || story::Board::existing(m_project.get())->flush(&storyErr);
     QString err;
     bool projectSaved = m_project->save(&err);
+    if (!storySaved) {
+        projectSaved = false;
+        err = err.isEmpty() ? storyErr : err + QLatin1Char('\n') + storyErr;
+    }
     if (!boardsSaved) {
         projectSaved = false;
         err = err.isEmpty() ? boardErr : err + QLatin1Char('\n') + boardErr;

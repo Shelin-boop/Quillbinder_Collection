@@ -371,6 +371,9 @@ runx v0115k $B/tests/qb_v0115k_tests $B/tests/qb_v0115k_tests "$OUT/shots-v0115k
 runx v0115t $B/tests/qb_v0115t_tests $B/tests/qb_v0115t_tests "$OUT/shots-v0115t"
 runx v0116r $B/tests/qb_v0116r_tests $B/tests/qb_v0116r_tests "$OUT/shots-v0116r"
 runx v0116s $B/tests/qb_v0116s_tests $B/tests/qb_v0116s_tests "$OUT/shots-v0116s"
+runx v0116w $B/tests/qb_v0116w_tests $B/tests/qb_v0116w_tests "$OUT/shots-v0116w"   # 0.116.0: who appears where
+runx v0116g $B/tests/qb_v0116g_tests $B/tests/qb_v0116g_tests "$OUT/shots-v0116g"   # 0.116.0: the plot grid
+runx v0116t $B/tests/qb_v0116t_tests $B/tests/qb_v0116t_tests "$OUT/shots-v0116t"   # 0.116.0: the story timeline
 runx v0112g $B/tests/qb_v0112g_tests $B/tests/qb_v0112g_tests "$OUT/shots-v0112g"
 runx storyarc $B/tests/qb_storyarc_tests $B/tests/qb_storyarc_tests "$OUT/shots-storyarc"
 runx translator $B/tests/qb_translator_tests $B/tests/qb_translator_tests "$OUT/shots-translator"

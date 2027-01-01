@@ -3,6 +3,7 @@
 #include "core/BinderItem.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
+#include "core/StoryBoard.h"
 #include "core/collab/PathClass.h"
 #include "core/collab/ServiceClient.h"
 #include "ui/LiveSyncControl.h"
@@ -215,7 +216,7 @@ QString ProjectQuestions::whatText(const Conflict &q) const
         case collab::PathKind::DocPicture:
             return tr("Picture");
         case collab::PathKind::ToolData:
-            return tr("A tool's data");
+            return story::isPart(q.path) ? story::titleOfFile(m_project, q.path) : tr("A tool's data");
         default:
             return tr("Settings");
         }
