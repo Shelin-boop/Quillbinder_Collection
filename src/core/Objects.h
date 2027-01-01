@@ -24,7 +24,12 @@
 #include <QStringList>
 #include <QVariantMap>
 
+#include <memory>
+
 namespace qb {
+namespace series {
+class World;
+}
 namespace objects {
 
 enum class FieldType { Text, LongText, Number, Choice, YesNo, Date, Picture, Objects, Documents };
@@ -110,6 +115,9 @@ class Store : public QObject
     Q_OBJECT
 public:
     explicit Store(const QString &projectFolder, QObject *parent = nullptr);
+    ~Store() override;
+    // 0.116.0: the world of a series that this project shares with other books (core/Series.h). Always there; without a series it does nothing.
+    series::World *world() const { return m_world.get(); }
     QString dir() const { return m_dir; }
     QString pictureDir() const { return m_dir + QLatin1String("/images"); }
     bool load(QString *error = nullptr);
@@ -167,6 +175,11 @@ signals:
     void dirtied();
 
 private:
+    friend class series::World;
+    // what another book (or the writer's choice between two versions) made of an object: new or changed, without a new time
+    void putFromSeries(const Object &o);
+    QSet<QString> changedIds() const { return m_dirty; }
+    std::unique_ptr<series::World> m_world;
     void touchSchema();
     QString fileOf(const Object &o) const;
     QString m_dir;
