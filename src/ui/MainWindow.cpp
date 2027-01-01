@@ -1949,7 +1949,7 @@ void MainWindow::createActions()
     connect(act(QStringLiteral("checkProject"), tr("&Check and Clean Up…"), QStringLiteral("edit-find")), &QAction::triggered, this,
             withProject([this] { checkProject(); }));
     // Project > Series (0.116.0): the characters, places and things that the books of a series share
-    connect(act(QStringLiteral("series"), tr("Ser&ies..."), QStringLiteral("qb-book-blue")), &QAction::triggered, this, withProject([this] { showSeries(); }));
+    connect(act(QStringLiteral("series"), tr("Ser&ies…"), QStringLiteral("qb-book-blue")), &QAction::triggered, this, withProject([this] { showSeries(); }));
     connect(act(QStringLiteral("showProjectFolder"), tr("Show Project in &File Manager"), QStringLiteral("folder-open")),
             &QAction::triggered, this, withProject([this] { QDesktopServices::openUrl(QUrl::fromLocalFile(m_project->displayFolder())); }));
 

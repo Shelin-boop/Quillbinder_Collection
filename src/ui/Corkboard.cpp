@@ -207,8 +207,8 @@ void CardItem::paint(QPainter *p, const QStyleOptionGraphicsItem *, QWidget *)
             QRectF tr = QFontMetricsF(sf).boundingRect(st->name);
             // a long word (German "Überarbeiteter Entwurf") gets smaller, so that the slanted stamp keeps inside its card
             constexpr double c = 0.951, s18 = 0.309; // cosine and sine of 18 degrees
-            const double w = tr.width() + 16, h = tr.height() + 8;
-            const double fit = qMin((r.width() - 4) / (w * c + h * s18), (r.height() - 4) / (w * s18 + h * c));
+            // (the frame around the word, 16 by 8, keeps its size: only the word gets smaller)
+            const double fit = qMin((r.width() - 4 - 16 * c - 8 * s18) / (tr.width() * c + tr.height() * s18), (r.height() - 4 - 16 * s18 - 8 * c) / (tr.width() * s18 + tr.height() * c));
             if (fit < 1) {
                 sf.setPointSizeF(qMax(4.0, sf.pointSizeF() * fit));
                 tr = QFontMetricsF(sf).boundingRect(st->name);

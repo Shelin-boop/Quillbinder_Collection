@@ -16157,10 +16157,6 @@ Ohne Ihr Wort wird nichts gelöscht.</translation>
         <translation>Einem Projekt beitreten...</translation>
     </message>
     <message>
-        <source>Ser&amp;ies...</source>
-        <translation>Buch&amp;reihe...</translation>
-    </message>
-    <message>
         <source>Series...</source>
         <translation>Buchreihe...</translation>
     </message>
@@ -16203,6 +16199,10 @@ Ohne Ihr Wort wird nichts gelöscht.</translation>
     <message>
         <source>The notes of the story window could not be saved. They stay here, and saving is tried again every ten seconds. (%1)</source>
         <translation>Die Notizen des Fensters Geschichte konnten nicht gesichert werden. Sie bleiben hier, und alle zehn Sekunden wird es wieder versucht. (%1)</translation>
+    </message>
+    <message>
+        <source>Ser&amp;ies…</source>
+        <translation>Buch&amp;reihe…</translation>
     </message>
 </context>
 <context>
