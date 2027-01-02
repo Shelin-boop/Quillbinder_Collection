@@ -46,11 +46,13 @@ Manual in the program) describes every function.
 - **A long status fits on its card.** On the corkboard, a long status stamped across a card was cut off at both ends. Now it gets a little smaller.
 - **A word typed into a list stays as you type it.** Some fields offer a list and also take a word of your own: the time of a scene, a choice in a character sheet, the font. On a tablet, such a field added the end of a word from the list and then put your next letters in front of it: "Evening", typed letter
   by letter, became a mixture of both. Now the added end is marked, and your next letter takes its place, as on a computer.
+- **When the pen is put away, your fingers write and turn pages again.** While a pen is near, {{APP}} takes a finger for the hand that holds it: in handwriting it scrolls instead of writing. A pen that was lifted and taken away at once counted as near until you used it
+  again. Now it is gone when it leaves the screen, and half a minute later (your choice) one finger writes.
+- **On a tablet you can drag the cards of the corkboard, and lines of a list to another place.** Only documents in the binder and in the outliner could be dragged there; with everything else a finger, a pen, or a mouse did nothing: cards, words of a text, a scene for the timeline, a list that you put into your own order. Rest a finger on it for a
+  moment, then move it; with a pen or a mouse move it at once. What you drag into another app stays in {{APP}}, too.
 
 ## 0.115.0 beta (Android)
 
-- **When the pen is put away, your fingers write and turn pages again.** While a pen is near, {{APP}} takes a finger for the hand that holds it: in handwriting it scrolls instead of writing. A pen that was lifted and taken away at once counted as near until you used it
-  again. Now it is gone when it leaves the screen, and half a minute later (your choice) one finger writes.
 - **The NAS server gets a project back also when a file in the project's folder was changed from outside.** After an update to 0.114, one foreign or older file in the folder, for example a copy made by OneDrive, was enough: the PC kept hosting for good, and the
   server only followed. Now the two compare their files, a text that differs becomes a question with both versions, and the server hosts again. It needs {{APP}} 0.115 on the server. No text was lost by it.
 - **Closing {{APP}} hands the project over to your server without a question.** When your device hosts a project and your NAS server is connected, the server takes the hosting over at that moment, with the last words you typed, and your other devices go on at once.

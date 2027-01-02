@@ -17,6 +17,10 @@ public class PenActivity extends org.qtproject.qt.android.bindings.QtActivity {
     private static native void palmCanceled();
     private static boolean ready = true;
 
+    static {
+        org.qtproject.qt.android.DragRepair.install(); // (Android 0.116.0: before Qt's part is loaded)
+    }
+
     private static void report(MotionEvent e) {
         if (!ready)
             return;

@@ -4748,9 +4748,10 @@ struct Round {
     // Something is taken from one place to another one. (A finger rests before it takes something along; a pen and a mouse need not. A drag is Android's own,
     // which takes over a finger or a pen that the system knows: one that the test gives to the window alone starts none, so Android's own command draws here)
     DragWatch drag;
-    QString pull(QWidget *from, const QPoint &a, QWidget *to, const QPoint &b)
+    QString pull(QWidget *from, const QPoint &a, QWidget *to, const QPoint &b) { return pull(from, a, plat::droid::onScreen(to, to->mapToGlobal(b))); }
+    QString pull(QWidget *from, const QPoint &a, const QPoint &there) // (`there`: on the screen)
     {
-        const QPoint at = plat::droid::onScreen(from, from->mapToGlobal(a)), there = plat::droid::onScreen(to, to->mapToGlobal(b));
+        const QPoint at = plat::droid::onScreen(from, from->mapToGlobal(a));
         drag.begin();
         const bool drawn = outsideSteps({QStringLiteral("input %1 %2 %3 %4 %5 1800").arg(hand.tool() == Tool::Finger ? QStringLiteral("touchscreen draganddrop") : QStringLiteral("stylus swipe")).arg(at.x()).arg(at.y()).arg(there.x()).arg(there.y())}, 30000);
         return QStringLiteral("from %1,%2 to %3,%4%5; ").arg(at.x()).arg(at.y()).arg(there.x()).arg(there.y()).arg(drawn ? QString() : QStringLiteral(" (not drawn)"));
@@ -5122,7 +5123,9 @@ void caseAW16()
 
         step(who + QStringLiteral("two fingers make the page larger"));
         {
-            // (the hand that holds the pen does nothing for a second after it: a writer puts the pen away, then takes two fingers)
+            // (the hand that holds the pen does nothing for a second after it: a writer puts the pen away, then takes two fingers. After its tap the
+            // pen was still above the glass)
+            r.hand.leave();
             check(waitFor([&] { return !PenInput::instance().inUse(1000); }, 5000), who + QStringLiteral("(the pen is away)"));
             const double before = v->scale();
             const QPointF c(qBound(190.0, place().center().x(), wide - 190), qBound(60.0, place().center().y(), high - 60));
@@ -5458,7 +5461,44 @@ void caseAW17()
 
 // ================================================================ A-W18 documents dragged
 // (Android 0.116.0) With a finger and with a pen: a chapter is dragged onto another one in the binder, and a card to the first place of the corkboard. Before
-// them a line from one plain list to another one, in a window of the test's own: what Qt and Android do without the program.
+// them lines of plain lists, in a window of the test's own: what Qt and Android do without the program. With the pen a word of a text, too. And what another
+// app takes stays here: Android says only that it was taken, and Qt made "moved" of that (DragRepair.java).
+namespace {
+// a list whose lines go along, as the program's own lists of this kind: after a "move" the view takes the line out
+class GivingList : public QListWidget
+{
+protected:
+    Qt::DropActions supportedDropActions() const override { return Qt::CopyAction | Qt::MoveAction; }
+};
+
+// stands for another app on the screen (TestWindow.java)
+namespace OtherApp {
+constexpr auto kTest = "io/github/shelin_boop/quillbinder/TestWindow";
+void show(bool there)
+{
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    QJniObject::callStaticMethod<void>(kTest, "otherApp", "(Landroid/app/Activity;Z)V", activity.object(), jboolean(there));
+}
+void away()
+{
+    show(false);
+    settle(300);
+}
+QPoint at() // it comes, and its middle on the screen
+{
+    show(true);
+    QStringList place;
+    waitFor([&] {
+        place = QJniObject::callStaticObjectMethod(kTest, "otherAppAt", "()Ljava/lang/String;").toString().split(QLatin1Char(' '));
+        return place.size() == 2;
+    }, 4000);
+    settle(300);
+    return place.size() == 2 ? QPoint(place[0].toInt(), place[1].toInt()) : QPoint();
+}
+QString took() { return QJniObject::callStaticObjectMethod(kTest, "otherAppTook", "()Ljava/lang/String;").toString(); }
+} // namespace OtherApp
+} // namespace
+
 void caseAW18()
 {
     outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
@@ -5483,27 +5523,61 @@ void caseAW18()
         const QString &who = r.who;
         Project *p = w->project();
 
-        step(who + QStringLiteral("two plain lists"));
+        step(who + QStringLiteral("plain lists"));
         {
             QWidget plain(nullptr, Qt::Window);
             plain.setObjectName(QStringLiteral("plainWindow"));
             auto *row = new QHBoxLayout(&plain);
-            auto *one = new QListWidget, *two = new QListWidget;
-            for (QListWidget *l : {one, two})
+            QListWidget *one = new GivingList, *two = new QListWidget, *own = new QListWidget;
+            for (QListWidget *l : {one, own, two})
                 row->addWidget(l);
+            row->addSpacing(260); // (there the other app is)
             one->addItems({QStringLiteral("the first line"), QStringLiteral("the second line"), QStringLiteral("the third line")});
             one->setDragEnabled(true);
             one->setDragDropMode(QAbstractItemView::DragOnly);
+            one->setDefaultDropAction(Qt::MoveAction);
             two->setAcceptDrops(true);
             two->setDragDropMode(QAbstractItemView::DropOnly);
+            own->addItems({QStringLiteral("red"), QStringLiteral("green"), QStringLiteral("blue")});
+            own->setDragDropMode(QAbstractItemView::InternalMove);
             plain.showMaximized();
             settle(1500);
-            const QString way = r.pull(one->viewport(), one->visualItemRect(one->item(1)).center(), two->viewport(), two->viewport()->rect().center());
-            const bool came = waitFor([&] { return two->count() == 1; }, 4000);
-            check(came, who + QStringLiteral("a line is dragged from one list to another one"), way + r.drag.heard());
-            if (came)
+            const auto lines = [](const QListWidget *l) {
+                QStringList all;
+                for (int i = 0; i < l->count(); ++i)
+                    all << l->item(i)->text();
+                return all.join(QLatin1String(", "));
+            };
+            // (a tap after each drag: nothing of the drag is left over that takes it)
+            const auto tapCounts = [&](QListWidget *l, int line) {
+                l->setCurrentRow(-1);
+                r.tap(l->viewport(), l->visualItemRect(l->item(line)), QStringLiteral("line"));
+                check(waitFor([&] { return l->currentRow() == line; }, 3000), who + QStringLiteral("... and the next tap chooses a line"), r.hand.way());
+                r.hand.leave();
+            };
+            QString way = r.pull(one->viewport(), one->visualItemRect(one->item(1)).center(), two->viewport(), two->viewport()->rect().center());
+            const bool came = waitFor([&] { return two->count() == 1 && one->count() == 2; }, 4000);
+            check(came, who + QStringLiteral("a line is dragged from one list to another one"), way + lines(one) + QStringLiteral("; ") + lines(two) + QStringLiteral("; ") + r.drag.heard());
+            if (came) {
                 note(r.drag.heard());
+                tapCounts(two, 0);
+            }
             r.picture("drag-plain");
+
+            const QRect top = own->visualItemRect(own->item(0));
+            way = r.pull(own->viewport(), own->visualItemRect(own->item(2)).center(), own->viewport(), QPoint(top.center().x(), top.top() + 1));
+            check(waitFor([&] { return lines(own) == QLatin1String("blue, red, green"); }, 4000), who + QStringLiteral("a line gets another place in its list"), way + lines(own) + QStringLiteral("; ") + r.drag.heard());
+            tapCounts(own, 1);
+
+            const QString before = lines(one);
+            const QPoint app = OtherApp::at();
+            check(!app.isNull(), who + QStringLiteral("(the other app is there)"));
+            way = r.pull(one->viewport(), one->visualItemRect(one->item(0)).center(), app);
+            check(waitFor([&] { return !OtherApp::took().isEmpty(); }, 4000), who + QStringLiteral("a line is dragged to another app, which takes it"), way + r.drag.heard());
+            settle(600);
+            check(lines(one) == before, who + QStringLiteral("... and it stays here, too"), lines(one));
+            tapCounts(one, 1);
+            OtherApp::away();
         }
         settle(1000);
 
@@ -5561,6 +5635,47 @@ void caseAW18()
             r.picture("drag-card");
         }
         settle(600);
+
+        // (a finger that rests on a text that one can type in chooses the word under it, which is Android's own: the pen drags the words)
+        if (tool == Tool::Pen) {
+            step(who + QStringLiteral("words of a text"));
+            BinderItem *chapter = p->item(ids.first());
+            TextEditor *e = showDoc(w, chapter);
+            check(e && e->isVisible(), who + QStringLiteral("(the text is there)"));
+            if (!e || !e->isVisible())
+                return;
+            settle(800);
+            const QString text = e->toPlainText();
+            const auto words = [](const QString &t) {
+                QStringList l = t.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+                l.sort();
+                return l;
+            };
+            const auto choose = [&] {
+                const QTextCursor c = e->document()->find(QStringLiteral("lighthouse "));
+                e->setTextCursor(c);
+                QTextCursor middle(e->document());
+                middle.setPosition((c.selectionStart() + c.selectionEnd()) / 2);
+                return e->cursorRect(middle).center();
+            };
+            QPoint from = choose();
+            check(e->textCursor().hasSelection() && e->viewport()->rect().contains(from), who + QStringLiteral("(a word is chosen)"));
+            QString way = r.pull(e->viewport(), from, e->viewport(), e->cursorRect(QTextCursor(e->document())).center());
+            check(waitFor([&] { return e->toPlainText().trimmed().startsWith(QLatin1String("lighthouse")); }, 4000), who + QStringLiteral("a word is dragged to the beginning of the text"), way + e->toPlainText().left(80) + QStringLiteral("; ") + r.drag.heard());
+            check(words(e->toPlainText()) == words(text), who + QStringLiteral("... every word is there once"), e->toPlainText().left(120));
+            r.picture("drag-word");
+            for (int i = 0; i < 4 && e->toPlainText() != text && e->document()->isUndoAvailable(); ++i)
+                e->undo();
+            check(e->toPlainText() == text, who + QStringLiteral("... and Undo takes it back"), e->toPlainText().left(120));
+
+            const QPoint app = OtherApp::at();
+            from = choose();
+            way = r.pull(e->viewport(), from, app);
+            check(waitFor([&] { return OtherApp::took().contains(QLatin1String("lighthouse")); }, 4000), who + QStringLiteral("the word is dragged to another app, which takes it"), way + OtherApp::took() + QStringLiteral("; ") + r.drag.heard());
+            settle(600);
+            check(e->toPlainText() == text, who + QStringLiteral("... and it stays in the text, too"), e->toPlainText().left(120));
+            OtherApp::away();
+        }
         check(texts() == before, who + QStringLiteral("the text of every chapter is unchanged"));
         QString err;
         check(p->save(&err), who + QStringLiteral("(saved)"), err);

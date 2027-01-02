@@ -6,11 +6,16 @@
 package io.github.shelin_boop.quillbinder;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.graphics.Color;
 import android.graphics.Insets;
 import android.os.Build;
+import android.view.DragEvent;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.widget.FrameLayout;
 
 import java.util.ArrayDeque;
 import java.util.concurrent.CountDownLatch;
@@ -78,6 +83,51 @@ public class TestWindow {
                     all.bringChildToFront(all.getChildAt(0)); // (the ones below it, in their order)
             }
         });
+    }
+
+    private static View other = null;
+    private static volatile String otherAt = "", otherTook = "";
+
+    /**
+     * (Android 0.116.0, A-W18) a square at the window's right edge that stands for another app: what is dragged onto it is taken, and Android
+     * tells the program no more than that somebody took it. Its middle on the screen: otherAppAt(), once it is there.
+     */
+    public static void otherApp(final Activity activity, final boolean there) {
+        otherAt = "";
+        otherTook = "";
+        activity.runOnUiThread(() -> {
+            if (other != null && other.getParent() instanceof ViewGroup)
+                ((ViewGroup) other.getParent()).removeView(other);
+            other = null;
+            if (!there)
+                return;
+            final View v = new View(activity);
+            v.setBackgroundColor(Color.rgb(90, 120, 90));
+            v.setOnDragListener((view, event) -> {
+                if (event.getAction() == DragEvent.ACTION_DROP) {
+                    final ClipData data = event.getClipData();
+                    final CharSequence text = data != null && data.getItemCount() > 0 ? data.getItemAt(0).getText() : null;
+                    otherTook = "took: " + (text == null ? "" : text);
+                }
+                return true;
+            });
+            v.addOnLayoutChangeListener((view, l, t, r, b, l0, t0, r0, b0) -> {
+                final int[] at = new int[2];
+                view.getLocationOnScreen(at);
+                otherAt = (at[0] + view.getWidth() / 2) + " " + (at[1] + view.getHeight() / 2);
+            });
+            ((ViewGroup) activity.getWindow().getDecorView()).addView(v, new FrameLayout.LayoutParams(240, 240, Gravity.END | Gravity.CENTER_VERTICAL));
+            other = v;
+        });
+    }
+
+    public static String otherAppAt() {
+        return otherAt;
+    }
+
+    /** "took: " and the text; empty: nothing was dropped there. */
+    public static String otherAppTook() {
+        return otherTook;
     }
 
     private static CountDownLatch held = null;
