@@ -254,6 +254,15 @@ if echo "$TINY_SHA  $TINY" | sha256sum -c --quiet > /dev/null 2>&1; then
 else
     echo "speech model for the tests: not fetched (the real recognition checks of w4c are not run)"
 fi
+# (2027-01-02) The complete run of 0.116.0 was ended by GitHub's limit of 330 minutes and left nothing, not even which suite stood still. So: a
+# suite that stands still is photographed, says its last line and what windows are open, and ends with everything it started; a file that
+# a suite filled without end is cut; and when the time is up, the suites that are left are named as not run, so that only they run again.
+look_at_it() { # <suite> <name>, while it still stands: a picture of the screen, and the open windows into $WINDOWS
+    timeout 60 powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; \$r = [System.Windows.Forms.SystemInformation]::VirtualScreen; \$b = New-Object System.Drawing.Bitmap \$r.Width, \$r.Height; \$g = [System.Drawing.Graphics]::FromImage(\$b); \$g.CopyFromScreen(\$r.Left, \$r.Top, 0, 0, \$b.Size); \$b.Save('$(cygpath -w "$OUT/tests")\\stood-still-$2.png')" > /dev/null 2>&1
+    WINDOWS=$(timeout 60 powershell -NoProfile -Command "Get-Process | Where-Object { \$_.MainWindowTitle } | ForEach-Object { \$_.ProcessName + ': ' + \$_.MainWindowTitle }" 2> /dev/null | tr -d '\r' | paste -sd'|' | cut -c1-280)
+}
+BEGAN=$(date +%s)
+MINUTES=${QB_WIN_TESTS_MINUTES:-215}
 n=0
 bad=0
 xbad=0
@@ -267,6 +276,11 @@ for s in $SUITES $EXPLORE; do
     n=$((n + 1))
     if [ ! -f "$exe" ]; then
         echo "$name rc=- not built$([ $explore -eq 1 ] && echo ' (explore)')"
+        if [ $explore -eq 1 ]; then xbad=$((xbad + 1)); else bad=$((bad + 1)); fi
+        continue
+    fi
+    if [ $(( $(date +%s) - BEGAN )) -gt $(( MINUTES * 60 )) ]; then
+        echo "$name rc=- not run: the time was up$([ $explore -eq 1 ] && echo ' (explore)')"
         if [ $explore -eq 1 ]; then xbad=$((xbad + 1)); else bad=$((bad + 1)); fi
         continue
     fi
@@ -288,11 +302,33 @@ for s in $SUITES $EXPLORE; do
         [ -f "$BUILD/qbai/qbai.dll" ] && export QB_AI_ENGINE_LIB="$(cygpath -w "$(cd "$BUILD" && pwd)/qbai/qbai.dll")"
     fi
     start=$(date +%s)
-    limit=900
+    limit=600
+    case "$name" in v0641|m13|v0113s) limit=900 ;; esac   # (the long ones: up to 515 s, 280 s and 190 s in 0.115.0)
     # W4a: an explore suite that hangs (v0700 in run 5) cost 5 minutes, not 15; Windows 0.106.0 (item 301): the explore suites get
     # the counted ones' 15 minutes (m12, m13, m14 and v0641 ran into the 5 minutes in the phase's first run)
-    ( cd "$BUILD/tests" && timeout $limit "./$s.exe" "$(cygpath -w "$shots")" > "$OUT/tests/$name.txt" 2>&1 )
+    ( cd "$BUILD/tests" && exec timeout $((limit + 130)) "./$s.exe" "$(cygpath -w "$shots")" > "$OUT/tests/$name.txt" 2>&1 ) &
+    pid=$!
+    still=0
+    while kill -0 $pid 2> /dev/null; do
+        sleep 0.5
+        if [ $(( $(date +%s) - start )) -ge $limit ]; then still=1; break; fi
+    done
+    if [ $still -eq 1 ]; then
+        look_at_it "$s" "$name"
+        taskkill //F //T //IM "$s.exe" > /dev/null 2>&1
+        kill $pid 2> /dev/null
+    fi
+    wait $pid
     rc=$?
+    if [ "$(wc -c < "$OUT/tests/$name.txt")" -gt 60000000 ]; then
+        { head -c 20000000 "$OUT/tests/$name.txt"; printf '\n... (cut: %s bytes)\n' "$(wc -c < "$OUT/tests/$name.txt")"; tail -c 2000000 "$OUT/tests/$name.txt"; } > "$OUT/tests/cut.tmp"
+        mv -f "$OUT/tests/cut.tmp" "$OUT/tests/$name.txt"
+    fi
+    if [ $still -eq 1 ]; then
+        rc=124
+        last=$(tail -c 2000 "$OUT/tests/$name.txt" | tr -d '\r' | grep -v '^ *$' | tail -n 1 | cut -c1-200)
+        printf '\nFAIL  (it stood still and was ended after %s s; its last line: %s)\n      windows: %s\n' "$limit" "$last" "$WINDOWS" >> "$OUT/tests/$name.txt"
+    fi
     t=$(( $(date +%s) - start ))
     # (Windows 0.100.0) a program that does not start at all (127: a DLL it needs is not found): name the missing DLLs
     if [ $rc -eq 127 ] && [ ! -s "$OUT/tests/$name.txt" ] && command -v dumpbin.exe > /dev/null; then
