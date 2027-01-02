@@ -1,0 +1,153 @@
+total 16
+drwxrws--- 2 u0_a132 media_rw 4096 2027-01-02 13:28 Backups
+drwxrws--- 7 u0_a132 media_rw 4096 2027-01-02 13:28 Welcome to Quillbinder.quillbinder
+/sdcard/Documents/Quillbinder Test:
+Backups
+Welcome to Quillbinder.quillbinder
+
+/sdcard/Documents/Quillbinder Test/Backups:
+Welcome to Quillbinder #WE3K8 bak 2027-01-02 13-33-23 @2YCG.zip
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder:
+Welcome to Quillbinder.qbx
+content
+contents-by-title.txt
+objects
+settings
+snapshots
+tooldata
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content:
+054BBE71-4F9D-4C07-ACC8-4EBC0D121C40
+0BE3BA70-9CB1-4FC4-B370-E8D03FFBD624
+0C73835C-98C9-4EB8-8F62-1AF1B674FDAD
+168DEFFD-4D6D-4C12-B0E4-AC159D1AA018
+21042189-7ED8-404D-B0FE-528C95FBDBE5
+22336A80-7B22-4D72-867A-D8F31DBFC482
+2959EA6F-3B56-4AA3-BB9D-B00A545979BA
+2CB4D2B4-CCB6-4820-A056-9F284EAAD8EA
+30A34D99-0C77-4C9B-8F29-F6D970AE8A46
+321A4C7B-923B-4E61-832C-6D82941A782A
+3678B142-77A0-435A-B325-80CB376EC57D
+3AC6F94A-BF01-4328-AC74-B048B643D433
+412AD846-972D-4770-82A2-DFEB7CF0342A
+44FAC5A0-9D5B-4287-BCE2-7B13096D074E
+458E9B4D-9A51-43D3-A289-3336B8A0AF8E
+46CD3BE9-87A7-44D3-A4B5-8831BB3B3B1A
+4D70D9A5-272B-43DE-AE44-C8433A00B67B
+4D70F268-D4C8-4881-9B89-4DF246E2959E
+4DF9AF19-4146-4815-BD19-DB01EF0A2DCB
+50B16631-CEC9-489E-A430-132DC618C461
+51E9EB7C-1590-4658-82E5-77162FFAC0B3
+68BAC4CD-B87A-4DD8-B37C-B8BF457C50CF
+71598FF9-ED25-4D78-906F-6F63135808D1
+72A0BADB-2A82-446C-93F0-F3AE52E79982
+7809C3E1-E3E6-4B2F-8BCA-6882F2B21083
+85515EC0-837C-4201-9763-6C9B517C2D80
+8A73B5D0-E982-4245-8C6D-603073A68108
+8C4F8E9B-E9C6-4532-9DEF-C48EE625F615
+9B6FC75F-3196-464C-9E7D-325E50190FBD
+A280AFA6-6F4E-454A-A29A-464295FC0613
+A2955BEA-C3D3-473D-B7B5-6218E0293EEF
+ABC71DD2-FA1B-4291-A5D3-4BB1D61FF5EC
+B00A39B3-0084-490C-B71A-74F95F8C0887
+BF391212-C09F-47E0-89C9-063A824FDFD2
+BFA8D99B-1359-48F3-BDB3-4561987EA405
+C0B9A9EA-C782-4433-A8FF-5AB3CDDB1E12
+C640C62A-6DF2-4AA7-A589-22E7B133D6A3
+CAFB6586-3FC8-4BA5-9919-937A7A6BB7C3
+CDC72CCA-3D99-49E9-8A01-B600DC8AE810
+CDEC4681-93B1-4F7A-8B1A-44A035EED473
+DC70533B-0149-4D08-B3DF-8E9CD0652D62
+DFB51DBB-5412-4402-A17A-8577CAB0CBF7
+E29BC79A-37B3-4058-A837-971070FD14DF
+E485E366-5FD3-4EA8-931A-9316C7A581B0
+E5EADB16-3185-4644-A1F6-5912D4E840E3
+EAD150AD-5E51-4EA4-8E20-DCEDFB56DB72
+EBDAA2E4-8060-412D-B216-C3E9CDA89018
+EBE648EC-AF7B-4D02-A22C-BC7624627BE7
+EF7D09D5-35E7-46D4-AD2F-450F36A0FF7C
+F74EC142-8623-4C14-991A-E5CC03DADF6F
+F96F6F4E-A0B0-4E2E-9872-391E6221B935
+F996B7C8-B707-4198-B2CE-94CCFF094FAF
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/054BBE71-4F9D-4C07-ACC8-4EBC0D121C40:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/0BE3BA70-9CB1-4FC4-B370-E8D03FFBD624:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/0C73835C-98C9-4EB8-8F62-1AF1B674FDAD:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/168DEFFD-4D6D-4C12-B0E4-AC159D1AA018:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/21042189-7ED8-404D-B0FE-528C95FBDBE5:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/22336A80-7B22-4D72-867A-D8F31DBFC482:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/2959EA6F-3B56-4AA3-BB9D-B00A545979BA:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/2CB4D2B4-CCB6-4820-A056-9F284EAAD8EA:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/30A34D99-0C77-4C9B-8F29-F6D970AE8A46:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/321A4C7B-923B-4E61-832C-6D82941A782A:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/3678B142-77A0-435A-B325-80CB376EC57D:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/3AC6F94A-BF01-4328-AC74-B048B643D433:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/412AD846-972D-4770-82A2-DFEB7CF0342A:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/44FAC5A0-9D5B-4287-BCE2-7B13096D074E:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/458E9B4D-9A51-43D3-A289-3336B8A0AF8E:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/46CD3BE9-87A7-44D3-A4B5-8831BB3B3B1A:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/4D70D9A5-272B-43DE-AE44-C8433A00B67B:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/4D70F268-D4C8-4881-9B89-4DF246E2959E:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/4DF9AF19-4146-4815-BD19-DB01EF0A2DCB:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/50B16631-CEC9-489E-A430-132DC618C461:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/51E9EB7C-1590-4658-82E5-77162FFAC0B3:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/68BAC4CD-B87A-4DD8-B37C-B8BF457C50CF:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/71598FF9-ED25-4D78-906F-6F63135808D1:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/72A0BADB-2A82-446C-93F0-F3AE52E79982:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/7809C3E1-E3E6-4B2F-8BCA-6882F2B21083:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/85515EC0-837C-4201-9763-6C9B517C2D80:
+text.md
+
+/sdcard/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/8A73B5D0-E982-4245-8C6D-603073A68108:
+text.md

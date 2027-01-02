@@ -1,0 +1,673 @@
+2:01-02 13:27:12.615 I/SafetyLabelChangedBroadcastReceiver(  984): received broadcast packageName: io.github.shelin_boop.quillbinder.trial, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+10:01-02 13:27:12.632 D/LauncherAppsCallbackImpl( 1470): onPackageAdded triggered for packageName=io.github.shelin_boop.quillbinder.trial, user=UserHandle{0}
+11:01-02 13:27:12.632 D/PackageUpdatedTask( 1470): Package updated: mOp=ADD packages=[io.github.shelin_boop.quillbinder.trial], user=UserHandle{0}
+17:01-02 13:27:12.646 I/SatelliteAppTracker( 1150): onPackageModified : io.github.shelin_boop.quillbinder.trial
+20:01-02 13:27:12.647 D/ShortcutService(  651): changing package: io.github.shelin_boop.quillbinder.trial userId=0
+22:01-02 13:27:12.647 D/AlphabeticIndexCompat( 1470): computeSectionName: cs: Quillbinder Test sectionName: Q
+38:01-02 13:27:12.649 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+50:01-02 13:27:12.649 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+61:01-02 13:27:12.655 D/ImsResolver( 1150): maybeAddedImsService, packageName: io.github.shelin_boop.quillbinder.trial
+62:01-02 13:27:12.655 V/ImsResolver( 1150): searchForImsServices: package=io.github.shelin_boop.quillbinder.trial, users=[UserHandle{0}]
+65:01-02 13:27:12.658 V/ImsResolver( 1150): searchForImsServices: package=io.github.shelin_boop.quillbinder.trial, users=[UserHandle{0}]
+76:01-02 13:27:12.671 D/NativePermissionController(  512): updatePackagesForUid, UidPackageState{uid: 10150, packageNames: [io.github.shelin_boop.quillbinder.trial]}
+80:01-02 13:27:12.676 W/VvmPkgInstalledRcvr( 1150): carrierVvmPkgAdded: carrier vvm packages doesn't contain io.github.shelin_boop.quillbinder.trial
+81:01-02 13:27:12.678 D/PackageUpdatedTask( 1470): Package updated: mOp=UPDATE packages=[io.github.shelin_boop.quillbinder.trial], user=UserHandle{0}
+84:01-02 13:27:12.686 D/CarrierSvcBindHelper( 1150): onPackageModified: io.github.shelin_boop.quillbinder.trial
+91:01-02 13:27:12.703 D/AlphabeticIndexCompat( 1470): computeSectionName: cs: Quillbinder Test sectionName: Q
+105:01-02 13:27:12.707 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+117:01-02 13:27:12.708 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+128:01-02 13:27:12.733 D/SatelliteController( 1150): packageStateChanged: package:io.github.shelin_boop.quillbinder.trial DefaultSmsPackageName:com.android.messaging
+134:01-02 13:27:12.735 D/ImsResolver( 1150): maybeAddedImsService, packageName: io.github.shelin_boop.quillbinder.trial
+135:01-02 13:27:12.735 V/ImsResolver( 1150): searchForImsServices: package=io.github.shelin_boop.quillbinder.trial, users=[UserHandle{0}]
+136:01-02 13:27:12.735 V/ImsResolver( 1150): searchForImsServices: package=io.github.shelin_boop.quillbinder.trial, users=[UserHandle{0}]
+148:01-02 13:27:12.826 D/AndroidRuntime( 2384): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+149:01-02 13:27:12.831 I/AndroidRuntime( 2384): Using default boot image
+150:01-02 13:27:12.832 I/AndroidRuntime( 2384): Leaving lock profiling enabled
+166:01-02 13:27:12.954 D/AndroidRuntime( 2384): Calling main entry com.android.commands.monkey.Monkey
+168:01-02 13:27:12.959 W/Monkey  ( 2384): args: [-p, io.github.shelin_boop.quillbinder.trial, -c, android.intent.category.LAUNCHER, 1]
+471:01-02 13:27:12.995 W/Monkey  ( 2384):  arg: "io.github.shelin_boop.quillbinder.trial"
+475:01-02 13:27:12.995 W/Monkey  ( 2384): data="io.github.shelin_boop.quillbinder.trial"
+484:01-02 13:27:13.027 I/ActivityTaskManager(  651): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+490:01-02 13:27:13.033 V/WindowManagerShell(  981): Transition requested (#6): android.os.BinderProxy@61a8ddc TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10150 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity } baseActivity=ComponentInfo{io.github.shelin_boop.quillbinder.trial/io
+498:01-02 13:27:13.053 I/AppWidgetServiceImpl(  651): Updating package stopped masked state for uid 10150 package io.github.shelin_boop.quillbinder.trial isStopped false
+503:01-02 13:27:13.068 I/ActivityManager(  651): Start proc 2398:io.github.shelin_boop.quillbinder.trial/u0a150 for next-top-activity {io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}
+511:01-02 13:27:13.081 I/AndroidRuntime( 2384): VM exiting with result code 0.
+521:01-02 13:27:13.182 D/nativeloader( 2398): Configuring clns-9 for other apk /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/lib/x86_64:/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64, permitted_path=/dat
+526:01-02 13:27:13.186 V/GraphicsEnvironment( 2398): io.github.shelin_boop.quillbinder.trial is not listed in per-application setting
+528:01-02 13:27:13.187 V/GraphicsEnvironment( 2398): io.github.shelin_boop.quillbinder.trial is not listed in ANGLE allowlist or settings, returning default
+545:01-02 13:27:13.209 V/WindowManager(  651): Sent Transition (#6) createdAt=01-02 13:27:13.022 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10150 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity } baseActivity=ComponentInfo{io.github.shelin_boop.quillbinder.trial/io.
+548:01-02 13:27:13.209 V/WindowManager(  651):         {WCT{RemoteToken{1a3e968 Task{43b37d8 #8 type=standard A=10150:io.github.shelin_boop.quillbinder.trial}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x8159249 sb=Rect(0, 0 - 1472, 920) eb=Rect(0, 0 - 1472, 920) epz=Point(1472, 920) d=0 taskParent=-1},
+571:01-02 13:27:13.309 W/illbinder.trial( 2398): ClassLoaderContext parent mismatch.  (PCL[] | PCL[];PCL[/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk*3946498916])
+608:01-02 13:27:13.347 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libc++_shared.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+609:01-02 13:27:13.349 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Core_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+611:01-02 13:27:13.354 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Gui_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+612:01-02 13:27:13.358 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Concurrent_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+613:01-02 13:27:13.359 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Network_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+614:01-02 13:27:13.367 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Multimedia_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+618:01-02 13:27:13.390 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Pdf_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+619:01-02 13:27:13.391 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Widgets_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+620:01-02 13:27:13.392 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6PdfWidgets_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+621:01-02 13:27:13.393 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6PrintSupport_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+622:01-02 13:27:13.393 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Svg_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+625:01-02 13:27:13.406 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Xml_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+626:01-02 13:27:13.407 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libavutil.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+627:01-02 13:27:13.410 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libswresample.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+628:01-02 13:27:13.414 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libavcodec.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+629:01-02 13:27:13.414 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6FFmpegStub-crypto_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+630:01-02 13:27:13.420 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6FFmpegStub-ssl_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+632:01-02 13:27:13.426 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libavformat.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+635:01-02 13:27:13.430 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libswscale.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+636:01-02 13:27:13.432 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libplugins_platforms_qtforandroid_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+637:01-02 13:27:13.444 I/Qt      ( 2398): Qt platform plugin started
+638:01-02 13:27:13.446 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libplugins_multimedia_ffmpegmediaplugin_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+639:01-02 13:27:13.447 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libplugins_multimedia_androidmediaplugin_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+641:01-02 13:27:13.453 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libcrypto_3.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+642:01-02 13:27:13.455 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libssl_3.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+643:01-02 13:27:13.456 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libqbwan.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+645:01-02 13:27:13.476 D/nativeloader( 2398): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libquillbinder_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+656:01-02 13:27:13.527 D/CoreBackPreview(  651): Window{b1e6e99 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b17d3f, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+657:01-02 13:27:13.529 D/CoreBackPreview(  651): Window{b1e6e99 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d75b60c, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+676:01-02 13:27:13.726 I/ActivityTaskManager(  651): Displayed io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity for user 0: +700ms
+690:01-02 13:27:13.789 I/ImeTracker(  651): io.github.shelin_boop.quillbinder.trial:ba9f8a3a: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+692:01-02 13:27:13.794 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:ba9f8a3a: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+767:01-02 13:27:14.288 I/qb.files( 2398): files: Android 36, shared Documents folder /storage/emulated/0/Documents
+769:01-02 13:27:14.412 I/qb.tablet( 2398): tablet: dictionaries in place (10 copied now), languages de_AT de_CH de_DE en_GB en_US, spelling in en_US
+895:01-02 13:27:16.805 I/qb.tablet( 2398): tablet: a Close row for fullInstallWindow
+898:01-02 13:27:16.825 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:7e1a8288: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+899:01-02 13:27:16.828 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:7e1a8288: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+958:01-02 13:27:17.031 I/init    (    0): Sending signal 9 to service 'idmap2d' (pid 2087) process group...
+968:01-02 13:27:17.044 I/init    (    0): Service 'idmap2d' (pid 2087) received signal 9
+969:01-02 13:27:17.046 I/init    (    0): Sending signal 9 to service 'idmap2d' (pid 2087) process group...
+1117:01-02 13:27:17.110 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+1129:01-02 13:27:17.110 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+1219:01-02 13:27:17.162 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+1231:01-02 13:27:17.163 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+1255:01-02 13:27:17.642 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+1267:01-02 13:27:17.647 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+1331:01-02 13:27:18.307 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:fec28e91: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+1332:01-02 13:27:18.308 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:fec28e91: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+1333:01-02 13:27:18.328 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:12): avc:  granted  { execute } for  path="/data/data/io.github.shelin_boop.quillbinder.trial/files/addons/media-playback/plugins/libqb-media.so" dev="dm-53" ino=352557 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c150,c256,c512,c768 tclass=file app=io.github.shelin_boop.quillbinder.trial
+1336:01-02 13:27:18.328 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:13): avc:  granted  { execute } for  path="/data/data/io.github.shelin_boop.quillbinder.trial/files/addons/speech-transcription/plugins/libqb-speech.so" dev="dm-53" ino=352571 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c150,c256,c512,c768 tclass=file app=io.github.shelin_boop.quillbinder.trial
+1337:01-02 13:27:18.336 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:14): avc:  granted  { execute } for  path="/data/data/io.github.shelin_boop.quillbinder.trial/files/addons/translation-proofreading/plugins/libqb-translation-proofreading.so" dev="dm-53" ino=352601 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c150,c256,c512,c768 tclass=file app=io.github.shelin_boop.quillbinder.trial
+1343:01-02 13:27:18.475 I/qt.multimedia.ffmpeg( 2398): Using Qt multimedia with FFmpeg version 9.1 LGPL version 2.1 or later
+1350:01-02 13:27:18.468 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:15): avc:  granted  { execute } for  path="/data/data/io.github.shelin_boop.quillbinder.trial/files/addons/speech-transcription/speech/libqb-speech-impl.so" dev="dm-53" ino=352573 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c150,c256,c512,c768 tclass=file app=io.github.shelin_boop.quillbinder.trial
+1353:01-02 13:27:18.564 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:16): avc:  denied  { ioctl } for  path="/storage/emulated/0/Android/data/io.github.shelin_boop.quillbinder.trial/files/Quillbinder" dev="fuse" ino=106555 ioctlcmd=0x9431 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse:s0 tclass=dir permissive=0 app=io.github.shelin_boop.quillbinder.trial
+1354:01-02 13:27:18.564 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:17): avc:  denied  { getattr } for  path="/dev/fuse" dev="tmpfs" ino=804 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse_device:s0 tclass=chr_file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+1355:01-02 13:27:18.564 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:18): avc:  denied  { ioctl } for  path="/storage/emulated/0/Android/data/io.github.shelin_boop.quillbinder.trial/files/Quillbinder" dev="fuse" ino=106555 ioctlcmd=0x9431 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse:s0 tclass=dir permissive=0 app=io.github.shelin_boop.quillbinder.trial
+1356:01-02 13:27:18.668 I/qb.tablet( 2398): tablet: plug-ins: Loaded media engine Media Playback 2.2 (libqb-media.so)
+1357:01-02 13:27:18.668 I/qb.tablet( 2398): tablet: plug-ins: Loaded writing tool Speech Transcription 1.12 (libqb-speech.so)
+1358:01-02 13:27:18.668 I/qb.tablet( 2398): tablet: plug-ins: Loaded writing tool Translation Helper 2.4 (libqb-translation-proofreading.so)
+1359:01-02 13:27:18.668 I/qb.tablet( 2398): tablet: plug-ins: Loaded Markdown (.md) (libmarkdown-exporter.so)
+1360:01-02 13:27:18.668 I/qb.tablet( 2398): tablet: plug-ins: Loaded importer Web Page Import 1.0 (libqb-import-web.so)
+1361:01-02 13:27:18.668 I/qb.tablet( 2398): tablet: plug-ins: Loaded importer Word 97–2003 Import 1.0 (libqb-import-word97.so)
+1362:01-02 13:27:18.668 I/qb.tablet( 2398): tablet: plug-ins: Loaded writing tool Name Generator 1.0 (libqb-name-generator.so)
+1363:01-02 13:27:18.668 I/qb.tablet( 2398): tablet: plug-ins: Loaded writing tool Scratch Pad 1.0 (libqb-scratch-pad.so)
+1364:01-02 13:27:18.668 I/qb.tablet( 2398): tablet: plug-ins: Loaded writing tool Sticky Notes 2.0 (libqb-sticky-notes.so)
+1365:01-02 13:27:18.668 I/qb.tablet( 2398): tablet: plug-ins: Loaded writing tool Story Arc Analyzer 1.0 (libqb-story-arc.so)
+1366:01-02 13:27:18.668 I/qb.tablet( 2398): tablet: plug-ins: Loaded writing tool Text Statistics 1.0 (libqb-text-statistics.so)
+1367:01-02 13:27:18.668 I/qb.tablet( 2398): tablet: plug-ins: Loaded writing tool Transcription Model 1.1 (libqb-transcription-model.so)
+1369:01-02 13:27:18.674 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:2338904: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+1370:01-02 13:27:18.675 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:2338904: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+1371:01-02 13:27:18.680 I/qb.tablet( 2398): tablet: parts out of the app: ai-engine handwriting-engine transcription-model voice-engine; missing: none
+1372:01-02 13:27:18.680 I/qb.tablet( 2398): tablet: keyboard layout from the input method: other (language en_US); the shortcut set kept: us
+1373:01-02 13:27:18.722 I/qb.tablet( 2398): tablet: secure connections (https) work (OpenSSL 3.5.10 1 Dec 2026)
+1377:01-02 13:27:18.902 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:1950826c: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+1378:01-02 13:27:18.902 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:1950826c: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+1379:01-02 13:27:18.950 D/ProfileInstaller( 2398): Installing profile for io.github.shelin_boop.quillbinder.trial
+1957:01-02 13:28:00.402 D/MediaGrants( 1628): Removed 0 media_grants for 0 user for [io.github.shelin_boop.quillbinder.trial]. Reason: Mode changed: android:read_external_storage
+1958:01-02 13:28:00.716 I/qb.files( 2398): files (the first question): access to the shared folders allowed; projects in /storage/emulated/0/Documents/Quillbinder Test, backups in /storage/emulated/0/Documents/Quillbinder Test/Backups (settings changed)
+1959:01-02 13:28:00.719 I/qb.tablet( 2398): tablet: dictionaries in place (0 copied now), languages de_AT de_CH de_DE en_GB en_US, spelling in en_US
+1961:01-02 13:28:00.721 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:b3e513e3: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+1962:01-02 13:28:00.721 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:b3e513e3: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+1965:01-02 13:28:00.805 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:3f046413: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+1966:01-02 13:28:00.806 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:3f046413: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+2167:01-02 13:28:20.870 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:f6408c36: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+2168:01-02 13:28:20.870 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:f6408c36: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+2174:01-02 13:28:20.884 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2177:01-02 13:28:20.885 V/MediaProvider( 1628): Created relation b/w 0 and io.github.shelin_boop.quillbinder.trial::0
+2197:01-02 13:28:20.953 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/Welcome to Quillbinder.qbx.frDdec
+2201:01-02 13:28:20.963 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2203:01-02 13:28:20.976 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/ui-5e06fb7343af81c0.json.asIDxc
+2209:01-02 13:28:21.074 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2211:01-02 13:28:21.092 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/F96F6F4E-A0B0-4E2E-9872-391E6221B935/images/16a31daadfcf.png.vUUPeI
+2216:01-02 13:28:21.139 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2218:01-02 13:28:21.150 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/snapshots/CDC72CCA-3D99-49E9-8A01-B600DC8AE810/20270102-132821.md.nFuQfU
+2221:01-02 13:28:21.157 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2223:01-02 13:28:21.165 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/snapshots/CDC72CCA-3D99-49E9-8A01-B600DC8AE810/index.json.hQWkph
+2226:01-02 13:28:21.170 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2228:01-02 13:28:21.176 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/snapshots/CDC72CCA-3D99-49E9-8A01-B600DC8AE810/20270102-132822.md.hBtGVH
+2230:01-02 13:28:21.185 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/snapshots/CDC72CCA-3D99-49E9-8A01-B600DC8AE810/index.json.zluOgT
+2255:01-02 13:28:21.196 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/snapshots/CDC72CCA-3D99-49E9-8A01-B600DC8AE810/index.json.zluOgT
+2260:01-02 13:28:21.210 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2262:01-02 13:28:21.217 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/who-appears/s-CDC72CCA-3D99-49E9-8A01-B600DC8AE810.json.pbySjI
+2265:01-02 13:28:21.223 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2267:01-02 13:28:21.230 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/who-appears/s-CAFB6586-3FC8-4BA5-9919-937A7A6BB7C3.json.JwnMap
+2271:01-02 13:28:21.234 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2273:01-02 13:28:21.247 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/s-F996B7C8-B707-4198-B2CE-94CCFF094FAF.json.jRPPVq
+2276:01-02 13:28:21.252 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2278:01-02 13:28:21.260 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/s-CAFB6586-3FC8-4BA5-9919-937A7A6BB7C3.json.jokwiz
+2281:01-02 13:28:21.265 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2283:01-02 13:28:21.274 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/s-72A0BADB-2A82-446C-93F0-F3AE52E79982.json.adHtNq
+2286:01-02 13:28:21.284 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2288:01-02 13:28:21.290 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/s-8C4F8E9B-E9C6-4532-9DEF-C48EE625F615.json.KyOMnn
+2291:01-02 13:28:21.294 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2293:01-02 13:28:21.302 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/l-b483864c-9e17.json.ijsJsp
+2296:01-02 13:28:21.305 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2298:01-02 13:28:21.319 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/who-appears/s-4DF9AF19-4146-4815-BD19-DB01EF0A2DCB.json.wetpKd
+2302:01-02 13:28:21.324 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2304:01-02 13:28:21.331 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/story-timeline/s-85515EC0-837C-4201-9763-6C9B517C2D80.json.dRObNV
+2323:01-02 13:28:21.336 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2325:01-02 13:28:21.352 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/story-timeline/s-71598FF9-ED25-4D78-906F-6F63135808D1.json.PblnGN
+2328:01-02 13:28:21.357 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2330:01-02 13:28:21.365 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/who-appears/s-85515EC0-837C-4201-9763-6C9B517C2D80.json.SaVtoW
+2333:01-02 13:28:21.372 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2335:01-02 13:28:21.386 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/s-4DF9AF19-4146-4815-BD19-DB01EF0A2DCB.json.LStlVO
+2338:01-02 13:28:21.391 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2340:01-02 13:28:21.401 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/story-timeline/s-CAFB6586-3FC8-4BA5-9919-937A7A6BB7C3.json.pPzSSz
+2343:01-02 13:28:21.405 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2345:01-02 13:28:21.418 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/s-CDC72CCA-3D99-49E9-8A01-B600DC8AE810.json.JnNRnZ
+2348:01-02 13:28:21.427 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2350:01-02 13:28:21.433 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/story-timeline/calendar.json.SCyAKW
+2353:01-02 13:28:21.439 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2355:01-02 13:28:21.445 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/l-f2e9ba8c-184e.json.ldATae
+2358:01-02 13:28:21.454 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2360:01-02 13:28:21.463 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/who-appears/s-72A0BADB-2A82-446C-93F0-F3AE52E79982.json.ufeNao
+2363:01-02 13:28:21.467 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2365:01-02 13:28:21.474 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/who-appears/s-8C4F8E9B-E9C6-4532-9DEF-C48EE625F615.json.dPGiQP
+2368:01-02 13:28:21.479 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2372:01-02 13:28:21.494 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2374:01-02 13:28:21.499 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/story-timeline/s-CDC72CCA-3D99-49E9-8A01-B600DC8AE810.json.ccoEiR
+2376:01-02 13:28:21.505 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/story-timeline/s-72A0BADB-2A82-446C-93F0-F3AE52E79982.json.YeKYyg
+2378:01-02 13:28:21.507 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2380:01-02 13:28:21.517 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/s-71598FF9-ED25-4D78-906F-6F63135808D1.json.EsMGBr
+2383:01-02 13:28:21.527 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2385:01-02 13:28:21.536 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/story-timeline/s-F996B7C8-B707-4198-B2CE-94CCFF094FAF.json.WrxNIH
+2388:01-02 13:28:21.543 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2390:01-02 13:28:21.551 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/story-timeline/s-8C4F8E9B-E9C6-4532-9DEF-C48EE625F615.json.zxJKHM
+2393:01-02 13:28:21.558 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2395:01-02 13:28:21.575 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/story-timeline/s-4DF9AF19-4146-4815-BD19-DB01EF0A2DCB.json.YYecls
+2398:01-02 13:28:21.579 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2400:01-02 13:28:21.587 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/l-ec79c951-7652.json.ZciCcF
+2403:01-02 13:28:21.592 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2405:01-02 13:28:21.602 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/who-appears/s-F996B7C8-B707-4198-B2CE-94CCFF094FAF.json.KARHFl
+2408:01-02 13:28:21.609 E/StorageManager( 1628): Failed to open /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/s-85515EC0-837C-4201-9763-6C9B517C2D80.json.zasMLa to set project id.: No such file or directory
+2409:01-02 13:28:21.609 W/MediaProvider( 1628): Failed to update quota type for /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/s-85515EC0-837C-4201-9763-6C9B517C2D80.json.zasMLa
+2410:01-02 13:28:21.609 W/MediaProvider( 1628): java.io.IOException: Failed to update quota type for /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/s-85515EC0-837C-4201-9763-6C9B517C2D80.json.zasMLa
+2422:01-02 13:28:21.611 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2424:01-02 13:28:21.618 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/plot-grid/s-85515EC0-837C-4201-9763-6C9B517C2D80.json.JThXAJ
+2428:01-02 13:28:21.623 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2430:01-02 13:28:21.632 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/revision/2e22311f-a6d3-44c2-a790-6b7608227208.json.ueBqEc
+2433:01-02 13:28:21.637 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2436:01-02 13:28:21.650 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/revision/53c48a3e-c009-401c-bcd1-54c585ad04fa.json.xOswyF
+2438:01-02 13:28:21.655 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2440:01-02 13:28:21.662 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/revision/f6726317-7d49-4b37-9f21-f0d86f7879a0.json.eFqFIt
+2443:01-02 13:28:21.667 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2445:01-02 13:28:21.678 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/revision/f8749079-8f71-4bf0-b8a2-490392ae3084.json.fpgUEC
+2448:01-02 13:28:21.685 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2450:01-02 13:28:21.693 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/revision/deb3c4ad-ec08-4a7d-8197-bcf81ce0f5d8.json.sLNNfn
+2453:01-02 13:28:21.697 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2455:01-02 13:28:21.704 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/revision/a8151ac7-bb73-482c-a064-069c55817a77.json.hMhsjY
+2457:01-02 13:28:21.710 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/revision/f6726317-7d49-4b37-9f21-f0d86f7879a0.json.OFlVag
+2483:01-02 13:28:21.720 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/revision/f6726317-7d49-4b37-9f21-f0d86f7879a0.json.OFlVag
+2486:01-02 13:28:21.725 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2488:01-02 13:28:21.737 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/C0B9A9EA-C782-4433-A8FF-5AB3CDDB1E12/mindmap.scap.vDvTId
+2492:01-02 13:28:21.741 E/StorageManager( 1628): Failed to open /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/sticky-notes/c3883de2-2945-45d7-a924-519efda44ee7.json.fwPBFl to set project id.: No such file or directory
+2493:01-02 13:28:21.741 W/MediaProvider( 1628): Failed to update quota type for /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/sticky-notes/c3883de2-2945-45d7-a924-519efda44ee7.json.fwPBFl
+2494:01-02 13:28:21.741 W/MediaProvider( 1628): java.io.IOException: Failed to update quota type for /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/sticky-notes/c3883de2-2945-45d7-a924-519efda44ee7.json.fwPBFl
+2505:01-02 13:28:21.744 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2507:01-02 13:28:21.751 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/tooldata/sticky-notes/c3883de2-2945-45d7-a924-519efda44ee7.json.Rvxhyz
+2630:01-02 13:28:22.183 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/ui-5e06fb7343af81c0.json.hYARoW
+2655:01-02 13:28:22.189 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/ui-5e06fb7343af81c0.json.hYARoW
+2659:01-02 13:28:22.242 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2661:01-02 13:28:22.250 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/journal.json.mWGGlZ
+2662:01-02 13:28:22.254 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/321A4C7B-923B-4E61-832C-6D82941A782A/text.md.qbstage
+2663:01-02 13:28:22.258 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/8A73B5D0-E982-4245-8C6D-603073A68108/text.md.qbstage
+2664:01-02 13:28:22.260 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/EBE648EC-AF7B-4D02-A22C-BC7624627BE7/text.md.qbstage
+2665:01-02 13:28:22.264 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/C640C62A-6DF2-4AA7-A589-22E7B133D6A3/text.md.qbstage
+2666:01-02 13:28:22.266 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/3AC6F94A-BF01-4328-AC74-B048B643D433/text.md.qbstage
+2667:01-02 13:28:22.268 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/BFA8D99B-1359-48F3-BDB3-4561987EA405/text.md.qbstage
+2668:01-02 13:28:22.271 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/C0B9A9EA-C782-4433-A8FF-5AB3CDDB1E12/text.md.qbstage
+2669:01-02 13:28:22.279 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/DFB51DBB-5412-4402-A17A-8577CAB0CBF7/text.md.qbstage
+2670:01-02 13:28:22.284 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/22336A80-7B22-4D72-867A-D8F31DBFC482/text.md.qbstage
+2671:01-02 13:28:22.285 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/7809C3E1-E3E6-4B2F-8BCA-6882F2B21083/text.md.qbstage
+2672:01-02 13:28:22.288 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/CDEC4681-93B1-4F7A-8B1A-44A035EED473/text.md.qbstage
+2673:01-02 13:28:22.291 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/F74EC142-8623-4C14-991A-E5CC03DADF6F/text.md.qbstage
+2674:01-02 13:28:22.293 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/CAFB6586-3FC8-4BA5-9919-937A7A6BB7C3/text.md.qbstage
+2675:01-02 13:28:22.294 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/A2955BEA-C3D3-473D-B7B5-6218E0293EEF/text.md.qbstage
+2676:01-02 13:28:22.295 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/8C4F8E9B-E9C6-4532-9DEF-C48EE625F615/text.md.qbstage
+2677:01-02 13:28:22.299 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/F996B7C8-B707-4198-B2CE-94CCFF094FAF/text.md.qbstage
+2678:01-02 13:28:22.303 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/DC70533B-0149-4D08-B3DF-8E9CD0652D62/text.md.qbstage
+2679:01-02 13:28:22.305 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/B00A39B3-0084-490C-B71A-74F95F8C0887/text.md.qbstage
+2680:01-02 13:28:22.307 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/44FAC5A0-9D5B-4287-BCE2-7B13096D074E/text.md.qbstage
+2681:01-02 13:28:22.309 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/CDC72CCA-3D99-49E9-8A01-B600DC8AE810/text.md.qbstage
+2682:01-02 13:28:22.311 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/A280AFA6-6F4E-454A-A29A-464295FC0613/text.md.qbstage
+2683:01-02 13:28:22.317 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/51E9EB7C-1590-4658-82E5-77162FFAC0B3/text.md.qbstage
+2684:01-02 13:28:22.320 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/3678B142-77A0-435A-B325-80CB376EC57D/text.md.qbstage
+2685:01-02 13:28:22.323 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/21042189-7ED8-404D-B0FE-528C95FBDBE5/text.md.qbstage
+2686:01-02 13:28:22.325 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/9B6FC75F-3196-464C-9E7D-325E50190FBD/text.md.qbstage
+2687:01-02 13:28:22.329 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/85515EC0-837C-4201-9763-6C9B517C2D80/text.md.qbstage
+2688:01-02 13:28:22.338 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/054BBE71-4F9D-4C07-ACC8-4EBC0D121C40/text.md.qbstage
+2689:01-02 13:28:22.351 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/458E9B4D-9A51-43D3-A289-3336B8A0AF8E/text.md.qbstage
+2690:01-02 13:28:22.353 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/EBDAA2E4-8060-412D-B216-C3E9CDA89018/text.md.qbstage
+2691:01-02 13:28:22.355 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/71598FF9-ED25-4D78-906F-6F63135808D1/text.md.qbstage
+2692:01-02 13:28:22.360 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/2CB4D2B4-CCB6-4820-A056-9F284EAAD8EA/text.md.qbstage
+2693:01-02 13:28:22.366 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/EAD150AD-5E51-4EA4-8E20-DCEDFB56DB72/text.md.qbstage
+2694:01-02 13:28:22.367 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/0BE3BA70-9CB1-4FC4-B370-E8D03FFBD624/text.md.qbstage
+2695:01-02 13:28:22.368 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/E485E366-5FD3-4EA8-931A-9316C7A581B0/text.md.qbstage
+2696:01-02 13:28:22.369 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/68BAC4CD-B87A-4DD8-B37C-B8BF457C50CF/text.md.qbstage
+2697:01-02 13:28:22.374 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/412AD846-972D-4770-82A2-DFEB7CF0342A/text.md.qbstage
+2698:01-02 13:28:22.376 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/72A0BADB-2A82-446C-93F0-F3AE52E79982/text.md.qbstage
+2699:01-02 13:28:22.380 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/E5EADB16-3185-4644-A1F6-5912D4E840E3/text.md.qbstage
+2700:01-02 13:28:22.382 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/168DEFFD-4D6D-4C12-B0E4-AC159D1AA018/text.md.qbstage
+2701:01-02 13:28:22.384 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/EF7D09D5-35E7-46D4-AD2F-450F36A0FF7C/text.md.qbstage
+2702:01-02 13:28:22.385 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/4D70F268-D4C8-4881-9B89-4DF246E2959E/text.md.qbstage
+2703:01-02 13:28:22.387 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/0C73835C-98C9-4EB8-8F62-1AF1B674FDAD/text.md.qbstage
+2704:01-02 13:28:22.392 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/ABC71DD2-FA1B-4291-A5D3-4BB1D61FF5EC/text.md.qbstage
+2705:01-02 13:28:22.394 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/F96F6F4E-A0B0-4E2E-9872-391E6221B935/text.md.qbstage
+2706:01-02 13:28:22.396 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/2959EA6F-3B56-4AA3-BB9D-B00A545979BA/text.md.qbstage
+2707:01-02 13:28:22.398 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/46CD3BE9-87A7-44D3-A4B5-8831BB3B3B1A/text.md.qbstage
+2708:01-02 13:28:22.399 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/4D70D9A5-272B-43DE-AE44-C8433A00B67B/text.md.qbstage
+2709:01-02 13:28:22.402 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/30A34D99-0C77-4C9B-8F29-F6D970AE8A46/text.md.qbstage
+2710:01-02 13:28:22.406 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/E29BC79A-37B3-4058-A837-971070FD14DF/text.md.qbstage
+2711:01-02 13:28:22.408 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/50B16631-CEC9-489E-A430-132DC618C461/text.md.qbstage
+2712:01-02 13:28:22.410 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/4DF9AF19-4146-4815-BD19-DB01EF0A2DCB/text.md.qbstage
+2713:01-02 13:28:22.412 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/content/BF391212-C09F-47E0-89C9-063A824FDFD2/text.md.qbstage
+2714:01-02 13:28:22.416 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/objects/schema.json.qbstage
+2715:01-02 13:28:22.420 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/Welcome to Quillbinder.qbx.qbstage
+2740:01-02 13:28:22.426 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/objects/characters/130eea69-f7e1-4fbe-a3ea-0a7595eccc67.json.qbstage
+2741:01-02 13:28:22.428 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/objects/environments/9035cd3b-2e0d-4320-98e1-f39a26ad04b3.json.qbstage
+2742:01-02 13:28:22.429 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/objects/locations/30c66e59-7d83-4569-b71c-283269569061.json.qbstage
+2743:01-02 13:28:22.430 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/objects/characters/9d269b4c-ee4e-43f7-864d-5f6edfa23ca3.json.qbstage
+2744:01-02 13:28:22.432 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/objects/pois/f073ab5a-b7ae-44cb-958f-91245ba4e161.json.qbstage
+2745:01-02 13:28:22.433 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/objects/locations/07b98704-bd53-4d59-aa8e-e54f6cc8eda5.json.qbstage
+2746:01-02 13:28:22.434 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/objects/weather/0dbe8707-7a5a-4c32-88c1-98f7000f03b9.json.qbstage
+2747:01-02 13:28:22.436 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/objects/characters/40e08c35-d584-4952-b125-d142305e093e.json.qbstage
+2748:01-02 13:28:22.438 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/objects/characters/a7895893-e6c0-40f1-a6de-f38542c0221b.json.qbstage
+2749:01-02 13:28:22.442 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/Welcome to Quillbinder.qbx.qbstage
+2750:01-02 13:28:22.442 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/contents-by-title.txt.qbstage
+2752:01-02 13:28:22.457 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2755:01-02 13:28:22.480 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2757:01-02 13:28:22.491 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/look.json.JvFHhQ
+2758:01-02 13:28:22.504 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:36): avc:  denied  { ioctl } for  path=2F73746F726167652F656D756C617465642F302F446F63756D656E74732F5175696C6C62696E64657220546573742F57656C636F6D6520746F205175696C6C62696E6465722E7175696C6C62696E646572 dev="fuse" ino=106579 ioctlcmd=0x9431 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse:s0 tclass=dir permissive=0 app=io.github.shelin_boop.quillbinder.trial
+2761:01-02 13:28:22.504 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:37): avc:  denied  { getattr } for  path="/dev/fuse" dev="tmpfs" ino=804 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse_device:s0 tclass=chr_file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+2763:01-02 13:28:22.504 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:38): avc:  denied  { ioctl } for  path="/storage/emulated/0/Android/data/io.github.shelin_boop.quillbinder.trial/files/Quillbinder" dev="fuse" ino=106555 ioctlcmd=0x9431 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse:s0 tclass=dir permissive=0 app=io.github.shelin_boop.quillbinder.trial
+2764:01-02 13:28:22.504 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:39): avc:  denied  { getattr } for  path="/dev/fuse" dev="tmpfs" ino=804 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse_device:s0 tclass=chr_file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+2767:01-02 13:28:22.504 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:40): avc:  denied  { ioctl } for  path=2F73746F726167652F656D756C617465642F302F446F63756D656E74732F5175696C6C62696E64657220546573742F4261636B757073 dev="fuse" ino=106577 ioctlcmd=0x9431 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse:s0 tclass=dir permissive=0 app=io.github.shelin_boop.quillbinder.trial
+2772:01-02 13:28:22.714 I/init    (    0): Sending signal 9 to service 'artd' (pid 2369) process group...
+2776:01-02 13:28:22.601 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2778:01-02 13:28:22.609 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock.wvVgKu
+2800:01-02 13:28:24.802 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/ui-5e06fb7343af81c0.json.YJyjwv
+2825:01-02 13:28:24.814 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/ui-5e06fb7343af81c0.json.YJyjwv
+2867:01-02 13:28:27.704 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+2869:01-02 13:28:27.715 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.QLeLjD
+3114:01-02 13:28:31.596 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+3126:01-02 13:28:31.597 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+3156:01-02 13:28:31.617 V/WindowManager(  651):         {WCT{RemoteToken{1a3e968 Task{43b37d8 #8 type=standard A=10150:io.github.shelin_boop.quillbinder.trial}}} m=CHANGE f=NONE p=WCT{RemoteToken{4e8a0a8 DefaultTaskDisplayArea@3521420}} leash=Surface(name=Task=8)/@0x8159249 sb=Rect(0, 0 - 1472, 920) eb=Rect(0, 0 - 1280, 800) epz=Point(1280, 800) d=0 taskParent=-1},
+3411:01-02 13:28:40.864 V/WindowManager(  651):         {WCT{RemoteToken{1a3e968 Task{43b37d8 #8 type=standard A=10150:io.github.shelin_boop.quillbinder.trial}}} m=CHANGE f=NONE p=WCT{RemoteToken{4e8a0a8 DefaultTaskDisplayArea@3521420}} leash=Surface(name=Task=8)/@0x8159249 sb=Rect(0, 0 - 1280, 800) eb=Rect(0, 0 - 800, 1280) epz=Point(800, 1280) d=0 taskParent=-1},
+3707:01-02 13:28:50.346 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+3719:01-02 13:28:50.346 D/AlphabeticalAppsList( 1470): addAppsWithSections: adding sectionName: Q with appInfoTitle: Quillbinder Test
+3746:01-02 13:28:50.441 V/WindowManager(  651):         {WCT{RemoteToken{1a3e968 Task{43b37d8 #8 type=standard A=10150:io.github.shelin_boop.quillbinder.trial}}} m=CHANGE f=NONE p=WCT{RemoteToken{4e8a0a8 DefaultTaskDisplayArea@3521420}} leash=Surface(name=Task=8)/@0x8159249 sb=Rect(0, 0 - 800, 1280) eb=Rect(0, 0 - 1472, 920) epz=Point(1472, 920) d=0 taskParent=-1},
+3851:01-02 13:29:02.479 I/init    (    0): Sending signal 9 to service 'adbd' (pid 527) process group...
+3944:01-02 13:29:11.392 I/qb.fingers( 2398): fingers: two fingers, 8 steps of zoom
+4004:01-02 13:29:17.795 I/qb.fingers( 2398): fingers: swipe, scrolled 0 x 193 px in 808 ms, thrown on at 0 x 0 px/s
+4066:01-02 13:29:25.499 I/qb.fingers( 2398): fingers: swipe, scrolled 0 x -193 px in 1139 ms, thrown on at 0 x 0 px/s
+4110:01-02 13:29:31.136 I/qb.fingers( 2398): fingers: a swipe over a text or list that does not scroll that way: nothing
+4206:01-02 13:29:37.301 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:7e61f899: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+4207:01-02 13:29:37.301 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:7e61f899: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+4208:01-02 13:29:38.083 I/qb.fingers( 2398): fingers: swipe, scrolled 0 x 158 px in 783 ms, thrown on at 0 x 0 px/s
+4259:01-02 13:29:44.844 I/qb.fingers( 2398): fingers: two fingers, -8 steps of zoom
+4304:01-02 13:29:50.432 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:df1a0943: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+4305:01-02 13:29:50.432 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:df1a0943: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+4306:01-02 13:29:50.519 I/qb.fingers( 2398): fingers: nothing scrolls that way: a drag
+4307:01-02 13:29:50.520 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+4356:01-02 13:29:57.124 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:fd57137f: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+4357:01-02 13:29:57.124 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:fd57137f: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+4358:01-02 13:29:57.221 I/qb.fingers( 2398): fingers: nothing scrolls that way: a drag
+4359:01-02 13:29:57.221 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+4420:01-02 13:30:03.784 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:eee8626: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+4421:01-02 13:30:03.784 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:eee8626: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+4422:01-02 13:30:03.886 I/qb.fingers( 2398): fingers: nothing scrolls that way: a drag
+4423:01-02 13:30:03.886 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+4483:01-02 13:30:10.473 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:1077bed0: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+4484:01-02 13:30:10.474 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:1077bed0: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+4485:01-02 13:30:10.586 I/qb.fingers( 2398): fingers: nothing scrolls that way: a drag
+4486:01-02 13:30:10.587 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+4535:01-02 13:30:16.907 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:3bc237b2: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+4536:01-02 13:30:16.908 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:3bc237b2: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+4537:01-02 13:30:18.011 I/qb.fingers( 2398): fingers: swipe, scrolled 0 x -53 px in 1104 ms, thrown on at 0 x 0 px/s
+4613:01-02 13:30:24.727 I/qb.fingers( 2398): fingers: swipe, scrolled 0 x 53 px in 1168 ms, thrown on at 0 x 0 px/s
+4644:01-02 13:30:30.142 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:19e73271: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+4645:01-02 13:30:30.142 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:19e73271: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+4647:01-02 13:30:30.147 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:b5596e5c: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+4648:01-02 13:30:30.147 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:b5596e5c: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+4695:01-02 13:30:34.468 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+4697:01-02 13:30:34.921 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.VMZUqH
+4722:01-02 13:30:34.927 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.VMZUqH
+4748:01-02 13:30:38.840 I/qb.handles( 2398): handles: the cursor's handle goes (a key)
+4836:01-02 13:30:48.649 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+4856:01-02 13:30:53.699 I/qb.handles( 2398): handles: the cursor's handle goes (its time is over)
+4879:01-02 13:30:56.796 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+4914:01-02 13:31:01.699 I/qb.handles( 2398): handles: the cursor's handle goes (its time is over)
+4933:01-02 13:31:04.920 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+4953:01-02 13:31:09.031 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:9d70dd4a: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+4954:01-02 13:31:09.031 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:9d70dd4a: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+4989:01-02 13:31:13.042 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:d7177f9d: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+4990:01-02 13:31:13.042 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:d7177f9d: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+4991:01-02 13:31:13.043 I/qb.fingers( 2398): fingers: tap after 1 ms (handled 0 ms after the press)
+4992:01-02 13:31:13.043 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+4995:01-02 13:31:13.795 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.LlyMYc
+5020:01-02 13:31:13.802 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.LlyMYc
+5022:01-02 13:31:15.072 I/qb.fingers( 2398): fingers: tap after 1 ms (handled 0 ms after the press)
+5023:01-02 13:31:15.072 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5043:01-02 13:31:17.103 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5074:01-02 13:31:20.199 I/qb.handles( 2398): handles: the cursor's handle goes (its time is over)
+5077:01-02 13:31:21.168 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:ff8ccfa4: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+5078:01-02 13:31:21.168 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:ff8ccfa4: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+5079:01-02 13:31:21.185 I/qb.fingers( 2398): fingers: tap after 3 ms (handled 18 ms after the press)
+5080:01-02 13:31:21.185 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5099:01-02 13:31:23.226 I/qb.fingers( 2398): fingers: tap after 6 ms (handled 3 ms after the press)
+5100:01-02 13:31:23.226 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5137:01-02 13:31:25.293 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5154:01-02 13:31:28.199 I/qb.handles( 2398): handles: the cursor's handle goes (its time is over)
+5157:01-02 13:31:29.347 I/qb.fingers( 2398): fingers: tap after 1 ms (handled 0 ms after the press)
+5159:01-02 13:31:29.347 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5160:01-02 13:31:29.347 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:17cb372f: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+5161:01-02 13:31:29.348 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:17cb372f: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+5181:01-02 13:31:31.375 I/qb.fingers( 2398): fingers: tap after 2 ms (handled 0 ms after the press)
+5182:01-02 13:31:31.375 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5190:01-02 13:31:33.407 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5208:01-02 13:31:36.257 I/qb.handles( 2398): handles: the cursor's handle goes (its time is over)
+5229:01-02 13:31:37.472 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:f56efd4c: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+5230:01-02 13:31:37.472 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:f56efd4c: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+5231:01-02 13:31:37.473 I/qb.fingers( 2398): fingers: tap after 0 ms (handled 1 ms after the press)
+5232:01-02 13:31:37.473 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5234:01-02 13:31:39.505 I/qb.fingers( 2398): fingers: tap after 1 ms (handled 0 ms after the press)
+5235:01-02 13:31:39.505 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5256:01-02 13:31:41.538 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5275:01-02 13:31:44.688 I/qb.handles( 2398): handles: the cursor's handle goes (its time is over)
+5280:01-02 13:31:45.594 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:b1e7097f: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+5281:01-02 13:31:45.594 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:b1e7097f: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+5282:01-02 13:31:45.614 I/qb.fingers( 2398): fingers: tap after 4 ms (handled 22 ms after the press)
+5283:01-02 13:31:45.614 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5301:01-02 13:31:47.628 I/qb.fingers( 2398): fingers: tap after 0 ms (handled 0 ms after the press)
+5302:01-02 13:31:47.628 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5323:01-02 13:31:49.661 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5351:01-02 13:31:52.702 I/qb.handles( 2398): handles: the cursor's handle goes (its time is over)
+5381:01-02 13:31:55.746 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:235b6cf7: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+5382:01-02 13:31:55.746 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:235b6cf7: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+5383:01-02 13:31:55.766 I/qb.fingers( 2398): fingers: tap after 5 ms (handled 22 ms after the press)
+5384:01-02 13:31:55.766 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5404:01-02 13:31:57.780 I/qb.fingers( 2398): fingers: tap after 0 ms (handled 0 ms after the press)
+5405:01-02 13:31:57.780 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5410:01-02 13:31:59.816 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5432:01-02 13:32:02.699 I/qb.handles( 2398): handles: the cursor's handle goes (its time is over)
+5454:01-02 13:32:03.867 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:7f4d60fb: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+5455:01-02 13:32:03.867 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:7f4d60fb: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+5456:01-02 13:32:03.869 I/qb.fingers( 2398): fingers: tap after 1 ms (handled 0 ms after the press)
+5457:01-02 13:32:03.869 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5459:01-02 13:32:05.901 I/qb.fingers( 2398): fingers: tap after 1 ms (handled 0 ms after the press)
+5460:01-02 13:32:05.901 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5481:01-02 13:32:07.932 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5499:01-02 13:32:10.796 I/qb.handles( 2398): handles: the cursor's handle goes (its time is over)
+5504:01-02 13:32:11.986 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:ac22863: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+5505:01-02 13:32:11.986 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:ac22863: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+5506:01-02 13:32:11.987 I/qb.fingers( 2398): fingers: tap after 1 ms (handled 1 ms after the press)
+5507:01-02 13:32:11.987 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5526:01-02 13:32:14.019 I/qb.fingers( 2398): fingers: tap after 0 ms (handled 0 ms after the press)
+5527:01-02 13:32:14.020 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5546:01-02 13:32:16.384 I/qb.fingers( 2398): fingers: rested 337 ms, pressed
+5623:01-02 13:32:19.606 I/qb.handles( 2398): handles: the cursor's handle goes (its time is over)
+5650:01-02 13:32:22.516 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:8e0b18a4: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+5651:01-02 13:32:22.516 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:8e0b18a4: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+5727:01-02 13:32:26.842 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:4e6b235f: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+5728:01-02 13:32:26.842 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:4e6b235f: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+5729:01-02 13:32:26.843 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5731:01-02 13:32:27.708 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.gZvKFC
+5756:01-02 13:32:27.714 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.gZvKFC
+5831:01-02 13:32:35.786 I/qb.handles( 2398): handles: the cursor's handle goes (its time is over)
+5857:01-02 13:32:39.770 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5882:01-02 13:32:40.670 I/qb.fingers( 2398): fingers: rested 902 ms without moving, then up: the menu of what is under the finger
+5884:01-02 13:32:40.687 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:4057854f: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+5885:01-02 13:32:40.688 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:4057854f: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+5913:01-02 13:32:45.221 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:8d127ec6: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+5914:01-02 13:32:45.221 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:8d127ec6: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+5956:01-02 13:32:51.478 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+5974:01-02 13:32:54.629 I/qb.handles( 2398): handles: the cursor's handle goes (its time is over)
+6016:01-02 13:32:57.922 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+6038:01-02 13:33:03.089 I/qb.fingers( 2398): fingers: rested 878 ms without moving, then up: the menu of what is under the finger
+6042:01-02 13:33:03.126 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:408c8fbe: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+6043:01-02 13:33:03.126 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:408c8fbe: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+6087:01-02 13:33:07.478 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.aqBprn
+6112:01-02 13:33:07.485 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.aqBprn
+6115:01-02 13:33:07.539 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:dff074b8: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+6116:01-02 13:33:07.539 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:dff074b8: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+6118:01-02 13:33:09.566 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+6138:01-02 13:33:12.504 I/qb.fingers( 2398): fingers: rested 907 ms without moving, then up: the menu of what is under the finger
+6140:01-02 13:33:12.520 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:1e2bb9b5: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+6141:01-02 13:33:12.520 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:1e2bb9b5: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+6161:01-02 13:33:14.534 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:cc172c24: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+6162:01-02 13:33:14.534 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:cc172c24: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+6164:01-02 13:33:14.706 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.zLuVBj
+6189:01-02 13:33:14.712 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.zLuVBj
+6233:01-02 13:33:20.986 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+6251:01-02 13:33:22.707 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock.COBEJz
+6276:01-02 13:33:22.714 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock.COBEJz
+6278:01-02 13:33:23.031 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/ui-5e06fb7343af81c0.json.ocifyi
+6303:01-02 13:33:23.042 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/ui-5e06fb7343af81c0.json.ocifyi
+6304:01-02 13:33:23.072 W/QThread ( 2398): type=1400 audit(0.0:70): avc:  denied  { ioctl } for  path="/storage/emulated/0/Android/data/io.github.shelin_boop.quillbinder.trial/files/Quillbinder/backup-work/a4771e0c154c" dev="fuse" ino=106760 ioctlcmd=0x9431 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse:s0 tclass=dir permissive=0 app=io.github.shelin_boop.quillbinder.trial
+6305:01-02 13:33:23.072 W/QThread ( 2398): type=1400 audit(0.0:71): avc:  denied  { getattr } for  path="/dev/fuse" dev="tmpfs" ino=804 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse_device:s0 tclass=chr_file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+6306:01-02 13:33:23.072 W/QThread ( 2398): type=1400 audit(0.0:72): avc:  denied  { ioctl } for  path=2F73746F726167652F656D756C617465642F302F446F63756D656E74732F5175696C6C62696E64657220546573742F4261636B757073 dev="fuse" ino=106577 ioctlcmd=0x9431 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse:s0 tclass=dir permissive=0 app=io.github.shelin_boop.quillbinder.trial
+6307:01-02 13:33:23.072 W/QThread ( 2398): type=1400 audit(0.0:73): avc:  denied  { getattr } for  path="/dev/fuse" dev="tmpfs" ino=804 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse_device:s0 tclass=chr_file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+6312:01-02 13:33:23.160 W/QThread ( 2398): type=1400 audit(0.0:74): avc:  denied  { ioctl } for  path=2F73746F726167652F656D756C617465642F302F446F63756D656E74732F5175696C6C62696E64657220546573742F4261636B757073 dev="fuse" ino=106577 ioctlcmd=0x9431 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse:s0 tclass=dir permissive=0 app=io.github.shelin_boop.quillbinder.trial
+6314:01-02 13:33:24.138 I/qb.handles( 2398): handles: the cursor's handle goes (its time is over)
+6400:01-02 13:33:35.753 I/qb.handles( 2398): handles: the cursor's handle may show (a tap)
+6417:01-02 13:33:37.785 I/qb.handles( 2398): handles: the cursor's handle goes (a key)
+6434:01-02 13:33:37.876 W/WindowOnBackDispatcher( 2398): sendCancelIfRunning: isInProgress=false callback=org.qtproject.qt.android.QtInputDelegate$$ExternalSyntheticLambda4@e46a35e
+6436:01-02 13:33:37.876 D/CoreBackPreview(  651): Window{b1e6e99 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8a698f8, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+6482:01-02 13:33:37.909 I/qb.tablet( 2398): tablet: put away by Android, the open project is saved
+6484:01-02 13:33:37.908 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:76): avc:  denied  { read } for  name="memory.high" dev="cgroup2" ino=7657 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+6487:01-02 13:33:37.908 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:77): avc:  denied  { read } for  name="memory.max" dev="cgroup2" ino=7658 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+6488:01-02 13:33:37.908 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:78): avc:  denied  { read } for  name="memory.high" dev="cgroup2" ino=7627 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+6489:01-02 13:33:37.908 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:79): avc:  denied  { read } for  name="memory.max" dev="cgroup2" ino=7628 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+6490:01-02 13:33:37.908 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:80): avc:  denied  { read } for  name="memory.high" dev="cgroup2" ino=37 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+6509:01-02 13:33:37.993 V/WindowManager(  651):         {WCT{RemoteToken{1a3e968 Task{43b37d8 #8 type=standard A=10150:io.github.shelin_boop.quillbinder.trial}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0x8159249 sb=Rect(0, 0 - 1472, 920) eb=Rect(0, 0 - 1472, 920) epz=Point(1472, 920) d=0 taskParent=-1},
+6583:01-02 13:33:44.956 D/AndroidRuntime( 3769): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+6584:01-02 13:33:44.962 I/AndroidRuntime( 3769): Using default boot image
+6585:01-02 13:33:44.962 I/AndroidRuntime( 3769): Leaving lock profiling enabled
+6597:01-02 13:33:45.069 D/AndroidRuntime( 3769): Calling main entry com.android.commands.monkey.Monkey
+6599:01-02 13:33:45.070 W/Monkey  ( 3769): args: [-p, io.github.shelin_boop.quillbinder.trial, -c, android.intent.category.LAUNCHER, 1]
+6802:01-02 13:33:45.097 W/Monkey  ( 3769):  arg: "io.github.shelin_boop.quillbinder.trial"
+6806:01-02 13:33:45.097 W/Monkey  ( 3769): data="io.github.shelin_boop.quillbinder.trial"
+6816:01-02 13:33:45.117 V/WindowManagerShell(  981): Transition requested (#11): android.os.BinderProxy@e423892 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10150 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity } baseActivity=ComponentInfo{io.github.shelin_boop.quillbinder.trial/
+6818:01-02 13:33:45.118 I/ActivityTaskManager(  651): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+6822:01-02 13:33:45.121 D/WindowManagerShell(  981): onActivityRestartAttempt: topActivity=ComponentInfo{io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}, wasVisible=false
+6831:01-02 13:33:45.125 I/AndroidRuntime( 3769): VM exiting with result code 0.
+6835:01-02 13:33:45.129 D/CoreBackPreview(  651): Window{b1e6e99 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@93b16ca, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+6849:01-02 13:33:45.134 V/WindowManager(  651): Sent Transition (#11) createdAt=01-02 13:33:45.115 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10150 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity } baseActivity=ComponentInfo{io.github.shelin_boop.quillbinder.trial/i
+6852:01-02 13:33:45.134 V/WindowManager(  651):         {WCT{RemoteToken{1a3e968 Task{43b37d8 #8 type=standard A=10150:io.github.shelin_boop.quillbinder.trial}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0x8159249 sb=Rect(0, 0 - 1472, 920) eb=Rect(0, 0 - 1472, 920) epz=Point(1472, 920) d=0 taskParent=-1},
+6889:01-02 13:33:45.649 I/ImeTracker(  651): io.github.shelin_boop.quillbinder.trial:4a45f522: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+6891:01-02 13:33:45.652 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:4a45f522: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+6954:01-02 13:33:52.669 D/AndroidRuntime( 3789): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+6955:01-02 13:33:52.675 I/AndroidRuntime( 3789): Using default boot image
+6956:01-02 13:33:52.675 I/AndroidRuntime( 3789): Leaving lock profiling enabled
+6968:01-02 13:33:52.785 D/AndroidRuntime( 3789): Calling main entry com.android.commands.monkey.Monkey
+6970:01-02 13:33:52.786 W/Monkey  ( 3789): args: [-p, io.github.shelin_boop.quillbinder.trial, -c, android.intent.category.LAUNCHER, 1]
+7168:01-02 13:33:52.805 W/Monkey  ( 3789):  arg: "io.github.shelin_boop.quillbinder.trial"
+7172:01-02 13:33:52.805 W/Monkey  ( 3789): data="io.github.shelin_boop.quillbinder.trial"
+7190:01-02 13:33:52.830 I/ActivityTaskManager(  651): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+7191:01-02 13:33:52.830 W/WindowOnBackDispatcher( 2398): sendCancelIfRunning: isInProgress=false callback=org.qtproject.qt.android.QtInputDelegate$$ExternalSyntheticLambda4@e46a35e
+7192:01-02 13:33:52.831 D/CoreBackPreview(  651): Window{b1e6e99 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@907a785, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+7194:01-02 13:33:52.831 D/CoreBackPreview(  651): Window{b1e6e99 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@32b09da, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+7196:01-02 13:33:52.833 D/WindowManagerShell(  981): onActivityRestartAttempt: topActivity=ComponentInfo{io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}, wasVisible=true
+7200:01-02 13:33:52.835 I/AndroidRuntime( 3789): VM exiting with result code 0.
+7242:01-02 13:33:52.982 I/qb.tablet( 2398): tablet: put away by Android, the open project is saved
+7248:01-02 13:33:52.988 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:84): avc:  denied  { read } for  name="memory.high" dev="cgroup2" ino=7657 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+7253:01-02 13:33:52.988 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:85): avc:  denied  { read } for  name="memory.max" dev="cgroup2" ino=7658 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+7254:01-02 13:33:52.988 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:86): avc:  denied  { read } for  name="memory.high" dev="cgroup2" ino=7627 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+7255:01-02 13:33:52.988 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:87): avc:  denied  { read } for  name="memory.max" dev="cgroup2" ino=7628 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+7256:01-02 13:33:52.988 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:88): avc:  denied  { read } for  name="memory.high" dev="cgroup2" ino=37 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+7487:01-02 13:34:23.683 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.aARcvN
+7512:01-02 13:34:23.690 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.aARcvN
+7623:01-02 13:34:35.613 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:d2b77762: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+7624:01-02 13:34:35.613 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:d2b77762: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+7676:01-02 13:34:42.730 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.Kmxzxn
+7701:01-02 13:34:42.740 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.Kmxzxn
+7828:01-02 13:34:55.736 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.nGMvkK
+7853:01-02 13:34:55.739 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.nGMvkK
+8026:01-02 13:35:08.477 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:367a8de9: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+8027:01-02 13:35:08.477 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:367a8de9: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+8079:01-02 13:35:15.707 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.htbHgq
+8104:01-02 13:35:15.719 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.htbHgq
+8231:01-02 13:35:28.717 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.VGWCVl
+8256:01-02 13:35:28.721 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.VGWCVl
+8391:01-02 13:35:41.702 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:8f7330bf: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+8392:01-02 13:35:41.702 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:8f7330bf: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+8444:01-02 13:35:48.813 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.maeSee
+8469:01-02 13:35:48.819 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.maeSee
+8595:01-02 13:36:01.802 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.atCaXt
+8620:01-02 13:36:01.808 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.atCaXt
+8756:01-02 13:36:14.922 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:6f3be565: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+8757:01-02 13:36:14.922 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:6f3be565: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+8825:01-02 13:36:22.539 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.QEFywg
+8850:01-02 13:36:22.544 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.QEFywg
+8962:01-02 13:36:35.582 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.JqMKti
+8987:01-02 13:36:35.591 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.JqMKti
+9115:01-02 13:36:47.247 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:7701de03: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+9118:01-02 13:36:47.249 I/ImeTracker( 2398): io.github.shelin_boop.quillbinder.trial:7701de03: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+9136:01-02 13:36:50.399 D/AndroidRuntime( 5211): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+9137:01-02 13:36:50.403 I/AndroidRuntime( 5211): Using default boot image
+9138:01-02 13:36:50.404 I/AndroidRuntime( 5211): Leaving lock profiling enabled
+9150:01-02 13:36:50.575 D/AndroidRuntime( 5211): Calling main entry com.android.commands.monkey.Monkey
+9152:01-02 13:36:50.576 W/Monkey  ( 5211): args: [-p, io.github.shelin_boop.quillbinder.trial, -c, android.intent.category.LAUNCHER, 1]
+9350:01-02 13:36:50.593 W/Monkey  ( 5211):  arg: "io.github.shelin_boop.quillbinder.trial"
+9355:01-02 13:36:50.594 W/Monkey  ( 5211): data="io.github.shelin_boop.quillbinder.trial"
+9371:01-02 13:36:50.615 I/ActivityTaskManager(  651): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+9375:01-02 13:36:50.616 D/WindowManagerShell(  981): onActivityRestartAttempt: topActivity=ComponentInfo{io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}, wasVisible=true
+9379:01-02 13:36:50.617 I/AndroidRuntime( 5211): VM exiting with result code 0.
+9380:01-02 13:36:50.618 W/WindowOnBackDispatcher( 2398): sendCancelIfRunning: isInProgress=false callback=org.qtproject.qt.android.QtInputDelegate$$ExternalSyntheticLambda4@e46a35e
+9381:01-02 13:36:50.622 D/CoreBackPreview(  651): Window{b1e6e99 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@941f7e1, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+9382:01-02 13:36:50.622 D/CoreBackPreview(  651): Window{b1e6e99 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3a34906, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+9440:01-02 13:36:50.743 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/ui-5e06fb7343af81c0.json.RIiZcf
+9465:01-02 13:36:50.752 I/qb.tablet( 2398): tablet: put away by Android, the open project is saved
+9467:01-02 13:36:50.753 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/ui-5e06fb7343af81c0.json.RIiZcf
+9470:01-02 13:36:50.752 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:92): avc:  denied  { read } for  name="memory.high" dev="cgroup2" ino=7657 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+9471:01-02 13:36:50.752 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:93): avc:  denied  { read } for  name="memory.max" dev="cgroup2" ino=7658 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+9472:01-02 13:36:50.752 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:94): avc:  denied  { read } for  name="memory.high" dev="cgroup2" ino=7627 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+9473:01-02 13:36:50.752 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:95): avc:  denied  { read } for  name="memory.max" dev="cgroup2" ino=7628 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+9474:01-02 13:36:50.752 W/qtMainLoopThrea( 2398): type=1400 audit(0.0:96): avc:  denied  { read } for  name="memory.high" dev="cgroup2" ino=37 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:cgroup_v2:s0 tclass=file permissive=0 app=io.github.shelin_boop.quillbinder.trial
+9542:01-02 13:37:00.266 D/AndroidRuntime( 5244): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+9543:01-02 13:37:00.271 I/AndroidRuntime( 5244): Using default boot image
+9544:01-02 13:37:00.271 I/AndroidRuntime( 5244): Leaving lock profiling enabled
+9556:01-02 13:37:00.376 D/AndroidRuntime( 5244): Calling main entry com.android.commands.uinput.Uinput
+9573:01-02 13:37:00.706 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.TWtXke
+9598:01-02 13:37:00.714 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock-work-5e06fb7343af81c0.json.TWtXke
+9651:01-02 13:37:04.947 D/AndroidRuntime( 5244): Shutting down VM
+9717:01-02 13:37:10.422 D/AndroidRuntime( 5272): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+9718:01-02 13:37:10.426 I/AndroidRuntime( 5272): Using default boot image
+9719:01-02 13:37:10.426 I/AndroidRuntime( 5272): Leaving lock profiling enabled
+9731:01-02 13:37:10.533 D/AndroidRuntime( 5272): Calling main entry com.android.commands.uinput.Uinput
+9782:01-02 13:37:14.955 D/AndroidRuntime( 5272): Shutting down VM
+9858:01-02 13:37:21.700 I/ActivityManager(  651): Force stopping io.github.shelin_boop.quillbinder.trial appid=10150 user=0: from pid 5319
+9859:01-02 13:37:21.701 I/ActivityManager(  651): Killing 2398:io.github.shelin_boop.quillbinder.trial/u0a150 (adj 0): stop io.github.shelin_boop.quillbinder.trial due to from pid 5319
+9864:01-02 13:37:21.706 W/ActivityTaskManager(  651): Force removing ActivityRecord{254801595 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity t8 f}}: app died, no saved state
+9866:01-02 13:37:21.708 V/WindowManagerShell(  981): Transition requested (#14): android.os.BinderProxy@5661617 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10150 displayId=0 isRunning=false baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity } baseActivity=null topActivity=null origActivity=null realActivity
+9922:01-02 13:37:21.732 D/CarrierSvcBindHelper( 1150): onHandleForceStop: [io.github.shelin_boop.quillbinder.trial]
+9923:01-02 13:37:21.732 I/AppWidgetServiceImpl(  651): Updating package stopped masked state for uid 10150 package io.github.shelin_boop.quillbinder.trial isStopped true
+9930:01-02 13:37:21.754 V/ActivityManager(  651): Got obituary of 2398:io.github.shelin_boop.quillbinder.trial
+9931:01-02 13:37:21.758 I/ImeTracker(  651): io.github.shelin_boop.quillbinder.trial:3af213c2: onRequestHide at ORIGIN_SERVER reason HIDE_REMOVE_CLIENT fromUser false
+9932:01-02 13:37:21.758 I/ImeTracker(  651): io.github.shelin_boop.quillbinder.trial:3af213c2: onCancelled at PHASE_SERVER_SHOULD_HIDE
+9933:01-02 13:37:21.758 I/WindowManager(  651): WIN DEATH: Window{b1e6e99 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}
+9935:01-02 13:37:21.802 I/Zygote  (  444): Process 2398 exited due to signal 9 (Killed)
+9937:01-02 13:37:21.808 W/ActivityTaskManager(  651): Unable to send transaction to client proc io.github.shelin_boop.quillbinder.trial: no app thread
+9950:01-02 13:37:21.828 V/WindowManager(  651): Sent Transition (#14) createdAt=01-02 13:37:21.706 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 effectiveUid=10150 displayId=0 isRunning=false baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity } baseActivity=null topActivity=null origActivity=null realActivity=
+9954:01-02 13:37:21.828 V/WindowManager(  651):         {WCT{RemoteToken{1a3e968 Task{43b37d8 #8 type=standard A=10150:io.github.shelin_boop.quillbinder.trial}}} m=CLOSE f=NONE leash=Surface(name=Task=8)/@0x8159249 sb=Rect(0, 0 - 1472, 920) eb=Rect(0, 0 - 1472, 920) epz=Point(1472, 920) d=0 taskParent=-1},
+9975:01-02 13:37:22.033 W/WindowManager(  651): Exception thrown during dispatchAppVisibility Window{b1e6e99 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity EXITING}
+10025:01-02 13:37:23.839 D/AndroidRuntime( 5327): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+10026:01-02 13:37:23.843 I/AndroidRuntime( 5327): Using default boot image
+10027:01-02 13:37:23.843 I/AndroidRuntime( 5327): Leaving lock profiling enabled
+10040:01-02 13:37:23.947 D/AndroidRuntime( 5327): Calling main entry com.android.commands.monkey.Monkey
+10042:01-02 13:37:23.949 W/Monkey  ( 5327): args: [-p, io.github.shelin_boop.quillbinder.trial, -c, android.intent.category.LAUNCHER, 1]
+10240:01-02 13:37:23.961 W/Monkey  ( 5327):  arg: "io.github.shelin_boop.quillbinder.trial"
+10244:01-02 13:37:23.961 W/Monkey  ( 5327): data="io.github.shelin_boop.quillbinder.trial"
+10259:01-02 13:37:23.989 I/ActivityTaskManager(  651): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+10260:01-02 13:37:23.989 V/WindowManagerShell(  981): Transition requested (#15): android.os.BinderProxy@70eb546 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 effectiveUid=10150 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity } baseActivity=ComponentInfo{io.github.shelin_boop.quillbinder.trial
+10276:01-02 13:37:24.002 I/AppWidgetServiceImpl(  651): Updating package stopped masked state for uid 10150 package io.github.shelin_boop.quillbinder.trial isStopped false
+10281:01-02 13:37:24.011 I/AndroidRuntime( 5327): VM exiting with result code 0.
+10286:01-02 13:37:24.028 I/ActivityManager(  651): Start proc 5339:io.github.shelin_boop.quillbinder.trial/u0a150 for next-top-activity {io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}
+10312:01-02 13:37:24.094 V/WindowManager(  651): Sent Transition (#15) createdAt=01-02 13:37:23.985 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 effectiveUid=10150 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity } baseActivity=ComponentInfo{io.github.shelin_boop.quillbinder.trial/
+10315:01-02 13:37:24.095 V/WindowManager(  651):         {WCT{RemoteToken{fe79360 Task{96a63a3 #9 type=standard A=10150:io.github.shelin_boop.quillbinder.trial}}} m=OPEN f=NONE leash=Surface(name=Task=9)/@0x231a348 sb=Rect(0, 0 - 1472, 920) eb=Rect(0, 0 - 1472, 920) epz=Point(1472, 920) d=0 taskParent=-1},
+10328:01-02 13:37:24.131 D/nativeloader( 5339): Configuring clns-9 for other apk /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/lib/x86_64:/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64, permitted_path=/d
+10335:01-02 13:37:24.159 V/GraphicsEnvironment( 5339): io.github.shelin_boop.quillbinder.trial is not listed in per-application setting
+10337:01-02 13:37:24.159 V/GraphicsEnvironment( 5339): io.github.shelin_boop.quillbinder.trial is not listed in ANGLE allowlist or settings, returning default
+10344:01-02 13:37:24.265 W/illbinder.trial( 5339): ClassLoaderContext parent mismatch.  (PCL[] | PCL[];PCL[/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk*3946498916])
+10345:01-02 13:37:24.266 W/illbinder.trial( 5339): ClassLoaderContext parent mismatch.  (PCL[] | PCL[];PCL[/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk*3946498916])
+10348:01-02 13:37:24.271 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libc++_shared.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10349:01-02 13:37:24.277 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Core_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10351:01-02 13:37:24.279 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Gui_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10354:01-02 13:37:24.286 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Concurrent_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10355:01-02 13:37:24.288 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Network_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10356:01-02 13:37:24.291 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Multimedia_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10361:01-02 13:37:24.305 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Pdf_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10362:01-02 13:37:24.309 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Widgets_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10363:01-02 13:37:24.310 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6PdfWidgets_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10364:01-02 13:37:24.310 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6PrintSupport_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10365:01-02 13:37:24.311 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Svg_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10366:01-02 13:37:24.311 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6Xml_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10367:01-02 13:37:24.312 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libavutil.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10368:01-02 13:37:24.312 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libswresample.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10369:01-02 13:37:24.313 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libavcodec.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10370:01-02 13:37:24.313 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6FFmpegStub-crypto_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10371:01-02 13:37:24.316 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libQt6FFmpegStub-ssl_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10372:01-02 13:37:24.316 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libavformat.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10373:01-02 13:37:24.317 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libswscale.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10374:01-02 13:37:24.320 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libplugins_platforms_qtforandroid_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10375:01-02 13:37:24.320 I/Qt      ( 5339): Qt platform plugin started
+10376:01-02 13:37:24.321 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libplugins_multimedia_ffmpegmediaplugin_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10377:01-02 13:37:24.322 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libplugins_multimedia_androidmediaplugin_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10379:01-02 13:37:24.325 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libcrypto_3.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10380:01-02 13:37:24.326 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libssl_3.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10381:01-02 13:37:24.327 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libqbwan.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10382:01-02 13:37:24.334 D/nativeloader( 5339): Load /data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk!/lib/x86_64/libquillbinder_x86_64.so using class loader ns clns-9 (caller=/data/app/~~vq7z_RswTM-avDqgymDNjQ==/io.github.shelin_boop.quillbinder.trial-ZigQnPdUCWQxYQNgvfdkdg==/base.apk): ok
+10390:01-02 13:37:24.359 D/CoreBackPreview(  651): Window{6047d45 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@eb8f9cb, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+10391:01-02 13:37:24.360 D/CoreBackPreview(  651): Window{6047d45 u0 io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ee065a8, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+10397:01-02 13:37:24.594 I/ActivityTaskManager(  651): Displayed io.github.shelin_boop.quillbinder.trial/io.github.shelin_boop.quillbinder.PenActivity for user 0: +599ms
+10408:01-02 13:37:24.610 I/ImeTracker(  651): io.github.shelin_boop.quillbinder.trial:e49c4e7d: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+10410:01-02 13:37:24.612 I/ImeTracker( 5339): io.github.shelin_boop.quillbinder.trial:e49c4e7d: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+10414:01-02 13:37:24.879 I/qb.files( 5339): files: Android 36, shared Documents folder /storage/emulated/0/Documents
+10415:01-02 13:37:24.880 I/qb.files( 5339): files (start): access to the shared folders allowed; projects in /storage/emulated/0/Documents/Quillbinder Test, backups in /storage/emulated/0/Documents/Quillbinder Test/Backups
+10417:01-02 13:37:24.908 I/qb.tablet( 5339): tablet: dictionaries in place (0 copied now), languages de_AT de_CH de_DE en_GB en_US, spelling in en_US
+10421:01-02 13:37:24.923 I/qb.tablet( 5339): tablet: a Close row for fullInstallWindow
+10424:01-02 13:37:24.939 I/ImeTracker( 5339): io.github.shelin_boop.quillbinder.trial:e7b82ff4: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+10425:01-02 13:37:24.940 I/ImeTracker( 5339): io.github.shelin_boop.quillbinder.trial:e7b82ff4: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+10444:01-02 13:37:26.383 I/ImeTracker( 5339): io.github.shelin_boop.quillbinder.trial:f2387cd7: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+10445:01-02 13:37:26.383 I/ImeTracker( 5339): io.github.shelin_boop.quillbinder.trial:f2387cd7: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+10446:01-02 13:37:26.504 W/qtMainLoopThrea( 5339): type=1400 audit(0.0:100): avc:  granted  { execute } for  path="/data/data/io.github.shelin_boop.quillbinder.trial/files/addons/media-playback/plugins/libqb-media.so" dev="dm-53" ino=352557 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c150,c256,c512,c768 tclass=file app=io.github.shelin_boop.quillbinder.trial
+10447:01-02 13:37:26.508 W/qtMainLoopThrea( 5339): type=1400 audit(0.0:101): avc:  granted  { execute } for  path="/data/data/io.github.shelin_boop.quillbinder.trial/files/addons/speech-transcription/plugins/libqb-speech.so" dev="dm-53" ino=352571 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c150,c256,c512,c768 tclass=file app=io.github.shelin_boop.quillbinder.trial
+10448:01-02 13:37:26.512 W/qtMainLoopThrea( 5339): type=1400 audit(0.0:102): avc:  granted  { execute } for  path="/data/data/io.github.shelin_boop.quillbinder.trial/files/addons/translation-proofreading/plugins/libqb-translation-proofreading.so" dev="dm-53" ino=352601 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c150,c256,c512,c768 tclass=file app=io.github.shelin_boop.quillbinder.trial
+10454:01-02 13:37:26.631 I/qt.multimedia.ffmpeg( 5339): Using Qt multimedia with FFmpeg version 9.1 LGPL version 2.1 or later
+10461:01-02 13:37:26.624 W/qtMainLoopThrea( 5339): type=1400 audit(0.0:103): avc:  granted  { execute } for  path="/data/data/io.github.shelin_boop.quillbinder.trial/files/addons/speech-transcription/speech/libqb-speech-impl.so" dev="dm-53" ino=352573 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c150,c256,c512,c768 tclass=file app=io.github.shelin_boop.quillbinder.trial
+10464:01-02 13:37:26.692 W/qtMainLoopThrea( 5339): type=1400 audit(0.0:104): avc:  denied  { ioctl } for  path="/storage/emulated/0/Android/data/io.github.shelin_boop.quillbinder.trial/files/Quillbinder" dev="fuse" ino=106555 ioctlcmd=0x9431 scontext=u:r:untrusted_app:s0:c150,c256,c512,c768 tcontext=u:object_r:fuse:s0 tclass=dir permissive=0 app=io.github.shelin_boop.quillbinder.trial
+10465:01-02 13:37:26.764 I/qb.tablet( 5339): tablet: plug-ins: Loaded media engine Media Playback 2.2 (libqb-media.so)
+10466:01-02 13:37:26.764 I/qb.tablet( 5339): tablet: plug-ins: Loaded writing tool Speech Transcription 1.12 (libqb-speech.so)
+10467:01-02 13:37:26.764 I/qb.tablet( 5339): tablet: plug-ins: Loaded writing tool Translation Helper 2.4 (libqb-translation-proofreading.so)
+10468:01-02 13:37:26.764 I/qb.tablet( 5339): tablet: plug-ins: Loaded Markdown (.md) (libmarkdown-exporter.so)
+10469:01-02 13:37:26.764 I/qb.tablet( 5339): tablet: plug-ins: Loaded importer Web Page Import 1.0 (libqb-import-web.so)
+10470:01-02 13:37:26.764 I/qb.tablet( 5339): tablet: plug-ins: Loaded importer Word 97–2003 Import 1.0 (libqb-import-word97.so)
+10471:01-02 13:37:26.764 I/qb.tablet( 5339): tablet: plug-ins: Loaded writing tool Name Generator 1.0 (libqb-name-generator.so)
+10472:01-02 13:37:26.764 I/qb.tablet( 5339): tablet: plug-ins: Loaded writing tool Scratch Pad 1.0 (libqb-scratch-pad.so)
+10473:01-02 13:37:26.764 I/qb.tablet( 5339): tablet: plug-ins: Loaded writing tool Sticky Notes 2.0 (libqb-sticky-notes.so)
+10474:01-02 13:37:26.764 I/qb.tablet( 5339): tablet: plug-ins: Loaded writing tool Story Arc Analyzer 1.0 (libqb-story-arc.so)
+10475:01-02 13:37:26.764 I/qb.tablet( 5339): tablet: plug-ins: Loaded writing tool Text Statistics 1.0 (libqb-text-statistics.so)
+10476:01-02 13:37:26.764 I/qb.tablet( 5339): tablet: plug-ins: Loaded writing tool Transcription Model 1.1 (libqb-transcription-model.so)
+10477:01-02 13:37:26.765 I/qb.tablet( 5339): tablet: parts out of the app: ai-engine handwriting-engine transcription-model voice-engine; missing: none
+10478:01-02 13:37:26.766 I/qb.tablet( 5339): tablet: keyboard layout from the input method: other (language en_US); the shortcut set kept: us
+10480:01-02 13:37:26.775 I/ImeTracker( 5339): io.github.shelin_boop.quillbinder.trial:557495db: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+10481:01-02 13:37:26.775 I/ImeTracker( 5339): io.github.shelin_boop.quillbinder.trial:557495db: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+10482:01-02 13:37:26.780 I/qb.tablet( 5339): tablet: secure connections (https) work (OpenSSL 3.5.10 1 Dec 2026)
+10483:01-02 13:37:26.783 I/qb.tablet( 5339): tablet: dictionaries in place (0 copied now), languages de_AT de_CH de_DE en_GB en_US, spelling in en_US
+10487:01-02 13:37:27.080 I/MediaProvider( 1628): Deleted 1 0 0 0 0 0 0 items on external_primary due to io.github.shelin_boop.quillbinder.trial
+10489:01-02 13:37:27.088 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/spare-copy.qbx.hPdncS
+10491:01-02 13:37:27.142 W/MediaProvider( 1628): Database update failed while renaming /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock.piszsG
+10516:01-02 13:37:27.159 V/MediaProvider( 1628): Deleted backup of old file path: /storage/emulated/0/Documents/Quillbinder Test/Welcome to Quillbinder.quillbinder/settings/lock.piszsG
+10522:01-02 13:37:27.604 I/ImeTracker( 5339): io.github.shelin_boop.quillbinder.trial:1dced8d8: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false
+10523:01-02 13:37:27.604 I/ImeTracker( 5339): io.github.shelin_boop.quillbinder.trial:1dced8d8: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN

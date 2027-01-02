@@ -1,0 +1,12 @@
+{"id":1,"command":"register","name":"QB virtual mouse and keyboard","vid":4660,"pid":22136,"bus":"usb","configuration":[{"type":100,"data":[1,2]},{"type":101,"data":[1,29,42,56,33,272,273,274]},{"type":102,"data":[0,1,8]}]}
+{"id":1,"command":"delay","duration":2500}
+{"id":1,"command":"inject","events":[1,29,1,0,0,0]}
+{"id":1,"command":"delay","duration":300}
+{"id":1,"command":"inject","events":[2,8,1,0,0,0]}
+{"id":1,"command":"delay","duration":250}
+{"id":1,"command":"inject","events":[2,8,1,0,0,0]}
+{"id":1,"command":"delay","duration":250}
+{"id":1,"command":"inject","events":[2,8,1,0,0,0]}
+{"id":1,"command":"delay","duration":250}
+{"id":1,"command":"inject","events":[1,29,0,0,0,0]}
+{"id":1,"command":"delay","duration":1000}
